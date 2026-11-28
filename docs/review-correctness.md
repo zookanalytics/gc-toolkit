@@ -289,17 +289,8 @@ helm-svc, so its Go tests are all that test helm's Go code.
   pinned only by `gcbd_test.go`.
 - **Reads through the supervisor API.** `gcbd.ShowCached` reads a bead
   through the supervisor API, whose cached answer can lag a write just made.
-  Its row is Gas City's, not bd's, and of the fields `Bead` decodes it carries
-  no notes, no close time, no update time, no template flag, and no await
-  type or await id, so a reader of it cannot tell a human gate from another
-  gate. Its status is open, in_progress or closed, and bd's other statuses,
-  such as blocked or deferred, read as open. A bead at priority 2 has no
-  priority in the row, which `PriorityInt` reads as 0. Each of its
-  dependencies names the far bead by id alone, where a `gc bd show` row
-  carries the far bead's own row. A metadata value stored as false or null
-  reads as the text "false" or "null", where `Bead.Meta` reads either as
-  absent on the row `gcbd.Show` returns. `ShowCached`'s doc comment in
-  `internal/gcbd/gcbd.go`, with the records it cites, holds the detail.
+  The doc comment on `ShowCached` in `internal/gcbd/gcbd.go` lists what the
+  cached row leaves out or recasts, of the fields `Bead` decodes.
 - **A cached read is judged by its callers.** A read takes `ShowCached` only
   when the row carries every field the read uses, and nothing written,
   posted, dispatched or put to a person depends on the answer before a fresh
