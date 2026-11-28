@@ -88,6 +88,5 @@ A read through bd alone would accommodate a fault that does not fire here, so
 the question reads through `gc bd` like every other gctk read, and gc routes
 each bead it reads to the store its id names, a tracker in another rig's store
 included. When gc does not start, the question answers that it could not read,
-and the exit condition fails the check with gctk's reason, as it fails any read
-it cannot make. Its own resolution, which does not ask the question, stays on
-bd.
+and the exit condition gives no verdict, as it does for any read it cannot
+make. Its own resolution, which does not ask the question, stays on bd.
