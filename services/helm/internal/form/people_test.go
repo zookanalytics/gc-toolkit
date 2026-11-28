@@ -485,6 +485,65 @@ func TestThePeoplePageKeepsItsPickOnASeat(t *testing.T) {
 	}
 }
 
+// The People page stops reading the city as the return list does once no key
+// has come for the form's limit. The operator's return to the form's terminal,
+// which a terminal that reports focus says, reads it again as a key does, and
+// so does a paste. Leaving the terminal reads nothing.
+func TestThePeoplePageReadsAgainWhenTheOperatorComesBack(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: peopleCity()}
+	m := newForm(t, f, Options{Idle: time.Minute, Now: func() time.Time { return at }})
+	if !m.View().ReportFocus {
+		t.Fatalf("the form does not ask the terminal to report focus")
+	}
+	loadCity(m)
+	toPage(t, m, peopleScreen)
+	at = at.Add(time.Minute)
+	m.Update(cityTickMsg{})
+	if !m.idle || m.ticking {
+		t.Fatalf("a tick a minute after the last key: idle %v, ticking %v", m.idle, m.ticking)
+	}
+	if v := sgr.ReplaceAllString(m.peopleView(), ""); !strings.Contains(v, "Not refreshed since 20:00:00, so the list may be out of date: no key has come for a minute, and any key reads it again.") {
+		t.Fatalf("the People page that stopped reading the city does not say so:\n%s", v)
+	}
+
+	reads := f.cities
+	if _, cmd := m.Update(tea.BlurMsg{}); cmd != nil || m.ticking {
+		t.Fatalf("leaving the terminal read the city")
+	}
+	seats := append([]Seat(nil), f.city.Seats...)
+	seats[2].Session = &Session{ID: "s-t", Name: "gc-toolkit__po", State: "active"}
+	f.city.Seats = seats
+	_, cmd := m.Update(tea.FocusMsg{})
+	deliver(m, cmd)
+	if f.cities != reads+1 || !m.ticking || m.idle || m.seatState(m.city.Seats[2]) != "active" {
+		t.Fatalf("coming back to the terminal: reads %d (before %d), ticking %v, idle %v, gc-toolkit's po %q", f.cities, reads, m.ticking, m.idle, m.seatState(m.city.Seats[2]))
+	}
+
+	at = at.Add(time.Minute)
+	m.Update(cityTickMsg{})
+	_, cmd = m.Update(tea.PasteMsg{Content: "x"})
+	deliver(m, cmd)
+	if f.cities != reads+2 || !m.ticking || m.idle {
+		t.Fatalf("a paste on the page that stopped reading: reads %d, ticking %v, idle %v", f.cities, m.ticking, m.idle)
+	}
+}
+
+// The terminal's focus reaches no field, so the start page's cursor shows
+// while the operator is away from the terminal as it does while they are at it.
+func TestTheTerminalsFocusLeavesTheCursorAsItWas(t *testing.T) {
+	m := newForm(t, &fakeHelm{}, Options{})
+	if !cursorShows(m, subjectField) {
+		t.Fatalf("the subject's cursor does not show as the form opens")
+	}
+	m.Update(tea.BlurMsg{})
+	m.Update(tea.FocusMsg{})
+	m.Update(tea.BlurMsg{})
+	if !cursorShows(m, subjectField) {
+		t.Fatalf("the subject's cursor went dark when the terminal lost focus")
+	}
+}
+
 // The subject takes no seat: mechanik or <rig>/po typed there is a reference
 // like any other, looked up as one, and Ctrl+S opens no seat.
 func TestTheSubjectTakesNoSeat(t *testing.T) {
