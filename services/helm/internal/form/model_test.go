@@ -1701,7 +1701,8 @@ func TestTheReturnListReadsTheCityAgainWhileOnScreen(t *testing.T) {
 // The return list reads the city again only while the operator is at the
 // form. Once no key has come for two minutes, the form's default, a tick reads
 // nothing and schedules nothing, and the page says when its rows were read.
-// The next key reads the city at once and schedules the reads again.
+// The next key reads the city at once and schedules the reads again, and the
+// page goes on saying when its rows were read until that read gives new ones.
 func TestTheReturnListStopsReadingTheCityOnceNoKeyHasCome(t *testing.T) {
 	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
 	f := &fakeHelm{city: City{Conversations: []Conversation{
@@ -1731,6 +1732,10 @@ func TestTheReturnListStopsReadingTheCityOnceNoKeyHasCome(t *testing.T) {
 	f.city.Conversations[1].Readiness = Ready
 	at = at.Add(time.Hour)
 	_, cmd := m.Update(key(tea.KeyDown))
+	want = "Not refreshed since 20:01:00, so the list may be out of date: the page is reading it again."
+	if v := sgr.ReplaceAllString(m.returnView(), ""); !strings.Contains(v, want) {
+		t.Fatalf("the hour-old list does not say when its rows were read while it reads the city again:\n%s", v)
+	}
 	deliver(m, cmd)
 	if f.cities != 3 || !m.ticking || m.idle || m.returnRows()[0].Readiness != Ready || m.retSel != "tk-a" {
 		t.Fatalf("the key after an hour: reads %d, ticking %v, idle %v, rows %+v, selected %q", f.cities, m.ticking, m.idle, m.returnRows(), m.retSel)
@@ -1741,6 +1746,29 @@ func TestTheReturnListStopsReadingTheCityOnceNoKeyHasCome(t *testing.T) {
 	at = at.Add(time.Minute)
 	if _, next := m.Update(cityTickMsg{}); next == nil || !m.ticking {
 		t.Fatalf("a tick a minute after the key read nothing")
+	}
+}
+
+// A read still running when the list stops reading the city gives the list
+// its rows when it returns, and the list still says it stopped, now with the
+// time those rows were read.
+func TestAReadThatReturnsAfterTheListStoppedLeavesItStopped(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: City{Conversations: []Conversation{{ID: "tk-a", Readiness: Preparing}}}}
+	m := newForm(t, f, Options{Return: true, Now: func() time.Time { return at }})
+	deliver(m, m.Init())
+	at = at.Add(time.Minute)
+	_, slow := m.Update(cityTickMsg{})
+	at = at.Add(time.Minute)
+	m.Update(cityTickMsg{})
+	f.city.Conversations[0].Readiness = Ready
+	deliver(m, slow)
+	if m.ticking || !m.idle || m.returnRows()[0].Readiness != Ready {
+		t.Fatalf("the read that returned after the list stopped: ticking %v, idle %v, rows %+v", m.ticking, m.idle, m.returnRows())
+	}
+	want := "Not refreshed since 20:02:00, so the list may be out of date: no key has come for 2 minutes, and any key reads it again."
+	if v := sgr.ReplaceAllString(m.returnView(), ""); !strings.Contains(v, want) {
+		t.Fatalf("the list that stopped reading the city does not say so:\n%s", v)
 	}
 }
 
@@ -1765,6 +1793,25 @@ func TestALeavingKeyReadsNothingAndAFailedReadSaysTheListWaits(t *testing.T) {
 	reads := f.cities
 	if _, cmd := m.Update(key(tea.KeyEnter)); !isQuit(cmd) || f.cities != reads || len(f.attaches) != 1 {
 		t.Fatalf("Enter: quits %v, reads %d (before %d), attaches %v", isQuit(cmd), f.cities, reads, f.attaches)
+	}
+}
+
+// A read that fails once the operator is back at a list that stopped reading
+// says what failed, and not that the list waits for a key, because the list
+// reads the city again on its schedule.
+func TestAFailedReadOnceTheOperatorIsBackSaysOnlyWhatFailed(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: City{Conversations: []Conversation{{ID: "tk-a", Readiness: Ready}}}}
+	m := newForm(t, f, Options{Return: true, Now: func() time.Time { return at }})
+	deliver(m, m.Init())
+	at = at.Add(2 * time.Minute)
+	m.Update(cityTickMsg{})
+	f.cityErr = errors.New("gc session list timed out")
+	_, cmd := m.Update(key(tea.KeyDown))
+	deliver(m, cmd)
+	v := sgr.ReplaceAllString(m.returnView(), "")
+	if !m.ticking || !strings.Contains(v, "Not refreshed since 20:00:00, so the list may be out of date: gc session list timed out") || strings.Contains(strings.ToLower(v), "no key has come") {
+		t.Fatalf("a failed read once the operator is back: ticking %v\n%s", m.ticking, v)
 	}
 }
 

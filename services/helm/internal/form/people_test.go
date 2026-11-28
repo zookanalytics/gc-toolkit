@@ -515,6 +515,9 @@ func TestThePeoplePageReadsAgainWhenTheOperatorComesBack(t *testing.T) {
 	seats[2].Session = &Session{ID: "s-t", Name: "gc-toolkit__po", State: "active"}
 	f.city.Seats = seats
 	_, cmd := m.Update(tea.FocusMsg{})
+	if v := sgr.ReplaceAllString(m.peopleView(), ""); !strings.Contains(v, "Not refreshed since 20:00:00, so the list may be out of date: the page is reading it again.") {
+		t.Fatalf("the People page does not say when its rows were read while it reads the city again:\n%s", v)
+	}
 	deliver(m, cmd)
 	if f.cities != reads+1 || !m.ticking || m.idle || m.seatState(m.city.Seats[2]) != "active" {
 		t.Fatalf("coming back to the terminal: reads %d (before %d), ticking %v, idle %v, gc-toolkit's po %q", f.cities, reads, m.ticking, m.idle, m.seatState(m.city.Seats[2]))

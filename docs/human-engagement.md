@@ -205,8 +205,9 @@ in the last two minutes. A key, a paste or a return to the form's terminal
 counts, and the terminal says when the operator returns only if it reports
 focus. Once two minutes pass with none of them, the page stops reading the
 city and says when its rows were read. The next key, paste or return to the
-terminal reads the city at once and starts the ten-second reads again. So a
-form left open on a list page reads nothing while nobody is at it, and a page
+terminal reads the city at once and starts the ten-second reads again, and the
+page goes on saying when its rows were read until a read gives it new ones. So
+a form left open on a list page reads nothing while nobody is at it, and a page
 watched without a key stops reading as well.
 
 ↑ from the subject reaches the tabs, and ←/→ move along them, wrapping around

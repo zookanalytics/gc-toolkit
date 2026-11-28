@@ -156,7 +156,7 @@ type Model struct {
 	cityBusy bool
 	ticking  bool      // a refresh of the list pages is scheduled
 	activeAt time.Time // when the operator was last at the form (wake)
-	idle     bool      // a list page stopped reading the city, since the operator was last at the form opt.Idle or more ago (refreshCity)
+	idle     bool      // a list page stopped reading the city, because the operator was last at the form opt.Idle or more ago, and no read has given it new rows since (refreshCity)
 
 	model  int  // index into opt.Models; -1 while it is opt.Model, which no variant carries
 	attach bool // the operator's choice to attach to the sitting once it starts; off, the form leaves then
@@ -290,15 +290,17 @@ func (m *Model) Init() tea.Cmd {
 // shows, stay current while the operator is at the form. One refresh is
 // scheduled at a time, and the tick it schedules reads the city and schedules
 // the next only while a list page is on screen and the operator was at the
-// form within opt.Idle. Past that the page stops reading and says since when,
-// until the operator is at the form again (wake). So a form left open on a
-// list page reads nothing while nobody is at it. A terminal says nothing of a
-// page watched without a key, so such a page stops reading too.
+// form within opt.Idle. Past that the page stops reading and says when its
+// rows were read. Once the operator is at the form again (wake), the page
+// reads again, and goes on saying when its rows were read until a read gives
+// it new ones. So a form left open on a list page reads nothing while nobody
+// is at it. A terminal says nothing of a page watched without a key, so such a
+// page stops reading too.
 func (m *Model) refreshCity() tea.Cmd {
 	if m.ticking {
 		return nil
 	}
-	m.ticking, m.idle = true, false
+	m.ticking = true
 	return tea.Tick(m.opt.Refresh, func(time.Time) tea.Msg { return cityTickMsg{} })
 }
 
@@ -786,6 +788,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		c := msg.city
 		m.city, m.cityAt, m.cityErr = &c, m.opt.Now(), ""
+		// A page that reads the city again has new rows now. One that stopped
+		// reading while this read ran still waits for the operator.
+		if m.ticking {
+			m.idle = false
+		}
 		m.keepSelection()
 		m.keepSeat()
 		// A new topic has no conversations to choose among, so a choice a
@@ -2293,14 +2300,16 @@ func (m *Model) peopleView() string {
 
 // staleLines are what a list page says above its rows when they may be out of
 // date, with a blank line after: that the last read of the city failed, so the
-// rows are the ones the read before it gave, and that the page stopped reading
-// the city (refreshCity). Either says when the rows were read. They are empty
-// when neither holds.
+// rows are the ones the read before it gave, or that the page stopped reading
+// the city (refreshCity), and whether it reads it again. Each says when the
+// rows were read. They are empty when none holds.
 func (m *Model) staleLines() string {
 	since := fmt.Sprintf("Not refreshed since %s, so the list may be out of date: ", m.cityAt.Format("15:04:05"))
 	switch {
 	case m.cityErr != "":
 		return badStyle.Render(since+m.cityErr) + "\n" + m.idleLine() + "\n"
+	case m.idle && m.ticking:
+		return waitStyle.Render(since+"the page is reading it again.") + "\n\n"
 	case m.idle:
 		return waitStyle.Render(since+fmt.Sprintf("no key has come for %s, and any key reads it again.", inWords(m.opt.Idle))) + "\n\n"
 	}
@@ -2310,7 +2319,7 @@ func (m *Model) staleLines() string {
 // idleLine is the line a list page that stopped reading the city shows
 // (refreshCity), and empty on a page that reads it.
 func (m *Model) idleLine() string {
-	if !m.idle {
+	if !m.idle || m.ticking {
 		return ""
 	}
 	return waitStyle.Render(fmt.Sprintf("No key has come for %s, so the page reads the city again at the next key.", inWords(m.opt.Idle))) + "\n"
