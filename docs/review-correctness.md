@@ -287,11 +287,24 @@ helm-svc, so its Go tests are all that test helm's Go code.
   assertion where jq would raise an error fails open, so the unreadable case is
   fixtured. `Scrub`'s match with the shell helper is
   pinned only by `gcbd_test.go`.
-- **Reads through the supervisor API.** `gcbd.ShowCached` reads through the
-  supervisor API, whose bead payload carries no notes and whose cached answer
-  can lag a write just made, so only a read that a stale answer cannot mislead
-  takes it, and says why where it does. A read that decides a write or a merge,
-  or needs notes, uses `gcbd.Show`, which forks `gc bd`. A bead that cannot be
+- **Reads through the supervisor API.** `gcbd.ShowCached` reads the
+  supervisor's cached copy of a bead, which can lag a write just made. Its row
+  is Gas City's, not bd's. It carries no notes, no close time, and no await
+  type or await id, so a reader of it cannot tell a human gate from another
+  gate. Its status is open, in_progress or closed, and bd's other statuses,
+  such as blocked or deferred, read as open. A metadata value stored as false
+  or null reads as the text "false" or "null", where `Bead.Meta` reads either
+  as absent on the row `gcbd.Show` returns. `ShowCached`'s doc comment in
+  `internal/gcbd/gcbd.go`, with the search it cites, holds the detail.
+- **A cached read is judged by its callers.** A read takes the cached copy
+  only when the row carries every field the read uses, and nothing written,
+  posted, dispatched or put to a person depends on the answer before a fresh
+  read replaces it. Such a read says why where it does. Every caller of the
+  command or function decides that by what it does with the answer, and the
+  read's own code does not. A command that only prints still decides a write
+  when a caller writes a label from what it prints.
+  `git grep -n -F -e '<the command or function>'` lists the callers to read.
+  Every other read uses `gcbd.Show`, which forks `gc bd`. A bead that cannot be
   read comes back nil, and the caller refuses to act rather than read it as
   empty.
 - **Child process groups.** `Run` in `internal/rig/run.go` runs the rig's
