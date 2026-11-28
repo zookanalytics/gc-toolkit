@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 )
 
 // The landing order and the net keep the PRs' labels through prLabels, which

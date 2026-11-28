@@ -17,25 +17,19 @@
 # workflow state, never an approval, and never assert a PR may merge: the
 # landing order's evaluator decides that. The values themselves —
 # what each projects from, and their precedence — are decided by one Go package,
-# services/gctk/prstatus, reached through `gctk pr status` and exported so
+# services/gctk/pr/prstatus, reached through `gctk pr status` and exported so
 # the helm board derives the same per-bead state, so a bead's PR labels and its
 # board liveness cannot disagree.
 #
-# Its callers:
-#   - pr-facts.sh, which calls reconcile for each open PR its full pass's paced
-#     walk reaches, after a posture value it changes and after it routes a
-#     feedback batch, and clear when it records a merge or a close.
-#   - signoff.sh, which calls reconcile after a verdict.
-# A clear pr-facts.sh makes that does not land is recorded on the anchor as
-# status_label_clear_owed, and its full pass retries it. A
-# writer in gctk, services/gctk/pr/labels.go, writes the same labels for the
-# landing order and the net, and prstatus's
+# A call with no --current-labels reads the PR's labels itself. A write that
+# does not land records nothing, so a caller that compares again finds the same
+# difference. A writer in gctk, services/gctk/pr/labels.go, writes the same
+# labels for the landing order and the net, and prstatus's
 # TestTheLabelsAreTheShellWritersLabels holds the names, colours and
 # descriptions below to the ones it writes.
 #
-# Every GitHub write is pinned to a repository the caller resolved (--repo), the
-# same origin-pinning pr-facts.sh already applies; gh-origin-guard.sh
-# guards agent-typed gh, not a script's own calls.
+# Every GitHub write is pinned to a repository the caller resolved (--repo);
+# gh-origin-guard.sh guards agent-typed gh, not a script's own calls.
 #
 # Verbs:
 #   ensure    --repo Q [--host H]                         create the status: and held: labels, or correct a description
@@ -121,9 +115,9 @@ command -v jq >/dev/null 2>&1 || { warn "jq is required; nothing done"; exit 1; 
 
 # --- repository identity --------------------------------------------------
 
-# Resolve host/owner-name the way pr-facts.sh does, so a self-resolved origin and
-# a caller-passed --repo pin the same repository. host is kept: dropping it lets
-# another forge with the same owner/name read as ours.
+# Resolve host/owner-name from --repo or the checkout's origin, so a
+# self-resolved origin and a caller-passed --repo pin the same repository. host
+# is kept: dropping it lets another forge with the same owner/name read as ours.
 resolve_origin() { # sets ORIGIN_HOST, ORIGIN_REPO, ORIGIN_REPO_Q from --repo or git
   ORIGIN_HOST=""; ORIGIN_REPO=""; ORIGIN_REPO_Q=""
   local q="${1:-}" h="${2:-}"
@@ -186,9 +180,9 @@ ensure_labels() { # uses ORIGIN_*
 
 # --- the projection derivation (one Go code path) -------------------------
 
-# The values are computed by one Go package, services/gctk/prstatus, exported so
-# the helm board derives the same per-bead state from it, so a bead's PR labels
-# and its board liveness cannot disagree. `gctk pr status <anchor>`
+# The values are computed by one Go package, services/gctk/pr/prstatus, exported
+# so the helm board derives the same per-bead state from it, so a bead's PR
+# labels and its board liveness cannot disagree. `gctk pr status <anchor>`
 # prints working|merging|needs-review|needs-attention, and with --json one
 # object carrying that status, the held values and the reasons behind them,
 # {"status": ..., "held": [...], "reasons": [...]}, of which this script reads
