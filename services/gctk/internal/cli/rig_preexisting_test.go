@@ -87,11 +87,23 @@ func (f *rigFixture) markValue(record *rig.Record, trackers ...string) string {
 	return string(raw)
 }
 
+// checked is the record `gctk rig <check> --check` prints at HEAD, the fail a
+// question's caller reads.
+func (f *rigFixture) checked(check string) string {
+	f.t.Helper()
+	code, out, errs := f.call(check, "--check")
+	if code != 1 {
+		f.t.Fatalf("%s --check = %d, want a recorded fail:\n%s", check, code, errs)
+	}
+	return strings.TrimSpace(out)
+}
+
 func TestRigPreExistingAnswersWhetherTheMarkHolds(t *testing.T) {
 	f, fail := newMarkFixture(t)
+	read := f.checked("lint")
 	marked := map[string]string{"rig_check_pre_existing.lint": f.markValue(fail, "tk-t1")}
 	f.store(row("tk-w", "in_progress", marked), row("tk-t1", "open", nil))
-	code, out, errs := f.call("pre-existing", "lint", "--bead", "tk-w")
+	code, out, errs := f.call("pre-existing", "lint", "--bead", "tk-w", "--record", read)
 	if code != 0 || out != "pre-existing, tracked by tk-t1\n" {
 		t.Fatalf("an open tracker = %d %q:\n%s", code, out, errs)
 	}
@@ -102,21 +114,41 @@ func TestRigPreExistingAnswersWhetherTheMarkHolds(t *testing.T) {
 	}
 
 	f.store(row("tk-w", "in_progress", marked), row("tk-t1", "closed", nil))
-	code, out, _ = f.call("pre-existing", "lint", "--bead", "tk-w")
+	code, out, _ = f.call("pre-existing", "lint", "--bead", "tk-w", "--record", read)
 	if code != 1 || !strings.Contains(out, "names no open tracker") || !strings.Contains(out, "merge the base in") {
 		t.Errorf("a closed tracker = %d %q, want 1 and why", code, out)
 	}
 
 	t.Setenv("STUB_LIST_FAIL", "tk-t1")
-	code, out, _ = f.call("pre-existing", "lint", "--bead", "tk-w")
+	code, out, _ = f.call("pre-existing", "lint", "--bead", "tk-w", "--record", read)
 	if code != 4 || !strings.Contains(out, "tk-t1 did not read") {
 		t.Errorf("a tracker that does not read = %d %q, want 4 and unread", code, out)
 	}
 	t.Setenv("STUB_LIST_FAIL", "")
 
 	f.store(row("tk-w", "in_progress", nil))
-	if code, out, _ := f.call("pre-existing", "lint", "--bead", "tk-w"); code != 1 || out != "" {
+	if code, out, _ := f.call("pre-existing", "lint", "--bead", "tk-w", "--record", read); code != 1 || out != "" {
 		t.Errorf("no mark = %d %q, want 1 and nothing printed", code, out)
+	}
+}
+
+// A run that replaces the record after the caller read it, and marks its own
+// fail, excuses the record it wrote and not the one the caller holds.
+func TestRigPreExistingJudgesTheRecordItsCallerRead(t *testing.T) {
+	f, _ := newMarkFixture(t)
+	read := f.checked("lint")
+	if code, _, errs := f.call("lint", "--command", "exit 2"); code != 1 {
+		t.Fatalf("recording another run's fail = %d:\n%s", code, errs)
+	}
+	replacement := f.record("lint", f.head())
+	marked := map[string]string{"rig_check_pre_existing.lint": f.markValue(replacement, "tk-t1")}
+	f.store(row("tk-w", "in_progress", marked), row("tk-t1", "open", nil))
+	if code, out, errs := f.call("pre-existing", "lint", "--bead", "tk-w", "--record", read); code != 1 ||
+		!strings.Contains(out, "judged another run's fail") {
+		t.Errorf("the record the caller read = %d %q, want 1 and another run's:\n%s", code, out, errs)
+	}
+	if code, out, errs := f.call("pre-existing", "lint", "--bead", "tk-w", "--record", f.checked("lint")); code != 0 {
+		t.Errorf("the replacing run's own record = %d %q, want it to hold:\n%s", code, out, errs)
 	}
 }
 
@@ -161,6 +193,10 @@ func TestRigPreExistingUsageErrors(t *testing.T) {
 		{"pre-existing", "lint"},
 		{"pre-existing", "lint", "--bead", ""},
 		{"pre-existing", "serve", "--bead", "tk-w"},
+		{"pre-existing", "lint", "--bead", "tk-w"},
+		{"pre-existing", "lint", "--bead", "tk-w", "--record", "not json"},
+		{"pre-existing", "lint", "--bead", "tk-w", "--record", "[]"},
+		{"pre-existing", "lint", "--bead", "tk-w", "--record", "{}", "--commit", f.head(), "--tracker", "tk-a"},
 		{"pre-existing", "lint", "--bead", "tk-w", "--commit", f.head()},
 		{"pre-existing", "lint", "--bead", "tk-w", "--commit", "abc123", "--tracker", "tk-a"},
 		{"pre-existing", "lint", "--bead", "tk-w", "--commit", f.head(), "--tracker", "tk-a;rm"},

@@ -76,19 +76,28 @@ func (w *world) mark(key, value string) {
 	w.store.Put(b)
 }
 
-func (w *world) judge(s gcbd.Store, check string) Judgment {
-	return Judge(ledger.New(s), w.co, "tk-w", check)
+// judge asks whether tk-w's mark of check holds fail, the fail a caller read,
+// given as its JSON.
+func (w *world) judge(s gcbd.Store, check string, fail any) Judgment {
+	raw, ok := fail.(json.RawMessage)
+	if !ok {
+		var err error
+		if raw, err = json.Marshal(fail); err != nil {
+			panic(err)
+		}
+	}
+	return Judge(ledger.New(s), w.co, "tk-w", check, raw)
 }
 
 func TestAMarkHoldsTheFailWhileATrackerItNamesIsOpen(t *testing.T) {
 	w := newWorld(t)
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, w.fail, "tk-open"))
-	got := w.judge(w.store, CheckLint)
+	got := w.judge(w.store, CheckLint, w.fail)
 	if got.Answer != Holds || got.Line != "pre-existing, tracked by tk-open" || !slices.Equal(got.Open, []string{"tk-open"}) {
 		t.Fatalf("an open tracker: %+v, want it to hold", got)
 	}
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, w.fail, "tk-fixed", "tk-blocked"))
-	if got := w.judge(w.store, CheckLint); got.Answer != Holds || got.Line != "pre-existing, tracked by tk-blocked" {
+	if got := w.judge(w.store, CheckLint, w.fail); got.Answer != Holds || got.Line != "pre-existing, tracked by tk-blocked" {
 		t.Errorf("one closed tracker and one blocked: %+v, want it to hold by the blocked one alone", got)
 	}
 }
@@ -101,7 +110,7 @@ func TestAMarkHoldsItsRecordWhateverTheOrderOfItsKeys(t *testing.T) {
 	var fields map[string]any
 	_ = json.Unmarshal(raw, &fields)
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, fields, "tk-open"))
-	if got := w.judge(w.store, CheckLint); got.Answer != Holds {
+	if got := w.judge(w.store, CheckLint, w.fail); got.Answer != Holds {
 		t.Errorf("the record as a map: %+v, want it to hold", got)
 	}
 }
@@ -109,13 +118,13 @@ func TestAMarkHoldsItsRecordWhateverTheOrderOfItsKeys(t *testing.T) {
 func TestATrackerThatClosedHoldsNothing(t *testing.T) {
 	w := newWorld(t)
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, w.fail, "tk-fixed"))
-	got := w.judge(w.store, CheckLint)
+	got := w.judge(w.store, CheckLint, w.fail)
 	if want := "tk-fixed is not open and no open bead carries its failure, so merge the base in"; got.Answer != NoOpenTracker ||
 		!strings.Contains(got.Line, "names no open tracker, so it judges nothing: "+want) {
 		t.Errorf("a fixed tracker: %+v, want no open tracker and %q", got, want)
 	}
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, w.fail, "tk-folded"))
-	got = w.judge(w.store, CheckLint)
+	got = w.judge(w.store, CheckLint, w.fail)
 	if want := "tk-folded has closed, and tk-batch carries its failure now, so mark the fail against tk-batch"; got.Answer != NoOpenTracker ||
 		!strings.Contains(got.Line, want) {
 		t.Errorf("a folded tracker: %+v, want no open tracker and %q", got, want)
@@ -127,17 +136,17 @@ func TestATrackerThatClosedHoldsNothing(t *testing.T) {
 func TestAReadThatFailsHoldsNothingAndSaysSo(t *testing.T) {
 	w := newWorld(t)
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, w.fail, "tk-open", "tk-fixed"))
-	got := w.judge(unreadStore{Store: w.store, ids: []string{"tk-open"}}, CheckLint)
+	got := w.judge(unreadStore{Store: w.store, ids: []string{"tk-open"}}, CheckLint, w.fail)
 	if got.Answer != Unread || !strings.Contains(got.Line, "did not read, so nothing shows the mark still holds: tk-open did not read") ||
 		!strings.Contains(got.Line, "tk-fixed is not open") {
 		t.Errorf("an unread tracker beside a fixed one: %+v, want unread naming both", got)
 	}
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, w.fail, "tk-open", "tk-blocked"))
-	if got := w.judge(unreadStore{Store: w.store, ids: []string{"tk-open"}}, CheckLint); got.Answer != Holds ||
+	if got := w.judge(unreadStore{Store: w.store, ids: []string{"tk-open"}}, CheckLint, w.fail); got.Answer != Holds ||
 		got.Line != "pre-existing, tracked by tk-blocked" {
 		t.Errorf("an unread tracker beside an open one: %+v, want it to hold by the open one", got)
 	}
-	if got := w.judge(unreadStore{Store: w.store, ids: []string{"tk-w"}}, CheckLint); got.Answer != Unread ||
+	if got := w.judge(unreadStore{Store: w.store, ids: []string{"tk-w"}}, CheckLint, w.fail); got.Answer != Unread ||
 		!strings.Contains(got.Line, "tk-w did not read, so no pre-existing mark is known") {
 		t.Errorf("a bead that does not read: %+v, want unread", got)
 	}
@@ -145,38 +154,61 @@ func TestAReadThatFailsHoldsNothingAndSaysSo(t *testing.T) {
 
 func TestAMarkJudgesOnlyItsCommitAndItsRun(t *testing.T) {
 	w := newWorld(t)
-	if got := w.judge(w.store, CheckLint); got.Answer != NoMark || got.Line != "" {
+	if got := w.judge(w.store, CheckLint, w.fail); got.Answer != NoMark || got.Line != "" {
 		t.Errorf("no mark: %+v, want NoMark with no line", got)
 	}
 	w.mark("rig_check_pre_existing.lint", markText(t, commitB, w.fail, "tk-open"))
-	if got := w.judge(w.store, CheckLint); got.Answer != NoMark {
+	if got := w.judge(w.store, CheckLint, w.fail); got.Answer != NoMark {
 		t.Errorf("a mark at another commit: %+v, want NoMark", got)
 	}
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, w.fail))
-	if got := w.judge(w.store, CheckLint); got.Answer != NoMark {
+	if got := w.judge(w.store, CheckLint, w.fail); got.Answer != NoMark {
 		t.Errorf("a mark that names no tracker: %+v, want NoMark", got)
 	}
 	w.mark("rig_check_pre_existing.lint", "not json")
-	if got := w.judge(w.store, CheckLint); got.Answer != NoMark {
+	if got := w.judge(w.store, CheckLint, w.fail); got.Answer != NoMark {
 		t.Errorf("a mark that does not decode: %+v, want NoMark", got)
 	}
 	other := *w.fail
 	other.Command = "make lint"
 	w.mark("rig_check_pre_existing.lint", markText(t, commitA, other, "tk-open"))
-	if got := w.judge(w.store, CheckLint); got.Answer != AnotherRun || !strings.Contains(got.Line, "judged another run's fail") {
+	if got := w.judge(w.store, CheckLint, w.fail); got.Answer != AnotherRun || !strings.Contains(got.Line, "judged another run's fail") {
 		t.Errorf("a mark of another run: %+v, want AnotherRun", got)
 	}
 }
 
-func TestOnlyARecordedFailIsJudged(t *testing.T) {
+func TestOnlyAFailGivenAtHEADIsJudged(t *testing.T) {
 	w := newWorld(t)
-	w.mark("rig_check_pre_existing.test", markText(t, commitA, w.fail, "tk-open"))
-	if got := w.judge(w.store, CheckTest); got.Answer != NoFail || !strings.Contains(got.Line, "nothing is recorded for test at "+commitA) {
-		t.Errorf("nothing recorded: %+v, want NoFail", got)
+	pass := rec(CheckTest, ResultPass, ScopeAffected, commitA, treeT)
+	w.mark("rig_check_pre_existing.test", markText(t, commitA, pass, "tk-open"))
+	if got := w.judge(w.store, CheckTest, pass); got.Answer != NoFail || !strings.Contains(got.Line, "records pass, not a fail") {
+		t.Errorf("a pass given: %+v, want NoFail", got)
 	}
-	mustPut(t, NewStore(w.co.Common), rec(CheckTest, ResultPass, ScopeAffected, commitA, treeT))
-	if got := w.judge(w.store, CheckTest); got.Answer != NoFail || !strings.Contains(got.Line, "is a pass") {
-		t.Errorf("a recorded pass: %+v, want NoFail", got)
+	old := rec(CheckTest, ResultFail, ScopeAffected, commitB, treeT)
+	w.mark("rig_check_pre_existing.test", markText(t, commitA, old, "tk-open"))
+	if got := w.judge(w.store, CheckTest, old); got.Answer != NoFail || !strings.Contains(got.Line, "is of "+commitB+", not of "+commitA) {
+		t.Errorf("a fail of another commit given: %+v, want NoFail", got)
+	}
+	if got := w.judge(w.store, CheckTest, json.RawMessage(`[]`)); got.Answer != NoFail || !strings.Contains(got.Line, "not a JSON object") {
+		t.Errorf("a record that is no object: %+v, want NoFail", got)
+	}
+}
+
+// The question judges the fail its caller read and reads no record of its own,
+// so a run that replaces the record at HEAD after that read, and marks its own
+// fail, excuses nothing the caller holds.
+func TestAMarkOfTheRunThatReplacedTheRecordExcusesNotTheOneTheCallerRead(t *testing.T) {
+	w := newWorld(t)
+	read := *w.fail
+	replacement := *w.fail
+	replacement.Command = "make lint"
+	mustPut(t, NewStore(w.co.Common), &replacement)
+	w.mark("rig_check_pre_existing.lint", markText(t, commitA, &replacement, "tk-open"))
+	if got := w.judge(w.store, CheckLint, &read); got.Answer != AnotherRun {
+		t.Errorf("the record the caller read, after another run replaced it and marked its own fail: %+v, want AnotherRun", got)
+	}
+	if got := w.judge(w.store, CheckLint, &replacement); got.Answer != Holds {
+		t.Errorf("the replacing run's own record: %+v, want it to hold", got)
 	}
 }
 
@@ -185,19 +217,15 @@ func TestOnlyARecordedFailIsJudged(t *testing.T) {
 func TestAMarkOfSetupOrBuildHoldsTheNote(t *testing.T) {
 	w := newWorld(t)
 	note := map[string]any{"commit": commitA, "setup": "pass", "build": "fail", "setup_command": "", "build_command": "make"}
-	raw, _ := json.Marshal(note)
-	w.mark("self_review_setup_build", string(raw))
 	w.mark("rig_check_pre_existing.build", markText(t, commitA, note, "tk-open"))
-	if got := w.judge(w.store, CheckBuild); got.Answer != Holds {
+	if got := w.judge(w.store, CheckBuild, note); got.Answer != Holds {
 		t.Errorf("a build fail the note records: %+v, want it to hold", got)
 	}
-	if got := w.judge(w.store, CheckSetup); got.Answer != NoFail || !strings.Contains(got.Line, "records setup as pass") {
+	if got := w.judge(w.store, CheckSetup, note); got.Answer != NoFail || !strings.Contains(got.Line, "the setup note given at "+commitA+" records pass") {
 		t.Errorf("a setup the note records as a pass: %+v, want NoFail", got)
 	}
 	note["commit"] = commitB
-	raw, _ = json.Marshal(note)
-	w.mark("self_review_setup_build", string(raw))
-	if got := w.judge(w.store, CheckBuild); got.Answer != NoFail || !strings.Contains(got.Line, "notes no setup and build at "+commitA) {
+	if got := w.judge(w.store, CheckBuild, note); got.Answer != NoFail || !strings.Contains(got.Line, "is of "+commitB+", not of "+commitA) {
 		t.Errorf("a note of another commit: %+v, want NoFail", got)
 	}
 }

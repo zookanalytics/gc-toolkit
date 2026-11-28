@@ -7,10 +7,11 @@
 #     commit, and prints a line per check: a pass or a fail with its scope,
 #     exit code and command, nothing recorded, or a record gctk could not read.
 #     The first line names the gctk binary.
-#   - A fail's line adds what `gctk rig pre-existing <check> --bead <anchor>`,
-#     asked in the worktree, prints of the anchor's mark, and a clause naming
-#     the exit when it prints nothing and exits neither 0 nor 1. It asks only
-#     when the record fails, once per failing check.
+#   - A fail's line adds what `gctk rig pre-existing <check> --bead <anchor>
+#     --record <the record>`, asked in the worktree of the record the line
+#     prints, prints of the anchor's mark, and a clause naming the exit when it
+#     prints nothing and exits neither 0 nor 1. It asks only when the record
+#     fails, once per failing check.
 #   - No gctk binary prints that there is none and reads nothing.
 #   - A worktree that is not at the commit, though the caller's checkout is, a
 #     worktree that cannot be entered, and a call missing a value, an empty
@@ -124,8 +125,8 @@ FAILREC=$(record test fail affected)
 FAILLINE="test: fail, scope affected, exit 1, command: run-the-tests"
 evidence STUB_RC_test=1 STUB_REC_test="$FAILREC" STUB_PRE_RC_test=0 STUB_PRE_test="pre-existing, tracked by tk-t1"
 eq "$(line test)" "$FAILLINE; pre-existing, tracked by tk-t1" "a fail whose mark holds is pre-existing, with its tracker"
-grep -qxF "gctk rig pre-existing test --bead tk-anchor1|$REPO_REAL" "$STUB_LOG" && ok "…asked of the anchor, in the worktree" \
-  || bad "…asked of the anchor, in the worktree" "log: $(tr '\n' ';' < "$STUB_LOG")"
+grep -qxF "gctk rig pre-existing test --bead tk-anchor1 --record $FAILREC|$REPO_REAL" "$STUB_LOG" && ok "…asked of the anchor, in the worktree, of the record the line prints" \
+  || bad "…asked of the anchor, in the worktree, of the record the line prints" "log: $(tr '\n' ';' < "$STUB_LOG")"
 WHY="the pre-existing mark on tk-anchor1 at $OID names no open tracker, so it judges nothing: tk-t1 is not open and no open bead carries its failure, so merge the base in"
 evidence STUB_RC_test=1 STUB_REC_test="$FAILREC" STUB_PRE_test="$WHY"
 eq "$(line test)" "$FAILLINE; $WHY" "a mark that does not hold adds why, and the fail is not called pre-existing"

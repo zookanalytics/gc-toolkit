@@ -42,10 +42,11 @@ const markKeyDoc = "A caller's judgment that one recorded fail of a check is pre
 	"naming the check failed there; and trackers, the tracker bead ids. `gctk rig pre-existing <check> --commit` " +
 	"writes it, on the work bead in mol-polecat-work's self-review and on the anchor in the refinery's " +
 	"handle-failures, and refuses a tracker that is not open. A write for the same record adds its trackers, " +
-	"and one for another record replaces the value. `gctk rig pre-existing <check>` answers whether it holds: " +
-	"only at its commit, for the fail recorded there, and while a tracker it names is open. " +
-	"assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges past the " +
-	"fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite for it. " +
+	"and one for another record replaces the value. `gctk rig pre-existing <check> --record` answers whether " +
+	"it holds the fail its caller read: only at its commit, for that very fail, and while a tracker it names " +
+	"is open. assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges " +
+	"past the fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite " +
+	"for it. " +
 	"Absent means no caller judged a fail pre-existing. Never cleared."
 
 // markKeys are the keys a mark is written in, one per check it judges. rig
@@ -78,7 +79,7 @@ const (
 	// Holds is a mark that names the commit, holds the fail recorded there, and
 	// names a tracker that is open.
 	Holds Answer = iota
-	// NoFail is a commit at which nothing recorded is a fail of the check.
+	// NoFail is a fail given that is no fail of the check at the commit.
 	NoFail
 	// NoMark is a bead with no mark of the check that names the commit and a
 	// tracker.
@@ -88,8 +89,8 @@ const (
 	AnotherRun
 	// NoOpenTracker is a mark that holds the fail, no tracker of which is open.
 	NoOpenTracker
-	// Unread is a question a read did not answer: the record store, the bead,
-	// or, when no tracker reads open, a tracker.
+	// Unread is a question a read did not answer: the bead, or, when no
+	// tracker reads open, a tracker.
 	Unread
 )
 
@@ -109,35 +110,22 @@ type Judgment struct {
 	Warnings []string
 }
 
-// Judge answers whether bead's pre-existing mark of check holds the fail
-// recorded at co's HEAD. It reads the fail itself: for test, lint and
-// typecheck the record the record store holds at HEAD, and for setup and build
-// the bead's note of them. A mark holds only at its commit, for that very
-// fail, and while a tracker it names is open. A tracker that does not read is
-// not open, and is reported as unread, never as closed.
-func Judge(l *ledger.Ledger, co *git.Checkout, bead, check string) Judgment {
+// Judge answers whether bead's pre-existing mark of check holds fail, the fail
+// its caller read at co's HEAD: for test, lint and typecheck the record
+// `gctk rig <check> --check` prints there, and for setup and build the bead's
+// note of them. It judges that fail and reads none of its own, so a run that
+// replaces the record after the caller read it, and marks its own fail, cannot
+// excuse the fail the caller holds. A mark holds only at its commit, for that
+// very fail, and while a tracker it names is open. A tracker that does not read
+// is not open, and is reported as unread, never as closed.
+func Judge(l *ledger.Ledger, co *git.Checkout, bead, check string, fail json.RawMessage) Judgment {
 	at := co.Commit
-	var fail json.RawMessage
-	if validCheck(check) {
-		rec, what, err := recordedFail(co, check)
-		if err != nil {
-			return Judgment{Answer: Unread, Line: err.Error()}
-		}
-		if rec == nil {
-			return Judgment{Answer: NoFail, Line: what + ", so there is no fail to judge"}
-		}
-		fail = rec
+	if what := notAFail(check, at, fail); what != "" {
+		return Judgment{Answer: NoFail, Line: what + ", so there is no fail to judge"}
 	}
 	b, err := readBead(l, bead)
 	if err != nil {
 		return Judgment{Answer: Unread, Line: fmt.Sprintf("%s did not read, so no pre-existing mark is known: %v", bead, err)}
-	}
-	if fail == nil {
-		note, what := notedFail(b, at, check)
-		if note == nil {
-			return Judgment{Answer: NoFail, Line: what + ", so there is no fail to judge"}
-		}
-		fail = note
 	}
 	m := markOf(b, check)
 	if m == nil || m.Commit != at || len(m.Trackers) == 0 {
@@ -183,7 +171,7 @@ func (r *Refusal) Error() string { return r.Reason }
 
 // MarkFail records on bead the judgment that the fail of check recorded at
 // commit is pre-existing, carried by trackers, and returns the mark it wrote.
-// commit must be co's HEAD, and the fail is the one Judge reads there. Every
+// commit must be co's HEAD, and the fail is the one recorded there. Every
 // tracker named must itself be open, because a mark holds only while one is: a
 // tracker that closed is refused with the bead its failure moved to, or with
 // the advice to merge the base in when no open bead carries it. A mark of the
@@ -246,6 +234,33 @@ func MarkFail(l *ledger.Ledger, co *git.Checkout, bead, check, commit string, tr
 		return nil, fmt.Errorf("the mark on %s did not land: %w", bead, err)
 	}
 	return m, nil
+}
+
+// notAFail says why fail, which a caller read of check, is not a fail of it at
+// commit, and is "" when it is one: a record whose result is fail at commit, or
+// for setup and build a note at commit that records the check as fail.
+func notAFail(check, commit string, fail json.RawMessage) string {
+	var fields map[string]any
+	if json.Unmarshal(fail, &fields) != nil || fields == nil {
+		return fmt.Sprintf("the %s record given is not a JSON object", check)
+	}
+	what, outcome := "record", fields["result"]
+	if !validCheck(check) {
+		what, outcome = "note", fields[check]
+	}
+	at, _ := fields["commit"].(string)
+	got, _ := outcome.(string)
+	switch {
+	case at == "":
+		return fmt.Sprintf("the %s %s given names no commit", check, what)
+	case at != commit:
+		return fmt.Sprintf("the %s %s given is of %s, not of %s", check, what, at, commit)
+	case got == "":
+		return fmt.Sprintf("the %s %s given at %s records no outcome of %s", check, what, commit, check)
+	case got != ResultFail:
+		return fmt.Sprintf("the %s %s given at %s records %s, not a fail", check, what, commit, got)
+	}
+	return ""
 }
 
 // recordedFail is the record the record store holds for check at co's HEAD,

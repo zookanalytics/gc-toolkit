@@ -23,12 +23,13 @@
 # commit.
 #
 # A record says what a command did at a commit and never whose failure it is.
-# A fail's line adds what `gctk rig pre-existing` answers of the anchor's mark:
-# "pre-existing, tracked by <trackers>" while the mark holds that very record
-# and a tracker it names is open; why it does not hold when the mark judged
-# another run, names no open tracker or could not be read; and nothing when the
-# anchor carries no mark at <sha>. Only the first calls the fail pre-existing.
-# The anchor is read only when some record fails.
+# A fail's line adds what `gctk rig pre-existing` answers of the anchor's mark
+# of the record the line prints, which gctk judges as given: "pre-existing,
+# tracked by <trackers>" while the mark holds that very record and a tracker it
+# names is open; why it does not hold when the mark judged another run, names
+# no open tracker or could not be read; and nothing when the anchor carries no
+# mark at <sha>. Only the first calls the fail pre-existing. The anchor is read
+# only when some record fails.
 #
 # Exit: 0 printed · 1 nothing printed: the worktree cannot be entered or is not
 # at <sha>, or a temp file is missing · 2 usage, a --worktree with no path
@@ -104,7 +105,7 @@ for CHECK in test lint typecheck; do
         continue
       fi
       if [ "$RC" = 1 ]; then
-        PRE=$("$GCTK" rig pre-existing "$CHECK" --bead "$ANCHOR" 2>"$ERR"); PRC=$?
+        PRE=$("$GCTK" rig pre-existing "$CHECK" --bead "$ANCHOR" --record "$REC" 2>"$ERR"); PRC=$?
         if [ -n "$PRE" ]; then
           LINE="$LINE; $PRE"
         elif [ "$PRC" != 0 ] && [ "$PRC" != 1 ]; then

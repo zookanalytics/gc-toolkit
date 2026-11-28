@@ -324,19 +324,21 @@ HEAD_SHA=$(git -C "$WORKTREE" rev-parse HEAD 2>/dev/null) ||
 #
 # A recorded fail passes only while the work bead's pre-existing mark holds it:
 # the iteration found the same failure red on the base, carried by a tracker,
-# and marked that very record at this HEAD. `gctk rig pre-existing` answers
-# whether the mark holds, which it does only for the record it judged, so a run
-# with another command or scope needs a judgment of its own, and only while a
-# tracker it names is open.
+# and marked that very record at this HEAD. judged gives `gctk rig
+# pre-existing` the record or note read here, and gctk judges that one and
+# reads none of its own, so a run that replaced the record after this read
+# cannot excuse it with a mark of its own fail. A mark holds only for the
+# record it judged, so a run with another command or scope needs a judgment of
+# its own, and only while a tracker it names is open.
 FAILED=""
 UNRECORDED=""
-# judged <check> : a fail at HEAD fails the check unless the work bead's
-# pre-existing mark for it holds there. gctk's exits are graded as --check's
-# are below: a call it refused is a verdict, and an answer it could not give is
-# no verdict.
+# judged <check> <record> : a fail at HEAD fails the check unless the work
+# bead's pre-existing mark for it holds <record>, the record or note of it read
+# here. gctk's exits are graded as --check's are below: a call it refused is a
+# verdict, and an answer it could not give is no verdict.
 judged() {
 	local why rc
-	why=$(cd "$WORKTREE" && "$GCTK" rig pre-existing "$1" --bead "$ISSUE" 2>"$RIG_ERR")
+	why=$(cd "$WORKTREE" && "$GCTK" rig pre-existing "$1" --bead "$ISSUE" --record "$2" 2>"$RIG_ERR")
 	rc=$?
 	cat "$RIG_ERR" >&2
 	case "$rc" in
@@ -409,7 +411,7 @@ for CHECK in test lint typecheck; do
 		UNRECORDED="$UNRECORDED $CHECK"
 		continue
 	fi
-	[ "$RC" = 0 ] || judged "$CHECK"
+	[ "$RC" = 0 ] || judged "$CHECK" "$REC"
 done
 
 # --- 6. setup and build must have passed at THIS HEAD ------------------------
@@ -435,7 +437,7 @@ else
 	for CHECK in setup build; do
 		case "$(printf '%s' "$NOTE" | jq -r --arg k "$CHECK" '.[$k] // ""' 2>/dev/null)" in
 		pass | none) ;;
-		fail) judged "$CHECK" ;;
+		fail) judged "$CHECK" "$NOTE" ;;
 		*) FAILED="$FAILED $CHECK" ;;
 		esac
 	done

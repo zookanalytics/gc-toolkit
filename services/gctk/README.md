@@ -140,8 +140,9 @@ a key rig declares through the ledger, in one write that nothing reads back. A r
 a commit and never whose failure it is: a caller that judges a recorded fail
 pre-existing, red on the target too and carried by a tracker, marks it on a
 bead with `gctk rig pre-existing`, and the self-review's exit condition and
-`review-evidence.sh` ask the same verb whether the mark holds, which it does
-only for the fail it judged and while a tracker it names is open.
+`review-evidence.sh` ask the same verb whether the mark holds the record they
+read, which they pass it with `--record`. It holds only for the fail it judged
+and while a tracker it names is open.
 `gctk rig <check> --help` states the flags, which record answers a call, and
 the exit codes. `specs/tk-1hazlo2/rig-checks.md`
 records the design and its measured cost.

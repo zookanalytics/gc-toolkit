@@ -804,7 +804,7 @@ keys = [
 #   the loop only when it names the live HEAD and each command the step
 #   declares, a command the step does not declare having nothing to match, with
 #   neither one failed, or with a fail whose pre-existing mark holds this very
-#   note, as `gctk rig pre-existing` reads it. Each run of the step rewrites it.
+#   note, as `gctk rig pre-existing` judges it. Each run of the step rewrites it.
 #   Absent means no run noted them. Never cleared.
 # aborted_at — RETIRED for the self-review loop. `self-review-exhausted`,
 #   which self-review-check.sh stamped on the budget's last failing attempt.

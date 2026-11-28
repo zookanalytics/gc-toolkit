@@ -190,7 +190,7 @@ reset_env() {
   unset ROOT_ID ISSUE_ID MD_ROOT_ISSUE RUN_BEAD RUN_FAILS GC_COLD SHOW_FAILS_ON
   unset MD_WORK_DIR MD_BRANCH MD_ROUTE MD_ABORTED_AT MD_MAX_ATTEMPTS MD_SUBJECT_MAX
   unset UPDATE_FAILS ITERATION MD_PRE_LINT MD_PRE_TEST MD_SETUP_BUILD MD_PRE_BUILD GCTK MD_NOTES
-  unset TRACKER_ROWS FAIL_ON
+  unset TRACKER_ROWS FAIL_ON STALE_LINT
   unset VAR_BASE VAR_SETUP VAR_TYPECHECK VAR_LINT VAR_BUILD VAR_AFFECTED VAR_TEST
   clear_records
 }
@@ -495,6 +495,10 @@ shim() {
 shim gctk-logged "exec $(printf %q "$GCTK_BUILT") \"\$@\""
 shim gctk-usage 'echo "gctk rig test: unknown flag: --check" >&2; exit 2'
 shim gctk-killed 'kill -KILL $$'
+# A gctk whose --check of lint prints STALE_LINT, a record read before another
+# run replaced it.
+shim gctk-stale "[ \"\$*\" != 'rig lint --check' ] || [ -z \"\${STALE_LINT:-}\" ] || { printf '%s\\n' \"\$STALE_LINT\"; exit 1; }
+exec $(printf %q "$GCTK_BUILT") \"\$@\""
 # A gctk built before the mark question refuses it as an unknown command.
 shim gctk-unasked "[ \"\$2\" != pre-existing ] || { echo 'Error: unknown command \"pre-existing\" for \"gctk rig\"' >&2; exit 2; }
 exec $(printf %q "$GCTK_BUILT") \"\$@\""
@@ -544,6 +548,19 @@ reset_env; VAR_LINT=false; green; record "$WT" lint --command false
 MD_PRE_LINT=$(premark "$HEAD_SHA" "$(recorded lint)" tk-t1); GCTK="$TMP/gctk-unasked"; write_state
 run_case "FAIL when gctk refuses the mark question as wired" 1
 assert_out "quotes gctk's refusal" "lint: gctk rig pre-existing lint refused the call: Error: unknown command \"pre-existing\" for \"gctk rig\""
+
+# --- 4e. a run that replaced the record after this script read it ------------
+# judged gives gctk the record this script read, so the mark of the fail that
+# replaced it holds nothing here. The shim's --check prints the record as read
+# before the other run replaced it, as in the window between the two calls.
+reset_env; VAR_LINT=false; green; record "$WT" lint --command false
+export STALE_LINT; STALE_LINT=$(recorded lint)
+record "$WT" lint --command 'exit 3'
+MD_PRE_LINT=$(premark "$HEAD_SHA" "$(recorded lint)" tk-t1); GCTK="$TMP/gctk-stale"; write_state
+run_case "FAIL when the run that replaced the record read here marked its own fail" 1
+assert_out "says the mark judged another run's fail" "lint: the pre-existing mark on gc-issue at $HEAD_SHA judged another run's fail"
+if grep -qxF "rig pre-existing lint --bead gc-issue --record $STALE_LINT" "$TMP/gctk.calls"; then ok "…asking of the record read here"
+else bad "…asking of the record read here"; sed 's/^/       /' "$TMP/gctk.calls"; fi
 
 # --- 5. fail-closed on an absent worktree ------------------------------------
 reset_env; MD_WORK_DIR="$TMP/does-not-exist"; write_state

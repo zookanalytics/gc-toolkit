@@ -31,7 +31,8 @@ cannot tell a judged fail from a new one. Gas City's check loop
 and reads its exit, and holds no record of a check.
 
 So the pack keeps its key and moves it beside the check records it excuses:
-`gctk rig pre-existing` writes it and answers whether it holds.
+`gctk rig pre-existing` writes it and answers whether it holds of the record
+its caller read, which the caller passes with `--record`.
 
 ## Whether a tracker is still open
 
