@@ -77,7 +77,7 @@ listing.
 A local settings file loads only in a trusted folder: the trust dialog of a new
 folder reads "Trusting this folder loads .claude/settings.local.json". Every
 account profile the city runs on trusts the city root
-(`projects["/Users/gc/Code/loomington"].hasTrustDialogAccepted` in each
+(`projects["<the city root>"].hasTrustDialogAccepted` in each
 profile's `.claude.json`), which covers the agent homes beneath it, and Gas City
 answers a trust dialog at start (`acceptWorkspaceTrustDialog`,
 internal/runtime/dialog.go).
