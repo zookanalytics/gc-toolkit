@@ -283,8 +283,8 @@ no warrant.
   `assets/scripts/gh-origin-guard-codex.sh`, `overlays/gh-origin-guard/`,
   [gh-origin-guard.md](gh-origin-guard.md), and the guard's wiring, which
   carries the `gh-origin-guard` or `gh-origin-guard-codex` name: the overlay
-  stanzas in pack.toml, the hook in the work-context and cycle-recycle overlays,
-  and each Codex agent's `pre_start`.
+  stanzas in pack.toml, the hook in each other overlay that registers it, and
+  each Codex agent's `pre_start`.
 - **Stands in for.** Scoping an agent's outbound writes to the repositories its
   rig owns.
 - **Evidence.**
@@ -299,7 +299,7 @@ no warrant.
     `push-branch` and `create-pr` commands write as a GitHub App installation,
     so GitHub holds those writes to the installation's repositories. It scopes
     no agent's own `gh`.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main ffd9f6b0cb68 and
+- **Verified.** 2026-11-28, at `gastownhall/gascity` main aa76ef5838d3 and
   `gastownhall/gascity-packs` main 44b9db7168f6. The config reference's
   `[github]` table declares pull-request monitors, whose `authors` allow-list
   scopes the pull requests a monitor acts on, and scopes no agent's writes.

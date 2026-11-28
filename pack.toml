@@ -17,24 +17,38 @@
 # extends = ["mol-polecat-base"], which resolves through the formula search
 # path to the core pack (specs/2026-08-rewrite/plan.md:62).
 #
-# OVERLAY WIRING. Claude-hook overlays (overlays/cycle-recycle,
-# overlays/work-context, overlays/gh-origin-guard) are staged into an agent's
-# work dir via `overlay_dir`, which the pack format carries only on
-# [[patches.agent]] — agent.toml has no overlay key. A patch modifies an
-# EXISTING agent, and a pack may patch its own, so each stanza below targets one
-# of our native agents and carries nothing but the overlay.
+# OVERLAY WIRING. The overlays under overlays/ carry Claude hooks and settings,
+# and they are staged into an agent's work dir via `overlay_dir`, which the pack
+# format carries only on [[patches.agent]] — agent.toml has no overlay key. A
+# patch modifies an EXISTING agent, and a pack may patch its own, so each stanza
+# below targets one of our native agents and carries nothing but the overlay.
 #
-# An agent takes exactly ONE overlay_dir, so an agent that needs both its own
-# hook and the shared gh guard gets the guard registered inside its own
-# overlay's settings.json rather than a second stanza. Every agent must end up
-# with the guard: assets/scripts/gh-origin-guard-wiring.test.sh enumerates
-# agents/ and fails when one is left uncovered. The codex agents
+# An agent takes exactly ONE overlay_dir, so an agent whose overlay carries
+# anything of its own, a hook or the unattended settings below, gets the shared
+# gh guard registered inside that overlay's settings.json rather than a second
+# stanza. Every agent must end up with the guard:
+# assets/scripts/gh-origin-guard-wiring.test.sh enumerates agents/ and fails
+# when one is left uncovered. The codex agents
 # (polecat-codex, converse-codex-sol, converse-codex-astra, converse-codex) read
 # no .claude/settings.json and take no overlay; each registers the guard in the
 # Codex home through its pre_start (docs/gh-origin-guard.md, "Codex").
 #
 # cycle-recycle and work-context self-gate by role and are safe no-ops
 # elsewhere; the gh guard applies to every role, so it does not.
+#
+# UNATTENDED SESSIONS. Each overlay an unattended Claude role takes carries
+# .claude/settings.local.json, which keeps out of its sessions the skills no
+# formula, prompt or script here calls: those synced from the account's
+# claude.ai skills and plugins, the skills bundled with Claude Code, and the
+# built-in plugin-authoring skill. Claude Code reads syncClaudeAiSkills and
+# syncClaudeAiPlugins from a local, user, managed or --settings file and never
+# from the shared .claude/settings.json, so the keys ride the local file. The
+# attended roles take overlays/gh-origin-guard, which has no such file, so a
+# person's sitting keeps every skill.
+# assets/scripts/unattended-skills-wiring.test.sh holds each agent to its side.
+# Gas City copies an overlay's files into the work dir at each start and never
+# deletes one, so a key comes out by editing the file: a deleted file's last
+# copy stays in force in every home.
 
 [pack]
 name = "gc-toolkit"
@@ -107,12 +121,15 @@ name = "mayor"
 overlay_dir = "overlays/gh-origin-guard"
 
 [[patches.agent]]
-name = "proactive"
-overlay_dir = "overlays/gh-origin-guard"
-
-[[patches.agent]]
 name = "demo"
 overlay_dir = "overlays/gh-origin-guard"
+
+# The proactive pool runs no hook of its own, but no person attends its
+# sessions, so it takes an overlay of its own that carries the gh guard and the
+# unattended settings (UNATTENDED SESSIONS, above).
+[[patches.agent]]
+name = "proactive"
+overlay_dir = "overlays/proactive"
 
 # Named singletons. The pool templates (polecat, polecat-codex, proactive) need
 # no stanza, since instance expansion is their lifecycle, and neither do the

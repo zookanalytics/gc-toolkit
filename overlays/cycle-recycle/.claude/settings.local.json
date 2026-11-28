@@ -1,0 +1,8 @@
+{
+  "disableBundledSkills": true,
+  "enabledPlugins": {
+    "cc-plugin-plugin-authoring@builtin": false
+  },
+  "syncClaudeAiPlugins": false,
+  "syncClaudeAiSkills": false
+}

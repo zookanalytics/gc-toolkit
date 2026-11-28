@@ -334,20 +334,12 @@ The hook inspects the command an agent types into Bash. These are outside it:
 
 ## Wiring
 
-A Claude agent takes exactly one `overlay_dir`. Agents that already ship a hook
-get the guard registered inside their own overlay's `settings.json`, and the rest
-take `overlays/gh-origin-guard`. A Codex agent reads no `.claude` overlay and runs
-`gh-origin-guard-codex.sh` as `pre_start` instead ([Codex](#codex)):
-
-| Registration | Agents |
-|---|---|
-| `overlays/work-context` | polecat |
-| `overlays/cycle-recycle` | refinery, witness, deacon |
-| `overlays/gh-origin-guard` | converse-claude-opus, converse-claude-fable, converse-opus, converse-fable, mechanik, po, proactive, demo |
-| the Codex home, by `pre_start` | polecat-codex, converse-codex-sol, converse-codex-astra, converse-codex |
-
-converse-opus, converse-fable and converse-codex are the converse templates
-engage withdraws, kept configured for the sittings already open on them.
+A Claude agent takes exactly one `overlay_dir`, and the `[[patches.agent]]`
+stanzas in `pack.toml` say which one each agent takes. An agent whose overlay
+carries anything of its own, a hook or the settings of an unattended session,
+gets the guard registered inside that overlay's `settings.json`, and the rest
+take `overlays/gh-origin-guard`. A Codex agent reads no `.claude` overlay and
+runs `gh-origin-guard-codex.sh` as `pre_start` instead ([Codex](#codex)).
 
 Every registration runs the same command, which resolves the script from
 `$GC_RIG_ROOT` and then from `$GC_CITY_PATH/rigs/gc-toolkit`. Both are set by
