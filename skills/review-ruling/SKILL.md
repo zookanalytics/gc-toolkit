@@ -109,25 +109,48 @@ Then push as the step says, even when the round has no commits to push.
 
 ## A requirement the change promises
 
-The change promises what the PR's bead asks for, which `gc bd show <pr-bead>`
-prints, and what the PR's summary says it does. A point that shows the change
-falls short of a requirement it promises is must-fix, whatever grade its source
-gives it, and never deferred: the round makes its fix wherever its code sits,
-in code the PR does not touch too. A summary that discloses the gap beside a
-bead filed for the rest does not meet the requirement. Where the summary alone
-claims more than the PR's bead asks for, the fix can instead make the summary
-say what the change does.
+The change promises each requirement stated in the PR's bead, as
+`gc bd show <pr-bead>` prints it, or in the part of a design or a plan that the
+bead points the change at. A requirement is stated for a point when a sentence
+there names what the change must do in the case the point is about, such as the
+path, the file or the behavior the point finds missing. Quote that sentence in
+the ruling's reason, and only that sentence, so the answer on the PR shows why
+the change owes the fix.
+
+A point that shows the change falls short of a stated requirement is must-fix,
+whatever grade its source gives it, and never deferred: the round makes its fix
+wherever its code sits, in code the PR does not touch too. A summary that
+discloses the gap beside a bead filed for the rest does not meet the
+requirement.
 
 Put the point to the operator as a question instead (A question only a person
 can answer, below) in either of these cases:
 
 - The round cannot make the fix, such as a fix in software the rig does not
-  own.
+  own or one that must wait for other work to land.
 - The only fix in reach is heavier than the gap warrants.
 
-The question asks whether the PR waits until it meets the requirement or the
-requirement leaves what the change promises. The round never narrows the
-promise on its own.
+The question quotes the requirement's sentence and asks whether the PR waits
+until it meets the requirement or the requirement leaves what the change
+promises. The round never drops a stated requirement on its own, in a fix for
+another point too: when the fix a point needs would leave a stated requirement
+unmet, put that point to the operator as the same question.
+
+The change does not promise either of these, and a fix for one that reaches
+outside the reviewed diff goes to a bead of its own (A fix outside the reviewed
+diff, below):
+
+- Something no stated requirement names. A sentence that names no case, such
+  as a goal the change serves or an ask to keep all of today's behavior, states
+  no requirement for any one case, even where a reading of it would call the
+  point owed.
+- Something only the PR's summary says the change does.
+
+Where only the summary says the change does something its code does not do,
+correct the summary so it says what the change does (A fix in the PR's title
+or summary, above), and rule the point must-fix with `"summary": true`. A fix
+to the code that reaches outside the reviewed diff still goes to a bead of its
+own, which `review-run.sh defer` files and the ruling's reason names.
 
 ## A fix outside the reviewed diff
 
@@ -140,8 +163,11 @@ A fix goes to a bead of its own when both of these hold:
 
 `review-run.sh defer` files that bead waiting on the PR's bead, armed to start
 once the PR lands, with the PR's target as its own. Rule the point deferred,
-and name the bead in the reason. The PR stays the change the operator
-reviewed.
+and name the bead in the reason. A site outside the diff that shares the cause
+of a point the round fixes inside it meets the same two conditions, even where
+the point's failure can still happen through that site until its bead lands.
+When its fix goes to a bead, the reason of that point's must-fix ruling names
+the bead. The PR stays the change the operator reviewed.
 
 ## A person's comment
 
