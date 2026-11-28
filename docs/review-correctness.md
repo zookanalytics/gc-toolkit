@@ -291,18 +291,21 @@ helm-svc, so its Go tests are all that test helm's Go code.
   through the supervisor API, whose cached answer can lag a write just made.
   The doc comment on `ShowCached` in `internal/gcbd/gcbd.go` lists what the
   cached row leaves out or recasts, of the fields `Bead` decodes.
-- **A cached read is judged by its callers.** A read takes `ShowCached` only
-  when the row carries every field the read uses, and nothing written,
-  posted, dispatched or put to a person depends on the answer before a fresh
-  read replaces it. Such a read says why where it does. Whether anything
-  depends on the answer is judged by what every caller of the command or
-  function does with it, not by the read's own code. A command that only
-  prints still decides a write when a caller writes a label from what it
-  prints. `git grep -n -F -e '<the command or function>'` lists the callers
-  to read.
-  Every other read uses `gcbd.Show`, which forks `gc bd`. A bead that cannot be
-  read comes back nil, and the caller refuses to act rather than read it as
-  empty.
+- **When a read takes the cached copy.** A read takes `ShowCached` only when
+  each of these holds:
+  - The row carries every field the read uses.
+  - Nothing written, posted, dispatched or put to a person depends on the
+    cached answer.
+  - A fresh read from the store replaces the cached answer before anything
+    acts on the bead.
+- **A cached read is judged by its callers.** Whether anything depends on a
+  cached answer is judged by what every caller of the command or function does
+  with it, not by the read's own code. A command that only prints still
+  decides a write when a caller writes a label from what it prints.
+  `git grep -n -F -e '<the command or function>'` lists the callers to read. A
+  read that takes `ShowCached` says why where it does. Every other read uses
+  `gcbd.Show`, which forks `gc bd`. A bead that cannot be read comes back nil,
+  and the caller refuses to act rather than read it as empty.
 - **Child process groups.** `Run` in `internal/rig/run.go` runs the rig's
   check commands in a process group of its own, out of reach of the order
   runner's group stop. A SIGTERM or SIGINT that reaches gctk during the call
