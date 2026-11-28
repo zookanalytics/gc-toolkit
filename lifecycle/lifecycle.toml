@@ -858,12 +858,15 @@ keys = [
   # RETIRED. GitHub's mergeStateStatus at a head, `<value>@<oid>`. Nothing
   # writes or reads it: the saved read holds the merge state.
   "pr_merge_state",
-  # The old receipts' watermarks, one per id space: the highest id the old
-  # intake routed among the inline comments, the counted reviews' messages and
-  # the conversation comments.
-  "pr_comment_watermark", "pr_review_watermark", "pr_issue_comment_watermark",
-  # What the old intake routed a PR's last batch of posts to:
-  # `rework:<bead-id>` or `human:<gate-id>`.
+  # The old receipts' watermark for the inline comments: the highest id the old
+  # intake routed among them.
+  "pr_comment_watermark",
+  # RETIRED. The old receipts' watermarks for the counted reviews' messages and
+  # for the conversation comments, each the highest id the old intake routed in
+  # its id space. Nothing writes or reads them.
+  "pr_review_watermark", "pr_issue_comment_watermark",
+  # RETIRED. What the old intake routed a PR's last batch of posts to:
+  # `rework:<bead-id>` or `human:<gate-id>`. Nothing writes or reads it.
   "pr_comment_disposition",
   # The old intake's batch ledgers, one per id space: one
   # `<disposition>|<exclusive floor>|<inclusive mark>` record per batch, oldest
@@ -882,9 +885,12 @@ keys = [
   # signoff.sh reads it for the same test. Absent or malformed, every post under
   # the city's login is the city's own. Never cleared.
   "pr_provenance_since",
-  # How far past the watermarks the old intake had read the review threads as
-  # answered, for the inline comments and the counted reviews' messages.
-  "pr_comment_answered", "pr_review_answered",
+  # How far past its watermark the old intake had read the inline comments'
+  # review threads as answered.
+  "pr_comment_answered",
+  # RETIRED. How far past its watermark the old intake had read the counted
+  # reviews' messages as answered. Nothing writes or reads it.
+  "pr_review_answered",
   # RETIRED. The rank the anchor's PR-finishing work was last settled at.
   # Nothing writes or reads it: the priority reconcile settles that work at the
   # rank the priority function reads (docs/steering.md#pr-finishing-work).
@@ -1556,7 +1562,10 @@ keys = [
 #   with the branch the work is cut on, since the claim stamps the pool
 #   worktree's base checkout. The lifecycle writer's transition into `merged`
 #   writes gc.work_commit (merged_sha) and gc.work_branch (merged_target) from
-#   the landing it records, when that landing names both.
+#   the landing it records, when that landing names both. The landing order
+#   (`gctk pr reconcile`) writes them from a verified merge, the merge commit and
+#   the target it fetched that commit on, in the close that lands the PR's bead
+#   and in the exception it records when bd refuses that close.
 #   mol-refinery-patrol.toml's rework hand-back close writes them from the head
 #   it read back from origin and the branch that head is on. The close of an ask
 #   an earlier round of the run fixed, by `gctk review passed --record`, writes
@@ -1581,7 +1590,8 @@ keys = [
 #   like gc.outcome: the runtime's work-record gate checks it when a plain task
 #   bead closes, and warns on a missing or unknown value unless
 #   GC_WORK_RECORD_ENFORCE makes it block the close. The pack stamps `shipped`
-#   from the lifecycle writer's transition into `merged`, from
+#   from the lifecycle writer's transition into `merged`, from the landing
+#   order's record of a verified merge, from
 #   mol-refinery-patrol.toml's rework hand-back close, from the review loop's
 #   check (`gctk review passed --record`) closing an ask an earlier round fixed
 #   and from the gascity-keeper sub-pack's landing check closing a landed

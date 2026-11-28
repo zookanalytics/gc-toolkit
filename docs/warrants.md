@@ -142,7 +142,7 @@ no warrant.
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, rebases a rejected branch, and at the handoff detaches the tree
   and deletes its branch.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main 572f981c6168 and
+- **Verified.** 2026-11-26, at `gastownhall/gascity` main d38ec7842f8d and
   `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup`: no end
@@ -170,9 +170,10 @@ no warrant.
   - Scheduled `gc dolt compact` skips a store below the commit-count threshold
     (`docs/runbooks/dolt-compact.md`). A store stranded below it is reclaimed
     only by an operator, either with `gc dolt compact --gc-only --only-db`
-    against the live server or with the offline `dolt gc` procedure
+    against the live server, which skips a store any session is connected to,
+    or with the offline `dolt gc` procedure, which stops the city first
     (`docs/troubleshooting/dolt-bloat-recovery.md`).
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main 572f981c6.
+- **Verified.** 2026-11-26, at `gastownhall/gascity` main 44246e7f5.
 - **Retires when.** The supervisor wires `DOLT_GC`, and the maintenance doc
   drops its observe-only note.
 
@@ -473,10 +474,9 @@ no warrant.
   state and its approvals (`redPlans`, `redOn` and `decideRed` in
   `services/gctk/pr/redchecks.go`), and compares each owned PR's saved labels with the ones the store derives (`labelPlans` in
   `services/gctk/pr/labels.go`), and the PR watch itself, which compares a
-  PR's signs with the ones each part keeps and reads again a conversation part
-  that holds no list of untaken posts or a checks part that holds no suites
-  (`moved` in `services/gctk/pr/saved.go`), and the net's full read with each
-  part's facts (`differs` there).
+  PR's signs with the ones each part keeps (`moved` in
+  `services/gctk/pr/saved.go`), and the net's full read with each part's facts
+  (`differs` there).
 - **Stands in for.** A record of GitHub's facts about a pull request, kept on
   the bead that owns it, from which a display derives the PR's status in place
   of reading GitHub, from which the landing order finds and does its work, and
