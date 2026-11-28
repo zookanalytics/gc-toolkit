@@ -28,9 +28,9 @@ against the supervisor's `/v0/city/<city>/bead/<id>` and
 | Primitive | What it gives | The reason Gas City gives |
 |---|---|---|
 | `beadFromNativeIssue` (`internal/beads/native_dolt_store.go:3395`), the native store's conversion of a stored issue into the row | The created time and never the update time. No native-store file under `internal/beads` sets `UpdatedAt`, where BdStore (`bdstore.go:1274`), the doltlite read store (`doltlite_read_store.go:1568`) and MemStore (`memstore.go:187`) each fill it. The beads library's issue carries the time (`types.Issue.UpdatedAt` in `github.com/steveyegge/beads` v1.3.4) | None. `beads.Bead` says only "UpdatedAt is zero for legacy beads; UpdatedBefore falls back to CreatedAt" (`beads.go:134`), and a native row is not a legacy bead. It is a fault, as the last section says |
-| `beads.Bead` (`internal/beads/beads.go:127`), the row `humaHandleBeadGet` serves (`internal/api/huma_handlers_beads.go:751`, which answers `IndexOutput[beads.Bead]`) | No template flag among its fields | Its model: "Bead is a single unit of work in Gas City. Everything is a bead: tasks, mail, molecules, convoys." A template is none of these |
+| `beads.Bead` (`internal/beads/beads.go:127`), the row `humaHandleBeadGet` serves (`internal/api/huma_handlers_beads.go:751`, which answers `IndexOutput[beads.Bead]`) | No template flag among its fields | None. `beads.Bead` declares no template field, so none of Gas City's stores fills one, and its doc says nothing of templates. Gas City's listing keeps template rows: `nativeListReadRequest` (`internal/beads/native_dolt_store_read_roles.go:81`) sets `IncludeTemplates: true`, and its comment says the include flags lift bd's type and plane suppressions "in the same spirit" as `AllFlag`, which keeps rows a default filter would drop. So a template can reach the row with no field that marks it a template |
 | `nativePriorityFromIssue` (`native_dolt_store.go:3445`) | nil for a priority of 2, so the row leaves the priority out (`json:"priority,omitempty"`) | "Upstream beads stores omitted priority as P2. Gas City's Store surface represents that unset/default state as nil, matching BdStore's sparse JSON decode semantics for callers that distinguish unset from explicit." It holds for Gas City's readers. gctk's `PriorityInt` reads a row with no priority as 0, so a cached read of a priority-2 bead reads priority 0 |
-| `Dep` (`beads.go:1044`), which `beadFromNativeIssue` fills (`native_dolt_store.go:3428`) | Each dependency as `issue_id`, `depends_on_id` and `type`, which names the far bead by id alone | Its model names an edge by its two ids. `GET /v0/city/{city}/bead/{id}/deps` (`humaHandleBeadDeps`, `huma_handlers_beads.go:774`) lists a bead's children, not the far beads of its edges. A `gc bd show` row carries each far bead's own row with the edge's `dependency_type`, which `gcbd.Client.Blockers` reads |
+| `Dep` (`beads.go:1044`), which `beadFromNativeIssue` fills (`native_dolt_store.go:3428`) | Each dependency as `issue_id`, `depends_on_id` and `type`, which names the far bead by id alone | Its model: "Dep represents a dependency relationship between two beads. The IssueID depends on (is blocked by) DependsOnID." (`beads.go:1041`). `GET /v0/city/{city}/bead/{id}/deps` (`humaHandleBeadDeps`, `huma_handlers_beads.go:774`) lists a bead's children, not the far beads of its edges. A `gc bd show` row carries each far bead's own row with the edge's `dependency_type`, which `gcbd.Client.Blockers` reads |
 
 ## Measured
 
@@ -67,6 +67,8 @@ its update time. It is about one line and a test. It is filed as held work in
 the store of the rig that builds the city's gc, for the operator to place, and
 the PR summary names the bead.
 
-The template flag, the priority and the dependencies are Gas City's row as it is
-designed, so they have no fix at the source. gctk reads such a field through
-`gcbd.Show`.
+The priority and the dependencies are Gas City's row as it is designed, for the
+reasons the table cites, so they have no fix at the source. Gas City gives no
+reason for leaving out the template flag. No bead in this store is a template, so
+the gap fires 0 times here, and nothing is filed at the source for it. gctk reads
+any of these fields through `gcbd.Show`.
