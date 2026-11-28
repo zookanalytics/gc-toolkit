@@ -204,8 +204,8 @@ every ten seconds while one is on screen and the operator has been at the form
 in the last two minutes. A key, a paste or a return to the form's terminal
 counts, and the terminal says when the operator returns only if it reports
 focus. Once two minutes pass with none of them, the page stops reading the
-city and says when its rows were read. The next key, or the return to the
-terminal, reads the city at once and starts the ten-second reads again. So a
+city and says when its rows were read. The next key, paste or return to the
+terminal reads the city at once and starts the ten-second reads again. So a
 form left open on a list page reads nothing while nobody is at it, and a page
 watched without a key stops reading as well.
 
@@ -223,8 +223,8 @@ for a po that has never run. The session is the one the city's agent roster
 for, or several, is not listed. When the roster cannot be read, the page lists
 no seat and says the seats did not read, and the other pages still list. A
 suspended rig's po reads rig suspended, since Gas City starts no session in a
-suspended rig, and the page says why it cannot start and how to resume the rig. The page reads the city again on the list pages' schedule
-(*The way in*, above). ↑/↓ pick a seat, a line says what Enter does for it, and
+suspended rig, and the page says why it cannot start and how to resume the rig. The page reads the city again on the list pages' schedule,
+above. ↑/↓ pick a seat, a line says what Enter does for it, and
 Enter leaves the terminal and then runs the seat's command, `gc-helm mechanik`,
 `gc-helm mayor` or `gc-helm po --rig <name>`, as the form runs a
 conversation's attach. So all the command prints stays on the terminal and its
