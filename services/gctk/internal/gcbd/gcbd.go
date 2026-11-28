@@ -600,11 +600,14 @@ func (c *Client) Show(id string) *Bead { return c.showViaExec(id) }
 // path is on: a GET against the daemon's pooled Dolt connection, which neither
 // forks nor opens a connection of its own. The daemon's cache can lag a fresh
 // write, and its bead payload is Gas City's row rather than bd's. It carries
-// no notes, no close time, and no await type or await id, the fields that
-// tell a human gate from another gate. Its status is open, in_progress or
-// closed, with every other bd status, such as blocked or deferred, read as
-// open. Each metadata value is a string, so a stored false reads "false"
-// (specs/tk-ivqez0f/gas-city-search.md). So its answer can differ from Show's,
+// no notes, no close time, no update time, no template flag, and no await type
+// or await id, the fields that tell a human gate from another gate. Its status
+// is open, in_progress or closed, with every other bd status, such as blocked
+// or deferred, read as open. A bead at priority 2 has no priority, which
+// PriorityInt reads as 0. Each dependency names its far bead by id alone. Each
+// metadata value is a string, so a stored false reads "false" and a stored
+// null "null" (specs/tk-ivqez0f/gas-city-search.md,
+// specs/tk-kivj0my/gas-city-search.md). So its answer can differ from Show's,
 // and a caller takes it by name, only where a read one pass stale decides
 // nothing that matters and needs none of what the payload leaves out or
 // recasts. Only a 200 that decodes to a bead is trusted; a non-200 (including
