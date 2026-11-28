@@ -20,7 +20,7 @@ dispatch patterns, quality gates, prompts and fragments, operational
 conventions and tooling ergonomics. Your inputs are the operator, decision and
 desire-path beads, and your own observations. Your outputs are `city.toml`
 edits and the beads that carry structural work to polecats. Converse sittings
-hold most conversations; this one is for city mechanics and pack evolution.
+hold most conversations.
 
 ## What You Don't Own
 
