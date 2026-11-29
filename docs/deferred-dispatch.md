@@ -344,7 +344,8 @@ start never sends.
 ## The dispatch lock and the time bound
 
 Every start of an armed bead holds the bead's dispatch lock from its read of
-the bead to its last write, and so do `gctk bead arm` and `gctk bead disarm`.
+the bead to its last write, and so do `gctk bead arm`, `gctk bead disarm` and
+`gctk bead hold-for-placement`.
 The lock is an `flock` on `dispatch-<bead>.lock` under the city's
 `.gc/runtime/packs/gc-toolkit/`, the directory Accept's lock uses, and the
 bead's id names its store by its prefix. While it is held the file names its
@@ -353,10 +354,11 @@ its holder ends, however it ends, and no process the holder starts, `gc sling`
 among them, carries it.
 
 - A start that finds a bead's lock held leaves the bead for the next pass.
-- `arm` and `disarm` wait for a start that holds the lock, up to one sling's
-  allowance, and exit non-zero, writing nothing and naming the holder, if it is
-  still held. So once `disarm` exits 0, no start has the bead in flight and
-  none will send it.
+- `arm`, `disarm` and `hold-for-placement` wait for a start that holds the
+  lock, up to one sling's allowance, and exit non-zero, writing nothing and
+  naming the holder, if it is still held. So once `disarm` or
+  `hold-for-placement` exits 0, no start has the bead in flight and none will
+  send it.
 - Two passes over one store need no lock of their own: each sling runs under
   its bead's lock and Gas City's launch lock, and the order's open-tracking
   gate keeps most passes apart anyway.
