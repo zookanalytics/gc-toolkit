@@ -28,12 +28,12 @@
 # fetch fails is skipped, with nothing touched or filed, and is left with an
 # empty FETCH_HEAD, which doctor/check-pour-text-current reports, while a pass
 # whose fetch works leaves FETCH_HEAD listing what it fetched; (l) a
-# fast-forward the city's config does not load with, in a checkout a pack of
-# the city comes from, is held and put to a person with gc's error lines and the
-# incoming commits, and goes once the config loads, while a config that fails
-# with both trees holds nothing, and a checkout no pack comes from or one
-# already at its remote runs no check; (m) no escalation tells a person to run
-# git reset --hard or --keep.
+# fast-forward the city's config does not load with is held and put to a person
+# with gc's error lines and the incoming commits, whether the city imports the
+# checkout's pack or only another pack does, and goes once the config loads,
+# while a config that fails with both trees holds nothing, a checkout no pack
+# comes from fast-forwards on one check, and one already at its remote runs no
+# check; (m) no escalation tells a person to run git reset --hard or --keep.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -150,22 +150,12 @@ case "$1" in
       close) sed -i.bak "s/^\($1\)|\([^|]*\)|open/\1|\2|closed/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
     esac ;;
   config)
-    # config show --json --city <dir>: the import sources gc parses, each source
-    # line of <dir>/city.toml as a rig's and each of <dir>/pack.toml as the
-    # city's own. config show --validate --city <dir>: the load fails when a
-    # fragment <dir>/city.toml includes is missing, or when <dir>/city.toml
-    # names an agent that no pack it or <dir>/pack.toml imports defines, as Gas
-    # City's does, and warns either way.
-    dir=""; json=""
-    while [ $# -gt 0 ]; do [ "$1" = "--city" ] && dir="$2"; [ "$1" = "--json" ] && json=1; shift; done
-    if [ -n "$json" ]; then
-      printf '%s\n' "$dir" >> "$FAKE_CONFIG_READS"
-      sources() { sed -n 's/^source = "\(.*\)"$/\1/p' "$1" 2>/dev/null \
-        | jq -Rn '[inputs | {Source: .}] | to_entries | map({key: "p\(.key)", value}) | from_entries'; }
-      jq -n --argjson city "$(sources "$dir/pack.toml")" --argjson rig "$(sources "$dir/city.toml")" \
-        '{config: {Imports: $city, Rigs: [{Name: "app", Imports: $rig}]}}'
-      exit 0
-    fi
+    # config show --validate --city <dir>: the load fails when a fragment
+    # <dir>/city.toml includes is missing, or when <dir>/city.toml names an
+    # agent that no pack defines, among those it or <dir>/pack.toml imports and
+    # those their own pack.toml imports, as Gas City's does, and warns either way.
+    dir=""
+    while [ $# -gt 0 ]; do [ "$1" = "--city" ] && dir="$2"; shift; done
     printf '%s\n' "$dir" >> "$FAKE_CONFIG_CALLS"
     echo "gc config show: warning: a warning the check leaves out" >&2
     for fragment in $(sed -n 's/^include = \["\(.*\)"\]$/\1/p' "$dir/city.toml"); do
@@ -174,7 +164,9 @@ case "$1" in
         exit 1
       fi
     done
-    packs=$(cat "$dir/city.toml" "$dir/pack.toml" 2>/dev/null | sed -n -E 's#^source = "(\./|//)?(.*)"$#\2#p')
+    sources() { sed -n -E 's#^source = "(\./|//)?(.*)"$#\2#p' "$@" 2>/dev/null; }
+    packs=$(sources "$dir/city.toml" "$dir/pack.toml")
+    for pack in $packs; do packs="$packs $(sources "$dir/$pack/pack.toml")"; done
     rig=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$dir/city.toml"); i=0
     for agent in $(sed -n 's/^agent = "\(.*\)"$/\1/p' "$dir/city.toml"); do
       found=""
@@ -224,7 +216,7 @@ chmod +x "$TMP/bin/human-gate.sh"
 
 export PATH="$TMP/bin:$PATH" FAKE_RIGS_JSON="$TMP/rigs.json" FAKE_LEDGER="$TMP/ledger"
 export GC_RECONCILE_HUMAN_GATE_TOOL="$TMP/bin/human-gate.sh" FAKE_ESCALATIONS="$TMP/escalations"
-export FAKE_RETRACTIONS="$TMP/retractions" FAKE_CONFIG_CALLS="$TMP/config-calls" FAKE_CONFIG_READS="$TMP/config-reads"
+export FAKE_RETRACTIONS="$TMP/retractions" FAKE_CONFIG_CALLS="$TMP/config-calls"
 : > "$TMP/escalations"; : > "$TMP/retractions"
 
 # --- Run 1: alpha advances, beta files a gate, hq is skipped. ----------------
@@ -491,7 +483,6 @@ pack_rig() {
   git -C "$s" push -q "$TMP/$1.git" main
 }
 calls() { wc -l < "$TMP/config-calls" | tr -d ' '; }
-reads() { wc -l < "$TMP/config-reads" | tr -d ' '; }
 
 pack_rig pk
 PK_HEAD="$(git -C "$CITY/rigs/pk" rev-parse HEAD)"
@@ -517,10 +508,9 @@ eq "$(git -C "$CITY/rigs/pk" rev-parse HEAD)" "$(git -C "$TMP/pk.git" rev-parse 
 eq "$(open_count pk)" "0" "the held rig's bead closes once it fast-forwards"
 eq "$(retract_count pk)" "1" "the held rig's gate is withdrawn once it fast-forwards"
 eq "$(calls)" "1" "a fast-forward the config loads with validates the incoming tree alone"
-: > "$TMP/config-calls"; : > "$TMP/config-reads"
+: > "$TMP/config-calls"
 bash "$SCRIPT" >/dev/null
 eq "$(calls)" "0" "a checkout already at its remote runs no check"
-eq "$(reads)" "0" "a checkout already at its remote loads no config to find its packs"
 
 # A config that fails with the tree at HEAD too is no fault of the incoming commits.
 pack_rig pq
@@ -531,19 +521,20 @@ bash "$SCRIPT" >/dev/null
 eq "$(git -C "$CITY/rigs/pq" rev-parse HEAD)" "$(git -C "$TMP/pq.git" rev-parse main)" "a config that fails with both trees holds nothing"
 eq "$(open_count pq)" "0" "a config that fails with both trees files no reconcile bead"
 
-# A checkout no pack of the city comes from runs no check.
+# A checkout no pack of the city comes from fast-forwards on one check, since
+# the config loads with its incoming tree. The city imports pk's pack and names
+# its agent other.
 pack_rig pz
-config_names rigs/pk keeper
+config_names rigs/pk other
 city_rigs pz
 : > "$TMP/config-calls"
 bash "$SCRIPT" >/dev/null
-eq "$(git -C "$CITY/rigs/pz" rev-parse HEAD)" "$(git -C "$TMP/pz.git" rev-parse main)" "a checkout no pack comes from fast-forwards unchecked"
-eq "$(calls)" "0" "a checkout no pack comes from runs no check"
+eq "$(git -C "$CITY/rigs/pz" rev-parse HEAD)" "$(git -C "$TMP/pz.git" rev-parse main)" "a checkout no pack comes from fast-forwards"
+eq "$(calls)" "1" "a checkout no pack comes from is checked against its incoming tree alone"
 
 # A source Gas City resolves to the checkout holds it however it is spelled:
 # from the city's root with ./ in a rig's imports, and with // in the city's own.
-# In the first, the rig list reaches the city through a symlink, so the
-# checkout's path and the source's agree only as physical paths.
+# In the first, the rig list reaches the city through a symlink.
 pack_rig pd
 PD_HEAD="$(git -C "$CITY/rigs/pd" rev-parse HEAD)"
 config_names ./rigs/pd keeper
@@ -563,6 +554,22 @@ bash "$SCRIPT" >/dev/null
 eq "$(git -C "$CITY/rigs/pe" rev-parse HEAD)" "$PE_HEAD" "a fast-forward is held when the city imports its pack by a source that starts with //"
 eq "$(open_count pe)" "1" "a fast-forward held under a // source files its reconcile bead"
 rm -f "$CITY/pack.toml"
+
+# A pack the city reaches only through another pack's imports holds its
+# checkout the same way: the city imports a wrapper pack from a folder of its
+# own, and the wrapper's pack.toml imports pn's pack.
+pack_rig pn
+PN_HEAD="$(git -C "$CITY/rigs/pn" rev-parse HEAD)"
+mkdir -p "$CITY/packs/wrapper"
+printf '[imports.pn]\nsource = "//rigs/pn"\n' > "$CITY/packs/wrapper/pack.toml"
+config_names packs/wrapper keeper
+city_rigs pn
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pn" rev-parse HEAD)" "$PN_HEAD" "a fast-forward is held when only another pack's imports name its pack"
+eq "$(open_count pn)" "1" "a fast-forward held under another pack's import files its reconcile bead"
+eq "$(calls)" "2" "a pack another pack imports is checked against the incoming tree and the tree at HEAD"
+rm -rf "$CITY/packs"
 
 # The check's copy of the city reads every file the city's load reads, so a
 # fast-forward is held the same way when the city's config takes a fragment by

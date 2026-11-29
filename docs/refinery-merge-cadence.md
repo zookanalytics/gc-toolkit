@@ -861,7 +861,7 @@ otherwise overwrites. A file the incoming commits delete leaves the working
 tree with them when its copy is unmodified, so a change that stops tracking a
 file a live checkout still needs, such as machine-local config, removes an
 unmodified copy of it there. A checkout whose HEAD is off its default branch is
-not fast-forwarded. Nor is a checkout a pack of the city comes from when
+not fast-forwarded. Nor is a checkout under the city's root when
 `gc config show --validate` finds that the city's config does not load with the
 incoming tree but does with the tree at HEAD. A refused fast-forward, a held
 one and a checkout off its default branch each file one idempotent human gate

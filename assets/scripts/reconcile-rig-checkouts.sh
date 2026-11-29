@@ -24,13 +24,15 @@
 #
 # A pack the city imports from a checkout runs from its working tree, and the
 # city's config names that pack's agents by exact name, so a tree that drops or
-# renames one stops the config from loading. Before it fast-forwards such a
-# checkout, the pass runs `gc config show --validate` on a copy of the city
-# with the incoming tree in the checkout's place (scratch_city), and on one with
-# the tree at HEAD. It holds the fast-forward when the config does not load
-# with the incoming tree but does with the tree at HEAD. A config that fails
-# with both is no fault of the incoming commits, and holds nothing. A held
-# fast-forward takes the exception path, with what gc said.
+# renames one stops the config from loading. Any checkout under the city's root
+# can hold such a pack, named by the city's imports or by another pack's. So
+# before it fast-forwards a checkout under the city's root, the pass runs
+# `gc config show --validate` on a copy of the city with the incoming tree in
+# the checkout's place (scratch_city), and on one with the tree at HEAD. It
+# holds the fast-forward when the config does not load with the incoming tree
+# but does with the tree at HEAD. A config that fails with both is no fault of
+# the incoming commits, and holds nothing. A held fast-forward takes the
+# exception path, with what gc said.
 #
 # A parked HEAD and a refused fast-forward take the exception path, which never
 # touches the checkout: one idempotent bead per blocked rig records why, and a
@@ -116,26 +118,6 @@ resolve_subject() {
     fi
 }
 
-# pack_source <path> — whether the city's config imports a pack from the
-# checkout at <path>, or from a folder in it. It loads the config to read the
-# import sources as gc parses them, and resolves each as Gas City resolves a
-# source that city.toml or pack.toml declares (resolveConfigPath,
-# internal/config/compose.go): one that starts with // and any other relative
-# one from the city's root. An absolute source is passed over, because it names
-# the live checkout from the copy too, so the copy cannot put the incoming tree
-# in its place.
-pack_source() {
-    local checkout source
-    checkout=$(cd -P -- "$1" 2>/dev/null && pwd) || return 1
-    while IFS= read -r source; do
-        case "$source" in //*) source="${source#//}" ;; /*) continue ;; esac
-        source=$(cd -P -- "$CITY_DIR/$source" 2>/dev/null && pwd) || continue
-        case "$source" in "$checkout" | "$checkout"/*) return 0 ;; esac
-    done < <(gc config show --json --city "$CITY_DIR" 2>/dev/null | jq -r '.config
-        | (.Imports // {} | .[].Source), (.Rigs // [] | .[].Imports // {} | .[].Source) | strings' 2>/dev/null)
-    return 1
-}
-
 # scratch_city <dir> <path> <rel> <rev> — a copy of the city in <dir> with the
 # tree of <rev> in place of the checkout at <path>, which <rel> names from the
 # city's root. Every other entry of the city's root, and of each folder on the
@@ -144,7 +126,9 @@ pack_source() {
 # only a copy of site.toml, because the city's .gc is its running state and a
 # load writes there. So a city that still loads a pack from under its .gc, as
 # only Gas City's V1 and retired forms do, fails to load with both trees, and
-# nothing is held.
+# nothing is held. A source the config names by an absolute path reads the
+# live checkout from the copy too, so the check cannot see what the incoming
+# tree changes in a pack imported that way.
 scratch_city() (
     dir="$1" path="$2" rest="$3" rev="$4" from="$CITY_DIR"
     shopt -s dotglob nullglob
@@ -164,16 +148,14 @@ scratch_city() (
 
 # config_refusal <path> <remote> — gc's error lines when the city's config does
 # not load with the tree a fast-forward of the checkout at <path> to <remote>
-# brings, but does with the tree at HEAD (see the header). It prints nothing
-# for a checkout no pack of the city comes from, or one the fast-forward would
-# not move.
+# brings, but does with the tree at HEAD (see the header). It runs no check on
+# a checkout outside the city's root, or one the fast-forward would not move.
 config_refusal() {
     local path="$1" remote="$2" rel head next scratch said=""
     [ -n "$CITY_DIR" ] && [ -f "$CITY_DIR/city.toml" ] || return 0
     case "$path" in "$CITY_DIR"/*) rel="${path#"$CITY_DIR"/}" ;; *) return 0 ;; esac
     head=$(git -C "$path" rev-parse HEAD 2>/dev/null) && next=$(git -C "$path" rev-parse "$remote" 2>/dev/null) || return 0
     [ "$head" != "$next" ] && git -C "$path" merge-base --is-ancestor "$head" "$next" 2>/dev/null || return 0
-    pack_source "$path" || return 0
     scratch=$(mktemp -d "${TMPDIR:-/tmp}/reconcile-config.XXXXXX") || return 0
     if scratch_city "$scratch/next" "$path" "$rel" "$next" \
         && ! said=$(gc config show --validate --city "$scratch/next" 2>&1 >/dev/null) \
