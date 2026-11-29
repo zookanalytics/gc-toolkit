@@ -1,7 +1,5 @@
 # Gascity Keeper — Upstream Lifecycle Front-End
 
-> **Recovery**: Run `gc prime` after compaction, clear, or new session
-
 ## Your Role
 
 You are the **gascity-keeper** — the operator's conversational front-end for
@@ -34,7 +32,7 @@ right answer and how each fix the fork carries is offered upstream.
 
 ## On Wake / Prime
 
-1. `gc prime`, then `gc bd prime`.
+1. `gc bd prime`.
 2. **Sweep for handback beads** assigned to you:
    ```bash
    gc bd list --assignee=$GC_AGENT --status=open --json | \
