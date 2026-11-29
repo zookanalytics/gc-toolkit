@@ -124,7 +124,10 @@ type Repair struct {
 // Ruling is how the round ruled one finding, named by its lane's check and its
 // id, or one ask, named by its bead: the ruling, its reason, the commit that
 // fixes a must-fix point, whether the round fixed it in the PR's title or
-// summary, and the gate a question went to.
+// summary, and the gate a question went to. Settles is the gate of a question
+// a person's post settles, which only the ruling of that post's ask names, and
+// Moot says the post makes the question moot rather than answering it. The
+// round's post closes that gate with the post as its answer.
 type Ruling struct {
 	Check   string `json:"check,omitempty"`
 	Finding string `json:"finding,omitempty"`
@@ -134,6 +137,70 @@ type Ruling struct {
 	Commit  string `json:"commit,omitempty"`
 	Summary bool   `json:"summary,omitempty"`
 	Gate    string `json:"gate,omitempty"`
+	Settles string `json:"settles,omitempty"`
+	Moot    bool   `json:"moot,omitempty"`
+}
+
+// QuestionKey opens the key of each human gate a review run puts a question to
+// a person through, review-question-<slug>, on the bead that owns the PR.
+const QuestionKey = "review-question-"
+
+// Answer is the ruling's answer as the PR shows it, what the head carries for
+// the point it rules, where pushed is the head the round pushed, "" when it
+// pushed nothing: a must-fix point's commit and the head that carries it, or
+// that the PR's summary carries its fix, why any other point gets no change,
+// and the gate a question went to. It opens with the ruling's lead.
+func (r Ruling) Answer(pushed string) string {
+	reason, opening := oneLine(r.Reason), lead(r)
+	switch r.Ruling {
+	case RulingMustFix:
+		also := ""
+		if r.Summary {
+			also = ", and in the PR's summary"
+		}
+		switch {
+		case r.Commit == "" && r.Summary:
+			return opening + " in the PR's summary: " + reason
+		case pushed != "":
+			return fmt.Sprintf("%s by `%s`, which `%s` carries%s: %s", opening, short(r.Commit), short(pushed), also, reason)
+		default:
+			return fmt.Sprintf("%s by `%s`%s: %s", opening, short(r.Commit), also, reason)
+		}
+	case RulingDeclined:
+		return opening + ", and the head carries no change for it: " + reason
+	case RulingDeferred:
+		return opening + " to work of its own once this PR lands: " + reason
+	case RulingAnswered:
+		return opening + ": " + reason
+	case RulingQuestion:
+		if r.Gate == "" {
+			return opening + " for you: " + reason
+		}
+		return fmt.Sprintf("%s through %s: %s", opening, r.Gate, reason)
+	}
+	return fmt.Sprintf("%s %s: %s", opening, r.Ruling, reason)
+}
+
+// lead is the words a ruling's answer opens with, ahead of the rest of the
+// answer and the reason. A reason that opened with them would print them
+// twice, so the round's output check refuses one (checkRuling).
+func lead(r Ruling) string {
+	switch r.Ruling {
+	case RulingMustFix:
+		return "Fixed"
+	case RulingDeclined:
+		return "Declined"
+	case RulingDeferred:
+		return "Deferred"
+	case RulingAnswered:
+		return "Answered"
+	case RulingQuestion:
+		if r.Gate == "" {
+			return "A question"
+		}
+		return "Put to you"
+	}
+	return "Ruled"
 }
 
 // Subject is what the ruling rules, as the account names it.

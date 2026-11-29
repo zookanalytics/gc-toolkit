@@ -278,17 +278,6 @@ case "$verb" in
   close)
     id="$1"
     st --arg id "$id" 'map(if .id == $id then .status = "closed" else . end)' ;;
-  mol)
-    case "$1" in
-      wisp)
-        [ -z "${STUB_WISP_FAIL:-}" ] || { echo "pour refused" >&2; exit 1; }
-        n=$(jq 'length' "$STORE"); id="wisp-$n"
-        st --arg id "$id" '. + [{id: $id, title: "mol-refinery-patrol", status: "open", assignee: "", issue_type: "molecule", created_at: "2026-11-12T02:00:00Z", notes: "", metadata: {}}]'
-        printf '{"new_epic_id":"%s"}\n' "$id" ;;
-      burn)
-        [ -z "${STUB_BURN_FAIL:-}" ] || { echo "burn refused" >&2; exit 1; }
-        st --arg id "$2" 'map(select(.id != $id))' ;;
-    esac ;;
   *) echo "gc stub: unsupported bd $verb" >&2; exit 2 ;;
 esac
 GC
@@ -407,9 +396,9 @@ case "$1 $2" in
     done ;;
   "pr compose")
     case " $* " in *" --edit "*) exec "$(dirname "$0")/gctk-real" "$@" ;; esac
-    owner="$3"; shift 3; head=""; target=""; bodyf=""
+    owner="$3"; shift 3; head=""; target=""
     while [ $# -gt 0 ]; do
-      case "$1" in --head) head="$2"; shift ;; --target) target="$2"; shift ;; --body-file) bodyf="$2"; shift ;; esac
+      case "$1" in --head) head="$2"; shift ;; --target) target="$2"; shift ;; esac
       shift
     done
     # The real command refuses a summary region with no --target as usage.
@@ -420,10 +409,8 @@ case "$1 $2" in
     riders=$(awk -v t="--set merged_target=$branch " '$1 == "lifecycle" && index($0, " --to merged ") && index($0 " ", t) { print $3 }' "$LOGS/scripts.log" | paste -sd, -)
     body="<!-- gc:pr-summary -->composed for $owner at $head<!-- /gc:pr-summary -->${riders:+
 riding: $riders}"
-    outcome=written
-    [ -n "$bodyf" ] && grep -qF "at $head" "$bodyf" && outcome=current
-    jq -n --arg t "feat: $owner (${owner})" --arg b "$body" --arg o "$outcome" \
-      '{title: $t, body: $b, summary: $o, branch_beads: "single", branch_bead_count: 1}' ;;
+    jq -n --arg t "feat: $owner (${owner})" --arg b "$body" \
+      '{title: $t, body: $b, summary: "written", branch_beads: "single", branch_bead_count: 1}' ;;
   "pr draft")
     exit "${STUB_DRAFT_RC:-0}" ;;
   "review ask")
