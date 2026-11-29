@@ -1,5 +1,5 @@
 // Package gate is the pack's gate types: bd gates the city closes itself, which
-// no person answers (specs/tk-ai367om/design.md, section 2). It defines one,
+// no person answers (specs/tk-ai367om/design.md, section 2). It defines
 // gctk:needs-review, a staying conversation's gate: its await id is the one
 // piece of work the stay is for, and it blocks the conversation. The landing
 // order resolves it once that work's PR reads needs-review or merging in its
