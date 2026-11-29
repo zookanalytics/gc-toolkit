@@ -272,6 +272,38 @@ func TestPlacementHoldsTheBeadWithItsWait(t *testing.T) {
 	}
 }
 
+// Work intake admits is never held for placement, so a placement that would hold
+// it is refused, and one that finds it held already takes the wait alone.
+func TestPlacementRefusesWorkIntakeAdmits(t *testing.T) {
+	for name, c := range map[string]struct {
+		bead   string
+		change func(*fake.Bead)
+		saying string
+	}{
+		"member":  {"tk-member", nil, "intake admits tk-member, a member of tk-epic"},
+		"anchor":  {"tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"anchor_bead": "tk-anchor"} }, "PR-finishing work of tk-anchor"},
+		"tracker": {"tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"failure_key": "test:TestX"} }, "the tracker of test:TestX"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			x := newWorld(t)
+			if c.change != nil {
+				x.put(c.bead, c.change)
+			}
+			x.refused(Request{Bead: c.bead, For: "tk-blocker", Then: Placement}, c.saying)
+		})
+	}
+	t.Run("held already", func(t *testing.T) {
+		x := newWorld(t)
+		x.put("tk-member", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
+		if _, err := x.wait(Request{Bead: "tk-member", For: "tk-blocker", Then: Placement}); err != nil {
+			t.Fatalf("Wait: %v", err)
+		}
+		if !waitsOn(x.row("tk-member"), "tk-blocker") || x.index("UPDATE") >= 0 {
+			t.Errorf("writes %v, want the wait alone", x.lines())
+		}
+	})
+}
+
 func TestPlacementKeepsAHoldInAnySpelling(t *testing.T) {
 	x := newWorld(t)
 	x.put("tk-new", func(b *fake.Bead) { b.Labels = []string{"Hold:Mayor"} })

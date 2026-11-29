@@ -44,7 +44,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   outcome for it.
 - **`placement`**: the bead waits for the operator to place it as well. It
   joins their placement queue, and once they place it, it starts when the bead
-  it waits on has landed.
+  it waits on has landed. Work the rule lets start by itself, such as an epic's
+  member, is never held for placement, so the command refuses it, and `start`
+  is the outcome for it.
 - **`close`**: the bead's whole job ends once that bead lands. It takes
   `--brief` in place of `--reason` (the next section).
 

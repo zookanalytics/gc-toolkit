@@ -24,7 +24,8 @@
 //     answers in every case but one, work the operator routed in a sitting, which
 //     the caller says.
 //   - placement writes the wait, then holds the bead with hold:mayor and a note,
-//     unless it carries the hold already.
+//     unless it carries the hold already. Work intake admits is never held for
+//     placement, so a placement that would hold it is refused.
 //   - close writes the wait, the close brief the validating closer checks, the
 //     closer's arm (mol-validate-close), then lifts every spelling of hold:mayor,
 //     since the hold would keep the arm from firing. The arm comes after the
@@ -473,6 +474,15 @@ func (w *Waits) admissible(req Request, st state) error {
 			return refuse("%s is armed for its validating closer (%s), so it is checked and closed once what it waits on lands, and no placement is left for the operator. Nothing was written", req.Bead, closer)
 		case st.sent != "":
 			return refuse("%s is sent already (%s), so no placement is left for the operator. Run --then start to have it wait on %s there, or stop it first (the work skill, Stop or redirect work already sent), then run again. Nothing was written", req.Bead, st.sent, req.For)
+		case len(st.held) > 0:
+			return nil
+		}
+		why, err := reaction.Admitted(st.row)
+		if err != nil {
+			return fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
+		}
+		if why != "" {
+			return refuse("intake admits %s, %s, so it is not left for the operator to place, and no writer holds such work for placement. Run --then start to have it start by itself once %s lands. Nothing was written", req.Bead, why, req.For)
 		}
 	case Close:
 		if st.sent != "" {

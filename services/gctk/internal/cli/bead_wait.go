@@ -36,7 +36,8 @@ placement is its outcome.
 
 placement leaves the bead for the operator to place. It waits, and carries
 hold:mayor with a note that says why, so their placement arms it while the
-wait holds it.
+wait holds it. Work intake admits is never held for placement, so a bead that
+does not carry the hold already is refused, and start is its outcome.
 
 close has the bead checked and closed once that work lands. Its close brief,
 --brief, goes in its notes, the validating closer (mol-validate-close) is
@@ -53,7 +54,8 @@ It refuses, with nothing written, a closed bead, work that has started, a
 status other than open, a bead that is the other's parent or member, an edge of
 another type between the two, a wait edge into another store the bead carries
 already, and an outcome its state rules out: start on a bead held for placement
-or armed for its closer, and placement or close on a bead sent already. Each
+or armed for its closer, placement on work intake admits, and placement or
+close on a bead sent already. Each
 refusal says what to run instead. Running it again after a stop at any write
 finishes the act, and once it is in place writes nothing.
 
