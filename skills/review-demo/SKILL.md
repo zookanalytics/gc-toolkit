@@ -130,13 +130,12 @@ shows the reviewed commit on the deployment's own data, in the cases the app
 target under `video` names. Any other visual that only live state could produce
 is no capture, and the verdict says so, as for any visual that cannot be
 produced here. The sandbox is macOS's `sandbox-exec`, and a host without it
-runs no capture; `doctor/check-demo-toolchain` reports whether this one has it.
+runs no capture.
 
 Every modality reaches the PR the same way. `demo-deliver.sh --file <path>
 --subject <anchor_bead>` resolves the PR from the anchor and attaches the file
 to it in a comment, inline and uncommitted. It refuses a PR outside the rig's
-origin and exits non-zero when it cannot attach. `doctor/check-demo-toolchain`
-reports whether the `gh` it needs is present.
+origin and exits non-zero when it cannot attach.
 
 - `video`: record it in this review with `rig-demo-capture.sh --script demo.md
   --output demo.mp4 <app target>`, the rig-demo mol's capture core. Do not pour
@@ -197,8 +196,6 @@ reports whether the `gh` it needs is present.
   whether it is narrated.
   Narration needs `OPENAI_API_KEY` in the session. Without it the clip is
   silent and captioned, and it still shows the change.
-  `doctor/check-demo-toolchain` reports which parts of the capture toolchain
-  resolve in this session.
 
 - `repo-artifact`: list the visuals the reviewed commit already carries.
 
@@ -422,10 +419,18 @@ a required state. Each of those is the note below, and it never blocks.
 The verdict carries its visual on either path, where the formula you run under
 says: the check's two flags, `--visual` and `--visual-fallback-from`, or the
 output's `visual` and `visual_fallback_from`, which the flags below stand for.
-`--visual` carries the decision: `none` when no visual is needed, otherwise the
-modality you picked. A verdict that delivers more than one modality, such as a
-clip of the screens beside a screenshot of each message, names the costliest. A
-fallback adds `--visual-fallback-from <the modality that fits>`.
+`--visual` carries the decision: `none` when no visual is needed. Otherwise it
+names the modality you picked, whether or not it reached the PR. A verdict that
+delivers more than one modality, such as a clip of the screens beside a
+screenshot of each message, names the costliest. A fallback adds
+`--visual-fallback-from <the modality that fits>`.
+
+On a review run, the output also says where the PR carries the visual.
+`visual_comment` is the URL of the comment that delivered the visual, as the
+delivery printed it. When the PR does not carry the visual you picked,
+`visual_stopped_by` says what stopped it, in one sentence. Such a verdict names
+no `visual_comment`. A fallback gives both: the comment that carries it, and
+what stopped the modality that fits.
 
 The verdict's write refuses a demo verdict without `--visual`, and refuses
 `none` with `request-changes`, because a check that found no visual needed has
@@ -437,6 +442,12 @@ commit. A fallback is stamped as `visual_fallback_from`, and the line then
 reads, for example, `Visual: repo-artifact (author-committed; fallback from
 video)`. The verdict's write refuses a fallback that is not cheaper than the
 modality it stands in for.
+
+On a review run, the write also refuses each of these:
+
+- a modality other than `none` that names neither its comment nor what stopped
+  it;
+- a fallback that does not name both.
 
 The verdict body states the reasons, one sentence each: the need decision; when
 a visual helps, the modality and why it is the cheapest that conveys the change;
@@ -454,7 +465,8 @@ also names the rest, by subject. If the rig names a standard, the verdict names
 it. The verdict also lists each screen and message you checked against it, in
 which states, and each screen, message or state you could not check, with what
 stopped it. The PR shows only the demo, so this list is how a person sees what
-the check covered.
+the check covered. On a review run, the list goes in the output's `covered`,
+and the reasons go in `trail.md`.
 
 - **No visual needed.** Approve with `--visual none` and a one-line note. Attach
   nothing.
@@ -468,12 +480,14 @@ the check covered.
   evidence.
 - **Delivered as a fallback.** Judge what it shows the same way. Record the
   modality delivered with `--visual` and the one that fits with
-  `--visual-fallback-from`, and say what stopped the one that fits.
+  `--visual-fallback-from`. Say what stopped the one that fits, on a review run
+  in `visual_stopped_by`.
 - **The fitting visual cannot be produced here.** Approve with its modality, and
   say that a visual is warranted and what stopped it: a surface none of these
   captures renders, a surface only live state produces, a required state the
   capture tools cannot reach, a capture toolchain that does not resolve, or no
-  running app to capture.
+  running app to capture. On a review run, what stopped it goes in
+  `visual_stopped_by`.
   This never blocks. A rework child cannot build the city's capture capability,
   and a red lane would keep the PR in draft, away from the human who would judge
   it.
