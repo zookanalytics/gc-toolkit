@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
@@ -83,7 +83,7 @@ func TestTable(t *testing.T) {
 	// A merge anchor whose pull request waits on a person's review, as
 	// prstatus.Holding names it among the beads a person owes.
 	owesReview := person.Blocker{ID: "tk-pr", Title: "land the change", Status: "open", IssueType: "task",
-		Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_number": "7", "pr_posture": "review_required@h@t"}}
+		Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_number": "7"}}
 	prWait := waits.Wait{ID: "tk-pr", Type: "blocks", Title: "land the change", Status: "open", IssueType: "task"}
 	// Where queue placed the bead: in a place something sends it from, in one
 	// nothing does, and waiting outside the city.
@@ -252,6 +252,14 @@ func TestAsks(t *testing.T) {
 	}{
 		{name: "a human gate is a question", b: gate, kind: KindGate, want: AskQuestion},
 		{name: "a gate no person answers is never an ask", b: Bead{ID: "tk-p", Status: "open", IssueType: "gate", Assignee: "human"}, kind: KindGate},
+		{name: "a timer that carries bd's human label is human-needed",
+			b: Bead{ID: "tk-p", Status: "open", IssueType: "gate", AwaitType: "timer", Labels: []string{"human"}}, kind: KindGate, want: AskHumanNeeded},
+		{name: "a park that carries bd's human label is human-needed", b: Bead{ID: "tk-p", Status: "open", IssueType: "gate", Labels: []string{"human"}},
+			kind: KindGate, want: AskHumanNeeded},
+		{name: "a park labeled Human, which is not bd's label, is never an ask", b: Bead{ID: "tk-p", Status: "open", IssueType: "gate", Labels: []string{"Human"}},
+			kind: KindGate},
+		{name: "a human gate that carries bd's human label is a question",
+			b: Bead{ID: "tk-g", Status: "open", IssueType: "gate", AwaitType: "human", Labels: []string{"human"}}, kind: KindGate, want: AskQuestion},
 		{name: "a decision is a question", b: decision, kind: KindDecision, want: AskQuestion},
 		{name: "a decision a ruling left waiting on its work is no ask", b: decision, kind: KindDecision, stays: []string{"tk-d"}},
 		{name: "a conversation is its own ask", b: Bead{ID: "tk-c", Status: "open", IssueType: "task", Assignee: "human"}, kind: KindConversation,
@@ -297,6 +305,16 @@ func TestAsks(t *testing.T) {
 		{name: "a bead in your queue that is no task is assigned to you", b: Bead{ID: "tk-w", Status: "open", IssueType: "bug", Assignee: "human"}, kind: KindWork,
 			want: AskAssignedToYou},
 		{name: "work assigned to an agent is no ask", b: Bead{ID: "tk-w", Status: "open", IssueType: "bug", Assignee: "gc-toolkit.mechanik"}, kind: KindWork},
+		{name: "work that carries bd's human label is human-needed", b: Bead{ID: "tk-w", Status: "open", IssueType: "bug", Labels: []string{"human"}},
+			kind: KindWork, want: AskHumanNeeded},
+		{name: "work assigned to an agent that carries bd's human label is human-needed",
+			b: Bead{ID: "tk-w", Status: "open", IssueType: "bug", Assignee: "gc-toolkit.mechanik", Labels: []string{"human"}}, kind: KindWork,
+			want: AskHumanNeeded},
+		{name: "work in your queue that carries bd's human label is human-needed",
+			b: Bead{ID: "tk-w", Status: "open", IssueType: "task", Assignee: "human", Labels: []string{"human"}}, kind: KindWork,
+			want: AskHumanNeeded},
+		{name: "work labeled Human, which is not bd's label, is no ask", b: Bead{ID: "tk-w", Status: "open", IssueType: "bug", Labels: []string{"Human"}},
+			kind: KindWork},
 		{name: "an epic whose members all closed needs a ruling", b: Bead{ID: "tk-e", Status: "open", IssueType: "epic"}, kind: KindEpic,
 			open: 0, all: 3, want: AskRuling},
 		{name: "a landed Delivery waits for its checkpoint", b: Bead{ID: "tk-e.1", Status: "open", IssueType: "epic"}, kind: KindDelivery,
