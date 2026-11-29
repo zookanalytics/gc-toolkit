@@ -45,9 +45,12 @@ for the waits bd cannot judge, and this doc says how the start applies them.
 
 ## Arm it instead of remembering it
 
-The arm and the disarm are gctk's verbs, from the binary the city builds at
-`$GC_CITY_PATH/.gc/services/gctk/bin/gctk`, which a caller finds through the
-`gctk-bin` block:
+An agent makes work wait and then start by itself with one command,
+`gctk bead wait <bead> --for <blocker> --then start` (the waits skill), which
+writes the wait and then arms the bead. The arm and the disarm are gctk's verbs,
+from the binary the city builds at `$GC_CITY_PATH/.gc/services/gctk/bin/gctk`,
+which a caller finds through the `gctk-bin` block, and which that command and
+the pack's own writers call:
 
 ```bash
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -378,22 +381,21 @@ A bead whose whole job ends once another bead lands, such as a problem in
 code another bead retires, still owes a check before it closes, because the
 bead it waits on can close without the fix it promised. So it waits on that
 bead through a `blocks` edge, and its arm sends it to the validating closer,
-`mol-validate-close`, instead of to a worker:
+`mol-validate-close`, instead of to a worker. One command writes the edge, the
+close brief, the closer's arm on the bead's rig's polecat pool, and then lifts
+every spelling of the bead's `hold:mayor`:
 
 ```bash
-gc bd dep add <bead> <blocker> -t blocks
-"$GCTK" bead arm <bead> \
-    --target <rig>/gc-toolkit.polecat \
-    --on mol-validate-close \
-    --reason "waits for <blocker>; the validating closer checks it once that closes"
+"$GCTK" bead wait <bead> --for <blocker> --then close \
+    --brief "<what the blocker's landing fixes here, and what to check once it has>"
 ```
 
 The edge keeps the bead out of `bd ready` while the blocker is open, and the
 pass slings the closer once nothing holds the bead. The closer checks the close
 brief in the bead's notes against what landed, then closes the bead or puts it
-to a person. The waits skill gives the steps an agent runs, the close brief
-among them, and the first reaction's close exit writes the edge and the arm
-itself when it is given `--waiting-on <blocker>`. A converse sign-off writes the
+to a person. The waits skill teaches the command, and the first reaction's
+close exit writes the edge and the arm itself when it is given
+`--waiting-on <blocker>`. A converse sign-off writes the
 brief and the arm for its subject when the ruling leaves the subject waiting on
 work the sitting sent, after its headline writes the edge
 (`--waiting-on <work> --close-brief "<brief>"`), and then lifts the subject's

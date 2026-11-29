@@ -1,0 +1,124 @@
+---
+name: Gas City search — gctk bead wait
+description: The record, for tk-xecm6uv.1, of the Gas City and bd primitives searched before gctk bead wait was built, why none covers making a bead wait on other work with what happens once it lands, and the record for the one Gas City behavior the verb accommodates, bd's edge into another store that holds nothing, read at gastownhall/gascity upstream 3c50c8bcfa and beads v1.3.4. Read it when reviewing the verb's surface, or before moving a wait, its arm or its other-store gate onto a native primitive.
+---
+
+# Gas City search: gctk bead wait
+
+The verb is `gctk bead wait <bead> --for <bead> --then start|placement|close`.
+Its one act is the one the operator answered "go" to on 2026-11-29: the agent
+says which bead waits, on what, and what happens once that lands, and the
+command finds out the rest. Gas City is read at gastownhall/gascity upstream
+`3c50c8bcfa` (committed 2026-11-29T16:51:21Z), and bd at beads `v1.3.4`, the
+module Gas City depends on and the version of the city's bd build.
+
+## What the act needs
+
+Making the wait is one native write in every state. What the act needs beyond
+it depends on the bead, and each part is what an agent was taught to look up
+before it chose a command:
+
+- **start**: a bead a route, a live run, an assignee or an arm already sends
+  needs nothing more. Any other needs a dispatch that waits for its blockers,
+  and only when intake admits it (`docs/steering.md`, "The intake rule").
+- **placement**: the bead carries `hold:mayor`, with a note that says why.
+- **close**: the close brief the validating closer checks, the closer's
+  dispatch for once the wait lands, and the lift of every spelling of
+  `hold:mayor`, which would keep that dispatch from firing.
+- **A bead in another store**: a wait that holds.
+
+## The primitives searched
+
+- **bd's `dep add`** (`cmd/bd/dep.go`, the add command). It writes a `blocks`
+  edge in every state of the waiting bead and refuses a wait from a parent onto
+  its own descendant. It reads nothing of the outcome: it sends, holds and
+  arms nothing. Onto a bead in another store it exits 0 and holds nothing
+  (below). The verb writes its edge through it, by the ledger's `AddBlocker`.
+- **bd's external references** (`bd dep add <id> external:<project>:<capability>`,
+  `cmd/bd/dep.go`). They block a bead until a capability ships in a project
+  the store's `external_projects` config names, resolved when bd reads the
+  bead. No store in the city configures `external_projects` (each store's
+  `.beads/config.yaml`, read 2026-11-29T23:04Z), and a reference names a
+  capability, not a bead, so it does not cover a wait on a bead in another
+  store as the city is set up. It sends, holds and closes nothing either.
+- **`gc sling`** (`cmd/gc/cmd_sling.go`, and `validateExistingBeadInQuerier` in
+  `internal/sling/sling_core.go`). It pours at once, and no flag of it waits
+  for a bead's blockers. Upstream tracks that gap as open P1 bugs, #7163, whose
+  fix is the open PR #9406, and #8832, whose fix is the open PR #8834, all four
+  open on 2026-11-29. Until one lands, the pack's arm stands in for that
+  dispatch ([warrants.md](../../docs/warrants.md#deferred-dispatch-residual)),
+  and the verb's `start` and `close` arm through it.
+- **`gc session wait --on-beads <ids>`** (`newSessionWaitCmd` in
+  `cmd/gc/cmd_wait.go`). It registers a dependency wait for a session and
+  delivers a note to that session once the watched beads close. It holds no
+  bead and starts no work, and it needs a session kept to hear the note, which
+  is what deferred dispatch exists to avoid.
+- **The core pack's `cascade-nudge-on-blocker-close` order**
+  (`internal/bootstrap/packs/core/assets/scripts/cascade-nudge-on-blocker-close.sh`).
+  It nudges the assignees of a closed bead's dependents and pours nothing.
+- **Gas City's hold labels.** `hold:mayor` is a label, written and removed
+  with `gc bd update --add-label` and `--remove-label`, and Gas City reads it in
+  any spelling while bd removes only the exact text. No native write both makes
+  a wait and holds the bead or lifts its hold, as the placement's search found
+  ([the search](../tk-1tfzr71.226/gas-city-search.md#place-gc-sling-and-the-deferred-dispatch-arm)).
+- **A check once a bead lands.** Nothing in Gas City or bd checks a bead against
+  a brief once the work it waits on lands. The validating closer,
+  `mol-validate-close`, is the pack's, and the verb arms it.
+
+None covers the act. The verb composes them in one order, each write taking its
+exit: the edge through the ledger, then the arm through `gctk bead arm`, the
+label through bd, the note through bd and the gate through `human-gate.sh`.
+
+## The name
+
+Gas City's word for a dependency wait is `wait`: `gc session wait` registers
+one for a session. `gctk bead wait` is the same meaning for a bead, under the
+`bead` noun, and no bd command is named `wait`. The bead waited on is
+`--for`, because `--on` names the formula a bead pours on `gctk bead arm`,
+`gctk bead place` and `gc sling`, which `--then start` also takes.
+
+## The accommodation: an edge into another store
+
+bd's `dep add` onto a bead in another store exits 0, prints that the dependency
+was added, and holds nothing. The verb refuses to write such an edge and waits
+on a human gate in the bead's own store instead, which asks a person to clear it
+once the other bead closes, so this is an accommodation of a Gas City behavior.
+
+**bd's reason.** The add resolves the target through bd's prefix routing, and
+when that fails and the two ids' prefixes differ it keeps the raw id
+(`toID = dependsOnArg` in the add command), where the same failure with one
+prefix is refused as `resolving dependency ID`. Either way the edge is written
+in the waiting bead's database, whose blocked rule reads only its own beads.
+The comment on `warnDroppedDepEdges` in the same file records the same gap for
+`bd link` across databases (bd-mtla) and answers it with a stderr notice on
+`bd dep list`, not on the add. bd gives no reason for the edge to hold.
+
+**Measured here, 2026-11-29**, with the city's bd, `bd version 1.3.4
+(7ef2fd05e+patched)`, on scratch stores set up as the city's are:
+
+- Every store of the city carries a `.beads/routes.jsonl` that maps each
+  rig's prefix to its store. With that routing between two scratch stores,
+  `bd dep add zz-4of yy-8rd --type blocks`, `yy-8rd` an open bead of the other
+  store, exited 0 and printed `✓ Added dependency: zz-4of (...) depends on
+  yy-8rd (blocks)`. Then `bd ready --json` listed `zz-4of`, `bd blocked --json`
+  did not, and `bd show zz-4of --json` did not name `yy-8rd`.
+- With no route to the other prefix, `bd dep add zz-54m ot-far1 --type blocks`
+  did the same.
+- At 23:01Z the city's seven stores held 1,381 live beads and no live
+  `blocks`, `conditional-blocks` or `waits-for` edge across two id prefixes,
+  read from each store's listing, which carries every edge (one store alone
+  carries 867 live wait edges). The pack's writers refuse such an edge before
+  bd sees it: the ledger's `AddBlocker`, `gctk bead arm` and, before this
+  change, the waits skill's prefix test.
+- 16 human gates under a `waits-for-<bead>` key had been filed across the rigs'
+  stores, open or closed, the gates a wait on a bead in another store files.
+
+**The fix at the source** is for bd's add to refuse a target its database does
+not hold, unless it is an `external:` reference, with the error the one-prefix
+case already gives, about ten lines in `cmd/bd/dep.go` and a test. It is filed
+as upstream finding tk-s2m9tee. It would make the wrong edge fail loudly, and
+the verb's gate would still be the way a bead waits on one in another store,
+since a wait that holds across two stores would need bd's blocked rule to read
+other databases. bd is no rig's software in this city, so the fault is bounded
+where it arises, in the pack's one edge writer, and the gate a person clears is
+what the city does for such a wait today.
