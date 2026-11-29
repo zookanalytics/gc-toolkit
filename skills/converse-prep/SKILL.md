@@ -57,8 +57,7 @@ conversation with `gc bd show "$CONVERSATION"`, and each gate with
 
 Then read the subject's own human gates, and the subject's description with
 its notes from the newest `## Current state` block on. That block is the
-distilled truth. Each note after it is newer than the block. Notes that hold no
-such block print whole:
+distilled truth. Notes that hold no such block print whole:
 
 ```bash
 gc bd dep list "$SUBJECT" --type blocks --json | jq -r '.[] | select(.issue_type == "gate" and .await_type == "human") | "\(.id) [\(.status)] \(.title)"'
