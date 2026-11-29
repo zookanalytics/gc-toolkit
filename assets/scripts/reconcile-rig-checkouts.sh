@@ -138,6 +138,8 @@ pack_source() {
 
 # scratch_city <dir> <path> <rel> <rev> — copies of the city's config files in
 # <dir>, with the tree of <rev> in the checkout at <path> where <rel> puts it.
+# The copy holds no other checkout, so when a pack of the city comes from
+# another checkout too, the config loads with neither tree and nothing is held.
 scratch_city() {
     local dir="$1" path="$2" rel="$3" rev="$4" file
     mkdir -p "$dir/.gc" "$dir/$rel" || return 1
