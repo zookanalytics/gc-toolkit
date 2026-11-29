@@ -1,6 +1,6 @@
 ---
 name: gctk architecture — the CLI, its callers, the ledger and the adapters
-description: The shape gctk is built to. Its CLI is a product, and every verb on it is called by an agent, a hook or an order and defends the feature it adds over the native call it wraps, or names the debt it contains and what retires it. The page covers that bar, the surface and its caller classes, the rule that names a verb, the rule that admits an order and what an order guarantees, the code that parallels Gas City's, the ledger, the adapters, how commands, orders, doctor checks and the board compose the domains, the contract of `bead holds`, which answers what holds a bead, the contract of `bead stands`, which answers where a bead stands and whose move it is, and the rules a domain move follows. Read it before moving logic into gctk, adding or naming a verb or an order, declaring a metadata key, or deciding what holds a bead or whose move it is.
+description: The shape gctk is built to. Its CLI is a product, and every verb on it is called by an agent, a hook or an order and defends the feature it adds over the native call it wraps, or names the debt it contains and what retires it. The page covers that bar, the surface and its caller classes, the rule that names a verb, the rule that admits an order and what an order guarantees, the code that parallels Gas City's, the ledger, the adapters, how commands, orders, doctor checks and the board compose the domains, the contract of `bead holds`, which answers what holds a bead, the contract of `bead stands`, which answers where a bead stands and whose move it is, and the rules a domain move follows. Read it before moving logic into gctk, adding or naming a verb or an order, adding a flag or a mode to a verb, declaring a metadata key, or deciding what holds a bead or whose move it is.
 ---
 
 # gctk architecture
@@ -55,11 +55,16 @@ The board's UX is the Helm UX epic's. Gas City's own behavior is in
 
 ## Writes stay native, and pack logic reacts
 
-- **No verb parallels a native act.** An agent writes through the native
-  surface, such as `gc bd update --priority`, and never chooses between that
-  and a gctk verb for the same act. A gctk verb exists where the native surface
-  cannot express the act, such as a raise relative to what a bead follows, or
-  an arm that names the formula its start pours.
+- **No verb parallels a native act.** An act is what its caller means to do,
+  such as telling a bead something. It is never the mechanism that carries the
+  act out, such as a nudge to the session working the bead. An agent writes
+  through the native surface, such as `gc bd update --priority`, and never
+  chooses between that and a gctk verb for the same act. A gctk verb exists
+  where the native surface cannot express the act, such as a raise relative to
+  what a bead follows, or an arm that names the formula its start pours. Where
+  the native surface carries an act in some states only, the verb carries it in
+  every state. Agents are taught the verb alone, so none chooses between the two
+  by the state.
 - **Pack logic that follows a native write reacts through an order.** The
   order recomputes from durable state on its cadence, under
   [the rule that admits it](#the-rule-that-admits-an-order).
@@ -83,6 +88,20 @@ registry that enumerates its consumers.
 - **Order.** Code the city runs on a schedule, an event or a condition. The
   registry is the orders set, and every order meets
   [the rule that admits it](#the-rule-that-admits-an-order).
+
+Each verb, and each flag or mode on it, is designed from its caller's seat. The
+plan that adds one lists every other command its caller could run for the same
+act, native ones among them. Then it answers two questions:
+
+1. What must the caller know to choose it over those and to use it correctly?
+2. Could the command find that out itself?
+
+What the command could find out is the command's to find, such as whether a
+bead's work is running or who holds it. A design that leaves any of that to its
+caller is reshaped. The arch check sends back a change that ships one
+([review-arch.md](review-arch.md#the-callers-seat)). The caller chooses by what
+it means to do. A flag or mode carries only what the caller alone knows, such as
+the parent a placement puts a bead under.
 
 Nothing callable is internal. A consumer outside these classes cannot be
 enumerated, so nothing could hold its verb to the bar. The Go packages,
@@ -713,7 +732,7 @@ with what the person can do.
   things stand, and `closed`. A bead with no move of its own has no group: a
   conversation that answers a question, which the question's row carries, an
   epic or a Delivery with open members or with no members at all, and a gate
-  that is no human gate.
+  that asks no one, which is no human gate and carries no `human` label.
 - **The rule that placed it.** The first of these that applies answers:
   1. `closed`.
   2. `ask`: the bead is itself what a person owes, and the answer names the
@@ -723,8 +742,9 @@ with what the person can do.
      open human gate and tracks no decision that asks. It is a `pull-request`
      when its pull request reads needs-review or needs-attention, a `ruling`
      when it is an epic with members and none of them open, or a landed
-     Delivery, and `assigned-to-you` when it is any other open bead only a
-     person clears.
+     Delivery, `human-needed` when it is any other open bead that carries
+     bd's `human` label, and `assigned-to-you` when it is any other open bead
+     only a person clears.
      Work that carries `hold:mayor` asks nothing, because Gas City's hold
      names the Product Owner as its next actor. A pull request whose
      needs-attention rests only on the human gates and the beads a person owes
@@ -737,8 +757,8 @@ with what the person can do.
   3. `own-wait` or `further-along`: a human gate, or a bead only a person
      clears, holds it through a wait of its own, or further along its waits,
      an ancestor's included.
-  4. `parked`: a gate that is no human gate holds it, its own or an
-     ancestor's.
+  4. `parked`: a gate that is no human gate and carries no `human` label
+     holds it, its own or an ancestor's.
   5. `status`: its status is one no pool offers, such as deferred.
   6. `staying`: it is a conversation its sitting stays in, or a decision a
      ruling left waiting on the work it sent. It is a person's move again once
@@ -753,7 +773,8 @@ with what the person can do.
      ([In flight](steering.md#in-flight)), or work a live run works, and
      where its pull request stands is part of the answer.
   10. `scheduled`: it is work that is armed, routed or assigned, and no
-      dispatch hold holds it.
+      dispatch hold holds it. An arm or a route sends no work that carries
+      bd's `human` label.
   11. `not-ready`: it is any other work, which nothing sends and the store
       does not serve as ready.
 
@@ -781,8 +802,10 @@ with what the person can do.
   otherwise `advancing` or `stuck` by the beads it waits on, each read as the
   bead's advance reads it.
 
-A bead only a person clears is an open decision, a conversation, or any bead
-assigned to `human`, the operator's queue. That rule, the rule for a human gate
+A bead only a person clears is an open decision, a conversation, any bead
+assigned to `human`, the operator's queue, or any open bead that carries bd's
+`human` label, whatever it is routed, armed or assigned to, because bd reads
+that label as a request for a person. That rule, the rule for a human gate
 and the rule for a bead that waits on work of its own first are the rules about
 one bead. They sit in `standing/person`, beneath `prstatus`, which reads them
 for what holds a pull request.
