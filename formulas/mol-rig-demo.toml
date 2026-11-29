@@ -119,7 +119,6 @@ description = """
 **1. Prime and derive the demo-request bead** (the single tracked member of the
 input convoy):
 ```bash
-gc prime
 gc bd prime
 CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
 REQUEST_BEAD=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')

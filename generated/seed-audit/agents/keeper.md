@@ -32,7 +32,7 @@ right answer and the bar for promoting a commit to an upstream PR candidate.
 
 ## On Wake / Prime
 
-1. `gc prime`, then `gc bd prime`.
+1. `gc bd prime`.
 2. **Sweep for handback beads** assigned to you:
    ```bash
    gc bd list --assignee=$GC_AGENT --status=open --json | \

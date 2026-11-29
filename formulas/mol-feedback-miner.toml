@@ -83,7 +83,6 @@ point.
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
 FM="${SC%/*}/feedback-miner.sh"
-gc prime                    # role context
 gc bd prime                 # beads context
 
 # Each missing prerequisite is a clean no-op, not an error.
