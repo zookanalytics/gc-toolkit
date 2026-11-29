@@ -70,14 +70,16 @@ decisions in force, and a ruling recorded before it as still binding unless a
 later note replaces it:
 
 ```bash
-gc bd show "$SUBJECT" --json | jq -r '.[0] | (.description // ""), ([.dependencies[]? | select(.dependency_type == "blocks" and .issue_type == "gate" and .await_type == "human") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)"] | join("\n")), (.notes // "")'
+gc bd show "$SUBJECT" --json | jq -er 'if type == "array" and length == 1 then .[0] else error("not one bead") end | (.description // ""), ([.dependencies[]? | select(.dependency_type == "blocks" and .issue_type == "gate" and .await_type == "human") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)"] | join("\n")), (.notes // "")'
 ```
 
 The conversations about it, with their outcomes:
 
 ```bash
-gc bd dep list "$SUBJECT" --direction=up --type tracks --json | jq -r '.[] | select(.issue_type != "convoy") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)"'
+gc bd dep list "$SUBJECT" --direction=up --type tracks --json | jq -er 'map(select(.issue_type != "convoy") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)") | join("\n")'
 ```
+
+When one of these reads exits non-zero, run it again before you frame.
 
 **When the subject's PR is open**, which its record's `merge_result` shows as
 `pull_request_pending` or `pull_request_head_changed`, read where it stands:
