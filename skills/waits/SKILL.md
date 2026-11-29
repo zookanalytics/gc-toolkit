@@ -49,8 +49,8 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   `--brief` in place of `--reason` (the next section).
 
 The command prints one line saying what holds the bead now and what happens
-once the other bead lands. A bead already sent to a pool or an agent takes the
-wait and starts there once the other bead lands. When the command cannot do
+once the other bead lands. With `start`, a bead already sent to a pool or an
+agent takes the wait and starts there once the other bead lands. When the command cannot do
 what you asked, it says why and what to run instead, and writes nothing. After
 a failure, fix what it names and run it again: it finishes what the first run
 started, and changes nothing once the wait is in place.
