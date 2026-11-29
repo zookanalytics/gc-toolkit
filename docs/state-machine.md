@@ -696,7 +696,7 @@ carries none.
 |---|---|---|
 | `held: gate` | an open human gate holds the anchor: on the anchor itself, or behind a bead it waits on, such as a rework | `prstatus.Holding`, which follows the anchor's `blocks` edges through every blocker that is not closed and keeps the human gates it reaches, one a person has claimed included. A conversation is no human gate, so it never counts here: one that holds an open PR's merge counts under `held: blocked`, except while its sitting stays for the work it sent |
 | `held: review` | review feedback the city has not answered, and nothing in flight acts on it | the review threads the evaluator finds waiting on the city's answer in the GitHub read the PR watch saved, by the rule below |
-| `held: blocked` | a live blocker holds the PR that no automated actor will clear | a bead a person owes the next move on that `prstatus.Holding` reaches through the anchor's open `blocks` edges, on the anchor or behind a bead it waits on, such as its rework. That bead is a decision, though not while a ruling leaves it waiting on the work it sent, with an open `blocks` edge of its own onto a bead that is no gate, is a conversation, which holds an open PR's merge until it closes, though not while its sitting stays for the work it sent, open under the sitting with an open `blocks` edge of its own (each as `person.Stays` reads it), is any other bead assigned to `human`, the operator's queue, or is another merge anchor whose own status, derived from the facts its row records and its own `blocks` edges (`prstatus.Derive`, since the walk reads no GitHub), is `needs-attention`, or `needs-review` once the read the PR watch saved on it shows its PR open at the head the refinery validated, no draft and not approved (`pr.AwaitsReview`). An open bead on that anchor's edges that no person moves counts as work in flight on it, so a PR the city is changing or landing holds nothing, and the gates and the beads a person owes on those edges are counted once, by the walk. Live work that waits on such a bead is not the city changing the PR, so the PR reads `needs-attention` and not `working`. A human gate is not among them, because `held: gate` counts it |
+| `held: blocked` | a live blocker holds the PR that no automated actor will clear | a bead a person owes the next move on that `prstatus.Holding` reaches through the anchor's open `blocks` edges, on the anchor or behind a bead it waits on, such as its rework. That bead is a decision, though not while a ruling leaves it waiting on the work it sent, with an open `blocks` edge of its own onto a bead that is no gate, is a conversation, which holds an open PR's merge until it closes, though not while its sitting stays for the work it sent, open under the sitting with an open `blocks` edge of its own (each as `person.Stays` reads it), is any other bead assigned to `human`, the operator's queue, is any other bead that carries bd's `human` label, or is another merge anchor whose own status, derived from the facts its row records and its own `blocks` edges (`prstatus.Derive`, since the walk reads no GitHub), is `needs-attention`, or `needs-review` once the read the PR watch saved on it shows its PR open at the head the refinery validated, no draft and not approved (`pr.AwaitsReview`). An open bead on that anchor's edges that no person moves counts as work in flight on it, so a PR the city is changing or landing holds nothing, and the gates and the beads a person owes on those edges are counted once, by the walk. Live work that waits on such a bead is not the city changing the PR, so the PR reads `needs-attention` and not `working`. A human gate is not among them, because `held: gate` counts it |
 
 Any `held:` label reads `status: needs-attention`, because each names something
 a person has to act on. The merge freeze and the rebase hold carry no `held:`
@@ -725,11 +725,12 @@ resolution.
 
 `prstatus.RenderHeld` is the rule, over the evaluator's answer and the facts
 `prstatus.Read` gathers for every reader: the anchor's own row, its in-flight
-set, every bead carrying the anchor's `anchor_bead`, any `task_kind`, at a live
-status (`prstatus.InFlightStatuses`), and the gates and the beads a person owes
-that its walk reaches. `gctk pr status` and the rig board each hand
-`prstatus.Read` their own adapter onto the store, and neither gathers or
-decides any of it.
+set, every bead bd's listing shows that carries the anchor's `anchor_bead`, any
+`task_kind`, at a live status (`prstatus.InFlightStatuses`), and the gates and
+the beads a person owes that its walk reaches. `gctk pr status`, the rig board
+and the landing order each hand `prstatus.Read` the one store over the ledger
+(`prstatus.Over`), each over its own pass, and none of them gathers or decides
+any of it.
 
 `prstatus.Holding` is the one reader of what holds a PR through its edges, the
 human gates and the beads a person owes the next move on, and `prstatus.Read`
@@ -743,12 +744,13 @@ which walks a rig's PRs together, as on its label and at engage, which walk it
 alone. A walk is bounded, and one that passes its bound reads as a read that did
 not answer, for that bead alone.
 
-A read that does not answer changes no label. When gctk is unavailable, or the
-anchor, its in-flight set, its blockers or the walk from them do not read,
-`pr-status-label.sh` exits 2 and leaves both families as they are. Otherwise it writes both from one
-derivation in one edit: the `status:` value and a `held:` label for each held
-value, with every other label under either prefix taken off. A `held:` label
-comes off on the first derivation after its condition clears.
+A read that does not answer changes no label. The landing order writes no
+label for a PR whose derivation did not read, and when gctk is unavailable, or
+the anchor, its in-flight set, its blockers or the walk from them do not read,
+`pr-status-label.sh` exits 2 and leaves both families as they are. Otherwise
+each writes both from one derivation: the `status:` value and a `held:` label
+for each held value, with every other label under either prefix taken off. A
+`held:` label comes off on the first derivation after its condition clears.
 
 The labels come off when the PR merges or closes, where GitHub's own Merged or
 Closed state takes over. The landing order takes them off a PR a live bead owns
@@ -784,15 +786,19 @@ phase signal, not a merge signal: the refinery opens every PR as a draft, and
 the landing order marks it ready once a review result has passed at the head
 the refinery validated
 ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)).
-`assets/scripts/pr-status-label.sh` is the single writer of both families, and
-every call that derives one writes the other. The landing order keeps them by
-comparison for every PR the rig's live beads own: each run compares the labels
-of the writer's that the PR watch saved on the PR's bead with the ones the
-store derives, and has the writer write them only where they differ,
-`reconcile` on an open PR and `clear` on one that merged or closed. A change on
-the store's side reaches the labels at its next run, and a label a person
-changes on GitHub once the PR watch has saved it. Other callers derive them as
-they act: `signoff.sh` re-derives them on each of the city's own verdicts.
+Every call that derives one family writes the other. The landing order keeps
+them by comparison for every PR the rig's live beads own: each run compares the
+city's labels that the PR watch saved on the PR's bead with the ones the store
+derives over the run's listing, and where they differ it writes the labels it
+derived, reading the PR's labels first and changing only those that differ:
+the derived labels on an open PR, and none on one that merged or closed. The
+labels it writes are as old as the listing, which the run reads as it starts,
+so a write lands within the run's 45 seconds and the act's 30 of the read it
+derives from. A change on the store's side reaches the labels at the next run,
+and a label a person changes on GitHub once the PR watch has saved it. On the
+old path, `signoff.sh` re-derives them on each of the city's own verdicts,
+through `assets/scripts/pr-status-label.sh`, which derives them with
+`gctk pr status` and writes them in one edit.
 
 A human gate or a blocker filed or cleared reaches the labels at the landing
 order's next run, which compares every owned PR's labels with what the store
@@ -921,7 +927,7 @@ disposal sweep and the dispatch on a lane are the old path's ([Debt](#debt)).
   finds the head pending, with a passed result an earlier run may have left
   there, and nothing asked of it. When the ask does not land, or the open asks
   on the branch do not read, the requeue writes nothing, and the bead stays
-  with the refinery, whose next patrol retries it. A record refused because the
+  with the refinery, whose next session retries it. A record refused because the
   bead changed after the refinery read it leaves the bead as it stands, with
   the ask holding its merge. A record that does not land for any other reason
   also leaves the ask holding the merge, and files a human gate keyed
@@ -1293,6 +1299,14 @@ read under the lock still finds them, and an assignment or a second ruling
 that lands once the lock is free leaves the anchor to the next run, which reads it
 again. A close `bead-rehome.sh` holds, such as one the ruling's open
 conversation holds, is tried again by the next run, with no gate filed. A
+close it refuses until a person acts, such as one a bead that waits on the
+anchor refuses while the successor is in another store, is put to a person.
+The run files one human gate under `pr-dispose-failed.<num>` that names the
+refusal, and every later run tries the close again and names that key to
+`bead-rehome.sh`, which withdraws the gate just before the close once nothing
+refuses it. When a later run's close is refused for a different obstruction
+than the one the gate names, the run rewrites the description of each such
+gate no person is assigned to name the new one. A
 changed head the refinery is already validating can reach the refinery's
 publication before that close, and the publication finds the PR closed and
 parks the anchor behind `refinery-invalid-existing-pr`, which a stand-down
