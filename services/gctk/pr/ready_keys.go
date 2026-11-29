@@ -1,6 +1,10 @@
 package pr
 
-import "github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+import (
+	"strings"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+)
 
 // The keys the evaluator reads beside Gas Town's pending record and the PR's
 // branch, which the record package owns, the review loop's results, which the
@@ -17,14 +21,38 @@ type reading interface {
 }
 
 // The holds a person sets by hand (lifecycle/lifecycle.toml, [holds] and
-// [metadata.holds]).
+// [metadata.holds]). Every reader of a hold reads it through Holds.
 var (
 	mergeHoldKey = ledger.ReadOnly("merge_hold", ledger.String,
-		"A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR.")
+		"A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR, which the pr "+
+			"evaluator, its red-checks arm and prstatus each read through pr.Holds.")
 	rebaseHoldKey = ledger.ReadOnly("rebase_hold", ledger.String,
 		"A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling "+
-			"holds the PR.")
+			"holds the PR, which the pr evaluator, its red-checks arm and prstatus each read through pr.Holds.")
 )
+
+// Holds is the merge hold and the rebase hold r carries, each the text a person
+// set, and "" when the hold is unset: when r holds no value of its key, or holds
+// a spelling of an unset flag, false, False, FALSE, 0 or null, as
+// lifecycle/lifecycle.toml's [metadata.holds] reads a hold. A value that does
+// not read is an error.
+func Holds(r *ledger.Record) (merge, rebase string, err error) {
+	read := func(k ledger.Key[string]) (string, error) {
+		v, _, err := k.Get(r)
+		switch v = strings.TrimSpace(v); v {
+		case "false", "False", "FALSE", "0", "null":
+			return "", err
+		}
+		return v, err
+	}
+	if merge, err = read(mergeHoldKey); err != nil {
+		return "", "", err
+	}
+	if rebase, err = read(rebaseHoldKey); err != nil {
+		return "", "", err
+	}
+	return merge, rebase, nil
+}
 
 // The link from work on a PR's branch to the bead that owns the PR, which the
 // review lanes and the intake write until they file that work with a blocks

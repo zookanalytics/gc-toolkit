@@ -1,11 +1,9 @@
 package ledger
 
 import (
-	"encoding/json"
 	"errors"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 
@@ -211,11 +209,12 @@ func everyLive(q gcbd.Query) bool {
 		q.HasKey == "" && q.Key == "" && q.Parent == "" && q.TitleContains == "" && q.Type == "" && q.Assignee == ""
 }
 
-// selected reports whether q selects r: its status, the ids named, the key it
-// carries, the value that key holds, the text its title holds, its issue type,
-// its assignee, and whether the listing shows it unless asked, as the store's
-// listing selects them. A key's value compares as the store compares it
-// (unquoted), so a pass and the store select the same rows.
+// selected reports whether q selects r: its status, the ids named, the text its
+// title holds, its issue type, its assignee, and whether the listing shows it
+// unless asked, as the store's listing selects them. It reads no key: a
+// selection by a key keeps a row only through the key's reading, which Find
+// applies to every row the pass answers with, so a pass selects by a key as
+// the key's declaration reads it.
 func selected(q gcbd.Query, r *gcbd.Bead) bool {
 	if !q.Closed && !live(r) {
 		return false
@@ -238,34 +237,5 @@ func selected(q gcbd.Query, r *gcbd.Bead) bool {
 	if q.Type != "" && r.IssueTypeString() != q.Type {
 		return false
 	}
-	if q.HasKey != "" {
-		if _, held := r.Metadata[q.HasKey]; !held {
-			return false
-		}
-	}
-	if q.Key != "" {
-		if v, held := r.Metadata[q.Key]; !held || unquoted(v) != q.Value {
-			return false
-		}
-	}
 	return true
-}
-
-// unquoted is a key's value as bd's listing compares it,
-// JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.<key>')): a string is itself and any
-// other JSON value is its JSON text, a false as "false" and a null as "null".
-func unquoted(v any) string {
-	switch t := v.(type) {
-	case nil:
-		return "null"
-	case string:
-		return t
-	case bool:
-		return strconv.FormatBool(t)
-	case json.Number:
-		return t.String()
-	default:
-		raw, _ := json.Marshal(t)
-		return string(raw)
-	}
 }

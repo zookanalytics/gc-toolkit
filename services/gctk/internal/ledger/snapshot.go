@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -91,16 +92,34 @@ func (r *Record) Template() bool { return r.row.Template() }
 // neither a gate nor an infrastructure bead.
 func (r *Record) ListedByDefault() bool { return r.row.ListedByDefault() }
 
-// Rendered is every metadata value the row holds, each as the pack's scripts
-// render it, `(.metadata[k] // "") | tostring`. A domain reads a key it
-// declares through the declaration.
-func (r *Record) Rendered() map[string]string {
-	out := make(map[string]string, len(r.row.Metadata))
-	for k := range r.row.Metadata {
-		out[k] = r.row.Meta(k)
+// Metadata is the row's metadata whole, for a reader outside gctk that reads a
+// bead's row itself. It reads no key: a domain reads a key through the key's
+// declaration.
+func (r *Record) Metadata() Metadata { return Metadata{row: r.row} }
+
+// Metadata is a row's metadata as a reader outside gctk reads the row, such as
+// `gc hook --claim` reading a work query's row. It has no read of a key.
+type Metadata struct{ row *gcbd.Bead }
+
+// MarshalJSON writes each value as text, as the store adapter renders a row's
+// metadata for such a reader ([gcbd.Bead.MetadataStrings]).
+func (m Metadata) MarshalJSON() ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(m.row.MetadataStrings()); err != nil {
+		return nil, err
 	}
-	return out
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
 }
+
+// IsZero reports whether the row carries no metadata key, in any form.
+func (m Metadata) IsZero() bool { return m.row == nil || len(m.row.Metadata) == 0 }
+
+// RecordOf is the record of a row its caller read from the store itself, so
+// the caller reads a declared key through the key's declaration. Above the
+// ledger, only the files services/gctk/layers_test.go names hold a row.
+func RecordOf(row *gcbd.Bead) *Record { return &Record{ID: row.ID, row: row} }
 
 // Edges is the bead's own edges. A record a snapshot read carries its wait and
 // parent-child edges alone, each with the far bead's title, status and close

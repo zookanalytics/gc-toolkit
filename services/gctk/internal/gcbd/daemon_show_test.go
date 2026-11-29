@@ -83,7 +83,7 @@ func TestShowCachedReadsViaDaemonWithoutForkingBd(t *testing.T) {
 	if b == nil {
 		t.Fatal("ShowCached via daemon = nil")
 	}
-	if got := b.Meta("merge_result"); got != "pull_request" {
+	if got := b.KeyText("merge_result"); got != "pull_request" {
 		t.Errorf("merge_result = %q, want pull_request (the daemon's value, not the stub's)", got)
 	}
 	if got := b.AssigneeString(); got != "someone" {
@@ -105,7 +105,7 @@ func TestShowCachedFallsBackToBdWhenDaemonUnavailable(t *testing.T) {
 	assertFellBack := func(t *testing.T, c *Client) {
 		t.Helper()
 		b := c.ShowCached("b-1")
-		if b == nil || b.Meta("merge_result") != "from_bd" {
+		if b == nil || b.KeyText("merge_result") != "from_bd" {
 			t.Fatalf("ShowCached = %+v, want the bd fallback value from_bd", b)
 		}
 	}
@@ -155,7 +155,7 @@ func TestShowBypassesDaemon(t *testing.T) {
 		city:    knownCity("c"),
 	}
 	b := c.Show("b-1")
-	if b == nil || b.Meta("merge_result") != "from_bd" {
+	if b == nil || b.KeyText("merge_result") != "from_bd" {
 		t.Fatalf("Show = %+v, want the bd value from_bd, never the daemon's", b)
 	}
 	if _, err := os.Stat(marker); os.IsNotExist(err) {
@@ -168,7 +168,7 @@ func TestShowBypassesDaemon(t *testing.T) {
 func TestShowCachedWithoutDaemonConfigUsesBd(t *testing.T) {
 	c := &Client{bin: gcShowStub(t, `[{"id":"b-1","metadata":{"merge_result":"from_bd"}}]`, "")}
 	b := c.ShowCached("b-1")
-	if b == nil || b.Meta("merge_result") != "from_bd" {
+	if b == nil || b.KeyText("merge_result") != "from_bd" {
 		t.Fatalf("ShowCached with no daemon config = %+v, want from_bd", b)
 	}
 }
@@ -226,7 +226,7 @@ func TestNewNamesTheCityAsTheSupervisorListsIt(t *testing.T) {
 	t.Setenv("GC_CITY_PATH", dir)
 	c := New()
 	for i, read := range []*Client{c, c.WithContext(context.Background())} {
-		if b, why := read.showViaDaemon("b-1"); b == nil || b.Meta("merge_result") != "from_daemon" {
+		if b, why := read.showViaDaemon("b-1"); b == nil || b.KeyText("merge_result") != "from_daemon" {
 			t.Fatalf("read %d: showViaDaemon = (%+v, %q), want the supervisor's bead", i, b, why)
 		}
 	}

@@ -72,6 +72,11 @@ func (l *Ledger) Within(ctx context.Context) *Ledger {
 	return l
 }
 
+// Unpinned returns a ledger over the city's store adapter pinned to no store,
+// so gc routes each call it makes: one that names a bead to the store that
+// holds the bead, and one that names none to the store it resolves here.
+func Unpinned() *Ledger { return New(gcbd.New()) }
+
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
 		routed, err := c.Route(ids...)

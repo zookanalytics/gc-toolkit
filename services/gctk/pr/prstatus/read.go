@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
@@ -138,9 +139,10 @@ func Read(anchors []string, s Store) (map[string]Facts, error) {
 // first, the in-flight count and the review runs. [Holding] weighs a merge
 // anchor it reaches by its row's facts. A nil row records none.
 func RowFacts(r *Row) Facts {
-	return Facts{
-		MergeHold:   keyText(mergeHoldKey, r),
-		RebaseHold:  keyText(rebaseHoldKey, r),
-		MergeResult: keyText(record.Result, r),
+	f := Facts{MergeResult: keyText(record.Result, r)}
+	if r != nil {
+		// A hold's key is a String key, whose stored text always decodes.
+		f.MergeHold, f.RebaseHold, _ = pr.Holds(r)
 	}
+	return f
 }

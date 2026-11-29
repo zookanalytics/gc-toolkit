@@ -487,13 +487,13 @@ func (u *run) redOn(l *ledger.Ledger, r *ledger.Record, o owned) (redState, stri
 		return redState{}, "the beads it waits on did not read: " + err.Error()
 	}
 	s := redState{o: o, gates: map[string][]string{}, now: u.clock()}
+	merge, rebase, err := Holds(r)
+	if err != nil {
+		return redState{}, "its holds did not read: " + err.Error()
+	}
 	for i, name := range []string{"merge hold", "rebase hold"} {
-		v, _, err := []reading{mergeHoldKey, rebaseHoldKey}[i].Get(r)
-		if err != nil {
-			return redState{}, "its holds did not read: " + err.Error()
-		}
-		if isSet(strings.TrimSpace(v)) && s.held == "" {
-			s.held = fmt.Sprintf("a %s is set on the bead (%s)", name, strings.TrimSpace(v))
+		if v := []string{merge, rebase}[i]; v != "" && s.held == "" {
+			s.held = fmt.Sprintf("a %s is set on the bead (%s)", name, v)
 		}
 	}
 	keys := redKeys(o.number)
