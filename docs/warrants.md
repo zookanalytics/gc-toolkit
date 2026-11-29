@@ -458,11 +458,13 @@ no warrant.
   `Compare` runs for each PR whose full read differs from it (`gctk pr compare`,
   from `orders/pr-compare.toml`), and `Refresh` runs for one PR
   (`gctk pr refresh`). Its readers are `FromStore` in
-  `services/gctk/pr/read.go`, which `answerFromStore` in
+  `services/gctk/pr/read.go`, which `prStatus` in
   `services/gctk/internal/cli/prstatus.go` calls for `gctk pr status`, and
   `PRAnswers` in `services/gctk/listing/pr.go` calls from `Read` in
   `services/gctk/standing/standing.go`, which the rig board's read and
-  `gctk bead stands` ask, the landing order, which finds
+  `gctk bead stands` ask, `AwaitsReview` there, which prstatus's walk asks of
+  each merge anchor it reaches (`awaitsPerson` in
+  `services/gctk/pr/prstatus/gates.go`), the landing order, which finds
   and does its work from it and the store (`plan`, `seenPR` and
   `decideAtHead` in `services/gctk/pr/landing.go`, through `Reconcile` for
   `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
