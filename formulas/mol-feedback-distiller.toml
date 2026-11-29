@@ -143,7 +143,6 @@ description = """
 ## 1. Prime
 
 ```bash
-gc prime
 gc bd prime
 REPO="$(git rev-parse --show-toplevel)"
 # Load-bearing: judge-and-cluster reads the rubric and the adopted-rule
