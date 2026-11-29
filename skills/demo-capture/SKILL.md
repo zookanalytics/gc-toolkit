@@ -167,12 +167,17 @@ demo_engine_cli lint demo.md          # --strict makes warnings non-zero
 ## Capture
 
 Point the engine at the app and let it drive the browser, check each step, and
-assemble the MP4:
+assemble the MP4. The MP4 is an artifact, never a committed file. Run the engine
+from a scratch directory outside every checkout, such as one that holds the
+script, and write the MP4 there with `-o`. The engine works in
+`.captures/<run>/` under the directory it runs from, and leaves it there, raw
+video included, when a run fails or `--keep` asks. With no `-o` it writes the
+MP4 to `demos/<script-name>.mp4` under that directory.
 
 ```bash
-demo_engine_cli run demo.md --serve-dir ./public          # serve a static directory
-demo_engine_cli run demo.md --base-url https://<preview-host>   # drive a deployed preview
-demo_engine_cli run terminal.md --cwd .                   # a terminal script: no app, its shell starts in --cwd
+demo_engine_cli run demo.md --serve-dir <worktree>/public -o demo.mp4      # serve a static directory
+demo_engine_cli run demo.md --base-url https://<preview-host> -o demo.mp4  # drive a deployed preview
+demo_engine_cli run terminal.md --cwd <worktree> -o terminal.mp4           # a terminal script: no app, its shell starts in --cwd
 ```
 
 A script that declares `**Terminal:**` drives a bash session in the engine's own
@@ -211,11 +216,8 @@ Two capture modes come from one script:
 - **proof** (`--mode proof`) — one screenshot per step, each with its assertion
   checked and its caption burned in. Deterministic and frame-exact.
 
-The MP4 lands at `demos/<script-name>.mp4` by default (`-o` to override). Other
-flags: `--no-narrate`, `--music <file>`, `--keep` (keep the `.captures/<run>/`
-working dir), `--headed`. Write the output to a path outside the pack's tracked
-tree — a demo MP4 is an artifact, not a committed file, and the engine warns
-when the output path is not covered by an LFS filter.
+Other flags: `--no-narrate`, `--music <file>`, `--keep` (keep the
+`.captures/<run>/` working dir), `--headed`.
 
 ## One-call capture and the rig-demo mol
 
@@ -224,7 +226,9 @@ engine, lint, capture) as one call. It exits 1 when anything stops the capture,
 including a run that leaves no MP4 behind, and 3 when it recorded a clip in
 which at least one step failed its proof. Its last line names the clip and says
 whether it is narrated. It carries no bead or routing logic, so a shell and a
-formula step drive it the same way. Its `--help` lists every flag:
+formula step drive it the same way. It runs the engine in the directory it is
+run from, so run it outside every checkout, as [Capture](#capture) says. Its
+`--help` lists every flag:
 
 ```bash
 assets/scripts/rig-demo-capture.sh --script demo.md --output <out.mp4> \
@@ -260,9 +264,10 @@ To show what a PR changes, draft a script from its bead, adapt the draft to the
 rig's guide, lint it, capture it, and attach the clip to the PR. The script and
 the clip are working files, and neither is committed.
 
-1. **Work from a worktree at the PR's head.** The clip shows the commit the
-   capture runs from, and the sandbox of a rig that keeps it refuses the rig's
-   own checkout, so make a worktree outside it, at the commit the PR heads:
+1. **Work from a worktree at the PR's head.** The clip shows the commit of the
+   worktree the capture's `--cwd` names, and the sandbox of a rig that keeps it
+   refuses the rig's own checkout, so make a worktree outside it, at the commit
+   the PR heads:
 
    ```bash
    git -C <checkout> worktree add --detach <worktree> <pr-head>
@@ -293,24 +298,26 @@ the clip are working files, and neither is committed.
    apply, because the clip is never committed. The linter cannot check a name
    the app defines, such as the scenario a start path arms, so check each one
    against the source the guide names.
-5. **Capture it** from the worktree's root, writing the clip outside the
-   worktree. A page script takes the rig's
+5. **Capture it** from the directory you write the clip to, outside the
+   worktree, as [Capture](#capture) says. A run the engine keeps would
+   otherwise stop the worktree's removal. A page script takes the rig's
    [start command](#the-rigs-start-command), read into `SERVE` as that section
    shows:
 
    ```bash
-   "$(gc <binding> scripts-dir)/rig-demo-capture.sh" --script <script.md> --output <clip.mp4> --serve "$SERVE" --cwd .
+   "$(gc <binding> scripts-dir)/rig-demo-capture.sh" --script <script.md> --output <clip.mp4> --serve "$SERVE" --cwd <worktree>
    ```
 
    On a rig that declares no start command, name the app as the guide's
-   `## Bring the app up` says instead. A terminal script takes `--cwd .` alone,
-   the worktree's root. When that section says its commands run in a directory
-   below the root, the script's first step changes into it, as the draft's
-   does. Exit 0 is a clip in which every step's proof held. Exit 3 is a clip in
-   which a step failed its proof. Read which step failed and whether the
-   change or the script is wrong. Correct a wrong script and capture again, and
-   report a change that fails instead of attaching the clip as its demo. Exit 1
-   is no clip, exit 2 is a call the capture refused, and the output says why.
+   `## Bring the app up` says instead.
+   A terminal script takes `--cwd <worktree>` alone, the worktree's root. When
+   that section says its commands run in a directory below the root, the
+   script's first step changes into it, as the draft's does. Exit 0 is a clip in
+   which every step's proof held. Exit 3 is a clip in which a step failed its
+   proof. Read which step failed and whether the change or the script is wrong.
+   Correct a wrong script and capture again, and report a change that fails
+   instead of attaching the clip as its demo. Exit 1 is no clip, exit 2 is a
+   call the capture refused, and the output says why.
 6. **Attach it to the PR:**
 
    ```bash
@@ -333,9 +340,9 @@ When the demo is for a PR, producing the MP4 is not the end — a clip left in a
 scratch path is gone by review time. Attach it to the PR inline and uncommitted:
 
 ```bash
-assets/scripts/demo-deliver.sh --file demos/board.mp4 --pr <number>
+assets/scripts/demo-deliver.sh --file <clip.mp4> --pr <number>
 # or resolve the PR from the work bead that owns it:
-assets/scripts/demo-deliver.sh --file demos/board.mp4 --subject <bead-id>
+assets/scripts/demo-deliver.sh --file <clip.mp4> --subject <bead-id>
 ```
 
 `demo-deliver.sh` runs `gh pr comment <pr> --attach <file>`, which uploads the
