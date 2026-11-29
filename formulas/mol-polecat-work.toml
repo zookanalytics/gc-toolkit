@@ -575,14 +575,14 @@ only when that one meets the standard.
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/rig-mentions.sh" --file "<the summary file>"
 ```
-When this bead's PR has not opened yet, a check a person must make on the open
-PR, such as a look at its preview, or an action its merge waits for, such as
-storing a secret the merge's own run reads, goes in the summary's opening brief,
-never in a human gate. A gate on this bead would hold the PR's opening as well
-as its merge, so a check of the open PR could never be made (the skill
-`{{binding_prefix}}prs`, "Hold its merge"). Before the PR opens, file a gate only
-for what must be settled first, such as whether the change may be published at
-all.
+When this bead's PR has not opened yet, put each thing a person must do or
+decide in its place (the skill `{{binding_prefix}}prs`, "Hold its merge"):
+- A check a person makes on the open PR, such as a look at its preview, goes in
+  the summary's opening brief, not in a human gate.
+- An action the merge waits for, such as storing a secret the merge's own run
+  reads, goes in the summary's opening brief, not in a human gate.
+- A ruling that must come before anyone sees the PR, such as whether the change
+  may be published at all, is a human gate on this bead.
 
 **4. Name the branch on the anchor's title.** Every reader of the PR reads the
 anchor, the open bead that carries a `merge_result` for this branch, which on
