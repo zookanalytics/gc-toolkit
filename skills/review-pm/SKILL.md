@@ -25,11 +25,16 @@ is yours. Judge the intent the change serves, not the wording it satisfied.
 `docs/product-goals.md` first, then the anchor `<anchor_bead>` for the problem
 the change claims, then the diff at `<reviewed_oid>`, in `<worktree>`
 (`git diff origin/<review_base>...HEAD`), and the PR as it will reach the
-operator: the page the review formula printed from `<review_pr_url>`, or
-pre-open the anchor's pending PR summary. Then the rig's guidance for this
-check, the reviewed commit's `docs/review-pm.md`, which the review formula
-printed when the commit carries one. A rig says there where it keeps its product
-goals when that is not where this method looks.
+operator: the title and summary `<anchor_bead>` records, whether or not a PR
+page exists. The PR's title is composed from the anchor's title.
+`gctk pr summary <anchor_bead>` prints the anchor's summary. When it prints
+nothing, read the anchor's description, which the PR then carries. A PR page's
+summary region is the text between its `gc:pr-summary` markers. A region that
+lags that record is no finding. When the page's body does not carry exactly one
+such region, that body is what reaches the operator, so read it too. Then the
+rig's guidance for this check, the reviewed commit's `docs/review-pm.md`, which
+the review formula printed when the commit carries one. A rig says there where
+it keeps its product goals when that is not where this method looks.
 
 ### The product goals
 

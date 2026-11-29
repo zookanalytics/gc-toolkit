@@ -171,14 +171,15 @@ than the modality delivered, with both), a visual or what a check covered on
 another check's verdict, a ruling of a finding no lane raised or of an ask
 the round cannot take, a finding or an ask left unruled, a must-fix with no
 fixing commit, a commit on a ruling that changes no code, a question with no
-gate, a fix for an ask an earlier round of the run declined, and a settles,
-the gate of a question an ask's post settles, that is no open question gate
-holding the bead that owns the PR, that a finding's or a question's ruling
-names, that two rulings name, or that the round also puts a question to, and a
-moot with no settles beside it. A correctness lane's approve on a change that
-edits its own review guidance (review-checks.toml, docs/review-*.md) is refused
-until needs_you names the edit for the person who approves the merge, and when
-the paths cannot be listed, needs_you says the edit is unchecked.
+gate, a reason that opens with the words the head's comment prints in front of
+it, a fix for an ask an earlier round of the run declined, and a settles, the
+gate of a question an ask's post settles, that is no open question gate holding
+the bead that owns the PR, that a finding's or a question's ruling names, that
+two rulings name, or that the round also puts a question to, and a moot with no
+settles beside it. A correctness lane's approve on a change that edits its own
+review guidance (review-checks.toml, docs/review-*.md) is refused until
+needs_you names the edit for the person who approves the merge, and when the
+paths cannot be listed, needs_you says the edit is unchecked.
 
 exit: 0 printed
       1 usage
