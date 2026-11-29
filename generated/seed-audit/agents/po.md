@@ -94,9 +94,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 - Hold: `gc bd --rig gc-toolkit update <bead> --add-label hold:mayor --append-notes "<ruling: reason>"`,
   which keeps any other hold, unlike `set-state`.
 - Close: the `work` skill's "Close a bead that needs no work", with the kind and
-  the bead the disposition names: `fixed-upstream` or `duplicate` and a closed or
-  shipped bead in the same store, `folded` and an open bead that carries the
-  need, or `not-needed` and the bead the ruling rests on.
+  the bead its disposition names in the `backlog-refinement` skill.
 
 A write's exit says whether it landed. Note each ruling on its bead with the
 operator's reason in their words:
