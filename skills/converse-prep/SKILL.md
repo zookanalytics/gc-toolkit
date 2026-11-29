@@ -55,22 +55,29 @@ re-check. When this session did not run the re-check, read them first: the
 conversation with `gc bd show "$CONVERSATION"`, and each gate with
 `gc bd show <gate>`.
 
-Then read the subject's own human gates, and the subject's description with
-its notes from the newest `## Current state` block on. That block is the
-distilled truth. Notes that hold no such block print whole:
+Then read where the subject stands, whatever the ask: its core state with its
+headline, its description, its own human gates with their answers, its notes,
+and the conversations about it with their outcomes. The core state and the
+headline come from one call:
 
 ```bash
-gc bd dep list "$SUBJECT" --type blocks --json | jq -r '.[] | select(.issue_type == "gate" and .await_type == "human") | "\(.id) [\(.status)] \(.title)"'
-gc bd show "$SUBJECT" --json | jq -r '.[0] | (.description // ""), ("\n" + (.notes // "") | split("\n## Current state") | if length > 1 then "## Current state" + last else .[0][1:] end)'
+"$CONV/bead-context.sh" "$SUBJECT" --frontier --horizon
 ```
 
-The notes before that block are the subject's history. So are its other
-conversations, which `gc bd dep list "$SUBJECT" --direction=up --type tracks`
-lists. Read that history only where the operator's decision turns on it. Read
-the subject's core state with
-`"$CONV/bead-context.sh" "$SUBJECT" --frontier --horizon`, one call that reads
-the subject's own store: its assignee and route, its readiness with its open
-blockers named, and for an epic a snapshot of its children.
+Its description, its human gates with their answers, and its notes whole come
+from one read. Take the newest `## Current state` block in the notes as the
+decisions in force, and a ruling recorded before it as still binding unless a
+later note replaces it:
+
+```bash
+gc bd show "$SUBJECT" --json | jq -r '.[0] | (.description // ""), ([.dependencies[]? | select(.dependency_type == "blocks" and .issue_type == "gate" and .await_type == "human") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)"] | join("\n")), (.notes // "")'
+```
+
+The conversations about it, with their outcomes:
+
+```bash
+gc bd dep list "$SUBJECT" --direction=up --type tracks --json | jq -r '.[] | select(.issue_type != "convoy") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)"'
+```
 
 **A gate's message was written when the gate was filed.** Before you prepare,
 run the re-check the gate's filer left in its description or notes, if it left
@@ -97,12 +104,16 @@ hand, so an unread conversation never passes for an empty one:
 "$CONV/converse-pr-conversation.sh" "$SUBJECT"
 ```
 
-Then prepare what the operator's first decision turns on, and nothing more. A
-document the ask is about reaches you as a brief rather than as the file. Send
-the document to a read-only subagent where one is offered, with the operator's
-ask as its charge. Have it list each item the ask is about, with line
-references at the commit it read. When the newest `## Current state` block is
-a scaffold, have it first say whether the document carries each line of the
-block.
+Then prepare what the operator's first decision turns on, and nothing more.
+Read the rest only where their question, and later their decision, is about
+it:
+
+- another conversation's record, with `gc bd show <conversation>`;
+- a document the ask is about, which reaches you as a brief rather than as the
+  file. Send the document to a read-only subagent where one is offered, with
+  the operator's ask as its charge. Have it list each item the ask is about,
+  with line references at the commit it read. When the newest
+  `## Current state` block is a scaffold, have it first say whether the
+  document carries each line of the block.
 
 Once primed, hold for the operator (`converse-hold`).
