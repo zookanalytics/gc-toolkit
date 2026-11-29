@@ -246,8 +246,8 @@ func (u *run) wakeRefinery(ctx context.Context, s state, said news, holds []hold
 	if len(holds) > 0 {
 		while = fmt.Sprintf(" while %s %s its merge", holdNames(holds), holdVerb(holds))
 	}
-	return u.Wake.Wake(ctx, u.Refinery, fmt.Sprintf("%s on %s (%s)%s: %s. Run 'gc prime' to check merge "+
-		"queue and begin processing.", said.what, s.id, firstOf(s.rec.URL, s.rec.ExistingPR, "its PR"), while, said.owed))
+	return u.Wake.Wake(ctx, u.Refinery, fmt.Sprintf("%s on %s (%s)%s: %s. Check the merge queue and begin "+
+		"processing.", said.what, s.id, firstOf(s.rec.URL, s.rec.ExistingPR, "its PR"), while, said.owed))
 }
 
 // whatHolds says what holds a bead the refinery can take: only its merge holds,

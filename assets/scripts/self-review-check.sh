@@ -75,6 +75,10 @@
 # infrastructure budget and then the loop's attempts, blind to an already-green
 # gate. Keeping resolution on `bd` keeps it working in a minimal env. Each `bd`
 # call carries a `# raw-bd:` marker, which the raw-bd-invocation lint reads.
+# Whether a pre-existing mark holds a recorded fail is gctk's question (step 5),
+# which reads the store through `gc`, as the review loop's condition does
+# through `gctk review passed`. Where gc cannot start, that question does not
+# answer, so a recorded fail at HEAD is no verdict there.
 #
 # ## Why this script notes the LAST failing attempt on the work bead
 #
@@ -318,30 +322,33 @@ HEAD_SHA=$(git -C "$WORKTREE" rev-parse HEAD 2>/dev/null) ||
 # declares no command for has no command to match, and the iteration may run
 # the repo's own gate in its place, so any run's record answers for it.
 #
-# A recorded fail passes only when the work bead's
-# rig_check_pre_existing.<check> holds that very record at this HEAD: the
-# iteration found the same failure red on the base and carried by a tracker
-# (rig-check-pre-existing.sh). A run with another command or scope replaces the
-# record, and its fail needs a judgment of its own. rig-check-lib.sh holds the
-# one definition of that judgment.
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || no_verdict "could not resolve this script's directory"
-# shellcheck source=rig-check-lib.sh
-. "$HERE/rig-check-lib.sh" || no_verdict "cannot source rig-check-lib.sh beside this script"
+# A recorded fail passes only while the work bead's pre-existing mark holds it:
+# the iteration found the same failure red on the base, carried by a tracker,
+# and marked that very record at this HEAD. judged gives `gctk rig
+# pre-existing` the record or note read here, and gctk judges that one and
+# reads none of its own, so a run that replaced the record after this read
+# cannot excuse it with a mark of its own fail. A mark holds only for the
+# record it judged, so a run with another command or scope needs a judgment of
+# its own, and only while a tracker it names is open.
 FAILED=""
 UNRECORDED=""
 # judged <check> <record> : a fail at HEAD fails the check unless the work
-# bead's pre-existing mark for it holds <record> and names a tracker.
+# bead's pre-existing mark for it holds <record>, the record or note of it read
+# here. gctk's exits are graded as --check's are below: a call it refused is a
+# verdict, and an answer it could not give is no verdict.
 judged() {
-	local pre
-	pre=$(printf '%s' "$ISSUE_JSON" | jq -r --arg k "rig_check_pre_existing.$1" --arg c "$HEAD_SHA" --arg rec "$2" \
-		"$PRE_EXISTING_JQ"' pre_existing($k; $c; $rec)' 2>/dev/null)
-	case "$pre" in
-	"tracked by "*) note "$1: the fail at $HEAD_SHA is pre-existing, $pre" ;;
-	"another run")
+	local why rc
+	why=$(cd "$WORKTREE" && "$GCTK" rig pre-existing "$1" --bead "$ISSUE" --record "$2" 2>"$RIG_ERR")
+	rc=$?
+	cat "$RIG_ERR" >&2
+	case "$rc" in
+	0) note "$1: the fail at $HEAD_SHA is $why" ;;
+	1)
 		FAILED="$FAILED $1"
-		note "$1: the pre-existing mark at $HEAD_SHA judged another run's fail, so this one needs a judgment of its own"
+		[ -z "$why" ] || note "$1: $why"
 		;;
-	*) FAILED="$FAILED $1" ;;
+	2) fail "$1: gctk rig pre-existing $1 refused the call: $(head -n 1 "$RIG_ERR")" ;;
+	*) no_verdict "$1: gctk rig pre-existing $1 exited $rc, so nothing shows the fail at $HEAD_SHA is pre-existing${why:+: $why}" ;;
 	esac
 }
 # declared <var> : what the pour rendered into the step for {{<var>}}, empty for
