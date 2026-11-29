@@ -1,0 +1,454 @@
+package wait
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+)
+
+const pool = "gc-toolkit/gc-toolkit.polecat"
+
+// world is a wait's surroundings: the rig's store, holding the blocker
+// tk-blocker, the epic tk-epic with its member tk-member, and the unparented
+// bead tk-new; another rig's store, holding ot-far; a city whose roster runs
+// the rig's polecat pool; and one log of every write, script and arm, in order.
+type world struct {
+	t     *testing.T
+	store *fake.Store
+	other *fake.Store
+	rt    *rtfake.Runtime
+	w     *Waits
+
+	mu   sync.Mutex
+	log  []string
+	arms []arm.Request
+
+	armErr error
+	gate   string
+}
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	x := &world{t: t, store: fake.New(), other: fake.New(), gate: "tk-gate1"}
+	x.store.Put(fake.Bead{ID: "tk-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
+	x.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
+	x.store.Put(fake.Bead{ID: "tk-member", Title: "a member", Status: "open", IssueType: "task",
+		Edges: []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic"}}})
+	x.store.Put(fake.Bead{ID: "tk-new", Title: "new work", Status: "open", IssueType: "task"})
+	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "open", IssueType: "task"})
+	x.store.OnWrite = func(kind, id string, args []string) {
+		x.add(strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
+	}
+	x.rt = &rtfake.Runtime{
+		Roster: []gascity.Agent{{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"}},
+		RigList: []gascity.Rig{
+			{Name: "gc-toolkit", Prefix: "tk", Path: "/rig"},
+			{Name: "other", Prefix: "ot", Path: "/other"},
+		},
+	}
+	x.rt.OnScript = func(c rtfake.Call) gascity.Result {
+		x.add("SCRIPT " + c.Name + " " + strings.Join(c.Args, " "))
+		return gascity.Result{Output: "filed\n" + x.gate}
+	}
+	x.w = &Waits{
+		Ledger:  ledger.New(x.store),
+		Runtime: x.rt,
+		Rig:     "gc-toolkit",
+		DB:      "/rig/.beads",
+		Now:     func() time.Time { return time.Date(2026, 11, 29, 22, 0, 0, 0, time.UTC) },
+		Elsewhere: func(rig, id string) (*ledger.Record, error) {
+			if rig != "other" {
+				t.Errorf("Elsewhere read rig %s, want other", rig)
+			}
+			rows, err := ledger.New(x.other).Find(ledger.ByID(id).WithClosed())
+			if err != nil || len(rows) == 0 {
+				return nil, err
+			}
+			return rows[0], nil
+		},
+	}
+	x.w.Arm = func(req arm.Request) (string, error) {
+		x.mu.Lock()
+		x.arms = append(x.arms, req)
+		x.mu.Unlock()
+		x.add("ARM " + req.ID + " --target " + req.Target + " --on " + req.Formula)
+		if x.armErr != nil {
+			return "", x.armErr
+		}
+		return "armed " + req.ID, nil
+	}
+	return x
+}
+
+func (x *world) add(line string) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	x.log = append(x.log, strings.TrimSpace(line))
+}
+
+func (x *world) lines() []string {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	return slices.Clone(x.log)
+}
+
+// index is the place of the first line that starts with prefix, -1 for none.
+func (x *world) index(prefix string) int {
+	return slices.IndexFunc(x.lines(), func(l string) bool { return strings.HasPrefix(l, prefix) })
+}
+
+func (x *world) row(id string) fake.Bead {
+	r, _ := x.store.Row(id)
+	return r
+}
+
+// put changes the row id as change says.
+func (x *world) put(id string, change func(*fake.Bead)) {
+	r := x.row(id)
+	change(&r)
+	x.store.Put(r)
+}
+
+func waitsOn(b fake.Bead, on string) bool {
+	return slices.ContainsFunc(b.Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeBlocks && e.ID == on })
+}
+
+func armed(id, target, formula string) func(*fake.Bead) {
+	return func(b *fake.Bead) {
+		if b.Metadata == nil {
+			b.Metadata = map[string]string{}
+		}
+		b.Metadata["gc.dispatch_when_ready"] = target
+		b.Metadata["gc.dispatch_when_ready_args"] = `["--on","` + formula + `"]`
+		b.Metadata["gc.dispatch_when_ready_armed_at"] = "2026-11-29T21:00:00Z"
+		b.Metadata["gc.dispatch_when_ready_armed_by"] = "test"
+	}
+}
+
+func (x *world) wait(req Request) (Waited, error) { return x.w.Wait(req) }
+
+// refused runs req and requires a refusal that names want, with nothing
+// written and nothing armed.
+func (x *world) refused(req Request, want string) {
+	x.t.Helper()
+	_, err := x.wait(req)
+	if !Refused(err) {
+		x.t.Fatalf("Wait(%+v) = %v, want a refusal", req, err)
+	}
+	if !strings.Contains(err.Error(), want) {
+		x.t.Errorf("refusal %q does not say %q", err, want)
+	}
+	if got := x.lines(); len(got) != 0 {
+		x.t.Errorf("a refusal wrote %v", got)
+	}
+}
+
+func TestStartArmsAMemberOnceItsWaitLands(t *testing.T) {
+	x := newWorld(t)
+	out, err := x.wait(Request{Bead: "tk-member", For: "tk-blocker", Then: Start})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !waitsOn(x.row("tk-member"), "tk-blocker") {
+		t.Errorf("tk-member = %+v, want a blocks edge onto tk-blocker", x.row("tk-member"))
+	}
+	edge, armAt := x.index("DEP-ADD tk-member tk-blocker --type blocks"), x.index("ARM tk-member --target "+pool)
+	if edge < 0 || armAt < edge {
+		t.Errorf("order %v, want the wait, then the arm", x.lines())
+	}
+	if len(x.arms) != 1 || x.arms[0].Formula != "" || x.arms[0].Reason != "waits for tk-blocker" {
+		t.Errorf("arms %+v, want one on the pool's default formula, for its wait", x.arms)
+	}
+	if want := "wait: tk-member waits on tk-blocker: it starts by itself on " + pool + " once tk-blocker closes"; out.Line(Request{Bead: "tk-member", For: "tk-blocker"}) != want {
+		t.Errorf("line %q, want %q", out.Line(Request{Bead: "tk-member", For: "tk-blocker"}), want)
+	}
+}
+
+func TestStartTakesARouteAFormulaAndAReason(t *testing.T) {
+	x := newWorld(t)
+	req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Route: "gc-toolkit/other", Formula: "mol-x", Reason: "same passages"}
+	if _, err := x.wait(req); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if len(x.arms) != 1 || x.arms[0].Target != "gc-toolkit/other" || x.arms[0].Formula != "mol-x" || x.arms[0].Reason != "waits for tk-blocker: same passages" {
+		t.Errorf("arms %+v", x.arms)
+	}
+}
+
+// Intake admits PR-finishing work and a failure's tracker by their rows, and
+// work the operator routed by the caller's word.
+func TestStartFollowsIntake(t *testing.T) {
+	for name, change := range map[string]func(*fake.Bead){
+		"anchor":  func(b *fake.Bead) { b.Metadata = map[string]string{"anchor_bead": "tk-anchor"} },
+		"tracker": func(b *fake.Bead) { b.Metadata = map[string]string{"failure_key": "test:TestX"} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			x := newWorld(t)
+			x.put("tk-new", change)
+			if _, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start}); err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			if len(x.arms) != 1 {
+				t.Errorf("arms %+v, want one", x.arms)
+			}
+		})
+	}
+	t.Run("operator-routed", func(t *testing.T) {
+		x := newWorld(t)
+		if _, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start, OperatorRouted: true}); err != nil {
+			t.Fatalf("Wait: %v", err)
+		}
+		if len(x.arms) != 1 {
+			t.Errorf("arms %+v, want one", x.arms)
+		}
+	})
+	t.Run("left for placement", func(t *testing.T) {
+		x := newWorld(t)
+		x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start}, "Run --then placement")
+	})
+}
+
+// A bead a route, an assignee or an arm already sends takes the wait alone,
+// and a run again writes nothing.
+func TestStartOnWorkSentAlreadyWritesTheWaitAlone(t *testing.T) {
+	for name, change := range map[string]func(*fake.Bead){
+		"routed":   func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.refinery"} },
+		"assigned": func(b *fake.Bead) { b.Assignee = "gc-toolkit/gc-toolkit.mechanik" },
+		"armed":    armed("tk-new", pool, "mol-polecat-work"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			x := newWorld(t)
+			x.put("tk-new", change)
+			out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start})
+			if err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			if !waitsOn(x.row("tk-new"), "tk-blocker") || len(x.arms) != 0 {
+				t.Errorf("tk-new = %+v, arms %+v: want the wait and no arm", x.row("tk-new"), x.arms)
+			}
+			if out.Already || !strings.Contains(out.How, "sent already") {
+				t.Errorf("out %+v, want it written and said sent already", out)
+			}
+			again, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start})
+			if err != nil || !again.Already {
+				t.Errorf("run again = %+v, %v, want it in place already", again, err)
+			}
+			if n := len(x.store.EdgeWrites()); n != 1 {
+				t.Errorf("%d edge writes, want the first run's alone", n)
+			}
+		})
+	}
+}
+
+func TestPlacementHoldsTheBeadWithItsWait(t *testing.T) {
+	x := newWorld(t)
+	out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Placement, Reason: "it needs the blocker's API"})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	got := x.row("tk-new")
+	if !waitsOn(got, "tk-blocker") || !slices.Contains(got.Labels, "hold:mayor") {
+		t.Errorf("tk-new = %+v, want its wait and hold:mayor", got)
+	}
+	edge, hold := x.index("DEP-ADD tk-new"), x.index("UPDATE tk-new --add-label hold:mayor")
+	if edge < 0 || hold < edge {
+		t.Errorf("order %v, want the wait, then the hold", x.lines())
+	}
+	if l := x.lines()[hold]; !strings.Contains(l, "--append-notes Held for placement at 2026-11-29T22:00:00Z: waits for tk-blocker: it needs the blocker's API.") {
+		t.Errorf("the hold %q carries no note in the same write", l)
+	}
+	if len(x.arms) != 0 || !strings.Contains(out.How, "operator's placement") {
+		t.Errorf("arms %+v, out %+v", x.arms, out)
+	}
+}
+
+func TestPlacementKeepsAHoldInAnySpelling(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-new", func(b *fake.Bead) { b.Labels = []string{"Hold:Mayor"} })
+	if _, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if x.index("UPDATE") >= 0 {
+		t.Errorf("writes %v, want the wait alone", x.lines())
+	}
+}
+
+func TestCloseWritesTheWaitTheBriefTheCloserAndTheLift(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-new", func(b *fake.Bead) { b.Labels = []string{"hold:mayor", "Hold:Mayor"} })
+	req := Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag; check it is gone"}
+	out, err := x.wait(req)
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	brief, edge, armAt, lift := x.index("UPDATE tk-new --append-notes ## Close brief (held on tk-blocker, 2026-11-29T22:00:00Z)"),
+		x.index("DEP-ADD tk-new tk-blocker"), x.index("ARM tk-new --target "+pool+" --on mol-validate-close"), x.index("UPDATE tk-new --remove-label")
+	if edge < 0 || brief < edge || armAt < brief || lift < armAt {
+		t.Errorf("order %v, want the wait, the brief, the closer's arm, then the lift", x.lines())
+	}
+	if l := x.lines()[lift]; !strings.Contains(l, "--remove-label hold:mayor") || !strings.Contains(l, "--remove-label Hold:Mayor") {
+		t.Errorf("the lift %q leaves a spelling of the hold", l)
+	}
+	if !strings.Contains(x.lines()[brief], "the blocker removes the flag; check it is gone") {
+		t.Errorf("the brief %q leaves out the caller's text", x.lines()[brief])
+	}
+	if !strings.Contains(out.How, "validating closer checks it once tk-blocker closes") {
+		t.Errorf("out %+v", out)
+	}
+	// A run again after the arm landed writes no second brief.
+	x.put("tk-new", armed("tk-new", pool, "mol-validate-close"))
+	again, err := x.wait(req)
+	if err != nil || !again.Already {
+		t.Errorf("run again = %+v, %v, want it in place already", again, err)
+	}
+	if n := len(x.arms); n != 1 {
+		t.Errorf("%d arms, want the first run's alone", n)
+	}
+}
+
+// A stop after the wait, before the arm, is finished by a run again, which
+// writes the wait no second time.
+func TestARunAgainFinishesAStopAtTheArm(t *testing.T) {
+	x := newWorld(t)
+	x.armErr = errors.New("refused: simulated")
+	req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
+	if _, err := x.wait(req); err == nil || Refused(err) || !strings.Contains(err.Error(), "Run again once the cause is fixed: gctk bead wait tk-member --for tk-blocker --then start --db /rig/.beads") {
+		t.Fatalf("Wait = %v, want a failed arm that names the run again", err)
+	}
+	x.armErr = nil
+	if _, err := x.wait(req); err != nil {
+		t.Fatalf("run again: %v", err)
+	}
+	if n := len(x.store.EdgeWrites()); n != 1 || len(x.arms) != 2 {
+		t.Errorf("%d edge writes and arms %+v, want one wait and the arm tried twice", n, x.arms)
+	}
+}
+
+// A bead in another store is waited on through a human gate in the bead's own
+// store, and the outcome applies against the gate.
+func TestABlockerInAnotherStoreWaitsThroughAHumanGate(t *testing.T) {
+	x := newWorld(t)
+	out, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	gate, armAt := x.index("SCRIPT human-gate.sh --subject tk-member --key waits-for-ot-far --message Clear once ot-far closes in other, so tk-member can start"), x.index("ARM tk-member")
+	if gate < 0 || armAt < gate {
+		t.Errorf("order %v, want the gate, then the arm", x.lines())
+	}
+	if !strings.Contains(x.lines()[gate], `"far work", which rig other's store holds`) {
+		t.Errorf("the gate %q does not name the far bead's title and rig", x.lines()[gate])
+	}
+	if len(x.store.EdgeWrites()) != 0 {
+		t.Errorf("edge writes %v, want none into another store", x.store.EdgeWrites())
+	}
+	if out.Gate != "tk-gate1" || !strings.Contains(out.Line(Request{Bead: "tk-member", For: "ot-far"}), "tk-gate1, the human gate that stands in for ot-far") {
+		t.Errorf("out %+v", out)
+	}
+}
+
+func TestCloseOnABlockerInAnotherStoreBriefsTheGate(t *testing.T) {
+	x := newWorld(t)
+	if _, err := x.wait(Request{Bead: "tk-new", For: "ot-far", Then: Close, Brief: "the far fix lands"}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	brief := x.index("UPDATE tk-new --append-notes ## Close brief (held on tk-gate1, 2026-11-29T22:00:00Z)")
+	if brief < 0 || !strings.Contains(x.lines()[brief], "tk-gate1 asks a person to clear it once ot-far closes in other's store.") {
+		t.Errorf("writes %v, want a brief held on the gate that names the far bead", x.lines())
+	}
+}
+
+func TestRefusals(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		setup  func(*world)
+		req    Request
+		saying string
+	}{
+		{"self", nil, Request{Bead: "tk-new", For: "tk-new", Then: Start}, "cannot wait on itself"},
+		{"outcome", nil, Request{Bead: "tk-new", For: "tk-blocker", Then: "later"}, "is not an outcome"},
+		{"close without a brief", nil, Request{Bead: "tk-new", For: "tk-blocker", Then: Close}, "--then close needs --brief"},
+		{"a brief without close", nil, Request{Bead: "tk-new", For: "tk-blocker", Then: Start, Brief: "x"}, "only --then close"},
+		{"a route without start", nil, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement, Route: "gc-toolkit/x"}, "starts nothing"},
+		{"a bare route", nil, Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Route: "polecat"}, "not rig-qualified"},
+		{"closed", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "closed" }) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "is closed"},
+		{"in flight", func(x *world) { x.put("tk-member", func(b *fake.Bead) { b.Status = "in_progress" }) },
+			Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "work has started (status in_progress)"},
+		{"a branch", func(x *world) {
+			x.put("tk-member", func(b *fake.Bead) { b.Metadata = map[string]string{"branch": "polecat/tk-member"} })
+		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}, "work has started (carries branch)"},
+		{"deferred", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "deferred" }) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "is deferred, a status set on purpose"},
+		{"no such blocker", nil, Request{Bead: "tk-new", For: "tk-nothing", Then: Placement}, "holds no bead tk-nothing"},
+		{"its parent", nil, Request{Bead: "tk-member", For: "tk-epic", Then: Start}, "is tk-member's parent"},
+		{"its member", nil, Request{Bead: "tk-epic", For: "tk-member", Then: Placement}, "is a member of tk-epic"},
+		{"another edge", func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: "tracks", ID: "tk-blocker"}} })
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "gc bd dep remove tk-new tk-blocker --db /rig/.beads"},
+		{"held, then start", func(x *world) { x.put("tk-member", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} }) },
+			Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "held for the operator's placement"},
+		{"armed for the closer, then start", func(x *world) { x.put("tk-member", armed("tk-member", pool, "mol-validate-close")) },
+			Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "gctk bead disarm tk-member --db /rig/.beads"},
+		{"sent, then placement", func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/x"} })
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "sent already (routed to gc-toolkit/x)"},
+		{"sent, then close", func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-polecat-work")) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"}, "sent already (armed for " + pool + " on mol-polecat-work) as work"},
+		{"a far prefix no rig has", nil, Request{Bead: "tk-new", For: "zz-far", Then: Placement}, "names no rig the city has"},
+		{"a far bead its store lacks", nil, Request{Bead: "tk-new", For: "ot-none", Then: Placement}, "rig other's store holds no bead ot-none"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			x := newWorld(t)
+			if c.setup != nil {
+				c.setup(x)
+			}
+			x.refused(c.req, c.saying)
+		})
+	}
+}
+
+// A wait edge the bead already carries into another store holds nothing, and
+// the arm refuses such a bead, so the wait refuses it before its first write.
+func TestAWaitEdgeIntoAnotherStoreIsRefusedFirst(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-member", func(b *fake.Bead) { b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "ot-far"}) })
+	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "gc bd dep remove tk-member ot-far")
+}
+
+// A relates-to link between the two goes before the wait, since bd keeps one
+// edge per pair of beads.
+func TestARelatesToLinkMakesWayForTheWait(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-new", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: gcbd.EdgeRelatesTo, ID: "tk-blocker"}} })
+	if _, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !waitsOn(x.row("tk-new"), "tk-blocker") {
+		t.Errorf("tk-new = %+v, want the wait in place of the link", x.row("tk-new"))
+	}
+}
+
+// A blocker that has landed already holds nothing, so the outcome applies at
+// once and the line says so.
+func TestABlockerClosedAlreadyIsSaid(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-blocker", func(b *fake.Bead) { b.Status = "closed" })
+	out, err := x.wait(Request{Bead: "tk-member", For: "tk-blocker", Then: Start})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !strings.Contains(out.How, "tk-blocker, closed already, no longer holds it") {
+		t.Errorf("out %+v", out)
+	}
+}

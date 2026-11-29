@@ -462,17 +462,19 @@ func (p *Places) holds(bead string) (bool, string) {
 	return false, why
 }
 
-// polecatPool is the rig's polecat pool, by the city's roster: the one agent
-// named polecat that is scoped to the city or to the bead's rig. A roster that
-// does not read, or names none or several, names no pool.
-func (p *Places) polecatPool() (string, error) {
-	agents, err := p.Runtime.Agents()
+func (p *Places) polecatPool() (string, error) { return PolecatPool(p.Runtime, p.Rig) }
+
+// PolecatPool is rig's polecat pool, by the city's roster: the one agent named
+// polecat that is scoped to the city or to rig. A roster that does not read, or
+// names none or several, names no pool.
+func PolecatPool(rt gascity.Runtime, rig string) (string, error) {
+	agents, err := rt.Agents()
 	if err != nil {
 		return "", fmt.Errorf("the city's roster did not read: %w", err)
 	}
 	var found []string
 	for _, a := range agents {
-		if a.Name == "polecat" && (a.Scope == "city" || a.Dir == p.Rig) && !slices.Contains(found, a.QualifiedName) {
+		if a.Name == "polecat" && (a.Scope == "city" || a.Dir == rig) && !slices.Contains(found, a.QualifiedName) {
 			found = append(found, a.QualifiedName)
 		}
 	}

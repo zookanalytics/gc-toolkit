@@ -340,9 +340,10 @@
       "place",
       "pr",
       "reaction",
-      "review"
+      "review",
+      "wait"
     ],
-    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A first reaction takes no bead routed anywhere, which has a dispatch path."
+    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A first reaction takes no bead routed anywhere, which has a dispatch path. gctk bead wait reads a route as a dispatch already made, so a bead that carries one takes the wait alone."
   },
   {
     "name": "gc.session_id",
