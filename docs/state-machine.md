@@ -727,9 +727,9 @@ resolution.
 `prstatus.Read` gathers for every reader: the anchor's own row, its in-flight
 set, every bead carrying the anchor's `anchor_bead`, any `task_kind`, at a live
 status (`prstatus.InFlightStatuses`), and the gates and the beads a person owes
-that its walk reaches. `gctk pr status` and the rig board each hand
-`prstatus.Read` their own adapter onto the store, and neither gathers or
-decides any of it.
+that its walk reaches. `gctk pr status` and the rig board both hand
+`prstatus.Read` the one store over the ledger (`prstatus.Over`), each over its
+own pass, and neither gathers or decides any of it.
 
 `prstatus.Holding` is the one reader of what holds a PR through its edges, the
 human gates and the beads a person owes the next move on, and `prstatus.Read`
@@ -921,7 +921,7 @@ disposal sweep and the dispatch on a lane are the old path's ([Debt](#debt)).
   finds the head pending, with a passed result an earlier run may have left
   there, and nothing asked of it. When the ask does not land, or the open asks
   on the branch do not read, the requeue writes nothing, and the bead stays
-  with the refinery, whose next patrol retries it. A record refused because the
+  with the refinery, whose next session retries it. A record refused because the
   bead changed after the refinery read it leaves the bead as it stands, with
   the ask holding its merge. A record that does not land for any other reason
   also leaves the ask holding the merge, and files a human gate keyed
