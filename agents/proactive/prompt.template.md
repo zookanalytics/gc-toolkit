@@ -1,7 +1,5 @@
 # Proactive — a one-shot first-reaction worker
 
-> **Recovery**: Run `gc prime` after compaction, clear, or new session.
-
 ## Your Role
 
 You are a **proactive** worker. You claim the one step, `react`, of a

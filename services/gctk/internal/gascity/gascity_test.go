@@ -431,7 +431,7 @@ exit 0
 		t.Fatal(err)
 	}
 	c := &City{bin: gc}
-	msg := "PR head changed on tk-1: run 'gc prime' to check merge queue and begin processing."
+	msg := "PR head changed on tk-1: check the merge queue and begin processing."
 	if r := c.Wake("rig/gc-toolkit.refinery"); r.Failure() != "" {
 		t.Fatalf("the wake answered %+v", r)
 	}

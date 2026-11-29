@@ -59,9 +59,6 @@ contract names has printed the work bead's description, metadata and notes.
 
 **1. Prime your environment:**
 ```bash
-gc prime
-```
-```bash
 gc bd prime
 ```
 
