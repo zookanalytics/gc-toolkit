@@ -9,6 +9,14 @@
 # drains, and decline.test.sh holds that order. On success the block records the
 # clip path on the request bead.
 #
+# The step runs that block from the clip's directory, which its
+# rig-demo-artifact-path region chooses outside every checkout and moves the
+# shell into. The engine leaves a failed run's working files in .captures/ under
+# the directory it runs from, so a run the capture keeps lands beside the clip
+# and never in the session's own tree. So the script's path still resolves
+# there, prepare-script's rig-demo-record-script region records it as an
+# absolute path.
+#
 # A step's blocks can run under a strict shell, where a failing command whose
 # status nothing catches ends the block on the spot. For this block that abort
 # skips the decline, which leaves the run claimed with no gate behind it. So
@@ -84,12 +92,32 @@ bash -n "$TMP/block.sh" && ok "syntactically valid bash" || bad "failed bash -n"
 { printf 'set -euo pipefail\n'; cat "$TMP/block.sh"; } > "$TMP/strict.sh"
 cp "$TMP/block.sh" "$TMP/plain.sh"
 
+# The region that chooses the clip's directory and moves the shell into it runs
+# before the block.
+OUT_MARKER=rig-demo-artifact-path
+awk -v m="$OUT_MARKER" '
+  $0 ~ ("# >>> " m "$") {f=1; next}
+  $0 ~ ("# <<< " m "$") {f=0}
+  f' "$TOML" | sed -e 's/{{rig_name}}/demo-rig/g' > "$TMP/artifact-path.sh"
+echo "# the artifact path's region extracts as runnable bash"
+[ -s "$TMP/artifact-path.sh" ] && ok "extracted between the $OUT_MARKER markers" || bad "extraction EMPTY: the $OUT_MARKER markers are missing"
+eq "$(grep -c "^# >>> $OUT_MARKER\$" "$TOML")" "1" "exactly one $OUT_MARKER region"
+case "$(cat "$TMP/artifact-path.sh")" in
+  *'{{'*) bad "a pour var the test does not render in $OUT_MARKER" ;;
+  *)      ok  "every pour var in $OUT_MARKER is rendered" ;;
+esac
+{ printf 'set -euo pipefail\n'; cat "$TMP/artifact-path.sh" "$TMP/block.sh"; } > "$TMP/out-strict.sh"
+cat "$TMP/artifact-path.sh" "$TMP/block.sh" > "$TMP/out-plain.sh"
+bash -n "$TMP/out-plain.sh" && ok "the artifact path's region and the block run as one script" || bad "the artifact path's region and the block failed bash -n"
+
 # --- Fakes. --------------------------------------------------------------------
 # gc: the block reaches `bd update` (the failure note, or the clip path on
 # success), and a `runtime drain-ack` the block made itself would log DRAIN. The
 # capture and decline stubs sit in a stub pack, $STUB_PACK, which gc names for
 # `gc gc-toolkit scripts-dir`. Each fake records its verb into one ordered log
-# and its argv into its own file.
+# and its argv into its own file. The capture also records the directory it runs
+# from, and makes the directory FAKE_KEPT_RUN names there, as the engine keeps a
+# run's working files under the directory it runs from.
 mkdir -p "$TMP/bin" "$TMP/pack/assets/scripts" "$TMP/cwd"
 SHEBANG="#!${BASH:-/usr/bin/env bash}"
 { printf '%s\n' "$SHEBANG"; cat; } > "$TMP/bin/gc" <<'GC'
@@ -103,6 +131,8 @@ GC
 { printf '%s\n' "$SHEBANG"; cat; } > "$TMP/pack/assets/scripts/rig-demo-capture.sh" <<'CAP'
 printf 'CAPTURE\n' >> "$FAKE_LOG"
 printf '%s\n' "$*" >> "$FAKE_DIR/capture.argv"
+pwd -P > "$FAKE_DIR/capture.cwd"
+[ -z "${FAKE_KEPT_RUN:-}" ] || mkdir -p "$FAKE_KEPT_RUN"
 exit "$FAKE_CAPTURE_RC"
 CAP
 { printf '%s\n' "$SHEBANG"; cat; } > "$TMP/pack/assets/scripts/decline.sh" <<'DECLINE'
@@ -165,6 +195,58 @@ for MODE in strict plain; do
     *--serve*|*--base-url*|*--port*) bad "$MODE: and it names no app" "$(cat "$TMP/capture.argv")" ;;
     *) ok "$MODE: and it names no app" ;;
   esac
+done
+
+# run_from_clip_dir <strict|plain> <capture exit> runs the artifact path's region
+# and the block from the session's own tree, $TMP/cwd, with TMPDIR under $TMP,
+# and prints "<rc>|<ordered verb log>". The capture keeps a run where it runs.
+CLIP_DIR="$TMP/tmpdir/rig-demo/tk-req"
+run_from_clip_dir() {
+  : > "$TMP/log"; : > "$TMP/gc.argv"; : > "$TMP/capture.argv"; : > "$TMP/decline.argv"
+  rm -rf "$TMP/tmpdir" "$TMP/cwd/.captures" "$TMP/capture.cwd"
+  mkdir -p "$TMP/tmpdir"
+  local rc=0
+  ( cd "$TMP/cwd" &&
+    TMPDIR="$TMP/tmpdir" REQUEST_BEAD=tk-req SCRIPT_PATH="$TMP/cwd/walkthrough.md" \
+    SERVE_DIR="$TMP/cwd/site" SERVE_CMD="" BASE_URL="" APP_ROOT="$TMP/cwd" \
+    SCRIPTS="$TMP/pack/assets/scripts" \
+    FAKE_LOG="$TMP/log" FAKE_DIR="$TMP" FAKE_CAPTURE_RC="$2" FAKE_KEPT_RUN=.captures/fixture-1 \
+      bash "$TMP/out-$1.sh" ) > "$TMP/out" 2>&1 || rc=$?
+  printf '%s|%s' "$rc" "$(tr '\n' ';' < "$TMP/log")"
+}
+
+for MODE in strict plain; do
+  echo "# $MODE shell: the capture runs from the clip's directory, so a run it keeps stays out of the session's tree"
+  eq "$(run_from_clip_dir "$MODE" 3)" "1|CAPTURE;UPDATE;DECLINE;" "$MODE: a clip with a failed proof declines as before"
+  eq "$(cat "$TMP/capture.cwd" 2>/dev/null)" "$CLIP_DIR" "$MODE: the capture runs from the clip's directory"
+  has "$(cat "$TMP/capture.argv")" "--output $CLIP_DIR/demo-rig-walkthrough.mp4" "$MODE: and writes the clip there"
+  [ -d "$CLIP_DIR/.captures/fixture-1" ] && ok "$MODE: the run it keeps lands beside the clip" || bad "$MODE: the run it keeps lands beside the clip"
+  [ ! -e "$TMP/cwd/.captures" ] && ok "$MODE: and nothing lands in the session's tree" || bad "$MODE: and nothing lands in the session's tree" "$(find "$TMP/cwd/.captures" 2>/dev/null | tr '\n' ' ')"
+  eq "$(run_from_clip_dir "$MODE" 0)" "0|CAPTURE;UPDATE;" "$MODE: a clean capture from there records the clip"
+  has "$(cat "$TMP/gc.argv")" "--set-metadata demo_mp4_path=$CLIP_DIR/demo-rig-walkthrough.mp4" "$MODE: at its path in the clip's directory"
+done
+
+# The capture reads the script from the path prepare-script records, and runs
+# from another directory, so a script path given relative to the session's
+# directory is recorded as an absolute path.
+REC_MARKER=rig-demo-record-script
+awk -v m="$REC_MARKER" '
+  $0 ~ ("# >>> " m "$") {f=1; next}
+  $0 ~ ("# <<< " m "$") {f=0}
+  f' "$TOML" > "$TMP/record-script.sh"
+echo "# the script record's region extracts as runnable bash"
+[ -s "$TMP/record-script.sh" ] && ok "extracted between the $REC_MARKER markers" || bad "extraction EMPTY: the $REC_MARKER markers are missing"
+eq "$(grep -c "^# >>> $REC_MARKER\$" "$TOML")" "1" "exactly one $REC_MARKER region"
+{ printf 'set -euo pipefail\n'; cat "$TMP/record-script.sh"; } > "$TMP/record-strict.sh"
+cp "$TMP/record-script.sh" "$TMP/record-plain.sh"
+printf '# Demo: fixture\n\n**Start:** `/`\n' > "$TMP/cwd/relative.md"
+for MODE in strict plain; do
+  echo "# $MODE shell: a relative script path is recorded as an absolute one"
+  : > "$TMP/log"; : > "$TMP/gc.argv"; RC=0
+  ( cd "$TMP/cwd" && REQUEST_BEAD=tk-req SCRIPT_PATH=relative.md FAKE_LOG="$TMP/log" FAKE_DIR="$TMP" \
+      bash "$TMP/record-$MODE.sh" ) > "$TMP/out" 2>&1 || RC=$?
+  eq "$RC" 0 "$MODE: the record exits 0"
+  has "$(cat "$TMP/gc.argv")" "--set-metadata demo_script_path=$TMP/cwd/relative.md --append-notes rig-demo: scenario resolved to $TMP/cwd/relative.md" "$MODE: the request bead gets the script's absolute path"
 done
 
 # --- The app target and root, through the real capture and its sandbox. ---------

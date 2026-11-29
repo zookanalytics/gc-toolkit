@@ -26,7 +26,7 @@ input, serve_dir, serve_cmd or base_url, names how the rig's app is reached. A
 page script whose pour names none takes the command the rig declares as its
 ui_serve_command, the one a sitting's live copy of the rig's UI runs. A
 terminal script brings up no app, so its pour names none, and its shell starts
-in the worktree the capture runs from.
+in the worktree of the rig at its HEAD that the capture step makes.
 
 The clip is an artifact, never a committed file: it is written outside the repo
 tree and delivered to the PR, because a user-attachments URL is the only

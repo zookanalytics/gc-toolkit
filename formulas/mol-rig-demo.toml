@@ -26,7 +26,7 @@ input, serve_dir, serve_cmd or base_url, names how the rig's app is reached. A
 page script whose pour names none takes the command the rig declares as its
 ui_serve_command, the one a sitting's live copy of the rig's UI runs. A
 terminal script brings up no app, so its pour names none, and its shell starts
-in the worktree the capture runs from.
+in the worktree of the rig at its HEAD that the capture step makes.
 
 The clip is an artifact, never a committed file: it is written outside the repo
 tree and delivered to the PR, because a user-attachments URL is the only
@@ -164,10 +164,13 @@ If neither is set, this is a malformed pour. Decline it with a human gate on the
 request bead, then exit 1:
 `"$SCRIPTS/decline.sh" --step mol-rig-demo.prepare-script --reason "neither demo_script nor source_bead set" --subject "$REQUEST_BEAD" --key rig-demo-no-scenario --message "mol-rig-demo on $REQUEST_BEAD got neither demo_script nor source_bead, so it has no scenario. Its run is cancelled; re-pour it with one of them."`
 
-**3. Record the resolved path** for the capture step and for crash recovery:
+**3. Record the resolved path**, made absolute, for the capture step, which
+runs from another directory, and for crash recovery:
 ```bash
+# >>> rig-demo-record-script
 [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ] || { echo "no demo script resolved at '$SCRIPT_PATH'" >&2; exit 1; }
-gc bd update "$REQUEST_BEAD" --set-metadata demo_script_path="$SCRIPT_PATH" --append-notes "rig-demo: scenario resolved to $SCRIPT_PATH"
+gc bd update "$REQUEST_BEAD" --set-metadata demo_script_path="$(realpath "$SCRIPT_PATH")" --append-notes "rig-demo: scenario resolved to $(realpath "$SCRIPT_PATH")"
+# <<< rig-demo-record-script
 ```
 
 **4. Close this step so the graph advances:** `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-rig-demo.prepare-script`.
@@ -236,13 +239,18 @@ APP_ROOT=""
 # <<< rig-demo-app-root
 ```
 
-**2. Choose an artifact path OUTSIDE the repo tree.** A demo clip is never
-committed — no .gitattributes LFS filter covers an MP4, and delivery is to the
-PR, not the tree:
+**2. Choose an artifact path OUTSIDE the repo tree, and capture from its
+directory.** A demo clip is never committed — no .gitattributes LFS filter
+covers an MP4, and delivery is to the PR, not the tree. The engine works in
+`.captures/<run>/` under the directory it runs from, and leaves it there when a
+run fails, so the capture runs from the clip's directory, outside every
+checkout:
 ```bash
+# >>> rig-demo-artifact-path
 OUT_DIR="${TMPDIR:-/tmp}/rig-demo/$REQUEST_BEAD"
-mkdir -p "$OUT_DIR"
+mkdir -p "$OUT_DIR" && cd "$OUT_DIR"
 OUT="$OUT_DIR/{{rig_name}}-$(basename "$SCRIPT_PATH" .md).mp4"
+# <<< rig-demo-artifact-path
 ```
 
 **3. Capture.** `rig-demo-capture.sh` resolves the engine, lints, drives the
