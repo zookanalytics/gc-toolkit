@@ -727,10 +727,10 @@ resolution.
 `prstatus.Read` gathers for every reader: the anchor's own row, its in-flight
 set, every bead bd's listing shows that carries the anchor's `anchor_bead`, any
 `task_kind`, at a live status (`prstatus.InFlightStatuses`), and the gates and
-the beads a person owes that its walk reaches. `gctk pr status` hands
-`prstatus.Read` its own adapter onto the store, and the rig board and the
-landing order hand it the listing they read the store through, and none of
-them gathers or decides any of it.
+the beads a person owes that its walk reaches. `gctk pr status`, the rig board
+and the landing order each hand `prstatus.Read` the one store over the ledger
+(`prstatus.Over`), each over its own pass, and none of them gathers or decides
+any of it.
 
 `prstatus.Holding` is the one reader of what holds a PR through its edges, the
 human gates and the beads a person owes the next move on, and `prstatus.Read`
