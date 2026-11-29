@@ -66,7 +66,7 @@ exit says whether it landed, so read nothing back.
   you found, `"$(gc gc-toolkit scripts-dir)/gc-helm.sh" open <bead> --reason "<the question>" --body "<what you found, and what each answer does>"`.
   For a gate's question, `<bead>` is the gate. `gc-helm engage <bead>` opens it.
 - **A priority or new work:** the rig's po decides it with the operator. Hold
-  a bead for the po, `gc bd --rig <rig> set-state <bead> hold=mayor --reason "<why>"`.
+  a bead for the po, `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead hold-for-placement <bead> --reason "<why>"`.
   File new work held, `gc bd --rig <rig> create "<title>" -t task -d "<what, why, and what done looks like>" --labels hold:mayor`.
   Point the operator to `gc-helm po --rig <rig>`. The beads `hold:mayor` holds
   are the po's queue, never yours.

@@ -113,9 +113,9 @@ in progress under you. That item is your claim.
     by "Bringing an effort's branch current" in your prompt, then jump to
     end-session.
   - Any other item with no branch is not your work. Hand it to placement with
-    `gc bd update <the item> --status=open --assignee="" --add-label hold:mayor
-    --append-notes "<why the refinery cannot act on it>"`, then jump to
-    end-session.
+    `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead
+    hold-for-placement <the item> --reason "<why the refinery cannot act on it>"`,
+    which releases your claim, then jump to end-session.
 - No `"action": "work"`: nothing waits for you. End the session with
   `gc runtime drain-ack`.
 - A non-zero exit: the search's read did not answer. End the session with
