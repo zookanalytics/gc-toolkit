@@ -158,7 +158,7 @@ longer. Start it:
 Exit 5 means the rig sets no check commands: read the rig's CLAUDE.md and run
 start again with each quality gate it documents as
 `--add <setup|typecheck|lint|build|test> '<command>'`. Exit 1: nothing
-started. Run start once more, and when it exits 1 again, jump to end-session,
+started. Run start once more. When it exits 1 again, jump to end-session,
 where the bead waits on a finding.
 
 Then wait for it in the FOREGROUND, as an ordinary tool call with a ten-minute
@@ -200,8 +200,8 @@ failure.**
 It goes back as the bead itself through `gc sling`, unassigned, or, when it
 records an open PR, to its PR's review run as an ask, or to the rework child
 already on its branch. Exit 0 or 3: jump to end-session. Exit 1: nothing went
-back, so run it once more, and when it exits 1 again, jump to end-session,
-where the bead waits on a finding.
+back. Run it once more. When it exits 1 again, jump to end-session, where the
+bead waits on a finding.
 
 **Pre-existing on the target:** track each failure once, then land. Run it
 once per failure (each failing test function, each failing target with none,
@@ -217,7 +217,7 @@ Give `--target <repo-relative path>` for a failure with no test function, or
 the output says why. When it names the bead itself or its anchor as the
 failure's tracker, the bead was sent to fix that failure and it still fails:
 send the work back as branch-caused, with that failure as the reason.
-Otherwise no tracker was found or filed: run it once more, and when it exits 1
+Otherwise no tracker was found or filed. Run it once more. When it exits 1
 again, jump to end-session, where the bead waits on a finding.
 
 **GATE**: no landing unless every check passed or every failure is tracked."""
@@ -254,10 +254,9 @@ needs = ["merge-push"]
 description = """
 Every path that took an item ends here, once the item's last write is made.
 
-When a step sent you here because its call failed on the item twice, the item
-waits on a finding before you give the claim back, unless the call's output
-says the item has left you. A claim given back ready would start the next
-session on the same failure. File the finding with
+When a step sent you here because its call failed on the item twice, make the
+item wait on a finding before you give the claim back. Skip the finding when
+the call's output says the item has left you. File the finding with
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/patrol-finding.sh"
 --scope refinery-findings --distinct --key refinery-<the step>-failed
 --about <the item> --title "Refinery: <the step> failed twice on <the item>"

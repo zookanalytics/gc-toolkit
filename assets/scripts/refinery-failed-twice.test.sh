@@ -78,15 +78,15 @@ REBASE=$(text rebase)
 has "$REBASE" "Exit 1: nothing prepared, and the bead stays with you. Run it once more. When it exits 1 again, $WAITS" \
   "(once) the prep's exit 1 runs it once more and takes a second failure to the finding"
 GATE=$(text run-tests)
-has "$GATE" "Exit 1: nothing started. Run start once more, and when it exits 1 again, $WAITS" \
+has "$GATE" "Exit 1: nothing started. Run start once more. When it exits 1 again, $WAITS" \
   "(once) the gate start's exit 1 runs it once more and takes a second failure to the finding"
 has "$GATE" "start it once more. If it stops short again, $WAITS" \
   "(once) a gate that stops short twice takes the same finding"
 hasnt "$GATE" "human-gate.sh" "(once) no gate step files a human gate of its own"
 FAILURES=$(text handle-failures)
-has "$FAILURES" "Exit 0 or 3: jump to end-session. Exit 1: nothing went back, so run it once more, and when it exits 1 again, $WAITS" \
+has "$FAILURES" "Exit 0 or 3: jump to end-session. Exit 1: nothing went back. Run it once more. When it exits 1 again, $WAITS" \
   "(once) the send-back's exit 1 runs it once more and takes a second failure to the finding"
-has "$FAILURES" "Otherwise no tracker was found or filed: run it once more, and when it exits 1 again, $WAITS" \
+has "$FAILURES" "Otherwise no tracker was found or filed. Run it once more. When it exits 1 again, $WAITS" \
   "(once) the pre-existing filing's exit 1 runs it once more and takes a second failure to the finding"
 LAND=$(text merge-push)
 has "$LAND" "Exit 1: nothing landed, and the bead stays with you. Run it once more. When it exits 1 again, $WAITS" \
