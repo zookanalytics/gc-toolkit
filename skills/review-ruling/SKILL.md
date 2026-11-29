@@ -176,11 +176,14 @@ A fix goes to a bead of its own when both of these hold:
 
 `review-run.sh defer` files that bead waiting on the PR's bead, armed to start
 once the PR lands, with the PR's target as its own. Rule the point deferred,
-and name the bead in the reason. A site outside the diff that shares the cause
-of a point the round fixes inside it meets the same two conditions, even where
-the point's failure can still happen through that site until its bead lands.
-When its fix goes to a bead, the reason of that point's must-fix ruling names
-the bead. The PR stays the change the operator reviewed.
+and name the bead in the reason. The same two conditions decide for a site
+outside the diff that shares the cause of a point the round fixes inside it.
+When a stated requirement names the site, the change promises its fix: the
+round makes it, or puts it to the operator as a question, as the section above
+says. When none names it, its fix goes to a bead of its own. It goes there even
+where the point's failure can still happen through the site until that bead
+lands. When its fix goes to a bead, the reason of that point's must-fix ruling
+names the bead. The PR stays the change the operator reviewed.
 
 ## A red check the target carries
 
