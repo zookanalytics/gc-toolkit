@@ -43,12 +43,15 @@ import (
 //     its branch, and is made to wait on that bead, so it is no demand until
 //     that bead closes. The beads that are no writer are the bead itself, the
 //     anchor it names, its PR's asks, the beads that wait here too, and a bead
-//     that waits on it and that nobody writes now ([Search.writing]). A writer
-//     that waits on the bead cannot be waited on, since bd refuses the edge as
-//     a cycle, so the bead waits on the live runs that work the writer instead,
-//     whose ends end its writing. A writer only a session's claim works, with no
-//     run, leaves no bead to wait on, so the bead is deferred ([deferFor]) and
-//     is no demand until bd wakes it, when the session it starts looks again.
+//     that waits on it, itself or through a bead it waits on, and that nobody
+//     writes now ([Search.writing]). A writer that waits on the bead, by either
+//     way, cannot be waited on, since bd refuses the edge as a cycle, so the
+//     bead waits on the live runs that work the writer instead, whose ends end
+//     its writing. A bead that gets no wait on its writers is deferred
+//     ([deferFor]): a writer only a session's claim works, with no run, leaves
+//     no bead to wait on, and bd can refuse an edge for its own reasons. The
+//     deferred bead is no demand until bd wakes it, when the session it starts
+//     looks again.
 //
 // Among the beads it can take, the order is: in progress, then a rework child
 // handed back before its anchor, then the highest priority, then the oldest.
@@ -60,9 +63,9 @@ import (
 // now, so the clause goes once no store holds one open.
 const patrolTitle = "mol-refinery-patrol"
 
-// deferFor is how long the search defers a bead whose branch a session's claim
-// works while that claim waits on the bead. bd leaves a deferred bead out of
-// its ready set, which Gas City reads for demand, and returns it to open on its
+// deferFor is how long the search defers a bead it leaves for its branch's
+// writers when no wait on them lands. bd leaves a deferred bead out of its
+// ready set, which Gas City reads for demand, and returns it to open on its
 // first ready read after the date.
 const deferFor = "+1h"
 
@@ -98,8 +101,9 @@ type Left struct {
 }
 
 // Answer is one search: the item taken, nil when there is none, each bead it
-// left, and each write it meant to make and could not, which leaves that bead
-// demand for the next session.
+// left, and each write it meant to make and could not. A wait on a writer that
+// did not land leaves its bead deferred, and any other write that did not land
+// leaves its bead demand for the next session.
 type Answer struct {
 	Take     *Item
 	Left     []Left
@@ -246,12 +250,7 @@ func (s *Search) Next() (Answer, error) {
 		}
 		left := Left{ID: c.r.ID, Why: strings.Join(ids, ", ") + " works its branch"}
 		var landed []string
-		claimOnly := false
 		for _, w := range writers {
-			if len(w.waitOn) == 0 {
-				claimOnly = true
-				continue
-			}
 			for _, on := range w.waitOn {
 				if err := l.AddBlocker(c.r.ID, on); err != nil {
 					ans.Failures = append(ans.Failures, fmt.Sprintf("%s does not wait on %s, for %s, which works its branch: %v", c.r.ID, on, w.id, err))
@@ -260,21 +259,16 @@ func (s *Search) Next() (Answer, error) {
 				landed = append(landed, on)
 			}
 		}
-		if len(landed) > 0 {
-			left.Wrote = "waits on " + strings.Join(landed, ", ")
-		}
-		if claimOnly && len(landed) == 0 {
+		if len(landed) == 0 {
 			if s.deferBead(c.r, &ans) {
 				left.Wrote = "deferred " + deferFor + ", when the session it starts looks again"
 			}
 			ans.Left = append(ans.Left, left)
 			continue
 		}
+		left.Wrote = "waits on " + strings.Join(landed, ", ")
 		if s.reopen(c.r, &ans) {
-			if left.Wrote != "" {
-				left.Wrote += ", and "
-			}
-			left.Wrote += "back to open"
+			left.Wrote += ", and back to open"
 		}
 		ans.Left = append(ans.Left, left)
 	}
@@ -303,7 +297,7 @@ func (s *Search) deferBead(r *ledger.Record, ans *Answer) bool {
 	w.Defer(deferFor)
 	w.Guard(r.Status(), s.Refinery)
 	if err := s.Ledger.Commit(w); err != nil {
-		ans.Failures = append(ans.Failures, fmt.Sprintf("%s, whose branch a session's claim works while that claim waits on it, "+
+		ans.Failures = append(ans.Failures, fmt.Sprintf("%s, which waits on none of the beads that work its branch, "+
 			"was not deferred, so it stays demand: %v", r.ID, err))
 		return false
 	}
@@ -401,8 +395,8 @@ func (c *candidate) otherWaits(convs map[string]bool) []string {
 
 // writer is another open bead that works a bead's branch, and the beads the
 // bead waits on for it: the writer itself, or, for a writer that waits on the
-// bead, the roots of the live runs that work it, none when only a session's
-// claim writes it.
+// bead, itself or through a bead it waits on, the roots of the live runs that
+// work it, none when only a session's claim writes it.
 type writer struct {
 	id     string
 	waitOn []string
@@ -410,7 +404,8 @@ type writer struct {
 
 // writers is each other open bead on c's branch that works it: all but c, the
 // anchor c names, c's asks and the beads that wait here too, and but a bead
-// that waits on c and that nobody writes now.
+// that waits on c, itself or through a bead it waits on, and that nobody writes
+// now.
 func (s *Search) writers(c *candidate, on []*ledger.Record, waiting map[string]bool) ([]writer, error) {
 	if c.branch == "" {
 		return nil, nil
@@ -451,17 +446,38 @@ func (s *Search) writers(c *candidate, on []*ledger.Record, waiting map[string]b
 	return out, nil
 }
 
-// waitsOn reports whether what holds id names bead.
+// waitsOn reports whether what holds id leads to bead: it names bead, or it
+// names a bead whose own holds lead there, read one level at a time. A bead
+// the store does not hold holds nothing, so a chain ends there.
 func (s *Search) waitsOn(id, bead string) (bool, error) {
-	snap, err := waits.Read(s.Ledger, id)
-	if err != nil {
-		return false, fmt.Errorf("what holds %s did not read: %w", id, err)
+	seen := map[string]bool{id: true}
+	for level := []string{id}; len(level) > 0; {
+		snap, err := waits.Read(s.Ledger, level...)
+		if err != nil {
+			return false, fmt.Errorf("what holds %s did not read: %w", id, err)
+		}
+		var next []string
+		for _, at := range level {
+			h, err := snap.Holds(at)
+			if waits.NotHeld(err) {
+				continue
+			}
+			if err != nil {
+				return false, fmt.Errorf("what holds %s did not read: %w", at, err)
+			}
+			for _, w := range h.Waits {
+				if w.ID == bead {
+					return true, nil
+				}
+				if !seen[w.ID] {
+					seen[w.ID] = true
+					next = append(next, w.ID)
+				}
+			}
+		}
+		level = next
 	}
-	h, err := snap.Holds(id)
-	if err != nil {
-		return false, fmt.Errorf("what holds %s did not read: %w", id, err)
-	}
-	return slices.ContainsFunc(h.Waits, func(w waits.Wait) bool { return w.ID == bead }), nil
+	return false, nil
 }
 
 // writing reports whether someone writes r's branch now, with the roots of the

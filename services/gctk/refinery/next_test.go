@@ -154,8 +154,9 @@ func TestNextLeavesAHeldBeadButTakesOneOnlyItsPRsConversationOrAskHolds(t *testi
 }
 
 // A bead whose branch another open bead works on is left, and made to wait on
-// that bead, so it is no demand until it closes. The anchor a bead names and
-// a bead waiting here too are no writers of its branch.
+// that bead, so it is no demand until it closes. When bd refuses that edge,
+// the bead is deferred instead, so it is no demand either. The anchor a bead
+// names and a bead waiting here too are no writers of its branch.
 func TestNextMakesABeadWaitOnAnotherThatWorksItsBranch(t *testing.T) {
 	q := newQueue()
 	q.put("tk-a", stamp(0), "branch", "polecat/shared")
@@ -170,6 +171,16 @@ func TestNextMakesABeadWaitOnAnotherThatWorksItsBranch(t *testing.T) {
 	}
 
 	q = newQueue()
+	q.put("tk-a", stamp(0), "branch", "polecat/shared")
+	q.s.Put(fake.Bead{ID: "tk-w", Status: "in_progress", IssueType: "task", Assignee: "tools/gc-toolkit.polecat-1",
+		Metadata: map[string]string{"branch": "polecat/shared"}})
+	q.s.EdgeErr = errors.New("adding dependency would create a cycle")
+	ans = q.next(t)
+	if row, _ := q.s.Row("tk-a"); took(ans) != "" || len(ans.Failures) != 1 || row.Status != "deferred" || demand(row) {
+		t.Fatalf("took %q, failures %v, tk-a %s; want a refused edge named and tk-a deferred, no demand", took(ans), ans.Failures, row.Status)
+	}
+
+	q = newQueue()
 	q.put("tk-child", stamp(0), "branch", "polecat/pr", "task_kind", "rework", "anchor_bead", "tk-anchor")
 	q.s.Put(fake.Bead{ID: "tk-anchor", Status: "blocked", IssueType: "task", Metadata: map[string]string{"branch": "polecat/pr"}})
 	q.put("tk-twin", stamp(5), "branch", "polecat/pr")
@@ -178,14 +189,27 @@ func TestNextMakesABeadWaitOnAnotherThatWorksItsBranch(t *testing.T) {
 	}
 }
 
-// A bead on the branch that waits on the one the search would take writes its
-// branch only while someone writes it: a live run works it, or a listed
-// session other than this one holds its claim. The bead it writes for cannot
-// wait on it, since bd refuses that edge as a cycle, so it waits on the runs
-// that work it, and a claim with no run, which leaves no bead to wait on,
-// defers it, so it is no demand until bd wakes it.
+// A bead on the branch that waits on the one the search would take, itself or
+// through a bead it waits on, writes its branch only while someone writes it:
+// a live run works it, or a listed session other than this one holds its
+// claim. The bead it writes for cannot wait on it, since bd refuses that edge
+// as a cycle, so it waits on the runs that work it, and a claim with no run,
+// which leaves no bead to wait on, defers it, so it is no demand until bd
+// wakes it.
 func TestNextCountsABeadThatWaitsOnItAsAWriterOnlyWhileSomeoneWritesIt(t *testing.T) {
-	for _, c := range []struct {
+	shapes := []struct {
+		name string
+		wire func(q *queue)
+	}{
+		{"waiting on it", func(q *queue) { q.waitOn("tk-sib", "tk-first") }},
+		{"waiting on a bead that waits on it", func(q *queue) {
+			q.s.Put(fake.Bead{ID: "tk-mid", Status: "open", IssueType: "task",
+				Metadata: map[string]string{"branch": "polecat/pr", "task_kind": "rework", "anchor_bead": "tk-anchor"}})
+			q.waitOn("tk-mid", "tk-first")
+			q.waitOn("tk-sib", "tk-mid")
+		}},
+	}
+	cases := []struct {
 		name   string
 		build  func(q *queue)
 		writes bool
@@ -207,32 +231,35 @@ func TestNextCountsABeadThatWaitsOnItAsAWriterOnlyWhileSomeoneWritesIt(t *testin
 			q.edit("tk-sib", func(b *fake.Bead) { b.Status, b.Assignee = "in_progress", "tools/gc-toolkit.polecat-2" })
 			q.listErr = errors.New("gc session list did not answer")
 		}, true, ""},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			q := newQueue()
-			q.put("tk-first", stamp(0), "branch", "polecat/pr")
-			q.s.Put(fake.Bead{ID: "tk-sib", Status: "open", IssueType: "task",
-				Metadata: map[string]string{"branch": "polecat/pr", "task_kind": "rework", "anchor_bead": "tk-anchor"}})
-			q.waitOn("tk-sib", "tk-first")
-			c.build(q)
-			ans := q.next(t)
-			if (took(ans) == "") != c.writes {
-				t.Fatalf("took %q, left %+v; want tk-sib a writer %v", took(ans), ans.Left, c.writes)
-			}
-			var want []fake.Edge
-			if c.edge != "" {
-				want = []fake.Edge{{ID: "tk-first", Far: c.edge, Type: gcbd.EdgeBlocks}}
-			}
-			if got := q.s.EdgeWrites(); !slices.Equal(got, want) {
-				t.Fatalf("edges written %+v; want %+v", got, want)
-			}
-			row, _ := q.s.Row("tk-first")
-			deferred := c.writes && c.edge == ""
-			if len(ans.Failures) > 0 || (c.writes && demand(row)) || (row.Status == "deferred") != deferred {
-				t.Fatalf("failures %v, tk-first %s with demand %v; want no failure, no demand while a bead writes its branch, "+
-					"and a deferral only for a claim with no run", ans.Failures, row.Status, demand(row))
-			}
-		})
+	}
+	for _, shape := range shapes {
+		for _, c := range cases {
+			t.Run(shape.name+"/"+c.name, func(t *testing.T) {
+				q := newQueue()
+				q.put("tk-first", stamp(0), "branch", "polecat/pr")
+				q.s.Put(fake.Bead{ID: "tk-sib", Status: "open", IssueType: "task",
+					Metadata: map[string]string{"branch": "polecat/pr", "task_kind": "rework", "anchor_bead": "tk-anchor"}})
+				shape.wire(q)
+				c.build(q)
+				ans := q.next(t)
+				if (took(ans) == "") != c.writes {
+					t.Fatalf("took %q, left %+v; want tk-sib a writer %v", took(ans), ans.Left, c.writes)
+				}
+				var want []fake.Edge
+				if c.edge != "" {
+					want = []fake.Edge{{ID: "tk-first", Far: c.edge, Type: gcbd.EdgeBlocks}}
+				}
+				if got := q.s.EdgeWrites(); !slices.Equal(got, want) {
+					t.Fatalf("edges written %+v; want %+v", got, want)
+				}
+				row, _ := q.s.Row("tk-first")
+				deferred := c.writes && c.edge == ""
+				if len(ans.Failures) > 0 || (c.writes && demand(row)) || (row.Status == "deferred") != deferred {
+					t.Fatalf("failures %v, tk-first %s with demand %v; want no failure, no demand while a bead writes its branch, "+
+						"and a deferral only for a claim with no run", ans.Failures, row.Status, demand(row))
+				}
+			})
+		}
 	}
 }
 

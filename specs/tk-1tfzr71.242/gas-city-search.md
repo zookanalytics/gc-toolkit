@@ -234,16 +234,27 @@ refinery departs from that: it keeps no wisp and ends after one item, as
   ([the wisps the change finds](#the-standing-wisp)).
 - **The edge bd refuses.** bd refuses a `blocks` edge that closes a cycle
   (`AddDependency` with `HasCycle`, internal/storage/domain/dependency.go, at
-  `steveyegge/beads` v1.3.4, the city's bd). A writer that waits on the bead it
-  writes for is such a case, and an edge onto it would wait for a close that
-  cannot come first. The search makes the bead wait on the live runs that work
-  that writer instead, whose ends end its writing. A writer of that kind that
-  only a session's claim works, with no run, leaves no bead whose close ends
-  the writing, so the search defers the bead an hour (`--defer=+1h` on bd's
-  update). bd leaves a deferred bead out of its ready set and returns it to
-  open on its first ready read after the date (`bd defer --help`, the city's
-  bd), and Gas City reads demand from open beads by their raw status and
-  from bd's ready set (the raw-open pass and `Ready()` in
+  `steveyegge/beads` v1.3.4, the city's bd). Its check follows the whole chain
+  (`WouldCreateSchedulingCycleInTx`, internal/storage/issueops/dependencies.go,
+  over `blocks`, `conditional-blocks` and `parent-child` edges). A writer that
+  waits on the bead it writes for, itself or through a bead it waits on, is
+  such a case, and an edge onto it would wait for a close that cannot come
+  first. The search follows what holds the writer to what holds each bead it
+  waits on, one level at a time, by the store's own answer (`waits.Holds`). It
+  makes the bead wait on the live runs that work that writer instead, whose
+  ends end its writing. A writer that waits on the bead and that only a
+  session's claim works, with no run, leaves no bead whose close ends the
+  writing. A chain that bd's check follows only through a closed bead is not
+  one the store's answer holds the writer by, so bd refuses the edge onto that
+  writer. Such a chain needs a forced close or a reopen, since bd's checked
+  close refuses a bead that a live blocker holds. Whenever no wait on a bead's
+  writers lands, in these cases or when bd refuses an edge for another reason,
+  the search defers the bead an hour (`--defer=+1h` on bd's update), and names
+  each refused edge on stderr as WARN. bd leaves a deferred bead out of its
+  ready set and returns it to open on its first ready read after the date
+  (`bd defer --help`, the city's bd), and Gas City reads demand from open
+  beads by their raw status and from bd's ready set (the raw-open pass and
+  `Ready()` in
   cmd/gc/build_desired_state.go, at upstream 887a253144d4), so the bead is no
   demand until bd wakes it, and the session it then starts looks again. The
   witness defers its next wisp the same way
