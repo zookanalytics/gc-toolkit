@@ -31,8 +31,11 @@ land. Four things remain:
    subject. A parked subject's run ends behind a gate for a person. This has
    not happened yet: the three design convoys a sitting has slung since
    2026-11-15 all had subjects nothing held. The change ships one block in one
-   formula step and two corrected lines in the gate's script. It asks nothing of
-   you.
+   formula step and two corrected lines in the gate's script. It asks something
+   of you in two cases only. A parked subject's gate asks you to sling it again
+   once you release it. A subject you took all-in-one that the gate turned back
+   starts again design-gated, the fallback you kept on 2026-11-28 (section 5),
+   so it asks you for one more design approval and skips none.
 2. **An effort brings its branch current through the one command you ruled for
    every branch.** On 2026-11-25 you ruled one way to bring any branch current,
    and tk-1tfzr71.243 builds it. That bead also removes the effort's own
