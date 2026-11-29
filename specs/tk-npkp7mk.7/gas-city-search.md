@@ -1,6 +1,6 @@
 ---
 name: Gas City search — mailing a person about a stuck prompt
-description: The search behind the prompt-alert orders and their verb, gctk session prompt-alert, which mail the escalation recipient and the mechanik once about each prompt a pool seat waits at that Gas City escalated, and once when it clears. It covers the work ladder's nudge_refused escalation, the pending-interaction events, event-triggered orders, core's escalate.sh with its incident keys and GC_ESCALATION_RECIPIENT, the notify-on-claims-stalled orders, gc mail send --dedup, why none delivers this alert as it stands, the measurements its reads rest on, and the gaps it leaves. Read it when changing the orders or the verb, or when a review asks why the alert is the pack's.
+description: The search behind the prompt-alert orders and their verb, gctk session prompt-alert, which mail the escalation recipient once about each prompt a pool seat waits at that Gas City escalated, and once when it clears. It covers the work ladder's nudge_refused escalation, the pending-interaction events, event-triggered orders, core's escalate.sh with its incident keys and GC_ESCALATION_RECIPIENT, the notify-on-claims-stalled orders, gc mail send --dedup, why none delivers this alert as it stands, the measurements its reads rest on, and the gaps it leaves. Read it when changing the orders or the verb, or when a review asks why the alert is the pack's.
 ---
 
 # Gas City search for tk-npkp7mk.7
@@ -104,13 +104,14 @@ or on a prompt's clear.
   `cmd/gc/order_dispatch.go`), so a run that fails never sees its event again.
   A script re-reads with `gc events --type <t> --since <d>`, as core's do.
 
-**What the pack composes.** Two event orders, one on `work.escalated` and one on
-`session.pending_cleared`, run one pass that reads the escalations of the last
-two hours and, when one is `nudge_refused` or a prompt is still owed mail, the
-prompts and clears of the last day. There is no cadence order: Gas City's
-hourly escalation is the cadence, so a failed run or a dropped escalation is
-made good by the seat's next escalation or any pass before it, as the
-operator's ruling in conversation tk-0alsb23 asked, with no timer of ours.
+**What the pack composes.** Two event orders, one on `work.escalated` and one
+on `session.pending_cleared`, run one pass that reads the escalations of the
+last two hours and, when one is `nudge_refused` or a prompt is still owed mail,
+the prompts and the clears with no window, the newest page of each. There is no
+cadence order: Gas City's hourly escalation is the cadence, so a failed run or
+a dropped escalation is made good by the seat's next escalation or any pass
+before it, as the operator's ruling in conversation tk-0alsb23 asked, with no
+timer of ours.
 
 ## Delivery: core's escalate.sh, its incident keys, and GC_ESCALATION_RECIPIENT
 
@@ -148,17 +149,12 @@ that prints its directory, and `gc import list` prints no local path. In this
 city `<city>/.gc/system/packs` does not exist, and neither `city.toml` nor the
 environment of the supervisor, which orders inherit, sets `GC_ESCALATE_SCRIPT`,
 `GC_ESCALATION_RECIPIENT` or `GC_SYSTEM_PACKS_DIR`, so every core escalation
-runs core's own copy and goes to `human`.
-Even reached, its `--notify` would request the mechanik's turn, which the
-operator's ask rules out: a mail notice to a running session is typed into it
-as a turn of its own at its next idle boundary (`deliverMailNotifyLegacy` in
-`cmd/gc/cmd_nudge.go`, `NudgeDeliveryWaitIdle`).
+runs core's own script and goes to `human`.
 
-**What the pack composes.** `gc mail send --json` to each recipient. The
-escalation recipient's mail requests its turn when it is not `human`, as the
-hook's does, and the mechanik's copy requests none, since the prompt hook the
-city installs, `gc mail check --inject`, shows a session its unread mail at its
-next turn. That copy of the hook's recipient and wake rule is an entry in
+**What the pack composes.** `gc mail send --json` to the escalation recipient,
+`${GC_ESCALATION_RECIPIENT:-human}`, and to no other mailbox. Its mail
+requests its turn when it is not `human`, as the hook's does. That
+re-implementation of the hook's recipient and wake rule is an entry in
 docs/gctk-architecture.md's re-implementation register. The fault at the
 source, a hook no pack outside the gascity repository can run and an override
 search that walks a pruned tree, is the upstream finding tk-6521737, whose fix
@@ -201,9 +197,9 @@ ends, and a send that fails failing the run.
 the `human` mail whose matter is handled (`agents/mayor/prompt.template.md`),
 and a pass re-reads the events on every escalation and clear, so after an
 archive the next escalation would mail the prompt again, and a clear it reads
-again would mail its note again. So the verb keeps its own last-sent
-state, as the help advises: a ledger of whom each prompt's alert and note have
-reached, under a lock its passes share, in the city's
+again would mail its note again. So the verb keeps its own last-sent state, as
+the help advises: a ledger of each prompt whose alert or note is still owed,
+with when its alert went, under a lock its passes share, in the city's
 `.gc/runtime/packs/gc-toolkit` beside the mail-notify ledger. It still sends
 with `--dedup`, so a send whose ledger write was lost is not sent twice while
 its message is live. The pack's own keyed record, the patrol finding
