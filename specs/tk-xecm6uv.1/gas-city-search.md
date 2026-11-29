@@ -1,6 +1,6 @@
 ---
 name: Gas City search — gctk bead wait
-description: The record, for tk-xecm6uv.1, of the Gas City and bd primitives searched before gctk bead wait was built, why none covers making a bead wait on other work with what happens once it lands, and the record for the one Gas City behavior the verb accommodates, bd's edge into another store that holds nothing, read at gastownhall/gascity upstream 3c50c8bcfa and beads v1.3.4. Read it when reviewing the verb's surface, or before moving a wait, its arm or its other-store gate onto a native primitive.
+description: The record, for tk-xecm6uv.1, of the Gas City and bd primitives searched before gctk bead wait was built, why none covers making a bead wait on other work with what happens once it lands, the verb's answers from its caller's seat, and the record for the one Gas City behavior the verb accommodates, bd's edge into another store that holds nothing, read at gastownhall/gascity upstream 3c50c8bcfa and beads v1.3.4. Read it when reviewing the verb's surface, or before moving a wait, its arm or its other-store gate onto a native primitive.
 ---
 
 # Gas City search: gctk bead wait
@@ -68,6 +68,38 @@ before it chose a command:
 None covers the act. The verb composes them in one order, each write taking its
 exit: the edge through the ledger, then the arm through `gctk bead arm`, the
 label through bd, the note through bd and the gate through `human-gate.sh`.
+
+## The caller's seat
+
+The verb's caller is an agent making a bead wait, taught by the waits skill and
+the skills and fragment that send it there. The other commands it could run for
+the same act are `gc bd dep add`, `gctk bead arm`, `gc bd update` with
+`--add-label hold:mayor`, `--append-notes` for a close brief or
+`--remove-label` for each spelling of the hold, and `human-gate.sh` for a bead
+in another store.
+
+1. **What the caller must know to choose it and use it:** that the bead waits
+   on another and what should happen once that lands, and the facts only it
+   holds: that the operator routed the work in a sitting, the close brief, why
+   the bead waits, and where a start goes when not to the rig's polecat pool on
+   its default formula. Each is a flag.
+2. **What the command finds out itself:** whether the bead is in flight, sent
+   already by a route, a live run, an assignee or an arm, armed for its closer,
+   held for placement in any spelling, the other's parent or member, or linked
+   to it by another edge, whether intake admits it by its row, and whether the
+   two beads are in one store.
+
+Other verbs make a wait inside an act of their own, and each is its caller's one
+command for that act: a park (`gctk bead park --waiting-on`), a headline
+(`gctk bead takeaway --waiting-on`), a first reaction's exit
+(`gctk reaction dispose --waiting-on`) and a sitting's sign-off
+(`converse-signoff.sh --waiting-on --close-brief`). The waits skill teaches
+`gctk bead wait` alone for this act, with `gc bd dep remove` as the release.
+Two teachings still make such a wait with the native call, each in a state the
+verb refuses or a guard it does not carry: converse-edit's subject that the
+validating closer does not take, and the integration-effort recipe's guarded
+wait on a summary task that is already armed. tk-xecm6uv.6 decides whether the
+verb carries them.
 
 ## The name
 

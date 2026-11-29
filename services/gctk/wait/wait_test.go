@@ -452,3 +452,20 @@ func TestABlockerClosedAlreadyIsSaid(t *testing.T) {
 		t.Errorf("out %+v", out)
 	}
 }
+
+// A bead in another store that has landed already holds nothing to wait on, so
+// no gate asks a person to clear one, and the outcome applies at once.
+func TestABlockerInAnotherStoreClosedAlreadyTakesNoGate(t *testing.T) {
+	x := newWorld(t)
+	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "closed", IssueType: "task"})
+	out, err := x.wait(Request{Bead: "tk-member", For: "ot-far", Then: Start})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if x.index("SCRIPT human-gate.sh") >= 0 || len(x.store.EdgeWrites()) != 0 {
+		t.Errorf("writes %v, want no gate and no edge", x.lines())
+	}
+	if len(x.arms) != 1 || out.Gate != "" || !strings.Contains(out.How, "ot-far, closed already, no longer holds it") {
+		t.Errorf("arms %+v, out %+v", x.arms, out)
+	}
+}

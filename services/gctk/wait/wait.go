@@ -240,9 +240,11 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 	}[req.Then]
 
 	// The wait: an edge onto the bead in this store, or a human gate that names
-	// a bead in another.
+	// a bead in another, which needs none once that bead has landed.
 	on := req.For
 	switch {
+	case b.rig != "" && b.landed:
+		w.say("%s in rig %s is closed already, so %s takes no wait on it", req.For, b.rig, req.Bead)
 	case b.rig != "":
 		gate, err := w.gate(req, b)
 		if err != nil {
@@ -495,9 +497,6 @@ func (w *Waits) gate(req Request, b blocker) (string, error) {
 	body := req.Bead + " waits for " + req.For + " " + fmt.Sprintf("%q", b.row.Title()) + ", which rig " + b.rig + "'s store holds. " +
 		"bd keeps an edge between two stores as one that holds nothing, so this gate holds " + req.Bead + " instead. " +
 		"Clear it once " + req.For + " closes: gc bd --rig " + b.rig + " show " + req.For + "."
-	if b.landed {
-		body += " " + req.For + " was closed already when this gate was filed."
-	}
 	res := w.Runtime.Script("human-gate.sh", "--subject", req.Bead, "--key", "waits-for-"+req.For, "--message", title+"\n"+body)
 	if f := res.Failure(); f != "" {
 		return "", fmt.Errorf("%s is in rig %s's store, where a wait from %s holds nothing, and the human gate that stands in for it did not land (human-gate.sh: %s). Nothing else was written. Run again once the cause is fixed: %s", req.For, b.rig, req.Bead, f, req.Command()+w.dbFlag())
