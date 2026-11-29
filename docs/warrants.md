@@ -816,8 +816,8 @@ no warrant.
     --until`), a `blocks` edge onto its follow-up, `bd close`, and `bd reopen`.
     The search is
     [specs/tk-ltcv43q/gas-city-search.md](../specs/tk-ltcv43q/gas-city-search.md).
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e, `gastownhall/beads`
-  main 0c9c8e697843 and `gastownhall/gascity-packs` main 44b9db7168f6.
+- **Verified.** 2026-11-29, at `gastownhall/gascity` main 20dfdcfb68ef, `gastownhall/beads`
+  main 3b9e9716641a and `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** Gas City ships a loop that decides agents' recurring
   feedback as work, with the evidence each decision rests on.
 
