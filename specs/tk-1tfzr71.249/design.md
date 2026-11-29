@@ -349,7 +349,7 @@ answer, the step goes back to the pool with nothing asked. The gate's cases
   wait on an ancestor such as a parked epic, as `gctk bead holds` answers. The
   run is cancelled, and a re-sling on `mol-design-convoy` is armed
   (`await-ruling.sh --held-by`). Deferred dispatch fires it once nothing holds
-  the subject, and nobody is asked.
+  the subject, and nobody is asked to start it.
 - **Parked**, with a status that is not open, in progress or closed. The run is
   cancelled behind a gate for a person. The gate's message names
   `gc sling <pool> <subject> --on mol-design-convoy` for when the subject is
@@ -358,6 +358,15 @@ answer, the step goes back to the pool with nothing asked. The gate's cases
   assigned to someone else, such as the refinery an earlier run handed it to.
   The run is cancelled with nothing asked.
 - **In another live run of the design convoy.** The oldest run builds.
+
+A run that starts again after a held or parked refusal pours `mol-design-convoy`
+with its defaults. The held case's re-sling is an arm, which records the pool
+the subject goes to and the formula, and no var (`gctk bead arm`, which
+`await-ruling.sh` calls). The deferred-dispatch start slings with that pool and
+that formula alone (`services/gctk/arm/start.go`). The sling that the parked
+case's gate message names carries no var either. So the run that starts again is
+design-gated (`design_gated=true`), even when the run it replaces was all-in-one
+(`design_gated=false`).
 
 A malformed pour, an input convoy without exactly one member, is declined behind
 a gate. Today the step's own check exits 1 there, which leaves the step open for
