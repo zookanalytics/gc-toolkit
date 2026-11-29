@@ -467,7 +467,10 @@ no warrant.
   `services/gctk/pr/prstatus/gates.go`), the landing order, which finds
   and does its work from it and the store (`plan`, `seenPR` and
   `decideAtHead` in `services/gctk/pr/landing.go`, through `Reconcile` for
-  `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
+  `gctk pr reconcile`, from `orders/pr-reconcile.toml`), records a changed head
+  pending for the review run an open ask sends it to, at the head the read
+  shows the PR open at (`savedOpenHead` in `services/gctk/pr/handover.go`),
+  decides a merge on
   what the one-PR update saves once it has re-read the PR in full
   (`rereadAndDecide` there, through `Reread` in `services/gctk/pr/refresh.go`),
   takes each post the conversation keeps untaken as its own ask (`takePlans`,
@@ -537,7 +540,7 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-11-28, at `gastownhall/gascity` main aa76ef5838d3,
+- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa9b,
   `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
   3b9e9716641a.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
