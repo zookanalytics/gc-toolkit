@@ -158,7 +158,7 @@ followed these kinds of bead:
   `wake_requested_at`;
 - every conversation that stayed and was opened since 2026-11-11, one whose
   notes hold a `staying:` line, in every store: 18 conversations in gc-toolkit's
-  and 2 in signal-loom's, and none in the city's own.
+  and 2 in another rig's, and none in the city's own.
 
 A stay is out while its conversation reads open under its sitting's alias. In
 the window, 18 such spans lasted more than two minutes, from 40 minutes to 54
