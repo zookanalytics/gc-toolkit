@@ -368,6 +368,20 @@ case's gate message names carries no var either. So the run that starts again is
 design-gated (`design_gated=true`), even when the run it replaces was all-in-one
 (`design_gated=false`).
 
+The operator kept this fallback on 2026-11-28, answering gate tk-2cua812 in
+conversation tk-85hyu6e: "Yes, as recommended." It costs them one design
+approval, and only for a subject they took all-in-one whose run the gate
+refused: that subject's implementation then waits for their approval of the
+design's PR. It skips no approval they asked for, because a restart can add the
+design gate but never drops it. No run has met it: all 27 design-convoy runs
+poured by 2026-11-28 were design-gated. What ends it is the deferred-dispatch
+warrant's trigger (`docs/warrants.md`, "Deferred dispatch residual"). Once Gas
+City holds a poured workflow's steps until its input bead is ready, a run slung
+onto a subject that Gas City does not count ready waits with the vars it was
+slung with, so the gate does not refuse it. Upstream #9406, open on 2026-11-28,
+would do that for a wait of the subject's own, and section 9 says what it leaves
+to the gate.
+
 A malformed pour, an input convoy without exactly one member, is declined behind
 a gate. Today the step's own check exits 1 there, which leaves the step open for
 each polecat that claims it in turn.
@@ -518,7 +532,11 @@ no PR of its own.
 1. **The design convoy's gate.** `formulas/mol-design-convoy.toml`'s
    load-context runs section 5's block first and says what each exit means. The
    load-context row of `docs/design-convoy.md`'s step table names the gate and
-   what a held, parked or finished subject meets there. One case in
+   what a held, parked or finished subject meets there. Its "Design-gated versus
+   all-in-one" section says what a restart does to that choice: a run that
+   starts again after the gate refused one is design-gated, so a subject taken
+   all-in-one comes back design-gated, for one more design approval (section 5).
+   One case in
    `assets/scripts/mol-design-convoy-arm.test.sh` pins that load-context runs
    `work-gate.sh` with `--convoy {{convoy_id}}`, `--step
    mol-design-convoy.load-context` and `--formula mol-design-convoy` before it
@@ -576,6 +594,8 @@ Each count ran on 2026-11-27, once per rig's store with `gc bd --rig <rig> sql
 - **Conflict tasks:** `title LIKE 'Merge origin/% into integration/%'`, the
   title `effort-bring-current.sh` files.
 - **Design-convoy runs:** workflow roots (`gc.kind=workflow`) titled
-  `mol-design-convoy`, split by an `accept:` or `arm:` token in the title. A
+  `mol-design-convoy`, split by an `accept:` or `arm:` token in the title. Each
+  root records its run's choice as `gc.var.design_gated`, counted again on
+  2026-11-28: every root reads `true`, and no other store has one. A
   subject's waits at its pour are its `blocks` edges onto beads created before
   the pour and closed after it, leaving out its own children.
