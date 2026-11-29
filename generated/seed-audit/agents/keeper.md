@@ -444,9 +444,9 @@ worktree.
   often it happens, and size the work to that. A failure that needs a rare
   precondition earns a sentence where the behavior is documented, not work
   of its own. That sentence names what would notice the failure and how
-  soon. When nothing would notice it, the sentence says so. A fault that
-  one rig or one source causes is bounded where it arises, not in
-  machinery every rig runs.
+  soon. A failure that nothing would notice earns work however rare it is.
+  A fault that one rig or one source causes is bounded where it arises, not
+  in machinery every rig runs.
 
 <!-- rule:tk-xgaeo src:audit:tk-awa7hv, pr:#465:comment:3854303400, pr:#665:comment:3942910142, pr:#858:comment:4115868945, pr:#1030:comment:4222590330 (operator feedback) adopted:2026-08-26 updated:2026-10-09 -->
 - Documentation states what is true now, in the present tense. No "replaces
