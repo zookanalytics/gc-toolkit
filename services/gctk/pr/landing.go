@@ -72,10 +72,12 @@ import (
 // merge under the commit headline the act names, the PR's moves between draft
 // and ready, the edit of its title and body, the dismissal of a review, the
 // reaction the take or a round's post leaves on a post, named by its node id,
-// the resolution of a review thread, named by its node id, and the request that
-// an account review the PR again.
+// the resolution of a review thread, named by its node id, the request that
+// an account review the PR again, and the labels on the PR and in its
+// repository, which a label write reads and writes (Labeling).
 type Hub interface {
 	GitHub
+	Labeling
 	Conversation(repo string, number int) (*gh.Conversation, error)
 	IssueComments(repo string, number int) ([]gh.IssueComment, error)
 	MergePullRequest(id, head, headline string) error

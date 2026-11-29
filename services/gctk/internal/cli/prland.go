@@ -222,17 +222,18 @@ re-read included. A record that owes no act gets no write.
 
 It keeps each PR's status: and held: labels equal to what the store derives,
 for every PR the store's live beads own, on the pending record or not. For
-each owned PR whose bead holds a read of it, it compares the labels of the
-writer's that the read saved with the ones the store derives, as gctk pr
-status derives them: the PR's status and held values while it is open, and
-none once it merged or closed. Where they differ, it has the labels' one
-writer, pr-status-label.sh, write them, reconcile on a PR the saved read shows
-open and clear on one it shows merged or closed, handing it no labels, so the
-writer reads the PR's labels itself, and reads nothing of the PR first. A
-label write takes its place among the acts in the shuffled order, under the
-same 45 and 30 seconds, and writes nothing on the bead, so one that does not
-land, or one a saved read out of date made wrong, leaves the difference for a
-later run, which writes it again.
+each owned PR whose bead holds a read of it, it compares the city's labels
+that the read saved with the ones the store derives over the run's listing,
+as gctk pr status derives them: the PR's status and held values while it is
+open, and none once it merged or closed. Where they differ, it writes the
+labels it derived, and reads nothing of the store to do it: it reads the PR's
+labels, adds each derived label the PR lacks, first having the repository
+hold every label the city names, and takes off each of the city's labels it
+did not derive, leaving every other label. A label write takes its place among the
+acts in the shuffled order, under the same 45 and 30 seconds, and writes
+nothing on the bead, so one that does not land, or one a saved read out of
+date made wrong, leaves the difference for a later run, which writes it
+again.
 
 Each post on an owned PR that is feedback the city has not taken, as the
 one-PR update saved it, becomes an ask: the take. For each PR whose bead owns
@@ -309,9 +310,9 @@ exit: 0 each record, each PR's labels and each take the run took up were
         not be decided or its act did not complete: a store read or write
         failed, a call GitHub refused or did not answer, a merge's re-read did
         not save, a fetch failed, a review run the record is owed did not pour,
-        the labels' writer did not exit 0, a post's ask did not file, its mark
-        did not land or the read of the conversation after the marks did not
-        save, or the act was stopped`
+        a label write did not land, a post's ask did not file, its mark did not
+        land or the read of the conversation after the marks did not save, or
+        the act was stopped`
 
 func newPRRecordCmd(stdout, stderr io.Writer) *cobra.Command {
 	var url, head, target, refinery, db string
@@ -428,8 +429,8 @@ func prReconcile(refinery, db string, stdout, stderr io.Writer) int {
 // `pr-post.sh mark` prints, for the city's posts, which pr-post.sh makes, for
 // a review run's pour, which runs in the clone,
 // so gc resolves the rig's store there, for the disposition writer, which runs
-// as the refinery, for the refinery's wake, for the labels' writer, and, where
-// the clone carries one, for the seed audit, whose scripts run in the clone.
+// as the refinery, for the refinery's wake, and, where the clone carries one,
+// for the seed audit, whose scripts run in the clone.
 func landing(db, refinery string, ids ...string) (pr.Landing, error) {
 	if db == "" {
 		routed, err := gcbd.New().Route(ids...)
@@ -480,7 +481,7 @@ func landing(db, refinery string, ids ...string) (pr.Landing, error) {
 		Dispositions: dispositions{rt: rt.As(refinery)},
 		Audit:        audit,
 		Wake:         wakes{rt: rt},
-		Labels:       prLabels{rt: rt},
+		Labels:       prLabels{},
 		Wait:         recordLockWait,
 	}, nil
 }
