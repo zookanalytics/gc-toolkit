@@ -194,7 +194,11 @@ performer; the full transition table with writers is
    only the PR's review run takes it. A changed head that such an ask holds
    goes to the run before the refinery: the landing order records the PR
    pending at that head and pours the run, and the refinery validates a head
-   the run pushes. A run puts a question to a person in one
+   the run pushes. A head the run leaves as it was merges on the run's passed
+   review result, its required checks and the operator's approval alone, with
+   no refinery validation
+   ([state-machine.md](state-machine.md#the-pending-record)). A run puts a
+   question to a person in one
    place, a human gate on the PR's bead, which the person answers on the board
    as any gate. A person's comment made while the question is open is feedback
    like any other, and the landing order pours a run for it while the gate
