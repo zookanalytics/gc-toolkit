@@ -33,7 +33,7 @@ through `gc bd` and the supervisor's API.
 | `pr status` | a PR's status (working, merging, needs-review or needs-attention), the one derivation the `status:` label and the helm board share, and the open human gates that hold it, which `gc-helm engage` offers; for a PR on Gas Town's pending record, the pr domain's evaluator decides it over the store and the GitHub read the one-PR update saved on the PR's bead, so the verb reads no GitHub, and each condition not met follows it | `gctk pr status --help`, `internal/cli/prstatus.go`, `prstatus`, `pr` |
 | `pr record` | the refinery's record of the PR a bead owns as pending until its merge is verified, in Gas Town's two writes under the store's record lock, each guarded on the status and assignee it read, so a bead that a close or a release reached first gets no record | `gctk pr record --help`, `internal/cli/prland.go`, `pr`, `pr/record` |
 | `pr poll` | one pass of the PR watch: the PRs the store's live beads own asked about in one request for each 50 in a repository, reading their cheap signs and no detail, and the one-PR update run for each PR whose signs moved or whose saved merge state GitHub had not computed, taken from every repository in a shuffled order, none started past 90 seconds, so a pass in which nothing moved writes no bead but that of such a PR | `gctk pr poll --help`, `internal/cli/prwatch.go`, `pr` |
-| `pr compare` | one pass of the net, every hour: the PRs the store's live beads own read in full in one request for each 10 in a repository, their signs, merge state, review decision, merge-queue flags, review threads' resolutions, posts' times, the city's reactions on inline comments and required check runs, with each list read on to its end and no post's text, and the one-PR update run over each part of each PR that differs from its saved read, taken in a shuffled order, none started past 3 minutes, so a thread resolved, a thread the city's reaction answered or a post edited with no sign moved reaches the saved read within one pass; then the rig's own repository searched for the city's labels, a page at a time until 20 PRs no live bead owns are found or the results end, and each cleared through the labels' writer in a shuffled order | `gctk pr compare --help`, `internal/cli/prwatch.go`, `pr` |
+| `pr compare` | one pass of the net, every hour: the PRs the store's live beads own read in full in one request for each 10 in a repository, their signs, merge state, review decision, merge-queue flags, review threads' resolutions, posts' times, the city's reactions on inline comments and required check runs, with each list read on to its end and no post's text, and the one-PR update run over each part of each PR that differs from its saved read, taken in a shuffled order, none started past 3 minutes, so a thread resolved, a thread the city's reaction answered or a post edited with no sign moved reaches the saved read within one pass; then the rig's own repository searched for the city's labels, a page at a time until 20 PRs no live bead owns are found or the results end, and each cleared in a shuffled order | `gctk pr compare --help`, `internal/cli/prwatch.go`, `pr` |
 | `pr refresh` | the one-PR update, the one writer of GitHub's side on a bead: the parts of the PR that moved, read and saved on the live bead that owns it | `gctk pr refresh --help`, `internal/cli/prwatch.go`, `pr` |
 | `pr reconcile` | one run of the landing order over the store's pending records and the PRs the store's live beads own | `gctk pr reconcile --help`, `internal/cli/prland.go`, `pr`, `pr/record`, `listing`, `prstatus` |
 | `pr draft` | the PR a bead owns returned to draft before a writer of the city pushes onto it, read from its draft flag first and converted only when it is ready, so a round's later pushes change nothing | `gctk pr draft --help`, `internal/cli/prcycle.go`, `pr` |
@@ -74,15 +74,16 @@ landing on its next patrol. A fresh city has no binary until that order's first
 build, and a city whose build failed keeps serving the last good binary.
 
 `assets/scripts/pr-status-label.sh` writes the `status:` and `held:` labels in
-shell and takes their values from `gctk pr status`. It resolves the
-binary the same way, and when there is none, or the binary is too old to carry
-`pr status` or its `--json`, it leaves the labels unchanged. `gctk pr reconcile`
-and `gctk pr compare` run it through the runtime adapter. The landing order
-compares each owned PR's saved labels with the same derivation first
-(`listing.PRLabels`, and `prstatus.Labels` for the labels' names), and runs
-`reconcile` or `clear` only where they differ. The net derives nothing: it
-searches for the labels `prstatus.LabelNames` lists and runs `clear` on each PR
-it finds that no live bead owns. `gc-helm.sh` engage
+shell for the old path's caller, `signoff.sh`, and takes their values from
+`gctk pr status`. It resolves the binary the same way, and
+when there is none, or the binary is too old to carry `pr status` or its
+`--json`, it leaves the labels unchanged. `gctk pr reconcile` and
+`gctk pr compare` write the labels themselves, through the GitHub adapter
+(`pr/labels.go`). The landing order derives each owned PR's labels over its
+run's listing (`listing.PRLabels`, and `prstatus.Labels` for the labels'
+names), and writes them only where they differ from the ones the PR watch
+saved. The net derives nothing: it searches for the labels `prstatus.Defined`
+lists and takes them off each PR it finds that no live bead owns. `gc-helm.sh` engage
 lists what holds a bead from the reasons in the same verb's `--json` answer, and
 the helm board imports the package behind it, `prstatus`, so the labels, engage
 and the board read one definition of what holds a PR. For a PR on Gas Town's
