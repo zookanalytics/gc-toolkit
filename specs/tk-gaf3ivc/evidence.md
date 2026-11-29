@@ -16,13 +16,16 @@ comparison.
 ## Setup
 
 - **Gas City.** The installed gc, version 1.4.3 at 210638e33c, which is the
-  city's build. It contains gc-emhlct, the system-prompt launch. It does not
-  contain gc-sa7ogr, so a caller's wake still types the opener.
+  city's build of its fork. It contains gc-emhlct, the system-prompt launch,
+  which upstream Gas City does not ship
+  ([gas-city-search.md](gas-city-search.md)). It does not contain gc-sa7ogr,
+  so a caller's wake still types the opener.
 - **Pack.** This branch at 444a22d364, taken with `git archive` and imported
-  twice: at city scope, and into the one rig. The commits after it change only
-  `docs/warrants.md` and this file. The rig is named `gc-toolkit`, so
-  the agents carry their live names. It has the bead prefix `zq` and holds a
-  one-commit repository with a local bare origin.
+  twice: at city scope, and into the one rig. The branch's own commits after
+  it change only `docs/warrants.md`, a comment in
+  `agents/converse-claude-opus/agent.toml`, and the files in this folder. The
+  rig is named `gc-toolkit`, so the agents carry their live names. It has the
+  bead prefix `zq` and holds a one-commit repository with a local bare origin.
 - **City.** It was made with `gc init --template minimal`. It ran its own Gas
   City home, its own supervisor on port 18473 and its own tmux server. Its bd
   stores were backed by Dolt, with `GC_BEADS_PROXIED_IDLE_TIMEOUT=0`. GitHub was

@@ -70,9 +70,9 @@ session_live = [
   'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" detach-on-destroy on',
   'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}#T"',
 ]
-# The opener. Gas City passes a Claude sitting's rendered prompt into its
-# system prompt, and the conversation's first message is the beacon line, a
-# blank line, then this text (startupOpener in gascity's
+# The opener. The city's fork of Gas City passes a Claude sitting's rendered
+# prompt into its system prompt, and the conversation's first message is the
+# beacon line, a blank line, then this text (startupOpener in gascity's
 # cmd/gc/startup_prompt_delivery.go). A wake the controller makes, an attach's
 # included, types the same opener into the resumed conversation. The text names
 # the prompt's first act, the entry, rather than `gc hook --claim` alone: the
@@ -82,6 +82,8 @@ session_live = [
 # read (pool-nudge-wiring.test.sh). The Codex templates leave the field empty:
 # a Codex sitting's first turn is its prompt, which opens with the entry, and
 # Gas City types any nudge into the session once it starts, as a second turn.
+# Upstream Gas City launches a Claude sitting that way too, so this text needs
+# the fork's launch.
 # A sitting runs as a manual (spawn-on-engagement) session, never
 # pool_managed. The work ladder, which nudges and recycles claimed work, governs
 # pool-managed seats only (ladderGoverns in gascity's
