@@ -392,7 +392,7 @@ func decideOver(b side, read *GitHubRead, why string) Answer {
 	}
 	if read.Head != b.rec.Head {
 		front = append(front, Condition{Kind: KindHead,
-			Detail: fmt.Sprintf("the PR's head %s is not the head the refinery validated, %s", read.Head, b.rec.Head)})
+			Detail: fmt.Sprintf("the PR's head %s is not the head the record names, %s", read.Head, b.rec.Head)})
 	}
 	// GitHub reads a failing or pending required check as BLOCKED, so UNSTABLE
 	// leaves only checks the base does not require, which hold no merge.

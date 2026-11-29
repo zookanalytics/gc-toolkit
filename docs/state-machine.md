@@ -163,6 +163,7 @@ stateDiagram-v2
   [*] --> pull_request_pending: refinery-publish.sh (gctk pr record)
   pull_request_pending --> pull_request_head_changed: landing order — the PR is open at another head
   pull_request_head_changed --> pull_request_pending: the refinery validates the new head
+  pull_request_head_changed --> pull_request_pending: landing order — an ask a review run can take holds the head
   pull_request_pending --> mr_merged: landing order — merged at the validated head, the commit on the target
   mr_merged --> [*]
   [*] --> pull_request_record_incomplete: landing order — a publication stopped between its two writes
@@ -175,10 +176,10 @@ stateDiagram-v2
 | Value | Status, assignee | Meaning |
 |---|---|---|
 | no record | — | The bead has not landed and owns no PR on the record. A bead the landing order sends back to the refinery keeps its record, and one the refinery sends back to the pool keeps the PR it may reuse as `existing_pr`, so absence never means "rejected": `rejection_reason` says that. |
-| `pull_request_pending` | `blocked`, nobody | The PR is open at the head the refinery validated, and the bead waits on its merge. The record names the PR (`pr_url`, `pr_number`, `pr_repo`), the validated head (`pr_head_sha`), the intended target (`merged_target`) and `blocked_reason`. The PR watch's one-PR update adds the PR's state as it last read it (`pr_state`) and when (`pr_last_checked_at`), with each write it makes on a bead on the record. |
-| `pull_request_head_changed` | open, nobody until the head is handed over, then the refinery | The PR is open at a head the refinery has not validated, such as after a person's push or a review run's fix. The bead keeps `pr_head_sha` and records `existing_pr`, the head found (`observed_pr_head_sha`) and why (`rejection_reason`). The landing order assigns the bead to the refinery once no withdrawal and no review run holds the head, and the refinery validates the new head and records it pending again, on the same PR. |
+| `pull_request_pending` | `blocked`, nobody | The PR is open at the head the record names, and the bead waits on its merge. That head is one the refinery validated, or one a review run takes up because an ask on the PR sends work back to its branch: a head the refinery's gate failed, or a changed head the landing order records for that run. The record names the PR (`pr_url`, `pr_number`, `pr_repo`), that head (`pr_head_sha`), the intended target (`merged_target`) and `blocked_reason`. The PR watch's one-PR update adds the PR's state as it last read it (`pr_state`) and when (`pr_last_checked_at`), with each write it makes on a bead on the record. |
+| `pull_request_head_changed` | open, nobody until the head is handed over, then the refinery | The PR is open at a head the refinery has not validated, such as after a person's push or a review run's fix. The bead keeps `pr_head_sha` and records `existing_pr`, the head found (`observed_pr_head_sha`) and why (`rejection_reason`). The bead keeps the marker until the landing order hands the head over. The order assigns the bead to the refinery once no withdrawal and no review run holds the head, and wakes the refinery once nothing else holds the bead but conversations and asks. The refinery validates the new head and records it pending again, on the same PR. A head that an ask a review run can take holds, when the refinery could take it, the order records pending at that head for the run instead, and the refinery validates the head the run leaves. |
 | `mr_merged` | closed | The PR merged the validated head, and the merge commit is on the freshly fetched target. The record names `merged_sha`, `merged_target` and `pr_merged_at`, the merge's evidence, and the work record the runtime's close gate checks: `gc.work_outcome=shipped`, `gc.work_commit` set to the `merged_sha`, and `gc.work_branch` set to `merged_target`. |
-| `pull_request_record_incomplete` | open, the refinery | A writer that died between the publication's two writes left the record half written, so the bead goes back to the refinery to be validated again, keeping the PR it may reuse. |
+| `pull_request_record_incomplete` | open, the refinery | A writer that died between the publication's two writes left the record half written, so the bead goes back to the refinery to be validated again, keeping the PR it may reuse. The bead keeps the marker until the landing order hands it over, as a changed head does. |
 | `pull_request_closed_unmerged` | `blocked` | The PR closed without merging. |
 | `pull_request_merged_unvalidated_head` | `blocked` | The PR merged a head the refinery did not validate. |
 | `pull_request_reconcile_invalid` | `blocked` | The PR's URL, number, branch or base no longer match the record, such as after a change of base, or the record does not read as one. |
@@ -217,10 +218,21 @@ on the bead or a review run is attached to it, so the order still carries the
 withdrawal out there and reads the run's end. `gctk pr withdraw` marks such a
 record when it files one. A head or a half-written record the refinery can
 take, because nothing holds its bead or only conversations and asks do, is
-handed to the refinery in two
-writes with the wake between them: the order assigns the bead to the refinery
-and keeps the marker, wakes and nudges the refinery, and only then clears the
-marker. A wake that does not land leaves the
+handed to the refinery with the wake before the write that clears the marker:
+the order assigns the bead to the refinery and keeps the marker, wakes and
+nudges the refinery, and only then clears the marker. Gas City gives the
+refinery no turn for a bead a conversation or an ask holds, since such a bead
+does not read ready and core's cascade nudge waits for its last blocker. While
+another wait holds the bead, such as a human gate, the order assigns the bead
+to the refinery, keeps the marker and wakes no one, and each later run reads
+the record in its pass with no write until that wait closes. A bead the
+refinery is assigned whose changed head or half-written record carries no
+marker while another wait holds it, such as one the refinery parked behind a
+gate of its own, gets the marker. A changed head that an ask a review run can
+take holds is that run's to replace, so when the refinery could take it, the
+order records the PR pending at that head in place of the wake, and its next
+run pours the run that takes the ask
+([handover.go](../services/gctk/pr/handover.go)). A wake that does not land leaves the
 bead assigned to the refinery and marked, the run prints why and exits 2, and
 the next run wakes the refinery again
 ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)). A

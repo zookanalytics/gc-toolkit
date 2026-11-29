@@ -56,7 +56,7 @@ const (
 	KindOpen Kind = "open"
 	// KindDraft: the PR is a draft.
 	KindDraft Kind = "draft"
-	// KindHead: the PR's head is not the head the refinery validated.
+	// KindHead: the PR's head is not the head the record names.
 	KindHead Kind = "head"
 	// KindMergeState: GitHub reports a merge state other than CLEAN or
 	// UNSTABLE, which a conflict, a branch behind a base that requires it

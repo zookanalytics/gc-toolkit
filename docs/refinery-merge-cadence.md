@@ -731,20 +731,33 @@ It assigns the bead to the refinery, wakes the refinery and nudges it, with
 `gc session wake` and `gc session nudge` as a polecat's hand-off does, and only
 then clears the marker, so the find-work the wake starts lists the bead. While
 another wait holds the bead, such as a human gate, the refinery cannot take it
-yet: the run hands the head over in one write that assigns the bead to the
-refinery and clears the marker, and core's `cascade-nudge-on-blocker-close`
-order nudges the refinery once that blocker closes with no other still holding
-the bead. The wake comes in the run that requeues the head when no withdrawal
-or run holds it, and otherwise in the first run after the review run or the
-withdrawal ends, since its end changes what the record's decision reads of the
-store. A run that comes to the act more than 45 seconds in does
+yet: the run assigns the bead to the refinery, keeps the marker and wakes no
+one. Gas City sends nothing when that wait closes while a conversation or an
+ask stays open, because core's `cascade-nudge-on-blocker-close` order nudges
+the bead's assignee only once no other blocker still holds it. So each later
+run reads the record in its pass, with no lock and no write while that wait
+holds the bead, and the first run that finds nothing else holding it but
+conversations and asks wakes the refinery. A bead the refinery is assigned
+whose changed head carries no marker while another wait holds it, such as one
+the refinery parked behind a gate of its own after it took the head, gets the
+marker, and is handed over the same way. The wake comes in the run that
+requeues the head when nothing but conversations and asks holds it, and
+otherwise in the first run after the review run, the withdrawal or the other
+wait ends, since its end changes what the record's decision reads of the
+store. A changed head that an ask a review run can take holds is that run's to
+replace, so when the refinery could take it, the run records the PR pending at
+that head in place of the wake, and the order's next run pours the review run
+that takes the ask. The refinery validates the head the review run leaves,
+through the same hand-over once that run ends. A run that comes to the act more than 45 seconds in does
 not start it, and leaves the wake to a later run. A wake that does not land
 records nothing, as an act that does not complete records nothing: the marker
 stays, and the next run wakes the refinery again. A record a dead writer left
 half written, which the run sends back to the refinery for its full
 validation, is handed over the same way, and its wake says the record is
 incomplete. The search for a Gas City primitive that covers the wake is
-[specs/tk-1tfzr71.165/gas-city-search.md](../specs/tk-1tfzr71.165/gas-city-search.md).
+[specs/tk-1tfzr71.165/gas-city-search.md](../specs/tk-1tfzr71.165/gas-city-search.md),
+and for a wait that closes while a conversation or an ask stays open,
+[specs/tk-1tfzr71.202/gas-city-search.md](../specs/tk-1tfzr71.202/gas-city-search.md).
 
 A merge request binds only the head the evaluator judged on the merge's re-read,
 so a push that lands first makes GitHub refuse it, the record stays as it was,

@@ -191,19 +191,22 @@ performer; the full transition table with writers is
    branch with them can push while a run works it. Work that needs the branch
    changed, such as
    a person's comment or a conflict with the target, is filed as an ask, and
-   only the PR's review run takes it. A run puts a question to a person in one
+   only the PR's review run takes it. A changed head that such an ask holds
+   goes to the run before the refinery: the landing order records the PR
+   pending at that head and pours the run, and the refinery validates the head
+   the run leaves. A run puts a question to a person in one
    place, a human gate on the PR's bead, which the person answers on the board
    as any gate. A person's comment made while the question is open is feedback
    like any other, and the landing order pours a run for it while the gate
    still holds the bead. When the comment settles the question, that run
    resolves the gate. Each city writer returns the PR to draft before it
    pushes.
-   The landing order marks the PR ready once a run has passed at the head the
-   refinery validated. When a run rules a head's change material, the landing
+   The landing order marks the PR ready once a run has passed at the head its
+   record names. When a run rules a head's change material, the landing
    order dismisses each approval given on a commit that does not contain that
    head.
 8. **Merge.** Before the landing order has GitHub merge a PR on the pending
-   record at the head the refinery validated, the one-PR update re-reads the
+   record at the head the record names, the one-PR update re-reads the
    PR in full, and the order merges it only once the evaluator reads it ready
    on that read. It closes the bead once the merge commit is on the target
    ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)).

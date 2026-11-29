@@ -8,10 +8,13 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
 )
 
 // The hand-over of a changed head, and of a half-written record (handover.go).
@@ -182,8 +185,8 @@ func TestAReviewRunsEndHandsAHeadAConversationHoldsToTheRefinery(t *testing.T) {
 // A changed head that nothing holds is the refinery's to take, and an
 // assignment alone gives a running refinery no turn, so the order wakes and
 // nudges the refinery for it, as it does for one only merge holds hold. A
-// requeue with no run attached keeps the marker in its own write, assigns the
-// bead to the refinery, wakes it, and only then clears the marker, and a head a
+// requeue with no run attached assigns the bead to the refinery and keeps the
+// marker in its own write, wakes it, and only then clears the marker, and a head a
 // review run pushed waits on that run, with the bead assigned to nobody until
 // the first run after it ends hands the head over and wakes the refinery.
 func TestAChangedHeadNothingHoldsWakesTheRefinery(t *testing.T) {
@@ -194,10 +197,10 @@ func TestAChangedHeadNothingHoldsWakesTheRefinery(t *testing.T) {
 		is(t, o, pr.ActRequeued)
 		says(t, o, "nothing holds the bead, so the refinery was woken and nudged", "the marker is cleared")
 		ws := d.runWrites()
-		if len(ws) != 3 || slices.ContainsFunc(ws[0].Args, func(a string) bool { return strings.HasPrefix(a, "--assignee=") }) ||
-			!slices.Contains(ws[1].Args, "--assignee="+boundRefinery) || !slices.Contains(ws[2].Args, "pr_reconcile_pending") {
-			t.Fatalf("the requeue wrote %+v, want the requeue with the marker kept, the refinery's assignment, "+
-				"then the settle that clears the marker", ws)
+		if len(ws) != 2 || !slices.Contains(ws[0].Args, "--assignee="+boundRefinery) ||
+			slices.Contains(ws[0].Args, "pr_reconcile_pending") || !slices.Contains(ws[1].Args, "pr_reconcile_pending") {
+			t.Fatalf("the requeue wrote %+v, want the requeue that assigns the bead to the refinery and keeps the "+
+				"marker, then the settle that clears the marker", ws)
 		}
 		d.wokeOnceFree(t)
 		meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "observed_pr_head_sha": other,
@@ -228,11 +231,15 @@ func TestAChangedHeadNothingHoldsWakesTheRefinery(t *testing.T) {
 }
 
 // A conversation beside another wait wakes no one, since the bead is not the
-// refinery's to take while that wait holds it, as with a human gate. An ask is
-// the review run's work, a merge hold find-work takes the bead past as it does
-// a conversation, so the refinery is woken for an ask beside the conversation
-// and for an ask alone. find-work reads only an open ask as one, so an ask at
-// another status holds the bead as other work does, and wakes no one.
+// refinery's to take while that wait holds it, as with a human gate: the
+// requeue assigns the bead to the refinery and keeps the marker. An ask a
+// review run can take is that run's work, which replaces the head, so the PR is
+// recorded pending at the changed head for the run, beside a conversation or
+// alone, no one is woken, and the next run pours the run. An ask that waits on
+// other work is a merge hold the refinery's search takes the bead past, as it
+// does a conversation, and no run can take it yet, so the refinery is woken for
+// it. The search reads only an open ask as one, so an ask at another status
+// holds the bead as other work does, and wakes no one.
 func TestWhatElseHoldsTheBeadDecidesTheWake(t *testing.T) {
 	t.Run("a human gate", func(t *testing.T) {
 		d := newHanding(t)
@@ -240,8 +247,10 @@ func TestWhatElseHoldsTheBeadDecidesTheWake(t *testing.T) {
 		d.gate(t, "tk-gate", "a-question")
 		d.store.List(bead, "tk-conv", "tk-gate")
 		d.pr.Facts.HeadRefOid = other
-		is(t, d.once(t), pr.ActRequeued)
-		meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "<absent>"})
+		o := d.once(t)
+		is(t, o, pr.ActRequeued)
+		says(t, o, "keeps the marker", "wait tk-gate holds the bead")
+		meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "true"})
 		assignedTo(t, d.land, boundRefinery)
 		d.wokeNone(t)
 	})
@@ -253,9 +262,11 @@ func TestWhatElseHoldsTheBeadDecidesTheWake(t *testing.T) {
 		d.pr.Facts.HeadRefOid = other
 		o := d.once(t)
 		is(t, o, pr.ActRequeued)
-		says(t, o, "conversation tk-conv", "ask "+id, "hold the bead, so the refinery was woken and nudged")
-		meta(t, d.row(t), map[string]string{"pr_reconcile_pending": "<absent>"})
-		d.wokeOnce(t, "tk-conv")
+		says(t, o, "ask "+id+" is open", "recorded pending at "+other+" for that run")
+		recordedForTheRun(t, d.land, other)
+		d.wokeNone(t)
+		is(t, d.run(t), pr.ActPoured)
+		d.wokeNone(t)
 	})
 	t.Run("an ask alone", func(t *testing.T) {
 		d := newHanding(t)
@@ -263,8 +274,25 @@ func TestWhatElseHoldsTheBeadDecidesTheWake(t *testing.T) {
 		d.pr.Facts.HeadRefOid = other
 		o := d.once(t)
 		is(t, o, pr.ActRequeued)
+		says(t, o, "ask "+id+" is open", "recorded pending at "+other+" for that run")
+		recordedForTheRun(t, d.land, other)
+		d.wokeNone(t)
+	})
+	t.Run("an ask that waits on other work", func(t *testing.T) {
+		d := newHanding(t)
+		d.store.Put(fake.Bead{ID: "tk-other", Title: "the other PR's work", Status: "open"})
+		id, filed, err := review.FileAsk(ledger.New(d.store), review.AskRequest{Bead: bead,
+			Reason: "Apply the ruling once the other PR lands.", WaitingOn: []string{"tk-other"}}, nil)
+		if err != nil || !filed {
+			t.Fatalf("the ask did not file: %v (filed %v)", err, filed)
+		}
+		d.store.List(bead, id)
+		d.listOnItsWaits(t, id)
+		d.pr.Facts.HeadRefOid = other
+		o := d.once(t)
+		is(t, o, pr.ActRequeued)
 		says(t, o, "only ask "+id+" holds the bead, so the refinery was woken and nudged")
-		meta(t, d.row(t), map[string]string{"pr_reconcile_pending": "<absent>"})
+		meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "<absent>"})
 		d.wokeOnce(t, id)
 	})
 	t.Run("an ask that is not open", func(t *testing.T) {
@@ -276,10 +304,25 @@ func TestWhatElseHoldsTheBeadDecidesTheWake(t *testing.T) {
 		d.store.Put(a)
 		d.store.List(bead, "tk-conv", id)
 		d.pr.Facts.HeadRefOid = other
-		is(t, d.once(t), pr.ActRequeued)
-		meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "<absent>"})
+		o := d.once(t)
+		is(t, o, pr.ActRequeued)
+		says(t, o, "wait "+id+" holds the bead")
+		meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "true"})
+		assignedTo(t, d.land, boundRefinery)
 		d.wokeNone(t)
 	})
+}
+
+// recordedForTheRun fails unless the bead is on the record pending at h, blocked
+// and assigned to nobody with the marker, as a publication leaves it.
+func recordedForTheRun(t *testing.T, d *land, h string) {
+	t.Helper()
+	b := d.row(t)
+	if b.Status != "blocked" || b.Assignee != "" {
+		t.Fatalf("the bead recorded for the run is %s under %q, want blocked under nobody", b.Status, b.Assignee)
+	}
+	meta(t, b, map[string]string{"merge_result": record.Pending, "pr_head_sha": h, "pr_reconcile_pending": "true",
+		"observed_pr_head_sha": "<absent>", "rejection_reason": "<absent>"})
 }
 
 // A wake that does not land keeps the marker and records nothing else, as an act
@@ -390,11 +433,12 @@ func TestTheRefineryIsWokenOnlyOnceTheBeadIsAssignedToIt(t *testing.T) {
 }
 
 // A withdrawal that held a changed head from the refinery, carried out while a
-// conversation holds the bead, has the refinery woken in the run that carries
-// it out. An inline comment the city has not taken holds the withdrawal open
-// until the take's mark on it lands, and the comment's ask is a merge hold
-// beside the conversation.
-func TestAWithdrawalCarriedOutWhileAConversationHoldsTheBeadWakesTheRefinery(t *testing.T) {
+// conversation holds the bead, is handed on in the run that carries it out. An
+// inline comment the city has not taken holds the withdrawal open until the
+// take's mark on it lands, and the comment's ask, beside the conversation, is
+// the review run's work, so the PR is recorded pending at the changed head for
+// that run in place of the refinery's wake.
+func TestAWithdrawalCarriedOutWhileAConversationHoldsTheBeadHandsTheHeadOn(t *testing.T) {
 	d := newHanding(t)
 	d.pr.Reviews = []gh.Review{approved(100, "operator", older)}
 	d.pr.Threads = []gh.Thread{{ID: "T1", Comments: []gh.Comment{carried(300, 100)}}}
@@ -416,21 +460,21 @@ func TestAWithdrawalCarriedOutWhileAConversationHoldsTheBeadWakesTheRefinery(t *
 	d.holdOnAsks("tk-conv", ask)
 	take, o := d.onceTaking(t)
 	is(t, take, pr.ActTaken)
-	is(t, o, pr.ActSettled)
-	says(t, o, "only ask "+ask+" and conversation tk-conv hold the bead, so the refinery was woken and nudged")
+	is(t, o, pr.ActRequeued)
+	says(t, o, "ask "+ask+" is open", "recorded pending at "+later+" for that run")
 	if status(t, d.land, id) != "closed" {
 		t.Fatalf("the withdrawal is %s", status(t, d.land, id))
 	}
-	d.wokeOnce(t, "tk-conv")
-	meta(t, d.row(t), map[string]string{"pr_reconcile_pending": "<absent>"})
-	assignedTo(t, d.land, boundRefinery)
+	d.wokeNone(t)
+	recordedForTheRun(t, d.land, later)
 }
 
 // A withdrawal carried out while a review run is still attached leaves the
-// changed head waiting on that run: the marker stays and no one is woken, and
-// the first run after the review run ends hands the head to the refinery. An
-// inline comment the city has not taken holds the withdrawal open until the
-// take's mark on it lands.
+// changed head waiting on that run: the marker stays and no one is woken. The
+// first run after the review run ends finds the comment's ask still open, which
+// is the next run's work, so it records the PR pending at the changed head for
+// that run. An inline comment the city has not taken holds the withdrawal open
+// until the take's mark on it lands.
 func TestAWithdrawalCarriedOutWhileARunIsAttachedWaitsOnTheRun(t *testing.T) {
 	d := newHanding(t)
 	d.pr.Reviews = []gh.Review{approved(100, "operator", older)}
@@ -463,10 +507,10 @@ func TestAWithdrawalCarriedOutWhileARunIsAttachedWaitsOnTheRun(t *testing.T) {
 	d.end(t, "tk-run1", "pass", "2026-11-12T09:30:00Z")
 	d.store.List(bead, "tk-conv", ask)
 	o = d.once(t)
-	is(t, o, pr.ActSettled)
-	says(t, o, "only ask "+ask+" and conversation tk-conv hold the bead, so the refinery was woken and nudged")
-	d.wokeOnce(t, "tk-conv")
-	meta(t, d.row(t), map[string]string{"pr_reconcile_pending": "<absent>"})
+	is(t, o, pr.ActRequeued)
+	says(t, o, "ask "+ask+" is open", "recorded pending at "+later+" for that run")
+	d.wokeNone(t)
+	recordedForTheRun(t, d.land, later)
 }
 
 // A requeue whose read of what holds the bead fails keeps the marker and
@@ -519,17 +563,14 @@ func (d *handing) wokeForTheRecord(t *testing.T) {
 
 // A half-written record that nothing holds is the refinery's to take, and an
 // assignment alone gives a running refinery no turn, so the order sends the
-// record back with the marker kept, assigns the bead to the refinery when it
-// is not already, wakes and nudges the refinery with a message that says the
-// record is incomplete, and only then clears the marker, so no later run reads
-// the record or wakes the refinery again.
+// record back to the refinery with the marker kept, wakes and nudges the
+// refinery with a message that says the record is incomplete, and only then
+// clears the marker, so no later run reads the record or wakes the refinery
+// again.
 func TestAHalfWrittenRecordNothingHoldsWakesTheRefinery(t *testing.T) {
-	for _, c := range []struct {
-		name, assignee string
-		writes         int
-	}{
-		{"the refinery's", boundRefinery, 2},
-		{"nobody's", "", 3},
+	for _, c := range []struct{ name, assignee string }{
+		{"the refinery's", boundRefinery},
+		{"nobody's", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := newHanding(t)
@@ -540,13 +581,10 @@ func TestAHalfWrittenRecordNothingHoldsWakesTheRefinery(t *testing.T) {
 				"the marker is cleared")
 			d.wokeForTheRecord(t)
 			ws := d.runWrites()
-			assigns := func(w fake.Write) bool {
-				return slices.ContainsFunc(w.Args, func(a string) bool { return strings.HasPrefix(a, "--assignee=") })
-			}
-			if len(ws) != c.writes || assigns(ws[0]) || slices.Contains(ws[0].Args, "pr_reconcile_pending") ||
-				!slices.Contains(ws[len(ws)-1].Args, "pr_reconcile_pending") {
-				t.Fatalf("the revalidation wrote %+v, want the record sent back with the marker kept, the refinery's "+
-					"assignment when the bead is nobody's, then the settle that clears the marker", ws)
+			if len(ws) != 2 || !slices.Contains(ws[0].Args, "--assignee="+boundRefinery) ||
+				slices.Contains(ws[0].Args, "pr_reconcile_pending") || !slices.Contains(ws[1].Args, "pr_reconcile_pending") {
+				t.Fatalf("the revalidation wrote %+v, want the record sent back to the refinery with the marker "+
+					"kept, then the settle that clears the marker", ws)
 			}
 			b := d.row(t)
 			if b.Status != "open" || b.Assignee != boundRefinery {
@@ -563,8 +601,8 @@ func TestAHalfWrittenRecordNothingHoldsWakesTheRefinery(t *testing.T) {
 }
 
 // A wake that does not land after a half-written record goes back keeps the
-// marker, and the next run sends the record back again, wakes the refinery
-// again and clears the marker.
+// marker, and the next run hands the record over: it wakes the refinery again
+// and clears the marker.
 func TestAHalfWrittenRecordsWakeThatDoesNotLandIsMadeAgainByTheNextRun(t *testing.T) {
 	d := newHanding(t)
 	d.halfWritten("")
@@ -585,18 +623,41 @@ func TestAHalfWrittenRecordsWakeThatDoesNotLandIsMadeAgainByTheNextRun(t *testin
 
 // While another wait holds the bead, such as a human gate, the refinery cannot
 // take it yet: the write that sends a half-written record back assigns the
-// bead to the refinery and clears the marker, and the order wakes no one.
-func TestAHalfWrittenRecordAnotherWaitHoldsWakesNoOne(t *testing.T) {
+// bead to the refinery and keeps the marker, and the order wakes no one. A run
+// while the gate stays open writes nothing, and once the gate closes with a
+// conversation still open, the next run wakes the refinery for the record and
+// clears the marker.
+func TestAHalfWrittenRecordAnotherWaitHoldsIsHandedOverOnceItCloses(t *testing.T) {
 	d := newHanding(t)
 	d.halfWritten("")
+	d.conversation(t, "open", "human", "")
 	d.gate(t, "tk-gate", "a-question")
+	d.store.List(bead, "tk-conv", "tk-gate")
 	is(t, d.once(t), pr.ActRevalidate)
 	if ws := d.runWrites(); len(ws) != 1 {
-		t.Fatalf("the revalidation wrote %d times, want the one write that hands the record over: %+v", len(ws), ws)
+		t.Fatalf("the revalidation wrote %d times, want the one write that sends the record back: %+v", len(ws), ws)
 	}
-	meta(t, d.row(t), map[string]string{"merge_result": record.Incomplete, "pr_reconcile_pending": "<absent>"})
+	meta(t, d.row(t), map[string]string{"merge_result": record.Incomplete, "pr_reconcile_pending": "true"})
 	assignedTo(t, d.land, boundRefinery)
 	d.wokeNone(t)
+
+	o := d.run(t)
+	is(t, o, pr.ActChecked)
+	says(t, o, "wait tk-gate holds the bead")
+	if ws := d.runWrites(); len(ws) != 0 {
+		t.Fatalf("a run while the gate stays open wrote the bead: %+v", ws)
+	}
+	d.wokeNone(t)
+
+	d.clear(t, "tk-gate", "2026-11-12T09:30:00Z")
+	d.store.List(bead, "tk-conv")
+	o = d.run(t)
+	is(t, o, pr.ActRevalidate)
+	says(t, o, "only conversation tk-conv holds the bead, so the refinery was woken and nudged")
+	if got := d.wakes.woken(); len(got) != 1 || !strings.Contains(got[0], "PR record incomplete on "+bead) {
+		t.Fatalf("the refinery was woken %q, want once for the incomplete record", got)
+	}
+	meta(t, d.row(t), map[string]string{"merge_result": record.Incomplete, "pr_reconcile_pending": "<absent>"})
 }
 
 // A revalidation whose read of what holds the bead fails sends the record back
@@ -622,4 +683,128 @@ func TestAHalfWrittenRecordThatCannotReadWhatHoldsTheBeadLeavesTheWakeToTheNextR
 	d.wokeForTheRecord(t)
 	meta(t, d.row(t), map[string]string{"pr_reconcile_pending": "<absent>"})
 	assignedTo(t, d.land, boundRefinery)
+}
+
+// A requeue behind a conversation and a human gate assigns the bead to the
+// refinery, keeps the marker and wakes no one, and a run while the gate stays
+// open decides the record in its pass, reads no PR, writes nothing and wakes no
+// one. Once the gate closes with the conversation still open, Gas City gives
+// the refinery no turn: the bead is not ready while the conversation holds it,
+// and core's cascade nudge sends nothing while another blocker remains. So the
+// next run wakes the refinery once and clears the marker, and a run after it
+// reads nothing of the bead and wakes no one.
+func TestAGateThatClosesBesideAConversationHasTheRefineryWoken(t *testing.T) {
+	d := newHanding(t)
+	d.conversation(t, "open", "human", "")
+	d.gate(t, "tk-gate", "a-question")
+	d.store.List(bead, "tk-conv", "tk-gate")
+	d.pr.Facts.HeadRefOid = other
+	o := d.once(t)
+	is(t, o, pr.ActRequeued)
+	says(t, o, "keeps the marker", "wait tk-gate holds the bead")
+	meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "true"})
+	assignedTo(t, d.land, boundRefinery)
+	d.wokeNone(t)
+
+	o = d.run(t)
+	is(t, o, pr.ActChecked)
+	says(t, o, "wait tk-gate holds the bead")
+	readsNoGitHub(t, d.land)
+	if ws := d.runWrites(); len(ws) != 0 {
+		t.Fatalf("a run while the gate stays open wrote the bead: %+v", ws)
+	}
+	d.wokeNone(t)
+
+	d.clear(t, "tk-gate", "2026-11-12T09:30:00Z")
+	d.store.List(bead, "tk-conv")
+	o = d.run(t)
+	is(t, o, pr.ActSettled)
+	says(t, o, "only conversation tk-conv holds the bead, so the refinery was woken and nudged", "the marker is cleared")
+	d.wokeOnce(t, "tk-conv")
+	meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "<absent>"})
+	assignedTo(t, d.land, boundRefinery)
+	if out := d.reconcile(t, pr.Options{}); len(out) != 0 {
+		t.Fatalf("the hand-over left the record for another run: %+v", out)
+	}
+	d.wokeOnce(t, "tk-conv")
+}
+
+// The converse path. A review run's repair moved the PR's head while the gate
+// its spent loop filed, and the conversation engaged on that gate, held the
+// bead, so the requeue keeps the marker and wakes no one. The sitting then
+// rules a rework: it files the ask, answers the gate and stays, its
+// conversation waiting on the ask. The next run records the PR pending at the
+// changed head for the review run that takes the ask, in place of the
+// refinery's wake, and the run after it pours that review run at that head.
+// Nothing else gives the order a turn, and no one is woken.
+func TestARuledReworkBesideAStayingConversationGetsItsReviewRun(t *testing.T) {
+	d := newHanding(t)
+	d.conversation(t, "open", "human", "")
+	d.gate(t, "tk-gate", "review-loop-exhausted")
+	d.store.List(bead, "tk-conv", "tk-gate")
+	d.pr.Facts.HeadRefOid = other
+	is(t, d.once(t), pr.ActRequeued)
+	meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "true"})
+	d.wokeNone(t)
+
+	ask := d.ask(t, "Rework the PR to the design the sitting ruled.")
+	c, _ := d.store.Row("tk-conv")
+	c.Edges = append(c.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: ask, Title: "the rework", Status: "open", IssueType: "task"})
+	d.store.Put(c)
+	d.store.List("tk-conv", ask)
+	d.clear(t, "tk-gate", "2026-11-12T09:30:00Z")
+	d.store.List(bead, "tk-conv", ask)
+	o := d.run(t)
+	is(t, o, pr.ActRequeued)
+	says(t, o, "ask "+ask+" is open", "recorded pending at "+other+" for that run")
+	recordedForTheRun(t, d.land, other)
+	d.wokeNone(t)
+
+	is(t, d.run(t), pr.ActPoured)
+	if n := d.runs.count(); n != 1 || d.runs.vars[0]["head"] != other {
+		t.Fatalf("the order poured %d runs with %v, want one at %s", n, d.runs.vars, other)
+	}
+	d.wokeNone(t)
+}
+
+// A bead the refinery is assigned whose changed head carries no marker while a
+// human gate and a conversation hold it, as one the refinery parked behind a
+// gate of its own after it took the head, gets the marker in one write, and
+// once the gate closes with the conversation still open, the next run wakes
+// the refinery for it. A run after the hand-over reads nothing of the bead, which
+// the refinery can take, since the hand-over is made.
+func TestAChangedHeadAnotherWaitHoldsWithNoMarkerGetsTheMarker(t *testing.T) {
+	d := newHanding(t)
+	d.conversation(t, "open", "human", "")
+	d.gate(t, "tk-gate", "refinery-gate-cut-short")
+	d.store.List(bead, "tk-conv", "tk-gate")
+	d.pr.Facts.HeadRefOid = other
+	d.refresh(t)
+	d.edit(t, func(b *fake.Bead) {
+		b.Status, b.Assignee = "open", boundRefinery
+		b.Metadata["merge_result"] = record.HeadChanged
+		b.Metadata["observed_pr_head_sha"] = other
+		b.Metadata["existing_pr"] = prURL
+		delete(b.Metadata, "pr_reconcile_pending")
+	})
+	o := d.run(t)
+	is(t, o, pr.ActRequeued)
+	says(t, o, "keeps the marker", "wait tk-gate holds the bead")
+	if ws := d.runWrites(); len(ws) != 1 || !slices.Contains(ws[0].Args, "pr_reconcile_pending=true") ||
+		slices.ContainsFunc(ws[0].Args, func(a string) bool { return strings.HasPrefix(a, "--assignee=") }) {
+		t.Fatalf("the run wrote %+v, want the one write that sets the marker", ws)
+	}
+	d.wokeNone(t)
+
+	d.clear(t, "tk-gate", "2026-11-12T09:30:00Z")
+	d.store.List(bead, "tk-conv")
+	o = d.run(t)
+	is(t, o, pr.ActSettled)
+	says(t, o, "only conversation tk-conv holds the bead, so the refinery was woken and nudged")
+	d.wokeOnce(t, "tk-conv")
+	meta(t, d.row(t), map[string]string{"pr_reconcile_pending": "<absent>"})
+	if out := d.reconcile(t, pr.Options{}); len(out) != 0 {
+		t.Fatalf("a run after the hand-over decided %+v", out)
+	}
+	d.wokeOnce(t, "tk-conv")
 }
