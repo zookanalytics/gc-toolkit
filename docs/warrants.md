@@ -131,8 +131,11 @@ no warrant.
     so `gc worktree ensure` cannot make a tree inside an agent's home. The search
     is [specs/tk-1tfzr71.43/gas-city-search.md](../specs/tk-1tfzr71.43/gas-city-search.md).
   - `internal/formula/parser.go`, `mergeSteps`: a child step replaces its parent's
-    whole, so an inherited step cannot gain metadata, and a step that needs
-    `gc.continuation_group` must be overridden. The base declares none.
+    whole. The only metadata an inherited step gains without an override is
+    what a formula-level `[[scope]]` declaration stamps, its scope keys and
+    `gc.on_fail` (`applyScopeDecls` in `internal/formula/scope_decl.go`, and
+    section 3.5 of `docs/reference/specs/formula-spec-v2.md`), so a step that
+    needs `gc.continuation_group` must be overridden. The base declares none.
   - `internal/sling/sling_core.go`, `checkLegacySourceWorkflowConflict`, and
     `internal/sling/sling_attachment.go`, `liveConvoyTrackedWorkflowRoots`: a second
     live root of one formula on one bead is refused, unless `--force` skips the
@@ -142,7 +145,7 @@ no warrant.
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, rebases a rejected branch, and at the handoff detaches the tree
   and deletes its branch.
-- **Verified.** 2026-11-26, at `gastownhall/gascity` main d38ec7842f8d and
+- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e and
   `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup`: no end
@@ -170,9 +173,10 @@ no warrant.
   - Scheduled `gc dolt compact` skips a store below the commit-count threshold
     (`docs/runbooks/dolt-compact.md`). A store stranded below it is reclaimed
     only by an operator, either with `gc dolt compact --gc-only --only-db`
-    against the live server or with the offline `dolt gc` procedure
+    against the live server, which skips a store any session is connected to,
+    or with the offline `dolt gc` procedure, which stops the city first
     (`docs/troubleshooting/dolt-bloat-recovery.md`).
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main 572f981c6.
+- **Verified.** 2026-11-26, at `gastownhall/gascity` main 44246e7f5.
 - **Retires when.** The supervisor wires `DOLT_GC`, and the maintenance doc
   drops its observe-only note.
 
@@ -298,7 +302,7 @@ no warrant.
     `push-branch` and `create-pr` commands write as a GitHub App installation,
     so GitHub holds those writes to the installation's repositories. It scopes
     no agent's own `gh`.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main ffd9f6b0cb68 and
+- **Verified.** 2026-11-26, at `gastownhall/gascity` main c2027dae0ac5 and
   `gastownhall/gascity-packs` main 44b9db7168f6. The config reference's
   `[github]` table declares pull-request monitors, whose `authors` allow-list
   scopes the pull requests a monitor acts on, and scopes no agent's writes.
@@ -471,10 +475,9 @@ no warrant.
   state and its approvals (`redPlans`, `redOn` and `decideRed` in
   `services/gctk/pr/redchecks.go`), and compares each owned PR's saved labels with the ones the store derives (`labelPlans` in
   `services/gctk/pr/labels.go`), and the PR watch itself, which compares a
-  PR's signs with the ones each part keeps and reads again a conversation part
-  that holds no list of untaken posts or a checks part that holds no suites
-  (`moved` in `services/gctk/pr/saved.go`), and the net's full read with each
-  part's facts (`differs` there).
+  PR's signs with the ones each part keeps (`moved` in
+  `services/gctk/pr/saved.go`), and the net's full read with each part's facts
+  (`differs` there).
 - **Stands in for.** A record of GitHub's facts about a pull request, kept on
   the bead that owns it, from which a display derives the PR's status in place
   of reading GitHub, from which the landing order finds and does its work, and
@@ -532,9 +535,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-11-25, at `gastownhall/gascity` main 887a253144d4,
+- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e,
   `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  786241099046.
+  0c9c8e697843.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -749,14 +752,16 @@ no warrant.
     nothing reports a run that has finished, so the start titles each pour with
     its token and searches it after an earlier attempt.
   - Upstream tracks the gap as open P1 bugs: #7163, a formula slung onto a
-    blocked bead runs before its blockers close, and #8832, native execution
-    admission loses current input readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main 35e0a4c6fc, with
-  #7163, #8832 and PR #8834 open and unmerged.
+    blocked bead runs before its blockers close, whose fix is the open PR
+    #9406, and #8832, native execution admission loses current input
+    readiness, whose fix is the open PR #8834.
+- **Verified.** 2026-11-25, at `gastownhall/gascity` main 887a253144d4, with
+  #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
-  bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163). The
-  arm then becomes a plain `gc sling <pool> <bead> --on <formula>` at arm time,
-  and the order, the dispatch lock, the title token, the cap and
+  bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
+  which PR #9406 fixes). The arm then becomes a plain
+  `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
+  dispatch lock, the title token, the cap and
   `doctor/check-armed-dispatch-owed` retire.
 
 ## Feedback patterns
@@ -798,8 +803,8 @@ no warrant.
     --until`), a `blocks` edge onto its follow-up, `bd close`, and `bd reopen`.
     The search is
     [specs/tk-ltcv43q/gas-city-search.md](../specs/tk-ltcv43q/gas-city-search.md).
-- **Verified.** 2026-11-26, at `gastownhall/gascity` main d38ec7842f8d, `gastownhall/beads`
-  main 786241099046 and `gastownhall/gascity-packs` main 44b9db7168f6.
+- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e, `gastownhall/beads`
+  main 0c9c8e697843 and `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** Gas City ships a loop that decides agents' recurring
   feedback as work, with the evidence each decision rests on.
 
