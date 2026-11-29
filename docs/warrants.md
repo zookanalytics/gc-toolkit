@@ -545,6 +545,50 @@ no warrant.
   Town's pending record carries them, or once a webhook receiver keeps them
   from GitHub's events. The saved read then moves onto that record.
 
+## Waiting on another PR
+
+- **Covers.** The `waiting-on-pr`, `WaitingOnPR` and `openPR` names: the value
+  of a pull request's status label that says another open pull request holds
+  it until that pull request merges, which `Render` and `Derive` in the prstatus
+  package give, the landing order writes through `Labels` there and the shell
+  label writer spells, and the test the walk applies to each blocker it reaches
+  for one that owns an open pull request.
+- **Stands in for.** A status on a pull request, where a reader of the pull
+  request finds it, that says another open pull request holds it until that one
+  merges, so the waiting pull request's own row says whose move comes next.
+- **Evidence.**
+  - In `gastownhall/beads`, `bd dep tree` (`depTreeCmd` in `cmd/bd/dep.go`)
+    and `bd blocked` (`blockedCmd` in `cmd/bd/ready.go`) walk and list a
+    bead's `blocks` edges. Each treats a blocker that owns an open pull
+    request like any other blocker, neither can stop at one or say that one
+    pull request waits on another, and neither writes anything on GitHub. The
+    `gh:pr` gate waits for a pull request to merge (`checkGHPRWithRunner` in
+    `cmd/bd/gate.go`) and carries no status for a pull request that waits on
+    it.
+  - In `gastownhall/gascity`, the `gc` binary's pull request readiness monitor
+    reads each open pull request's draft flag, merge state, base and head refs
+    and check rollup (`pullRequestsQuery` in
+    `internal/githubmonitor/client.go`). It reads no dependency between pull
+    requests, files what it finds on a repair bead labeled `pr-monitor`
+    (`cmd/gc/cmd_github.go`), and writes no label on a pull request. The
+    dashboard's attention view names why a bead needs the operator
+    (`BeadAttentionReason` and `selectBeadsNeedingAttention` in
+    `internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`)
+    and has no pull request states.
+  - In `gastownhall/gascity-packs`, no pack keeps a label on a pull request that
+    says whose move comes next. The one label a pack writes on a pull request
+    is `status/needs-info`, which the `pr-review` pack's `mol-pr-merge-only`
+    and `mol-adopt-pr` formulas add.
+  - The search is [specs/tk-fu96d2m/gas-city-search.md](../specs/tk-fu96d2m/gas-city-search.md).
+- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa9b,
+  `gastownhall/gascity-packs` main 44b9db7168f6 and `gastownhall/beads` main
+  3b9e9716641a.
+- **Retires when.** Gas City or bd records that one open pull request holds
+  another where a reader of the waiting pull request finds it, or writes such
+  a status onto the pull request, for example once its readiness monitor reads
+  the dependencies between pull requests. The state then moves onto that
+  record.
+
 ## Approval withdrawal
 
 - **Covers.** The `withdraw_head` key, declared in `services/gctk/pr/keys.go`,
