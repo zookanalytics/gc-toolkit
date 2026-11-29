@@ -38,6 +38,24 @@ func TestBeadPlaceOfABeadNoRigHolds(t *testing.T) {
 	}
 }
 
+// A hold for placement names the bead and why it waits: one with no reason
+// exits 2 before Gas City or the store is asked anything.
+func TestBeadHoldForPlacementNeedsItsReason(t *testing.T) {
+	log := stubLoggingGC(t, `{"rigs":[]}`)
+	for name, args := range map[string][]string{
+		"no reason":    {"bead", "hold-for-placement", "tk-new"},
+		"blank reason": {"bead", "hold-for-placement", "tk-new", "--reason", "  "},
+	} {
+		var out, errb bytes.Buffer
+		if code := Run(args, "test", &out, &errb); code != 2 || !strings.Contains(errb.String(), "--reason it waits for placement") {
+			t.Errorf("%s exited %d, want 2 naming the reason: %s", name, code, errb.String())
+		}
+	}
+	if raw, _ := os.ReadFile(log); len(raw) != 0 {
+		t.Errorf("a refused hold asked gc %q", raw)
+	}
+}
+
 // A park's two forms are one call's choice: both or neither exit 2, and so do
 // an empty text and a second bead to wait on, before Gas City or the store is
 // asked anything.

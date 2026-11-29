@@ -98,11 +98,11 @@ func newBeadCmd(stdout, stderr io.Writer) *cobra.Command {
 	return group("bead", "what holds a bead, where it stands, its arm, its park, its placement and its headline",
 		"A bead's waits, what holds it, read from the store, where it stands and whose move it is, "+
 			"the arm that starts it by itself once nothing does, "+
-			"the park that holds everything under it that has not started, the placement of a bead held for one, "+
+			"the park that holds everything under it that has not started, a bead's hold for placement and its placement, "+
 			"and the headline its handling concluded, written with the release that takes it out of play.",
 		holds, newBeadStandsCmd(stdout, stderr), newBeadArmCmd(stdout, stderr), newBeadDisarmCmd(stdout, stderr),
-		newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr), newBeadPlaceCmd(stdout, stderr),
-		newBeadTakeawayCmd(stdout, stderr))
+		newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr), newBeadHoldForPlacementCmd(stdout, stderr),
+		newBeadPlaceCmd(stdout, stderr), newBeadTakeawayCmd(stdout, stderr))
 }
 
 const beadArmLong = `Arms the bead: it starts by itself once nothing holds it, poured on the
