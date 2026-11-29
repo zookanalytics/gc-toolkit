@@ -33,9 +33,9 @@ PASS=0; FAIL=0
 command -v jq >/dev/null 2>&1 || { echo "FATAL: jq required" >&2; exit 1; }
 
 # The agents a person opens or holds: the converse sittings `gc-helm engage`
-# opens, the mechanik's standing conversation, the po's and the mayor's
-# sittings, and a demo capture a person watches.
-ATTENDED="converse-claude-fable converse-claude-opus converse-fable converse-opus mechanik po mayor demo"
+# opens, the mechanik's standing conversation, and the po's and the mayor's
+# sittings.
+ATTENDED="converse-claude-fable converse-claude-opus converse-fable converse-opus mechanik po mayor"
 
 # Each switch as a jq path and the value an unattended session needs. The
 # account's synced skills and plugins, the bundled skills, and the built-in
