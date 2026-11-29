@@ -42,7 +42,7 @@ it, and starts by itself once it lands (the `waits` skill):
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait <bead> --for <blocker> --then start --reason "<why it waits>"
+"$GCTK" bead wait <bead> --for <blocker> --then start --route <rig>/<pool> --reason "<why it waits>"
 ```
 
 When the work skill's intake rule leaves the follow-up for the operator to
