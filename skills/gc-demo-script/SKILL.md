@@ -8,7 +8,7 @@ description: Use when you need to generate a demo:capture script from a closed G
 Generate a `demo:capture`-format markdown script from a completed Gas City
 work bead.
 This skill is the Gas City-native sibling of `demo:epic`: it reads the bead
-description, notes, parent molecule, sibling design-leg beads, and git/PR
+description, notes, parent epic, molecule, sibling design-leg beads, and git/PR
 diff, then produces a user-facing demo script that `demo:capture` can
 execute.
 It drafts against the rig's demo guide, the `docs/review-demo.md` the commit
@@ -64,7 +64,7 @@ demo toolchain.
 ## Phase A: Gather Context (sequential reads)
 
 Gas City sources are interconnected — the work bead references sibling
-design-leg beads, parent molecules, and commits.
+design-leg beads, its parent epic, its molecule, and commits.
 Read them in order; do NOT dispatch parallel subagents (the inputs are
 small enough for direct reads, and ordering matters for cross-references).
 
@@ -127,7 +127,7 @@ From the JSON, extract and keep in working memory:
   prefer `work_dir` and fall back to `worktree`)
 - `parent` — the epic the work belongs to
 
-### Step A3: Read the parent molecule (if any)
+### Step A3: Read the parent and the molecule (if any)
 
 If the bead has a parent or a `metadata.molecule_id`, read it:
 
