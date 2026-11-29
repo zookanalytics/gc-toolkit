@@ -239,7 +239,7 @@ DRIFT_T="$SANDBOX/drift-session.jsonl"
 } > "$DRIFT_T"
 NOSTART_T="$SANDBOX/no-start.jsonl"
 printf '%s\n' '{"type":"last-prompt","sessionId":"no-start"}' > "$NOSTART_T"
-PROMPT_TEXT="Run gc prime to check merge queue and begin processing."
+PROMPT_TEXT="Check the merge queue and begin processing."
 
 # run_drift [hook args] — the shipped hook as DRIFT_AGENT (the alpha refinery
 # unless set), run from the clean worktree, its payload naming DRIFT_TRANSCRIPT

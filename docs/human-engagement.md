@@ -1614,7 +1614,7 @@ A live sitting is attached to as it stands. Any other seat, one whose sitting
 ended, one whose sitting slept once its idle limit passed (`sleep_after_idle`)
 or one with no session yet, is started by the city's controller: the attach
 asks for the start, waits for the session to run and then attaches. The start
-gives the po its prompt as its first message, and because the po wakes fresh
+gives the po its prompt, and because the po wakes fresh
 (`wake_mode = "fresh"`), it opens a new conversation, so a sitting that slept
 comes back as a new one. A po still ending its last sitting is attached as it
 ends until the controller begins to stop it. While that stop runs, the attach

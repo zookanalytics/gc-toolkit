@@ -189,7 +189,7 @@ beads only reports their status, so do neither on the convoy.
 ## Start a workflow from another branch
 
 `gc sling` starts a `mol-polecat-work` workflow from the bead's `target`, else
-the `target` of a convoy among its parents, else the rig's default branch. To
+the rig's default branch. To
 start one workflow from another branch on origin, name it as `base_branch`:
 `gc sling <rig>/<pool> <bead> --var base_branch=<branch>`. A tag or a commit id
 fails at worktree setup, which starts from `origin/<branch>`.
