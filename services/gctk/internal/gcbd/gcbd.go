@@ -607,11 +607,26 @@ func (c *Client) Show(id string) *Bead { return c.showViaExec(id) }
 // PriorityInt reads as 0. Each dependency names its far bead by id alone. Each
 // metadata value is a string, so a stored false reads "false" and a stored
 // null "null" (specs/tk-ivqez0f/gas-city-search.md,
-// specs/tk-kivj0my/gas-city-search.md). So its answer can differ from Show's,
-// and a caller takes it by name, only where a read one pass stale decides
-// nothing that matters and needs none of what the payload leaves out or
-// recasts. Only a 200 that decodes to a bead is trusted; a non-200 (including
-// a 404 miss), a transport failure, or an undecodable body falls through to
+// specs/tk-kivj0my/gas-city-search.md). So its answer can differ from Show's.
+//
+// A read takes ShowCached only when each of these holds:
+//   - The row carries every field the read uses.
+//   - Nothing written, posted, dispatched or put to a person depends on the
+//     cached answer.
+//   - A fresh read from the store replaces the cached answer before anything
+//     acts on the bead.
+//
+// Whether anything depends on a cached answer is judged by what every caller
+// of the command or function that hands the answer on does with it, not by
+// the read's own code. A command that only prints still decides a write when
+// a caller writes a label from what it prints. This lists the callers to read:
+//
+//	git grep -n -F -e '<the command or function>'
+//
+// A call that takes ShowCached says why it may.
+//
+// Only a 200 that decodes to a bead is trusted; a non-200 (including a 404
+// miss), a transport failure, or an undecodable body falls through to
 // `gc bd show`, so whether a bead exists is always `gc bd`'s answer. When the
 // daemon read path is off the read is Show's. A bead that cannot be read
 // returns nil, as Show's does.
