@@ -449,6 +449,29 @@ func TestWorkForTheProductOwner(t *testing.T) {
 		}
 	})
 
+	t.Run("held work the Product Owner set aside is on no page", func(t *testing.T) {
+		g := graph()
+		for i := range g.open {
+			if g.open[i].ID == "tk-desk1" {
+				g.open[i].Status = "deferred"
+			}
+		}
+		doc := boardOf(t, g)
+		if got := doc.Unprioritized; len(got) != 1 || !slices.Equal(got[0].IDs, []string{"tk-desk2"}) {
+			t.Errorf("unprioritized = %+v, want tk-desk2 alone: tk-desk1 is set aside", got)
+		}
+		want := WorkQueue{Queue: []string{"tk-a.1.1", "tk-b.1", "tk-loose2", "tk-loose", "tk-b.2"}, NotScheduled: []string{}, Unread: []string{}}
+		if !sameQueue(doc.WorkQueue, want) {
+			t.Errorf("work queue = %+v, want %+v: a bead set aside is still held for the Product Owner", doc.WorkQueue, want)
+		}
+		n := doc.NeedsYou
+		for _, need := range append(slices.Clone(n.Counted), n.NotCounted...) {
+			if need.ID == "tk-desk1" || slices.Contains(need.Holds, "tk-desk1") {
+				t.Errorf("need %+v lists tk-desk1, which is set aside", need)
+			}
+		}
+	})
+
 	t.Run("a need reaches an epic only through work that is not held", func(t *testing.T) {
 		g := graph()
 		hold(g, "tk-b.1")

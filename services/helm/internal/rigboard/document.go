@@ -76,7 +76,8 @@ type Document struct {
 	// that does not carry hold:mayor.
 	WorkQueue WorkQueue `json:"work_queue"`
 	// Unprioritized is the Unprioritized page: every open bead that carries
-	// hold:mayor, grouped by priority, newest first in each.
+	// hold:mayor and that the Product Owner has not set aside, grouped by
+	// priority, newest first in each.
 	Unprioritized []PriorityGroup `json:"unprioritized"`
 }
 
