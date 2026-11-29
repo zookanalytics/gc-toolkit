@@ -179,6 +179,10 @@ func TestPRStatusDeriveHeld(t *testing.T) {
 			`{"status":"needs-attention","held":["blocked"],"reasons":[{"held":"blocked","id":"tk-d","title":"pick one"}]}`},
 		{"the merge freeze reads needs-attention as a blocker, naming the hold", `[{"id":"tk-a","status":"open","metadata":{"merge_hold":"true"}}]`,
 			`{"status":"needs-attention","held":["blocked"],"reasons":[{"held":"blocked","id":"","title":"a merge hold is set on the bead (true)"}]}`},
+		{"another open PR it waits on reads waiting-on-pr, naming that PR",
+			`[{"id":"tk-a","status":"open","metadata":{},"dependencies":[{"id":"tk-b","dependency_type":"blocks"}]},
+			  {"id":"tk-b","title":"the PR it is stacked on","status":"open","metadata":{"merge_result":"pull_request_pending"}}]`,
+			`{"status":"waiting-on-pr","held":[],"reasons":[],"waiting_on":[{"id":"tk-b","title":"the PR it is stacked on"}]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if out, code, _ := storeDerive(t, tc.store, "tk-a", "--json"); code != 0 || out != tc.want+"\n" {

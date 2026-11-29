@@ -134,8 +134,9 @@ edge() {
 field() { local v; v=$(bfield "$1" "$2"); [ "$v" = "<absent>" ] || printf '%s' "$v"; }
 deps_of() { bedges "$1" "$2"; }
 acts() { local a; a=$(bcomments "$1"); printf '%s' "${a//$'\n'/|}"; }
-# An open PR's anchor, and the PR's review in flight.
-pr() { fresh; bead tk-anc task blocked '{"merge_result":"pull_request_pending","pr_number":"41"}'; }
+# An open PR's anchor, on a whole pending record so nothing of its own holds it,
+# and the PR's review in flight.
+pr() { fresh; bead tk-anc task blocked '{"merge_result":"pull_request_pending","pr_number":"41","pr_url":"https://github.com/acme/widgets/pull/41","pr_repo":"acme/widgets","pr_head_sha":"4141414141414141414141414141414141414141","merged_target":"main","branch":"polecat/tk-anc"}'; }
 pr_review() { pr; bead tk-rev task open '{"task_kind":"review","anchor_bead":"tk-anc"}'; }
 # gate_on <bead> <gate> — an open human gate the bead waits on.
 gate_on() {

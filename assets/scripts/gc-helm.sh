@@ -100,8 +100,8 @@ closed too takes no new conversation, and engage names none.
 Engaging a bead or a PR names everything that holds it, by the definition the
 PR's held: labels and the board's row read (gctk pr status): each open
 human gate reached through its open blocks edges, each bead a person owes the
-next move on that the same edges reach, such as another PR waiting on a review,
-and the PR's own review threads, and how to engage each.
+next move on that the same edges reach, the PR's own review threads, and each
+open PR it waits on, whatever that PR's state, and how to engage each.
 --model picks the converse variant by the name its template carries after
 converse- (claude-opus, the work tier, is the default), and refuses a name
 engage does not offer, listing the ones it does. --no-attach spawns without
@@ -2106,17 +2106,19 @@ helm_gctk() {
 }
 
 # holding_rows <bead> — what holds the bead, one "<held>\t<id>\t<title>" row
-# each, in the order of the reasons `gctk pr status --json` gives: the
-# definition the PR's held: labels and the board's row read, so what engage
-# offers cannot differ from what they say. <held> is the held: value the row
-# stands for. <id> is the bead to engage, an open human gate or a bead a person
-# owes the next move on, and is empty where the PR's own review threads hold it.
-# Returns 1 when gctk is not there or did not answer, which says nothing about
-# what holds the bead.
+# each, in the order of the reasons `gctk pr status --json` gives, then each open
+# PR it waits on: the definition the PR's labels and the board's row read, so
+# what engage offers cannot differ from what they say. <held> is the held: value
+# the row stands for, or waiting-on-pr for an open PR it waits on. <id> is the
+# bead to engage, an open human gate, a bead a person owes the next move on or
+# the bead of the PR it waits on, and is empty where a fault of the PR's own
+# holds it. Returns 1 when gctk is not there or did not answer, which says
+# nothing about what holds the bead.
 holding_rows() {
     _hr_bin=$(helm_gctk) || return 1
     _hr_json=$("$_hr_bin" pr status "$1" --json 2>/dev/null) || return 1
-    printf '%s' "$_hr_json" | jq -r '.reasons[] | [.held, (.id // ""), (.title // "")] | @tsv' 2>/dev/null
+    printf '%s' "$_hr_json" | jq -r '(.reasons[] | [.held, (.id // ""), (.title // "")]),
+        (.waiting_on[]? | ["waiting-on-pr", (.id // ""), (.title // "")]) | @tsv' 2>/dev/null
 }
 
 # engage_warn_holds_unread <bead> — say that what holds the bead did not read,
@@ -2144,6 +2146,8 @@ engage_say_holds() {
             echo "$PROG: engage: $1 is held (held: $_esh_held): $_esh_title"
         elif [ "$_esh_held" = gate ]; then
             echo "$PROG: engage: $1 is held by human gate $_esh_id (\"$_esh_title\"). To answer it: $PROG engage $_esh_id --from $1"
+        elif [ "$_esh_held" = waiting-on-pr ]; then
+            echo "$PROG: engage: $1 waits on the PR of $_esh_id (\"$_esh_title\"), which holds it until that PR merges. To engage it: $PROG engage $_esh_id"
         else
             echo "$PROG: engage: $1 is held by $_esh_id (\"$_esh_title\"), which a person has to clear. To engage it: $PROG engage $_esh_id"
         fi

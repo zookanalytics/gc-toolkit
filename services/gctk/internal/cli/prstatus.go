@@ -50,7 +50,9 @@ reason stands. With --json it prints one object instead:
 [{"held", "id", "title"}]}. held is what holds the PR, in the order the held:
 labels take, and reasons is each thing behind it. A reason's id is empty where
 a hold set by hand, the PR's own review threads or a fault of its own holds it.
-Both lists are empty arrays when nothing holds the PR.
+Both lists are empty arrays when nothing holds the PR. "waiting_on":
+[{"id", "title"}] follows them while the PR waits on another open PR: each one
+it waits on, nearest first, which gc-helm engage offers beside the reasons.
 
 For a bead whose PR is on Gas Town's pending record, the status renders the pr
 domain's evaluator over the store as it stands, the read the one-PR update
@@ -158,15 +160,24 @@ func prStatus(anchor string, asJSON bool, stdout, stderr io.Writer) int {
 	if reasons == nil {
 		reasons = []prstatus.Reason{}
 	}
+	type waitRef struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+	}
+	var waitingOn []waitRef
+	for _, b := range f.PRs {
+		waitingOn = append(waitingOn, waitRef{ID: b.ID, Title: b.Title})
+	}
 	out := struct {
 		Status     prstatus.State    `json:"status"`
 		Held       []prstatus.Hold   `json:"held"`
 		Reasons    []prstatus.Reason `json:"reasons"`
+		WaitingOn  []waitRef         `json:"waiting_on,omitempty"`
 		Ready      *bool             `json:"ready,omitempty"`
 		Head       string            `json:"head,omitempty"`
 		Target     string            `json:"target,omitempty"`
 		Conditions *[]pr.Condition   `json:"conditions,omitempty"`
-	}{Status: state, Held: held, Reasons: reasons}
+	}{Status: state, Held: held, Reasons: reasons, WaitingOn: waitingOn}
 	if ans != nil {
 		out.Ready, out.Head, out.Target, out.Conditions = &ans.Ready, ans.Head, ans.Target, &ans.Conditions
 	}
