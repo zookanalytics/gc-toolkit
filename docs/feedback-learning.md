@@ -400,9 +400,11 @@ duplicate captures of one event. Two observations are one event when they
 share a provenance key and the distiller attributed both to one pattern, such
 as the self-report and the miner's reading of one post, whatever category
 slug each capture minted. A provenance key can name a whole turn, and a
-turn's corrections in different patterns are an event in each. An event
-keeps its earliest capture's time, so a post captured before adoption and
-read again after it is not recurrence.
+turn's corrections in different patterns are an event in each. An event is
+dated by when its feedback was given, the earliest `obs.given_at` any capture
+of its post records, because a capture can run days after the post. An event
+no capture dates that way keeps its earliest capture's time, so a post
+captured before adoption and read again after it is not recurrence.
 
 The count is keyed on the pattern, because equality on `obs.category`, a slug
 each capture mints, measures how capturing agents reuse slugs rather than
