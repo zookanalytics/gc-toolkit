@@ -457,9 +457,9 @@ type Options struct {
 // every live bead, and decides through that pass each record that carries the
 // marker, and each bead on the record that carries a ruling's disposition
 // (disposing), an open or blocked one only while it is assigned to nobody or to
-// the refinery (mayWork), on the read the PR watch saved on its bead and the
-// store. A record that owes no act is reported as its decision found it, with
-// no write and no read of GitHub. With Labels set, each PR the live beads own
+// the refinery (mayWork), and each bead that owes the marker (owesMark), on the
+// read the PR watch saved on its bead and the store. A record that owes no act
+// is reported as its decision found it, with no write and no read of GitHub. With Labels set, each PR the live beads own
 // whose saved labels differ from the ones the store derives owes a label write
 // too (labelPlans), and each PR whose bead's saved read holds a post the city
 // has not taken owes its take (takePlans). The records that owe an act, the PRs

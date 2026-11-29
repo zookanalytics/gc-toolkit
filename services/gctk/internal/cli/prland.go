@@ -78,7 +78,8 @@ exit: 0 recorded
 const prReconcileLong = `One run of the landing order over the store's pending records: the beads that
 carry the marker pr_reconcile_pending, and the beads on the record that carry a
 ruling's disposition, an open or blocked bead only while it is assigned to
-nobody or to the refinery. It is the second of the PR's two loops. The PR watch
+nobody or to the refinery, and the open beads the refinery is assigned that
+owe the marker (below). It is the second of the PR's two loops. The PR watch
 (gctk pr poll every minute, gctk pr compare every hour) keeps the read saved on
 each PR's bead current through the one-PR update (gctk pr refresh), and a run
 finds and does its work from that saved read and the store alone. It reads the
@@ -107,13 +108,14 @@ a PR whole. A record:
     run finds no merge to check
   - open at another head: open, as pull_request_head_changed, and handed to
     the refinery in the write that assigns it the bead, unless something
-    the order owes holds the head (below). The saved read can lag a push, so
-    the act fetches the PR's branch first. A tip at the head the saved read
-    gives goes back at it. A tip that contains the validated head in the
-    clone's history says the saved read lags the branch, so nothing is sent
-    back until the watch saves the head. Any other tip goes back as the head
-    the branch holds, and a fetch or a read that fails sends nothing back
-    until the next run
+    the order owes holds the head, or recorded pending at that head for the
+    review run an ask on the bead sends it to (below). The saved read can lag
+    a push, so the act fetches the PR's branch first. A tip at the head the
+    saved read gives goes back at it. A tip that contains the validated head
+    in the clone's history says the saved read lags the branch, so nothing
+    is sent back until the watch saves the head. Any other tip goes back as
+    the head the branch holds, and a fetch or a read that fails sends
+    nothing back until the next run
   - merged at the validated head, with the merge commit on the freshly fetched
     target: mr_merged, and the bead closes
   - closed unmerged, merged at another head, or no longer the PR the record
@@ -171,11 +173,18 @@ can take the bead, because nothing holds it or only conversations and asks
 do, the run assigns the bead to the refinery, wakes the refinery and nudges it
 (gc session wake, then gc session nudge), and only then clears the marker. A
 wake that does not land keeps the marker, and the next run wakes the refinery
-again. While another wait holds the bead, the run hands the head over in the
-one write and wakes no one. A record a writer left half written, an open bead
-whose marker stands with no whole record, goes back to the refinery for its
-full validation as pull_request_record_incomplete, handed over the same way,
-with a wake that says the record is incomplete.
+again. While another wait holds the bead, such as a human gate, the run
+assigns the bead to the refinery, keeps the marker and wakes no one, and the
+first run that finds nothing else holding the bead but conversations and asks
+wakes the refinery. An open bead the refinery is assigned whose changed head
+or half-written record carries no marker while another wait holds it gets
+the marker. A changed head that an ask a review run can take holds, when the
+refinery could take it, is recorded pending at that head in place of the
+wake, and a later run pours the review run that takes the ask. A record a
+writer left half written, an open bead whose marker stands with no whole
+record, goes back to the refinery for its full validation as
+pull_request_record_incomplete, handed over the same way, with a wake that
+says the record is incomplete.
 
 A PR a ruling retired is decided apart from these: its bead carries the
 disposition pr-dispose.sh records before it closes the PR, under the record
@@ -292,9 +301,10 @@ at a later landing.
 
 It acts only on a bead it reads under the lock as carrying the marker, as an
 open or blocked bead on the record that carries a ruling's disposition, with
-or without the marker, or, for a take and for a red check or a conflict, as an
-open or blocked bead that owns a PR on the record, with each write guarded on
-the status and assignee it read.
+or without the marker, as an open bead the refinery is assigned that owes the
+marker as above, to set it, or, for a take and for a red check or a conflict,
+as an open or blocked bead that owns a PR on the record, with each write
+guarded on the status and assignee it read.
 A bead's assignee says who works it now: nobody while its PR waits, and the
 refinery --refinery names while it validates a head. A bead assigned to anyone
 else is theirs: the run writes nothing to it, requests no merge, pours no
