@@ -233,6 +233,14 @@ func (s *Store) Mark(ids ...string) {
 	s.marked = append(s.marked, ids...)
 }
 
+// Unmark clears the store's blocked mark on each bead named, as bd clears a
+// bead's mark once nothing holds it.
+func (s *Store) Unmark(ids ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.marked = slices.DeleteFunc(s.marked, func(id string) bool { return slices.Contains(ids, id) })
+}
+
 // Writes returns every update the store took, in order.
 func (s *Store) Writes() []Write {
 	s.mu.Lock()
@@ -510,6 +518,8 @@ func (s *Store) update(id string, args []string) (Bead, error) {
 			if strings.EqualFold(value, "closed") && b.ClosedAt == "" {
 				b.ClosedAt = s.CloseTime
 			}
+		case "--defer":
+			b.Status = "deferred"
 		case "--assignee":
 			b.Assignee = value
 		case "--append-notes":
