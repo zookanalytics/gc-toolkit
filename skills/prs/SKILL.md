@@ -124,9 +124,8 @@ needs the PR on main to do its own work. Make the follow-up wait on the anchor
 instead (the waits skill), and never file it under the anchor (the work skill).
 
 Before the PR opens, its anchor is the work itself. A gate on the anchor then
-holds the PR's opening as well as its merge. The refinery, which opens the PR,
-takes no bead that a gate holds (`gctk refinery next`). Before the PR opens, put
-each thing a person must do or decide in its place:
+holds the PR's opening as well as its merge. Before the PR opens, put each thing
+a person must do or decide in its place:
 
 - A ruling that must come before anyone sees the PR, such as whether the change
   may be published at all, is a gate on the anchor.
@@ -134,9 +133,6 @@ each thing a person must do or decide in its place:
   the brief that opens the PR's summary (the commit-conventions skill).
 - An action the merge waits for, such as storing a secret the merge's own run
   reads, goes in that brief too.
-
-The operator reads that brief before they approve the PR. The landing order
-merges no PR without an approval.
 
 ## Retire it
 
