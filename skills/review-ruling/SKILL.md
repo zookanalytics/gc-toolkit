@@ -256,11 +256,11 @@ of these hold:
   remove.
 - It sits in the same place, or in the code that round's fix wrote.
 
-Name that earlier finding in the ruling's `restates`, as
-`{"iteration", "check", "finding"}`, and rule the finding by its lane's rule as
-any other. A finding that only shares a file or a section with an earlier one
-restates nothing. The round's read lists each finding an earlier round of the
-run ruled must-fix, and a `restates` names one of those.
+The round's read lists each finding an earlier round of the run ruled
+must-fix. Name the earlier finding from that list in the ruling's `restates`,
+as `{"iteration", "check", "finding"}`. Rule the finding itself by its lane's
+rule, as any other. A finding that only shares a file or a section with an
+earlier one restates nothing.
 
 ## Each answer says what the head carries
 
