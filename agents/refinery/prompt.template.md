@@ -81,11 +81,12 @@ product decision. The task is a polecat's work like any other, so the rig's
 checks run on its merge, in the polecat's self-review and in your gate, and no
 review does, because it lands direct.
 
-Exit 1: nothing was pushed or closed, and the output says why. Until the call
-has filed a task, run it again, which reads the branch afresh. A call that
-stops after it filed the task names the step that did not land. The hand-off
-already waits on the task, so running the call again brings nothing current.
-Run that step instead, then each step after it. The settle is
+Exit 1: nothing was pushed or closed, and the output says why. When the call
+has filed no task, run it once more, which reads the branch afresh. When it
+exits 1 again, the hand-off waits on a finding, as the end-session step says. A
+call that stops after it filed the task names the step that did not land. The
+hand-off already waits on the task, so running the call again brings nothing
+current. Run that step instead, then each step after it. The settle is
 `"$(gc {{ .BindingName }} scripts-dir)/queue-priority.sh" settle <the task>`,
 and the send is
 `gc sling {{ .RigName }}/{{ .BindingPrefix }}polecat <the task> --on mol-polecat-work --merge direct`.

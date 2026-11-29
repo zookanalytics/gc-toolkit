@@ -141,7 +141,8 @@ under your own worktree. A branch is never rebased.
   left you before the requeue wrote. Jump to end-session.
 - Exit 4: the target or the branch is not on origin, so the bead waits behind
   a human gate. Jump to end-session.
-- Exit 1: nothing prepared, and the bead stays with you. Jump to end-session."""
+- Exit 1: nothing prepared, and the bead stays with you. Run it once more. When
+  it exits 1 again, jump to end-session, where the bead waits on a finding."""
 
 [[steps]]
 id = "run-tests"
@@ -157,7 +158,8 @@ longer. Start it:
 Exit 5 means the rig sets no check commands: read the rig's CLAUDE.md and run
 start again with each quality gate it documents as
 `--add <setup|typecheck|lint|build|test> '<command>'`. Exit 1: nothing
-started; jump to end-session.
+started. Run start once more. When it exits 1 again, jump to end-session,
+where the bead waits on a finding.
 
 Then wait for it in the FOREGROUND, as an ordinary tool call with a ten-minute
 timeout, never in the background, and never end your turn while it runs:
@@ -175,9 +177,8 @@ and the log's last line:
   treat it as a failure the branch caused, with `gctk rig`'s line as its
   summary.
 - Anything else (`state=died`, `state=exceeded`, or a wait that exits 1 while
-  the gate still runs): start it once more. If it stops short again, file a
-  human gate on the bead with `human-gate.sh --subject <the bead> --key
-  refinery-gate-cut-short --message "<the cause>"` and jump to end-session.
+  the gate still runs): start it once more. If it stops short again, jump to
+  end-session, where the bead waits on a finding.
 
 Close this step once the gate has finished, pass or fail."""
 
@@ -198,7 +199,9 @@ failure.**
 ```
 It goes back as the bead itself through `gc sling`, unassigned, or, when it
 records an open PR, to its PR's review run as an ask, or to the rework child
-already on its branch. Exit 0, 3 or 1: jump to end-session.
+already on its branch. Exit 0 or 3: jump to end-session. Exit 1: nothing went
+back. Run it once more. When it exits 1 again, jump to end-session, where the
+bead waits on a finding.
 
 **Pre-existing on the target:** track each failure once, then land. Run it
 once per failure (each failing test function, each failing target with none,
@@ -214,7 +217,8 @@ Give `--target <repo-relative path>` for a failure with no test function, or
 the output says why. When it names the bead itself or its anchor as the
 failure's tracker, the bead was sent to fix that failure and it still fails:
 send the work back as branch-caused, with that failure as the reason.
-Otherwise no tracker was found or filed: jump to end-session.
+Otherwise no tracker was found or filed. Run it once more. When it exits 1
+again, jump to end-session, where the bead waits on a finding.
 
 **GATE**: no landing unless every check passed or every failure is tracked."""
 
@@ -237,7 +241,8 @@ it. A rework child handed back lands on its anchor's branch and closes.
 - Exit 4: the bead waits behind a human gate. Close this step.
 - Exit 6: the branch or the target moved after the prep, so nothing landed.
   Close this step.
-- Exit 1: nothing landed, and the bead stays with you. Jump to end-session.
+- Exit 1: nothing landed, and the bead stays with you. Run it once more. When
+  it exits 1 again, jump to end-session, where the bead waits on a finding.
 
 **GATE**: a `direct` bead closes only on a verified push, and an `mr` bead
 closes only once its merge is verified, never at publication."""
@@ -248,6 +253,21 @@ title = "Give back the claim you still hold, and end the session"
 needs = ["merge-push"]
 description = """
 Every path that took an item ends here, once the item's last write is made.
+
+When a step sent you here because its call failed on the item twice, make the
+item wait on a finding before you give the claim back. Skip the finding when
+the call's output says the item has left you. File the finding with
+`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/patrol-finding.sh"
+--scope refinery-findings --distinct --key refinery-<the step>-failed
+--about <the item> --title "Refinery: <the step> failed twice on <the item>"
+--message "<the call, its exit and its last output>. <the item> waits on this
+finding, and closing it gives the item back to the refinery for a fresh try."`.
+It prints the finding it filed, or the open one that already tracks the item.
+Make the item wait on that finding:
+```bash
+gc bd dep add <the item> <the finding> --type=blocks
+```
+
 Give back your claim, open and still assigned to you:
 ```bash
 gc bd update <the item> --if-status=in_progress --if-assignee="$GC_AGENT" --status=open
