@@ -88,8 +88,7 @@ does. A dependent with no arm starts nothing on its own.
 
 An action only the operator can take before the merge, such as setting a value
 in a service the branch deploys to, is a human gate on the anchor (the prs
-skill, "Hold its merge"). The brief names that gate. A line in the summary
-holds nothing.
+skill, "Hold its merge"). The brief names that gate.
 
 **The account of the diff follows the brief**: the behavior before, the behavior
 now, and the shape of the change, in a short paragraph or a few bullets of
