@@ -531,8 +531,8 @@ if [ "$VERB" = file ]; then
   DEFAULT_SCOPE="repo:${RIG:-${SLUG#*/}}"
   # One action per row: what to file, or why not. Bodies and metadata are
   # composed here, so every observation of a kind has the same shape. A run
-  # files a post days after it was made, so the post's own time rides the
-  # metadata as obs.given_at.
+  # can file a post days after it was made, so the post's own time, when the
+  # sweep read one, rides the metadata as obs.given_at.
   ACTIONS="$DIR/actions.$$.jsonl"
   jq -c -n --slurpfile rows "$ROWS" --slurpfile obs "$DIR/obs.now.json" \
         --arg slug "$SLUG" --arg scope "$DEFAULT_SCOPE" --arg oc "$OUTSIDE_CATEGORY" --argjson qmax "$QUOTE_MAX" \
