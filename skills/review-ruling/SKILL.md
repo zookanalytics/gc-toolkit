@@ -149,21 +149,22 @@ promises. The round never drops a stated requirement on its own, in a fix for
 another point too. When the fix a point needs would leave a stated requirement
 unmet, put that point to the operator as the same question.
 
-The change does not promise either of these, and a fix for one that reaches
-outside the reviewed diff goes to a bead of its own (A fix outside the reviewed
-diff, below):
+The change does not promise either of these:
 
 - Something no stated requirement names. A sentence that names no case, such
   as a goal the change serves or an ask to keep all of today's behavior, states
-  no requirement for any one case, even where a reading of it would call the
-  point owed.
+  no requirement for any one case. A reading of such a sentence that would call
+  the point owed does not make it a requirement.
 - Something only the PR's summary says the change does.
 
-Where only the summary says the change does something its code does not do,
-correct the summary so it says what the change does (A fix in the PR's title
-or summary, above), and rule the point must-fix with `"summary": true`. A fix
-to the code that reaches outside the reviewed diff still goes to a bead of its
-own, which `review-run.sh defer` files and the ruling's reason names.
+A fix for either of them that reaches outside the reviewed diff goes to a bead
+of its own (A fix outside the reviewed diff, below).
+
+For a point about something only the summary says the change does, correct the
+summary so it says what the change does (A fix in the PR's title or summary,
+above). Rule that point must-fix with `"summary": true`. When that point's fix
+to the code reaches outside the reviewed diff, that fix still goes to a bead of
+its own. `review-run.sh defer` files that bead. The ruling's reason names it.
 
 ## A fix outside the reviewed diff
 
