@@ -19,12 +19,17 @@ keep coming.
 The read prints the account of the run's rounds in one line, such as
 `Round 3: 1 must-fix finding (5, 2, 1 by round), falling`, and whether the rule
 forces a question at this round. Then it prints every round's findings with
-their rulings and each finding that came back after a fix (its `restates`),
-the PR's earlier review runs with their counts and how each ended, and each
-commit that changed the review's rules under the PR. Those are the commits on
-the PR's target that the head its review first judged does not carry, and the
-pack's commits since its first run. Last come the commands that read the PR's
-change. Read the change itself, and the findings against it, before you judge.
+their rulings and each finding that came back after a fix (its `restates`), and
+the PR's earlier review runs with their counts and how each ended. Next comes
+the rules list: each commit that changed the review's rules under the PR. Then
+come the commands that read the PR's change, and last the shape of the output.
+Read the change itself, and the findings against it, before you judge.
+
+The rules list takes its commits from two places:
+
+- From the PR's target, each commit that the head the PR's review first judged
+  does not carry.
+- From the pack, each commit since the PR's first review run was poured.
 
 ## Why the findings keep coming
 
@@ -61,8 +66,8 @@ The read's `rule:` line names which of three rounds this is.
   Only then can the review go on.
 - When they do not, stop the review.
 
-**Any other round.** The count alone stops nothing here, even where the
-account calls it level. Stop the review when any of these holds:
+**Any other round.** Here the count and its trend stop nothing on their own.
+Stop the review when any of these holds:
 
 - The same point keeps coming back.
 - A cause you found is one its next rounds will not remove, such as a lane that
