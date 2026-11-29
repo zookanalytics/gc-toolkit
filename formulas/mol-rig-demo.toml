@@ -164,8 +164,8 @@ If neither is set, this is a malformed pour. Decline it with a human gate on the
 request bead, then exit 1:
 `"$SCRIPTS/decline.sh" --step mol-rig-demo.prepare-script --reason "neither demo_script nor source_bead set" --subject "$REQUEST_BEAD" --key rig-demo-no-scenario --message "mol-rig-demo on $REQUEST_BEAD got neither demo_script nor source_bead, so it has no scenario. Its run is cancelled; re-pour it with one of them."`
 
-**3. Record the resolved path**, made absolute, for the capture step, which
-runs from another directory, and for crash recovery:
+**3. Record the resolved path**, made absolute, for the capture step and for
+crash recovery:
 ```bash
 # >>> rig-demo-record-script
 [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ] || { echo "no demo script resolved at '$SCRIPT_PATH'" >&2; exit 1; }
@@ -241,10 +241,7 @@ APP_ROOT=""
 
 **2. Choose an artifact path OUTSIDE the repo tree, and capture from its
 directory.** A demo clip is never committed — no .gitattributes LFS filter
-covers an MP4, and delivery is to the PR, not the tree. The engine works in
-`.captures/<run>/` under the directory it runs from, and leaves it there when a
-run fails, so the capture runs from the clip's directory, outside every
-checkout:
+covers an MP4, and delivery is to the PR, not the tree:
 ```bash
 # >>> rig-demo-artifact-path
 OUT_DIR="${TMPDIR:-/tmp}/rig-demo/$REQUEST_BEAD"

@@ -169,10 +169,7 @@ demo_engine_cli lint demo.md          # --strict makes warnings non-zero
 Point the engine at the app and let it drive the browser, check each step, and
 assemble the MP4. The MP4 is an artifact, never a committed file. Run the engine
 from a scratch directory outside every checkout, such as one that holds the
-script, and write the MP4 there with `-o`. The engine works in
-`.captures/<run>/` under the directory it runs from, and leaves it there, raw
-video included, when a run fails or `--keep` asks. With no `-o` it writes the
-MP4 to `demos/<script-name>.mp4` under that directory.
+script, and write the MP4 there with `-o`.
 
 ```bash
 demo_engine_cli run demo.md --serve-dir <worktree>/public -o demo.mp4      # serve a static directory
@@ -226,9 +223,8 @@ engine, lint, capture) as one call. It exits 1 when anything stops the capture,
 including a run that leaves no MP4 behind, and 3 when it recorded a clip in
 which at least one step failed its proof. Its last line names the clip and says
 whether it is narrated. It carries no bead or routing logic, so a shell and a
-formula step drive it the same way. It runs the engine in the directory it is
-run from, so run it outside every checkout, as [Capture](#capture) says. Its
-`--help` lists every flag:
+formula step drive it the same way. Run it outside every checkout, as
+[Capture](#capture) says. Its `--help` lists every flag:
 
 ```bash
 "$(gc <binding> scripts-dir)/rig-demo-capture.sh" --script demo.md --output <out.mp4> \
@@ -264,10 +260,8 @@ To show what a PR changes, draft a script from its bead, adapt the draft to the
 rig's guide, lint it, capture it, and attach the clip to the PR. The script and
 the clip are working files, and neither is committed.
 
-1. **Work from a worktree at the PR's head.** The clip shows the commit of the
-   worktree the capture's `--cwd` names, and the sandbox of a rig that keeps it
-   refuses the rig's own checkout, so make a worktree outside it, at the commit
-   the PR heads:
+1. **Work from a worktree at the PR's head.** Make the worktree outside the
+   rig's checkout, at the commit the PR heads:
 
    ```bash
    git -C <checkout> worktree add --detach <worktree> <pr-head>
@@ -299,8 +293,7 @@ the clip are working files, and neither is committed.
    the app defines, such as the scenario a start path arms, so check each one
    against the source the guide names.
 5. **Capture it** from the directory you write the clip to, outside the
-   worktree, as [Capture](#capture) says. A run the engine keeps would
-   otherwise stop the worktree's removal. A page script takes the rig's
+   worktree, as [Capture](#capture) says. A page script takes the rig's
    [start command](#the-rigs-start-command), read into `SERVE` as that section
    shows:
 
