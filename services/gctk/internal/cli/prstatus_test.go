@@ -177,8 +177,8 @@ func TestPRStatusDeriveHeld(t *testing.T) {
 			`{"status":"needs-attention","held":["gate","blocked"],"reasons":[{"held":"gate","id":"tk-g","title":"answer the review"},{"held":"blocked","id":"tk-d","title":"pick one"}]}`},
 		{"a decision with no status reads open", `[` + anchor + `,{"id":"tk-d","title":"pick one","issue_type":"decision"}]`,
 			`{"status":"needs-attention","held":["blocked"],"reasons":[{"held":"blocked","id":"tk-d","title":"pick one"}]}`},
-		{"the merge freeze reads needs-attention and holds nothing", `[{"id":"tk-a","status":"open","metadata":{"merge_hold":"true"}}]`,
-			`{"status":"needs-attention","held":[],"reasons":[]}`},
+		{"the merge freeze reads needs-attention as a blocker, naming the hold", `[{"id":"tk-a","status":"open","metadata":{"merge_hold":"true"}}]`,
+			`{"status":"needs-attention","held":["blocked"],"reasons":[{"held":"blocked","id":"","title":"a merge hold is set on the bead (true)"}]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if out, code, _ := storeDerive(t, tc.store, "tk-a", "--json"); code != 0 || out != tc.want+"\n" {

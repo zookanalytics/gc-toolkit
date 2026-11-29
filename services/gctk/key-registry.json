@@ -481,7 +481,7 @@
       "pr",
       "pr/prstatus"
     ],
-    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a merge hold as needs-attention, with no held: value of its own."
+    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a merge hold as needs-attention, held: blocked, naming the hold."
   },
   {
     "name": "merge_result",
@@ -605,7 +605,7 @@
       "pr",
       "pr/prstatus"
     ],
-    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a rebase hold as needs-attention, with no held: value of its own."
+    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a rebase hold as needs-attention, held: blocked, naming the hold."
   },
   {
     "name": "rejection_reason",

@@ -42,13 +42,15 @@ import (
 const prStatusProg = "pr-status-label"
 
 const prStatusLong = `Prints where the PR the bead owns stands, in the words its status: label
-shows: working, merging, needs-review or needs-attention. The bead is the PR's
-anchor. With --json it prints one object instead:
+shows: working, merging, needs-review, waiting-on-pr or needs-attention. The
+bead is the PR's anchor. It reads waiting-on-pr while another open PR it waits
+on holds it, whatever that PR's state, and needs-attention exactly while a
+reason stands. With --json it prints one object instead:
 {"status": <that value>, "held": [<gate, review, blocked>], "reasons":
 [{"held", "id", "title"}]}. held is what holds the PR, in the order the held:
 labels take, and reasons is each thing behind it. A reason's id is empty where
-the PR's own review threads hold it. Both lists are empty arrays when nothing
-holds the PR.
+a hold set by hand, the PR's own review threads or a fault of its own holds it.
+Both lists are empty arrays when nothing holds the PR.
 
 For a bead whose PR is on Gas Town's pending record, the status renders the pr
 domain's evaluator over the store as it stands, the read the one-PR update
@@ -58,9 +60,11 @@ and each condition not met follows the status on a line of its own, as
 the store holds, names one condition, github-unread, in place of GitHub's, and
 the PR reads working until the PR watch's next pass reads it, or
 needs-attention while something only a person clears holds it. For such a bead, held and
-reasons name the gates and the beads a person owes that hold it, and the
+reasons name the gates and the beads a person owes that hold it, the
 review threads the saved read finds waiting on the city's answer while no
-work of the city's acts on them. Its --json object also carries "ready", the
+work of the city's acts on them, and each fault of the PR's own that nothing
+of the city's moves, such as a required check that failed with no work of the
+city's on it, named with its head. Its --json object also carries "ready", the
 "head" and "target" the evaluator judged, the saved read's while it is
 current, and "conditions": [{"kind", "detail", "id", "value"}], an empty
 array when the PR is ready.
@@ -74,7 +78,7 @@ func newPRCmd(stdout, stderr io.Writer) *cobra.Command {
 	asJSON := false
 	status := &cobra.Command{
 		Use:         "status <bead>",
-		Short:       "where the PR stands: working, merging, needs-review or needs-attention",
+		Short:       "where the PR stands: working, merging, needs-review, waiting-on-pr or needs-attention",
 		Long:        prStatusLong,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},

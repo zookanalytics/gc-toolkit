@@ -11,14 +11,17 @@ import (
 )
 
 // Render puts the evaluator's answer in the status vocabulary, by Derive's
-// precedence: what a person must clear, then a person's post the city works,
-// then an approved PR the city lands unless a conversation stays for work,
+// precedence: what a person must clear, then another open PR the PR waits on,
+// then a person's post the city works or a failed check the city's work acts
+// on, then an approved PR the city lands unless a conversation stays for work,
 // then the city's work, a side of GitHub's the landing order has yet to read
 // among it, then the approval alone.
 func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 	cond := func(k pr.Kind, value string) pr.Condition { return pr.Condition{Kind: k, Value: value} }
 	const post = "https://github.com/acme/widgets/pull/7#issuecomment-700"
 	staying := prstatus.Facts{Staying: []person.Blocker{{ID: "tk-conv", Title: "a conversation that stays for its work"}}}
+	waiting := prstatus.Facts{PRs: []person.Blocker{{ID: "tk-b", Title: "the PR that fixes main"}}}
+	gated := prstatus.Facts{Gates: []person.Blocker{{ID: "gate", Title: "decide"}}}
 	cases := []struct {
 		name  string
 		ready bool
@@ -103,12 +106,105 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 		{"an unread PR a hold set by hand holds needs attention",
 			false, []pr.Condition{cond(pr.KindGitHubUnread, ""), cond(pr.KindHold, "")}, prstatus.Facts{},
 			prstatus.NeedsAttention},
+
+		{"a failed required check the landing order's ask acts on is working",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), cond(pr.KindApproval, ""), {Kind: pr.KindWait, ID: "tk-ask"}},
+			prstatus.Facts{}, prstatus.Working},
+		{"an approved PR whose failed check the city's work acts on is working, not merging",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindWait, ID: "tk-ask"}}, prstatus.Facts{},
+			prstatus.Working},
+		{"a failed required check a rework on the branch acts on is working",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindInFlight, ID: "tk-rw"}}, prstatus.Facts{},
+			prstatus.Working},
+		{"a failed required check the review run rules is working",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), cond(pr.KindReview, ""), {Kind: pr.KindWait, ID: "tk-run"}},
+			prstatus.Facts{}, prstatus.Working},
+		{"a failed required check whose bring-current waits on another open PR waits on it",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindWait, ID: "tk-bc"}}, waiting,
+			prstatus.WaitingOnPR},
+		{"a failed required check beside a human gate needs attention",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindWait, ID: "gate"}}, gated,
+			prstatus.NeedsAttention},
+		{"a failed required check beside a stay, which acts on no check, needs attention",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindWait, ID: "tk-conv"}}, staying,
+			prstatus.NeedsAttention},
+		{"an approved PR another open PR holds waits on it",
+			false, []pr.Condition{{Kind: pr.KindWait, ID: "tk-rw"}}, waiting, prstatus.WaitingOnPR},
+		{"an unapproved PR another open PR holds waits on it",
+			false, []pr.Condition{cond(pr.KindApproval, ""), {Kind: pr.KindWait, ID: "tk-rw"}}, waiting, prstatus.WaitingOnPR},
+		{"an unread PR another open PR holds waits on it",
+			false, []pr.Condition{cond(pr.KindGitHubUnread, ""), {Kind: pr.KindWait, ID: "tk-rw"}}, waiting, prstatus.WaitingOnPR},
+		{"a PR another open PR holds beside a post the city has not taken waits on it",
+			false, []pr.Condition{cond(pr.KindFeedback, post), {Kind: pr.KindWait, ID: "tk-rw"}}, waiting, prstatus.WaitingOnPR},
+		{"a hold set by hand beside another open PR needs attention",
+			false, []pr.Condition{cond(pr.KindHold, ""), {Kind: pr.KindWait, ID: "tk-rw"}}, waiting, prstatus.NeedsAttention},
+		{"a human gate beside another open PR needs attention",
+			false, []pr.Condition{{Kind: pr.KindWait, ID: "gate"}, {Kind: pr.KindWait, ID: "tk-rw"}},
+			prstatus.Facts{Gates: gated.Gates, PRs: waiting.PRs}, prstatus.NeedsAttention},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := prstatus.Render(pr.Answer{Ready: c.ready, Conditions: c.conds}, c.facts)
+			a := pr.Answer{Ready: c.ready, Conditions: c.conds}
+			got := prstatus.Render(a, c.facts)
 			if got != c.want {
 				t.Fatalf("got %s, want %s", got, c.want)
+			}
+			if reasons := prstatus.RenderReasons(a, c.facts); (got == prstatus.NeedsAttention) != (len(reasons) > 0) {
+				t.Fatalf("got %s with reasons %+v: needs-attention must hold exactly while a reason does", got, reasons)
+			}
+		})
+	}
+}
+
+// Render reads needs-attention exactly while RenderReasons names something, so
+// the state never names nothing. Every kind of condition the evaluator names,
+// alone and beside each other kind, over each kind of fact the walk gathers,
+// holds to it, as does each held value standing only beside needs-attention.
+func TestNeedsAttentionAlwaysNamesWhatItNeeds(t *testing.T) {
+	const at = "1111111111111111111111111111111111111111"
+	kinds := []pr.Kind{pr.KindRecord, pr.KindGitHubUnread, pr.KindOpen, pr.KindDraft, pr.KindHead, pr.KindMergeState,
+		pr.KindCheckFailed, pr.KindCheckPending, pr.KindApproval, pr.KindChangesRequested, pr.KindReview, pr.KindHold,
+		pr.KindAssigned, pr.KindWait, pr.KindInFlight, pr.KindFeedback, pr.KindThread}
+	values := map[pr.Kind][]string{pr.KindMergeState: {"BLOCKED", "DIRTY", "BEHIND", "UNKNOWN"}, pr.KindWait: {"", "post"}}
+	condsOf := func(k pr.Kind) []pr.Condition {
+		var out []pr.Condition
+		for _, v := range append([]string{"x"}, values[k]...) {
+			out = append(out, pr.Condition{Kind: k, ID: "tk-w", Value: v, Detail: string(k) + " " + v})
+		}
+		return out
+	}
+	blocker := []person.Blocker{{ID: "tk-w", Title: "the bead the PR waits on"}}
+	facts := map[string]prstatus.Facts{
+		"nothing":   {},
+		"a gate":    {Gates: []person.Blocker{{ID: "tk-w", Title: "decide", IssueType: "gate", AwaitType: "human"}}},
+		"owed":      {Owed: blocker},
+		"staying":   {Staying: blocker},
+		"a PR wait": {PRs: []person.Blocker{{ID: "tk-b", Title: "another PR"}}},
+		"a run that ended": {Runs: []prstatus.Run{{ID: "tk-run", Status: "closed", Head: at, Target: "main",
+			ClosedAt: "2026-11-29T00:00:00Z"}}},
+	}
+	check := func(t *testing.T, a pr.Answer, f prstatus.Facts) {
+		t.Helper()
+		state, reasons, held := prstatus.Render(a, f), prstatus.RenderReasons(a, f), prstatus.RenderHeld(a, f)
+		if (state == prstatus.NeedsAttention) != (len(reasons) > 0) {
+			t.Fatalf("conditions %+v over %+v rendered %s with reasons %+v", a.Conditions, f, state, reasons)
+		}
+		if len(held) > 0 && state != prstatus.NeedsAttention {
+			t.Fatalf("conditions %+v over %+v held %v at %s", a.Conditions, f, held, state)
+		}
+	}
+	for name, f := range facts {
+		t.Run(name, func(t *testing.T) {
+			check(t, pr.Answer{Ready: true, Head: at, Target: "main"}, f)
+			for _, k := range kinds {
+				for _, one := range condsOf(k) {
+					check(t, pr.Answer{Head: at, Target: "main", Conditions: []pr.Condition{one}}, f)
+					for _, k2 := range kinds {
+						for _, two := range condsOf(k2) {
+							check(t, pr.Answer{Head: at, Target: "main", Conditions: []pr.Condition{one, two}}, f)
+						}
+					}
+				}
 			}
 		})
 	}
@@ -154,6 +250,43 @@ func TestRenderReasons(t *testing.T) {
 		want := []prstatus.Reason{{Held: prstatus.HeldReview, Title: "1 review thread waits on the city's answer"}}
 		if got := prstatus.RenderReasons(a, stay); !reflect.DeepEqual(got, want) {
 			t.Fatalf("RenderReasons = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("a fault of the PR's own that nothing of the city's moves is a blocker, named by what it is", func(t *testing.T) {
+		const head = "1111111111111111111111111111111111111111"
+		failed := pr.Condition{Kind: pr.KindCheckFailed, Value: "test",
+			Detail: "required check test has a result at the head that did not pass (FAILURE)"}
+		a := pr.Answer{Head: head, Target: "main", Conditions: []pr.Condition{
+			{Kind: pr.KindHold, Detail: "a merge hold is set on the bead (true)"},
+			{Kind: pr.KindRecord, Detail: "the PR on GitHub is not the one the record names: its base is dev, not main"},
+			{Kind: pr.KindOpen, Detail: "the PR is closed"},
+			{Kind: pr.KindMergeState, Value: "DIRTY", Detail: "GitHub reports the PR's merge state DIRTY, not CLEAN or UNSTABLE"},
+			failed,
+		}}
+		want := []prstatus.Reason{
+			{Held: prstatus.HeldBlocked, Title: "a merge hold is set on the bead (true)"},
+			{Held: prstatus.HeldBlocked, Title: "the PR on GitHub is not the one the record names: its base is dev, not main"},
+			{Held: prstatus.HeldBlocked, Title: "the PR is closed"},
+			{Held: prstatus.HeldBlocked, Title: "GitHub reports the PR's merge state DIRTY, not CLEAN or UNSTABLE"},
+			{Held: prstatus.HeldBlocked, Title: "required check test failed at head " + head + ", and nothing of the city's acts on it: " +
+				failed.Detail},
+		}
+		if got := prstatus.RenderReasons(a, prstatus.Facts{}); !reflect.DeepEqual(got, want) {
+			t.Fatalf("RenderReasons = %+v, want %+v", got, want)
+		}
+		blocked := pr.Answer{Head: head, Conditions: []pr.Condition{failed, {Kind: pr.KindMergeState, Value: "BLOCKED"}}}
+		if got := prstatus.RenderReasons(blocked, prstatus.Facts{}); len(got) != 1 || got[0].Title != want[4].Title {
+			t.Fatalf("a failed check beside the BLOCKED it explains gave %+v, want the check alone", got)
+		}
+		for _, other := range []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-fix"}, {Kind: pr.KindCheckPending}} {
+			a := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindMergeState, Value: "DIRTY"}, other}}
+			if got := prstatus.RenderReasons(a, prstatus.Facts{}); len(got) != 0 {
+				t.Errorf("a merge state beside %s gave %+v, want none: it is left to the review or the city's work", other.Kind, got)
+			}
+		}
+		acted := pr.Answer{Head: head, Conditions: []pr.Condition{failed, {Kind: pr.KindWait, ID: "tk-ask"}}}
+		if got := prstatus.RenderReasons(acted, prstatus.Facts{}); len(got) != 0 {
+			t.Fatalf("a failed check the city's ask acts on gave %+v, want none", got)
 		}
 	})
 	t.Run("a thread the city's work acts on holds nothing", func(t *testing.T) {

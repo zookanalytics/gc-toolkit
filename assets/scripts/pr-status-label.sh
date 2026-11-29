@@ -3,13 +3,14 @@
 # and `held:` GitHub PR labels. They project the city's own state onto
 # GitHub's pull request list, where that state is otherwise invisible until you
 # open the PR.
-# `status:` says whose move it is: the city is changing an unapproved PR
+# `status:` says whose move comes next: the city is changing an unapproved PR
 # (working), the city is landing an approved one (merging), only a human's
-# review verdict is left (needs-review), or a blocker stands that the city will
-# not clear on its own (needs-attention). An open PR carries exactly one status
-# value. `held:` names what holds it that the city will not clear on its own: an
-# open human gate on the PR or behind a bead it waits on (gate), review feedback
-# the city has not answered (review), or a blocker no automated actor will clear
+# review verdict is left (needs-review), another open PR holds it until that PR
+# merges (waiting-on-pr), or a blocker stands that the city will not clear on
+# its own (needs-attention). An open PR carries exactly one status value.
+# `held:` names what holds it that the city will not clear on its own: an open
+# human gate on the PR or behind a bead it waits on (gate), review feedback the
+# city has not answered (review), or a blocker no automated actor will clear
 # (blocked). Each is a label of its own, so more than
 # one can stand, and a PR nothing holds carries none. Any held value reads
 # needs-attention. Both come off once the PR merges or closes, where GitHub's own
@@ -33,7 +34,7 @@
 #
 # Verbs:
 #   ensure    --repo Q [--host H]                         create the status: and held: labels, or correct a description
-#   derive    --anchor ID                                 print working | merging | needs-review | needs-attention
+#   derive    --anchor ID                                 print working | merging | needs-review | waiting-on-pr | needs-attention
 #   set       --pr N --value V --repo Q [--host H] [--current-labels CSV]   the status: value alone
 #   reconcile --anchor ID --pr N --repo Q [--host H] [--current-labels CSV] derive both families and write them
 #   clear     --pr N --repo Q [--host H] [--current-labels CSV]   take every status: and held: label off
@@ -55,6 +56,7 @@ LABEL_PREFIX="status: "
 STATUS_VALUES="working
 merging
 needs-review
+waiting-on-pr
 needs-attention"
 # One shared colour for the whole group so the values read as one dimension;
 # override for a city that wants another. A 6-hex value, no leading '#'.
@@ -76,6 +78,7 @@ label_desc() { # <label name> — its GitHub description (GitHub caps these at 1
     "${LABEL_PREFIX}working")         printf 'Workflow: the city is changing the PR or readying its draft; no human input needed.' ;;
     "${LABEL_PREFIX}merging")         printf 'Workflow: approved, and the city is landing it; nothing known blocks the merge.' ;;
     "${LABEL_PREFIX}needs-review")    printf 'Workflow: settled at the current head; awaiting a human review or re-review.' ;;
+    "${LABEL_PREFIX}waiting-on-pr")   printf 'Workflow: another open PR holds this one; it moves once that PR merges.' ;;
     "${LABEL_PREFIX}needs-attention") printf 'Workflow: a blocker stands that the city will not clear on its own; needs a human.' ;;
     "${HELD_PREFIX}gate")             printf 'Workflow: an open human gate holds the PR; a person clears it.' ;;
     "${HELD_PREFIX}review")           printf 'Workflow: review feedback the city has not answered holds the PR; a person resolves it.' ;;
@@ -87,7 +90,7 @@ label_desc() { # <label name> — its GitHub description (GitHub caps these at 1
 
 is_status_value() { # <value>
   case "$1" in
-    working|merging|needs-review|needs-attention) return 0 ;;
+    working|merging|needs-review|waiting-on-pr|needs-attention) return 0 ;;
     *) return 1 ;;
   esac
 }
