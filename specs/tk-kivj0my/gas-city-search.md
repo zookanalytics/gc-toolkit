@@ -5,10 +5,11 @@ description: What tk-kivj0my read in Gas City and measured on the supervisor's b
 
 # Gas City search for what the supervisor's bead row leaves out
 
-The doc comment on `gcbd.ShowCached` (services/gctk/internal/gcbd/gcbd.go) lists
-what its row leaves out or recasts, of the fields gctk's `Bead` decodes, and
+The doc comment on `gcbd.ShowCached` (services/gctk/internal/gcbd/gcbd.go) is
+the contract for a read that takes the supervisor's cached copy. It lists what
+the row leaves out or recasts, of the fields gctk's `Bead` decodes, and
 docs/review-correctness.md ("Reads through the supervisor API") sends a review of
-a cached read to that list.
+a cached read to it.
 [specs/tk-ivqez0f/gas-city-search.md](../tk-ivqez0f/gas-city-search.md) records
 the row's notes, close time, await fields, status and metadata. This record
 holds the rest of the list: the update time, the template flag, the priority and

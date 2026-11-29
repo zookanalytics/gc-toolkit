@@ -6,15 +6,14 @@
 // ledger, lifecycle and merge among them, still call [Client] directly.
 //
 // A bead READ is named for what it guarantees. Show forks `gc bd show`, so it
-// sees the latest write and carries the bead's notes, and a read that decides
-// a write or a merge takes it. ShowCached goes through the running
-// supervisor's pooled, process-lifetime Dolt connection over HTTP and falls
-// back to forking `gc bd show` only when that daemon is unreachable, so a read
-// on the healthy path neither forks nor opens its own Dolt connection. Its
-// answer can lag a fresh write, and its row, Gas City's, leaves out or recasts
-// some of what `gc bd show` carries ([Client.ShowCached] names what), so a
-// caller takes the cache by name, only where a read one pass stale decides
-// nothing that matters and needs none of what the row leaves out or recasts.
+// sees the latest write and carries the bead's notes, and every read takes it
+// unless [Client.ShowCached] lets the read take the cache. ShowCached goes
+// through the running supervisor's pooled, process-lifetime Dolt connection
+// over HTTP and falls back to forking `gc bd show` only when that daemon is
+// unreachable, so a read on the healthy path neither forks nor opens its own
+// Dolt connection. Its answer can lag a fresh write, and its row, Gas City's,
+// leaves out or recasts some of what `gc bd show` carries. Its doc comment
+// names what, and is the contract for when a read may take it.
 // Writes (Update) and every forked read shell out to `gc` exactly as the shell
 // scripts do, which keeps the observability, the stub surface and the
 // permissions surface of those paths identical across the port: the same
@@ -589,8 +588,8 @@ func (c *Client) daemonConfigured() bool {
 
 // Show reads one bead straight from `gc bd`, never the supervisor API: the
 // authoritative read, which sees the latest write and carries the bead's
-// notes, so a read that decides a write or a merge from the bead's current
-// state takes it. A bead that cannot be read — no implementation could answer,
+// notes. It is the read every bead read takes, unless [Client.ShowCached]'s
+// contract lets the read take the cache. A bead that cannot be read — no implementation could answer,
 // the payload did not decode, or the id resolved to nothing — returns nil, and
 // every caller treats that as "refuse to act blind" rather than as an empty
 // bead.
