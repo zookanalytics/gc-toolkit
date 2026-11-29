@@ -26,8 +26,8 @@ and it does not compose the lifecycles —
 ## The one rule this document is held to
 
 > **Every invariant below names the mechanical check that fails when it stops
-> being true.** An invariant with no named checker is marked **UNCHECKED** and
-> filed as a bead. Prose is what rots.
+> being true.** An invariant with no named checker is marked **UNCHECKED**, as
+> [§3](#3-invariants) defines it. Prose is what rots.
 
 ---
 
