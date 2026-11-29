@@ -144,14 +144,14 @@ its scaffold:
 
 **A follow-up that cannot start until another bead lands waits on it, and
 starts by itself once it has** (the `waits` skill). Never send it now, and never
-leave it for someone to send later. The operator routed it in this sitting,
-which the call says, because nothing on the bead shows it:
+leave it for someone to send later. The operator routed it in this sitting, and
+nothing on the bead shows that or the pool they chose, so the call says both:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --reason "<why it waits>"
+"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --route <rig>/<pool> --reason "<why it waits>"
 ```
 
 When the blocker is in another rig's store, the follow-up waits instead on a
