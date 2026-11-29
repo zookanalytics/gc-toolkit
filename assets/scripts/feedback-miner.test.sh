@@ -404,6 +404,9 @@ hasnt "$OUT" "$(key 12 review 402)" "(36) show --city leaves out a back-fill PR'
 has "$OUT" "[FLAGGED: unmarked]" "(37) a flagged post is labelled"
 
 echo "── file: the outside capture ──"
+# A post the sweep read no time for, such as a pending review's, records none.
+jq -c --arg k "$(key 11 review 108)" 'if .key == $k then .at = "" else . end' "$W/sweep.jsonl" > "$W/sweep.next" \
+  && mv -f "$W/sweep.next" "$W/sweep.jsonl"
 OUT=$("$SUT" file --dir "$W" <<ROWS_EOF 2>&1
 {"key": "$(key 11 review 101)", "statement": "The reviewer asks for the function to be split because it does three things.", "directive": "diff"}
 {"key": "$(key 11 comment 201)", "statement": "The loop never ends on empty input.", "directive": "diff", "context": "The PR added the loop."}
@@ -415,6 +418,9 @@ has "$OUT" "filed 3, skipped 0" "(39) all three are filed"
 OBS=$(obs_of "$(key 11 comment 201)")
 eq "$(meta "$OBS" obs.category)" "outside-review" "(40) the outside capture files under outside-review"
 eq "$(meta "$OBS" obs.source)" "miner" "(41) its source is the miner"
+eq "$(meta "$OBS" obs.given_at)" "$(json_get "$(grep '^{"id":101,' "$FIX/11.reviews.jsonl")" submitted_at)" \
+   "(41a) it records when its post was made, an inline comment's review's submission"
+eq "$(meta "$(obs_of "$(key 11 review 108)")" obs.given_at)" "<absent>" "(41b) a post with no time records none"
 eq "$(meta "$OBS" task_kind)" "observation" "(42) it is an observation"
 eq "$(bstatus "$OBS")" "closed" "(43) it is closed at creation"
 eq "$(labels_of "$OBS")" "learning,observation" "(44) it carries both labels"
@@ -491,6 +497,8 @@ ROWS_EOF
 has "$OUT" "dropped for the 1-per-run standing cap" "(65) --max-standing drops the row past the cap"
 STD=$(obs_of "$(key 11 review 104)")
 eq "$(meta "$STD" obs.category)" "verdict-names-commit" "(66) a standing capture files under its own category"
+eq "$(meta "$STD" obs.given_at)" "$(json_get "$(grep '^{"id":104,' "$FIX/11.reviews.jsonl")" submitted_at)" \
+   "(66a) and records when its post was made"
 has "$(bfield "$STD" description)" "## Proposed norm
 Name the reviewed commit in every verdict." "(67) a standing capture carries its proposed norm"
 OUT=$("$SUT" file --dir "$W" --max-standing 1 <<ROWS_EOF 2>&1
