@@ -46,38 +46,32 @@ const (
 	CommandCap = 2000
 )
 
-// AlertCity is Gas City as the prompt alert reaches it: the event log, the
-// roster and mail.
+// AlertCity is Gas City as the prompt alert reaches it: the event log and
+// mail.
 type AlertCity interface {
 	Events(ctx context.Context, typ string, since time.Duration) ([]gascity.Event, error)
-	Agents() ([]gascity.Agent, error)
 	SendMail(ctx context.Context, m gascity.MailSend) (gascity.MailSent, error)
 }
 
 // PromptAlert is the pass: it opens an incident for each prompt Gas City has
-// escalated the seat that waits at it for, mails its alert once to each
-// recipient, and once the prompt clears, mails each recipient the alert
-// reached one note.
+// escalated the seat that waits at it for, mails the recipient its alert once,
+// and once the prompt clears, mails the recipient one note.
 type PromptAlert struct {
 	City AlertCity
 	// Recipient is the city's escalation recipient, GC_ESCALATION_RECIPIENT or
-	// human, which every message goes to. Its messages request its turn when
-	// it is not human, as core's escalate.sh requests one.
+	// human, the one mailbox every message goes to. Its messages request its
+	// turn when it is not human, as core's escalate.sh requests one.
 	Recipient string
-	// Agents names each agent that gets a copy of every message, by the name
-	// its pack gives it, such as mechanik, or its qualified name. A copy
-	// requests no turn, so the agent reads it at its next turn.
-	Agents []string
 	// State is the directory the ledger and the lock live in.
 	State string
 	Now   func() time.Time
 }
 
-// Mailed is a prompt the pass mailed about, and each address that got it.
+// Mailed is a prompt the pass mailed about, and the address that got it.
 type Mailed struct {
-	Session string   `json:"session"`
-	Request string   `json:"request"`
-	To      []string `json:"to"`
+	Session string `json:"session"`
+	Request string `json:"request"`
+	To      string `json:"to"`
 }
 
 // Waiting is a prompt the ledger holds open after the pass: escalated, and not
@@ -100,10 +94,10 @@ type AlertRecord struct {
 func (rec *AlertRecord) Summary() string {
 	var parts []string
 	for _, m := range rec.Alerted {
-		parts = append(parts, fmt.Sprintf("alerted %s to the prompt session %s waits at", strings.Join(m.To, ", "), m.Session))
+		parts = append(parts, fmt.Sprintf("alerted %s to the prompt session %s waits at", m.To, m.Session))
 	}
 	for _, m := range rec.Noted {
-		parts = append(parts, fmt.Sprintf("told %s the prompt of session %s cleared", strings.Join(m.To, ", "), m.Session))
+		parts = append(parts, fmt.Sprintf("told %s the prompt of session %s cleared", m.To, m.Session))
 	}
 	switch {
 	case len(parts) > 0:
@@ -176,13 +170,6 @@ func (c clears) of(session, request string, seq int64) *clearing {
 		}
 	}
 	return nil
-}
-
-// recipient is an address a message goes to, and whether it requests the
-// recipient's turn.
-type recipient struct {
-	address string
-	notify  bool
 }
 
 // Run makes one pass. Its reads and mail end when ctx does, or at
@@ -271,113 +258,60 @@ func open(led alerts, refused map[string][]refusal, prompts map[string][]pending
 		}
 		led[key] = &incident{
 			Session: s, Request: p.request, PendingSeq: p.seq, Appeared: p.at,
-			Prompt: p.prompt, Seat: r.seat, Escalated: r.at, Alerted: map[string]time.Time{},
+			Prompt: p.prompt, Seat: r.seat, Escalated: r.at,
 		}
 	}
 }
 
-// deliver sends what each incident owes: its alert to each recipient it has
-// not reached while it is open, and once it has cleared, its note to each
-// recipient its alert reached. An incident whose every note has gone leaves
-// the ledger.
+// deliver sends what each incident owes: its alert while it is open, until the
+// alert has gone, and once it has cleared, its note when the alert went. An
+// incident leaves the ledger once its note has gone, or as it clears when its
+// alert never went, since nobody was told it waited.
 func (a *PromptAlert) deliver(ctx context.Context, led alerts, now time.Time, rec *AlertRecord) []string {
-	if len(led) == 0 {
-		return nil
-	}
-	to, failures := a.recipients()
+	var failures []string
 	keys := slices.SortedFunc(maps.Keys(led), func(x, y string) int {
 		return cmp.Or(led[x].Appeared.Compare(led[y].Appeared), cmp.Compare(x, y))
 	})
 	for _, key := range keys {
 		inc := led[key]
-		if inc.Cleared == nil {
-			subject, body := inc.alert(now)
-			got, bad := a.sendAll(ctx, to, inc.Alerted, "prompt-alert:"+inc.dedup(), subject, body, now)
-			failures = append(failures, bad...)
-			if len(got) > 0 {
-				rec.Alerted = append(rec.Alerted, Mailed{Session: inc.Session, Request: inc.Request, To: got})
-			}
+		switch {
+		case inc.Cleared == nil:
 			rec.Waiting = append(rec.Waiting, Waiting{Session: inc.Session, Request: inc.Request, Appeared: inc.Appeared})
-			continue
-		}
-		if inc.Noted == nil {
-			inc.Noted = map[string]time.Time{}
-		}
-		var reached []recipient
-		for _, addr := range slices.Sorted(maps.Keys(inc.Alerted)) {
-			reached = append(reached, a.recipientFor(addr))
-		}
-		subject, body := inc.note()
-		got, bad := a.sendAll(ctx, reached, inc.Noted, "prompt-cleared:"+inc.dedup(), subject, body, now)
-		failures = append(failures, bad...)
-		if len(got) > 0 {
-			rec.Noted = append(rec.Noted, Mailed{Session: inc.Session, Request: inc.Request, To: got})
-		}
-		if len(inc.Noted) >= len(inc.Alerted) {
+			if !inc.Alerted.IsZero() {
+				continue
+			}
+			subject, body := inc.alert(now)
+			if err := a.send(ctx, "prompt-alert:"+inc.dedup(), subject, body); err != nil {
+				failures = append(failures, err.Error())
+				continue
+			}
+			inc.Alerted = now
+			rec.Alerted = append(rec.Alerted, Mailed{Session: inc.Session, Request: inc.Request, To: a.Recipient})
+		case inc.Alerted.IsZero():
+			delete(led, key)
+		default:
+			subject, body := inc.note()
+			if err := a.send(ctx, "prompt-cleared:"+inc.dedup(), subject, body); err != nil {
+				failures = append(failures, err.Error())
+				continue
+			}
+			rec.Noted = append(rec.Noted, Mailed{Session: inc.Session, Request: inc.Request, To: a.Recipient})
 			delete(led, key)
 		}
 	}
 	return failures
 }
 
-// sendAll sends one message to each recipient sent does not hold, recording
-// in sent each that took it, and answers those addresses and each send that
-// failed.
-func (a *PromptAlert) sendAll(ctx context.Context, to []recipient, sent map[string]time.Time, dedup, subject, body string, now time.Time) (got, failures []string) {
-	for _, r := range to {
-		if _, ok := sent[r.address]; ok {
-			continue
-		}
-		send, cancel := context.WithTimeout(ctx, SendBound)
-		_, err := a.City.SendMail(send, gascity.MailSend{To: r.address, Subject: subject, Body: body, Dedup: dedup, Notify: r.notify})
-		cancel()
-		if err != nil {
-			failures = append(failures, fmt.Sprintf("%q was not mailed to %s, and the next pass sends it: %v", subject, r.address, err))
-			continue
-		}
-		sent[r.address] = now
-		got = append(got, r.address)
+// send mails one message to the recipient, requesting its turn when it is not
+// human, and answers why the message did not go when it did not.
+func (a *PromptAlert) send(ctx context.Context, dedup, subject, body string) error {
+	ctx, cancel := context.WithTimeout(ctx, SendBound)
+	defer cancel()
+	m := gascity.MailSend{To: a.Recipient, Subject: subject, Body: body, Dedup: dedup, Notify: a.Recipient != "human"}
+	if _, err := a.City.SendMail(ctx, m); err != nil {
+		return fmt.Errorf("%q was not mailed to %s, and the next pass sends it: %w", subject, a.Recipient, err)
 	}
-	return got, failures
-}
-
-// recipients is the escalation recipient, then each named agent by the
-// qualified name the city's roster gives it, once each.
-func (a *PromptAlert) recipients() ([]recipient, []string) {
-	out := []recipient{a.recipientFor(a.Recipient)}
-	if len(a.Agents) == 0 {
-		return out, nil
-	}
-	agents, err := a.City.Agents()
-	if err != nil {
-		return out, []string{fmt.Sprintf("the city's roster did not read, so %s got no copy, and the next pass sends it: %v", strings.Join(a.Agents, ", "), err)}
-	}
-	var failures []string
-	for _, name := range a.Agents {
-		var found []string
-		for _, ag := range agents {
-			if (ag.QualifiedName == name || ag.Name == name) && !slices.Contains(found, ag.QualifiedName) {
-				found = append(found, ag.QualifiedName)
-			}
-		}
-		switch {
-		case len(found) == 1:
-			if !slices.ContainsFunc(out, func(r recipient) bool { return r.address == found[0] }) {
-				out = append(out, recipient{address: found[0]})
-			}
-		case len(found) == 0:
-			failures = append(failures, fmt.Sprintf("the city's roster names no agent %s, so it got no copy", name))
-		default:
-			failures = append(failures, fmt.Sprintf("the city's roster names %d agents %s (%s), so which one gets the copy is not known", len(found), name, strings.Join(found, ", ")))
-		}
-	}
-	return out, failures
-}
-
-// recipientFor is how a message to address goes: requesting the turn of the
-// escalation recipient when it is not human, and of no one else.
-func (a *PromptAlert) recipientFor(address string) recipient {
-	return recipient{address: address, notify: address == a.Recipient && address != "human"}
+	return nil
 }
 
 // readRefusals is each session's nudge_refused escalations, oldest first.

@@ -15,7 +15,7 @@ import (
 )
 
 // The alert ledger is AlertLedgerFile in the State directory: each incident
-// whose alert or note is still owed, with the addresses each has reached. A
+// whose alert or note is still owed, with when its alert went. A
 // pass writes it whole once it has mailed, through a file it renames into
 // place, so a reader never sees half of one. AlertLockFile is the lock every
 // pass holds from before it reads the ledger until after it writes it, so the
@@ -35,19 +35,18 @@ const alertLockPoll = 100 * time.Millisecond
 // the session, the prompt's request id and the seq of the session.pending
 // that recorded it, since Gas City's request id for a pane's prompt is a hash
 // of its text and a later prompt can carry it again. It keeps what the mail
-// says, which addresses its alert and its note have reached and when, and the
-// prompt's clear once Gas City records it.
+// says, when its alert went, zero until it has, and the prompt's clear once Gas
+// City records it.
 type incident struct {
-	Session    string               `json:"session"`
-	Request    string               `json:"request"`
-	PendingSeq int64                `json:"pending_seq"`
-	Appeared   time.Time            `json:"appeared"`
-	Prompt     prompt               `json:"prompt"`
-	Seat       seat                 `json:"seat"`
-	Escalated  time.Time            `json:"escalated"`
-	Alerted    map[string]time.Time `json:"alerted"`
-	Cleared    *clearing            `json:"cleared,omitempty"`
-	Noted      map[string]time.Time `json:"noted,omitempty"`
+	Session    string    `json:"session"`
+	Request    string    `json:"request"`
+	PendingSeq int64     `json:"pending_seq"`
+	Appeared   time.Time `json:"appeared"`
+	Prompt     prompt    `json:"prompt"`
+	Seat       seat      `json:"seat"`
+	Escalated  time.Time `json:"escalated"`
+	Alerted    time.Time `json:"alerted,omitzero"`
+	Cleared    *clearing `json:"cleared,omitempty"`
 }
 
 // prompt is the prompt as Gas City recorded it in session.pending: its kind,
@@ -158,7 +157,7 @@ func readAlerts(dir string) (alerts, error) {
 		Incidents alerts `json:"incidents"`
 	}
 	if err := json.Unmarshal(raw, &file); err != nil || file.Incidents == nil ||
-		slices.ContainsFunc(slices.Collect(maps.Values(file.Incidents)), func(inc *incident) bool { return inc == nil || inc.Alerted == nil }) {
+		slices.Contains(slices.Collect(maps.Values(file.Incidents)), nil) {
 		return nil, fmt.Errorf("the prompt-alert ledger %s holds no incidents that read", path)
 	}
 	return file.Incidents, nil

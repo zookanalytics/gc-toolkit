@@ -183,15 +183,14 @@ question, is a pending interaction
 ([gascity/human-engagement.md](gascity/human-engagement.md#where-a-question-surfaces)).
 Gas City's work ladder holds back the seat's nudges while it waits and
 escalates the seat about hourly. The prompt-alert orders turn that escalation
-into mail: one alert per prompt to `$GC_ESCALATION_RECIPIENT`, by default the
-`human` mailbox, and a copy to the mechanik, then one note to each when the
-prompt clears (`gctk session prompt-alert --help` states the rule). The
-pack's mayor reads `human` in the sittings the operator opens with it, and the
-mechanik reads its copy at its next turn, so the alert reaches the operator at
-their next sitting with either. Nothing in the pack answers or refuses the
-prompt, so a person decides it. The ladder escalates pool seats alone, so a
-named session at a prompt, such as a sitting waiting on the operator, is not
-alerted.
+into mail to `$GC_ESCALATION_RECIPIENT`, by default the `human` mailbox, and
+to no other: one alert per prompt, then one note when the prompt clears
+(`gctk session prompt-alert --help` states the rule). The pack's mayor reads
+`human` with the operator in the sittings they open with it (*A mayor
+sitting*, below), so the alert reaches the operator at their next sitting with
+the mayor. Nothing in the pack answers or refuses the prompt, so a person
+decides it. The ladder escalates pool seats alone, so a named session at a
+prompt, such as a sitting waiting on the operator, is not alerted.
 
 ## The way in
 

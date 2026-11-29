@@ -19,29 +19,18 @@ import (
 // p0 is when the tests' prompt appears.
 var p0 = time.Date(2026, 11, 23, 20, 13, 42, 0, time.UTC)
 
-// alertCity is the event log, the roster and mail the pass reads and sends
-// through, on one clock.
+// alertCity is the event log and mail the pass reads and sends through, on one
+// clock.
 type alertCity struct {
 	*fake.EventLog
-	*fake.Roster
 	*fake.Mail
 	clock     time.Time
 	recipient string
-	agents    []string
 	state     string
 }
 
 func newAlertCity(t *testing.T) *alertCity {
-	c := &alertCity{
-		Roster: &fake.Roster{AgentList: []gascity.Agent{
-			{QualifiedName: "gc-toolkit.mechanik", Name: "mechanik", Scope: "city"},
-			{QualifiedName: "gc-toolkit/gc-toolkit.polecat", Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
-		}},
-		Mail:      &fake.Mail{},
-		recipient: "human",
-		agents:    []string{"mechanik"},
-		state:     t.TempDir(),
-	}
+	c := &alertCity{Mail: &fake.Mail{}, recipient: "human", state: t.TempDir()}
 	c.EventLog = &fake.EventLog{Now: func() time.Time { return c.clock }}
 	return c
 }
@@ -49,7 +38,7 @@ func newAlertCity(t *testing.T) *alertCity {
 // pass runs one pass at d after p0.
 func (c *alertCity) pass(d time.Duration) AlertOutcome {
 	c.clock = p0.Add(d)
-	a := &PromptAlert{City: c, Recipient: c.recipient, Agents: c.agents, State: c.state, Now: func() time.Time { return c.clock }}
+	a := &PromptAlert{City: c, Recipient: c.recipient, State: c.state, Now: func() time.Time { return c.clock }}
 	return a.Run(context.Background())
 }
 
@@ -88,46 +77,45 @@ func addresses(sends []gascity.MailSend) []string {
 	return out
 }
 
-// A seat Gas City escalates while it waits at a prompt gets one alert to the
-// escalation recipient and one copy to the mechanik, saying who waits, since
-// when, and the prompt as Gas City recorded it. Gas City's escalations of the
-// same prompt after that mail nothing.
+// A seat Gas City escalates while it waits at a prompt gets one alert, to the
+// escalation recipient and no other mailbox, saying who waits, since when, and
+// the prompt as Gas City recorded it. Gas City's escalations of the same
+// prompt after that mail nothing.
 func TestOneMailPerStuckPromptAcrossEscalations(t *testing.T) {
 	c := newAlertCity(t)
 	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused))
 	out := c.pass(23 * time.Minute)
 	noFailures(t, out)
 	sends := c.Sends()
-	if got := addresses(sends); !slices.Equal(got, []string{"human", "gc-toolkit.mechanik"}) {
+	if got := addresses(sends); !slices.Equal(got, []string{"human"}) {
 		t.Fatalf("mailed %q", got)
 	}
-	for _, s := range sends {
-		if s.Notify {
-			t.Errorf("the mail to %s requests its turn", s.To)
-		}
-		if s.Subject != "Prompt waiting: session s-1 (gc-toolkit/gc-toolkit.polecat)" || s.Dedup != "prompt-alert:s-1/tmux-a/1" {
-			t.Errorf("the mail to %s is %q under %q", s.To, s.Subject, s.Dedup)
-		}
-		for _, want := range []string{
-			"Session s-1 (gc-toolkit__polecat-s-1), agent gc-toolkit.polecat in rig gc-toolkit, holding tk-cp742aw, has waited 23m",
-			"since 2026-11-23T20:13:42Z", "escalated the seat at 2026-11-23T20:35:42Z",
-			"Kind: approval\nTool: Bash\nCommand: rm -rf build\nDescription: Remove the build\n",
-			"gc session peek s-1", "gc session attach s-1", "not from a person",
-		} {
-			if !strings.Contains(s.Body, want) {
-				t.Errorf("the mail to %s does not say %q:\n%s", s.To, want, s.Body)
-			}
+	s := sends[0]
+	if s.Notify {
+		t.Error("the mail to human requests a turn")
+	}
+	if s.Subject != "Prompt waiting: session s-1 (gc-toolkit/gc-toolkit.polecat)" || s.Dedup != "prompt-alert:s-1/tmux-a/1" {
+		t.Errorf("the mail is %q under %q", s.Subject, s.Dedup)
+	}
+	for _, want := range []string{
+		"Session s-1 (gc-toolkit__polecat-s-1), agent gc-toolkit.polecat in rig gc-toolkit, holding tk-cp742aw, has waited 23m",
+		"since 2026-11-23T20:13:42Z", "escalated the seat at 2026-11-23T20:35:42Z",
+		"Kind: approval\nTool: Bash\nCommand: rm -rf build\nDescription: Remove the build\n",
+		"gc session peek s-1", "gc session attach s-1", "not from a person",
+	} {
+		if !strings.Contains(s.Body, want) {
+			t.Errorf("the mail does not say %q:\n%s", want, s.Body)
 		}
 	}
-	if len(out.Record.Alerted) != 1 || !slices.Equal(out.Record.Alerted[0].To, []string{"human", "gc-toolkit.mechanik"}) {
+	if len(out.Record.Alerted) != 1 || out.Record.Alerted[0].To != "human" {
 		t.Errorf("record %+v", out.Record)
 	}
 	for _, at := range []time.Duration{84 * time.Minute, 146 * time.Minute, 208 * time.Minute} {
 		c.Add(escalationEv(at, "s-1", nudgeRefused))
 		out := c.pass(at + time.Minute)
 		noFailures(t, out)
-		if n := len(c.Sends()); n != 2 {
-			t.Fatalf("the escalation at %s mailed again: %q", at, addresses(c.sentSince(2)))
+		if n := len(c.Sends()); n != 1 {
+			t.Fatalf("the escalation at %s mailed again: %q", at, addresses(c.sentSince(1)))
 		}
 		if len(out.Record.Alerted) != 0 || len(out.Record.Waiting) != 1 || out.Record.Waiting[0].Session != "s-1" {
 			t.Errorf("record %+v", out.Record)
@@ -135,10 +123,10 @@ func TestOneMailPerStuckPromptAcrossEscalations(t *testing.T) {
 	}
 }
 
-// Once a prompt that was alerted clears, each recipient gets one short note
-// saying it cleared, after how long, and how, as Gas City records it, and the
-// incident leaves the ledger. An escalation still in the window opens no
-// second alert.
+// Once a prompt that was alerted clears, the escalation recipient gets one
+// short note saying it cleared, after how long, and how, as Gas City records
+// it, and the incident leaves the ledger. An escalation still in the window
+// opens no second alert.
 func TestTheClearNoteSaysHowThePromptCleared(t *testing.T) {
 	for reason, want := range map[string]string{
 		"resolved":     "Gas City records it resolved: it was answered or withdrawn.",
@@ -151,25 +139,24 @@ func TestTheClearNoteSaysHowThePromptCleared(t *testing.T) {
 			c.Add(escalationEv(84*time.Minute, "s-1", nudgeRefused), clearEv(100*time.Minute, "s-1", "tmux-a", reason))
 			out := c.pass(101 * time.Minute)
 			noFailures(t, out)
-			notes := c.sentSince(2)
-			if got := addresses(notes); !slices.Equal(got, []string{"gc-toolkit.mechanik", "human"}) {
+			notes := c.sentSince(1)
+			if got := addresses(notes); !slices.Equal(got, []string{"human"}) {
 				t.Fatalf("noted %q", got)
 			}
-			for _, s := range notes {
-				if s.Subject != "Prompt cleared: session s-1 (gc-toolkit/gc-toolkit.polecat)" || s.Dedup != "prompt-cleared:s-1/tmux-a/1" || s.Notify {
-					t.Errorf("the note to %s is %q under %q, notify %v", s.To, s.Subject, s.Dedup, s.Notify)
-				}
-				if !strings.Contains(s.Body, "waited at since 2026-11-23T20:13:42Z cleared at 2026-11-23T21:53:42Z, after 1h40m. "+want) {
-					t.Errorf("the note to %s says:\n%s", s.To, s.Body)
-				}
+			s := notes[0]
+			if s.Subject != "Prompt cleared: session s-1 (gc-toolkit/gc-toolkit.polecat)" || s.Dedup != "prompt-cleared:s-1/tmux-a/1" || s.Notify {
+				t.Errorf("the note is %q under %q, notify %v", s.Subject, s.Dedup, s.Notify)
 			}
-			if len(out.Record.Noted) != 1 || len(out.Record.Waiting) != 0 {
+			if !strings.Contains(s.Body, "waited at since 2026-11-23T20:13:42Z cleared at 2026-11-23T21:53:42Z, after 1h40m. "+want) {
+				t.Errorf("the note says:\n%s", s.Body)
+			}
+			if len(out.Record.Noted) != 1 || out.Record.Noted[0].To != "human" || len(out.Record.Waiting) != 0 {
 				t.Errorf("record %+v", out.Record)
 			}
 			out = c.pass(102 * time.Minute)
 			noFailures(t, out)
-			if n := len(c.Sends()); n != 4 {
-				t.Errorf("a pass after the note mailed again: %q", addresses(c.sentSince(4)))
+			if n := len(c.Sends()); n != 2 {
+				t.Errorf("a pass after the note mailed again: %q", addresses(c.sentSince(2)))
 			}
 			led, err := readAlerts(c.state)
 			if err != nil || len(led) != 0 {
@@ -188,16 +175,16 @@ func TestAClearIsNotedByTheNextPassHoweverLate(t *testing.T) {
 	c.Add(clearEv(time.Hour, "s-1", "tmux-a", "resolved"))
 	out := c.pass(26 * time.Hour)
 	noFailures(t, out)
-	notes := c.sentSince(2)
-	if got := addresses(notes); !slices.Equal(got, []string{"gc-toolkit.mechanik", "human"}) || !strings.Contains(notes[0].Body, "cleared at 2026-11-23T21:13:42Z, after 1h. ") {
+	notes := c.sentSince(1)
+	if got := addresses(notes); !slices.Equal(got, []string{"human"}) || !strings.Contains(notes[0].Body, "cleared at 2026-11-23T21:13:42Z, after 1h. ") {
 		t.Fatalf("the pass a day after the clear mailed %+v", notes)
 	}
 	if len(out.Record.Waiting) != 0 {
 		t.Errorf("record %+v", out.Record)
 	}
 	noFailures(t, c.pass(27*time.Hour))
-	if n := len(c.Sends()); n != 4 {
-		t.Errorf("a later pass mailed %q", addresses(c.sentSince(4)))
+	if n := len(c.Sends()); n != 2 {
+		t.Errorf("a later pass mailed %q", addresses(c.sentSince(2)))
 	}
 	if led, err := readAlerts(c.state); err != nil || len(led) != 0 {
 		t.Errorf("the ledger holds %v, %v", led, err)
@@ -212,13 +199,13 @@ func TestAPromptOlderThanADayIsAlertedAtItsFirstPass(t *testing.T) {
 	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(25*time.Hour, "s-1", nudgeRefused))
 	noFailures(t, c.pass(25*time.Hour+time.Minute))
 	sends := c.Sends()
-	if got := addresses(sends); !slices.Equal(got, []string{"human", "gc-toolkit.mechanik"}) || !strings.Contains(sends[0].Body, "has waited 25h1m") {
+	if got := addresses(sends); !slices.Equal(got, []string{"human"}) || !strings.Contains(sends[0].Body, "has waited 25h1m") {
 		t.Fatalf("mailed %+v", sends)
 	}
 	c.Add(escalationEv(26*time.Hour, "s-1", nudgeRefused))
 	noFailures(t, c.pass(26*time.Hour+time.Minute))
-	if n := len(c.Sends()); n != 2 {
-		t.Errorf("the next escalation mailed %q", addresses(c.sentSince(2)))
+	if n := len(c.Sends()); n != 1 {
+		t.Errorf("the next escalation mailed %q", addresses(c.sentSince(1)))
 	}
 }
 
@@ -251,42 +238,80 @@ func TestAnEscalationForAnotherReasonSendsNothing(t *testing.T) {
 }
 
 // A send that fails fails the run, naming what was not mailed and to whom, and
-// leaves the ledger without it, so the next pass sends it and only it.
+// leaves what it owed in the ledger, so the next pass sends it and only it.
+// That holds for the alert and for the note.
 func TestAFailedSendFailsTheRunAndTheNextPassSendsIt(t *testing.T) {
 	c := newAlertCity(t)
-	c.OnSend = func(s gascity.MailSend) (gascity.MailSent, error) {
-		if s.To == "gc-toolkit.mechanik" {
-			return gascity.MailSent{}, errors.New("gc mail send gc-toolkit.mechanik did not send: exit 1: store unavailable")
-		}
-		return gascity.MailSent{ID: "m-1"}, nil
+	c.OnSend = func(gascity.MailSend) (gascity.MailSent, error) {
+		return gascity.MailSent{}, errors.New("gc mail send human did not send: exit 1: store unavailable")
 	}
 	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused))
 	out := c.pass(23 * time.Minute)
-	if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "was not mailed to gc-toolkit.mechanik") || !strings.Contains(out.Failures[0], "store unavailable") {
+	if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], `"Prompt waiting: session s-1 (gc-toolkit/gc-toolkit.polecat)" was not mailed to human`) ||
+		!strings.Contains(out.Failures[0], "store unavailable") {
 		t.Fatalf("failures %q", out.Failures)
 	}
-	if len(out.Record.Alerted) != 1 || !slices.Equal(out.Record.Alerted[0].To, []string{"human"}) {
+	if len(out.Record.Alerted) != 0 || len(out.Record.Waiting) != 1 {
 		t.Errorf("record %+v", out.Record)
 	}
 	c.OnSend = nil
 	noFailures(t, c.pass(30*time.Minute))
-	if got := addresses(c.sentSince(2)); !slices.Equal(got, []string{"gc-toolkit.mechanik"}) {
-		t.Errorf("the next pass mailed %q", got)
+	if sends := c.sentSince(1); len(sends) != 1 || !strings.HasPrefix(sends[0].Subject, "Prompt waiting:") {
+		t.Errorf("the next pass mailed %+v", sends)
 	}
 	noFailures(t, c.pass(31*time.Minute))
-	if n := len(c.Sends()); n != 3 {
-		t.Errorf("a third pass mailed %q", addresses(c.sentSince(3)))
+	if n := len(c.Sends()); n != 2 {
+		t.Errorf("a third pass mailed %q", addresses(c.sentSince(2)))
+	}
+
+	c.OnSend = func(gascity.MailSend) (gascity.MailSent, error) {
+		return gascity.MailSent{}, errors.New("gc mail send human did not send: exit 1: store unavailable")
+	}
+	c.Add(clearEv(40*time.Minute, "s-1", "tmux-a", "resolved"))
+	out = c.pass(41 * time.Minute)
+	if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], `"Prompt cleared: session s-1 (gc-toolkit/gc-toolkit.polecat)" was not mailed to human`) {
+		t.Fatalf("failures %q", out.Failures)
+	}
+	if led, err := readAlerts(c.state); err != nil || len(led) != 1 {
+		t.Errorf("after the failed note the ledger holds %v, %v", led, err)
+	}
+	c.OnSend = nil
+	noFailures(t, c.pass(42*time.Minute))
+	if sends := c.sentSince(3); len(sends) != 1 || !strings.HasPrefix(sends[0].Subject, "Prompt cleared:") {
+		t.Errorf("the next pass mailed %+v", sends)
+	}
+	if led, err := readAlerts(c.state); err != nil || len(led) != 0 {
+		t.Errorf("after the note the ledger holds %v, %v", led, err)
 	}
 }
 
-// A prompt that clears before any pass takes its escalation was never alerted,
-// so nobody is told it cleared either.
-func TestAPromptThatClearsBeforeAnyPassIsNotMailed(t *testing.T) {
+// A prompt that clears before any pass takes its escalation, or before its
+// alert's send goes through, was never alerted, so nobody is told it cleared
+// either, and it leaves the ledger.
+func TestAPromptThatClearsBeforeItsAlertIsNotMailed(t *testing.T) {
 	c := newAlertCity(t)
 	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused), clearEv(25*time.Minute, "s-1", "tmux-a", "resolved"))
 	noFailures(t, c.pass(26*time.Minute))
 	if len(c.Sends()) != 0 {
 		t.Errorf("mailed %q", addresses(c.Sends()))
+	}
+	if led, err := readAlerts(c.state); err != nil || len(led) != 0 {
+		t.Errorf("the ledger holds %v, %v", led, err)
+	}
+
+	c = newAlertCity(t)
+	c.OnSend = func(gascity.MailSend) (gascity.MailSent, error) {
+		return gascity.MailSent{}, errors.New("gc mail send human did not send: exit 1: store unavailable")
+	}
+	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused))
+	if out := c.pass(23 * time.Minute); len(out.Failures) != 1 {
+		t.Fatalf("failures %q", out.Failures)
+	}
+	c.OnSend = nil
+	c.Add(clearEv(25*time.Minute, "s-1", "tmux-a", "resolved"))
+	noFailures(t, c.pass(26*time.Minute))
+	if sends := c.sentSince(1); len(sends) != 0 {
+		t.Errorf("after the failed alert the clear mailed %+v", sends)
 	}
 	if led, err := readAlerts(c.state); err != nil || len(led) != 0 {
 		t.Errorf("the ledger holds %v, %v", led, err)
@@ -304,7 +329,7 @@ func TestAnEscalationBeforeThePromptWaitsForTheNextOne(t *testing.T) {
 	}
 	c.Add(escalationEv(50*time.Minute, "s-1", nudgeRefused))
 	noFailures(t, c.pass(51*time.Minute))
-	if got := addresses(c.Sends()); !slices.Equal(got, []string{"human", "gc-toolkit.mechanik"}) {
+	if got := addresses(c.Sends()); !slices.Equal(got, []string{"human"}) {
 		t.Errorf("mailed %q", got)
 	}
 }
@@ -317,14 +342,14 @@ func TestAReplacedPromptIsNotedAndItsSuccessorAlertedOnItsOwnEscalation(t *testi
 	noFailures(t, c.pass(23*time.Minute))
 	c.Add(clearEv(30*time.Minute, "s-1", "tmux-a", "replaced"), pendingEv(30*time.Minute, "s-1", "tmux-b"))
 	noFailures(t, c.pass(31*time.Minute))
-	notes := c.sentSince(2)
-	if len(notes) != 2 || !strings.HasPrefix(notes[0].Subject, "Prompt cleared:") || !strings.Contains(notes[0].Body, "Gas City records it replaced") {
+	notes := c.sentSince(1)
+	if len(notes) != 1 || !strings.HasPrefix(notes[0].Subject, "Prompt cleared:") || !strings.Contains(notes[0].Body, "Gas City records it replaced") {
 		t.Fatalf("mailed %+v", notes)
 	}
 	c.Add(escalationEv(84*time.Minute, "s-1", nudgeRefused))
 	noFailures(t, c.pass(85*time.Minute))
-	alerts := c.sentSince(4)
-	if len(alerts) != 2 || alerts[0].Dedup != "prompt-alert:s-1/tmux-b/4" || !strings.Contains(alerts[0].Body, "has waited 55m") {
+	alerts := c.sentSince(2)
+	if len(alerts) != 1 || alerts[0].Dedup != "prompt-alert:s-1/tmux-b/4" || !strings.Contains(alerts[0].Body, "has waited 55m") {
 		t.Errorf("mailed %+v", alerts)
 	}
 }
@@ -337,60 +362,30 @@ func TestAPromptThatComesBackIsANewIncident(t *testing.T) {
 	noFailures(t, c.pass(23*time.Minute))
 	c.Add(clearEv(30*time.Minute, "s-1", "tmux-a", "resolved"))
 	noFailures(t, c.pass(31*time.Minute))
-	if len(c.Sends()) != 4 {
+	if len(c.Sends()) != 2 {
 		t.Fatalf("the alert and its note mailed %q", addresses(c.Sends()))
 	}
 	c.Add(pendingEv(60*time.Minute, "s-1", "tmux-a"), escalationEv(82*time.Minute, "s-1", nudgeRefused))
 	noFailures(t, c.pass(83*time.Minute))
-	alerts := c.sentSince(4)
-	if len(alerts) != 2 || alerts[0].Dedup != "prompt-alert:s-1/tmux-a/4" {
+	alerts := c.sentSince(2)
+	if len(alerts) != 1 || alerts[0].Dedup != "prompt-alert:s-1/tmux-a/4" {
 		t.Errorf("mailed %+v", alerts)
 	}
 }
 
-// An escalation recipient other than human has its turn requested, as core's
-// escalate.sh requests it, and a copy never does. An agent that is the
-// escalation recipient gets the message once.
-func TestOnlyTheEscalationRecipientIsWoken(t *testing.T) {
+// An escalation recipient other than human gets the alert and the note in its
+// own mailbox, alone, and each requests its turn, as core's escalate.sh
+// requests one.
+func TestAnEscalationRecipientOtherThanHumanIsWoken(t *testing.T) {
 	c := newAlertCity(t)
 	c.recipient = "gc-toolkit.mayor"
 	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused))
 	noFailures(t, c.pass(23*time.Minute))
+	c.Add(clearEv(30*time.Minute, "s-1", "tmux-a", "resolved"))
+	noFailures(t, c.pass(31*time.Minute))
 	sends := c.Sends()
-	if len(sends) != 2 || sends[0].To != "gc-toolkit.mayor" || !sends[0].Notify || sends[1].To != "gc-toolkit.mechanik" || sends[1].Notify {
+	if got := addresses(sends); !slices.Equal(got, []string{"gc-toolkit.mayor", "gc-toolkit.mayor"}) || !sends[0].Notify || !sends[1].Notify {
 		t.Errorf("mailed %+v", sends)
-	}
-	c = newAlertCity(t)
-	c.recipient = "gc-toolkit.mechanik"
-	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused))
-	noFailures(t, c.pass(23*time.Minute))
-	if sends := c.Sends(); len(sends) != 1 || sends[0].To != "gc-toolkit.mechanik" || !sends[0].Notify {
-		t.Errorf("mailed %+v", sends)
-	}
-}
-
-// An agent the roster does not name, or a roster that does not read, fails
-// the copy and the run, and the escalation recipient is mailed all the same.
-func TestACopyWithNoAddressFailsTheRunAlone(t *testing.T) {
-	c := newAlertCity(t)
-	c.agents = []string{"mechanik", "nobody"}
-	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused))
-	out := c.pass(23 * time.Minute)
-	if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "names no agent nobody") {
-		t.Errorf("failures %q", out.Failures)
-	}
-	if got := addresses(c.Sends()); !slices.Equal(got, []string{"human", "gc-toolkit.mechanik"}) {
-		t.Errorf("mailed %q", got)
-	}
-	c = newAlertCity(t)
-	c.AgentsErr = errors.New("gc agent list did not read the city's roster")
-	c.Add(pendingEv(0, "s-1", "tmux-a"), escalationEv(22*time.Minute, "s-1", nudgeRefused))
-	out = c.pass(23 * time.Minute)
-	if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "roster did not read") {
-		t.Errorf("failures %q", out.Failures)
-	}
-	if got := addresses(c.Sends()); !slices.Equal(got, []string{"human"}) {
-		t.Errorf("mailed %q", got)
 	}
 }
 
@@ -401,7 +396,7 @@ func TestAQuestionsMailGivesItsOptions(t *testing.T) {
 		`{"session_id":"s-1","request_id":"tmux-question-1","kind":"question","prompt":"Apply the four clear ones?","options":["Apply all four (Recommended)","Not today"],"metadata":{"header":"Piece 1 of 3","source":"tmux"}}`)},
 		escalationEv(22*time.Minute, "s-1", nudgeRefused))
 	noFailures(t, c.pass(23*time.Minute))
-	if sends := c.Sends(); len(sends) != 2 || !strings.Contains(sends[0].Body,
+	if sends := c.Sends(); len(sends) != 1 || !strings.Contains(sends[0].Body,
 		"Kind: question\nHeader: Piece 1 of 3\nQuestion: Apply the four clear ones?\nOptions:\n  1. Apply all four (Recommended)\n  2. Not today\n") {
 		t.Errorf("mailed %+v", sends)
 	}
@@ -416,7 +411,7 @@ func TestALongCommandIsCut(t *testing.T) {
 		escalationEv(22*time.Minute, "s-1", nudgeRefused))
 	noFailures(t, c.pass(23*time.Minute))
 	want := "Command: " + strings.Repeat("é", CommandCap) + fmt.Sprintf("… (cut at %d characters)\n", CommandCap)
-	if sends := c.Sends(); len(sends) != 2 || !strings.Contains(sends[0].Body, want) {
+	if sends := c.Sends(); len(sends) != 1 || !strings.Contains(sends[0].Body, want) {
 		t.Errorf("mailed %+v", sends)
 	}
 }
@@ -458,8 +453,8 @@ func TestAnUnreadPromptsReadOpensNothingNew(t *testing.T) {
 	if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "no new prompt was alerted") {
 		t.Errorf("failures %q", out.Failures)
 	}
-	sends := c.sentSince(2)
-	if len(sends) != 2 || !strings.HasPrefix(sends[0].Subject, "Prompt cleared: session s-1") {
+	sends := c.sentSince(1)
+	if len(sends) != 1 || !strings.HasPrefix(sends[0].Subject, "Prompt cleared: session s-1") {
 		t.Errorf("mailed %+v", sends)
 	}
 }
