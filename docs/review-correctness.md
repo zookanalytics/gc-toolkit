@@ -277,10 +277,9 @@ helm-svc, so its Go tests are all that test helm's Go code.
   record, and every direct landing's record is a `gctk lifecycle` write, which
   `lifecycle.sh` execs with no shell fallback. So a gctk defect reaches every
   landing in the city.
-- **One meaning, several lists.** `lifecycle/lifecycle.toml` declares the
-  postures. prstatus carries them as its `knownPosture` switch, and
-  `lifecycle.test.sh` holds it to the TOML. `prstatus.Derive` reads a recorded
-  posture it does not know as needs-attention.
+- **One meaning, several lists.** `services/gctk/pr/record` declares the
+  pending record's values. `doctor/check-state-space` carries them as
+  `RECORD_STATES`, and its `run.test.sh` holds that copy to the Go file.
 - **A port reads what its script read.** gctk reads bead fields the way jq
   does. `Bead.Meta` in `internal/gcbd/gcbd.go` stringifies a scalar as
   `(v // "") | tostring` would, so a metadata number reads as its digits, and
@@ -288,11 +287,13 @@ helm-svc, so its Go tests are all that test helm's Go code.
   assertion where jq would raise an error fails open, so the unreadable case is
   fixtured. `Scrub`'s match with the shell helper is
   pinned only by `gcbd_test.go`.
-- **Reads through the supervisor API.** `gcbd.Show` reads through the
+- **Reads through the supervisor API.** `gcbd.ShowCached` reads through the
   supervisor API, whose bead payload carries no notes and whose cached answer
-  can lag a write just made, so a read that verifies a write, or one that needs
-  notes, uses `ShowDirect`. A bead that cannot be read comes back nil, and the
-  caller refuses to act rather than read it as empty.
+  can lag a write just made, so only a read that a stale answer cannot mislead
+  takes it, and says why where it does. A read that decides a write or a merge,
+  or needs notes, uses `gcbd.Show`, which forks `gc bd`. A bead that cannot be
+  read comes back nil, and the caller refuses to act rather than read it as
+  empty.
 - **Child process groups.** `Run` in `internal/rig/run.go` runs the rig's
   check commands in a process group of its own, out of reach of the order
   runner's group stop. A SIGTERM or SIGINT that reaches gctk during the call
