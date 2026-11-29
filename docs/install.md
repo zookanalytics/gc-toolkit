@@ -270,7 +270,8 @@ keeps it current once per clone:
 assets/scripts/render-seed-audit.sh --install-hook
 ```
 
-Without the hook, a commit carries no render of the inputs it changes.
+Without the hook, a commit carries the renders of the inputs it changes only if
+they are rendered and staged by hand.
 
 The hook keeps a branch current against its own base, which is not the same as
 keeping the landing branch current: the artifact is rendered from the whole
