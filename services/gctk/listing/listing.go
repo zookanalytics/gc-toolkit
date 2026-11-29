@@ -421,5 +421,5 @@ func blocksOf(r *ledger.Record) ([]string, error) {
 func blockerOf(r *ledger.Record) person.Blocker {
 	return person.Blocker{ID: r.ID, Title: r.Title(), Status: r.Status(), IssueType: r.IssueType(),
 		AwaitType: r.AwaitType(), AwaitID: r.AwaitID(), Assignee: r.Assignee(), ClosedAt: r.ClosedAt(),
-		Metadata: r.Rendered()}
+		Labels: r.Labels(), Metadata: r.Rendered()}
 }
