@@ -3784,7 +3784,8 @@ conversations_about() {
         (if .closed != null then "  \(.closed.said)" else empty end),
         (if (.conversations | length) == 0 then "  no open conversation"
          else (.conversations[] | "  \(.readiness)\(if .session.attached == true then " (attached)" else "" end)\t\(.id)\t\(.title)") end),
-        (.holds[] | "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)"),
+        (.holds[] | if .held == "waiting-on-pr" then "  waits on the PR of \(.id) — \(.title)"
+            else "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)" end),
         (if .holds_read then empty else "  what holds it did not read" end)'
 }
 

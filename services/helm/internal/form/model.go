@@ -516,7 +516,11 @@ func (m *Model) contextRows() []contextRow {
 		if h.ID == "" {
 			continue // no bead to choose: heldLines shows it
 		}
-		rows = append(rows, contextRow{kind: "hold", id: h.ID, held: h.Held, label: fmt.Sprintf("%s  held: %s — %s (becomes the subject)", h.ID, h.Held, h.Title)})
+		what := "held: " + h.Held
+		if h.Held == "waiting-on-pr" { // a status, so no held: value
+			what = "the PR it waits on"
+		}
+		rows = append(rows, contextRow{kind: "hold", id: h.ID, held: h.Held, label: fmt.Sprintf("%s  %s — %s (becomes the subject)", h.ID, what, h.Title)})
 	}
 	return rows
 }
