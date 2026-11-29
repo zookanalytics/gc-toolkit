@@ -552,7 +552,8 @@ assert_out "quotes gctk's refusal" "lint: gctk rig pre-existing lint refused the
 # --- 4e. a run that replaced the record after this script read it ------------
 # judged gives gctk the record this script read, so the mark of the fail that
 # replaced it holds nothing here. The shim's --check prints the record as read
-# before the other run replaced it, as in the window between the two calls.
+# before the other run replaced it, as in the window between this script's
+# --check read and its mark question.
 reset_env; VAR_LINT=false; green; record "$WT" lint --command false
 export STALE_LINT; STALE_LINT=$(recorded lint)
 record "$WT" lint --command 'exit 3'

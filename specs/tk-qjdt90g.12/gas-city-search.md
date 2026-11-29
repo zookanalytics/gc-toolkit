@@ -7,13 +7,15 @@ description: The Gas City and bd primitives read for `gctk rig pre-existing`, wh
 
 Read on 2026-11-26 at `gastownhall/gascity` main d38ec7842f8d,
 `gastownhall/gascity-packs` main 44b9db7168f6, and bd v1.3.4, the release the
-city runs. The change adds two verbs and moves five existing keys,
-`rig_check_pre_existing.<check>`, from shell into gctk's rig domain. The mark
-itself is not new: [specs/tk-23q3ytl/gas-city-search.md](../tk-23q3ytl/gas-city-search.md)
+city runs. The change adds the verbs `gctk rig pre-existing` and
+`gctk bead carrier`. It moves the existing keys
+`rig_check_pre_existing.<check>`, one for each of test, lint, typecheck, setup
+and build, from shell into gctk's rig domain. The mark itself is not new:
+[specs/tk-23q3ytl/gas-city-search.md](../tk-23q3ytl/gas-city-search.md)
 searched for a primitive that records a judged fail, at earlier commits, and
 found none. This search re-reads what that one rests on at the heads above,
-and adds the two needs the move brings: whether a tracker is still open, and
-which store a check loop's condition can read.
+and adds the needs the move brings: whether a tracker is still open, and which
+store a check loop's condition can read.
 
 ## A recorded fail marked pre-existing
 
@@ -46,13 +48,14 @@ heading (`cmd/bd/show_refs.go`), and a listing's tree names the edge
 `duplicates` or `superseded-by` (`cmd/bd/list_tree_deps.go`). `bd duplicates`
 groups beads by identical content, which is another question. No bd read
 follows a chain of such edges to the bead that carries the work now: bd's other
-uses of the two types label them for display (`cmd/bd/dep_relation.go`).
-Nothing in Gas City reads either type. At d38ec7842f8d the only string literal
-in its Go outside tests that names one is `"duplicates"`, a bd verb in
-`cmd/gc/bd_split_allowlist.go`'s list, which
+uses of the `duplicates` and `supersedes` types label them for display
+(`cmd/bd/dep_relation.go`). Nothing in Gas City reads either type. At
+d38ec7842f8d the only string literal in its Go outside tests that names one is
+`"duplicates"`, a bd verb in `cmd/gc/bd_split_allowlist.go`'s list, which
 `git grep -F -e '"duplicates"' -e '"supersedes"' d38ec7842f8d -- '*.go' ':!*_test.go'`
-finds. Elsewhere in its Go the two words occur only in prose, such as
-comments, and no script, formula or skill of its packs names either type.
+finds. Elsewhere in its Go the words `duplicates` and `supersedes` occur only
+in prose, such as comments, and no script, formula or skill of its packs names
+either type.
 
 So `gctk bead carrier` follows the chain, one read of each bead's listing row,
 which carries an edge into another store where a `bd show` row leaves it out.

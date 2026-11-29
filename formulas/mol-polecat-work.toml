@@ -453,8 +453,8 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" rig pre-existing "<test, lint, typecheck, setup or build: the red check>" --bead "<the work bead>" --commit "<git rev-parse HEAD>" --tracker "<the tracker id of each failure in it, space-separated>"
 ```
-The exit condition takes the mark in place of a passing record while both of
-these hold:
+The exit condition takes the mark in place of a passing record while each of
+these holds:
 - the record the mark names is still the record at this HEAD;
 - a tracker the mark names is open.
 
@@ -488,9 +488,9 @@ Never close the work bead, and never close the `self-review` control bead: the
 orchestrator closes the control when the loop converges or its last attempt
 fails.
 
-**Exit criteria (for the loop, not for you):** the loop ends in either of two
+**Exit criteria (for the loop, not for you):** the loop ends in one of these
 ways.
-- It converges when both of these hold:
+- It converges when each of these holds:
   - each check passes at HEAD;
   - this iteration bead is closed.
 - It stops when step 5 declines the last attempt.
