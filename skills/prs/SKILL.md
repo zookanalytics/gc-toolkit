@@ -125,7 +125,7 @@ instead (the waits skill), and never file it under the anchor (the work skill).
 
 Before the PR opens, its anchor is the work itself, and a gate on it holds the
 PR's opening as well as its merge, because the refinery, which opens the PR,
-takes no bead that a gate holds (`refinery-find-work.sh`). That holds work back
+takes no bead that a gate holds (`gctk refinery next`). That holds work back
 for a ruling that must come before anyone sees the PR, such as whether the
 change may be published at all. A check a person makes on the open PR, such as a
 look at its preview, or an action its merge waits for, such as storing a secret
