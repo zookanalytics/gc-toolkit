@@ -193,8 +193,8 @@ performer; the full transition table with writers is
    a person's comment or a conflict with the target, is filed as an ask, and
    only the PR's review run takes it. A changed head that such an ask holds
    goes to the run before the refinery: the landing order records the PR
-   pending at that head and pours the run, and the refinery validates the head
-   the run leaves. A run puts a question to a person in one
+   pending at that head and pours the run, and the refinery validates a head
+   the run pushes. A run puts a question to a person in one
    place, a human gate on the PR's bead, which the person answers on the board
    as any gate. A person's comment made while the question is open is feedback
    like any other, and the landing order pours a run for it while the gate

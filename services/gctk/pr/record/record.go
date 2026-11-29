@@ -30,9 +30,11 @@ const (
 	Pending = "pull_request_pending"
 	// HeadChanged: the PR is open at a head the refinery has not validated. The
 	// bead is open and keeps the marker until the landing order hands the head
-	// to the refinery, which validates it: the order assigns the bead to the
-	// refinery once no withdrawal and no review run holds the head, and wakes
-	// it once nothing else holds the bead but conversations and asks.
+	// on. The order assigns the bead to the refinery once no withdrawal and no
+	// review run holds the head, and once nothing else holds the bead but
+	// conversations and asks, it wakes the refinery to validate the head, or,
+	// when an ask a review run can take holds the head, records it pending for
+	// that run (Pending).
 	HeadChanged = "pull_request_head_changed"
 	// Merged: the PR merged the validated head, and the merge commit is on the
 	// target. The bead is closed.

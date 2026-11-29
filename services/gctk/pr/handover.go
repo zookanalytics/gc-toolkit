@@ -55,11 +55,13 @@ import (
 // the refinery's validation of a head the run then replaces is spent for
 // nothing. So when the refinery could take such a head, the run records the PR
 // pending at that head in place of the wake, and its next run pours the review
-// run that takes the ask. The refinery validates the head the review run
-// leaves, through this hand-over once the run ends. A run records no error for
-// a hand-over it could not finish: the marker stays on the bead, and the next
-// run finds the same changed head, or the same half-written record, and hands
-// it over (specs/tk-1tfzr71.149/design.md, section 11).
+// run that takes the ask. A head the review run pushes comes to this hand-over
+// once the run ends. A head the run leaves as it was, because it answers its
+// asks with no push, merges with no refinery validation, as
+// docs/state-machine.md says of a head on the pending record. A run records no
+// error for a hand-over it could not finish: the marker stays on the bead, and
+// the next run finds the same changed head, or the same half-written record,
+// and hands it over (specs/tk-1tfzr71.149/design.md, section 11).
 
 // handover is what holds a bead whose changed head or half-written record the
 // run would hand to the refinery. holds are its merge holds, the conversations
@@ -197,13 +199,13 @@ func (u *run) keepOwed(s state, detail string, h handover) RunOutcome {
 }
 
 // recordForRun records the PR pending at head, the head it is open at, in place
-// of the refinery's wake, for the review run that takes the asks h names, which
-// replaces that head: the bead blocked and assigned to nobody with the marker,
-// as a publication leaves it (record.Publish), so the order's next run pours
-// that run (admit). The refinery validates the head the run leaves, through the
-// hand-over a changed head gets once the run ends. It reports false, and writes
-// nothing, when the record does not name its PR whole, and the caller hands the
-// head to the refinery instead.
+// of the refinery's wake, for the review run that takes the asks h names: the
+// bead blocked and assigned to nobody with the marker, as a publication leaves
+// it (record.Publish), so the order's next run pours that run (admit). A head
+// the run pushes gets the hand-over a changed head gets once the run ends, and
+// a head it leaves as it was merges with no refinery validation. It reports
+// false, and writes nothing, when the record does not name its PR whole, and
+// the caller hands the head to the refinery instead.
 func (u *run) recordForRun(s state, head, detail string, h handover) (RunOutcome, bool) {
 	n, err := strconv.Atoi(s.rec.Number)
 	p := record.Publication{URL: firstOf(s.rec.URL, s.rec.ExistingPR), Repo: s.rec.Repo, Number: n, Head: head, Target: s.rec.Target}
@@ -216,9 +218,9 @@ func (u *run) recordForRun(s state, head, detail string, h handover) (RunOutcome
 	}
 	w := u.Ledger.Write(s.id)
 	record.Publish(w, p)
-	return u.commit(s, w, RunOutcome{Bead: s.id, Action: ActRequeued, Detail: fmt.Sprintf("%s; %s%s %s open, and "+
-		"the review run that takes %s replaces the head, so the PR is recorded pending at %s for that run in place of "+
-		"the refinery's wake, and the refinery validates the head the run leaves", detail, noun,
+	return u.commit(s, w, RunOutcome{Bead: s.id, Action: ActRequeued, Detail: fmt.Sprintf("%s; %s%s %s open for "+
+		"the review run that takes %s, so the PR is recorded pending at %s for that run in place of the refinery's "+
+		"wake, and the refinery validates only a head that run pushes", detail, noun,
 		strings.Join(h.asks, ", "), verb, them, head)}), true
 }
 
