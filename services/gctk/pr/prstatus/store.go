@@ -85,7 +85,7 @@ func (s ledgerStore) Blockers(ids []string) (map[string][]person.Blocker, error)
 			if r, ok := farRecs[x]; ok {
 				out[id] = append(out[id], person.Blocker{ID: r.ID, Title: r.Title(), Status: r.Status(),
 					IssueType: r.IssueType(), AwaitType: r.AwaitType(), AwaitID: r.AwaitID(), Assignee: r.Assignee(),
-					ClosedAt: r.ClosedAt(), Record: r})
+					Labels: r.Labels(), ClosedAt: r.ClosedAt(), Record: r})
 			}
 		}
 	}

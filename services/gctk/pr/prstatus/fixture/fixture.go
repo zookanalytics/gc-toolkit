@@ -33,6 +33,7 @@ type Bead struct {
 	IssueType string            `json:"issue_type,omitempty"`
 	AwaitType string            `json:"await_type,omitempty"`
 	Assignee  string            `json:"assignee,omitempty"`
+	Labels    []string          `json:"labels,omitempty"`
 	Metadata  map[string]string `json:"metadata,omitempty"`
 	WaitsOn   []string          `json:"waits_on,omitempty"`
 	Tracks    []string          `json:"tracks,omitempty"`
@@ -85,7 +86,7 @@ func NewStore(beads []Bead) prstatus.Store {
 	s := fake.New()
 	for _, b := range beads {
 		row := fake.Bead{ID: b.ID, Title: b.Title, Status: b.Status, IssueType: b.IssueType, AwaitType: b.AwaitType,
-			Assignee: b.Assignee, Metadata: b.Metadata}
+			Assignee: b.Assignee, Labels: b.Labels, Metadata: b.Metadata}
 		for _, w := range b.WaitsOn {
 			row.Edges = append(row.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: w})
 		}

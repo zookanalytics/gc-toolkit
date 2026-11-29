@@ -237,6 +237,9 @@ func storeRow(b fixture.Bead) map[string]any {
 			row[k] = v
 		}
 	}
+	if len(b.Labels) > 0 {
+		row["labels"] = b.Labels
+	}
 	deps := []any{}
 	for _, edge := range []struct {
 		kind string

@@ -45,10 +45,14 @@ func rowIDs(rows []*prstatus.Row) []string {
 // The Store over the ledger reads each bead named, closed ones among them; the
 // beads that name an anchor at the statuses asked for, as bd's listing shows
 // them, closed ones only when asked; and the far bead of each blocks edge with
-// what a gate was filed under, when a bead closed and its record, leaving out
-// an edge into another store. A bead it does not hold has no edges to read.
+// what a gate was filed under, when a bead closed, its labels, which
+// person.Clears reads bd's human label from, and its record, leaving out an
+// edge into another store. A bead it does not hold has no edges to read.
 func TestOverReadsTheStore(t *testing.T) {
-	s := prstatus.Over(ledger.New(anchoredStore()))
+	st := anchoredStore()
+	st.Put(fake.Bead{ID: "tk-rw", Title: "rework the change", Status: "in_progress", IssueType: "task",
+		Labels: []string{"later", "human"}, Metadata: map[string]string{"anchor_bead": "tk-a"}})
+	s := prstatus.Over(ledger.New(st))
 	rows, err := s.Beads([]string{"tk-a", "tk-done", "tk-gone"})
 	if err != nil || len(rows) != 2 || rows["tk-a"] == nil || rows["tk-done"] == nil {
 		t.Errorf("Beads = %v, %v; want tk-a and the closed tk-done", rows, err)
@@ -84,6 +88,9 @@ func TestOverReadsTheStore(t *testing.T) {
 	}
 	if r := got["tk-a"][1]; r.Status != "closed" || r.ClosedAt != "2026-11-20T10:00:00Z" {
 		t.Errorf("the run reads %+v; want it closed, with its close time", r)
+	}
+	if rw := got["tk-a"][2]; !slices.Equal(rw.Labels, []string{"later", "human"}) {
+		t.Errorf("the rework reads the labels %v; want its own", rw.Labels)
 	}
 	if _, err := s.Blockers([]string{"tk-gone"}); err == nil {
 		t.Error("a bead the store does not hold read as one with no blockers")
