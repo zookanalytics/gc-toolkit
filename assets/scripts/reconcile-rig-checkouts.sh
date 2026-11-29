@@ -116,14 +116,23 @@ resolve_subject() {
     fi
 }
 
-# pack_source <rel> — whether the city's config imports a pack from <rel>, a
-# path inside the city, or from a folder under it.
+# pack_source <path> — whether the city's config imports a pack from the
+# checkout at <path>, or from a folder in it. It loads the config to read the
+# import sources as gc parses them, and resolves each as Gas City resolves a
+# source that city.toml or pack.toml declares (resolveConfigPath,
+# internal/config/compose.go): one that starts with // and any other relative
+# one from the city's root. An absolute source is passed over, because it names
+# the live checkout from the copy too, so the copy cannot put the incoming tree
+# in its place.
 pack_source() {
-    local source
+    local checkout source
+    checkout=$(cd -P -- "$1" 2>/dev/null && pwd) || return 1
     while IFS= read -r source; do
-        case "$source" in "$1" | "$1"/*) return 0 ;; esac
-    done < <(sed -n 's/^[[:space:]]*source[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
-        "$CITY_DIR/city.toml" "$CITY_DIR/pack.toml" 2>/dev/null)
+        case "$source" in //*) source="${source#//}" ;; /*) continue ;; esac
+        source=$(cd -P -- "$CITY_DIR/$source" 2>/dev/null && pwd) || continue
+        case "$source" in "$checkout" | "$checkout"/*) return 0 ;; esac
+    done < <(gc config show --json --city "$CITY_DIR" 2>/dev/null | jq -r '.config
+        | (.Imports // {} | .[].Source), (.Rigs // [] | .[].Imports // {} | .[].Source) | strings' 2>/dev/null)
     return 1
 }
 
@@ -147,9 +156,9 @@ config_refusal() {
     local path="$1" remote="$2" rel head next scratch said=""
     [ -n "$CITY_DIR" ] && [ -f "$CITY_DIR/city.toml" ] || return 0
     case "$path" in "$CITY_DIR"/*) rel="${path#"$CITY_DIR"/}" ;; *) return 0 ;; esac
-    pack_source "$rel" || return 0
     head=$(git -C "$path" rev-parse HEAD 2>/dev/null) && next=$(git -C "$path" rev-parse "$remote" 2>/dev/null) || return 0
     [ "$head" != "$next" ] && git -C "$path" merge-base --is-ancestor "$head" "$next" 2>/dev/null || return 0
+    pack_source "$path" || return 0
     scratch=$(mktemp -d "${TMPDIR:-/tmp}/reconcile-config.XXXXXX") || return 0
     if scratch_city "$scratch/next" "$path" "$rel" "$next" \
         && ! said=$(gc config show --validate --city "$scratch/next" 2>&1 >/dev/null) \
