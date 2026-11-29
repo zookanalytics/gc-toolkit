@@ -131,10 +131,10 @@ the ruling's reason, and only that sentence, so the answer on the PR shows why
 the change owes the fix.
 
 A point that shows the change falls short of a stated requirement is must-fix,
-whatever grade its source gives it, and never deferred: the round makes its fix
-wherever its code sits, in code the PR does not touch too. A summary that
-discloses the gap beside a bead filed for the rest does not meet the
-requirement.
+whatever grade its source gives it. Such a point is never deferred. The round
+makes its fix wherever its code sits, in code the PR does not touch too. A
+summary that discloses the gap beside a bead filed for the rest does not meet
+the requirement.
 
 Put the point to the operator as a question instead (A question only a person
 can answer, below) in either of these cases:
@@ -146,7 +146,7 @@ can answer, below) in either of these cases:
 The question quotes the requirement's sentence and asks whether the PR waits
 until it meets the requirement or the requirement leaves what the change
 promises. The round never drops a stated requirement on its own, in a fix for
-another point too: when the fix a point needs would leave a stated requirement
+another point too. When the fix a point needs would leave a stated requirement
 unmet, put that point to the operator as the same question.
 
 The change does not promise either of these, and a fix for one that reaches
