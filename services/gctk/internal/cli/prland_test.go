@@ -237,13 +237,13 @@ func TestTheRefinerysWakeWakesThenNudgesThroughTheRuntime(t *testing.T) {
 	}
 	rt := &gcfake.Runtime{}
 	w := wakes{rt: rt}
-	if err := w.Wake(context.Background(), "rig/gc-toolkit.refinery", "PR head changed on tk-1. Run 'gc prime'."); err != nil {
+	if err := w.Wake(context.Background(), "rig/gc-toolkit.refinery", "PR head changed on tk-1. Check the merge queue and begin processing."); err != nil {
 		t.Fatal(err)
 	}
 	if got := rt.Wakes(); !slices.Equal(got, []string{"rig/gc-toolkit.refinery"}) {
 		t.Fatalf("woke %q", got)
 	}
-	want := gcfake.Nudge{Session: "rig/gc-toolkit.refinery", Message: "PR head changed on tk-1. Run 'gc prime'."}
+	want := gcfake.Nudge{Session: "rig/gc-toolkit.refinery", Message: "PR head changed on tk-1. Check the merge queue and begin processing."}
 	if got := rt.Nudges(); !slices.Equal(got, []gcfake.Nudge{want}) {
 		t.Fatalf("nudged %+v", got)
 	}
