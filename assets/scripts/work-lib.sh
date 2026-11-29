@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # work-lib.sh — what mol-polecat-work's step scripts share, with the test of a
-# branch's writer that the refinery's find-work reads too. Sourced, never
-# executed.
+# branch's writer, which the refinery's search applies in Go too. Sourced,
+# never executed.
 #
 # A step script reads its work bead once, through work_read, and passes the
 # fields along. Gas City leaves the bead a run works open and unassigned, and a
@@ -156,9 +156,10 @@ work_bd() { gc bd "$@"; }
 # in_progress claim. A bead open under a live name is handed off, not written,
 # and a list that cannot be read proves nobody gone. work-setup.sh waits behind
 # a sibling whose tree holds the branch while this finds the sibling writing.
-# The refinery's find-work counts a bead that waits on the one it would take as
-# a writer of that one's branch only while this finds it writing, since it
-# cannot start before that one closes.
+# The refinery's search (gctk refinery next, refinery.Search.writing in Go)
+# counts a bead that waits on the one it would take as a writer of that one's
+# branch only while the same test finds it writing, since it cannot start
+# before that one closes.
 work_writing() { # <bead> <status> <assignee>
   local runs
   runs=$(run_lib runs work_bd "$1") || return 2
@@ -191,8 +192,11 @@ work_held_by_proof() {
   [ -z "$live" ] || why="$why; a run works it ($live)"
   route=$(work_meta gc.routed_to)
   [ -z "$(printf '%s' "$route" | tr -d '[:space:]')" ] || why="$why; it is routed to $route"
-  claimed=$(gc hook current --id-only </dev/null 2>/dev/null) || claimed=""
-  [ "$claimed" = "$WORK_HELD_BY" ] || why="$why; gc hook current names ${claimed:-no bead}, not $WORK_HELD_BY"
+  if ! claimed=$(gc hook current --id-only </dev/null) || [ -z "$claimed" ]; then
+    why="$why; gc hook current names no bead, not $WORK_HELD_BY"
+  elif [ "$claimed" != "$WORK_HELD_BY" ]; then
+    why="$why; gc hook current names $claimed, not $WORK_HELD_BY"
+  fi
   printf '%s' "$WORK_ROW" | jq -e --arg c "$WORK_HELD_BY" \
       'any(.[0].dependencies[]?; (.id // "") == $c and (.dependency_type // "") == "blocks")' >/dev/null 2>&1 \
     || why="$why; it has no blocks edge onto $WORK_HELD_BY"
