@@ -1130,9 +1130,9 @@ conversation_reply() {
 # (skills/converse-hold), and the lift stands for that sitting: open, completing
 # a conversation a sitting has taken, leaves the hold as that sitting left it.
 # The edge holds only the anchor: a review or a rework is a bead of its own that
-# the anchor waits on, and goes on while the merge waits. Before
-# a PR opens, the anchor is the work itself, which the edge would stop, so only
-# an open PR's anchor takes one.
+# the anchor waits on, and goes on while the merge waits. Before a PR opens, the
+# anchor is the work itself, which the edge would stop, so only an open PR's
+# anchor takes one.
 
 # subject_anchor <subject-row> — the anchor a conversation about the subject
 # would hold the merge of: the subject itself when it is an anchor (it carries a

@@ -117,16 +117,15 @@ finding, raised under the angle that names its cause.
   the code is complex or the comment is making a simple thing look complex.
 - **The PR's title and summary** — the PR's summary is where the merge is
   decided, so it accounts for the whole diff you read, and its title names what
-  the diff does, by the skill `gc-toolkit.commit-conventions`. Judge the ones
-  the anchor records, whether or not a PR page exists: the PR's title is
-  composed from the anchor's title, and `gctk pr summary <anchor>` prints its
-  summary, or nothing when it records none, and then the PR carries the
-  anchor's description. The refinery brings the PR's title and body to that
-  record at each head it takes, and so does each review round's push, so a page
-  that lags the record is no finding. A summary that does not state what the
-  whole diff does is a finding, and so is a title that misnames it. A false one
-  blocks, and one that is true but merely weak is a P2. A finding on either
-  takes `anchor <id> / PR summary` or `anchor <id> / title` as its locus.
+  the diff does, by the skill `gc-toolkit.commit-conventions`. Judge the title
+  and summary the anchor records, whether or not a PR page exists. The PR's
+  title is composed from the anchor's title. `gctk pr summary <anchor>` prints
+  the anchor's summary. When it prints nothing, judge the anchor's description,
+  which the PR then carries. A page that lags that record is no finding. A
+  summary that does not state what the whole diff does is a finding, and so is
+  a title that misnames it. A false one blocks, and one that is true but merely
+  weak is a P2. A finding on either takes `anchor <id> / PR summary` or
+  `anchor <id> / title` as its locus.
 - **Work-quality standards** — hold the diff's output (code, comments,
   docs) to the "Standards for what you produce" entries of the work-quality
   fragments, which this skill carries in its `references/` directory as

@@ -100,19 +100,23 @@ under [the board's composition](docs/gctk-architecture.md#compositions) in
 gctk-architecture.md. Tooling that runs only on this repository, such as its
 lint detectors and its test runner, is outside this rule.
 
-A script that already exists takes a fix in place: the lines that correct what
-the script does, adding no verb, mode or key to it. A new function in a shared
-shell library, or a reader that several scripts move onto, is growth, whatever
-the change calls itself. So is a new decision inside one script, with reads,
-writes or edge changes of its own. A change that needs more from a script grows
-it only where gctk cannot hold the growth or is inappropriate for it. Otherwise
-the change moves the intent it extends into gctk whole, by the
+A script that already exists takes a fix in place. A fix in place is the lines
+that correct what the script does. It adds no verb, mode or key to the script.
+Each of these is growth, whatever the change calls itself:
+
+- A new function in a shared shell library.
+- A reader that several scripts move onto.
+- A new decision inside one script, with reads, writes or edge changes of its
+  own.
+
+A change that needs more from a script grows it only where gctk cannot hold the
+growth or is inappropriate for it. Otherwise the change moves the intent it
+extends into gctk whole, by the
 [rules a domain move follows](docs/gctk-architecture.md#the-rules-a-domain-move-follows),
-or waits on a bead that already moves that intent. Where gctk already holds
-part of the intent a fix corrects, such as a key it declares or a record it
-writes for that intent, gctk can hold the rest, so the fix moves the intent
-into gctk whole in the same way. Code the deletion plan retires takes neither a
-fix nor growth, because it
+or waits on a bead that already moves that intent. When gctk already holds part
+of the intent a fix corrects, such as a key it declares or a record it writes
+for that intent, the fix moves that intent into gctk whole in the same way.
+Code the deletion plan retires takes neither a fix nor growth, because it
 [gets no new work](#code-the-deletion-plan-retires-gets-no-new-work).
 
 Logic gctk cannot hold includes the build that produces its own binary, and

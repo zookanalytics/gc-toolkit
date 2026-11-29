@@ -79,15 +79,16 @@ restamp as much as the first. Work that waits for the PR depends on its anchor:
 gc bd dep list <anchor> --direction=up --type blocks --json
 ```
 
-A dependent that carries `gc.dispatch_when_ready` is armed: once the anchor
-closes on landing and nothing else holds it, it is slung to the pool or agent
-that key names, on the formula its `gc.dispatch_when_ready_args` names, or the
-target's default when that names none. The brief names each one and what it
+A dependent that carries `gc.dispatch_when_ready` is armed. Once nothing holds
+it, it is slung to the pool or agent that key names. So the anchor's landing
+starts it only when the anchor is the last thing it waits on. It runs the
+formula `gc.dispatch_when_ready_args` names. When that key names none, it runs
+the target's default formula. The brief names each armed dependent and what it
 does. A dependent with no arm starts nothing on its own.
 
 An action only the operator can take before the merge, such as setting a value
 in a service the branch deploys to, is a human gate on the anchor (the prs
-skill, "Hold its merge"), and the brief names the gate. A line in the summary
+skill, "Hold its merge"). The brief names that gate. A line in the summary
 holds nothing.
 
 **The account of the diff follows the brief**: the behavior before, the behavior
