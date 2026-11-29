@@ -573,7 +573,14 @@ hasF "$TMP/pm.missing" "judge the change against the anchor's stated problem alo
 hasF "$TMP/pm.missing" 'no finding asks the change to add it' "…asks the change for no page"
 hasF "$TMP/pm.missing" '`docs/product-goals.md: missing`' "…files one request for the page under one token"
 hasF "$TMP/pm.missing" "as a finding graded \`P2\`, which does not block" "…raised as a finding that does not block"
-hasF "$TMP/pm.missing" 'gc bd list --title-contains "docs/product-goals.md: missing" --all' "…which the round looks up with --all before it files, so a rig is asked once"
+hasF "$TMP/pm.missing" 'The lane files nothing itself.' "…which the lane files nothing for itself"
+hasF "$TMP/pm.missing" 'The round files it, as What blocks says.' "…and leaves its filing to What blocks, the section the round rules by"
+awk '/^## What blocks$/ {f = 1; next} f && /^#/ {exit} f' "$PM" > "$TMP/pm.blocks"
+hasF "$TMP/pm.blocks" 'blocks nothing, whatever the verdict. In a review run the round rules its finding deferred' \
+  "…where What blocks has the round rule that request deferred, whatever the verdict"
+hasF "$TMP/pm.blocks" 'gc bd list --title-contains "docs/product-goals.md: missing" --all' "…looked up with --all before it files, so a rig is asked once"
+hasF "$TMP/pm.blocks" 'files the request with `review-run.sh defer`' "…and filed with review-run.sh defer when none is listed"
+notF "$TMP/pm.missing" 'review-run.sh defer' "…so the lane's own section carries no filing of the round's"
 notF "$PM" 'reading of `docs/foundation.md`' "the pm method defines the goals page without the foundation doc only this repo keeps"
 
 echo "# the pm method walks the people a change affects through it"
@@ -592,7 +599,6 @@ hasF "$TMP/pm.judge" 'A limit the PR discloses is still a finding when it defeat
   "…so a disclosed limit that defeats the feature's purpose is still a finding"
 hasF "$TMP/pm.judge" '`Walk: <the person, what they were doing, and what you found there>`' "…and the verdict body records each walk"
 hasF "$TMP/pm.judge" 'The questions are the lens, not a checklist to exhaust.' "…and its questions stay a lens, not a checklist"
-awk '/^## What blocks$/ {f = 1; next} f && /^#/ {exit} f' "$PM" > "$TMP/pm.blocks"
 hasF "$TMP/pm.blocks" 'or fails a person at the moment it meets them' "a change that fails a person at the moment it meets them blocks"
 
 echo "---"
