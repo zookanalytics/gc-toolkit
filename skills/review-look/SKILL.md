@@ -35,24 +35,32 @@ The rules list takes its commits from two places:
 
 Weigh each cause against what the read shows. More than one can hold.
 
-- **The review's rules changed under the PR.** A commit in the read's rules
-  list, such as a new method rule or a guidance edit, landed after the PR was
-  written, and the findings apply it. Such findings are real. A rise in the
-  counts they explain is not the review failing to converge. Name each such
-  commit in your output's `rules`.
-- **Text from an earlier design.** The PR changed course partway, and its
-  comments, docs or summary still describe the first design. Each round fixes
-  one place and a lane finds the next.
-- **Each fix breaks something new.** The counts fall slowly or not at all,
-  and each round's findings sit in code the round before wrote. The approach
-  may be harder to get right than the PR's purpose needs.
-- **The same point comes back.** A finding restates one an earlier round fixed,
-  so that fix did not remove its cause.
-- **Findings about what the PR should not do.** A lane keeps asking for work
-  outside the PR's purpose, or re-raises a point a round declined.
+- **The review's rules changed under the PR.** This cause holds when the
+  findings apply a commit from the rules list, such as a new method rule or a
+  guidance edit. Such findings are real. A rise in the counts they explain is
+  not the review failing to converge. Name each such commit in your output's
+  `rules`.
+- **Text from an earlier design.** This cause holds when both of these are
+  true:
+  - The PR changed course partway.
+  - Its comments, docs or summary still describe the first design.
+
+  Each round's findings then name another place that still describes it.
+- **Each fix breaks something new.** This cause holds when both of these are
+  true:
+  - The counts fall slowly or not at all.
+  - Each round's findings sit in code the round before wrote.
+
+  The approach may be harder to get right than the PR's purpose needs.
+- **The same point comes back.** A finding restates one an earlier round
+  fixed. That fix did not remove the point's cause.
+- **Findings about what the PR should not do.** This cause holds when either
+  of these is true:
+  - A lane keeps asking for work outside the PR's purpose.
+  - A lane re-raises a point a round declined.
 - **The approach is wrong overall.** The findings cluster on the design
-  itself, such as one section that draws a blocking finding every round, or a
-  lane's note that questions the plan.
+  itself, such as one section that draws a blocking finding every round. A
+  lane's note that questions the plan is a sign of this cause too.
 
 ## Going on, or stopping
 
