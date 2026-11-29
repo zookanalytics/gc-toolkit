@@ -80,20 +80,23 @@
 //     gc.execution_routed_to and records poured_priority. With --no-formula it
 //     routes instead, writing gc.routed_to.
 //   - gc-toolkit scripts-dir prints STUB_PACK's assets/scripts.
-//   - bd where, show, list, update, create, close, dep (list, add, add --file,
-//     remove, --blocks), kv (get, set, clear, list), gate (list, resolve),
-//     comment, comments, set-state, blocked, ready, statuses, the built-in
-//     statuses bd prints for a store with no custom status, and sql, which
-//     answers the one query gctk reads beside blocked: the ids bd's blocked
-//     rule marks. A --db pin and a --rig ahead of the verb pick the store
-//     (route), and an --actor ahead of it is the actor the call writes as.
+//   - bd where, show, list, children, update, create, close, dep (list, add,
+//     add --file, remove, --blocks), kv (get, set, clear, list), gate (list,
+//     resolve), comment, comments, set-state, blocked, ready, statuses, the
+//     built-in statuses bd prints for a store with no custom status, and sql,
+//     which answers the one query gctk reads beside blocked: the ids bd's
+//     blocked rule marks. A --db pin and a --rig ahead of the verb pick the
+//     store (route), and an --actor ahead of it is the actor the call writes
+//     as.
 //
 // Each keeps bd's rule where the contract test pins one: a listing carries
 // each bead's edges, selects a parent's children by --parent and hides a
 // template, an agent, role or message bead and a wisp unless it asks for that
 // kind, and one that asks for neither --all nor --status leaves out closed and
-// pinned beads; a show leaves out an edge onto a bead the store does not
-// hold, one into another store, which a listing keeps, and under
+// pinned beads, while --status all keeps every status; children <id> is the
+// listing `list --parent <id> --status all`, as bd runs it, so a list fault
+// reads those arguments; a show leaves out an edge onto a bead the store does
+// not hold, one into another store, which a listing keeps, and under
 // --include-dependents carries the beads with an edge onto the bead, in the
 // store's order, each cut to its id, title, status, priority and type and the
 // edge's type, with no dependents key when there are none; blocked and ready
@@ -106,11 +109,14 @@
 // bead and its own ancestor is refused either way; a create --dry-run answers
 // the row it would file and writes nothing, its created_by the actor bd
 // resolves (--actor, BEADS_ACTOR, BD_ACTOR, git's user.name, USER, then
-// unknown); in a rig's store a create's dependency onto a bead with another
-// prefix is kept without the bead, as bd keeps one onto another store; and a
-// set-state that changes a bead's <dimension>:<value> label swaps the
-// dimension's label and files a closed event bead, the bead's child, while one
-// to the value the bead holds writes nothing.
+// unknown); a create's dependency, a dep add, a dep --blocks and each edge of
+// a dep add --file refuse an edge onto a bead the store does not hold, those
+// dep forms refuse one from such a bead too, and a --file batch with a
+// refused edge writes none of its edges; in a rig's store an edge onto a bead
+// with another prefix is kept without the bead, as bd keeps one onto another
+// store; and a set-state that changes a bead's <dimension>:<value> label
+// swaps the dimension's label and files a closed event bead, the bead's child,
+// while one to the value the bead holds writes nothing.
 //
 // # The settings
 //
@@ -179,11 +185,11 @@
 //
 // # Where it departs from bd
 //
-// A dep add onto a bead the store does not hold stores the edge, where bd
-// refuses an edge onto a missing bead of its own store, because a suite's
-// fixtures can add edges onto beads they never filed. A create mints the
-// id new-<N>, for its store's Nth row, a rig's store included, where bd mints
-// under the store's prefix, and answers {"id": ...} alone. gc routes a by-id
-// call by its subjects' prefix only while every subject names one store, and
-// the fake reads the first subject alone.
+// A create mints the id new-<N>, for its store's Nth row, a rig's store
+// included, where bd mints under the store's prefix, and answers {"id": ...}
+// alone. The fake therefore tells another store's bead by the prefix of the
+// store a call acts in, where bd compares the prefixes of an edge's two beads,
+// and the default store, which has no prefix, refuses an edge onto any bead it
+// does not hold. gc routes a by-id call by its subjects' prefix only while
+// every subject names one store, and the fake reads the first subject alone.
 package main
