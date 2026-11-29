@@ -83,12 +83,14 @@ gc bd --rig <rig> update "$LANDING" --assignee <rig>/<binding>.refinery \
 # that waits on other work starts by itself once that lands (the waits skill),
 # and so does the summary task, on mol-polecat-report, once the effort's beads
 # have landed. Once it closes, the refinery takes the landing bead and opens
-# the PR with the summary it wrote.
+# the PR with the summary it wrote. Each such wait passes --operator-routed,
+# because the operator routed the effort and a bead with no epic shows it
+# nowhere.
 gc sling <rig>/<binding>.polecat "$WORK"
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start --on mol-polecat-report \
+"$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start --operator-routed --on mol-polecat-report \
   --reason "writes the PR summary of $LANDING once the effort's beads land"
 ```
 
@@ -129,7 +131,8 @@ PR as a rework or a supplement (the prs skill).
 When several beads need one input before any can produce mergeable work, such
 as a decisions doc or a spec, file it as the effort's first bead. It lands on
 the branch like any bead. In step 7, make each bead that needs it wait on it and
-start by itself once it lands (the waits skill), rather than sling them.
+start by itself once it lands (the waits skill, with `--operator-routed` as in
+step 7), rather than sling them.
 
 ## Bring the effort's branch current
 

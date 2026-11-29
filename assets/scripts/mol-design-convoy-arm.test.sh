@@ -884,8 +884,8 @@ for sh in "${SHELLS[@]}"; do
   eq "$(field land-1 assignee)" "rig/gc-toolkit.refinery" "[$sh] recipe: the landing bead is handed to the refinery"
   not_logged "notify" && not_logged "session nudge" \
     && ok "[$sh] recipe: …by its assignee alone, since it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the assignment"
-  logged "sling rig/gc-toolkit.polecat work-1" && logged "gctk bead wait dz-sum --for work-1 --then start --on mol-polecat-report" \
-    && ok "[$sh] recipe: the bead is slung and the summary task set to start on mol-polecat-report" || bad "[$sh] recipe: the work was not dispatched"
+  logged "sling rig/gc-toolkit.polecat work-1" && logged "gctk bead wait dz-sum --for work-1 --then start --operator-routed --on mol-polecat-report" \
+    && ok "[$sh] recipe: the bead is slung and the summary task set to start on mol-polecat-report, as work the operator routed" || bad "[$sh] recipe: the work was not dispatched"
   all_before "rig create" "update land-1 --assignee" && before "update land-1 --assignee" "gc sling" \
     && ok "[$sh] recipe: every wait is written before the hand-over, and the hand-over comes before the sling" \
     || bad "[$sh] recipe: the landing bead was handed over, or the bead slung, before every wait was written"
