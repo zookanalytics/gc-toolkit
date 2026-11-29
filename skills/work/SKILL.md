@@ -223,10 +223,10 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
   `gc.execution_routed_to` on it. A pool takes work only that way. Never send a
   pool the bead itself, with `--no-formula` or a `gc.routed_to` written by
   hand. A bare route is how a named agent takes its work, as Send a bead to a
-  named agent says. Arming the bead (`gctk bead arm`, the waits skill) has the
-  deferred-dispatch order sling it once nothing holds it. Send it one way, and
-  disarm an armed bead before you send it another. Any two start two workers
-  on one branch.
+  named agent says. A bead set to start by itself once its wait lands (the
+  waits skill) is sent then. Send it one way, and stop a bead set to start by
+  itself (`gctk bead disarm`, the waits skill) before you send it another. Any
+  two start two workers on one branch.
 - **Release its wait first.** A worker's first step builds nothing that still
   waits. It re-arms a bead with an open blocker to be sent again when the
   blocker closes, and it ends the run on a bead that carries a `merge_result`
@@ -456,10 +456,10 @@ Before you run it:
   bead that does not need the work the successor carries:
   `gc bd dep remove <waiter> <bead>`.
 - A successor in another rig's store holds no wait from this store, so while a
-  bead waits on the closing bead the script refuses the close. Give each waiter
-  that needs the work a human gate that names the successor (the waits skill),
-  then end its wait on the closing bead as above. The refusal prints both
-  commands.
+  bead waits on the closing bead the script refuses the close. Make each waiter
+  that needs the work wait on the successor (the waits skill, Make a bead wait
+  on other work), which reaches into another rig's store, then end its wait on
+  the closing bead as above.
 - Check that no work on the bead is under way: it is unassigned, has no branch
   or PR that a pool still works on, and is not a review, step or workflow bead.
   Check it yourself, because `gc doctor` skips a bead closed this way and
@@ -483,7 +483,6 @@ all of this in order (the waits skill):
 In a sitting it runs before the sign-off, with `--successor <conversation>`
 (the converse-settle step).
 
-A bead that needs no work only once another bead lands is not closed now. Make
-it wait on that bead, and arm `mol-validate-close` to run when that bead closes
-(the waits skill): the run checks the bead then, and closes it or asks a
-person.
+A bead that needs no work only once another bead lands is not closed now. Have
+it checked and closed once that bead lands (the waits skill): the check runs
+then, and closes the bead or asks a person.

@@ -517,9 +517,7 @@ have "…and says the parent lookup climbs past a closed parent" \
     'This prints that parent, or the nearest open bead above it once' "$WORK_SKILL"
 have "the settle step says the same of the subject's parent" \
     "It is the subject's own parent, or the nearest open" "$SETTLE"
-have "the settle step gives the arm it names" '"$GCTK" bead arm <follow-up>' "$SETTLE"
-have "…once the follow-up and the blocker carry one id prefix" '[ "$(echo <follow-up> | cut -d- -f1)" = "$(echo <blocker> | cut -d- -f1)" ]' "$SETTLE"
-have "…and holds a follow-up on another rig's bead with a human gate in its own store" 'human-gate.sh" --subject <follow-up>' "$SETTLE"
+have "the settle step gives the wait it names, as work the operator routed" '"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed' "$SETTLE"
 have "the settle skill gives the disposal writer's call" 'bead-rehome.sh" --origin "$SUBJECT"' "$SETTLE"
 have "the settle skill gives the retire call, through the sign-off" '--ruled yes --ruling "<the ruling, one line>" --no-wait --retire not-needed' "$SETTLE"
 have "…as the prs skill does" '--ruled yes --ruling "<the ruling, one line>" --no-wait --retire not-needed' "$PRS_SKILL"
@@ -803,13 +801,13 @@ named_only_via() {
     [ "$via" -gt 0 ] && [ "$named" = "$((via + prose))" ] && ok "…and names $2 no other way ($via calls)" \
         || bad "…and names $2 no other way" "$via of its $((named - prose)) calls go through the pack command"
 }
-# The arm is gctk's verb, from the binary the city builds, so the render names
+# The wait is gctk's verb, from the binary the city builds, so the render names
 # no pack path for it and reaches the same binary whichever pack it came from.
-ARM_CALL='"$GCTK" bead arm <bead>'
-have "the dispatch fragment arms a blocked follow-up through gctk's verb" "$ARM_CALL" "$DISPATCH"
-have "…and keeper's render gives that arm" "$ARM_CALL" "$KEEPER_RENDER"
+WAIT_CALL='"$GCTK" bead wait <bead> --for <blocker> --then start'
+have "the dispatch fragment makes a blocked follow-up wait through gctk's verb" "$WAIT_CALL" "$DISPATCH"
+have "…and keeper's render gives that wait" "$WAIT_CALL" "$KEEPER_RENDER"
 have "…with GCTK set by the gctk-bin block" 'GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"' "$KEEPER_RENDER"
-lacks "…and names no script for it" 'deferred-dispatch.sh' "$KEEPER_RENDER" "the arm is gctk bead arm, and no script of the pack writes it"
+lacks "…and names no script for it" 'deferred-dispatch.sh' "$KEEPER_RENDER" "the wait is gctk bead wait, and no script of the pack writes it"
 have "…and the watch" "command: '$WATCH_CALL <bead>'" "$KEEPER_RENDER"
 named_only_via "$KEEPER_RENDER" gc-bd-watch.sh
 MECHANIK_WATCH_CALL='"$(gc gc-toolkit scripts-dir)/gc-bd-watch.sh"'
@@ -985,42 +983,9 @@ done <<SPECS
 work: closing a bead that needs no work|$WORK_SKILL|gc.work_outcome=no-op
 converse-settle: disposing of a no-work subject|$SETTLE|gc.work_outcome=no-op
 converse-settle: filing and sending routed work|$SETTLE|gc sling <rig>/<pool> "\$WORK"
-converse-settle: arming a follow-up|$SETTLE|gc bd --rig <rig> dep add <follow-up> <blocker>
-converse-settle: arming a follow-up on a human gate|$SETTLE|"\$CONV/human-gate.sh" --subject <follow-up> --key waits-for-<blocker>
 converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gate.sh" check <bead>
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
-# The edge is written only when the follow-up and the blocker carry one id
-# prefix, because a dep add onto a bead in another store prints success and
-# exits 0 but holds nothing, and the arm runs only once the add exits 0. When
-# the wait goes on a human gate instead, a gate that did not land arms nothing
-# either.
-fenced_block "$SETTLE" 'gc bd --rig <rig> dep add <follow-up> <blocker>' | fill_block >"$CH/block"
-fenced_block "$SETTLE" 'gc bd --rig <rig> dep add <follow-up> <blocker>' \
-    | sed -e 's/<follow-up>/tk-f/g' -e 's/<blocker>/hq-b/g' | fill_block >"$CH/xstore-block"
-fenced_block "$SETTLE" '"$CONV/human-gate.sh" --subject <follow-up> --key waits-for-<blocker>' | fill_block >"$CH/gate-block"
-for sh_ in $shells; do
-    run=$sh_
-    [ "$sh_" = zsh ] && run="zsh -f"
-    rc=$(run_chain "$run" "$CH/xstore-block")
-    if [ "$rc" -ne 0 ] && ! grep -q ' dep add ' "$CH/log" && ! grep -q '^writer gctk bead arm ' "$CH/log"; then
-        ok "($sh_) converse-settle: a blocker in another store gets no edge and no arm"
-    else
-        bad "($sh_) converse-settle: a blocker in another store gets no edge and no arm" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
-    fi
-    rc=$(run_chain "$run" "$CH/block")
-    if [ "$rc" -eq 0 ] && grep -q '^gc bd --rig x dep add x x ' "$CH/log" && grep -q '^writer gctk bead arm ' "$CH/log"; then
-        ok "($sh_) converse-settle: …and a blocker in the follow-up's store is waited on and armed"
-    else
-        bad "($sh_) converse-settle: …and a blocker in the follow-up's store is waited on and armed" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
-    fi
-    rc=$(run_chain "$run" "$CH/gate-block" 1)
-    if [ "$rc" -ne 0 ] && grep -q '^writer human-gate.sh --subject ' "$CH/log" && ! grep -q '^writer gctk bead arm ' "$CH/log"; then
-        ok "($sh_) converse-settle: a gate that did not land arms nothing"
-    else
-        bad "($sh_) converse-settle: a gate that did not land arms nothing" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
-    fi
-done
 echo "── the stay example, and each call the skills derive from it, passes the sign-off's parser ──"
 # The stay skill gives one stay call and says how its rework form, and the
 # return's call, differ from it. The rework form takes converse-settle's

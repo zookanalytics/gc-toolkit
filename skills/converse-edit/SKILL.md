@@ -259,39 +259,26 @@ ROW=$(gc bd show "$SUBJECT" --json) \
   && echo "$SUBJECT carries no arm and no pool route"
 ```
 
-An epic subject takes no edge, brief or arm: it already waits on its member, bd
-refuses the edge, and its members carry its close. Nor does a subject the
-sign-off arms no closer for take the brief or the arm, as the sign-off says when
-it refuses a `--close-brief`: an anchor, a bead assigned to someone, or one at
-a status other than open. Such a subject takes the edge alone:
-`gc bd dep add "$SUBJECT" "$CHANGE" --type=blocks`.
+An epic subject takes no wait: it already waits on its member, bd refuses the
+edge, and its members carry its close. A subject the validating closer does not
+take, as the sign-off says when it refuses a `--close-brief` (an anchor, a bead
+assigned to someone, or one at a status other than open), waits on the change
+with no closer: `gc bd dep add "$SUBJECT" "$CHANGE" --type=blocks`.
 
-Any other subject takes the wait the `waits` skill gives a bead that is checked
-and closed once other work lands: the close brief, the `blocks` edge and the
-validating closer's arm, each only once the one before it has landed. Write the
-brief as the claim the closer tests, what the change's landing settles on the
-subject and what to check once it has, and keep its text, because the sign-off
-names it again:
+Any other subject is checked and closed once the change lands (the `waits`
+skill). Write the brief as the claim the closer tests, what the change's landing
+settles on the subject and what to check once it has, and keep its text,
+because the sign-off names it again:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-gc bd update "$SUBJECT" --append-notes "## Close brief (held on $CHANGE, $(date -u +%Y-%m-%dT%H:%M:%SZ))
-<what the change's landing settles on the subject, and what to check once it has>" \
-  && gc bd dep add "$SUBJECT" "$CHANGE" --type=blocks \
-  && "$GCTK" bead arm "$SUBJECT" --target "$GC_RIG/<binding>.polecat" --on mol-validate-close --reason "waits for $CHANGE, the change conversation $CONVERSATION makes; the validating closer checks it once that lands" \
-  && gc bd label list "$SUBJECT"
+"$GCTK" bead wait "$SUBJECT" --for "$CHANGE" --then close --brief "<what the change's landing settles on the subject, and what to check once it has>"
 ```
 
-`<binding>` is the name the city imports the pack under, which gc puts in front
-of this skill's name: `gc-toolkit` in `gc-toolkit.converse-edit`. `gc skill
-list` prints it in this skill's FROM column.
-
-The deferred-dispatch pass sends no arm while `hold:mayor` holds the subject,
-so remove each label it lists that spells `hold:mayor`, in any case, one
-`--remove-label` each, because bd removes a label only by its exact text:
-`gc bd update "$SUBJECT" --remove-label hold:mayor`.
+The subject leaves the operator's placement queue, if it was there, since it
+now waits on the change.
 
 ## Resume a change a sitting filed
 

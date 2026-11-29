@@ -393,11 +393,18 @@ STUB
 # The arm's verb: its call is logged with what the block ran, ARM_RC fails it,
 # and otherwise it runs the gctk built from this checkout over the store, as
 # every other gctk verb does unlogged.
+# The wait's verb, which the work skill's recipe runs, is logged and answers 0:
+# this fixture's ids carry several prefixes, which the real verb reads as
+# several stores, and what the verb writes is the wait package's Go tests'.
 cat > "$TMP/bin/gctk-logged" <<'STUB'
 #!/usr/bin/env bash
 if [ "${1:-} ${2:-}" = "bead arm" ]; then
   printf 'gctk %s\n' "$*" >> "$GC_LOG"
   [ "${ARM_RC:-0}" = 0 ] || exit "$ARM_RC"
+fi
+if [ "${1:-} ${2:-}" = "bead wait" ]; then
+  printf 'gctk %s\n' "$*" >> "$GC_LOG"
+  exit 0
 fi
 exec "${GCTK_BUILT:?}" "$@"
 STUB
@@ -877,8 +884,8 @@ for sh in "${SHELLS[@]}"; do
   eq "$(field land-1 assignee)" "rig/gc-toolkit.refinery" "[$sh] recipe: the landing bead is handed to the refinery"
   not_logged "notify" && not_logged "session nudge" \
     && ok "[$sh] recipe: …by its assignee alone, since it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the assignment"
-  logged "sling rig/gc-toolkit.polecat work-1" && logged "gctk bead arm dz-sum --target rig/gc-toolkit.polecat --on mol-polecat-report" \
-    && ok "[$sh] recipe: the bead is slung and the summary task armed on mol-polecat-report" || bad "[$sh] recipe: the work was not dispatched"
+  logged "sling rig/gc-toolkit.polecat work-1" && logged "gctk bead wait dz-sum --for work-1 --then start --on mol-polecat-report" \
+    && ok "[$sh] recipe: the bead is slung and the summary task set to start on mol-polecat-report" || bad "[$sh] recipe: the work was not dispatched"
   all_before "rig create" "update land-1 --assignee" && before "update land-1 --assignee" "gc sling" \
     && ok "[$sh] recipe: every wait is written before the hand-over, and the hand-over comes before the sling" \
     || bad "[$sh] recipe: the landing bead was handed over, or the bead slung, before every wait was written"
