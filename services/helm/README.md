@@ -285,19 +285,24 @@ asked, and red when it could not be read.
 
 **How it draws.** Two views make up the pages. Needs you is one entry per need
 (a question, a decision, a conversation, a pull request waiting on the
-operator's review, work assigned to them, a ruling), with every bead the need
-holds beneath it in the Work queue's order. A pull request that needs
-attention only for the questions and the other beads a person owes that hold
-it is listed beneath each of their needs and reads what it waits on. It is a
-need of its own only for a reason of its own beside them, such as a failed
-check, or while it stands beneath no need on the board. `services/gctk/standing`
-answers both, so `gctk bead stands` reads such a pull request as waiting on the
-same question: its pull-request ask says when a pull request is a need, and
-`Reading.Beneath` names the needs a row is listed beneath. Each Needs you view
-leads with how many of its needs count, and beneath that how many of each kind
-count: pull requests, questions, conversations waiting for you, in conversation and
-rulings, a zero among them, then human-needed and assigned to you, each when
-one counts. A kind's count shows that kind alone, and a second click shows
+operator's review or attention, work assigned to them, a ruling), with every
+bead the need holds beneath it in the Work queue's order. A pull request that
+needs attention only for the questions and the other beads a person owes that
+hold it is listed beneath each of their needs and reads what it waits on. It is
+a need of its own only for a reason of its own beside them, such as a failed
+check, or while it stands beneath no need on the board. A pull request that
+another open pull request holds reads waiting-on-pr and is never a need: it is
+listed beneath that pull request's need, or beneath the need that holds that
+pull request, so each need's holds count every bead it holds up, and its row
+says "waiting on #n" with a link to that pull request, in the Work queue too.
+`services/gctk/standing` answers all of these, so `gctk bead stands` reads such
+a pull request as waiting on the same need: its pull-request ask says when a
+pull request is a need, and `Reading.Beneath` names the needs a row is listed
+beneath. Each Needs you view leads with how many of its needs count, and
+beneath that how many of each kind count: pull requests that need review, pull
+requests that need attention, questions, conversations waiting for you, in
+conversation and rulings, a zero among them, then human-needed and assigned to
+you, each when one counts. A kind's count shows that kind alone, and a second click shows
 every kind again. The needs
 that do not count, those about parked work or work held for the Product Owner,
 fold beneath the rest under Parked or unprioritized, closed until opened. The
@@ -319,7 +324,8 @@ reads the highest priority among it and the beads it holds, so a question in
 front of P1 work reads P1, while the order of a Needs you view stays the work's.
 A row that waits on another need names its pull request by number beside what
 it waits on, and its Details gives where the pull request stands and what holds
-it. A page
+it. A pull request another one holds names that one on its row wherever it
+appears. A page
 decides only what nests under a row: a need on a Needs you view nests the beads
 it holds there, and nothing else nests. Details opens in place under a row: the
 bead's whole description, formatted, which the page reads from the supervisor
@@ -442,7 +448,8 @@ are chosen. The read adds no rule about what holds a bead, whose move it is or
 whether work is moving. The blocked status
 Gas Town's pending record writes on a bead whose pull request it holds is the
 record's own and holds nothing, so such a pull request reads "Pull request
-#n" with where it stands, in the Work queue.
+#n" with where it stands, in the Work queue, and "waiting on #m" while another
+open pull request holds it.
 `specs/tk-yhquh93.2/gas-city-search.md` says why it reads through `gc bd list`
 rather than the supervisor's bead routes.
 
