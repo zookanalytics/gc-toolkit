@@ -35,10 +35,12 @@
 #     (gc.dispatch_when_ready), an assignee, or a live run that works it
 #     (assets/scripts/run-lib.sh). Each is a placement that stopped before its
 #     lift, or a sling made while the bead was held, and `gctk bead place`
-#     finishes either. An arm can also be older than the hold, when the hold
-#     was written over it with no disarm first (docs/steering.md, "The writers
-#     that hold new work"), and a placement or a disarm settles it. An arm for
-#     the validating closer (mol-validate-close) is none of these: the bead
+#     finishes either. An arm can also be older than the hold, when a label
+#     was written over it directly rather than through `gctk bead
+#     hold-for-placement` (docs/steering.md, "The writers that hold new
+#     work"), and a placement, or a hold made again through that verb, settles
+#     it. An arm for the validating closer (mol-validate-close) is none of
+#     these: the bead
 #     waits on another bead to land and is checked then, so
 #     its hold is lifted, not placed (skills/waits/SKILL.md). A run of
 #     mol-first-reaction sends nothing either: a first reaction triages the
@@ -463,11 +465,11 @@ done <<< "$(jq -r --argjson stores "$STORES_JSON" "$DISPATCH_PATH_JQ"'
          (if ($m["gc.dispatch_when_ready_args"] | arm_args | any(.[]; tostring | test("(^|=)mol-validate-close$"))) then
             "queued bead \($id) is armed for its validating closer (mol-validate-close) on \($m["gc.dispatch_when_ready"] | tostring): it waits on another bead to land and is checked then, so it is not new work to place, and while it is held the closer never runs. Lift its hold by removing each spelling of it the bead carries, \($lift), and keep the arm"
           else
-            "queued bead \($id) is armed for dispatch to \($m["gc.dispatch_when_ready"] | tostring): a placement that stopped before its lift, an arm set while it was held, or a hold written over an older arm. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or disarm it: gctk bead disarm \($id) --reason \"<why>\""
+            "queued bead \($id) is armed for dispatch to \($m["gc.dispatch_when_ready"] | tostring): a placement that stopped before its lift, an arm set while it was held, or a hold written over an older arm. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or keep it held with no arm: gctk bead hold-for-placement \($id) --reason \"<why it waits for placement>\"\($dbf), which removes the arm"
           end)
        else empty end),
       (if (.assignee | nonblank) then
-         "queued bead \($id) is assigned to \(.assignee | tostring), and Gas City serves a held bead to no assignee. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or clear the assignee"
+         "queued bead \($id) is assigned to \(.assignee | tostring), and Gas City serves a held bead to no assignee. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or keep it held with no assignee: gctk bead hold-for-placement \($id) --reason \"<why it waits for placement>\"\($dbf), which clears it"
        else empty end)
     | gsub("[[:cntrl:]]"; " ")' "$WORK/queued.json" 2>/dev/null)"
 
