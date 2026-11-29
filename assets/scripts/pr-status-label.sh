@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# pr-status-label.sh — the single writer of the workflow-owned `status:` and
-# `held:` GitHub PR labels. They project the city's own state onto GitHub's pull
-# request list, where that state is otherwise invisible until you open the PR.
+# pr-status-label.sh — the old path's writer of the workflow-owned `status:`
+# and `held:` GitHub PR labels. They project the city's own state onto
+# GitHub's pull request list, where that state is otherwise invisible until you
+# open the PR.
 # `status:` says whose move it is: the city is changing an unapproved PR
 # (working), the city is landing an approved one (merging), only a human's
 # review verdict is left (needs-review), or a blocker stands that the city will
@@ -22,7 +23,10 @@
 #
 # A call with no --current-labels reads the PR's labels itself. A write that
 # does not land records nothing, so a caller that compares again finds the same
-# difference.
+# difference. A writer in gctk, services/gctk/pr/labels.go, writes the same
+# labels for the landing order and the net, and prstatus's
+# TestTheLabelsAreTheShellWritersLabels holds the names, colours and
+# descriptions below to the ones it writes.
 #
 # Every GitHub write is pinned to a repository the caller resolved (--repo);
 # gh-origin-guard.sh guards agent-typed gh, not a script's own calls.

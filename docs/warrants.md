@@ -391,9 +391,9 @@ no warrant.
     in Gas City handles a refusal inside the closes Gas City makes itself, such
     as the autoclose sweep's retry of a convoy, wisp or molecule autoclose
     (`cmd/gc/autoclose_sweep.go` 21-22).
-- **Verified.** 2026-11-23, at `gastownhall/gascity-packs` main 44b9db7168f6,
+- **Verified.** 2026-11-26, at `gastownhall/gascity-packs` main 44b9db7168f6,
   `gastownhall/beads` main 786241099046 and `gastownhall/gascity` main
-  ffd9f6b0cb68.
+  74819cdc9d36.
 - **Retires when.** Gas Town's `pr-merge-reconcile` escalates a close it cannot
   make. The exception then moves onto what Gas Town records.
 
@@ -458,11 +458,13 @@ no warrant.
   `Compare` runs for each PR whose full read differs from it (`gctk pr compare`,
   from `orders/pr-compare.toml`), and `Refresh` runs for one PR
   (`gctk pr refresh`). Its readers are `FromStore` in
-  `services/gctk/pr/read.go`, which `answerFromStore` in
+  `services/gctk/pr/read.go`, which `prStatus` in
   `services/gctk/internal/cli/prstatus.go` calls for `gctk pr status`, and
   `PRAnswers` in `services/gctk/listing/pr.go` calls from `Read` in
   `services/gctk/standing/standing.go`, which the rig board's read and
-  `gctk bead stands` ask, the landing order, which finds
+  `gctk bead stands` ask, `AwaitsReview` there, which prstatus's walk asks of
+  each merge anchor it reaches (`awaitsPerson` in
+  `services/gctk/pr/prstatus/gates.go`), the landing order, which finds
   and does its work from it and the store (`plan`, `seenPR` and
   `decideAtHead` in `services/gctk/pr/landing.go`, through `Reconcile` for
   `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
@@ -535,9 +537,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e,
+- **Verified.** 2026-11-28, at `gastownhall/gascity` main aa76ef5838d3,
   `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  0c9c8e697843.
+  3b9e9716641a.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -600,7 +602,7 @@ no warrant.
     reviews.
   - The search is the draft cycle and the withdrawal in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main ffd9f6b0cb68, with
+- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e, with
   the `gastown` pack it bundles at 66897e7132c9, and `gastownhall/gascity-packs`
   main 44b9db7168f6.
 - **Retires when.** Gas City dismisses a pull request's approvals given before
@@ -694,6 +696,15 @@ no warrant.
     `cmd/gc/agent_home_worktree_cleanup.go`) moves a home only when it carries
     the worker-dir prune's `.worktree-stale` marker, sits on a branch that names
     a closed bead and has no uncommitted work.
+  - Nothing in Gas City hides from git what it writes into a home or a rig
+    checkout. It adds ignore lines only to a scope root's tracked `.gitignore`
+    (`ensureGitignoreEntries` in `cmd/gc/gitignore.go`). Of what it writes into
+    a work dir, it records only the skill links, in the ownership manifest it
+    keeps in each sink (`ownershipManifestFile` in
+    `internal/materialize/skills.go`), which the script reads to name each
+    link. [gastownhall/gascity#6736](https://github.com/gastownhall/gascity/issues/6736),
+    open, proposes a block of gc's own in the exclude file, for its `.beads`
+    files and `.gc/`.
   - Nothing in Gas City brings a failed `pre_start` to a person. The command's
     output goes into the start's error, which the controller and reconciler log
     ([Agent](https://docs.gascity.com/reference/config#agent), `pre_start`). Five
@@ -714,10 +725,12 @@ no warrant.
     in its records:
     [specs/tk-1tfzr71.10/gas-city-search.md](../specs/tk-1tfzr71.10/gas-city-search.md);
     [specs/tk-eu1f6tm/gas-city-search.md](../specs/tk-eu1f6tm/gas-city-search.md)
-    for when the script fetches, its retry of the add and its signal traps; and
+    for when the script fetches, its retry of the add and its signal traps;
     [specs/tk-p0fbvug/gas-city-search.md](../specs/tk-p0fbvug/gas-city-search.md)
     for the move of a home whose HEAD is a tip the default branch had before a
-    rewrite.
+    rewrite; and
+    [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
+    for which of gc's writes its excludes name.
 - **Verified.** 2026-11-23, at `gastownhall/gascity` main dfd5200c3ee3 and
   `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
@@ -755,7 +768,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-25, at `gastownhall/gascity` main 887a253144d4, with
+- **Verified.** 2026-11-29, at `gastownhall/gascity` main 20dfdcfb68ef, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
