@@ -759,7 +759,11 @@ with what the person can do.
      alone or beside them.
   3. `own-wait` or `further-along`: a human gate, or a bead only a person
      clears, holds it through a wait of its own, or further along its waits,
-     an ancestor's included.
+     an ancestor's included. So does an ask that an open pull request holding
+     it stands beneath, or is: a pull request that reads waiting-on-pr is no
+     ask, and it and the work behind it wait on that ask. The read decides
+     this once every bead is answered, because the walk of what a person owes
+     stops at an open pull request.
   4. `parked`: a gate that is no human gate and carries no `human` label
      holds it, its own or an ancestor's.
   5. `status`: its status is one no pool offers, such as deferred.

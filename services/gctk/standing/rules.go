@@ -56,10 +56,13 @@ const (
 	RuleAsk Rule = "ask"
 	// RuleOwnWait: a human gate, or a bead only a person clears
 	// ([person.Clears]), holds the bead through a wait of its own, as
-	// prstatus.Holding walks what a person owes. Group waiting-on-you.
+	// prstatus.Holding walks what a person owes, or an open pull request the
+	// bead waits on is an ask ([Reading.answerBehindPRs]). Group
+	// waiting-on-you.
 	RuleOwnWait Rule = "own-wait"
-	// RuleFurtherAlong: such a gate or bead holds the bead further along its
-	// waits, an ancestor's included. Group waiting-on-you.
+	// RuleFurtherAlong: such a gate, bead or ask holds the bead further along
+	// its waits, an ancestor's included, or through an open pull request that
+	// stands beneath it. Group waiting-on-you.
 	RuleFurtherAlong Rule = "further-along"
 	// RuleParked: a gate that asks no one, one that is no human gate and
 	// carries no human label, such as a park (docs/steering.md, "A park"),
@@ -138,6 +141,8 @@ const (
 	AskConversation Ask = "conversation"
 	// AskPullRequest: a bead whose pull request reads needs-review or
 	// needs-attention ([prstatus.NeedsReview], [prstatus.NeedsAttention]). One
+	// that reads waiting-on-pr owes nothing itself and is no ask: it stands
+	// beneath the pull request that holds it ([Reading.Beneath]). One
 	// whose needs-attention rests only on the human gates and the beads a person
 	// owes that hold it, with no reason of its own beside them
 	// ([prstatus.OwnAttention], [prstatus.RenderOwnAttention]), is no ask while
@@ -303,25 +308,89 @@ func (r *Reading) answerBeneath() {
 	}
 }
 
+// answerBehindPRs answers again each bead that an open pull request holds,
+// through its own waits or further along them, and that stands beneath an ask
+// through it ([Reading.Beneath]), by row 3 as the walk of what a person owes
+// would, had it looked past the pull request: the move a person owes on that
+// ask holds the bead, so it waits on you. It reads own-wait when the first ask
+// it stands beneath is one of its own waits, and further-along naming that ask
+// otherwise. prstatus.Holding stops at an open pull request, since what holds
+// that pull request is no concern of the pull requests that wait on it, so
+// whether a person owes the move that holds the bead is read off the answers,
+// once every bead is answered. A bead that a gate or a bead a person owes holds
+// already reads row 3, and one whose pull requests stand beneath no ask keeps
+// its answer, since the city moves them.
+func (r *Reading) answerBehindPRs() {
+	for id, a := range r.answers {
+		switch a.Rule {
+		case RuleClosed, RuleUnread, RuleAsk, RuleOwnWait, RuleFurtherAlong:
+			continue
+		}
+		hold, ok := r.Holding(id)
+		if !ok || len(hold.PRs) == 0 {
+			continue
+		}
+		asks := r.Beneath(id)
+		if len(asks) == 0 {
+			continue
+		}
+		b := r.beads[asks[0]]
+		owed := person.Blocker{ID: b.ID, Title: b.Title, Status: b.Status, IssueType: b.IssueType,
+			AwaitType: b.AwaitType, Assignee: b.Assignee, Labels: b.Labels}
+		ans := Answer{Group: GroupWaitingOnYou, Rule: RuleFurtherAlong, Names: []Ref{{ID: b.ID, Title: b.Title}}, Owed: &owed}
+		if h := r.holds[id]; h.Status == waits.Blocked || h.Status == waits.Unjudged {
+			if slices.ContainsFunc(h.Waits, func(w waits.Wait) bool { return w.Ancestor == "" && w.ID == b.ID }) {
+				ans.Rule = RuleOwnWait
+			}
+		}
+		r.answers[id] = ans
+	}
+}
+
 // Beneath is each ask a bead stands beneath: the ask that each human gate and
 // each bead a person owes that its Holding answer names stands in, other than
-// the bead's own, each once, in Holding's order. A conversation that answers a
-// question ([Reading.AnsweredBy]) stands in the question's ask: the first open
-// human gate it replies to that it answers, or else the decision it tracks
-// while it answers that decision and the decision is an ask. Any other ask
-// stands in its own. The helm board lists the bead beneath each of them.
+// the bead's own, then, for each open pull request that answer names, the ask
+// that pull request stands in, or, when it is no ask, each ask it stands
+// beneath in turn, each once, in Holding's order. A pull request another one
+// holds lists beneath that one's need, or beneath the need that holds it, so a
+// need counts every bead it holds up. A conversation that answers a question
+// ([Reading.AnsweredBy]) stands in the question's ask: the first open human
+// gate it replies to that it answers, or else the decision it tracks while it
+// answers that decision and the decision is an ask. Any other ask stands in its
+// own. The helm board lists the bead beneath each of them.
 func (r *Reading) Beneath(id string) []string {
-	hold, ok := r.Holding(id)
-	if !ok {
-		return nil
-	}
 	var out []string
-	for _, x := range append(slices.Clone(hold.Gates), hold.Owed...) {
-		if a := r.standsIn(x.ID); a != "" && a != id && !slices.Contains(out, a) {
-			out = append(out, a)
+	r.beneath(id, id, map[string]bool{id: true}, &out)
+	return out
+}
+
+// beneath adds to out each ask the bead at stands beneath, for [Reading.Beneath]
+// of the bead root, walking through each open pull request that holds it and
+// stands in no ask. seen is every bead walked, so a cycle of pull requests ends.
+func (r *Reading) beneath(root, at string, seen map[string]bool, out *[]string) {
+	hold, ok := r.Holding(at)
+	if !ok {
+		return
+	}
+	add := func(a string) {
+		if a != "" && a != root && !slices.Contains(*out, a) {
+			*out = append(*out, a)
 		}
 	}
-	return out
+	for _, x := range append(slices.Clone(hold.Gates), hold.Owed...) {
+		add(r.standsIn(x.ID))
+	}
+	for _, p := range hold.PRs {
+		if seen[p.ID] {
+			continue
+		}
+		seen[p.ID] = true
+		if a := r.standsIn(p.ID); a != "" {
+			add(a)
+			continue
+		}
+		r.beneath(root, p.ID, seen, out)
+	}
 }
 
 // standsIn is the ask a bead stands in ([Reading.Beneath]), and "" for a bead
@@ -365,11 +434,13 @@ func (r *Reading) members(id string) (all, open []string) {
 // which the read holds and has not answered: each wait of a bead the read was
 // asked about, which its frontier reads; each bead a queued bead waits on,
 // which it advances behind; each open member of an epic or a Delivery the
-// members rule placed, which it advances with; and each human gate and each
-// bead a person owes that holds a pull request that is an ask, with the bead
-// each conversation among them tracks, whose answers tell whether the pull
-// request stands beneath another ask ([Reading.Beneath]). A wait on a bead with
-// no standing of its own reaches the bead that speaks for it.
+// members rule placed, which it advances with; each human gate and each bead
+// a person owes that holds a bead with an open pull request, with the bead each
+// conversation among them tracks, whose answers tell whether the pull request
+// stands beneath another ask ([Reading.Beneath]); and each open pull request
+// that holds a bead, whose answer and holders tell whether the bead waits on
+// you through it ([Reading.answerBehindPRs]). A wait on a bead with no standing
+// of its own reaches the bead that speaks for it.
 func (r *Reading) reach(ids []string) []string {
 	var next []string
 	add := func(id string) {
@@ -403,18 +474,23 @@ func (r *Reading) reach(ids []string) []string {
 			for _, m := range open {
 				add(m)
 			}
-		case RuleAsk:
-			hold, ok := r.Holding(id)
-			if a.Ask != AskPullRequest || !ok {
-				break
+		}
+		// A pull request's holders tell whether it stands beneath another ask,
+		// and what stands beneath an open pull request that holds a bead tells
+		// whether the bead waits on you through it ([Reading.answerBehindPRs]).
+		hold, ok := r.Holding(id)
+		if !ok || !hasOpenPullRequest(r.beads[id]) && len(hold.PRs) == 0 {
+			continue
+		}
+		for _, x := range append(slices.Clone(hold.Gates), hold.Owed...) {
+			add(x.ID)
+			if r.kinds[x.ID] == KindConversation {
+				subject, _, _ := conversation.Shape(conversationEdges(r.beads[x.ID]))
+				add(subject)
 			}
-			for _, x := range append(slices.Clone(hold.Gates), hold.Owed...) {
-				add(x.ID)
-				if r.kinds[x.ID] == KindConversation {
-					subject, _, _ := conversation.Shape(conversationEdges(r.beads[x.ID]))
-					add(subject)
-				}
-			}
+		}
+		for _, p := range hold.PRs {
+			add(p.ID)
 		}
 	}
 	sort.Strings(next)
