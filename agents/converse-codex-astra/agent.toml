@@ -19,7 +19,7 @@ session_live = [
   'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" detach-on-destroy on',
   'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}#T"',
 ]
-nudge = "Run the entry, converse-entry.sh, before anything else, and act on its ENTRY and NEXT lines."
+nudge = ""
 idle_timeout = "0"
 sleep_after_idle = "10m"
 min_active_sessions = 0

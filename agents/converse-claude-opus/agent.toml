@@ -72,14 +72,16 @@ session_live = [
 ]
 # The opener. Gas City passes a Claude sitting's rendered prompt into its
 # system prompt, and the conversation's first message is the beacon line, a
-# blank line, then this text. Every wake types that same opener (startupOpener
-# in gascity's cmd/gc/startup_prompt_delivery.go). A Codex sitting keeps the
-# prompt in its first turn and gets this text with it. The text names the
-# prompt's first act, the entry, rather than `gc hook --claim` alone: the entry
-# reads a restart as a sitting to resume rather than one to drain or work to a
-# close, which keeps a wake from ending a live sitting. Fixes go in the prompt,
-# and the text stays within the 800 bytes a session takes as one typed read
-# (pool-nudge-wiring.test.sh).
+# blank line, then this text (startupOpener in gascity's
+# cmd/gc/startup_prompt_delivery.go). A wake the controller makes, an attach's
+# included, types the same opener into the resumed conversation. The text names
+# the prompt's first act, the entry, rather than `gc hook --claim` alone: the
+# entry reads a restart as a sitting to resume rather than one to drain or work
+# to a close, which keeps a wake from ending a live sitting. Fixes go in the
+# prompt, and the text stays within the 800 bytes a session takes as one typed
+# read (pool-nudge-wiring.test.sh). The Codex templates leave the field empty:
+# a Codex sitting's first turn is its prompt, which opens with the entry, and
+# Gas City types any nudge into the session once it starts, as a second turn.
 # A sitting runs as a manual (spawn-on-engagement) session, never
 # pool_managed. The work ladder, which nudges and recycles claimed work, governs
 # pool-managed seats only (ladderGoverns in gascity's
