@@ -258,6 +258,12 @@ func TestNextCountsABeadThatWaitsOnItAsAWriterOnlyWhileSomeoneWritesIt(t *testin
 					t.Fatalf("failures %v, tk-first %s with demand %v; want no failure, no demand while a bead writes its branch, "+
 						"and a deferral only for a claim with no run", ans.Failures, row.Status, demand(row))
 				}
+				dated := slices.ContainsFunc(q.s.Writes(), func(w fake.Write) bool {
+					return w.ID == "tk-first" && slices.Contains(w.Args, "--defer="+deferFor)
+				})
+				if dated != deferred {
+					t.Fatalf("writes %+v; want tk-first deferred until %s only for a claim with no run", q.s.Writes(), deferFor)
+				}
 			})
 		}
 	}
