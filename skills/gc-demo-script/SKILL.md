@@ -125,11 +125,11 @@ From the JSON, extract and keep in working memory:
 - `metadata.work_dir` — the polecat's worktree path (the gc-toolkit
   contract; older/other beads may record it as `metadata.worktree`, so
   prefer `work_dir` and fall back to `worktree`)
-- `parent` — the convoy/molecule wrapping this work
+- `parent` — the epic the work belongs to
 
 ### Step A3: Read the parent molecule (if any)
 
-If the bead has a parent convoy or `metadata.molecule_id`, read it:
+If the bead has a parent or a `metadata.molecule_id`, read it:
 
 ```bash
 PARENT=$(bd show "$BEAD" --json | jq -r '.[0].parent // empty')

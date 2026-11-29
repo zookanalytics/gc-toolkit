@@ -127,8 +127,7 @@ Ensure an isolated git worktree and a clean feature branch. The call is
 idempotent, so it is safe to re-run after a crash or restart.
 
 **Config: base_branch = {{base_branch}}** (resolved by `gc sling`: the
-bead's own metadata.target, else the first convoy target on the one parent
-chain bd reports, else the rig default branch)
+bead's own metadata.target, else the rig's default branch)
 
 **1. Make or find the worktree and branch:**
 ```bash
