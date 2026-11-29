@@ -150,11 +150,11 @@ For new work the sitting files and sends, W is the new bead's id.
    gate. A call that sends nothing itself refuses, before any write, when C has
    no open gate. Its `--waiting-on` is the subject's wait only, as it is in a
    sign-off that ends.
-4. **The resolve.** Only the landing order resolves the gate, at the first of
-   two: W's PR reads `needs-review` or `merging` in its own right, which is
-   with what holds it set aside, or W has closed (section 3). Before the
-   first, it puts C's hold on the PR, and it requests no merge of that PR while
-   the gate is open (section 4).
+4. **The resolve.** Only the landing order resolves the gate, at whichever
+   comes first: W's PR reads `needs-review` or `merging` in its own right,
+   which is with what holds it set aside, or W has closed (section 3). Before
+   it resolves the gate on the PR's status, it puts C's hold on the PR, and it
+   requests no merge of that PR while the gate is open (section 4).
 5. **The wake.** C is ready once its gate has closed, and Gas City wakes the
    sitting for it.
 6. **The return.** The sitting checks each agreed item, posts a short summary
@@ -167,12 +167,12 @@ For new work the sitting files and sends, W is the new bead's id.
 9. **The stall check.** The promise refuses a W that cannot move until
    something C already holds has landed (section 2).
 
-A conversation holds a PR in only three ways: from engage, while its sitting is
-live; from the landing order, in the pass that resolves its one gate and so
-wakes its sitting; or across a stay made while it held that PR, whose promise
-the stall check read. So no hold is written while the sitting sleeps on.
+A conversation holds a PR only from engage, while its sitting is live; from the
+landing order, in the pass that resolves its one gate and so wakes its sitting;
+or across a stay made while it held that PR, whose promise the stall check read.
+So no hold is written while the sitting sleeps on.
 
-**The stay, in commands.** A stay takes one of two forms.
+**The stay, in commands.** A stay takes one of these forms.
 
 - **The stay's own call sends the work.** A ruling that sends the PR under
   discussion back is sent by the sign-off itself, through `converse-rework.sh`
@@ -195,7 +195,7 @@ the stall check read. So no hold is written while the sitting sleeps on.
   conversation open. A call that finds none, and sends nothing itself, refuses
   and names this command.
 
-In either form the sitting writes what was agreed as a list of items the return
+In each form the sitting writes what was agreed as a list of items the return
 can check, in the work's brief or, for a send-back, in the order its ruling
 sends (`converse-settle`, "Send the work"). `--stay` still takes the one line
 the entry prints as `AGREED`.
@@ -259,7 +259,7 @@ leaves the return to a sitting with no thread.
 ## 2. The gate
 
 **A bd gate, in bd's terms.** bd calls gates "async wait conditions"
-(`bd gate --help`). The stay's gate fills three of a gate's parts:
+(`bd gate --help`). The stay's gate fills these parts of a gate:
 
 | bd's term | What it holds | In the stay's gate |
 |---|---|---|
@@ -339,7 +339,8 @@ landing order call it, and nothing else writes the gate.
   (`evaluateGates` in beads `cmd/bd/gate.go`), and Gas City's core sweep checks
   only timer and GitHub gates, so the landing order is the gate's only closer.
 - **How a reader tells that the city closes it.** The package answers that the
-  city closes a `gctk:needs-review` gate, and two rules have to ask it:
+  city closes a `gctk:needs-review` gate, and the park rule and the rule for
+  how far the city carries a bead have to ask it. The readers of a gate:
   - The park rule reads every gate that is no human gate as a park, and it
     comes before the rule for a stay (`gateHold`, in
     `services/helm/internal/rigboard/table.go` on main and in
@@ -398,7 +399,7 @@ same single owner. What a person or an agent sees is a view on that data.
 
 The design adds that one view and no data.
 
-**The PR's own status.** The conditions fall in two groups.
+**The PR's own status.** The conditions fall in these groups.
 
 - **What holds the PR:** a hold set by hand, and a wait on a bead that only a
   person clears, by the person rules: a human gate, a decision, a conversation
@@ -410,10 +411,10 @@ The design adds that one view and no data.
   among it: a send-back, a review run, a park, or other work that lands first,
   whoever that other work waits for.
 
-The own status is the label's rule (`Render`) read over the second group
-alone, with one change of order: the city's work comes before an approval. An
-approved PR the city is still changing reads `working` here, where its label
-reads `merging`.
+The own status is the label's rule (`Render`) read over the PR's own
+conditions alone, with one change of order: the city's work comes before an
+approval. An approved PR the city is still changing reads `working` here,
+where its label reads `merging`.
 
 | Own status | When, first match |
 |---|---|
@@ -592,7 +593,7 @@ The sitting takes the return up when its entry reads `returned`, in this order:
 5. **Post a short summary with its recommendation**, on the PR through
    `pr-post.sh comment` and in its hand-back. The summary names what was
    discussed, lists each agreed item with whether it is covered and how the
-   sitting checked it, and closes with one of three lines, so the operator can
+   sitting checked it, and closes with one of these lines, so the operator can
    tell at a glance which it is:
    - every item is covered, the sitting sees nothing left to discuss, and the
      operator can approve when they are comfortable, or raise anything else;
@@ -747,10 +748,10 @@ back, by section 3's table, with section 10's rule for the city's own store:
   when the stay would come back, by the table, that it comes back for one piece
   of work, and that it will come back to discuss the result whatever it finds.
   On an entry that reads `returned`, the prompt runs the return.
-- **`converse-stay`**: the stay's two forms, the sitting's own
+- **`converse-stay`**: the stay's forms, the sitting's own
   `gctk gate create`, a stay that stopped short and its re-run, the return's
-  steps with its summary and the three lines it closes with, a ruling made on
-  a visit, settling and ending.
+  steps with its summary and the lines it closes with, a ruling made on a
+  visit, settling and ending.
 - **`converse-settle`**: send, with what was agreed written as a list of items
   the return can check, then the promise of the piece the sitting sent, then
   the stay; what the sitting tells the operator about other work it sent; and
@@ -808,8 +809,8 @@ City prerequisite. This revision drops more:
 - **The promise of each PR the conversation holds, and the stay that promises
   nothing.** A stay needs a gate, and a call that sends nothing refuses without
   one, so no stay comes back only after the merge without saying so.
-- **The third close**, of a gate nothing waits on once it is five minutes old.
-  Such a gate closes with its work and holds nothing.
+- **The close of a gate nothing waits on** once it is five minutes old. Such a
+  gate closes with its work and holds nothing.
 - **The removal of the conversation's edges onto closed gates and convoys.** The
   entry reads a stay by the one gate its newest line names.
 
@@ -876,7 +877,7 @@ mode writes and what the entry reads, and add no verb, mode or key, so the
 build changes them in place under the rule for a script that already exists
 (`AGENTS.md`, "New pack code is written in Go, in gctk").
 
-What the two scripts do today, at the base, which the build changes:
+What the sign-off and the entry do today, at the base, which the build changes:
 `converse-signoff.sh --stay` needs a `--waiting-on` bead or `--rework`, makes
 the conversation wait through a `blocks` edge on each `--waiting-on` bead that
 is no gate and on the ruling's ask, and refuses the subject, work in another
@@ -891,14 +892,14 @@ on open work with neither a `staying:` nor a `holding:` line as `unreadable`.
 
 ## 14. The units
 
-Each of units 1 to 3 lands on `integration/tk-vrg93t0`, keeps the suite green
-and leaves the city working. In the city's own store, nothing they add runs.
+Each unit lands on `integration/tk-vrg93t0`, keeps the suite green and leaves
+the city working. In the city's own store, nothing the units add runs.
 
 | Unit | What it does | Waits on | Releases |
 |---|---|---|---|
 | 1. The gate (gctk) | The package `services/gctk/gate`: the type `gctk:needs-review` and the gate's title, the rule that the city closes a gate of that type, the gate's filing, and its resolve with its reason. The verb `gctk gate create --type gctk:needs-review --await-id <work-bead-id> --blocks <conversation-bead-id>`, which files the gate with one `bd gate create`, finds the open one for that bead, and makes each refusal of section 2. The PR's own status in `services/gctk/prstatus`, beside the label's rule: the same answer and facts, with what holds the PR set aside and the city's work ranked before an approval (section 3). In the landing order, where it decides an open PR at its head: for each open gate whose await id is the bead, once the own status is `needs-review` or `merging`, the hold when its conversation is open or in progress, then the gate's resolve, and nothing else requested of that PR in that pass; no merge request while such a gate is open, looked for again at the last read before a merge request; and in every pass, the resolve of an open gate whose bead has closed. The park rule's `gateHold` and the rule for how far the city carries a bead ask the package. The landing order is handed the own status as it is handed the labels. `docs/gctk-architecture.md` gains the verb's row, the `gate` noun, the own status and the order's new step, and `docs/warrants.md` the gate's warrant. Tests: the gate the verb files and the one it finds; each refusal; the own status for each row of section 3's table, among them a draft, a pending check, a failed check, an open send-back, one that waits on other work, an attached review run and an approved PR the city is still changing, and a question, a conversation and a hand hold that change none of them; the hold and the resolve for new work, for a rework and for the subject; a send-back the run answers with no push resolves the gate on a ready PR, and an approval from an earlier round does not merge it; a gate filed on a PR that already reads `needs-review` resolves on the next pass; a PR found ready under an open gate gets the hold and the resolve and no merge request; a gate past the first 50 open gates in the store is resolved; a gate whose conversation has closed resolves with no hold; a write that does not land ends that PR's pass and is retried; a PR in its base's merge queue is left to GitHub; a gate whose bead has closed resolves; a conversation that waits on its gate reads as staying and as advancing, and so does the PR it holds, and a park reads as a person's. | this rewrite (tk-1gsaloy), pull request 1612 (tk-ssm8qns.27) and tk-oknae24, which brings the branch current once that has landed | unit 2, once tk-ps47p6p brings the branch current |
 | 2. The stay carries its gate, and the entry reads it (scripts) | `converse-signoff.sh --stay` on the review path: after the send its ruling makes and the waits its call writes, the gate through `gctk gate create` on the bead that send reached, when the conversation has no open gate; an open gate the sitting filed kept; a call that sends nothing refused before any write when the conversation has no open gate, with a message that says when a gate of the conversation's has closed since, so the work is back; no edge from the conversation onto a `--waiting-on` bead and no wait on the ruling's ask; the second `staying:` line naming the gate; a stay on the subject and on the PR whose merge the conversation holds; `--accept` beside `--stay`. In the city's own store, the stay as it is today. `converse-entry.sh`: `waiting` while the gate the newest `staying:` line names is open and `returned` once it has closed; `WORK` as that gate's await id; a claimed conversation that waits on an open `gctk:needs-review` gate with no `staying:` or `holding:` line read as `interrupted`, a stay the sitting has promised and not yet made. Tests, one per row of section 3 and one for section 10: what the sign-off writes, the gate it files after its own send, a promised gate kept, the refusal with no gate, a stop at each point of the call and the re-run that finishes it, the entry before and after the gate closes, a restart between the promise and the stay, and the stay in the city's own store. | unit 1 and tk-ps47p6p | unit 3, once tk-imuvm2j brings the branch current |
-| 3. The words | The converse prompt's "End or stay?" and its handling of a return, with the return's summary of each agreed item and the three lines it closes with; `converse-stay`, `converse-settle` and `converse-hold` (section 11); `docs/human-engagement.md`; the skill-needs pins of the table and of each example's call through the real parsers, among them the stay's call in each form, the sitting's `gctk gate create`, and a ruling made on a visit; the return's hold write, guarded on the claim the entry took; the stay's Debt entry in `docs/architecture.md`, narrowed to the city's own store. | unit 2 and tk-imuvm2j | the landing |
+| 3. The words | The converse prompt's "End or stay?" and its handling of a return, with the return's summary of each agreed item and the lines it closes with; `converse-stay`, `converse-settle` and `converse-hold` (section 11); `docs/human-engagement.md`; the skill-needs pins of the table and of each example's call through the real parsers, among them the stay's call in each form, the sitting's `gctk gate create`, and a ruling made on a visit; the return's hold write, guarded on the claim the entry took; the stay's Debt entry in `docs/architecture.md`, narrowed to the city's own store. | unit 2 and tk-imuvm2j | the landing |
 
 The initiative's "Done when" asks for a test of each row of the table. Units 1
 and 2 hold the rows in their suites, and unit 3 pins them in the words.
@@ -909,7 +910,7 @@ are epic tk-uipsrmt's, which is held for prioritization and blocks nothing here.
 
 ## 15. Edges and notes
 
-- The implementation child (tk-y4iqs8j) filed units 1 to 3 (tk-u41ko5k,
+- The implementation child (tk-y4iqs8j) filed the units (tk-u41ko5k,
   tk-4mknrrf and tk-r06d403) the way it was filed itself
   (`docs/design-convoy.md`), with `target=integration/tk-vrg93t0` in each
   create. The landing bead (tk-vrg93t0) and the summary task (tk-pgxs4zx) wait on

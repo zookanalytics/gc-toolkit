@@ -139,10 +139,10 @@ wait (the design's section 13).
   a waiting conversation reads as parked. The design keeps that limit.
   A key would remove it, and so would the API carrying a bead's await type.
 
-## The session wait's three behaviors, tested in this city
+## The session wait's behaviors, tested in this city
 
-The stay's gate stands in for Gas City's session wait because of the three
-behaviors above. This section gives Gas City's reason for each, read upstream,
+The stay's gate stands in for Gas City's session wait because of the behaviors
+above. This section gives Gas City's reason for each, read upstream,
 and how often each would have cost a stay here, counted on 2026-11-26. The gate
 did not run in the city then, since this branch had not landed, so every stay
 counted waited on its work through an edge.
@@ -151,7 +151,7 @@ counted waited on its work through an edge.
 city with its archives, records every write to a bead, each event carrying the
 bead's status, assignee and metadata. On 2026-11-26 it reached from
 2026-11-18T23:45Z to 2026-11-26T01:17Z. A script replayed it in sequence and
-followed two kinds of bead:
+followed these kinds of bead:
 
 - the session bead of every converse sitting, a session whose template is a
   converse agent's: its continuation epoch, its state and sleep reason, and its
@@ -273,7 +273,8 @@ window.**
 
 So in that week a promise on the session wait would have been cancelled for one
 stay of 18, by an attach's wake on a visit. No restart cancelled one, and the
-idle latch kept no sitting from a return. The gate meets none of the three.
+idle latch kept no sitting from a return. The gate meets none of these
+behaviors.
 
 ## Filing it: `gctk gate create`
 
@@ -391,7 +392,7 @@ section 9 (`specs/tk-1tfzr71.108/design.md`).
   changing reads `merging`, so that word would resolve the gate too early.
 - **A bead's standing** (pull request 1612, `services/gctk/standing`), which
   answers whose move a bead is. It reads a PR's bead through the same status
-  owner, holds included, so it meets the label's two problems. The gate's view
+  owner, holds included, so it meets the label's problems. The gate's view
   sits in that owner, beside the label's.
 - **A new word for the state**, `ready-for-approval`. The pack already names
   it `needs-review`.
@@ -529,11 +530,11 @@ condition, key or state comes with it.
 ## The readers: one rule in gctk
 
 **What it composes.** The await type bd stores on the gate, and one rule in
-gctk's `gate` package that says the city closes a gate of this type. Two rules
-ask it: the park rule (`gateHold`, in the rig board on main and in the standing
-owner with pull request 1612), and with that pull request the rule for how far
-the city carries a bead (`services/gctk/standing/advance.go`), which reads a
-wait on a gate that is no human gate as stuck (the design's section 2).
+gctk's `gate` package that says the city closes a gate of this type. The park
+rule asks it (`gateHold`, in the rig board on main and in the standing owner
+with pull request 1612), and with that pull request so does the rule for how
+far the city carries a bead (`services/gctk/standing/advance.go`), which reads
+a wait on a gate that is no human gate as stuck (the design's section 2).
 
 **What else was searched.**
 
