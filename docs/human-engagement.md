@@ -165,10 +165,9 @@ renudge-stale-human-gates mails it again while the gate stays open. Both
 address the gate's assignee, then `gc.deferred_assignee`, then
 `$GC_ESCALATION_RECIPIENT`, which defaults to the `human` mailbox
 ([gascity/human-engagement.md](gascity/human-engagement.md#human-gates-and-the-orders-that-surface-them)).
-The operator of this city reads the board, not mail, so the town's `city.toml`
-disables the renudge order, and the creation notice is a record in an unread
-mailbox rather than the reach. A city whose operator reads mail keeps both, and
-every gate the pack files reaches that operator through them unchanged.
+The town's `city.toml` disables both, so in this city neither mails a gate. A
+city that keeps them mails every gate the pack files to its addressee through
+them unchanged.
 
 **The board is the reach.** The helm board draws each open human gate as a
 question, and lists the gate and each bead it holds as waiting on the operator,

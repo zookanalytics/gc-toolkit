@@ -972,7 +972,7 @@ no warrant.
     mention none of the three events.
   - The search is
     [specs/tk-npkp7mk.7/gas-city-search.md](../specs/tk-npkp7mk.7/gas-city-search.md).
-- **Verified.** 2026-11-28, at `gastownhall/gascity` main 6dce31bbb6 and
+- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa and
   `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** Gas City mails its escalation recipient when its work
   ladder escalates a seat at a prompt, and when that prompt clears. The orders
