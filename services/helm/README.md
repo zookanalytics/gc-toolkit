@@ -305,8 +305,8 @@ Work queue is the work in the
 order it is expected to land, with the ready work nothing sends anywhere
 after it, folded under Not scheduled. Work that waits on other work stays in
 the queue, and its row names what it waits on. Work that carries hold:mayor
-waits for the Product Owner: the Unprioritized page lists it, and neither view
-lists it or counts it.
+waits for the Product Owner: the Unprioritized page lists it unless the
+Product Owner has set it aside, and neither view lists it or counts it.
 The Epics page shows both for each epic and each
 Delivery, over the work each holds nearest, with its closed work folded beneath,
 and each line leads with how many needs hold it. The Needs you and Work queue

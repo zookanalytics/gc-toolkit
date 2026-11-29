@@ -1,6 +1,6 @@
 ---
 name: Steering — how the operator steers the city's work
-description: How the operator steers the city's work, deciding which work runs and when. It states the intake rule for which beads may be routed or armed to a work pool, Gas City's hold:mayor label that holds every other bead and the writers that set it, the emergency check, the queue the po's backlog refinement works (every bead carrying hold:mayor in any spelling) and how a bead in it is placed. It states the park, an ordinary blocker on a bead that holds work under the bead that has not started while work in flight finishes, with the moves that make and release a park and what a park holds and leaves running. It states priority flow: a bead's priority is the priority of the bead it follows plus its own shift, the move that sets either, settle, where PR-finishing work ranks and why it never has a parent, the pass that catches raw writes, and the lock the three share. Read it before writing anything that files, routes or arms new work or PR-finishing work, before parking or releasing work, before writing a bead's priority, or before changing a reader that must see a park.
+description: How the operator steers the city's work, deciding which work runs and when. It states the intake rule for which beads may be routed or armed to a work pool, Gas City's hold:mayor label that holds every other bead and the writers that set it, the emergency check, the queue the po's backlog refinement works (every bead carrying hold:mayor in any spelling, less those the po set aside), how a bead in it is placed, and how an idea is set aside and comes back. It states the park, an ordinary blocker on a bead that holds work under the bead that has not started while work in flight finishes, with the moves that make and release a park and what a park holds and leaves running. It states priority flow: a bead's priority is the priority of the bead it follows plus its own shift, the move that sets either, settle, where PR-finishing work ranks and why it never has a parent, the pass that catches raw writes, and the lock the three share. Read it before writing anything that files, routes or arms new work or PR-finishing work, before parking or releasing work, before writing a bead's priority, or before changing a reader that must see a park.
 ---
 
 # Steering
@@ -21,7 +21,7 @@ sooner or later by a shift of its own ([Priority](#priority)).
 **Mandate.** Which beads may enter a work pool and what holds the rest: the
 intake rule, the `hold:mayor` label that holds the rest and the writers that
 set it, the emergency check, the queue the po's backlog refinement works, and
-how a bead is placed. How
+how a bead is placed or set aside. How
 the operator decides when work runs: the steering moves, the state each move
 writes, what that state holds and what it leaves running, and how each move is
 released. The order work queues in: how a bead's priority is derived, where it
@@ -168,17 +168,27 @@ opens a rig's po from the People page of Engage's form or with `gc-helm po
 --rig <rig>` ([human-engagement.md](human-engagement.md#a-po-sitting)).
 The two work that rig's queue together: every bead in the rig's store that
 carries `hold:mayor` in a spelling Gas City reads as the hold, trimmed and in
-any case. The po reads it from `gc beads list --format=json`, keeping each bead
-whose id carries its rig's prefix and that has such a label, because `--label
-hold:mayor` matches only the exact text and would leave out a bead labeled
-`Hold:Mayor`. The read writes nothing. A hold is lifted
-by a write, so the label alone puts a bead in the queue, and nothing is
-inferred from the bead's other fields.
+any case, less each bead the po has set aside, whose status is bd's `deferred`
+([Placing a bead](#placing-a-bead)). The po reads it from `gc bd list --json`
+in the rig's store, keeping each bead that has such a label and whose status is
+not `deferred`, because `--label hold:mayor` matches only the exact text and
+would leave out a bead labeled `Hold:Mayor`. It reads bd's listing because Gas
+City's own, `gc beads list`, folds bd's statuses into open, in progress and
+closed, so a bead set aside with no date reads there as open. The read writes
+nothing. A hold is lifted by a write, and a set-aside is bd's status, so the
+label and that status alone decide whether a bead is in the queue, and nothing
+is inferred from the bead's other fields.
 
-A rig's queue is all its po receives. `doctor/check-po-queue-only` reports
-anything else that reaches a po: a bead that no hold holds and that is routed or
-assigned to the po, unread mail to the po, and a bead in the queue that is not
-new work or that an arm, an assignee or a live run already sends (I16 in
+A set-aside bead is out of every reader that would act on it. Its hold keeps
+it from every pool, hook and first reaction, and bd's ready set leaves out a
+deferred bead as well. The board's Unprioritized page leaves it out
+(`queue.SetAside`), so no page shows it.
+
+A rig's queue, with the beads its po has set aside, is all its po receives.
+`doctor/check-po-queue-only` reports anything else that reaches a po: a bead
+that no hold holds and that is routed or assigned to the po, unread mail to the
+po, and a held bead that is not new work or that an arm, an assignee or a live
+run already sends (I16 in
 [component-model.md](component-model.md#3-invariants)).
 
 `has_dispatch_hold`, in `assets/scripts/dispatch-path.sh`, is the one test of a
@@ -254,7 +264,23 @@ can apply one directly.
   - nothing would file it again, as for an idea or a defect a person reported
     by hand.
 
-  Such work stays held, with a note of the question that would decide it.
+  Such work is set aside.
+- **Set it aside**, when it serves the rig's goals, waits on nothing, no open
+  epic covers it and nothing would file it again. The po names the question
+  that would decide it: what would make it worth doing, and what we would look
+  at to know. bd's deferral, `gc bd defer`, sets the bead's status to
+  `deferred` and appends a reason that gives the question to its notes, with
+  the words the `backlog-refinement` skill gives. The hold stays, so the bead
+  is unplaced and the po's when it comes back. It comes back one of two ways:
+  - On a date, given with `--until` only when the date means something, such
+    as a result due by then. Once the date passes, bd's own wake returns the
+    bead to open, so it is in the queue again with its question in its notes,
+    and the next sitting proposes for it again.
+  - Otherwise at the po's next portfolio sync, which reads each bead set aside
+    at a line, its title and its question, opens with how many there are and
+    the age of the oldest, and brings the operator only those it would now
+    place or close. `place` refuses a bead whose status is not open, so placing
+    one runs `gc bd undefer <bead>` first.
 
 ```
 gctk bead place <bead-id> --under <parent> [--shift <±n>] [--route <rig>/<pool>] [--on <formula>]

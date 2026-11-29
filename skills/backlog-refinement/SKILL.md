@@ -1,14 +1,15 @@
 ---
 name: backlog-refinement
-description: Use when you are the po in a backlog refinement sitting, working the queue of held new work (the beads labeled hold:mayor) with the operator, such as sorting the queue into proposals, sequencing the work to place, bringing it in pieces and applying each ruling. For a portfolio sync over the epics, use portfolio-sync.
+description: Use when you are the po in a backlog refinement sitting, working the queue of held new work (the beads labeled hold:mayor) with the operator, such as sorting the queue into proposals, setting an idea aside with what brings it back, sequencing the work to place, bringing it in pieces and applying each ruling. For a portfolio sync over the epics, use portfolio-sync.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
 # Backlog refinement
 
 A backlog refinement sitting works your rig's queue with the operator: every
-bead in your rig's store that Gas City's `hold:mayor` label holds. Each rig has
-its own po, and another rig's queue is its po's. You sort the queue by the
+bead in your rig's store that Gas City's `hold:mayor` label holds, less each one
+set aside (section 2). Each rig has its own po, and another rig's queue is its
+po's. You sort the queue by the
 outcomes its beads serve, then propose one disposition for each bead, with your
 reasons. The operator rules on each. You apply each ruling through its
 lever before you bring the next piece, and the write's exit says whether it
@@ -28,7 +29,9 @@ Then list the queue with each bead's priority, by the queue read in your
 prompt's "Reads", piped through `sort`. That read keeps the beads of your rig's
 store and takes the label trimmed and in any case, as Gas City's hold does.
 `--label hold:mayor` matches only the exact text, so it would leave out a bead a
-person labeled `Hold:Mayor`, which no worker is served either.
+person labeled `Hold:Mayor`, which no worker is served either. It leaves out
+each bead set aside, whose status is bd's `deferred`, so a sitting reads none
+until its date or a portfolio sync brings it back.
 
 Read your rig's open epics, with each one's hypothesis and what holds it, since
 the sort and most dispositions name one (your prompt's "Reads").
@@ -100,6 +103,7 @@ its group in view.
 | graduate into a new epic | its group needs an epic of its own, when each condition its check below lists holds | the beads it would hold, and the epic you propose: its handle, hypothesis and boundaries |
 | place on its own | it cannot wait for an epic, in a case its check below lists. Say which, in a line of its own | nothing |
 | wait on a bead | it cannot go until something else happens, in a case its check below lists | the bead it waits on, or what the operator owes |
+| set aside | it serves the rig's goals and waits on nothing, yet no open epic covers it and nothing would file it again, as its check below lists | the question that would decide it, and its date or the portfolio sync |
 | ask | it needs the operator's judgment, such as a design or product question, or you cannot tell; put the question in the reason | nothing |
 
 Check before you propose:
@@ -141,8 +145,7 @@ Check before you propose:
   it answers a harm. Propose one of these for it instead:
   - place it under the epic its outcome belongs to;
   - graduate it into a new epic for its theme;
-  - keep it, as "Close as not needed" says of a bead that nothing would file
-    again;
+  - set it aside, when its check below holds;
   - ask, with the design or product question in the reason.
 - **Wait on a bead:** propose it in one of these cases:
   - it cannot start until another bead lands;
@@ -182,15 +185,31 @@ Check before you propose:
   - it serves the rig's goals;
   - nothing would file it again.
 
-  That covers a product idea of the operator's, an opportunity an agent
-  noticed once, a risk that bites only once and a defect nothing would find
-  again. Such a bead stays held, with a note of one line that gives the
-  question that would decide it: what would make it worth doing, and what we
-  would look at to know. Once the operator agrees, write the note:
-  `gc bd --rig <rig> update <bead> --append-notes "Backlog refinement: kept, since nothing would file it again. What would decide it: <the question>."`
+  Such a bead is set aside, as the next check says.
 
   Work that serves none of the rig's goals is still proposed for closing, idea
   or not.
+- **Set aside:** propose it when each of these holds:
+  - the bead serves the rig's goals;
+  - it waits on nothing, no bead and no person;
+  - no open epic's hypothesis covers it, and its group is no theme worth a
+    push now;
+  - nothing would file it again if it mattered, as for a product idea of the
+    operator's, an opportunity an agent noticed once, a risk that bites only
+    once or a defect nothing would find again.
+
+  Write the question that would decide it, in one line: what would make it
+  worth doing, and what we would look at to know. A bead you cannot write that
+  question for has nothing to wait for, so propose to close it, or ask.
+
+  Name what brings it back. Give a date only when the date means something for
+  this bead, such as a result due by then, an event, or a measure that takes
+  that long to gather, and say what will be different by then. Once that date
+  passes, bd returns the bead to the queue by itself, and the next sitting
+  proposes for it again: place it, close it, or set it aside again with what
+  changed. With no such date, the bead waits for the next portfolio sync,
+  which reads each bead set aside at a line and brings the operator only those
+  it would now place or close (the `portfolio-sync` skill).
 
 Read only what settles the bead, about two reads a bead and four at most. When
 that does not settle it, propose `ask` or say that your confidence is low.
@@ -270,6 +289,15 @@ gc bd --rig <rig> update <bead> --append-notes "Backlog refinement: <what was pr
 A close runs the `work` skill's disposition writer, `bead-rehome.sh`, with the
 kind and the bead its row names as `--kind` and `--successor`, and the operator's
 reason in `--note`, with the commit for a fix.
+
+A set-aside runs bd's deferral, which leaves the hold on, so the bead is the
+queue's again when it comes back. bd appends the reason to the bead's notes,
+where a portfolio sync reads its question. Add `--until <YYYY-MM-DD>` only for
+a date the operator agreed to:
+
+```bash
+gc bd --rig <rig> defer <bead> --reason "Set aside $(date -u +%Y-%m-%d): <the question>. Back: <on the date, and what will differ by then, or at the portfolio sync>. <the operator's reason, when they gave one>"
+```
 
 A bead sent where the rig says goes there by the commands the rig's `AGENTS.md`
 gives.

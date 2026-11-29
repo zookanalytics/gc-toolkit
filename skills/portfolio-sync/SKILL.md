@@ -1,6 +1,6 @@
 ---
 name: portfolio-sync
-description: Use when you are the po in a portfolio sync, working your rig's epics with the operator, such as which epics the rig works on now and which are parked, the order within each, what an epic closed or shifted since the last sync changes, and which epics are due a review. For the queue of held new work, use backlog-refinement.
+description: Use when you are the po in a portfolio sync, working your rig's epics with the operator, such as which epics the rig works on now and which are parked, the order within each, what an epic closed or shifted since the last sync changes, which epics are due a review, and which ideas set aside to bring back. For the queue of held new work, use backlog-refinement.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -10,6 +10,8 @@ A portfolio sync works your rig's epics with the operator: which the rig works
 on now, which wait, and in what order. You bring a recommendation for each epic,
 with your reasons, and the operator rules. You apply each ruling through your
 prompt's levers once they agree, and each write's exit says whether it landed.
+The sync also reads the ideas a backlog refinement set aside, and brings the
+operator only those it would now place or close (section 5).
 
 ## What a park says
 
@@ -29,6 +31,16 @@ does. Its horizon counts the work directly under it, open, closed, advancing
 and stuck. An open Delivery under it advances while every open member of its own
 advances, and reads stuck on what stops the first that does not, or on itself
 when it holds no open work.
+
+Then list the ideas set aside, the beads `hold:mayor` holds whose status is
+bd's `deferred`, at a line each: its id, the day it was filed, the date that
+brings it back or `-`, its title, and the question its set-aside gave. When the
+store does not answer, `gc bd` prints no list and jq exits 0 with no rows, so
+`pipefail` gives the read that failure. A read that exits non-zero has listed
+nothing, so run it again before you give the count:
+`set -o pipefail; gc bd --rig <rig> list --status deferred --json --limit 0 | jq -r '.[] | select(any(.labels[]?; test("^[[:space:]]*hold:mayor[[:space:]]*$"; "i"))) | "\(.id)\t\(.created_at[0:10])\t\((.defer_until // "-")[0:10])\t\(.title)\t\((.notes // "") | split("\n") | map(select(startswith("Set aside"))) | last // "-")"'`.
+Open the sync with how many there are and how old the oldest is, from the day
+it was filed. Read nothing more of them until section 5.
 
 ## 2. Weigh each epic closed or shifted since a sync last weighed it
 
@@ -94,3 +106,21 @@ what takes that change off the next sync's list:
 gc bd --rig <rig> update <epic> --append-notes "Portfolio sync, po sitting $(date -u +%Y-%m-%d): <ruling: reason>" \
   --set-metadata epic_weighed_at="<the read's time>"
 ```
+
+## 5. Read the ideas set aside, and bring back only those to act on
+
+Read each line section 1 listed, its title and its question, against what this
+sync has read: the rig's goals, and each epic closed or shifted (section 2).
+Bring the operator an idea only when you would now place it or close it, such
+as one an epic's hypothesis covers now, or one whose question a closed epic
+answered, and say why it is now. Read a bead's body only when its line leaves
+you unsure. The rest stay set aside, and the operator reads nothing of them
+but the count and the age you opened with.
+
+Bring them as one piece after the portfolio, with a recommendation for each. A
+placement first brings the bead back with `gc bd --rig <rig> undefer <bead>`,
+since `gctk bead place` refuses a bead whose status is not open, then places it
+through your prompt's levers. A close runs the `work` skill's close, as the
+`backlog-refinement` skill's section 6 says. An idea the operator keeps set
+aside stays as it is, with their reason in its notes:
+`gc bd --rig <rig> update <bead> --append-notes "Portfolio sync, po sitting $(date -u +%Y-%m-%d): kept set aside: <their reason>"`.
