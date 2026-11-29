@@ -128,6 +128,9 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 		{"a failed required check beside a stay, which acts on no check, needs attention",
 			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindWait, ID: "tk-conv"}}, staying,
 			prstatus.NeedsAttention},
+		{"a failed required check whose stay waits on another open PR waits on that PR",
+			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindWait, ID: "tk-conv"}},
+			prstatus.Facts{Staying: staying.Staying, PRs: waiting.PRs}, prstatus.WaitingOnPR},
 		{"an approved PR another open PR holds waits on it",
 			false, []pr.Condition{{Kind: pr.KindWait, ID: "tk-rw"}}, waiting, prstatus.WaitingOnPR},
 		{"an unapproved PR another open PR holds waits on it",
@@ -287,6 +290,20 @@ func TestRenderReasons(t *testing.T) {
 		acted := pr.Answer{Head: head, Conditions: []pr.Condition{failed, {Kind: pr.KindWait, ID: "tk-ask"}}}
 		if got := prstatus.RenderReasons(acted, prstatus.Facts{}); len(got) != 0 {
 			t.Fatalf("a failed check the city's ask acts on gave %+v, want none", got)
+		}
+		fix := []person.Blocker{{ID: "tk-b", Title: "the PR that fixes main"}}
+		stay := []person.Blocker{{ID: "tk-conv", Title: "a conversation that stays for its work"}}
+		for _, w := range []struct {
+			name, wait string
+			facts      prstatus.Facts
+		}{
+			{"a bring-current", "tk-bc", prstatus.Facts{PRs: fix}},
+			{"a stay", "tk-conv", prstatus.Facts{Staying: stay, PRs: fix}},
+		} {
+			held := pr.Answer{Head: head, Conditions: []pr.Condition{failed, {Kind: pr.KindWait, ID: w.wait}}}
+			if got := prstatus.RenderReasons(held, w.facts); len(got) != 0 {
+				t.Errorf("a failed check whose wait on %s reaches another open PR gave %+v, want none: the PR waits on that PR", w.name, got)
+			}
 		}
 	})
 	t.Run("a thread the city's work acts on holds nothing", func(t *testing.T) {

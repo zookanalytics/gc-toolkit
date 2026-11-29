@@ -93,12 +93,16 @@ func Render(a pr.Answer, f Facts) State {
 // that nothing of the city's moves: a hold set by hand, a pending record that
 // lacks a part or names another PR, a PR that is not open, a merge state only a
 // person moves, and each required check that failed with no work of the city's
-// on it. [Render] reads needs-attention exactly while the list is not empty, so
-// the state always names what it needs.
+// on it and no other open pull request holding the PR. [Render] reads
+// needs-attention exactly while the list is not empty, so the state always
+// names what it needs.
 //
 // The threads and a failed check hold the PR only while nothing of the city's
-// acts on the PR ([acting]). A merge state holds an approved PR with none of
-// the city's work left ([mergeStateHeld]).
+// acts on the PR ([acting]). A failed check also holds it only while no other
+// open pull request does ([Facts.PRs]), whichever wait reaches that pull
+// request, a stay's included, because the PR then waits on that pull request,
+// such as the one that fixes a failure its target carries. A merge state holds
+// an approved PR with none of the city's work left ([mergeStateHeld]).
 func RenderReasons(a pr.Answer, f Facts) []Reason {
 	var out []Reason
 	for _, g := range f.Gates {
@@ -119,7 +123,7 @@ func RenderReasons(a pr.Answer, f Facts) []Reason {
 		case c.Kind == pr.KindHold, c.Kind == pr.KindRecord, c.Kind == pr.KindOpen,
 			c.Kind == pr.KindMergeState && held:
 			out = append(out, Reason{Held: HeldBlocked, Title: c.Detail})
-		case c.Kind == pr.KindCheckFailed && !acts:
+		case c.Kind == pr.KindCheckFailed && !acts && len(f.PRs) == 0:
 			out = append(out, Reason{Held: HeldBlocked, Title: checkFailed(c, a.Head)})
 		}
 	}
@@ -227,8 +231,8 @@ func threadsHeld(a pr.Answer, f Facts) int {
 // gate, a bead a person owes nor one that waits on work of its own first
 // ([Facts.Staying]), such as work on the PR's branch, a review run, the ask the
 // landing order files for a failed check, or a bring-current. A bead that waits
-// on its work acts on nothing of the PR's, and a wait that reaches another open
-// pull request is one of these too, so the PR waits on that pull request.
+// on its work acts on nothing of the PR's, even when that work is another open
+// pull request, which holds the PR on its own ([Facts.PRs]).
 func acting(a pr.Answer, f Facts) bool {
 	persons := slices.Concat(f.Gates, f.Owed, f.Staying)
 	person := func(id string) bool {

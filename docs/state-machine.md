@@ -685,10 +685,10 @@ review threads the saved read finds waiting on the city's answer while no work
 of the city's acts on them. Beside them stand the PR's own faults that nothing
 of the city's moves, each `held: blocked`: a hold set by hand, a pending record that lacks a part or
 names another PR, a PR that is not open, a merge state only a person moves, and
-a required check that failed while no work of the city's acts on it, named
-with the head it failed at. GitHub reads a failing required check as
-`BLOCKED`, so a failed check explains that merge state, which is not named
-again. A failure of the city's own review machinery reads
+a required check that failed while no work of the city's acts on it and no
+other open PR holds the PR, named with the head it failed at. GitHub reads a
+failing required check as `BLOCKED`, so a failed check explains that merge
+state, which is not named again. A failure of the city's own review machinery reads
 `needs-attention` with no `held:` value
 ([The machine axis](#the-machine-axis)). A review run's question to a person,
 its gate keyed `review-question-<key>`, is a person's hold, `held: gate`.
