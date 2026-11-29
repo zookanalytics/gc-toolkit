@@ -274,9 +274,10 @@ for k in $RK_VISIT; do
 done
 has "$OUT" "which human gates and conversations replace" "…and the finding says what replaces the key"
 # Intake holds new work with the hold:mayor label, and the po's queue reads
-# only the label, so a live bead carrying the placement marker may wait in no
-# queue. Its finding gives the hold command with the bead's own id before the
-# clearing command, and a closed bead carrying the marker is history.
+# the label and never the marker, so a live bead carrying the placement marker
+# may wait in no queue. Its finding gives the hold command with the bead's own
+# id before the clearing command, and a closed bead carrying the marker is
+# history.
 store '[{"id":"a-p1","status":"open","metadata":{"placement":"pending"}},
         {"id":"a-p2","status":"deferred","metadata":{"placement":"pending"}},
         {"id":"a-p3","status":"closed","metadata":{"placement":"pending"}}]'

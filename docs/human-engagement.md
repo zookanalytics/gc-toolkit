@@ -1649,8 +1649,8 @@ owner for a matter an agent owns, and, for a matter no role or workflow owns, a
 conversation about which home it needs, with the matter left open on its
 record. The mayor archives what has ended and says so, files the fix for a
 sender of junk held for the po, and keeps no rule of its own. It implements
-nothing, places nothing and sets no priority, the queue `hold:mayor` holds is
-the po's, and a matter is no longer the mayor's once its handoff is written.
+nothing, places nothing and sets no priority, what `hold:mayor` holds is the
+po's, and a matter is no longer the mayor's once its handoff is written.
 The method is its prompt's (`agents/mayor/prompt.template.md`).
 
 ## How a pane dies when no sitting is live
