@@ -6,128 +6,113 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 
 # Waits: when work can go
 
-A wait is an edge onto a bead, and there is no parked state. What a person owes
-is a human gate and what a pool owes is a work bead. A bead that still has work
-to do once that bead closes is blocked by it: a `blocks` edge keeps it out of
-`bd ready` until that bead closes, and then it is ready. A bead whose whole job
-ends when that bead closes is blocked by it too, and armed to the validating
-closer, which checks it once that bead has closed and closes it or asks a
-person. Never write `triage.hold`, and never leave a stamped, still bead as the
-record of a wait.
+Use this skill when work must not go yet: it waits for other work to land, or
+for a person to answer or act. Each section opens on the situation, then gives
+the one command for it, what you see next, and the pitfalls. Make every wait
+with these commands. A note, a label of your own or a stamp such as
+`triage.hold` holds nothing, so never record a wait that way.
 
-Each option says what the message means, who acts on it, and the one writer
-that sends it. The writer's `--help` carries its flags. The writers are the
-gc-toolkit pack's own scripts. `gc <binding> scripts-dir` prints their
-directory in the pack as gc loaded it, so each example calls the pack's copy
-inside the command itself, and runs in a fresh shell. `<binding>` is the name
-the city imports the pack under, which gc puts in front of this skill's name:
-`gc-toolkit` in `gc-toolkit.waits`. `gc skill list` prints it in this skill's
-FROM column.
+Each command's `--help` carries its flags. The gctk commands run the gctk the
+city builds, as each example's first lines name it. The scripts are the
+gc-toolkit pack's own. `gc <binding> scripts-dir` prints their directory in the
+pack as gc loaded it, so each example calls the pack's copy inside the command
+itself, and runs in a fresh shell. `<binding>` is the name the city imports the
+pack under, which gc puts in front of this skill's name: `gc-toolkit` in
+`gc-toolkit.waits`. `gc skill list` prints it in this skill's FROM column.
 
 ## Make a bead wait on other work
 
-The message is that this bead does not go until that one closes. bd acts on
-it: the waiting bead stays out of `bd ready` until the blocker closes. The edge
-decides only when the bead can go. What sends it then depends on the bead:
-
-- A routed bead is offered to its pool again once the blocker closes, and needs
-  nothing more.
-- A bead takes an arm (below) when all of these hold:
-  - It carries no route.
-  - The work skill's intake rule lets you send it now.
-  - It should start by itself once the blocker closes.
-- A bead the intake rule leaves for the operator to place takes no route and no
-  arm. The edge still holds it once the operator places it.
-- A bead whose whole job ends once the blocker closes is checked and closed by
-  the validating closer instead (the next section).
-
-Writer: `gc bd dep add <waiting-bead> <blocker> --type=blocks`, its exit saying
-whether the edge landed. Write it only when both ids carry the same prefix, the
-text before the first `-`, which names the store that holds the bead, because a
-link across two stores prints success and holds nothing. When the prefixes
-differ, the blocker is in another rig's store, so write no edge and make the
-bead wait on a human gate in its own store that names the blocker (below),
-which the operator clears once the blocker lands.
-
-- The two are never parent and child. bd refuses a `blocks` edge from a parent
-  to its own descendant, so never file the blocker under the bead that waits
-  on it (the work skill).
-- A pull request's anchor that waits on an open bead cannot merge until that
-  bead closes. When a follow-up needs the PR on main, make the follow-up wait
-  on the anchor, never the anchor on the follow-up.
-
-## Have a bead checked and closed once other work lands
-
-The message is that this bead's whole job ends once that one closes: when that
-work lands, nothing should be left to do here, and someone must check that
-nothing is. bd holds the bead out of `bd ready` until the blocker closes. Then
-the deferred-dispatch order's pass, `gctk bead start-armed`, slings the
-validating closer (`mol-validate-close`) on it, which checks the close brief
-against what landed and closes the bead, or puts it to a person when the
-landing did not end the job. Nothing closes the bead unchecked, because the
-blocker can close without the fix it promised.
-
-Writers, in order: the close brief the closer checks, the edge, then the arm.
-Write the edge only when `<bead>` and `<blocker>` carry the same id prefix, as
-above.
+When a bead should not go until another bead lands, name the bead, the bead it
+waits on, and what should happen to it once that one lands:
 
 ```bash
-gc bd update <bead> --append-notes "## Close brief (held on <blocker>, $(date -u +%Y-%m-%dT%H:%M:%SZ))
-<what <blocker>'s landing fixes here, and what to check once it has>"
-gc bd dep add <bead> <blocker> --type=blocks
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead arm <bead> --target <rig>/<binding>.polecat --on mol-validate-close --reason "waits for <blocker>; the validating closer checks it once that closes"
+"$GCTK" bead wait <bead> --for <the bead it waits on> --then start --reason "<why it waits>"
 ```
 
-Arm only once the add exits 0. When the prefixes differ, the blocker is in
-another rig's store, where an edge would hold nothing, so write no edge, arm
-nothing, and ask a person to close the bead once the blocker lands (a human
-gate, below).
+`--then` says what happens once that bead lands:
 
-- `<rig>` is the bead's own rig, whose polecat pool runs the closer, and the
-  arm needs the bead open with no route. A first reaction writes the brief, the
-  edge and the arm in one exit, its close exit with `--waiting-on <blocker>`.
-- A bead that Gas City's `hold:mayor` label holds, new work in the po's queue,
-  keeps its arm until the hold lifts. Once the arm lands, lift the hold, and the
-  bead waits on its blocker instead of in the queue. Gas City reads the label in
-  any case, and bd removes a label only by its exact text, so list the bead's
-  labels and remove each one that spells the hold:
+- **`start`**: the bead starts by itself, on its rig's polecat pool and that
+  pool's default formula. `--route <rig>/<pool>` and `--on <formula>` send it
+  elsewhere. Whether a bead may start by itself is the work skill's intake rule
+  ("Send it now only when it is one of these", in File new work), and the
+  command applies it. When the operator routed this work in a sitting, add
+  `--operator-routed`, since nothing on the bead shows that. The command
+  refuses a bead the rule leaves for the operator, and `placement` is the
+  outcome for it.
+- **`placement`**: the bead waits for the operator to place it as well. It
+  joins their placement queue, and once they place it, it starts when the bead
+  it waits on has landed.
+- **`close`**: the bead's whole job ends once that bead lands. It takes
+  `--brief` in place of `--reason` (the next section).
 
-  ```bash
-  gc bd label list <bead>
-  gc bd update <bead> --remove-label hold:mayor   # and one --remove-label for each other spelling listed, such as Hold:Mayor
-  ```
-- bd keeps one edge type per pair of beads and refuses a second, so a bead that
-  already carries another edge type onto the blocker needs that edge removed
-  first with `gc bd dep remove <bead> <blocker>`.
-- bd also defines an `until` edge type. Nothing in the pack acts on one, so an
-  `until` edge holds no bead and closes none.
-- A converse sign-off writes the brief and the arm for its subject when the
-  ruling leaves the subject waiting on work the sitting sent, after the
-  headline writes the edge (`--waiting-on <work> --close-brief "<…>"`, the
-  converse-settle step), and then lifts the subject's `hold:mayor` itself.
+The command prints one line saying what holds the bead now and what happens
+once the other bead lands. A bead already sent to a pool or an agent takes the
+wait and starts there once the other bead lands. When the command cannot do
+what you asked, it says why and what to run instead, and writes nothing. After
+a failure, fix what it names and run it again: it finishes what the first run
+started, and changes nothing once the wait is in place.
+
+- **The bead it waits on is in another rig.** A wait cannot reach across two
+  stores, so the bead waits instead on a human gate in its own store, which
+  asks the operator to clear it once the other bead closes. The printed line
+  names the gate.
+- **Never make work wait on its own member or its parent.** An epic already
+  waits on its members, and the command refuses a wait between a parent and
+  its member. File work a bead depends on beside the bead, never under it (the
+  work skill).
+- **A pull request waits too.** A PR's anchor that waits on an open bead cannot
+  merge until that bead closes. When a follow-up needs the PR on main, make the
+  follow-up wait on the anchor, never the anchor on the follow-up.
+- **Work that has started cannot wait to start,** and the command refuses it.
+  To hold a PR's merge, use the prs skill. To stop work until the other bead
+  lands, stop it first (the work skill, "Stop or redirect work already sent").
+- **What a bead waits on now** is what `"$GCTK" bead holds <bead>` prints, which
+  names each wait that still holds it, a parent's among them. Read that, not
+  the bead's own rows.
+
+## Have a bead checked and closed once other work lands
+
+When a bead's whole job ends once another bead lands, so that nothing should be
+left to do on it then, have it checked and closed at that point:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead wait <bead> --for <the bead whose landing ends its job> --then close --brief "<what that landing fixes here, and what to check once it has>"
+```
+
+Once that bead lands, a validating closer checks your brief against what
+landed. It closes the bead when the landing did the job, and puts it to a
+person when it did not, so the bead never closes unchecked. Write the brief for
+that check: what the landing should fix here, and how to tell that it did. A
+bead held for the operator's placement leaves their queue, since it now waits
+on the landing instead.
+
+- A first reaction makes this wait with its close exit's `--waiting-on <bead>`,
+  and a converse sign-off with `--waiting-on <work> --close-brief "<…>"` (the
+  converse-settle step), so neither runs this command.
 
 ## Wait on a person
 
-The message is that a person owes an answer, an approval or an action before
-this bead goes. It is a human gate on the bead that waits: the gate blocks
-that bead, which leaves `bd ready` and the pool's offer until a person clears
-the gate, and the gate's title and message say what they must clear. The
-operator sees it on the bead's row of the board and answers it there or in a
-sitting.
+When a person owes an answer, an approval or an action before a bead goes, file
+a human gate on the bead. The bead goes nowhere until a person clears the gate.
+The operator sees the gate on the bead's row of the board and answers it there
+or in a sitting.
 
-Writer: the helper, when one open gate per bead and situation key matters,
-however often you hit the situation, or when a recurring detector declares a
-quiet period after a `moot` or `benign` answer:
+Use the helper when one open gate per bead and situation matters, however often
+you meet the situation, or when a recurring detector keeps a quiet period after
+a `moot` or `benign` answer:
 `"$(gc <binding> scripts-dir)/human-gate.sh" --subject <bead> --key <situation-key> --message "<what is owed, at most 140 characters>"`.
 The message's first line is the gate's title, and the whole message its
-description. `--quiet-window <seconds>` keeps that period, and only a call
-site that re-detects one persisting condition every pass declares it. When the
+description. `--quiet-window <seconds>` keeps that period, and only a call site
+that finds one lasting condition again on every pass declares it. When the
 situation clears by itself, the same call with `--retract` resolves your own
-gate as moot. A one-off wait needs no helper, and the native call files the
-same gate:
+gate as moot. A one-off wait needs no helper, and the native call files the same
+gate:
 `gc bd gate create --type=human --blocks <bead> --await-id <situation-key> --title "<what is owed, at most 140 characters>" --reason "<the detail>"`.
 
 - **What it blocks is your choice.** A gate on a bead with open children
@@ -140,80 +125,48 @@ same gate:
   assigned to them.
 - **A situation with no bead of its own** is a patrol finding
   (`"$(gc <binding> scripts-dir)/patrol-finding.sh"`), because a wisp or a
-  session names nothing that can wait and the helper refuses one. A first
-  reaction puts the finding to a person as a human gate when it needs one.
+  session cannot wait and the helper refuses one. A first reaction puts the
+  finding to a person as a human gate when it needs one.
 - **Work you decline on a ruling** waits on the gate and is sent again once
   the gate is cleared:
   `"$(gc <binding> scripts-dir)/await-ruling.sh" <work-bead> --key <situation-key> --formula <formula>`
-  gives the work bead its edge onto the gate and arms its re-sling. Clearing
-  the gate is the ruling to proceed. A ruling not to proceed is a stand-down
+  makes the work wait on the gate and start again once it clears. Clearing the
+  gate is the ruling to proceed. A ruling not to proceed is a stand-down
   (below).
+- **Work that should start by itself once the gate clears** takes the gate as
+  what it waits on: `gctk bead wait <bead> --for <gate> --then start`, as in
+  Make a bead wait on other work.
 
 Write what is owed so the person can answer it in about a minute: the stake
 first, as the gate's title, then the one course you recommend, what accepting
 it ships and what it asks of them, and nothing else, with ids only as
 references. When no one course stands out, say so in its place, and the
 question is for a conversation: once the gate is filed,
-`"$(gc <binding> scripts-dir)/gc-helm.sh" open <gate>` opens one on it, which
-replies to the gate, so the sitting's answer resolves it. In a sitting, the
-hold step files the gate a wait for the operator's answer needs.
+`"$(gc <binding> scripts-dir)/gc-helm.sh" open <gate>` opens one on it, whose
+answer resolves the gate. In a sitting, the hold step files the gate a wait for
+the operator's answer needs.
 
 ## Ask the operator for a conversation
 
-The message is that a bead needs a conversation with the operator. A
-conversation is a task that tracks the bead and waits in the operator's queue
-until they engage it, which starts a converse sitting on it.
+When a bead needs a conversation with the operator, open one. It waits in their
+queue until they take it up in a sitting:
+`"$(gc <binding> scripts-dir)/gc-helm.sh" open <bead> --reason "<what this conversation is about>" --body "<the ask the sitting reads>"`.
+When one already waits for the bead, `open` adds your concern to it, where the
+sitting reads it, instead of opening a second, and adds the same concern only
+once however often you call it.
 
-Writer: `"$(gc <binding> scripts-dir)/gc-helm.sh" open <bead> --reason "<what this conversation is about>" --body "<the ask the sitting reads>"`.
-While a conversation on the bead waits in the queue, `open` files no second
-one: it appends your concern to that conversation's notes, where the sitting
-reads it, and a concern the conversation already carries is not appended again,
-so a call that asks on every pass leaves one copy.
-
-A conversation keeps no work out of `bd ready`. A conversation on an open PR
-holds the PR's merge, and with it the anchor's close, until it closes, through
-the anchor's `blocks` edge onto it, which `open` adds; it otherwise blocks
-nothing, and nothing else waits on it. When work must wait for what the
-operator decides, file a human gate on that work as well (above).
-
-## Have work start by itself when its wait clears (an arm)
-
-The message is that once nothing holds this bead, it goes to this pool. The
-deferred-dispatch order's pass, `gctk bead start-armed`, slings it as soon as
-nothing holds it, and retires the arm if the bead closes first.
-
-What holds a bead is the store's own answer, which `gctk bead holds <bead>`
-prints, from the gctk the city builds at
-`$GC_CITY_PATH/.gc/services/gctk/bin/gctk`. A wait of the bead's own that has
-not landed holds it, and so does one on a parent-child ancestor, such as a
-parked epic, while its work has not started. Once its work has started, only
-its own waits hold it. The answer names each wait behind it, so read it, not
-the bead's rows, to learn whether a bead still waits and on what.
-
-Writer:
-```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$GCTK" bead arm <bead> --target <rig>/<pool> --reason "waits for <blocker>"
-```
-Add `--on <formula>` to send it on a formula other than the default. The bead
-must be open and carry no route.
-
-An arm sends work, so the work skill's intake rule decides whether a bead may
-take one, as it decides whether a bead may be routed. Arm a blocked bead that
-rule lets you send now. A blocked work bead with no route and no arm is the
-debt `doctor/check-blocked-work-armed` reports. A bead the rule leaves for the
-operator to place carries Gas City's `hold:mayor` label and no arm. That check
-does not report it.
+A conversation holds back no work, except that a conversation on an open PR
+holds the PR's merge until the conversation closes. When work must wait for
+what the operator decides, file a human gate on that work as well (above).
 
 ## Release a wait
 
-- **Work waiting on work** needs nothing: closing the blocker releases it. To
-  drop a wait that no longer applies, `gc bd dep remove <waiting-bead> <blocker>`.
+- **Work waiting on work** needs nothing: the wait ends when the bead it waits
+  on closes. To drop a wait that no longer applies,
+  `gc bd dep remove <waiting-bead> <blocker>`.
 - **A bead checked once other work lands** needs nothing: the closer checks it
-  once the blocker closes. To keep it as work instead, disarm it (below) and
-  remove the edge: `gc bd dep remove <bead> <blocker>`.
+  once that work closes. To keep it as work instead, stop it from starting by
+  itself (below), then drop its wait: `gc bd dep remove <bead> <blocker>`.
 - **A wait a person owed** is released by the answer:
   `gc bd gate resolve <gate> --reason "ruled: <the answer>"`. The reason opens
   with `ruled:` when the person decided, approved or acted, `moot:` when the
@@ -224,21 +177,21 @@ does not report it.
   step).
 - **A wait a person owed, when they rule the work will not go on:**
   `"$(gc <binding> scripts-dir)/stand-down.sh" <bead> --key <situation-key> --ruling "<the ruling, one sentence>"`,
-  with the gate's `await_id` as the key. It removes the arm, ends the run beneath
-  the bead, answers the gate with the ruling and closes the bead. A gate
-  assigned to the person who owes its action (above) needs nothing from you
-  first: the stand-down takes it back from them, because the ruling answers
-  what it asked. Never answer the gate first and close afterwards: an armed
-  bead is sent as soon as its gate clears, and bd refuses to close a bead an
-  open gate blocks. A gate that also holds another open bead takes no answer
-  here, so pass
+  with the gate's `await_id` as the key. It stops the work from starting,
+  ends any run on the bead, answers the gate with the ruling and closes the
+  bead. A gate assigned to the person who owes its action (above) needs nothing
+  from you first: the stand-down takes it back from them, because the ruling
+  answers what it asked. Never answer the gate first and close the bead
+  afterwards: work behind the gate starts as soon as it clears, and an open
+  gate keeps the bead from closing. A gate that also holds another open bead
+  takes no answer here, so pass
   `--successor <the bead that records the ruling>`: this bead leaves the gate, and
-  the gate goes on asking about the other one. Never remove that edge yourself
-  first, because an armed bead off its gate is sent too. It refuses an open PR
-  (retire it, the prs skill), writing nothing, and a bead anything else holds,
-  writing nothing but the take-back of an assigned gate.
-- **An arm no longer wanted** is removed by its verb, which exits 0 once no arm
-  remains:
+  the gate goes on asking about the other one. Never remove that wait yourself
+  first, because work off its gate starts too. It refuses an open PR (retire
+  it, the prs skill) and a bead anything else holds, writing nothing but the
+  take-back of an assigned gate.
+- **Work that should no longer start by itself** is stopped by one command,
+  which exits 0 once it will not:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"

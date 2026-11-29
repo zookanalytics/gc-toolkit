@@ -146,9 +146,9 @@ skill_has() { # <skill> <text> <label>: a phrase may wrap across lines there
   case "$text" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2')" ;; esac
 }
 skill_has waits '/stand-down.sh" <bead> --key <situation-key> --ruling "' "the waits skill gives the stand-down's command"
-skill_has waits 'Never answer the gate first and close afterwards' "the waits skill rules out answering the gate first"
+skill_has waits 'Never answer the gate first and close the bead afterwards' "the waits skill rules out answering the gate first"
 skill_has waits '--successor <the bead that records the ruling>' "the waits skill gives the evidence a gate that holds another bead needs"
-skill_has waits 'Never remove that edge yourself first' "the waits skill rules out taking an armed bead off a gate by hand"
+skill_has waits 'Never remove that wait yourself first' "the waits skill rules out taking work off a gate by hand"
 skill_has work '/stand-down.sh" <bead> --key <situation-key> --ruling "' "the work skill gives the stand-down's command"
 skill_has work "Its first write removes the bead's deferred-dispatch arm" "the work skill says a stop removes the bead's arm first"
 skill_has converse-settle '/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"' "the converse-settle step gives the stand-down's command, with the conversation as its evidence"
