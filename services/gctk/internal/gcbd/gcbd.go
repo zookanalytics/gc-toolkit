@@ -623,7 +623,9 @@ func (c *Client) Show(id string) *Bead { return c.showViaExec(id) }
 //
 //	git grep -n -F -e '<the command or function>'
 //
-// A call that takes ShowCached says why it may.
+// A call that takes ShowCached says why it may. A command or function that
+// hands a cached answer on says so in its name or in a flag, so each of its
+// callers takes the cache by name as well.
 //
 // Only a 200 that decodes to a bead is trusted; a non-200 (including a 404
 // miss), a transport failure, or an undecodable body falls through to
