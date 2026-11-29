@@ -25,9 +25,9 @@
 # A pack the city imports from a checkout runs from its working tree, and the
 # city's config names that pack's agents by exact name, so a tree that drops or
 # renames one stops the config from loading. Before it fast-forwards such a
-# checkout, the pass puts copies of the city's city.toml, pack.toml, packs.lock
-# and .gc/site.toml beside the incoming tree and runs `gc config show
-# --validate` on them. It holds the fast-forward when the config does not load
+# checkout, the pass runs `gc config show --validate` on a copy of the city
+# with the incoming tree in the checkout's place (scratch_city), and on one with
+# the tree at HEAD. It holds the fast-forward when the config does not load
 # with the incoming tree but does with the tree at HEAD. A config that fails
 # with both is no fault of the incoming commits, and holds nothing. A held
 # fast-forward takes the exception path, with what gc said.
@@ -136,18 +136,31 @@ pack_source() {
     return 1
 }
 
-# scratch_city <dir> <path> <rel> <rev> — copies of the city's config files in
-# <dir>, with the tree of <rev> in the checkout at <path> where <rel> puts it.
-# The copy holds no other checkout, so when a pack of the city comes from
-# another checkout too, the config loads with neither tree and nothing is held.
-scratch_city() {
-    local dir="$1" path="$2" rel="$3" rev="$4" file
-    mkdir -p "$dir/.gc" "$dir/$rel" || return 1
-    for file in city.toml pack.toml packs.lock .gc/site.toml; do
-        [ ! -f "$CITY_DIR/$file" ] || cp "$CITY_DIR/$file" "$dir/$file" || return 1
+# scratch_city <dir> <path> <rel> <rev> — a copy of the city in <dir> with the
+# tree of <rev> in place of the checkout at <path>, which <rel> names from the
+# city's root. Every other entry of the city's root, and of each folder on the
+# way to the checkout, is a link to the city's own, so gc reads each file the
+# city's load reads, such as an include fragment or another checkout. .gc holds
+# only a copy of site.toml, because the city's .gc is its running state and a
+# load writes there. So a city that still loads a pack from under its .gc, as
+# only Gas City's V1 and retired forms do, fails to load with both trees, and
+# nothing is held.
+scratch_city() (
+    dir="$1" path="$2" rest="$3" rev="$4" from="$CITY_DIR"
+    shopt -s dotglob nullglob
+    mkdir -p "$dir/.gc" || exit 1
+    [ ! -f "$from/.gc/site.toml" ] || cp "$from/.gc/site.toml" "$dir/.gc/" || exit 1
+    while [ -n "$rest" ]; do
+        step="${rest%%/*}" links=()
+        for entry in "$from"/*; do
+            [ "$entry" = "$from/$step" ] || [ "$entry" = "$CITY_DIR/.gc" ] || links+=("$entry")
+        done
+        [ "${#links[@]}" -eq 0 ] || ln -s "${links[@]}" "$dir/" || exit 1
+        from="$from/$step" dir="$dir/$step" rest="${rest#"$step"}" rest="${rest#/}"
+        mkdir "$dir" || exit 1
     done
-    git -C "$path" archive "$rev" | tar -x -C "$dir/$rel"
-}
+    git -C "$path" archive "$rev" | tar -x -C "$dir"
+)
 
 # config_refusal <path> <remote> — gc's error lines when the city's config does
 # not load with the tree a fast-forward of the checkout at <path> to <remote>

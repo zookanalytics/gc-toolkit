@@ -152,9 +152,10 @@ case "$1" in
   config)
     # config show --json --city <dir>: the import sources gc parses, each source
     # line of <dir>/city.toml as a rig's and each of <dir>/pack.toml as the
-    # city's own. config show --validate --city <dir>: the load fails when
-    # <dir>/city.toml names an agent that no pack under <dir>/rigs defines, as
-    # Gas City's does, and warns either way.
+    # city's own. config show --validate --city <dir>: the load fails when a
+    # fragment <dir>/city.toml includes is missing, or when <dir>/city.toml
+    # names an agent that no pack it or <dir>/pack.toml imports defines, as Gas
+    # City's does, and warns either way.
     dir=""; json=""
     while [ $# -gt 0 ]; do [ "$1" = "--city" ] && dir="$2"; [ "$1" = "--json" ] && json=1; shift; done
     if [ -n "$json" ]; then
@@ -167,9 +168,18 @@ case "$1" in
     fi
     printf '%s\n' "$dir" >> "$FAKE_CONFIG_CALLS"
     echo "gc config show: warning: a warning the check leaves out" >&2
+    for fragment in $(sed -n 's/^include = \["\(.*\)"\]$/\1/p' "$dir/city.toml"); do
+      if [ ! -f "$dir/$fragment" ]; then
+        echo "gc config show: loading fragment \"$fragment\": open $dir/$fragment: no such file or directory" >&2
+        exit 1
+      fi
+    done
+    packs=$(cat "$dir/city.toml" "$dir/pack.toml" 2>/dev/null | sed -n -E 's#^source = "(\./|//)?(.*)"$#\2#p')
     rig=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$dir/city.toml"); i=0
     for agent in $(sed -n 's/^agent = "\(.*\)"$/\1/p' "$dir/city.toml"); do
-      if ! ls -d "$dir"/rigs/*/agents/"$agent" >/dev/null 2>&1; then
+      found=""
+      for pack in $packs; do [ ! -d "$dir/$pack/agents/$agent" ] || found=1; done
+      if [ -z "$found" ]; then
         echo "gc config show: applying rig patches: rig \"$rig\": overrides[$i]: agent \"$agent\" not found in pack" >&2
         exit 1
       fi
@@ -553,6 +563,33 @@ bash "$SCRIPT" >/dev/null
 eq "$(git -C "$CITY/rigs/pe" rev-parse HEAD)" "$PE_HEAD" "a fast-forward is held when the city imports its pack by a source that starts with //"
 eq "$(open_count pe)" "1" "a fast-forward held under a // source files its reconcile bead"
 rm -f "$CITY/pack.toml"
+
+# The check's copy of the city reads every file the city's load reads, so a
+# fast-forward is held the same way when the city's config takes a fragment by
+# include, here one that holds only a comment, or a pack from a folder outside
+# the checkout, as another checkout would be.
+pack_rig pf
+PF_HEAD="$(git -C "$CITY/rigs/pf" rev-parse HEAD)"
+config_names rigs/pf keeper
+printf 'include = ["fragment.toml"]\n\n%s\n' "$(cat "$CITY/city.toml")" > "$TMP/city.toml"
+mv "$TMP/city.toml" "$CITY/city.toml"
+echo '# a fragment of the city config' > "$CITY/fragment.toml"
+city_rigs pf
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pf" rev-parse HEAD)" "$PF_HEAD" "a fast-forward is held when the city's config includes a fragment"
+eq "$(open_count pf)" "1" "a fast-forward held in a city with an include fragment files its reconcile bead"
+eq "$(calls)" "2" "a city with an include fragment is checked against the incoming tree and the tree at HEAD"
+rm -f "$CITY/fragment.toml"
+pack_rig pg
+PG_HEAD="$(git -C "$CITY/rigs/pg" rev-parse HEAD)"
+mkdir -p "$CITY/rigs/helpers/agents/helper"
+{ printf '[[rigs]]\nname = "app"\n\n[rigs.imports.pg]\nsource = "rigs/pg"\n\n[rigs.imports.helpers]\nsource = "rigs/helpers"\n'
+  printf '\n[[rigs.overrides]]\nagent = "%s"\n' keeper helper; } > "$CITY/city.toml"
+city_rigs pg
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pg" rev-parse HEAD)" "$PG_HEAD" "a fast-forward is held when a pack of the city comes from outside the checkout too"
+eq "$(open_count pg)" "1" "a fast-forward held beside a pack from outside the checkout files its reconcile bead"
 
 # --- A rig whose fetch fails. -----------------------------------------------
 # rho's origin is gone, so its pass skips it: nothing moves and nothing is filed.
