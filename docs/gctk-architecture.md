@@ -166,6 +166,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk dolt reclaim` | order | reclaim each store at or over the reclaim line | The reclaim line is a store's on-disk noms size of `GC_DOLT_RECLAIM_THRESHOLD_MIB`, 2048 MiB by default, the size at which Gas City's `dolt-noms-size` doctor check warns. The supervisor runs no Dolt GC, and scheduled compaction skips a store under its commit threshold ([warrants.md](warrants.md#dolt-reclaim)). |
 | `gctk doctor run --accepted <file>` | order | run gc doctor once and record the run as one event: each check that fails and since when, each the run did not measure, each the operator accepted, and each monitor order's last good run | Gas City keeps no doctor result: `gc doctor --json` prints its report and stores nothing, and the supervisor's API serves no doctor route ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)). So the verb records each run with `gc event emit` as one `gc-toolkit.doctor.ran` event, and the event log is the record. It adds what no primitive does. Each failing check carries the time it first failed and its streak, the runs in a row that measured it failing, from the previous run's event, so a reader can show only what two runs found. A run that did not complete, or did not measure a check, adds to no streak and ends none, as its help says. The checks `doctor/accepted.toml` names are marked accepted, which `[doctor]` config cannot express. Each monitor's newest `order.completed` is read from the events, because the city deletes a closed order-tracking bead. It runs `gc doctor` with no `--fix` under a deadline, and writes no bead. |
 | `gctk session progress` | order | find each pool seat that prints but has written nothing for three hours, and record them as one `gc-toolkit.seat-progress.stalled` event | Gas City's work ladder paces only a quiet pool seat, and nothing in Gas City reads a session's own writes ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#gctk-session-progress)). The verb judges each busy pool seat by its newest write as the identity its claim is assigned to, in the claim's store and the city's, from no earlier than its last wake, and writes no bead. |
+| `gctk refinery next` | hook | print the one item a refinery session takes next, as the work query the session's `gc hook --claim` claims through, and leave no bead it passes over as demand that starts a session for nothing | Gas City starts an on-demand session for work assigned to it that is ready or in progress, and a session claims through its agent's `work_query`, whose default takes only work bd reads ready. The refinery takes a PR's bead past a conversation or an ask that holds only its merge, and passes over a bead whose branch another open bead writes ([the search](../specs/tk-1tfzr71.242/gas-city-search.md)). The verb is that search as the refinery's work query. It makes a bead it passes over wait on the bead that writes its branch, and puts a claim something holds back to open, so what Gas City counts as the refinery's demand is what the search takes. |
 | `gctk refinery stuck` | order | find each refinery handoff that has sat unprepared past four hours with nothing holding it, and record them as one `gc-toolkit.refinery-queue.stuck` event | Gas Town's check-refinery nudges the refinery and mails a report of the queue, and doctor's `pool-idle-routed-work` reads the routed work a pool leaves, not a refinery's assigned queue ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#gctk-refinery-stuck-and-gctk-mail-finding)). The verb reads each rig's queue at the identity of the refinery `gc agent list` names for that rig, asks `bead holds` what holds each handoff past the bound, and writes no bead. |
 | `gctk deployment report --rig <rig> [--environment <name>]` | order | report a rig's run of failed deployments to an environment as one patrol finding in its store, and clear its situation once a deployment succeeds | Gas City reads no deployment, and bd's `bd github` syncs issues alone ([the search](../specs/tk-vkio7qb/gas-city-search.md)). GitHub keeps each deployment's status, but nothing in the city reads it, so a deployment that fails is seen only by someone who opens the host. The verb reads the environment's newest deployments in one GitHub call, decides from the newest finished one, and files, notes or clears the finding through `patrol-finding.sh`, which dedups it on its key and slings its first reaction. Its text is made from the run alone, so a pass that finds nothing new only counts on the finding. |
 | `gctk mail notify --agents <names>` | order | request a turn for each named agent's session that holds unread mail no notice will tell it of | Gas City requests a recipient's turn only when the sender passes `--notify`, and the API's send and reply, which the dashboard uses, cannot ask for one ([warrants.md](warrants.md#mail-wake), and [the search](../specs/tk-qpnzxnj/gas-city-search.md)). The verb reads the sessions of the named agents that can wake, their unread mail and the notices still queued for them, and sends one wait-idle `gc session nudge` naming each new message's sender, so mail from any sender requests the turn. Its ledger keeps each message nudged for while the message stays unread, so a pass that runs again on the same mail requests no second turn. orders/mail-notify-on-send.toml and orders/mail-notify-on-reply.toml run it on each send and reply, and orders/mail-notify-reconcile.toml on a cadence, which recovers mail whose event's run failed or never came. It is debt: once a Gas City release wakes a session on its mail, as gastownhall/gascity#1966 rules it will, the verb retires with its orders. |
@@ -536,10 +537,12 @@ Nothing outside it parses a metadata value or spells a key's name.
   by the key's declaration, so it never spells the key.
 - **A pass reads a store once.** A pass is a ledger whose every read of a bead
   answers with the row it kept when it first read that bead. Once it has read
-  every live bead, it answers a selection of live beads from those rows, and
-  it reads the store again only for a bead it has not read, such as a closed
-  one. Every domain asked through one pass answers from one read of each
-  bead, and a pass takes no write.
+  every live bead, it answers a selection of live beads from those rows. It
+  answers a selection it has read from the store before from its rows too, so
+  two domains that ask one selection through it read the store for it once.
+  It reads the store again only for a bead it has not read, such as a closed
+  one, and a selection it has not read. Every domain asked through one pass
+  answers from one read of each bead, and a pass takes no write.
 
 ## The adapters
 
@@ -732,7 +735,7 @@ with what the person can do.
   things stand, and `closed`. A bead with no move of its own has no group: a
   conversation that answers a question, which the question's row carries, an
   epic or a Delivery with open members or with no members at all, and a gate
-  that is no human gate.
+  that asks no one, which is no human gate and carries no `human` label.
 - **The rule that placed it.** The first of these that applies answers:
   1. `closed`.
   2. `ask`: the bead is itself what a person owes, and the answer names the
@@ -742,8 +745,9 @@ with what the person can do.
      open human gate and tracks no decision that asks. It is a `pull-request`
      when its pull request reads needs-review or needs-attention, a `ruling`
      when it is an epic with members and none of them open, or a landed
-     Delivery, and `assigned-to-you` when it is any other open bead only a
-     person clears.
+     Delivery, `human-needed` when it is any other open bead that carries
+     bd's `human` label, and `assigned-to-you` when it is any other open bead
+     only a person clears.
      Work that carries `hold:mayor` asks nothing, because Gas City's hold
      names the Product Owner as its next actor. A pull request whose
      needs-attention rests only on the human gates and the beads a person owes
@@ -756,8 +760,8 @@ with what the person can do.
   3. `own-wait` or `further-along`: a human gate, or a bead only a person
      clears, holds it through a wait of its own, or further along its waits,
      an ancestor's included.
-  4. `parked`: a gate that is no human gate holds it, its own or an
-     ancestor's.
+  4. `parked`: a gate that is no human gate and carries no `human` label
+     holds it, its own or an ancestor's.
   5. `status`: its status is one no pool offers, such as deferred.
   6. `staying`: it is a conversation its sitting stays in, or a decision a
      ruling left waiting on the work it sent. It is a person's move again once
@@ -772,7 +776,8 @@ with what the person can do.
      ([In flight](steering.md#in-flight)), or work a live run works, and
      where its pull request stands is part of the answer.
   10. `scheduled`: it is work that is armed, routed or assigned, and no
-      dispatch hold holds it.
+      dispatch hold holds it. An arm or a route sends no work that carries
+      bd's `human` label.
   11. `not-ready`: it is any other work, which nothing sends and the store
       does not serve as ready.
 
@@ -800,8 +805,10 @@ with what the person can do.
   otherwise `advancing` or `stuck` by the beads it waits on, each read as the
   bead's advance reads it.
 
-A bead only a person clears is an open decision, a conversation, or any bead
-assigned to `human`, the operator's queue. That rule, the rule for a human gate
+A bead only a person clears is an open decision, a conversation, any bead
+assigned to `human`, the operator's queue, or any open bead that carries bd's
+`human` label, whatever it is routed, armed or assigned to, because bd reads
+that label as a request for a person. That rule, the rule for a human gate
 and the rule for a bead that waits on work of its own first are the rules about
 one bead. They sit in `standing/person`, beneath `prstatus`, which reads them
 for what holds a pull request.
@@ -848,13 +855,6 @@ rule above, which turns those answers into a group and a move.
 Each entry is a place where the built code falls short of the layers above,
 why a reader must know it, and the work that retires it.
 
-- **`gctk pr status` reads around the ledger.** Its command builds the store
-  that `prstatus` (`pr/prstatus`) reads over the store adapter and gathers the
-  PR's facts itself (`internal/cli/prstatus.go`), and `prstatus` spells the
-  keys it reads, so the key registry does not show it reading them. For the
-  same reason `listing` hands `prstatus` each record's metadata whole, as the
-  ledger renders it. A new pr verb takes neither shape. tk-ssm8qns.39 moves
-  `prstatus` onto the ledger.
 - **The pr domain reads which posts are feedback through the pack's shell.**
   Its evaluator asks the feedback adapter, which runs `pr-post.sh feedback-def`
   through jq, because that script holds the one definition every reader of
