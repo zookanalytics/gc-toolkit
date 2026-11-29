@@ -166,6 +166,16 @@
     ]
   },
   {
+    "name": "a PR whose conversation stays for work that is an open PR waits on that PR",
+    "anchor": "tk-a",
+    "want": {"status": "waiting-on-pr", "held": []},
+    "beads": [
+      {"id": "tk-a", "status": "open", "waits_on": ["tk-c"]},
+      {"id": "tk-c", "status": "open", "issue_type": "task", "assignee": "gc-toolkit/gc-toolkit.tk-c", "title": "should this land as built?", "tracks": ["tk-a"], "waits_on": ["tk-w"]},
+      {"id": "tk-w", "status": "open", "issue_type": "task", "title": "the docs it waits on", "metadata": {"merge_result": "pull_request_pending", "pr_head_sha": "def", "pr_github_read": "{\"pr\":{\"head\":\"def\",\"state\":\"OPEN\",\"draft\":false},\"conversation\":{\"approvers\":[],\"requesters\":[]}}"}}
+    ]
+  },
+  {
     "name": "a conversation its sitting stays in, once the work it sent has closed, is the operator's again",
     "anchor": "tk-a",
     "want": {"status": "needs-attention", "held": ["blocked"]},

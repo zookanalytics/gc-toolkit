@@ -487,7 +487,7 @@ func (m *Model) selectNamed() {
 type contextRow struct {
 	kind  string // "new", "conversation", "hold", "candidate"
 	id    string
-	held  string // a hold's held: value
+	held  string // a hold's Held
 	label string
 }
 
@@ -532,9 +532,9 @@ func (m *Model) resolved() *lookup {
 	return l
 }
 
-// heldLines are what holds the subject with no bead behind it: the PR's own
-// review threads, which prstatus.RenderReasons gives with no ID. Engaging the
-// subject is how a person acts on them, so each is a line under the rows on the
+// heldLines are what holds the subject with no bead behind it, each a reason
+// prstatus.RenderReasons gives with no ID, such as the PR's own review threads.
+// Engaging the subject is how a person acts on them, so each is a line under the rows on the
 // subject, and no row: the cursor, Space and Ctrl+S never reach it. A gate or a
 // blocker is a row (contextRows).
 func (m *Model) heldLines() []string {

@@ -663,8 +663,9 @@ approved PR with nothing
 blocking it is the city's to land, whatever work is in flight on the way. A
 conversation whose sitting stays for the work it sent, or a decision a ruling
 left waiting on the work it sent, holds the merge until that work closes, so a
-PR it holds reads `working`, approved or not, until then, and
-`needs-attention` from then until the conversation or the decision closes. A
+PR it holds reads `working`, approved or not, until then, or `waiting-on-pr`
+while that work is an open PR, and `needs-attention` from then until the
+conversation or the decision closes. A
 person's post the city works holds the merge too, from when the PR watch saves
 it as one the city has not taken until the ask the take filed for it closes,
 so a PR that carries one reads `working`, approved or not, until then

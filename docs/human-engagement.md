@@ -1541,7 +1541,8 @@ alias, which drops the claim. Gas City does the rest with what it already has
   under the sitting and held by its work, as no ask: its row reads "Waits on"
   the work, in the Queued group, until the work closes. The pull request whose
   merge it holds is no ask either: its status reads `working`, approved or not,
-  with no `held:` label for the conversation, and the merge stays held. Once
+  or `waiting-on-pr` while the work is an open pull request, with no `held:`
+  label for the conversation, and the merge stays held. Once
   the work closes, the conversation and its pull request are both asks again.
   One the sitting has claimed to hold is an ask, whatever edge an earlier stay
   left on it. A

@@ -146,7 +146,7 @@ func (s storeOf) Worked(ids []string) (map[string]bool, error) {
 
 // awaitingReview is the read the one-PR update saves of a PR open at head h
 // with no approval, so a PR on the pending record at that head waits on a
-// person's review (pr.AwaitsReview).
+// person's review.
 const awaitingReview = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":[],"requesters":[]}}`
 
 // Beads is a row for each bead named whose pull request reads, whose one key
