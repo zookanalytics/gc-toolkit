@@ -121,11 +121,14 @@ finding, raised under the angle that names its cause.
   and summary the anchor records, whether or not a PR page exists. The PR's
   title is composed from the anchor's title. `gctk pr summary <anchor>` prints
   the anchor's summary. When it prints nothing, judge the anchor's description,
-  which the PR then carries. A page that lags that record is no finding. A
-  summary that does not state what the whole diff does is a finding, and so is
-  a title that misnames it. A false one blocks, and one that is true but merely
-  weak is a P2. A finding on either takes `anchor <id> / PR summary` or
-  `anchor <id> / title` as its locus.
+  which the PR then carries. A PR page's summary region is the text between
+  its `gc:pr-summary` markers. A region that lags that record is no finding.
+  When the page's body does not carry exactly one such region, judge that body
+  as published too. A summary that does not state what the whole diff does is
+  a finding, and so is a title that misnames it. A false one blocks, and one
+  that is true but merely weak is a P2. A finding on the record takes
+  `anchor <id> / PR summary` or `anchor <id> / title` as its locus. A finding
+  on a page's body takes `PR <number> / body`.
 - **Work-quality standards** — hold the diff's output (code, comments,
   docs) to the "Standards for what you produce" entries of the work-quality
   fragments, which this skill carries in its `references/` directory as
