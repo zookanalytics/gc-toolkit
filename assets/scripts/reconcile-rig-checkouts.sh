@@ -126,9 +126,10 @@ resolve_subject() {
 # only a copy of site.toml, because the city's .gc is its running state and a
 # load writes there. So a city that still loads a pack from under its .gc, as
 # only Gas City's V1 and retired forms do, fails to load with both trees, and
-# nothing is held. A source the config names by an absolute path reads the
-# live checkout from the copy too, so the check cannot see what the incoming
-# tree changes in a pack imported that way.
+# nothing is held. A source the config names by an absolute path, or one whose
+# path passes through a link to the checkout, such as packs/<name> linked to
+# rigs/<rig>, reads the live checkout from the copy too, so the check cannot
+# see what the incoming tree changes in a pack imported that way.
 scratch_city() (
     dir="$1" path="$2" rest="$3" rev="$4" from="$CITY_DIR"
     shopt -s dotglob nullglob
