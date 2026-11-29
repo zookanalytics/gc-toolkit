@@ -10,7 +10,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/rig"
@@ -462,7 +461,7 @@ func rigPublish(bead string, rec *rig.Record, say func(string, ...any)) {
 	if bead == "" {
 		return
 	}
-	key, err := rig.Publish(ledger.New(gcbd.New()), bead, rec)
+	key, err := rig.Publish(ledger.Unpinned(), bead, rec)
 	if err != nil {
 		say("WARN the result was not published to %s: %v", bead, err)
 		return

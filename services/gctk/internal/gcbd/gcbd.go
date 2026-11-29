@@ -2,8 +2,8 @@
 // store (docs/gctk-architecture.md, "The adapters"). It uses `gc bd` for writes,
 // for reads and for the blocked set, and the supervisor API for the cached read
 // a caller names. The ledger reaches it through [Store], which gcbd/fake
-// implements in memory for the domains' tests. The commands that predate the
-// ledger, lifecycle and merge among them, still call [Client] directly.
+// implements in memory for the domains' tests. Above the ledger, only the
+// files services/gctk/layers_test.go names call [Client] directly.
 //
 // A bead READ is named for what it guarantees. Show forks `gc bd show`, so it
 // sees the latest write and carries the bead's notes, and a read that decides

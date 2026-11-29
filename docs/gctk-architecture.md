@@ -464,7 +464,10 @@ flowchart TB
 
 Dependencies point down the figure. A domain may ask another domain's exported
 questions, and the domains form no cycle. Only the ledger reaches the store,
-and only an adapter reaches an outside system.
+and only an adapter reaches an outside system. `services/gctk/layers_test.go`
+refuses an import that points up, and a file above the ledger that imports the
+store adapter, but for the fakes that build a store for tests and the files the
+Debt names.
 
 ## The ledger
 
@@ -472,7 +475,12 @@ Every row stands on the ledger: a verb reads and writes bead state only
 through it.
 
 The ledger is the one module that turns bead rows into typed records and back.
-Nothing outside it parses a metadata value or spells a key's name.
+Nothing outside it parses a metadata value or spells a key's name. Its record
+has no read of a key by name, and only the store adapter hands out a bead's
+row, which the layers keep below the ledger, so a reader above it reads a key
+only through the key's declaration. A reader outside gctk that reads a bead's
+row itself, such as `gc hook --claim` reading the refinery's work query, takes
+the record's metadata whole, which reads no key.
 
 - **A key is declared once, by its owner.** A domain declares each key it owns
   in its own package, as an unexported value that names the key, its type, its
@@ -873,11 +881,12 @@ why a reader must know it, and the work that retires it.
   an adapter.** `epic create` files the epic with its own `gc bd create`,
   `session title` runs `gc session rename` and `gc session submit`, and the
   rig domain runs a check's command itself.
-  `epic create` and `session title` also read beads through the store adapter,
-  around the ledger. The runtime adapter's `Runtime` (`internal/gascity`)
-  holds no session rename or submit, and the host adapter only what a copy of
-  a rig's UI needs, so the tests of these verbs stub `gc` on `PATH` or run
-  real processes, and none of these verbs is the model for a new one.
+  `epic create` also reads its parent through the store adapter, around the
+  ledger, so the layers test names `internal/cli/epic.go`. The runtime
+  adapter's `Runtime` (`internal/gascity`) holds no session rename or submit,
+  and the host adapter only what a copy of a rig's UI needs, so the tests of
+  these verbs stub `gc` on `PATH` or run real processes, and none of these
+  verbs is the model for a new one.
   tk-ssm8qns.16 puts them behind the ledger and the adapters.
 - **Readers outside the `bead` domain read the arm's keys.** The arm's record
   (`services/gctk/arm/record`) declares the arm's keys and is their one writer,
@@ -891,7 +900,11 @@ why a reader must know it, and the work that retires it.
 - **`lifecycle` writes the store through its adapter, around the ledger.** It
   is the plain write `lifecycle.sh` execs for the direct landing
   (`direct-merge-push.sh`) and `gate-ensure.sh`, which name the keys it writes,
-  so no domain declares them. tk-ssm8qns.16, which puts the
+  so no domain declares them, and the layers test names
+  `internal/cli/lifecycle.go`. It reads `merge_result` and `merged_target`
+  through `pr/record`, and it compares each key its caller names with the row
+  in the store's own terms, the text bd's listing compares and whether the row
+  has the key in any form. tk-ssm8qns.16, which puts the
   other commands that read the store around the ledger behind it, carries this
   one too.
 - **Shell still reads and clears the recommendation `reaction` owns.**

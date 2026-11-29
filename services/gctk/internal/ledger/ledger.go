@@ -77,6 +77,14 @@ func (l *Ledger) Within(ctx context.Context) *Ledger {
 // holds the bead, and one that names none to the store it resolves here.
 func Unpinned() *Ledger { return New(gcbd.New()) }
 
+// Route is the store Open pins to when db is empty, a .beads directory: the
+// store gc routes a read of the first of ids to ([gcbd.Client.Route]).
+func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
+
+// RigStore is the store of the rig the city's config names name, its .beads
+// directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
+func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
+
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
 		routed, err := c.Route(ids...)
