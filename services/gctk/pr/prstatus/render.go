@@ -227,18 +227,20 @@ func threadsHeld(a pr.Answer, f Facts) int {
 }
 
 // acting reports whether work of the city's acts on the PR: a bead that names
-// the PR's bead as its anchor, or a wait of the bead's own that is neither a
-// gate, a bead a person owes nor one that waits on work of its own first
-// ([Facts.Staying]), such as work on the PR's branch, a review run, the ask the
-// landing order files for a failed check, or a bring-current. A bead that waits
-// on its work acts on nothing of the PR's, even when that work is another open
-// pull request, which holds the PR on its own ([Facts.PRs]).
+// the PR's bead as its anchor, or a wait of the bead's own on a bead that is
+// not a gate, a bead a person owes, one that waits on work of its own first
+// ([Facts.Staying]) or another open pull request ([Facts.PRs]), such as work on
+// the PR's branch, a review run, the ask the landing order files for a failed
+// check, or a bring-current. A bead that waits on its work acts on nothing of
+// the PR's, and neither does another open pull request, whose work is its own
+// and which holds the PR on its own, whether the PR waits on it directly or
+// through such a bead.
 func acting(a pr.Answer, f Facts) bool {
-	persons := slices.Concat(f.Gates, f.Owed, f.Staying)
-	person := func(id string) bool {
-		return slices.ContainsFunc(persons, func(b person.Blocker) bool { return b.ID == id })
+	others := slices.Concat(f.Gates, f.Owed, f.Staying, f.PRs)
+	other := func(id string) bool {
+		return slices.ContainsFunc(others, func(b person.Blocker) bool { return b.ID == id })
 	}
 	return slices.ContainsFunc(a.Conditions, func(c pr.Condition) bool {
-		return c.Kind == pr.KindInFlight || c.Kind == pr.KindWait && !person(c.ID)
+		return c.Kind == pr.KindInFlight || c.Kind == pr.KindWait && !other(c.ID)
 	})
 }

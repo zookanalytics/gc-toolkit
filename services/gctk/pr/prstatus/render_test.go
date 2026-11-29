@@ -90,6 +90,11 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 			false, []pr.Condition{cond(pr.KindApproval, ""), {Kind: pr.KindWait, ID: "tk-conv"}}, staying, prstatus.Working},
 		{"a review thread beside a stay, with nothing of the city's acting on it, needs attention",
 			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindWait, ID: "tk-conv"}}, staying, prstatus.NeedsAttention},
+		{"a review thread beside a wait on another open PR, whose work acts on no thread of this PR's, needs attention",
+			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindWait, ID: "tk-b"}}, waiting, prstatus.NeedsAttention},
+		{"one that a bead anchored to the PR acts on, beside a wait on another open PR, waits on that PR",
+			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindInFlight, ID: "tk-k"}, {Kind: pr.KindWait, ID: "tk-b"}},
+			waiting, prstatus.WaitingOnPR},
 		{"a PR whose GitHub side is unread is working, since no approval is known",
 			false, []pr.Condition{cond(pr.KindGitHubUnread, "")}, prstatus.Facts{}, prstatus.Working},
 		{"an unread PR beside the city's work is working",
@@ -216,8 +221,8 @@ func TestNeedsAttentionAlwaysNamesWhatItNeeds(t *testing.T) {
 // RenderReasons names what holds a PR on the pending record in the order the
 // held: labels take: the gates the walk finds, the review threads waiting on
 // the city's answer, then the beads a person owes. A wait on a gate, on a bead
-// a person owes or on a conversation whose sitting stays for work is no work
-// of the city's on the threads, so they still hold.
+// a person owes, on a conversation whose sitting stays for work or on another
+// open PR is no work of the city's on the threads, so they still hold.
 func TestRenderReasons(t *testing.T) {
 	f := prstatus.Facts{
 		Gates: []person.Blocker{{ID: "tk-gate", Title: "decide the scope"}},
@@ -252,6 +257,14 @@ func TestRenderReasons(t *testing.T) {
 		a := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindThread, Value: "T1"}, {Kind: pr.KindWait, ID: "tk-conv"}}}
 		want := []prstatus.Reason{{Held: prstatus.HeldReview, Title: "1 review thread waits on the city's answer"}}
 		if got := prstatus.RenderReasons(a, stay); !reflect.DeepEqual(got, want) {
+			t.Fatalf("RenderReasons = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("a wait on another open PR acts on no thread, so the thread holds", func(t *testing.T) {
+		waiting := prstatus.Facts{PRs: []person.Blocker{{ID: "tk-b", Title: "another PR"}}}
+		a := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindThread, Value: "T1"}, {Kind: pr.KindWait, ID: "tk-b"}}}
+		want := []prstatus.Reason{{Held: prstatus.HeldReview, Title: "1 review thread waits on the city's answer"}}
+		if got := prstatus.RenderReasons(a, waiting); !reflect.DeepEqual(got, want) {
 			t.Fatalf("RenderReasons = %+v, want %+v", got, want)
 		}
 	})
@@ -353,6 +366,9 @@ func TestRenderOwnAttention(t *testing.T) {
 			pr.Answer{Conditions: []pr.Condition{cond(pr.KindHold, ""), wait("tk-conv")}}, owed, true},
 		{"a review thread beside a gate is its own",
 			pr.Answer{Conditions: []pr.Condition{cond(pr.KindThread, "T1"), wait("tk-gate")}}, gated, true},
+		{"a review thread beside a wait on another open PR is its own",
+			pr.Answer{Conditions: []pr.Condition{cond(pr.KindThread, "T1"), wait("tk-b")}},
+			prstatus.Facts{PRs: []person.Blocker{{ID: "tk-b", Title: "another PR"}}}, true},
 		{"a conflict on an approved PR beside a gate is its own",
 			pr.Answer{Conditions: []pr.Condition{cond(pr.KindMergeState, "DIRTY"), wait("tk-gate")}}, gated, true},
 		{"a review run that ended with no result beside a gate is its own",

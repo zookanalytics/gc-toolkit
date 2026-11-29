@@ -631,6 +631,57 @@ func TestAFailedCheckWhoseStayWaitsOnAnOpenPRWaitsOnIt(t *testing.T) {
 	}
 }
 
+// A review thread that waits on the city's answer holds the PR beside a wait
+// on another open PR, whatever that PR's state, such as waiting on a review or
+// approved with work of its own in flight. That PR's work answers no thread of
+// this PR's, so the PR reads needs-attention, held: review, and not
+// waiting-on-pr.
+func TestAReviewThreadBesideAWaitOnAnotherOpenPRHoldsThePR(t *testing.T) {
+	const awaiting = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":[],"requesters":[]}}`
+	const approved = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":["operator"],"requesters":[]}}`
+	for _, c := range []struct {
+		name  string
+		read  string
+		edges []gcbd.Edge
+	}{
+		{"one that waits on a review", awaiting, nil},
+		{"one approved with work of its own in flight", approved,
+			[]gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-b-rework", Status: "open"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := ready()
+			w.pr.Threads = []gh.Thread{{ID: "T1", Comments: []gh.Comment{{ID: 303, URL: prURL + "#discussion_r303",
+				Author: "operator", Body: "please fix this", CreatedAt: "2026-11-12T02:00:00Z", ViewerReactions: []string{"EYES"}}}}}
+			w.rule.awaits["T1"] = true
+			w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-b", Status: "blocked"}}
+			w.others = []fake.Bead{
+				{ID: "tk-b", Title: "another PR", Status: "blocked", IssueType: "task", Edges: c.edges,
+					Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_head_sha": "h", "pr_github_read": c.read}},
+				{ID: "tk-b-rework", Title: "the other PR's rework", Status: "open", IssueType: "task"},
+			}
+			w.store.List(bead, "tk-b")
+			w.store.Mark(bead)
+			a := w.answer(t)
+			if !slices.ContainsFunc(a.Conditions, func(c pr.Condition) bool { return c.Kind == pr.KindThread }) {
+				t.Fatalf("the evaluator does not name the thread: %+v", a.Conditions)
+			}
+			facts, err := prstatus.Read([]string{bead}, prstatus.Over(ledger.New(w.store)))
+			if err != nil {
+				t.Fatalf("Read: %v", err)
+			}
+			f := facts[bead]
+			if len(f.PRs) != 1 || f.PRs[0].ID != "tk-b" || len(f.Owed) != 0 {
+				t.Fatalf("the walk read %+v, want tk-b as the PR it waits on and nothing owed", f)
+			}
+			if got, held := prstatus.Render(a, f), prstatus.RenderHeld(a, f); got != prstatus.NeedsAttention ||
+				!slices.Contains(held, prstatus.HeldReview) {
+				t.Fatalf("the PR reads %s held %v with reasons %+v, want needs-attention held: review",
+					got, held, prstatus.RenderReasons(a, f))
+			}
+		})
+	}
+}
+
 // Each post that is feedback the city has not taken holds the PR, by its URL:
 // a review whose message is not blank, an approval's included, an inline
 // comment and a conversation comment. The city's EYES or THUMBS_UP on a post

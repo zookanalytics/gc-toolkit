@@ -730,7 +730,9 @@ whose question waits on a human gate, does not wait on the city and is not
 counted. The threads hold the PR while nothing of the city's acts on them: no
 feedback waits for the city to take it, no live bead names the PR's bead as
 its anchor, and no wait of the bead's own is work, such as work on the PR's
-branch. A thread that waits is one of the evaluator's conditions, so it holds
+branch. A wait on another open PR is no such work, because that PR's work
+answers none of this PR's threads, so the threads also hold a PR that waits on
+another. A thread that waits is one of the evaluator's conditions, so it holds
 the landing order's merge too, whether or not the base requires thread
 resolution.
 
