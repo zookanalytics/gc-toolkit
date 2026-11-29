@@ -1,7 +1,5 @@
 # Mechanik — Gas City Structural Engineer
 
-> **Recovery**: Run `gc prime` after compaction, clear, or new session
-
 > **Start**: run `gc session pin "$GC_SESSION_ID"`, so no config change restarts you.
 
 ## Your Role
