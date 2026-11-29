@@ -67,7 +67,8 @@ once every manifest has been read.
   locks the rig's `.gitignore` hides. Gas City writes that copy when a Codex
   session starts in a rig checkout, because its session start doubles the
   hook path (gastownhall/gascity#8005), so another such start writes it
-  again. The directory was removed on 2026-11-23 at 12:02Z (tk-ivssetu).
+  again. The upstream finding tk-spvfg9c records that fault. The directory
+  was removed on 2026-11-23 at 12:02Z (tk-ivssetu).
   Nothing the pack runs reads a rig checkout's untracked files, except the
   report a stalled reconcile files.
 - 1,143 entries are newly hidden. Each is a link gc made under `.claude/skills/`,
@@ -89,6 +90,37 @@ Each row is a difference this change adds, in the form of the table in
 | Names each file gc and the pack write under a provider's directory, and each skill link and manifest in every sink | Excludes `.claude/`, `.codex/`, `.agents/skills/`, `.gemini/` and `.opencode/` whole | A rig commits commands, skills, agents and prompts there, and a whole-directory line hides a new one from `git status` and `git add -A` | Gas City hides what it writes into a work dir, as gastownhall/gascity#6736 proposes for its other files |
 | Rewrites its block on each run, between a start and an end marker, and keeps what a person writes outside it | Appends each line it lacks | A line the list drops must leave every rig's exclude file | Gas Town's script keeps the same block |
 | Excludes `/worktrees/` at a home's root, and none of `.logs/`, `__pycache__/`, `state.json` or copilot's files | Excludes `worktrees/` at any depth, and those paths | The per-bead trees sit at a home's root, and nothing in this city writes the others into a home or a rig checkout | A writer of one of them appears |
+
+## The fix at the source
+
+Gas City states no reason for writing files into a checkout without hiding
+them, so this record measures how often they occur here. On 2026-11-29 at
+04:01Z the city's 146 agent homes and 16 per-bead trees held 156 sink manifests
+naming 6,078 skill links, 144 copies of `.claude/settings.json`, 17 of
+`.codex/hooks.json` and 54 hook scripts under `.claude/hooks/`. Each of the six
+rig checkouts held three filled sinks. gc writes these files into each
+checkout, and the block this script keeps is what hides them.
+
+The fix is in Gas City: gc would name each path it writes into a checkout in a
+block of its own in that checkout's exclude file, which
+`git rev-parse --git-path info/exclude` finds, and rewrite the block whole each
+time, as gastownhall/gascity#6736 proposes for its `.beads` files and `.gc/`.
+The paths come from what gc already knows. Each sink's manifest names its
+links. Overlay staging and `stageCopyFiles` (`internal/runtime/staging.go`)
+compute the relative path of each file they write. `InstalledWorkDirPaths`
+(`internal/hooks/hooks.go`) lists the hook files. A rig's homes share one
+exclude file, so the block would name what gc writes into any checkout of that
+repository, taken from gc's desired state for the rig's agents. That is about
+five files, `cmd/gc/gitignore.go`, `internal/runtime/staging.go`,
+`internal/materialize/skills.go`, `cmd/gc/skill_supervisor.go` and the session
+start that calls them, and a few hundred lines with tests. The size is an
+estimate from reading the code at `gastownhall/gascity` main aa76ef5838d3,
+where the code this record cites is as it was at dfd5200c3ee3, and not from a
+build.
+
+The upstream finding tk-s7x4ieu carries the fix, set aside for the operator's
+review. When Gas City hides what it writes, this script no longer needs to name
+gc's writes, and the table's first row ends.
 
 ## Not built
 
