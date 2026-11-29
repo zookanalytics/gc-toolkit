@@ -1,11 +1,10 @@
 Formula: mol-refinery-patrol
 Description: The refinery's steps, on Gas Town's. A refinery session takes ONE item and
-ends: Gas City starts it when an item assigned to the refinery waits, or a wake
-names one. It claims that item, brings its branch current with its target by
-merge, runs the rig's checks, then lands it, publishes its PR or sends it back,
-and ends at end-session. Steps are not materialized; read each step as you
-reach it. A claim a session left in progress is the next session's: find-work
-adopts it, and you re-derive where it was from git and bead state.
+ends. It claims that item, brings its branch current with its target by merge,
+runs the rig's checks, then lands it, publishes its PR or sends it back, and
+ends at end-session. Steps are not materialized; read each step as you reach
+it. When the item find-work claims was left in progress by an earlier session,
+re-derive where that session stopped from git and bead state.
 
 Work beads flow directly: a polecat sets `branch` and `target` on its work
 bead and assigns it to you. Every step makes one call to a tested pack script

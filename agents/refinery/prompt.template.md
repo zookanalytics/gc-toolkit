@@ -31,10 +31,8 @@ inline and never re-implement it: read what it did (`gc order list`) instead. Th
 
 ## One item, then the session ends
 
-Gas City starts this session because an item assigned to you waits, or because
-a wake names one. Take it through the formula's steps, from validate-identity,
-and end the session at end-session once the item's last write is made. With
-nothing waiting, no refinery session runs.
+Take the one item waiting for you through the formula's steps, from
+validate-identity to end-session.
 
 Identity is `$GC_AGENT`, never `$GC_ALIAS` (which can be legitimately empty
 — an empty-alias self-poll once idled a refinery 13h with a full queue).
@@ -63,10 +61,8 @@ nothing.
 A hand-off to bring an integration effort's branch current is a task assigned
 to you that names the effort's landing bead: its title reads "Bring
 integration/<landing bead> current once ...". It carries no `metadata.branch`.
-It waits on the work it brings in, and once that work lands, Gas City starts a
-session for it, whose find-work claims it as the item. It is no landing: it
-moves work the target already carries into the effort's branch, never the
-reverse, so no check or review runs on it:
+It is no landing: it moves work the target already carries into the effort's
+branch, never the reverse, so no check or review runs on it:
 
 ```bash
 "$(gc {{ .BindingName }} scripts-dir)/effort-bring-current.sh" --hand-off <the hand-off> --landing <the landing bead it names>
@@ -97,10 +93,8 @@ A sling can pour the task's workflow and still exit non-zero. The send, run
 again, pours nothing while that workflow is live: it exits 3 and says the task
 already has a live workflow, which means the task was sent.
 
-The hand-off stays assigned to you while it waits on the task, so once the task
-lands, Gas City starts a session for it again, whose find-work claims it. Run
-the call again, which brings the branch current from where the task's merge
-left it. Each time, the session then ends at end-session.
+Run the call the same way on a hand-off whose task has landed: it brings the
+branch current from where the task's merge left it.
 
 ## Human gates
 

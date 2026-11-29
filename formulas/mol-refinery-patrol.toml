@@ -1,11 +1,10 @@
 description = """
 The refinery's steps, on Gas Town's. A refinery session takes ONE item and
-ends: Gas City starts it when an item assigned to the refinery waits, or a wake
-names one. It claims that item, brings its branch current with its target by
-merge, runs the rig's checks, then lands it, publishes its PR or sends it back,
-and ends at end-session. Steps are not materialized; read each step as you
-reach it. A claim a session left in progress is the next session's: find-work
-adopts it, and you re-derive where it was from git and bead state.
+ends. It claims that item, brings its branch current with its target by merge,
+runs the rig's checks, then lands it, publishes its PR or sends it back, and
+ends at end-session. Steps are not materialized; read each step as you reach
+it. When the item find-work claims was left in progress by an earlier session,
+re-derive where that session stopped from git and bead state.
 
 Work beads flow directly: a polecat sets `branch` and `target` on its work
 bead and assigns it to you. Every step makes one call to a tested pack script
@@ -102,27 +101,25 @@ description = """
 ```bash
 gc hook --claim --json
 ```
-The claim runs your search, `gctk refinery next`, as your work query: it takes
-one bead assigned to you, a claim a session left in progress first, then a
-rework child handed back before its anchor. It leaves a bead something holds,
-and makes a bead whose branch another open bead works on wait on that bead;
-its stderr names each one left. A bead the claim takes is in progress under
-you, as your claim.
+The claim runs your search, `gctk refinery next`, and puts the item it takes
+in progress under you. That item is your claim.
 
-- `"action": "work"`: its `bead_id` is your item. Note it and close this step.
-  An item that carries a `branch` (`gc bd show <the item> --json | jq -r
-  '.[0].metadata.branch // empty'`) goes on to rebase. An item with none is no
-  merge: a hand-off to bring an effort's branch current, whose title reads
-  "Bring integration/<landing bead> current once ...", goes to "Bringing an
-  effort's branch current" in your prompt and then to end-session. Anything
-  else assigned to you is not your work: hand it to placement with
-  `gc bd update <the item> --status=open --assignee="" --add-label hold:mayor
-  --append-notes "<why the refinery cannot act on it>"`, then jump to
-  end-session.
+- `"action": "work"`: its `bead_id` is your item. Note it, read its branch with
+  `gc bd show <the item> --json | jq -r '.[0].metadata.branch // empty'`, and
+  close this step. Then go on by what the item is:
+  - An item with a branch goes on to rebase.
+  - A hand-off to bring an effort's branch current carries no branch. Its
+    title reads "Bring integration/<landing bead> current once ...". Work it
+    by "Bringing an effort's branch current" in your prompt, then jump to
+    end-session.
+  - Any other item with no branch is not your work. Hand it to placement with
+    `gc bd update <the item> --status=open --assignee="" --add-label hold:mayor
+    --append-notes "<why the refinery cannot act on it>"`, then jump to
+    end-session.
 - No `"action": "work"`: nothing waits for you. End the session with
-  `gc runtime drain-ack`; Gas City starts the next one when an item waits.
+  `gc runtime drain-ack`.
 - A non-zero exit: the search's read did not answer. End the session with
-  `gc runtime drain-ack`; Gas City starts another while the item waits."""
+  `gc runtime drain-ack`."""
 
 [[steps]]
 id = "rebase"
@@ -144,8 +141,7 @@ under your own worktree. A branch is never rebased.
   left you before the requeue wrote. Jump to end-session.
 - Exit 4: the target or the branch is not on origin, so the bead waits behind
   a human gate. Jump to end-session.
-- Exit 1: nothing prepared, and the bead stays with you. Jump to end-session;
-  the next session retries it."""
+- Exit 1: nothing prepared, and the bead stays with you. Jump to end-session."""
 
 [[steps]]
 id = "run-tests"
@@ -240,7 +236,7 @@ it. A rework child handed back lands on its anchor's branch and closes.
 - Exit 0: done. Close this step.
 - Exit 4: the bead waits behind a human gate. Close this step.
 - Exit 6: the branch or the target moved after the prep, so nothing landed.
-  Close this step; the next session prepares it again.
+  Close this step.
 - Exit 1: nothing landed, and the bead stays with you. Jump to end-session.
 
 **GATE**: a `direct` bead closes only on a verified push, and an `mr` bead
@@ -251,20 +247,18 @@ id = "end-session"
 title = "Give back the claim you still hold, and end the session"
 needs = ["merge-push"]
 description = """
-Every path that took an item ends here, once the item's last write is made. A
-claim still in progress refuses `gc runtime drain-ack`, so give it back first,
-open and still assigned to you: when nothing holds it, Gas City starts a new
-session for it, and what holds a parked bead decides when it is taken. The
-write is guarded on your claim; a refusal means the item is no longer in
-progress under you, which is what the drain needs:
+Every path that took an item ends here, once the item's last write is made.
+Give back your claim, open and still assigned to you:
 ```bash
 gc bd update <the item> --if-status=in_progress --if-assignee="$GC_AGENT" --status=open
 ```
-Then remove the trees the session left under your home with
-`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/refinery-patrol.sh" end`,
-and end the session:
+When the write is refused, the item has left your claim already, so go on.
+
+Remove the trees the session left under your home with
+`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/refinery-patrol.sh" end`.
+Then end the session:
 ```bash
 gc runtime drain-ack
 ```
-The drain stops the session, so end the turn there. Work a later message
-names is the next session's."""
+The drain stops the session, so end the turn there. Leave work a later message
+names to the next session."""
