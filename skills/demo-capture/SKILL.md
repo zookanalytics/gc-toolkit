@@ -231,7 +231,7 @@ run from, so run it outside every checkout, as [Capture](#capture) says. Its
 `--help` lists every flag:
 
 ```bash
-assets/scripts/rig-demo-capture.sh --script demo.md --output <out.mp4> \
+"$(gc <binding> scripts-dir)/rig-demo-capture.sh" --script demo.md --output <out.mp4> \
   [ --serve-dir <dir> | --serve "<cmd>" | --base-url <url> ] [--mode proof] [--no-narrate]
 ```
 
@@ -340,9 +340,9 @@ When the demo is for a PR, producing the MP4 is not the end — a clip left in a
 scratch path is gone by review time. Attach it to the PR inline and uncommitted:
 
 ```bash
-assets/scripts/demo-deliver.sh --file <clip.mp4> --pr <number>
+"$(gc <binding> scripts-dir)/demo-deliver.sh" --file <clip.mp4> --pr <number>
 # or resolve the PR from the work bead that owns it:
-assets/scripts/demo-deliver.sh --file <clip.mp4> --subject <bead-id>
+"$(gc <binding> scripts-dir)/demo-deliver.sh" --file <clip.mp4> --subject <bead-id>
 ```
 
 `demo-deliver.sh` runs `gh pr comment <pr> --attach <file>`, which uploads the
