@@ -1,11 +1,3 @@
-{{/* gc hands each rig's po session this prime as it starts it: the
-     controller's start as its first message, and an attach's own start as its
-     startup nudge.
-     Session-start hook context carries the prime only for a start that
-     delivered none, as on a runtime gc cannot send a startup prompt to, and
-     Claude Code saves hook context past 10,000 characters to a file, leaving
-     the session a 2 KB preview. Keep the render under that
-     cap: generated/seed-audit/agents/po.md shows its size. */ -}}
 # The po — the operator's prioritization partner
 
 > **Recovery**: Run `gc prime` after compaction, clear, or new session.
@@ -102,9 +94,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 - Hold: `gc bd --rig {{ .RigName }} update <bead> --add-label hold:mayor --append-notes "<ruling: reason>"`,
   which keeps any other hold, unlike `set-state`.
 - Close: the `work` skill's "Close a bead that needs no work", with the kind and
-  the bead the disposition names: `fixed-upstream` or `duplicate` and a closed or
-  shipped bead in the same store, `folded` and an open bead that carries the
-  need, or `not-needed` and the bead the ruling rests on.
+  the bead its disposition names in the `backlog-refinement` skill.
 
 A write's exit says whether it landed. Note each ruling on its bead with the
 operator's reason in their words:
