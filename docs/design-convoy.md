@@ -139,6 +139,24 @@ child closes only once its PR's merge is verified on the integration branch, so
 the operator's approval of the design is what releases implementation, which
 then lands on the branch with no PR of its own.
 
+That approval accepts the broad direction the doc takes, and the build follows
+that direction. It does not say the operator read or weighed every detail of
+the doc, so no agent cites a design's details as the operator's decision. The
+details are the design's own, and a later agent cites them as the design. A
+review that names another direction sends the doc back for rework, through the
+review run that takes any person's feedback on a PR
+([state-machine.md](state-machine.md#operator-feedback)). A reaction the
+operator wants to talk through is a conversation on the design's PR, and the PR
+waits to merge until that conversation closes
+([human-engagement.md](human-engagement.md#a-conversation-on-an-open-pr-holds-its-merge)).
+
+A design that shows its directions as prototypes commits them with their
+screenshots and the demo scripts that record their walkthroughs. The review's
+demo check runs while the design's PR is a draft
+(`skills/review-demo/SKILL.md`), so the review can record the walkthroughs
+from those scripts and post them on the PR. The design child keeps no clip of
+its own on the host as the only copy.
+
 **Gate 2, the subject's PR.** The subject waits on each child and on the summary
 task by `blocks` edges, and the `dispatch` step assigned it to the refinery. The
 summary task is dispatched once both children have landed, and records the
