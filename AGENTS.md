@@ -103,9 +103,10 @@ lint detectors and its test runner, is outside this rule.
 A script that already exists takes a fix in place: the lines that correct what
 the script does, adding no verb, mode or key to it. A new function in a shared
 shell library, or a reader that several scripts move onto, is growth, whatever
-the change calls itself. A change that needs more from a script grows it only
-where gctk cannot hold the growth or is inappropriate for it. Otherwise the
-change moves the intent it extends into gctk whole, by the
+the change calls itself. So is a new decision inside one script, with reads,
+writes or edge changes of its own. A change that needs more from a script grows
+it only where gctk cannot hold the growth or is inappropriate for it. Otherwise
+the change moves the intent it extends into gctk whole, by the
 [rules a domain move follows](docs/gctk-architecture.md#the-rules-a-domain-move-follows),
 or waits on a bead that already moves that intent. Where gctk already holds
 part of the intent a fix corrects, such as a key it declares or a record it
