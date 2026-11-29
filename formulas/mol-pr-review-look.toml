@@ -50,12 +50,7 @@ round's findings with their rulings, the PR's earlier runs, the review's rules
 that changed under the PR, and the commands that read the PR's change at
 `{head}`:
 
-```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$GCTK" review look "$(gc hook current --id-only)"
-```
+`GCTK_SCRIPTS_DIR="$(b='{binding_prefix}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" review look "$(gc hook current --id-only)"`
 
 On exit 2, run it again. When it exits 2 again, cancel the run:
 `"$(b='{binding_prefix}'; gc "${b%.}" scripts-dir)/decline.sh" --step review-loop --reason "the fresh look's read did not answer"`
@@ -66,24 +61,14 @@ goes on or stops for a person's answer.
 **4. Write the output** in the shape the read printed, as one JSON object in a
 file of your own in a directory `mktemp -d` makes. Then record it:
 
-```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$GCTK" review look "$(gc hook current --id-only)" --file "<the output's file>"
-```
+`GCTK_SCRIPTS_DIR="$(b='{binding_prefix}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" review look "$(gc hook current --id-only)" --file "<the output's file>"`
 
 Exit 3 prints why the output does not stand: correct the file and run it again.
 On exit 1 or 2, run it again.
 
 **5. Post the look on the PR**, in the round's comment:
 
-```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$GCTK" pr answer "$(gc hook current --id-only)"
-```
+`GCTK_SCRIPTS_DIR="$(b='{binding_prefix}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" pr answer "$(gc hook current --id-only)"`
 
 On exit 1 or 2, run it again. When it fails again, go on to close this step.
 

@@ -3,11 +3,14 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
@@ -233,5 +236,42 @@ func TestReviewLookExits(t *testing.T) {
 	if code := reviewLookRecord(ledger.New(lookStore(1, 1, 1)), review.OutputRequest{Step: "tk-look", Raw: byRule}, "",
 		failingGates{}, time.Now(), &out, &errb); code != 3 || !strings.Contains(errb.String(), "none of the review's rules") {
 		t.Errorf("a continue naming a rule the read did not print = exit %d: %s; want 3", code, errb.String())
+	}
+}
+
+// A look's stop files its question through the runtime adapter its command
+// builds, gates{gascity.New()}: the pack's human-gate.sh, from the scripts
+// directory GCTK_SCRIPTS_DIR names, gets the bead that owns the PR and the
+// question's key, and the look's step is then marked failed hard. With no
+// directory named, the stop records nothing and exits 1, which is why the
+// look's step text names it on each call (review-methods.test.sh).
+func TestReviewLookFilesItsQuestionThroughTheRuntime(t *testing.T) {
+	scripts := t.TempDir()
+	log := filepath.Join(scripts, "calls")
+	stub := "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done >> '" + log + "'\n"
+	if err := os.WriteFile(filepath.Join(scripts, "human-gate.sh"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s := lookStore(1, 1, 1)
+	stop := []byte(`{"review":"look","head":"` + runHead + `","verdict":"stop","reading":"r","recommendation":"x","question":"q?"}`)
+	var out, errb bytes.Buffer
+	t.Setenv("GCTK_SCRIPTS_DIR", "")
+	if code := reviewLookRecord(ledger.New(s), review.OutputRequest{Step: "tk-look", Raw: stop}, "", gates{gascity.New()},
+		time.Now(), &out, &errb); code != 1 || !strings.Contains(errb.String(), "GCTK_SCRIPTS_DIR") {
+		t.Errorf("a stop with no scripts directory = exit %d: %s; want 1", code, errb.String())
+	}
+	if row, _ := s.Row("tk-look"); row.Metadata["gc.output_json"] != "" || row.Metadata["gc.failure_class"] != "" {
+		t.Errorf("a stop with no scripts directory recorded %v; want nothing", row.Metadata)
+	}
+	t.Setenv("GCTK_SCRIPTS_DIR", scripts)
+	if code := reviewLookRecord(ledger.New(s), review.OutputRequest{Step: "tk-look", Raw: stop}, "", gates{gascity.New()},
+		time.Now(), &out, &errb); code != 0 {
+		t.Fatalf("a stop through the runtime = exit %d: %s", code, errb.String())
+	}
+	if raw, _ := os.ReadFile(log); !strings.HasPrefix(string(raw), "--subject\ntk-pr\n--key\n"+review.LookQuestionKey+"\n--message\n") {
+		t.Errorf("human-gate.sh got %q", raw)
+	}
+	if row, _ := s.Row("tk-look"); row.Metadata["gc.failure_class"] != "hard" {
+		t.Errorf("the look's step after a stop carries %v; want gc.failure_class hard", row.Metadata)
 	}
 }

@@ -139,6 +139,11 @@
 #     status, never an earlier one, says whether it is up, and no status says
 #     which commit its address serves. Its verdict says what a clip or a
 #     screenshot was recorded from, and for a preview, why.
+#   - Each gctk call in the fresh look's step, its read, its record and its
+#     post, names the scripts directory of the binding the look is poured with,
+#     since gctk runs human-gate.sh and pr-post.sh from the directory
+#     GCTK_SCRIPTS_DIR names and a look's session names none. Each call runs as
+#     the step writes it, from an environment with no scripts directory.
 #
 # Hermetic: reads this checkout and a scratch git repository; no gc, store or
 # network.
@@ -693,6 +698,41 @@ hasF "$TMP/pm.judge" '`Walk: <the person, what they were doing, and what you fou
 hasF "$TMP/pm.judge" 'The questions are the lens, not a checklist to exhaust.' "…and its questions stay a lens, not a checklist"
 awk '/^## What blocks$/ {f = 1; next} f && /^#/ {exit} f' "$PM" > "$TMP/pm.blocks"
 hasF "$TMP/pm.blocks" 'or fails a person at the moment it meets them' "a change that fails a person at the moment it meets them blocks"
+
+echo "# the fresh look's gctk calls name the bound pack's scripts directory"
+# Each call runs as the look's step writes it, compiled with the binding kit.,
+# from an environment with no scripts directory: gc answers kit's scripts-dir
+# and the step the session holds, and the city's gctk records the directory and
+# the arguments it is given.
+LK="$TMP/look-calls"
+mkdir -p "$LK/bin" "$LK/city/.gc/services/gctk/bin" "$LK/scripts"
+cat > "$LK/bin/gc" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  'kit scripts-dir') printf '%s\n' "$LK_SCRIPTS" ;;
+  'hook current --id-only') echo tk-look ;;
+  *) echo "gc: unexpected call: $*" >&2; exit 1 ;;
+esac
+STUB
+cat > "$LK/city/.gc/services/gctk/bin/gctk" <<'STUB'
+#!/usr/bin/env bash
+printf '%s|%s\n' "${GCTK_SCRIPTS_DIR:-unset}" "$*" >> "$LK_LOG"
+STUB
+chmod +x "$LK/bin/gc" "$LK/city/.gc/services/gctk/bin/gctk"
+python3 - "$ROOT/formulas/mol-pr-review-look.toml" > "$LK/calls" <<'PY'
+import sys, tomllib, re
+d = tomllib.load(open(sys.argv[1], 'rb'))
+text = d['template'][0]['description'].replace('{binding_prefix}', 'kit.')
+for m in re.finditer(r'`([^`\n]*/gctk/bin/gctk}"[^`\n]*)`', text):
+    print(m.group(1))
+PY
+while IFS= read -r call; do
+  ( cd "$TMP" && env -u GCTK_BIN -u GCTK_SCRIPTS_DIR PATH="$LK/bin:$PATH" GC_CITY_PATH="$LK/city" \
+      LK_SCRIPTS="$LK/scripts" LK_LOG="$LK/log" bash -c "$call" </dev/null ) || bad "the look's call runs: $call"
+done < "$LK/calls"
+eq "$(cat "$LK/log" 2>/dev/null)" "$(printf '%s|%s\n' "$LK/scripts" 'review look tk-look' \
+  "$LK/scripts" "review look tk-look --file <the output's file>" "$LK/scripts" 'pr answer tk-look')" \
+  "the look's read, record and post each give gctk the scripts directory of the binding it is poured with"
 
 echo "---"
 echo "$PASS passed, $FAIL failed"
