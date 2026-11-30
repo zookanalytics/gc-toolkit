@@ -70,6 +70,11 @@ place.
   waits on its members, and the command refuses a wait between a parent and
   its member. File work a bead depends on beside the bead, never under it (the
   work skill).
+- **An epic's work waits by a park.** No pool works an epic, since its
+  members are its work, and it closes only on the operator's ruling, so the
+  command refuses an epic. It prints the park that holds each of its members
+  that has not started until the other bead lands:
+  `"$GCTK" bead park <epic> --waiting-on <the bead it waits on>`.
 - **A pull request waits too.** A PR's anchor that waits on an open bead cannot
   merge until that bead closes. When a follow-up needs the PR on main, make the
   follow-up wait on the anchor, never the anchor on the follow-up.

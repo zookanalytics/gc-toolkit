@@ -587,6 +587,34 @@ func TestRefusals(t *testing.T) {
 	}
 }
 
+// An epic's members are its work, so the start never sends an epic, on a
+// closer's arm too, and each outcome is refused with nothing written: work the
+// operator routed, a Delivery intake admits as a member, and an epic held for
+// placement included. The refusal names the park that holds its members.
+func TestAnEpicTakesNoOutcome(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		held bool
+		req  Request
+	}{
+		{"start, routed by the operator", false, Request{Bead: "tk-epic", For: "tk-blocker", Then: Start, OperatorRouted: true}},
+		{"start, on a Delivery", false, Request{Bead: "tk-delivery", For: "tk-blocker", Then: Start}},
+		{"placement", false, Request{Bead: "tk-epic", For: "tk-blocker", Then: Placement}},
+		{"close, held for placement", true, Request{Bead: "tk-epic", For: "tk-blocker", Then: Close, Brief: "x"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			x := newWorld(t)
+			x.store.Put(fake.Bead{ID: "tk-delivery", Title: "a Delivery", Status: "open", IssueType: "epic",
+				Edges: []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic"}}})
+			if c.held {
+				x.put(c.req.Bead, func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
+			}
+			x.refused(c.req, c.req.Bead+" is an epic, whose members are its work")
+			x.refused(c.req, "gctk bead park "+c.req.Bead+" --waiting-on tk-blocker --db /rig/.beads")
+		})
+	}
+}
+
 // A wait edge the bead already carries into another store holds nothing, and
 // the arm refuses such a bead, so the wait refuses it before its first write.
 func TestAWaitEdgeIntoAnotherStoreIsRefusedFirst(t *testing.T) {

@@ -481,7 +481,14 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 }
 
 // admissible refuses an outcome the bead's state rules out, before any write.
+// An epic takes none: its members are its work, so the start never sends one,
+// on a closer's arm too, and the operator steers an epic by a park and closes
+// it at its review.
 func (w *Waits) admissible(req Request, st state) error {
+	if st.row.IssueType() == "epic" {
+		return refuse("%s is an epic, whose members are its work, so no pool works it and nothing would send it: it never starts by itself, no validating closer checks it, the operator steers it by a park rather than a placement (docs/steering.md, A park), and it closes only on their ruling at its review (docs/epics.md, How an epic closes). To have its work wait for %s, park it, which holds each of its members that has not started until %s lands: gctk bead park %s --waiting-on %s%s. Nothing was written",
+			req.Bead, req.For, req.For, req.Bead, req.For, w.dbFlag())
+	}
 	closerArmed := st.armed != nil && st.armed.Formula() == closer
 	switch req.Then {
 	case Start:

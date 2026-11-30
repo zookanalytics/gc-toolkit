@@ -88,9 +88,10 @@ in another store.
    its default formula. Each is a flag.
 2. **What the command finds out itself:** whether the bead is in flight, sent
    already by a route, a live run, an assignee or an arm, armed for its closer,
-   held for placement in any spelling, the other's parent or member, or linked
-   to it by another edge, whether intake admits it by its row, and whether the
-   two beads are in one store.
+   held for placement in any spelling, the other's parent or member, an epic,
+   which nothing sends and whose work waits by a park, or linked to it by
+   another edge, whether intake admits it by its row, and whether the two beads
+   are in one store.
 
 Other verbs make a wait inside an act of their own, and each is its caller's one
 command for that act: a park (`gctk bead park --waiting-on`), a headline
