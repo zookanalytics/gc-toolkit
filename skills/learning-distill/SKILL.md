@@ -486,9 +486,9 @@ each entry, ask:
   promotion that names no displacement doesn't file.** An
   operator-endorsed promotion never stalls on the cap — name the
   displacement anyway and let the operator adjudicate at the PR.
-- **Still recurring?** `learning-recurrence.sh` reports how often an
-  adopted rule's pattern bead has drawn new observations since its
-  adoption date. Recurrence after adoption is the loop's own failure
+- **Still recurring?** `learning-recurrence.sh` counts, for each adopted
+  rule, the feedback given after its adoption date that you attributed to
+  its pattern bead. Recurrence after adoption is the loop's own failure
   signal: the rule was adopted and the feedback came back. Read it as an
   argument for a different carrier or a mechanism, never as a reason to
   restate the same bullet more loudly. Read the report's coverage line

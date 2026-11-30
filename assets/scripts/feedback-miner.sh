@@ -530,7 +530,9 @@ if [ "$VERB" = file ]; then
   read_surface "$DIR/obs.now.json" || { rm -f "$ROWS"; exit 1; }
   DEFAULT_SCOPE="repo:${RIG:-${SLUG#*/}}"
   # One action per row: what to file, or why not. Bodies and metadata are
-  # composed here, so every observation of a kind has the same shape.
+  # composed here, so every observation of a kind has the same shape. A run
+  # can file a post days after it was made, so the post's own time, when the
+  # sweep read one, rides the metadata as obs.given_at.
   ACTIONS="$DIR/actions.$$.jsonl"
   jq -c -n --slurpfile rows "$ROWS" --slurpfile obs "$DIR/obs.now.json" \
         --arg slug "$SLUG" --arg scope "$DEFAULT_SCOPE" --arg oc "$OUTSIDE_CATEGORY" --argjson qmax "$QUOTE_MAX" \
@@ -571,10 +573,11 @@ if [ "$VERB" = file ]; then
                body: ("## Statement\n" + $st + "\n\n## Quote\n" + ($it | quote) + "\n— " + $it.login + ", " + $it.url + "\n\n"
                       + (if $kind == "standing" then "## Proposed norm\n" + ($r.norm | trim) + "\n\n(Draft rule text only — explicitly non-binding; the distiller judges.)\n\n" else "" end)
                       + "## Context\nPR #" + ($it.pr | tostring) + ", \"" + $it.title + "\": " + ($it | locus) + "." + (if $cx != "" then " " + $cx else "" end)),
-               meta: {task_kind: "observation", "obs.category": $cat,
-                      "obs.scope": ($r.scope // $scope | trim | if . == "" then $scope else . end),
-                      "obs.source": "miner", "obs.directive": ($r.directive // "diff"),
-                      "obs.provenance": $k, "gc.outcome": "recorded", "gc.work_outcome": "no-op"}}
+               meta: ({task_kind: "observation", "obs.category": $cat,
+                       "obs.scope": ($r.scope // $scope | trim | if . == "" then $scope else . end),
+                       "obs.source": "miner", "obs.directive": ($r.directive // "diff"),
+                       "obs.provenance": $k, "gc.outcome": "recorded", "gc.work_outcome": "no-op"}
+                      + (if ($it.at // "") != "" then {"obs.given_at": $it.at} else {} end))}
           end
       end' > "$ACTIONS" 2>"$DIR/actions.err" \
     || { err "could not compose the rows: $(head -c 300 "$DIR/actions.err")"; rm -f "$ROWS" "$ACTIONS"; exit 1; }
