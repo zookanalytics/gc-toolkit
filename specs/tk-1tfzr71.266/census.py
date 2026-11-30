@@ -15,8 +15,9 @@ role of the session that made it, sorts each write into a class, and reports:
   many writes did anything but append;
 - how many rulings the sign-off wrote into the subjects' gates, and how many of
   those the subject's description or notes carry;
-- with --comments, the same ruling-line scan over the subjects' comment threads,
-  each line checked against the subject's description and notes.
+- with --comments, each block of the subjects' comments that reads like a
+  ruling and holds a line the subject's description and notes do not, in
+  comment-ruling-blocks.json, for the audit the proof asks for.
 
 Run it with the store reachable through `gc bd`:
 
@@ -107,6 +108,40 @@ RULING = re.compile(
     r"|\boperator(?:'s)? (ruling|answer|decision|direction|words)\b|\bruled\b|\bruling\b|yes as recommended|\btheir words\b)",
     re.I,
 )
+HEADING = re.compile(r"^ {0,3}#{1,6}\s")
+
+
+def norm(s):
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def blocks(text):
+    """A comment's paragraphs, each with the headings above it."""
+    out, cur = [], []
+    for ln in text.split("\n"):
+        if (not ln.strip() or HEADING.match(ln)) and cur and not HEADING.match(cur[-1]):
+            out.append(cur)
+            cur = []
+        if ln.strip():
+            cur.append(ln)
+    if cur:
+        out.append(cur)
+    return out
+
+
+def unread(text, read):
+    """The blocks of a comment that read like a ruling and hold a line `read`
+    does not. A heading is checked only when no line follows it, so a heading
+    the notes share does not stand for the decision under it."""
+    out, have = [], norm(read)
+    for b in blocks(text):
+        if not any(RULING.search(ln) for ln in b):
+            continue
+        body = [ln for ln in b if not HEADING.match(ln)] or b
+        if any(norm(ln) not in have for ln in body):
+            out.append("\n".join(b))
+    return out
+
 
 # --- store reads -------------------------------------------------------------
 
@@ -383,14 +418,12 @@ def main():
 
     if a.comments:
         rows = batched(a.rig, kept, 20, lambda q: f"select issue_id, author, text, created_at from comments where issue_id in ({q}) and created_at <= '{a.until}'")
-        norm = lambda s: re.sub(r"\s+", " ", s).strip().lower()
         outside = []
         for c in rows:
-            for ln in (c.get("text") or "").split("\n"):
-                if RULING.search(ln) and norm(ln) not in norm(text[c["issue_id"]]):
-                    outside.append({"issue": c["issue_id"], "author": c["author"], "at": c["created_at"], "line": ln[:500]})
-        json.dump(outside, open(os.path.join(a.out, "comment-ruling-lines.json"), "w"), indent=1)
-        print(f"\ncomments {len(rows)}; lines that read like a ruling and are not in the description or notes: {len(outside)} (comment-ruling-lines.json)")
+            for b in unread(c.get("text") or "", text[c["issue_id"]]):
+                outside.append({"issue": c["issue_id"], "author": c["author"], "at": c["created_at"], "block": b[:2000]})
+        json.dump(outside, open(os.path.join(a.out, "comment-ruling-blocks.json"), "w"), indent=1)
+        print(f"\ncomments {len(rows)}; blocks that read like a ruling and hold a line not in the description or notes: {len(outside)} (comment-ruling-blocks.json)")
     if unrebuilt:
         print(f"\nnot rebuilt, an event is missing: {' '.join(unrebuilt)}")
 

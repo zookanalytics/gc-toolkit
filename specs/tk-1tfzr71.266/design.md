@@ -74,9 +74,9 @@ Approving this design accepts the six calls below and starts the build
    rebuilds every write to the notes from bd's own history. Run over the writes
    made after the build lands, it passes when those writes hold no account of
    work and no comment holds a ruling the opening read does not print. Cost: one
-   census run, by a bead the build files. The other course is a lint or a
-   doctor check on every write, which is machinery for what a census measures
-   (section 7).
+   census run, and a read of each comment block it lists, by a bead the build
+   files. The other course is a lint or a doctor check on every write, which is
+   machinery for what a census measures (section 7).
 
 ## 1. What the notes hold today
 
@@ -418,12 +418,20 @@ It passes when two things hold:
 
 - the writes made after that time hold none of the classes section 2 moves, so
   the report lists each of them at 0%, and
-- `comment-ruling-lines.json` lists no line that reads like a ruling and is not
-  also in the subject's description or notes, the fields a worker's opening
-  read prints. A gate's answer does not count, since that read prints no gate
+- no block that `comment-ruling-blocks.json` lists holds a ruling that the
+  subject's description and notes lack, the fields a worker's opening read
+  prints. A gate's answer does not count, since that read prints no gate
   (section 4).
 
-Beside them it reports the sizes in section 1's form, for comparing with the
+A block is a paragraph of a comment with the headings above it. The census
+lists one when a line in it reads like a ruling and a line in it is not in the
+description or notes. It checks a heading only when no line follows it, so a
+heading the notes share, such as `## Ruling`, does not stand for the decision
+under it. A comment can restate a ruling the notes hold in other words, so
+whether a listed block's ruling is in the notes is a judgment: the run reads
+each listed block and records its judgment beside the report.
+
+The run also reports the sizes in section 1's form, for comparing with the
 baseline in `census-2026-11-30.txt`. `census.py` is this design's record of how
 it measured the notes, run by hand from this folder, and nothing in the pack
 calls it, so it is not pack code for gctk. A writer that still puts an account
@@ -472,8 +480,9 @@ the build checks its render against the size check that bounds it.
    landing bead and then runs section 7's census. At section 1's volumes each
    kind of writer that section 2 moves writes within a day or two of the
    landing. A run that finds a kind with no writes yet reports it as not yet
-   measured, and the bead runs again once it has some. It records the report on
-   the initiative and files a bead for each writer the report names.
+   measured, and the bead runs again once it has some. It records the report
+   and its judgment of each listed comment block on the initiative, and files a
+   bead for each writer they name.
 
 No script beyond the sign-off changes, and no gctk code. The one-line state
 changes scripts write stay in the notes (section 2), so the volume the design
