@@ -744,8 +744,8 @@ opened. A conversation whose sitting lifted the hold blocks nothing, so it
 holds no label.
 
 The labels read GitHub only through the read the PR watch saved on the
-anchor, beside the city's own state: the anchor's holds, the open human gates
-and the beads a person owes that its `blocks` edges reach, and its live work.
+anchor, beside the city's own state that `prstatus.Read` gathers, such as its
+live work.
 The `working`->`needs-review` flip rests on the live work, which closes as the
 fix lands, so a sticky `CHANGES_REQUESTED` never traps the label in `working`
 after a rework hands back.
