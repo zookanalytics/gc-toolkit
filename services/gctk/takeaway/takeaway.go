@@ -55,10 +55,12 @@ var (
 			"neither an edge nor this mark reads as a hold on prose.")
 )
 
-// Text and By are the reading faces of a bead's headline and of who wrote it.
+// Text, By and Settled are the reading faces of a bead's headline, of who wrote
+// it, and of whether its writer said nothing waits on the bead.
 var (
-	Text = textKey.View()
-	By   = byKey.View()
+	Text    = textKey.View()
+	By      = byKey.View()
+	Settled = settledKey.View()
 )
 
 // Request is one takeaway on Bead: the headline Text, the writer By names,

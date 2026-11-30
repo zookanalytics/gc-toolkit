@@ -54,6 +54,13 @@ case "$1 $2" in
       | select($parent == "" or any((.dependencies // [])[]; .dependency_type == "parent-child" and .id == $parent))
       | .id as $self
       | .dependencies = [ (.dependencies // [])[] | {issue_id: $self, depends_on_id: .id, type: .dependency_type} ] ]' ;;
+"bd dep")
+  id="$4"; typ=""
+  shift 4
+  while [ $# -gt 0 ]; do case "$1" in --type) typ="$2"; shift ;; esac; shift; done
+  printf '%s' "$STUB_STORE" | jq -c --arg id "$id" --arg typ "$typ" '
+    [ .[] | select(any((.dependencies // [])[]; .id == $id and .dependency_type == $typ))
+      | del(.dependencies) + {dependency_type: $typ} ]' ;;
 "bd blocked") printf '%s\n' "${STUB_BLOCKED:-[]}"; exit "${STUB_BLOCKED_RC:-0}" ;;
 "bd ready")
   printf '%s' "$STUB_STORE" | jq -c --argjson marks "${STUB_MARKS:-[]}" '
