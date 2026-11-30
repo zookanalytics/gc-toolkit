@@ -357,7 +357,9 @@ each bead you split into the way this one was filed: with target=$BRANCH in its
 create, under this bead's parent, in the store of $SUBJECT, whose id prefix
 it shares. Then make $SUBJECT and the summary task (the bead $SUBJECT records
 as gc.summary_task) each wait on it with a blocks edge before you sling it. A
-write that exits non-zero did not land.
+write that exits non-zero did not land. In the PR summary you record at submit,
+say where the build left the design and which calls you made that it left
+open, and ask the same of each bead you split into.
 $IMPL_START")
   [ -z "$EPIC" ] || IMPL_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${IMPL_ARGS[@]}" --json | tr -d '[:cntrl:]')
@@ -444,8 +446,12 @@ has landed.
 The polecat doctrine's paragraph on integration branches: read the finished
 branch and each landed bead's own summary, state what the whole branch does,
 name where it departs from the description of $SUBJECT, and title $SUBJECT
-with the branch's subject line. Change no file, and write nothing else on
-$SUBJECT.")
+with the branch's subject line. Name too where the build left the design that
+$DESIGN_CHILD landed, and the calls the build made that the design left open.
+Cite a call as approved by the operator only where the design's opening section
+names it and the design's own PR carries their approval, and name that PR.
+Cite anything else in the doc as the design. Change no file, and write nothing
+else on $SUBJECT.")
   [ -z "$EPIC" ] || SUMMARY_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${SUMMARY_ARGS[@]}" --json | tr -d '[:cntrl:]')
   SUMMARY_TASK=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
