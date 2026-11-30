@@ -65,10 +65,9 @@ it.
 ## Reads
 
 - The queue: `set -o pipefail; gc bd --rig {{ .RigName }} list --json --limit 0 | jq -r '.[] | select(.status != "deferred") | select(any(.labels[]?; test("^[[:space:]]*hold:mayor[[:space:]]*$"; "i"))) | "\(.id)\tP\(.priority // "-")\t\(.title)"'`.
-  It reads this rig's store, takes the label trimmed and in any case, as Gas
-  City's hold does, which `--label` does not, and leaves out each bead set
-  aside, whose status is bd's `deferred`. A read that exits non-zero has listed
-  nothing, so run it again before you work from it.
+  It reads this rig's store and takes the label trimmed and in any case, as Gas
+  City's hold does, which `--label` does not. A read that exits non-zero has
+  listed nothing, so run it again before you work from it.
 - A bead: `gc bd --rig {{ .RigName }} show <id>`.
 - The epics: `gc bd --rig {{ .RigName }} list --type epic --status open --json`, and for
   each `"$(gc {{ .BindingName }} scripts-dir)/bead-context.sh" <epic> --frontier --horizon`,

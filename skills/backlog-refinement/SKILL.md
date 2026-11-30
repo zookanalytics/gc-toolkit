@@ -29,9 +29,7 @@ Then list the queue with each bead's priority, by the queue read in your
 prompt's "Reads", piped through `sort`. That read keeps the beads of your rig's
 store and takes the label trimmed and in any case, as Gas City's hold does.
 `--label hold:mayor` matches only the exact text, so it would leave out a bead a
-person labeled `Hold:Mayor`, which no worker is served either. It leaves out
-each bead set aside, whose status is bd's `deferred`, so a sitting reads none
-until its date or a portfolio sync brings it back.
+person labeled `Hold:Mayor`, which no worker is served either.
 
 Read your rig's open epics, with each one's hypothesis and what holds it, since
 the sort and most dispositions name one (your prompt's "Reads").
