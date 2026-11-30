@@ -92,9 +92,9 @@ Read the rest only where their question, and later their decision, is about
 it:
 
 - another conversation's record, with `gc bd show <conversation>`;
-- a PR's summary, which you read first for a question about the PR, with
-  `pr summary "$SUBJECT"` in place of `bead read "$SUBJECT" --full` in the
-  block above, and its diff, with `gh pr diff <PR>`;
+- a PR's summary, which for a question about the PR you read before its diff
+  and its comments, with `"$GCTK" pr summary "$SUBJECT"`, and its diff, with
+  `gh pr diff <PR>`;
 - every comment on the PR, the city's own among them, which you also read when
   the status names a person's post, a review thread, a request for changes or
   `github-unread`. Read them with
