@@ -10,6 +10,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -52,11 +53,13 @@ var workMarkers = []stringKey{prrecord.Branch, prrecord.Result, workDirKey, prre
 // dispatch hold, whose next move is decided; one with no description; one whose
 // type the allowlist leaves out; a topology root, and a step, a reaction's own
 // root and step among them, which advance only through their own run; a
-// standing record and a feedback pattern; a review lane; one whose work markers
-// put it in motion; and a member of a parent, whose parent-child edge is its
-// own. The beads that track a candidate say whether it already had a first
-// reaction or a sitting (dropReacted). The sling's refusals are read again at
-// its sling, since a bead can change while the sweep runs.
+// standing record and a feedback pattern; a review lane; one that carries the
+// time a headline was written, which every exit of a first reaction, a
+// sitting's sign-off and a stop leave, so it has been handled; one whose work
+// markers put it in motion; and a member of a parent, whose parent-child edge
+// is its own. The beads that track a candidate say whether it already had a
+// first reaction or a sitting (dropReacted). The sling's refusals are read
+// again at its sling, since a bead can change while the sweep runs.
 func isCandidate(r *ledger.Record) (bool, error) {
 	if len(dispatchPaths(r)) > 0 || gascity.HasDispatchHold(r.Labels()) {
 		return false, nil
@@ -64,7 +67,7 @@ func isCandidate(r *ledger.Record) (bool, error) {
 	if r.Description() == "" || !slices.Contains(sweepTypes, r.IssueType()) || slices.Contains(topologyKinds, raw(kindKey, r)) {
 		return false, nil
 	}
-	for _, k := range []stringKey{stepRefKey, stepIDKey, rootBeadKey} {
+	for _, k := range []stringKey{stepRefKey, stepIDKey, rootBeadKey, takeaway.At} {
 		if raw(k, r) != "" {
 			return false, nil
 		}

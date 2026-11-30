@@ -9,8 +9,11 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
 // ready puts each bead in the store as one bd reports ready.
@@ -158,6 +161,48 @@ func TestTheSweepDropsWhatHadAReactionOrASitting(t *testing.T) {
 		t.Errorf("(REACTED-UNREAD) with the runs unread the candidates are %v (%v); want tk-fresh alone", ids(lines, ""), err)
 	}
 	w.saidHas("could not read whether tk-built tk-declined tk-reacted had a first reaction or a sitting", "(REACTED-UNREAD) naming the beads it left")
+}
+
+// A bead that carries the time a headline was written has been handled, and no
+// sweep offers it. Every exit of a first reaction, a sitting's sign-off and a
+// stop leave one. A headline written before the time became the mark, which
+// carries gc.takeaway alone, marks nothing (HEADLINE).
+func TestTheCandidateRuleDropsAHeadlinesTime(t *testing.T) {
+	w := newWorld(t)
+	w.ready(input("tk-fresh", nil),
+		input("tk-headline", func(b *fake.Bead) { b.Metadata["gc.takeaway_at"] = "2026-11-20T06:00:00Z" }),
+		input("tk-text-only", func(b *fake.Bead) { b.Metadata["gc.takeaway"] = "blocked on tk-blocker" }))
+	lines, _, err := w.sweep(true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(lines, WouldSling); !slices.Contains(got, "tk-fresh") || !slices.Contains(got, "tk-text-only") || slices.Contains(got, "tk-headline") {
+		t.Errorf("(HEADLINE) the candidates are %v; want tk-fresh and tk-text-only, and not tk-headline", got)
+	}
+}
+
+// A bead stopped by its takeaway, released with nothing waiting on it as the
+// work skill's stop does, stays stopped: the real writer's headline marks it,
+// and the sweep does not offer it again once bd reads it ready (STOPPED).
+func TestAStoppedBeadStaysOutOfTheSweep(t *testing.T) {
+	w := newWorld(t)
+	w.ready(input("tk-stopped", nil))
+	takes := takeaway.Takeaways{Ledger: ledger.New(w.store), City: struct {
+		*rtfake.Runtime
+		*rtfake.Roster
+	}{w.rt, &rtfake.Roster{}}, Scripts: "/pack/scripts", Now: time.Now,
+		Disarm: func(string, string) (string, error) { return "nothing armed", nil }}
+	if _, err := takes.Take(takeaway.Request{Bead: "tk-stopped", Text: "stopped deliberately", Release: true, NoWait: true}); err != nil {
+		t.Fatal(err)
+	}
+	w.store.MakeReady("tk-stopped")
+	lines, _, err := w.sweep(true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(ids(lines, WouldSling), "tk-stopped") {
+		t.Errorf("(STOPPED) the stopped bead is offered again: %v", ids(lines, WouldSling))
+	}
 }
 
 // A sweep slings every candidate nobody has decided on, highest priority
