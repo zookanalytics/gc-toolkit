@@ -120,13 +120,15 @@ finding, raised under the angle that names its cause.
   prose states it. Such prose is not a finding where a reader with just the
   symbol's name to follow would miss something they need. Prose that states a
   rule the code is held to, such as who may do what or what a merge needs, is
-  not a finding in the page that owns the rule. Prose that repeats another
-  file or a nearby comment is a finding too, and a fact the diff states in
-  several places is one finding that names each place and the one place that
-  keeps it. Where the change made such prose untrue, the finding asks for it
-  to be removed or cut to the owner's name, and asks for a correction only in
-  the place that defines the fact. When a comment is long, ask whether the
-  code is complex or the comment is making a simple thing look complex.
+  not a finding in the page that owns the rule, nor in an overview of how the
+  parts work together that states it in one sentence and links that page.
+  Prose that repeats another file or a nearby comment is a finding too, and a
+  fact the diff states in several places is one finding that names each place
+  and the one place that keeps it. Where the change made such prose untrue,
+  the finding asks for it to be removed or cut to the owner's name, and asks
+  for a correction only in the place that defines the fact. When a comment is
+  long, ask whether the code is complex or the comment is making a simple
+  thing look complex.
 - **The PR as published** — the PR's summary is where the merge is decided, so
   it accounts for the whole diff you read, and its title names what the diff
   does, by the skill `gc-toolkit.commit-conventions`. A summary that does not

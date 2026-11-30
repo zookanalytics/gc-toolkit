@@ -181,9 +181,11 @@ worktree, pushed branch, refinery handoff), a review bead carries
   condition and whom it wakes, even when no other prose states it. A
   docs page or a README names the symbol instead. A rule the code is
   held to, such as who may do what or what a merge needs, is stated in
-  the page that owns the rule. A comment says what the code beside it
-  cannot say for itself, and a fact is stated a second time only where a
-  reader with just that name to follow would miss something they need.
+  the page that owns the rule, and an overview of how the parts work
+  together states it in at most one sentence that links that page. A
+  comment says what the code beside it cannot say for itself, and a fact
+  is stated a second time only where a reader with just that name to
+  follow would miss something they need.
   When your change has to edit text that retells a fact another file
   owns, such as text your change made false, cut the retelling instead
   of correcting it. Rewrite the text to state only its own file's facts,
