@@ -107,9 +107,10 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
    it has sent the bead.
 3. When the block refuses, file a fresh summary task by step 5 with the bead
    among its waits, which makes the landing bead wait on it too, and set it to
-   start as in step 7. A summary task that has been dispatched may already have read the
-   branch, and one whose beads have all closed may still be slung by a run of
-   that order that read it as ready before the wait was added.
+   start as in step 7. A summary task that has been dispatched may already
+   have read the branch, and one whose beads have all closed may still be
+   slung by a run of that order that read it as ready before the wait was
+   added.
 4. Then sling the bead.
 
 ```bash

@@ -241,12 +241,13 @@ can apply one directly.
   Work that goes on once that bead lands waits for placement as well
   (`--then placement`) and is then placed. `place` arms it while the wait holds
   it. Work whose job may end there is armed to its validating closer, and its
-  hold is lifted (`--then close`). The closer checks it once that bead closes. A bead can also wait
-  on the operator, when it cannot go until they answer or act. Such a bead was
-  ruled on already. It waits on a human gate that says what they owe, which
-  the waits skill files too. It is then placed as any other bead. `place` arms
-  it while the gate holds it and lifts its hold, so it leaves the queue for the
-  operator's board. It starts once the operator clears the gate.
+  hold is lifted (`--then close`). The closer checks it once that bead closes.
+  A bead can also wait on the operator, when it cannot go until they answer or
+  act. Such a bead was ruled on already. It waits on a human gate that says
+  what they owe, which the waits skill files too. It is then placed as any
+  other bead. `place` arms it while the gate holds it and lifts its hold, so
+  it leaves the queue for the operator's board. It starts once the operator
+  clears the gate.
 - **Close it**, when the work is not wanted. Work that waits on nothing closes
   too, when each of these holds:
   - it is not worth an epic's time;

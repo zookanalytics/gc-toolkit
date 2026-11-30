@@ -1,6 +1,6 @@
 ---
 name: waits
-description: Use when something must not go yet because it has to wait for other work to land, or for a person to decide or act, such as making a bead wait on another (blocked by, depends on), a bead that is done or moot once that work lands and is checked then instead of coming back to triage, asking a person for an answer, an approval, an action or a conversation (filing a human gate and wiring the bead that waits to it, a blocker only a person can clear, its resolution), arming a deferred dispatch so work starts once its wait clears, or removing an edge or disarming. To send work that is free to go, use work; to hold a pull request's merge, use prs.
+description: Use when something must not go yet because it has to wait for other work to land, or for a person to decide or act, such as making a bead wait on another (blocked by, depends on), a bead that is done or moot once that work lands and is checked then instead of coming back to triage, asking a person for an answer, an approval, an action or a conversation (filing a human gate and wiring the bead that waits to it, a blocker only a person can clear, its resolution), having work start by itself once its wait clears (arming a deferred dispatch), or releasing a wait or stopping work from starting by itself (removing an edge, disarming). To send work that is free to go, use work; to hold a pull request's merge, use prs.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -52,10 +52,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 
 The command prints one line saying what holds the bead now and what happens
 once the other bead lands. With `start`, a bead already sent to a pool or an
-agent takes the wait and starts there once the other bead lands. When the command cannot do
-what you asked, it says why and what to run instead, and writes nothing. After
-a failure, fix what it names and run it again: it finishes what the first run
-started, and changes nothing once the wait is in place.
+agent takes the wait and starts there once the other bead lands. When the
+command cannot do what you asked, it says why and what to run instead, and
+writes nothing. After a failure, fix what it names and run it again: it
+finishes what the first run started, and changes nothing once the wait is in
+place.
 
 - **The bead it waits on is in another rig.** A wait cannot reach across two
   stores, so the bead waits instead on a human gate in its own store, which
