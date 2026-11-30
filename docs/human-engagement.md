@@ -199,17 +199,6 @@ with what they typed and the cursor in the field it was in. The screen that
 shows a save or a start as it runs is not a page, and the pages' keys do
 nothing there.
 
-The two list pages, Return to a conversation and People, read the city again
-every ten seconds while one is on screen and the operator has been at the form
-in the last two minutes. A key, a paste or a return to the form's terminal
-counts, and the terminal says when the operator returns only if it reports
-focus. Once two minutes pass with none of them, the page stops reading the
-city and says when its rows were read. The next key, paste or return to the
-terminal reads the city at once and starts the ten-second reads again, and the
-page goes on saying when its rows were read until a read gives it new ones. So
-a form left open on a list page reads nothing while nobody is at it, and a page
-watched without a key stops reading as well.
-
 ↑ from the subject reaches the tabs, and ←/→ move along them, wrapping around
 at either end, as they cycle a value on the form's choosers. ↓ goes back down
 to the subject. On a list page ←/→ move along the tabs at once. The tabs are no
@@ -224,8 +213,8 @@ for a po that has never run. The session is the one the city's agent roster
 for, or several, is not listed. When the roster cannot be read, the page lists
 no seat and says the seats did not read, and the other pages still list. A
 suspended rig's po reads rig suspended, since Gas City starts no session in a
-suspended rig, and the page says why it cannot start and how to resume the rig. The page reads the city again on the list pages' schedule,
-above. ↑/↓ pick a seat, a line says what Enter does for it, and
+suspended rig, and the page says why it cannot start and how to resume the rig.
+↑/↓ pick a seat, a line says what Enter does for it, and
 Enter leaves the terminal and then runs the seat's command, `gc-helm mechanik`,
 `gc-helm mayor` or `gc-helm po --rig <name>`, as the form runs a
 conversation's attach. So all the command prints stays on the terminal and its
@@ -722,7 +711,8 @@ shows the bind finds its sitting and reads starting from the moment
 the bind lands. Each row says whether a terminal is attached to the
 sitting. `gc-helm attach` opens the conversation form on that list, those no
 terminal is attached to first, by readiness and then newest first, and reads it
-again on the list pages' schedule (*The way in*, above). What is picked is a
+again as `refreshCity` in `services/helm/internal/form/model.go` schedules. What
+is picked is a
 conversation, so a read that re-sorts the list keeps it picked, and one that
 leaves the list leaves nothing picked until ↑/↓ picks again. A list longer than
 the terminal shows the page the pick is on, and a last line counts the rows
