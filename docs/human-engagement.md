@@ -1,6 +1,6 @@
 ---
 name: Human engagement — gc-toolkit's subject, human gate and conversation model
-description: gc-toolkit's own model for engaging a person — the subject, the human gate and the conversation, how a gate reaches the operator, the way in through Engage, how a conversation starts, how a sitting claims, holds, answers, edits a change and ends, Accept, how a parked subject comes back, how a po sitting opens, the helm board, and the ground the pack builds itself. A pack convention; the Gas City primitives it rides are gascity/human-engagement.md.
+description: gc-toolkit's own model for engaging a person — the subject, the human gate and the conversation, how a gate reaches the operator, how a stuck prompt reaches a person, the way in through Engage, how a conversation starts, how a sitting claims, holds, answers, edits a change and ends, Accept, how a parked subject comes back, how a po sitting opens, the helm board, and the ground the pack builds itself. A pack convention; the Gas City primitives it rides are gascity/human-engagement.md.
 ---
 
 # Human engagement
@@ -165,16 +165,31 @@ renudge-stale-human-gates mails it again while the gate stays open. Both
 address the gate's assignee, then `gc.deferred_assignee`, then
 `$GC_ESCALATION_RECIPIENT`, which defaults to the `human` mailbox
 ([gascity/human-engagement.md](gascity/human-engagement.md#human-gates-and-the-orders-that-surface-them)).
-The operator of this city reads the board, not mail, so the town's `city.toml`
-disables the renudge order, and the creation notice is a record in an unread
-mailbox rather than the reach. A city whose operator reads mail keeps both, and
-every gate the pack files reaches that operator through them unchanged.
+The town's `city.toml` disables both, so in this city neither mails a gate. A
+city that keeps them mails every gate the pack files to its addressee through
+them unchanged.
 
 **The board is the reach.** The helm board draws each open human gate as a
 question, and lists the gate and each bead it holds as waiting on the operator,
 until the gate is cleared, its filer withdraws it, or, for the gate that put a
 recommendation to the operator, Accept clears it. Nothing re-mails, and no session claims a gate, so a gate a sitting is
 discussing is still open and unassigned until the sitting answers it.
+
+## How a stuck prompt reaches a person
+
+A pool seat that waits at a prompt for a person, a permission prompt or a
+question, is a pending interaction
+([gascity/human-engagement.md](gascity/human-engagement.md#where-a-question-surfaces)).
+Gas City's work ladder holds back the seat's nudges while it waits and
+escalates the seat about hourly. The prompt-alert orders turn that escalation
+into mail to `$GC_ESCALATION_RECIPIENT`, by default the `human` mailbox, and
+to no other: one alert per prompt, then one note when the prompt clears
+(`gctk session prompt-alert --help` states the rule). The pack's mayor reads
+`human` with the operator in the sittings they open with it (*A mayor
+sitting*, below), so the alert reaches the operator at their next sitting with
+the mayor. Nothing in the pack answers or refuses the prompt, so a person
+decides it. The ladder escalates pool seats alone, so a named session at a
+prompt, such as a sitting waiting on the operator, is not alerted.
 
 ## The way in
 
