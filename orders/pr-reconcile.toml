@@ -1,13 +1,13 @@
 # pr-reconcile — the landing order (specs/tk-1tfzr71.66/design.md, section 4,
 # and specs/tk-1tfzr71.149/design.md, sections 5 and 6). The refinery records
 # each PR it publishes as pending on the bead that owns it (gctk pr record), and
-# this order is the second of the PR's two loops: it finds and does its work
-# from the read the PR watch (orders/pr-poll.toml and orders/pr-compare.toml)
-# saved on each bead and the store alone, and reads GitHub to learn nothing. A
+# this order is the second of the PR's two loops: it finds its work from the
+# read the PR watch (orders/pr-poll.toml and orders/pr-compare.toml) saved on
+# each bead and the store alone. A
 # run decides every record each minute: a merge pinned to the head the
 # evaluator judged, or added to its base's merge queue with it, an exception, a
-# draft's ready transition, and a withdrawal's dismissals and close. Only the
-# merge checks GitHub first: the run has the one-PR update re-read the PR in
+# draft's ready transition, and a withdrawal's dismissals and close. A merge
+# checks GitHub first: the run has the one-PR update re-read the PR in
 # full and decides again on what that read saved before it requests the merge.
 # Its bead closes once the merge commit is on the freshly fetched target. A PR
 # open at another head goes back to the refinery, which a run wakes and nudges

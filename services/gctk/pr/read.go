@@ -67,7 +67,8 @@ var githubReadKey = ledger.Declare("pr_github_read", ledger.JSON[*SavedRead](),
 		"state, draft, head, base, base_tip and updated_at. checks: head; runs, the required check runs at "+
 		"that head as {name, status, conclusion, suite, url}, suite the id of the check suite that holds the "+
 		"result and url its log; and suites, each check suite at that head as {id, status, created_at, "+
-		"check_runs}, check_runs how many check runs it holds; with the signs head, rollup, contexts, "+
+		"check_runs, app_id, app}, check_runs how many check runs it holds and app_id and app the id and slug of "+
+		"the app that runs it, absent when GitHub names none; with the signs head, rollup, contexts, "+
 		"check_runs and statuses, the last two counts by state. conversation: since, the provenance instant the definition "+
 		"of feedback was applied from; approvers and requesters, the accounts that can push whose approval or "+
 		"request for changes stands; untaken, each post that is feedback and carries neither of the city's "+
@@ -87,7 +88,7 @@ var githubReadKey = ledger.Declare("pr_github_read", ledger.JSON[*SavedRead](),
 		"checks at the PR's head, names the record's repository and number, its head is the head the store "+
 		"holds (observed_pr_head_sha on a changed head, pr_head_sha otherwise) and its since is the bead's "+
 		"pr_provenance_since. Absent or not current, GitHub's side of the PR reads as unread. The landing "+
-		"order finds and does its work from it and the store, and reads GitHub first only for a merge: it has "+
+		"order finds its work from it and the store, and reads GitHub first for a merge: it has "+
 		"the update read every part of the PR again, and decides the merge on what that read saved. Its take "+
 		"files an ask for each untaken post and marks the post with the city's EYES, then has the update read "+
 		"the PR's conversation again. The order's "+
@@ -169,8 +170,12 @@ func readSide(l *ledger.Ledger, bead string) (side, *ledger.Record, error) {
 	if err == nil {
 		err = serr
 	}
+	merge, rebase, herr := Holds(r)
+	if err == nil {
+		err = herr
+	}
 	b := side{bead: bead, rec: rec, branch: read(record.Branch),
-		holds:    []string{read(mergeHoldKey), read(rebaseHoldKey)},
+		holds:    []string{merge, rebase},
 		assignee: strings.TrimSpace(r.Assignee()),
 		since:    read(provenanceKey),
 	}
@@ -290,7 +295,8 @@ func requiredRuns(suites []gh.CheckSuite) []RequiredRun {
 func savedSuites(suites []gh.CheckSuite) []SavedSuite {
 	out := []SavedSuite{}
 	for _, s := range suites {
-		out = append(out, SavedSuite{ID: s.ID, Status: s.Status, CreatedAt: s.CreatedAt, CheckRuns: len(s.Runs)})
+		out = append(out, SavedSuite{ID: s.ID, Status: s.Status, CreatedAt: s.CreatedAt, CheckRuns: len(s.Runs),
+			AppID: s.AppID, App: s.App})
 	}
 	return out
 }
@@ -323,7 +329,7 @@ func decideOver(b side, read *GitHubRead, why string) Answer {
 			Detail: "the bead's pending record is incomplete: it lacks " + strings.Join(b.missing, ", ")})
 	}
 	for i, name := range []string{"merge hold", "rebase hold"} {
-		if isSet(b.holds[i]) {
+		if b.holds[i] != "" {
 			store = append(store, Condition{Kind: KindHold,
 				Detail: fmt.Sprintf("a %s is set on the bead (%s)", name, b.holds[i])})
 		}

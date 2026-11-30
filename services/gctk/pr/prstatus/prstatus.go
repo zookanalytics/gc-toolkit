@@ -124,14 +124,13 @@ const (
 	HeldBlocked Hold = "blocked"
 )
 
-// Facts is the state the city records about the anchor, as stored. [Read]
-// gathers it, and each string field carries the value as stored: Derive
-// applies the truthiness rule itself.
+// Facts is the state the city records about the anchor. [Read] gathers it.
 type Facts struct {
-	// MergeHold is metadata.merge_hold: any truthy value is an operator freeze or
-	// other merge hold.
+	// MergeHold is the merge hold a person set, an operator freeze or another
+	// hold on the merge, as pr.Holds reads it: its text, "" when none is set.
 	MergeHold string
-	// RebaseHold is metadata.rebase_hold: any truthy value is a rebase hold.
+	// RebaseHold is the rebase hold a person set, as pr.Holds reads it: its
+	// text, "" when none is set.
 	RebaseHold string
 	// Gates are the open human gates that hold the anchor, on the anchor itself
 	// or behind a bead it waits on, nearest first, as [Holding] reads them
@@ -292,7 +291,7 @@ func Reasons(f Facts) []Reason {
 		out = append(out, Reason{Held: HeldBlocked, ID: b.ID, Title: b.Title})
 	}
 	for _, h := range []struct{ name, value string }{{"merge hold", f.MergeHold}, {"rebase hold", f.RebaseHold}} {
-		if isSet(h.value) {
+		if h.value != "" {
 			out = append(out, handHold(h.name, h.value))
 		}
 	}
@@ -312,16 +311,4 @@ func threadsAwaiting(n int) string {
 		return "1 review thread waits on the city's answer"
 	}
 	return fmt.Sprintf("%d review threads wait on the city's answer", n)
-}
-
-// isSet is the truthiness rule lifecycle/lifecycle.toml gives the holds
-// ([metadata.holds]): a stored null or false arrives empty, and the string
-// spellings of an unset flag are treated as unset too, so a hold means the same
-// thing everywhere.
-func isSet(v string) bool {
-	switch v {
-	case "", "false", "False", "FALSE", "0", "null":
-		return false
-	}
-	return true
 }

@@ -261,7 +261,7 @@ and what ends it:
   its merge commit and its time. A read or an act that fails is recorded by no
   key, where Gas Town writes `pr_reconcile_error`, because the next pass finds
   the same difference and acts on it. The landing order decides every record
-  on the saved read and the store, and reads GitHub first only for a merge,
+  on the saved read and the store, and reads GitHub first for a merge,
   through the one-PR update's re-read of the PR in full, since a merge made in
   error puts work on the target, which no run takes back. No end is planned.
 - **find-work reads waits.** Its search leaves a bead something holds, makes a
