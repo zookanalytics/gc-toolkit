@@ -36,14 +36,13 @@ shows the same value on the PR's row.
 | `status: working` | The city is still working on the PR, for example reviewing it, reworking it to answer review comments, or answering a comment a person made on it, approved or not. | Nothing yet. |
 | `status: needs-review` | The city has finished with the PR, and it waits for a person to review it. | Review it. Approve it, or comment, and the city works on your comments. |
 | `status: merging` | The PR is approved and nothing known stops it. | Nothing. The city merges it once its required checks pass. |
-| `status: waiting-on-pr` | Another open PR holds this one, whatever that PR's state, and nothing else a person acts on does. The PR moves once that PR merges. The board says "waiting on #N" and links to that PR. | Nothing on this PR. Its move is on the PR it waits on, and the board lists it beneath that PR while that PR waits on you. |
+| `status: waiting-on-pr` | Another open PR holds this one, whatever that PR's state, and nothing else a person acts on does. The PR moves once that PR merges. | Nothing on this PR. Its move is on the PR it waits on. Where the board lists it is [bead-standing.md](bead-standing.md#where-a-beads-words-meet-its-pull-requests). |
 | `status: needs-attention` | Something stops the PR that the city will not clear on its own, other than a review. | Clear what stops it. The board names each thing that stops it, and a `held:` label names its kind, except when the city's own review machinery failed on the PR, which the board names alone. |
 
-When more than one applies, the label shows the first that does, in this
-order: `needs-attention`, `waiting-on-pr`, `merging`, `working`,
-`needs-review`. A person's comment on an approved PR stops its merge until the
-review run that takes the comment finishes, so the PR reads `working` until
-then.
+When more than one applies, `needs-attention` shows first, then
+`waiting-on-pr`, and `prstatus.Render` decides among the rest. A person's
+comment on an approved PR stops its merge until the review run that takes the
+comment finishes, so the PR reads `working` until then.
 
 A required check that failed reads `working` while the city's work answers it,
 such as the ask the city files to fix it, the review run that rules on it, a

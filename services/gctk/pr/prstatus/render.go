@@ -17,8 +17,9 @@ import (
 // merge, whose values services/gctk/pr/record declares and
 // docs/state-machine.md ("The pending record") defines. A display asks the
 // evaluator over the read the one-PR update saved on the bead ([pr.FromStore]).
-// The precedence is Derive's: needs-attention > waiting-on-pr > merging >
-// working > needs-review.
+// needs-attention comes first and waiting-on-pr next, as in Derive. Past them
+// a ready PR reads merging, and the cases the working bullet names read working
+// before an approval reads merging.
 //
 //   - needs-attention: exactly while one of [RenderReasons] stands, each a move
 //     of a person's on the PR other than a review, which the reason names.

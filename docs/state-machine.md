@@ -645,36 +645,14 @@ list is a workflow-owned label from a mutually-exclusive `status:` group, so a p
 scanning the list sees whose move each open PR is without opening it. An open PR
 carries exactly one value, and setting one removes any other `status:` value.
 
-| Label | Whose move | When |
-|---|---|---|
-| `status: working` | the city's, changing the PR | an unapproved PR with the city's work left on it: live work on the anchor (a rework or fix child, a validation pass, a review, a finding), a draft the landing order has yet to mark ready, or a required check still running. Also a PR the PR watch has yet to read at the head the store holds, a PR, approved or not, whose merge a conversation holds while its sitting stays for the work it sent, or a decision holds while the work its ruling sent is out, a PR, approved or not, that carries a person's post the city works: one the city has not taken, or one whose ask is open, and a PR, approved or not, whose required check failed while the city's work acts on it: a live bead anchored to it, or a wait of its bead's own that is no gate, no bead a person owes and no stay, such as the red-check ask, the review run that rules on it, a rework, or a bring-current that waits on the fix of a failure its target carries |
-| `status: merging` | the city's, landing the PR | a ready PR, or an approved one with only the city's work left and no person's post it works: its required checks may still be running, a merge-in rework or other city work may be in flight, or GitHub has yet to compute its merge state |
-| `status: needs-review` | a human's review | an unapproved PR with nothing in flight and nothing holding it, such as one marked ready, reworked and handed back, or left comments by a non-blocking review: only an approval is left, or the lift of a request for changes by the account that made it |
-| `status: waiting-on-pr` | the move on another PR | another open PR holds this one, on its anchor's own `blocks` edges or behind a bead it waits on, such as a review ask or the tracker of a failure its target carries, whatever that PR's state, until it merges, and nothing that reads `needs-attention` stands |
-| `status: needs-attention` | a person's, to clear a blocker | a blocker stands that the city will not clear on its own: an operator freeze, a rebase hold, anything a `held:` label names, a required check that failed with no work of the city's acting on it, a PR that is not open or not the one the record names, a merge state on an approved PR that nothing of the city's changes, such as a conflict or a branch behind a base that requires it current, or a failure of the city's own review machinery ([The machine axis](#the-machine-axis)). It stands exactly while one of the PR's reasons does (`prstatus.RenderReasons`, and `prstatus.Reasons` off the record), so the board always names what it needs |
+What each value means, and whose move it is, is
+[pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request).
+Which value a PR reads, and which shows when more than one applies, is
+`prstatus.Render`'s to decide for a PR on the pending record and
+`prstatus.Derive`'s for any other bead.
 
-Precedence when inputs overlap: `needs-attention` > `waiting-on-pr` >
-`merging` > `working` > `needs-review`. It follows from the middle column. A
-blocker the city will not clear holds the PR whatever else is in flight.
-Another open PR holds it until that PR merges, so nothing of this PR's moves
-it before then, and why that PR has not merged is that PR's concern. An
-approved PR with nothing
-blocking it is the city's to land, whatever work is in flight on the way. A
-conversation whose sitting stays for the work it sent, or a decision a ruling
-left waiting on the work it sent, holds the merge until that work closes, so a
-PR it holds reads `working`, approved or not, until then, or `waiting-on-pr`
-while that work is an open PR, and `needs-attention` from then until the
-conversation or the decision closes. A
-person's post the city works holds the merge too, from when the PR watch saves
-it as one the city has not taken until the ask the take filed for it closes,
-so a PR that carries one reads `working`, approved or not, until then
-(`prstatus.Render`).
-City work on an unapproved PR comes before the verdict it leads to, and the
-verdict is what remains when neither stands. A hold that only a human can release reads
-`needs-attention` with no rule of its own.
-
-A PR on the pending record renders the evaluator's answer for its anchor, with
-that precedence (`prstatus.Render`, which `gctk pr status` prints). The
+A PR on the pending record renders the evaluator's answer for its anchor
+(`prstatus.Render`, which `gctk pr status` prints). The
 evaluator decides over the store as it stands and the GitHub read the PR
 watch's one-PR update saved on the bead, and reads nothing on GitHub, so the
 label and the rig board give one answer. The draft flag is GitHub's, read
@@ -700,13 +678,14 @@ written, it derives the status from the facts the store records alone
 Beside the one `status:` value, a workflow-owned `held:` label names each thing
 that holds an open PR which the city will not clear on its own. Each value is a
 label of its own, so more than one can stand at once, and a PR nothing holds
-carries none.
+carries none. What each value names is
+[pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request).
 
-| Label | What holds the PR | Read from |
-|---|---|---|
-| `held: gate` | an open human gate holds the anchor: on the anchor itself, or behind a bead it waits on, such as a rework | `prstatus.Holding`, which follows the anchor's `blocks` edges through every blocker that is not closed and keeps the human gates it reaches, one a person has claimed included. A conversation is no human gate, so it never counts here: one that holds an open PR's merge counts under `held: blocked`, except while its sitting stays for the work it sent |
-| `held: review` | review feedback the city has not answered, and nothing in flight acts on it | the review threads the evaluator finds waiting on the city's answer in the GitHub read the PR watch saved, by the rule below |
-| `held: blocked` | a blocker holds the PR that no automated actor will clear | a bead a person owes the next move on that `prstatus.Holding` reaches through the anchor's open `blocks` edges, on the anchor or behind a bead it waits on, such as its rework. That bead is a decision, though not while a ruling leaves it waiting on the work it sent, with an open `blocks` edge of its own onto a bead that is no gate, is a conversation, which holds an open PR's merge until it closes, though not while its sitting stays for the work it sent, open under the sitting with an open `blocks` edge of its own (each as `person.Stays` reads it), is any other bead assigned to `human`, the operator's queue, or is any other bead that carries bd's `human` label. Live work that waits on such a bead is not the city changing the PR, so the PR reads `needs-attention` and not `working`. A human gate is not among them, because `held: gate` counts it, and neither is an open PR, which the walk reaches as a PR the anchor waits on and does not look past, so the anchor reads `waiting-on-pr`. It also names each fault of the PR's own that nothing of the city's moves: a hold set by hand, a failed required check, a merge state, a PR that is not open or a record that names another, each as `prstatus.RenderReasons` reads it |
+| Label | Read from |
+|---|---|
+| `held: gate` | each open human gate `prstatus.Holding` reaches from the anchor |
+| `held: review` | the review threads the evaluator finds waiting on the city's answer in the GitHub read the PR watch saved, by the rule below |
+| `held: blocked` | each bead a person owes the next move on that `prstatus.Holding` reaches from the anchor (`person.Clears` and `person.Stays`), and each fault of the PR's own that `prstatus.RenderReasons` names, or `prstatus.Reasons` off the record |
 
 Any `held:` label reads `status: needs-attention`, because each names something
 a person has to act on, and every reason for `needs-attention` carries one but
