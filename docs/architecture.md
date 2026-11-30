@@ -530,7 +530,7 @@ first. Either way the change is a decision on the record, not a drift.
   decides each record on that saved read and the store's record of what the
   city did, and never reads GitHub to learn whether a record has work. The
   evaluator's answer is computed at each read and stored nowhere.
-- **Only the merge checks GitHub before it acts,** since a merge made in error
+- **The merge checks GitHub before it acts,** since a merge made in error
   puts work on the target, which no run takes back. Every other act reads of
   GitHub only what it changes, but the gate of an approved PR GitHub holds
   back, which reads what the PR's base asks of the merge, since the saved read

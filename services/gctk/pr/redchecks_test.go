@@ -627,6 +627,35 @@ func TestAnUnrequiredSuiteIsNeverTheCause(t *testing.T) {
 	}
 }
 
+// A check a legacy protection requires is required where the protection
+// enforces it, and not where its enforcement is off. A check whose app no rule
+// names is never given a suite as its cause, a queued suite with no app of its
+// own included, as one saved before the read kept apps.
+func TestALegacyProtectionsCheckIsRequiredWhereItIsEnforced(t *testing.T) {
+	d := newRed(t)
+	d.noChecksRequired()
+	d.base().Protection = map[string]*gh.BranchProtection{"main": {Enabled: true, Enforcement: "non_admins",
+		Checks: []gh.RequiredCheck{{Context: "build"}}}}
+	d.pr.Suites[head] = append(d.pr.Suites[head], gh.CheckSuite{ID: 9, Status: "QUEUED", CreatedAt: suiteCreated})
+	is(t, d.runRed(t), pr.ActGated)
+	if got := d.gates.list(); !slices.Equal(got, []string{bead + " pr-check-unreported.7"}) {
+		t.Fatalf("the act filed %v, want the unreported gate", got)
+	}
+	if msg := d.message(t); !strings.Contains(msg, "the check(s) build, which the base requires, have no run there.") ||
+		strings.Contains(msg, "check suite") {
+		t.Fatalf("the gate's message names no legacy check, or a suite of no named app: %s", msg)
+	}
+
+	e := newRed(t)
+	e.noChecksRequired()
+	e.base().Protection = map[string]*gh.BranchProtection{"main": {Enabled: true, Enforcement: "off",
+		Checks: []gh.RequiredCheck{{Context: "build"}}}}
+	is(t, e.runRed(t), pr.ActGated)
+	if got := e.gates.list(); !slices.Equal(got, []string{bead + " pr-merge-blocked.7"}) {
+		t.Fatalf("a protection that enforces no check drew %v, want the merge-blocked gate", got)
+	}
+}
+
 // noChecksRequired is a base that requires no check, at a head whose only
 // check runs no rule requires, beside a suite of an app that never starts one:
 // GitHub reads the approved PR BLOCKED, and the merge GitHub tested writes the
@@ -749,16 +778,20 @@ func TestAWorkflowFileTheTokenMayNotWriteIsNamed(t *testing.T) {
 // Every cause the act finds holding an approved PR is named with what a person
 // can do: a review decision other than an approval, threads a rule requires
 // resolved, and a required commit status that failed, which the act reads only
-// where the saved signs count a status at the head. A status that reports a
-// required check is no check that has not reported.
+// where the saved signs count a status at the head and a required check has no
+// check run there. Threads no rule requires resolved name no cause, and a
+// status that reports a required check is no check that has not reported.
 func TestEachCauseHoldingTheMergeIsNamed(t *testing.T) {
 	d := newRed(t)
 	d.noChecksRequired()
 	d.pr.ReviewDecision = "REVIEW_REQUIRED"
 	d.base().Rules["main"][2].ThreadResolution = true
-	d.pr.Threads = []gh.Thread{{ID: "PRRT_1", Comments: []gh.Comment{{ID: 1, NodeID: "c1", Author: "operator",
-		Body: "one question", CreatedAt: "2026-11-12T01:00:00Z", UpdatedAt: "2026-11-12T01:00:00Z",
-		ViewerReactions: []string{"EYES"}}}}}
+	unresolved := func() []gh.Thread {
+		return []gh.Thread{{ID: "PRRT_1", Comments: []gh.Comment{{ID: 1, NodeID: "c1", Author: "operator",
+			Body: "one question", CreatedAt: "2026-11-12T01:00:00Z", UpdatedAt: "2026-11-12T01:00:00Z",
+			ViewerReactions: []string{"EYES"}}}}}
+	}
+	d.pr.Threads = unresolved()
 	is(t, d.runRed(t), pr.ActGated)
 	msg := d.message(t)
 	for _, want := range []string{"GitHub's review decision is REVIEW_REQUIRED, though the city counts an approval",
@@ -785,11 +818,32 @@ func TestEachCauseHoldingTheMergeIsNamed(t *testing.T) {
 	if got := e.baseReads(); !slices.Contains(got, "StatusContexts") {
 		t.Errorf("the act read %v of the base, and not the statuses the signs count", got)
 	}
+
+	f := newRed(t)
+	f.noChecksRequired()
+	f.pr.ReviewDecision = "CHANGES_REQUESTED"
+	f.pr.Threads = unresolved()
+	is(t, f.runRed(t), pr.ActGated)
+	msg = f.message(t)
+	if !strings.Contains(msg, "GitHub's review decision is CHANGES_REQUESTED, though the city counts an approval") ||
+		strings.Contains(msg, "resolve the threads") || strings.Contains(msg, "review thread") {
+		t.Fatalf("the gate's message names no review decision, or threads no rule requires resolved: %s", msg)
+	}
+
+	g := newRed(t)
+	g.pr.Facts.MergeStateStatus = "BLOCKED"
+	g.pr.Statuses = map[string]int{"SUCCESS": 1}
+	is(t, g.runRed(t), pr.ActGated)
+	if got := g.baseReads(); !slices.Equal(got, []string{"BranchRules", "BranchProtection", "Scopes", "TestMerge"}) {
+		t.Errorf("with a run of every required check at the head, the act read %v of the base", got)
+	}
 }
 
 // A PR GitHub holds back waits, with no read of its base, while anything at its
-// head can still report, a commit status pending there included, and while the
-// city owes it work: an open ask on the bead, or a post the city has not taken.
+// head can still report, a commit status pending there included, while the
+// city owes it work, as an open ask on the bead, a post the city has not taken
+// or a thread awaiting the city's answer, and while no review result passed at
+// its head.
 func TestABlockedPRWaitsWhileItsHeadOrTheCityCanStillMoveIt(t *testing.T) {
 	for name, change := range map[string]func(*redWorld, *testing.T){
 		"a suite still running": func(d *redWorld, _ *testing.T) {
@@ -807,6 +861,15 @@ func TestABlockedPRWaitsWhileItsHeadOrTheCityCanStillMoveIt(t *testing.T) {
 			d.pr.Comments = []gh.IssueComment{{ID: 90, NodeID: "IC_90", Author: "operator", Body: "one more thing",
 				CreatedAt: "2026-11-12T02:00:00Z", UpdatedAt: "2026-11-12T02:00:00Z"}}
 		},
+		"a thread awaiting the city's answer": func(d *redWorld, _ *testing.T) {
+			d.pr.Threads = []gh.Thread{{ID: "PRRT_1", Comments: []gh.Comment{{ID: 1, NodeID: "c1", Author: "operator",
+				Body: "one question", CreatedAt: "2026-11-12T01:00:00Z", UpdatedAt: "2026-11-12T01:00:00Z",
+				ViewerReactions: []string{"EYES"}}}}}
+			d.rule.awaits["PRRT_1"] = true
+		},
+		"no review result passed at the head": func(d *redWorld, t *testing.T) {
+			d.edit(t, func(b *fake.Bead) { delete(b.Metadata, "review_results") })
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := newRed(t)
@@ -819,8 +882,9 @@ func TestABlockedPRWaitsWhileItsHeadOrTheCityCanStillMoveIt(t *testing.T) {
 	}
 }
 
-// A read of the base GitHub refused is a fact the gate names, and one GitHub
-// did not answer is a retry that files nothing.
+// A read of the base GitHub refused is a fact the gate names, and the gate
+// claims nothing that read would have shown, such as which checks the base
+// requires. A read GitHub did not answer is a retry that files nothing.
 func TestARefusedReadOfTheBaseIsNamedAndOneUnansweredIsARetry(t *testing.T) {
 	d := newRed(t)
 	d.noChecksRequired()
@@ -829,8 +893,8 @@ func TestARefusedReadOfTheBaseIsNamedAndOneUnansweredIsARetry(t *testing.T) {
 	is(t, d.runRed(t), pr.ActGated)
 	msg := d.message(t)
 	if !strings.Contains(msg, "GitHub refused the read of the rules of main: gh: Upgrade to GitHub Pro") ||
-		strings.Contains(msg, "which require no check") {
-		t.Fatalf("the gate's message does not name the refused read: %s", msg)
+		strings.Contains(msg, "which require no check") || strings.Contains(msg, "every check the base requires") {
+		t.Fatalf("the gate's message does not name the refused read, or claims what the base requires: %s", msg)
 	}
 
 	e := newRed(t)
@@ -843,8 +907,9 @@ func TestARefusedReadOfTheBaseIsNamedAndOneUnansweredIsARetry(t *testing.T) {
 }
 
 // A PR that merges is landed with each red-check gate on its bead withdrawn
-// first, since bd refuses to close a bead a live gate holds, and one that
-// closes unmerged has them withdrawn beside its exception's gate.
+// first, since bd refuses to close a bead a live gate holds, one that closes
+// unmerged has them withdrawn beside its exception's gate, and one a ruling
+// retired has them withdrawn before the disposition writer closes its bead.
 func TestAMergedOrClosedPRsRedCheckGatesAreWithdrawnFirst(t *testing.T) {
 	d := newRed(t)
 	d.gateOn(t, "tk-g1", "pr-check-unreported.7")
@@ -880,6 +945,21 @@ func TestAMergedOrClosedPRsRedCheckGatesAreWithdrawnFirst(t *testing.T) {
 	is(t, f.once(t), pr.ActRetry)
 	if b := f.row(t); b.Status != "blocked" || b.Metadata["merge_result"] != "pull_request_pending" {
 		t.Fatalf("a withdrawal that did not land left the bead %s at %s", b.Status, b.Metadata["merge_result"])
+	}
+
+	g := newRed(t)
+	r := &rehome{store: g.store}
+	g.l.Dispositions = r
+	g.edit(t, func(b *fake.Bead) {
+		b.Metadata["gc.pr_close_disposition_kind"] = "not-needed"
+		b.Metadata["gc.pr_close_disposition_successor"] = conversation
+	})
+	g.gateOn(t, "tk-g1", "pr-merge-blocked.7")
+	g.pr.Facts.State = "CLOSED"
+	is(t, g.once(t), pr.ActDisposed)
+	if got := g.gates.withdrawals(); len(got) != 1 || len(r.asked()) != 1 ||
+		!strings.HasPrefix(got[0], bead+" pr-merge-blocked.7 PR #7 closed under the disposition a ruling recorded") {
+		t.Fatalf("a retired PR's close withdrew %q and asked the writer %v", got, r.asked())
 	}
 }
 

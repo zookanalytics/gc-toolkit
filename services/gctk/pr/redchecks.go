@@ -733,9 +733,13 @@ func (s redState) mergeBlocked(b baseRead) redStep {
 		}
 	}
 
+	reported := ", and every check the base requires has reported there"
+	if b.rulesWhy != "" || b.protectionWhy != "" {
+		reported = ""
+	}
 	var m strings.Builder
-	fmt.Fprintf(&m, "PR #%d (%s) is approved and its review passed at head %s, and every check the base requires has "+
-		"reported there, but GitHub reads it BLOCKED to the city.", p.Number, p.URL, p.Head)
+	fmt.Fprintf(&m, "PR #%d (%s) is approved and its review passed at head %s%s, but GitHub reads it BLOCKED to the "+
+		"city.", p.Number, p.URL, p.Head, reported)
 	why := "GitHub reads the approved PR BLOCKED at head " + p.Head
 	if len(causes) > 0 {
 		fmt.Fprintf(&m, " What holds it: %s. To land it, %s.", strings.Join(causes, "; "), strings.Join(advice, ", or "))

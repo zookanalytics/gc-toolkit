@@ -32,7 +32,7 @@ import (
 // only for a record that owes an act, which it decides again under the lock
 // before it acts.
 //
-// Only the merge checks GitHub before it acts, since a merge made in error puts
+// The merge checks GitHub before it acts, since a merge made in error puts
 // work on the target, which no run takes back, and GitHub's rules refuse what
 // else could go wrong with it: a run has the one-PR update re-read the PR in
 // full with the lock free

@@ -503,7 +503,7 @@ from a fresh read of its bead, before the act. A record whose bead holds no
 saved read of its PR, as before the watch's first pass over it, waits for the
 watch's next pass, which reads such a PR whole.
 
-Only the merge checks GitHub before it acts. A merge made in error puts work on
+The merge checks GitHub before it acts. A merge made in error puts work on
 the target, which no run takes back, and GitHub refuses on its own what else
 could go wrong with it: a merge pinned to a head that moved, one an approval or
 a required check does not cover, and a write by an account without the access.
