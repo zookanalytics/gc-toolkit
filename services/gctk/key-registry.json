@@ -6,9 +6,11 @@
       "listing",
       "place",
       "pr",
-      "reaction"
+      "pr/prstatus",
+      "reaction",
+      "refinery"
     ],
-    "doc": "A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. The pr evaluator holds the PR of the bead an open bead names, until that work is filed with a blocks edge. The merge anchor a review, rework, finding or validation child names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead, and prstatus's in-flight set reads it. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
+    "doc": "A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. The pr evaluator holds the PR of the bead an open bead names, until that work is filed with a blocks edge. prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, in the PR's in-flight set. The refinery's search takes a rework child before the anchor it names, and the anchor is no writer of the child's branch. The merge anchor a review, rework, finding or validation child names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
   },
   {
     "name": "blocked_reason",
@@ -29,14 +31,6 @@
       "reaction"
     ],
     "doc": "The check a review lane of the old review path runs. The sweep passes over a bead that carries one, as work in flight."
-  },
-  {
-    "name": "check_set",
-    "type": "string",
-    "readers": [
-      "pr"
-    ],
-    "doc": "The review checks a bead's change is gated by, as a comma list (lifecycle/lifecycle.toml, [metadata.gates]). A composition names it when no pre-open gate resolves from it."
   },
   {
     "name": "eng_bead",
@@ -233,9 +227,10 @@
     "readers": [
       "distiller",
       "pr",
+      "pr/prstatus",
       "waits"
     ],
-    "doc": "A live workflow root of mol-feedback-distiller in the home rig's store is a distiller run that is still going, and gctk distiller start slings no other while one is. The run link reports a run's formula as its root's. The formula a workflow root was poured from, which Gas City stamps at the pour (lifecycle/lifecycle.toml, [metadata.runtime_owned]). A live root of mol-pr-review that a blocks edge of a PR's bead names is a review run attached to the bead, and the landing order marks no PR ready while one is."
+    "doc": "A live workflow root of mol-feedback-distiller in the home rig's store is a distiller run that is still going, and gctk distiller start slings no other while one is. The run link reports a run's formula as its root's. The formula a workflow root was poured from, which Gas City stamps at the pour (lifecycle/lifecycle.toml, [metadata.runtime_owned]). A live root of mol-pr-review that a blocks edge of a PR's bead names is a review run attached to the bead, and the landing order marks no PR ready while one is. prstatus reads a workflow root of mol-pr-review that a PR's bead waits on as a review run attached to it."
   },
   {
     "name": "gc.handback",
@@ -267,11 +262,12 @@
     "readers": [
       "distiller",
       "pr",
+      "pr/prstatus",
       "reaction",
       "review",
       "waits"
     ],
-    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. A first reaction takes no bead whose kind is workflow, scope or spec, a topology root."
+    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. prstatus reads a blocker of a PR's bead whose kind is workflow, of the review formula, as a review run attached to it. A first reaction takes no bead whose kind is workflow, scope or spec, a topology root."
   },
   {
     "name": "gc.outcome",
@@ -411,9 +407,10 @@
     "type": "string",
     "readers": [
       "pr",
+      "pr/prstatus",
       "review"
     ],
-    "doc": "A review run's head var: the head the refinery validated, the run's first head. A review run's head var, which Gas City stamps on its root at the pour: the head the landing order poured it at. The order counts a closed run at the PR's validated head toward its re-offer."
+    "doc": "A review run's head var: the head the refinery validated, the run's first head. A review run's head var, which Gas City stamps on its root at the pour: the head the landing order poured it at. The order counts a closed run at the PR's validated head toward its re-offer. prstatus names a closed review run at the head the pr evaluator judged when the run ended without a result there."
   },
   {
     "name": "gc.var.issue",
@@ -444,9 +441,10 @@
     "type": "string",
     "readers": [
       "pr",
+      "pr/prstatus",
       "review"
     ],
-    "doc": "A review run's target var: the branch the PR merges into, the target its result is for. A review run's target var, which Gas City stamps on its root at the pour: the target its result is for. The order counts a closed run for the record's target toward its re-offer."
+    "doc": "A review run's target var: the branch the PR merges into, the target its result is for. A review run's target var, which Gas City stamps on its root at the pour: the target its result is for. The order counts a closed run for the record's target toward its re-offer. prstatus reads a review run's result as one for the target it was poured for."
   },
   {
     "name": "gc.work_outcome",
@@ -472,9 +470,10 @@
     "name": "merge_hold",
     "type": "string",
     "readers": [
-      "pr"
+      "pr",
+      "pr/prstatus"
     ],
-    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR."
+    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a merge hold as needs-attention, with no held: value of its own."
   },
   {
     "name": "merge_result",
@@ -595,9 +594,10 @@
     "name": "rebase_hold",
     "type": "string",
     "readers": [
-      "pr"
+      "pr",
+      "pr/prstatus"
     ],
-    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR."
+    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a rebase hold as needs-attention, with no held: value of its own."
   },
   {
     "name": "rejection_reason",
@@ -636,14 +636,53 @@
     "doc": "The published copy of a recorded check's result, which `gctk rig \u003ccheck\u003e --publish-bead \u003cbead\u003e` writes on the bead its caller names: the record the call answered with, as one JSON object of check, result, scope (absent on a lint or typecheck run), commit, tree, exit_code, duration_ms, runner, recorded_at and command. gctk writes it only once the record store holds the result it copies, after recording a result or answering from a record. No pack path reads it: the record under the rig clone's git common directory answers a later call. Absent means no call published that check to the bead. Never cleared: the next publish replaces it. Its commit is the one the check ran at: the head the call answered for, or, for a full-suite test pass answered through the tree, an earlier commit with the same tree."
   },
   {
+    "name": "rig_check_pre_existing.build",
+    "type": "json",
+    "owner": "internal/rig",
+    "doc": "A caller's judgment that one recorded fail of a check is pre-existing: the same failure is red on the target, carried by the tracker beads it names. One JSON object of commit, the full sha the judgment is about; record, the fail it judged, which for test, lint and typecheck is the record `gctk rig \u003ccheck\u003e --check` reads at that commit and for setup and build the bead's self_review_setup_build note naming the check failed there; and trackers, the tracker bead ids. `gctk rig pre-existing \u003ccheck\u003e --commit` writes it, on the work bead in mol-polecat-work's self-review and on the anchor in the refinery's handle-failures, and refuses a tracker that is not open. A write for the same record adds its trackers, and one for another record replaces the value. `gctk rig pre-existing \u003ccheck\u003e --record` answers whether it holds the fail its caller read: only at its commit, for that very fail, and while a tracker it names is open. assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges past the fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite for it. Absent means no caller judged a fail pre-existing. Never cleared."
+  },
+  {
+    "name": "rig_check_pre_existing.lint",
+    "type": "json",
+    "owner": "internal/rig",
+    "doc": "A caller's judgment that one recorded fail of a check is pre-existing: the same failure is red on the target, carried by the tracker beads it names. One JSON object of commit, the full sha the judgment is about; record, the fail it judged, which for test, lint and typecheck is the record `gctk rig \u003ccheck\u003e --check` reads at that commit and for setup and build the bead's self_review_setup_build note naming the check failed there; and trackers, the tracker bead ids. `gctk rig pre-existing \u003ccheck\u003e --commit` writes it, on the work bead in mol-polecat-work's self-review and on the anchor in the refinery's handle-failures, and refuses a tracker that is not open. A write for the same record adds its trackers, and one for another record replaces the value. `gctk rig pre-existing \u003ccheck\u003e --record` answers whether it holds the fail its caller read: only at its commit, for that very fail, and while a tracker it names is open. assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges past the fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite for it. Absent means no caller judged a fail pre-existing. Never cleared."
+  },
+  {
+    "name": "rig_check_pre_existing.setup",
+    "type": "json",
+    "owner": "internal/rig",
+    "doc": "A caller's judgment that one recorded fail of a check is pre-existing: the same failure is red on the target, carried by the tracker beads it names. One JSON object of commit, the full sha the judgment is about; record, the fail it judged, which for test, lint and typecheck is the record `gctk rig \u003ccheck\u003e --check` reads at that commit and for setup and build the bead's self_review_setup_build note naming the check failed there; and trackers, the tracker bead ids. `gctk rig pre-existing \u003ccheck\u003e --commit` writes it, on the work bead in mol-polecat-work's self-review and on the anchor in the refinery's handle-failures, and refuses a tracker that is not open. A write for the same record adds its trackers, and one for another record replaces the value. `gctk rig pre-existing \u003ccheck\u003e --record` answers whether it holds the fail its caller read: only at its commit, for that very fail, and while a tracker it names is open. assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges past the fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite for it. Absent means no caller judged a fail pre-existing. Never cleared."
+  },
+  {
+    "name": "rig_check_pre_existing.test",
+    "type": "json",
+    "owner": "internal/rig",
+    "doc": "A caller's judgment that one recorded fail of a check is pre-existing: the same failure is red on the target, carried by the tracker beads it names. One JSON object of commit, the full sha the judgment is about; record, the fail it judged, which for test, lint and typecheck is the record `gctk rig \u003ccheck\u003e --check` reads at that commit and for setup and build the bead's self_review_setup_build note naming the check failed there; and trackers, the tracker bead ids. `gctk rig pre-existing \u003ccheck\u003e --commit` writes it, on the work bead in mol-polecat-work's self-review and on the anchor in the refinery's handle-failures, and refuses a tracker that is not open. A write for the same record adds its trackers, and one for another record replaces the value. `gctk rig pre-existing \u003ccheck\u003e --record` answers whether it holds the fail its caller read: only at its commit, for that very fail, and while a tracker it names is open. assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges past the fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite for it. Absent means no caller judged a fail pre-existing. Never cleared."
+  },
+  {
+    "name": "rig_check_pre_existing.typecheck",
+    "type": "json",
+    "owner": "internal/rig",
+    "doc": "A caller's judgment that one recorded fail of a check is pre-existing: the same failure is red on the target, carried by the tracker beads it names. One JSON object of commit, the full sha the judgment is about; record, the fail it judged, which for test, lint and typecheck is the record `gctk rig \u003ccheck\u003e --check` reads at that commit and for setup and build the bead's self_review_setup_build note naming the check failed there; and trackers, the tracker bead ids. `gctk rig pre-existing \u003ccheck\u003e --commit` writes it, on the work bead in mol-polecat-work's self-review and on the anchor in the refinery's handle-failures, and refuses a tracker that is not open. A write for the same record adds its trackers, and one for another record replaces the value. `gctk rig pre-existing \u003ccheck\u003e --record` answers whether it holds the fail its caller read: only at its commit, for that very fail, and while a tracker it names is open. assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges past the fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite for it. Absent means no caller judged a fail pre-existing. Never cleared."
+  },
+  {
+    "name": "self_review_setup_build",
+    "type": "json",
+    "readers": [
+      "internal/rig"
+    ],
+    "doc": "What setup and build did at the commit a self-review iteration ran them at, which assets/scripts/rig-checks.sh writes on the work bead: commit, setup and build, each pass, fail or none, and the commands they ran. A pre-existing mark of setup or build holds this note as the fail it judged."
+  },
+  {
     "name": "task_kind",
     "type": "string",
     "readers": [
       "memory",
       "reaction",
+      "refinery",
       "review"
     ],
-    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. A standing kind and a feedback pattern take no first reaction, and the sweep passes over a review lane."
+    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A standing kind and a feedback pattern take no first reaction, and the sweep passes over a review lane."
   },
   {
     "name": "withdraw_head",

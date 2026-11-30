@@ -192,7 +192,15 @@ the lock and still records the ruling the act read, so a release or a second
 ruling that lands once the lock is free leaves the bead to the next run, which
 reads it again. A close the script holds for now, such as one the ruling's
 open conversation holds, is reported as checked, and the next run hands it
-over again. A retired PR that merged all the same lands as any other.
+over again. A close the script refuses until a person acts, such as one a
+bead that waits on the bead refuses when the successor is in another store, is
+reported as excepted: the run files a human gate on the bead under
+pr-dispose-failed.<number>, which names the script's refusal, and the next run
+hands the close over again, naming that key, so the script withdraws the gate
+just before the close once the person has acted. A later run the script
+refuses for another reason writes that reason on the gate in place of the
+first, unless a person is assigned the gate. A retired PR that merged all the
+same lands as any other.
 
 The review run is mol-pr-review, poured with gc formula cook --attach onto the
 bead under the record lock, with the record's PR bead, head, target and branch
@@ -214,17 +222,18 @@ re-read included. A record that owes no act gets no write.
 
 It keeps each PR's status: and held: labels equal to what the store derives,
 for every PR the store's live beads own, on the pending record or not. For
-each owned PR whose bead holds a read of it, it compares the labels of the
-writer's that the read saved with the ones the store derives, as gctk pr
-status derives them: the PR's status and held values while it is open, and
-none once it merged or closed. Where they differ, it has the labels' one
-writer, pr-status-label.sh, write them, reconcile on a PR the saved read shows
-open and clear on one it shows merged or closed, handing it no labels, so the
-writer reads the PR's labels itself, and reads nothing of the PR first. A
-label write takes its place among the acts in the shuffled order, under the
-same 45 and 30 seconds, and writes nothing on the bead, so one that does not
-land, or one a saved read out of date made wrong, leaves the difference for a
-later run, which writes it again.
+each owned PR whose bead holds a read of it, it compares the city's labels
+that the read saved with the ones the store derives over the run's listing,
+as gctk pr status derives them: the PR's status and held values while it is
+open, and none once it merged or closed. Where they differ, it writes the
+labels it derived, and reads nothing of the store to do it: it reads the PR's
+labels, adds each derived label the PR lacks, first having the repository
+hold every label the city names, and takes off each of the city's labels it
+did not derive, leaving every other label. A label write takes its place among the
+acts in the shuffled order, under the same 45 and 30 seconds, and writes
+nothing on the bead, so one that does not land, or one a saved read out of
+date made wrong, leaves the difference for a later run, which writes it
+again.
 
 Each post on an owned PR that is feedback the city has not taken, as the
 one-PR update saved it, becomes an ask: the take. For each PR whose bead owns
@@ -301,9 +310,9 @@ exit: 0 each record, each PR's labels and each take the run took up were
         not be decided or its act did not complete: a store read or write
         failed, a call GitHub refused or did not answer, a merge's re-read did
         not save, a fetch failed, a review run the record is owed did not pour,
-        the labels' writer did not exit 0, a post's ask did not file, its mark
-        did not land or the read of the conversation after the marks did not
-        save, or the act was stopped`
+        a label write did not land, a post's ask did not file, its mark did not
+        land or the read of the conversation after the marks did not save, or
+        the act was stopped`
 
 func newPRRecordCmd(stdout, stderr io.Writer) *cobra.Command {
 	var url, head, target, refinery, db string
@@ -420,8 +429,8 @@ func prReconcile(refinery, db string, stdout, stderr io.Writer) int {
 // `pr-post.sh mark` prints, for the city's posts, which pr-post.sh makes, for
 // a review run's pour, which runs in the clone,
 // so gc resolves the rig's store there, for the disposition writer, which runs
-// as the refinery, for the refinery's wake, for the labels' writer, and, where
-// the clone carries one, for the seed audit, whose scripts run in the clone.
+// as the refinery, for the refinery's wake, and, where the clone carries one,
+// for the seed audit, whose scripts run in the clone.
 func landing(db, refinery string, ids ...string) (pr.Landing, error) {
 	if db == "" {
 		routed, err := gcbd.New().Route(ids...)
@@ -472,7 +481,7 @@ func landing(db, refinery string, ids ...string) (pr.Landing, error) {
 		Dispositions: dispositions{rt: rt.As(refinery)},
 		Audit:        audit,
 		Wake:         wakes{rt: rt},
-		Labels:       prLabels{rt: rt},
+		Labels:       prLabels{},
 		Wait:         recordLockWait,
 	}, nil
 }
@@ -653,8 +662,13 @@ func (r runs) Rank(ctx context.Context, root string) error {
 // the ruling the run read there. The script's exit 4 (the bead is not as the
 // run judged it, or a write did not land, as when the bead moved since the
 // script's own read) and exit 5 (the close is held, as by an open wait) are a
-// close held for now. Any other failure, or a script that did not run, is an
-// error carrying why.
+// close held for now. Its exit 3 (the bead or the successor does not exist),
+// exit 6 (the bead names another successor) and exit 7 (the close is refused
+// until a person acts, as for a waiter that cannot wait on the successor) are a
+// close refused.
+// Each call names the key the run files a refusal's gate under, so the script
+// withdraws that gate just before a close it no longer refuses. Any other
+// failure, or a script that did not run, is an error carrying why.
 type dispositions struct{ rt gascity.Runtime }
 
 func (d dispositions) Close(x pr.Disposal) error {
@@ -663,13 +677,15 @@ func (d dispositions) Close(x pr.Disposal) error {
 	if r.Store != "" {
 		args = append(args, "--successor-store", r.Store)
 	}
-	args = append(args, "--if-status", x.Status, "--if-assignee", x.Assignee, "--if-ruled")
+	args = append(args, "--if-status", x.Status, "--if-assignee", x.Assignee, "--if-ruled", "--except-key", x.GateKey())
 	res := d.rt.Script("bead-rehome.sh", args...)
 	switch {
 	case res.Err == nil && res.Code == 0:
 		return nil
 	case res.Err == nil && (res.Code == 4 || res.Code == 5):
 		return &pr.HeldClose{Why: "bead-rehome.sh: " + res.Failure()}
+	case res.Err == nil && (res.Code == 3 || res.Code == 6 || res.Code == 7):
+		return &pr.RefusedClose{Why: "bead-rehome.sh: " + res.Failure()}
 	}
 	return fmt.Errorf("bead-rehome.sh: %s", res.Failure())
 }
