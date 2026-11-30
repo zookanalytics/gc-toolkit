@@ -1334,8 +1334,8 @@ it is, and the sweep reads it there.
 
 **Where prose alone is correct.** `gctk bead takeaway` writes prose with no
 edge where nothing waits, and each such call passes `--no-wait`, which says
-so: a release that parks a bead names its wait or passes `--no-wait`, and is
-refused with neither.
+so. The release's guards are `guardRelease` in
+`services/gctk/takeaway/takeaway.go`.
 
 - **A settled sitting.** The takeaway records what the sitting concluded.
   Nothing is owed and nothing is waiting, so there is no bead to point an edge
