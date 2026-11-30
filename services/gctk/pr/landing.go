@@ -15,6 +15,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
 // The landing order and the publication it reads (specs/tk-1tfzr71.66/design.md,
@@ -31,15 +32,18 @@ import (
 // only for a record that owes an act, which it decides again under the lock
 // before it acts.
 //
-// Only the merge checks GitHub before it acts, since a merge made in error puts
+// The merge checks GitHub before it acts, since a merge made in error puts
 // work on the target, which no run takes back, and GitHub's rules refuse what
 // else could go wrong with it: a run has the one-PR update re-read the PR in
 // full with the lock free
 // (Reread), decides again on what that read saved, and requests the merge
 // pinned to the head it judged. Every other act reads of GitHub only what it
-// changes. A withdrawal reads the reviews it dismisses and their threads, a
-// send-back and a landing fetch the branch they judge, and a label write leaves
-// the PR's labels to their writer, which reads them itself. A run requests a
+// changes, but the gate for an approved PR GitHub holds back, which reads what
+// the PR's base asks of the merge to name what holds it, since the saved read
+// holds only the PR's own side (redchecks.go). A withdrawal reads the reviews
+// it dismisses and their threads, a send-back and a landing fetch the branch
+// they judge, and a label write leaves the PR's labels to their writer, which
+// reads them itself. A run requests a
 // merge, closes a bead once the merge commit is on the target, hands a changed
 // head to the refinery and sees that the refinery hears of it, keeps the
 // exceptions blocked behind a human gate, marks a draft ready and carries out
@@ -71,10 +75,15 @@ import (
 // merge under the commit headline the act names, the PR's moves between draft
 // and ready, the edit of its title and body, the dismissal of a review, the
 // reaction the take or a round's post leaves on a post, named by its node id,
-// the resolution of a review thread, named by its node id, and the request that
-// an account review the PR again.
+// the resolution of a review thread, named by its node id, the request that
+// an account review the PR again, the labels on the PR and in its
+// repository, which a label write reads and writes (Labeling), and what the
+// PR's base asks of its merge, which the red-check act reads to say why GitHub
+// holds an approved PR back (Base).
 type Hub interface {
 	GitHub
+	Labeling
+	Base
 	Conversation(repo string, number int) (*gh.Conversation, error)
 	IssueComments(repo string, number int) ([]gh.IssueComment, error)
 	MergePullRequest(id, head, headline string) error
@@ -87,6 +96,21 @@ type Hub interface {
 	AddReaction(subject, content string) error
 	ResolveThread(id string) error
 	RequestReview(repo string, number int, login string) error
+}
+
+// Base is GitHub as the red-check act reads what a PR's base asks of its merge
+// and what the merge would write (redchecks.go): the rules GitHub applies to
+// the base, its legacy protection, the commit statuses at the head, the OAuth
+// scopes of the token the city acts with, the files of a directory in the
+// merge GitHub tested and in the base's tip, and the branches whose tips hold
+// a file.
+type Base interface {
+	BranchRules(repo, branch string) ([]gh.BranchRule, error)
+	BranchProtection(repo, branch string) (*gh.BranchProtection, error)
+	StatusContexts(repo, oid string) ([]gh.StatusContext, error)
+	Scopes() ([]string, bool, error)
+	TestMerge(repo string, number int, dir string) (*gh.TestMerge, error)
+	BranchesHolding(repo string, files []gh.TreeFile) (map[gh.TreeFile][]string, error)
 }
 
 // Poster is the writer of the city's posts on a PR, assets/scripts/pr-post.sh,
@@ -155,7 +179,9 @@ type Waker interface {
 // still has the status and assignee the run judged it under and still records
 // the ruling the run read. A close the writer
 // holds for now, because a wait on the bead is still open or the bead moved
-// since the run judged it or since the writer read it, is a *HeldClose. An act
+// since the run judged it or since the writer read it, is a *HeldClose, and a
+// close it refuses until a person acts is a *RefusedClose. The writer withdraws
+// the gate a refusal filed (GateKey) just before a close it no longer refuses. An act
 // does not stop the writer, since it ends the bead's branch on the git remote
 // once the close has landed, and a stop between the two would leave the branch
 // of a closed bead, which no run of the order reads again.
@@ -166,11 +192,17 @@ type Dispositions interface {
 // Disposal is the close a run owes a bead whose PR closed under a ruling's
 // disposition, which it hands to the disposition writer once the record lock
 // is free: the bead, the status and assignee the run judged it under with the
-// lock held, the disposition it read there, and the note the close carries.
+// lock held, the disposition it read there, the note the close carries, and
+// the PR's number.
 type Disposal struct {
 	Bead, Status, Assignee, Note string
 	Disposition                  Disposition
+	Number                       int
 }
+
+// GateKey is the situation key of the human gate a refused close files on the
+// bead.
+func (x Disposal) GateKey() string { return fmt.Sprintf("pr-dispose-failed.%d", x.Number) }
 
 // Disposition is the close a ruling recorded on the bead that owns a PR before
 // it closed the PR (pr-dispose.sh): its kind, the bead that carries the work
@@ -192,6 +224,16 @@ func (d Disposition) ruling() string {
 type HeldClose struct{ Why string }
 
 func (e *HeldClose) Error() string { return e.Why }
+
+// RefusedClose is a disposition's close the writer refuses until a person
+// acts, saying why: a bead that waits on the bead and cannot come to wait on
+// the successor, the bead or the successor missing from its store, a successor
+// the bead already names other than the ruling's, or evidence that refuses the
+// close.
+// No later run gets past it alone, so the run asks a person (dispose).
+type RefusedClose struct{ Why string }
+
+func (e *RefusedClose) Error() string { return e.Why }
 
 // Landing is what the record's verbs act through. Dir is the store's .beads
 // directory, where the record lock lives, and Refinery the refinery's assignee,
@@ -387,11 +429,13 @@ const (
 	// GitHub reads an approved PR conflicting, and the run filed the ask for
 	// the PR's review run, or found the one filed before.
 	ActAsked = "asked"
-	// ActGated: a red check is one the city cannot go on with, and the run filed
-	// its human gate on the bead, or found it open.
+	// ActGated: a red check is one the city cannot go on with, or GitHub holds an
+	// approved PR back with nothing failing or still running at its head, and
+	// the run filed its human gate on the bead, or found it open.
 	ActGated = "gated"
-	// ActWithdrawn: every required check passes at the PR's head, and the run
-	// withdrew each red-check gate open on the bead as moot.
+	// ActWithdrawn: GitHub reads the PR CLEAN or UNSTABLE, or every required
+	// check passes at the PR's head, and the run withdrew each red-check gate
+	// open on the bead that this leaves moot.
 	ActWithdrawn = "withdrawn"
 	// ActBlocked: the publication's second write had landed on a bead still
 	// open, and the run moved it to blocked.
@@ -548,7 +592,7 @@ func (l Landing) Reconcile(o Options, report func(RunOutcome)) error {
 		}
 		cancel()
 		if u.disposal != nil {
-			out = u.dispose(*u.disposal, out)
+			out = u.dispose(*u.disposal, out, o.Stop)
 		}
 		if u.landed != nil {
 			out.Detail += u.audit(*u.landed, start, o.Window)
@@ -1283,7 +1327,8 @@ func (u *run) decideRequeued(s state) plan {
 			return u.handOver(ctx, s, ActSettled, withNote("its changed head waits on the refinery's validation", c.note))
 		}))
 	case "CLOSED":
-		return u.excepting(s, record.ClosedUnmerged, "Pull request "+r.URL+" closed without merging.",
+		return u.exceptingMoot(s, "PR #"+r.Number+" closed without merging", record.ClosedUnmerged,
+			"Pull request "+r.URL+" closed without merging.",
 			fmt.Sprintf("Pull request %s closed without merging while a withdrawal of its approvals was open, so %s stays "+
 				"blocked, and what waits on it stays held. Decide what becomes of the work: reopen the pull request and "+
 				"send %s back to the refinery, or stand the work down.", r.URL, s.id, s.id))
@@ -1343,7 +1388,8 @@ func (u *run) decideBlocked(s state) plan {
 		}
 		return u.decideAtHead(s, f)
 	case "CLOSED":
-		return u.excepting(s, record.ClosedUnmerged, "Pull request "+r.URL+" closed without merging.",
+		return u.exceptingMoot(s, "PR #"+r.Number+" closed without merging", record.ClosedUnmerged,
+			"Pull request "+r.URL+" closed without merging.",
 			fmt.Sprintf("Pull request %s closed without merging, so %s stays blocked, and what waits on it stays "+
 				"held. Decide what becomes of the work: reopen the pull request and send %s back to the refinery, "+
 				"or stand the work down.", r.URL, s.id, s.id))
@@ -1381,9 +1427,10 @@ func (u *run) decideDisposed(s state) plan {
 
 // decideRetired decides a PR a ruling retired once the saved read shows it
 // closed. While a review run is attached to the bead, the bead's close waits
-// for the run to end. Otherwise the act closes the withdrawals and the asks
-// still open on the bead, which nothing carries out or takes once the PR is
-// closed, and owes the bead's own close to the disposition writer, which
+// for the run to end. Otherwise the act withdraws the red-check gates open on
+// the bead (withdrawRed) and closes the withdrawals and the asks still open on
+// it, which nothing carries out or takes once the PR is closed, and owes the
+// bead's own close to the disposition writer, which
 // Reconcile hands it once the lock is free, with the status and assignee the
 // act judged it under (dispose). A close of a withdrawal or an ask that does
 // not land leaves the bead to the next run.
@@ -1397,8 +1444,13 @@ func (u *run) decideRetired(s state, number int) plan {
 	if err != nil {
 		return none(s, ActRetry, closed+"; the asks on the bead did not read, and the next run decides again: "+err.Error())
 	}
-	return doing(func(context.Context, carriedOut) RunOutcome {
+	return doing(func(ctx context.Context, _ carriedOut) RunOutcome {
 		why := fmt.Sprintf("PR #%d closed under the disposition a ruling recorded on %s, %s onto %s", number, s.id, d.Kind, d.Successor)
+		gates, err := u.withdrawRed(ctx, s, why)
+		if err != nil {
+			return RunOutcome{Bead: s.id, Action: ActRetry,
+				Detail: fmt.Sprintf("%s; %v, and the next run acts again%s", closed, err, also("; it withdrew ", gates))}
+		}
 		var moot []string
 		for _, w := range s.withdrawals {
 			if !w.open {
@@ -1422,11 +1474,11 @@ func (u *run) decideRetired(s state, number int) plan {
 			}
 			moot = append(moot, a.ID)
 		}
-		detail := closed
+		detail := closed + also("; the red-check gate(s) the close left moot were withdrawn: ", gates)
 		if len(moot) > 0 {
 			detail += fmt.Sprintf("; %s closed, which nothing takes now", strings.Join(moot, ", "))
 		}
-		u.disposal = &Disposal{Bead: s.id, Status: s.status, Assignee: s.assignee, Disposition: d,
+		u.disposal = &Disposal{Bead: s.id, Status: s.status, Assignee: s.assignee, Disposition: d, Number: number,
 			Note: fmt.Sprintf("PR #%d closed under the disposition a ruling recorded before the close", number)}
 		return RunOutcome{Bead: s.id, Action: ActChecked, Detail: detail + "; the bead goes to the disposition writer"}
 	})
@@ -1451,22 +1503,84 @@ func (u *run) moot(id, status, assignee, note string) error {
 // answer after it. A close the writer holds for now, such as one an open wait
 // on the bead holds, or the close of a bead reassigned or ruled again since the
 // act judged it, waits for the next run, which reads the bead again under the
-// lock, so it reports as checked. The writer runs to its end, past the act's
-// bound (Dispositions).
-func (u *run) dispose(x Disposal, out RunOutcome) RunOutcome {
+// lock, so it reports as checked. A close the writer refuses until a person
+// acts files the human gate that asks them, within stop, and the next run
+// hands the close over again, which the writer takes once the person has
+// acted. The writer runs to its end, past the act's bound (Dispositions).
+func (u *run) dispose(x Disposal, out RunOutcome, stop time.Duration) RunOutcome {
 	if u.Dispositions == nil {
 		return RunOutcome{Bead: x.Bead, Action: ActFailed, Detail: out.Detail + ", but no disposition writer is set"}
 	}
 	err := u.Dispositions.Close(x)
 	var held *HeldClose
+	var refused *RefusedClose
 	switch {
 	case err == nil:
 		return RunOutcome{Bead: x.Bead, Action: ActDisposed, Detail: out.Detail + ", which closed it"}
 	case errors.As(err, &held):
 		return RunOutcome{Bead: x.Bead, Action: ActChecked,
 			Detail: out.Detail + ", which holds its close for now, and the next run reads it again: " + held.Why}
+	case errors.As(err, &refused):
+		return u.askOnRefusal(x, out, refused.Why, stop)
 	}
 	return RunOutcome{Bead: x.Bead, Action: ActFailed, Detail: out.Detail + ", which did not answer: " + err.Error()}
+}
+
+// askOnRefusal files the human gate that asks a person to act on a refused
+// close, under the disposal's key, naming the refusal this run met. Once a
+// person clears one obstruction, the writer can refuse the close for another,
+// and the gate already open under the key is found and nothing is filed again,
+// so that gate takes this run's message (refreshGates). A gate that does not
+// file, or a message that does not take, leaves the next run to file or write
+// it.
+func (u *run) askOnRefusal(x Disposal, out RunOutcome, why string, stop time.Duration) RunOutcome {
+	ctx, cancel := bounded(stop)
+	defer cancel()
+	d := x.Disposition
+	message := fmt.Sprintf("PR #%d closed under a ruling, but %s stays open: its close is refused until you act\n\n"+
+		"The ruling's disposition, %s onto %s, did not close %s. The disposition writer says: %s\n\n"+
+		"Do what it says, and the landing order's next run closes %s and withdraws this gate. "+
+		"If the writer then refuses the close for another reason, the run writes that reason here in place of this one.",
+		x.Number, x.Bead, d.Kind, d.Successor, x.Bead, why, x.Bead)
+	refused := out.Detail + ", which refuses its close until a person acts"
+	if err := u.Gates.File(ctx, x.Bead, x.GateKey(), message); err != nil {
+		return RunOutcome{Bead: x.Bead, Action: ActRetry,
+			Detail: refused + ", and the human gate that asks them did not file; the next run files it: " + err.Error()}
+	}
+	if err := refreshGates(u.Ledger.Within(ctx), x.Bead, x.GateKey(), message); err != nil {
+		return RunOutcome{Bead: x.Bead, Action: ActRetry, Detail: refused + ", and the human gate " + x.GateKey() +
+			" did not take this run's refusal, so it can still name an earlier one; the next run writes it: " + err.Error()}
+	}
+	return RunOutcome{Bead: x.Bead, Action: ActExcepted, Detail: refused + ", so the human gate " + x.GateKey() + " asks them: " + why}
+}
+
+// refreshGates gives each open human gate under key that holds bead, and that
+// no person is assigned, message as its description where it holds another,
+// as human-gate.sh made the message the description of the gate it filed. A
+// gate a person is assigned keeps the text they took it on, and a gate that
+// closed or was assigned since the read is left as it is.
+func refreshGates(l *ledger.Ledger, bead, key, message string) error {
+	rows, err := l.Find(ledger.ByID(bead))
+	if err != nil || len(rows) == 0 {
+		return err
+	}
+	gates, err := blockersIn(l, rows[0], false)
+	if err != nil {
+		return err
+	}
+	for _, g := range gates {
+		if !person.IsHumanGate(g.IssueType(), g.AwaitType()) || g.AwaitID() != key || g.Assignee() != "" ||
+			g.Description() == message {
+			continue
+		}
+		w := l.Write(g.ID)
+		w.Guard(g.Status(), "")
+		w.Description(message)
+		if err := l.Commit(w); err != nil && !errors.Is(err, ledger.ErrGuard) {
+			return fmt.Errorf("the gate %s did not take it: %w", g.ID, err)
+		}
+	}
+	return nil
 }
 
 // decideHeadChanged decides a PR the saved read shows open at a head other
@@ -1685,7 +1799,7 @@ func withNote(detail, note string) string {
 func (u *run) decideMerged(s state, p *gh.PullRequest) plan {
 	r := s.rec
 	if p.HeadRefOid != r.Head {
-		return u.excepting(s, record.MergedUnvalidatedHead,
+		return u.exceptingMoot(s, fmt.Sprintf("PR #%s merged at %s", r.Number, p.HeadRefOid), record.MergedUnvalidatedHead,
 			fmt.Sprintf("Pull request %s merged a different head than refinery validated (%s -> %s).", r.URL, r.Head, p.HeadRefOid),
 			fmt.Sprintf("Pull request %s merged at %s, a head the refinery did not validate (it validated %s), so %s "+
 				"stays blocked, and what waits on it stays held. Check what merged into %s, then close %s as landed "+
@@ -1722,6 +1836,12 @@ func (u *run) land(ctx context.Context, s state, commit, at string) RunOutcome {
 		return retry(why)
 	}
 	number := r.Number
+	moot, err := u.withdrawRed(ctx, s, fmt.Sprintf("PR #%s merged to %s at %s", number, r.Target, short(commit)))
+	if err != nil {
+		return retry(fmt.Sprintf("the merge is verified, but %v, so the bead, which the gate holds, is not closed; the "+
+			"next run acts again%s", err, also("; it withdrew ", moot)))
+	}
+	landed := also("; the red-check gate(s) the merge left moot were withdrawn: ", moot)
 	landing := record.Landing{MergedSHA: commit, Target: r.Target, MergedAt: at}
 	w := u.Ledger.Write(s.id)
 	record.Land(w, landing, fmt.Sprintf("PR #%s merged to %s at %s (%s).", number, r.Target, short(commit), r.URL))
@@ -1731,7 +1851,7 @@ func (u *run) land(ctx context.Context, s state, commit, at string) RunOutcome {
 	case err == nil:
 		u.landed = &landedMerge{bead: s.id, number: number, target: r.Target}
 		return RunOutcome{Bead: s.id, Action: ActLanded,
-			Detail: fmt.Sprintf("PR #%s merged to %s at %s: the bead is closed", number, r.Target, short(commit))}
+			Detail: fmt.Sprintf("PR #%s merged to %s at %s: the bead is closed%s", number, r.Target, short(commit), landed)}
 	case errors.Is(err, ledger.ErrGuard):
 		return RunOutcome{Bead: s.id, Action: ActMoved,
 			Detail: "the bead moved since this run read it, so nothing landed: the merge at " + short(commit) + " is verified"}

@@ -59,8 +59,9 @@ waits on. Each named wait is also written as a `blocks` edge, after the
 headline. A wait in another store than the bead is refused before anything is
 written, because an edge there would hold nothing, and an edge the store
 refuses leaves the headline written and makes the call exit 4 (the waits
-skill). A headline with neither flag leaves any wait it names in its text
-alone, which holds nothing.
+skill). A headline with neither flag writes no edge. When a live `blocks` edge
+already holds the bead, that edge is its wait. When no such edge holds it, the
+bead waits on the headline's text alone and sits until someone notices.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
 converse-hold and converse-settle steps). The one other headline a sitting

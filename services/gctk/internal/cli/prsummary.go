@@ -9,7 +9,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 )
@@ -69,7 +68,7 @@ func newPRSummaryCmd(stdout, stderr io.Writer) *cobra.Command {
 
 // prSummaryPrint prints the summary the bead records.
 func prSummaryPrint(bead string, stdout, stderr io.Writer) int {
-	summary, err := pr.Summary(ledger.New(gcbd.New()), bead)
+	summary, err := pr.Summary(ledger.Unpinned(), bead)
 	if err != nil {
 		fmt.Fprintf(stderr, "gctk pr summary: %s did not read: %v\n", bead, err)
 		return 2
@@ -112,7 +111,7 @@ func prSummaryRecord(bead, file string, fileGiven bool, title string, titleGiven
 			return 1
 		}
 	}
-	if err := pr.Record(ledger.New(gcbd.New()), bead, a); err != nil {
+	if err := pr.Record(ledger.Unpinned(), bead, a); err != nil {
 		if errors.Is(err, pr.ErrNoWords) {
 			fmt.Fprintf(stderr, "gctk pr summary: %v; nothing was written\n", err)
 			return 1

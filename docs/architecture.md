@@ -134,9 +134,8 @@ are recorded and where the records live.
 - **What a record is not.** A record is evidence about a commit. It is neither
   workflow state nor a review's verdict or result, and each of those stays on
   beads, written by its own writer. Nor is it a judgment of whose failure a fail
-  is: a caller that finds a recorded fail red on the base too writes that on a
-  bead as `rig_check_pre_existing.<check>`, holding the record it judged, so a
-  run that replaces that record needs a judgment of its own.
+  is: a caller that finds a recorded fail red on the base too marks that
+  judgment on a bead, apart from the record.
   `--publish-bead` copies a record onto a bead's `rig_check.<check>` key for
   whoever reads that bead. The record, not the copy, answers `gctk rig`.
 
@@ -522,16 +521,19 @@ first. Either way the change is a decision on the record, not a drift.
   `gctk pr status` derive a PR's status by the evaluator's one rule from the
   GitHub read the one-PR update saved on the PR's bead and the store as it is
   at the read. Every reader of GitHub draws on one API allowance.
-- **GitHub's data serves three uses in two loops: learning what changed, the
-  saved read the city shows and works from, and the merge's check.** The PR
+- **GitHub's data serves the city in two loops: learning what changed, the
+  saved read the city shows and works from, and what an act reads before it
+  acts.** The PR
   watch, the first loop, learns which PRs the city owns changed and keeps each
   one's GitHub read saved on its bead. The landing order, the second loop,
   decides each record on that saved read and the store's record of what the
   city did, and never reads GitHub to learn whether a record has work. The
   evaluator's answer is computed at each read and stored nowhere.
-- **Only the merge checks GitHub before it acts,** since a merge made in error
+- **The merge checks GitHub before it acts,** since a merge made in error
   puts work on the target, which no run takes back. Every other act reads of
-  GitHub only what it changes.
+  GitHub only what it changes, but the gate of an approved PR GitHub holds
+  back, which reads what the PR's base asks of the merge, since the saved read
+  holds only the PR's own side.
 - **A review, a hold or a change of base that arrives after the merge's re-read
   is not part of the landing order's decision to merge,** even when GitHub
   carries out the merge request after it.

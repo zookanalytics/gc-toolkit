@@ -7,9 +7,11 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
@@ -36,6 +38,19 @@ import (
 // run its ready transition started. The city re-runs no check and restarts
 // none: a failure no code change fixes, and a check that never starts, each
 // file a gate for a person.
+//
+// An approved PR GitHub reads BLOCKED, with no required check failing and
+// nothing still running at its head, files a gate that says why: the act reads
+// what the PR's base asks of the merge, under the record lock (readBase), and
+// names the required check that has not reported (pr-check-unreported), or
+// what else holds the merge (pr-merge-blocked). It is the one act here that
+// reads GitHub before it acts, and it reads only once nothing holds the bead,
+// so a PR whose gate is open costs no read. A red-check gate is withdrawn once
+// GitHub reads the PR CLEAN or UNSTABLE, which leaves nothing the base requires
+// unmet, a gate for a failing check only once no required check's newest
+// result fails at the head (decideRed). A PR that merges or closes has them
+// withdrawn by the record's act (withdrawRed), ahead of the bead's close, which
+// bd refuses while a gate holds the bead.
 
 // redCap is how many earlier heads may each have drawn a red-check ask before a
 // red head files the pr-fix-capped gate in place of another ask.
@@ -47,23 +62,34 @@ const stuckAfter = 10 * time.Minute
 
 // The situation keys of the red-check gates, each for one PR, by its number:
 // a head still red after its ask closed, a PR whose asks reached the cap, a
-// failure no code change fixes, and a required check that never reports.
+// failure no code change fixes, a check the base requires that never reports,
+// and a merge GitHub holds back with every requirement the city reads met.
 const (
 	keyUnmoved    = "pr-fix-unmoved"
 	keyCapped     = "pr-fix-capped"
 	keyNoncode    = "pr-fix-noncode"
 	keyUnreported = "pr-check-unreported"
+	keyBlocked    = "pr-merge-blocked"
 )
+
+// fixKeys are the keys of the gates for a required check that failed, which
+// the checks' passing at the head also withdraws.
+var fixKeys = []string{keyUnmoved, keyCapped, keyNoncode}
 
 // redKeys are the keys of the red-check gates for PR number, in the order the
 // withdrawal names them.
 func redKeys(number int) []string {
 	var out []string
-	for _, k := range []string{keyUnmoved, keyCapped, keyNoncode, keyUnreported} {
+	for _, k := range append(slices.Clone(fixKeys), keyUnreported, keyBlocked) {
 		out = append(out, fmt.Sprintf("%s.%d", k, number))
 	}
 	return out
 }
+
+// mergeable reports whether GitHub's merge state leaves nothing the base
+// requires unmet: CLEAN, or UNSTABLE, where only a check it does not require is
+// failing or still running (decideOver reads the same two).
+func mergeable(state string) bool { return state == "CLEAN" || state == "UNSTABLE" }
 
 // deployCheck is the name of a check that a deploy platform reports, whose
 // failure no change on the branch and no re-run of its jobs is sure to fix.
@@ -175,12 +201,14 @@ type redState struct {
 	now     time.Time
 }
 
-// The steps an act takes.
+// The steps an act takes. stepRead is the read of the PR's base that decides
+// which gate a PR GitHub holds back files (readBase).
 const (
 	stepNone     = ""
 	stepWithdraw = "withdraw"
 	stepAsk      = "ask"
 	stepGate     = "gate"
+	stepRead     = "read"
 )
 
 // redStep is what the acts owe one PR in a run: one step, with what it acts on,
@@ -205,38 +233,43 @@ func (s redState) approved() bool {
 }
 
 // decideRed is what the red-check and conflict acts owe the PR s holds, and
-// reads nothing. Checks read at another head than the PR's decide nothing. Once
-// the merge's rule for required checks (checks in rules.go) reads every
-// required check passed at the head, each open red-check gate is withdrawn,
-// whatever holds the bead. Otherwise the record must be pending at
-// the head the refinery validated, since a changed head goes to the refinery's
+// reads nothing. Checks read at another head than the PR's decide nothing.
+// Each open red-check gate is withdrawn, whatever holds the bead, once GitHub
+// reads the PR CLEAN or UNSTABLE, a gate for a failing check only while no
+// required check's newest result at the head failed, since such a result files
+// that gate, and a gate for a failing check also once the merge's rule for
+// required checks (checks in rules.go) reads every required check passed at
+// the head. Otherwise the record must be pending at the head
+// the refinery validated, since a changed head goes to the refinery's
 // validation first, and nothing may hold the bead. A PR GitHub reads DIRTY is
 // the conflict act's: an ask to bring the branch current, on an approved PR
 // whose branch nothing else writes, and nothing on any other, since its checks
-// wait for that merge. Then a code
-// failure, a deploy's failure, a failure no code change fixes and a required
-// check that never reports, in that order.
+// wait for that merge. Then a code failure, a deploy's failure and a failure
+// no code change fixes, in that order, and last a PR GitHub reads BLOCKED with
+// none of them (blocked).
 func decideRed(s redState) redStep {
 	p, c := s.pr(), s.o.saved.Checks
-	switch {
-	case c == nil || c.Head != p.Head:
+	if c == nil || c.Head != p.Head {
 		return s.none("the PR's checks are not read at its head " + p.Head + " yet")
-	case c.Suites == nil:
-		return s.none("the saved checks hold no check suites yet, which the PR watch's next pass reads")
 	}
 	newest := newestAtHead(c)
 	green := len(c.Runs) > 0 && len(checks(c.Runs)) == 0
-	if green {
-		var keys []string
-		for _, k := range redKeys(p.Number) {
-			if len(s.gates[k]) > 0 {
-				keys = append(keys, k)
-			}
+	failing := slices.ContainsFunc(newest, headCheck.failed)
+	var keys []string
+	for _, k := range redKeys(p.Number) {
+		fix := slices.ContainsFunc(fixKeys, func(f string) bool { return k == fmt.Sprintf("%s.%d", f, p.Number) })
+		switch {
+		case len(s.gates[k]) == 0:
+		case fix && (green || (mergeable(p.MergeState) && !failing)), !fix && mergeable(p.MergeState):
+			keys = append(keys, k)
 		}
-		if len(keys) > 0 {
-			return redStep{kind: stepWithdraw, keys: keys,
-				why: fmt.Sprintf("every required check passes at head %s", p.Head)}
+	}
+	if len(keys) > 0 {
+		why := fmt.Sprintf("GitHub reads the PR %s at head %s", p.MergeState, p.Head)
+		if !mergeable(p.MergeState) {
+			why = fmt.Sprintf("every required check passes at head %s", p.Head)
 		}
+		return redStep{kind: stepWithdraw, keys: keys, why: why}
 	}
 	switch {
 	case s.o.rec.Result != record.Pending || p.Head != s.o.rec.Head:
@@ -245,8 +278,6 @@ func decideRed(s redState) redStep {
 		return s.none(s.held + ", so nothing is filed")
 	case p.MergeState == "DIRTY":
 		return s.conflict()
-	case green:
-		return s.none("every required check passes at head " + p.Head)
 	}
 	var code, deploy, noncode []headCheck
 	for _, h := range newest {
@@ -269,15 +300,7 @@ func decideRed(s redState) redStep {
 	case len(noncode) > 0:
 		return s.noncodeFailure(noncode)
 	}
-	if suite, why := s.unreported(newest); why == "" {
-		return s.gate(keyUnreported, fmt.Sprintf("PR #%d (%s) is approved and its review passed at head %s, but no "+
-			"required check has reported there: GitHub reads it BLOCKED, and check suite %d has stayed queued with no "+
-			"jobs since %s. Start the checks by hand, such as by returning the PR to draft and marking it ready again, "+
-			"or look at the runners.", p.Number, p.URL, p.Head, suite.ID, suite.CreatedAt),
-			fmt.Sprintf("no required check has reported at head %s, and check suite %d has stayed queued with no "+
-				"check runs since %s", p.Head, suite.ID, suite.CreatedAt))
-	}
-	return s.none("no required check's newest result failed at head " + p.Head)
+	return s.blocked()
 }
 
 // conflict is the conflict act's step for a PR GitHub reads DIRTY.
@@ -367,43 +390,396 @@ func (s redState) noncodeFailure(failing []headCheck) redStep {
 		fmt.Sprintf("%s failed at head %s for a cause no code change fixes", checkNames(failing), p.Head))
 }
 
-// unreported is the suite at the head that never started, while every
-// condition holds for the act to ask a person to start the head's checks, or
-// why it does not: the PR is approved, ready and BLOCKED, its review result
-// passed at the head the refinery validated, no required check has a result
-// there but a skip, and a suite there has stayed queued with no check runs for
-// stuckAfter since GitHub created it. A suite that never starts moves no sign, so the
-// saved read still holds it as queued, and its creation is compared with the
-// clock.
-func (s redState) unreported(checks []headCheck) (SavedSuite, string) {
-	p, c := s.pr(), s.o.saved.Checks
+// blocked is the step for a PR GitHub reads BLOCKED with no required check's
+// newest result failed at its head: the read of its base, which decides the
+// gate it files (stepRead), once it is approved and ready, its review result
+// passed at the head the refinery validated, the city owes it nothing, neither
+// an open ask on the bead nor an answer to a post or a thread on the PR, and
+// its checks have settled (settled). Any other PR owes nothing, with why.
+func (s redState) blocked() redStep {
+	p, conv := s.pr(), s.o.saved.Conversation
+	var open []string
+	for _, a := range s.asks {
+		if a.open {
+			open = append(open, a.id)
+		}
+	}
+	open = append(open, s.others...)
 	switch {
-	case p.Draft:
-		return SavedSuite{}, "the PR is a draft"
 	case p.MergeState != "BLOCKED":
-		return SavedSuite{}, "GitHub reads the PR " + p.MergeState
+		return s.none(fmt.Sprintf("no required check's newest result failed at head %s, and GitHub reads the PR %s",
+			p.Head, p.MergeState))
+	case p.Draft:
+		return s.none("GitHub reads the PR BLOCKED, and it is a draft")
 	case !s.approved():
-		return SavedSuite{}, "no approval stands"
+		return s.none("GitHub reads the PR BLOCKED, and no approval stands, so it waits for its review")
 	case !s.passed:
-		return SavedSuite{}, "no review result passed at the head"
-	case slices.ContainsFunc(checks, func(h headCheck) bool { return h.newest != nil }):
-		return SavedSuite{}, "a required check has reported"
+		return s.none("GitHub reads the PR BLOCKED, and no review result passed at the head")
+	case len(open) > 0:
+		return s.none(fmt.Sprintf("GitHub reads the PR BLOCKED, and ask(s) %s are open on the bead, which the PR's "+
+			"review run takes first", strings.Join(open, ", ")))
+	case conv != nil && (len(conv.Untaken) > 0 || len(conv.Awaiting) > 0):
+		return s.none("GitHub reads the PR BLOCKED, and a post or a review thread on it waits on the city")
+	}
+	if why := settled(s.o.saved.Checks, s.now); why != "" {
+		return s.none("GitHub reads the PR BLOCKED, and " + why)
+	}
+	return redStep{kind: stepRead, why: fmt.Sprintf("GitHub reads the approved PR BLOCKED at head %s, with nothing "+
+		"failing or still running there", p.Head)}
+}
+
+// settled says what at the head may still report, and is empty when nothing
+// does: a required check still running, a check suite that holds check runs
+// and has not completed, one that holds none and that GitHub created less than
+// stuckAfter ago, or a commit status still pending. A suite that has held no
+// check run for stuckAfter since GitHub created it is taken for one that never
+// starts, as is one that holds none and reads no creation time. A suite that
+// moves no sign is compared with the clock, since the saved read still holds
+// it as it was. An app whose suite GitHub has not created yet is one nothing
+// at the head shows, so a gate filed before its check reports is withdrawn
+// once GitHub reads the PR CLEAN.
+func settled(c *SavedChecks, now time.Time) string {
+	for _, r := range c.Runs {
+		if r.Status != "COMPLETED" {
+			return fmt.Sprintf("required check %s is still running at the head", r.Name)
+		}
 	}
 	for _, x := range c.Suites {
 		created, err := time.Parse(time.RFC3339Nano, x.CreatedAt)
-		if x.Status == "QUEUED" && x.CheckRuns == 0 && err == nil && !s.now.Before(created.Add(stuckAfter)) {
-			return x, ""
+		switch {
+		case x.Status == "COMPLETED":
+		case x.CheckRuns > 0:
+			return fmt.Sprintf("check suite %d at the head is still running", x.ID)
+		case err == nil && now.Before(created.Add(stuckAfter)):
+			return fmt.Sprintf("check suite %d at the head was created at %s and may still start", x.ID, x.CreatedAt)
 		}
 	}
-	return SavedSuite{}, "no check suite has stayed queued with no check runs for " + stuckAfter.String()
+	if c.Signs.Statuses["PENDING"] > 0 {
+		return "a commit status is still pending at the head"
+	}
+	return ""
+}
+
+// workflows is the directory whose files a token without GitHub's workflow
+// scope may write only where a branch already holds them.
+const workflows = ".github/workflows"
+
+// baseRead is what the act read of the PR's base to say why GitHub holds the
+// PR back: the rules GitHub applies to the base and its legacy protection,
+// each with why it did not read when GitHub refused it; the commit statuses at
+// the head, read only when the saved signs count one there; and, once every
+// check the base requires has reported, the OAuth scopes of the city's token,
+// whether GitHub lists them, and, when they lack workflow, the merge GitHub
+// tested, the files under .github/workflows it holds with other contents than
+// the base's tip, each with the branches whose tips hold it, and why the test
+// merge did not read when GitHub refused it.
+type baseRead struct {
+	rules         []gh.BranchRule
+	rulesWhy      string
+	protection    *gh.BranchProtection
+	protectionWhy string
+	statuses      []gh.StatusContext
+	scopes        []string
+	listed        bool
+	merge         string
+	writes        map[gh.TreeFile][]string
+	mergeRead     bool
+	mergeWhy      string
+}
+
+// readBase reads what the PR the state s holds asks of its merge from hub, in
+// as few reads as the diagnosis needs: the base's rules and legacy protection,
+// the statuses at the head where a required check has no check run there, and,
+// once nothing required is missing, the token's scopes and, where they lack
+// workflow, what the merge would write under .github/workflows. A read GitHub
+// refused is a fact the gate names, and any other failure is an error, which
+// makes the act a retry.
+func readBase(hub Base, s redState) (baseRead, error) {
+	p, c := s.pr(), s.o.saved.Checks
+	var b baseRead
+	refused := func(what string, err error) (string, error) {
+		if gh.Refused(err) {
+			return fmt.Sprintf("GitHub refused the read of %s: %v", what, err), nil
+		}
+		return "", fmt.Errorf("the read of %s did not answer: %w", what, err)
+	}
+	var err error
+	if b.rules, err = hub.BranchRules(p.Repository, p.Base); err != nil {
+		if b.rulesWhy, err = refused("the rules of "+p.Base, err); err != nil {
+			return b, err
+		}
+	}
+	if b.protection, err = hub.BranchProtection(p.Repository, p.Base); err != nil {
+		if b.protectionWhy, err = refused("the protection of "+p.Base, err); err != nil {
+			return b, err
+		}
+	}
+	if len(b.missing(c.Runs)) > 0 && len(counted(c.Signs.Statuses)) > 0 {
+		if b.statuses, err = hub.StatusContexts(p.Repository, p.Head); err != nil {
+			return b, fmt.Errorf("the read of the commit statuses at %s did not answer: %w", p.Head, err)
+		}
+	}
+	if len(b.missing(c.Runs)) > 0 {
+		return b, nil
+	}
+	if b.scopes, b.listed, err = hub.Scopes(); err != nil {
+		return b, fmt.Errorf("the read of the city's token's scopes did not answer: %w", err)
+	}
+	if !b.listed || slices.Contains(b.scopes, "workflow") {
+		return b, nil
+	}
+	m, err := hub.TestMerge(p.Repository, p.Number, workflows)
+	if err != nil {
+		b.mergeWhy, err = refused("the merge GitHub tested", err)
+		return b, err
+	}
+	b.mergeRead, b.merge = true, m.Commit
+	var writes []gh.TreeFile
+	for _, f := range m.Files {
+		if !slices.Contains(m.BaseFiles, f) {
+			writes = append(writes, f)
+		}
+	}
+	if len(writes) == 0 {
+		return b, nil
+	}
+	if b.writes, err = hub.BranchesHolding(p.Repository, writes); err != nil {
+		return b, fmt.Errorf("the read of the branches holding %s did not answer: %w", workflowNames(writes), err)
+	}
+	return b, nil
+}
+
+// required is each check the base requires, by its context and the app that
+// must report it: the checks of its required_status_checks rules, and those
+// of its legacy protection where that enforces them.
+func (b baseRead) required() []gh.RequiredCheck {
+	var out []gh.RequiredCheck
+	for _, r := range b.rules {
+		if r.Type == "required_status_checks" {
+			out = append(out, r.Checks...)
+		}
+	}
+	if p := b.protection; p != nil && p.Enforcement != "" && p.Enforcement != "off" {
+		out = append(out, p.Checks...)
+	}
+	slices.SortFunc(out, func(x, y gh.RequiredCheck) int {
+		if c := strings.Compare(x.Context, y.Context); c != 0 {
+			return c
+		}
+		return int(x.AppID - y.AppID)
+	})
+	return slices.Compact(out)
+}
+
+// missing is each check the base requires that has not reported at the head:
+// no check run the PR requires is there under its name, a skipped one
+// included, which GitHub counts as passing a required check, and no commit
+// status there reports under its context. GitHub flags a check run required
+// only when it is the app's a rule names, so a run of another app leaves the
+// check missing.
+func (b baseRead) missing(runs []RequiredRun) []gh.RequiredCheck {
+	var out []gh.RequiredCheck
+	for _, r := range b.required() {
+		ran := slices.ContainsFunc(runs, func(x RequiredRun) bool { return x.Name == r.Context })
+		posted := slices.ContainsFunc(b.statuses, func(x gh.StatusContext) bool { return x.Context == r.Context })
+		if !ran && !posted {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// contexts is each check's context, each once, joined by a space.
+func contexts(checks []gh.RequiredCheck) string {
+	var out []string
+	for _, c := range checks {
+		if !slices.Contains(out, c.Context) {
+			out = append(out, c.Context)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// workflowNames is each file's path, joined by ", ".
+func workflowNames(files []gh.TreeFile) string {
+	var out []string
+	for _, f := range files {
+		out = append(out, f.Path)
+	}
+	return strings.Join(out, ", ")
+}
+
+// diagnose is the gate the PR the state s holds files, which GitHub reads
+// BLOCKED with nothing at its head failing or still running, on what the act
+// read of its base: pr-check-unreported for a check the base requires that has
+// not reported there, and pr-merge-blocked with whatever else it found holding
+// the merge, or with what it checked when it found nothing.
+func (s redState) diagnose(b baseRead) redStep {
+	if missing := b.missing(s.o.saved.Checks.Runs); len(missing) > 0 {
+		return s.unreported(missing)
+	}
+	return s.mergeBlocked(b)
+}
+
+// unreported is the pr-check-unreported step for the checks the base requires
+// that have not reported at the head, naming a check suite there that has
+// stayed queued with no check runs for stuckAfter only when its app is one a
+// rule names for a missing check, since a suite holds no check run that says
+// which checks it would report.
+func (s redState) unreported(missing []gh.RequiredCheck) redStep {
+	p := s.pr()
+	cause := ""
+	for _, x := range s.o.saved.Checks.Suites {
+		created, err := time.Parse(time.RFC3339Nano, x.CreatedAt)
+		of := slices.ContainsFunc(missing, func(r gh.RequiredCheck) bool { return r.AppID != 0 && r.AppID == x.AppID })
+		if of && x.Status != "COMPLETED" && x.CheckRuns == 0 && err == nil && !s.now.Before(created.Add(stuckAfter)) {
+			cause = fmt.Sprintf(", and check suite %d of %s, the app the base names for them, has stayed queued "+
+				"with no check runs since %s", x.ID, firstOf(x.App, fmt.Sprintf("app %d", x.AppID)), x.CreatedAt)
+			break
+		}
+	}
+	names := contexts(missing)
+	return s.gate(keyUnreported, fmt.Sprintf("PR #%d (%s) is approved and its review passed at head %s, but GitHub "+
+		"reads it BLOCKED: the check(s) %s, which the base requires, have no run there%s. Start the checks by "+
+		"hand, such as by returning the PR to draft and marking it ready again, or look at the runners. If no workflow "+
+		"reports such a check any more, change what requires it.", p.Number, p.URL, p.Head, names, cause),
+		fmt.Sprintf("the check(s) %s, which the base requires, have no run at head %s%s", names, p.Head, cause))
+}
+
+// mergeBlocked is the pr-merge-blocked step for a PR GitHub reads BLOCKED
+// with every check the base requires reported at the head. It names each cause
+// the act found, with what a person can do about it: a required commit status
+// that failed, a review decision other than an approval, review threads left
+// unresolved where a rule requires them resolved, and a merge that would write
+// a workflow file no branch holds with a token that lacks GitHub's workflow
+// scope, which GitHub refuses. Then it says what the act checked, the base's
+// rules it does not check, and what did not read.
+func (s redState) mergeBlocked(b baseRead) redStep {
+	p, conv := s.pr(), s.o.saved.Conversation
+	var causes, advice []string
+	required := b.required()
+	for _, x := range b.statuses {
+		if (x.State == "FAILURE" || x.State == "ERROR") &&
+			slices.ContainsFunc(required, func(r gh.RequiredCheck) bool { return r.Context == x.Context }) {
+			causes = append(causes, fmt.Sprintf("the commit status %s, which the base requires, reads %s at the head",
+				x.Context, x.State))
+			advice = append(advice, "fix or re-run what posts "+x.Context)
+		}
+	}
+	decision := ""
+	if conv != nil {
+		decision = conv.ReviewDecision
+	}
+	if decision == "REVIEW_REQUIRED" || decision == "CHANGES_REQUESTED" {
+		causes = append(causes, fmt.Sprintf("GitHub's review decision is %s, though the city counts an approval and "+
+			"no request for changes", decision))
+		advice = append(advice, "give the review GitHub asks for on the PR's page")
+	}
+	threads := slices.ContainsFunc(b.rules, func(r gh.BranchRule) bool { return r.ThreadResolution })
+	if threads && conv != nil && len(conv.Unresolved) > 0 {
+		causes = append(causes, fmt.Sprintf("a rule requires every review thread resolved, and %d are not",
+			len(conv.Unresolved)))
+		advice = append(advice, "resolve the threads")
+	}
+	var unheld []gh.TreeFile
+	for _, f := range slices.SortedFunc(maps.Keys(b.writes), func(x, y gh.TreeFile) int { return strings.Compare(x.Path, y.Path) }) {
+		if len(b.writes[f]) == 0 {
+			unheld = append(unheld, f)
+		}
+	}
+	if len(unheld) > 0 {
+		causes = append(causes, fmt.Sprintf("the city's GitHub token lacks the workflow scope (it has %s), and the merge "+
+			"would write %s with contents no branch holds, which GitHub refuses such a token", scopeList(b.scopes),
+			workflowNames(unheld)))
+		advice = append(advice, "merge the PR yourself, which no OAuth scope limits, or give the city's login the "+
+			"workflow scope")
+	}
+
+	var checked []string
+	if names := contexts(required); names != "" {
+		checked = append(checked, "the checks the base requires, "+names+", each of which has reported")
+	} else if b.rulesWhy == "" && b.protectionWhy == "" {
+		checked = append(checked, "the base's rules and protection, which require no check")
+	}
+	checked = append(checked, "GitHub's review decision, "+firstOf(decision, "none"))
+	if threads {
+		checked = append(checked, "the review threads, which a rule requires resolved")
+	}
+	switch {
+	case !b.listed:
+		checked = append(checked, "the token's scopes, which GitHub does not list, so whether the token may write "+
+			"workflow files is not known")
+	case slices.Contains(b.scopes, "workflow"):
+		checked = append(checked, "the token's scopes, which include workflow")
+	case !b.mergeRead:
+		checked = append(checked, "the token's scopes, which lack workflow")
+	case b.merge == "":
+		checked = append(checked, "the token's scopes, which lack workflow, though GitHub holds no test merge of the "+
+			"PR that says what its merge would write")
+	case len(unheld) == 0:
+		checked = append(checked, "the token's scopes, which lack workflow, and the files the merge would write under "+
+			workflows+", which a branch already holds")
+	default:
+		checked = append(checked, "the token's scopes and the files the merge would write under "+workflows)
+	}
+	var unchecked []string
+	for _, r := range b.rules {
+		switch r.Type {
+		case "required_status_checks", "pull_request", "deletion", "non_fast_forward", "creation":
+			continue
+		}
+		if !slices.Contains(unchecked, r.Type) {
+			unchecked = append(unchecked, r.Type)
+		}
+	}
+
+	reported := ", and every check the base requires has reported there"
+	if b.rulesWhy != "" || b.protectionWhy != "" {
+		reported = ""
+	}
+	var m strings.Builder
+	fmt.Fprintf(&m, "PR #%d (%s) is approved and its review passed at head %s%s, but GitHub reads it BLOCKED to the "+
+		"city.", p.Number, p.URL, p.Head, reported)
+	why := "GitHub reads the approved PR BLOCKED at head " + p.Head
+	if len(causes) > 0 {
+		fmt.Fprintf(&m, " What holds it: %s. To land it, %s.", strings.Join(causes, "; "), strings.Join(advice, ", or "))
+		why += ": " + strings.Join(causes, "; ")
+	} else {
+		m.WriteString(" The city found nothing it checked unmet, so read what GitHub says holds the merge on the " +
+			"PR's page.")
+		why += ", with everything the city checked met"
+	}
+	fmt.Fprintf(&m, " The city checked %s.", strings.Join(checked, "; "))
+	if len(unchecked) > 0 {
+		fmt.Fprintf(&m, " It does not check the base's rules %s.", strings.Join(unchecked, ", "))
+	}
+	for _, x := range []string{b.rulesWhy, b.protectionWhy, b.mergeWhy} {
+		if x != "" {
+			fmt.Fprintf(&m, " %s.", strings.TrimSuffix(x, "."))
+		}
+	}
+	return s.gate(keyBlocked, m.String(), why)
+}
+
+// scopeList names the scopes, none when there are none.
+func scopeList(scopes []string) string {
+	if len(scopes) == 0 {
+		return "none"
+	}
+	return strings.Join(scopes, ", ")
 }
 
 // gate is the step that files the red-check gate key on the PR, with message,
 // and the line that says when it is withdrawn.
 func (s redState) gate(key, message, why string) redStep {
-	return redStep{kind: stepGate, key: fmt.Sprintf("%s.%d", key, s.pr().Number), why: why,
-		message: message + " This gate is withdrawn once every required check passes at the PR's head, and one cleared " +
-			"while the PR is still red there is filed again."}
+	when := "This gate is withdrawn once every required check passes at the PR's head, once GitHub reads the PR " +
+		"CLEAN or UNSTABLE, or once the PR merges or closes, and one cleared while the PR is still red there is filed " +
+		"again."
+	if !slices.Contains(fixKeys, key) {
+		when = "This gate is withdrawn once GitHub reads the PR CLEAN or UNSTABLE, or once the PR merges or closes, " +
+			"and one cleared while GitHub still reads it BLOCKED is filed again, naming what holds it then."
+	}
+	return redStep{kind: stepGate, key: fmt.Sprintf("%s.%d", key, s.pr().Number), why: why, message: message + " " + when}
 }
 
 // gateApproved is gate for a failure no code change fixes, which asks a person
@@ -490,13 +866,13 @@ func (u *run) redOn(l *ledger.Ledger, r *ledger.Record, o owned) (redState, stri
 		return redState{}, "the beads it waits on did not read: " + err.Error()
 	}
 	s := redState{o: o, gates: map[string][]string{}, now: u.clock()}
+	merge, rebase, err := Holds(r)
+	if err != nil {
+		return redState{}, "its holds did not read: " + err.Error()
+	}
 	for i, name := range []string{"merge hold", "rebase hold"} {
-		v, _, err := []reading{mergeHoldKey, rebaseHoldKey}[i].Get(r)
-		if err != nil {
-			return redState{}, "its holds did not read: " + err.Error()
-		}
-		if isSet(strings.TrimSpace(v)) && s.held == "" {
-			s.held = fmt.Sprintf("a %s is set on the bead (%s)", name, strings.TrimSpace(v))
+		if v := []string{merge, rebase}[i]; v != "" && s.held == "" {
+			s.held = fmt.Sprintf("a %s is set on the bead (%s)", name, v)
 		}
 	}
 	keys := redKeys(o.number)
@@ -655,6 +1031,12 @@ func (u *run) redLocked(ctx context.Context, t redOf) RunOutcome {
 		return said(ActAsked, fmt.Sprintf("%s ask %s for the PR's review run: %s", how, ask, step.why))
 	case stepGate:
 		return u.redGate(ctx, o, step, said)
+	case stepRead:
+		b, err := readBase(u.Hub(ctx, o.host), s)
+		if err != nil {
+			return said(ActRetry, fmt.Sprintf("did not read the PR's base (%s), and the next run reads it: %v", step.why, err))
+		}
+		return u.redGate(ctx, o, s.diagnose(b), said)
 	}
 	return said(ActFailed, "decided a step it does not know, "+step.kind)
 }
@@ -666,6 +1048,54 @@ func (u *run) redGate(ctx context.Context, o owned, step redStep, said func(stri
 		return said(ActRetry, fmt.Sprintf("did not file the %s gate (%s), and the next run files it: %v", step.key, step.why, err))
 	}
 	return said(ActGated, fmt.Sprintf("filed the %s gate, so a person is asked: %s", step.key, step.why))
+}
+
+// withdrawRed withdraws each red-check gate open on the bead the record s
+// read, saying why, which the PR's merge or close leaves moot. The record's
+// act makes it ahead of the bead's close, which bd refuses while a live
+// blocker holds the bead, and ahead of an exception, whose gate then holds the
+// bead alone. It names each key it withdrew, with the gates open under it, and
+// on an error the keys it withdrew before it.
+func (u *run) withdrawRed(ctx context.Context, s state, why string) ([]string, error) {
+	number, err := strconv.Atoi(s.rec.Number)
+	if err != nil {
+		return nil, nil
+	}
+	keys := redKeys(number)
+	open := map[string][]string{}
+	for _, b := range s.blockers {
+		if b.Status() != "closed" && person.IsHumanGate(b.IssueType(), b.AwaitType()) && slices.Contains(keys, b.AwaitID()) {
+			open[b.AwaitID()] = append(open[b.AwaitID()], b.ID)
+		}
+	}
+	var done []string
+	for _, k := range keys {
+		if len(open[k]) == 0 {
+			continue
+		}
+		if err := u.Gates.Withdraw(ctx, s.id, k, why); err != nil {
+			return done, fmt.Errorf("the %s gate did not withdraw: %w", k, err)
+		}
+		done = append(done, fmt.Sprintf("%s (%s)", k, strings.Join(open[k], ", ")))
+	}
+	return done, nil
+}
+
+// exceptingMoot is the act that records an exception for a PR that merged or
+// closed, as excepting does, once it has withdrawn the red-check gates the
+// merge or close leaves moot, saying so with moot. A withdrawal that does not
+// land records nothing, and the next run acts again.
+func (u *run) exceptingMoot(s state, moot, result, reason, message string) plan {
+	return doing(func(ctx context.Context, _ carriedOut) RunOutcome {
+		done, err := u.withdrawRed(ctx, s, moot)
+		if err != nil {
+			return RunOutcome{Bead: s.id, Action: ActRetry, Detail: fmt.Sprintf("%s: %v, so nothing is recorded, and the "+
+				"next run acts again%s", result, err, also("; it withdrew ", done))}
+		}
+		out := u.except(ctx, s, result, reason, message)
+		out.Detail += also("; the red-check gate(s) the PR's merge or close left moot were withdrawn: ", done)
+		return out
+	})
 }
 
 // also is the clause that names what an act did before a step that did not

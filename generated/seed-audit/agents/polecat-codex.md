@@ -64,6 +64,18 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
   sweep, a timer or a guard must still ship, the change names the cause it
   leaves in place and why that cause cannot be fixed where it arises.
 
+<!-- rule:tk-egpzeu1 src:bead:tk-fe0bpvr, bead:tk-gy4953q, bead:tk-z4zwmn1, bead:tk-fylba9q, bead:tk-ervm0x1, bead:tk-lycdroy (operator) adopted:2026-11-27 -->
+- Before you propose work for a failure, such as a fix, a guard, a design or
+  a held item, say from the record where the failure comes from and how
+  often it happens, and size the work to that. A failure that needs a rare
+  precondition earns a sentence where the behavior is documented, not work
+  of its own. That sentence names what would notice the failure and how
+  soon. A failure that nothing would notice earns work however rare it is.
+  So does a failure whose one occurrence is unsafe or cannot be undone,
+  such as lost data or work landed past a check. A fault that one rig or
+  one source causes is bounded where it arises, not in machinery every rig
+  runs.
+
 <!-- rule:tk-xgaeo src:audit:tk-awa7hv, pr:#465:comment:3854303400, pr:#665:comment:3942910142, pr:#858:comment:4115868945, pr:#1030:comment:4222590330 (operator feedback) adopted:2026-08-26 updated:2026-10-09 -->
 - Documentation states what is true now, in the present tense. No "replaces
   the old X", no proposed-amendment section, no rule justified by the history
@@ -80,14 +92,6 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
 - Write plain sentences. No arrow chains, no em-dash pileups, no
   punctuation doing a sentence's job — if a path has steps, give each
   step a clause.
-
-<!-- rule:tk-n7r69z src:bead:tk-to8lt9, bead:tk-kwmyg3 (operator) adopted:2026-10-02 -->
-- Express a wait or a gated hand-off as a graph edge — a blocked-by
-  dependency on the prerequisites, plus a deferred-dispatch arm where a
-  successor must auto-sling on the blocker's close — not a passive gc.hold
-  note or a manual sling a later session must run. A gc.hold note still
-  surfaces the bead in gc hook and bd ready as live demand; a blocked-by
-  edge excludes it until the blocker lands, then self-clears.
 
 <!-- rule:tk-cnzyj8p src:pr:#1269:comment:4286754857, pr:#485:comment:3867418027 (operator feedback), bead:tk-s0c1i6z, bead:tk-yqqwpp, bead:tk-irjgyll (operator) adopted:2026-10-30 -->
 - Give as the operator's only what they said: a ruling, approval, practice,
@@ -107,6 +111,16 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
   with an earlier ruling, and say where your recommendation departs from
   what they said.
 
+<!-- rule:tk-kva4vy6 src:visit:tk-2m30oko, bead:tk-0vo6nph, pr:#1474:comment:4556767542, pr:#944:comment:4167767108 (operator feedback), visit:tk-7ierwq7 (operator ruling) adopted:2026-11-23 -->
+- When a design or proposal acts once something passes a limit, such as a
+  time window, an interval or an age, start from the criterion that
+  warrants the action, which says what should trigger it. Set a cutoff only
+  where that criterion needs one to be put into practice, take its value
+  from what the criterion measures, and say what crossing it does and what
+  a wrong value costs. Where no cutoff is warranted, let the evidence the
+  criterion names, or a judgment made case by case, decide instead, or
+  drop the requirement.
+
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
 <!-- Composed after work-quality-base by polecat and polecat-codex (via the
      polecat-doctrine fragment). Holds the authoring standards for the polecat
@@ -124,7 +138,7 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
   waiting. An untracked spec dump, or a fix that defers to nothing, is the
   anti-pattern. The discipline is the tracked deferral, not a ban on specs.
 
-<!-- rule:tk-qenzk6e src:bead:tk-qjc4uaa, bead:tk-cxtkwyw, pr:#1008:comment:5983192498, visit:tk-z9vxelu, visit:tk-9adohq9 (operator feedback) adopted:2026-10-31 -->
+<!-- rule:tk-qenzk6e src:bead:tk-qjc4uaa, bead:tk-cxtkwyw, pr:#1008:comment:5983192498, visit:tk-z9vxelu, visit:tk-9adohq9 (operator feedback) adopted:2026-10-31 updated:2026-11-23 -->
 - Before you add or keep a compatibility, legacy or transitional path, such
   as a fallback, a lenient mode, old logic kept beside its replacement, or a
   bridge's behavior preserved in the code that replaces it, name the caller
@@ -132,7 +146,7 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
   what that caller does when the strict form refuses it. When nothing
   depends on it, build only the end state, and when a real case does, file
   the bead that removes the path in the same change, blocked by what retires
-  the case and armed to dispatch when it lands.
+  the case.
 
 <!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling) adopted:2026-10-31 -->
 - Before a change adds machinery, such as a script, a client for a
@@ -158,13 +172,17 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
   word. When the thing does not share that meaning, choose a word for what
   it is, and leave a general name to the thing built to fill it.
 
-<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling) adopted:2026-11-17 updated:2026-11-25 -->
+<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling), bead:tk-xzt00rm (operator ruling) adopted:2026-11-17 updated:2026-11-29 -->
 - Write each fact where it applies, and where a reader elsewhere needs
   it, name the file or symbol that owns it instead of retelling it, such
   as another script's cases, the callers a test lists or why a tool is
-  installed. A comment says what the code beside it cannot say for
-  itself, and a fact is stated a second time only where a reader with
-  just that name to follow would miss something they need.
+  installed. Prose outside a file does not state what that file's code
+  sets, prints or decides on its own, such as an interval, a limit, a
+  default, a key, a flag or a line on screen, even when no other prose
+  states it. A docs page or a README names the symbol instead. A comment
+  says what the code beside it cannot say for itself, and a fact is
+  stated a second time only where a reader with just that name to
+  follow would miss something they need.
   When your change has to edit text that retells a fact another file
   owns, such as text your change made false, fix the text instead of
   updating the retelling. Rewrite it to state only its own file's facts,
@@ -172,6 +190,12 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
   owner. Fix only the retellings your change has to edit. Keep a list a
   check requires, such as a registry a test compares with the code, and
   update it.
+
+<!-- rule:tk-xxb1jh src:pr:#1045:comment:4212283570, pr:#1267:review:5539030669 (operator feedback), bead:tk-riu2z5n, visit:tk-7ierwq7 (operator ruling) adopted:2026-11-23 -->
+- When a test stands in for data another program writes, such as a tool's
+  files, a command's output or a service's answers, build its fixture from
+  that program's real output, recorded or sampled, and make a case that
+  simulates its write change what the real write changes.
 
 
 ## Execute immediately

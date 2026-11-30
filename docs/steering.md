@@ -88,8 +88,9 @@ Each writer that files or disposes new work follows the rule.
   finding, because its card is the triage that backlog refinement reads. Its
   actionable exit routes a member, PR-finishing work, a failure's tracker or a
   confirmed emergency. It releases any other bead with no route, then holds it
-  with `gc bd update <bead> --add-label hold:mayor --append-notes "<why>"`. The
-  blocked exit's `--then-route` arms a dispatch only for a bead the rule admits.
+  through the write `gctk bead hold-for-placement` makes (`hold.Write` in
+  `services/gctk/hold`), the label with a note that says why. The blocked
+  exit's `--then-route` arms a dispatch only for a bead the rule admits.
   Any other bead it holds, and arms nothing, while its wait still lands as a
   `blocks` edge. The close exit keeps its validating closer, because a close
   shrinks the queue, whether it slings the closer now or arms it for when the
@@ -118,18 +119,28 @@ Each writer that files or disposes new work follows the rule.
   waits on closes, whether or not the rule admits it, because a close shrinks
   the queue.
 - **The po**, in a sitting and only once the operator agrees, holds a bead with
-  `gc bd update <bead> --add-label hold:mayor --append-notes "<the operator's reason>"`.
+  the Hold lever of its prompt (`agents/po/prompt.template.md`).
 
 The witness and the distiller write the label in the create, which is the
-bead's own record of it. The first reaction and the po add it to a bead that
-exists with `--add-label`, in the update whose note says why. bd removes no
-label an update does not name (`ApplyLabelPatch` in
-`internal/storage/issueops/aggregate.go`, gastownhall/beads), so a hold another
-writer put on the bead, such as `hold:external`, stays beside `hold:mayor`.
-Gas City's hold conventions set a hold with `set-state`, whose event bead
-records the reason, but set-state swaps the first `hold:` label the bead
-carries, in label order, for the one it sets (`findStateLabel` in
-`cmd/bd/state.go`), so it would remove that hold.
+bead's own record of it. A bead that exists is held through `gctk bead
+hold-for-placement`, which the po's lever runs, and through its write, which the
+first reaction's exit makes: the label added with `--add-label`, in the update
+whose note says why. bd removes no label an update does not name
+(`ApplyLabelPatch` in `internal/storage/issueops/aggregate.go`,
+gastownhall/beads), so a hold another writer put on the bead, such as
+`hold:external`, stays beside `hold:mayor`. Gas City's hold conventions set a
+hold with `set-state`, whose event bead records the reason, but set-state swaps
+the first `hold:` label the bead carries, in label order, for the one it sets
+(`findStateLabel` in `cmd/bd/state.go`), so it would remove that hold.
+
+A bead that exists can carry an arm from an earlier dispatch, a route or an
+assignee, and each would still send it once its hold is lifted. The verb removes
+them in the hold's own write, under the bead's dispatch lock, and refuses a bead
+it cannot hold without undoing work or a wait, such as one armed for its
+validating closer (`gctk bead hold-for-placement --help`). The first reaction's
+release removes them before its exit writes the hold. The held bead then
+carries nothing that sends it, and its placement decides how it is sent
+([Placing a bead](#placing-a-bead)).
 
 The first reaction writes the hold last, after the release, because the check a
 re-offered reaction runs first refuses a held bead. A worker cut off before that
@@ -201,26 +212,59 @@ trimmed and in any case, as Gas City's own `HasDispatchHold` does. Its readers:
   or named to the sling directly;
 - the deferred-dispatch pass slings no armed bead while it is held, because a
   sling reads no hold, and its dry run (`gctk bead start-armed --dry-run`)
-  names the label that holds the arm, so `doctor/check-armed-dispatch-owed`
-  owes that arm no dispatch;
+  names the label that holds the arm;
 - `gctk bead place` refuses a bead that `hold:external` also holds, because a
   placement lifts only `hold:mayor`.
 
 ## Placing a bead
 
-For each bead in the queue, the sitting does one of three things. The po
-applies each once the operator agrees to it, and the operator can apply one
-directly.
+The sitting reads the queue by outcome before it rules on any bead. It groups
+the beads that serve one outcome and names, for each group, the open epic whose
+hypothesis covers it. Then it does one of these things with each bead, so that
+the work it rules on leaves the queue placed, waiting on what releases it, or
+closed. The po applies each once the operator agrees to it, and the operator
+can apply one directly.
 
 - **Place it under an epic.** Its parent is the epic's open Delivery whose aim
   covers it, which `gc bd list --parent <epic> -t epic --limit 0` lists, and
   otherwise the epic itself ([epics.md](epics.md#deliveries-and-epic-checkpoints)):
   `gctk bead place <bead> --under <delivery-or-epic>`. A park on the Delivery
-  or the epic holds it from then on, through bd's parent-child cascade.
+  or the epic holds it from then on, through bd's parent-child cascade. The
+  epic can be one the sitting graduates from a theme, a group of beads whose
+  outcome no open epic's hypothesis covers. The po proposes an epic for that
+  outcome. On the operator's agreement, the po files it
+  ([epics.md](epics.md#the-contract-an-epic-carries)). When the ruling says its
+  push waits, the po parks it. Only then does the po place the beads under it.
+  A placement sends at once a bead that nothing holds.
 - **Place it on its own**, with no parent, at its own priority:
-  `gctk bead place <bead> --standalone`.
-- **Close it**, when the work is not wanted. Nothing reads the label on a closed
-  bead.
+  `gctk bead place <bead> --standalone`. It is for an emergency that cannot
+  wait for an epic, such as the host going down. It is also for work the
+  operator names to run on its own.
+- **Make it wait on a bead**, when it cannot start until another bead lands. It
+  also waits when that bead's landing may end its job. The waits skill writes
+  the wait, a `blocks` edge onto that bead within one store. Work that goes on
+  once that bead lands is then placed. `place` arms it while the edge holds it.
+  Work whose job may end there is armed to its validating closer, and its hold
+  is lifted. The closer checks it once that bead closes. A bead can also wait
+  on the operator, when it cannot go until they answer or act. Such a bead was
+  ruled on already. It waits on a human gate that says what they owe, which
+  the waits skill files too. It is then placed as any other bead. `place` arms
+  it while the gate holds it and lifts its hold, so it leaves the queue for the
+  operator's board. It starts once the operator clears the gate.
+- **Close it**, when the work is not wanted. Work that waits on nothing closes
+  too, when each of these holds:
+  - it is not worth an epic's time;
+  - something would file it again if it mattered, such as the check, the
+    patrol or the failing run that found a defect, run again.
+
+  The po names what would file it again. Work closed that way is filed again
+  when it bites. Nothing reads the label on a closed bead. Work is not closed
+  for want of a release when both of these hold:
+  - it serves the rig's goals;
+  - nothing would file it again, as for an idea or a defect a person reported
+    by hand.
+
+  Such work stays held, with a note of the question that would decide it.
 
 ```
 gctk bead place <bead-id> --under <parent> [--shift <±n>] [--route <rig>/<pool>] [--on <formula>]
@@ -438,12 +482,12 @@ that has not started.
 
 The rig board's Needs you lists a need about parked work apart from the rest
 and does not count it. It tells a park as a wait on a gate that is no human
-gate, the gate the text form of `park` files, which its table reads as "Held by
-a gate". A park made with `--waiting-on` onto a task or a human gate reads as
-the wait it is. A need that waits on a park, or sits under an epic or Delivery
-that does, does not count, and neither does a question, decision or
-conversation about nothing but what is parked, what carries `hold:mayor`, or
-other needs that do not count
+gate and carries no `human` label, the gate the text form of `park` files,
+which its table reads as "Held by a gate". A park made with `--waiting-on` onto
+a task or a human gate reads as the wait it is. A need that waits on a park, or
+sits under an epic or Delivery that does, does not count, and neither does a
+question, decision or conversation about nothing but what is parked, what
+carries `hold:mayor`, or other needs that do not count
 ([services/helm/README.md](../services/helm/README.md), *What it counts*).
 
 ### Where a park goes
