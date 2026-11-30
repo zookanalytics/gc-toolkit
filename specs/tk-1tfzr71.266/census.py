@@ -333,13 +333,23 @@ def main():
             by[e["issue_id"]].append(e)
         else:
             later.add(e["issue_id"])
-    firsts = {es[0]["ev"]: i for i, es in by.items()}
-    base = {i: "" for i in ids}
+    # The notes before a subject's first write are the old value of the write
+    # that starts its earliest second: the one whose old value no other write
+    # in that second left behind.
+    firsts = {}
+    for i, es in by.items():
+        es = [e for e in es if notes_of(e) is not None]
+        firsts.update({e["ev"]: i for e in es if e["created_at"] == es[0]["created_at"]})
+    olds = collections.defaultdict(dict)
     for r in batched(a.rig, firsts, 10, lambda q: f"select id, old_value from events where id in ({q})"):
         try:
-            base[firsts[r["id"]]] = json.loads(r["old_value"]).get("notes") or ""
+            olds[firsts[r["id"]]][r["id"]] = json.loads(r["old_value"]).get("notes") or ""
         except (ValueError, TypeError, AttributeError):
-            pass
+            olds[firsts[r["id"]]][r["id"]] = ""
+    base = {i: "" for i in ids}
+    for i, old in olds.items():
+        left = {notes_of(e) for e in by[i] if e["ev"] in old}
+        base[i] = min([v for v in old.values() if v not in left] or list(old.values()), key=len)
     known, bead_id = roles(), bead_ids()
     role = lambda actor: role_of(actor, known, bead_id)
 

@@ -62,7 +62,7 @@ Approving this design accepts the six calls below and starts the build
    bead is rewritten and no date or size applies. Cost: the 21 of these beads
    still open keep their larger reads, a median of 23.3k, until they close. The
    other course moves today's accounts out, which needs a judgment on each of
-   the 1,386 lines in them that read like rulings (section 5).
+   the 1,387 lines in them that read like rulings (section 5).
 5. **No opening read changes.** A sitting's read (the command tk-xecm6uv.7
    builds), a worker's claim read and the closer's read print the notes whole,
    and they print less. Two reads are added where a reader needs an account: a
@@ -88,10 +88,10 @@ for each update, and an update to the notes carries the whole new field, so
 the census rebuilds every write to a subject's notes from those rows. It names
 the role of the writing session from `gc session list --state all`. Rows from
 one second come back in no set order, so it orders each such group the way the
-stored text requires. It then sorts each write by its first heading or first
-line, and by its writer's role when neither says. The sort is rough, because a
-sitting's write often carries the operator's words inside its account (section
-4).
+stored text requires, a subject's first second included. It then sorts each
+write by its first heading or first line, and by its writer's role when neither
+says. The sort is rough, because a sitting's write often carries the operator's
+words inside its account (section 4).
 
 Run over 2026-11-01 to 2026-11-30T07:32:22Z, it rebuilt all 236 subjects, from
 282 conversation links, and their 4,678 writes. Every write was an append. A
@@ -102,7 +102,7 @@ over the same window can count one or two subjects fewer.
 |---|---|---|---|
 | A worker's step logs: plans, implement, self-review and submit accounts | 23.6% | 561 | polecats |
 | Other accounts by workers | 16.6% | 740 | polecats |
-| A sitting's account: findings, measurements, returns, proposals not yet ruled | 16.2% | 536 | sittings |
+| A sitting's account: findings, measurements, returns, proposals not yet ruled | 16.3% | 538 | sittings |
 | Briefs to the next worker | 9.7% | 133 | sittings 76%, polecats 20% |
 | Rulings | 7.3% | 219 | sittings 99% |
 | A review round's account | 6.1% | 235 | polecats |
@@ -233,7 +233,7 @@ may not be recorded (:99).
   bead, and that bead's next worker reads them in its whole-notes read. They go
   to that bead's comment thread. A note that tells that bead's next worker what
   to do is a brief, and stays.
-- **A sitting's account** (16.2%). Written under `converse-settle`'s Record step,
+- **A sitting's account** (16.3%). Written under `converse-settle`'s Record step,
   which asks for "what was decided or found" (skills/records/SKILL.md:16-17),
   under `converse-stay`'s return, and under `converse-iterate-document`. The
   next sitting reads it in its whole read. It goes to the subject's comment
@@ -366,7 +366,7 @@ command tk-xecm6uv.7 builds prints the notes field as a unit. Size does not
 enter the criterion, so the design sets no date and no size.
 
 Moving the accounts out of today's notes would rewrite each bead, which is the
-rewrite section 3 declines, and it would need a judgment on each of the 1,386
+rewrite section 3 declines, and it would need a judgment on each of the 1,387
 lines that read like rulings in the text that would move (section 4's sample
 found that about half are). bd offers nothing for it either: `bd admin compact`
 compacts old closed issues only (cmd/bd/compact.go:41).

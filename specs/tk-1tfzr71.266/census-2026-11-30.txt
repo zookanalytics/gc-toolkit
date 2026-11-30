@@ -1,40 +1,39 @@
-# python3 -I census.py --out <dir> --until 2026-11-30T07:32:22Z   (run 2026-11-30T08:22:54Z)
+# python3 -I census.py --out <dir> --until 2026-11-30T07:32:22Z   (run 2026-11-30T09:46:01Z)
 subjects 236 of 236 rebuilt (282 conversation links, until 2026-11-30T07:32:22Z); writes 4678; writes that did not append 0
 
 notes text by class (4920379 characters; S = stays in the notes under the design)
-     23.6%   1159317  writes   561  worker-step      by pool? 58%, polecat 36%, converse 6%
+     23.6%   1159317  writes   561  worker-step      by pool? 59%, polecat 35%, converse 6%
      16.6%    817638  writes   740  worker-log       by pool? 92%, polecat 7%, polecat-codex 0%
-     16.2%    797066  writes   536  sitting-log      by converse 100%
+     16.3%    800330  writes   538  sitting-log      by converse 100%
   S   9.7%    479365  writes   133  brief            by converse 76%, pool? 20%, proactive 2%
   S   7.3%    359353  writes   219  ruling           by converse 99%, po 0%, pool? 0%
-      6.1%    301380  writes   235  review-round     by polecat 90%, pool? 10%
+      6.1%    301380  writes   235  review-round     by polecat 89%, pool? 11%
   S   5.2%    256304  writes   170  current-state    by converse 97%, polecat 2%, pool? 1%
       4.9%    240666  writes   233  overlap          by pool? 65%, polecat 34%, converse 0%
   S   3.8%    189100  writes   979  notice           by deacon 36%, refinery 19%, converse 13%
-  S   2.4%    116695  writes   119  handoff          by pool? 74%, polecat 26%
+  S   2.4%    116695  writes   119  handoff          by pool? 76%, polecat 24%
       1.4%     71073  writes   478  sitting-holding  by converse 100%
   S   1.4%     70919  writes   126  placement        by mechanik 71%, po 29%
   S   1.2%     58239  writes   147  filing           by po 33%, converse 33%, pool? 25%
-  S   0.1%      3264  writes     2  filed-at-create  by create 100%
 
 sizes per subject, in characters
   description and notes today  median   18851  p75  29346  p90  45451  largest 150368  over 20k 111  over 40k  31
-  under the design             median    6720  p75  11842  p90  19259  largest  71032  over 20k  17  over 40k   5
+  under the design             median    6720  p75  11842  p90  19259  largest  71032  over 20k  16  over 40k   5
     with sittings' rulings     median    8508  p75  15050  p90  22469  largest  85057  over 20k  33  over 40k   9
   notes today                  median   15633  p75  24976  p90  39678  largest 146607  over 20k  83  over 40k  22
-  notes under the design       median    3754  p75   7439  p90  14367  largest  70272  over 20k  10  over 40k   3
+  notes under the design       median    3754  p75   7439  p90  14367  largest  70272  over 20k   9  over 40k   3
     with sittings' rulings     median    5477  p75  11208  p90  18432  largest  80076  over 20k  20  over 40k   7
   today, the 21 not closed     median   23316  p75  31082  p90  35603  largest  72307  over 20k  15  over 40k   2
 
-lines that read like a ruling in classes that leave the notes: 1386 (ruling-lines.json)
-    610  sitting-log by converse
+lines that read like a ruling in classes that leave the notes: 1387 (ruling-lines.json)
+    611  sitting-log by converse
     226  worker-log by pool?
-    176  review-round by polecat
-    172  worker-step by pool?
-     79  worker-step by polecat
+    176  worker-step by pool?
+    175  review-round by polecat
+     75  worker-step by polecat
      32  overlap by pool?
      30  worker-step by converse
-     19  review-round by pool?
+     20  review-round by pool?
      18  worker-log by polecat
      13  overlap by polecat
       9  sitting-holding by converse
