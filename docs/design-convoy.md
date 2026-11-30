@@ -162,9 +162,11 @@ its own on the host as the only copy.
 task by `blocks` edges, and the `dispatch` step assigned it to the refinery. The
 summary task is dispatched once both children have landed, and records the
 subject's PR summary (`gctk pr summary`) from the finished branch: what the
-whole branch does, and where the finished work departs from the subject's
-description. In the same write it titles the subject with the branch's subject
-line, because the PR's title is composed from the subject's. Once it closes,
+whole branch does, where the finished work departs from the subject's
+description, and where the build left the design, with the calls the build
+made that the design left open. In the same write it titles the subject with
+the branch's subject line, because the PR's title is composed from the
+subject's. Once it closes,
 nothing the subject waits on is open. The refinery takes the subject, brings
 its branch current with the default branch, and publishes the PR from the
 integration branch into the default branch, with the summary task's account as
