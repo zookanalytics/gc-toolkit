@@ -371,10 +371,8 @@ const (
 	// ActDisposed: the PR closed under the disposition a ruling recorded, and
 	// the disposition writer closed the bead onto the ruling's successor.
 	ActDisposed = "disposed"
-	// ActRequeued: the PR is open at another head, and the run recorded it:
-	// handed to the refinery once nothing the order owes holds it, or, when an
-	// ask a review run can take is open on the bead, recorded pending at that
-	// head for the run.
+	// ActRequeued: the PR is open at another head, and the run recorded it for
+	// the refinery, or for a review run in its place (recordForRun).
 	ActRequeued = "requeued"
 	// ActRevalidate: the record was half written, and the bead went back to the
 	// refinery for its full validation.
@@ -459,8 +457,9 @@ type Options struct {
 // (disposing), an open or blocked one only while it is assigned to nobody or to
 // the refinery (mayWork), and each bead that owes the marker (owesMark), on the
 // read the PR watch saved on its bead and the store. A record that owes no act
-// is reported as its decision found it, with no write and no read of GitHub. With Labels set, each PR the live beads own
-// whose saved labels differ from the ones the store derives owes a label write
+// is reported as its decision found it, with no write and no read of GitHub.
+// With Labels set, each PR the live beads own whose saved labels differ from
+// the ones the store derives owes a label write
 // too (labelPlans), and each PR whose bead's saved read holds a post the city
 // has not taken owes its take (takePlans). The records that owe an act, the PRs
 // whose labels owe a write and the PRs that owe a take are taken in a shuffled
@@ -613,9 +612,9 @@ func (l Landing) disposing(r *ledger.Record, rec record.Record) bool {
 
 // owesMark reports whether r, whose record is rec, is an open bead the
 // refinery is assigned whose changed head or half-written record carries no
-// marker. While another wait holds such a bead, the hand-over is owed, and a
-// run sets the marker so a later run hands it over once only merge holds remain
-// (handover.go). A bead the refinery can take is one already handed to it.
+// marker. While another wait holds such a bead, the hand-over is owed, and
+// keepOwed sets the marker. A bead the refinery can take is one already handed
+// to it.
 func (l Landing) owesMark(r *ledger.Record, rec record.Record) bool {
 	return !rec.Marked && r.Status() == "open" && l.Refinery != "" && r.Assignee() == l.Refinery &&
 		(rec.Result == record.HeadChanged || rec.Result == record.Incomplete)
@@ -951,11 +950,10 @@ func (u *run) plan() ([]plan, error) {
 		}
 		due, listed[r.ID] = append(due, r), true
 	}
-	// A bead that owes the marker is read only to set it while another wait
-	// holds it, so one the refinery can take, which is handed to it already,
-	// or whose state does not read, gets no outcome. One the plan finds held
-	// is owed, and its act reads it under the lock: one the refinery can take
-	// there has just had that wait close, and is handed over.
+	// A bead that owes the marker (owesMark) is read only to set it, so one the
+	// refinery can take, or whose state does not read, gets no outcome. Its act
+	// reads one the plan finds held again under the lock, where one the
+	// refinery can take has just had that wait close, and is handed over.
 	u.owed = map[string]bool{}
 	for _, r := range mine {
 		if !listed[r.ID] {
@@ -1244,9 +1242,9 @@ func (u *run) decideClosed(s state) plan {
 // changed head is held from the refinery while a withdrawal is open on the
 // bead, which the run carries out, or while a review run is attached to it,
 // whose end a later run reads, and the marker stays until then. Once neither
-// holds it, the run hands it to the refinery as soon as the refinery can take
-// it (owedHandOver), and so it does a half-written record already sent back. A
-// whole record whose second write landed moves to blocked and to nobody, and
+// holds it, the run hands it to the refinery (owedHandOver), as it does a
+// half-written record already sent back. A whole record whose second write
+// landed moves to blocked and to nobody, and
 // is decided on. Anything else is a record a dead writer left half written,
 // which goes back to the refinery for its full validation, handed over as a
 // changed head is (revalidate).
@@ -1663,17 +1661,13 @@ func (u *run) decideHeadChanged(s state, f seen) plan {
 }
 
 // sendBack records the bead's changed head at seen, the head the act found in
-// place of the one the refinery validated, once the act has carried out the
-// record's withdrawals as c says, and hands the head to the refinery. The
-// requeue keeps the marker until the hand-over (wakeAndSettle). The bead stays
+// place of the record's, once the act has carried out the record's withdrawals
+// as c says, and hands the head to the refinery as handOverRead does, or
+// records it for a review run in its place (recordForRun). The bead stays
 // assigned to nobody while a withdrawal is still open or a review run is
 // attached, and while what holds it did not read, so the next run reads it
-// again. Otherwise the requeue assigns it to the refinery, which is woken at
-// once when it can take the bead, and once only merge holds remain while
-// another wait holds it. A head that an ask a review run can take holds, when
-// the refinery could take the bead, is recorded pending at seen for that run
-// in place of the requeue (recordForRun). shown, when set, says for the
-// outcome what showed that the head is not the validated one.
+// again. shown, when set, says for the outcome what showed that the head is not
+// the record's.
 func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carriedOut) RunOutcome {
 	r := s.rec
 	reason := fmt.Sprintf("PR head changed after refinery validation (%s -> %s); quality gates must run again", r.Head, seen)

@@ -34,41 +34,24 @@ import (
 // reads the bead ready (workBeadHasAwakeDemand), which a merge hold's blocks
 // edge keeps it from being, and core's cascade-nudge-on-blocker-close nudges a
 // bead's assignee only once no other blocker still holds it (still_held). So
-// whenever the refinery can take the bead, the run assigns the bead to the
-// refinery, wakes and nudges it, and only then clears the marker, and the
-// search the wake starts lists the bead by then. A wake that does not land
-// keeps the marker, so the next run wakes the refinery again.
-//
-// While another wait holds the bead, such as a human gate, the bead is not the
-// refinery's to take yet. The run assigns the bead to the refinery, keeps the
-// marker and wakes no one. Each later run reads the record in its pass, with
-// no lock and no write while that wait holds it, and the first run that finds
-// nothing but merge holds holding the bead hands it over. A bead the refinery
-// is assigned whose changed head or half-written record carries no marker
-// while another wait holds it, such as one the refinery parked behind a gate
-// of its own after it took the head, owes the marker (owesMark), so it is
-// handed over the same way once that wait closes.
+// the run wakes the refinery for a bead it can take (wakeAndSettle), and keeps
+// the marker on one another wait holds until then (keepOwed).
 //
 // A changed head that an ask a review run can take holds is the run's to
 // replace: the landing order pours a run only for a record pending at the PR's
-// head (admit), whose head the run checks before it works (review.Step), and
-// the refinery's validation of a head the run then replaces is spent for
-// nothing. So when the refinery could take such a head, the run records the PR
-// pending at that head in place of the wake, and its next run pours the review
-// run that takes the ask. A head the review run pushes comes to this hand-over
-// once the run ends. A head the run leaves as it was, because it answers its
-// asks with no push, merges with no refinery validation, as
-// docs/state-machine.md says of a head on the pending record. A run records no
-// error for a hand-over it could not finish: the marker stays on the bead, and
-// the next run finds the same changed head, or the same half-written record,
-// and hands it over (specs/tk-1tfzr71.149/design.md, section 11).
+// head (admit), whose head the run checks before it works (review.Step), so the
+// refinery's validation of a head the run then replaces is spent for nothing
+// (recordForRun). The pull_request_pending row of docs/state-machine.md says
+// what the run's head then merges on. A run records no error for a hand-over it
+// could not finish: the marker stays on the bead, and the next run finds the
+// same changed head, or the same half-written record, and hands it over
+// (specs/tk-1tfzr71.149/design.md, section 11).
 
 // handover is what holds a bead whose changed head or half-written record the
 // run would hand to the refinery. holds are its merge holds, the conversations
-// and the asks on its PR, which hold the PR's merge and not the refinery's take
-// of the bead. others are the other waits, each of which holds the bead from
-// the refinery. asks are the asks on the PR that a review run can take now,
-// open with nothing holding them.
+// and the asks on its PR. others are the other waits, each of which holds the
+// bead from the refinery. asks are the asks on the PR that a review run can
+// take now, open with nothing holding them.
 type handover struct {
 	holds  []hold
 	others []string
@@ -91,11 +74,10 @@ func (h handover) heldWhy() string {
 
 // owedHandOver is what the record s read owes for a changed head or a
 // half-written record that no open withdrawal and no attached review run
-// holds. While another wait holds a bead the refinery is assigned that keeps
-// its marker, the record owes nothing this run, which then takes no lock for
-// it. Otherwise it owes the hand-over (handOverRead), on this decision's read
-// of what holds the bead. said is what a wake tells the refinery, and action
-// and detail are what the hand-over reports.
+// holds: the hand-over (handOverRead), or nothing this run while another wait
+// holds a bead already in the state keepOwed leaves, so the run takes no lock
+// for it. said is what a wake tells the refinery, and action and detail are
+// what the hand-over reports.
 func (u *run) owedHandOver(s state, said news, action, detail string) plan {
 	h, err := u.handoverOf(s.reads, s)
 	if err == nil && !h.takeable() && s.assignee == u.Refinery && s.rec.Marked {
@@ -117,13 +99,7 @@ func (u *run) handOver(ctx context.Context, s state, action, detail string) RunO
 }
 
 // handOverRead hands what the bead s read carries for the refinery to it, on h,
-// the read of what holds the bead, which failed with unread. A read that failed
-// keeps the marker, for the next run to read it again. While another wait holds
-// the bead, the bead is assigned to the refinery and keeps the marker, and no
-// one is woken (keepOwed). A changed head that an ask a review run can take
-// holds, at the head the saved read shows the PR open at, is recorded pending
-// for that run (recordForRun). Otherwise the refinery is woken and nudged with
-// said before the marker clears (wakeAndSettle).
+// the read of what holds the bead, which failed with unread.
 func (u *run) handOverRead(ctx context.Context, s state, h handover, unread error, said news, action, detail string) RunOutcome {
 	switch {
 	case unread != nil:
@@ -141,15 +117,9 @@ func (u *run) handOverRead(ctx context.Context, s state, h handover, unread erro
 }
 
 // revalidate sends a record a dead writer left half written back to the
-// refinery for its full validation, and requests no merge. The write that sends
-// it back keeps the marker, and it assigns the bead to the refinery unless the
-// read of what holds the bead failed. Whenever the refinery can take the bead, the
-// refinery is then woken and nudged before the marker clears (wakeAndSettle),
-// so a wake that does not land leaves the next run to wake it again. While
-// another wait holds the bead, the run wakes no one, and a later run hands the
-// record over once that wait closes. A read of what holds the bead that fails
-// keeps the bead's assignee, for the next run to read it again. The wake is
-// stopped once ctx, the act's, ends.
+// refinery for its full validation, and requests no merge, then hands the bead
+// over as handOverRead does a record already sent back. The wake is stopped
+// once ctx, the act's, ends.
 func (u *run) revalidate(ctx context.Context, s state) RunOutcome {
 	detail := "the record was half written: the bead goes back to the refinery, and no merge is requested"
 	h, unread := u.handoverOf(u.Ledger, s)
@@ -177,8 +147,7 @@ func (u *run) revalidate(ctx context.Context, s state) RunOutcome {
 // keepOwed leaves the hand-over owed on a bead another wait holds, h says
 // which: the bead assigned to the refinery, so core's cascade nudge reaches it
 // once nothing else holds the bead, and the marker kept, so a later run hands
-// it over once only merge holds remain. A bead that is both already writes
-// nothing.
+// it over once only merge holds remain.
 func (u *run) keepOwed(s state, detail string, h handover) RunOutcome {
 	if s.assignee == u.Refinery && s.rec.Marked {
 		return RunOutcome{Bead: s.id, Action: ActChecked, Detail: detail + "; " + h.heldWhy()}
@@ -199,13 +168,11 @@ func (u *run) keepOwed(s state, detail string, h handover) RunOutcome {
 }
 
 // recordForRun records the PR pending at head, the head it is open at, in place
-// of the refinery's wake, for the review run that takes the asks h names: the
-// bead blocked and assigned to nobody with the marker, as a publication leaves
-// it (record.Publish), so the order's next run pours that run (admit). A head
-// the run pushes gets the hand-over a changed head gets once the run ends, and
-// a head it leaves as it was merges with no refinery validation. It reports
-// false, and writes nothing, when the record does not name its PR whole, and
-// the caller hands the head to the refinery instead.
+// of the refinery's wake, for the review run that takes the asks h names
+// (record.Publish), so the order's next run pours that run (admit).
+// docs/state-machine.md says what such a head merges on. It reports false, and
+// writes nothing, when the record does not name its PR whole, and the caller
+// hands the head to the refinery instead.
 func (u *run) recordForRun(s state, head, detail string, h handover) (RunOutcome, bool) {
 	n, err := strconv.Atoi(s.rec.Number)
 	p := record.Publication{URL: firstOf(s.rec.URL, s.rec.ExistingPR), Repo: s.rec.Repo, Number: n, Head: head, Target: s.rec.Target}
@@ -250,11 +217,11 @@ var (
 
 // wakeAndSettle hands what the bead s read carries for the refinery, which it
 // can take now, to the refinery. It first assigns the bead to the refinery
-// with the marker kept, unless it is assigned already, then wakes and nudges
-// the refinery with said, so the bead is the refinery's when the wake reaches
-// it, and then clears the marker (settle). holds are the merge holds on the
-// bead, none when nothing holds it. A wake that does not land keeps the
-// marker, so the next run wakes the refinery again.
+// with the marker kept, then wakes and nudges the refinery with said, so the
+// bead is the refinery's when the wake reaches it, and then clears the marker
+// (settle). holds are the merge holds on the bead, none when nothing holds it.
+// A wake that does not land keeps the marker, so the next run wakes the
+// refinery again.
 func (u *run) wakeAndSettle(ctx context.Context, s state, said news, holds []hold, action, detail string) RunOutcome {
 	if s.assignee != u.Refinery {
 		w := u.Ledger.Write(s.id)
