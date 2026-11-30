@@ -392,8 +392,8 @@ const (
 	// ActDisposed: the PR closed under the disposition a ruling recorded, and
 	// the disposition writer closed the bead onto the ruling's successor.
 	ActDisposed = "disposed"
-	// ActRequeued: the PR is open at another head, and the run recorded it for
-	// the refinery, or for a review run in its place (recordForRun).
+	// ActRequeued: the PR is open at another head, and the run recorded it,
+	// handing the head to the refinery unless something the order owes holds it.
 	ActRequeued = "requeued"
 	// ActRevalidate: the record was half written, and the bead went back to the
 	// refinery for its full validation.
@@ -1693,9 +1693,8 @@ func (u *run) decideHeadChanged(s state, f seen) plan {
 
 // sendBack records the bead's changed head at seen, the head the act found in
 // place of the record's, once the act has carried out the record's withdrawals
-// as c says, and hands the head to the refinery as handOverRead does, or
-// records it for a review run in its place (recordForRun). The bead stays
-// assigned to nobody while a withdrawal is still open or a review run is
+// as c says, and hands the head to the refinery as handOverRead does. The bead
+// stays assigned to nobody while a withdrawal is still open or a review run is
 // attached, and while what holds it did not read, so the next run reads it
 // again. shown, when set, says for the outcome what showed that the head is not
 // the record's.
@@ -1717,13 +1716,8 @@ func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carri
 		h, unread = u.handoverOf(u.Ledger, s)
 	}
 	to := u.Refinery
-	switch {
-	case watched || unread != nil:
+	if watched || unread != nil {
 		to = ""
-	case h.takeable() && len(h.asks) > 0:
-		if out, ok := u.recordForRun(s, seen, detail, h); ok {
-			return out
-		}
 	}
 	w := u.Ledger.Write(s.id)
 	record.Requeue(w, r.URL, seen, reason, to)

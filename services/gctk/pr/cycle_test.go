@@ -728,12 +728,10 @@ func TestAWithdrawalFilesItsGateWhenGitHubRefuses(t *testing.T) {
 }
 
 // A withdrawal holds the bead from the refinery, so a changed head the order
-// sends back keeps its record marked while the withdrawal is open, and the
-// order carries the withdrawal out on a later run. Here an inline comment the
-// city has not taken holds the withdrawal open, until the take's mark on it
-// lands, and the comment's ask is then the review run's work, so the run that
-// carries the withdrawal out records the PR pending at the changed head for
-// that review run.
+// sends back keeps its record marked while the withdrawal is open, the order
+// carries the withdrawal out on a later run, and then clears the marker. Here
+// an inline comment the city has not taken holds the withdrawal open, until
+// the take's mark on it lands.
 func TestAWithdrawalOnAHeadSentBackToTheRefineryKeepsItsRecordMarked(t *testing.T) {
 	d := newCycle(t)
 	d.pr.Reviews = []gh.Review{approved(100, "operator", older)}
@@ -751,11 +749,11 @@ func TestAWithdrawalOnAHeadSentBackToTheRefineryKeepsItsRecordMarked(t *testing.
 	savesNothingOfGitHub(t, d)
 	delete(d.github.Fail, "AddReaction")
 	_, o = d.onceTaking(t)
-	is(t, o, pr.ActRequeued)
-	if status(t, d, id) != "closed" {
-		t.Fatalf("the withdrawal is %s", status(t, d, id))
+	is(t, o, pr.ActSettled)
+	if status(t, d, id) != "closed" || d.row(t).Status != "open" {
+		t.Fatalf("the withdrawal is %s and the bead %s", status(t, d, id), d.row(t).Status)
 	}
-	recordedForTheRun(t, d, later)
+	meta(t, d.row(t), map[string]string{"merge_result": record.HeadChanged, "pr_reconcile_pending": "<absent>"})
 }
 
 // A withdrawal filed on a head the order already sent back, whose record has
