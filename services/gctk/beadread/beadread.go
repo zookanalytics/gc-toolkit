@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
@@ -288,10 +289,11 @@ type reader struct {
 	out  Reading
 	// own is the subject's own edges, far each bead they name that the store
 	// holds, and trackers each bead that tracks it.
-	own      []ledger.Edge
-	far      map[string]*ledger.Record
-	farErr   error
-	trackers []*ledger.Record
+	own         []ledger.Edge
+	far         map[string]*ledger.Record
+	farErr      error
+	trackers    []*ledger.Record
+	trackersErr error
 }
 
 // text is a String key's value on r, "" when r does not hold it. A String
@@ -374,7 +376,7 @@ func (rd *reader) edges() {
 	if err != nil {
 		unread = append(unread, "the beads that track it did not read: "+err.Error())
 	}
-	rd.trackers = trackers
+	rd.trackers, rd.trackersErr = trackers, err
 	for _, t := range trackers {
 		e.TrackedBy = append(e.TrackedBy, Ref{ID: t.ID, Title: t.Title(), Status: t.Status()})
 	}
@@ -401,7 +403,7 @@ func (rd *reader) edges() {
 		}
 	}
 	e.AwaitedBy = waiters[:min(len(waiters), AwaitedCap)]
-	e.Unread = join(unread)
+	e.Unread = strings.Join(unread, "; ")
 }
 
 func boolRank(b bool) int {
@@ -546,8 +548,8 @@ func (rd *reader) full() {
 		}
 		fu.Gates = append(fu.Gates, Outcome{Ref: Ref{ID: g.ID, Title: g.Title(), Status: g.Status()}, Answer: g.CloseReason()})
 	}
-	if rd.out.Edges.Unread != "" && rd.trackers == nil {
-		fu.Unread = append(fu.Unread, "the conversations about it did not read")
+	if rd.trackersErr != nil {
+		fu.Unread = append(fu.Unread, "the conversations about it did not read: "+rd.trackersErr.Error())
 	}
 	for _, t := range rd.trackers {
 		if t.IssueType() == "convoy" {
@@ -594,14 +596,3 @@ func (rd *reader) prStanding() (*PRStanding, error) {
 }
 
 func conditionLine(c pr.Condition) string { return fmt.Sprintf("%s: %s", c.Kind, c.Detail) }
-
-func join(lines []string) string {
-	out := ""
-	for i, l := range lines {
-		if i > 0 {
-			out += "; "
-		}
-		out += l
-	}
-	return out
-}

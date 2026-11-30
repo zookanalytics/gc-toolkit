@@ -190,6 +190,9 @@ func TestAnUnreadPartLeavesTheRest(t *testing.T) {
 	if r.Edges.Unread == "" || !r.Unread() || r.Frontier.Verdict != "ready" {
 		t.Errorf("a failed read of the beads tied to it reads %+v %+v; want the edges unread and the verdict read", r.Edges, r.Frontier)
 	}
+	if f := read(t, s, "tk-a", true).Full; len(f.Unread) != 1 || !strings.HasPrefix(f.Unread[0], "the conversations about it did not read") {
+		t.Errorf("the full read's unread parts are %q; want the conversations", f.Unread)
+	}
 }
 
 // The children are every direct child in any status, a set-state event left
