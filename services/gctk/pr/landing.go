@@ -25,7 +25,7 @@ import (
 // two loops. The PR watch (refresh.go) keeps the read saved on each PR's bead
 // current, and a run finds and does its work from that saved read and the
 // store alone, so no run reads GitHub to learn whether a record has work. The
-// store holds what the city did: the head it recorded, the merge a
+// store holds what the city did: the head the refinery validated, the merge a
 // run verified, the exceptions a run recorded and the waits on the bead. The
 // saved read holds what GitHub showed when the watch last read it. A run
 // decides every record from one pass of the store, and takes the record lock
@@ -382,7 +382,7 @@ const (
 	// attached and no ask a run can take is open, so the run marked it ready for
 	// review.
 	ActReadied = "readied"
-	// ActPoured: the PR is open at the record's head with no
+	// ActPoured: the PR is open at the head the refinery validated with no
 	// passed review result there, or an ask a run can take is open, and nothing
 	// else writes the branch, so the run poured a review run attached to the
 	// bead.
@@ -1265,12 +1265,11 @@ func (u *run) decideClosed(s state) plan {
 // changed head is held from the refinery while a withdrawal is open on the
 // bead, which the run carries out, or while a review run is attached to it,
 // whose end a later run reads, and the marker stays until then. Once neither
-// holds it, the run hands it on (owedHandOver), as it does a
+// holds it, the run hands it to the refinery (owedHandOver), as it does a
 // half-written record already sent back. A whole record whose second write
-// landed moves to blocked and to nobody, and
-// is decided on. Anything else is a record a dead writer left half written,
-// which goes back to the refinery for its full validation, handed over as a
-// changed head is (revalidate).
+// landed moves to blocked and to nobody, and is decided on. Anything else is a
+// record a dead writer left half written, which goes back to the refinery for
+// its full validation, handed over as a changed head is (revalidate).
 func (u *run) decideOpen(s state) plan {
 	switch {
 	case s.rec.Result == record.HeadChanged && withdrawing(s):
@@ -1361,7 +1360,7 @@ func unknownState(s state, state string) plan {
 // decideRequeued decides, on the saved read, a changed head that a withdrawal
 // open on the bead holds from the refinery. It carries the withdrawal out while
 // the PR is open, keeping the marker while a withdrawal is open or a review run
-// is attached, so the bead is handed on once nothing the order owes
+// is attached, so the bead goes to the refinery once nothing the order owes
 // holds it (handOver). A PR that closed or merged meanwhile is the record's
 // exception, as on a pending record.
 func (u *run) decideRequeued(s state) plan {
@@ -1647,17 +1646,17 @@ func refreshGates(l *ledger.Ledger, bead, key, message string) error {
 }
 
 // decideHeadChanged decides a PR the saved read shows open at a head other
-// than the record's. The saved read can lag a push, since the
+// than the one the refinery validated. The saved read can lag a push, since the
 // refinery pushes a head before it records it and the PR watch saves the push
 // at its next pass, and the refinery validates whatever its preparation
 // fetched, a branch a person rewrote included, so the head the saved read gives
-// need not descend from the record's head. So the act fetches the PR's
+// need not be on the validated head's history. So the act fetches the PR's
 // branch and reads its tip before it sends anything back. A tip at the head the
-// saved read gives confirms it, and the bead is sent back at it. A
-// tip that contains the record's head says the saved read lags the branch:
+// saved read gives confirms it, and the bead goes back to the refinery at it. A
+// tip that contains the validated head says the saved read lags the branch:
 // nothing is sent back, and a later run decides on the head the watch saves.
-// Any other tip is a branch moved off the record's head, which is sent back at
-// that tip. A fetch or a read that does not answer sends
+// Any other tip is a branch moved off the validated head, which goes back to
+// the refinery at that tip. A fetch or a read that does not answer sends
 // nothing back, so the next run decides again. A bead goes back after its
 // withdrawals (sendBack).
 func (u *run) decideHeadChanged(s state, f seen) plan {
@@ -1692,12 +1691,12 @@ func (u *run) decideHeadChanged(s state, f seen) plan {
 }
 
 // sendBack records the bead's changed head at seen, the head the act found in
-// place of the record's, once the act has carried out the record's withdrawals
-// as c says, and hands the head to the refinery as handOverRead does. The bead
-// stays assigned to nobody while a withdrawal is still open or a review run is
-// attached, and while what holds it did not read, so the next run reads it
-// again. shown, when set, says for the outcome what showed that the head is not
-// the record's.
+// place of the one the refinery validated, once the act has carried out the
+// record's withdrawals as c says, and hands the head to the refinery as
+// handOverRead does. The bead stays assigned to nobody while a withdrawal is
+// still open or a review run is attached, and while what holds it did not read,
+// so the next run reads it again. shown, when set, says for the outcome what
+// showed that the head is not the validated one.
 func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carriedOut) RunOutcome {
 	r := s.rec
 	reason := fmt.Sprintf("PR head changed after refinery validation (%s -> %s); quality gates must run again", r.Head, seen)
@@ -1737,7 +1736,7 @@ func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carri
 	return u.wakeAndSettle(ctx, s, headChanged, h.holds, ActRequeued, detail)
 }
 
-// decideAtHead decides a PR the saved read shows open at the record's head. A
+// decideAtHead decides a PR the saved read shows open at the validated head. A
 // PR already in its base's merge queue owes nothing. A draft the review loop
 // has passed at its head, with no review run attached and no ask a run can
 // take, is marked ready, and a later run decides it on the read the PR watch
@@ -1852,7 +1851,7 @@ func withNote(detail, note string) string {
 }
 
 // decideMerged decides a PR the saved read shows merged. A merge of the
-// record's head is landed: the act fetches the target and closes the bead
+// validated head is landed: the act fetches the target and closes the bead
 // once the merge commit is on it. A merge of another head is an exception, and
 // a recorded merge GitHub's facts contradict is another.
 func (u *run) decideMerged(s state, p *gh.PullRequest) plan {

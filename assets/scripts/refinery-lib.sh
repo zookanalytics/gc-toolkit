@@ -31,7 +31,7 @@ REFINERY_READ_NS="refs/worktree/refinery"
 # classifies. The review run works it, and it holds the PR's merge through its
 # own blocks edge onto the bead. The refinery leaves it alone: it is neither a
 # wait that keeps the refinery from taking the bead nor a writer of the bead's
-# branch, so a head the refinery takes with an ask open is still
+# branch, so a head the landing order sent back with an ask open is still
 # validated and published, and the order pours the run that takes the ask once
 # the record names that head.
 #   jq "$REFINERY_ASK_JQ"' map(select(refinery_ask($branch))) '

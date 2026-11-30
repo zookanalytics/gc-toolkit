@@ -444,7 +444,7 @@ a task bead with no parent, no route and no assignee, which blocks the bead by
 its own edge, names the PR's branch in branch, carries --reason as its
 description, a discovered-from edge onto --source when one is named, and the
 checks it sends back in review_checks, each from the check index at the head the
-record names. It waits on each --waiting-on bead by its own blocks edge,
+refinery validated. It waits on each --waiting-on bead by its own blocks edge,
 written in the create that files it, so no run takes it before that bead
 closes.
 

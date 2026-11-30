@@ -56,7 +56,7 @@ const (
 	KindOpen Kind = "open"
 	// KindDraft: the PR is a draft.
 	KindDraft Kind = "draft"
-	// KindHead: the PR's head is not the head the record names.
+	// KindHead: the PR's head is not the head the refinery validated.
 	KindHead Kind = "head"
 	// KindMergeState: GitHub reports a merge state other than CLEAN or
 	// UNSTABLE, which a conflict, a branch behind a base that requires it
@@ -143,7 +143,7 @@ func OnRecord(v string) bool { return record.OnRecord(v) }
 // recordGaps names what a pending record lacks to name its PR, the one reading
 // of a whole record that the evaluator and the landing order share: a PR URL,
 // read through record.ParseURL, that names the repository and the number the
-// record names, the number, the repository, the head as
+// record names, the number, the repository, the head the refinery validated as
 // a full commit id, the target and the branch. Whether its merge_result reads
 // pending is each reader's own question.
 func recordGaps(r record.Record, branch string) []string {

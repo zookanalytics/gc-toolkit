@@ -88,7 +88,7 @@ decided again under the store's record lock before it acts. A record whose bead
 holds no saved read of its PR waits for the watch's next pass, which reads such
 a PR whole. A record:
 
-  - open at the record's head: one in its base's merge queue
+  - open at the head the refinery validated: one in its base's merge queue
     owes nothing; a draft whose review result passed at that head and target,
     with no review run attached and no ask a run can take open, is marked
     ready, without waiting for CI; otherwise the evaluator decides on the
@@ -105,14 +105,15 @@ a PR whole. A record:
     that finds the PR not ready leaves the saved read corrected, so the next
     run finds no merge to check
   - open at another head: open, as pull_request_head_changed, and handed to
-    the refinery unless something the order owes holds the head (below). The
-    saved read can lag a push, so the act fetches the PR's branch first. A tip
-    at the head the saved read gives goes back at it. A tip that contains the
-    record's head in the clone's history says the saved read lags the branch,
-    so nothing is sent back until the watch saves the head. Any other tip goes
-    back as the head the branch holds, and a fetch or a read that fails sends
-    nothing back until the next run
-  - merged at the record's head, with the merge commit on the freshly fetched
+    the refinery in the write that assigns it the bead, unless something
+    the order owes holds the head (below). The saved read can lag a push, so
+    the act fetches the PR's branch first. A tip at the head the saved read
+    gives goes back at it. A tip that contains the validated head in the
+    clone's history says the saved read lags the branch, so nothing is sent
+    back until the watch saves the head. Any other tip goes back as the head
+    the branch holds, and a fetch or a read that fails sends nothing back
+    until the next run
+  - merged at the validated head, with the merge commit on the freshly fetched
     target: mr_merged, and the bead closes
   - closed unmerged, merged at another head, or no longer the PR the record
     names: an exception, kept blocked behind a human gate keyed by its value
@@ -156,15 +157,19 @@ on the bead keyed approval-withdraw-refused. A dismissal, or a read of the
 review threads or the reviews, that GitHub does not answer, a fetch that
 fails, or a read of the clone's history that does not answer, leaves the
 withdrawal for the next run, and the record keeps its marker while a
-withdrawal is open, its changed head included, since the withdrawal holds the
-bead from the refinery until it is carried out.
+withdrawal is open, its changed head sent back to the refinery included,
+since the withdrawal holds the bead from the refinery until it is carried out.
 
-A changed head that no withdrawal and no review run holds, and a record a
-writer left half written, an open bead whose marker stands with no whole
-record, which goes back to the refinery for its full validation as
-pull_request_record_incomplete, are handed on as services/gctk/pr/handover.go
-decides, which can wake the refinery and nudge it (gc session wake, then gc
-session nudge).
+A changed head that no withdrawal and no review run holds goes to the
+refinery, as does a record a writer left half written, an open bead whose
+marker stands with no whole record, which goes back for its full validation
+as pull_request_record_incomplete. The run assigns the bead to the refinery.
+While another wait holds the bead, such as a human gate, the bead keeps the
+marker, or gets it when it has none, and no one is woken. Once nothing but
+conversations and asks holds the bead, the run wakes the refinery and nudges
+it (gc session wake, then gc session nudge), and only then clears the marker.
+A wake that does not land keeps the marker, and the next run wakes the
+refinery again.
 
 A PR a ruling retired is decided apart from these: its bead carries the
 disposition pr-dispose.sh records before it closes the PR, under the record
@@ -200,7 +205,7 @@ poured while one is attached to the bead, while another open bead names the
 PR's branch, such as a rework child, or while a human gate holds the bead. A
 conversation on the PR holds only its merge, so runs are poured while it is
 open, and the merge waits until it closes. A run that ended without a result
-is poured again. When the last two runs at the record's head both
+is poured again. When the last two runs at the validated head both
 ended without one, counting only runs that ended after the bead's last
 review-run-failed gate closed, it files a human gate on the bead keyed
 review-run-failed instead, naming both runs and how each ended.
@@ -255,9 +260,9 @@ once GitHub reads the PR CLEAN or UNSTABLE, a pr-fix gate only while no
 required check's newest result failed, and a pr-fix gate also once the merge's
 rule reads every required check passed. A PR that merges or closes has them
 withdrawn by its record's act, before the bead closes or its exception is
-recorded. Its other steps wait for the record to be pending at the PR's head,
-and for no hold set by hand and no human gate to hold the bead; a conversation
-holds only the merge:
+recorded. Its other steps wait for the record to be pending at the head the
+refinery validated, and for no hold set by hand and no human gate to hold the
+bead; a conversation holds only the merge:
 
   - an approved PR GitHub reads DIRTY, whose branch no open bead but its asks
     names: an ask to merge its target in, and nothing for its checks

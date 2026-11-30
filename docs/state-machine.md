@@ -163,7 +163,7 @@ stateDiagram-v2
   [*] --> pull_request_pending: refinery-publish.sh (gctk pr record)
   pull_request_pending --> pull_request_head_changed: landing order — the PR is open at another head
   pull_request_head_changed --> pull_request_pending: the refinery validates the new head
-  pull_request_pending --> mr_merged: landing order — merged at the record's head, the commit on the target
+  pull_request_pending --> mr_merged: landing order — merged at the validated head, the commit on the target
   mr_merged --> [*]
   [*] --> pull_request_record_incomplete: landing order — a publication stopped between its two writes
   pull_request_record_incomplete --> pull_request_pending: the refinery validates it again
@@ -175,16 +175,16 @@ stateDiagram-v2
 | Value | Status, assignee | Meaning |
 |---|---|---|
 | no record | — | The bead has not landed and owns no PR on the record. A bead the landing order sends back to the refinery keeps its record, and one the refinery sends back to the pool keeps the PR it may reuse as `existing_pr`, so absence never means "rejected": `rejection_reason` says that. |
-| `pull_request_pending` | `blocked`, nobody | The PR is open at the head the record names, and the bead waits on its merge. The record names the PR (`pr_url`, `pr_number`, `pr_repo`), that head (`pr_head_sha`), the intended target (`merged_target`) and `blocked_reason`. The PR watch's one-PR update adds the PR's state as it last read it (`pr_state`) and when (`pr_last_checked_at`), with each write it makes on a bead on the record. |
+| `pull_request_pending` | `blocked`, nobody | The PR is open at the head the refinery validated, and the bead waits on its merge. The record names the PR (`pr_url`, `pr_number`, `pr_repo`), the validated head (`pr_head_sha`), the intended target (`merged_target`) and `blocked_reason`. The PR watch's one-PR update adds the PR's state as it last read it (`pr_state`) and when (`pr_last_checked_at`), with each write it makes on a bead on the record. |
 | `pull_request_head_changed` | open, nobody while a withdrawal or a review run holds the head, then the refinery | The PR is open at a head the refinery has not validated, such as after a person's push or a review run's fix. The bead keeps `pr_head_sha` and records `existing_pr`, the head found (`observed_pr_head_sha`) and why (`rejection_reason`). Once no withdrawal and no review run holds the head, the landing order hands it to the refinery ([handover.go](../services/gctk/pr/handover.go)). The refinery validates the new head and records it pending again, on the same PR. |
-| `mr_merged` | closed | The PR merged the record's head, and the merge commit is on the freshly fetched target. The record names `merged_sha`, `merged_target` and `pr_merged_at`, the merge's evidence, and the work record the runtime's close gate checks: `gc.work_outcome=shipped`, `gc.work_commit` set to the `merged_sha`, and `gc.work_branch` set to `merged_target`. |
+| `mr_merged` | closed | The PR merged the validated head, and the merge commit is on the freshly fetched target. The record names `merged_sha`, `merged_target` and `pr_merged_at`, the merge's evidence, and the work record the runtime's close gate checks: `gc.work_outcome=shipped`, `gc.work_commit` set to the `merged_sha`, and `gc.work_branch` set to `merged_target`. |
 | `pull_request_record_incomplete` | open, the refinery | A writer that died between the publication's two writes left the record half written, so the bead goes back to the refinery to be validated again, keeping the PR it may reuse. |
 | `pull_request_closed_unmerged` | `blocked` | The PR closed without merging. |
-| `pull_request_merged_unvalidated_head` | `blocked` | The PR merged a head other than the record's. |
+| `pull_request_merged_unvalidated_head` | `blocked` | The PR merged a head the refinery did not validate. |
 | `pull_request_reconcile_invalid` | `blocked` | The PR's URL, number, branch or base no longer match the record, such as after a change of base, or the record does not read as one. |
 | `pull_request_merge_evidence_contradiction` | `blocked` | GitHub's merge facts contradict a recorded merge. |
 | `pull_request_legacy_closed_unverified` | `blocked` | A closed bead still carries the marker and records no verified merge, such as one that a close taking no lock reached between the publication's two writes. |
-| `pull_request_merged_close_refused` | `blocked` | The PR merged the record's head and the merge commit is on the target, but bd refused to close the bead, such as for an open child or a live blocker. The record keeps the merge's evidence, `merged_sha`, `merged_target`, `pr_merged_at` and the work record, and the gate tells a person to clear what holds the close, then close the bead as landed. Gas Town's record has no such value, since its run retries the close. |
+| `pull_request_merged_close_refused` | `blocked` | The PR merged the validated head and the merge commit is on the target, but bd refused to close the bead, such as for an open child or a live blocker. The record keeps the merge's evidence, `merged_sha`, `merged_target`, `pr_merged_at` and the work record, and the gate tells a person to clear what holds the close, then close the bead as landed. Gas Town's record has no such value, since its run retries the close. |
 
 The `blocked` values after `mr_merged`'s row are the exceptions. Each keeps
 the bead open behind a human gate keyed by its value, so none releases the work
@@ -248,10 +248,10 @@ refuses a bead on the record, and a ruling retires the PR.
 
 A check is one review of a PR at a head, by the check's own method. On a rig on
 the pending record, a PR's checks run as the lanes of a review run,
-`mol-pr-review`, one run per head the record names. The landing order
+`mol-pr-review`, one run per head the refinery validates. The landing order
 pours it, attached to the bead that owns the PR by `gc formula cook --attach`,
 so the bead's `blocks` edge onto the run's root holds the bead while the run
-lives. It pours one when the evaluator finds no passed result at the record's
+lives. It pours one when the evaluator finds no passed result at the validated
 head and target, or when the bead carries an ask the run can take. It pours none
 while a run is attached, while another open bead other than an ask names the
 branch, or while a human gate holds it
@@ -263,7 +263,7 @@ the question. A conversation on the PR holds its merge and nothing else, so runs
 are poured while one is open.
 
 The run is a checked loop, and each iteration judges one head: the run's first
-head, the record's, then each head its own repair pushes.
+head, the one the refinery validated, then each head its own repair pushes.
 
 - **Triage** first checks that the run still stands, and cancels a run whose
   vars no longer name the bead's record, or whose PR is no longer open at the
@@ -352,7 +352,7 @@ pack's `review-checks.toml` with the rows of the rig's own laid over it, which
   `docs/review-*.md`, and refuses an approve whose `needs_you` does not name the
   edit;
 - `gctk review ask --check <name>` refuses a name the index at the record's
-  head does not declare.
+  validated head does not declare.
 
 No step of the run reads `check_set` or a check's phase. Every check triage
 picks runs before the run records a result, and the landing order marks the PR
@@ -380,7 +380,7 @@ gate keyed `approval-withdraw-refused`.
 
 **The draft.** Each city writer returns the PR to draft before it pushes onto
 the branch (`gctk pr draft`), and the landing order marks a draft ready once a
-run has passed at the record's head, with no run attached and no
+run has passed at the head the refinery validated, with no run attached and no
 ask a run can take open, and once the read the PR watch saved shows the draft
 at that head. A draft holds nothing on its own: a human gate, an open
 ask or `merge_hold` still holds the PR the order readied.
@@ -592,7 +592,7 @@ nothing written.
 the bead's own waits, its holds, the review results recorded for the PR's head
 and target, GitHub's facts and the posts the city has not taken
 ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)), and
-the merge is pinned to the record's head.
+the merge is pinned to the head the refinery validated.
 
 ## The PR's conversation
 
@@ -689,7 +689,7 @@ carries none.
 |---|---|---|
 | `held: gate` | an open human gate holds the anchor: on the anchor itself, or behind a bead it waits on, such as a rework | `prstatus.Holding`, which follows the anchor's `blocks` edges through every blocker that is not closed and keeps the human gates it reaches, one a person has claimed included. A conversation is no human gate, so it never counts here: one that holds an open PR's merge counts under `held: blocked`, except while its sitting stays for the work it sent |
 | `held: review` | review feedback the city has not answered, and nothing in flight acts on it | the review threads the evaluator finds waiting on the city's answer in the GitHub read the PR watch saved, by the rule below |
-| `held: blocked` | a live blocker holds the PR that no automated actor will clear | a bead a person owes the next move on that `prstatus.Holding` reaches through the anchor's open `blocks` edges, on the anchor or behind a bead it waits on, such as its rework. That bead is a decision, though not while a ruling leaves it waiting on the work it sent, with an open `blocks` edge of its own onto a bead that is no gate, is a conversation, which holds an open PR's merge until it closes, though not while its sitting stays for the work it sent, open under the sitting with an open `blocks` edge of its own (each as `person.Stays` reads it), is any other bead assigned to `human`, the operator's queue, is any other bead that carries bd's `human` label, or is another merge anchor whose own status, derived from the facts its row records and its own `blocks` edges (`prstatus.Derive`, since the walk reads no GitHub), is `needs-attention`, or `needs-review` once the read the PR watch saved on it shows its PR open at the record's head, no draft and not approved (`pr.AwaitsReview`). An open bead on that anchor's edges that no person moves counts as work in flight on it, so a PR the city is changing or landing holds nothing, and the gates and the beads a person owes on those edges are counted once, by the walk. Live work that waits on such a bead is not the city changing the PR, so the PR reads `needs-attention` and not `working`. A human gate is not among them, because `held: gate` counts it |
+| `held: blocked` | a live blocker holds the PR that no automated actor will clear | a bead a person owes the next move on that `prstatus.Holding` reaches through the anchor's open `blocks` edges, on the anchor or behind a bead it waits on, such as its rework. That bead is a decision, though not while a ruling leaves it waiting on the work it sent, with an open `blocks` edge of its own onto a bead that is no gate, is a conversation, which holds an open PR's merge until it closes, though not while its sitting stays for the work it sent, open under the sitting with an open `blocks` edge of its own (each as `person.Stays` reads it), is any other bead assigned to `human`, the operator's queue, is any other bead that carries bd's `human` label, or is another merge anchor whose own status, derived from the facts its row records and its own `blocks` edges (`prstatus.Derive`, since the walk reads no GitHub), is `needs-attention`, or `needs-review` once the read the PR watch saved on it shows its PR open at the head the refinery validated, no draft and not approved (`pr.AwaitsReview`). An open bead on that anchor's edges that no person moves counts as work in flight on it, so a PR the city is changing or landing holds nothing, and the gates and the beads a person owes on those edges are counted once, by the walk. Live work that waits on such a bead is not the city changing the PR, so the PR reads `needs-attention` and not `working`. A human gate is not among them, because `held: gate` counts it |
 
 Any `held:` label reads `status: needs-attention`, because each names something
 a person has to act on. The merge freeze and the rebase hold carry no `held:`
@@ -777,7 +777,7 @@ after a rework hands back.
 The label is workflow state and never says a PR may merge. The draft flag is a
 phase signal, not a merge signal: the refinery opens every PR as a draft, and
 the landing order marks it ready once a review result has passed at the head
-the record names
+the refinery validated
 ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)).
 Every call that derives one family writes the other. The landing order keeps
 them by comparison for every PR the rig's live beads own: each run compares the
@@ -1043,7 +1043,8 @@ beside the account of them.
 On the pending record, a conflict on a PR's branch is an ask, which the
 refinery's requeue and the landing order's conflict act file and the PR's
 review run takes. The run's repair merges the target into the run's worktree and pushes the
-merge as a new head. At each head it judges, triage reads every merge in the change
+merge as a new head, which goes back through the refinery's validation before
+anything merges. At each head it judges, triage reads every merge in the change
 from its commit, its remerge diff and its message, and rules whether the change
 is material, and a material head's withdrawal lifts the approvals that did not
 see it ([Checks](#checks)). No guard holds the repair's push for its round,

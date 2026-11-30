@@ -28,7 +28,7 @@ since its first head, else the whole PR.
 
 With --stands it also refuses a run that must stop with no result, which
 triage's read asks before it judges a head: the run's vars do not name the
-record the bead that owns the PR carries (its head, its target and
+record the bead that owns the PR carries (its validated head, its target and
 its branch), or GitHub's PR is not open from that branch into that target at
 the head the step's iteration judges. --json prints one object.
 

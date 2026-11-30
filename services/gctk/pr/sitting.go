@@ -22,8 +22,8 @@ import (
 // branch: a push another writer made is never overwritten, and the sitting
 // merges that commit into its checkout and pushes again. The push goes only to
 // the PR's repository: every URL the checkout's origin fetches from or pushes
-// to must name it. The landing order hands the head the sitting left on, and a
-// review run judges it, as for any other changed head.
+// to must name it. The refinery validates the head the sitting left, and the
+// landing order pours a review run there, as for any other head.
 
 // Tree is the sitting's checkout of the PR's branch.
 type Tree interface {

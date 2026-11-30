@@ -18,13 +18,13 @@ import (
 // Before triage judges a head, its read asks whether the run must stop with no
 // result: when the run's vars do not name the record the bead that owns the PR
 // carries, or when GitHub's PR is not open from the bead's branch into the
-// run's target at the head that iteration judges. The record keeps its head
-// while the run holds the bead, a repair's push included, so a later
-// iteration's vars still name it.
+// run's target at the head that iteration judges. The record keeps the head
+// the refinery validated while the run holds the bead, a repair's push
+// included, so a later iteration's vars still name it.
 //
-// The head of iteration 1 is the run's first head, the record's head. Each
-// later iteration judges the head the round before it pushed, and the same
-// head again when that round pushed nothing.
+// The head of iteration 1 is the run's first head, the head the refinery
+// validated. Each later iteration judges the head the round before it pushed,
+// and the same head again when that round pushed nothing.
 //
 // The change triage reads at a head is, in order of the first that applies:
 // none, at a head a run already passed at for the same target, where triage

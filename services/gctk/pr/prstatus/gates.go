@@ -38,11 +38,11 @@ func IsMachineGate(b person.Blocker) bool {
 // each of them and counts it itself, so one move is not counted twice. A
 // person's move is needs-attention, and needs-review once the pull request
 // waits on a person's review as the read the one-PR update saved on its bead
-// shows it ([pr.AwaitsReview]): open on Gas Town's pending record at the
-// record's head, read at that head, no draft, and not approved. The
+// shows it ([pr.AwaitsReview]): open on Gas Town's pending record at the head
+// the refinery validated, read at that head, no draft, and not approved. The
 // walk reads no GitHub, so a pull request whose read is not of that head waits
 // on the PR watch, a draft is the city's work, an approved one is the city's to
-// land, one at a head the refinery has not validated waits on its hand-over, an
+// land, one at a head the refinery has not validated waits on the refinery, an
 // anchor whose pull request is not open has none to review, and a bead with no
 // merge_result is no merge anchor.
 func awaitsPerson(b person.Blocker, own []person.Blocker, edges map[string][]person.Blocker) bool {

@@ -15,7 +15,7 @@ import (
 )
 
 // The landing order admits the review run (specs/tk-1tfzr71.108/design.md,
-// sections 1 and 7). For a PR open at the record's head, the run
+// sections 1 and 7). For a PR open at the head the refinery validated, the run
 // pours one review run, attached to the bead that owns the PR, when the
 // evaluator finds no passed result there or the bead carries an ask a run can
 // take, and only while nothing else writes the branch and no person is asked:
@@ -37,7 +37,7 @@ import (
 // The runs attached to a bead are its blocks edges onto roots of the review
 // formula, open or closed, and each root carries the vars it was poured with,
 // so the order keeps no list of its own. A run that ended without a result is
-// poured again. When the last two runs at the record's head both ended
+// poured again. When the last two runs at the validated head both ended
 // without one, counting only runs that ended after the bead's last
 // review-run-failed gate closed, the run asks a person through a gate under
 // that key instead.
@@ -71,7 +71,7 @@ const pourReserve = 10 * time.Second
 // gate that asks a person once two runs at its head ended without a result,
 // or why none is poured. It returns false when the bead is owed no run, so the
 // caller reports the evaluator's answer. ans is the evaluator's answer at the
-// record's head, on the read the PR watch saved, and asks the asks on the
+// validated head, on the read the PR watch saved, and asks the asks on the
 // bead. A run owed is held off, as checked, only while a run, a gate or
 // another writer holds the branch, and a read that did not answer, or a pour
 // this run cannot make, is a retry (ActRetry).
@@ -307,7 +307,7 @@ func closedTime(b *ledger.Record) (time.Time, error) {
 }
 
 // runFailed files the gate that asks a person to look at the two runs at the
-// record's head that ended without a result. The gate holds the bead, so no
+// validated head that ended without a result. The gate holds the bead, so no
 // run is poured until a person clears it, and then the next run of the order
 // pours one more.
 func (u *run) runFailed(ctx context.Context, s state, failed []review.Ending, note string) RunOutcome {

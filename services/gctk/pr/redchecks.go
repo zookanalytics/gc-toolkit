@@ -189,7 +189,7 @@ var redAskReason = regexp.MustCompile(`^Required check\(s\) failing on PR#([0-9]
 // bead under each red-check key, the red-check asks on it, its other open
 // asks, the open beads other than its asks that name its branch, read only for
 // a PR GitHub reads as conflicting, whether the review loop passed at the head
-// the record names, and the clock.
+// the refinery validated, and the clock.
 type redState struct {
 	o       owned
 	held    string
@@ -239,8 +239,9 @@ func (s redState) approved() bool {
 // required check's newest result at the head failed, since such a result files
 // that gate, and a gate for a failing check also once the merge's rule for
 // required checks (checks in rules.go) reads every required check passed at
-// the head. Otherwise the record must be pending at the PR's head, and nothing
-// may hold the bead. A PR GitHub reads DIRTY is
+// the head. Otherwise the record must be pending at the head
+// the refinery validated, since a changed head goes to the refinery's
+// validation first, and nothing may hold the bead. A PR GitHub reads DIRTY is
 // the conflict act's: an ask to bring the branch current, on an approved PR
 // whose branch nothing else writes, and nothing on any other, since its checks
 // wait for that merge. Then a code failure, a deploy's failure and a failure
@@ -392,7 +393,7 @@ func (s redState) noncodeFailure(failing []headCheck) redStep {
 // blocked is the step for a PR GitHub reads BLOCKED with no required check's
 // newest result failed at its head: the read of its base, which decides the
 // gate it files (stepRead), once it is approved and ready, its review result
-// passed at the head the record names, the city owes it nothing, neither
+// passed at the head the refinery validated, the city owes it nothing, neither
 // an open ask on the bead nor an answer to a post or a thread on the PR, and
 // its checks have settled (settled). Any other PR owes nothing, with why.
 func (s redState) blocked() redStep {

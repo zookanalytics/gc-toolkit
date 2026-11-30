@@ -45,7 +45,7 @@ var (
 		"The repository of the PR the record names, owner/name, which matches the rig's origin and is "+
 			"compared without case.")
 	prHeadKey = ledger.Declare("pr_head_sha", ledger.String,
-		"The one head the bead's PR may merge at. A requeue keeps it.")
+		"The head the refinery validated, the one head the bead's PR may merge at. A requeue keeps it.")
 	observedHeadKey = ledger.Declare("observed_pr_head_sha", ledger.String,
 		"The head the landing order found on a PR open at a head the refinery has not validated. The next "+
 			"publication clears it.")
@@ -70,7 +70,7 @@ var (
 	blockedReasonKey = ledger.Declare("blocked_reason", ledger.String,
 		"Why a bead on the record is blocked: the merge it awaits, or the exception that holds it.")
 	rejectionReasonKey = ledger.Declare("rejection_reason", ledger.String,
-		"Why the work was sent back: a head the refinery has not validated, or a record left half "+
+		"Why the work was sent back to the refinery: a head it has not validated, or a record left half "+
 			"written. A publication clears it.")
 	pendingKey = ledger.Declare("pr_reconcile_pending", ledger.String,
 		"true while a reconciliation of the record is still owed, the marker the landing order selects the "+

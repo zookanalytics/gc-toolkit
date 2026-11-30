@@ -181,7 +181,7 @@ performer; the full transition table with writers is
    bead the refinery opens the PR as a draft, or updates the PR the bead owns,
    and puts the PR on Gas Town's pending record
    ([state-machine.md](state-machine.md#the-pending-record)).
-7. **Review.** For each head the record names without a passed review
+7. **Review.** For each head the refinery validates without a passed review
    result, the landing order pours a review run. The run records the PR's
    review result, which the evaluator reads. While it works, the run is the
    one worker on the PR's branch, and it brings the PR's title and summary to
@@ -197,12 +197,12 @@ performer; the full transition table with writers is
    still holds the bead. When the comment settles the question, that run
    resolves the gate. Each city writer returns the PR to draft before it
    pushes.
-   The landing order marks the PR ready once a run has passed at the head its
-   record names. When a run rules a head's change material, the landing
+   The landing order marks the PR ready once a run has passed at the head the
+   refinery validated. When a run rules a head's change material, the landing
    order dismisses each approval given on a commit that does not contain that
    head.
 8. **Merge.** Before the landing order has GitHub merge a PR on the pending
-   record at the head the record names, the one-PR update re-reads the
+   record at the head the refinery validated, the one-PR update re-reads the
    PR in full, and the order merges it only once the evaluator reads it ready
    on that read. It closes the bead once the merge commit is on the target
    ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)).

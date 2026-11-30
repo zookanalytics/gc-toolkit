@@ -245,7 +245,7 @@ func (b side) head() string { return storeHead(b.rec) }
 
 // AwaitsReview reports whether the PR the bead r owns waits on a person's review
 // as the read the one-PR update saved on the bead shows it. It does when the
-// bead is on the pending record at the record's head
+// bead is on the pending record at the head the refinery validated
 // ([record.Pending]), the saved read is of the PR at that head, open and no
 // draft, and no approval stands there with no request for changes beside it. A
 // read that is absent, does not decode, or is of another head shows nothing,
@@ -398,7 +398,7 @@ func decideOver(b side, read *GitHubRead, why string) Answer {
 	}
 	if read.Head != b.rec.Head {
 		front = append(front, Condition{Kind: KindHead,
-			Detail: fmt.Sprintf("the PR's head %s is not the head the record names, %s", read.Head, b.rec.Head)})
+			Detail: fmt.Sprintf("the PR's head %s is not the head the refinery validated, %s", read.Head, b.rec.Head)})
 	}
 	// GitHub reads a failing or pending required check as BLOCKED, so UNSTABLE
 	// leaves only checks the base does not require, which hold no merge.

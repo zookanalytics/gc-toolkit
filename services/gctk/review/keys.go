@@ -13,7 +13,7 @@ var (
 			"target, and reads none while the key is absent. The landing order counts a closed run as one that "+
 			"recorded its result only while the entry for its last head names it.")
 	checksKey = ledger.Declare("review_checks", ledger.String,
-		"On an ask, the checks it sends back, a comma list of names from the check index at the record's "+
+		"On an ask, the checks it sends back, a comma list of names from the check index at the PR's validated "+
 			"head, which gctk review ask writes as it files the ask. A review run picks each at the first head it "+
 			"judges once it can take the ask. Absent, the ask sends back no check.")
 )
@@ -51,7 +51,7 @@ var (
 	prBeadVar = ledger.ReadOnly("gc.var.pr_bead", ledger.String,
 		"A review run's pr_bead var: the bead that owns the PR the run judges.")
 	headVar = ledger.ReadOnly("gc.var.head", ledger.String,
-		"A review run's head var: the record's head, the run's first head.")
+		"A review run's head var: the head the refinery validated, the run's first head.")
 	targetVar = ledger.ReadOnly("gc.var.target", ledger.String,
 		"A review run's target var: the branch the PR merges into, the target its result is for.")
 	maxAttemptsVar = ledger.ReadOnly("gc.var.max_attempts", ledger.String,

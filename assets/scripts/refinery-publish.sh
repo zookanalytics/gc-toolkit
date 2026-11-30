@@ -42,7 +42,7 @@
 # prepares the branch again. The PR is a draft while the city works on it:
 # `gctk pr draft` converts only a PR that is ready, so a round's later push
 # changes nothing, and the landing order marks the PR ready once the review
-# loop has passed at the head the record names. A PR whose title and body
+# loop has passed at the head the refinery validated. A PR whose title and body
 # did not take, or that did not return to draft, is not pushed onto, and the
 # step stops. The step records no opened_as_draft.
 #

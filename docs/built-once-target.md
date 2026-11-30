@@ -191,13 +191,13 @@ and what ends it:
   ends when an operator ruling gives the po escalation handling.
 - **The PR opens as a draft.** Each city writer returns the PR to draft before
   it pushes onto the PR's branch (`gctk pr draft`), and the landing order marks
-  it ready once a review run has passed at the head the record names, with
+  it ready once a review run has passed at the head the refinery validated, with
   no run attached and no ask a run can take open. Gas Town opens it ready and
   never returns it to draft. The city's checks run on the PR before it asks the
   operator, and a repository whose workflows skip drafts runs its CI on the
   head the order marks ready. No end is planned.
-- **The city merges.** The landing order asks GitHub to merge the record's
-  head once the evaluator finds the PR ready, where Gas Town
+- **The city merges.** The landing order asks GitHub to merge the head the
+  refinery validated once the evaluator finds the PR ready, where Gas Town
   leaves the merge to a person. The operator approves and the city lands the
   PR, on every target. No end is planned.
 - **The landing order takes a PR's posts, red checks and conflicts.** It
