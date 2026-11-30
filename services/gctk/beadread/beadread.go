@@ -414,9 +414,8 @@ func boolRank(b bool) int {
 }
 
 // children reads the subject's direct children in every status, as bd's plain
-// listing shows them: the store's parent filter can return a bead whose own
-// edge names another parent, so a child counts by its own edge, and the event
-// bd set-state files under a bead records a change, not work.
+// listing shows them. The event bd set-state files under a bead records a
+// change, not work, so it is no child.
 func (rd *reader) children() {
 	recs, err := rd.pass.Find(ledger.Under(rd.id).WithClosed().Listed())
 	if err != nil {

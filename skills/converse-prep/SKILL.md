@@ -69,8 +69,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" bead read "$SUBJECT" --full
 ```
 
-When it exits non-zero, a part of the read did not answer, and that part says
-so: run it again before you frame.
+When it exits non-zero, run it again before you frame.
 
 **A gate's message was written when the gate was filed.** Before you prepare,
 run the re-check the gate's filer left in its description or notes, if it left

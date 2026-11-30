@@ -214,35 +214,16 @@ derives from the name.
 
 `gctk bead read <id>` reads one bead's working context in one call, for an
 agent orienting on it, and `--full` adds what a sitting opens on. Its help says
-what each part holds. This section gives the store facts the read rests on, and
-the words it uses for how far the city carries a bead.
+what each part holds, and `services/gctk/beadread` holds the reading's rules. A
+bead in the city's own store, which no `--rig` value reaches, is read with
+`--db <path>/.beads`.
 
-### The store it reads
-
-The read answers from one store: the one gc routes a read of the bead to, as
-`gctk bead holds` reads, or the one `--db <path>/.beads` names, such as the
-city's own store, which no `--rig` value reaches. It lists that store once, and
-each part it prints answers from that listing and from the reads beyond it that
-the listing cannot answer.
-
-The beads that track the bead, and the beads that wait on it by a `blocks` or
-an `until` edge, carry those edges themselves, so the bead's own row cannot
-answer for them, and the read asks the store with a reverse query for each
-edge type (`bd dep list --direction=up`). The direct children carry their
-`parent-child` edges too, so the read lists them by the `--parent` query in
-every status: bd's default scope leaves out closed and pinned children, and a
-`--status` list leaves out any status it does not name. The store's `--parent`
-filter can return a bead whose own edge names another parent, so a child
-counts by its own edge. The closed event bead `bd set-state` files under a bead
-each time its state changes records the change, not work, so it is no child.
-
-bd answers each of these from the bead's own store alone, so a bead in another
-store that tracks it, waits on it or sits under it is not listed. A `blocks`
-edge into another store holds nothing for bd: the bead stays in `bd ready`, and
-a deferred dispatch does not wait on it (`docs/component-model.md`, I1). The
-read lists such an edge as foreign and judges nothing in the other store. A
-reader who finds one should mirror the wait into the waiting bead's own store,
-where it holds.
+A bead that tracks a bead, waits on it or sits under it carries that edge
+itself, and bd answers a read up an edge from the bead's own store alone, so
+such a bead in another store is not listed. A `blocks` edge into another store
+holds nothing for bd: the bead stays in `bd ready`, and a deferred dispatch
+does not wait on it (`docs/component-model.md`, I1). A reader who finds such an
+edge should mirror the wait into the waiting bead's own store, where it holds.
 
 ### How far the city carries a bead
 
