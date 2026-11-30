@@ -90,7 +90,8 @@ gc sling <rig>/<binding>.polecat "$WORK"
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start --operator-routed --on mol-polecat-report \
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start \
+  --operator-routed --on mol-polecat-report \
   --reason "writes the PR summary of $LANDING once the effort's beads land"
 ```
 

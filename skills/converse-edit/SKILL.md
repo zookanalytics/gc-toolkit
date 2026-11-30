@@ -274,7 +274,7 @@ because the sign-off names it again:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait "$SUBJECT" --for "$CHANGE" --then close --brief "<what the change's landing settles on the subject, and what to check once it has>"
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait "$SUBJECT" --for "$CHANGE" --then close --brief "<what the change's landing settles on the subject, and what to check once it has>"
 ```
 
 The subject leaves the operator's placement queue, if it was there, since it

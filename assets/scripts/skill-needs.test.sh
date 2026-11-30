@@ -803,7 +803,7 @@ named_only_via() {
 }
 # The wait is gctk's verb, from the binary the city builds, so the render names
 # no pack path for it and reaches the same binary whichever pack it came from.
-WAIT_CALL='"$GCTK" bead wait <bead> --for <blocker> --then start'
+WAIT_CALL='GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then start'
 have "the dispatch fragment makes a blocked follow-up wait through gctk's verb" "$WAIT_CALL" "$DISPATCH"
 have "…and keeper's render gives that wait" "$WAIT_CALL" "$KEEPER_RENDER"
 have "…with GCTK set by the gctk-bin block" 'GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"' "$KEEPER_RENDER"
@@ -986,6 +986,40 @@ converse-settle: filing and sending routed work|$SETTLE|gc sling <rig>/<pool> "\
 converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gate.sh" check <bead>
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
+echo "── each example of gctk bead wait hands gctk the pack's scripts, with none exported ──"
+# The wait files a human gate through the pack's human-gate.sh when the bead it
+# waits on is in another rig, and gctk finds that script only where
+# GCTK_SCRIPTS_DIR points. So each example hands it the directory: the waits
+# skill's through gc <binding> scripts-dir, a sitting's as the CONV its entry
+# sets. Each runs as written, its placeholders filled, in a fresh shell that
+# exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory it got.
+cat >"$CH/bin/gctk-scripts" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >"$CHAIN_DIR/scripts-handed"
+STUB
+chmod +x "$CH/bin/gctk-scripts"
+while IFS='|' read -r label file marker; do
+    fenced_block "$file" "$marker" | fill_block >"$CH/block"
+    if [ ! -s "$CH/block" ]; then
+        bad "$label: the example is found" "no fenced bash block holds '$marker' in $file"
+        continue
+    fi
+    for sh_ in $shells; do
+        run=$sh_
+        [ "$sh_" = zsh ] && run="zsh -f"
+        rm -f "$CH/scripts-handed"
+        (cd "$TMP/away" && env -u GCTK_SCRIPTS_DIR -u BASH_ENV -u ENV CHAIN_DIR="$CH" GCTK_BIN="$CH/bin/gctk-scripts" \
+            CONV="$CH/pack/assets/scripts" SUBJECT=tk-x CHANGE=tk-c PATH="$CH/bin:$PATH" $run "$CH/block" </dev/null >/dev/null 2>&1)
+        got=$(cat "$CH/scripts-handed" 2>/dev/null)
+        [ "$got" = "$CH/pack/assets/scripts" ] && ok "($sh_) $label: hands gctk the pack's scripts" \
+            || bad "($sh_) $label: hands gctk the pack's scripts" "gctk got '${got:-nothing, since it did not run}'"
+    done
+done <<WAITSPECS
+waits: a bead that starts once other work lands|$SKILLS/waits/SKILL.md|--then start --reason
+waits: a bead checked and closed once other work lands|$SKILLS/waits/SKILL.md|--then close --brief
+converse-settle: a follow-up that waits on another bead|$SETTLE|bead wait <follow-up>
+converse-edit: the subject that waits on the change|$REPO/skills/converse-edit/SKILL.md|bead wait "\$SUBJECT"
+WAITSPECS
 echo "── the stay example, and each call the skills derive from it, passes the sign-off's parser ──"
 # The stay skill gives one stay call and says how its rework form, and the
 # return's call, differ from it. The rework form takes converse-settle's

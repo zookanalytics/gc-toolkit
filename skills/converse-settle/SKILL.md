@@ -151,7 +151,7 @@ nothing on the bead shows that or the pool they chose, so the call says both:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --route <rig>/<pool> --reason "<why it waits>"
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --route <rig>/<pool> --reason "<why it waits>"
 ```
 
 When the blocker is in another rig's store, the follow-up waits instead on a

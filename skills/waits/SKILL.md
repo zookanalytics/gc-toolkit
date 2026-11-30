@@ -15,9 +15,11 @@ Each command's `--help` carries its flags. The gctk commands run the gctk the
 city builds, as each example's first lines name it. The scripts are the
 gc-toolkit pack's own. `gc <binding> scripts-dir` prints their directory in the
 pack as gc loaded it, so each example calls the pack's copy inside the command
-itself, and runs in a fresh shell. `<binding>` is the name the city imports the
-pack under, which gc puts in front of this skill's name: `gc-toolkit` in
-`gc-toolkit.waits`. `gc skill list` prints it in this skill's FROM column.
+itself, and runs in a fresh shell. `gctk bead wait` takes that directory as
+`GCTK_SCRIPTS_DIR`, and each of its examples passes it. Keep it in a call you
+write yourself. `<binding>` is the name the city imports the pack under, which
+gc puts in front of this skill's name: `gc-toolkit` in `gc-toolkit.waits`.
+`gc skill list` prints it in this skill's FROM column.
 
 ## Make a bead wait on other work
 
@@ -28,7 +30,7 @@ waits on, and what should happen to it once that one lands:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait <bead> --for <the bead it waits on> --then start --reason "<why it waits>"
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then start --reason "<why it waits>"
 ```
 
 `--then` says what happens once that bead lands:
@@ -84,7 +86,7 @@ left to do on it then, have it checked and closed at that point:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead wait <bead> --for <the bead whose landing ends its job> --then close --brief "<what that landing fixes here, and what to check once it has>"
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead whose landing ends its job> --then close --brief "<what that landing fixes here, and what to check once it has>"
 ```
 
 Once that bead lands, a validating closer checks your brief against what

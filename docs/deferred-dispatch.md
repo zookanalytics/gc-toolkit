@@ -380,7 +380,7 @@ close brief, the closer's arm on the bead's rig's polecat pool, and then lifts
 every spelling of the bead's `hold:mayor`:
 
 ```bash
-"$GCTK" bead wait <bead> --for <blocker> --then close \
+GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then close \
     --brief "<what the blocker's landing fixes here, and what to check once it has>"
 ```
 

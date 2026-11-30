@@ -395,7 +395,11 @@ STUB
 # every other gctk verb does unlogged.
 # The wait's verb, which the work skill's recipe runs, is logged and answers 0:
 # this fixture's ids carry several prefixes, which the real verb reads as
-# several stores, and what the verb writes is the wait package's Go tests'.
+# several stores, and what the verb writes is the wait package's Go tests'. It
+# logs the scripts directory it was handed too, which the verb needs to file a
+# human gate for a bead in another rig. No case exports one, so only the
+# recipe's own call hands it.
+unset GCTK_SCRIPTS_DIR
 cat > "$TMP/bin/gctk-logged" <<'STUB'
 #!/usr/bin/env bash
 if [ "${1:-} ${2:-}" = "bead arm" ]; then
@@ -404,6 +408,7 @@ if [ "${1:-} ${2:-}" = "bead arm" ]; then
 fi
 if [ "${1:-} ${2:-}" = "bead wait" ]; then
   printf 'gctk %s\n' "$*" >> "$GC_LOG"
+  printf 'gctk scripts %s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >> "$GC_LOG"
   exit 0
 fi
 exec "${GCTK_BUILT:?}" "$@"
@@ -886,6 +891,9 @@ for sh in "${SHELLS[@]}"; do
     && ok "[$sh] recipe: …by its assignee alone, since it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the assignment"
   logged "sling rig/gc-toolkit.polecat work-1" && logged "gctk bead wait dz-sum --for work-1 --then start --operator-routed --on mol-polecat-report" \
     && ok "[$sh] recipe: the bead is slung and the summary task set to start on mol-polecat-report, as work the operator routed" || bad "[$sh] recipe: the work was not dispatched"
+  logged "gctk scripts $SCRIPTS" \
+    && ok "[$sh] recipe: …and the wait is handed the pack's scripts, which gc gc-toolkit scripts-dir prints" \
+    || bad "[$sh] recipe: the wait was not handed the pack's scripts ($(grep -F 'gctk scripts' "$GC_LOG" || echo 'no wait ran'))"
   all_before "rig create" "update land-1 --assignee" && before "update land-1 --assignee" "gc sling" \
     && ok "[$sh] recipe: every wait is written before the hand-over, and the hand-over comes before the sling" \
     || bad "[$sh] recipe: the landing bead was handed over, or the bead slung, before every wait was written"
