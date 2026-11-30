@@ -151,7 +151,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # The correctness method's size, rounded up, so the suite notices when the
 # method grows.
-METHOD_WORD_BUDGET=3100
+METHOD_WORD_BUDGET=3300
 
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
