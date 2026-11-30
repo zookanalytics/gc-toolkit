@@ -286,10 +286,8 @@ A close runs the `work` skill's disposition writer, `bead-rehome.sh`, with the
 kind and the bead its row names as `--kind` and `--successor`, and the operator's
 reason in `--note`, with the commit for a fix.
 
-A set-aside runs bd's deferral, which leaves the hold on, so the bead is the
-queue's again when it comes back. bd appends the reason to the bead's notes,
-where a portfolio sync reads its question. Add `--until <YYYY-MM-DD>` only for
-a date the operator agreed to:
+A set-aside runs bd's deferral and leaves the hold on. Add
+`--until <YYYY-MM-DD>` only for a date the operator agreed to:
 
 ```bash
 gc bd --rig <rig> defer <bead> --reason "Set aside $(date -u +%Y-%m-%d): <the question>. Back: <on the date, and what will differ by then, or at the portfolio sync>. <the operator's reason, when they gave one>"
