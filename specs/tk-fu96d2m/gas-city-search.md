@@ -56,9 +56,10 @@ The search was read on 2026-11-29 at `gastownhall/gascity` main 3c50c8bcfa9b,
   (`BeadAttentionReason` and `selectBeadsNeedingAttention` in
   `internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`).
   It keeps the same rule this change keeps, that every row the operator sees
-  says why, and it leaves out a bead that only waits on a dependency. It has no
-  pull request states, and it says nothing about a pull request another pull
-  request holds.
+  says why, and it leaves out a bead that only waits on a dependency, as
+  [What upstream says of the need](#what-upstream-says-of-the-need) quotes. It
+  has no pull request states, and it says nothing about a pull request another
+  pull request holds.
 - **The packs Gas City publishes.** Gas Town's pending record names an open
   pull request by `merge_result` `pull_request_pending` or
   `pull_request_head_changed`, which the pack reads through `record.OnRecord`.
@@ -67,13 +68,37 @@ The search was read on 2026-11-29 at `gastownhall/gascity` main 3c50c8bcfa9b,
   `pr-review` pack's `mol-pr-merge-only` and `mol-adopt-pr` formulas add when
   they ask the author for more.
 
+## What upstream says of the need
+
+Read on 2026-11-30.
+
+- **A pull request's phases belong in a pack.** `gastownhall/gascity#3177`
+  merged a delivery bead and a pull request phase state machine into Gas
+  City's core on 2026-06-07, and `gastownhall/gascity#3334` reverted it on
+  2026-06-11. A maintainer's comment on #3177 that day gives the reason: "It is
+  a great feature for a pack, but we would like to keep the core SDK as
+  agnostic as possible to work."
+- **A wait on a blocker is not attention.** At `gastownhall/gascity`
+  3c50c8bcfa9b, and unchanged at main 7f092064ee5a, the header comment of
+  `internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`
+  says the dashboard's Needs you selector "EXCLUDES plain dependency-blocked
+  beads", because "a bead waiting on its blocker is working-as-intended
+  queuing, not attention."
+- **The nearest open proposal has no pull request case.**
+  `gastownhall/gascity#3304`, open with changes requested, proposes
+  `gc beads state`, which gives each bead one state and the owner of its next
+  action (`Classify` and `Owner` in `internal/beads/state/classify.go` at the
+  PR's head 07502514cf6d). A bead that other beads block is one state there,
+  `blocked-deps`, owned by `upstream-beads`, and no state names a pull request.
+
 ## What the pack builds, and why
 
-None of these says that one open pull request holds another, so the pack keeps
-its own status vocabulary, `services/gctk/pr/prstatus`, and gives it one more
-value. The value comes from facts the platform already records: bd's `blocks`
-edges, and Gas Town's pending record for whether the bead at the far end of an
-edge owns an open pull request. The pack stores no new state and adds no new
-metadata key. The new label value, the new output keys and the new board kinds
-are each a projection of that read, computed at each read the way the existing
-`status:` and `held:` labels are.
+Nothing above records that one open pull request holds another, and upstream
+keeps a pull request's phases out of its core, so the pack keeps its own status
+vocabulary, `services/gctk/pr/prstatus`, and gives it one more value. The value
+comes from facts the platform already records: bd's `blocks` edges, and Gas
+Town's pending record for whether the bead at the far end of an edge owns an
+open pull request. The pack stores no new state and adds no new metadata key.
+The new label value, the new output keys and the new board kinds are each a
+projection of that read, computed at each read the way the existing `status:`
+and `held:` labels are.
