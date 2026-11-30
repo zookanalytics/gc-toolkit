@@ -267,9 +267,10 @@ reads each of those PRs in full every hour and saves each one that differs from
 the read saved on its bead, which catches within the hour the few changes no
 cheap sign shows, and clears the city's labels off the PRs no live bead owns
 (the net, below). The two are the first of the PR's two loops: they keep each
-PR's saved read current, and the landing order, the second, finds and does its
-work from that read and the store, reading GitHub first only for a merge,
-which has the one-PR update re-read the PR in full
+PR's saved read current, and the landing order, the second, finds its work
+from that read and the store, reading GitHub first for a merge, which has the
+one-PR update re-read the PR in full, and for the gate of an approved PR GitHub
+holds back, which reads the PR's base
 ([The landing order](#the-landing-order)).
 
 These two orders and the landing order run at their set intervals, `pr-poll`
@@ -455,10 +456,11 @@ other reader of GitHub in the city, such as the agents' own `gh` calls. A pass o
 point for each 50 PRs a rig owns, and a rig that owns none asks nothing, so it
 costs 60 points an hour for each rig that owns a PR. A pass of the net costs 1
 or 2 points for each 10 owned PRs, more for a PR whose lists run past a page,
-and 1 point for each page of its label search, once an hour. The landing order
-reads GitHub to learn nothing: a run in which no record owes an act asks
-GitHub nothing, and a merge's re-read costs about 5 points
-([The landing order](#the-landing-order)). So a change to a PR costs about 2
+and 1 point for each page of its label search, once an hour. A run of the
+landing order in which no record owes an act asks GitHub nothing, a merge's
+re-read costs about 5 points, and the read of the base of a PR GitHub holds
+back, once for each gate it files, costs two REST requests and up to three
+points ([The landing order](#the-landing-order)). So a change to a PR costs about 2
 points, the one-PR update that saves it, and each merge about 5 more.
 
 On 2026-11-22 the city's account had 20 open PRs, in all 6 of its rigs. Before
@@ -514,7 +516,9 @@ merge holds it,
 which the GitHub intake's design relies on, and a ruling that lands during the
 re-read is read by the decision under the lock. A re-read that finds the PR
 not ready leaves the saved read corrected, so the next run finds no merge to
-check. Every other act reads of GitHub only what it changes: a withdrawal
+check. The gate for an approved PR GitHub holds back reads what the PR's base
+asks of the merge before it files, since the saved read holds only the PR's
+own side (below). Every other act reads of GitHub only what it changes: a withdrawal
 reads the reviews it dismisses and their threads (below), a send-back and a
 landing fetch the branch they judge, and a label write leaves the PR's labels
 to their writer, which reads them itself. An exception, a ready transition, a
@@ -530,7 +534,7 @@ So a run reads the store six times whatever its records: the marked records,
 every live bead, the beads that carry a ruling's disposition, in one read the
 closed beads their blocks edges name, the store's blocked set, and the closed
 beads the waits name. It reads GitHub only for a merge's re-read, about 5
-points, and for what an act changes. Measured on 2026-11-22, read-only on the
+points, for the base of a PR whose gate it files, and for what an act changes. Measured on 2026-11-22, read-only on the
 gc-toolkit rig's store, with 10 records, 796 live beads and the saved reads in
 the shape the PR watch saves, a run in which no record owed an act took 2.1 to
 2.3 seconds, read the store six times and read GitHub not at all, and its
@@ -624,10 +628,17 @@ created last that holds one for it, a skip aside. The city re-runs no check and
 restarts none, so a check that failed for a cause no code change fixes, or that
 never starts, waits for a person.
 
-- Once the merge's rule for required checks reads every required check passed
-  at the head, it withdraws each red-check gate open on the bead, `pr-fix-unmoved.<n>`, `pr-fix-capped.<n>`,
-  `pr-fix-noncode.<n>` and `pr-check-unreported.<n>` for PR number `<n>`, as
-  moot (`human-gate.sh --retract`), whatever holds the bead.
+- Once GitHub reads the PR `CLEAN` or `UNSTABLE`, which leaves nothing the
+  base requires unmet, it withdraws each red-check gate open on the bead,
+  `pr-fix-unmoved.<n>`, `pr-fix-capped.<n>`, `pr-fix-noncode.<n>`,
+  `pr-check-unreported.<n>` and `pr-merge-blocked.<n>` for PR number `<n>`, as
+  moot (`human-gate.sh --retract`), whatever holds the bead, a `pr-fix` gate
+  only while no required check's newest result failed, since such a result
+  files it. A `pr-fix` gate is also withdrawn once the merge's rule for
+  required checks reads every required check passed at the head. A PR that
+  merges or closes has its red-check gates withdrawn by its record's act,
+  before the bead closes or its exception is recorded, since bd refuses to
+  close a bead a live gate holds.
 - Every other step waits for the record to be pending at the head the
   refinery validated, and for nothing to hold the bead: a merge or rebase hold
   set by hand, or an open human gate. A conversation on the PR holds only its
@@ -650,12 +661,27 @@ never starts, waits for a person.
   action or went stale files `pr-fix-noncode.<n>`, only on an approved PR. An
   unapproved PR waits for its review.
 - An approved PR whose review passed at the head, which GitHub reads
-  `BLOCKED` with no required check reported there but a skip, behind a check
-  suite that has stayed queued with no check runs for ten minutes since GitHub
-  created it, files `pr-check-unreported.<n>`.
+  `BLOCKED` with no required check failing, no ask open on its bead, no post
+  or thread on it waiting on the city, and nothing at its head still running,
+  gets the one step that reads GitHub first. A check suite that has held no
+  check run for ten minutes since GitHub created it counts as one that never
+  starts, and a commit status still pending as running. The act reads the
+  base's rules and its legacy protection, and, where the gate needs them, the
+  commit statuses at the head, the OAuth scopes of the city's token and the
+  workflow files the merge GitHub tested would write. A check the base
+  requires with no run at the head, where a skipped run counts as one, since
+  GitHub counts it as passing, files `pr-check-unreported.<n>`, which names a
+  check suite queued with no check runs only when its app is the one the base
+  names for that check. Otherwise
+  it files `pr-merge-blocked.<n>`, naming what else holds the merge: a
+  required commit status that failed, a review decision other than an
+  approval, review threads a rule requires resolved, or a merge that would
+  write a workflow file no branch holds with a token that lacks GitHub's
+  `workflow` scope, which GitHub refuses. When it finds none of them, the gate
+  says so, names what it checked, and asks for no restart of the checks.
 
-Each gate's message says what the person can do, and that the gate is
-withdrawn once every required check passes at the head. The act takes its
+Each gate's message says what the person can do, and when the gate is
+withdrawn. The act takes its
 place in the shuffled order, under the same 45 and 30 seconds, and its line's
 action names its step: `asked`, `gated` or `withdrawn`. A step that does not
 complete, such as a gate that did not file, records nothing, the next run

@@ -521,8 +521,10 @@ first. Either way the change is a decision on the record, not a drift.
   `gctk pr status` derive a PR's status by the evaluator's one rule from the
   GitHub read the one-PR update saved on the PR's bead and the store as it is
   at the read. Every reader of GitHub draws on one API allowance.
-- **GitHub's data serves three uses in two loops: learning what changed, the
-  saved read the city shows and works from, and the merge's check.** The PR
+- **GitHub's data serves the city in two loops: learning what changed, the
+  saved read the city shows and works from, the merge's check, and what a PR's
+  base asks of its merge, which the gate of an approved PR GitHub holds back
+  names.** The PR
   watch, the first loop, learns which PRs the city owns changed and keeps each
   one's GitHub read saved on its bead. The landing order, the second loop,
   decides each record on that saved read and the store's record of what the
@@ -530,7 +532,9 @@ first. Either way the change is a decision on the record, not a drift.
   evaluator's answer is computed at each read and stored nowhere.
 - **Only the merge checks GitHub before it acts,** since a merge made in error
   puts work on the target, which no run takes back. Every other act reads of
-  GitHub only what it changes.
+  GitHub only what it changes, but the gate of an approved PR GitHub holds
+  back, which reads what the PR's base asks of the merge, since the saved read
+  holds only the PR's own side.
 - **A review, a hold or a change of base that arrives after the merge's re-read
   is not part of the landing order's decision to merge,** even when GitHub
   carries out the merge request after it.
