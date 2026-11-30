@@ -510,7 +510,7 @@ answer it:
   gc bd dep list "$CHANGE" --direction=down --type blocks --json \
       | jq -e --arg c "$CONVERSATION" 'any(.[]; .id == $c)' >/dev/null \
     && gc bd dep remove "$CHANGE" "$CONVERSATION"
-  gc session wake <the refinery>; gc session nudge <the refinery> "Run 'gc prime' to check merge queue and begin processing."
+  gc session wake <the refinery>; gc session nudge <the refinery> "Check the merge queue and begin processing."
   ```
 
   Gas City's reaper removes the tree once the change closes.
