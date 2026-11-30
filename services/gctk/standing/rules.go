@@ -141,8 +141,8 @@ const (
 	AskConversation Ask = "conversation"
 	// AskPullRequest: a bead whose pull request reads needs-review or
 	// needs-attention ([prstatus.NeedsReview], [prstatus.NeedsAttention]). One
-	// that reads waiting-on-pr owes nothing itself and is no ask: it stands
-	// beneath the pull request that holds it ([Reading.Beneath]). One
+	// that reads waiting-on-pr owes nothing itself and is no ask, and
+	// [Reading.Beneath] names each ask it stands beneath. One
 	// whose needs-attention rests only on the human gates and the beads a person
 	// owes that hold it, with no reason of its own beside them
 	// ([prstatus.OwnAttention], [prstatus.RenderOwnAttention]), is no ask while
