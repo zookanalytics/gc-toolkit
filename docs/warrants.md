@@ -145,7 +145,7 @@ no warrant.
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, rebases a rejected branch, and at the handoff detaches the tree
   and deletes its branch.
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 20dfdcfb68ef and
+- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa9b and
   `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup`: no end
@@ -775,9 +775,8 @@ no warrant.
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
-  dispatch lock, the title token, the cap and
-  `doctor/check-armed-dispatch-owed` retire. `gctk bead wait` then slings in
-  place of its arm, and its outcomes stay as its callers name them.
+  dispatch lock, the title token and the cap retire. `gctk bead wait` then
+  slings in place of its arm, and its outcomes stay as its callers name them.
 
 ## Feedback patterns
 
@@ -849,7 +848,7 @@ no warrant.
     each run as one event, whose newest is what doctor found last
     ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)).
     So this entry covers the patrol finding alone.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main ffd9f6b0cb68.
+- **Verified.** 2026-11-28, at `gastownhall/gascity` main 6dce31bbb68e.
 - **Retires when.** Gas City ships a keyed problem record: one record per key,
   which a recurrence finds and updates and which stays until it is resolved.
 

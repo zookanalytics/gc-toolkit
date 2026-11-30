@@ -124,6 +124,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk bead park <bead> ("<text>" [--body <text>] \| --waiting-on <bead>)` | agent | hold everything under a bead that has not started behind one blocker that says why, and leave work in flight running | bd's defer holds the bead itself, and its children only while a date it names is in the future, and releases on that date or a person's undefer, never on a condition, and never one bead alone ([the search](../specs/tk-1tfzr71.226/gas-city-search.md#park-bds-deferred-status-and-its-gates)). A park composes bd's own gate: it files a plain gate titled with why the bead is parked and what releases it, born with its `blocks` edge, so bd holds the whole subtree, and closing the gate releases it. It adds what bd does not: it refuses a bead in flight, whose own edge would hold its merge and its close, finds the gate an earlier park filed under the same title, and says what the park holds and what it leaves running. |
 | `gctk bead place <bead> (--under <parent> [--shift <±n>] \| --standalone) [--route <rig>/<pool>] [--on <formula>]` | agent | place a bead held for placement: its parent or none, its dispatch, then the lift of its `hold:mayor` | `gc sling` reads no hold, so a sling leaves `hold:mayor` on, and no write of Gas City's both dispatches a bead and lifts its hold ([the search](../specs/tk-1tfzr71.226/gas-city-search.md#place-gc-sling-and-the-deferred-dispatch-arm)). The verb makes the native writes in one order, each taking its exit: the route's clear, the parent, the priority, the sling or, while a wait holds the bead, the arm, then the lift with its note in one write, so a dispatch that fails leaves the bead in the queue, and a run again after a stop finishes the placement without a second run. |
 | `gctk bead takeaway <bead> <text> [--waiting-on <bead>]... [--no-wait] [--release]` | agent, hook | record the one line a bead's handling concluded and whether anything still waits on it, and with `--release` stop the bead, or send it on to a pool (`--route`) or a named agent (`--assign`) | No bd field or Gas City key holds a one-line conclusion with its writer, and no primitive takes a bead out of play whole ([the search](../specs/tk-1tfzr71.220/gas-city-search.md)). bd's guarded update, Gas City's run cancel through `run-cancel.sh`, a plain `gc sling` that pours the pool's default formula, the immediate nudge and the session list each cover one part, and the verb composes them in the order that keeps a stop safe: the arm removed first, then the headline and the release in one update guarded on the status and the assignee it read, the wait edges, the run's end, then the sling. A refused guard is read again to settle which change it met: a bead closed since keeps its disposition and takes the headline alone, and any other change leaves the bead with whoever holds it now, with nothing written. A claim a live session holds is never taken, and its holder is asked to give the bead back. A route is refused before any write while the releasing session holds a step of a run that already works the bead on the formula the route pours, because Gas City starts no second live run of a formula on a bead and the release leaves that session's own run to close its own chain ([the search](../specs/tk-1tfzr71.255/gas-city-search.md#the-live-run-a-route-meets)). Each wait is a `blocks` edge, and a headline with neither a wait nor `--no-wait` reads as a hold on prose ([component-model.md](component-model.md), I1). |
+| `gctk bead carrier <bead>` | hook | the open bead that carries a bead's work now, through the duplicates and supersedes edges its disposition wrote | bd writes such an edge when it closes a bead as a duplicate or superseded (`bd duplicate`, `bd supersede`, and the pack's disposition writer `bead-rehome.sh`), and no read of bd's or Gas City's follows a chain of them to the bead that carries the work ([the search](../specs/tk-qjdt90g.12/gas-city-search.md)). The walk is one definition, for the failure-tracker lookup in `preexisting-failure.sh` and for the trackers a pre-existing mark names. |
 | `gctk priority shift <bead> <±n>` | agent | raise or lower a bead against what it follows, and re-rank the queue, in one act | The native surface writes only an absolute priority, which carries no intent term, so the next settle reads it as drift and overwrites it. The stored shift is that term ([steering.md](steering.md#the-rule)). Its callers are sittings and the po. |
 | `gctk priority settle <bead>` | hook | give a bead the priority of what it follows before anything claims or pours it | A pour copies a bead's priority once, so the bead carries its derived priority before the pour. The pack's own writers run it before they make a bead claimable: filing follow-up work, a sling, a release, and a placement. |
 | `gctk priority reconcile` | order | re-settle the queued beads after raw writes no writer saw | The backstop of the shape the pack ships, ported and never replaced: the settle in the pack's writers, a rig-scoped pass every fifteen minutes that reads the queue and never the whole store, one lock per store, and the stored shift ([steering.md](steering.md#the-pass)). |
@@ -144,6 +145,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk epic create <title>` | agent | file an epic with its contract, each field in its own key | bd's create checks hold no issue type to a metadata key, so nothing native refuses an epic filed with no hypothesis, which [epics.md](epics.md) makes the one hard gate on an epic. The verb refuses such an epic, files the contract in the create itself, and, under an epic, files a Delivery, which carries no contract. |
 | `gctk epic unweighed [--rig <rig>]` | agent | each close and each latest shift of a rig's epics that no portfolio sync has weighed, oldest first | bd keeps only an epic's latest ruling in its keys, and its audit history keeps no ruling a read can rely on: the proxied store Gas City gives a new rig records each write with neither the row it found nor the fields it set ([the search](../specs/tk-h63alox/gas-city-search.md)). So the epic review stamps a shift's time in a key a later ruling leaves standing, the po's sync note marks each epic it weighs with the time the verb read the epics, which the verb prints first, and the verb answers each epic by its own mark, from one read of the rig's epics, leaving out each Delivery as the epic-close doctor reads one. A store that does not answer stops it, so a sync never weighs a list it could not read. Its caller is the po's portfolio sync. |
 | `gctk rig test`, `lint`, `typecheck`, `setup`, `build` | agent, hook | run a rig's check and record its result at the commit, or read that record | One consistent surface that simplifies an agent's logic, caches each result at its commit, and processes every check the same way. |
+| `gctk rig pre-existing <check> --bead <bead> (--record <json> \| --commit <sha> --tracker <bead>...)` | agent, hook | mark a recorded fail of a check as red on the target too, carried by its trackers, or ask whether a bead's mark holds the fail its caller read at HEAD | A record says what a command did at a commit and never whose failure it is, and nothing in Gas City or bd records that a failing check is a known failure of the target, or answers for it later ([the search](../specs/tk-qjdt90g.12/gas-city-search.md)). The verb keeps that judgment beside the records it excuses: a mark holds only at its commit, for the very fail it judged, which a question takes from its caller and does not read again, and while a tracker it names is open, which it reads by `bead carrier`'s walk, so a tracker that closed, or a fold that moved the failure, is a store read and not something the marking agent must remember. Its writer refuses a tracker that is not open. The self-review step and the refinery's handle-failures mark, and the self-review's exit condition and a review's evidence ask. |
 | `gctk rig serve` | agent, hook | run a copy of the rig's UI from a checkout, with no address for a demo capture or at an address of its own for a person, report its state, or stop it | Gas City supervises a declared service under the supervisor's origin, one process per name, and runs no app instance from a worktree on a port of its own ([the search](../specs/tk-rymdhac/gas-city-search.md#a-copy-of-a-rigs-ui)). The verb serves both consumers on one path, running the copy as the pack's demo capture runs it, inside its sandbox for a rig whose app reads the city, and ends the copy's whole process group with the copy, at the caller's stop, or through Gas City's orphan sweep once the caller's session has ended. |
 | `gctk review checks` | hook, order | which checks gate a change at a commit, with the rig's index laid over the pack's | Gas City's formula check loop runs a check script and iterates, and holds no review checks. The check index and its rig overlay are the feature. The review formula's steps read it at the reviewed commit, a lane for its own row and triage for the whole index, and the merge cadence reads it for the lanes a change needs before it dispatches them or lands the change. The loop's shape is the review-lane member's design. |
 | `gctk review guidance <check>` | hook | the rig's guidance for a check at the reviewed commit, or the guidance a change edits | Part of the check index: a rig's guidance, read at the commit under review rather than the one checked out. |
@@ -185,7 +187,8 @@ What each noun owns:
   decides whether they retire onto the bead's notes or stay with a warrant.
   A park, a placement and a wait write only native state and the arm: a gate
   with its `blocks` edge, a wait's `blocks` edge, a parent, a dispatch, a note,
-  and a label's add or lift.
+  and a label's add or lift. The carrier reads only native state: the
+  duplicates and supersedes edges a disposition closes a bead with.
 - **`priority`:** the derivation, which is a bead's shift and the computed bd
   priority of every bead that follows another, its poured workflow's included.
   The field itself is bd's. The derivation is a feature: work takes the
@@ -215,8 +218,9 @@ What each noun owns:
   the ruling's keys, the shift's time and each sync's mark there.
 - **`rig`:** actions specific to, or on, the rig an agent works in. The check
   records are the first: the records under the rig clone's git common
-  directory, and their copies on beads. Beside them is the record of each copy
-  of the rig's UI that runs.
+  directory, their copies on beads, and the pre-existing marks on beads that
+  excuse a recorded fail. Beside them is the record of each copy of the rig's UI
+  that runs.
 - **`seed`:** the rendered audit under `generated/seed-audit/`.
 - **`review`:** a review run's result on the bead that owns a PR, in
   `review_results`, which the pr domain's evaluator reads through its reading
@@ -717,13 +721,12 @@ The status rests on these answers.
 - **Which of its own waits are pending?** These are the waits on the bead
   itself that have not landed. A caller that asks what a bead records it waits
   on, what still holds its close, or whether its own work sits on another bead
-  asks this: a takeaway's waits and its route guard, and the check that a wait
-  is an edge. An ancestor's park answers none of them, because the work it
-  holds is still the bead's own.
+  asks this: a takeaway's waits and its route guard. An ancestor's park answers
+  none of them, because the work it holds is still the bead's own.
 - **When did the last wait that applies to it land?** This is the latest close
   among the waits the rule for where its work is applies: its own, and for work
   that has not started each live ancestor's too. A caller that ages the time
-  since nothing held a bead, as the check on owed dispatches does, reads it.
+  since nothing held a bead reads it.
 
 No surviving intent maps to `waits`. It exists to prove that one rule can live
 in one place, so its defense is its own. `waits` computes no wait itself. It
@@ -911,9 +914,7 @@ why a reader must know it, and the work that retires it.
   it are declared in `takeaway`, whose `bead takeaway` writes them, but shell
   reads them itself, spelling each key, against rules 1 and 6:
   `bead-context.sh`, the `converse-recheck-premise` skill's close,
-  `doctor/check-claim-advancing` and `doctor/check-root-advancing`, which count
-  a headline as a hold on purpose, `doctor/check-wait-is-an-edge`, which reads
-  the headline as a hold marker through `lifecycle/lifecycle.toml`'s `[holds]`,
+  `doctor/check-root-advancing`, which counts a headline as a hold on purpose,
   and the liveness recheck, which tk-1tfzr71.174 retires. `gctk lifecycle
   --takeaway` can also write the keys. So the keys stay registered in
   `lifecycle/lifecycle.toml`. tk-1tfzr71.216
