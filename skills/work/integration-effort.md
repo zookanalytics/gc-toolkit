@@ -79,15 +79,19 @@ SUMMARY=$(gc bd --rig <rig> create "summary: the PR for <what the effort deliver
 gc bd --rig <rig> update "$LANDING" --assignee <rig>/<binding>.refinery \
   || { echo "$LANDING is not handed to the refinery; dispatching nothing" >&2; exit 1; }
 
-# 7. Sling each bead of the effort, or arm it when it waits on other work, and
-# sling a stage with --merge mr. Arm the summary task on mol-polecat-report: it
-# runs once the effort's beads have landed, and once it closes, the refinery
-# takes the landing bead and opens the PR with the summary it wrote.
+# 7. Sling each bead of the effort, and sling a stage with --merge mr. A bead
+# that waits on other work starts by itself once that lands (the waits skill),
+# and so does the summary task, on mol-polecat-report, once the effort's beads
+# have landed. Once it closes, the refinery takes the landing bead and opens
+# the PR with the summary it wrote. Each such wait passes --operator-routed,
+# because the operator routed the effort and a bead with no epic shows it
+# nowhere.
 gc sling <rig>/<binding>.polecat "$WORK"
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead arm "$SUMMARY" --target <rig>/<binding>.polecat --on mol-polecat-report \
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start \
+  --operator-routed --on mol-polecat-report \
   --reason "writes the PR summary of $LANDING once the effort's beads land"
 ```
 
@@ -103,10 +107,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
    deferred-dispatch order cannot sling it first: the order clears an arm once
    it has sent the bead.
 3. When the block refuses, file a fresh summary task by step 5 with the bead
-   among its waits, which makes the landing bead wait on it too, and arm it as
-   in step 7. A summary task that has been dispatched may already have read the
-   branch, and one whose beads have all closed may still be slung by a run of
-   that order that read it as ready before the wait was added.
+   among its waits, which makes the landing bead wait on it too, and set it to
+   start as in step 7. A summary task that has been dispatched may already
+   have read the branch, and one whose beads have all closed may still be
+   slung by a run of that order that read it as ready before the wait was
+   added.
 4. Then sling the bead.
 
 ```bash
@@ -127,8 +132,9 @@ PR as a rework or a supplement (the prs skill).
 
 When several beads need one input before any can produce mergeable work, such
 as a decisions doc or a spec, file it as the effort's first bead. It lands on
-the branch like any bead. Give each bead that needs it a `blocks` edge on it,
-and arm those beads in step 7 rather than sling them.
+the branch like any bead. In step 7, make each bead that needs it wait on it and
+start by itself once it lands (the waits skill, with `--operator-routed` as in
+step 7), rather than sling them.
 
 ## Bring the effort's branch current
 

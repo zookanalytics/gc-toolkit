@@ -223,18 +223,18 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
   `gc.execution_routed_to` on it. A pool takes work only that way. Never send a
   pool the bead itself, with `--no-formula` or a `gc.routed_to` written by
   hand. A bare route is how a named agent takes its work, as Send a bead to a
-  named agent says. Arming the bead (`gctk bead arm`, the waits skill) has the
-  deferred-dispatch order sling it once nothing holds it. Send it one way, and
-  disarm an armed bead before you send it another. Any two start two workers
-  on one branch.
+  named agent says. A bead set to start by itself once its wait lands (the
+  waits skill) is sent then. Send it one way, and stop a bead set to start by
+  itself (`gctk bead disarm`, the waits skill) before you send it another. Any
+  two start two workers on one branch.
 - **Release its wait first.** On `mol-polecat-work`, a worker's first step
   builds nothing that still waits. It re-arms a bead with an open blocker to be
   sent again when the blocker closes, and it ends the run on a bead that
   carries a `merge_result` as finished. Release the wait (the waits skill),
   then send. `mol-design-convoy`'s first step does not check, so never sling it
-  onto a subject that still waits: arm the subject with
-  `--on mol-design-convoy` instead (the waits skill). The arm carries no var,
-  so the run it starts takes the formula's defaults.
+  onto a subject that still waits: have the subject start by itself on it
+  instead, with `--then start --on mol-design-convoy` (the waits skill). That
+  start carries no var, so the run it starts takes the formula's defaults.
 
 ### In a sitting, decide which bead is the work
 
@@ -487,7 +487,6 @@ all of this in order (the waits skill):
 In a sitting it runs before the sign-off, with `--successor <conversation>`
 (the converse-settle step).
 
-A bead that needs no work only once another bead lands is not closed now. Make
-it wait on that bead, and arm `mol-validate-close` to run when that bead closes
-(the waits skill): the run checks the bead then, and closes it or asks a
-person.
+A bead that needs no work only once another bead lands is not closed now. Have
+it checked and closed once that bead lands (the waits skill): the check runs
+then, and closes the bead or asks a person.

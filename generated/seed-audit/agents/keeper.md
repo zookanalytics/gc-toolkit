@@ -342,17 +342,19 @@ sending work.
 ## Dispatched work is file-and-forget
 
 The default after `gc sling` is file-and-forget: the bead is the contract, and
-nothing here reads it again. A follow-up that is BLOCKED on another bead takes an
-edge (the `waits` skill). It takes an arm as well when the work skill's intake
-rule lets you send it now:
+nothing here reads it again. A follow-up that is BLOCKED on another bead waits on
+it, and starts by itself once it lands (the `waits` skill):
 
 ```
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead arm <bead> \
-    --target <rig>/<agent> --reason "waits for <blocker>"
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then start --route <rig>/<pool> --reason "<why it waits>"
 ```
+
+When the work skill's intake rule leaves the follow-up for the operator to
+place, the command says so, and `--then placement` has it wait for their
+placement instead.
 
 A blocked follow-up never takes a watcher. A watch held in your context is a
 dispatch invisible to everyone else and gone when the session ends.

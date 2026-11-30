@@ -743,8 +743,10 @@ no warrant.
   verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed` every
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
-  the `gc.dispatch_when_ready` keys, and
-  [deferred-dispatch.md](deferred-dispatch.md).
+  `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
+  writes for a start or a validating closer, and writes a wait onto a bead
+  armed already under that bead's dispatch lock, the `gc.dispatch_when_ready`
+  keys, and [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once
@@ -768,13 +770,16 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 20dfdcfb68ef, with
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 7f092064ee5a, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
-  dispatch lock, the title token and the cap retire.
+  dispatch lock, the title token and the cap retire. `gctk bead wait` then
+  slings in place of its arm, takes the wait alone on a bead any live run
+  sends, since the wait then holds that run, and its outcomes stay as its
+  callers name them.
 
 ## Feedback patterns
 

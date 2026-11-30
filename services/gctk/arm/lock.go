@@ -12,8 +12,10 @@ import (
 )
 
 // The dispatch lock: one flock(2) per armed bead, held by gctk bead arm, gctk
-// bead disarm and each step the start takes on the bead, so no arm or disarm
-// lands while a start sends the bead, and no two starts send it. The bead's id
+// bead disarm, each step the start takes on the bead, and gctk bead wait while
+// it writes a wait onto a bead armed already (package wait, through Locked), so
+// no arm, disarm or wait lands while a start sends the bead, and no two starts
+// send it. The bead's id
 // names its store by its prefix, so one file per id is one per store and bead.
 // The file lives in Locks, the city's .gc/runtime/packs/gc-toolkit, as
 // dispatch-<bead>.lock, and while the lock is held it names its holder: the
@@ -47,6 +49,19 @@ func (a *Arms) lockWaiting(id string) (func(), error) {
 		return nil, fmt.Errorf("%s's dispatch lock is held by %s, so a start is sending it; nothing was written, and the call can run again once it finishes", id, holder)
 	}
 	return release, nil
+}
+
+// Locked runs act while it holds the bead's dispatch lock, taken as arm and
+// disarm take it, so no start sends the bead while act reads and writes it. A
+// lock still held once the wait has passed is an error that names its holder,
+// and act does not run.
+func (a *Arms) Locked(id string, act func() error) error {
+	release, err := a.lockWaiting(strings.TrimSpace(id))
+	if err != nil {
+		return err
+	}
+	defer release()
+	return act()
 }
 
 // takeLock takes the bead's lock, trying again for up to wait while another

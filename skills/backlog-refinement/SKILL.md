@@ -149,11 +149,10 @@ Check before you propose:
   - another bead's landing may end its job;
   - it cannot go until the operator answers or acts.
 
-  The bead it waits on is open. One in another rig's store takes a human gate
-  in place of the edge, as the `waits` skill says. Work that goes on once that
-  bead lands is placed as any other bead, so its row names the epic too. Work
-  whose job that landing may end needs no epic, because the validating closer
-  checks it then.
+  The bead it waits on is open, in this rig or another. Work that goes on once
+  that bead lands is placed as any other bead, so its row names the epic too.
+  Work whose job that landing may end needs no epic, because the validating
+  closer checks it then.
 
   A bead that waits on the operator was ruled on already. It waits for
   something only they can give, such as a decision, an approval or a path. It
@@ -286,12 +285,12 @@ A graduation runs in this order, each write taking its exit:
    started.
 
 A wait runs through the `waits` skill. Work that goes on once the bead it waits
-on lands takes that skill's edge ("Make a bead wait on other work"), then its
-placement. The placement arms it while the edge holds it. Work whose job that
-landing may end takes the close brief, the edge and the arm of "Have a bead
-checked and closed once other work lands", then the lift of its hold that
-section gives. A bead that waits on the operator takes the human gate of "Wait
-on a person", whose message says what they owe, then its placement. The
+on lands waits for placement as well ("Make a bead wait on other work", with
+`--then placement`), then takes its placement, which sets it to start once the
+wait lands. Work whose job that landing may end is checked and closed then
+("Have a bead checked and closed once other work lands"), which also takes it
+out of the queue. A bead that waits on the operator takes the human gate of
+"Wait on a person", whose message says what they owe, then its placement. The
 placement arms it while the gate holds it and lifts its hold, so it leaves the
 queue and shows on the operator's board as something they owe. It starts once
 they clear the gate.

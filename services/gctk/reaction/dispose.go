@@ -291,18 +291,12 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			}
 		}
 		if admit == "" {
-			parents, err := subject.Parents()
+			why, err := Admitted(subject)
 			if err != nil {
 				return out, fmt.Errorf("could not read %s's parent (%v), so intake cannot decide; nothing was written", d.Bead, err)
 			}
-			anchor, failure := raw(anchorKey, subject), raw(failureKey, subject)
-			switch {
-			case len(parents) > 0:
-				admit, admitWhy = "member", "a member of "+parents[0]
-			case anchor != "":
-				admit, admitWhy = "pr-finishing", "PR-finishing work of "+anchor
-			case failure != "":
-				admit, admitWhy = "tracker", "the tracker of "+failure+", a failure on a base branch"
+			if why != "" {
+				admit, admitWhy = "row", why
 			}
 		}
 		if admit != "" {
@@ -530,6 +524,29 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		r.say("intake wrote the hold:mayor label on %s", d.Bead)
 	}
 	return out, nil
+}
+
+// Admitted is why intake admits the bead to a pool by what its own row shows,
+// empty when the row shows none of intake's cases (docs/steering.md, "The
+// intake rule"): a member of an epic, by a parent-child parent, PR-finishing
+// work, by anchor_bead, or the tracker of a failure on a base branch, by
+// failure_key. The cases a row cannot show, a confirmed emergency and work the
+// operator routed, are each caller's own. A parent that does not decode is an
+// error, since intake cannot decide without it.
+func Admitted(r *ledger.Record) (string, error) {
+	parents, err := r.Parents()
+	if err != nil {
+		return "", err
+	}
+	switch anchor, failure := raw(anchorKey, r), raw(failureKey, r); {
+	case len(parents) > 0:
+		return "a member of " + parents[0], nil
+	case anchor != "":
+		return "PR-finishing work of " + anchor, nil
+	case failure != "":
+		return "the tracker of " + failure + ", a failure on a base branch", nil
+	}
+	return "", nil
 }
 
 // closeExit hands the subject to a validating closer and never closes it: the

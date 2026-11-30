@@ -83,6 +83,7 @@ var pkgLayer = map[string]struct {
 	"standing":                 {layer: domain},
 	"standing/person":          {layer: domain},
 	"takeaway":                 {layer: domain},
+	"wait":                     {layer: domain},
 	"waits":                    {layer: domain},
 	"internal/cli":             {layer: command},
 	"cmd/gctk":                 {layer: binary},
