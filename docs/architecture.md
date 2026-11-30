@@ -522,9 +522,8 @@ first. Either way the change is a decision on the record, not a drift.
   GitHub read the one-PR update saved on the PR's bead and the store as it is
   at the read. Every reader of GitHub draws on one API allowance.
 - **GitHub's data serves the city in two loops: learning what changed, the
-  saved read the city shows and works from, the merge's check, and what a PR's
-  base asks of its merge, which the gate of an approved PR GitHub holds back
-  names.** The PR
+  saved read the city shows and works from, and what an act reads before it
+  acts.** The PR
   watch, the first loop, learns which PRs the city owns changed and keeps each
   one's GitHub read saved on its bead. The landing order, the second loop,
   decides each record on that saved read and the store's record of what the
