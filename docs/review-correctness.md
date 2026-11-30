@@ -174,9 +174,9 @@ defect only on a line some test executes.
   as `assets/scripts/notification-wisp-reap.sh` does, never from a `<<<`
   here-string. Under disk pressure bash cannot write the temp file behind a
   large here-string, so the loop runs zero times and the caller reports nothing
-  found, and no detector flags the shape. A suite reproduces that by running
-  the script with `BASH_COMPAT=50`, which has bash stage every here-string in a
-  temp file, under `ulimit -f 0` with SIGXFSZ ignored, as `no_temp_files` in
+  found, and no detector flags the shape. A suite reproduces that failure by
+  running the script under test with `BASH_COMPAT=50` exported, SIGXFSZ ignored
+  and `ulimit -f 0`, as `no_temp_files` in
   `doctor/check-root-advancing/run.test.sh` does. A helper whose side effects
   the caller needs answers in a variable instead of on stdout, as
   `mktemp_tracked` in `assets/scripts/queue-priority.sh` answers in `REPLY`.
