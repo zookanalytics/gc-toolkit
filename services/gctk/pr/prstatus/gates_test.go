@@ -384,8 +384,7 @@ func decision(id string) person.Blocker {
 // gates it keeps apart, wherever they hold the root: on it, or behind a bead it
 // waits on. An open pull request it reaches is a pull request the root waits on,
 // whatever that pull request's state, and the walk does not look past it, so a
-// gate or a bead a person owes behind it holds that pull request alone. A merge
-// anchor whose pull request is not open is walked as any other bead.
+// gate or a bead a person owes behind it holds that pull request alone.
 func TestHoldingOwed(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
