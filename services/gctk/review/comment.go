@@ -11,27 +11,37 @@ import (
 // judged, carrying each lane's verdict, approvals included, each finding the
 // lane raised and how the round ruled it, and each ask the round took. Each
 // point's answer says what the head carries for it: the commit that fixes it
-// and the head that carries the commit, or that the head carries no change for
-// it. The comment opens with its mark, which names the run and the head, so a
-// retry finds the comment and edits it rather than posting a second.
+// and the head that carries the commit, that the PR's summary carries its fix,
+// or that the head carries no change for it. The comment opens with its mark,
+// which names the run and the head, so a retry finds the comment and edits it
+// rather than posting a second.
+//
+// GitHub refuses a comment over 65,536 characters, which no retry of the post
+// gets past, so the post cuts a comment longer than commentLimit (Fit), and
+// `gctk review comment` prints it whole.
+
+// commentLimit is the most bytes the head's comment takes. A character is
+// never fewer than one byte, and the writer of the city's posts adds the
+// city's mark after the comment.
+const commentLimit = 60000
 
 // Mark is the line that opens the comment of the run root at head.
 func Mark(root, head string) string {
 	return fmt.Sprintf("<!-- gc:review-run %s %s -->", root, head)
 }
 
-// Comment is the comment for iteration n of the run: its head's checks, their
-// findings and the round's rulings, and the asks the round took, with asks
-// naming the ones on the bead. It is "" when the iteration has nothing to
+// Comment is the whole comment for iteration n of the run: its head's checks,
+// their findings and the round's rulings, and the asks the round took, with
+// asks naming the ones on the bead. It is "" when the iteration has nothing to
 // answer: no lane ran there and the round took no ask.
 func Comment(run *Run, n int, asks []Ask) string {
 	it := run.Iterations[n]
 	if it == nil || it.Triage == nil || it.Repair == nil {
 		return ""
 	}
-	rp := it.Repair
+	round, pushed := it.Repair.Rulings, it.Repair.Pushed
 	var askRulings []Ruling
-	for _, r := range rp.Rulings {
+	for _, r := range round {
 		if r.Ask != "" {
 			askRulings = append(askRulings, r)
 		}
@@ -42,7 +52,7 @@ func Comment(run *Run, n int, asks []Ask) string {
 	head := it.Triage.Head
 	var b strings.Builder
 	fmt.Fprintln(&b, Mark(run.Root, head))
-	fmt.Fprintf(&b, "**Review at `%s`**: %s\n\n", short(head), summary(it, run.Shadow))
+	fmt.Fprintf(&b, "**Review at `%s`**: %s\n\n", short(head), summary(it))
 	for _, ln := range it.Lanes {
 		if ln.NeedsYou != "" {
 			fmt.Fprintf(&b, "**Needs you (%s):** %s\n\n", ln.Check, oneLine(ln.NeedsYou))
@@ -51,6 +61,9 @@ func Comment(run *Run, n int, asks []Ask) string {
 	for _, ln := range it.Lanes {
 		if ln.Visual != "" {
 			fmt.Fprintf(&b, "%s Visual: %s\n\n", ln.Check, visualLine(ln))
+		}
+		if ln.Covered != "" {
+			fmt.Fprintf(&b, "<details><summary>%s: what the check covered</summary>\n\n%s\n\n</details>\n\n", ln.Check, ln.Covered)
 		}
 	}
 	if len(it.Lanes) > 0 {
@@ -61,7 +74,7 @@ func Comment(run *Run, n int, asks []Ask) string {
 			if g == "" {
 				g = "none"
 			}
-			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", ln.Check, ln.Verdict, g, tally(ln, rp))
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", ln.Check, ln.Verdict, g, tally(ln, round))
 		}
 		fmt.Fprintln(&b)
 	}
@@ -76,8 +89,8 @@ func Comment(run *Run, n int, asks []Ask) string {
 				grade = "ungraded"
 			}
 			fmt.Fprintf(&b, "- **%s** (%s, `%s`): %s\n", f.ID, grade, f.Locus, oneLine(f.Message))
-			r, ok := rulingOf(rp, func(r Ruling) bool { return r.rulesFinding(ln.Check, f.ID) })
-			fmt.Fprintf(&b, "  - %s\n", answer(r, ok, rp, run.Shadow))
+			r, ok := rulingOf(round, func(r Ruling) bool { return r.rulesFinding(ln.Check, f.ID) })
+			fmt.Fprintf(&b, "  - %s\n", answer(r, ok, pushed))
 		}
 		fmt.Fprintln(&b, "\n</details>")
 		fmt.Fprintln(&b)
@@ -92,7 +105,7 @@ func Comment(run *Run, n int, asks []Ask) string {
 					what = fmt.Sprintf("%s (%s)", oneLine(a.Reason), r.Ask)
 				}
 			}
-			fmt.Fprintf(&b, "- %s: %s\n", what, answer(r, true, rp, run.Shadow))
+			fmt.Fprintf(&b, "- %s: %s\n", what, settles(answer(r, true, pushed), r))
 		}
 		fmt.Fprintln(&b)
 	}
@@ -100,9 +113,28 @@ func Comment(run *Run, n int, asks []Ask) string {
 	return b.String()
 }
 
+// Fit is body, the comment of iteration n of the run root, as the post puts it
+// on the PR: whole when it fits within commentLimit, and otherwise cut at the
+// last line that ends within it, under its mark a line that says so and names
+// the call that prints it whole.
+func Fit(body, root string, n int) string {
+	if len(body) <= commentLimit {
+		return body
+	}
+	mark, rest, _ := strings.Cut(body, "\n")
+	note := fmt.Sprintf("**This comment is cut at the size GitHub allows.** `gctk review comment %s --iteration %d` "+
+		"prints it whole.\n\n", root, n)
+	rest = strings.ToValidUTF8(rest[:commentLimit-len(mark)-1-len(note)], "")
+	if i := strings.LastIndexByte(rest, '\n'); i >= 0 {
+		rest = rest[:i+1]
+	}
+	return mark + "\n" + note + rest
+}
+
 // summary is the comment's first sentence: each lane's verdict, and what the
-// round did.
-func summary(it *Iteration, shadow bool) string {
+// round did, with the points fixed in the PR's summary alone counted apart
+// from the ones a commit fixes.
+func summary(it *Iteration) string {
 	var lanes []string
 	for _, ln := range it.Lanes {
 		v := "approved"
@@ -116,19 +148,25 @@ func summary(it *Iteration, shadow bool) string {
 		ran = strings.Join(lanes, ", ")
 	}
 	count := map[string]int{}
+	inSummary := 0
 	for _, r := range it.Repair.Rulings {
+		if r.Ruling == RulingMustFix && r.Commit == "" && r.Summary {
+			inSummary++
+			continue
+		}
 		count[r.Ruling]++
 	}
 	var did []string
 	if c := count[RulingMustFix]; c > 0 {
 		switch {
-		case shadow:
-			did = append(did, fmt.Sprintf("would fix %d (a shadow run changes nothing)", c))
 		case it.Repair.Pushed != "":
 			did = append(did, fmt.Sprintf("fixed %d in `%s`", c, short(it.Repair.Pushed)))
 		default:
 			did = append(did, fmt.Sprintf("ruled %d must-fix", c))
 		}
+	}
+	if inSummary > 0 {
+		did = append(did, fmt.Sprintf("fixed %d in the PR's summary", inSummary))
 	}
 	for _, k := range []struct{ ruling, word string }{
 		{RulingDeclined, "declined"}, {RulingDeferred, "deferred"}, {RulingAnswered, "answered"}, {RulingQuestion, "put to you"},
@@ -178,13 +216,13 @@ func grades(ln Lane) string {
 }
 
 // tally is a lane's findings by how the round ruled them.
-func tally(ln Lane, rp *Repair) string {
+func tally(ln Lane, round []Ruling) string {
 	if len(ln.Findings) == 0 {
 		return "none"
 	}
 	count := map[string]int{}
 	for _, f := range ln.Findings {
-		r, ok := rulingOf(rp, func(r Ruling) bool { return r.rulesFinding(ln.Check, f.ID) })
+		r, ok := rulingOf(round, func(r Ruling) bool { return r.rulesFinding(ln.Check, f.ID) })
 		if !ok {
 			count["unruled"]++
 			continue
@@ -200,53 +238,72 @@ func tally(ln Lane, rp *Repair) string {
 	return strings.Join(out, ", ")
 }
 
-// answer is one point's answer: its ruling, and what the head carries for it.
-func answer(r Ruling, ok bool, rp *Repair, shadow bool) string {
+// answer is one point's answer: its ruling, and what the head carries for it,
+// where pushed is the head the round pushed.
+func answer(r Ruling, ok bool, pushed string) string {
 	if !ok {
 		return "Not ruled."
 	}
-	reason := oneLine(r.Reason)
-	switch r.Ruling {
-	case RulingMustFix:
-		switch {
-		case shadow:
-			return "Must fix, and a shadow run fixes nothing: " + reason
-		case rp.Pushed != "":
-			return fmt.Sprintf("Fixed by `%s`, which `%s` carries: %s", short(r.Commit), short(rp.Pushed), reason)
-		default:
-			return fmt.Sprintf("Fixed by `%s`: %s", short(r.Commit), reason)
-		}
-	case RulingDeclined:
-		return "Declined, and the head carries no change for it: " + reason
-	case RulingDeferred:
-		return "Deferred to work of its own once this PR lands: " + reason
-	case RulingAnswered:
-		return "Answered: " + reason
-	case RulingQuestion:
-		if r.Gate == "" {
-			return "A question for you: " + reason
-		}
-		return fmt.Sprintf("Put to you through %s: %s", r.Gate, reason)
-	}
-	return fmt.Sprintf("Ruled %s: %s", r.Ruling, reason)
+	return r.Answer(pushed)
 }
 
-// visualLine says what kind of visual a demo verdict rests on: its modality,
-// with a repo-artifact read as author-committed, since a committed visual is
-// what an author recorded and not a capture of the reviewed commit, and the
-// modality a fallback stands in for.
+// settles is an ask's answer with what its ruling says of the question the
+// ask's post settles, the answer as it is when the post settles none.
+func settles(answer string, r Ruling) string {
+	switch {
+	case r.Settles == "":
+		return answer
+	case r.Moot:
+		return fmt.Sprintf("%s The post makes the question at %s moot.", Punctuated(answer), r.Settles)
+	}
+	return fmt.Sprintf("%s The post settles the question at %s.", Punctuated(answer), r.Settles)
+}
+
+// Punctuated is s with a full stop at its end when it ends with no mark that
+// ends a sentence, so a sentence can follow it.
+func Punctuated(s string) string {
+	s = strings.TrimRight(s, " ")
+	if s == "" || strings.ContainsAny(s[len(s)-1:], ".!?") {
+		return s
+	}
+	return s + "."
+}
+
+// visualLine says what visual a demo verdict rests on and where the PR
+// carries it: its modality, linked to the comment that delivered it, or, for a
+// visual the verdict found warranted and the PR does not carry, that none was
+// delivered and what stopped it. A repo-artifact reads author-committed, since
+// a committed visual is what an author recorded and not a capture of the
+// reviewed commit, and a fallback names the modality it stands in for and what
+// stopped that one. A visual with neither a comment nor a stop, which a lane
+// output stored before the write required one can hold, reads that its
+// delivery is not recorded, so the line claims no delivery its record lacks.
 func visualLine(ln Lane) string {
+	if ln.VisualComment == "" && ln.VisualStoppedBy != "" {
+		return fmt.Sprintf("%s warranted, none delivered: %s", ln.Visual, oneLine(ln.VisualStoppedBy))
+	}
+	modality := ln.Visual
+	if ln.VisualComment != "" {
+		modality = fmt.Sprintf("[%s](%s)", ln.Visual, ln.VisualComment)
+	}
 	var notes []string
 	if ln.Visual == "repo-artifact" {
 		notes = append(notes, "author-committed")
 	}
 	if ln.VisualFallbackFrom != "" {
-		notes = append(notes, "fallback from "+ln.VisualFallbackFrom)
+		note := "fallback from " + ln.VisualFallbackFrom
+		if ln.VisualStoppedBy != "" {
+			note += ": " + oneLine(ln.VisualStoppedBy)
+		}
+		notes = append(notes, note)
+	}
+	if ln.Visual != "none" && ln.VisualComment == "" {
+		notes = append(notes, "delivery not recorded")
 	}
 	if len(notes) == 0 {
-		return ln.Visual
+		return modality
 	}
-	return fmt.Sprintf("%s (%s)", ln.Visual, strings.Join(notes, "; "))
+	return fmt.Sprintf("%s (%s)", modality, strings.Join(notes, "; "))
 }
 
 // short is a commit's first twelve characters.

@@ -58,7 +58,7 @@ On a repository the session does own, a post is held to one more rule, below.
 ## Posts carry the city's mark
 
 The city posts under the bot account that backs every agent's `gh` token, so
-`assets/scripts/pr-facts.sh` tells the city's own posts from feedback by the
+the definition of feedback tells the city's own posts from a person's by the
 mark `assets/scripts/pr-post.sh` appends, not by the author
 ([state-machine.md](state-machine.md#operator-feedback)). An unmarked post under
 the city's login reads back as feedback, and the reconcile routes it into a
@@ -107,9 +107,10 @@ mark may be posted as it is.
 ## The boundary is an origin, not an organization
 
 The allowed repository is resolved from a rig's own `origin` remote. This is
-the same shape `assets/scripts/pr-open.sh` already proves, where every read and
-the create are pinned to `ORIGIN_REPO_Q` derived from `git remote get-url
-origin`.
+the same shape `assets/scripts/refinery-publish.sh` already proves, where every
+read and the create are pinned to the repository `origin_repo`
+(`assets/scripts/refinery-lib.sh`) derives from the checkout's `origin`
+remote.
 
 An organization-keyed rule would be wrong in both directions. A rig's origin
 can sit outside the operator's org, under another owner's account, and an org
@@ -312,8 +313,8 @@ directory is refused. A write that names its repository with `--repo`, a URL,
 
 The hook inspects the command an agent types into Bash. These are outside it:
 
-- **`gh` inside a script.** Running `assets/scripts/pr-open.sh` shows the hook
-  that command, not the `gh` calls the script makes. Those scripts already pin
+- **`gh` inside a script.** Running `assets/scripts/refinery-publish.sh` shows
+  the hook that command, not the `gh` calls the script makes. Those scripts already pin
   `--repo` to an origin they resolve themselves.
 - **graphql and non-repository `gh api` endpoints.** A `gh api` write to a
   `repos/OWNER/REPO` endpoint is covered, but a graphql mutation carries its
@@ -342,7 +343,7 @@ take `overlays/gh-origin-guard`. A Codex agent reads no `.claude` overlay and ru
 |---|---|
 | `overlays/work-context` | polecat |
 | `overlays/cycle-recycle` | refinery, witness, deacon |
-| `overlays/gh-origin-guard` | converse-claude-opus, converse-claude-fable, converse-opus, converse-fable, mechanik, po, proactive, demo |
+| `overlays/gh-origin-guard` | converse-claude-opus, converse-claude-fable, converse-opus, converse-fable, mechanik, po, proactive |
 | the Codex home, by `pre_start` | polecat-codex, converse-codex-sol, converse-codex-astra, converse-codex |
 
 converse-opus, converse-fable and converse-codex are the converse templates

@@ -41,13 +41,16 @@ const (
 // A ruling of a finding or an ask, by the rule its source carries.
 const (
 	// RulingMustFix: it holds, and the round fixes it. The ruling names the
-	// commit that fixes it.
+	// commit that fixes it, or says the round fixed it in the PR's title or
+	// summary, which the bead that owns the PR records and the round's push
+	// publishes, or both.
 	RulingMustFix = "must-fix"
 	// RulingDeclined: its source's own rule shows it does not hold, or does
 	// not fix it, as a nit is answered and not fixed. The reason says which.
 	RulingDeclined = "declined"
-	// RulingDeferred: it holds and reaches outside the reviewed diff, so it goes
-	// to a bead of its own, armed to start once the PR lands.
+	// RulingDeferred: it holds, and its fix reaches outside the reviewed diff
+	// for something the change did not promise, so it goes to a bead of its
+	// own, armed to start once the PR lands.
 	RulingDeferred = "deferred"
 	// RulingAnswered: nothing is left to change, because the head already
 	// carries its answer, such as an ask whose fix an earlier head carries or
@@ -81,8 +84,11 @@ type Pick struct {
 // Lane is what a lane writes: its check, the head it reviewed, its verdict and
 // its findings, and the verdict's note for the person who approves the merge,
 // "" when the verdict needs nothing from them. A demo lane's verdict also
-// carries its visual decision: none, or the modality delivered, and the
-// costlier modality it stands in for when it is a fallback.
+// carries its visual decision: none, or the modality the verdict rests on, and
+// the costlier modality it stands in for when it is a fallback. Beside a
+// modality it says where the PR carries the visual, the URL of the comment
+// that delivered it, or what stopped the visual the PR does not carry, and it
+// lists what the check covered and could not.
 type Lane struct {
 	Review             string    `json:"review"`
 	Iteration          int       `json:"iteration"`
@@ -93,6 +99,9 @@ type Lane struct {
 	NeedsYou           string    `json:"needs_you,omitempty"`
 	Visual             string    `json:"visual,omitempty"`
 	VisualFallbackFrom string    `json:"visual_fallback_from,omitempty"`
+	VisualComment      string    `json:"visual_comment,omitempty"`
+	VisualStoppedBy    string    `json:"visual_stopped_by,omitempty"`
+	Covered            string    `json:"covered,omitempty"`
 }
 
 // Finding is one finding a lane raised, in the finding contract its check's
@@ -110,20 +119,22 @@ type Finding struct {
 
 // Repair is what rule-and-repair writes: the head it ruled at, a ruling for
 // each finding and each ask it took, and the head its push made, "" when it
-// pushed nothing. A shadow run's round also writes what it would have written
-// outside the run.
+// pushed nothing.
 type Repair struct {
 	Review    string   `json:"review"`
 	Iteration int      `json:"iteration"`
 	Head      string   `json:"head"`
 	Rulings   []Ruling `json:"rulings"`
 	Pushed    string   `json:"pushed,omitempty"`
-	Shadow    *Shadow  `json:"shadow,omitempty"`
 }
 
 // Ruling is how the round ruled one finding, named by its lane's check and its
 // id, or one ask, named by its bead: the ruling, its reason, the commit that
-// fixes a must-fix finding and the gate a question went to.
+// fixes a must-fix point, whether the round fixed it in the PR's title or
+// summary, and the gate a question went to. Settles is the gate of a question
+// a person's post settles, which only the ruling of that post's ask names, and
+// Moot says the post makes the question moot rather than answering it. The
+// round's post closes that gate with the post as its answer.
 type Ruling struct {
 	Check   string `json:"check,omitempty"`
 	Finding string `json:"finding,omitempty"`
@@ -131,7 +142,50 @@ type Ruling struct {
 	Ruling  string `json:"ruling"`
 	Reason  string `json:"reason,omitempty"`
 	Commit  string `json:"commit,omitempty"`
+	Summary bool   `json:"summary,omitempty"`
 	Gate    string `json:"gate,omitempty"`
+	Settles string `json:"settles,omitempty"`
+	Moot    bool   `json:"moot,omitempty"`
+}
+
+// QuestionKey opens the key of each human gate a review run puts a question to
+// a person through, review-question-<slug>, on the bead that owns the PR.
+const QuestionKey = "review-question-"
+
+// Answer is the ruling's answer as the PR shows it, what the head carries for
+// the point it rules, where pushed is the head the round pushed, "" when it
+// pushed nothing: a must-fix point's commit and the head that carries it, or
+// that the PR's summary carries its fix, why any other point gets no change,
+// and the gate a question went to.
+func (r Ruling) Answer(pushed string) string {
+	reason := oneLine(r.Reason)
+	switch r.Ruling {
+	case RulingMustFix:
+		also := ""
+		if r.Summary {
+			also = ", and in the PR's summary"
+		}
+		switch {
+		case r.Commit == "" && r.Summary:
+			return "Fixed in the PR's summary: " + reason
+		case pushed != "":
+			return fmt.Sprintf("Fixed by `%s`, which `%s` carries%s: %s", short(r.Commit), short(pushed), also, reason)
+		default:
+			return fmt.Sprintf("Fixed by `%s`%s: %s", short(r.Commit), also, reason)
+		}
+	case RulingDeclined:
+		return "Declined, and the head carries no change for it: " + reason
+	case RulingDeferred:
+		return "Deferred to work of its own once this PR lands: " + reason
+	case RulingAnswered:
+		return "Answered: " + reason
+	case RulingQuestion:
+		if r.Gate == "" {
+			return "A question for you: " + reason
+		}
+		return fmt.Sprintf("Put to you through %s: %s", r.Gate, reason)
+	}
+	return fmt.Sprintf("Ruled %s: %s", r.Ruling, reason)
 }
 
 // Subject is what the ruling rules, as the account names it.
@@ -168,7 +222,6 @@ func (r Ruling) rulesFinding(check, id string) bool {
 // as one, which the pass rule reads as not written.
 type Run struct {
 	Root, PRBead, Head, Target string
-	Shadow                     bool
 	MaxAttempts                int
 	Loop                       *ledger.Record
 	Iterations                 map[int]*Iteration
@@ -203,7 +256,7 @@ func ReadRun(l *ledger.Ledger, id string) (*Run, error) {
 		}
 	}
 	run := &Run{Root: root.ID, PRBead: str(prBeadVar, root), Head: str(headVar, root),
-		Target: str(targetVar, root), Shadow: str(shadowVar, root) == "true", Iterations: map[int]*Iteration{}}
+		Target: str(targetVar, root), Iterations: map[int]*Iteration{}}
 	if n, err := strconv.Atoi(str(maxAttemptsVar, root)); err == nil && n > 0 {
 		run.MaxAttempts = n
 	}

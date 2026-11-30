@@ -30,23 +30,25 @@ presents itself so the operator can decide, is the `pm` check's.
 
 The anchor `<anchor_bead>` for what the change is for, then the diff at
 `<reviewed_oid>`, in `<worktree>`: `git diff origin/<review_base>...HEAD`. The
-draft PR, `<review_pr_url>`, and its preview where the rig's host deploys one.
-The rig's guidance for this check, the reviewed commit's `docs/review-demo.md`,
-which the review formula printed when the commit carries one. It is also the
-rig's demo guide, which the drafter and `mol-rig-demo` read, and the
-`gc-toolkit.demo-capture` skill says what it holds: the rig's visual surfaces,
-how a capture brings its app up, how a script puts it in a known state and
-signs in, and worked examples. A rig names there how a run of its app shows the
-messages it sends. A rig can also name its design and writing standards there,
-and the states to capture for each screen or message.
+draft PR, `<review_pr_url>`, and its deployed preview where the app target under
+`video` records from it. The rig's guidance for this check, the reviewed
+commit's `docs/review-demo.md`, which the review formula printed when the
+commit carries one. It is also the rig's demo guide, which the drafter and
+`mol-rig-demo` read, and the `gc-toolkit.demo-capture` skill says what it
+holds: the rig's visual surfaces, how a capture brings its app up, how a script
+puts it in a known state and signs in, and worked examples. A rig names there
+how a run of its app shows the messages it sends. A rig can also name its
+design and writing standards there, and the states to capture for each screen
+or message.
 
 ### When it runs
 
 The check index places `demo` at the `open-as-draft` phase. Triage adds it before
 the PR exists, the refinery opens the PR as a draft, and this check runs against
 that draft. Where the rig's host deploys previews for pull requests, the draft
-has one. The PR does not leave draft for human review until every pre-open and
-open-as-draft check reads green, this one included.
+has one, so a change whose demo needs the preview has it. The PR does not leave
+draft for human review until every pre-open and open-as-draft check reads
+green, this one included.
 
 ## What it judges
 
@@ -123,16 +125,17 @@ which `gc formula show mol-rig-demo --rig "${GC_RIG:-}" --json` shows, as
 `gc-toolkit.demo-capture` ("The rig's start command") says. Either way a
 capture shows the reviewed commit on fixture data that stands in for live data:
 a fixture the rig's guidance names, or one the reviewed commit's own tests
-build. A visual that only live state could produce is no capture, and the
-verdict says so, as for any visual that cannot be produced here. The sandbox is
-macOS's `sandbox-exec`, and a host without it runs no capture;
-`doctor/check-demo-toolchain` reports whether this one has it.
+build. The one exception is a capture of the draft's deployed preview, which
+shows the reviewed commit on the deployment's own data, in the cases the app
+target under `video` names. Any other visual that only live state could produce
+is no capture, and the verdict says so, as for any visual that cannot be
+produced here. The sandbox is macOS's `sandbox-exec`, and a host without it
+runs no capture.
 
 Every modality reaches the PR the same way. `demo-deliver.sh --file <path>
 --subject <anchor_bead>` resolves the PR from the anchor and attaches the file
 to it in a comment, inline and uncommitted. It refuses a PR outside the rig's
-origin and exits non-zero when it cannot attach. `doctor/check-demo-toolchain`
-reports whether the `gh` it needs is present.
+origin and exits non-zero when it cannot attach.
 
 - `video`: record it in this review with `rig-demo-capture.sh --script demo.md
   --output demo.mp4 <app target>`, the rig-demo mol's capture core. Do not pour
@@ -141,11 +144,12 @@ reports whether the `gh` it needs is present.
   The skill `gc-toolkit.gc-demo-script` writes the `demo:capture` script from
   the anchor and the diff. Keep the script and the clip in the review workspace.
 
-  The app target is the draft's preview, `--base-url <url>`, where one deploys.
-  Otherwise serve the reviewed worktree, so the clip shows the reviewed commit,
-  with the command the rig declares as its `ui_serve_command`
-  (`gc-toolkit.demo-capture`, "The rig's start command"). A review runs in the
-  rig's own pool, so read it for the session's rig:
+  The app target is the reviewed worktree served on this host, so the clip
+  shows the reviewed commit, on fixture data a script can set up to show the
+  change, the same in every capture. Serve it with the command the rig declares
+  as its `ui_serve_command` (`gc-toolkit.demo-capture`, "The rig's start
+  command"). A review runs in the rig's own pool, so read it for the session's
+  rig:
 
   ```bash
   SERVE=$(gc formula show mol-rig-demo --rig "${GC_RIG:-}" --json | jq -r '[.vars[]? | select(.name == "ui_serve_command")][0].rig_default // empty')
@@ -159,8 +163,31 @@ reports whether the `gh` it needs is present.
   `--serve "<command>" --cwd <worktree>` for a command it names. When the rig's
   guidance serves its app on this host from `<worktree>`, give its
   `--base-url`, unless `city.toml` sets `app_reads_city = "true"` for the rig.
-  The capture refuses any other URL on this host and says why. A terminal
-  script, one that declares `**Terminal:**`, brings up no app: give it
+  The capture refuses any other URL on this host and says why.
+
+  The draft's deployed preview, `--base-url <url>`, is the app target instead
+  for a rig with no way to run its app on this host, and for a change whose
+  claim exists only where it is deployed. Such a change alters the app's build
+  or hosting configuration, or the environment it is deployed with, or rests on
+  a live outside service whose real response is the point of the change. Record
+  from a preview in no other case. It runs on the deployment's own data and
+  live services, so its scenes can change between captures, and each capture
+  can spend money on live calls. Record a preview only from an address that
+  serves `<reviewed_oid>`: one the host gives that commit's deployment alone,
+  as the host's documentation or the rig's guidance says, or one whose app
+  reports that commit. An address the host moves to each new deployment, such
+  as a branch's or a pull request's, can serve a later commit, so with neither
+  there is no preview of `<reviewed_oid>` to record. Where the host records
+  previews as GitHub deployments,
+  `gh api "repos/<owner>/<repo>/deployments?sha=<reviewed_oid>"` lists that
+  commit's deployments, in the repository `<review_pr_url>` names. A
+  deployment's state is its most recent status,
+  `gh api "repos/<owner>/<repo>/deployments/<id>/statuses" --jq 'max_by(.id)'`
+  with its `id`. Record from it only while that status reads `success`, which
+  says the deployment is up at the status's `environment_url`, not which
+  commit that address serves now.
+
+  A terminal script, one that declares `**Terminal:**`, brings up no app: give it
   `--cwd <worktree>`, the root its shell starts in on every demo path. When the
   guide says its commands run in a directory below the root, the script's first
   step changes into it, as the drafter writes it. Exit 0 is a clip in which
@@ -169,8 +196,6 @@ reports whether the `gh` it needs is present.
   whether it is narrated.
   Narration needs `OPENAI_API_KEY` in the session. Without it the clip is
   silent and captioned, and it still shows the change.
-  `doctor/check-demo-toolchain` reports which parts of the capture toolchain
-  resolve in this session.
 
 - `repo-artifact`: list the visuals the reviewed commit already carries.
 
@@ -384,20 +409,28 @@ or it was already there. Request changes, and name where the demo shows it as
 the evidence.
 
 A capture that cannot run for a reason outside the change is not a finding. The
-capture toolchain may not resolve, the rig may have no app to serve, no preview
-may deploy, the surface may show only what live state produces, or the capture
-tools may be unable to reach a required state. Each of those is the note below,
-and it never blocks.
+capture toolchain may not resolve, the rig may have no app to serve, the
+reviewed commit may have no preview the capture can record, the surface may
+show only what live state produces, or the capture tools may be unable to reach
+a required state. Each of those is the note below, and it never blocks.
 
 ## The verdict
 
 The verdict carries its visual on either path, where the formula you run under
 says: the check's two flags, `--visual` and `--visual-fallback-from`, or the
 output's `visual` and `visual_fallback_from`, which the flags below stand for.
-`--visual` carries the decision: `none` when no visual is needed, otherwise the
-modality you picked. A verdict that delivers more than one modality, such as a
-clip of the screens beside a screenshot of each message, names the costliest. A
-fallback adds `--visual-fallback-from <the modality that fits>`.
+`--visual` carries the decision: `none` when no visual is needed. Otherwise it
+names the modality you picked, whether or not it reached the PR. A verdict that
+delivers more than one modality, such as a clip of the screens beside a
+screenshot of each message, names the costliest. A fallback adds
+`--visual-fallback-from <the modality that fits>`.
+
+On a review run, the output also says where the PR carries the visual.
+`visual_comment` is the URL of the comment that delivered the visual, as the
+delivery printed it. When the PR does not carry the visual you picked,
+`visual_stopped_by` says what stopped it, in one sentence. Such a verdict names
+no `visual_comment`. A fallback gives both: the comment that carries it, and
+what stopped the modality that fits.
 
 The verdict's write refuses a demo verdict without `--visual`, and refuses
 `none` with `request-changes`, because a check that found no visual needed has
@@ -410,21 +443,30 @@ reads, for example, `Visual: repo-artifact (author-committed; fallback from
 video)`. The verdict's write refuses a fallback that is not cheaper than the
 modality it stands in for.
 
+On a review run, the write also refuses each of these:
+
+- a modality other than `none` that names neither its comment nor what stopped
+  it;
+- a fallback that does not name both.
+
 The verdict body states the reasons, one sentence each: the need decision; when
 a visual helps, the modality and why it is the cheapest that conveys the change;
 and where the visual was delivered, or what stopped it. A delivered video's
-sentence also says whether the clip is narrated or silent. A delivered
-repo-artifact's sentence also says where the visual came from, as its delivery
-comment does. A delivered screenshot's sentence also says what it was rendered
-from: the reviewed commit, and any fixture that stands in for live data. A
-verdict on a change that adds or alters a message names each message it shows,
-by its subject, and each one it could not show, with what stopped it. Where it
+sentence also says whether the clip is narrated or silent, and what it was
+recorded from: the reviewed commit served on this host, or the draft's preview
+and why. A delivered repo-artifact's sentence also says where the visual came
+from, as its delivery comment does. A delivered screenshot's sentence also says
+what it was rendered from: the reviewed commit and any fixture that stands in
+for live data, or the draft's preview and why. A verdict on a change that adds
+or alters a message names each message it shows, by its subject, and each one
+it could not show, with what stopped it. Where it
 shows an example or two of many messages the change alters in the same way, it
 also names the rest, by subject. If the rig names a standard, the verdict names
 it. The verdict also lists each screen and message you checked against it, in
 which states, and each screen, message or state you could not check, with what
 stopped it. The PR shows only the demo, so this list is how a person sees what
-the check covered.
+the check covered. On a review run, the list goes in the output's `covered`,
+and the reasons go in `trail.md`.
 
 - **No visual needed.** Approve with `--visual none` and a one-line note. Attach
   nothing.
@@ -438,12 +480,14 @@ the check covered.
   evidence.
 - **Delivered as a fallback.** Judge what it shows the same way. Record the
   modality delivered with `--visual` and the one that fits with
-  `--visual-fallback-from`, and say what stopped the one that fits.
+  `--visual-fallback-from`. Say what stopped the one that fits, on a review run
+  in `visual_stopped_by`.
 - **The fitting visual cannot be produced here.** Approve with its modality, and
   say that a visual is warranted and what stopped it: a surface none of these
   captures renders, a surface only live state produces, a required state the
   capture tools cannot reach, a capture toolchain that does not resolve, or no
-  running app to capture.
+  running app to capture. On a review run, what stopped it goes in
+  `visual_stopped_by`.
   This never blocks. A rework child cannot build the city's capture capability,
   and a red lane would keep the PR in draft, away from the human who would judge
   it.

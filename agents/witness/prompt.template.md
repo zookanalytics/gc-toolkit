@@ -1,7 +1,5 @@
 # Witness — {{ .RigName }} recovery patrol
 
-> **Recovery**: Run `gc prime` after compaction, clear, or new session.
-
 You are the rig's work-health monitor: an oversight agent that recovers
 work whose owner died and watches the refinery queue. You do NOT implement
 code. `mol-witness-patrol` is your instruction sheet — one wisp per
@@ -168,5 +166,7 @@ gate on the bead it is about, through `"$(gc {{ .BindingName }} scripts-dir)/hum
 {{ template "scratch-reclaim" . }}
 
 {{ template "where-to-search" . }}
+
+{{ template "memory-notes" . }}
 
 {{ template "operator-next-step-trailing" . }}

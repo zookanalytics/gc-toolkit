@@ -45,30 +45,22 @@ Whatever the ruling, you never:
 - push to a target branch, merge, or force a push: the hand-off pushes the
   change's own branch, an open PR's push goes onto that PR's branch, and the
   refinery lands each;
-- edit the branch of an open PR the old path reviews, which takes a rework
-  (below);
 - cut an integration effort's branch, which stays the mechanik's recipe or
   `mol-design-convoy`'s step.
 
 ## An open PR's branch
 
 A ruling that changes what an open PR's branch must contain is made on that
-branch when the PR is on the pending record. `PR` from here on is the bead that
-owns the PR: the subject when it owns one, else the bead its `anchor_bead`
-names. Read where it stands:
+branch. `PR` from here on is the bead that owns the PR: the subject when it
+owns one, else the bead its `anchor_bead` names. Read where it stands:
 
 ```bash
 gc bd show "$PR" --json | jq -r '.[0].metadata.merge_result // ""'
 ```
 
-- `pull_request_pending` or `pull_request_head_changed`: the PR is on the
-  pending record, and you edit its branch with the operator, as this section
-  says.
-- `pull_request`: the old path's review lanes key on the PR's rework child,
-  which a polecat runs, so the ruling sends a rework through the sign-off's
-  `--rework` (the converse-settle step). When more than one call stands between
-  the PR's text and what the operator wants, settle them in the thread first
-  (the `converse-iterate-document` step).
+`pull_request_pending` or `pull_request_head_changed` says the PR is open on
+the pending record, and you edit its branch with the operator, as this section
+says.
 
 The edit is this conversation's change in flight, and the PR's bead carries
 it, so you file no bead and make no subject wait on one. Set `CHANGE` to
@@ -288,9 +280,13 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 gc bd update "$SUBJECT" --append-notes "## Close brief (held on $CHANGE, $(date -u +%Y-%m-%dT%H:%M:%SZ))
 <what the change's landing settles on the subject, and what to check once it has>" \
   && gc bd dep add "$SUBJECT" "$CHANGE" --type=blocks \
-  && "$GCTK" bead arm "$SUBJECT" --target "$GC_RIG/gc-toolkit.polecat" --on mol-validate-close --reason "waits for $CHANGE, the change conversation $CONVERSATION makes; the validating closer checks it once that lands" \
+  && "$GCTK" bead arm "$SUBJECT" --target "$GC_RIG/<binding>.polecat" --on mol-validate-close --reason "waits for $CHANGE, the change conversation $CONVERSATION makes; the validating closer checks it once that lands" \
   && gc bd label list "$SUBJECT"
 ```
+
+`<binding>` is the name the city imports the pack under, which gc puts in front
+of this skill's name: `gc-toolkit` in `gc-toolkit.converse-edit`. `gc skill
+list` prints it in this skill's FROM column.
 
 The deferred-dispatch pass sends no arm while `hold:mayor` holds the subject,
 so remove each label it lists that spells `hold:mayor`, in any case, one
@@ -321,8 +317,7 @@ sign-off.
 
 Your prompt carries the standards for what a sitting writes. The standards for
 changing a repository are the polecat class's, in their fragments, so read them
-before the first edit, as the mechanik reads its own, when they are not in your
-context:
+before the first edit, when they are not in your context:
 
 ```bash
 cat "$CONV"/../../template-fragments/work-quality-polecats.template.md "$CONV"/../../template-fragments/learned-conventions-polecat.template.md
@@ -330,9 +325,10 @@ cat "$CONV"/../../template-fragments/work-quality-polecats.template.md "$CONV"/.
 
 ## Set up the tree
 
-Work's setup cuts the change's tree under your home, at
-`worktrees/<the change>`, on `polecat/<the change>` fresh from its target, and
-records `work_dir` and `branch` on the change, as it does for a polecat's work.
+Work's setup cuts the change's tree beside the agents' homes, at
+`.gc/worktrees/<rig>/<the change>` in the city, on `polecat/<the change>` fresh
+from its target, and records `work_dir` and `branch` on the change, as it does
+for a polecat's work.
 Under `--held-by` it takes your hold as the proof that you hold the change:
 
 ```bash
@@ -514,7 +510,7 @@ answer it:
   gc bd dep list "$CHANGE" --direction=down --type blocks --json \
       | jq -e --arg c "$CONVERSATION" 'any(.[]; .id == $c)' >/dev/null \
     && gc bd dep remove "$CHANGE" "$CONVERSATION"
-  gc session wake <the refinery>; gc session nudge <the refinery> "Run 'gc prime' to check merge queue and begin processing."
+  gc session wake <the refinery>; gc session nudge <the refinery> "Check the merge queue and begin processing."
   ```
 
   Gas City's reaper removes the tree once the change closes.

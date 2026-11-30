@@ -30,6 +30,7 @@ type fakeHelm struct {
 	startErr error
 
 	abouts   []string // each read, as about keys it
+	cities   int      // the reads of the city
 	saves    []SaveRequest
 	starts   []string
 	attaches []string
@@ -55,7 +56,10 @@ func (f *fakeHelm) About(_ context.Context, ref, from string) (About, error) {
 	}
 	return f.about[k], nil
 }
-func (f *fakeHelm) City(context.Context) (City, error) { return f.city, f.cityErr }
+func (f *fakeHelm) City(context.Context) (City, error) {
+	f.cities++
+	return f.city, f.cityErr
+}
 func (f *fakeHelm) Save(_ context.Context, req SaveRequest) (Saved, error) {
 	f.saves = append(f.saves, req)
 	return f.saveResp, f.saveErr
@@ -1694,6 +1698,123 @@ func TestTheReturnListReadsTheCityAgainWhileOnScreen(t *testing.T) {
 	}
 }
 
+// The return list reads the city again only while the operator is at the
+// form. Once no key has come for two minutes, the form's default, a tick reads
+// nothing and schedules nothing, and the page says when its rows were read.
+// The next key reads the city at once and schedules the reads again, and the
+// page goes on saying when its rows were read until that read gives new ones.
+func TestTheReturnListStopsReadingTheCityOnceNoKeyHasCome(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: City{Conversations: []Conversation{
+		{ID: "tk-a", Readiness: Preparing, CreatedAt: "2026-11-08T10:00:00Z"},
+		{ID: "tk-b", Readiness: Preparing, CreatedAt: "2026-11-08T11:00:00Z"},
+	}}}
+	m := newForm(t, f, Options{Return: true, Now: func() time.Time { return at }})
+	deliver(m, m.Init())
+	at = at.Add(time.Minute)
+	_, next := m.Update(cityTickMsg{})
+	deliver(m, next)
+	if f.cities != 2 || !m.ticking || m.idle {
+		t.Fatalf("a tick a minute after the form opened: reads %d, ticking %v, idle %v", f.cities, m.ticking, m.idle)
+	}
+
+	at = at.Add(time.Minute)
+	if _, next := m.Update(cityTickMsg{}); next != nil || m.ticking || !m.idle || f.cities != 2 {
+		t.Fatalf("a tick two minutes after the last key: a command %v, ticking %v, idle %v, reads %d", next != nil, m.ticking, m.idle, f.cities)
+	}
+	want := "Not refreshed since 20:01:00, so the list may be out of date: no key has come for 2 minutes, and any key reads it again."
+	if v := sgr.ReplaceAllString(m.returnView(), ""); !strings.Contains(v, want) {
+		t.Fatalf("the list that stopped reading the city does not say so:\n%s", v)
+	}
+
+	// The key does what it does on the rows shown, here ↓ from tk-b, the newer,
+	// to tk-a, and the read it starts brings tk-b's readiness.
+	f.city.Conversations[1].Readiness = Ready
+	at = at.Add(time.Hour)
+	_, cmd := m.Update(key(tea.KeyDown))
+	want = "Not refreshed since 20:01:00, so the list may be out of date: the page is reading it again."
+	if v := sgr.ReplaceAllString(m.returnView(), ""); !strings.Contains(v, want) {
+		t.Fatalf("the hour-old list does not say when its rows were read while it reads the city again:\n%s", v)
+	}
+	deliver(m, cmd)
+	if f.cities != 3 || !m.ticking || m.idle || m.returnRows()[0].Readiness != Ready || m.retSel != "tk-a" {
+		t.Fatalf("the key after an hour: reads %d, ticking %v, idle %v, rows %+v, selected %q", f.cities, m.ticking, m.idle, m.returnRows(), m.retSel)
+	}
+	if v := sgr.ReplaceAllString(m.returnView(), ""); strings.Contains(v, "Not refreshed") {
+		t.Fatalf("the list read again still says it is out of date:\n%s", v)
+	}
+	at = at.Add(time.Minute)
+	if _, next := m.Update(cityTickMsg{}); next == nil || !m.ticking {
+		t.Fatalf("a tick a minute after the key read nothing")
+	}
+}
+
+// A read still running when the list stops reading the city gives the list
+// its rows when it returns, and the list still says it stopped, now with the
+// time those rows were read.
+func TestAReadThatReturnsAfterTheListStoppedLeavesItStopped(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: City{Conversations: []Conversation{{ID: "tk-a", Readiness: Preparing}}}}
+	m := newForm(t, f, Options{Return: true, Now: func() time.Time { return at }})
+	deliver(m, m.Init())
+	at = at.Add(time.Minute)
+	_, slow := m.Update(cityTickMsg{})
+	at = at.Add(time.Minute)
+	m.Update(cityTickMsg{})
+	f.city.Conversations[0].Readiness = Ready
+	deliver(m, slow)
+	if m.ticking || !m.idle || m.returnRows()[0].Readiness != Ready {
+		t.Fatalf("the read that returned after the list stopped: ticking %v, idle %v, rows %+v", m.ticking, m.idle, m.returnRows())
+	}
+	want := "Not refreshed since 20:02:00, so the list may be out of date: no key has come for 2 minutes, and any key reads it again."
+	if v := sgr.ReplaceAllString(m.returnView(), ""); !strings.Contains(v, want) {
+		t.Fatalf("the list that stopped reading the city does not say so:\n%s", v)
+	}
+}
+
+// A key that leaves the form for a sitting reads nothing on its way out, even
+// from a list that stopped reading the city. A read that last failed says both
+// what failed and that the list waits for a key.
+func TestALeavingKeyReadsNothingAndAFailedReadSaysTheListWaits(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: City{Conversations: []Conversation{{ID: "tk-a", Readiness: Ready}}}}
+	m := newForm(t, f, Options{Return: true, Now: func() time.Time { return at }})
+	deliver(m, m.Init())
+	m.Update(key(tea.KeyDown))
+	f.cityErr = errors.New("gc session list timed out")
+	_, next := m.Update(cityTickMsg{})
+	deliver(m, next)
+	at = at.Add(2 * time.Minute)
+	m.Update(cityTickMsg{})
+	v := sgr.ReplaceAllString(m.returnView(), "")
+	if !strings.Contains(v, "Not refreshed since 20:00:00, so the list may be out of date: gc session list timed out\nNo key has come for 2 minutes, so the page reads the city again at the next key.") {
+		t.Fatalf("a failed read on a list that stopped reading:\n%s", v)
+	}
+	reads := f.cities
+	if _, cmd := m.Update(key(tea.KeyEnter)); !isQuit(cmd) || f.cities != reads || len(f.attaches) != 1 {
+		t.Fatalf("Enter: quits %v, reads %d (before %d), attaches %v", isQuit(cmd), f.cities, reads, f.attaches)
+	}
+}
+
+// A read that fails once the operator is back at a list that stopped reading
+// says what failed, and not that the list waits for a key, because the list
+// reads the city again on its schedule.
+func TestAFailedReadOnceTheOperatorIsBackSaysOnlyWhatFailed(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: City{Conversations: []Conversation{{ID: "tk-a", Readiness: Ready}}}}
+	m := newForm(t, f, Options{Return: true, Now: func() time.Time { return at }})
+	deliver(m, m.Init())
+	at = at.Add(2 * time.Minute)
+	m.Update(cityTickMsg{})
+	f.cityErr = errors.New("gc session list timed out")
+	_, cmd := m.Update(key(tea.KeyDown))
+	deliver(m, cmd)
+	v := sgr.ReplaceAllString(m.returnView(), "")
+	if !m.ticking || !strings.Contains(v, "Not refreshed since 20:00:00, so the list may be out of date: gc session list timed out") || strings.Contains(strings.ToLower(v), "no key has come") {
+		t.Fatalf("a failed read once the operator is back: ticking %v\n%s", m.ticking, v)
+	}
+}
+
 func TestTheKeptDraftNamesTheCommandThatFilesItAgain(t *testing.T) {
 	dir := t.TempDir()
 	url := "https://github.com/o/r/pull/12?x=1&y=2"
@@ -1833,12 +1954,14 @@ func TestTheReturnListKeepsItsSelectionAcrossARefresh(t *testing.T) {
 	}
 
 	// A selected conversation that leaves the list leaves nothing selected.
+	// The form starts as the program starts it, reading the list again on a
+	// schedule, so the keys below read nothing of their own.
 	f = &fakeHelm{city: City{Conversations: []Conversation{
 		{ID: "tk-a", Readiness: Ready, CreatedAt: "2026-11-08T10:00:00Z"},
 		{ID: "tk-b", Readiness: Preparing, CreatedAt: "2026-11-08T11:00:00Z"},
 	}}}
 	m = newForm(t, f, Options{Return: true})
-	loadCity(m)
+	deliver(m, m.Init())
 	m.Update(key(tea.KeyDown))
 	f.city.Conversations = f.city.Conversations[:1]
 	loadCity(m)
@@ -2094,24 +2217,21 @@ func TestAShortTerminalShowsFewerLinesOfTheQuestion(t *testing.T) {
 	}
 }
 
-// heldAbout is tk-a with one conversation, held by a gate, by its PR's review
-// threads and by the merge pass's blocked verdict. The two the PR holds it by
-// carry no ID, as prstatus.Reasons gives them.
+// heldAbout is tk-a with one conversation, held by a gate and by its PR's
+// review threads, which carry no ID, as prstatus.RenderReasons gives them.
 func heldAbout() About {
 	a := subjectAbout("tk-a", "gc-toolkit")
 	a.Conversations = []Conversation{{ID: "tk-c1", Readiness: Ready, Title: "a question"}}
 	a.Holds = []Hold{
 		{Held: "gate", ID: "tk-g1", Title: "approve the wording"},
 		{Held: "review", Title: "2 review threads wait on the city's answer"},
-		{Held: "blocked", Title: "a live blocker no automated actor holds"},
 	}
 	return a
 }
 
-// What holds the subject with no bead behind it, the PR's review threads and
-// its blocked verdict, is shown under the rows, and no key reaches it: the
-// cursor stops on the last row, Space chooses only rows, and Ctrl+S files on the
-// subject.
+// What holds the subject with no bead behind it, the PR's review threads, is
+// shown under the rows, and no key reaches it: the cursor stops on the last
+// row, Space chooses only rows, and Ctrl+S files on the subject.
 func TestHoldsWithNoBeadAreShownAndNeverChosen(t *testing.T) {
 	f := &fakeHelm{
 		about:    map[string]About{"tk-a": heldAbout()},
@@ -2120,13 +2240,8 @@ func TestHoldsWithNoBeadAreShownAndNeverChosen(t *testing.T) {
 	m := newForm(t, f, Options{Subject: "tk-a"})
 	settle(m)
 	v := m.composeView()
-	for _, want := range []string{
-		"· held: review — 2 review threads wait on the city's answer",
-		"· held: blocked — a live blocker no automated actor holds",
-	} {
-		if !strings.Contains(v, want) {
-			t.Fatalf("the screen does not show %q:\n%s", want, v)
-		}
+	if want := "· held: review — 2 review threads wait on the city's answer"; !strings.Contains(v, want) {
+		t.Fatalf("the screen does not show %q:\n%s", want, v)
 	}
 	if rows := m.contextRows(); len(rows) != 3 || rows[1].id != "tk-c1" || rows[2].id != "tk-g1" {
 		t.Fatalf("rows = %+v, want the new conversation, tk-c1 and the gate", rows)
@@ -2527,8 +2642,8 @@ func TestHeldLinesStayOnScreenWithTheRowInPlay(t *testing.T) {
 	if l := marked(shown, "› "); !strings.Contains(l, "tk-c24") {
 		t.Fatalf("the cursor's row is not on screen:\n%s", v)
 	}
-	if marked(shown, "· held: review") == "" || marked(shown, "· held: blocked") == "" {
-		t.Fatalf("the held lines are not on screen:\n%s", v)
+	if marked(shown, "· held: review") == "" {
+		t.Fatalf("the held line is not on screen:\n%s", v)
 	}
 }
 

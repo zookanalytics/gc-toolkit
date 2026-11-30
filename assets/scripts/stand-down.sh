@@ -16,10 +16,11 @@
 #      it sends the bead and reads the arm again under, so a start that reads
 #      the gate closed reads the arm gone, and it retires an arm it finds on a
 #      closed bead.
-#   2. It ends the run beneath the bead and clears the bead's route and session
-#      pins through gc-helm.sh takeaway --release --no-wait, whose exit says the
-#      release landed, so the bead is left with no route. So nothing is still
-#      building the work and no pool is offered it once it is ready.
+#   2. It ends the run beneath the bead, assigns the bead to nobody and clears
+#      its route and session pins through gctk bead takeaway --release
+#      --no-wait, whose exit says the release landed, so the bead is left with
+#      no route. So nothing is still building the work and no pool is offered
+#      it once it is ready.
 #   3. It answers each gate under the key with the ruling, and reads each back
 #      to tell whose answer reached it first. An answer releases every bead a
 #      gate blocks, so a gate that also holds another open bead takes none: this
@@ -46,6 +47,14 @@
 # check. A gate this bead leaves keeps its assignee, because it goes on asking
 # about another bead. So does a gate in any status but open. The check refuses
 # both.
+#
+# The release takes the bead from its assignee unless a live session holds it
+# as a claim, in progress or hooked, and bd closes an assigned bead only for its
+# assignee. So the check judges the close as the release leaves it: a bead
+# assigned at any other status, such as one the refinery parks or holds at one
+# of the pending record's exceptions, is checked as its assignee, the actor gctk
+# runs bead-rehome.sh as for a bead assigned to someone (gascity.City.As). A
+# claim is checked as it stands.
 #
 # Apart from those take-backs, nothing is written, and the exit is 1, for a bead
 # whose close this cannot carry out:
@@ -145,7 +154,6 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-HELM="$SCRIPT_DIR/gc-helm.sh"
 REHOME="$SCRIPT_DIR/bead-rehome.sh"
 
 refuse() { echo "$PROG: $1 Nothing was written." >&2; exit 1; }
@@ -153,17 +161,18 @@ refuse() { echo "$PROG: $1 Nothing was written." >&2; exit 1; }
 WORK_JSON=$(bd_json show "$WORK")
 printf '%s' "$WORK_JSON" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1 \
   || refuse "could not read $WORK."
-case "$(printf '%s' "$WORK_JSON" | jq -r '.[0].status // ""' 2>/dev/null)" in
+WORK_STATUS=$(printf '%s' "$WORK_JSON" | jq -r '.[0].status // ""' 2>/dev/null)
+case "$WORK_STATUS" in
   closed)
     echo "$PROG: $WORK is already closed, so there is nothing to stand down"
     exit 0 ;;
 esac
 WORK_MR=$(row_meta "$WORK_JSON" merge_result)
 case "$WORK_MR" in
-  # An open PR, on the old record or on the pending record, retires through the
-  # writer that records its disposition and then closes it, which the PR's
-  # closer, pr-facts or the landing order, carries out once the PR reads closed.
-  pull_request|pull_request_pending|pull_request_head_changed)
+  # An open PR on the pending record retires through the writer that records its
+  # disposition and then closes it, which the landing order carries out once the
+  # PR reads closed.
+  pull_request_pending|pull_request_head_changed)
     refuse "$WORK owns an open PR ($WORK_MR), which is retired rather than stood down, so the PR closes before an answer releases its merge: $SCRIPT_DIR/pr-dispose.sh, or --retire on a sitting's sign-off." ;;
 esac
 
@@ -260,7 +269,16 @@ done <<EOF
 $TAKE_BACK
 EOF
 
-if ! "$REHOME" --origin "$WORK" --successor "$SUCCESSOR" --kind not-needed --except-key "$KEY" --check >/dev/null; then
+# The check runs as the assignee the release takes, as the header says.
+CHECK_AS=""
+case "$WORK_STATUS" in
+  in_progress|hooked) ;;
+  *) CHECK_AS=$(printf '%s' "$WORK_JSON" | jq -r '.[0].assignee // ""' 2>/dev/null) ;;
+esac
+CHECK_ENV=(env)
+[ -z "$CHECK_AS" ] || CHECK_ENV+=("BEADS_ACTOR=$CHECK_AS")
+
+if ! "${CHECK_ENV[@]}" "$REHOME" --origin "$WORK" --successor "$SUCCESSOR" --kind not-needed --except-key "$KEY" --check >/dev/null; then
   [ -n "$TOOK" ] || refuse "$WORK cannot close: bead-rehome.sh refused it, as printed above."
   echo "$PROG: $WORK cannot close: bead-rehome.sh refused it, as printed above. Nothing was written but the take-back printed above, which stands, because the ruling answers what each gate asked." >&2
   exit 1
@@ -272,7 +290,7 @@ case "$RULING" in
 esac
 
 if [ "$DRY_RUN" = 1 ]; then
-  echo "$PROG: DRY RUN: $WORK would lose its arm and its run, each open gate under $KEY would resolve with \"$ANSWER\"${SHARED:+ apart from any it would leave open ($SHARED_WHY)}, and $WORK would close as not needed, per $SUCCESSOR"
+  echo "$PROG: DRY RUN: $WORK would lose its arm and its run${CHECK_AS:+, the release would take it from $CHECK_AS}, each open gate under $KEY would resolve with \"$ANSWER\"${SHARED:+ apart from any it would leave open ($SHARED_WHY)}, and $WORK would close as not needed, per $SUCCESSOR"
   exit 0
 fi
 
@@ -284,8 +302,11 @@ stopped() { echo "$PROG: $1 Re-run this command once that is repaired." >&2; exi
 "$GCTK" bead disarm "$WORK" --reason "stand-down: $RULING" >/dev/null \
   || stopped "the arm on $WORK was not removed, so no gate was answered."
 
-"$HELM" takeaway "$WORK" "Stood down on a person's ruling, so nothing builds it" --release --no-wait \
-  || stopped "the arm on $WORK is gone, but its run did not end or its route did not clear, or a live session still holds its claim, as gc-helm.sh says above, so no gate was answered."
+# The release ends the run beneath the bead through the pack's run-cancel.sh,
+# which gctk runs from GCTK_SCRIPTS_DIR, this script's own directory unless the
+# caller names one.
+GCTK_SCRIPTS_DIR="${GCTK_SCRIPTS_DIR:-$SCRIPT_DIR}" "$GCTK" bead takeaway "$WORK" "Stood down on a person's ruling, so nothing builds it" --release --no-wait \
+  || stopped "the arm on $WORK is gone, but its run did not end or its route did not clear, or a live session still holds its claim, as gctk bead takeaway says above, so no gate was answered."
 
 for gate in $(printf '%s' "$OPEN_GATES" | jq -r '.[].id' 2>/dev/null); do
   case " $SHARED " in

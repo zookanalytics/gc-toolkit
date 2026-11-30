@@ -1,5 +1,6 @@
-// Package listing reads a bead store once for a reader outside gctk, the helm
-// board among them, and answers that reader from the one read. A Listing is a
+// Package listing reads a bead store once for a reader that asks several
+// domains about the same beads, the helm board and the landing order's label
+// writes among them, and answers that reader from the one read. A Listing is a
 // ledger pass (docs/gctk-architecture.md, "The ledger"): it lists every live
 // bead in the store, reads each bead beyond them at most once, and every
 // question asked of it answers from those rows. It gives each bead as a Bead,
@@ -8,8 +9,9 @@
 // prstatus's Store and queue's, so a pull request's facts, what a person owes
 // and the order work lands in come from the same rows the reader lays out. It
 // asks the pr domain's evaluator about a PR on Gas Town's pending record over
-// those rows too, with the GitHub read the landing order saved on the PR's
-// bead ([Listing.PRAnswers]).
+// those rows too, with the read the one-PR update saved on the PR's bead
+// ([Listing.PRAnswers]), and derives the labels each open PR shows from both
+// ([Listing.PRLabels]).
 //
 // The package sits outside internal/ so the helm board, which lies outside
 // services/gctk, can import it, while the ledger stays internal.
@@ -23,8 +25,9 @@ import (
 	"sync"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -75,9 +78,6 @@ type Bead struct {
 	// Run is true for one of a run's own beads, its root or a step poured under
 	// it ([waits.IsRootOrStep]).
 	Run bool
-	// PersonBlocker is true for a bead only a person clears and that is no
-	// human gate ([prstatus.IsPersonBlocker]).
-	PersonBlocker bool
 }
 
 // Edge is one of a bead's own edges: the far bead and the edge's type.
@@ -101,28 +101,39 @@ type Epic struct {
 // Listing is one pass's read of a store.
 type Listing struct {
 	pass *ledger.Ledger
+	prs  prstatus.Store
 	live []*ledger.Record
-	// beads is each bead decoded, by id.
-	mu    sync.Mutex
-	beads map[string]Bead
+	// beads is each bead decoded, by id, and closed each parent's closed beads
+	// as closedUnder read them, which the store answers only by a read of its
+	// own.
+	mu     sync.Mutex
+	beads  map[string]Bead
+	closed map[string][]Bead
 }
 
 // Read lists the store at db, a store's .beads directory, once: every live
-// bead it holds. With db empty it reads the store gc resolves. A read that
-// fails returns its error and no listing. Every read of the store the listing
-// makes, then and for each question asked of it later, ends when ctx does, and
-// the processes it started end with it.
-func Read(ctx context.Context, db string) (*Listing, error) {
-	l, err := ledger.OpenContext(ctx, db)
+// bead it holds. With db empty it reads the store gc routes a read of the
+// first of ids to, as [ledger.Open] does, and the store gc resolves when ids
+// names none. A read that fails returns its error and no listing. Every read of
+// the store the listing makes, then and for each question asked of it later,
+// ends when ctx does, and the processes it started end with it.
+func Read(ctx context.Context, db string, ids ...string) (*Listing, error) {
+	l, err := ledger.OpenContext(ctx, db, ids...)
 	if err != nil {
 		return nil, err
 	}
 	return read(l)
 }
 
+// Over lists the store l reads through once, as Read does. A caller that
+// holds a pass over the store hands it over, such as a run of the landing
+// order, and the listing answers from the rows that pass kept.
+func Over(l *ledger.Ledger) (*Listing, error) { return read(l) }
+
 // read lists every live bead through a pass over l.
 func read(l *ledger.Ledger) (*Listing, error) {
-	ls := &Listing{pass: l.Pass(), beads: map[string]Bead{}}
+	ls := &Listing{pass: l.Pass(), beads: map[string]Bead{}, closed: map[string][]Bead{}}
+	ls.prs = prstatus.Over(ls.pass)
 	live, err := ls.pass.Find(ledger.Every())
 	if err != nil {
 		return nil, err
@@ -181,7 +192,7 @@ func beadOf(r *ledger.Record) (Bead, error) {
 			RulingReason: text(epicRulingReasonKey, r), RulingAt: text(epicRulingAtKey, r),
 		},
 		Handback: text(handbackKey, r), HandbackAt: text(handbackAtKey, r),
-		Run: waits.IsRootOrStep(r), PersonBlocker: prstatus.IsPersonBlocker(blockerOf(r))}
+		Run: waits.IsRootOrStep(r)}
 	for _, e := range edges {
 		b.Edges = append(b.Edges, Edge{ID: e.ID, Type: e.Type})
 	}
@@ -232,6 +243,12 @@ func (ls *Listing) ClosedUnder(parents []string) ([]Bead, error) {
 }
 
 func (ls *Listing) closedUnder(parent string) ([]Bead, error) {
+	ls.mu.Lock()
+	kept, ok := ls.closed[parent]
+	ls.mu.Unlock()
+	if ok {
+		return kept, nil
+	}
 	recs, err := ls.pass.Find(ledger.Under(parent).WithClosed())
 	if err != nil {
 		return nil, fmt.Errorf("list the closed beads under %s: %w", parent, err)
@@ -254,6 +271,9 @@ func (ls *Listing) closedUnder(parent string) ([]Bead, error) {
 		}
 		out = append(out, b)
 	}
+	ls.mu.Lock()
+	ls.closed[parent] = out
+	ls.mu.Unlock()
 	return out, nil
 }
 
@@ -299,74 +319,17 @@ func (ls *Listing) Holds(ids []string) (map[string]waits.Holds, map[string]error
 
 var _ prstatus.Store = (*Listing)(nil)
 
-// Beads implements prstatus.Store: the row of each bead named the store holds,
-// with its metadata as the listing read it.
-func (ls *Listing) Beads(ids []string) (map[string]prstatus.Row, error) {
-	recs, err := ls.pass.Find(ledger.ByID(ids...).WithClosed())
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]prstatus.Row, len(recs))
-	for _, r := range recs {
-		out[r.ID] = prstatus.Row{ID: r.ID, Metadata: r.Rendered()}
-	}
-	return out, nil
+// Beads, Anchored and Blockers implement prstatus.Store through the one Store
+// over the ledger, over the listing's pass ([prstatus.Over]), so the listing
+// answers what `gctk pr status` reads, from the rows it lists.
+func (ls *Listing) Beads(ids []string) (map[string]*prstatus.Row, error) { return ls.prs.Beads(ids) }
+
+func (ls *Listing) Anchored(ids []string, statuses []string) (map[string][]*prstatus.Row, error) {
+	return ls.prs.Anchored(ids, statuses)
 }
 
-// Anchored implements prstatus.Store over the listing's live beads, which are
-// every bead the store holds at a status other than closed. A closed status
-// is refused, because the listing holds no closed bead.
-func (ls *Listing) Anchored(ids []string, statuses []string) (map[string][]prstatus.Row, error) {
-	if slices.Contains(statuses, "closed") {
-		return nil, errors.New("listing: the beads anchored at closed are not listed, since a listing holds live beads alone")
-	}
-	out := map[string][]prstatus.Row{}
-	for _, r := range ls.live {
-		a := text(anchorKey, r)
-		if a == "" || !slices.Contains(ids, a) || !slices.Contains(statuses, r.Status()) {
-			continue
-		}
-		out[a] = append(out[a], prstatus.Row{ID: r.ID, Metadata: r.Rendered()})
-	}
-	return out, nil
-}
-
-// Blockers implements prstatus.Store and is the read prstatus.Holding walks:
-// for each bead named, the far bead of each of its blocks edges. An edge onto a
-// bead the store does not hold is one into another store, which holds
-// nothing.
-func (ls *Listing) Blockers(ids []string) (map[string][]prstatus.Blocker, error) {
-	recs, err := ls.byID(ids)
-	if err != nil {
-		return nil, err
-	}
-	var far []string
-	for _, id := range ids {
-		r, ok := recs[id]
-		if !ok {
-			return nil, &ledger.ReadError{ID: id, Reason: "the store holds no such bead"}
-		}
-		f, err := blocksOf(r)
-		if err != nil {
-			return nil, err
-		}
-		far = append(far, f...)
-	}
-	farRecs, err := ls.byID(far)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string][]prstatus.Blocker, len(ids))
-	for _, id := range ids {
-		out[id] = []prstatus.Blocker{}
-		f, _ := blocksOf(recs[id]) // decoded above
-		for _, x := range f {
-			if fr, ok := farRecs[x]; ok {
-				out[id] = append(out[id], blockerOf(fr))
-			}
-		}
-	}
-	return out, nil
+func (ls *Listing) Blockers(ids []string) (map[string][]person.Blocker, error) {
+	return ls.prs.Blockers(ids)
 }
 
 // byID is each bead named the store holds, closed or live, as the pass read it.
@@ -380,25 +343,4 @@ func (ls *Listing) byID(ids []string) (map[string]*ledger.Record, error) {
 		out[r.ID] = r
 	}
 	return out, nil
-}
-
-// blocksOf is the far bead of each of r's blocks edges, each once.
-func blocksOf(r *ledger.Record) ([]string, error) {
-	edges, err := r.Edges()
-	if err != nil {
-		return nil, &ledger.ReadError{ID: r.ID, Reason: "its edges did not decode: " + err.Error()}
-	}
-	var out []string
-	for _, e := range edges {
-		if e.Type == ledger.EdgeBlocks && !slices.Contains(out, e.ID) {
-			out = append(out, e.ID)
-		}
-	}
-	return out, nil
-}
-
-// blockerOf is r in the fields prstatus reads of a blocker.
-func blockerOf(r *ledger.Record) prstatus.Blocker {
-	return prstatus.Blocker{ID: r.ID, Title: r.Title(), Status: r.Status(), IssueType: r.IssueType(),
-		AwaitType: r.AwaitType(), Assignee: r.Assignee(), Metadata: r.Rendered()}
 }

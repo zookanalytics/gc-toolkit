@@ -88,7 +88,27 @@ func (c *Call) dep(s, d string, args []string) error {
 		return err
 	}
 	defer release()
+	rows, err := readRows(s)
+	if err != nil {
+		return err
+	}
+	if id, missing := c.missingEnd(rows, blocked, src); missing {
+		return c.fail(1, "Error: issue "+id+" not found")
+	}
 	return c.depPut(d, src, "blocks", blocked)
+}
+
+// missingEnd reports the end bd finds missing in an edge by which the bead
+// from depends on the bead to, as bd's addDependencyInTx checks them: from
+// must be a row of the store, and so must to, unless to is foreign.
+func (c *Call) missingEnd(rows []*Object, from, to string) (string, bool) {
+	if !holds(rows, from) {
+		return from, true
+	}
+	if !holds(rows, to) && !c.foreign(to) {
+		return to, true
+	}
+	return "", false
 }
 
 // knob is a dep-read setting: 1 for every dep read, or a text that limits it
@@ -208,7 +228,7 @@ func depRows(rows []*Object, edges []edge, ids []string, dir, typ string) []Valu
 
 func (c *Call) depAdd(s, d string, args []string) error {
 	if len(args) > 1 && (args[1] == "--file" || strings.HasPrefix(args[1], "--file=")) {
-		return c.depAddFile(d, args)
+		return c.depAddFile(s, d, args)
 	}
 	a, b := "", ""
 	if len(args) > 1 {
@@ -234,23 +254,86 @@ func (c *Call) depAdd(s, d string, args []string) error {
 			}
 		}
 	}
-	if listed(c.getenv("STUB_DEP_ADD_FAIL"), a) {
+	if listed(c.getenv("STUB_DEP_ADD_FAIL"), a) || c.carries("STUB_DEP_ADD_FAIL_ON") {
 		return c.fail(1, "Error: simulated refusal for "+a)
+	}
+	if listed(c.getenv("STUB_DEP_ADD_NOOP"), a) {
+		return nil
 	}
 	release, err := lockDir(d)
 	if err != nil {
 		return err
 	}
 	defer release()
+	rows, edges, err := readStore(s, d)
+	if err != nil {
+		return err
+	}
+	if id, missing := c.missingEnd(rows, a, b); missing {
+		return c.fail(1, "Error: issue "+id+" not found")
+	}
+	if typ == "blocks" || typ == "conditional-blocks" {
+		if err := c.refuseAcrossChain(rows, edges, a, b); err != nil {
+			return err
+		}
+	}
 	if typ == "blocks" {
 		return c.depPut(d, b, typ, a)
 	}
 	return c.depPut(d, a, typ, b)
 }
 
+// refuseAcrossChain refuses a blocks edge from a onto b when either is the
+// other's ancestor over parent-child edges at any depth, as bd's
+// CheckBlockingHierarchyInTx does: a parent cannot close until its children
+// do, and a child inherits its parent's block.
+func (c *Call) refuseAcrossChain(rows []*Object, edges []edge, a, b string) error {
+	parents := func(id string) []string {
+		var out []string
+		for _, e := range edges {
+			if e.typ == "parent-child" && e.issue() == id {
+				out = append(out, e.on())
+			}
+		}
+		for _, r := range rows {
+			if idIs(r, id) {
+				for _, l := range linksOf(r, nil) {
+					if l.typ == "parent-child" {
+						out = append(out, l.id)
+					}
+				}
+			}
+		}
+		return out
+	}
+	above := func(id string) map[string]bool {
+		seen := map[string]bool{}
+		for frontier := []string{id}; len(frontier) > 0; {
+			var next []string
+			for _, n := range frontier {
+				for _, p := range parents(n) {
+					if !seen[p] {
+						seen[p] = true
+						next = append(next, p)
+					}
+				}
+			}
+			frontier = next
+		}
+		return seen
+	}
+	switch {
+	case above(a)[b]:
+		return c.fail(1, "Error: cannot add dependency: "+a+" is already a child of "+b+". Children inherit dependency on parent completion via hierarchy. Adding an explicit dependency would create a deadlock")
+	case above(b)[a]:
+		return c.fail(1, "Error: "+a+" cannot be blocked by its descendant "+b+": blocked status cascades to descendants, so "+b+" would inherit the block and never close")
+	}
+	return nil
+}
+
 // depAddFile lands a --file batch of {"from","to","type"} edges, which bd
-// commits in one transaction: a refused pair writes none of the batch.
-func (c *Call) depAddFile(d string, args []string) error {
+// commits in one transaction: a refused edge writes none of the batch.
+func (c *Call) depAddFile(s, d string, args []string) error {
 	src := ""
 	if v, ok := strings.CutPrefix(args[1], "--file="); ok {
 		src = v
@@ -289,7 +372,7 @@ func (c *Call) depAddFile(d string, args []string) error {
 		return err
 	}
 	defer release()
-	edges, err := readEdges(d)
+	rows, edges, err := readStore(s, d)
 	if err != nil {
 		return err
 	}
@@ -303,6 +386,9 @@ func (c *Call) depAddFile(d string, args []string) error {
 	for _, e := range batch {
 		if listed(c.getenv("STUB_DEP_ADD_FAIL"), e.a) {
 			return c.fail(1, "Error: add deps: simulated refusal for "+e.a)
+		}
+		if id, missing := c.missingEnd(rows, e.a, e.b); missing {
+			return c.fail(1, "Error: issue "+id+" not found")
 		}
 		r := row(e)
 		if have := depHave(edges, r.a, r.typ, r.b); have != "" && have != e.typ {

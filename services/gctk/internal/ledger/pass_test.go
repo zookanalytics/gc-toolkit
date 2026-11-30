@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -71,6 +72,73 @@ func TestPassAnswersLiveSelectionsFromItsListing(t *testing.T) {
 	}
 }
 
+// A narrowed read asks the store for its own selection, so it never stands in
+// for a read of every live bead, and once the pass holds every live bead it
+// answers an assignee's, a status's and the listing's beads from those rows.
+func TestPassNarrowsByAssigneeStatusAndListing(t *testing.T) {
+	s := fake.New()
+	s.Put(fake.Bead{ID: "h", Status: "open", IssueType: "task", Assignee: "rig/refinery"})
+	s.Put(fake.Bead{ID: "o", Status: "open", IssueType: "task"})
+	s.Put(fake.Bead{ID: "p", Status: "in_progress", IssueType: "task", Assignee: "rig/refinery"})
+	s.Put(fake.Bead{ID: "w", Status: "open", IssueType: "task", Assignee: "rig/refinery", Ephemeral: true})
+	l := New(s).Pass()
+	work := Every().InStatus("open", "in_progress").Listed()
+	got, err := l.Find(work)
+	if err != nil || !slices.Equal(recordIDs(got), []string{"h", "o", "p"}) {
+		t.Fatalf("the open and in-progress listed beads = %v, %v; want h, o and p", recordIDs(got), err)
+	}
+	if finds := s.Finds(); len(finds) != 1 || !finds[0].Every || !finds[0].Listed || len(finds[0].Statuses) != 2 {
+		t.Errorf("the reads = %+v; want one, of the narrowed selection", finds)
+	}
+	all, err := l.Find(Every())
+	if err != nil || !slices.Equal(recordIDs(all), []string{"h", "o", "p", "w"}) || len(s.Finds()) != 2 {
+		t.Fatalf("every live bead = %v, %v after %d reads; want each, read afresh", recordIDs(all), err, len(s.Finds()))
+	}
+	reads := len(s.Finds())
+	for _, tc := range []struct {
+		name string
+		sel  Selection
+		want []string
+	}{
+		{"one assignee's open listed beads", Assigned("rig/refinery").InStatus("open").Listed(), []string{"h"}},
+		{"the open and in-progress listed beads", work, []string{"h", "o", "p"}},
+		{"one assignee's beads in every plane", Assigned("rig/refinery"), []string{"h", "p", "w"}},
+	} {
+		got, err := l.Find(tc.sel)
+		if err != nil || !slices.Equal(recordIDs(got), tc.want) {
+			t.Errorf("%s = %v, %v; want %v", tc.name, recordIDs(got), err, tc.want)
+		}
+	}
+	if n := len(s.Finds()) - reads; n != 0 {
+		t.Errorf("the narrowed selections read the store %d times once it held every live bead, want none", n)
+	}
+}
+
+// A selection a pass has read from the store it answers again from its rows,
+// through a pass made over it too, so two domains that ask one selection read
+// the store once, and the second answer holds no bead the store gained after
+// the first. A selection that differs reads the store for itself.
+func TestPassAnswersASelectionItReadFromItsRows(t *testing.T) {
+	s := passStore()
+	k := Key[string]{decl: &decl{name: "gc.x", typ: "string"}, codec: String}
+	l := New(s).Pass()
+	for _, through := range []*Ledger{l, l, l.Pass()} {
+		got, err := through.Find(Matching(k, "cv"))
+		if err != nil || !slices.Equal(recordIDs(got), []string{"a"}) {
+			t.Fatalf("the beads whose key holds cv = %v, %v; want a", recordIDs(got), err)
+		}
+		s.Put(fake.Bead{ID: "d", Status: "open", IssueType: "task", Metadata: map[string]string{"gc.x": "cv"}})
+	}
+	if finds := s.Finds(); len(finds) != 1 {
+		t.Errorf("the reads = %+v; want one, of the selection asked three times", finds)
+	}
+	got, err := l.Find(Matching(k, "cv").WithClosed())
+	if err != nil || !slices.Equal(recordIDs(got), []string{"a", "d"}) || len(s.Finds()) != 2 {
+		t.Errorf("the selection widened to closed beads = %v, %v after %d reads; want a and d, read afresh",
+			recordIDs(got), err, len(s.Finds()))
+	}
+}
+
 // Every read of a bead through a pass answers with the row it kept first, so
 // a write that lands between two reads changes neither: not a read by id, not
 // a parent's beads, and not a snapshot.
@@ -128,8 +196,8 @@ func TestPassReadsTheBlockedSetOnceAndTakesNoWrite(t *testing.T) {
 	}
 }
 
-// A record carries the row's own fields, and renders its metadata whole as
-// the scripts render it.
+// A record carries the row's own fields, and its metadata whole for a reader
+// outside gctk.
 func TestRecordCarriesTheRowsFields(t *testing.T) {
 	s := fake.New()
 	s.Put(fake.Bead{ID: "w", Title: "a task", Status: "open", IssueType: "gate", AwaitType: "human", Assignee: "human",
@@ -146,7 +214,40 @@ func TestRecordCarriesTheRowsFields(t *testing.T) {
 		t.Errorf("record = %q %q %d %q %q %q %q %q %q", r.Title(), r.Description(), r.Priority(), r.Assignee(), r.Labels(),
 			r.AwaitType(), r.CreatedAt(), r.ClosedAt(), r.CloseReason())
 	}
-	if md := r.Rendered(); len(md) != 1 || md["gc.routed_to"] != "human" {
-		t.Errorf("rendered = %v", md)
+	if raw, err := json.Marshal(r.Metadata()); err != nil || string(raw) != `{"gc.routed_to":"human"}` || r.Metadata().IsZero() {
+		t.Errorf("metadata = %s, %v, zero %t", raw, err, r.Metadata().IsZero())
+	}
+}
+
+// A record's metadata prints each value as text, as `(.metadata[k] // "") |
+// tostring` renders it, so a row printed with it reads byte for byte as one
+// printed with those texts in a map: a false and a null print empty, and a row
+// that carries no key at all prints none.
+func TestARecordsMetadataPrintsEachValueAsText(t *testing.T) {
+	s := newTypedStore()
+	s.put(t, "m", "open", `{"s":"<x>","b":"  ","f":false,"t":true,"z":null,"n":1.50,"o":{"k":[1]}}`)
+	s.put(t, "blank", "open", `{"k":""}`)
+	s.put(t, "none", "open", `{}`)
+	got, err := New(s).Find(ByID("m", "blank", "none"))
+	if err != nil || len(got) != 3 {
+		t.Fatalf("Find = %v, %v", recordIDs(got), err)
+	}
+	type printed struct {
+		Metadata Metadata `json:"metadata,omitzero"`
+	}
+	type texts struct {
+		Metadata map[string]string `json:"metadata,omitempty"`
+	}
+	want := map[string]map[string]string{
+		"m":     {"s": "<x>", "b": "  ", "f": "", "t": "true", "z": "", "n": "1.50", "o": `{"k":[1]}`},
+		"blank": {"k": ""},
+		"none":  nil,
+	}
+	for _, r := range got {
+		gotRow, err := json.Marshal(printed{r.Metadata()})
+		wantRow, _ := json.Marshal(texts{want[r.ID]})
+		if err != nil || string(gotRow) != string(wantRow) || r.Metadata().IsZero() != (want[r.ID] == nil) {
+			t.Errorf("%s printed %s, %v, zero %t; want %s", r.ID, gotRow, err, r.Metadata().IsZero(), wantRow)
+		}
 	}
 }

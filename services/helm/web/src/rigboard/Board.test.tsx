@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import golden from '../../../internal/rigboard/testdata/gc-toolkit.board.json';
 import { Page } from './Board';
-import type { Document } from './document.gen';
+import type { Asked, Document } from './document.gen';
 
 // The page runs here on the document the rig read builds from the committed
 // gc-toolkit fixture (internal/rigboard/testdata/gc-toolkit.board.json), so a
@@ -13,6 +13,9 @@ import type { Document } from './document.gen';
 
 const board = golden as unknown as Document;
 const READ_AT = '2026-11-11T16:40:00Z';
+/** The line saying when GitHub was last asked, as a rig read gives it beside
+ *  the document. */
+const ASKED: Asked = { state: 'asked', at: '2026-11-11T16:39:00Z' };
 
 interface Call {
   url: string;
@@ -53,7 +56,7 @@ beforeEach(() => {
       scrolls.push({ el: this, arg });
     },
   });
-  rigReads = [() => json({ read_at: READ_AT, board })];
+  rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board })];
   engageReply = () =>
     json({
       bead: 'tk-q4dd6mk',
@@ -192,7 +195,7 @@ describe('a read that fails', () => {
 
   it('keeps the last good document on screen with its read time and the failure beside it', async () => {
     rigReads = [
-      () => json({ read_at: READ_AT, board }),
+      () => json({ read_at: READ_AT, asked: ASKED, board }),
       () => json({ error: 'the gc-toolkit board could not be read: the store did not answer' }, 502),
     ];
     render(<Page />);
@@ -203,8 +206,75 @@ describe('a read that fails', () => {
     const alert = await screen.findByText(/The latest read failed at/);
     expect(text(alert)).toContain('the store did not answer');
     expect(text(alert)).toContain('This is the board read at');
+    expect(text(askedLine())).toBe(`GitHub last asked at ${new Date(ASKED.at!).toLocaleTimeString()}.`);
     expect(rowIds()).toContain('tk-q4dd6mk');
     expect(text(document.querySelector('.lead-count'))).toBe(String(board.needs_you.count));
+  });
+});
+
+/** The status line saying when GitHub was last asked. */
+function askedLine(): HTMLElement | null {
+  const line = [...document.querySelectorAll('p.status')].find((p) => text(p).includes('GitHub'));
+  return line instanceof HTMLElement ? line : null;
+}
+
+describe('the line saying when GitHub was last asked', () => {
+  /** Draws the rig's board on a read that gives this line, and returns it. */
+  async function drawn(asked: Asked): Promise<HTMLElement | null> {
+    rigReads = [() => json({ read_at: READ_AT, asked, board })];
+    render(<Page />);
+    await loaded();
+    return askedLine();
+  }
+
+  it('says when the newest pass that asked GitHub started, under the read time', async () => {
+    const line = await drawn(ASKED);
+    expect(text(line)).toBe(`GitHub last asked at ${new Date(ASKED.at!).toLocaleTimeString()}.`);
+    expect(line?.className).toBe('status');
+    const status = [...document.querySelectorAll('p.status')].map((p) => text(p));
+    expect(status[0]).toMatch(/^Read at /);
+    expect(status[1]).toBe(text(line));
+  });
+
+  it('marks a pass the read judged stale', async () => {
+    const at = '2026-11-11T16:30:00Z';
+    const line = await drawn({ state: 'stale', at });
+    expect(text(line)).toBe(`GitHub last asked at ${new Date(at).toLocaleTimeString()}, which is stale.`);
+    expect(line?.className).toBe('status status--stale');
+  });
+
+  it('gives the date of a pass that started on another day than the read', async () => {
+    const at = '2026-11-09T16:30:00Z';
+    const line = await drawn({ state: 'stale', at });
+    expect(text(line)).toBe(`GitHub last asked at ${new Date(at).toLocaleString()}, which is stale.`);
+  });
+
+  it('says since when no pass the history holds succeeded', async () => {
+    const since = '2026-11-11T16:10:00Z';
+    const line = await drawn({ state: 'not_asked', since });
+    expect(text(line)).toBe(`GitHub not asked: no pass since ${new Date(since).toLocaleTimeString()} succeeded.`);
+    expect(line?.className).toBe('status status--stale');
+  });
+
+  it('says so when the history holds no pass', async () => {
+    const line = await drawn({ state: 'not_asked' });
+    expect(text(line)).toBe("GitHub not asked: Gas City's run history holds no pass.");
+    expect(line?.className).toBe('status status--stale');
+  });
+
+  it('says a rig no pass watches is not asked about', async () => {
+    const line = await drawn({ state: 'unwatched' });
+    expect(text(line)).toBe("GitHub is not asked about this rig's pull requests.");
+    expect(line?.className).toBe('status');
+  });
+
+  it('says why the line could not be read, and draws the board', async () => {
+    const line = await drawn({ state: 'unread', error: 'read the run history of pr-poll:rig:gc-toolkit: cache not live' });
+    expect(text(line)).toBe(
+      'When GitHub was last asked could not be read: read the run history of pr-poll:rig:gc-toolkit: cache not live.',
+    );
+    expect(line?.className).toBe('status status--failed');
+    expect(rowIds().length).toBeGreaterThan(0);
   });
 });
 
@@ -305,7 +375,7 @@ describe('the Epics page', () => {
     expect(headings()[0]).toBe(`Needs you${entry.needs.count}`);
     const strip = screen.getByRole('group', { name: 'Kinds of need' });
     expect(kindsOf(strip).map((k) => k.text)).toEqual([
-      '1 pull request',
+      '0 pull requests',
       '0 questions',
       '0 conversations waiting for you',
       '1 in conversation',
@@ -334,21 +404,49 @@ describe('the Needs you page', () => {
   });
 
   it('draws a need the same way on every page', async () => {
+    // The cut's one pull request waits on a conversation alone, so it is listed
+    // beneath that conversation's need. This document gives it a reason of its
+    // own as well, as a failed check would, so it is a need on every page.
+    const own: Document = structuredClone(board);
+    own.rows['tk-yhquh93.10'] = { ...own.rows['tk-yhquh93.10'], ask: 'Pull request', signal: 'needs-attention' };
+    const need = { id: 'tk-yhquh93.10', kind: 'Pull request' as const, holds: [] };
+    own.needs_you.counted.push(need);
+    own.epics.find((e) => e.id === 'tk-yhquh93')!.needs.counted.push(need);
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: own })];
     render(<Page />);
     await loaded();
     tab(/Needs you/);
-    const need = lookOf('tk-yhquh93.10');
-    expect(need.tag).toBe('Pull request');
-    expect(need.background).not.toBe(lookOf('tk-1tfzr71.39').background);
+    const look = lookOf('tk-yhquh93.10');
+    expect(look.tag).toBe('Pull request');
+    expect(look.background).not.toBe(lookOf('tk-1tfzr71.39').background);
     tab(/Work queue/);
-    expect(lookOf('tk-yhquh93.10')).toEqual(need);
+    expect(lookOf('tk-yhquh93.10')).toEqual(look);
     tab(/Epics/);
     fireEvent.click(within(rowOf('tk-yhquh93')).getByRole('button', { name: /Board UI design/ }));
     const lines = rowsOf('tk-yhquh93.10');
     expect(lines.length).toBeGreaterThan(1);
     for (const line of lines) {
-      expect({ tag: text(line.querySelector('.tag')), background: line.style.background }).toEqual(need);
+      expect({ tag: text(line.querySelector('.tag')), background: line.style.background }).toEqual(look);
     }
+  });
+
+  it('gives a need the highest priority among it and the beads it holds, the same on every page', async () => {
+    render(<Page />);
+    await loaded();
+    const priorityOf = (line: HTMLElement) => text(line.querySelector('.priority'));
+    tab(/Needs you/);
+    // The cut's question tk-q4dd6mk is P2 and holds P1 work.
+    expect(board.rows['tk-q4dd6mk'].priority).toBe(2);
+    expect(board.rows['tk-q4dd6mk'].holds.map((h) => board.rows[h].priority)).toContain(1);
+    expect(priorityOf(rowOf('tk-q4dd6mk'))).toBe('P1');
+    expect(priorityOf(rowOf('tk-toahupq'))).toBe(`P${board.rows['tk-toahupq'].priority}`);
+    for (const id of board.rows['tk-q4dd6mk'].holds) {
+      expect(priorityOf(rowOf(id))).toBe(`P${board.rows[id].priority}`);
+    }
+    tab(/Epics/);
+    fireEvent.click(within(rowOf('tk-1tfzr71')).getByRole('button', { name: SIMPLIFY }));
+    expect(rowsOf('tk-q4dd6mk').length).toBeGreaterThan(0);
+    for (const line of rowsOf('tk-q4dd6mk')) expect(priorityOf(line)).toBe('P1');
   });
 
   it('starts the conversation on a question no conversation answers', async () => {
@@ -372,7 +470,7 @@ describe('the Needs you page', () => {
     const answered: Document = structuredClone(board);
     answered.rows['tk-toahupq'].conversation = 'tk-c4nv0';
     answered.rows['tk-toahupq'].signal = 'Conversation waits for you';
-    rigReads = [() => json({ read_at: READ_AT, board: answered })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: answered })];
     render(<Page />);
     await loaded();
     tab(/Needs you/);
@@ -390,7 +488,7 @@ describe('the Needs you page', () => {
     const decisions: Document = structuredClone(board);
     decisions.rows['tk-toahupq'] = { ...decisions.rows['tk-toahupq'], kind: 'decision', conversation: 'tk-c4nv0', signal: 'In conversation' };
     decisions.rows['tk-q4dd6mk'] = { ...decisions.rows['tk-q4dd6mk'], kind: 'decision' };
-    rigReads = [() => json({ read_at: READ_AT, board: decisions })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: decisions })];
     render(<Page />);
     await loaded();
     tab(/Needs you/);
@@ -466,7 +564,7 @@ describe('the Needs you page', () => {
     tab(/Needs you/);
     const strip = screen.getByRole('group', { name: 'Kinds of need' });
     expect(kindsOf(strip)).toEqual([
-      { text: '1 pull request', control: true },
+      { text: '0 pull requests', control: false },
       { text: '4 questions', control: true },
       { text: '0 conversations waiting for you', control: false },
       { text: '1 in conversation', control: true },
@@ -492,18 +590,18 @@ describe('the Needs you page', () => {
   });
 
   it('keeps a kind shown alone a control once a read stops counting it, so every kind can show again', async () => {
-    // The cut routes no need to the operator, so the first read counts its
-    // ruling as routed to you instead, and the next read is the cut's own.
-    const routed: Document = structuredClone(board);
-    const n = routed.needs_you;
+    // The cut assigns no need to the operator, so the first read counts its
+    // ruling as assigned to you instead, and the next read is the cut's own.
+    const assigned: Document = structuredClone(board);
+    const n = assigned.needs_you;
     const need = n.counted.find((x) => x.kind === 'Ruling')!;
-    need.kind = 'Routed to you';
-    n.kinds = [...n.kinds.map((k) => (k.kind === 'Ruling' ? { ...k, count: 0 } : k)), { kind: 'Routed to you', count: 1 }];
-    rigReads = [() => json({ read_at: READ_AT, board: routed }), () => json({ read_at: READ_AT, board })];
+    need.kind = 'Assigned to you';
+    n.kinds = [...n.kinds.map((k) => (k.kind === 'Ruling' ? { ...k, count: 0 } : k)), { kind: 'Assigned to you', count: 1 }];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: assigned }), () => json({ read_at: READ_AT, asked: ASKED, board })];
     render(<Page />);
     await loaded();
     tab(/Needs you/);
-    fireEvent.click(screen.getByRole('button', { name: '1 routed to you' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 assigned to you' }));
     expect(rowIds()).toEqual(needIds([need]));
     // A tab shown again reads the document again.
     act(() => {
@@ -511,11 +609,11 @@ describe('the Needs you page', () => {
     });
     await screen.findByRole('button', { name: '1 ruling' });
     const strip = screen.getByRole('group', { name: 'Kinds of need' });
-    const shown = within(strip).getByRole('button', { name: '0 routed to you' });
+    const shown = within(strip).getByRole('button', { name: '0 assigned to you' });
     expect(shown.getAttribute('aria-pressed')).toBe('true');
     expect(rowIds()).toEqual([]);
     fireEvent.click(shown);
-    expect(within(strip).queryByText(/routed to you/)).toBeNull();
+    expect(within(strip).queryByText(/assigned to you/)).toBeNull();
     expect(rowIds()).toEqual(needIds(board.needs_you.counted));
   });
 
@@ -530,7 +628,7 @@ describe('the Needs you page', () => {
     );
     n.count = n.counted.length;
     n.kinds = n.kinds.map((k) => (k.kind === 'Ruling' ? { ...k, count: 0 } : k));
-    rigReads = [() => json({ read_at: READ_AT, board: doc })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
     render(<Page />);
     await loaded();
     tab(/Needs you/);
@@ -553,7 +651,7 @@ describe('the Needs you page', () => {
     n.counted = [];
     n.count = 0;
     n.kinds = n.kinds.map((k) => ({ ...k, count: 0 }));
-    rigReads = [() => json({ read_at: READ_AT, board: doc })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
     render(<Page />);
     await loaded();
     tab(/Needs you/);
@@ -749,7 +847,8 @@ describe('copying', () => {
 });
 
 // The row and its Details draw a pull request in markup of their own, and
-// read its state and what holds it in the same words.
+// read its state and what holds it in the same words, except on a row that
+// waits on another need, which names it by its number alone.
 describe('a pull request', () => {
   /** The row whose own bead id reads id, as search lists it. */
   function found(id: string): HTMLElement {
@@ -775,7 +874,7 @@ describe('a pull request', () => {
     const doc = structuredClone(board);
     const held = doc.rows['tk-1tfzr71.66'];
     held.pull_request = { ...held.pull_request!, state: 'needs-attention', held: ['gate', 'review'] };
-    rigReads = [() => json({ read_at: READ_AT, board: doc })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
     render(<Page />);
     await loaded();
     expect(readings('tk-1tfzr71.66')).toEqual({
@@ -785,10 +884,31 @@ describe('a pull request', () => {
   });
 
   it('reads a state with nothing held, and a number alone, the same way in both', async () => {
+    const doc = structuredClone(board);
+    const working = doc.rows['tk-c9dcsbn'];
+    working.pull_request = { ...working.pull_request!, state: 'working' };
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
     render(<Page />);
     await loaded();
     expect(readings('tk-c9dcsbn')).toEqual({ row: '#1464 · working', details: '#1464 working' });
     expect(readings('tk-1hazlo2')).toEqual({ row: '#1256', details: '#1256' });
+  });
+
+  it('reads what it waits on and its number beneath the need that holds it, and the rest in Details', async () => {
+    const doc = structuredClone(board);
+    const held = doc.rows['tk-yhquh93.10'];
+    held.pull_request = { ...held.pull_request!, state: 'needs-attention', held: ['blocked'] };
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const shown = rowIds();
+    expect(shown.indexOf('tk-yhquh93.10')).toBe(shown.indexOf('tk-2pvj50q') + 1);
+    const line = rowOf('tk-yhquh93.10');
+    expect(text(line.querySelector('.signal'))).toContain('In conversation');
+    expect(text(line.querySelector('.tag'))).toBe('');
+    expect(line.querySelectorAll('.bit--ref')).toHaveLength(0);
+    expect(readings('tk-yhquh93.10')).toEqual({ row: '#1476', details: '#1476 needs-attention · held: blocked' });
   });
 });
 
@@ -812,7 +932,7 @@ describe('Details', () => {
       kind: 'decision',
       handback: { conversation: 'tk-c0nv9', at: '2026-11-17T07:35:05Z', text: '**Ruled: no warning lints.**\n\nThe report it sent is still out.' },
     };
-    rigReads = [() => json({ read_at: READ_AT, board: decided })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: decided })];
     render(<Page />);
     await loaded();
     tab(/Needs you/);

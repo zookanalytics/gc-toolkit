@@ -3,6 +3,7 @@ package review_test
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -21,7 +22,8 @@ func (w *world) check(step string, wrote any, v any, repos ...string) error {
 	}
 	l := w.ledger()
 	out, err := review.Output(l, review.OutputRequest{Step: step, Raw: raw, Repos: repos,
-		Withdrawal: func(bead, head string) (string, error) { return pr.WithdrawalFor(l, bead, head) }})
+		Withdrawal: func(bead, head string) (string, error) { return pr.WithdrawalFor(l, bead, head) },
+		Post:       pr.PostNamed})
 	if err != nil {
 		return err
 	}
@@ -71,9 +73,8 @@ func TestATriageOutput(t *testing.T) {
 
 // A triage that rules its head material stands only once the withdrawal for
 // that head is filed on the bead that owns the PR, open or carried out, and
-// one for another head does not count. A shadow run files no withdrawal, so
-// its ruling stands alone, and a read of the withdrawals that fails is no
-// refusal: the step writes nothing until the store answers.
+// one for another head does not count. A read of the withdrawals that fails is
+// no refusal: the step writes nothing until the store answers.
 func TestATriageThatRulesItsHeadMaterialNeedsItsWithdrawal(t *testing.T) {
 	w := newWorld(t)
 	st := w.step(1, "triage")
@@ -92,12 +93,6 @@ func TestATriageThatRulesItsHeadMaterialNeedsItsWithdrawal(t *testing.T) {
 		t.Fatalf("a material head whose withdrawal was carried out is refused: %v", err)
 	}
 
-	shadow := newWorld(t)
-	shadow.shadowRun()
-	if err := shadow.check(shadow.step(1, "triage"), material, nil); err != nil {
-		t.Fatalf("a shadow run's material ruling is refused for its missing withdrawal: %v", err)
-	}
-
 	broken := newWorld(t)
 	_, err := review.Output(broken.ledger(), review.OutputRequest{Step: broken.step(1, "triage"), Raw: jsonOf(t, material),
 		Withdrawal: func(string, string) (string, error) { return "", errors.New("the store did not answer") }})
@@ -105,13 +100,6 @@ func TestATriageThatRulesItsHeadMaterialNeedsItsWithdrawal(t *testing.T) {
 	if err == nil || errors.As(err, &refused) {
 		t.Fatalf("a withdrawal read that failed returns %v; want the read's error, not a refusal", err)
 	}
-}
-
-// shadowRun makes the world's run a shadow run.
-func (w *world) shadowRun() {
-	r, _ := w.store.Row(root)
-	r.Metadata["gc.var.shadow"] = "true"
-	w.store.Put(r)
 }
 
 // withdrawal files a withdrawal for head on the PR's bead, as gctk pr withdraw
@@ -197,41 +185,62 @@ func TestALanesFindingContract(t *testing.T) {
 }
 
 // A demo lane's verdict carries its visual decision, none only with an
-// approve, and a fallback cheaper than the modality it stands in for. No other
-// lane records one.
+// approve, and a fallback cheaper than the modality it stands in for. A
+// modality other than none names the comment that delivered it or what stopped
+// it, and a fallback names both. No other lane records a visual or what it
+// covered.
 func TestADemoLanesVisual(t *testing.T) {
 	w := newWorld(t)
 	w.output(triage(1, h1, "demo", "arch"))
 	st := w.step(1, "lane")
-	demo := func(verdict, visual, from string) review.Lane {
+	const at = "https://github.com/o/r/pull/7#issuecomment-42"
+	demo := func(verdict, visual, from, comment, stopped string) review.Lane {
 		ln := lane(1, "demo", h1, verdict)
 		if verdict == review.VerdictRequestChanges {
 			ln = lane(1, "demo", h1, verdict, "D1")
 		}
-		ln.Visual, ln.VisualFallbackFrom = visual, from
+		ln.Visual, ln.VisualFallbackFrom, ln.VisualComment, ln.VisualStoppedBy = visual, from, comment, stopped
 		return ln
 	}
 	var got review.Lane
-	if err := w.check(st, demo(review.VerdictApprove, "Screenshot", "video"), &got); err != nil ||
-		got.Visual != "screenshot" || got.VisualFallbackFrom != "video" {
-		t.Errorf("a screenshot standing in for a video = %v, %q from %q", err, got.Visual, got.VisualFallbackFrom)
+	if err := w.check(st, demo(review.VerdictApprove, "Screenshot", "video", " "+at, "no app runs here"), &got); err != nil ||
+		got.Visual != "screenshot" || got.VisualFallbackFrom != "video" || got.VisualComment != at {
+		t.Errorf("a screenshot standing in for a video = %v, %+v", err, got)
+	}
+	for _, ln := range []review.Lane{
+		demo(review.VerdictApprove, "none", "", "", ""),
+		demo(review.VerdictApprove, "video", "", at, ""),
+		demo(review.VerdictApprove, "video", "", "", "the capture toolchain does not resolve on this host"),
+	} {
+		if err := w.check(st, ln, nil); err != nil {
+			t.Errorf("%s from %q, at %q, stopped by %q is refused: %v", ln.Visual, ln.VisualFallbackFrom, ln.VisualComment, ln.VisualStoppedBy, err)
+		}
 	}
 	for _, c := range []struct {
 		ln  review.Lane
 		why string
 	}{
-		{demo(review.VerdictApprove, "", ""), "records its visual decision on every verdict"},
-		{demo(review.VerdictApprove, "gif", ""), "not none, repo-artifact, screenshot or video"},
-		{demo(review.VerdictRequestChanges, "none", ""), "goes with an approve only"},
-		{demo(review.VerdictApprove, "video", "screenshot"), "a fallback is cheaper"},
-		{demo(review.VerdictApprove, "none", "video"), "a visual of none delivers none"},
-		{demo(review.VerdictApprove, "screenshot", "repo-artifact"), "not screenshot or video"},
+		{demo(review.VerdictApprove, "", "", "", ""), "records its visual decision on every verdict"},
+		{demo(review.VerdictApprove, "gif", "", "", ""), "not none, repo-artifact, screenshot or video"},
+		{demo(review.VerdictRequestChanges, "none", "", "", ""), "goes with an approve only"},
+		{demo(review.VerdictApprove, "video", "screenshot", at, "x"), "a fallback is cheaper"},
+		{demo(review.VerdictApprove, "none", "video", "", ""), "a visual of none delivers none"},
+		{demo(review.VerdictApprove, "screenshot", "repo-artifact", at, "x"), "not screenshot or video"},
+		{demo(review.VerdictApprove, "none", "", at, ""), "drop visual_comment and visual_stopped_by"},
+		{demo(review.VerdictApprove, "video", "", "", ""), "says where the PR carries it"},
+		{demo(review.VerdictApprove, "video", "", "on the PR", ""), "not the URL of a pull request's comment"},
+		{demo(review.VerdictApprove, "screenshot", "video", "", "no app runs here"), "names the comment that carries it"},
+		{demo(review.VerdictApprove, "screenshot", "video", at, ""), "says what stopped the video that fits"},
+		{demo(review.VerdictApprove, "video", "", at, "x"), "name what it could not show in covered"},
 	} {
 		mustRefuse(t, w.check(st, c.ln, nil), c.why)
 	}
 	arch := lane(1, "arch", h1, review.VerdictApprove)
 	arch.Visual = "screenshot"
 	mustRefuse(t, w.check(st, arch, nil), "only the demo check records a visual decision")
+	arch = lane(1, "arch", h1, review.VerdictApprove)
+	arch.Covered = "the list page"
+	mustRefuse(t, w.check(st, arch, nil), "what it covered")
 }
 
 // A correctness approve on a change that edits its own review guidance is
@@ -343,6 +352,163 @@ func TestARepairOutput(t *testing.T) {
 		Commit: fix}), nil), "an earlier round of this run ruled ask tk-ask declined")
 }
 
+// question puts a human gate on the store under key, open or closed, which
+// holds the bead that owns the PR by its blocks edge when holds says so.
+func (w *world) question(id, key, status string, holds bool) {
+	w.store.Put(bead{ID: id, Title: "Is the cap the operator's to set?", Status: status, IssueType: "gate",
+		AwaitType: "human", AwaitID: key})
+	if holds {
+		pr, _ := w.store.Row(prBead)
+		pr.Edges = append(pr.Edges, gcbd.Edge{ID: id, Type: gcbd.EdgeBlocks, Status: status, IssueType: "gate", AwaitType: "human"})
+		w.store.Put(pr)
+	}
+}
+
+const prURL = "https://github.com/acme/widgets/pull/7"
+
+// postAsk puts an open ask on the PR's bead for a person's post on the PR, as
+// the take files one: of the kind named, at the URL fragment frag, filed at
+// the instant given. The bead names the PR's URL.
+func (w *world) postAsk(id, kind, frag, filed string) {
+	pr, _ := w.store.Row(prBead)
+	pr.Metadata["pr_url"] = prURL
+	pr.Edges = append(pr.Edges, gcbd.Edge{ID: id, Type: gcbd.EdgeBlocks})
+	w.store.Put(pr)
+	w.store.Put(bead{ID: id, Status: "open", IssueType: "task", CreatedAt: filed,
+		Description: fmt.Sprintf("%s by operator on PR #7: %s#%s", kind, prURL, frag),
+		Metadata:    map[string]string{"branch": branch}})
+}
+
+// A ruling of an ask names the gate of a question the ask's post settles, an
+// open human gate under a question's key that holds the bead that owns the PR,
+// with moot when the post makes the question moot. Moot with no gate, a
+// finding's ruling or a question's that settles a gate, an ask that carries no
+// person's post, two rulings that settle one, a gate the round also puts a
+// question to, and a gate that is closed, keyed as no question, missing or not
+// holding the bead are refused.
+func TestARulingThatSettlesAQuestion(t *testing.T) {
+	setup := func() (*world, string) {
+		w := newWorld(t)
+		w.postAsk("tk-ask", "Conversation comment", "issuecomment-5", "2026-11-12T03:00:00Z")
+		w.postAsk("tk-ask2", "Inline comment", "discussion_r260", "2026-11-12T03:00:00Z")
+		w.output(triage(1, h1))
+		w.question("tk-q1", review.QuestionKey+"scope", "open", true)
+		return w, w.step(1, "rule-and-repair")
+	}
+	settles := func(ask, gate string, moot bool) review.Ruling {
+		return review.Ruling{Ask: ask, Ruling: review.RulingAnswered, Reason: "it answers the question", Settles: gate, Moot: moot}
+	}
+	other := review.Ruling{Ask: "tk-ask2", Ruling: review.RulingDeclined, Reason: "a nit"}
+	w, st := setup()
+	var got review.Repair
+	if err := w.check(st, repair(1, h1, "", settles("tk-ask", "tk-q1", true), other), &got); err != nil {
+		t.Fatal(err)
+	}
+	if r := got.Rulings[0]; r.Settles != "tk-q1" || !r.Moot {
+		t.Fatalf("the printed output keeps the ruling as %+v", r)
+	}
+	// A gate named with blanks around it is kept as the store names it, so the
+	// round's post finds the gate the check read.
+	w, st = setup()
+	got = review.Repair{}
+	if err := w.check(st, repair(1, h1, "", settles("tk-ask", " tk-q1 ", false), other), &got); err != nil {
+		t.Fatal(err)
+	}
+	if r := got.Rulings[0]; r.Settles != "tk-q1" {
+		t.Fatalf("the printed output keeps the gate it settles as %q", r.Settles)
+	}
+	for _, c := range []struct {
+		name  string
+		rs    []review.Ruling
+		setup func(w *world)
+		why   string
+	}{
+		{"moot with no gate", []review.Ruling{{Ask: "tk-ask", Ruling: review.RulingAnswered, Reason: "r", Moot: true}, other},
+			nil, "names no gate"},
+		{"an ask that carries no person's post", []review.Ruling{settles("tk-ask3", "tk-q1", false), other},
+			func(w *world) { w.ask("tk-ask3", "") }, "tk-ask3 settles the question at tk-q1, and it carries no person's post"},
+		{"a question that settles a gate", []review.Ruling{{Ask: "tk-ask", Ruling: review.RulingQuestion, Reason: "r",
+			Gate: "tk-q9", Settles: "tk-q1"}, other}, nil, "a question settles none"},
+		{"two rulings that settle one gate", []review.Ruling{settles("tk-ask", "tk-q1", false),
+			settles("tk-ask2", "tk-q1", false)}, nil, "both settle the gate tk-q1"},
+		{"a gate the round puts a question to", []review.Ruling{settles("tk-ask", "tk-q1", false),
+			{Ask: "tk-ask2", Ruling: review.RulingQuestion, Reason: "r", Gate: "tk-q1"}}, nil, "puts a question to"},
+		{"a closed gate", []review.Ruling{settles("tk-ask", "tk-q2", false), other},
+			func(w *world) { w.question("tk-q2", review.QuestionKey+"other", "closed", true) }, "closed already"},
+		{"a gate keyed as no question", []review.Ruling{settles("tk-ask", "tk-q2", false), other},
+			func(w *world) { w.question("tk-q2", "review-run-failed", "open", true) }, "no question's key"},
+		{"a gate the store does not hold", []review.Ruling{settles("tk-ask", "tk-q9", false), other}, nil, "the store does not hold"},
+		{"a gate that does not hold the bead", []review.Ruling{settles("tk-ask", "tk-q2", false), other},
+			func(w *world) { w.question("tk-q2", review.QuestionKey+"other", "open", false) }, "does not hold " + prBead},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w, st := setup()
+			if c.setup != nil {
+				c.setup(w)
+			}
+			mustRefuse(t, w.check(st, repair(1, h1, "", c.rs...), nil), c.why)
+		})
+	}
+	w = newWorld(t)
+	w.output(triage(1, h1, "correctness"))
+	w.output(lane(1, "correctness", h1, review.VerdictApprove, "F1"))
+	w.question("tk-q1", review.QuestionKey+"scope", "open", true)
+	st = w.step(1, "rule-and-repair")
+	mustRefuse(t, w.check(st, repair(1, h1, "", review.Ruling{Check: "correctness", Finding: "F1",
+		Ruling: review.RulingDeclined, Reason: "r", Settles: "tk-q1"}), nil), "only the ruling of an ask")
+}
+
+// A must-fix point the round fixed in the PR's title or summary, which the
+// bead that owns the PR records and the round's push publishes, names that fix
+// in place of a commit, or beside one, whether a lane raised it or an ask
+// carried it. A ruling that changes nothing names no such fix, and a commit
+// that is not a full object name stands for none.
+func TestARepairOutputsFixInThePRsSummary(t *testing.T) {
+	setup := func() (*world, string) {
+		w := newWorld(t)
+		w.output(triage(1, h1, "pm"))
+		w.output(lane(1, "pm", h1, review.VerdictRequestChanges, "PM1"))
+		return w, w.step(1, "rule-and-repair")
+	}
+	for _, r := range []review.Ruling{
+		{Check: "pm", Finding: "PM1", Ruling: review.RulingMustFix, Reason: "the summary names the ask it answered", Summary: true},
+		{Check: "pm", Finding: "PM1", Ruling: review.RulingMustFix, Reason: "the cost line and its code", Commit: fix, Summary: true},
+	} {
+		w, st := setup()
+		var got review.Repair
+		if err := w.check(st, repair(1, h1, "", r), &got); err != nil {
+			t.Fatalf("a must-fix fixed in the summary, commit %q: %v", r.Commit, err)
+		}
+		if len(got.Rulings) != 1 || !got.Rulings[0].Summary {
+			t.Errorf("the printed rulings lost the fix in the summary: %+v", got.Rulings)
+		}
+	}
+	for _, c := range []struct {
+		name string
+		r    review.Ruling
+		why  string
+	}{
+		{"a decline", review.Ruling{Check: "pm", Finding: "PM1", Ruling: review.RulingDeclined, Reason: "r", Summary: true},
+			"pm finding PM1 is ruled declined, which changes nothing, and says the round fixed it in the PR's summary"},
+		{"a must-fix with neither", review.Ruling{Check: "pm", Finding: "PM1", Ruling: review.RulingMustFix, Reason: "r"},
+			"names no commit that fixes it and no fix in the PR's summary"},
+		{"a commit that is no object name", review.Ruling{Check: "pm", Finding: "PM1", Ruling: review.RulingMustFix, Reason: "r",
+			Commit: "abc", Summary: true}, `names the commit "abc", which is not a full object name`},
+	} {
+		w, st := setup()
+		mustRefuse(t, w.check(st, repair(1, h1, "", c.r), nil), c.why)
+	}
+
+	w := newWorld(t)
+	w.ask("tk-ask", "")
+	w.output(triage(1, h1))
+	st := w.step(1, "rule-and-repair")
+	if err := w.check(st, repair(1, h1, "", review.Ruling{Ask: "tk-ask", Ruling: review.RulingMustFix,
+		Reason: "the cost line the ruling asked for", Summary: true}), nil); err != nil {
+		t.Errorf("an ask fixed in the summary: %v", err)
+	}
+}
+
 // A finding is its lane's check, compared without case, and its id as the
 // lane wrote it, in the round's output as in the pass rule: two findings whose
 // ids differ only in case are two, each ruled once, and the round that rules
@@ -370,43 +536,6 @@ func TestAFindingsIDKeepsItsCase(t *testing.T) {
 	lanes(w)
 	w.output(both)
 	mustPass(t, w.passed(1))
-}
-
-// A shadow run's round fixes, pushes and files nothing. Its output carries the
-// comment it would have posted, and each write it made none of.
-func TestAShadowRound(t *testing.T) {
-	w := newWorld(t)
-	r, _ := w.store.Row(root)
-	r.Metadata["gc.var.shadow"] = "true"
-	w.store.Put(r)
-	w.output(triage(1, h1, "correctness"))
-	w.output(lane(1, "correctness", h1, review.VerdictRequestChanges, "F1"))
-	st := w.step(1, "rule-and-repair")
-	shadowMust := review.Ruling{Check: "correctness", Finding: "F1", Ruling: review.RulingMustFix, Reason: "it holds"}
-	raw := jsonOf(t, repair(1, h1, "", shadowMust))
-	out, err := review.Output(w.ledger(), review.OutputRequest{Step: st, Raw: raw, Writes: []string{"push: would push 1 commit"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got review.Repair
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
-	if got.Shadow == nil || !strings.Contains(got.Shadow.Comment, "a shadow run fixes nothing") ||
-		len(got.Shadow.Writes) != 1 {
-		t.Errorf("the shadow round's output carries %+v; want the comment and the one write", got.Shadow)
-	}
-	mustRefuse(t, w.check(st, repair(1, h1, fix, shadowMust), nil), "a shadow run pushes nothing")
-	withCommit := shadowMust
-	withCommit.Commit = fix
-	mustRefuse(t, w.check(st, repair(1, h1, "", withCommit), nil), "a shadow run fixes nothing")
-
-	w = newWorld(t)
-	w.output(triage(1, h1))
-	st = w.step(1, "rule-and-repair")
-	own := repair(1, h1, "")
-	own.Shadow = &review.Shadow{Comment: "x"}
-	mustRefuse(t, w.check(st, own, nil), "only a shadow run's round")
 }
 
 // A bead of the run that writes no output, such as the loop's spec, is

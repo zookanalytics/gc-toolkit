@@ -1,9 +1,11 @@
 package ledger
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 )
@@ -25,6 +27,9 @@ const (
 	EdgeWaitsFor          = gcbd.EdgeWaitsFor
 	EdgeParentChild       = gcbd.EdgeParentChild
 )
+
+// EdgeRelatesTo is bd's relates-to link, which holds neither bead.
+const EdgeRelatesTo = gcbd.EdgeRelatesTo
 
 // Record is one bead as a pass read it. A domain reads its keys through the
 // Keys it declared, and its status, type and edges through the methods here.
@@ -64,12 +69,18 @@ func (r *Record) AwaitID() string { return r.row.AwaitID }
 // CreatedAt is when the bead was created, as the row writes the time.
 func (r *Record) CreatedAt() string { return r.row.CreatedAtString() }
 
+// UpdatedAt is when the bead was last written, as the row writes the time.
+func (r *Record) UpdatedAt() string { return r.row.UpdatedAtString() }
+
 // ClosedAt is when the bead closed, as the row writes the time, "" while it is
 // live.
 func (r *Record) ClosedAt() string { return r.row.ClosedAtString() }
 
 // CloseReason is the reason the bead closed with, "" when it records none.
 func (r *Record) CloseReason() string { return r.row.CloseReasonString() }
+
+// Notes is the bead's notes, "" when it has none.
+func (r *Record) Notes() string { return r.row.NotesString() }
 
 // EphemeralPlane reports whether the store keeps the bead in its ephemeral
 // plane, a wisp or a row stored with no history, which bd's listing leaves out
@@ -79,18 +90,39 @@ func (r *Record) EphemeralPlane() bool { return r.row.InEphemeralPlane() }
 // Template reports whether the bead is a template molecule.
 func (r *Record) Template() bool { return r.row.Template() }
 
-// Rendered is every metadata value the row holds, each as the pack's scripts
-// render it, `(.metadata[k] // "") | tostring`. It is the input of a domain
-// that still spells the keys it reads, prstatus's Store among them
-// (docs/gctk-architecture.md, Debt). A domain reads a key it declares through
-// the declaration.
-func (r *Record) Rendered() map[string]string {
-	out := make(map[string]string, len(r.row.Metadata))
-	for k := range r.row.Metadata {
-		out[k] = r.row.Meta(k)
+// ListedByDefault reports whether bd's listing shows the bead when asked for
+// nothing more: it is outside the ephemeral plane, no template molecule, and
+// neither a gate nor an infrastructure bead.
+func (r *Record) ListedByDefault() bool { return r.row.ListedByDefault() }
+
+// Metadata is the row's metadata whole, for a reader outside gctk that reads a
+// bead's row itself. It reads no key: a domain reads a key through the key's
+// declaration.
+func (r *Record) Metadata() Metadata { return Metadata{row: r.row} }
+
+// Metadata is a row's metadata as a reader outside gctk reads the row, such as
+// `gc hook --claim` reading a work query's row. It has no read of a key.
+type Metadata struct{ row *gcbd.Bead }
+
+// MarshalJSON writes each value as text, as the store adapter renders a row's
+// metadata for such a reader ([gcbd.Bead.MetadataStrings]).
+func (m Metadata) MarshalJSON() ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(m.row.MetadataStrings()); err != nil {
+		return nil, err
 	}
-	return out
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
 }
+
+// IsZero reports whether the row carries no metadata key, in any form.
+func (m Metadata) IsZero() bool { return m.row == nil || len(m.row.Metadata) == 0 }
+
+// RecordOf is the record of a row its caller read from the store itself, so
+// the caller reads a declared key through the key's declaration. Above the
+// ledger, only the files services/gctk/layers_test.go names hold a row.
+func RecordOf(row *gcbd.Bead) *Record { return &Record{ID: row.ID, row: row} }
 
 // Edges is the bead's own edges. A record a snapshot read carries its wait and
 // parent-child edges alone, each with the far bead's title, status and close
@@ -118,14 +150,19 @@ func (r *Record) Parents() ([]string, error) {
 
 // value is a metadata key's stored text, and whether the row holds the key. A
 // string is itself, and any other JSON value is its JSON text. A null value is
-// one the row does not hold.
-func (r *Record) value(name string) (string, bool) {
+// one the row does not hold, and so is a blank text, and a false when
+// falseUnset. Only that test trims, so a text the row holds is returned as
+// stored.
+func (r *Record) value(name string, falseUnset bool) (string, bool) {
 	v, ok := r.row.Metadata[name]
-	if !ok || v == nil {
+	if !ok || v == nil || (falseUnset && v == false) {
 		return "", false
 	}
 	switch t := v.(type) {
 	case string:
+		if strings.TrimSpace(t) == "" {
+			return "", false
+		}
 		return t, true
 	case json.Number:
 		return t.String(), true

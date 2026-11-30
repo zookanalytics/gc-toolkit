@@ -6,11 +6,14 @@
 // `gctk reaction dispose`, each exit's writes in their order and the rules that
 // decide them: intake's (docs/steering.md), an emergency's confirmation on the
 // default branch, the form each named agent takes its work in, and whether a
-// route or a hand-off reaches someone, which `gctk reaction deliverable` asks of
-// the rig's proactive pool. It asks waits what holds a bead and which runs work
-// it, the arm to arm one, the arm's record and the PR record what a bead
-// carries, conversation which tasks are conversations, and prstatus which beads
-// are human gates, and no domain asks it.
+// hand-off reaches the named agent. It also holds `gctk reaction accept`, the
+// operator's acceptance of the recommendation a recommend exit leaves, under
+// the acceptance lock it runs in (accept.go). It asks waits what holds a bead
+// and which runs work it, the arm to arm one, remove its arm and read whether
+// a pour finished, the takeaway to write each exit's headline with its release
+// and whether a bead carries one, the arm's record and the PR record what a
+// bead carries, conversation which tasks are conversations, and prstatus which
+// beads are human gates, and no domain asks it.
 //
 // A reaction disposes its subject and never closes it. Each exit orders its
 // writes so that the write which dispatches, holds or gates the subject comes
@@ -27,21 +30,28 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
 // recommendedFormulaKey is the action a recommend exit leaves for the
 // operator's Accept, which that exit alone sets.
 var recommendedFormulaKey = ledger.Declare("gc.recommended_formula", ledger.String,
-	"The execution formula a first reaction's recommend exit puts to the operator: the board offers Accept, "+
-		"which slings that formula at the bead, beside the exit's human gate. gctk reaction dispose sets it once "+
-		"the gate is filed and clears it before any exit acts, so no recommendation is older than the newest "+
-		"first-reaction gate. gc-helm.sh accept and converse-invalidate-recommendation.sh clear it, and "+
-		"converse-signoff.sh reads it, in shell (docs/gctk-architecture.md, Debt). Absent or empty, the bead "+
-		"carries no recommendation.")
+	"The execution formula a first reaction's recommend exit puts to the operator beside the exit's human gate: "+
+		"gctk reaction accept, which a sitting's sign-off runs with --accept, slings that formula at the bead. "+
+		"gctk reaction dispose sets it once the gate is filed and clears it before any exit acts, so no "+
+		"recommendation is older than the newest "+
+		"first-reaction gate. gctk reaction accept clears it in the write that records its dispatch. "+
+		"converse-invalidate-recommendation.sh clears it and converse-signoff.sh reads it, in shell "+
+		"(docs/gctk-architecture.md, Debt). Absent or empty, the bead carries no recommendation.")
 
 // The keys the dispose reads and does not write. No domain owns them yet.
-var anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
-	"The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool.")
+var (
+	anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
+		"The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool.")
+	failureKey = ledger.ReadOnly("failure_key", ledger.String,
+		"The failure a tracker tracks, which assets/scripts/preexisting-failure.sh stamps in the create that files "+
+			"the tracker. Intake admits a tracker to a pool, because a failure on a base branch is work to fix.")
+)
 
 // GateKey is the situation key of the human gate a ruling or a recommend files
 // on its subject, one open gate per subject under it.
@@ -60,9 +70,9 @@ const (
 // the call and closes the subject or asks the operator.
 const closer = "mol-validate-close"
 
-// defaultPool is the pool, in the caller's rig, an actionable or a close exit
-// routes to when it names none.
-const defaultPool = "gc-toolkit.polecat"
+// defaultPool is the template of the pool, in the caller's rig, an actionable
+// or a close exit routes to when it names none (rigPool names the pool).
+const defaultPool = "polecat"
 
 // GitHubWait bounds each GitHub read an emergency's check makes, so a stalled
 // connection cannot hold the reaction and its pool slot.
@@ -81,8 +91,17 @@ type Reactions struct {
 	Ledger  *ledger.Ledger
 	Runtime gascity.Runtime
 	GitHub  GitHub
-	// Arm arms a bead, as `gctk bead arm` does.
-	Arm func(arm.Request) (string, error)
+	// Arm arms a bead, as `gctk bead arm` does, and Disarm removes its arm, as
+	// `gctk bead disarm` does.
+	Arm    func(arm.Request) (string, error)
+	Disarm func(id, reason string) (string, error)
+	// Takeaway writes a bead's headline, and with a release takes the bead out
+	// of play or sends it on, as `gctk bead takeaway` does, and says what
+	// landed.
+	Takeaway func(takeaway.Request) (string, error)
+	// Sessions reads the city's live sessions, which an acceptance warns of
+	// when one holds a conversation on its bead, nil to warn of none.
+	Sessions func() ([]gascity.Session, error)
 	// Rig is the rig the caller runs in, GC_RIG, empty when it names none.
 	Rig string
 	// DB is the store the caller named, a store's .beads directory, which a
@@ -94,6 +113,10 @@ type Reactions struct {
 	Now func() time.Time
 	// Log takes each line the exit says as it goes, nil for none.
 	Log func(string)
+
+	// proactive is the rig's proactive pool once the roster has named it, so a
+	// sweep reads the roster once for all its slings.
+	proactive string
 }
 
 func (r *Reactions) say(format string, args ...any) {

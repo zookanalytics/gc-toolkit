@@ -3,6 +3,7 @@ package gh_test
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,6 +30,11 @@ func (r *recorded) run(args ...string) ([]byte, error) {
 		if strings.Contains(joined, a[0]) {
 			if strings.HasPrefix(a[1], "ERR:") {
 				return nil, errors.New(strings.TrimPrefix(a[1], "ERR:"))
+			}
+			// A GraphQL answer that carries errors: gh writes it to stdout and
+			// exits non-zero.
+			if body, ok := strings.CutPrefix(a[1], "PARTIAL:"); ok {
+				return []byte(body), errors.New("gh: exit status 1")
 			}
 			return []byte(a[1]), nil
 		}
@@ -85,16 +91,19 @@ func TestAMergedPullRequestNamesItsMergeCommit(t *testing.T) {
 
 // A merge request and an enqueue each name the PR by its node id and pin the
 // request to the head the caller judged, so GitHub refuses either once a push
-// has moved the head.
+// has moved the head. The merge names its commit's headline, and an enqueue,
+// which takes none, names none.
 func TestAMergeRequestIsPinnedToTheHeadItNames(t *testing.T) {
+	const headline = "fix: name the work (tk-1) (#7)"
 	for _, tc := range []struct {
 		name, mutation string
 		do             func(*gh.Client) error
+		headline       bool
 	}{
-		{"merge", "mergePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head,mergeMethod:SQUASH})",
-			func(c *gh.Client) error { return c.MergePullRequest("PR_kw1", "abc") }},
+		{"merge", "mergePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head,mergeMethod:SQUASH,commitHeadline:$headline})",
+			func(c *gh.Client) error { return c.MergePullRequest("PR_kw1", "abc", headline) }, true},
 		{"enqueue", "enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head})",
-			func(c *gh.Client) error { return c.EnqueuePullRequest("PR_kw1", "abc") }},
+			func(c *gh.Client) error { return c.EnqueuePullRequest("PR_kw1", "abc") }, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, r := client([2]string{tc.mutation, `{"data":{"x":{}}}`})
@@ -107,18 +116,29 @@ func TestAMergeRequestIsPinnedToTheHeadItNames(t *testing.T) {
 					t.Errorf("the request %q lacks %q", args, want)
 				}
 			}
+			if named := slices.Contains(r.calls[0].args, "headline="+headline); named != tc.headline {
+				t.Errorf("the request %q names the headline %t, want %t", args, named, tc.headline)
+			}
 		})
 	}
 }
 
 func TestAMergeRequestGitHubRefusesIsAnError(t *testing.T) {
 	c, _ := client([2]string{"mergePullRequest", `{"data":null,"errors":[{"message":"Head branch was modified. Review and try the merge again."}]}`})
-	if err := c.MergePullRequest("PR_kw1", "abc"); err == nil || !strings.Contains(err.Error(), "Head branch was modified") {
+	if err := c.MergePullRequest("PR_kw1", "abc", "fix: name the work (tk-1) (#7)"); err == nil || !strings.Contains(err.Error(), "Head branch was modified") {
 		t.Fatalf("a refused merge request read as %v", err)
 	}
-	c, _ = client()
-	if err := c.MergePullRequest("", "abc"); err == nil {
+	c, r := client()
+	if err := c.MergePullRequest("", "abc", "fix: name the work (tk-1) (#7)"); err == nil {
 		t.Fatal("a merge request that names no PR was sent")
+	}
+	for _, headline := range []string{"", " \t"} {
+		if err := c.MergePullRequest("PR_kw1", "abc", headline); err == nil {
+			t.Fatalf("a merge request under the headline %q was sent", headline)
+		}
+	}
+	if len(r.calls) != 0 {
+		t.Fatalf("a request that names no PR or no headline reached gh: %v", r.calls)
 	}
 }
 
@@ -180,44 +200,6 @@ func TestAReviewNamesTheCommitItWasGivenOn(t *testing.T) {
 		t.Fatalf("the read %q does not ask each review's commit", args)
 	}
 }
-
-// A compare asks GitHub how one commit stands against another, one commit a
-// page, and answers with GitHub's status, which names whether the head
-// descends from the base.
-func TestACompareAnswersHowAHeadStandsAgainstItsBase(t *testing.T) {
-	const base, headID = "1111111111111111111111111111111111111111", "2222222222222222222222222222222222222222"
-	for _, status := range []string{"identical", "ahead", "behind", "diverged"} {
-		c, r := client([2]string{"compare/" + base + "..." + headID, `{"status":"` + status + `","ahead_by":1,"files":[]}`})
-		got, err := c.Compare("acme/widgets", base, headID)
-		if err != nil || got != status {
-			t.Fatalf("a compare answered %q read as %q, %v", status, got, err)
-		}
-		args := strings.Join(r.calls[0].args, " ")
-		if want := "api --hostname github.com repos/acme/widgets/compare/" + base + "..." + headID + "?per_page=1"; args != want {
-			t.Fatalf("the compare asked %q, want %q", args, want)
-		}
-	}
-	c, _ := client([2]string{"compare/", `{"status":"unknown"}`})
-	if _, err := c.Compare("acme/widgets", base, headID); err == nil {
-		t.Fatal("a compare that named no status GitHub gives read as an answer")
-	}
-	c, _ = client([2]string{"compare/", "ERR:gh: gh: Not Found (HTTP 404)"})
-	if _, err := c.Compare("acme/widgets", base, headID); err == nil {
-		t.Fatal("a compare GitHub did not answer read as an answer")
-	}
-	c, r := client()
-	for _, pair := range [][2]string{{"", headID}, {base, "abc"}, {base, base + "/../x"}} {
-		if _, err := c.Compare("acme/widgets", pair[0], pair[1]); err == nil {
-			t.Fatalf("a compare of %q with %q ran", pair[1], pair[0])
-		}
-	}
-	if len(r.calls) != 0 {
-		t.Fatalf("a compare of no two commit ids asked GitHub: %+v", r.calls)
-	}
-}
-
-// A dismissal names the review on its PR and carries its message, as GitHub's
-// review dismissal takes it.
 func TestADismissalNamesTheReviewAndCarriesItsMessage(t *testing.T) {
 	c, r := client([2]string{"/dismissals", `{"id":100,"state":"DISMISSED"}`})
 	if err := c.DismissReview("acme/widgets", 7, 100, "The change needs another look.\n\n<!-- gc:city -->"); err != nil {
@@ -273,6 +255,90 @@ func TestTheStageOfAPRMovesByItsNodeID(t *testing.T) {
 	}
 }
 
+// A reaction names its post by the post's node id and its content by GitHub's
+// name for it. One that names no post, or a content GitHub has no name of that
+// form for, asks nothing, and a refused one is an error.
+func TestAReactionNamesThePostByItsNodeID(t *testing.T) {
+	c, r := client([2]string{"addReaction(input:{subjectId:$id,content:$content})",
+		`{"data":{"addReaction":{"reaction":{"content":"EYES"}}}}`})
+	if err := c.AddReaction("PRRC_kw1", "EYES"); err != nil {
+		t.Fatal(err)
+	}
+	if args := strings.Join(r.calls[0].args, " "); !strings.Contains(args, "-f id=PRRC_kw1") ||
+		!strings.Contains(args, "-f content=EYES") {
+		t.Fatalf("the request %q does not name the post and the reaction", args)
+	}
+	c, r = client()
+	for _, err := range []error{c.AddReaction("", "EYES"), c.AddReaction("PRRC_kw1", "eyes"), c.AddReaction("PRRC_kw1", "")} {
+		if err == nil {
+			t.Fatal("a reaction that names no post or no content GitHub names ran")
+		}
+	}
+	if len(r.calls) != 0 {
+		t.Fatalf("a refused reaction asked GitHub: %+v", r.calls)
+	}
+	c, _ = client([2]string{"addReaction", `{"data":null,"errors":[{"message":"Could not resolve to a node"}]}`})
+	if err := c.AddReaction("PRRC_gone", "EYES"); err == nil {
+		t.Fatal("a refused reaction read as added")
+	}
+}
+
+// A resolution names its review thread by the thread's node id. One that names
+// no thread asks nothing, and a refused one is an error.
+func TestAResolutionNamesTheThreadByItsNodeID(t *testing.T) {
+	c, r := client([2]string{"resolveReviewThread(input:{threadId:$id})",
+		`{"data":{"resolveReviewThread":{"thread":{"isResolved":true}}}}`})
+	if err := c.ResolveThread("PRRT_kw1"); err != nil {
+		t.Fatal(err)
+	}
+	if args := strings.Join(r.calls[0].args, " "); !strings.Contains(args, "-f id=PRRT_kw1") {
+		t.Fatalf("the request %q does not name the thread", args)
+	}
+	c, r = client()
+	if err := c.ResolveThread(""); err == nil || len(r.calls) != 0 {
+		t.Fatalf("a resolution that names no thread answered %v and asked %+v", err, r.calls)
+	}
+	c, _ = client([2]string{"resolveReviewThread", `{"data":null,"errors":[{"message":"Could not resolve to a node"}]}`})
+	if err := c.ResolveThread("PRRT_gone"); err == nil {
+		t.Fatal("a refused resolution read as made")
+	}
+}
+
+// A review request names the PR and the account by its login, and refuses a
+// login GitHub takes no request for before it asks, which Refused reads as
+// GitHub's refusal.
+func TestAReviewRequestNamesThePRAndTheLogin(t *testing.T) {
+	c, r := client([2]string{"/requested_reviewers", `{"number":7}`})
+	if err := c.RequestReview("acme/widgets", 7, "operator"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"api", "--hostname", "github.com", "-X", "POST", "repos/acme/widgets/pulls/7/requested_reviewers",
+		"-f", "reviewers[]=operator"}
+	if !reflect.DeepEqual(r.calls[0].args, want) {
+		t.Fatalf("the request asked %q, want %q", r.calls[0].args, want)
+	}
+	c, r = client()
+	for _, err := range []error{
+		c.RequestReview("acme/widgets", 7, ""),
+		c.RequestReview("acme/widgets", 7, "dependabot[bot]"),
+		c.RequestReview("acme/widgets", 7, "-x"),
+		c.RequestReview("widgets", 7, "operator"),
+		c.RequestReview("acme/widgets", 0, "operator"),
+	} {
+		if err == nil {
+			t.Fatal("a review request that names no login, a bot, no repository or no PR ran")
+		}
+	}
+	if len(r.calls) != 0 {
+		t.Fatalf("a refused review request asked GitHub: %+v", r.calls)
+	}
+	for _, login := range []string{"dependabot[bot]", "", "-x"} {
+		if err := c.RequestReview("acme/widgets", 7, login); !gh.Refused(err) {
+			t.Errorf("the review request of %q returned %v, which Refused does not read as a refusal", login, err)
+		}
+	}
+}
+
 // GitHub refused a request when it answered it with a client error, other than
 // a rate limit. A request whose answer did not arrive, or that GitHub could not
 // serve, is not refused.
@@ -299,23 +365,30 @@ func TestRefusedTellsARefusalFromNoAnswer(t *testing.T) {
 
 func TestCheckSuitesReadTheLatestResultOfEachRequiredRun(t *testing.T) {
 	c, r := client([2]string{"checkSuites(first:100", `{"data":{"repository":{"object":{"checkSuites":{
-		"pageInfo":{"hasNextPage":false,"endCursor":"c"},"nodes":[{"databaseId":116886735833,"checkRuns":{
+		"pageInfo":{"hasNextPage":false,"endCursor":"c"},"nodes":[{"databaseId":116886735833,"status":"IN_PROGRESS",
+		"createdAt":"2026-11-16T07:00:00Z","app":{"databaseId":15368,"slug":"github-actions"},"checkRuns":{
 		"pageInfo":{"hasNextPage":false},"nodes":[
-		{"name":"test","status":"COMPLETED","conclusion":"SKIPPED","isRequired":true},
-		{"name":"go","status":"IN_PROGRESS","conclusion":null,"isRequired":false}]}}]}}}}}`})
+		{"name":"test","status":"COMPLETED","conclusion":"SKIPPED","isRequired":true,
+			"detailsUrl":"https://github.com/acme/widgets/actions/runs/42114792210/job/1"},
+		{"name":"go","status":"IN_PROGRESS","conclusion":null,"detailsUrl":null,"isRequired":false}]}},
+		{"databaseId":7,"status":"COMPLETED","createdAt":"2026-11-16T07:00:01Z","app":null,"checkRuns":{
+		"pageInfo":{"hasNextPage":false},"nodes":[]}}]}}}}}`})
 	got, err := c.CheckSuites("acme/widgets", "abc", 7)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []gh.CheckSuite{{ID: 116886735833, Runs: []gh.CheckRun{
-		{Name: "test", Status: "COMPLETED", Conclusion: "SKIPPED", Required: true},
-		{Name: "go", Status: "IN_PROGRESS"},
-	}}}
+	want := []gh.CheckSuite{{ID: 116886735833, Status: "IN_PROGRESS", CreatedAt: "2026-11-16T07:00:00Z",
+		AppID: 15368, App: "github-actions", Runs: []gh.CheckRun{
+			{Name: "test", Status: "COMPLETED", Conclusion: "SKIPPED", Required: true,
+				URL: "https://github.com/acme/widgets/actions/runs/42114792210/job/1"},
+			{Name: "go", Status: "IN_PROGRESS"},
+		}}, {ID: 7, Status: "COMPLETED", CreatedAt: "2026-11-16T07:00:01Z"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 	args := strings.Join(r.calls[0].args, " ")
-	for _, want := range []string{"filterBy:{checkType:LATEST}", "isRequired(pullRequestNumber:$number)", "object(oid:$oid)", "-f oid=abc", "--paginate"} {
+	for _, want := range []string{"filterBy:{checkType:LATEST}", "isRequired(pullRequestNumber:$number)", "object(oid:$oid)",
+		"-f oid=abc", "--paginate", "status createdAt", "app{databaseId slug}", "detailsUrl"} {
 		if !strings.Contains(args, want) {
 			t.Errorf("the read %q does not ask %q", args, want)
 		}
@@ -324,10 +397,25 @@ func TestCheckSuitesReadTheLatestResultOfEachRequiredRun(t *testing.T) {
 
 func TestASuiteWithMoreRunsThanAPageIsAnError(t *testing.T) {
 	c, _ := client([2]string{"checkSuites", `{"data":{"repository":{"object":{"checkSuites":{
-		"pageInfo":{"hasNextPage":false,"endCursor":"c"},"nodes":[{"databaseId":1,"checkRuns":{
-		"pageInfo":{"hasNextPage":true},"nodes":[]}}]}}}}}`})
+		"pageInfo":{"hasNextPage":false,"endCursor":"c"},"nodes":[{"databaseId":1,"status":"COMPLETED",
+		"createdAt":"2026-11-16T07:00:00Z","checkRuns":{"pageInfo":{"hasNextPage":true},"nodes":[]}}]}}}}}`})
 	if _, err := c.CheckSuites("acme/widgets", "abc", 7); err == nil {
 		t.Fatal("read a suite whose check runs were cut short")
+	}
+}
+
+// A suite read with no status or creation time is a read that did not ask for
+// them, which no decision is made on.
+func TestASuiteThatNamesNoStatusOrTimeIsAnError(t *testing.T) {
+	for name, node := range map[string]string{
+		"no status":        `{"databaseId":1,"createdAt":"2026-11-16T07:00:00Z","checkRuns":{"pageInfo":{"hasNextPage":false},"nodes":[]}}`,
+		"no creation time": `{"databaseId":1,"status":"QUEUED","checkRuns":{"pageInfo":{"hasNextPage":false},"nodes":[]}}`,
+	} {
+		c, _ := client([2]string{"checkSuites", `{"data":{"repository":{"object":{"checkSuites":{
+			"pageInfo":{"hasNextPage":false,"endCursor":"c"},"nodes":[` + node + `]}}}}}`})
+		if _, err := c.CheckSuites("acme/widgets", "abc", 7); err == nil {
+			t.Errorf("%s: read a suite as whole", name)
+		}
 	}
 }
 

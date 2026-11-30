@@ -1,27 +1,30 @@
 // Package gcbd is gctk's store adapter: the one package that reaches the bead
 // store (docs/gctk-architecture.md, "The adapters"). It uses `gc bd` for writes,
-// for reads that must see a fresh write and for the blocked set, and the
-// supervisor API for other reads. The ledger reaches it through [Store], which
-// gcbd/fake implements in memory for the domains' tests. The commands that
-// predate the ledger, lifecycle and merge among them, still call [Client]
-// directly.
+// for reads and for the blocked set, and the supervisor API for the cached read
+// a caller names. The ledger reaches it through [Store], which gcbd/fake
+// implements in memory for the domains' tests. Above the ledger, only the
+// files services/gctk/layers_test.go names call [Client] directly.
 //
-// A bead READ (Show) goes through the running supervisor's pooled,
-// process-lifetime Dolt connection over HTTP and falls back to forking
-// `gc bd show` only when that daemon is unreachable, so a read on the healthy
-// path neither forks nor opens its own Dolt connection, and the cadence still
-// answers when the daemon is down. The daemon read is cached and carries no
-// notes, so a read that must see the bead as it stands now, appended notes
-// included, takes the authoritative ShowDirect path instead. Writes (Update)
-// and the Show fallback shell out to `gc` exactly as the shell scripts do,
-// which keeps the observability, the stub surface and the permissions surface
-// of those paths identical across the port: the same invocations appear in the
-// same logs, and the same test stubs serve them.
+// A bead READ is named for what it guarantees. Show forks `gc bd show`, so it
+// sees the latest write and carries the bead's notes, and every read takes it
+// unless [Client.ShowCached] lets the read take the cache. ShowCached goes
+// through the running supervisor's pooled, process-lifetime Dolt connection
+// over HTTP and falls back to forking `gc bd show` only when that daemon is
+// unreachable, so a read on the healthy path neither forks nor opens its own
+// Dolt connection. Its answer can lag a fresh write, and its row, Gas City's,
+// leaves out or recasts some of what `gc bd show` carries. Its doc comment
+// names what, and is the contract for when a read may take it.
+// Writes (Update) and every forked read shell out to `gc` exactly as the shell
+// scripts do, which keeps the observability, the stub surface and the
+// permissions surface of those paths identical across the port: the same
+// invocations appear in the same logs, and the same test stubs serve them.
 //
-// The accessors mirror the jq expressions the scripts used, including their
-// corners. `(.x // "") | tostring` treats BOTH null and false as absent, so a
-// metadata value of false reads as the empty string here too — matching the
-// scripts is the point, not improving on them.
+// The accessors of a row's own fields mirror the jq expressions the scripts
+// used, including their corners: `(.x // "") | tostring` treats BOTH null and
+// false as absent. A metadata key is the ledger's to read, through the key's
+// declaration, so a row answers here only the store's own questions of its
+// metadata: whether it has a key and the text bd's listing compares, and the
+// whole metadata as text for a reader outside gctk.
 package gcbd
 
 import (
@@ -38,8 +41,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
+	"unicode"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/daemon"
 )
@@ -51,13 +58,14 @@ import (
 // distinction too. Dependencies keeps its JSON shape as well, so a row shape no
 // reader expects still decodes the bead, and so does IssueType, which
 // IssueTypeString reads as jq's tostring. IssueType, AwaitType and AwaitID are
-// the fields that make a bead a human gate (prstatus.IsHumanGate); `gc bd dep list`
+// the fields that make a bead a human gate (person.IsHumanGate); `gc bd dep list`
 // carries them on each far bead's row, and bd leaves a field out of a row when
 // its value is empty. DependencyType is the edge a `gc bd show` row's
 // dependency was reached by, and is empty on any other row. Description,
-// Priority, Labels, CreatedAt and CloseReason keep their JSON shapes too, each
-// read through its accessor, and so do Ephemeral, NoHistory and IsTemplate, the
-// columns that put a row in the store's ephemeral plane or make it a template.
+// Priority, Labels, CreatedAt, UpdatedAt and CloseReason keep their JSON shapes
+// too, each read through its accessor, and so do Ephemeral, NoHistory and
+// IsTemplate, the columns that put a row in the store's ephemeral plane or make
+// it a template.
 type Bead struct {
 	ID           string         `json:"id"`
 	Title        string         `json:"title"`
@@ -75,6 +83,7 @@ type Bead struct {
 	Priority     any            `json:"priority"`
 	Labels       any            `json:"labels"`
 	CreatedAt    any            `json:"created_at"`
+	UpdatedAt    any            `json:"updated_at"`
 	Ephemeral    any            `json:"ephemeral"`
 	NoHistory    any            `json:"no_history"`
 	IsTemplate   any            `json:"is_template"`
@@ -120,12 +129,55 @@ func jqString(v any) string {
 	}
 }
 
-// Meta returns metadata[key] the way the scripts read it.
-func (b *Bead) Meta(key string) string {
-	if b == nil || b.Metadata == nil {
+// MetadataStrings is every metadata value the row holds, each as text, as
+// `(.metadata[k] // "") | tostring` renders it, for a reader outside gctk that
+// reads a bead's row as text.
+func (b *Bead) MetadataStrings() map[string]string {
+	if b == nil {
+		return map[string]string{}
+	}
+	out := make(map[string]string, len(b.Metadata))
+	for k, v := range b.Metadata {
+		out[k] = jqString(v)
+	}
+	return out
+}
+
+// HasKey reports whether the row has the key, in any form, a null, a false and
+// a blank text among them, as bd's `--has-metadata-key` selects a row.
+func (b *Bead) HasKey(key string) bool {
+	if b == nil {
+		return false
+	}
+	_, ok := b.Metadata[key]
+	return ok
+}
+
+// KeyText is the key's value as bd's `--metadata-field` compares it,
+// JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.<key>')): a string is itself, and any
+// other value is its JSON text, a false as "false" and a null as "null". It is
+// "" when the row lacks the key.
+func (b *Bead) KeyText(key string) string {
+	if b == nil {
 		return ""
 	}
-	return jqString(b.Metadata[key])
+	v, ok := b.Metadata[key]
+	if !ok {
+		return ""
+	}
+	switch t := v.(type) {
+	case nil:
+		return "null"
+	case string:
+		return t
+	case bool:
+		return strconv.FormatBool(t)
+	case json.Number:
+		return t.String()
+	default:
+		raw, _ := json.Marshal(t)
+		return string(raw)
+	}
 }
 
 // AssigneeString returns `.assignee // "" | tostring`.
@@ -145,6 +197,9 @@ func (b *Bead) DescriptionString() string { return jqString(b.Description) }
 
 // CreatedAtString returns `.created_at // "" | tostring`.
 func (b *Bead) CreatedAtString() string { return jqString(b.CreatedAt) }
+
+// UpdatedAtString returns `.updated_at // "" | tostring`.
+func (b *Bead) UpdatedAtString() string { return jqString(b.UpdatedAt) }
 
 // CloseReasonString returns `.close_reason // "" | tostring`.
 func (b *Bead) CloseReasonString() string { return jqString(b.CloseReason) }
@@ -173,6 +228,18 @@ func (b *Bead) InEphemeralPlane() bool { return b.Ephemeral == true || b.NoHisto
 // Template reports whether the bead is a template molecule, which bd's listing
 // leaves out unless asked.
 func (b *Bead) Template() bool { return b.IsTemplate == true }
+
+// hiddenTypes are the issue types bd's listing leaves out unless asked: gates,
+// and the infrastructure types agent, role and message (`gc bd list --help`,
+// --include-gates and --include-infra).
+var hiddenTypes = []string{"gate", "agent", "role", "message"}
+
+// ListedByDefault reports whether bd's listing shows the bead when asked for
+// nothing more: it is outside the ephemeral plane, no template molecule, and of
+// no issue type the listing hides.
+func (b *Bead) ListedByDefault() bool {
+	return !b.InEphemeralPlane() && !b.Template() && !slices.Contains(hiddenTypes, strings.ToLower(b.IssueTypeString()))
+}
 
 // LabelStrings returns the bead's labels, in the row's order, leaving out a
 // label that is not a string.
@@ -211,18 +278,18 @@ const maxDaemonBody = 1 << 20
 
 // Client reads and writes beads. bin is the `gc` binary resolved through PATH,
 // which is what puts the test stubs in the path of every subprocess call; the
-// write path and the Show fallback fork it. httpc/baseURL/city carry the
-// supervisor-API read path and are all empty when it is off (GC_NO_API, no city
-// in the environment, no discoverable supervisor, or a pinned store), in which
-// case Show reads straight through bin. db is the store a pinned client names
-// on every call ([Client.In]), empty for the store gc resolves. ctx ends every
-// call the client forks ([Client.WithContext]), and is nil for a client whose
-// calls run to their end.
+// write path, Show and ShowCached's fallback fork it. httpc/baseURL/city carry
+// the supervisor-API read path and are all empty when it is off (GC_NO_API, no
+// city in the environment, no discoverable supervisor, or a pinned store), in
+// which case ShowCached reads straight through bin. db is the store a pinned
+// client names on every call ([Client.In]), empty for the store gc resolves.
+// ctx ends every call the client forks ([Client.WithContext]), and is nil for
+// a client whose calls run to their end.
 type Client struct {
 	bin     string
 	httpc   *http.Client
 	baseURL string
-	city    string
+	city    func() (name, why string)
 	db      string
 	ctx     context.Context
 }
@@ -256,7 +323,7 @@ func (c *Client) In(db string) *Client {
 	}
 	p := *c
 	p.db = db
-	p.httpc, p.baseURL, p.city = nil, "", ""
+	p.httpc, p.baseURL, p.city = nil, "", nil
 	return &p
 }
 
@@ -284,39 +351,173 @@ func (c *Client) Where() (path, prefix string, err error) {
 	return where.Path, where.Prefix, nil
 }
 
-// listedRig is one rig `gc rig list --json` names, the city among them: its
-// name, its bead prefix, and the path its .beads directory sits under.
-type listedRig struct {
-	Name   string `json:"name"`
-	Prefix string `json:"prefix"`
-	Path   string `json:"path"`
-}
-
-// rigs is each rig `gc rig list --json` names, the city among them. A listing
-// that fails or does not decode returns a *ReadError, which names id when the
-// listing was read to route one.
-func (c *Client) rigs(id string) ([]listedRig, error) {
+// Prefix is the id prefix the store gives a bead it files: the store's
+// issue_prefix setting, which bd's create mints an id from, read with `gc bd
+// config get issue_prefix --json` from the store the client reads, less the
+// trailing dash the create drops. The prefix `gc bd where` names is
+// config.yaml's when that file sets one, and the create does not read it. A
+// read that fails or names no prefix returns a *ReadError.
+func (c *Client) Prefix() (string, error) {
 	var stderr bytes.Buffer
-	cmd := c.command("rig", "list", "--json")
+	cmd := c.command("bd", "config", "get", "issue_prefix", "--json")
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, &ReadError{ID: id, Reason: "gc rig list did not name the stores: " + failure(out, stderr.String())}
+		return "", &ReadError{Reason: "gc bd config get did not read the store's issue prefix: " + failure(out, stderr.String())}
 	}
-	var list struct {
-		Rigs []listedRig `json:"rigs"`
+	var setting struct {
+		Value string `json:"value"`
 	}
-	if err := json.Unmarshal(Scrub(out), &list); err != nil {
-		return nil, &ReadError{ID: id, Reason: "gc rig list did not decode: " + err.Error()}
+	if err := json.Unmarshal(Scrub(out), &setting); err != nil {
+		return "", &ReadError{Reason: "gc bd config get did not decode: " + err.Error()}
 	}
-	return list.Rigs, nil
+	prefix := strings.TrimSuffix(setting.Value, "-")
+	if prefix == "" {
+		return "", &ReadError{Reason: "the store sets no issue prefix"}
+	}
+	return prefix, nil
+}
+
+// configuredRig is one store the city's config names, a rig's or the city's
+// own: its name, its bead prefix, and the folder its .beads directory sits
+// under.
+type configuredRig struct {
+	Name   string `json:"Name"`
+	Prefix string `json:"Prefix"`
+	Path   string `json:"Path"`
+}
+
+// rigs is each store the city's config names, as `gc config show --json`
+// prints it from the city's files: the city's own store, in the folder the
+// config is read from, under the city's name and prefix, then each rig's under
+// its [[rigs]] entry. The city's name and prefix are the ones .gc/site.toml
+// binds, where it binds them, and otherwise [workspace]'s ([siteIdentity]). A
+// rig folder the config gives as a relative path is under the city's folder,
+// as Gas City's resolveRigPaths (cmd/gc/beads_provider_lifecycle.go at
+// gastownhall/gascity f5302d1dcf) takes it, so no store's folder depends on
+// the directory the caller runs in. A prefix the config leaves unset is the one
+// Gas City derives from the name ([derivedPrefix]), as Rig.EffectivePrefix and
+// EffectiveHQPrefix do. A config or site binding that does not read or decode
+// returns a *ReadError, which names id when the config was read to route one.
+func (c *Client) rigs(id string) ([]configuredRig, error) {
+	var stderr bytes.Buffer
+	cmd := c.command("config", "show", "--json")
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, &ReadError{ID: id, Reason: "gc config show did not name the stores: " + failure(out, stderr.String())}
+	}
+	var shown struct {
+		CityPath string `json:"city_path"`
+		Config   *struct {
+			Workspace configuredRig   `json:"Workspace"`
+			Rigs      []configuredRig `json:"Rigs"`
+		} `json:"config"`
+	}
+	if err := json.Unmarshal(Scrub(out), &shown); err != nil {
+		return nil, &ReadError{ID: id, Reason: "gc config show did not decode: " + err.Error()}
+	}
+	if shown.Config == nil {
+		return nil, &ReadError{ID: id, Reason: "gc config show printed no config"}
+	}
+	city := shown.Config.Workspace
+	city.Path = shown.CityPath
+	name, prefix, err := siteIdentity(shown.CityPath)
+	if err != nil {
+		return nil, &ReadError{ID: id, Reason: "the city's site binding did not read: " + err.Error()}
+	}
+	if name != "" {
+		city.Name = name
+	}
+	if prefix != "" {
+		city.Prefix = prefix
+	}
+	rigs := append([]configuredRig{city}, shown.Config.Rigs...)
+	for i := range rigs {
+		if strings.TrimSpace(rigs[i].Path) != "" && !filepath.IsAbs(rigs[i].Path) {
+			rigs[i].Path = filepath.Join(shown.CityPath, rigs[i].Path)
+		}
+		if rigs[i].Prefix == "" {
+			rigs[i].Prefix = derivedPrefix(rigs[i].Name)
+		}
+	}
+	return rigs, nil
+}
+
+// siteIdentity is the city's name and prefix that .gc/site.toml under cityPath
+// binds, each empty where it binds none, as both are in a city with no such
+// file. Gas City takes each ahead of the one city.toml's [workspace] sets
+// (applyWorkspaceIdentityBinding in internal/config/site_binding.go at
+// gastownhall/gascity f5302d1dcf), but `gc config show` prints one that
+// city.toml still sets, a place Gas City warns is legacy, in place of the bound
+// one (configForDisplay in cmd/gc/cmd_config.go).
+func siteIdentity(cityPath string) (name, prefix string, err error) {
+	raw, err := os.ReadFile(filepath.Join(cityPath, ".gc", "site.toml"))
+	if errors.Is(err, os.ErrNotExist) {
+		return "", "", nil
+	}
+	if err != nil {
+		return "", "", err
+	}
+	var site struct {
+		Name   string `toml:"workspace_name"`
+		Prefix string `toml:"workspace_prefix"`
+	}
+	if err := toml.Unmarshal(raw, &site); err != nil {
+		return "", "", err
+	}
+	return strings.TrimSpace(site.Name), strings.TrimSpace(site.Prefix), nil
+}
+
+// derivedPrefix is the bead prefix Gas City derives from a rig's or the city's
+// name when the config sets none (DeriveBeadsPrefix and splitCompoundWord in
+// internal/config/config.go at gastownhall/gascity f5302d1dcf). It drops a -py
+// or -go suffix and splits the name at each - and _, or, when that leaves one
+// word, wherever a capital follows a character that is not one. Two or more
+// parts give the first letter of each, and one gives the name itself when it
+// is three letters or fewer and its first two otherwise, all lowercased.
+func derivedPrefix(name string) string {
+	name = strings.TrimSuffix(name, "-py")
+	name = strings.TrimSuffix(name, "-go")
+	parts := strings.FieldsFunc(name, func(r rune) bool { return r == '-' || r == '_' })
+	if len(parts) == 1 {
+		parts = splitCompound(parts[0])
+	}
+	if len(parts) >= 2 {
+		var b strings.Builder
+		for _, p := range parts {
+			if p != "" {
+				b.WriteByte(p[0])
+			}
+		}
+		return strings.ToLower(b.String())
+	}
+	if len(name) <= 3 {
+		return strings.ToLower(name)
+	}
+	return strings.ToLower(name[:2])
+}
+
+// splitCompound splits a word wherever a capital follows a character that is
+// not one, so "GasCity" is "Gas" and "City".
+func splitCompound(word string) []string {
+	runes := []rune(word)
+	var parts []string
+	start := 0
+	for i := 1; i < len(runes); i++ {
+		if unicode.IsUpper(runes[i]) && !unicode.IsUpper(runes[i-1]) {
+			parts = append(parts, string(runes[start:i]))
+			start = i
+		}
+	}
+	return append(parts, string(runes[start:]))
 }
 
 // StoreOf names the store whose bead prefix begins id, the longest such prefix
-// when several do, from the stores `gc rig list --json` names, the city's
-// among them: the store gc routes a read of id to when the read names no
-// store. ok is false when no store's prefix begins id. A listing that fails
-// or does not decode returns a *ReadError.
+// when several do, from the stores the city's config names ([Client.rigs]),
+// the city's among them: the store gc routes a read of id to when the read
+// names no store. ok is false when no store's prefix begins id. A config that
+// does not read or decode returns a *ReadError.
 func (c *Client) StoreOf(id string) (path string, ok bool, err error) {
 	rigs, err := c.rigs(id)
 	if err != nil {
@@ -334,10 +535,11 @@ func (c *Client) StoreOf(id string) (path string, ok bool, err error) {
 	return path, ok, nil
 }
 
-// RigStore names the store of the rig called name, from the stores `gc rig list
-// --json` names, the city's among them: the rig's .beads directory, which a read
-// pinned there names with bd's --db. ok is false when no rig has that name. A
-// listing that fails or does not decode returns a *ReadError.
+// RigStore names the store of the rig called name, from the stores the city's
+// config names ([Client.rigs]), the city's among them: the rig's .beads
+// directory, which a read pinned there names with bd's --db. ok is false when
+// no rig has that name. A config that does not read or decode returns a
+// *ReadError.
 func (c *Client) RigStore(name string) (path string, ok bool, err error) {
 	rigs, err := c.rigs("")
 	if err != nil {
@@ -355,11 +557,11 @@ func (c *Client) RigStore(name string) (path string, ok bool, err error) {
 // it answers from the store gc routes the first bead to: the store gc resolves
 // for this process when no bead is named or its prefix begins the first id,
 // else the store whose prefix does ([Client.StoreOf]). The resolved store
-// answers when no store's prefix begins the id, and when the stores do not
-// list, since a read there finds only the beads that store holds: a bead it
-// does not hold is one its read cannot answer, never another store's. Only a
-// read about a bead in another store than the one resolved here pays for the
-// listing of stores.
+// answers when no store's prefix begins the id, and when the city's config
+// does not read, since a read there finds only the beads that store holds: a
+// bead it does not hold is one its read cannot answer, never another store's.
+// Only a read about a bead in another store than the one resolved here reads
+// the city's config.
 func (c *Client) Route(ids ...string) (string, error) {
 	path, prefix, err := c.Where()
 	if err != nil {
@@ -402,17 +604,21 @@ func (c *Client) stopped() error {
 	return context.Cause(c.ctx)
 }
 
-// New returns a Client whose reads prefer the supervisor API when one is
-// discoverable and enabled, and whose writes and read fallback use the `gc` on
+// New returns a Client whose cached read prefers the supervisor API when one is
+// discoverable and enabled, and whose writes and other reads use the `gc` on
 // PATH. Discovery is config-only and does not touch the network; an unreachable
 // daemon shows up as a failed request at read time, which falls back.
 func New() *Client {
 	c := &Client{bin: "gc"}
 	if base, ok := daemon.BaseURL(); ok {
-		if city, ok := daemon.City(); ok {
+		if path := daemon.CityPath(); path != "" {
+			httpc := &http.Client{Timeout: daemonTimeout}
 			c.baseURL = base
-			c.city = city
-			c.httpc = &http.Client{Timeout: daemonTimeout}
+			c.httpc = httpc
+			// The city's name is asked of the supervisor at the first bead
+			// read that needs it, once for this client and the copies
+			// WithContext makes.
+			c.city = sync.OnceValues(func() (string, string) { return daemon.City(httpc, base, path) })
 		}
 	}
 	return c
@@ -420,24 +626,57 @@ func New() *Client {
 
 // daemonConfigured reports whether the supervisor-API read path is wired. All
 // three fields move together in New, so any one of them being empty means the
-// path is off and Show goes straight to the subprocess.
+// path is off and ShowCached goes straight to the subprocess.
 func (c *Client) daemonConfigured() bool {
-	return c.httpc != nil && c.baseURL != "" && c.city != ""
+	return c.httpc != nil && c.baseURL != "" && c.city != nil
 }
 
-// Show reads one bead. A bead that cannot be read — no implementation could
-// answer, the payload did not decode, or the id resolved to nothing — returns
-// nil, and every caller treats that as "refuse to act blind" rather than as an
-// empty bead.
+// Show reads one bead straight from `gc bd`, never the supervisor API: the
+// authoritative read, which sees the latest write and carries the bead's
+// notes. It is the read every bead read takes, unless [Client.ShowCached]'s
+// contract lets the read take the cache. A bead that cannot be read — no implementation could answer,
+// the payload did not decode, or the id resolved to nothing — returns nil, and
+// every caller treats that as "refuse to act blind" rather than as an empty
+// bead.
+func (c *Client) Show(id string) *Bead { return c.showViaExec(id) }
+
+// ShowCached reads one bead through the supervisor API when the daemon read
+// path is on: a GET against the daemon's pooled Dolt connection, which neither
+// forks nor opens a connection of its own. The daemon's cache can lag a fresh
+// write, and its bead payload is Gas City's row rather than bd's. It carries
+// no notes, no close time, no update time, no template flag, and no await type
+// or await id, the fields that tell a human gate from another gate. Its status
+// is open, in_progress or closed, with every other bd status, such as blocked
+// or deferred, read as open. A bead at priority 2 has no priority, which
+// PriorityInt reads as 0. Each dependency names its far bead by id alone. Each
+// metadata value is a string, so a stored false reads "false" and a stored
+// null "null" (specs/tk-ivqez0f/gas-city-search.md,
+// specs/tk-kivj0my/gas-city-search.md). So its answer can differ from Show's.
 //
-// The read prefers the supervisor API: a GET against the daemon's pooled Dolt
-// connection, which neither forks nor opens a connection of its own. Only a 200
-// that decodes to a bead is trusted; a non-200 (including a 404 miss), a
-// transport failure, or an undecodable body falls through to `gc bd show`, so
-// the daemon can only make the read faster, never change its answer — the
-// authoritative `gc bd` path decides whether a bead exists. When the daemon
-// read path is off entirely the read goes straight to that path.
-func (c *Client) Show(id string) *Bead {
+// A read takes ShowCached only when each of these holds:
+//   - The row carries every field the read uses.
+//   - Nothing written, posted, dispatched or put to a person depends on the
+//     cached answer.
+//   - A fresh read from the store replaces the cached answer before anything
+//     acts on the bead.
+//
+// Whether anything depends on a cached answer is judged by what every caller
+// of the command or function that hands the answer on does with it, not by
+// the read's own code. A command that only prints still decides a write when
+// a caller writes a label from what it prints. This lists the callers to read:
+//
+//	git grep -n -F -e '<the command or function>'
+//
+// A call that takes ShowCached says why it may. A command or function that
+// hands a cached answer on says so in its name or in a flag, so each of its
+// callers takes the cache by name as well.
+//
+// Only a 200 that decodes to a bead is trusted; a non-200 (including a 404
+// miss), a transport failure, or an undecodable body falls through to
+// `gc bd show`, so whether a bead exists is always `gc bd`'s answer. When the
+// daemon read path is off the read is Show's. A bead that cannot be read
+// returns nil, as Show's does.
+func (c *Client) ShowCached(id string) *Bead {
 	if !c.daemonConfigured() {
 		return c.showViaExec(id)
 	}
@@ -449,15 +688,6 @@ func (c *Client) Show(id string) *Bead {
 	c.logRoute("show "+id, "fallback", reason)
 	return c.showViaExec(id)
 }
-
-// ShowDirect reads one bead straight from `gc bd`, never the supervisor API.
-// Show routes cold reads through the daemon's cached connection, but a read
-// that decides a write or a merge from the bead's current state must observe
-// the latest write and must carry the bead's notes — the daemon's cache can lag
-// a fresh write and its bead payload omits notes entirely — so such a read uses
-// this authoritative path. Same decode and fail-closed contract as Show's
-// fallback arm.
-func (c *Client) ShowDirect(id string) *Bead { return c.showViaExec(id) }
 
 // showViaExec reads one bead by forking `gc bd show --json`.
 //
@@ -528,13 +758,20 @@ func (c *Client) array(strict bool, args ...string) ([]Bead, bool) {
 // array), so the payload decodes directly into a Bead. Scrub and UseNumber run
 // here too, for the same control-byte and number-fidelity reasons the
 // subprocess path needs them. A 200 that decodes to a bead with no id is a miss
-// (a problem+json body slipped past the status check), not a bead.
+// (a problem+json body slipped past the status check), not a bead. The route
+// names the city by the name the supervisor lists it under ([daemon.City]).
+// When the listing does not answer, or names no city at the session's path, the
+// read falls back with the listing's reason and asks no bead route.
 func (c *Client) showViaDaemon(id string) (*Bead, string) {
-	resp, err := c.httpc.Get(daemon.BeadURL(c.baseURL, c.city, id))
+	city, why := c.city()
+	if why != "" {
+		return nil, why
+	}
+	resp, err := c.httpc.Get(daemon.BeadURL(c.baseURL, city, id))
 	if err != nil {
 		return nil, "transport"
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, "status-" + strconv.Itoa(resp.StatusCode)
 	}
@@ -673,6 +910,27 @@ func (c *Client) Update(id string, args ...string) (string, error) {
 // edge onto a bead id already has an edge of another type onto.
 func (c *Client) AddEdge(id, target, typ string) (string, error) {
 	out, err := c.command("bd", "dep", "add", id, target, "--type="+typ).CombinedOutput()
+	return strings.TrimRight(string(out), "\n"), err
+}
+
+// Unrelate runs one `gc bd dep unrelate <id> <other>`, returning its combined
+// output.
+func (c *Client) Unrelate(id, other string) (string, error) {
+	out, err := c.command("bd", "dep", "unrelate", id, other).CombinedOutput()
+	return strings.TrimRight(string(out), "\n"), err
+}
+
+// ResolveGate runs one `gc bd gate resolve <id> --reason <reason>`, returning
+// its combined output.
+func (c *Client) ResolveGate(id, reason string) (string, error) {
+	out, err := c.command("bd", "gate", "resolve", id, "--reason", reason).CombinedOutput()
+	return strings.TrimRight(string(out), "\n"), err
+}
+
+// Reopen runs one `gc bd reopen <id> --reason <reason>`, returning its
+// combined output.
+func (c *Client) Reopen(id, reason string) (string, error) {
+	out, err := c.command("bd", "reopen", id, "--reason", reason).CombinedOutput()
 	return strings.TrimRight(string(out), "\n"), err
 }
 

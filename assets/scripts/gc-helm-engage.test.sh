@@ -220,18 +220,24 @@ conv_row() {
        then {dependencies:([ $tracked[] | {id:., dependency_type:"tracks"} ] + [ $r[] | {id:., dependency_type:"replies-to"} ])}
        else {dependencies:([ $tracked[] | {issue_id:$c, depends_on_id:., type:"tracks"} ] + [ $r[] | {issue_id:$c, depends_on_id:., type:"replies-to"} ])} end)'
 }
-# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper: a show
-# answers a row per id, its edges from $WALK_EDGES, a JSON object of each bead's
-# dependency rows, and the in-flight list answers $WALK_IN_FLIGHT, [] when unset.
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd list" ] && case " $* " in *" anchor_bead="*) true ;; *) false ;; esac; then
-  printf '%s\n' "${WALK_IN_FLIGHT:-[]}"
+# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper, through the
+# ledger's listing of the store `bd where` names: a list of the beads that name
+# the anchor answers none, and a list by id answers a row per id, its own edges
+# from $WALK_EDGES, a JSON object of each bead's dependency rows, and its fields
+# from the row an edge onto it carries there.
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd where" ]; then
+  printf '%s\n' '{"path":"/walk/.beads","prefix":"tk"}'
   exit 0
 fi
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd show" ]; then
-  shift 2
-  _ids=()
-  for a in "$@"; do case "$a" in --*) ;; *) _ids+=("$a") ;; esac; done
-  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --args '. as $e | [$ARGS.positional[] | {id: ., dependencies: ($e[.] // [])}]' "${_ids[@]}"
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd --db" ] && [ "${4:-}" = list ]; then
+  shift 4
+  case " $* " in *" anchor_bead="*) echo '[]'; exit 0 ;; esac
+  _ids=""
+  while [ $# -gt 0 ]; do [ "$1" = --id ] && _ids="${2:-}"; shift; done
+  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --arg ids "$_ids" '. as $e
+    | ([$e[][]] | map({key: .id, value: del(.dependency_type)}) | from_entries) as $row
+    | [$ids | split(",")[] | select(. != "") | . as $id
+        | ($row[$id] // {}) + {id: $id, dependencies: [($e[$id] // [])[] | {issue_id: $id, depends_on_id: .id, type: .dependency_type}]}]'
   exit 0
 fi
 case "$1 ${2:-}" in
@@ -324,10 +330,13 @@ case "$1 ${2:-}" in
     # The import-resolved roster rig_carries_converse reads. Default: gc-toolkit
     # carries converse (base + variants). $NO_CONVERSE drops the converse
     # entries; it keeps a proactive entry to prove the guard is converse-specific.
+    # $STUB_BINDING is the key the city imports the pack under (default gc-toolkit),
+    # which Gas City puts in each qualified name.
     if [ -n "${NO_CONVERSE:-}" ]; then
-      jq -n '{agents:[{qualified_name:"gc-toolkit/gc-toolkit.proactive"}]}'
+      jq -n --arg b "${STUB_BINDING:-gc-toolkit}" '{agents:[{qualified_name:("gc-toolkit/" + $b + ".proactive"), name:"proactive", dir:"gc-toolkit"}]}'
     else
-      jq -n '{agents:[ "gc-toolkit/gc-toolkit.converse","gc-toolkit/gc-toolkit.converse-claude-opus","gc-toolkit/gc-toolkit.converse-claude-fable","gc-toolkit/gc-toolkit.converse-codex-sol","gc-toolkit/gc-toolkit.converse-codex-astra" | {qualified_name:.} ]}'
+      jq -n --arg b "${STUB_BINDING:-gc-toolkit}" '{agents:[ "converse","converse-claude-opus","converse-claude-fable","converse-codex-sol","converse-codex-astra"
+               | {qualified_name:("gc-toolkit/" + $b + "." + .), name:., dir:"gc-toolkit"} ]}'
     fi ;;
   "bd show")
     id="$3"
@@ -881,7 +890,7 @@ run_engage tk-subj
 has "$CALLED" "session attach gc-50" "(LIVE-ATTACH) the default attaches the operator to the live sitting"
 hasnt "$OUT" "waiting for the reconciler" "(LIVE-ATTACH) …a started one at once, with no wait announced"
 reset; held tk-conv gc-toolkit/gc-toolkit.tk-conv
-SUBJ_META='{"merge_result":"pull_request"}' run_engage tk-subj --no-attach
+SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-subj --no-attach
 eq "$RC" 0 "(PR-HOLD-LIVE) attaching to a live sitting on an open PR exits 0"
 hasnt "$CALLED" "--type blocks" "(PR-HOLD-LIVE) …and adds no edge: the live sitting keeps the hold as it left it"
 unset LIVE_SITTINGS
@@ -898,7 +907,7 @@ has "$OUT" "the live sitting gc-60 holds conversation tk-conv for tk-subj" "(LIV
 unset LIVE_SITTINGS CACHE_MISSES
 
 echo "# a sitting engage starts on an open PR holds the PR's merge first"
-reset; SUBJ_META='{"merge_result":"pull_request"}' run_engage tk-conv --no-attach
+reset; SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-conv --no-attach
 eq "$RC" 0 "(PR-HOLD) engaging a queued conversation on an open PR's anchor exits 0"
 has "$CALLED" "bd dep bd dep add tk-subj tk-conv --type blocks" \
     "(PR-HOLD) …holding the PR's merge through the anchor's blocks edge onto the conversation"
@@ -912,14 +921,14 @@ reset; SUBJ_META='{"task_kind":"review","anchor_bead":"tk-other"}' run_engage tk
 hasnt "$CALLED" "--type blocks" "(PR-HOLD-NOT-PR) a subject whose anchor is no open PR adds no edge"
 reset; run_engage tk-conv --no-attach
 hasnt "$CALLED" "--type blocks" "(PR-HOLD-NOT-PR) …and neither does a subject that is no anchor"
-reset; HOLD_FAIL=1 SUBJ_META='{"merge_result":"pull_request"}' run_engage tk-conv --no-attach
+reset; HOLD_FAIL=1 SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-conv --no-attach
 eq "$RC" 4 "(PR-HOLD-FAIL) a hold that does not land exits 4"
 has "$OUT" "nothing spawned, because the sitting would talk while the PR could merge" "(PR-HOLD-FAIL) …saying why nothing spawned"
 hasnt "$CALLED" "session new" "(PR-HOLD-FAIL) …and starts no sitting"
 # A conversation whose sitting's session has ended, as one whose sitting lifted
 # the hold leaves it, gets the hold back when engage starts its next sitting.
 reset; held tk-conv gc-toolkit/gc-toolkit.tk-conv
-SUBJ_META='{"merge_result":"pull_request"}' run_engage tk-conv --no-attach
+SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-conv --no-attach
 eq "$RC" 0 "(PR-HOLD-ENDED) engaging a conversation whose sitting ended exits 0"
 has "$CALLED" "bd dep bd dep add tk-subj tk-conv --type blocks" "(PR-HOLD-ENDED) …and the new sitting holds the merge again"
 has "$CALLED" "session new converse-claude-opus --alias tk-conv" "(PR-HOLD-ENDED) …starting a sitting of its own"
@@ -1118,7 +1127,7 @@ reset; REPLY_FAIL=1 run_engage tk-gate --no-attach
 eq "$RC" 4 "(GATE-NOREPLY) a reply the store refuses exits 4"
 hasnt "$CALLED" "session new" "(GATE-NOREPLY) …starting no sitting that would not know its gate"
 has "$OUT" "gc bd dep add tk-conv tk-gate --type replies-to" "(GATE-NOREPLY) …and naming the edge to add by hand"
-reset; REPLY_FAIL=1 SUBJ_META='{"merge_result":"pull_request"}' run_engage tk-gate --no-attach
+reset; REPLY_FAIL=1 SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-gate --no-attach
 eq "$RC" 4 "(GATE-NOREPLY-PR) a reply the store refuses on a conversation about an open PR exits 4"
 has "$CALLED" "bd dep bd dep add tk-subj tk-conv --type blocks" "(GATE-NOREPLY-PR) …having held the PR's merge all the same"
 case "$CALLED" in
@@ -1126,7 +1135,7 @@ case "$CALLED" in
   *) bad "(GATE-NOREPLY-PR) the hold should precede the reply (calls: $CALLED)" ;;
 esac
 hasnt "$CALLED" "session new" "(GATE-NOREPLY-PR) …and starting no sitting"
-reset; HOLD_FAIL=1 SUBJ_META='{"merge_result":"pull_request"}' run_engage tk-gate --no-attach
+reset; HOLD_FAIL=1 SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-gate --no-attach
 eq "$RC" 4 "(GATE-NOHOLD) a hold the store refuses on a conversation pointed at a gate exits 4"
 has "$CALLED" "bd dep bd dep add tk-conv tk-gate --type replies-to" \
     "(GATE-NOHOLD) …having written the reply all the same, which re-engaging the conversation would not write"
@@ -2028,6 +2037,13 @@ has "$CALLED" "session new converse-claude-opus --alias tk-new" "(SKILL) …then
 hasnt "$CALLED" "session nudge" "(SKILL) …and the claude-opus sitting reads the lens from its ask, unkicked"
 has "$OUT" "✓ converse-claude-opus with review-arch on new conversation" "(SKILL) the summary names the skill the sitting was seeded with"
 
+# A city names the key it imports the pack under, so the sitting's agent is the
+# one the roster names under that key, and its roster is read there.
+STUB_BINDING=kit run_fresh tk-subj --skill review-arch --no-input --no-attach
+eq "$RC" 0 "(SKILL-BINDING) --skill in a city that imports the pack under another key exits 0"
+has "$CALLED" "skill list --agent gc-toolkit/kit.converse-claude-opus" "(SKILL-BINDING) …checking the name against that key's sitting"
+has "$CALLED" "look at tk-subj through the gc-toolkit.review-arch" "(SKILL-BINDING) …and resolving it against that sitting's roster"
+
 echo "# a full skill name resolves to exactly that skill"
 run_fresh tk-subj --skill gc-toolkit.review-pm --no-input --no-attach
 eq "$RC" 0 "(SKILL-FULL) a full --skill name exits 0"
@@ -2294,7 +2310,7 @@ if ( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMP/gctk" ./cmd/g
   export WALK_EDGES='{"tk-subj":['"$REWORK_EDGE"','"$DECISION_EDGE"'],"tk-rework":['"$GATE_EDGE"']}'
   run_fresh tk-subj --no-attach --no-input
   has "$OUT" 'tk-subj is held by tk-dec ("keep the old flag?"), which a person has to clear.' "(HOLD-REAL) a decision the anchor waits on is offered beside the gate"
-  OTHER_PR_EDGE='{"id":"tk-other","title":"the PR the rework builds on","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request","pr_posture":"review_required@h@2026-10-27T00:00:00Z","pr.machine":"settled@h@2026-10-27T00:00:00Z"},"dependency_type":"blocks"}'
+  OTHER_PR_EDGE='{"id":"tk-other","title":"the PR the rework builds on","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request_pending","pr_head_sha":"h","pr_github_read":"{\"pr\":{\"head\":\"h\",\"state\":\"OPEN\",\"draft\":false},\"conversation\":{\"approvers\":[],\"requesters\":[]}}","pr.machine":"settled@h@2026-10-27T00:00:00Z"},"dependency_type":"blocks"}'
   export WALK_EDGES='{"tk-subj":['"$REWORK_EDGE"'],"tk-rework":['"$OTHER_PR_EDGE"']}'
   run_fresh tk-subj --no-attach --no-input
   has "$OUT" 'tk-subj is held by tk-other ("the PR the rework builds on"), which a person has to clear. To engage it: gc-helm engage tk-other' "(HOLD-REAL) another PR waiting on a review, which the rework waits on, is offered"

@@ -63,6 +63,7 @@ func (f *filed) File(subject, key, message string) error {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	s := fake.New()
+	s.IDPrefix = "tk"
 	s.Put(bead{ID: prBead, Status: "blocked", IssueType: "task", Metadata: map[string]string{
 		"merge_result": "pull_request_pending", "branch": branch, "pr_head_sha": h1, "merged_target": target,
 	}, Edges: []gcbd.Edge{{ID: root, Type: gcbd.EdgeBlocks}}})
@@ -268,6 +269,63 @@ func TestAMustFixOfAnEarlierHeadWithNoFixingCommit(t *testing.T) {
 			t.Fatalf("iteration 1, which ruled a must-fix and pushed, passed")
 		}
 	}
+}
+
+// A finding the round fixed in the PR's summary is a must-fix with no commit:
+// its iteration does not pass, and the next judges the same head when the
+// round pushed nothing. A later iteration passes only once the check that
+// raised it has run since, so its lane judges the summary the round's push
+// published, and the fix needs no commit of its own.
+func TestAFindingFixedInThePRsSummary(t *testing.T) {
+	inSummary := review.Ruling{Check: "pm", Finding: "PM1", Ruling: review.RulingMustFix, Reason: "r", Summary: true}
+	first := func(w *world) {
+		w.output(triage(1, h1, "pm"))
+		w.output(lane(1, "pm", h1, review.VerdictRequestChanges, "PM1"))
+		w.output(repair(1, h1, "", inSummary))
+	}
+	w := newWorld(t)
+	first(w)
+	v := w.passed(0)
+	mustFail(t, v, "pm finding PM1 was ruled must-fix at "+h1)
+	if got := v.Explain(); !strings.Contains(got, "pm finding PM1: must-fix in the PR's summary: r") {
+		t.Errorf("the account does not name the fix in the summary:\n%s", got)
+	}
+
+	w = newWorld(t)
+	first(w)
+	w.output(triage(2, h1, "pm"))
+	w.output(lane(2, "pm", h1, review.VerdictApprove))
+	w.output(repair(2, h1, ""))
+	mustPass(t, w.passed(0))
+
+	w = newWorld(t)
+	first(w)
+	w.output(triage(2, h1, "correctness"))
+	w.output(lane(2, "correctness", h1, review.VerdictApprove))
+	w.output(repair(2, h1, ""))
+	mustFail(t, w.passed(0), "pm finding PM1 was fixed in the PR's summary in iteration 1, and pm has not run since")
+
+	// pm ran at iteration 2 and raised a point fixed in code, so iteration 3,
+	// at the head that fix pushed, passes without it.
+	w = newWorld(t)
+	first(w)
+	w.output(triage(2, h1, "pm"))
+	w.output(lane(2, "pm", h1, review.VerdictRequestChanges, "PM2"))
+	w.output(repair(2, h1, h2, review.Ruling{Check: "pm", Finding: "PM2", Ruling: review.RulingMustFix, Reason: "r", Commit: fix}))
+	w.output(triage(3, h2, "correctness"))
+	w.output(lane(3, "correctness", h2, review.VerdictApprove))
+	w.output(repair(3, h2, ""))
+	mustPass(t, w.passed(0))
+
+	// A lane picked at iteration 2 that wrote no verdict there did not run.
+	w = newWorld(t)
+	first(w)
+	w.output(triage(2, h1, "pm"))
+	w.output(repair(2, h1, ""))
+	w.output(triage(3, h1, "correctness"))
+	w.output(lane(3, "correctness", h1, review.VerdictApprove))
+	w.output(repair(3, h1, ""))
+	mustFail(t, w.passed(0), "and pm has not run since")
 }
 
 // An open ask that nothing holds and the round did not take fails the check.
@@ -523,39 +581,37 @@ func TestNoResultForARunThatJudgedNoHead(t *testing.T) {
 }
 
 // The asks the last round answered close with their work record, which the
-// runtime's enforced work-record gate takes: an ask fixed at an earlier head
-// as shipped with its commit on the PR's branch, any other as no-op; a shadow
-// run writes nothing and files no gate.
+// runtime's enforced work-record gate takes: an ask fixed by a commit at an
+// earlier head as shipped with its commit on the PR's branch, any other as
+// no-op, one fixed in the PR's summary alone among them, since it put no work
+// on the branch.
 func TestRecordClosesTheAsksTheRunAnswered(t *testing.T) {
-	setup := func(shadow bool) *world {
-		w := newWorld(t)
-		w.store.WorkRecordGate = true
-		if shadow {
-			w.shadowRun()
-		}
-		w.ask("tk-fixed", "")
-		w.ask("tk-nit", "")
-		w.ask("tk-asked", "")
-		w.output(triage(1, h1, "correctness"))
-		w.output(lane(1, "correctness", h1, review.VerdictApprove))
-		w.output(repair(1, h1, h2, review.Ruling{Ask: "tk-fixed", Ruling: review.RulingMustFix, Commit: fix},
-			review.Ruling{Ask: "tk-nit", Ruling: review.RulingDeclined}, review.Ruling{Ask: "tk-asked", Ruling: review.RulingDeclined}))
-		w.output(triage(2, h2, "correctness"))
-		w.output(lane(2, "correctness", h2, review.VerdictApprove))
-		w.output(repair(2, h2, "", review.Ruling{Ask: "tk-fixed", Ruling: review.RulingAnswered},
-			review.Ruling{Ask: "tk-nit", Ruling: review.RulingDeclined},
-			review.Ruling{Ask: "tk-asked", Ruling: review.RulingQuestion, Gate: "tk-gate"}))
-		w.store.Put(bead{ID: "tk-gate", Status: "open", IssueType: "gate"})
-		return w
-	}
-	w := setup(false)
+	w := newWorld(t)
+	w.store.WorkRecordGate = true
+	w.ask("tk-fixed", "")
+	w.ask("tk-nit", "")
+	w.ask("tk-asked", "")
+	w.ask("tk-summary", "")
+	w.output(triage(1, h1, "correctness"))
+	w.output(lane(1, "correctness", h1, review.VerdictApprove))
+	w.output(repair(1, h1, h2, review.Ruling{Ask: "tk-fixed", Ruling: review.RulingMustFix, Commit: fix},
+		review.Ruling{Ask: "tk-nit", Ruling: review.RulingDeclined}, review.Ruling{Ask: "tk-asked", Ruling: review.RulingDeclined},
+		review.Ruling{Ask: "tk-summary", Ruling: review.RulingMustFix, Summary: true}))
+	w.output(triage(2, h2, "correctness"))
+	w.output(lane(2, "correctness", h2, review.VerdictApprove))
+	w.output(repair(2, h2, "", review.Ruling{Ask: "tk-fixed", Ruling: review.RulingAnswered},
+		review.Ruling{Ask: "tk-nit", Ruling: review.RulingDeclined},
+		review.Ruling{Ask: "tk-asked", Ruling: review.RulingQuestion, Gate: "tk-gate"},
+		review.Ruling{Ask: "tk-summary", Ruling: review.RulingAnswered}))
+	w.store.Put(bead{ID: "tk-gate", Status: "open", IssueType: "gate"})
 	got := w.record(2)
 	want := []review.ClosedAsk{{ID: "tk-fixed", Ruling: review.RulingAnswered, Outcome: "shipped", Commit: fix},
-		{ID: "tk-nit", Ruling: review.RulingDeclined, Outcome: "no-op"}}
+		{ID: "tk-nit", Ruling: review.RulingDeclined, Outcome: "no-op"},
+		{ID: "tk-summary", Ruling: review.RulingAnswered, Outcome: "no-op"}}
 	if !reflect.DeepEqual(got.Closed, want) {
 		t.Fatalf("Record closed %+v; want %+v", got.Closed, want)
 	}
-	for _, id := range []string{"tk-fixed", "tk-nit"} {
+	for _, id := range []string{"tk-fixed", "tk-nit", "tk-summary"} {
 		row, _ := w.store.Row(id)
 		if row.Status != "closed" || row.Metadata["gc.work_outcome"] == "" {
 			t.Fatalf("%s reads %+v; want it closed with its work record", id, row)
@@ -573,11 +629,6 @@ func TestRecordClosesTheAsksTheRunAnswered(t *testing.T) {
 	}
 	if !reflect.DeepEqual(w.results(), []review.Result{{Head: h2, Target: target, Run: root}}) {
 		t.Fatalf("with the question's gate open, review_results = %+v", w.results())
-	}
-
-	w = setup(true)
-	if got := w.record(2); !got.Shadow || len(w.store.Writes()) != 0 || len(w.gates.calls) != 0 {
-		t.Fatalf("a shadow run recorded %+v, wrote %+v and filed %v; want nothing written", got, w.store.Writes(), w.gates.calls)
 	}
 }
 
@@ -733,6 +784,135 @@ func TestOneSourceAndReasonFiledTwice(t *testing.T) {
 	}
 	if id, filed, err := review.FileAsk(w.ledger(), review.AskRequest{Bead: prBead, Reason: "Fix the cap.", Source: "tk-other"}, nil); err != nil || !filed || id == first {
 		t.Fatalf("another source's ask = %q, %t, %v; want one of its own", id, filed, err)
+	}
+	if n := len(w.store.Creates()); n != 2 {
+		t.Fatalf("the store took %d creates; want 2", n)
+	}
+}
+
+// An ask filed to wait on another bead carries the wait in the create that
+// files it, as its own blocks edge beside its edge onto the PR's bead, and no
+// write follows, so no read finds the ask without its wait.
+func TestAnAskThatWaitsLandsWithItsWaitInOneCreate(t *testing.T) {
+	w := newWorld(t)
+	w.store.Put(bead{ID: "tk-ruling", Status: "closed", IssueType: "task"})
+	w.store.Put(bead{ID: "tk-other", Status: "open", IssueType: "task"})
+	req := review.AskRequest{Bead: prBead, Reason: "Fix the cap.", Source: "tk-ruling", WaitingOn: []string{"tk-other", " tk-other "}}
+	id, filed, err := review.FileAsk(w.ledger(), req, nil)
+	if err != nil || !filed {
+		t.Fatalf("FileAsk = %q, %t, %v", id, filed, err)
+	}
+	creates := w.store.Creates()
+	if deps := "blocks:" + prBead + ",blocked-by:tk-other,discovered-from:tk-ruling"; len(creates) != 1 || !slices.Contains(creates[0].Args, deps) {
+		t.Fatalf("the store took the creates %+v; want one whose --deps are %s", creates, deps)
+	}
+	if writes := w.store.Writes(); len(writes) != 0 {
+		t.Fatalf("filing the ask wrote %+v after its create; want no write", writes)
+	}
+	asks, err := review.AsksOn(w.ledger(), prBead)
+	if err != nil || len(asks) != 1 || asks[0].ID != id || !slices.Equal(asks[0].WaitingOn, []string{"tk-other"}) {
+		t.Fatalf("AsksOn = %+v, %v; want the one ask, waiting on tk-other", asks, err)
+	}
+}
+
+// A wait whose edge would hold nothing is refused by name with nothing filed,
+// by the ledger's rule for every wait edge, which FileAsk returns as its own
+// refusal. bd keeps an edge between beads of two id prefixes as one into
+// another rig's store, so a bead of another prefix is refused whether another
+// rig's store holds it or the PR's store does. A bead of the PR bead's prefix
+// is refused when the store does not hold it.
+func TestAnAskThatWaitsOnABeadItsEdgeWouldNotHoldIsRefused(t *testing.T) {
+	for _, c := range []struct{ name, wait, why string }{
+		{"a bead in another rig's store", "rb-other", "rb-other does not carry the id prefix tk,"},
+		{"a bead of another prefix that the PR's store holds", "rb-held", "rb-held does not carry the id prefix tk,"},
+		{"a bead of the PR's prefix that the store does not hold", "tk-gone", "the store holds no bead tk-gone"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.store.Put(bead{ID: "tk-other", Status: "open", IssueType: "task"})
+			w.store.Put(bead{ID: "rb-held", Status: "open", IssueType: "task"})
+			_, _, err := review.FileAsk(w.ledger(), review.AskRequest{Bead: prBead, Reason: "Fix the cap.", WaitingOn: []string{"tk-other", c.wait}}, nil)
+			var refused *review.Refusal
+			if !errors.As(err, &refused) || !strings.Contains(err.Error(), c.wait) || !strings.Contains(err.Error(), c.why) || strings.Contains(err.Error(), "tk-other") {
+				t.Fatalf("a wait on %s: %v; want a refusal that names %s alone, saying %q", c.wait, err, c.wait, c.why)
+			}
+			if n := len(w.store.Creates()); n != 0 {
+				t.Fatalf("the refused ask reached the store in %d creates", n)
+			}
+		})
+	}
+}
+
+// A store can hold a bead of another id prefix than the one it gives a bead it
+// files, which bd allows under --force or allowed_prefixes. An ask on such a
+// PR's bead is refused with nothing filed, with or without a wait of the
+// bead's prefix, since bd keeps both the ask's edge onto the bead and its wait
+// as edges into another rig's store, and the ledger refuses both.
+func TestAnAskOnABeadOfAnotherPrefixThanItsStoreIsRefused(t *testing.T) {
+	w := newWorld(t)
+	pr, _ := w.store.Row(prBead)
+	pr.ID = "rb-pr"
+	w.store.Put(pr)
+	w.store.Put(bead{ID: "rb-other", Status: "open", IssueType: "task"})
+	for _, waits := range [][]string{nil, {"rb-other"}} {
+		_, _, err := review.FileAsk(w.ledger(), review.AskRequest{Bead: "rb-pr", Reason: "Fix the cap.", WaitingOn: waits}, nil)
+		var refused *review.Refusal
+		if !errors.As(err, &refused) || !strings.Contains(err.Error(), "rb-pr") || !strings.Contains(err.Error(), "does not carry the id prefix tk,") {
+			t.Fatalf("an ask on rb-pr in a store of prefix tk, waiting on %v: %v; want a refusal naming rb-pr and the prefix tk", waits, err)
+		}
+	}
+	if n := len(w.store.Creates()); n != 0 {
+		t.Fatalf("the refused asks reached the store in %d creates", n)
+	}
+}
+
+// A re-run finds the ask of its source and reason and files nothing. One that
+// names a wait the ask it finds does not carry is refused, naming the ask and
+// that wait, so it never answers with an ask that a run can take first. One
+// that names the waits the ask carries, or none, finds it.
+func TestARerunNamingAWaitTheAskLacksIsRefused(t *testing.T) {
+	w := newWorld(t)
+	for _, id := range []string{"tk-ruling", "tk-later"} {
+		w.store.Put(bead{ID: id, Status: "closed", IssueType: "task"})
+	}
+	for _, id := range []string{"tk-other", "tk-third"} {
+		w.store.Put(bead{ID: id, Status: "open", IssueType: "task"})
+	}
+	bare := review.AskRequest{Bead: prBead, Reason: "Fix the cap.", Source: "tk-ruling"}
+	first, _, err := review.FileAsk(w.ledger(), bare, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waiting := bare
+	waiting.WaitingOn = []string{"tk-other"}
+	_, _, err = review.FileAsk(w.ledger(), waiting, nil)
+	var refused *review.Refusal
+	if !errors.As(err, &refused) || !strings.Contains(err.Error(), first) || !strings.Contains(err.Error(), "tk-other") || !strings.Contains(err.Error(), "can take it") {
+		t.Fatalf("a re-run waiting on tk-other, beside an open ask that does not wait: %v; want a refusal naming %s and tk-other, which a run can take", err, first)
+	}
+	row, _ := w.store.Row(first)
+	row.Status = "closed"
+	w.store.Put(row)
+	_, _, err = review.FileAsk(w.ledger(), waiting, nil)
+	if !errors.As(err, &refused) || !strings.Contains(err.Error(), first) || !strings.Contains(err.Error(), "closed without waiting on tk-other") || strings.Contains(err.Error(), "can take it") {
+		t.Fatalf("a re-run waiting on tk-other, beside a closed ask that did not wait: %v; want a refusal saying %s closed without that wait", err, first)
+	}
+
+	later := review.AskRequest{Bead: prBead, Reason: "Fix the cap.", Source: "tk-later", WaitingOn: []string{"tk-other"}}
+	second, _, err := review.FileAsk(w.ledger(), later, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, waits := range [][]string{{"tk-other"}, nil} {
+		later.WaitingOn = waits
+		if id, filed, err := review.FileAsk(w.ledger(), later, nil); err != nil || filed || id != second {
+			t.Fatalf("a re-run waiting on %v = %q, %t, %v; want %s found", waits, id, filed, err, second)
+		}
+	}
+	later.WaitingOn = []string{"tk-other", "tk-third"}
+	_, _, err = review.FileAsk(w.ledger(), later, nil)
+	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "tk-third") || strings.Contains(err.Error(), "tk-other") {
+		t.Fatalf("a re-run that adds tk-third: %v; want a refusal that names tk-third alone", err)
 	}
 	if n := len(w.store.Creates()); n != 2 {
 		t.Fatalf("the store took %d creates; want 2", n)

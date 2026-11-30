@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
 // gateMessage is the message of the gate a ruling or a recommend files: the
@@ -28,7 +28,7 @@ func gateMessage(d *Dispose, title string) string {
 }
 
 // oneLine is text with each run of white space made one space, trimmed, as
-// gc-helm.sh takeaway stores a headline.
+// lifecycle.Headline makes a headline one line.
 func oneLine(text string) string { return strings.Join(strings.Fields(text), " ") }
 
 // asksThis reports whether a gate titled got asks the question of a gate
@@ -77,7 +77,7 @@ func (r *Reactions) openGates(bead, key string) ([]*ledger.Record, error) {
 	}
 	var out []*ledger.Record
 	for _, g := range gates {
-		if prstatus.IsHumanGate(g.IssueType(), g.AwaitType()) && g.Status() != "closed" && g.AwaitID() == key {
+		if person.IsHumanGate(g.IssueType(), g.AwaitType()) && g.Status() != "closed" && g.AwaitID() == key {
 			out = append(out, g)
 		}
 	}

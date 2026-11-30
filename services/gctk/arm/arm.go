@@ -1,8 +1,9 @@
 // Package arm is gctk's bead arm: a bead armed to start by itself once nothing
 // holds it, on a formula, through a pool (docs/deferred-dispatch.md). It holds
 // the verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed`,
-// what arm refuses, the dispatch lock all three hold on a bead, and the steps
-// the start takes on each armed bead. It asks waits what holds a bead, the
+// what arm refuses, the dispatch lock they hold on a bead, which a hold for
+// placement takes too, and the steps the start takes on each armed bead. It
+// asks waits what holds a bead, the
 // arm's record (arm/record) for its arm, and the PR's record (pr/record) whether
 // another path delivered a bead's work, and no domain asks it.
 //
@@ -29,15 +30,10 @@ import (
 var (
 	routedToKey = ledger.ReadOnly("gc.routed_to", ledger.String,
 		"gctk bead arm refuses a routed bead, which is dispatched already.")
-	rootBeadKey = ledger.ReadOnly("gc.root_bead_id", ledger.String,
-		"The start reads the fence of each bead poured under a root to tell a pour Gas City left unfinished.")
 	moleculeFailedKey = ledger.ReadOnly("molecule_failed", ledger.String,
 		"Gas City's stamp on each bead of a pour that failed part way (markFailed in internal/molecule). "+
-			"A root that carries true is an unfinished pour.")
-	instantiatingKey = ledger.ReadOnly("gc.instantiating", ledger.String,
-		"Gas City's fence on a bead it is still pouring, true until it lifts it to empty "+
-			"(fenceGraphWorkflowBead in internal/molecule). A root that it, or a bead under it, still fences "+
-			"is an unfinished pour.")
+			"The start reads it on a root its token titles or gc sling's exit 3 names, and Accept on a root its token titles: "+
+			"one that carries true is an attempt that failed, and any other is the pour that landed.")
 )
 
 // Arms is the arm's verbs and its start over one store: the store's ledger,
@@ -272,25 +268,17 @@ func holdsNow(r *ledger.Record, h waits.Holds) string {
 }
 
 // holdLabel is the label on a bead that holds it from any pool: Gas City's
-// human label, compared as bd's ready read compares it, or one of its dispatch
-// holds, as the runtime adapter compares them (gascity.IsDispatchHold). It is
-// empty when none does.
+// human label or one of its dispatch holds, each compared as Gas City compares
+// it (gascity.IsHumanLabel, gascity.IsDispatchHold). It is empty when none
+// does.
 func holdLabel(labels []string) string {
 	for _, l := range labels {
-		if l == humanLabel {
-			return l
-		}
-		if gascity.IsDispatchHold(l) {
+		if gascity.IsHumanLabel(l) || gascity.IsDispatchHold(l) {
 			return strings.TrimSpace(l)
 		}
 	}
 	return ""
 }
-
-// humanLabel is Gas City's label for a bead that waits on a person's decision,
-// which a pool's serve rule leaves out beside the dispatch holds
-// (beadmeta.HumanLabel, read at gastownhall/gascity 8d2fb3120c).
-const humanLabel = "human"
 
 // serveRule is the pool's serve rule over armed beads, the flags Gas City
 // renders for a pool's routed demand (PoolDemandServeRulesForQuery in
@@ -299,7 +287,7 @@ const humanLabel = "human"
 var serveRule = ledger.ServeRule{
 	Unassigned:    true,
 	ExcludeTypes:  []string{"epic"},
-	ExcludeLabels: append(gascity.DispatchHoldLabels(), humanLabel),
+	ExcludeLabels: append(gascity.DispatchHoldLabels(), gascity.HumanLabel),
 }
 
 func describeWaits(ws []waits.Wait) string {

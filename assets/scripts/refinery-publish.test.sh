@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # Hermetic test for refinery-publish.sh, the refinery's mr step on the new
 # path. Runs the real script against real git repositories (refinery-test-lib.sh)
-# with a fake gc, gh and gctk. Proves:
+# with a fake gc, gh and gctk, and the real gctk for the edit of an open PR's
+# title and body (gctk pr compose --edit). Proves:
 #   - with no PR open, the head is pushed under the lease and the PR opens as a
 #     draft with the composed title and body, then is recorded pending;
+#   - a body composed with no summary region opens no PR and pushes nothing,
+#     and the next pass, whose body carries the region, opens it;
 #   - a PR open on the branch that the city's account opened and the bead never
-#     recorded is adopted: its title and body are edited, it is returned to
-#     draft, the head is pushed, and it is recorded, with no second PR;
+#     recorded is adopted: its title is edited, it is returned to draft, the
+#     head is pushed, and it is recorded, with no second PR;
+#   - the edit of a PR's title and body edits only what moved: a body whose
+#     summary names an earlier head is edited alone when the title differs only
+#     in spacing, and a PR that shows the composition at the prepared head gets
+#     no edit, while its publication goes on;
 #   - a PR the bead records is returned to draft before the head is pushed onto
 #     it, and a PR that did not return to draft is not pushed onto, while a PR
 #     the step opens opens as a draft and needs no return;
@@ -22,8 +29,8 @@
 #   - the body names the base the PR opens into: the rig's default branch for a
 #     bead that records no target, and a retargeted bead's new target over its
 #     older merged_target;
-#   - an edit that does not take pushes nothing, so the head never moves under
-#     a stale body;
+#   - an edit that does not take pushes nothing and returns nothing to draft,
+#     so the head never moves under a stale body;
 #   - a branch someone pushed to after the prep is refused, never overwritten,
 #     and nothing is opened or recorded;
 #   - a bead closed or released before its record keeps that state, and the PR
@@ -31,18 +38,14 @@
 #   - a rework child handed back records the PR on its anchor and closes;
 #   - a bead that owns its PR records it on itself, though a parked rework
 #     child of it waits on its branch with a merge_result of its own;
-#   - a convoy's rebuild child records the PR on its convoy while the convoy is
-#     open on its branch and the refinery's; a convoy the merge cadence holds
-#     at pull_request refuses the record, as `gctk pr record` refuses any owner
-#     that is not the refinery's, so its notes name the PR and the child
-#     closes; when the convoy is closed or open on another branch, the store
-#     holds no bead by its id, or the convoy is open on its branch with no
-#     merge_result and assigned to nobody, the child is parked behind
-#     refinery-rebuild-convoy-not-open before any PR is read, pushed onto,
-#     opened or recorded, and a second pass over the parked child parks it
-#     again; a named bead that does not read, or a gate that does not file,
-#     writes nothing; and a rework naming a closed bead that is no convoy
-#     records the PR it carries on itself;
+#   - a listing of the branch's open beads that fails, that prints [] as it
+#     fails or that is no JSON array names no owner, so a rework child that
+#     carries its anchor's PR keys stops before any PR is read, pushed onto,
+#     opened or recorded, and never records that PR as its own; a listing that
+#     carries a raw control byte is read once scrubbed, and the child's PR is
+#     recorded on its anchor;
+#   - a rework whose anchor is not open on its branch records the PR it carries
+#     on itself;
 #   - a city login that does not read takes no PR;
 #   - a bead whose branch the refinery's tree does not hold gets no write.
 set -uo pipefail
@@ -50,7 +53,20 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-refinery-publish-test.XXXXXX")"
 TMP="$(cd "$TMP" && pwd -P)"
-trap 'rm -rf "$TMP"' EXIT
+# The edit is the real gctk's, built from this checkout once, with the compiled
+# fake gc it reads the store through, beside the directory each case empties.
+RT_GCTK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gctk-refinery-publish-bin.XXXXXX")"
+trap 'rm -rf "$TMP" "$RT_GCTK_DIR"' EXIT
+( cd "$HERE/../../services/gctk" && go build -buildvcs=false -o "$RT_GCTK_DIR/gctk" ./cmd/gctk ) >"$RT_GCTK_DIR/build.log" 2>&1 \
+  || { echo "gctk did not build: $(tail -3 "$RT_GCTK_DIR/build.log")" >&2; exit 1; }
+export RT_GCTK_REAL="$RT_GCTK_DIR/gctk"
+if [ -n "${RUN_TESTS_FAKE_GC:-}" ] && [ -x "$RUN_TESTS_FAKE_GC" ]; then
+  export RT_FAKE_GC="$RUN_TESTS_FAKE_GC"
+else
+  ( cd "$HERE/../../services/gctk" && go build -buildvcs=false -o "$RT_GCTK_DIR/fake-gc" ./internal/gcbd/fakegc ) >"$RT_GCTK_DIR/build.log" 2>&1 \
+    || { echo "the fake gc did not build: $(tail -3 "$RT_GCTK_DIR/build.log")" >&2; exit 1; }
+  export RT_FAKE_GC="$RT_GCTK_DIR/fake-gc"
+fi
 # shellcheck source=refinery-test-lib.sh
 . "$HERE/refinery-test-lib.sh"
 
@@ -60,6 +76,16 @@ fresh() {
   rt_init refinery-publish.sh
 }
 run() { OUT=$("$SUT/refinery-publish.sh" "$@" 2>&1); RC=$?; }
+# page <n> <bead> <head> — PR #<n> shows the title and body the real gctk
+# composes for <bead> at <head>, into main.
+page() {
+  local out f="$GH_DIR/view_$1.json"
+  out=$("$BIN/gctk-real" pr compose "$2" --head "$3" --target main) || { rt_bad "page: $2's PR did not compose"; return 1; }
+  jq --argjson c "$out" '.title = $c.title | .body = $c.body' "$f" > "$f.n" && mv "$f.n" "$f"
+}
+# titled <n> <title> — PR #<n>'s title is <title>.
+titled() { jq --arg t "$2" '.title = $t' "$GH_DIR/view_$1.json" > "$GH_DIR/view_$1.json.n" && mv "$GH_DIR/view_$1.json.n" "$GH_DIR/view_$1.json"; }
+shows() { jq -r ".$2" "$GH_DIR/view_$1.json"; }
 
 echo "# with no PR open, the head is pushed and a draft PR opens and is recorded"
 fresh
@@ -74,8 +100,29 @@ has "$(logged gh)" "pr create --repo zook/rig --base main --head polecat/a --dra
 eq "$(meta a merge_result)" "pull_request_pending" "the bead records its PR as pending"
 eq "$(meta a pr_head_sha)" "$HEAD_A" "…at the head the refinery validated"
 eq "$(bstatus a) $(bassignee a)" "blocked " "…and is blocked on it, assigned to nobody, since the refinery's work on it ends"
-hasnt "$(logged gh)" "pr edit" "a new PR needs no edit"
+hasnt "$(logged gctk)" "--edit" "a new PR needs no edit"
 hasnt "$(logged gctk)" "pr draft" "a PR that opens as a draft needs no return to draft"
+
+echo "# a body composed with no summary region opens no PR, and the next pass opens it"
+fresh
+BEFORE=$(branch_with polecat/ns ns.txt)
+work ns polecat/ns
+main_with ns-later.txt >/dev/null
+prepared ns polecat/ns
+HEAD_NS=$(git -C "$HOME_DIR/worktrees/ns" rev-parse HEAD)
+eq "$([ "$HEAD_NS" != "$BEFORE" ] && echo new)" "new" "the prep merged main that moved, so its prepared head is new"
+STUB_COMPOSE_SUMMARY=needs-gates run --bead ns
+eq "$RC" 1 "a body with no summary region stops the step (exit 1)"
+has "$OUT" "carries no summary region (summary needs-gates), so the PR does not open with it" "…and says why"
+hasnt "$(logged gh)" "pr create" "no PR opens"
+eq "$(tip polecat/ns)" "$BEFORE" "nothing is pushed"
+hasnt "$(logged gctk)" "pr record" "nothing is recorded"
+reset_logs
+run --bead ns
+eq "$RC" 0 "the next pass, whose body carries the summary region, publishes"
+has "$(logged gh)" "pr create --repo zook/rig --base main --head polecat/ns --draft" "…opening the PR as a draft"
+eq "$(tip polecat/ns)" "$HEAD_NS" "…with the head pushed"
+eq "$(meta ns merge_result)" "pull_request_pending" "…and recorded pending"
 
 echo "# a PR the city's account opened and the bead never recorded is adopted"
 fresh
@@ -84,14 +131,55 @@ work b polecat/b
 prepared b polecat/b
 HEAD_B=$(git -C "$HOME_DIR/worktrees/b" rev-parse HEAD)
 pr 41 polecat/b gc-city-bot
+page 41 b "$HEAD_B"
+TITLE_B=$(shows 41 title)
+titled 41 "old title 41"
 run --bead b
 eq "$RC" 0 "the publication exits 0"
 has "$OUT" "adopting PR #41" "it says it adopts the open PR"
 hasnt "$(logged gh)" "pr create" "no second PR opens"
-has "$(logged gh)" "pr edit 41 --repo zook/rig --title feat: b (b) --body-file" "the PR's title and body are edited"
+has "$(logged gctk)" "pr compose b --pr https://github.com/zook/rig/pull/41 --head $HEAD_B --target main --edit" \
+  "gctk edits the PR the bead does not record, which --pr names"
+eq "$(logged edits)" "41 title" "the PR's title is edited, and its body, which shows the composition, is not"
+eq "$(shows 41 title)" "$TITLE_B" "…to the composed title"
 has "$(logged gctk)" "pr draft b --pr https://github.com/zook/rig/pull/41" "the adopted PR is returned to draft"
+eq "$(grep -E '^pr (compose|draft) b ' "$LOGS/gctk.log" | cut -d' ' -f2 | tr '\n' ' ')" "compose draft " "…after the edit"
 eq "$(tip polecat/b)" "$HEAD_B" "the prepared head is pushed"
 eq "$(meta b pr_url)" "https://github.com/zook/rig/pull/41" "the bead records the adopted PR"
+
+echo "# only what moved is edited: a summary that names an earlier head, under a title that differs only in spacing"
+fresh
+BEFORE=$(branch_with polecat/s s.txt)
+work s polecat/s '{"merge_result":"pull_request_head_changed","pr_url":"https://github.com/zook/rig/pull/61","pr_number":"61"}'
+main_with s-later.txt >/dev/null
+prepared s polecat/s
+HEAD_S=$(git -C "$HOME_DIR/worktrees/s" rev-parse HEAD)
+pr 61 polecat/s gc-city-bot
+page 61 s "$BEFORE"
+SPACED=$(shows 61 title | sed 's/ /  /g')
+titled 61 "$SPACED"
+run --bead s
+eq "$RC" 0 "the publication exits 0"
+eq "$(logged edits)" "61 body" "the body is edited alone"
+has "$(shows 61 body)" "${HEAD_S:0:8}" "…to the summary at the prepared head"
+hasnt "$(shows 61 body)" "${BEFORE:0:8}" "…in place of the earlier head's"
+eq "$(shows 61 title)" "$SPACED" "the title, the same in its words, stays as it stands"
+
+echo "# a PR that shows the composition at the prepared head gets no edit, and its publication goes on"
+fresh
+branch_with polecat/n n.txt >/dev/null
+work n polecat/n '{"merge_result":"pull_request_head_changed","pr_url":"https://github.com/zook/rig/pull/62","pr_number":"62"}'
+prepared n polecat/n
+HEAD_N=$(git -C "$HOME_DIR/worktrees/n" rev-parse HEAD)
+pr 62 polecat/n gc-city-bot
+page 62 n "$HEAD_N"
+run --bead n
+eq "$RC" 0 "the publication exits 0"
+has "$(logged gctk)" "pr compose n --pr https://github.com/zook/rig/pull/62 --head $HEAD_N --target main --edit" "gctk is asked for the edit"
+eq "$(logged edits)" "" "…and edits nothing"
+has "$OUT" "shows its composition already" "…saying the PR shows its composition"
+eq "$(tip polecat/n)" "$HEAD_N" "the head is pushed"
+eq "$(meta n merge_result)" "pull_request_pending" "…and the PR recorded pending"
 
 echo "# a recorded PR returns to draft before the push, and one that does not is not pushed onto"
 fresh
@@ -140,9 +228,20 @@ has "$(logged scripts)" "opened by someone-else" "…naming the account that ope
 eq "$(meta c merge_result)" "blocked" "the bead records blocked"
 eq "$(bassignee c)" "$GC_AGENT" "…and stays with the refinery, held by its gate"
 hasnt "$(logged gh)" "pr create" "no second PR opens"
-hasnt "$(logged gh)" "pr edit" "nothing on the PR is edited"
+eq "$(logged edits)" "" "nothing on the PR is edited"
 eq "$(tip polecat/c)" "$BEFORE" "nothing is pushed onto its branch"
 hasnt "$(logged gctk)" "pr record" "no record is written"
+fresh
+BEFORE=$(branch_with polecat/c c.txt)
+work c polecat/c
+prepared c polecat/c
+pr 43 polecat/c someone-else
+STUB_HUMAN_GATE_RC=1 run --bead c
+eq "$RC" 1 "a park whose gate does not file stops (exit 1)"
+eq "$(meta c merge_result)" "<absent>" "…and parks nothing"
+eq "$(logged edits)" "" "…edits nothing on the PR"
+eq "$(tip polecat/c)" "$BEFORE" "…pushes nothing"
+hasnt "$(logged gctk)" "pr record" "…and records nothing"
 
 echo "# an old-path record of a PR another account opened parks the bead the same way"
 fresh
@@ -197,7 +296,7 @@ prepared dt polecat/dt
 HEAD_DT=$(git -C "$HOME_DIR/worktrees/dt" rev-parse HEAD)
 run --bead dt
 eq "$RC" 0 "a bead that records no target publishes (exit 0)"
-has "$(logged gctk)" "pr compose dt --head $HEAD_DT --target trunk " "…its body naming the rig's default branch"
+eq "$(grep '^pr compose dt ' "$LOGS/gctk.log")" "pr compose dt --head $HEAD_DT --target trunk" "…its body naming the rig's default branch"
 has "$(logged gh)" "pr create --repo zook/rig --base trunk --head polecat/dt" "…the base the PR opens into"
 fresh
 branch_with integration/y y-base.txt >/dev/null
@@ -207,18 +306,21 @@ prepared rt polecat/rt
 HEAD_RT=$(git -C "$HOME_DIR/worktrees/rt" rev-parse HEAD)
 run --bead rt
 eq "$RC" 0 "a retargeted bead whose merged_target names its old base publishes (exit 0)"
-has "$(logged gctk)" "pr compose rt --head $HEAD_RT --target integration/y " "…its body naming the new base"
+eq "$(grep '^pr compose rt ' "$LOGS/gctk.log")" "pr compose rt --head $HEAD_RT --target integration/y" "…its body naming the new base"
 has "$(logged gh)" "pr create --repo zook/rig --base integration/y --head polecat/rt" "…the base the PR opens into"
 
 echo "# an edit that does not take pushes nothing"
 fresh
 BEFORE=$(branch_with polecat/e e.txt)
 work e polecat/e
+main_with e-later.txt >/dev/null
 prepared e polecat/e
 pr 46 polecat/e gc-city-bot
 STUB_EDIT_RC=1 run --bead e
 eq "$RC" 1 "the publication stops (exit 1)"
+has "$OUT" "the title and body of PR #46 did not take" "…and says why"
 eq "$(tip polecat/e)" "$BEFORE" "the head is not pushed under a stale body"
+hasnt "$(logged gctk)" "pr draft" "the PR is not returned to draft"
 hasnt "$(logged gctk)" "pr record" "nothing is recorded"
 
 echo "# a branch someone pushed to after the prep is refused, never overwritten"
@@ -278,103 +380,68 @@ eq "$(bstatus bp) $(meta bp merge_result)" "blocked pull_request_pending" "the b
 eq "$(bstatus kid) $(meta kid merge_result)" "open blocked" "the parked rework child is left as it was"
 hasnt "$(bnotes bp)" "Rework landed" "the bead that owns the PR is not closed as a landed rework"
 
-# rebuild <status> <branch> [<type>] [<child metadata>] [<convoy assignee>]
-# [<convoy metadata>] — a convoy (or a bead of <type>) with status <status> on
-# <branch>, assigned to <convoy assignee>, by default the refinery, as the
-# requeue leaves a convoy it rebuilds, whose open PR #70 is from integration/cv,
-# and its rebuild child rb on integration/cv, handed back and prepared over a
-# main that moved, so its prepared head is new. The convoy carries no
-# merge_result unless <convoy metadata> gives it one, so an empty
-# <convoy assignee> alone leaves it in neither queue. An empty <status> leaves
-# the named bead out of the store. BEFORE is the branch's tip before the
+# guarded — the anchor ga, whose PR #71 is open from polecat/ga, and its rework
+# child gk on that branch in the shape a rework child is filed in: a source key
+# and the anchor's PR keys. gk is handed back and prepared over a main that moved,
+# so its prepared head is new. BEFORE is the branch's tip before the
 # publication.
-rebuild() {
+guarded() {
   fresh
-  branch_with integration/cv cv.txt >/dev/null
+  branch_with polecat/ga ga.txt >/dev/null
   main_with later.txt >/dev/null
-  [ -z "$1" ] || put "$(jq -nc --arg s "$1" --arg b "$2" --arg t "${3:-convoy}" --arg a "${5-$GC_AGENT}" --argjson m "${6:-{\}}" '{id: "cv", title: "Convoy", status: $s, assignee: $a, issue_type: $t,
-    created_at: "2026-11-11T00:00:00Z", notes: "", metadata: ({branch: $b, target: "main", pr_url: "https://github.com/zook/rig/pull/70", pr_number: "70"} + $m)}')"
-  work rb integration/cv "$(jq -nc --argjson m "${4:-{\}}" '{task_kind: "rework", anchor_bead: "cv", merge_strategy: "mr", existing_pr: "https://github.com/zook/rig/pull/70"} + $m')"
-  prepared rb integration/cv
-  pr 70 integration/cv gc-city-bot
-  BEFORE=$(tip integration/cv)
+  work ga polecat/ga '{"merge_result":"pull_request_head_changed","pr_url":"https://github.com/zook/rig/pull/71","pr_number":"71"}'
+  work gk polecat/ga '{"task_kind":"rework","anchor_bead":"ga","source_review":"rv","prepare_mode":"merge","merge_strategy":"mr","existing_pr":"https://github.com/zook/rig/pull/71","pr_url":"https://github.com/zook/rig/pull/71","pr_number":"71"}'
+  prepared gk polecat/ga
+  pr 71 polecat/ga gc-city-bot
+  BEFORE=$(tip polecat/ga)
 }
-# parked_rebuild <case> — rb is parked behind refinery-rebuild-convoy-not-open,
-# with no PR read, edited or opened, nothing pushed and no record written.
-parked_rebuild() {
-  eq "$RC" 4 "$1: the publication parks (exit 4)"
-  has "$(logged scripts)" "human-gate --subject rb --key refinery-rebuild-convoy-not-open" "$1: the gate is keyed refinery-rebuild-convoy-not-open"
-  eq "$(bstatus rb) $(meta rb merge_result) $(bassignee rb)" "open blocked $GC_AGENT" "$1: the child records blocked and stays with the refinery"
-  eq "$(tip integration/cv)" "$BEFORE" "$1: nothing is pushed"
+# unread <case> — the publication stopped before reading a PR, and gk records
+# nothing as its own.
+unread() {
+  eq "$RC" 1 "$1: the publication stops (exit 1)"
+  has "$OUT" "the bead whose PR polecat/ga lands on cannot be told" "$1: …because no owner can be told"
   eq "$(logged gh)" "" "$1: no PR is read, edited or opened"
   hasnt "$(logged gctk)" "pr record" "$1: no record is written"
+  eq "$(tip polecat/ga)" "$BEFORE" "$1: nothing is pushed"
+  eq "$(bstatus gk) $(meta gk merge_result)" "open <absent>" "$1: the child stays open and records nothing"
+  eq "$(meta ga merge_result)" "pull_request_head_changed" "$1: the anchor keeps its record"
 }
 
-echo "# a convoy's rebuild child records the PR on its convoy while the convoy is open on its branch and the refinery's"
-rebuild open integration/cv
-HEAD_RB=$(git -C "$HOME_DIR/worktrees/rb" rev-parse HEAD)
-run --bead rb
+echo "# a branch listing that does not read names no owner, so a rework child never records its anchor's PR as its own"
+guarded
+STUB_GC_LIST_FAIL=1 run --bead gk
+unread "a listing that fails"
+guarded
+STUB_GC_LIST_OUT='[]' STUB_GC_LIST_RC=1 run --bead gk
+unread "a listing that prints [] as it fails"
+guarded
+STUB_GC_LIST_OUT='{"error":"database is locked"}' run --bead gk
+unread "a listing that is no JSON array"
+
+echo "# a branch listing that carries a raw control byte is read once scrubbed"
+guarded
+HEAD_GK=$(git -C "$HOME_DIR/worktrees/gk" rev-parse HEAD)
+LISTING=$(jq -c '[ .[] | select(.metadata.branch == "polecat/ga") ]' "$STORE")
+CTRL=$(printf '\001')
+STUB_GC_LIST_OUT="${LISTING/Work ga/Work${CTRL}ga}" run --bead gk
+case "${LISTING/Work ga/Work${CTRL}ga}" in *"$CTRL"*) rt_ok "the listing the store gives carries the byte" ;; *) rt_bad "the listing the store gives carries the byte" ;; esac
 eq "$RC" 0 "the hand-back exits 0"
-has "$(logged gctk)" "pr record cv --pr https://github.com/zook/rig/pull/70" "the convoy's record is written"
-eq "$(bstatus cv) $(meta cv merge_result) $(bassignee cv)" "blocked pull_request_pending " "…and the convoy waits on its PR's merge, assigned to nobody"
-eq "$(tip integration/cv)" "$HEAD_RB" "the head is on the convoy's branch"
-eq "$(bstatus rb)" "closed" "the child closes"
-hasnt "$(logged scripts)" "human-gate" "no gate is filed"
-rebuild open integration/cv convoy '{}' "" '{"merge_result":"pull_request"}'
-HEAD_RB=$(git -C "$HOME_DIR/worktrees/rb" rev-parse HEAD)
-run --bead rb
-eq "$RC" 0 "a convoy the merge cadence holds at pull_request: the hand-back exits 0"
-eq "$(meta cv merge_result) $(bassignee cv)" "pull_request " "…and the record, which takes only an owner that is the refinery's, leaves the convoy as it was"
-has "$(bnotes cv)" "Refinery: published https://github.com/zook/rig/pull/70 from integration/cv at $HEAD_RB" "…its notes name the PR"
-eq "$(bstatus rb)" "closed" "…and the child closes"
+has "$(logged gctk)" "pr record ga --pr https://github.com/zook/rig/pull/71" "the PR is recorded on the anchor"
+hasnt "$(logged gctk)" "pr record gk" "…and never on the child"
+eq "$(tip polecat/ga)" "$HEAD_GK" "the head is on the anchor's branch"
+eq "$(bstatus gk)" "closed" "the child closes"
 
-echo "# a rebuild child whose convoy cannot carry its PR is parked, not published as its own"
-rebuild closed integration/cv
-run --bead rb
-parked_rebuild "a closed convoy"
-has "$(logged scripts)" "but cv is closed, so no bead on integration/cv can carry that PR" "a closed convoy: the gate says the convoy is closed"
-has "$(logged scripts)" "make cv open with branch integration/cv, then clear this gate" "the gate asks for the convoy open on its branch to go on"
-has "$(logged scripts)" "stand-down.sh rb --key refinery-rebuild-convoy-not-open" "…and names the stand-down that abandons the graduation"
-rebuild open integration/other
-run --bead rb
-parked_rebuild "a convoy open on another branch"
-has "$(logged scripts)" "but cv is open on integration/other" "a convoy open on another branch: the gate names that branch"
-eq "$(meta cv merge_result)" "<absent>" "…and the convoy records nothing"
-rebuild ""
-run --bead rb
-parked_rebuild "a named bead the store does not hold"
-has "$(logged scripts)" "but the store holds no bead cv" "a named bead the store does not hold: the gate says so"
-rebuild open integration/cv convoy '{}' ""
-run --bead rb
-parked_rebuild "a convoy open on its branch in neither queue"
-has "$(logged scripts)" "but cv is open on integration/cv with no merge_result and assigned to nobody" "a convoy in neither queue: the gate says so"
-has "$(logged scripts)" "put cv back in a merge queue by assigning it to the refinery (gc bd update cv --assignee=$GC_AGENT), then clear this gate" "…and names the assignment that goes on"
-eq "$(bassignee cv)|$(meta cv merge_result)|$(bnotes cv)" "|<absent>|" "…and the convoy is left as it was"
-rebuild closed integration/cv convoy '{"merge_result":"blocked","blocked_reason":"parked behind a gate"}'
-run --bead rb
-parked_rebuild "a second pass over a parked child whose convoy is still closed"
-
-echo "# a rebuild child whose named bead does not read, or whose gate does not file, writes nothing"
-rebuild closed integration/cv
-STUB_GC_ID_FAIL=1 run --bead rb
-eq "$RC" 1 "an unreadable named bead stops (exit 1)"
-eq "$(logged scripts)" "" "…with no gate filed"
-eq "$(logged gh)" "" "…no PR read, edited or opened"
-eq "$(meta rb merge_result)" "<absent>" "…and nothing recorded"
-eq "$(tip integration/cv)" "$BEFORE" "…or pushed"
-rebuild closed integration/cv
-STUB_HUMAN_GATE_RC=1 run --bead rb
-eq "$RC" 1 "a gate that does not file stops (exit 1)"
-eq "$(meta rb merge_result)" "<absent>" "…and parks nothing"
-eq "$(tip integration/cv)" "$BEFORE" "…and pushes nothing"
-eq "$(logged gh)" "" "…and reads, edits or opens no PR"
-hasnt "$(logged gctk)" "pr record" "…and records nothing"
-
-echo "# a rework naming a closed bead that is no convoy keeps today's path"
-rebuild closed integration/cv task
-run --bead rb
+echo "# a rework whose anchor is not open on its branch records the PR it carries on itself"
+fresh
+branch_with polecat/cl cl.txt >/dev/null
+put "$(jq -nc '{id: "gone", title: "Gone", status: "closed", assignee: "", issue_type: "task", created_at: "2026-11-11T00:00:00Z", notes: "",
+  metadata: {branch: "polecat/cl", target: "main", pr_url: "https://github.com/zook/rig/pull/72", pr_number: "72"}}')"
+work rw polecat/cl '{"task_kind":"rework","anchor_bead":"gone","merge_strategy":"mr","existing_pr":"https://github.com/zook/rig/pull/72"}'
+prepared rw polecat/cl
+pr 72 polecat/cl gc-city-bot
+run --bead rw
 eq "$RC" 0 "the publication exits 0"
-has "$(logged gctk)" "pr record rb --pr https://github.com/zook/rig/pull/70" "the child records the PR it carries on itself"
+has "$(logged gctk)" "pr record rw --pr https://github.com/zook/rig/pull/72" "the child records the PR it carries on itself"
 hasnt "$(logged scripts)" "human-gate" "no gate is filed"
 
 echo "# a city login that does not read takes no PR"

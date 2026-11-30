@@ -17,7 +17,10 @@ what a test at a script's command line covers, what stands in for each outside
 system and what holds it to the real one, and how a test reads the state it
 asserts on.
 
-**Boundaries.** How tests are run in parallel, their parts and their time
+**Boundaries.** The repository's two test commands, `make test` and
+`make test-affected`, are the [Makefile](../Makefile)'s, and
+[tools/test.sh](../tools/test.sh) says what each runs. How the shell suites are
+run in parallel, which of them a change selects, their parts and their time
 limits are [tools/run-tests.sh](../tools/run-tests.sh)'s header. What a CI
 check runs is [.github/workflows/tests.yml](../.github/workflows/tests.yml).
 The rules a gctk domain follows as it moves out of shell are
@@ -82,13 +85,26 @@ A shell suite reaches it through the shared harness,
 
 1. Source the harness and call `harness_init`, which puts the fake on PATH as
    `gc`, beneath it the test floor, and exports the settings the fake reads.
-2. Set the state the case starts from: rows with `store`, edges as lines in
+2. Set the state the case starts from: rows with `store`, or a row at a time
+   with the fixture writers `brow`, `bset` and `bunset`, edges as lines in
    `$STUB_DEPS`, and a fault, such as a failed list or a refused update, as a
-   `STUB_*` setting.
+   `STUB_*` setting. Another writer's change that lands between two of the
+   script's calls is a program the fake runs before the call it names
+   (`STUB_HOOK_AT` and `STUB_HOOK`), and another process that runs at each
+   moment a write leaves, such as the deferred-dispatch order's pass, is a
+   program the fake runs after each write that lands (`STUB_AFTER_WRITE`). A
+   script that acts in more than one store, such as two rigs' stores, gets a
+   store per rig: `harness_store <path>/.beads` for each rig the rig list
+   `STUB_RIGS` names. The fake acts in the store gc would pick for each call,
+   and the readers and writers in the store a call naming the bead would act
+   in.
 3. Run the script under test.
 4. Assert on the state that results, through the harness's readers (`meta`,
-   `bstatus`, `bassignee`, `bprio`, `bpoured`, `bparents` and `notes`), and on
-   the calls the script made, in `$STUB_GC_LOG`.
+   `bstatus`, `bassignee`, `bprio`, `bpoured`, `bparents`, `notes`, `bfield`,
+   `bedges`, `bonto`, `bedge`, `brecord`, `bcomments` and `bids`), on the calls
+   the script made, in `$STUB_GC_LOG`, and on a JSON answer the script printed,
+   through `json_get`, `json_get_strs` and `json_get_ids`, which read it in
+   bash.
 
 A test sets state and asserts on state and calls. It does not script a canned
 answer for each call. A store file the fake cannot read or write ends the call
@@ -126,6 +142,17 @@ Run it with every change to the fake, and whenever the bd the city runs
 changes. A case it fails is a difference between the fake and bd: change the
 fake to bd's rule, or, where a suite still depends on the fake's own rule, list
 the difference in the fake's package doc.
+
+## A Go test under the race detector and in any order
+
+Both test commands run the Go tests with `go test -race -shuffle=on`, so a Go
+test passes with the race detector on and in whatever order its package's tests
+run. A test that fails only under the race detector, or only in some order,
+shows a defect in the test or in the code it tests, and the fix goes there. A
+failing package's output opens with the order's seed, `-test.shuffle <seed>`,
+and `go test -race -shuffle=<seed> ./<package>` runs that order again.
+`make test` also prints the Go tests' statement coverage, and nothing fails on
+the figure.
 
 ## A test's time
 

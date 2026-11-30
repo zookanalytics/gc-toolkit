@@ -16,7 +16,7 @@
 # exists to prevent.
 #
 # A gh call inside a script is invisible to gh-origin-guard, so this resolves and
-# pins the origin itself — the way pr-open.sh and pr-sitting-comment.sh do — and
+# pins the origin itself — the way pr-sitting-comment.sh does — and
 # refuses a PR that does not live in our own rig origin.
 #
 # Usage:
@@ -65,7 +65,7 @@ done
 [ -s "$FILE" ] || { echo "$PROG: --file '$FILE' is empty" >&2; exit 1; }
 
 # --- gh, at the version --attach shipped in ------------------------------
-command -v gh >/dev/null 2>&1 || { echo "$PROG: gh not found; gh >= 2.99.0 is required for 'gh pr comment --attach'. doctor/check-demo-toolchain names this gap." >&2; exit 1; }
+command -v gh >/dev/null 2>&1 || { echo "$PROG: gh not found; gh >= 2.99.0 is required for 'gh pr comment --attach'." >&2; exit 1; }
 GHVER=$(gh --version 2>/dev/null | sed -n 's/^gh version \([0-9][0-9.]*\).*/\1/p' | head -1)
 GHMAJOR=${GHVER%%.*}; GHREST=${GHVER#*.}; GHMINOR=${GHREST%%.*}
 case "$GHMAJOR" in ''|*[!0-9]*) GHMAJOR=0 ;; esac
@@ -162,9 +162,9 @@ echo "$PROG: delivered $FILE to PR#$PR on $ORIGIN_REPO_Q"
 # way a merged commit does. Record the attached comment's URL as the fix unit's
 # durable evidence and close the fix unit, in one write, so gate-ensure's
 # close-answered resolves the finding off the closed fix unit (it reads the fix
-# unit's closed status, not a commit) and pr-facts cites this evidence in place
-# of a head commit. A plain or hand-attached demo — any delivery with no rework
-# --subject — keeps the no-close behavior; closing it is out of this seam.
+# unit's closed status, not a commit). A plain or hand-attached demo — any
+# delivery with no rework --subject — keeps the no-close behavior; closing it is
+# out of this seam.
 #
 # Fail closed: a successful attach that cannot record evidence and close the fix
 # unit leaves the finding open, which is the wedge this seam exists to remove, so

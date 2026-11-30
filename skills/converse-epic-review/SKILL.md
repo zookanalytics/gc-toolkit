@@ -66,9 +66,16 @@ said, and write the change you propose for each gap:
   cannot, so it is a leading indicator and not the signal. The signal must also
   be readable soon after the work lands, not only once data that does not exist
   yet arrives;
-- boundaries on ground another epic owns until it closes, whatever its status.
-  The list always includes this epic, so a run without it has not answered:
+- boundaries that take in ground another epic owns, until that epic closes,
+  whatever its status. This read lists the boundaries of every epic not yet
+  closed, to find that overlap and nothing else: being on the list gives an
+  epic no line in this one's boundaries. The list always includes this epic,
+  so a run without it has not answered:
   `gc bd list -t epic --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json | jq -r '.[] | "\(.id) \(.metadata.epic_boundaries // "none")"'`;
+- a boundary line for work nobody who reads the hypothesis would mistake for the
+  epic's own, such as one drawn against each other epic or one for work that
+  only shares code with the epic's, which the change you propose removes
+  (`docs/epics.md`, "Belongs and Boundaries");
 - each proposal recorded since the last review, and anything the evidence below
   contradicts.
 
@@ -95,7 +102,7 @@ Then read or run what the epic has of these:
 - each landed Delivery's `Aim:` line, against what its landing showed;
 - the epic's other open work: each open Delivery, each member under the epic
   itself, and each PR in flight under either, a member at `merge_result`
-  `pull_request`, `pull_request_pending` or `pull_request_head_changed`.
+  `pull_request_pending` or `pull_request_head_changed`.
 
 A checkpoint reads every Delivery landed by now and closes them all under its
 one ruling.
@@ -241,7 +248,7 @@ gc bd list --id "$CONVERSATION" --all --json | jq -r '[.[0].dependencies[]? | se
 ```bash
 gc bd update "$EPIC" --set-metadata epic_hypothesis="<the sentence: for whom, what changes, and the signal that shows it worked>" \
   --set-metadata epic_handle="<three to five words>" \
-  --set-metadata epic_boundaries="<the axis it is cut on, and the work beside it that it is not, with where that lives>" \
+  --set-metadata epic_boundaries="<the axis it is cut on, and the work a reader could mistake for its own, with where that lives>" \
   --set-metadata epic_closure_condition="<the checks a person runs to answer the hypothesis>" \
   --set-metadata epic_indicators="<the signals watched while it is in flight>" \
   --set-metadata epic_ruling=<continue|shift|close> \
@@ -281,7 +288,7 @@ write 5 settles an item. A bead whose PR was retired stays open until the
 refinery's next pass over that PR finishes the retirement, so its close waits
 for that pass.
 
-Then release the bead from its park, if it has one. `gc-helm.sh park` gives a
+Then release the bead from its park, if it has one. `gctk bead park` gives a
 bead one `blocks` edge, onto a gate of its own or onto a bead it was parked
 behind, and other beads can be parked behind the same gate. This lists the
 bead's own pending waits, as `gctk bead holds` answers them, its park among
@@ -336,8 +343,11 @@ skill files them under it.
 Then set the epic's priority and park as the ruling names them. An epic under a
 parent takes `--shift <±n>` in place of the P-value:
 ```bash
-"$CONV/gc-helm.sh" priority "$EPIC" <P0-P4>
-"$CONV/gc-helm.sh" park "$EPIC" "<the ruling, and what releases the park>"
+"$CONV/queue-priority.sh" move "$EPIC" <P0-P4>
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead park "$EPIC" "<the ruling, and what releases the park>"
 ```
 A ruling that unparks the epic releases it from its park instead, by write 3's
 release step with `"$EPIC"` as the bead. When another bead still waits on that
@@ -356,7 +366,11 @@ one. Each item goes one of three ways:
   itself, and a run or PR in flight goes on under it:
   `gc bd update <bead> --parent <delivery-or-epic>`. An edge holds only within
   one store, so work whose epic is in another rig's store is filed again there,
-  and this bead closes as re-homed onto the new one. With a PR in flight, that
+  and this bead closes as re-homed onto the new one. A bead here that waits on
+  it can wait on nothing there, so first give each that needs the work a human
+  gate that names the new bead and end its wait on this one, as the `work`
+  skill's close says: the writer refuses the close while one still waits, a
+  retired PR's anchor included. With a PR in flight, that
   close is the PR's retirement on its own call, with
   `--retire re-homed --successor <new bead>`, and otherwise it is the
   disposition writer:
@@ -364,10 +378,18 @@ one. Each item goes one of three ways:
   The writer refuses a bead a human gate holds, and the gate's answer would
   send that bead on in this store. So release such a bead first, a release
   whose first write removes the bead's arm, then answer its gate on a call of
-  its own, as write 2 answers one, and run the writer last:
-  `"$CONV/gc-helm.sh" takeaway <bead> "<the ruling, one sentence>" --release --no-wait`.
-  A Delivery never moves whole, because its aim answers this epic's hypothesis,
-  so its Stories move one by one.
+  its own, as write 2 answers one, and run the writer last. The release ends
+  the run beneath the bead through the pack's run-cancel.sh, which it finds
+  where GCTK_SCRIPTS_DIR points:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead takeaway <bead> "<the ruling, one sentence>" --release --no-wait
+```
+A Delivery never moves whole, because its aim answers this epic's hypothesis,
+so its Stories move one by one.
+
 - **Work worth doing on its own moves out to ordinary flow** with no parent:
   `gc bd update <bead> --parent ""`. That is a decision about the item, never
   the default for whatever is left.

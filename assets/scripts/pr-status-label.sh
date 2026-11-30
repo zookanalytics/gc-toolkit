@@ -1,34 +1,35 @@
 #!/usr/bin/env bash
-# pr-status-label.sh — the single writer of the workflow-owned `status:` and
-# `held:` GitHub PR labels. They project the city's own state onto GitHub's pull
-# request list, where that state is otherwise invisible until you open the PR.
+# pr-status-label.sh — the old path's writer of the workflow-owned `status:`
+# and `held:` GitHub PR labels. They project the city's own state onto
+# GitHub's pull request list, where that state is otherwise invisible until you
+# open the PR.
 # `status:` says whose move it is: the city is changing an unapproved PR
 # (working), the city is landing an approved one (merging), only a human's
 # review verdict is left (needs-review), or a blocker stands that the city will
 # not clear on its own (needs-attention). An open PR carries exactly one status
 # value. `held:` names what holds it that the city will not clear on its own: an
 # open human gate on the PR or behind a bead it waits on (gate), review feedback
-# the city has not answered or a review thread the merge waits on (review), or a
-# blocker no automated actor will clear (blocked). Each is a label of its own, so more than
+# the city has not answered (review), or a blocker no automated actor will clear
+# (blocked). Each is a label of its own, so more than
 # one can stand, and a PR nothing holds carries none. Any held value reads
-# needs-attention. pr-facts.sh's full pass recomputes both for each open PR its
-# paced walk reaches, from the anchor's posture, holds, human gates, blockers,
-# the merge cadence's verdict and its count of review threads waiting on the
-# city's answer, draft stage and live work. Both come off once the PR merges or closes, where
-# GitHub's own Merged or Closed state takes over: pr-facts.sh clears them when it
-# records a merge or a close, and gctk merge when it merges, each before its
-# record. A clear that does not land is recorded on the anchor as
-# status_label_clear_owed, and pr-facts.sh's full pass retries it. They are
-# workflow state, never an approval, and never assert a PR may merge:
-# machine-readiness rides pr.machine and the draft flag. The values themselves —
+# needs-attention. Both come off once the PR merges or closes, where GitHub's own
+# Merged or Closed state takes over. They are
+# workflow state, never an approval, and never assert a PR may merge: the
+# landing order's evaluator decides that. The values themselves —
 # what each projects from, and their precedence — are decided by one Go package,
-# services/gctk/prstatus, reached through `gctk pr status` and exported so
+# services/gctk/pr/prstatus, reached through `gctk pr status` and exported so
 # the helm board derives the same per-bead state, so a bead's PR labels and its
 # board liveness cannot disagree.
 #
-# Every GitHub write is pinned to a repository the caller resolved (--repo), the
-# same origin-pinning pr-open.sh and pr-facts.sh already apply; gh-origin-guard.sh
-# guards agent-typed gh, not a script's own calls.
+# A call with no --current-labels reads the PR's labels itself. A write that
+# does not land records nothing, so a caller that compares again finds the same
+# difference. A writer in gctk, services/gctk/pr/labels.go, writes the same
+# labels for the landing order and the net, and prstatus's
+# TestTheLabelsAreTheShellWritersLabels holds the names, colours and
+# descriptions below to the ones it writes.
+#
+# Every GitHub write is pinned to a repository the caller resolved (--repo);
+# gh-origin-guard.sh guards agent-typed gh, not a script's own calls.
 #
 # Verbs:
 #   ensure    --repo Q [--host H]                         create the status: and held: labels, or correct a description
@@ -37,9 +38,9 @@
 #   reconcile --anchor ID --pr N --repo Q [--host H] [--current-labels CSV] derive both families and write them
 #   clear     --pr N --repo Q [--host H] [--current-labels CSV]   take every status: and held: label off
 #
-# Exit: 0 done (set and clear may be no-ops) · 1 usage/refused · 2 a read did not
-# resolve (the caller leaves the label as-is rather than flipping it blind). Not
-# set -e.
+# Exit: 0 done (set and clear may be no-ops) · 1 usage/refused, or gh or jq is
+# missing and nothing was done · 2 a read did not resolve (the caller leaves the
+# label as-is rather than flipping it blind). Not set -e.
 set -u
 
 PROG="pr-status-label"
@@ -77,7 +78,7 @@ label_desc() { # <label name> — its GitHub description (GitHub caps these at 1
     "${LABEL_PREFIX}needs-review")    printf 'Workflow: settled at the current head; awaiting a human review or re-review.' ;;
     "${LABEL_PREFIX}needs-attention") printf 'Workflow: a blocker stands that the city will not clear on its own; needs a human.' ;;
     "${HELD_PREFIX}gate")             printf 'Workflow: an open human gate holds the PR; a person clears it.' ;;
-    "${HELD_PREFIX}review")           printf 'Workflow: feedback the city has not answered, or a thread the merge waits on; a person resolves it.' ;;
+    "${HELD_PREFIX}review")           printf 'Workflow: review feedback the city has not answered holds the PR; a person resolves it.' ;;
     "${HELD_PREFIX}blocked")          printf 'Workflow: a blocker no automated actor will clear holds the PR; a person clears it.' ;;
     "$HELD_PREFIX"*)                  printf 'Workflow hold label.' ;;
     *)                                printf 'Workflow status label.' ;;
@@ -109,14 +110,14 @@ owned_labels() {
   done <<< "$HELD_VALUES"
 }
 
-command -v gh >/dev/null 2>&1 || { warn "gh not found; nothing done"; exit 0; }
-command -v jq >/dev/null 2>&1 || { warn "jq not found; nothing done"; exit 0; }
+command -v gh >/dev/null 2>&1 || { warn "gh is required; nothing done"; exit 1; }
+command -v jq >/dev/null 2>&1 || { warn "jq is required; nothing done"; exit 1; }
 
 # --- repository identity --------------------------------------------------
 
-# Resolve host/owner-name the way pr-open.sh does, so a self-resolved origin and
-# a caller-passed --repo pin the same repository. host is kept: dropping it lets
-# another forge with the same owner/name read as ours.
+# Resolve host/owner-name from --repo or the checkout's origin, so a
+# self-resolved origin and a caller-passed --repo pin the same repository. host
+# is kept: dropping it lets another forge with the same owner/name read as ours.
 resolve_origin() { # sets ORIGIN_HOST, ORIGIN_REPO, ORIGIN_REPO_Q from --repo or git
   ORIGIN_HOST=""; ORIGIN_REPO=""; ORIGIN_REPO_Q=""
   local q="${1:-}" h="${2:-}"
@@ -179,9 +180,9 @@ ensure_labels() { # uses ORIGIN_*
 
 # --- the projection derivation (one Go code path) -------------------------
 
-# The values are computed by one Go package, services/gctk/prstatus, exported so
-# the helm board derives the same per-bead state from it, so a bead's PR labels
-# and its board liveness cannot disagree. `gctk pr status <anchor>`
+# The values are computed by one Go package, services/gctk/pr/prstatus, exported
+# so the helm board derives the same per-bead state from it, so a bead's PR
+# labels and its board liveness cannot disagree. `gctk pr status <anchor>`
 # prints working|merging|needs-review|needs-attention, and with --json one
 # object carrying that status, the held values and the reasons behind them,
 # {"status": ..., "held": [...], "reasons": [...]}, of which this script reads

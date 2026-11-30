@@ -117,13 +117,10 @@ The verdict says the report shows fixture data.
 `form` command. It reads and writes only through the gc-helm.sh it is given, so
 run it against the fixture stand-in, which answers from fixture data and writes
 nothing. Build helm-svc into the review workspace, beside the capture, since no
-ignore rule covers a binary in the worktree. Every compile of `services/helm`
-needs ICU's cgo flags on macOS, so pass it the flags `icu4c_cgo_flags` works out,
-as `gc-build.sh` and `tools/lint.sh` do:
+ignore rule covers a binary in the worktree:
 
 ```bash
-. <worktree>/assets/scripts/icu4c-cgo.sh && icu4c_cgo_flags review-demo
-(cd <worktree>/services/helm && CGO_CPPFLAGS="$ICU4C_CGO_CPPFLAGS" CGO_LDFLAGS="$ICU4C_CGO_LDFLAGS" go build -o <workspace>/helm-svc ./cmd/helm-svc)
+(cd <worktree>/services/helm && go build -o <workspace>/helm-svc ./cmd/helm-svc)
 ```
 
 Then capture it with `--cwd <worktree>/services/helm`:
@@ -150,7 +147,6 @@ reviewed commit composes. A composer that prints, such as
 `gctk review comment <run>`, which renders a review run's comment for a head, or
 `bring-current-audit.sh render --as comment`, reads its beads from the city's
 store, so run it with `gc` stubbed on fixture data, as for a report. A composer
-that posts, such as `review-run.sh post`, which posts a review run's comment for
-a head, or the old path's `signoff.sh`, writes to GitHub when it runs, so never
-run it on a live bead. Build its markdown with `gh` stubbed, as its test suite
-does.
+that posts, such as `review-run.sh post` or the old path's `signoff.sh`, writes
+to GitHub when it runs, so never run it on a live bead. Build its markdown as
+its test suite does.
