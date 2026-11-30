@@ -37,7 +37,7 @@ import (
 // runs the order with no agent, and the refinery's formula is unit 4's.
 //
 // A run decides every record on the read the one-PR update saved on its bead
-// and the store, and reads GitHub first only for a merge, through the update's
+// and the store, and reads GitHub first for a merge, through the update's
 // re-read of the PR in full. So a case that changes GitHub has the PR watch save
 // it first (once), as its next pass would, and asserts on what the run itself
 // read and wrote.

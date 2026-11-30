@@ -32,15 +32,18 @@ import (
 // only for a record that owes an act, which it decides again under the lock
 // before it acts.
 //
-// Only the merge checks GitHub before it acts, since a merge made in error puts
+// The merge checks GitHub before it acts, since a merge made in error puts
 // work on the target, which no run takes back, and GitHub's rules refuse what
 // else could go wrong with it: a run has the one-PR update re-read the PR in
 // full with the lock free
 // (Reread), decides again on what that read saved, and requests the merge
 // pinned to the head it judged. Every other act reads of GitHub only what it
-// changes. A withdrawal reads the reviews it dismisses and their threads, a
-// send-back and a landing fetch the branch they judge, and a label write leaves
-// the PR's labels to their writer, which reads them itself. A run requests a
+// changes, but the gate for an approved PR GitHub holds back, which reads what
+// the PR's base asks of the merge to name what holds it, since the saved read
+// holds only the PR's own side (redchecks.go). A withdrawal reads the reviews
+// it dismisses and their threads, a send-back and a landing fetch the branch
+// they judge, and a label write leaves the PR's labels to their writer, which
+// reads them itself. A run requests a
 // merge, closes a bead once the merge commit is on the target, hands a changed
 // head to the refinery and sees that the refinery hears of it, keeps the
 // exceptions blocked behind a human gate, marks a draft ready and carries out
@@ -73,11 +76,14 @@ import (
 // and ready, the edit of its title and body, the dismissal of a review, the
 // reaction the take or a round's post leaves on a post, named by its node id,
 // the resolution of a review thread, named by its node id, the request that
-// an account review the PR again, and the labels on the PR and in its
-// repository, which a label write reads and writes (Labeling).
+// an account review the PR again, the labels on the PR and in its
+// repository, which a label write reads and writes (Labeling), and what the
+// PR's base asks of its merge, which the red-check act reads to say why GitHub
+// holds an approved PR back (Base).
 type Hub interface {
 	GitHub
 	Labeling
+	Base
 	Conversation(repo string, number int) (*gh.Conversation, error)
 	IssueComments(repo string, number int) ([]gh.IssueComment, error)
 	MergePullRequest(id, head, headline string) error
@@ -90,6 +96,21 @@ type Hub interface {
 	AddReaction(subject, content string) error
 	ResolveThread(id string) error
 	RequestReview(repo string, number int, login string) error
+}
+
+// Base is GitHub as the red-check act reads what a PR's base asks of its merge
+// and what the merge would write (redchecks.go): the rules GitHub applies to
+// the base, its legacy protection, the commit statuses at the head, the OAuth
+// scopes of the token the city acts with, the files of a directory in the
+// merge GitHub tested and in the base's tip, and the branches whose tips hold
+// a file.
+type Base interface {
+	BranchRules(repo, branch string) ([]gh.BranchRule, error)
+	BranchProtection(repo, branch string) (*gh.BranchProtection, error)
+	StatusContexts(repo, oid string) ([]gh.StatusContext, error)
+	Scopes() ([]string, bool, error)
+	TestMerge(repo string, number int, dir string) (*gh.TestMerge, error)
+	BranchesHolding(repo string, files []gh.TreeFile) (map[gh.TreeFile][]string, error)
 }
 
 // Poster is the writer of the city's posts on a PR, assets/scripts/pr-post.sh,
@@ -408,11 +429,13 @@ const (
 	// GitHub reads an approved PR conflicting, and the run filed the ask for
 	// the PR's review run, or found the one filed before.
 	ActAsked = "asked"
-	// ActGated: a red check is one the city cannot go on with, and the run filed
-	// its human gate on the bead, or found it open.
+	// ActGated: a red check is one the city cannot go on with, or GitHub holds an
+	// approved PR back with nothing failing or still running at its head, and
+	// the run filed its human gate on the bead, or found it open.
 	ActGated = "gated"
-	// ActWithdrawn: every required check passes at the PR's head, and the run
-	// withdrew each red-check gate open on the bead as moot.
+	// ActWithdrawn: GitHub reads the PR CLEAN or UNSTABLE, or every required
+	// check passes at the PR's head, and the run withdrew each red-check gate
+	// open on the bead that this leaves moot.
 	ActWithdrawn = "withdrawn"
 	// ActBlocked: the publication's second write had landed on a bead still
 	// open, and the run moved it to blocked.
@@ -1304,7 +1327,8 @@ func (u *run) decideRequeued(s state) plan {
 			return u.handOver(ctx, s, ActSettled, withNote("its changed head waits on the refinery's validation", c.note))
 		}))
 	case "CLOSED":
-		return u.excepting(s, record.ClosedUnmerged, "Pull request "+r.URL+" closed without merging.",
+		return u.exceptingMoot(s, "PR #"+r.Number+" closed without merging", record.ClosedUnmerged,
+			"Pull request "+r.URL+" closed without merging.",
 			fmt.Sprintf("Pull request %s closed without merging while a withdrawal of its approvals was open, so %s stays "+
 				"blocked, and what waits on it stays held. Decide what becomes of the work: reopen the pull request and "+
 				"send %s back to the refinery, or stand the work down.", r.URL, s.id, s.id))
@@ -1364,7 +1388,8 @@ func (u *run) decideBlocked(s state) plan {
 		}
 		return u.decideAtHead(s, f)
 	case "CLOSED":
-		return u.excepting(s, record.ClosedUnmerged, "Pull request "+r.URL+" closed without merging.",
+		return u.exceptingMoot(s, "PR #"+r.Number+" closed without merging", record.ClosedUnmerged,
+			"Pull request "+r.URL+" closed without merging.",
 			fmt.Sprintf("Pull request %s closed without merging, so %s stays blocked, and what waits on it stays "+
 				"held. Decide what becomes of the work: reopen the pull request and send %s back to the refinery, "+
 				"or stand the work down.", r.URL, s.id, s.id))
@@ -1402,9 +1427,10 @@ func (u *run) decideDisposed(s state) plan {
 
 // decideRetired decides a PR a ruling retired once the saved read shows it
 // closed. While a review run is attached to the bead, the bead's close waits
-// for the run to end. Otherwise the act closes the withdrawals and the asks
-// still open on the bead, which nothing carries out or takes once the PR is
-// closed, and owes the bead's own close to the disposition writer, which
+// for the run to end. Otherwise the act withdraws the red-check gates open on
+// the bead (withdrawRed) and closes the withdrawals and the asks still open on
+// it, which nothing carries out or takes once the PR is closed, and owes the
+// bead's own close to the disposition writer, which
 // Reconcile hands it once the lock is free, with the status and assignee the
 // act judged it under (dispose). A close of a withdrawal or an ask that does
 // not land leaves the bead to the next run.
@@ -1418,8 +1444,13 @@ func (u *run) decideRetired(s state, number int) plan {
 	if err != nil {
 		return none(s, ActRetry, closed+"; the asks on the bead did not read, and the next run decides again: "+err.Error())
 	}
-	return doing(func(context.Context, carriedOut) RunOutcome {
+	return doing(func(ctx context.Context, _ carriedOut) RunOutcome {
 		why := fmt.Sprintf("PR #%d closed under the disposition a ruling recorded on %s, %s onto %s", number, s.id, d.Kind, d.Successor)
+		gates, err := u.withdrawRed(ctx, s, why)
+		if err != nil {
+			return RunOutcome{Bead: s.id, Action: ActRetry,
+				Detail: fmt.Sprintf("%s; %v, and the next run acts again%s", closed, err, also("; it withdrew ", gates))}
+		}
 		var moot []string
 		for _, w := range s.withdrawals {
 			if !w.open {
@@ -1443,7 +1474,7 @@ func (u *run) decideRetired(s state, number int) plan {
 			}
 			moot = append(moot, a.ID)
 		}
-		detail := closed
+		detail := closed + also("; the red-check gate(s) the close left moot were withdrawn: ", gates)
 		if len(moot) > 0 {
 			detail += fmt.Sprintf("; %s closed, which nothing takes now", strings.Join(moot, ", "))
 		}
@@ -1768,7 +1799,7 @@ func withNote(detail, note string) string {
 func (u *run) decideMerged(s state, p *gh.PullRequest) plan {
 	r := s.rec
 	if p.HeadRefOid != r.Head {
-		return u.excepting(s, record.MergedUnvalidatedHead,
+		return u.exceptingMoot(s, fmt.Sprintf("PR #%s merged at %s", r.Number, p.HeadRefOid), record.MergedUnvalidatedHead,
 			fmt.Sprintf("Pull request %s merged a different head than refinery validated (%s -> %s).", r.URL, r.Head, p.HeadRefOid),
 			fmt.Sprintf("Pull request %s merged at %s, a head the refinery did not validate (it validated %s), so %s "+
 				"stays blocked, and what waits on it stays held. Check what merged into %s, then close %s as landed "+
@@ -1805,6 +1836,12 @@ func (u *run) land(ctx context.Context, s state, commit, at string) RunOutcome {
 		return retry(why)
 	}
 	number := r.Number
+	moot, err := u.withdrawRed(ctx, s, fmt.Sprintf("PR #%s merged to %s at %s", number, r.Target, short(commit)))
+	if err != nil {
+		return retry(fmt.Sprintf("the merge is verified, but %v, so the bead, which the gate holds, is not closed; the "+
+			"next run acts again%s", err, also("; it withdrew ", moot)))
+	}
+	landed := also("; the red-check gate(s) the merge left moot were withdrawn: ", moot)
 	landing := record.Landing{MergedSHA: commit, Target: r.Target, MergedAt: at}
 	w := u.Ledger.Write(s.id)
 	record.Land(w, landing, fmt.Sprintf("PR #%s merged to %s at %s (%s).", number, r.Target, short(commit), r.URL))
@@ -1814,7 +1851,7 @@ func (u *run) land(ctx context.Context, s state, commit, at string) RunOutcome {
 	case err == nil:
 		u.landed = &landedMerge{bead: s.id, number: number, target: r.Target}
 		return RunOutcome{Bead: s.id, Action: ActLanded,
-			Detail: fmt.Sprintf("PR #%s merged to %s at %s: the bead is closed", number, r.Target, short(commit))}
+			Detail: fmt.Sprintf("PR #%s merged to %s at %s: the bead is closed%s", number, r.Target, short(commit), landed)}
 	case errors.Is(err, ledger.ErrGuard):
 		return RunOutcome{Bead: s.id, Action: ActMoved,
 			Detail: "the bead moved since this run read it, so nothing landed: the merge at " + short(commit) + " is verified"}
