@@ -73,10 +73,10 @@ import (
 type State string
 
 const (
-	// Working: an unapproved PR the city is changing. Live work is anchored to
-	// it (a rework or fix child, a validation pass, a review, a finding), or it
-	// is a draft the city marks ready once its review loop passes. No human
-	// input is needed.
+	// Working: a PR the city is changing, approved or not, as [Render] decides.
+	// Live work is anchored to it (a rework or fix child, a validation pass, a
+	// review, a finding), or it is a draft the city marks ready once its review
+	// loop passes. No human input is needed.
 	Working State = "working"
 	// Merging: an approved PR with no known blocker. The city has it and
 	// believes its next state is merged: required checks may still be running,
