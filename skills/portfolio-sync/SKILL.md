@@ -34,10 +34,9 @@ when it holds no open work.
 
 Then list the ideas set aside, the beads `hold:mayor` holds whose status is
 bd's `deferred`, at a line each: its id, the day it was filed, the date that
-brings it back or `-`, its title, and the question its set-aside gave. When the
-store does not answer, `gc bd` prints no list and jq exits 0 with no rows, so
-`pipefail` gives the read that failure. A read that exits non-zero has listed
-nothing, so run it again before you give the count:
+brings it back or `-`, its title, and the question its set-aside gave. A read
+that exits non-zero has listed nothing, so run it again before you give the
+count:
 `set -o pipefail; gc bd --rig <rig> list --status deferred --json --limit 0 | jq -r '.[] | select(any(.labels[]?; test("^[[:space:]]*hold:mayor[[:space:]]*$"; "i"))) | "\(.id)\t\(.created_at[0:10])\t\((.defer_until // "-")[0:10])\t\(.title)\t\((.notes // "") | split("\n") | map(select(startswith("Set aside"))) | last // "-")"'`.
 Open the sync with how many there are and how old the oldest is, from the day
 it was filed. Read nothing more of them until section 5.
