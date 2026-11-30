@@ -361,7 +361,7 @@ const (
 	// attached and no ask a run can take is open, so the run marked it ready for
 	// review.
 	ActReadied = "readied"
-	// ActPoured: the PR is open at the head the refinery validated with no
+	// ActPoured: the PR is open at the record's head with no
 	// passed review result there, or an ask a run can take is open, and nothing
 	// else writes the branch, so the run poured a review run attached to the
 	// bead.

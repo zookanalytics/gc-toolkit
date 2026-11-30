@@ -15,7 +15,7 @@ import (
 )
 
 // The landing order admits the review run (specs/tk-1tfzr71.108/design.md,
-// sections 1 and 7). For a PR open at the head the refinery validated, the run
+// sections 1 and 7). For a PR open at the record's head, the run
 // pours one review run, attached to the bead that owns the PR, when the
 // evaluator finds no passed result there or the bead carries an ask a run can
 // take, and only while nothing else writes the branch and no person is asked:

@@ -381,7 +381,7 @@ gate keyed `approval-withdraw-refused`.
 
 **The draft.** Each city writer returns the PR to draft before it pushes onto
 the branch (`gctk pr draft`), and the landing order marks a draft ready once a
-run has passed at the head the refinery validated, with no run attached and no
+run has passed at the record's head, with no run attached and no
 ask a run can take open, and once the read the PR watch saved shows the draft
 at that head. A draft holds nothing on its own: a human gate, an open
 ask or `merge_hold` still holds the PR the order readied.
@@ -593,7 +593,7 @@ nothing written.
 the bead's own waits, its holds, the review results recorded for the PR's head
 and target, GitHub's facts and the posts the city has not taken
 ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)), and
-the merge is pinned to the head the refinery validated. One anchor per PR is
+the merge is pinned to the record's head. One anchor per PR is
 asserted structurally by `doctor/check-one-anchor-per-pr`.
 
 ## The PR's conversation

@@ -209,8 +209,7 @@ func (s redState) approved() bool {
 // the merge's rule for required checks (checks in rules.go) reads every
 // required check passed at the head, each open red-check gate is withdrawn,
 // whatever holds the bead. Otherwise the record must be pending at
-// the head the refinery validated, since a changed head goes to the refinery's
-// validation first, and nothing may hold the bead. A PR GitHub reads DIRTY is
+// the PR's head, and nothing may hold the bead. A PR GitHub reads DIRTY is
 // the conflict act's: an ask to bring the branch current, on an approved PR
 // whose branch nothing else writes, and nothing on any other, since its checks
 // wait for that merge. Then a code

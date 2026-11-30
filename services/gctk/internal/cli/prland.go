@@ -89,7 +89,7 @@ decided again under the store's record lock before it acts. A record whose bead
 holds no saved read of its PR waits for the watch's next pass, which reads such
 a PR whole. A record:
 
-  - open at the head the refinery validated: one in its base's merge queue
+  - open at the record's head: one in its base's merge queue
     owes nothing; a draft whose review result passed at that head and target,
     with no review run attached and no ask a run can take open, is marked
     ready, without waiting for CI; otherwise the evaluator decides on the
@@ -110,7 +110,7 @@ a PR whole. A record:
     pending at that head for the review run an ask on the bead sends it to
     (below). The saved read can lag a push, so the act fetches the PR's branch
     first. A tip at the head the saved read gives goes back at it. A tip that
-    contains the validated head in the clone's history says the saved read
+    contains the record's head in the clone's history says the saved read
     lags the branch, so nothing is sent back until the watch saves the head.
     Any other tip goes back as the head the branch holds, and a fetch or a
     read that fails sends nothing back until the next run
@@ -258,7 +258,7 @@ aside. Once the merge's rule reads every required check passed, it withdraws
 each red-check gate open on the bead (pr-fix-unmoved, pr-fix-capped,
 pr-fix-noncode and pr-check-unreported, each keyed .<number>) through
 human-gate.sh --retract, whatever holds the bead. Its other steps wait for the record to be pending at
-the head the refinery validated, and for no hold set by hand and no human gate
+the PR's head, and for no hold set by hand and no human gate
 to hold the bead; a conversation holds only the merge:
 
   - an approved PR GitHub reads DIRTY, whose branch no open bead but its asks
