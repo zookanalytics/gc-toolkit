@@ -7,10 +7,9 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 # Waits: when work can go
 
 Use this skill when work must not go yet: it waits for other work to land, or
-for a person to answer or act. Each section opens on the situation, then gives
-the one command for it, what you see next, and the pitfalls. Make every wait
-with these commands. A note, a label of your own or a stamp such as
-`triage.hold` holds nothing, so never record a wait that way.
+for a person to answer or act. Make every wait with these commands. A note, a
+label of your own or a stamp such as `triage.hold` holds nothing, so never
+record a wait that way.
 
 Each command's `--help` carries its flags. The gctk commands run the gctk the
 city builds, as each example's first lines name it. The scripts are the
