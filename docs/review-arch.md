@@ -73,16 +73,21 @@ of its orders skips.
    for, the evidence that Gas City lacks it, and the trigger that retires it.
    The warrant lands in [warrants.md](warrants.md) in the same change. A new
    pack noun without one is a finding. A new kind of bead the pack's own work
-   defines, such as a feedback pattern, adds no pack noun while its state is
-   the platform's own, such as bd's status, its edges and its gates, and its
-   keys only record what its work found or decided. It needs no warrant, and
-   it still shows its search under check 1. A word a surface shows, such as a
-   pull request's status on a label or the board, adds no pack noun either
-   while it is worked out at each read from what the platform records and
-   nothing reads it back but the writer that keeps the surface current. Such a
-   word needs no warrant, and it still shows its search under check 1. Glue
-   that runs a series of native calls as one call adds no noun, as long as it
-   adds no semantics that Gas City's own mechanisms express, such as claim
+   defines, such as a feedback pattern, adds no pack noun while all of these
+   hold:
+   - Its state is the platform's own, such as bd's status, its edges and its
+     gates.
+   - Its keys only record what its work found or decided.
+
+   Such a kind needs no warrant, and it still shows its search under check 1.
+   A word a surface shows, such as a pull request's status on a label or the
+   board, adds no pack noun either while all of these hold:
+   - It is worked out at each read from what the platform records.
+   - Only the writer that keeps the surface current reads it back.
+
+   Such a word needs no warrant, and it still shows its search under check 1.
+   Glue that runs a series of native calls as one call adds no noun, as long as
+   it adds no semantics that Gas City's own mechanisms express, such as claim
    leases, assignment, continuation groups and waits. Formulas and orders need
    no warrant either. A new order or step cluster still shows the search,
    because Gas City may already ship the job or the loop it adds.

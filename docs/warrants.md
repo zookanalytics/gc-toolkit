@@ -163,9 +163,9 @@ no warrant.
   parked and held work and ends a run by cancelling it. `workspace-setup`: its
   cut of the tree retires once the build a city runs carries
   `gc hook --claim --worktree` and the formula moves onto the tree the claim
-  cuts, and its sibling wait once Gas City binds a piece of work to one worktree
-  and settles which run owns its branch (gastownhall/gascity#5188, with the
-  per-bead worktrees #6442 proposes).
+  cuts. Its sibling wait retires once Gas City binds a piece of work to one
+  worktree and settles which run owns its branch (gastownhall/gascity#5188, with
+  the per-bead worktrees #6442 proposes).
   `preflight-tests` and `self-review`: Gas City ships a record of a check per
   commit. `submit-and-exit`: the merge and review nouns it holds retire, the
   bring-current guard among them with the old review path (`tk-1tfzr71.122`).

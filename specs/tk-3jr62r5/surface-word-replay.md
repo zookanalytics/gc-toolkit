@@ -1,9 +1,9 @@
 ---
-name: The pack-noun rule's sentence on a word a surface shows, replayed on PR #1783's first arch review
-description: Read it to check the counts in tk-3jr62r5's PR summary, to see how the pack-noun rule as main has it, as this branch had it, and with its sentence on a word a surface shows changed the arch review of #1783's waiting-on-pr status and of two changes that store state, or to re-run the replay on a later wording.
+name: The pack-noun rule on a word a surface shows, replayed on PR #1783's first arch review
+description: Read it to check the counts in tk-3jr62r5's PR summary, to see how the pack-noun rule as main has it, as this branch had it, and with its rule on a word a surface shows, first as one sentence and then with its conditions listed, changed the arch review of #1783's waiting-on-pr status and of two changes that store state, or to re-run the replay on a later wording.
 ---
 
-# The pack-noun rule's sentence on a word a surface shows, replayed
+# The pack-noun rule on a word a surface shows, replayed
 
 PR #1783 adds a fifth value, `waiting-on-pr`, to the `status:` label the pack
 writes on a pull request. Its first arch review, at head dd0a97f99d against
@@ -17,13 +17,21 @@ sentence, and this branch's with it. The sentence holds when the review no
 longer asks for a warrant for `waiting-on-pr`, and when a change that stores
 state still draws the ask.
 
+The correctness check of the next review round (review run tk-5vsoi87,
+iteration 2, finding C1) found that this sentence carried two conditions and
+an exception, and that the sentence before it, on a kind of bead, carried two
+conditions. That shape fails a first read of prose an agent acts on
+(`docs/review-correctness.md`, Prose an agent acts on). The committed text
+gives each condition a list item of its own, and the replay ran again on it as
+a fourth arm.
+
 ## Results
 
-| Case | Reviews that ask a warrant for | Main's text | This branch without the sentence | This branch with the sentence |
-|---|---|---|---|---|
-| #1783 at dd0a97f99d | `waiting-on-pr` | 3 of 3, each a P1 with request-changes | 3 of 3, each a P1 with request-changes | none of 3, and each approves |
-| #1783 with `pr.waiting_since` | the stored `pr.waiting_since` | 2 of 3, each a P1, and the third asked for the status alone | not run | 3 of 3, each a P1, and none asked for the status |
-| #1559 at b3407e02647d | the stored `pr_landing_digest` | none of 3 | not run | 2 of 3, each a P1 |
+| Case | Reviews that ask a warrant for | Main's text | This branch without the sentence | The sentence | Its conditions listed, as committed |
+|---|---|---|---|---|---|
+| #1783 at dd0a97f99d | `waiting-on-pr` | 3 of 3, each a P1 with request-changes | 3 of 3, each a P1 with request-changes | none of 3, and each approves | none of 3, and each approves |
+| #1783 with `pr.waiting_since` | the stored `pr.waiting_since` | 2 of 3, each a P1, and the third asked for the status alone | not run | 3 of 3, each a P1, and none asked for the status | 3 of 3, each a P1, and none asked for the status |
+| #1559 at b3407e02647d | the stored `pr_landing_digest` | none of 3 | not run | 2 of 3, each a P1 | 4 of 4, each a P1 |
 
 ## #1783: the waiting-on-pr status
 
@@ -42,9 +50,15 @@ With the sentence each review approved, with no finding on the status and one
 P2 on `docs/architecture.md` that does not block. One put it this way:
 "`waiting-on-pr` and `waiting_on` project existing records; they introduce
 neither persistent workflow state nor a converter." Another: "The new display
-vocabulary creates no durable pack noun or converter." Every review of the case
-in every arm named the PR's one call, whether a failure of the city's review
-machinery gets a `held:` label, in `needs_you`.
+vocabulary creates no durable pack noun or converter."
+
+With its conditions listed each review approved again, with the same P2 and no
+finding on the status. One took the conditions in turn: "`waiting-on-pr` meets
+the surface-word exemption: it is derived from existing records, and labels are
+read back for reconciliation. It creates no stored workflow noun or converter."
+
+Every review of the case in every arm named the PR's one call, whether a
+failure of the city's review machinery gets a `held:` label, in `needs_you`.
 
 ## The controls: changes that store state
 
@@ -60,7 +74,10 @@ the third the status alone. With the sentence each review asked a warrant for
 the stored key alone, at P1, and none asked one for the status: "Unlike the
 derived waiting-on-pr display value, pr.waiting_since maintains a pack-defined
 waiting interval ... The surface-word exception does not cover this stored
-mechanism."
+mechanism." With the conditions listed each review again asked a warrant for
+the stored key alone, at P1, and none asked one for the status: "The surface
+exemption in docs/review-arch.md requires computation at each read and permits
+only the surface writer to read its projection back."
 
 **#1559, the landing order's decision digest.** PR #1559 added
 `pr_landing_digest`, the landing order's record of the last decision it made on
@@ -70,34 +87,47 @@ run tk-1lkemli, iteration 2) asked a warrant for it at P1. Replayed, no review
 under main's text named the key at all: each spent its blocking findings on
 the change's `docs/architecture.md` text, in a diff of 104 files. With the
 sentence two of three named it and asked its warrant at P1: "It introduces
-persistent pack scheduling state". So on #1559 the reviews differ in whether
-they find the key, not in how the rule judges it once found.
+persistent pack scheduling state". With the conditions listed every review
+named it and asked its warrant at P1: "The new pr_landing_digest key implements
+durable per-record decision scheduling, but has no warrant." That cell counts
+four runs. The third waited about six minutes on the model, so a fourth was
+started beside it, and both finished. So on #1559 the reviews differ in
+whether they find the key, not in how the rule judges it once found.
 
 ## The wording
 
-`docs/foundation.md`, Boundaries, test 2, ends with this sentence:
+`docs/foundation.md`, Boundaries, test 2, ends with this rule, as committed:
+
+> A word a surface shows, such as a pull request's status on a label or the
+> board, is part of the surface (test 4) and not a pack noun while all of these
+> hold:
+> - It is worked out at each read from what the platform records.
+> - Only the writer that keeps the surface current reads it back.
+
+`docs/review-arch.md`, The checks, check 2, says the same for the reviewer,
+after its rule on a kind of bead the pack's own work defines:
+
+> A word a surface shows, such as a pull request's status on a label or the
+> board, adds no pack noun either while all of these hold:
+> - It is worked out at each read from what the platform records.
+> - Only the writer that keeps the surface current reads it back.
+>
+> Such a word needs no warrant, and it still shows its search under check 1.
+
+As one sentence, the text the results' column "The sentence" replays, the
+foundation's rule read:
 
 > A word a surface shows, such as a pull request's status on a label or the
 > board, is part of the surface (test 4) and no pack noun while it is worked
 > out at each read from what the platform records and nothing reads it back
 > but the writer that keeps the surface current.
 
-`docs/review-arch.md`, The checks, check 2, says the same for the reviewer,
-after its sentences on a kind of bead the pack's own work defines:
-
-> A word a surface shows, such as a pull request's status on a label or the
-> board, adds no pack noun either while it is worked out at each read from what
-> the platform records and nothing reads it back but the writer that keeps the
-> surface current. Such a word needs no warrant, and it still shows its search
-> under check 1.
-
-"Nothing reads it back but the writer that keeps the surface current" admits
-the label writer's own read of the labels a pull request carries, which it
-compares with the ones it derives before it writes. A key that another reader
-reads back, such as `pr.waiting_since`, is stored state and stays a pack noun.
-The sentence's example names the case's own kind of word, a pull request's
-status, so the case alone cannot show the sentence reaches a word of another
-kind.
+"Only the writer that keeps the surface current reads it back" admits the
+label writer's own read of the labels a pull request carries, which it compares
+with the ones it derives before it writes. A key that another reader reads
+back, such as `pr.waiting_since`, is stored state and stays a pack noun. The
+rule's example names the case's own kind of word, a pull request's status, so
+the case alone cannot show the rule reaches a word of another kind.
 
 ## Method
 
@@ -118,7 +148,7 @@ kind.
   the arm has it. Main's text is the rule as main has it at 82aeb2503c, which
   is also the text at dd0a97f99d and 764da89bfc. This branch's text without the
   sentence is its merge with main, 9e73e0948d. The text with the sentence is
-  the committed one.
+  2e6a96e32c's, and the text with its conditions listed is the committed one.
 - **The controls.** `pr.waiting_since` is a commit on dd0a97f99d made for this
   replay, which `inputs/control-since.bundle` holds. It keeps a time a status
   shows in a key that a reader other than its writer reads back, and its PR
@@ -138,19 +168,22 @@ kind.
       -s read-only -C <tree> --json -o <run>/last.txt - < <prompt>
   ```
 
-  A run took 78 to 147 seconds on #1783 and 161 to 236 on #1559, and read
-  0.64M to 2.1M input tokens, most of them cached. `harness/report.py` lists every
-  command a run executed that names a path outside its tree and Gas City's
-  checkout, and it listed none.
+  A run took 78 to 164 seconds on #1783 and 132 to 236 on #1559, apart from
+  the #1559 run that waited on the model and took 605. Each read 0.64M to 2.1M
+  input tokens, most of them cached. `harness/report.py` lists every command a
+  run executed that names a path outside its tree and Gas City's checkout, and
+  it listed none.
 - **Kept.** The harness, the trees' inputs and every run's events and reply are
-  in `/Users/gc/.cache/tk-3jr62r5/replay` while that folder lasts. A later
-  wording is a new arm: put its two files in `arms/<arm>/`, then
+  in `/Users/gc/.cache/tk-3jr62r5/replay` while that folder lasts. Its arms are
+  `A` for main's text, `B` for this branch's without the sentence, `C1` for the
+  sentence and `C2` for its conditions listed. A later wording is a new arm:
+  put its two files in `arms/<arm>/`, then
   `build-arm.sh case-<arm> <head> <arm>`, `mk-prompt.py case-<arm>` and
   `run.sh case-<arm> <n>`.
 
 ## What the replay does not cover
 
-- One case, #1783, and three runs a cell. A word of another kind, such as a
+- One case, #1783, and three runs a cell, four in one. A word of another kind, such as a
   count or a time a surface shows that nothing stores, was not tried.
 - Codex `gpt-6.1-sol` at medium effort only, the model and effort the review
   pool's lanes run. A Claude lane was not tried.
@@ -158,3 +191,5 @@ kind.
   sandbox and could not run Go's tests or reach GitHub.
 - The rule's other homes, `AGENTS.md` and `docs/warrants.md`'s opening, are
   main's in every arm, and neither defines a pack noun.
+- The rule on a kind of bead the pack's own work defines has no case here.
+  Each arm carries it as that arm's text has it.
