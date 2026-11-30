@@ -248,12 +248,11 @@ effort.
 A design doc committed to $BRANCH. It opens with a section headed 'What the
 operator approves': what approving the design does, and each call that costs
 something either way, with its other course. A call is the design's until the
-approval, and a ruling the operator gave before the design was written is
-quoted with where they gave it. The rest of the doc is the plan the build
-follows, and it defines the implementation child's breakdown. A design that
-shows directions as prototypes commits them with their screenshots and the
-demo scripts that record them. Use the filing-documentation skill for
-placement.")
+approval. A ruling the operator gave before the design was written is quoted
+with where they gave it. The rest of the doc is the plan the build follows,
+and it defines the implementation child's breakdown. A design that shows
+directions as prototypes commits them with their screenshots and the demo
+scripts that record them. Use the filing-documentation skill for placement.")
   [ -z "$EPIC" ] || DESIGN_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${DESIGN_ARGS[@]}" --json | tr -d '[:cntrl:]')
   DESIGN_CHILD=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
@@ -359,7 +358,7 @@ it shares. Then make $SUBJECT and the summary task (the bead $SUBJECT records
 as gc.summary_task) each wait on it with a blocks edge before you sling it. A
 write that exits non-zero did not land. In the PR summary you record at submit,
 say where the build left the design and which calls you made that it left
-open, and ask the same of each bead you split into.
+open. Ask the same of each bead you split into.
 $IMPL_START")
   [ -z "$EPIC" ] || IMPL_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${IMPL_ARGS[@]}" --json | tr -d '[:cntrl:]')
@@ -448,10 +447,13 @@ branch and each landed bead's own summary, state what the whole branch does,
 name where it departs from the description of $SUBJECT, and title $SUBJECT
 with the branch's subject line. Name too where the build left the design that
 $DESIGN_CHILD landed, and the calls the build made that the design left open.
-Cite a call as approved by the operator only where the design's opening section
-names it and the design's own PR carries their approval, and name that PR.
-Cite anything else in the doc as the design. Change no file, and write nothing
-else on $SUBJECT.")
+Cite a call as approved by the operator only when both of these hold:
+
+- The design's opening section names the call.
+- The design's own PR carries the operator's approval.
+
+Name that PR beside each call you cite as approved. Cite anything else in the
+doc as the design. Change no file, and write nothing else on $SUBJECT.")
   [ -z "$EPIC" ] || SUMMARY_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${SUMMARY_ARGS[@]}" --json | tr -d '[:cntrl:]')
   SUMMARY_TASK=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
