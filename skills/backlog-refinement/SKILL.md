@@ -203,11 +203,9 @@ Check before you propose:
   Name what brings it back. Give a date only when the date means something for
   this bead, such as a result due by then, an event, or a measure that takes
   that long to gather, and say what will be different by then. Once that date
-  passes, bd returns the bead to the queue by itself, and the next sitting
-  proposes for it again: place it, close it, or set it aside again with what
-  changed. With no such date, the bead waits for the next portfolio sync,
-  which reads each bead set aside at a line and brings the operator only those
-  it would now place or close (the `portfolio-sync` skill).
+  passes, bd returns the bead to the queue by itself. When it is back, propose
+  for it again: place it, close it, or set it aside again with what changed.
+  With no such date, name the portfolio sync (the `portfolio-sync` skill).
 
 Read only what settles the bead, about two reads a bead and four at most. When
 that does not settle it, propose `ask` or say that your confidence is low.
