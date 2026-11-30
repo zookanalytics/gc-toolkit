@@ -61,7 +61,7 @@ var (
 			"review run attached to the bead, and the landing order marks no PR ready while one is.")
 	runHeadVar = ledger.ReadOnly("gc.var.head", ledger.String,
 		"A review run's head var, which Gas City stamps on its root at the pour: the head the landing order "+
-			"poured it at. The order counts a closed run at the PR's validated head toward its re-offer.")
+			"poured it at. The order counts a closed run at the record's head toward its re-offer.")
 	runTargetVar = ledger.ReadOnly("gc.var.target", ledger.String,
 		"A review run's target var, which Gas City stamps on its root at the pour: the target its result is "+
 			"for. The order counts a closed run for the record's target toward its re-offer.")

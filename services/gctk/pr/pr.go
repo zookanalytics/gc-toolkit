@@ -143,7 +143,7 @@ func OnRecord(v string) bool { return record.OnRecord(v) }
 // recordGaps names what a pending record lacks to name its PR, the one reading
 // of a whole record that the evaluator and the landing order share: a PR URL,
 // read through record.ParseURL, that names the repository and the number the
-// record names, the number, the repository, the head the refinery validated as
+// record names, the number, the repository, the head as
 // a full commit id, the target and the branch. Whether its merge_result reads
 // pending is each reader's own question.
 func recordGaps(r record.Record, branch string) []string {

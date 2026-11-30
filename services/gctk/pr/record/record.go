@@ -30,7 +30,7 @@ const (
 	// bead is open, and the landing order hands the head on
 	// (services/gctk/pr/handover.go).
 	HeadChanged = "pull_request_head_changed"
-	// Merged: the PR merged the validated head, and the merge commit is on the
+	// Merged: the PR merged the record's head, and the merge commit is on the
 	// target. The bead is closed.
 	Merged = "mr_merged"
 	// Incomplete: a writer that died between the publication's two writes left
@@ -42,7 +42,7 @@ const (
 	Invalid = "pull_request_reconcile_invalid"
 	// ClosedUnmerged: the PR closed without merging.
 	ClosedUnmerged = "pull_request_closed_unmerged"
-	// MergedUnvalidatedHead: the PR merged a head the refinery did not validate.
+	// MergedUnvalidatedHead: the PR merged a head other than the record's.
 	MergedUnvalidatedHead = "pull_request_merged_unvalidated_head"
 	// EvidenceContradiction: GitHub's merge facts contradict a recorded merge.
 	EvidenceContradiction = "pull_request_merge_evidence_contradiction"
@@ -50,7 +50,7 @@ const (
 	// verified merge, such as one a close that took no lock reached between
 	// the publication's two writes.
 	LegacyClosed = "pull_request_legacy_closed_unverified"
-	// CloseRefused: the PR merged the validated head and the merge commit is on
+	// CloseRefused: the PR merged the record's head and the merge commit is on
 	// the target, but bd refused to close the bead, such as for an open child or
 	// a live blocker. The record keeps the merge's evidence beside it. Gas
 	// Town's record has no such value: its run retries the close.
@@ -58,13 +58,13 @@ const (
 )
 
 // OnRecord reports whether a bead whose merge_result is v owns a PR open on the
-// record, at the head the refinery validated or at one it has not.
+// record, at the record's head or at another.
 func OnRecord(v string) bool { return v == Pending || v == HeadChanged }
 
 // PRMerged reports whether a bead whose merge_result is v had its PR merge into
-// its merged_target, as GitHub reported it: at the validated head, whether bd
-// closed the bead or refused the close, or at a head the refinery did not
-// validate. Either way the PR's commits are on the target.
+// its merged_target, as GitHub reported it: at the record's head, whether bd
+// closed the bead or refused the close, or at another head. Either way the
+// PR's commits are on the target.
 func PRMerged(v string) bool { return v == Merged || v == CloseRefused || v == MergedUnvalidatedHead }
 
 // Exception reports whether v is one of the record's exceptions, each of which
@@ -143,7 +143,7 @@ func Arm(w *ledger.Write, prURL string) {
 }
 
 // Publication is the PR a publication records: its URL, number and repository,
-// the head the refinery validated, and the branch it is to merge into.
+// its head, and the branch it is to merge into.
 type Publication struct {
 	URL, Repo, Head, Target string
 	Number                  int
@@ -151,7 +151,7 @@ type Publication struct {
 
 // Publish is the publication's second write, the whole record in one write: the
 // bead blocked and assigned to nobody, since the refinery's work on it ends
-// here, merge_result pending, the PR's identity, the validated head and the
+// here, merge_result pending, the PR's identity, its head and the
 // target, with the marker set again in case a recovery cleared it between the
 // two writes, and the evidence of an earlier round cleared.
 func Publish(w *ledger.Write, p Publication) {

@@ -180,7 +180,7 @@ print_change() { # <worktree>
 
 # A run that must stop ends with no result: the cancel closes its root, the
 # root's edge stops holding the PR's bead, and the landing order pours a fresh
-# run once the refinery validates the PR's live head. Triage's read asks it at
+# run once the record names the PR's live head. Triage's read asks it at
 # every head before triage judges, the run's first head and each push of its
 # repair. A step whose run does not read as one, such as a run poured with an
 # empty record, stops the same way when the step is triage's.

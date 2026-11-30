@@ -163,7 +163,7 @@ var redAskReason = regexp.MustCompile(`^Required check\(s\) failing on PR#([0-9]
 // bead under each red-check key, the red-check asks on it, its other open
 // asks, the open beads other than its asks that name its branch, read only for
 // a PR GitHub reads as conflicting, whether the review loop passed at the head
-// the refinery validated, and the clock.
+// the record names, and the clock.
 type redState struct {
 	o       owned
 	held    string
@@ -366,7 +366,7 @@ func (s redState) noncodeFailure(failing []headCheck) redStep {
 // unreported is the suite at the head that never started, while every
 // condition holds for the act to ask a person to start the head's checks, or
 // why it does not: the PR is approved, ready and BLOCKED, its review result
-// passed at the head the refinery validated, no required check has a result
+// passed at the head the record names, no required check has a result
 // there but a skip, and a suite there has stayed queued with no check runs for
 // stuckAfter since GitHub created it. A suite that never starts moves no sign, so the
 // saved read still holds it as queued, and its creation is compared with the

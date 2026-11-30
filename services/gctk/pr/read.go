@@ -240,7 +240,7 @@ func (b side) head() string { return storeHead(b.rec) }
 
 // AwaitsReview reports whether the PR the bead r owns waits on a person's review
 // as the read the one-PR update saved on the bead shows it. It does when the
-// bead is on the pending record at the head the refinery validated
+// bead is on the pending record at the record's head
 // ([record.Pending]), the saved read is of the PR at that head, open and no
 // draft, and no approval stands there with no request for changes beside it. A
 // read that is absent, does not decode, or is of another head shows nothing,

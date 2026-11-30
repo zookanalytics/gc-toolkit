@@ -183,7 +183,7 @@ func (e *Refusal) Error() string { return "nothing filed on " + e.Bead + ": " + 
 // clear before it waits.
 //
 // It refuses a bead that owns no PR on the record, and a check req sends back
-// that the check index does not declare at the head the refinery validated,
+// that the check index does not declare at the head the record names,
 // which index reads. It refuses to return an ask it finds that does not wait on
 // every bead req names, because a run can take that ask before they close, or
 // already has. The ledger refuses the ask's create when its edge onto the bead,

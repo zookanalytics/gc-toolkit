@@ -410,7 +410,7 @@
       "pr/prstatus",
       "review"
     ],
-    "doc": "A review run's head var: the head the refinery validated, the run's first head. A review run's head var, which Gas City stamps on its root at the pour: the head the landing order poured it at. The order counts a closed run at the PR's validated head toward its re-offer. prstatus names a closed review run at the head the pr evaluator judged when the run ended without a result there."
+    "doc": "A review run's head var: the record's head, the run's first head. A review run's head var, which Gas City stamps on its root at the pour: the head the landing order poured it at. The order counts a closed run at the record's head toward its re-offer. prstatus names a closed review run at the head the pr evaluator judged when the run ended without a result there."
   },
   {
     "name": "gc.var.issue",
@@ -526,7 +526,7 @@
     "name": "pr_head_sha",
     "type": "string",
     "owner": "pr/record",
-    "doc": "The head the refinery validated, the one head the bead's PR may merge at. A requeue keeps it."
+    "doc": "The one head the bead's PR may merge at. A requeue keeps it."
   },
   {
     "name": "pr_last_checked_at",
@@ -603,7 +603,7 @@
     "name": "rejection_reason",
     "type": "string",
     "owner": "pr/record",
-    "doc": "Why the work was sent back to the refinery: a head it has not validated, or a record left half written. A publication clears it."
+    "doc": "Why the work was sent back: a head the refinery has not validated, or a record left half written. A publication clears it."
   },
   {
     "name": "review_checks",

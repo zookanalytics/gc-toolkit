@@ -32,7 +32,7 @@ The steps are written around these mechanics:
 Variables:
   {{binding_prefix}}: The binding the city imports the pack under, with its trailing dot: the prefix of the pack's skill names in a session's catalog, and with no dot the name of its commands. Sling adds it to every pour, and a cooked run is passed it, as gc formula cook passes only its --var flags. (default=gc-toolkit.)
   {{branch}}: The PR's branch, as the bead's record names it. (default=)
-  {{head}}: The head the refinery validated, the run's first head. Nothing moves it. (default=)
+  {{head}}: The record's head, the run's first head. Nothing moves it. (default=)
   {{max_attempts}}: The loop's bound: the heads one run judges, each iteration one head. The loop's check reads it to know its last attempt, where it records a result that does not pass. (default=3)
   {{pr_bead}}: The bead that owns the PR, which the run is attached to and holds. (default=)
   {{repair_target}}: The pool rule-and-repair runs on, and a deferred fix's bead is armed for: <rig>/<binding>polecat. (default=)

@@ -51,7 +51,7 @@ var (
 	prBeadVar = ledger.ReadOnly("gc.var.pr_bead", ledger.String,
 		"A review run's pr_bead var: the bead that owns the PR the run judges.")
 	headVar = ledger.ReadOnly("gc.var.head", ledger.String,
-		"A review run's head var: the head the refinery validated, the run's first head.")
+		"A review run's head var: the record's head, the run's first head.")
 	targetVar = ledger.ReadOnly("gc.var.target", ledger.String,
 		"A review run's target var: the branch the PR merges into, the target its result is for.")
 	maxAttemptsVar = ledger.ReadOnly("gc.var.max_attempts", ledger.String,

@@ -129,8 +129,8 @@ func notOpenFrom(p *gh.PullRequest, branch string) string {
 }
 
 // readyBar says why the run does not mark a draft ready, and is empty when it
-// marks it: the saved read shows the PR a draft open at the head the refinery
-// validated, the record is pending there, a passed result of the
+// marks it: the saved read shows the PR a draft open at the record's head,
+// the record is pending there, a passed result of the
 // review loop names that head and the PR's target, no review run is attached
 // to the bead and no ask a run can take is open on it, so the order has no run
 // to pour for it. An ask that something holds starts no round until a run can

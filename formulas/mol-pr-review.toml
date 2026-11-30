@@ -42,7 +42,7 @@ description = "The bead that owns the PR, which the run is attached to and holds
 default = ""
 
 [vars.head]
-description = "The head the refinery validated, the run's first head. Nothing moves it."
+description = "The record's head, the run's first head. Nothing moves it."
 default = ""
 
 [vars.target]
@@ -108,7 +108,7 @@ under review, not your method.
 Exit 3: the run must stop with no result, because its vars do not name the
 record on `{{pr_bead}}` or the PR is no longer open at this iteration's head.
 The call has cancelled the run, said why and drained you, and the landing
-order pours a fresh run once the refinery validates the PR's live head. Exit 2
+order pours a fresh run once the record names the PR's live head. Exit 2
 is a read that did not answer: run the call again, and when it still does not
 answer, cancel the run, which the landing order pours again:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/decline.sh" --step review-loop --reason "the run's reads did not answer at triage"`

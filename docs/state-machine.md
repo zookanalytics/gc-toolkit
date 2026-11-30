@@ -249,10 +249,10 @@ refuses a bead on the record, and a ruling retires the PR.
 
 A check is one review of a PR at a head, by the check's own method. On a rig on
 the pending record, a PR's checks run as the lanes of a review run,
-`mol-pr-review`, one run per head the refinery validates. The landing order
+`mol-pr-review`, one run per head the record names. The landing order
 pours it, attached to the bead that owns the PR by `gc formula cook --attach`,
 so the bead's `blocks` edge onto the run's root holds the bead while the run
-lives. It pours one when the evaluator finds no passed result at the validated
+lives. It pours one when the evaluator finds no passed result at the record's
 head and target, or when the bead carries an ask the run can take. It pours none
 while a run is attached, while another open bead other than an ask names the
 branch, or while a human gate holds it
@@ -264,7 +264,7 @@ the question. A conversation on the PR holds its merge and nothing else, so runs
 are poured while one is open.
 
 The run is a checked loop, and each iteration judges one head: the run's first
-head, the one the refinery validated, then each head its own repair pushes.
+head, the record's, then each head its own repair pushes.
 
 - **Triage** first checks that the run still stands, and cancels a run whose
   vars no longer name the bead's record, or whose PR is no longer open at the
@@ -353,7 +353,7 @@ pack's `review-checks.toml` with the rows of the rig's own laid over it, which
   `docs/review-*.md`, and refuses an approve whose `needs_you` does not name the
   edit;
 - `gctk review ask --check <name>` refuses a name the index at the record's
-  validated head does not declare.
+  head does not declare.
 
 No step of the run reads `check_set` or a check's phase. Every check triage
 picks runs before the run records a result, and the landing order marks the PR
