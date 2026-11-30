@@ -389,6 +389,9 @@ func (w *Waits) read(req Request) (state, error) {
 		}
 	}
 	if a := record.Of(row); a != nil && strings.TrimSpace(a.Target) != "" {
+		if bad := a.Malformed(); bad != "" {
+			return st, refuse("%s carries an arm the deferred-dispatch order cannot read (%s), so that order sends nothing on it. Disarm it, then run again: gctk bead disarm %s%s --reason %s. Nothing was written", req.Bead, bad, req.Bead, w.dbFlag(), shQuote("its arm does not decode"))
+		}
 		st.armed = a
 	}
 	if st.armed != nil && st.armed.Formula() != closer {

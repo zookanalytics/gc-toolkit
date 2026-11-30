@@ -498,6 +498,14 @@ func TestRefusals(t *testing.T) {
 		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "sent already (routed to gc-toolkit/x)"},
 		{"sent, then close", func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-polecat-work")) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"}, "sent already (armed for " + pool + " on mol-polecat-work) as work"},
+		{"an arm that does not decode, then start", func(x *world) {
+			x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
+			x.put("tk-member", func(b *fake.Bead) { b.Metadata["gc.dispatch_when_ready_args"] = "not-json" })
+		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "an arm the deferred-dispatch order cannot read (its sling arguments \"not-json\" do not decode"},
+		{"a closer's arm with no arm time, then close", func(x *world) {
+			x.put("tk-new", armed("tk-new", pool, "mol-validate-close"))
+			x.put("tk-new", func(b *fake.Bead) { delete(b.Metadata, "gc.dispatch_when_ready_armed_at") })
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"}, "it records no arm time, which the token on its pours is made from), so that order sends nothing on it. Disarm it, then run again: gctk bead disarm tk-new --db /rig/.beads"},
 		{"a far prefix no rig has", nil, Request{Bead: "tk-new", For: "zz-far", Then: Placement}, "names no rig the city has"},
 		{"a far bead its store lacks", nil, Request{Bead: "tk-new", For: "ot-none", Then: Placement}, "rig other's store holds no bead ot-none"},
 	} {
