@@ -282,10 +282,9 @@
     "name": "gc.outcome",
     "type": "string",
     "readers": [
-      "review",
-      "waits"
+      "review"
     ],
-    "doc": "The run link reports how a run ended as its closed root's outcome, which reads canceled once Gas City's run cancel ended it. The terminal disposition a step records. A review run's loop that closed reading pass passed its check."
+    "doc": "The terminal disposition a step records. A review run's loop that closed reading pass passed its check."
   },
   {
     "name": "gc.output_json",

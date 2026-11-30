@@ -130,37 +130,24 @@ func TestTheSweepKeepsOnlyRawInput(t *testing.T) {
 	}
 }
 
-// A bead that has had a first reaction or a sitting is no fresh input: a run
-// of the first-reaction formula whose root closed works it, or a closed
-// conversation tracks it. A reaction that Gas City's run cancel ended did not
-// react, so its subject stays a candidate, and so does a bead that only a
-// closed run of another formula worked. A record that does not read leaves the
-// bead for the next sweep, which the sweep says.
-func TestTheSweepDropsWhatHadAReactionOrASitting(t *testing.T) {
+// A closed run is no mark that a bead was handled. Gas City closes a run it
+// skips with gc.outcome=skipped and runs nothing, and collects closed roots, so
+// a bead whose only first reaction closed as skipped is still raw input
+// (SKIPPED).
+func TestASkippedRunLeavesItsBeadACandidate(t *testing.T) {
 	w := newWorld(t)
-	for _, id := range []string{"tk-built", "tk-declined", "tk-fresh", "tk-reacted", "tk-sat"} {
-		w.ready(input(id, nil))
-	}
-	w.run("tk-root-reacted", Formula, "tk-reacted", "closed")
-	w.run("tk-root-declined", Formula, "tk-declined", "closed")
-	declined, _ := w.store.Row("tk-root-declined")
-	declined.Metadata["gc.outcome"] = "canceled"
-	w.put(declined)
-	w.run("tk-root-built", "mol-polecat-work", "tk-built", "closed")
-	w.put(fake.Bead{ID: "tk-conv-sat", Status: "closed", IssueType: "task", Assignee: "human", Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-sat"}}})
+	w.ready(input("tk-skipped", nil))
+	w.run("tk-skipped-root", Formula, "tk-skipped", "closed")
+	root, _ := w.store.Row("tk-skipped-root")
+	root.Metadata["gc.outcome"] = "skipped"
+	w.put(root)
 	lines, _, err := w.sweep(true, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ids(lines, WouldSling); !slices.Equal(got, []string{"tk-built", "tk-declined", "tk-fresh"}) {
-		t.Errorf("(REACTED) the candidates are %v; want tk-built, tk-declined and tk-fresh", got)
+	if !slices.Contains(ids(lines, WouldSling), "tk-skipped") {
+		t.Errorf("(SKIPPED) the candidates are %v; want tk-skipped among them", ids(lines, WouldSling))
 	}
-	w.failFind(func(q gcbd.Query) bool { return q.Key == "gc.input_convoy_id" })
-	lines, _, err = w.sweep(true, time.Minute)
-	if err != nil || !slices.Equal(ids(lines, WouldSling), []string{"tk-fresh"}) {
-		t.Errorf("(REACTED-UNREAD) with the runs unread the candidates are %v (%v); want tk-fresh alone", ids(lines, ""), err)
-	}
-	w.saidHas("could not read whether tk-built tk-declined tk-reacted had a first reaction or a sitting", "(REACTED-UNREAD) naming the beads it left")
 }
 
 // A bead that carries the time a headline was written has been handled, and no

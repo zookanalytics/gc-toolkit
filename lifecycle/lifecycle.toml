@@ -908,14 +908,12 @@ keys = ["merge_hold", "rebase_hold", "tracking_only", "hold_reason"]
 # The proactive first-reaction surface. A first reaction is a run of
 # formulas/mol-first-reaction.toml that gctk reaction sling slings on its
 # subject S. While it runs, the run is the record, and gc sling refuses a
-# second live run of the formula on S. Once it ends, the state its exit wrote
-# keeps S out of the sweep while that state stands, and after that the closed
-# run itself does, unless Gas City's run cancel ended it, as a closed
-# conversation does for a sitting (gctk reaction sweep;
-# specs/tk-1tfzr71.105/design.md, section 2), so no key records that S had one.
-# The group holds the recommendation a recommend exit leaves for the
-# operator's Accept, and the retired keys of the reaction bead and of the
-# attempt record before it.
+# second live run of the formula on S. Once it ends, the state its exit wrote,
+# and after that the gc.takeaway_at every exit's headline stamps, keep S out of
+# the scan (specs/tk-1tfzr71.105/design.md, section 2), so no key of this group
+# records that S had one. The group holds the recommendation a recommend exit
+# leaves for the operator's Accept, and the retired keys of the reaction bead
+# and of the attempt record before it.
 keys = [
   "gc.recommended_formula", "gc.recommended_formula_dispatched",
   "gc.proactive",
