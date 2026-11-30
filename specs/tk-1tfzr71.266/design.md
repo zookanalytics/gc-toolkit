@@ -440,13 +440,16 @@ It passes when three things hold:
 - no block that `comment-ruling-blocks.json` lists holds a ruling that the
   description and notes lack.
 
-A block is a paragraph of a comment with the headings above it. The census
-lists one when a line in it reads like a ruling and a line in it is not a whole
-line of the description or notes. It checks a heading only when no line follows
-it, so a heading the notes share, such as `## Ruling`, does not stand for the
-decision under it. A comment can restate a ruling the notes hold in other
-words, so whether a listed block's ruling is in the notes is a judgment: the
-run reads each listed block and records its judgment beside the report.
+A block is a paragraph of a comment with the headings above it. A heading stays
+above every paragraph after it until a heading of its level or a higher one, so
+each paragraph of a `## Ruling` section is a block under that heading. The
+census lists a block when a line in it reads like a ruling and a line in it is
+not a whole line of the description or notes. It checks a heading only when no
+paragraph stands under it, so a heading the notes share, such as `## Ruling`,
+does not stand for the decision under it. A comment can restate a ruling the
+notes hold in other words, so whether a listed block's ruling is in the notes
+is a judgment: the run reads each listed block and records its judgment beside
+the report.
 
 The run also reports the sizes in section 1's form, for comparing with the
 baseline in `census-2026-11-30.txt`. `census.py` is this design's record of how

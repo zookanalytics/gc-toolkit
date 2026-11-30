@@ -127,23 +127,33 @@ def whole_lines(s):
 
 
 def blocks(text):
-    """A comment's paragraphs, each with the headings above it."""
-    out, cur = [], []
-    for ln in text.split("\n"):
-        if (not ln.strip() or HEADING.match(ln)) and cur and not HEADING.match(cur[-1]):
-            out.append(cur)
-            cur = []
-        if ln.strip():
-            cur.append(ln)
-    if cur:
-        out.append(cur)
+    """A comment's paragraphs, each with the headings above it. A heading stays
+    above every paragraph after it until a heading of its level or a higher
+    one, and a heading with no paragraph under it is a block of its own."""
+    out, heads, para, bare = [], [], [], False
+    for ln in text.split("\n") + [""]:
+        heading = HEADING.match(ln)
+        if (heading or not ln.strip()) and para:
+            out.append([h for _, h in heads] + para)
+            para, bare = [], False
+        if heading:
+            level = len(ln.split()[0])
+            if bare and heads[-1][0] >= level:
+                out.append([h for _, h in heads])
+            heads = [(n, h) for n, h in heads if n < level] + [(level, ln)]
+            bare = True
+        elif ln.strip():
+            para.append(ln)
+    if bare:
+        out.append([h for _, h in heads])
     return out
 
 
 def unread(text, read):
     """The blocks of a comment that read like a ruling and hold a line `read`
-    does not hold whole. A heading is checked only when no line follows it, so
-    a heading the notes share does not stand for the decision under it."""
+    does not hold whole. A heading is checked only when no paragraph stands
+    under it, so a heading the notes share does not stand for the decision
+    under it."""
     out, have = [], whole_lines(read)
     for b in blocks(text):
         if not any(RULING.search(ln) for ln in b):
