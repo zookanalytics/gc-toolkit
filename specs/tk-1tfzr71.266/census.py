@@ -223,8 +223,8 @@ def notes_of(e):
 
 def ordered(events, base, final):
     """Events in one second come back in no set order. Within each such group,
-    take the order whose chain ends at the stored text with the fewest writes
-    that do not extend the text before them."""
+    take the order whose chain ends at the stored text, when there is one, with
+    the fewest writes that do not extend the text before them."""
     events = [e for e in events if notes_of(e) is not None]
     groups = [list(g) for _, g in itertools.groupby(events, key=lambda e: e["created_at"])]
     out, prev = [], base
@@ -237,7 +237,7 @@ def ordered(events, base, final):
                 cuts += 0 if nv.startswith(pv) else 1
                 pv = nv
             last = gi == len(groups) - 1
-            score = (0 if (not last or pv == final) else 1, cuts)
+            score = (0 if (not last or final is None or pv == final) else 1, cuts)
             if best is None or score < best[0]:
                 best = (score, p, pv)
         out.extend(best[1])
@@ -247,13 +247,9 @@ def ordered(events, base, final):
 
 def rebuild(subject, events, base, role, later):
     """Spans of the notes as they stood at --until, each with the write that
-    left it there. A subject written to after --until has its text taken from
-    its last write before then, and one written to since only from the store."""
-    final = subject.get("notes") or ""
-    if later:
-        good = [e for e in events if notes_of(e) is not None]
-        final = notes_of(good[-1]) if good else base
-        subject["notes"] = final
+    left it there. A subject written to since --until no longer has that text
+    in the store, so its text is where its ordered writes before then end."""
+    final = None if later else (subject.get("notes") or "")
     prev = base
     spans = [] if not base else [{"s": 0, "e": len(base), "role": "create", "at": "", "actor": ""}]
     cuts = 0
@@ -271,6 +267,8 @@ def rebuild(subject, events, base, role, later):
             if len(nv) > i:
                 spans.append({"s": i, "e": len(nv), "role": role(e["actor"]), "at": e["created_at"], "actor": e["actor"]})
         prev = nv
+    if later:
+        final = subject["notes"] = prev
     if prev != final:
         return None, cuts
     for sp in spans:
