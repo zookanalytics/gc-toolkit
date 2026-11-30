@@ -113,12 +113,13 @@ sync has read: the rig's goals, and each epic closed or shifted (section 2).
 Bring the operator an idea only when you would now place it or close it, such
 as one an epic's hypothesis covers now, or one whose question a closed epic
 answered, and say why it is now. Read a bead's body only when its line leaves
-you unsure. The rest stay set aside, and the operator reads nothing of them
-but the count and the age you opened with.
+you unsure. Leave the rest set aside. Tell the operator nothing of them beyond
+the count and the age you opened with.
 
-Bring them as one piece after the portfolio, with a recommendation for each. A
-placement first runs `gc bd --rig <rig> undefer <bead>`, then places the bead
-through your prompt's levers. A close runs the `work` skill's close, as the
-`backlog-refinement` skill's section 6 says. An idea the operator keeps set
-aside stays as it is, with their reason in its notes:
+Bring the ideas you would act on as one piece after the portfolio, with a
+recommendation for each. A placement first runs
+`gc bd --rig <rig> undefer <bead>`, then places the bead through your prompt's
+levers. A close runs the `work` skill's close, as the `backlog-refinement`
+skill's section 6 says. When the operator keeps an idea set aside, note their
+reason:
 `gc bd --rig <rig> update <bead> --append-notes "Portfolio sync, po sitting $(date -u +%Y-%m-%d): kept set aside: <their reason>"`.
