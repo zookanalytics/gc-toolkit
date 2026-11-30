@@ -419,8 +419,9 @@ It passes when two things hold:
 - the writes made after that time hold none of the classes section 2 moves, so
   the report lists each of them at 0%, and
 - `comment-ruling-lines.json` lists no line that reads like a ruling and is not
-  also in the subject's description, notes or gates' answers, the text a
-  sitting's opening read prints.
+  also in the subject's description or notes, the fields a worker's opening
+  read prints. A gate's answer does not count, since that read prints no gate
+  (section 4).
 
 Beside them it reports the sizes in section 1's form, for comparing with the
 baseline in `census-2026-11-30.txt`. `census.py` is this design's record of how

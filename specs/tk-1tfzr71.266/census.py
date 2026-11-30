@@ -16,7 +16,7 @@ role of the session that made it, sorts each write into a class, and reports:
 - how many rulings the sign-off wrote into the subjects' gates, and how many of
   those the subject's description or notes carry;
 - with --comments, the same ruling-line scan over the subjects' comment threads,
-  each line checked against the text an opening read prints.
+  each line checked against the subject's description and notes.
 
 Run it with the store reachable through `gc bd`:
 
@@ -383,17 +383,14 @@ def main():
 
     if a.comments:
         rows = batched(a.rig, kept, 20, lambda q: f"select issue_id, author, text, created_at from comments where issue_id in ({q}) and created_at <= '{a.until}'")
-        read = collections.defaultdict(str, text)
-        for g in gates:
-            read[g["subject"]] += "\n" + (g.get("answer") or "")
         norm = lambda s: re.sub(r"\s+", " ", s).strip().lower()
         outside = []
         for c in rows:
             for ln in (c.get("text") or "").split("\n"):
-                if RULING.search(ln) and norm(ln) not in norm(read[c["issue_id"]]):
+                if RULING.search(ln) and norm(ln) not in norm(text[c["issue_id"]]):
                     outside.append({"issue": c["issue_id"], "author": c["author"], "at": c["created_at"], "line": ln[:500]})
         json.dump(outside, open(os.path.join(a.out, "comment-ruling-lines.json"), "w"), indent=1)
-        print(f"\ncomments {len(rows)}; lines that read like a ruling and are not in the read: {len(outside)} (comment-ruling-lines.json)")
+        print(f"\ncomments {len(rows)}; lines that read like a ruling and are not in the description or notes: {len(outside)} (comment-ruling-lines.json)")
     if unrebuilt:
         print(f"\nnot rebuilt, an event is missing: {' '.join(unrebuilt)}")
 
