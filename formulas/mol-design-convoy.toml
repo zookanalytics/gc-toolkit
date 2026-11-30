@@ -231,7 +231,7 @@ bd's own reason:
 if [ -z "$DESIGN_CHILD" ]; then
   EPIC=$(printf '%s' "$SUBJECT_JSON" | jq -r '[.[0].dependencies[]? | select(.dependency_type == "parent-child" and .issue_type == "epic") | .id] | .[0] // empty' 2>/dev/null)
   if [ "$DESIGN_GATED" = "true" ]; then
-    DESIGN_LANDS="It is a stage: its PR into $BRANCH is the design gate, and the operator's approval of it accepts the direction the doc takes and releases the implementation. Say in the PR summary that approving the PR accepts that direction and starts the build."
+    DESIGN_LANDS="It is a stage: its PR into $BRANCH is the design gate, and the operator's approval of it accepts the calls the doc's opening section names and releases the implementation. Say in the PR summary that approving the PR accepts those calls and starts the build."
   else
     DESIGN_LANDS="It lands on $BRANCH with no PR of its own (design_gated=false), and the operator first reviews it in the PR that carries $BRANCH to the default branch."
   fi
@@ -245,11 +245,15 @@ effort.
 <the design questions from the initiative card>
 
 ## Deliverable
-A design doc committed to $BRANCH that states its chosen direction as the
-design, never as the operator's ruling. The design defines the implementation
-child's breakdown. A design that shows directions as prototypes commits them
-with their screenshots and the demo scripts that record them. Use the
-filing-documentation skill for placement.")
+A design doc committed to $BRANCH. It opens with a section headed 'What the
+operator approves': what approving the design does, and each call that costs
+something either way, with its other course. A call is the design's until the
+approval, and a ruling the operator gave before the design was written is
+quoted with where they gave it. The rest of the doc is the plan the build
+follows, and it defines the implementation child's breakdown. A design that
+shows directions as prototypes commits them with their screenshots and the
+demo scripts that record them. Use the filing-documentation skill for
+placement.")
   [ -z "$EPIC" ] || DESIGN_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${DESIGN_ARGS[@]}" --json | tr -d '[:cntrl:]')
   DESIGN_CHILD=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
