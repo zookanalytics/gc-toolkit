@@ -27,8 +27,7 @@ import (
 //
 // A withdrawal holds the bead from the refinery as any wait does, so the
 // record stays marked while one is open, and the order reads it on every run
-// until the withdrawal is carried out, a head it sent back to the refinery
-// included.
+// until the withdrawal is carried out, a head it sent back included.
 
 // withdrawRefusedKey keys the human gate a withdrawal files on the bead when
 // GitHub refuses to dismiss an approval it withdraws.

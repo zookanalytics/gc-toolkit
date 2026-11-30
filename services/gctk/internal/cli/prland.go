@@ -158,19 +158,15 @@ on the bead keyed approval-withdraw-refused. A dismissal, or a read of the
 review threads or the reviews, that GitHub does not answer, a fetch that
 fails, or a read of the clone's history that does not answer, leaves the
 withdrawal for the next run, and the record keeps its marker while a
-withdrawal is open, its changed head sent back to the refinery included,
-since the withdrawal holds the bead from the refinery until it is carried out.
+withdrawal is open, its changed head included, since the withdrawal holds the
+bead from the refinery until it is carried out.
 
-A changed head goes to the refinery once no withdrawal is open on the bead and
-no review run is attached to it, and until then the bead stays assigned to
-nobody with its marker. Once nothing holds the bead but conversations and
-asks, the run wakes the refinery and nudges it (gc session wake, then gc
-session nudge), and only then clears the marker. While another wait holds the
-bead, such as a human gate, the bead is the refinery's with the marker, and
-no one is woken. A record a writer left half written, an open bead
-whose marker stands with no whole record, goes back to the refinery for its
-full validation as pull_request_record_incomplete, handed over the same way,
-with a wake that says the record is incomplete.
+A changed head that no withdrawal and no review run holds, and a record a
+writer left half written, an open bead whose marker stands with no whole
+record, which goes back to the refinery for its full validation as
+pull_request_record_incomplete, are handed on as services/gctk/pr/handover.go
+decides, which can wake the refinery and nudge it (gc session wake, then gc
+session nudge).
 
 A PR a ruling retired is decided apart from these: its bead carries the
 disposition pr-dispose.sh records before it closes the PR, under the record
