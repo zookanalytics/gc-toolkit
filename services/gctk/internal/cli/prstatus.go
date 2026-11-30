@@ -57,9 +57,8 @@ domain's evaluator over the store as it stands, the read the one-PR update
 (gctk pr refresh) saved on the bead among it, so the command reads no GitHub,
 and each condition not met follows the status on a line of its own, as
 <kind>: <detail>. A saved read that is absent, or is not of the PR at the head
-the store holds, names one condition, github-unread, in place of GitHub's, and
-the PR reads working until the PR watch's next pass reads it, or
-needs-attention while something only a person clears holds it. Its --json
+the store holds, names one condition, github-unread, in place of GitHub's,
+until the PR watch's next pass reads it. Its --json
 object also carries "ready", the "head" and "target" the evaluator judged, the
 saved read's while it is current, and "conditions": [{"kind", "detail", "id",
 "value"}], an empty array when the PR is ready.

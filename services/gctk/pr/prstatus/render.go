@@ -233,9 +233,9 @@ func threadsHeld(a pr.Answer, f Facts) int {
 // ([Facts.Staying]) or another open pull request ([Facts.PRs]), such as work on
 // the PR's branch, a review run, the ask the landing order files for a failed
 // check, or a bring-current. A bead that waits on its work acts on nothing of
-// the PR's, and neither does another open pull request, whose work is its own
-// and which holds the PR on its own, whether the PR waits on it directly or
-// through such a bead.
+// the PR's, and neither does another open pull request the PR's bead waits on
+// directly, whose work is its own. A wait on any other bead counts as work,
+// even when that bead waits on another open pull request in turn.
 func acting(a pr.Answer, f Facts) bool {
 	others := slices.Concat(f.Gates, f.Owed, f.Staying, f.PRs)
 	other := func(id string) bool {

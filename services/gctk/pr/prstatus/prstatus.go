@@ -48,10 +48,10 @@
 // (services/helm/internal/rigboard) ask the evaluator over the read the one-PR
 // update saved on the PR's bead and the store as it stands
 // ([pr.FromStore]), so none of them reads GitHub, and a change in the city
-// shows at its next read. A PR whose saved read is absent, or is not of the PR
-// at the head the store holds, reads working until the PR watch's next pass
-// reads it, unless something only a person clears holds it, which reads
-// needs-attention.
+// shows at its next read. Until the PR watch's next pass reads a PR whose saved
+// read is absent, or is not of the PR at the head the store holds, the
+// evaluator's answer carries one condition, [pr.KindGitHubUnread], in place of
+// GitHub's, and [Render] decides where the PR stands.
 //
 // The evaluator reads GitHub's merge state, its draft flag and each required
 // check, so it tells a required check still running from a wedge, which GitHub
