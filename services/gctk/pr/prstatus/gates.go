@@ -27,7 +27,10 @@ func IsMachineGate(b person.Blocker) bool {
 // openPR reports whether a bead the walk reached owns an open pull request: an
 // open bead whose merge_result is on Gas Town's pending record
 // ([record.OnRecord]). Such a pull request holds whatever waits on it until it
-// merges, whatever its own state, and what holds it is its own concern.
+// merges, whatever its own state, and what holds it is its own concern. A merge
+// anchor whose pull request is not open is walked as any other bead, so the
+// question the city files on a pull request that closed unmerged holds what
+// waits on it.
 func openPR(b person.Blocker) bool {
 	return b.Open() && record.OnRecord(keyText(record.Result, b.Record))
 }
