@@ -180,7 +180,7 @@ ensure_labels() { # uses ORIGIN_*
 # The values are computed by one Go package, services/gctk/pr/prstatus, exported
 # so the helm board derives the same per-bead state from it, so a bead's PR
 # labels and its board liveness cannot disagree. `gctk pr status <anchor>`
-# prints working|merging|needs-review|needs-attention, and with --json one
+# prints one of the values prstatus declares as State, and with --json one
 # object carrying that status, the held values and the reasons behind them,
 # {"status": ..., "held": [...], "reasons": [...]}, of which this script reads
 # the first two. It exits 0 on success and 2 when a read did not resolve. There
@@ -351,7 +351,7 @@ case "$VERB" in
 usage: pr-status-label.sh <verb> [options]
   ensure    --repo Q [--host H]
   derive    --anchor ID
-  set       --pr N --value working|merging|needs-review|needs-attention --repo Q [--host H] [--current-labels CSV]
+  set       --pr N --value working|merging|needs-review|waiting-on-pr|needs-attention --repo Q [--host H] [--current-labels CSV]
   reconcile --anchor ID --pr N --repo Q [--host H] [--current-labels CSV]
   clear     --pr N --repo Q [--host H] [--current-labels CSV]
 USAGE
