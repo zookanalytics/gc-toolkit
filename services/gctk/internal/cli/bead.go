@@ -18,6 +18,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
+// `gctk bead read <bead>` prints one bead's working context (beadread.go).
 // `gctk bead holds <bead>...` answers what holds each bead, through the waits
 // package, from one snapshot of the store (docs/gctk-architecture.md, "The
 // bead holds contract"), and `gctk bead stands` where each stands
@@ -95,13 +96,13 @@ func newBeadCmd(stdout, stderr io.Writer) *cobra.Command {
 		},
 	}
 	holds.Flags().StringVar(&db, "db", "", "the store to read, a store's .beads directory")
-	return group("bead", "what holds a bead, where it stands, its arm, its park, its placement, its headline and its carrier",
-		"A bead's waits, what holds it, read from the store, where it stands and whose move it is, "+
+	return group("bead", "a bead's working context, what holds it, where it stands, its arm, its park, its placement, its headline and its carrier",
+		"A bead's working context in one read, its waits, what holds it, read from the store, where it stands and whose move it is, "+
 			"the arm that starts it by itself once nothing does, "+
 			"the park that holds everything under it that has not started, a bead's hold for placement and its placement, "+
 			"the headline its handling concluded, written with the release that takes it out of play, "+
 			"and the open bead that carries its work once its disposition closed it.",
-		holds, newBeadStandsCmd(stdout, stderr), newBeadArmCmd(stdout, stderr), newBeadDisarmCmd(stdout, stderr),
+		newBeadReadCmd(stdout, stderr), holds, newBeadStandsCmd(stdout, stderr), newBeadArmCmd(stdout, stderr), newBeadDisarmCmd(stdout, stderr),
 		newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr), newBeadHoldForPlacementCmd(stdout, stderr),
 		newBeadPlaceCmd(stdout, stderr), newBeadTakeawayCmd(stdout, stderr), newBeadCarrierCmd(stdout, stderr))
 }

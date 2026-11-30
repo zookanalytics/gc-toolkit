@@ -992,7 +992,8 @@ keys = [
 #   named and the time. Nothing writes them: the card a first reaction writes in
 #   its subject's notes is the record of what it chose and why. Registered so
 #   that residue on a pre-retirement bead reads as known, not as a stray.
-#   bead-context.sh still shows them on such a bead, and a validating closer
+#   gctk bead read still shows gc.first_reaction and its _target on such a
+#   bead, and a validating closer
 #   reads _reason as the close brief of an older reaction that left its brief
 #   there.
 
@@ -1140,7 +1141,7 @@ keys = [
 # gc.origin — `operator` marks a topic a human commissioned. operator-intake.sh
 #   stamps it on its subject when the key is absent, and gc-helm.sh `engage
 #   --new-subject` writes it in the create payload of the subject it files.
-#   bead-context.sh returns it with a subject's context. It decides no
+#   gctk bead read shows it in a bead's core. It decides no
 #   first-reaction exit. The rubric in agents/proactive/prompt.template.md has
 #   the reacting agent triage an operator capture on its merits like any other
 #   bead, and

@@ -210,9 +210,10 @@
     "name": "gc.execution_routed_to",
     "type": "string",
     "readers": [
+      "beadread",
       "review"
     ],
-    "doc": "The route Gas City's sling stamps on a work bead whose workflow it started, which stays while the bead is unassigned and its workflow's steps are claimed. An ask carries none, so a bead that names a PR's branch and carries one is work of its own on the branch."
+    "doc": "The route Gas City's sling stamps on a work bead whose workflow it started, which stays while the bead is unassigned and its workflow's steps are claimed. An ask carries none, so a bead that names a PR's branch and carries one is work of its own on the branch. The route Gas City's sling stamps on a work bead whose workflow it started. gctk bead read shows it as provenance, not a live route."
   },
   {
     "name": "gc.final_disposition",
@@ -221,6 +222,22 @@
       "review"
     ],
     "doc": "How the runtime finally closed a control bead. A review run's loop that reads hard_fail was ended by a step's hard failure, so the run records no result."
+  },
+  {
+    "name": "gc.first_reaction",
+    "type": "string",
+    "readers": [
+      "beadread"
+    ],
+    "doc": "RETIRED: the exit an older first reaction recorded on its subject. Nothing writes it, and gctk bead read shows it on a bead that still carries it."
+  },
+  {
+    "name": "gc.first_reaction_target",
+    "type": "string",
+    "readers": [
+      "beadread"
+    ],
+    "doc": "RETIRED: the target an older first reaction named on its subject. Nothing writes it, and gctk bead read shows it beside gc.first_reaction."
   },
   {
     "name": "gc.formula_contract",
@@ -277,6 +294,14 @@
       "waits"
     ],
     "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. prstatus reads a blocker of a PR's bead whose kind is workflow, of the review formula, as a review run attached to it. A first reaction takes no bead whose kind is workflow, scope or spec, a topology root."
+  },
+  {
+    "name": "gc.origin",
+    "type": "string",
+    "readers": [
+      "beadread"
+    ],
+    "doc": "operator on a topic a person commissioned, which gctk bead read shows in the bead's core."
   },
   {
     "name": "gc.outcome",
@@ -345,6 +370,7 @@
     "type": "string",
     "readers": [
       "arm",
+      "beadread",
       "hold",
       "listing",
       "place",
@@ -352,7 +378,7 @@
       "reaction",
       "review"
     ],
-    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A hold for placement clears the route of the bead it holds, so its placement alone decides where it goes. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A first reaction takes no bead routed anywhere, which has a dispatch path."
+    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A hold for placement clears the route of the bead it holds, so its placement alone decides where it goes. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). The pool or agent a bead is routed to, which gctk bead read shows in the bead's core. A first reaction takes no bead routed anywhere, which has a dispatch path."
   },
   {
     "name": "gc.session_id",
@@ -701,12 +727,13 @@
     "name": "task_kind",
     "type": "string",
     "readers": [
+      "beadread",
       "memory",
       "reaction",
       "refinery",
       "review"
     ],
-    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A standing kind and a feedback pattern take no first reaction, and the sweep passes over a review lane."
+    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. A standing kind and a feedback pattern take no first reaction, and the sweep passes over a review lane."
   },
   {
     "name": "withdraw_head",
