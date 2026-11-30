@@ -348,6 +348,67 @@ func TestCloseWritesTheWaitTheBriefTheCloserAndTheLift(t *testing.T) {
 	}
 }
 
+// A bead armed for its closer that comes to wait on more work takes that work's
+// brief as its latest, since the closer checks the latest, and no second arm.
+func TestASecondCloseWaitWritesItsOwnBrief(t *testing.T) {
+	x := newWorld(t)
+	x.store.Put(fake.Bead{ID: "tk-second", Title: "more work", Status: "open", IssueType: "task"})
+	if _, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"}); err != nil {
+		t.Fatalf("first wait: %v", err)
+	}
+	x.put("tk-new", armed("tk-new", pool, "mol-validate-close"))
+	out, err := x.wait(Request{Bead: "tk-new", For: "tk-second", Then: Close, Brief: "the second removes the other flag"})
+	if err != nil || out.Already {
+		t.Fatalf("second wait = %+v, %v, want it written", out, err)
+	}
+	notes := x.row("tk-new").Notes
+	if !strings.HasSuffix(notes, "## Close brief (held on tk-second, 2026-11-29T22:00:00Z)\nthe second removes the other flag") {
+		t.Errorf("notes %q, want the second wait's brief as the latest", notes)
+	}
+	if !waitsOn(x.row("tk-new"), "tk-second") || len(x.arms) != 1 {
+		t.Errorf("tk-new = %+v, arms %+v, want the second wait and the first run's arm alone", x.row("tk-new"), x.arms)
+	}
+}
+
+// A stop at the closer's arm is finished by a run again, which finds its brief
+// the latest and writes it no second time.
+func TestARunAgainAfterAStopAtTheCloserWritesNoSecondBrief(t *testing.T) {
+	x := newWorld(t)
+	x.armErr = errors.New("refused: simulated")
+	req := Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"}
+	if _, err := x.wait(req); err == nil || Refused(err) {
+		t.Fatalf("Wait = %v, want a failed arm", err)
+	}
+	x.armErr = nil
+	if _, err := x.wait(req); err != nil {
+		t.Fatalf("run again: %v", err)
+	}
+	if n := strings.Count(x.row("tk-new").Notes, "## Close brief ("); n != 1 || len(x.arms) != 2 {
+		t.Errorf("%d briefs and arms %+v, want one brief and the arm tried twice", n, x.arms)
+	}
+}
+
+// A rig whose roster names no polecat pool, such as the city's own, gives a
+// start with no route and a closer nowhere to go, so the wait writes nothing.
+func TestNoPolecatPoolWritesNothing(t *testing.T) {
+	for _, req := range []Request{
+		{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+	} {
+		t.Run(req.Then, func(t *testing.T) {
+			x := newWorld(t)
+			x.rt.Roster = nil
+			_, err := x.wait(req)
+			if err == nil || Refused(err) || !strings.Contains(err.Error(), "Nothing was written") {
+				t.Fatalf("Wait = %v, want a failure that wrote nothing", err)
+			}
+			if got := x.lines(); len(got) != 0 {
+				t.Errorf("wrote %v", got)
+			}
+		})
+	}
+}
+
 // A stop after the wait, before the arm, is finished by a run again, which
 // writes the wait no second time.
 func TestARunAgainFinishesAStopAtTheArm(t *testing.T) {

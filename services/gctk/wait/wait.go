@@ -29,8 +29,13 @@
 //   - close writes the wait, the close brief the validating closer checks, the
 //     closer's arm (mol-validate-close), then lifts every spelling of hold:mayor,
 //     since the hold would keep the arm from firing. The arm comes after the
-//     brief, so a closer that runs finds it, and a bead armed for the closer
-//     already takes no second brief.
+//     brief, so a closer that runs finds it. The closer checks the latest brief,
+//     so the brief is written unless the latest is already this one, as
+//     converse-signoff.sh writes a subject's, and a bead armed for the closer
+//     already takes no second arm.
+//
+// The pool a start or a closer goes to is named before the first write, so a
+// rig whose roster names none is refused with nothing written.
 //
 // It asks waits what holds the bead, whether its work is in flight and which
 // runs work it, reaction whether intake admits the bead, place for the rig's
@@ -78,6 +83,14 @@ const closer = "mol-validate-close"
 // reactionFormula is the formula of a first reaction, whose run triages a bead
 // and sends none of its work.
 const reactionFormula = "mol-first-reaction"
+
+// liftNote opens the note the lift writes, which ends the close brief before it.
+const liftNote = "hold:mayor lifted at "
+
+// briefHeading is the heading of a close brief held on other work, as this
+// verb and converse-signoff.sh write it: the beads it is held on, comma-joined,
+// then the time.
+var briefHeading = regexp.MustCompile(`^## Close brief \(held on ([^ ]+), [^ ]+\)$`)
 
 // Waits is the verb over one store: its ledger, the Gas City it asks for the
 // rigs and the pack's scripts, the arm it arms through, the bead's rig, whose
@@ -231,13 +244,24 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 	if err := w.admissible(req, st); err != nil {
 		return out, err
 	}
+	pool := ""
+	switch {
+	case req.Then == Start && st.sent == "":
+		if pool, err = w.pool(req.Route); err != nil {
+			return out, fmt.Errorf("%v, so %s cannot be set to start by itself. Nothing was written. Name its pool with --route <rig>/<pool> and run again: %s", err, req.Bead, again)
+		}
+	case req.Then == Close && st.armed == nil:
+		if pool, err = w.pool(""); err != nil {
+			return out, fmt.Errorf("%v, so no validating closer can check %s. Nothing was written. Run again once the roster names one polecat pool for rig %s: %s. A bead whose rig runs none, such as one in the city's own store, waits on a human gate that names %s instead (the waits skill, Wait on a person)", err, req.Bead, w.Rig, again, req.For)
+		}
+	}
 
 	// Everything asked is in place when the wait's edge stands and the outcome's
 	// state shows, so this run writes nothing.
 	out.Already = b.rig == "" && st.edge == ledger.EdgeBlocks && map[string]bool{
 		Start:     st.sent != "",
 		Placement: len(st.held) > 0,
-		Close:     st.armed != nil && len(st.held) == 0,
+		Close:     st.armed != nil && len(st.held) == 0 && briefed(st.row.Notes(), req.For, req.Brief),
 	}[req.Then]
 
 	// The wait: an edge onto the bead in this store, or a human gate that names
@@ -273,10 +297,6 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 			out.How = "it is sent already (" + st.sent + "), so it starts there once " + landing
 			break
 		}
-		pool, err := w.pool(req.Route)
-		if err != nil {
-			return out, fmt.Errorf("%s waits on %s, but %v, so it is not armed. Name its pool with --route <rig>/<pool> and run again: %s", req.Bead, on, err, again)
-		}
 		reason := "waits for " + req.For + clause(req.Reason)
 		if _, err := w.Arm(arm.Request{ID: req.Bead, Target: pool, Formula: req.Formula, Reason: reason}); err != nil {
 			return out, fmt.Errorf("%s waits on %s, but the arm that starts it did not land (%s), so it would never start by itself. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
@@ -293,20 +313,18 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 		}
 		out.How = "it waits for the operator's placement, and their placement arms it while " + req.For + " holds it, so it starts once they place it and " + landing
 	case Close:
-		if st.armed == nil {
-			pool, err := w.pool("")
-			if err != nil {
-				return out, fmt.Errorf("%s waits on %s, but %v, so no validating closer is armed for it. Run again once the roster names the rig's polecat pool: %s", req.Bead, on, err, again)
-			}
-			brief := "## Close brief (held on " + on + ", " + w.stamp() + ")\n"
-			if out.Gate != "" {
-				brief += out.Gate + " asks a person to clear it once " + req.For + " closes in " + b.rig + "'s store.\n"
-			}
+		body := strings.TrimSpace(req.Brief)
+		if out.Gate != "" {
+			body = out.Gate + " asks a person to clear it once " + req.For + " closes in " + b.rig + "'s store.\n" + body
+		}
+		if !briefed(st.row.Notes(), on, body) {
 			wr := w.Ledger.Write(req.Bead)
-			wr.Note(brief + strings.TrimSpace(req.Brief))
+			wr.Note("## Close brief (held on " + on + ", " + w.stamp() + ")\n" + body)
 			if err := w.Ledger.Commit(wr); err != nil {
 				return out, fmt.Errorf("%s waits on %s, but the close brief the validating closer checks did not land (%v), so no closer is armed. Run again once the cause is fixed: %s", req.Bead, on, err, again)
 			}
+		}
+		if st.armed == nil {
 			if _, err := w.Arm(arm.Request{ID: req.Bead, Target: pool, Formula: closer, Reason: "waits for " + req.For + "; the validating closer checks it once that lands"}); err != nil {
 				return out, fmt.Errorf("%s waits on %s and carries its close brief, but the validating closer's arm did not land (%s), so nothing would check it. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
 			}
@@ -550,8 +568,37 @@ func (w *Waits) lift(bead string) error {
 	for _, s := range spellings {
 		wr.RemoveLabel(s)
 	}
-	wr.Note("hold:mayor lifted at " + w.stamp() + ": it waits on the landing that ends its job, and its validating closer checks it then.")
+	wr.Note(liftNote + w.stamp() + ": it waits on the landing that ends its job, and its validating closer checks it then.")
 	return w.Ledger.Commit(wr)
+}
+
+// briefed reports whether the latest close brief in notes, the one the
+// validating closer checks, is already this one: held on on alone, with body as
+// its lines. Its lines run to the next heading or to the note the arm or the
+// lift writes after it. The same words in an older brief do not count, since
+// the closer checks the latest.
+func briefed(notes, on, body string) bool {
+	lines := strings.Split(notes, "\n")
+	at := -1
+	for i, l := range lines {
+		if strings.HasPrefix(l, "## Close brief (") {
+			at = i
+		}
+	}
+	if at < 0 {
+		return false
+	}
+	if m := briefHeading.FindStringSubmatch(lines[at]); m == nil || m[1] != on {
+		return false
+	}
+	end := len(lines)
+	for i := at + 1; i < len(lines); i++ {
+		if l := lines[i]; strings.HasPrefix(l, "## ") || strings.HasPrefix(l, "deferred-dispatch: ") || strings.HasPrefix(l, liftNote) {
+			end = i
+			break
+		}
+	}
+	return strings.TrimSpace(strings.Join(lines[at+1:end], "\n")) == strings.TrimSpace(body)
 }
 
 // find is the bead's record in the store, closed or not, nil when the store
