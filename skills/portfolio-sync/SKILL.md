@@ -117,8 +117,7 @@ you unsure. The rest stay set aside, and the operator reads nothing of them
 but the count and the age you opened with.
 
 Bring them as one piece after the portfolio, with a recommendation for each. A
-placement first brings the bead back with `gc bd --rig <rig> undefer <bead>`,
-since `gctk bead place` refuses a bead whose status is not open, then places it
+placement first runs `gc bd --rig <rig> undefer <bead>`, then places the bead
 through your prompt's levers. A close runs the `work` skill's close, as the
 `backlog-refinement` skill's section 6 says. An idea the operator keeps set
 aside stays as it is, with their reason in its notes:
