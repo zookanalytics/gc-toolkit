@@ -24,9 +24,11 @@ Run it with the store reachable through `gc bd`:
     python3 -I census.py --out <dir> [--since 2026-11-01] [--until <UTC time>]
                          [--written-after <UTC time>] [--rig gc-toolkit] [--comments]
 
---written-after judges only the writes made after that time, such as the
-build's landing, in the class report and the ruling-line scan. The sizes stay
-those of the whole notes.
+--written-after judges only what was written after that time, such as the
+build's landing: the writes in the class report and the ruling-line scan, the
+comments, and the gates the sign-off answered, each of which it lists in
+gate-rulings-outside.json when the subject's description and notes lack its
+ruling. The sizes stay those of the whole notes.
 
 Stored text holds raw control bytes, so the JSON is parsed here and not in jq.
 A query that returns too much at once times out at the server's ten seconds, so
@@ -408,16 +410,23 @@ def main():
         print(f"  within {w:5d} s: {pairs:4d}, on {len(beads)} beads")
 
     # The sign-off answers each gate it settles with `ruled: <ruling>`.
-    gates = batched(a.rig, kept, 20, lambda q: f"select d.issue_id as subject, g.close_reason as answer, g.closed_at from dependencies d join issues g on g.id = d.depends_on_issue_id and g.issue_type = 'gate' where d.issue_id in ({q}) and d.type = 'blocks'")
+    gates = batched(a.rig, kept, 20, lambda q: f"select d.issue_id as subject, g.id as gate, g.close_reason as answer, g.closed_at from dependencies d join issues g on g.id = d.depends_on_issue_id and g.issue_type = 'gate' where d.issue_id in ({q}) and d.type = 'blocks'")
     text = {i: (subjects[i].get("description") or "") + "\n" + (subjects[i].get("notes") or "") for i in kept}
     mark = "ruled: "
     ruled = [g for g in gates if (g.get("answer") or "").startswith(mark) and len(g["answer"]) - len(mark) >= 12 and (g.get("closed_at") or "") <= a.until]
-    seen = sum(1 for g in ruled if g["answer"][len(mark) :][:60] in text[g["subject"]])
+    carried = lambda g: g["answer"][len(mark) :][:60] in text[g["subject"]]
+    seen = sum(1 for g in ruled if carried(g))
     print(f"\ngates answered `{mark}` with a ruling of 12 characters or more: {len(ruled)}, on {len({g['subject'] for g in ruled})} subjects")
     print(f"  the ruling's first 60 characters in the subject's description or notes: {seen}")
+    if a.written_after:
+        late = [g for g in ruled if (g.get("closed_at") or "") > a.written_after]
+        missing = [{"issue": g["subject"], "gate": g.get("gate"), "at": g["closed_at"], "ruling": g["answer"][len(mark) :][:500]} for g in late if not carried(g)]
+        json.dump(missing, open(os.path.join(a.out, "gate-rulings-outside.json"), "w"), indent=1)
+        print(f"  of the {len(late)} answered after {a.written_after}, not in the description or notes: {len(missing)} (gate-rulings-outside.json)")
 
     if a.comments:
         rows = batched(a.rig, kept, 20, lambda q: f"select issue_id, author, text, created_at from comments where issue_id in ({q}) and created_at <= '{a.until}'")
+        rows = [c for c in rows if c["created_at"] > a.written_after] if a.written_after else rows
         outside = []
         for c in rows:
             for b in unread(c.get("text") or "", text[c["issue_id"]]):

@@ -71,12 +71,14 @@ Approving this design accepts the six calls below and starts the build
    Cost: those two instructions. The other course prints the comment thread in
    every opening read, which brings the accounts back (section 6).
 6. **The proof is this census, run again after the build.** `census.py`
-   rebuilds every write to the notes from bd's own history. Run over the writes
-   made after the build lands, it passes when those writes hold no account of
-   work and no comment holds a ruling the opening read does not print. Cost: one
-   census run, and a read of each comment block it lists, by a bead the build
-   files. The other course is a lint or a doctor check on every write, which is
-   machinery for what a census measures (section 7).
+   rebuilds every write to the notes from bd's own history. Run over what is
+   written after the build lands, it passes when those writes hold no account
+   of work, and each ruling recorded since, in a gate's answer or a comment, is
+   also in the subject's notes or description, which a worker's opening read
+   prints. A ruling recorded only on a gate fails it. Cost: one census run, and
+   a read of each comment block it lists, by a bead the build files. The other
+   course is a lint or a doctor check on every write, which is machinery for
+   what a census measures (section 7).
 
 ## 1. What the notes hold today
 
@@ -412,16 +414,24 @@ The proof is `census.py`, run again with `--written-after` set to the time the
 build's change reaches the city's checkout, once the beads conversations take
 up have been written to since by each kind of writer section 2 moves: a
 worker's step, a review round and a sitting's account. That is when the run can
-show where those writers now write. `--comments` adds the comment threads.
+show where those writers now write. `--comments` adds the comments made since.
 
-It passes when two things hold:
+A ruling holds across a handoff when the next reader's opening read prints it.
+A worker's and a closer's opening reads print the subject's notes and
+description and no gate's answer (sections 4 and 6), and a sitting's read
+prints the notes and the description too. So the proof checks each ruling
+recorded after that time against the subject's description and notes, and a
+ruling recorded only on a gate or in a comment fails it.
+
+It passes when three things hold:
 
 - the writes made after that time hold none of the classes section 2 moves, so
-  the report lists each of them at 0%, and
+  the report lists each of them at 0%;
+- `gate-rulings-outside.json` is empty. It lists each gate the sign-off
+  answered after that time whose ruling is not in the description or notes;
+  and
 - no block that `comment-ruling-blocks.json` lists holds a ruling that the
-  subject's description and notes lack, the fields a worker's opening read
-  prints. A gate's answer does not count, since that read prints no gate
-  (section 4).
+  description and notes lack.
 
 A block is a paragraph of a comment with the headings above it. The census
 lists one when a line in it reads like a ruling and a line in it is not in the
