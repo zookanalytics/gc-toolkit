@@ -657,7 +657,7 @@ the store as it stands and the GitHub read the PR watch's one-PR update saved on
 the bead, and reads nothing on GitHub, so the label and the rig board give one
 answer. The draft flag is GitHub's, read through the evaluator as the city's
 work in progress. What holds such a PR is `prstatus.RenderReasons`'s list of
-reasons, each with its `held:` value, and [The machine axis](#the-machine-axis)
+reasons, and [The machine axis](#the-machine-axis)
 gives the reasons that are the machine's own. A review run's question to a
 person, its gate keyed `review-question-<key>`, is a person's hold,
 `held: gate`. `gctk pr status` asks the evaluator only for a bead on the
