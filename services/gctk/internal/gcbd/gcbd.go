@@ -6,15 +6,14 @@
 // ledger, lifecycle and merge among them, still call [Client] directly.
 //
 // A bead READ is named for what it guarantees. Show forks `gc bd show`, so it
-// sees the latest write and carries the bead's notes, and a read that decides
-// a write or a merge takes it. ShowCached goes through the running
-// supervisor's pooled, process-lifetime Dolt connection over HTTP and falls
-// back to forking `gc bd show` only when that daemon is unreachable, so a read
-// on the healthy path neither forks nor opens its own Dolt connection. Its
-// answer can lag a fresh write, and its row, Gas City's, leaves out or recasts
-// some of what `gc bd show` carries ([Client.ShowCached] names what), so a
-// caller takes the cache by name, only where a read one pass stale decides
-// nothing that matters and needs none of what the row leaves out or recasts.
+// sees the latest write and carries the bead's notes, and every read takes it
+// unless [Client.ShowCached] lets the read take the cache. ShowCached goes
+// through the running supervisor's pooled, process-lifetime Dolt connection
+// over HTTP and falls back to forking `gc bd show` only when that daemon is
+// unreachable, so a read on the healthy path neither forks nor opens its own
+// Dolt connection. Its answer can lag a fresh write, and its row, Gas City's,
+// leaves out or recasts some of what `gc bd show` carries. Its doc comment
+// names what, and is the contract for when a read may take it.
 // Writes (Update) and every forked read shell out to `gc` exactly as the shell
 // scripts do, which keeps the observability, the stub surface and the
 // permissions surface of those paths identical across the port: the same
@@ -589,8 +588,8 @@ func (c *Client) daemonConfigured() bool {
 
 // Show reads one bead straight from `gc bd`, never the supervisor API: the
 // authoritative read, which sees the latest write and carries the bead's
-// notes, so a read that decides a write or a merge from the bead's current
-// state takes it. A bead that cannot be read — no implementation could answer,
+// notes. It is the read every bead read takes, unless [Client.ShowCached]'s
+// contract lets the read take the cache. A bead that cannot be read — no implementation could answer,
 // the payload did not decode, or the id resolved to nothing — returns nil, and
 // every caller treats that as "refuse to act blind" rather than as an empty
 // bead.
@@ -600,15 +599,35 @@ func (c *Client) Show(id string) *Bead { return c.showViaExec(id) }
 // path is on: a GET against the daemon's pooled Dolt connection, which neither
 // forks nor opens a connection of its own. The daemon's cache can lag a fresh
 // write, and its bead payload is Gas City's row rather than bd's. It carries
-// no notes, no close time, and no await type or await id, the fields that
-// tell a human gate from another gate. Its status is open, in_progress or
-// closed, with every other bd status, such as blocked or deferred, read as
-// open. Each metadata value is a string, so a stored false reads "false"
-// (specs/tk-ivqez0f/gas-city-search.md). So its answer can differ from Show's,
-// and a caller takes it by name, only where a read one pass stale decides
-// nothing that matters and needs none of what the payload leaves out or
-// recasts. Only a 200 that decodes to a bead is trusted; a non-200 (including
-// a 404 miss), a transport failure, or an undecodable body falls through to
+// no notes, no close time, no update time, no template flag, and no await type
+// or await id, the fields that tell a human gate from another gate. Its status
+// is open, in_progress or closed, with every other bd status, such as blocked
+// or deferred, read as open. A bead at priority 2 has no priority, which
+// PriorityInt reads as 0. Each dependency names its far bead by id alone. Each
+// metadata value is a string, so a stored false reads "false" and a stored
+// null "null" (specs/tk-ivqez0f/gas-city-search.md,
+// specs/tk-kivj0my/gas-city-search.md). So its answer can differ from Show's.
+//
+// A read takes ShowCached only when each of these holds:
+//   - The row carries every field the read uses.
+//   - Nothing written, posted, dispatched or put to a person depends on the
+//     cached answer.
+//   - A fresh read from the store replaces the cached answer before anything
+//     acts on the bead.
+//
+// Whether anything depends on a cached answer is judged by what every caller
+// of the command or function that hands the answer on does with it, not by
+// the read's own code. A command that only prints still decides a write when
+// a caller writes a label from what it prints. This lists the callers to read:
+//
+//	git grep -n -F -e '<the command or function>'
+//
+// A call that takes ShowCached says why it may. A command or function that
+// hands a cached answer on says so in its name or in a flag, so each of its
+// callers takes the cache by name as well.
+//
+// Only a 200 that decodes to a bead is trusted; a non-200 (including a 404
+// miss), a transport failure, or an undecodable body falls through to
 // `gc bd show`, so whether a bead exists is always `gc bd`'s answer. When the
 // daemon read path is off the read is Show's. A bead that cannot be read
 // returns nil, as Show's does.
