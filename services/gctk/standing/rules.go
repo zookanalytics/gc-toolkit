@@ -292,8 +292,7 @@ func (r *Reading) ask(id string, beneath bool) Ask {
 // Each pull request is weighed against the answers before the pass, so no
 // answer turns on the order the pass meets them. A pull request still stands
 // beneath an ask afterwards: one that stood beneath another pull request whose
-// ask goes stands beneath that one's holders too, since prstatus.Holding walks
-// through every open blocker to what holds it.
+// ask goes stands beneath that one's holders too ([Reading.Beneath]).
 func (r *Reading) answerBeneath() {
 	var held []string
 	for id, a := range r.answers {
