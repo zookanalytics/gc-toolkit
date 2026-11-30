@@ -307,19 +307,21 @@ Every ruling a sitting records passes through `converse-signoff.sh`: a turn
 that rules gives `--ruled yes --ruling "<one line>"`, whether it signs off or
 answers a gate on a turn that does not (`--answer`). The script writes
 `ruled: <ruling>` into each gate the conversation replies to
-(assets/scripts/converse-signoff.sh:25-26, :636), and nothing about the ruling
-into the subject's notes. The sitting's Record step then appends its own
-"<the decision>. <why>. <what changed>." (skills/converse-settle/SKILL.md:33-37).
+(assets/scripts/converse-signoff.sh:25-26, :636), and a `Ruled: <ruling>`
+comment onto the conversation whether or not the ruling answered a gate
+(:1416). It writes nothing about the ruling into the subject's notes. The
+sitting's Record step then appends its own "<the decision>. <why>. <what
+changed>." (skills/converse-settle/SKILL.md:33-37).
 
 Two measurements say that is not enough. On 73 of the census's 236 subjects,
 113 gates were answered `ruled: ` with a ruling of twelve characters or more,
 and the first 60 characters of only 2 of those rulings appear in the subject's
 notes or description. A worker's opening read prints the work bead's
-metadata, notes and description, and no gate. And in a random sample of 24
-of the lines in sittings' accounts that read like rulings, 13 were the operator's
-ruling or the sitting's record of one, such as "The operator ruled in
-conversation tk-z6503bn, …: "Yes, do the rework."", written inside an account
-that no heading marks as a ruling.
+metadata, notes and description, and neither a gate nor the conversation. And
+in a random sample of 24 of the lines in sittings' accounts that read like
+rulings, 13 were the operator's ruling or the sitting's record of one, such as
+"The operator ruled in conversation tk-z6503bn, …: "Yes, do the rework."",
+written inside an account that no heading marks as a ruling.
 
 The design puts the ruling into the subject's notes at the one point every
 sitting's ruling passes. In the same run that answers the gates, the sign-off
@@ -327,7 +329,7 @@ appends:
 
 ```
 ## Ruled (<UTC time>, conversation <id>)
-<the ruling, as the gates' answers carry it>
+<the ruling, as the gates' answers carry it after `ruled: `>
 ```
 
 It writes into the subject's own store, as it writes the close brief, and a
@@ -421,25 +423,30 @@ A worker's and a closer's opening reads print the subject's notes and
 description and no gate's answer (sections 4 and 6), and a sitting's read
 prints the notes and the description too. So the proof checks each ruling
 recorded after that time against the subject's description and notes, and a
-ruling recorded only on a gate or in a comment fails it.
+ruling recorded only on a gate or in a comment fails it. The census takes
+every ruling the sign-off recorded, whatever its length, from the gates it
+answered and from the `Ruled: ` comment it leaves on the conversation, which
+carries a ruling that answered no gate as well (section 4). A ruling is in the
+description or notes when they hold all of its lines whole, as lines of their
+own, as the sign-off's `## Ruled` entry holds them.
 
 It passes when three things hold:
 
 - the writes made after that time hold none of the classes section 2 moves, so
   the report lists each of them at 0%;
-- `gate-rulings-outside.json` is empty. It lists each gate the sign-off
-  answered after that time whose ruling is not in the description or notes;
+- `rulings-outside.json` is empty. It lists, in full, each ruling the sign-off
+  recorded after that time that the description and notes do not hold whole;
   and
 - no block that `comment-ruling-blocks.json` lists holds a ruling that the
   description and notes lack.
 
 A block is a paragraph of a comment with the headings above it. The census
-lists one when a line in it reads like a ruling and a line in it is not in the
-description or notes. It checks a heading only when no line follows it, so a
-heading the notes share, such as `## Ruling`, does not stand for the decision
-under it. A comment can restate a ruling the notes hold in other words, so
-whether a listed block's ruling is in the notes is a judgment: the run reads
-each listed block and records its judgment beside the report.
+lists one when a line in it reads like a ruling and a line in it is not a whole
+line of the description or notes. It checks a heading only when no line follows
+it, so a heading the notes share, such as `## Ruling`, does not stand for the
+decision under it. A comment can restate a ruling the notes hold in other
+words, so whether a listed block's ruling is in the notes is a judgment: the
+run reads each listed block and records its judgment beside the report.
 
 The run also reports the sizes in section 1's form, for comparing with the
 baseline in `census-2026-11-30.txt`. `census.py` is this design's record of how

@@ -13,11 +13,12 @@ role of the session that made it, sorts each write into a class, and reports:
   ruling-lines.json, for the audit the proof asks for;
 - how often two different writers appended to one bead close together, and how
   many writes did anything but append;
-- how many rulings the sign-off wrote into the subjects' gates, and how many of
-  those the subject's description or notes carry;
+- how many rulings of twelve characters or more the sign-off wrote into the
+  subjects' gates, and for how many of those the subject's description or
+  notes hold the ruling's first 60 characters;
 - with --comments, each block of the subjects' comments that reads like a
-  ruling and holds a line the subject's description and notes do not, in
-  comment-ruling-blocks.json, for the audit the proof asks for.
+  ruling and holds a line the subject's description and notes do not hold
+  whole, in comment-ruling-blocks.json, for the audit the proof asks for.
 
 Run it with the store reachable through `gc bd`:
 
@@ -26,9 +27,10 @@ Run it with the store reachable through `gc bd`:
 
 --written-after judges only what was written after that time, such as the
 build's landing: the writes in the class report and the ruling-line scan, the
-comments, and the gates the sign-off answered, each of which it lists in
-gate-rulings-outside.json when the subject's description and notes lack its
-ruling. The sizes stay those of the whole notes.
+comments, and every ruling the sign-off recorded, on a gate it answered or on
+its conversation. It lists each such ruling whose lines the subject's
+description and notes do not hold whole, in full, in rulings-outside.json.
+The sizes stay those of the whole notes.
 
 Stored text holds raw control bytes, so the JSON is parsed here and not in jq.
 A query that returns too much at once times out at the server's ten seconds, so
@@ -117,6 +119,13 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
+def whole_lines(s):
+    """A text's lines that are not blank, normalized and joined with a newline
+    at each end, so that `whole_lines(a) in whole_lines(b)` when b holds a's
+    lines as a run of whole lines of its own."""
+    return "\n" + "\n".join(norm(ln) for ln in s.split("\n") if ln.strip()) + "\n"
+
+
 def blocks(text):
     """A comment's paragraphs, each with the headings above it."""
     out, cur = [], []
@@ -133,14 +142,14 @@ def blocks(text):
 
 def unread(text, read):
     """The blocks of a comment that read like a ruling and hold a line `read`
-    does not. A heading is checked only when no line follows it, so a heading
-    the notes share does not stand for the decision under it."""
-    out, have = [], norm(read)
+    does not hold whole. A heading is checked only when no line follows it, so
+    a heading the notes share does not stand for the decision under it."""
+    out, have = [], whole_lines(read)
     for b in blocks(text):
         if not any(RULING.search(ln) for ln in b):
             continue
         body = [ln for ln in b if not HEADING.match(ln)] or b
-        if any(norm(ln) not in have for ln in body):
+        if any(whole_lines(ln) not in have for ln in body):
             out.append("\n".join(b))
     return out
 
@@ -407,20 +416,31 @@ def main():
                     beads.add(i)
         print(f"  within {w:5d} s: {pairs:4d}, on {len(beads)} beads")
 
-    # The sign-off answers each gate it settles with `ruled: <ruling>`.
+    # converse-signoff.sh answers each gate it settles with `ruled: <ruling>`,
+    # and records each ruling on its conversation as `Ruled: <ruling>`, gate or
+    # no gate.
     gates = batched(a.rig, kept, 20, lambda q: f"select d.issue_id as subject, g.id as gate, g.close_reason as answer, g.closed_at from dependencies d join issues g on g.id = d.depends_on_issue_id and g.issue_type = 'gate' where d.issue_id in ({q}) and d.type = 'blocks'")
     text = {i: (subjects[i].get("description") or "") + "\n" + (subjects[i].get("notes") or "") for i in kept}
-    mark = "ruled: "
-    ruled = [g for g in gates if (g.get("answer") or "").startswith(mark) and len(g["answer"]) - len(mark) >= 12 and (g.get("closed_at") or "") <= a.until]
-    carried = lambda g: g["answer"][len(mark) :][:60] in text[g["subject"]]
-    seen = sum(1 for g in ruled if carried(g))
-    print(f"\ngates answered `{mark}` with a ruling of 12 characters or more: {len(ruled)}, on {len({g['subject'] for g in ruled})} subjects")
+    mark, said = "ruled: ", "Ruled: "
+    ruled = [g for g in gates if (g.get("answer") or "").startswith(mark) and (g.get("closed_at") or "") <= a.until]
+    sample = [g for g in ruled if len(g["answer"]) - len(mark) >= 12]
+    seen = sum(1 for g in sample if g["answer"][len(mark) :][:60] in text[g["subject"]])
+    print(f"\ngates answered `{mark}` with a ruling of 12 characters or more: {len(sample)}, on {len({g['subject'] for g in sample})} subjects")
     print(f"  the ruling's first 60 characters in the subject's description or notes: {seen}")
     if a.written_after:
-        late = [g for g in ruled if (g.get("closed_at") or "") > a.written_after]
-        missing = [{"issue": g["subject"], "gate": g.get("gate"), "at": g["closed_at"], "ruling": g["answer"][len(mark) :][:500]} for g in late if not carried(g)]
-        json.dump(missing, open(os.path.join(a.out, "gate-rulings-outside.json"), "w"), indent=1)
-        print(f"  of the {len(late)} answered after {a.written_after}, not in the description or notes: {len(missing)} (gate-rulings-outside.json)")
+        late = [(g["subject"], g["gate"], g["closed_at"], g["answer"][len(mark) :]) for g in ruled if (g.get("closed_at") or "") > a.written_after]
+        of = collections.defaultdict(set)
+        for c in convs:
+            if c.get("subject") in text:
+                of[c["conv"]].add(c["subject"])
+        signed = batched(a.rig, sorted(of), 20, lambda q: f"select issue_id, text, created_at from comments where issue_id in ({q}) and text like '{said}%' and created_at <= '{a.until}'")
+        late += [(s, c["issue_id"], c["created_at"], c["text"][len(said) :]) for c in signed if c["created_at"] > a.written_after and (c.get("text") or "").startswith(said) for s in sorted(of[c["issue_id"]])]
+        outside = {}
+        for issue, on, at, ruling in late:
+            if whole_lines(ruling) not in whole_lines(text[issue]):
+                outside.setdefault((issue, norm(ruling)), {"issue": issue, "at": at, "on": [], "ruling": ruling})["on"].append(on)
+        json.dump(list(outside.values()), open(os.path.join(a.out, "rulings-outside.json"), "w"), indent=1)
+        print(f"  rulings the sign-off recorded after {a.written_after}, on a gate or its conversation: {len(late)}; not held whole in the description or notes: {len(outside)} (rulings-outside.json)")
 
     if a.comments:
         rows = batched(a.rig, kept, 20, lambda q: f"select issue_id, author, text, created_at from comments where issue_id in ({q}) and created_at <= '{a.until}'")
@@ -428,9 +448,9 @@ def main():
         outside = []
         for c in rows:
             for b in unread(c.get("text") or "", text[c["issue_id"]]):
-                outside.append({"issue": c["issue_id"], "author": c["author"], "at": c["created_at"], "block": b[:2000]})
+                outside.append({"issue": c["issue_id"], "author": c["author"], "at": c["created_at"], "block": b})
         json.dump(outside, open(os.path.join(a.out, "comment-ruling-blocks.json"), "w"), indent=1)
-        print(f"\ncomments {len(rows)}; blocks that read like a ruling and hold a line not in the description or notes: {len(outside)} (comment-ruling-blocks.json)")
+        print(f"\ncomments {len(rows)}; blocks that read like a ruling and hold a line the description and notes do not hold whole: {len(outside)} (comment-ruling-blocks.json)")
     if unrebuilt:
         print(f"\nnot rebuilt, an event is missing: {' '.join(unrebuilt)}")
 
