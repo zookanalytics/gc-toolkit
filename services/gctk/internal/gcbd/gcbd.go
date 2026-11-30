@@ -2,8 +2,8 @@
 // store (docs/gctk-architecture.md, "The adapters"). It uses `gc bd` for writes,
 // for reads and for the blocked set, and the supervisor API for the cached read
 // a caller names. The ledger reaches it through [Store], which gcbd/fake
-// implements in memory for the domains' tests. The commands that predate the
-// ledger, lifecycle and merge among them, still call [Client] directly.
+// implements in memory for the domains' tests. Above the ledger, only the
+// files services/gctk/layers_test.go names call [Client] directly.
 //
 // A bead READ is named for what it guarantees. Show forks `gc bd show`, so it
 // sees the latest write and carries the bead's notes, and every read takes it
@@ -19,10 +19,12 @@
 // permissions surface of those paths identical across the port: the same
 // invocations appear in the same logs, and the same test stubs serve them.
 //
-// The accessors mirror the jq expressions the scripts used, including their
-// corners. `(.x // "") | tostring` treats BOTH null and false as absent, so a
-// metadata value of false reads as the empty string here too — matching the
-// scripts is the point, not improving on them.
+// The accessors of a row's own fields mirror the jq expressions the scripts
+// used, including their corners: `(.x // "") | tostring` treats BOTH null and
+// false as absent. A metadata key is the ledger's to read, through the key's
+// declaration, so a row answers here only the store's own questions of its
+// metadata: whether it has a key and the text bd's listing compares, and the
+// whole metadata as text for a reader outside gctk.
 package gcbd
 
 import (
@@ -127,12 +129,55 @@ func jqString(v any) string {
 	}
 }
 
-// Meta returns metadata[key] the way the scripts read it.
-func (b *Bead) Meta(key string) string {
-	if b == nil || b.Metadata == nil {
+// MetadataStrings is every metadata value the row holds, each as text, as
+// `(.metadata[k] // "") | tostring` renders it, for a reader outside gctk that
+// reads a bead's row as text.
+func (b *Bead) MetadataStrings() map[string]string {
+	if b == nil {
+		return map[string]string{}
+	}
+	out := make(map[string]string, len(b.Metadata))
+	for k, v := range b.Metadata {
+		out[k] = jqString(v)
+	}
+	return out
+}
+
+// HasKey reports whether the row has the key, in any form, a null, a false and
+// a blank text among them, as bd's `--has-metadata-key` selects a row.
+func (b *Bead) HasKey(key string) bool {
+	if b == nil {
+		return false
+	}
+	_, ok := b.Metadata[key]
+	return ok
+}
+
+// KeyText is the key's value as bd's `--metadata-field` compares it,
+// JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.<key>')): a string is itself, and any
+// other value is its JSON text, a false as "false" and a null as "null". It is
+// "" when the row lacks the key.
+func (b *Bead) KeyText(key string) string {
+	if b == nil {
 		return ""
 	}
-	return jqString(b.Metadata[key])
+	v, ok := b.Metadata[key]
+	if !ok {
+		return ""
+	}
+	switch t := v.(type) {
+	case nil:
+		return "null"
+	case string:
+		return t
+	case bool:
+		return strconv.FormatBool(t)
+	case json.Number:
+		return t.String()
+	default:
+		raw, _ := json.Marshal(t)
+		return string(raw)
+	}
 }
 
 // AssigneeString returns `.assignee // "" | tostring`.

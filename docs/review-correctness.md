@@ -285,12 +285,14 @@ helm-svc, so its Go tests are all that test helm's Go code.
 - **One meaning, several lists.** `services/gctk/pr/record` declares the
   pending record's values. `doctor/check-state-space` carries them as
   `RECORD_STATES`, and its `run.test.sh` holds that copy to the Go file.
-- **A port reads what its script read.** gctk reads bead fields the way jq
-  does. `Bead.Meta` in `internal/gcbd/gcbd.go` stringifies a scalar as
-  `(v // "") | tostring` would, so a metadata number reads as its digits, and
-  `Scrub` strips the control bytes the shell `scrub` strips. A Go type
-  assertion where jq would raise an error fails open, so the unreadable case is
-  fixtured. `Scrub`'s match with the shell helper is
+- **A port reads what its script read.** gctk reads a bead's own fields the
+  way jq does, through the accessors in `internal/gcbd/gcbd.go`, and `Scrub`
+  strips the control bytes the shell `scrub` strips. It reads a metadata key
+  only through the key's declaration, whose reading of no value the ledger
+  section of `docs/gctk-architecture.md` states, and that reading can differ
+  from the script's: jq's `(v // "") | tostring` reads a blank text as a
+  value. A Go type assertion where jq would raise an error fails open, so the
+  unreadable case is fixtured. `Scrub`'s match with the shell helper is
   pinned only by `gcbd_test.go`.
 - **Reads through the supervisor API.** The doc comment on `ShowCached` in
   `internal/gcbd/gcbd.go` is the contract for a read that takes the

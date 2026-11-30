@@ -13,7 +13,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 )
 
 // `gctk session title` gives a session the title an agent states for it, in
@@ -238,49 +239,34 @@ func sessionTitle(o titleOpts, stdout, stderr io.Writer) int {
 // renameSkip says why session id takes no typed /rename, or "" when it runs an
 // agent whose /rename gctk knows.
 func renameSkip(id string) string {
-	b := gcbd.New().Show(id)
-	if b == nil {
+	rows, err := ledger.Unpinned().Find(ledger.ByID(id).WithClosed())
+	if err != nil || len(rows) == 0 {
 		return fmt.Sprintf("session %s could not be read, so its provider is unknown", id)
 	}
-	switch family := providerFamily(b); family {
-	case "claude", "codex":
+	family, err := session.ProviderFamily(rows[0])
+	switch {
+	case err != nil:
+		return fmt.Sprintf("session %s's provider did not read (%v)", id, err)
+	case family == "claude", family == "codex":
 		return ""
-	case "":
+	case family == "":
 		return fmt.Sprintf("session %s records no provider", id)
 	default:
 		return fmt.Sprintf("provider %s has no /rename command gctk knows", family)
 	}
 }
 
-// providerFamily is the provider family Gas City resolves for a session bead
-// (ProviderFamilyFromMetadata in internal/session/submit.go at
-// gastownhall/gascity 9f807760c): the builtin its provider derives from, else
-// its recorded kind, else its provider's name. A name is read as
-// sessionlog.ProviderFamily reads it for the two families this command types
-// into: any name holding "codex" is codex, and "claude" is claude.
-func providerFamily(b *gcbd.Bead) string {
-	for _, key := range []string{"builtin_ancestor", "provider_kind", "provider"} {
-		v := strings.ToLower(strings.TrimSpace(b.Meta(key)))
-		if v == "" {
-			continue
-		}
-		if strings.Contains(v, "codex") {
-			return "codex"
-		}
-		return v
-	}
-	return ""
-}
-
 // runSplit runs a command and returns its stdout, its stderr and its exit
-// code.
+// code, 127 when it did not start.
 func runSplit(bin string, args ...string) (stdout, stderr string, code int) {
 	cmd := exec.Command(bin, args...)
 	var o, e bytes.Buffer
 	cmd.Stdout = &o
 	cmd.Stderr = &e
-	err := cmd.Run()
-	return o.String(), e.String(), gcbd.ExitCode(err)
+	if err := cmd.Run(); err != nil && cmd.ProcessState == nil {
+		return o.String(), e.String(), 127
+	}
+	return o.String(), e.String(), cmd.ProcessState.ExitCode()
 }
 
 // detail is ": <first non-empty of texts>", one line, or nothing.

@@ -1,7 +1,8 @@
 // Package session is the session domain: what the pack asks of Gas City's
 // sessions. Gas City owns every session and its record, so the domain owns no
-// key and writes no bead. It holds one read of `gc session list --json`, and
-// the session and assignee a bead names its owner by. Its look,
+// key and writes no bead. It holds one read of `gc session list --json`, the
+// session and assignee a bead names its owner by, and the provider family a
+// session's bead records. Its look,
 // `gctk session progress`, finds each pool seat whose pane prints while it has
 // written nothing for three hours, and records what it found as one Gas City
 // event, gc-toolkit.seat-progress.stalled (specs/tk-1tfzr71.158/design.md,
@@ -16,6 +17,7 @@ package session
 import (
 	"errors"
 	"slices"
+	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -67,4 +69,28 @@ func OwnerOf(r *ledger.Record) (Owner, error) {
 		return Owner{}, err
 	}
 	return o, nil
+}
+
+// ProviderFamily is the provider family Gas City resolves for the session whose
+// bead is r (ProviderFamilyFromMetadata in internal/session/submit.go at
+// gastownhall/gascity 9f807760c): the builtin its provider derives from, else
+// its recorded kind, else its provider's name, "" when it records none. A name
+// is read as sessionlog.ProviderFamily reads it for the two families gctk types
+// into: any name holding "codex" is codex, and "claude" is claude. A key whose
+// value does not read is an error.
+func ProviderFamily(r *ledger.Record) (string, error) {
+	for _, k := range []ledger.Key[string]{builtinAncestorKey, providerKindKey, providerKey} {
+		v, held, err := k.Get(r)
+		if err != nil {
+			return "", err
+		}
+		if v = strings.ToLower(strings.TrimSpace(v)); !held || v == "" {
+			continue
+		}
+		if strings.Contains(v, "codex") {
+			return "codex", nil
+		}
+		return v, nil
+	}
+	return "", nil
 }

@@ -218,6 +218,23 @@ writes_when "a --set of an absent key writes" \
 writes_when "a --unset of a present key writes" \
   "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"rejection_reason\":\"old\"}}" \
   n-2 --to blocked --unset rejection_reason
+# A clear removes the key in any form the row holds it, so each of these is a
+# change the comparison must see, though a reader takes each as no value.
+writes_when "a --unset of a key held as an empty text writes" \
+  "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"rejection_reason\":\"\"}}" \
+  n-2 --to blocked --unset rejection_reason
+writes_when "a --unset of a key held as null writes" \
+  "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"rejection_reason\":null}}" \
+  n-2 --to blocked --unset rejection_reason
+writes_when "a --unset of a key held as false writes" \
+  "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"rejection_reason\":false}}" \
+  n-2 --to blocked --unset rejection_reason
+# The comparison is the store's own, so a key the row already holds as bd's
+# listing compares the value is no change, whatever type bd stored it as.
+store "[{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"check_set\":false}}]"
+: > "$STUB_GC_LOG"
+"$SUT" transition n-2 --to blocked --set check_set=false --unset rejection_reason >/dev/null 2>&1
+eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "a --set of the value a key holds, and a --unset of an absent key, write nothing"
 writes_when "a changed --route writes" \
   "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"gc.routed_to\":\"rig/pool\"}}" \
   n-2 --to blocked --route rig/other

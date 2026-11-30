@@ -26,6 +26,14 @@
     "doc": "The source branch a work bead's change is on, which the work formula's workspace-setup writes, and the PR's branch on each ask gctk review ask files. A bead carrying it is in flight. The pr evaluator and the landing order hold a PR whose head branch is not this one, a PR's composition finds the beads whose work the branch carries by it, and a review run takes only an ask that names the branch of its PR."
   },
   {
+    "name": "builtin_ancestor",
+    "type": "string",
+    "readers": [
+      "session"
+    ],
+    "doc": "The built-in provider a session's provider derives from, which Gas City records on the session's bead. gctk session title reads a session's provider family from it first, as Gas City does."
+  },
+  {
     "name": "check_name",
     "type": "string",
     "readers": [
@@ -472,10 +480,9 @@
     "name": "merge_hold",
     "type": "string",
     "readers": [
-      "pr",
-      "pr/prstatus"
+      "pr"
     ],
-    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a merge hold as needs-attention, with no held: value of its own."
+    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR, which the pr evaluator, its red-checks arm and prstatus each read through pr.Holds."
   },
   {
     "name": "merge_result",
@@ -593,13 +600,28 @@
     "doc": "The prompt-update the distiller filed for a feedback pattern ([metadata.learning]), one of the pattern's follow-ups whose landing ends a memory note's wait on the pattern."
   },
   {
+    "name": "provider",
+    "type": "string",
+    "readers": [
+      "session"
+    ],
+    "doc": "The name of the provider a session runs, which Gas City records on the session's bead. gctk session title reads a session's provider family from it when the bead records neither builtin_ancestor nor provider_kind."
+  },
+  {
+    "name": "provider_kind",
+    "type": "string",
+    "readers": [
+      "session"
+    ],
+    "doc": "The kind of provider a session runs, which Gas City records on the session's bead. gctk session title reads a session's provider family from it when the bead records no builtin_ancestor."
+  },
+  {
     "name": "rebase_hold",
     "type": "string",
     "readers": [
-      "pr",
-      "pr/prstatus"
+      "pr"
     ],
-    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a rebase hold as needs-attention, with no held: value of its own."
+    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR, which the pr evaluator, its red-checks arm and prstatus each read through pr.Holds."
   },
   {
     "name": "rejection_reason",
