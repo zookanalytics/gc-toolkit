@@ -225,6 +225,31 @@ func TestTheChildrenCountEveryStatusAndLeaveOutEvents(t *testing.T) {
 	}
 }
 
+// A read of where the open children stand that does not answer leaves each
+// one stuck and unread, and the children say why, so the reading is unread
+// even when nothing holds the subject. Their counts and the subject's verdict
+// stand.
+func TestChildrenWhoseStandingDoesNotReadSayWhy(t *testing.T) {
+	s := store(fake.Bead{ID: "tk-e", Title: "epic", Status: "open", IssueType: "epic"},
+		fake.Bead{ID: "tk-e.1", Title: "child", Status: "open", Edges: []gcbd.Edge{parent("tk-e")}})
+	s.ReadyErr = errors.New("the ready read failed")
+	r := read(t, s, "tk-e", false)
+	c := r.Children
+	if c == nil || !strings.Contains(c.Unread, "the ready read failed") || !r.Unread() {
+		t.Fatalf("children %+v, reading unread %v; want the children to say why and the reading unread", c, r.Unread())
+	}
+	if c.Total != 1 || c.Open != 1 || c.Stuck != 1 || c.OpenNamed[0].Advance.Why != "unread" {
+		t.Errorf("children %+v; want the open child counted and stuck, unread", c)
+	}
+	if r.Frontier.Verdict != "ready" || r.Frontier.Unread != "" {
+		t.Errorf("the subject reads %+v; want ready, since nothing holds it", r.Frontier)
+	}
+	s.ReadyErr = nil
+	if r := read(t, s, "tk-e", false); r.Children.Unread != "" || r.Unread() {
+		t.Errorf("once the read answers, children %+v; want nothing unread", r.Children)
+	}
+}
+
 // The full read adds the bead's text whole, its own human gates with their
 // answers, and the conversations about it with their outcomes, a convoy left
 // out; a bead with no PR open reads none.

@@ -167,7 +167,8 @@ type Wait struct {
 type Children struct {
 	Total, Open, Closed, Advancing, Stuck int
 	OpenNamed                             []Child
-	// Unread says why the children did not read, "" when they did.
+	// Unread says why the children, or where the open ones stand, did not
+	// read, "" when both did.
 	Unread string
 }
 
@@ -471,6 +472,9 @@ func (rd *reader) frontier() {
 		return standing.Advance{On: id, Why: "unread"}
 	}
 	if c := rd.out.Children; c != nil {
+		if standsErr != nil && len(c.OpenNamed) > 0 {
+			c.Unread = "where its open children stand did not read: " + standsErr.Error()
+		}
 		for i := range c.OpenNamed {
 			c.OpenNamed[i].Advance = advance(c.OpenNamed[i].ID)
 			if c.OpenNamed[i].Advance.Advancing {

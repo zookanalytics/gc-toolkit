@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/beadread"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 )
 
 // readBead runs `gctk bead read` over holdsStore, through the store adapter's
@@ -70,6 +73,31 @@ func TestBeadReadPrintsTheWholeContext(t *testing.T) {
 	bounded, _, code := readBead(t, "epic")
 	if code != 0 || strings.Contains(bounded, "Gates") || !strings.Contains(bounded, "  Children\n") {
 		t.Errorf("the bounded read exits %d and prints\n%s\nwant the core, edges, frontier and children alone", code, bounded)
+	}
+}
+
+// Children that listed but whose standing did not read print their counts and
+// why, and children that did not list print why alone.
+func TestBeadReadPrintsWhyItsChildrenAreUnread(t *testing.T) {
+	var out bytes.Buffer
+	writeReading(&out, &beadread.Reading{Subject: beadread.Subject{ID: "epic"}, Children: &beadread.Children{
+		Total: 1, Open: 1, Stuck: 1, Unread: "where its open children stand did not read: down",
+		OpenNamed: []beadread.Child{{Ref: beadread.Ref{ID: "member", Status: "open"},
+			Advance: standing.Advance{On: "member", Why: "unread"}}}}})
+	want := `
+  Children
+    children    1 total · 1 open · 0 closed · 0 advancing · 1 stuck
+    unread      where its open children stand did not read: down
+    open        member   (open, stuck: unread)
+`
+	if !strings.HasSuffix(out.String(), want) {
+		t.Errorf("children whose standing did not read print\n%s\nwant it to end\n%s", out.String(), want)
+	}
+	out.Reset()
+	writeReading(&out, &beadread.Reading{Subject: beadread.Subject{ID: "epic"},
+		Children: &beadread.Children{Unread: "its children did not read: down"}})
+	if want := "\n  Children\n    unread      its children did not read: down\n"; !strings.HasSuffix(out.String(), want) {
+		t.Errorf("children that did not list print\n%s\nwant it to end\n%s", out.String(), want)
 	}
 }
 

@@ -142,11 +142,12 @@ func writeReading(w io.Writer, r *beadread.Reading) {
 	writeFrontier(w, r.Frontier)
 	if c := r.Children; c != nil {
 		fmt.Fprintf(w, "\n  Children\n")
-		if c.Unread != "" {
-			fmt.Fprintf(w, "    unread      %s\n", c.Unread)
-		} else {
+		if c.Total > 0 {
 			fmt.Fprintf(w, "    children    %d total · %d open · %d closed · %d advancing · %d stuck\n",
 				c.Total, c.Open, c.Closed, c.Advancing, c.Stuck)
+		}
+		if c.Unread != "" {
+			fmt.Fprintf(w, "    unread      %s\n", c.Unread)
 		}
 		for _, ch := range c.OpenNamed {
 			fmt.Fprintf(w, "    open        %s  %s (%s, %s)\n", ch.ID, ch.Title, ch.Status, advanceText(ch.ID, ch.Advance))
