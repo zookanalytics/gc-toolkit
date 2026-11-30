@@ -769,14 +769,16 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa9b, with
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
   dispatch lock, the title token and the cap retire. `gctk bead wait` then
-  slings in place of its arm, and its outcomes stay as its callers name them.
+  slings in place of its arm, takes the wait alone on a bead any live run
+  sends, since the wait then holds that run, and its outcomes stay as its
+  callers name them.
 
 ## Feedback patterns
 

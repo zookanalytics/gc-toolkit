@@ -53,8 +53,11 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
 
 The command prints one line saying what holds the bead now and what happens
 once the other bead lands. With `start`, a bead already sent to a pool or an
-agent takes the wait and starts there once the other bead lands. When the
-command cannot do what you asked, it says why and what to run instead, and
+agent takes the wait and starts there once the other bead lands. When the run
+it was sent on would not wait, such as a design convoy's (`mol-design-convoy`),
+the command refuses: stop that run first (the work skill, "Stop or redirect
+work already sent"), then run the command again as its refusal prints it. When
+the command cannot do what you asked, it says why and what to run instead, and
 writes nothing. After a failure, fix what it names and run it again: it
 finishes what the first run started, and changes nothing once the wait is in
 place.

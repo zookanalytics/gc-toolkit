@@ -18,8 +18,10 @@
 // again after a stop finishes the act:
 //
 //   - start writes the wait, then arms the bead (gctk bead arm), on its pool's
-//     default formula or the one named. A bead a route, a live run, an assignee
-//     or an arm already sends takes the wait alone. Intake decides whether a bead
+//     default formula or the one named. A bead a route, an assignee, an arm or a
+//     live run of mol-polecat-work already sends takes the wait alone. A live
+//     run of another formula is refused until it is stopped, since its first
+//     step reads nothing of what holds the bead. Intake decides whether a bead
 //     may start by itself (docs/steering.md, "The intake rule"), which the row
 //     answers in every case but one, work the operator routed in a sitting, which
 //     the caller says.
@@ -83,6 +85,13 @@ const closer = "mol-validate-close"
 // reactionFormula is the formula of a first reaction, whose run triages a bead
 // and sends none of its work.
 const reactionFormula = "mol-first-reaction"
+
+// gated is the formula whose first step holds a bead that still waits: its
+// load-context runs work-gate.sh, which ends the run on such a bead and arms it
+// to be sent again once nothing holds it (the work skill, "Release its wait
+// first"). The load-context of no other formula reads what holds the bead, so
+// a live run of one is not counted on to wait.
+const gated = "mol-polecat-work"
 
 // liftNote opens the note the lift writes, which ends the close brief before it.
 const liftNote = "hold:mayor lifted at "
@@ -384,9 +393,13 @@ func (w *Waits) read(req Request) (state, error) {
 		sent = append(sent, "assigned to "+a)
 	}
 	for _, r := range runs {
-		if r.Live && r.Formula != reactionFormula {
-			sent = append(sent, "live run "+r.Root)
+		if !r.Live || r.Formula == reactionFormula {
+			continue
 		}
+		if r.Formula != gated {
+			return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits. Stop that run first (the work skill, Stop or redirect work already sent), then run again: %s. Nothing was written", req.Bead, r.Root, onFormula(r.Formula), req.For, gated, retry(req, r.Formula)+w.dbFlag())
+		}
+		sent = append(sent, "live run "+r.Root)
 	}
 	if a := record.Of(row); a != nil && strings.TrimSpace(a.Target) != "" {
 		if bad := a.Malformed(); bad != "" {
@@ -633,6 +646,17 @@ func (w *Waits) dbFlag() string {
 		return ""
 	}
 	return " --db " + w.DB
+}
+
+// retry is req as the command to run again once the live run on formula has
+// stopped. A start that names no formula of its own takes that run's, so the
+// work stopped is the work that starts, unless the run is a closer's, which
+// starts no work.
+func retry(req Request, formula string) string {
+	if req.Then == Start && req.Formula == "" && formula != closer {
+		req.Formula = formula
+	}
+	return req.Command()
 }
 
 // landingOf says, for the bead's outcome, when what it waits on lands.

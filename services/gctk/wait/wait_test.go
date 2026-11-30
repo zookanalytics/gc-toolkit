@@ -135,6 +135,20 @@ func armed(id, target, formula string) func(*fake.Bead) {
 	}
 }
 
+// live pours a run of formula on bead whose load-context step is still open, in
+// the shape assets/scripts/run-lib.fixture.json records a live run in: an input
+// convoy that tracks the bead, the graph.v2 root poured over it, and the step.
+func (x *world) live(bead, formula string) {
+	x.store.Put(fake.Bead{ID: "tk-cv", Title: "input convoy for " + bead, Status: "open", IssueType: "convoy",
+		Metadata: map[string]string{"gc.synthetic": "true"},
+		Edges:    []gcbd.Edge{{Type: "tracks", ID: bead}}})
+	x.store.Put(fake.Bead{ID: "tk-root", Title: formula, Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": formula,
+			"gc.input_convoy_id": "tk-cv", "gc.var.convoy_id": "tk-cv", "gc.var.issue": bead, "gc.session_name": "rig__polecat-1"}})
+	x.store.Put(fake.Bead{ID: "tk-load", Title: "Load context", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": formula + ".load-context"}})
+}
+
 func (x *world) wait(req Request) (Waited, error) { return x.w.Wait(req) }
 
 // refused runs req and requires a refusal that names want, with nothing
@@ -246,6 +260,60 @@ func TestStartOnWorkSentAlreadyWritesTheWaitAlone(t *testing.T) {
 			if n := len(x.store.EdgeWrites()); n != 1 {
 				t.Errorf("%d edge writes, want the first run's alone", n)
 			}
+		})
+	}
+}
+
+// A live run of mol-polecat-work still at load-context holds a bead that still
+// waits, so a start takes the wait alone and a run again writes nothing.
+func TestStartOnALivePolecatRunWritesTheWaitAlone(t *testing.T) {
+	x := newWorld(t)
+	x.live("tk-member", "mol-polecat-work")
+	req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
+	out, err := x.wait(req)
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !waitsOn(x.row("tk-member"), "tk-blocker") || len(x.arms) != 0 {
+		t.Errorf("tk-member = %+v, arms %+v: want the wait and no arm", x.row("tk-member"), x.arms)
+	}
+	if !strings.Contains(out.How, "sent already (live run tk-root)") {
+		t.Errorf("out %+v, want it said sent already by its live run", out)
+	}
+	if again, err := x.wait(req); err != nil || !again.Already {
+		t.Errorf("run again = %+v, %v, want it in place already", again, err)
+	}
+}
+
+// A live run of any other formula, such as mol-design-convoy, reads nothing of
+// what holds the bead at load-context and would go on before the wait lands,
+// so the wait refuses it with nothing written, and names the stop and the run
+// again, which starts the stopped run's formula.
+func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
+	x := newWorld(t)
+	x.live("tk-member", "mol-design-convoy")
+	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		"tk-member has a live run, tk-root on mol-design-convoy, that would not wait for tk-blocker")
+	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		"Stop that run first (the work skill, Stop or redirect work already sent), then run again: gctk bead wait tk-member --for tk-blocker --then start --on mol-design-convoy --db /rig/.beads")
+	for _, c := range []struct {
+		name, formula string
+		req           Request
+		again         string
+	}{
+		{"a start on its own formula", "mol-design-convoy", Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Formula: "mol-x"},
+			"gctk bead wait tk-member --for tk-blocker --then start --on mol-x --db"},
+		{"a start over a closer's run", closer, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+			"gctk bead wait tk-member --for tk-blocker --then start --db"},
+		{"a placement", "mol-design-convoy", Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
+			"gctk bead wait tk-new --for tk-blocker --then placement --db"},
+		{"a close", "mol-design-convoy", Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"},
+			"gctk bead wait tk-new --for tk-blocker --then close --brief 'x' --db"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			x := newWorld(t)
+			x.live(c.req.Bead, c.formula)
+			x.refused(c.req, "then run again: "+c.again)
 		})
 	}
 }

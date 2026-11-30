@@ -26,13 +26,13 @@ work lands. Name the bead, the bead it waits on, and the outcome:
 
 start has the bead start by itself once that work lands. It is armed (gctk
 bead arm) for the polecat pool of its rig on that pool's default formula,
-unless --route or --on names another. A bead a route, a live run, an assignee
-or an arm already sends takes the wait alone. Intake decides whether a bead
-may start by itself (docs/steering.md, "The intake rule"): a member of an
-epic, PR-finishing work (anchor_bead) and a failure's tracker (failure_key)
-may, and so may work the operator routed in a sitting, which only that
-sitting says, with --operator-routed. Any other bead is refused, and
-placement is its outcome.
+unless --route or --on names another. A bead a route, an assignee, an arm or
+a live run of mol-polecat-work already sends takes the wait alone. Intake
+decides whether a bead may start by itself (docs/steering.md, "The intake
+rule"): a member of an epic, PR-finishing work (anchor_bead) and a failure's
+tracker (failure_key) may, and so may work the operator routed in a sitting,
+which only that sitting says, with --operator-routed. Any other bead is
+refused, and placement is its outcome.
 
 placement leaves the bead for the operator to place. It waits, and carries
 hold:mayor with a note that says why, so their placement arms it while the
@@ -53,11 +53,13 @@ that bead closes, and the outcome applies against the gate.
 It refuses, with nothing written, a closed bead, work that has started, a
 status other than open, a bead that is the other's parent or member, an edge of
 another type between the two, a wait edge into another store the bead carries
-already, an arm the deferred-dispatch order cannot read, and an outcome its
-state rules out: start on a bead held for placement or armed for its closer,
-placement on work intake admits, and placement or close on a bead sent
-already. Each refusal says what to run instead. Running it again after a stop at any write
-finishes the act, and once it is in place writes nothing.
+already, an arm the deferred-dispatch order cannot read, a live run of a
+formula other than mol-polecat-work, whose first step does not hold a bead
+that still waits, and an outcome its state rules out: start on a bead held for
+placement or armed for its closer, placement on work intake admits, and
+placement or close on a bead sent already. Each refusal says what to run
+instead. Running it again after a stop at any write finishes the act, and once
+it is in place writes nothing.
 
 --db names the store, a store's .beads directory. Without it the wait is made
 in the store of the rig whose prefix begins the bead's id. GCTK_SCRIPTS_DIR

@@ -18,9 +18,12 @@ Making the wait is one native write in every state. What the act needs beyond
 it depends on the bead, and each part is what an agent was taught to look up
 before it chose a command:
 
-- **start**: a bead a route, a live run, an assignee or an arm already sends
-  needs nothing more. Any other needs a dispatch that waits for its blockers,
-  and only when intake admits it (`docs/steering.md`, "The intake rule").
+- **start**: a bead a route, an assignee, an arm or a live run of
+  `mol-polecat-work` already sends needs nothing more. A live run of another
+  formula needs stopping first, since that run's first step does not hold a
+  bead that still waits. Any other bead needs a dispatch that waits for its
+  blockers, and only when intake admits it (`docs/steering.md`, "The intake
+  rule").
 - **placement**: the bead carries `hold:mayor`, with a note that says why.
 - **close**: the close brief the validating closer checks, the closer's
   dispatch for once the wait lands, and the lift of every spelling of
@@ -154,3 +157,49 @@ since a wait that holds across two stores would need bd's blocked rule to read
 other databases. bd is no rig's software in this city, so the fault is bounded
 where it arises, in the pack's one edge writer, and the gate a person clears is
 what the city does for such a wait today.
+
+## The accommodation: a run already poured
+
+Gas City does not hold a poured workflow's steps until its input bead is ready,
+so a wait written onto a bead whose run is already poured holds that run only
+where the run's own formula reads the wait. `mol-polecat-work` does: its
+load-context runs `work-gate.sh`, which ends the run on a bead a wait holds and
+arms the bead to be sent again once nothing holds it. The verb takes a live run
+of that formula as a start that waits. It refuses a live run of any other
+formula with nothing written, and names the stop and the command to run again
+once the run has stopped, so this is an accommodation of a Gas City behavior.
+
+**Gas City's reason.** It gives none. Upstream tracks the behavior as two open
+P1 bugs: gastownhall/gascity#8832, native execution admission loses current
+input readiness, whose fix is the open PR #8834, and #7163, a formula slung
+onto a blocked bead runs before its blockers close, whose fix is the open PR
+#9406. They are the gap the Deferred dispatch residual warrant in
+`docs/warrants.md` records, read open and unmerged at gastownhall/gascity main
+88ae6fd2f8d5 on 2026-11-30. PR #9406 copies the bead's blocking edges onto its
+workflow at the launch, and its Limitations section says "a blocker added to B
+later holds only B", which is this case.
+
+**Measured here, 2026-11-30T02:22Z**, by `gc bd --db <store> list
+--metadata-field gc.kind=workflow --all --include-ephemeral --limit 0` over
+every store `gc rig list` names, counting each workflow root by its
+`gc.formula_name`:
+
+- 13,633 roots, live or closed. 3,648 ran `mol-polecat-work`, one of them live.
+  613 ran another formula whose load-context reads nothing of what holds its
+  bead: `mol-validate-close` 503, `mol-polecat-report` 65, `mol-design-convoy`
+  27, `mol-scoped-work` 17 and `mol-polecat-commit` 1. None of the 613 was live.
+  `mol-feedback-miner` has a load-context step too, and none of its 291 roots
+  names an input convoy or an issue, so it works no bead.
+- Of the formulas `gc formula list` names, only `mol-polecat-work`'s
+  load-context runs `work-gate.sh` or `gctk bead holds`, read from each
+  formula's step text with `gc formula show <name> --json`. A formula with no
+  load-context step reads as work that has started, which the verb refuses
+  already.
+
+**The fix at the source** is those two upstream PRs, and the upstream finding
+tk-zhc0s0z carries them. Once Gas City holds a poured workflow's steps until its
+input bead is ready, a wait holds any live run, and the verb takes the wait
+alone on a bead any live run sends, as the warrant's Retires when says. The
+pack-side gate that finding keeps as an idea, `work-gate.sh` in
+`mol-design-convoy`'s load-context, is not built, and the refusal leaves it
+unbuilt: the verb makes no wait that such a run would pass.
