@@ -190,12 +190,7 @@ performer; the full transition table with writers is
    branch with them can push while a run works it. Work that needs the branch
    changed, such as
    a person's comment or a conflict with the target, is filed as an ask, and
-   only the PR's review run takes it. A changed head that such an ask holds
-   goes to the run before the refinery, and a head the run leaves as it was
-   merges on the run's passed review result, its required checks and the
-   operator's approval alone, with no refinery validation
-   ([state-machine.md](state-machine.md#the-pending-record)). A run puts a
-   question to a person in one
+   only the PR's review run takes it. A run puts a question to a person in one
    place, a human gate on the PR's bead, which the person answers on the board
    as any gate. A person's comment made while the question is open is feedback
    like any other, and the landing order pours a run for it while the gate

@@ -105,14 +105,13 @@ a PR whole. A record:
     that finds the PR not ready leaves the saved read corrected, so the next
     run finds no merge to check
   - open at another head: open, as pull_request_head_changed, and handed to
-    the refinery unless something the order owes holds the head, or recorded
-    pending at that head for the review run an ask on the bead sends it to
-    (below). The saved read can lag a push, so the act fetches the PR's branch
-    first. A tip at the head the saved read gives goes back at it. A tip that
-    contains the record's head in the clone's history says the saved read
-    lags the branch, so nothing is sent back until the watch saves the head.
-    Any other tip goes back as the head the branch holds, and a fetch or a
-    read that fails sends nothing back until the next run
+    the refinery unless something the order owes holds the head (below). The
+    saved read can lag a push, so the act fetches the PR's branch first. A tip
+    at the head the saved read gives goes back at it. A tip that contains the
+    record's head in the clone's history says the saved read lags the branch,
+    so nothing is sent back until the watch saves the head. Any other tip goes
+    back as the head the branch holds, and a fetch or a read that fails sends
+    nothing back until the next run
   - merged at the record's head, with the merge commit on the freshly fetched
     target: mr_merged, and the bead closes
   - closed unmerged, merged at another head, or no longer the PR the record

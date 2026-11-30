@@ -467,10 +467,7 @@ no warrant.
   `services/gctk/pr/prstatus/gates.go`), the landing order, which finds
   and does its work from it and the store (`plan`, `seenPR` and
   `decideAtHead` in `services/gctk/pr/landing.go`, through `Reconcile` for
-  `gctk pr reconcile`, from `orders/pr-reconcile.toml`), records a changed head
-  pending for the review run an open ask sends it to, at the head the read
-  shows the PR open at (`savedOpenHead` in `services/gctk/pr/handover.go`),
-  decides a merge on
+  `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
   what the one-PR update saves once it has re-read the PR in full
   (`rereadAndDecide` there, through `Reread` in `services/gctk/pr/refresh.go`),
   takes each post the conversation keeps untaken as its own ask (`takePlans`,
