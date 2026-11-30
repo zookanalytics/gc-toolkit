@@ -69,10 +69,9 @@ skill, whose examples call every writer through the pack command. Each finds
 the binary through `assets/scripts/gctk-resolve.sh`, which states the
 resolution chain, and none has a shell fallback. With no binary to run, a
 bridge refuses the call with exit 1 and names the `gctk-build` order that
-publishes the binary. A caller reads a refused write as a failed one: the merge
-cadence's arms try it again on their next pass, and the refinery's direct
-landing on its next patrol. A fresh city has no binary until that order's first
-build, and a city whose build failed keeps serving the last good binary.
+publishes the binary. A caller reads a refused write as a failed one. A fresh
+city has no binary until that order's first build, and a city whose build
+failed keeps serving the last good binary.
 
 `assets/scripts/pr-status-label.sh` writes the `status:` and `held:` labels in
 shell and takes their values from `gctk pr status`. It resolves the binary the
