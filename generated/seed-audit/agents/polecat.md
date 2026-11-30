@@ -176,16 +176,17 @@ worktree, pushed branch, refinery handoff), a review bead carries
   as another script's cases, the callers a test lists or why a tool is
   installed. Prose outside a file does not state what that file's code
   sets, prints or decides on its own, such as an interval, a limit, a
-  default, a key, a flag or a line on screen, or retell the steps that
-  code takes, such as which write it makes, in what order, on which
-  condition and whom it wakes, even when no other prose states it. A
-  docs page or a README names the symbol instead. A rule the code is
-  held to, such as who may do what or what a merge needs, is stated in
-  the page that owns the rule, and an overview of how the parts work
-  together states it in at most one sentence that links that page. A
-  comment says what the code beside it cannot say for itself, and a fact
-  is stated a second time only where a reader with just that name to
-  follow would miss something they need.
+  default, a key, a flag or a line on screen, even when no other prose
+  states it. Nor does it retell the steps that file's code takes, such
+  as which write it makes, in what order, on which condition and whom
+  it wakes. A docs page or a README names the symbol instead. A comment
+  says what the code beside it cannot say for itself, and a fact is
+  stated a second time only where a reader with just that name to
+  follow would miss something they need. A rule the code is held to,
+  such as who may do what or what a merge needs, is stated in the page
+  that owns the rule. An overview of how the parts work together may
+  state such a rule in one sentence. That sentence links the page that
+  owns the rule.
   When your change has to edit text that retells a fact another file
   owns, such as text your change made false, cut the retelling instead
   of correcting it. Rewrite the text to state only its own file's facts,

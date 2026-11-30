@@ -111,24 +111,25 @@ finding, raised under the angle that names its cause.
 - **Readiness** — back-compat and migration, fail-closed where fail-closed
   was intended, docs the change just made false.
 - **Comments** — a comment carries the code's non-obvious why. Narration of
-  the change belongs in the commit message. A fact is stated once, where it is
-  defined. Prose outside a file that states what that file's code sets, prints
-  or decides on its own, such as an interval, a limit, a default, a key, a
-  flag or a line on screen, or that retells the steps that code takes, such as
-  which write it makes, in what order, on which condition and whom it wakes,
-  is a finding in a docs page or a README as in a comment, even when no other
-  prose states it. Such prose is not a finding where a reader with just the
-  symbol's name to follow would miss something they need. Prose that states a
-  rule the code is held to, such as who may do what or what a merge needs, is
-  not a finding in the page that owns the rule, nor in an overview of how the
-  parts work together that states it in one sentence and links that page.
-  Prose that repeats another file or a nearby comment is a finding too, and a
-  fact the diff states in several places is one finding that names each place
-  and the one place that keeps it. Where the change made such prose untrue,
-  the finding asks for it to be removed or cut to the owner's name, and asks
-  for a correction only in the place that defines the fact. When a comment is
-  long, ask whether the code is complex or the comment is making a simple
-  thing look complex.
+  the change belongs in the commit message. A fact is stated once, where it
+  is defined. Prose outside a file that states what that file's code sets,
+  prints or decides on its own, such as an interval, a limit, a default, a
+  key, a flag or a line on screen, is a finding in a docs page or a README as
+  in a comment, even when no other prose states it. Prose outside a file that
+  retells the steps that file's code takes, such as which write it makes, in
+  what order, on which condition and whom it wakes, is a finding too. Such
+  prose is not a finding where a reader with just the symbol's name to follow
+  would miss something they need. Prose that states a rule the code is held
+  to, such as who may do what or what a merge needs, is not a finding in the
+  page that owns the rule. In an overview of how the parts work together, one
+  sentence that states such a rule is not a finding either. That sentence
+  links the page that owns the rule. Prose that repeats another file or a
+  nearby comment is a finding too. A fact the diff states in several places is
+  one finding, which names each place and the one place that keeps it. Where
+  the change made such prose untrue, the finding asks for it to be removed or
+  cut to the owner's name. It asks for a correction only in the place that
+  defines the fact. When a comment is long, ask whether the code is complex or
+  the comment is making a simple thing look complex.
 - **The PR as published** — the PR's summary is where the merge is decided, so
   it accounts for the whole diff you read, and its title names what the diff
   does, by the skill `gc-toolkit.commit-conventions`. A summary that does not
