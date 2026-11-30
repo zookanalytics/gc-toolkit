@@ -212,43 +212,49 @@ derives from the name.
 
 ## Reading a bead's whole context
 
-`assets/scripts/bead-context.sh <id>` rebuilds a subject's working context in
-one call, so an agent orienting on a bead — the converse opening claims, folds,
-then primes a subject before any work — stops re-running the show/jq/cross-store
-dance by hand. It returns, and nothing outside this:
+`gctk bead read <id>` reads one bead's working context in one call, for an
+agent orienting on it, and `--full` adds what a sitting opens on. Its help says
+what each part holds. This section gives the store facts the read rests on, and
+the words it uses for how far the city carries a bead.
 
-- **Subject core** — status, priority, type, task_kind, assignee; the live and
-  provenance routes; the anchor state (merge_result, pr_number, branch,
-  merged_target) when the bead carries a merge_result; the first_reaction fields;
-  gc.origin; and the distilled gc.takeaway headline with its settled flag.
-- **Context edges**, shown but never gating — the parent, the relates-to edges,
-  the beads that track it, its conversations among them, the beads that wait
-  on it by a `blocks` or an `until` edge, and a count per class.
-- **Store** — the store that answered, and the db it read.
+### The store it reads
 
-and, each behind an opt-in flag so a caller pays only for what it needs:
+The read answers from one store: the one gc routes a read of the bead to, as
+`gctk bead holds` reads, or the one `--db <path>/.beads` names, such as the
+city's own store, which no `--rig` value reaches. It lists that store once, and
+each part it prints answers from that listing and from the reads beyond it that
+the listing cannot answer.
 
-- **`--frontier`** — what holds it. A verdict over `ready | advancing | stuck`:
-  ready when nothing holds it, else advancing when every wait behind what holds
-  it advances, and stuck when one does not. Each wait is named
-  `{id, title, status, advance}`, plus `stuck_on {id, why}` when it is stuck,
-  `ancestor` when it is an ancestor's wait, and `unjudged` when it is a
-  `waits-for` wait the store cannot judge yet. `holds` names what holds it in
-  one word, an edge into another store, which holds nothing, is listed under
-  `foreign`, and its own closed blockers are a count.
-- **`--horizon`** — the direct children. The epic-health snapshot
-  `{total, open, closed, advancing, stuck}`, with open children named the same
-  way and done children counted only, so a hundred-story epic stays bounded.
+The beads that track the bead, and the beads that wait on it by a `blocks` or
+an `until` edge, carry those edges themselves, so the bead's own row cannot
+answer for them, and the read asks the store with a reverse query for each
+edge type (`bd dep list --direction=up`). The direct children carry their
+`parent-child` edges too, so the read lists them by the `--parent` query in
+every status: bd's default scope leaves out closed and pinned children, and a
+`--status` list leaves out any status it does not name. The store's `--parent`
+filter can return a bead whose own edge names another parent, so a child
+counts by its own edge. The closed event bead `bd set-state` files under a bead
+each time its state changes records the change, not work, so it is no child.
 
-`advance` answers whether the city carries a bead to its end without a person,
-by the rule the helm board reads
+bd answers each of these from the bead's own store alone, so a bead in another
+store that tracks it, waits on it or sits under it is not listed. A `blocks`
+edge into another store holds nothing for bd: the bead stays in `bd ready`, and
+a deferred dispatch does not wait on it (`docs/component-model.md`, I1). The
+read lists such an edge as foreign and judges nothing in the other store. A
+reader who finds one should mirror the wait into the waiting bead's own store,
+where it holds.
+
+### How far the city carries a bead
+
+The read names each wait and each open child with how far the city carries
+it to its end without a person, by the rule the helm board reads
 ([the `bead stands` contract](gctk-architecture.md#the-bead-stands-contract)),
-and `gctk bead stands` answers it for the subject and each bead the sections
-name. A bead advances when the city takes it as things stand, queued in the
-board's words, and every bead it waits on advances, and an epic or a Delivery
-advances while every open member does. Anything else is `stuck`, and `stuck_on`
-names the bead that stops it, with the word that says why: the ask, when that
-bead is itself what a person owes, and otherwise the rule that names it.
+which `gctk bead stands` answers. A bead advances when the city takes it as
+things stand, queued in the board's words, and every bead it waits on
+advances, and an epic or a Delivery advances while every open member does.
+Anything else is stuck on the bead that stops it, with the word that says why:
+the ask, when that bead is itself what a person owes, and otherwise the rule
+that names it.
 `services/gctk/standing` declares each of these words with its meaning: the
 asks and the rules in `rules.go`, and the verdicts `ready`, `advancing` and
 `stuck` in `advance.go`.
@@ -291,67 +297,3 @@ run's start, by the runs of the subject's store. Whether a claim's, a route's
 or a run's session is still up is out of reach of these reads: one whose
 session has died still reads advancing, and `doctor/check-root-advancing`
 reports a stranded root.
-
-The converse opening opts into both, so its subject slice, the readiness verdict
-and the epic-health snapshot arrive from one call. A caller that only needs
-claimability opts into `--frontier` alone. `--store rig:<name>` and `--db
-<path>/.beads` pin the owning store when a prefix is ambiguous or names the
-city's own store, which no `--rig` value reaches. `--json` emits the whole
-context as one object; the default is a human-readable block. It reads only.
-
-### What it returns, and what it leaves out
-
-The free-text body — descriptions, notes and comments, of the subject or of any
-listed bead — is never returned. No blocker or child is carried beyond
-`{id, title, status, advance}` and, when it is stuck, the `stuck_on {id, why}`
-that names its cause, and no bead that waits on the subject beyond
-`{id, title, status, edge}`. That text is unbounded, and returning it
-proactively is the context bloat this tool exists to cut. So it complements `gc
-bd show <id>`, which the reader still runs for the one bead whose full body a
-decision turns on, and does not replace it.
-
-### The edges, the frontier, and what they cost
-
-A bead's own read carries its outbound edges — the parent link, the relates-to
-edges (either the `relates-to` or the older `related` spelling), and the
-`blocks`-deps. The beads that track it are an inbound `tracks` edge and the direct
-children an inbound `parent-child` edge, each stored on the other bead, so each
-is read with one reverse query the subject's own row cannot answer.
-
-Each bead that waits on the subject carries a `blocks` or an `until` edge to
-it, another inbound edge. That is how a closed design's read names the build it
-released. The subject's read asks bd for its dependents too
-(`--include-dependents`), and bd returns each one cut to its identity fields and
-the edge's type, never its body. The dependents also hold every child and every
-inbound `related` edge, the review, validation and rework beads that gather on a
-design, so the list keeps only the `blocks` and `until` ones. It names the open
-ones first, each with its edge, and at most ten of them. Its counts give how
-many wait in all and how many of those are open, since a gate can hold a hundred
-parked beads. bd reads only the subject's store, so a bead in another store that
-waits on the subject is not listed.
-
-The counts are over a bead's own edges and its direct children, never its whole
-subtree. A `parent-child` edge is stored on the child pointing up, so an epic
-carries no edge per story; `--horizon` lists the direct children by the
-`--parent` query, asked for with `--all`. bd's default scope leaves out closed
-and pinned children, and a `--status` list leaves out any status it does not
-name, so with `--all` a child in any status is counted, a done one included.
-The listing also returns the closed event bead `bd set-state` files under a
-bead each time its state changes. An event records the change, not work, so it
-is not counted as a child.
-
-The subject read passes `--brief-deps`, so a listed bead's body is never fetched
-to read its status, and a same-store closed blocker's status rides the edge at no
-extra cost — the common bulk on an epic. What holds the subject and where the
-named beads stand are one `gctk` call each, pinned to the subject's store:
-`gctk bead holds` reads the subject's waits, and `gctk bead stands` lists the
-store once and reads beyond that list only what the beads it answers need, such
-as the closed members of an epic none of whose members is open. A read that does
-not answer fails the verdict closed, and a bead with no answer reads stuck on
-itself, `unread`.
-
-A `blocks` edge into another store holds nothing for bd: the bead stays in `bd
-ready`, and a deferred dispatch does not wait on it (`docs/component-model.md`,
-I1). The frontier lists it under `foreign` and judges nothing in the other
-store. A reader who finds one should mirror the wait into the waiting bead's
-own store, where it holds.

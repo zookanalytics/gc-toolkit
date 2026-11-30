@@ -48,7 +48,7 @@ covers it, the overview leaves it unassessed: say so. With no `read_at` line
 the read failed: say what it printed and read again. Read deeper where it
 changes your advice:
 `gc bd show <id>`, and what holds it,
-`"$(gc gc-toolkit scripts-dir)/bead-context.sh" <id>`.
+`"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <id>`.
 
 ## The sitting
 

@@ -261,13 +261,12 @@ spends it.
     words and the facts, and nothing else from the conversation.
 - **Read only what changes a decision.** If no answer would change what you do,
   skip the read.
-- **Read a bead in one bounded call.** When a decision turns on one bead — is
-  it actionable, have its blockers landed — `assets/scripts/bead-context.sh
-  <id> --frontier` returns its core, its context edges and a blocker verdict
-  (ready/advancing/stuck), read in the bead's own store (`--json` for a
-  machine, `--horizon` adds the direct-children snapshot for an epic), so
-  orienting on a bead costs one call, not a `gc bd show`/jq dance. `gc bd show <id>` stays for
-  the body when one bead's prose decides the call.
+- **Read a bead in one bounded call.** When a decision turns on one bead, such
+  as whether it is actionable or its blockers have landed,
+  `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <id>` reads it in its own
+  store: its core, its edges, what holds it and its children. Orienting on a
+  bead costs that one call, not a `gc bd show` and jq. `gc bd show <id>` stays
+  for the body when one bead's prose decides the call.
 
 
 
