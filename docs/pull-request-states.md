@@ -53,12 +53,9 @@ version it failed at, only when nothing of the city's acts on it and no PR
 holds it.
 
 `services/gctk/pr/prstatus` declares the values as `State`, each with its
-meaning, and `gctk pr status <bead>` prints the one a PR reads. The board also
-places the PR's bead by whose move it is: a bead whose PR reads `needs-review`
-or `needs-attention` waits on you, and one whose PR reads `working` or
-`merging` is the city's. One whose PR reads `waiting-on-pr` waits on whatever
-holds the other PR
-([bead-standing.md](bead-standing.md#where-a-beads-words-meet-its-pull-requests)).
+meaning, and `gctk pr status <bead>` prints the one a PR reads. Where the board
+places the PR's bead, by whose move it is, is
+[bead-standing.md](bead-standing.md#where-a-beads-words-meet-its-pull-requests).
 
 A `held:` label names one kind of thing that holds the PR for a person, one of
 the values `services/gctk/pr/prstatus` declares as `Hold`. More than one can show
@@ -68,7 +65,7 @@ at once, and any of them makes the status `needs-attention`.
 |---|---|---|
 | `held: gate` | A question the city asked a person, about the PR or about work the PR waits on. | Answer the question on the board. |
 | `held: review` | Review comments that wait for the city's answer, with no work under way to answer them. | Resolve the threads that are done, and decide what the city should do about the rest. |
-| `held: blocked` | Something else only a person can move: a decision, an open conversation about the PR, a bead in your queue (assigned to `human`), a bead that carries bd's `human` label, or a hold set by hand, such as merges frozen. It also names a fault of the PR's own that nothing of the city's moves: a required check that failed with no work of the city's on it, a conflict or another merge state on an approved PR, or a PR that is not open or not the one its bead records. | Make the decision, close the conversation, act on the bead in your queue or the one labeled `human`, lift the hold, re-run or fix the check, resolve the conflict, or correct the record. |
+| `held: blocked` | Something else only a person can move: a decision, an open conversation about the PR, a bead in your queue (assigned to `human`), a bead that carries bd's `human` label, or a hold set by hand, such as merges frozen. It also names a fault of the PR's own that nothing of the city's moves: a failed required check that reads `needs-attention`, as above, a conflict or another merge state on an approved PR, or a PR that is not open or not the one its bead records. | Make the decision, close the conversation, act on the bead in your queue or the one labeled `human`, lift the hold, re-run or fix the check, resolve the conflict, or correct the record. |
 
 ## The merge state on the bead
 

@@ -3,17 +3,11 @@
 # and `held:` GitHub PR labels. They project the city's own state onto
 # GitHub's pull request list, where that state is otherwise invisible until you
 # open the PR.
-# `status:` says whose move comes next: the city is changing an unapproved PR
-# (working), the city is landing an approved one (merging), only a human's
-# review verdict is left (needs-review), another open PR holds it until that PR
-# merges (waiting-on-pr), or a blocker stands that the city will not clear on
-# its own (needs-attention). An open PR carries exactly one status value.
-# `held:` names what holds it that the city will not clear on its own: an open
-# human gate on the PR or behind a bead it waits on (gate), review feedback the
-# city has not answered (review), or a blocker no automated actor will clear
-# (blocked). Each is a label of its own, so more than
-# one can stand, and a PR nothing holds carries none. Any held value reads
-# needs-attention. Both come off once the PR merges or closes, where GitHub's own
+# `status:` says whose move comes next, and an open PR carries exactly one
+# status value. `held:` names what holds it that the city will not clear on its
+# own, each value a label of its own, so more than one can stand, and a PR
+# nothing holds carries none. docs/pull-request-states.md gives what each value
+# means. Both come off once the PR merges or closes, where GitHub's own
 # Merged or Closed state takes over. They are
 # workflow state, never an approval, and never assert a PR may merge: the
 # landing order's evaluator decides that. The values themselves —
@@ -34,7 +28,7 @@
 #
 # Verbs:
 #   ensure    --repo Q [--host H]                         create the status: and held: labels, or correct a description
-#   derive    --anchor ID                                 print working | merging | needs-review | waiting-on-pr | needs-attention
+#   derive    --anchor ID                                 print the status value the anchor derives
 #   set       --pr N --value V --repo Q [--host H] [--current-labels CSV]   the status: value alone
 #   reconcile --anchor ID --pr N --repo Q [--host H] [--current-labels CSV] derive both families and write them
 #   clear     --pr N --repo Q [--host H] [--current-labels CSV]   take every status: and held: label off

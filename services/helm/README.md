@@ -290,10 +290,8 @@ needs attention only for the questions and the other beads a person owes that
 hold it is listed beneath each of their needs and reads what it waits on. It is
 a need of its own only for a reason of its own beside them, such as a failed
 check, or while it stands beneath no need on the board. A pull request that
-another open pull request holds reads waiting-on-pr and is never a need: it is
-listed beneath that pull request's need, or beneath the need that holds that
-pull request, so each need's holds count every bead it holds up, and its row
-says "waiting on #n" with a link to that pull request, in the Work queue too.
+another open pull request holds is listed beneath the needs it stands beneath,
+so each need's holds count every bead it holds up.
 `services/gctk/standing` answers all of these, so `gctk bead stands` reads such
 a pull request as waiting on the same need: its pull-request ask says when a
 pull request is a need, and `Reading.Beneath` names the needs a row is listed
@@ -447,8 +445,7 @@ are chosen. The read adds no rule about what holds a bead, whose move it is or
 whether work is moving. The blocked status
 Gas Town's pending record writes on a bead whose pull request it holds is the
 record's own and holds nothing, so such a pull request reads "Pull request
-#n" with where it stands, in the Work queue, and "waiting on #m" while another
-open pull request holds it.
+#n" with where it stands, in the Work queue.
 `specs/tk-yhquh93.2/gas-city-search.md` says why it reads through `gc bd list`
 rather than the supervisor's bead routes.
 

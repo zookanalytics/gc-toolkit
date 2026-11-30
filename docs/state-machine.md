@@ -652,28 +652,19 @@ Which value a PR reads, and which shows when more than one applies, is
 `prstatus.Derive`'s for any other bead.
 
 A PR on the pending record renders the evaluator's answer for its anchor
-(`prstatus.Render`, which `gctk pr status` prints). The
-evaluator decides over the store as it stands and the GitHub read the PR
-watch's one-PR update saved on the bead, and reads nothing on GitHub, so the
-label and the rig board give one answer. The draft flag is GitHub's, read
-through the evaluator as the city's work in progress. The `held:` reasons are
-the gates and the beads a person owes that the walk below names, and the
-review threads the saved read finds waiting on the city's answer while no work
-of the city's acts on them. Beside them stand the PR's own faults that nothing
-of the city's moves, each `held: blocked`: a hold set by hand, a pending record that lacks a part or
-names another PR, a PR that is not open, a merge state only a person moves, and
-a required check that failed while no work of the city's acts on it and no
-other open PR holds the PR, named with the head it failed at. GitHub reads a
-failing required check as `BLOCKED`, so a failed check explains that merge
-state, which is not named again. A failure of the city's own review machinery reads
-`needs-attention` with no `held:` value
-([The machine axis](#the-machine-axis)). A review run's question to a person,
-its gate keyed `review-question-<key>`, is a person's hold, `held: gate`.
-`gctk pr status` asks the evaluator only for a bead on the record. For any
-other bead, such as one that owns no PR or one whose record a writer left half
-written, it derives the status from the facts the store records alone
-(`prstatus.Derive`), which hold no approval, so such a bead reads
-`needs-attention`, `waiting-on-pr`, `working` or `needs-review`.
+(`prstatus.Render`, which `gctk pr status` prints). The evaluator decides over
+the store as it stands and the GitHub read the PR watch's one-PR update saved on
+the bead, and reads nothing on GitHub, so the label and the rig board give one
+answer. The draft flag is GitHub's, read through the evaluator as the city's
+work in progress. What holds such a PR is `prstatus.RenderReasons`'s list of
+reasons, each with its `held:` value, and [The machine axis](#the-machine-axis)
+gives the reasons that are the machine's own. A review run's question to a
+person, its gate keyed `review-question-<key>`, is a person's hold,
+`held: gate`. `gctk pr status` asks the evaluator only for a bead on the
+record. For any other bead, such as one that owns no PR or one whose record a
+writer left half written, it derives the status from the facts the store
+records alone (`prstatus.Derive` and `prstatus.Reasons`), which hold no
+approval.
 
 Beside the one `status:` value, a workflow-owned `held:` label names each thing
 that holds an open PR which the city will not clear on its own. Each value is a
@@ -687,13 +678,6 @@ carries none. What each value names is
 | `held: review` | the review threads the evaluator finds waiting on the city's answer in the GitHub read the PR watch saved, by the rule below |
 | `held: blocked` | each bead a person owes the next move on that `prstatus.Holding` reaches from the anchor (`person.Clears` and `person.Stays`), and each fault of the PR's own that `prstatus.RenderReasons` names, or `prstatus.Reasons` off the record |
 
-Any `held:` label reads `status: needs-attention`, because each names something
-a person has to act on, and every reason for `needs-attention` carries one but
-the machine's fault ([The machine axis](#the-machine-axis)). A blocker the city
-is landing, one an automated actor holds and no person owes, is no hold, and
-the PR keeps its status. Another open PR the anchor waits on is no hold either:
-it reads `waiting-on-pr`, with no `held:` value.
-
 `held: review` stands on any base, approved or not, for review feedback the city
 has not answered. When the PR watch reads a PR on GitHub, it saves on the
 bead, beside the PR's other facts, the review threads that wait on the city's
@@ -703,16 +687,12 @@ not for review neither asks nor answers, whoever posted it. Neither does a post
 the city marked handled with the THUMBS_UP a review round puts on a post it
 owes nothing more, which is the only answer a point declined with
 no reply owed gets. Nor does a post a dismissal retired (`live_comments`, also
-in `pr-post.sh`). A thread the city answered and left open, such as one
-whose question waits on a human gate, does not wait on the city and is not
-counted. The threads hold the PR while nothing of the city's acts on them: no
-feedback waits for the city to take it, no live bead names the PR's bead as
-its anchor, and no wait of the bead's own is work, such as work on the PR's
-branch. A wait on another open PR is no such work, because that PR's work
-answers none of this PR's threads, so the threads also hold a PR that waits on
-another. A thread that waits is one of the evaluator's conditions, so it holds
-the landing order's merge too, whether or not the base requires thread
-resolution.
+in `pr-post.sh`). A thread the city answered and left open, such as one whose
+question waits on a human gate, does not wait on the city and is not counted.
+The threads hold the PR while nothing of the city's acts on them (`threadsHeld`
+in `services/gctk/pr/prstatus/render.go`). A thread that waits is one of the
+evaluator's conditions, so it holds the landing order's merge too, whether or
+not the base requires thread resolution.
 
 `prstatus.RenderHeld` is the rule, over the evaluator's answer and the facts
 `prstatus.Read` gathers for every reader: the anchor's own row, its in-flight
@@ -723,14 +703,8 @@ and the landing order each hand `prstatus.Read` the one store over the ledger
 (`prstatus.Over`), each over its own pass, and none of them gathers or decides
 any of it.
 
-`prstatus.Holding` is the one reader of what holds a PR through its edges, the
-human gates, the beads a person owes the next move on and the open PRs it waits
-on, and `prstatus.Read` gathers through it. It stops at an open PR, one whose
-`merge_result` is on the pending record, so a gate or a bead a person owes
-behind that PR holds that PR and not the ones that wait on it. A merge anchor
-whose PR is not open is walked as any other bead, so the question the city files
-on a PR that closed unmerged holds what waits on it. The `held:` labels count
-the gates and the beads a person owes. The board's row asks for each gate and
+`prstatus.Holding` is the one reader of what holds a PR through its edges, and
+`prstatus.Read` gathers through it. The board's row asks for each gate and
 each blocker of its own a person owes, and names any other bead in its needs as
 where the move is. `gc-helm engage` on the PR offers each, beside every other
 reason `gctk pr status --json` gives. Each
