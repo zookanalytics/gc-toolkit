@@ -170,8 +170,9 @@ const reactionSweepLong = `Slings a first reaction at each bead in the rig's sto
 decided on, highest priority first. Its one read is bd's ready set, unassigned
 and not an epic. It keeps the raw input among it: a task, bug, feature or spike
 with a description that is no workflow root, scope, spec or step, no standing
-record, feedback pattern or review lane, carries no headline, no work marker
-and no parent, has no route or arm, and carries no hold:mayor or hold:external.
+record, feedback pattern or review lane, carries no headline's time, no work
+marker and no parent, has no route or arm, and carries no hold:mayor or
+hold:external.
 It drops every bead a live run works, and a run map that does not read drops
 nothing, which it says. Each reaction goes to the rig's proactive pool whether
 or not the pool runs, and each sling applies sling's refusals again. A sling gc
