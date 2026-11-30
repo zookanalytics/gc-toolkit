@@ -140,6 +140,7 @@ func TestParkAdoptsOnlyAGateInItsOwnShape(t *testing.T) {
 		{"a human gate", fake.Bead{AwaitType: "human"}},
 		{"a timer gate", fake.Bead{AwaitType: "timer"}},
 		{"a stamped gate", fake.Bead{Metadata: map[string]string{"gc.kind": "x"}}},
+		{"a gate stamped with a cleared key", fake.Bead{Metadata: map[string]string{"gc.kind": ""}}},
 		{"a closed gate", fake.Bead{Status: "closed"}},
 		{"a task", fake.Bead{IssueType: "task"}},
 	} {

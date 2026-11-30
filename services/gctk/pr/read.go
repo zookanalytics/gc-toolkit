@@ -170,8 +170,12 @@ func readSide(l *ledger.Ledger, bead string) (side, *ledger.Record, error) {
 	if err == nil {
 		err = serr
 	}
+	merge, rebase, herr := Holds(r)
+	if err == nil {
+		err = herr
+	}
 	b := side{bead: bead, rec: rec, branch: read(record.Branch),
-		holds:    []string{read(mergeHoldKey), read(rebaseHoldKey)},
+		holds:    []string{merge, rebase},
 		assignee: strings.TrimSpace(r.Assignee()),
 		since:    read(provenanceKey),
 	}
@@ -352,7 +356,7 @@ func decideOver(b side, read *GitHubRead, why string) Answer {
 			Detail: "the bead's pending record is incomplete: it lacks " + strings.Join(b.missing, ", ")})
 	}
 	for i, name := range []string{"merge hold", "rebase hold"} {
-		if isSet(b.holds[i]) {
+		if b.holds[i] != "" {
 			store = append(store, Condition{Kind: KindHold,
 				Detail: fmt.Sprintf("a %s is set on the bead (%s)", name, b.holds[i])})
 		}

@@ -121,6 +121,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk bead disarm <bead> --reason <text>` | agent, hook | stop an armed bead from starting by itself | The other half of the arm's intent. It takes the bead's dispatch lock, so once it exits 0 no start has the bead in flight and none will send it, which is what lets a stop release the bead's holds after it. |
 | `gctk bead start-armed` | order | start each armed bead that nothing holds any more, exactly once, and retire the arm of a bead that closed or whose work another path delivered | Gas City slings only when asked. Its `cascade-nudge-on-blocker-close` order nudges the assignees of a closed bead's dependents and slings nothing ([warrants.md](warrants.md#deferred-dispatch-residual)). The start selects by `bd ready` with the flags Gas City renders for a pool's routed demand, so it sends what the pool would serve, and holds back the `waits-for` edges and waits into another store that bd cannot judge. It sends each arm once from Gas City's own records: `gc sling`'s exit 3 when a live workflow works the bead, and the token `arm:<bead>@<armed at>` on the root each start pours, which a start searches after an earlier attempt, so a pour whose run has ended is not made again. A root Gas City stamped as a failed pour is neither: it is an attempt that failed, which the start makes again under its cap on attempts. Each start runs under the bead's dispatch lock, which `arm` and `disarm` take too, and the retire of a delivered bead covers the run another path poured, which carries no token ([deferred-dispatch.md](deferred-dispatch.md#exactly-once)). |
 | `gctk bead park <bead> ("<text>" [--body <text>] \| --waiting-on <bead>)` | agent | hold everything under a bead that has not started behind one blocker that says why, and leave work in flight running | bd's defer holds the bead itself, and its children only while a date it names is in the future, and releases on that date or a person's undefer, never on a condition, and never one bead alone ([the search](../specs/tk-1tfzr71.226/gas-city-search.md#park-bds-deferred-status-and-its-gates)). A park composes bd's own gate: it files a plain gate titled with why the bead is parked and what releases it, born with its `blocks` edge, so bd holds the whole subtree, and closing the gate releases it. It adds what bd does not: it refuses a bead in flight, whose own edge would hold its merge and its close, finds the gate an earlier park filed under the same title, and says what the park holds and what it leaves running. |
+| `gctk bead hold-for-placement <bead> --reason <text>` | agent | hold a bead that exists for the operator's placement, with nothing left on it that would send it | Gas City's hold is the `hold:mayor` label, which it reads and never writes, and its convention's writer, bd's `set-state`, swaps out another hold ([the search](../specs/tk-pxbnhjl/gas-city-search.md)). bd's `--add-label` keeps the other holds, but holds the bead only while it carries no arm, route or assignee, since each of those still sends it once the hold is lifted. The verb carries the hold in every state, in one write guarded on the status and the assignee it read and made under the arm's dispatch lock: the label and its note, and the removal of the arm, the route with its session pins, the assignee, and the caller's own claim. It refuses, naming the next step, what a hold would harm: a closed bead, a bead armed for its validating closer, PR-finishing work and a landing state, a live run's work, and another agent's claim. A first reaction's held exit writes its hold through the same write. A bead filed new takes the label in its create. |
 | `gctk bead place <bead> (--under <parent> [--shift <±n>] \| --standalone) [--route <rig>/<pool>] [--on <formula>]` | agent | place a bead held for placement: its parent or none, its dispatch, then the lift of its `hold:mayor` | `gc sling` reads no hold, so a sling leaves `hold:mayor` on, and no write of Gas City's both dispatches a bead and lifts its hold ([the search](../specs/tk-1tfzr71.226/gas-city-search.md#place-gc-sling-and-the-deferred-dispatch-arm)). The verb makes the native writes in one order, each taking its exit: the route's clear, the parent, the priority, the sling or, while a wait holds the bead, the arm, then the lift with its note in one write, so a dispatch that fails leaves the bead in the queue, and a run again after a stop finishes the placement without a second run. |
 | `gctk bead takeaway <bead> <text> [--waiting-on <bead>]... [--no-wait] [--release]` | agent, hook | record the one line a bead's handling concluded and whether anything still waits on it, and with `--release` stop the bead, or send it on to a pool (`--route`) or a named agent (`--assign`) | No bd field or Gas City key holds a one-line conclusion with its writer, and no primitive takes a bead out of play whole ([the search](../specs/tk-1tfzr71.220/gas-city-search.md)). bd's guarded update, Gas City's run cancel through `run-cancel.sh`, a plain `gc sling` that pours the pool's default formula, the immediate nudge and the session list each cover one part, and the verb composes them in the order that keeps a stop safe: the arm removed first, then the headline and the release in one update guarded on the status and the assignee it read, the wait edges, the run's end, then the sling. A refused guard is read again to settle which change it met: a bead closed since keeps its disposition and takes the headline alone, and any other change leaves the bead with whoever holds it now, with nothing written. A claim a live session holds is never taken, and its holder is asked to give the bead back. A route is refused before any write while the releasing session holds a step of a run that already works the bead on the formula the route pours, because Gas City starts no second live run of a formula on a bead and the release leaves that session's own run to close its own chain ([the search](../specs/tk-1tfzr71.255/gas-city-search.md#the-live-run-a-route-meets)). Each wait is a `blocks` edge, and a headline with neither a wait nor `--no-wait` reads as a hold on prose ([component-model.md](component-model.md), I1). |
 | `gctk bead carrier <bead>` | hook | the open bead that carries a bead's work now, through the duplicates and supersedes edges its disposition wrote | bd writes such an edge when it closes a bead as a duplicate or superseded (`bd duplicate`, `bd supersede`, and the pack's disposition writer `bead-rehome.sh`), and no read of bd's or Gas City's follows a chain of them to the bead that carries the work ([the search](../specs/tk-qjdt90g.12/gas-city-search.md)). The walk is one definition, for the failure-tracker lookup in `preexisting-failure.sh` and for the trackers a pre-existing mark names. |
@@ -169,6 +170,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk dolt reclaim` | order | reclaim each store at or over the reclaim line | The reclaim line is a store's on-disk noms size of `GC_DOLT_RECLAIM_THRESHOLD_MIB`, 2048 MiB by default, the size at which Gas City's `dolt-noms-size` doctor check warns. The supervisor runs no Dolt GC, and scheduled compaction skips a store under its commit threshold ([warrants.md](warrants.md#dolt-reclaim)). |
 | `gctk doctor run --accepted <file>` | order | run gc doctor once and record the run as one event: each check that fails and since when, each the run did not measure, each the operator accepted, and each monitor order's last good run | Gas City keeps no doctor result: `gc doctor --json` prints its report and stores nothing, and the supervisor's API serves no doctor route ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)). So the verb records each run with `gc event emit` as one `gc-toolkit.doctor.ran` event, and the event log is the record. It adds what no primitive does. Each failing check carries the time it first failed and its streak, the runs in a row that measured it failing, from the previous run's event, so a reader can show only what two runs found. A run that did not complete, or did not measure a check, adds to no streak and ends none, as its help says. The checks `doctor/accepted.toml` names are marked accepted, which `[doctor]` config cannot express. Each monitor's newest `order.completed` is read from the events, because the city deletes a closed order-tracking bead. It runs `gc doctor` with no `--fix` under a deadline, and writes no bead. |
 | `gctk session progress` | order | find each pool seat that prints but has written nothing for three hours, and record them as one `gc-toolkit.seat-progress.stalled` event | Gas City's work ladder paces only a quiet pool seat, and nothing in Gas City reads a session's own writes ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#gctk-session-progress)). The verb judges each busy pool seat by its newest write as the identity its claim is assigned to, in the claim's store and the city's, from no earlier than its last wake, and writes no bead. |
+| `gctk session prompt-alert` | order | mail the escalation recipient once about each prompt a pool seat waits at that Gas City escalated the seat for, and once when the prompt clears | Gas City records each prompt a session waits at as `session.pending` and its clear as `session.pending_cleared`, and its work ladder records `work.escalated` with reason `nudge_refused` when a pool seat refuses its nudges at one, about hourly while it stays up, and nothing in Gas City mails any of them: only the dashboard and its pending read show them, to someone already looking ([warrants.md](warrants.md#prompt-alert), and [the search](../specs/tk-npkp7mk.7/gas-city-search.md)). The verb mails the escalation recipient once about each escalated prompt and notes its clear once, through `gc mail send --dedup`, and its ledger keeps each prompt whose mail is still owed, because `--dedup` suppresses a send only while the earlier message is unarchived, and core's `escalate.sh`, whose incident keys throttle by time, cannot be reached from another pack's order. orders/prompt-alert-on-escalation.toml and orders/prompt-alert-on-clear.toml run it on each escalation and each clear, so Gas City's hourly escalation is its cadence. It retires once Gas City mails its escalation recipient when it escalates a seat at a prompt. |
 | `gctk refinery next` | hook | print the one item a refinery session takes next, as the work query the session's `gc hook --claim` claims through, and leave no bead it passes over as demand that starts a session for nothing | Gas City starts an on-demand session for work assigned to it that is ready or in progress, and a session claims through its agent's `work_query`, whose default takes only work bd reads ready. The refinery takes a PR's bead past a conversation or an ask that holds only its merge, and passes over a bead whose branch another open bead writes ([the search](../specs/tk-1tfzr71.242/gas-city-search.md)). The verb is that search as the refinery's work query. It makes a bead it passes over wait on the bead that writes its branch, and puts a claim something holds back to open, so what Gas City counts as the refinery's demand is what the search takes. |
 | `gctk refinery stuck` | order | find each refinery handoff that has sat unprepared past four hours with nothing holding it, and record them as one `gc-toolkit.refinery-queue.stuck` event | Gas Town's check-refinery nudges the refinery and mails a report of the queue, and doctor's `pool-idle-routed-work` reads the routed work a pool leaves, not a refinery's assigned queue ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#gctk-refinery-stuck-and-gctk-mail-finding)). The verb reads each rig's queue at the identity of the refinery `gc agent list` names for that rig, asks `bead holds` what holds each handoff past the bound, and writes no bead. |
 | `gctk deployment report --rig <rig> [--environment <name>]` | order | report a rig's run of failed deployments to an environment as one patrol finding in its store, and clear its situation once a deployment succeeds | Gas City reads no deployment, and bd's `bd github` syncs issues alone ([the search](../specs/tk-vkio7qb/gas-city-search.md)). GitHub keeps each deployment's status, but nothing in the city reads it, so a deployment that fails is seen only by someone who opens the host. The verb reads the environment's newest deployments in one GitHub call, decides from the newest finished one, and files, notes or clears the finding through `patrol-finding.sh`, which dedups it on its key and slings its first reaction. Its text is made from the run alone, so a pass that finds nothing new only counts on the finding. |
@@ -254,9 +256,13 @@ What each noun owns:
   file it reads, `doctor/accepted.toml`, is config in the pack, and a PR the
   operator approves is the ruling on each entry.
 - **`session`:** the record of each seat-progress look, the
-  `gc-toolkit.seat-progress.stalled` event, and the shape of its payload. A
-  session's state and its title are Gas City's record and the agent's own
-  terminal.
+  `gc-toolkit.seat-progress.stalled` event, and the shape of its payload, and
+  the prompt alert's ledger, `prompt-alert.json` in the city's
+  `.gc/runtime/packs/gc-toolkit`, which keeps each escalated prompt whose alert
+  or note is still owed, with the lock every pass holds while it reads and
+  writes the ledger, `prompt-alert.lock` beside it. A session's state and its
+  title are Gas City's record and the agent's own terminal, and each prompt, its
+  clear and each escalation are Gas City's events.
 - **`refinery`:** the record of each queue look, the
   `gc-toolkit.refinery-queue.stuck` event, and the shape of its payload.
 - **`deployment`:** nothing of its own. It reads each deployment from GitHub
@@ -423,6 +429,19 @@ stated burden.
   a bead id once the city's gc carries one (tk-35lc762), and these rules go
   with it. The risk is that Gas City changes one of them first, and the lookup
   looks for a store under its old name, prefix or folder.
+- **The escalation recipient's mail.** `session prompt-alert` mails
+  `${GC_ESCALATION_RECIPIENT:-human}` and requests its turn unless it is
+  `human`, as core's escalation hook does
+  (`internal/bootstrap/packs/core/assets/scripts/escalate.sh` at
+  gastownhall/gascity 6dce31bbb6). It is re-implemented because an exec order of
+  a pack outside the gascity repository cannot run that hook: the order's env
+  names only its own pack's directory, and the hook's override search walks the
+  `.gc/system/packs` tree Gas City prunes
+  ([the search](../specs/tk-npkp7mk.7/gas-city-search.md#delivery-cores-escalatesh-its-incident-keys-and-gc_escalation_recipient)).
+  The goal is that the escalation recipient's mail goes through core's hook once
+  a pack's order can reach it, so a city's override of the hook carries this
+  alert too. The risk is that the hook's recipient or wake rule changes first,
+  and this alert keeps the old one.
 - **The run link.** `waits` tells which bead a live workflow run works from
   the input convoy its root names and the bead that convoy tracks, or from a
   classic molecule's issue variable, as `assets/scripts/run-lib.sh` defines
@@ -471,7 +490,10 @@ flowchart TB
 
 Dependencies point down the figure. A domain may ask another domain's exported
 questions, and the domains form no cycle. Only the ledger reaches the store,
-and only an adapter reaches an outside system.
+and only an adapter reaches an outside system. `services/gctk/layers_test.go`
+refuses an import that points up, and a file above the ledger that imports the
+store adapter, but for the fakes that build a store for tests and the files the
+Debt names.
 
 ## The ledger
 
@@ -479,7 +501,12 @@ Every row stands on the ledger: a verb reads and writes bead state only
 through it.
 
 The ledger is the one module that turns bead rows into typed records and back.
-Nothing outside it parses a metadata value or spells a key's name.
+Nothing outside it parses a metadata value or spells a key's name. Its record
+has no read of a key by name, and only the store adapter hands out a bead's
+row, which the layers keep below the ledger, so a reader above it reads a key
+only through the key's declaration. A reader outside gctk that reads a bead's
+row itself, such as `gc hook --claim` reading the refinery's work query, takes
+the record's metadata whole, which reads no key.
 
 - **A key is declared once, by its owner.** A domain declares each key it owns
   in its own package, as an unexported value that names the key, its type, its
@@ -879,11 +906,12 @@ why a reader must know it, and the work that retires it.
   an adapter.** `epic create` files the epic with its own `gc bd create`,
   `session title` runs `gc session rename` and `gc session submit`, and the
   rig domain runs a check's command itself.
-  `epic create` and `session title` also read beads through the store adapter,
-  around the ledger. The runtime adapter's `Runtime` (`internal/gascity`)
-  holds no session rename or submit, and the host adapter only what a copy of
-  a rig's UI needs, so the tests of these verbs stub `gc` on `PATH` or run
-  real processes, and none of these verbs is the model for a new one.
+  `epic create` also reads its parent through the store adapter, around the
+  ledger, so the layers test names `internal/cli/epic.go`. The runtime
+  adapter's `Runtime` (`internal/gascity`) holds no session rename or submit,
+  and the host adapter only what a copy of a rig's UI needs, so the tests of
+  these verbs stub `gc` on `PATH` or run real processes, and none of these
+  verbs is the model for a new one.
   tk-ssm8qns.16 puts them behind the ledger and the adapters.
 - **Readers outside the `bead` domain read the arm's keys.** The arm's record
   (`services/gctk/arm/record`) declares the arm's keys and is their one writer,
@@ -897,7 +925,11 @@ why a reader must know it, and the work that retires it.
 - **`lifecycle` writes the store through its adapter, around the ledger.** It
   is the plain write `lifecycle.sh` execs for the direct landing
   (`direct-merge-push.sh`) and `gate-ensure.sh`, which name the keys it writes,
-  so no domain declares them. tk-ssm8qns.16, which puts the
+  so no domain declares them, and the layers test names
+  `internal/cli/lifecycle.go`. It reads `merge_result` and `merged_target`
+  through `pr/record`, and it compares each key its caller names with the row
+  in the store's own terms, the text bd's listing compares and whether the row
+  has the key in any form. tk-ssm8qns.16, which puts the
   other commands that read the store around the ledger behind it, carries this
   one too.
 - **Shell still reads and clears the recommendation `reaction` owns.**

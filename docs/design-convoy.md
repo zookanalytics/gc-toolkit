@@ -139,13 +139,34 @@ child closes only once its PR's merge is verified on the integration branch, so
 the operator's approval of the design is what releases implementation, which
 then lands on the branch with no PR of its own.
 
+A design, in either shape, opens with a section written to the operator: what
+approving it does, and each call that costs something either way, with its
+other course. Approving the design's PR accepts those calls and releases the
+build. The rest of the doc is the plan the build follows. A later agent cites a
+call that section names as approved by the operator, with the design's PR, and
+anything else in the doc as the design. A review that names another direction
+sends the doc back for rework, through the review run that takes any person's
+feedback on a PR ([state-machine.md](state-machine.md#operator-feedback)). A
+reaction the operator wants to talk through is a conversation on the design's
+PR, and the PR waits to merge until that conversation closes
+([human-engagement.md](human-engagement.md#a-conversation-on-an-open-pr-holds-its-merge)).
+
+A design that shows its directions as prototypes commits them with their
+screenshots and the demo scripts that record their walkthroughs. The review's
+demo check runs while the design's PR is a draft
+(`skills/review-demo/SKILL.md`), so the review can record the walkthroughs
+from those scripts and post them on the PR. The design child keeps no clip of
+its own on the host as the only copy.
+
 **Gate 2, the subject's PR.** The subject waits on each child and on the summary
 task by `blocks` edges, and the `dispatch` step assigned it to the refinery. The
 summary task is dispatched once both children have landed, and records the
 subject's PR summary (`gctk pr summary`) from the finished branch: what the
-whole branch does, and where the finished work departs from the subject's
-description. In the same write it titles the subject with the branch's subject
-line, because the PR's title is composed from the subject's. Once it closes,
+whole branch does, where the finished work departs from the subject's
+description, and where the build left the design, with the calls the build
+made that the design left open. In the same write it titles the subject with
+the branch's subject line, because the PR's title is composed from the
+subject's. Once it closes,
 nothing the subject waits on is open. The refinery takes the subject, brings
 its branch current with the default branch, and publishes the PR from the
 integration branch into the default branch, with the summary task's account as

@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -195,8 +196,8 @@ func TestPassReadsTheBlockedSetOnceAndTakesNoWrite(t *testing.T) {
 	}
 }
 
-// A record carries the row's own fields, and renders its metadata whole as
-// the scripts render it.
+// A record carries the row's own fields, and its metadata whole for a reader
+// outside gctk.
 func TestRecordCarriesTheRowsFields(t *testing.T) {
 	s := fake.New()
 	s.Put(fake.Bead{ID: "w", Title: "a task", Status: "open", IssueType: "gate", AwaitType: "human", Assignee: "human",
@@ -213,7 +214,40 @@ func TestRecordCarriesTheRowsFields(t *testing.T) {
 		t.Errorf("record = %q %q %d %q %q %q %q %q %q", r.Title(), r.Description(), r.Priority(), r.Assignee(), r.Labels(),
 			r.AwaitType(), r.CreatedAt(), r.ClosedAt(), r.CloseReason())
 	}
-	if md := r.Rendered(); len(md) != 1 || md["gc.routed_to"] != "human" {
-		t.Errorf("rendered = %v", md)
+	if raw, err := json.Marshal(r.Metadata()); err != nil || string(raw) != `{"gc.routed_to":"human"}` || r.Metadata().IsZero() {
+		t.Errorf("metadata = %s, %v, zero %t", raw, err, r.Metadata().IsZero())
+	}
+}
+
+// A record's metadata prints each value as text, as `(.metadata[k] // "") |
+// tostring` renders it, so a row printed with it reads byte for byte as one
+// printed with those texts in a map: a false and a null print empty, and a row
+// that carries no key at all prints none.
+func TestARecordsMetadataPrintsEachValueAsText(t *testing.T) {
+	s := newTypedStore()
+	s.put(t, "m", "open", `{"s":"<x>","b":"  ","f":false,"t":true,"z":null,"n":1.50,"o":{"k":[1]}}`)
+	s.put(t, "blank", "open", `{"k":""}`)
+	s.put(t, "none", "open", `{}`)
+	got, err := New(s).Find(ByID("m", "blank", "none"))
+	if err != nil || len(got) != 3 {
+		t.Fatalf("Find = %v, %v", recordIDs(got), err)
+	}
+	type printed struct {
+		Metadata Metadata `json:"metadata,omitzero"`
+	}
+	type texts struct {
+		Metadata map[string]string `json:"metadata,omitempty"`
+	}
+	want := map[string]map[string]string{
+		"m":     {"s": "<x>", "b": "  ", "f": "", "t": "true", "z": "", "n": "1.50", "o": `{"k":[1]}`},
+		"blank": {"k": ""},
+		"none":  nil,
+	}
+	for _, r := range got {
+		gotRow, err := json.Marshal(printed{r.Metadata()})
+		wantRow, _ := json.Marshal(texts{want[r.ID]})
+		if err != nil || string(gotRow) != string(wantRow) || r.Metadata().IsZero() != (want[r.ID] == nil) {
+			t.Errorf("%s printed %s, %v, zero %t; want %s", r.ID, gotRow, err, r.Metadata().IsZero(), wantRow)
+		}
 	}
 }

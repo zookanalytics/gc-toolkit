@@ -3,6 +3,7 @@
     "name": "anchor_bead",
     "type": "string",
     "readers": [
+      "hold",
       "listing",
       "place",
       "pr",
@@ -10,7 +11,7 @@
       "reaction",
       "refinery"
     ],
-    "doc": "A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. The pr evaluator holds the PR of the bead an open bead names, until that work is filed with a blocks edge. prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, in the PR's in-flight set. The refinery's search takes a rework child before the anchor it names, and the anchor is no writer of the child's branch. The merge anchor a review, rework, finding or validation child names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
+    "doc": "A hold for placement refuses PR-finishing work, which follows its anchor and is not new work to place. A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. The pr evaluator holds the PR of the bead an open bead names, until that work is filed with a blocks edge. prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, in the PR's in-flight set. The refinery's search takes a rework child before the anchor it names, and the anchor is no writer of the child's branch. The merge anchor a review, rework, finding or validation child names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
   },
   {
     "name": "blocked_reason",
@@ -23,6 +24,14 @@
     "type": "string",
     "owner": "pr/record",
     "doc": "The source branch a work bead's change is on, which the work formula's workspace-setup writes, and the PR's branch on each ask gctk review ask files. A bead carrying it is in flight. The pr evaluator and the landing order hold a PR whose head branch is not this one, a PR's composition finds the beads whose work the branch carries by it, and a review run takes only an ask that names the branch of its PR."
+  },
+  {
+    "name": "builtin_ancestor",
+    "type": "string",
+    "readers": [
+      "session"
+    ],
+    "doc": "The built-in provider a session's provider derives from, which Gas City records on the session's bead. gctk session title reads a session's provider family from it first, as Gas City does."
   },
   {
     "name": "check_name",
@@ -336,13 +345,14 @@
     "type": "string",
     "readers": [
       "arm",
+      "hold",
       "listing",
       "place",
       "pr",
       "reaction",
       "review"
     ],
-    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A first reaction takes no bead routed anywhere, which has a dispatch path."
+    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A hold for placement clears the route of the bead it holds, so its placement alone decides where it goes. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A first reaction takes no bead routed anywhere, which has a dispatch path."
   },
   {
     "name": "gc.session_id",
@@ -470,10 +480,9 @@
     "name": "merge_hold",
     "type": "string",
     "readers": [
-      "pr",
-      "pr/prstatus"
+      "pr"
     ],
-    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a merge hold as needs-attention, with no held: value of its own."
+    "doc": "A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR, which the pr evaluator, its red-checks arm and prstatus each read through pr.Holds."
   },
   {
     "name": "merge_result",
@@ -591,13 +600,28 @@
     "doc": "The prompt-update the distiller filed for a feedback pattern ([metadata.learning]), one of the pattern's follow-ups whose landing ends a memory note's wait on the pattern."
   },
   {
+    "name": "provider",
+    "type": "string",
+    "readers": [
+      "session"
+    ],
+    "doc": "The name of the provider a session runs, which Gas City records on the session's bead. gctk session title reads a session's provider family from it when the bead records neither builtin_ancestor nor provider_kind."
+  },
+  {
+    "name": "provider_kind",
+    "type": "string",
+    "readers": [
+      "session"
+    ],
+    "doc": "The kind of provider a session runs, which Gas City records on the session's bead. gctk session title reads a session's provider family from it when the bead records no builtin_ancestor."
+  },
+  {
     "name": "rebase_hold",
     "type": "string",
     "readers": [
-      "pr",
-      "pr/prstatus"
+      "pr"
     ],
-    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR. prstatus reads a PR whose bead holds a rebase hold as needs-attention, with no held: value of its own."
+    "doc": "A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling holds the PR, which the pr evaluator, its red-checks arm and prstatus each read through pr.Holds."
   },
   {
     "name": "rejection_reason",
