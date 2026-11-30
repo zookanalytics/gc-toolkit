@@ -5,7 +5,8 @@
 #   - Every row of the pack's review-checks.toml has skills/review-<check>/,
 #     whose SKILL.md is named review-<check> and has a `## The verdict` section,
 #     and every skills/review-* directory has a row, but review-ruling, the bar
-#     the review run's rule-and-repair step loads, which is no check's.
+#     the review run's rule-and-repair step loads, and review-look, the method
+#     of the run's fresh look, which are no check's.
 #   - Every signoff.sh flag a check's verdict section names is one signoff.sh
 #     accepts, and every skill a check's skill says to load is one the pack ships.
 #     Every field signoff.sh checks a finding set for is one the correctness
@@ -138,6 +139,11 @@
 #     status, never an earlier one, says whether it is up, and no status says
 #     which commit its address serves. Its verdict says what a clip or a
 #     screenshot was recorded from, and for a preview, why.
+#   - Each gctk call in the fresh look's step, its read, its record and its
+#     post, names the scripts directory of the binding the look is poured with,
+#     since gctk runs human-gate.sh and pr-post.sh from the directory
+#     GCTK_SCRIPTS_DIR names and a look's session names none. Each call runs as
+#     the step writes it, from an environment with no scripts directory.
 #
 # Hermetic: reads this checkout and a scratch git repository; no gc, store or
 # network.
@@ -188,8 +194,9 @@ while IFS= read -r c; do
       || bad "$c: the skill it says to load, gc-toolkit.$s, ships"
   done
 done <<< "$NAMES"
-# review-ruling is the one review skill that is no check's method: the bar the
-# review run's rule-and-repair step applies, which the step loads by name.
+# review-ruling and review-look are the review skills that are no check's
+# method: the bar the review run's rule-and-repair step applies, and the method
+# of its fresh look, each loaded by name by the step that applies it.
 for d in "$ROOT"/skills/review-*/; do
   c=$(basename "$d"); c=${c#review-}
   if [ "$c" = ruling ]; then
@@ -198,6 +205,14 @@ for d in "$ROOT"/skills/review-*/; do
     grep -qF '{{binding_prefix}}review-ruling' "$ROOT/formulas/mol-pr-review.toml" \
       && ok "skills/review-ruling is the bar mol-pr-review's rule-and-repair loads" \
       || bad "skills/review-ruling is the bar mol-pr-review's rule-and-repair loads"
+    continue
+  fi
+  if [ "$c" = look ]; then
+    grep -qxF -- look <<< "$NAMES" && bad "look is no check, so the pack's index declares none" \
+      || ok "look is no check, so the pack's index declares none"
+    grep -qF '{binding_prefix}review-look' "$ROOT/formulas/mol-pr-review-look.toml" \
+      && ok "skills/review-look is the method mol-pr-review-look's step loads" \
+      || bad "skills/review-look is the method mol-pr-review-look's step loads"
     continue
   fi
   grep -qxF -- "$c" <<< "$NAMES" && ok "skills/review-$c has a row in the pack's index" \
@@ -367,8 +382,10 @@ esac
 echo "# every step an agent claims in the review run carries the untrusted-data rule"
 # A step's agent reads that step's text and never the formula's description,
 # so the rule is in each step's own text. The loop's step holds the children an
-# agent claims, and the lane's template is the step a lane's agent claims.
-python3 - "$ROOT/formulas/mol-pr-review.toml" "$ROOT/formulas/mol-pr-review-lane.toml" > "$TMP/run-regions" <<'PY'
+# agent claims, and the templates of the lane and the fresh look are the steps
+# their agents claim.
+python3 - "$ROOT/formulas/mol-pr-review.toml" "$ROOT/formulas/mol-pr-review-lane.toml" \
+  "$ROOT/formulas/mol-pr-review-look.toml" > "$TMP/run-regions" <<'PY'
 import sys, tomllib, re, json
 claimed, carrying, texts = [], [], set()
 def walk(formula, steps):
@@ -388,8 +405,9 @@ for path in sys.argv[1:]:
 print(json.dumps({'claimed': sorted(claimed), 'carrying': sorted(carrying), 'texts': sorted(texts)}))
 PY
 case "$(jq -r '.claimed | join(" ")' "$TMP/run-regions")" in
-  *'mol-pr-review-lane.'*'mol-pr-review.rule-and-repair'*'mol-pr-review.triage'*) ok "the steps read are the lane's and the loop's children" ;;
-  *) bad "the steps read are the lane's and the loop's children" "$(jq -c .claimed "$TMP/run-regions")" ;;
+  *'mol-pr-review-lane.'*'mol-pr-review-look.'*'mol-pr-review.rule-and-repair'*'mol-pr-review.triage'*)
+    ok "the steps read are the lane's, the fresh look's and the loop's children" ;;
+  *) bad "the steps read are the lane's, the fresh look's and the loop's children" "$(jq -c .claimed "$TMP/run-regions")" ;;
 esac
 eq "$(jq -r '.carrying | join(" ")' "$TMP/run-regions")" "$(jq -r '.claimed | join(" ")' "$TMP/run-regions")" \
   "review-untrusted: every step an agent claims carries it, once"
@@ -680,6 +698,41 @@ hasF "$TMP/pm.judge" '`Walk: <the person, what they were doing, and what you fou
 hasF "$TMP/pm.judge" 'The questions are the lens, not a checklist to exhaust.' "…and its questions stay a lens, not a checklist"
 awk '/^## What blocks$/ {f = 1; next} f && /^#/ {exit} f' "$PM" > "$TMP/pm.blocks"
 hasF "$TMP/pm.blocks" 'or fails a person at the moment it meets them' "a change that fails a person at the moment it meets them blocks"
+
+echo "# the fresh look's gctk calls name the bound pack's scripts directory"
+# Each call runs as the look's step writes it, compiled with the binding kit.,
+# from an environment with no scripts directory: gc answers kit's scripts-dir
+# and the step the session holds, and the city's gctk records the directory and
+# the arguments it is given.
+LK="$TMP/look-calls"
+mkdir -p "$LK/bin" "$LK/city/.gc/services/gctk/bin" "$LK/scripts"
+cat > "$LK/bin/gc" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  'kit scripts-dir') printf '%s\n' "$LK_SCRIPTS" ;;
+  'hook current --id-only') echo tk-look ;;
+  *) echo "gc: unexpected call: $*" >&2; exit 1 ;;
+esac
+STUB
+cat > "$LK/city/.gc/services/gctk/bin/gctk" <<'STUB'
+#!/usr/bin/env bash
+printf '%s|%s\n' "${GCTK_SCRIPTS_DIR:-unset}" "$*" >> "$LK_LOG"
+STUB
+chmod +x "$LK/bin/gc" "$LK/city/.gc/services/gctk/bin/gctk"
+python3 - "$ROOT/formulas/mol-pr-review-look.toml" > "$LK/calls" <<'PY'
+import sys, tomllib, re
+d = tomllib.load(open(sys.argv[1], 'rb'))
+text = d['template'][0]['description'].replace('{binding_prefix}', 'kit.')
+for m in re.finditer(r'`([^`\n]*/gctk/bin/gctk}"[^`\n]*)`', text):
+    print(m.group(1))
+PY
+while IFS= read -r call; do
+  ( cd "$TMP" && env -u GCTK_BIN -u GCTK_SCRIPTS_DIR PATH="$LK/bin:$PATH" GC_CITY_PATH="$LK/city" \
+      LK_SCRIPTS="$LK/scripts" LK_LOG="$LK/log" bash -c "$call" </dev/null ) || bad "the look's call runs: $call"
+done < "$LK/calls"
+eq "$(cat "$LK/log" 2>/dev/null)" "$(printf '%s|%s\n' "$LK/scripts" 'review look tk-look' \
+  "$LK/scripts" "review look tk-look --file <the output's file>" "$LK/scripts" 'pr answer tk-look')" \
+  "the look's read, record and post each give gctk the scripts directory of the binding it is poured with"
 
 echo "---"
 echo "$PASS passed, $FAIL failed"
