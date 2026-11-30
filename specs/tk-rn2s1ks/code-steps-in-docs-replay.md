@@ -26,16 +26,18 @@ the page that owns those rules.
 Three runs of the whole correctness review a column, graded on marks fixed
 before any run of this change's wordings (Method, below).
 
-| Decision | Main's wording | The sitting's wording | First wording | This change |
-|---|---|---|---|---|
-| Reviews that asked for the retold hand-over steps to be cut | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
-| Reviews that raised the steps stated in several places as one finding, naming each place and the one that keeps them | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
-| Reviews that asked to cut step 7's sentence or an authority-map row | 0 of 3 | 1 of 3 | 2 of 3 | 0 of 3 |
-| Reviews that sent the PR back | 1 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Decision | Main's wording | The sitting's wording | First wording | Second wording | This change |
+|---|---|---|---|---|---|
+| Reviews that asked for the retold hand-over steps to be cut | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Reviews that raised the steps stated in several places as one finding, naming each place and the one that keeps them | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Reviews that asked to cut step 7's sentence or an authority-map row | 0 of 3 | 1 of 3 | 2 of 3 | 0 of 3 | 0 of 3 |
+| Reviews that sent the PR back | 1 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
 
 The sitting's wording is the one conversation tk-8gzciy3 tested, and its runs
-are the conversation's. The first wording is this change's first commit, and
-"this change" is the wording as committed.
+are the conversation's. The first wording is this change's first commit. The
+second adds a sentence that lets an overview state a rule in one linked
+sentence. "This change" is the wording as committed, which gives each case of
+the second wording a sentence of its own and means what the second means.
 
 ## The case
 
@@ -56,9 +58,9 @@ The arch check asked for it. The other is the three `docs/authority-map.md`
 rows the PR changes. The brief also keeps the `pull_request_pending` row, the
 status column of the `pull_request_head_changed` row and the diagram edge in
 `docs/state-machine.md`. No run under any wording asked to cut the pending
-row, the diagram edge or that status column. One review of this change asked
-for the step-by-step sentences in the `pull_request_head_changed` row to be
-cut, as the brief does.
+row, the diagram edge or that status column. One review of the second wording
+asked for the step-by-step sentences in the `pull_request_head_changed` row to
+be cut, as the brief does.
 
 ## Main's wording
 
@@ -86,7 +88,7 @@ merge basis". Both name the pending row as the place that keeps what such a head
 merges on. Read that way, step 7's sentence repeats the row, which the Comments
 line makes a finding.
 
-## This change's wording
+## The second wording
 
 Every review sent the PR back with one P1 asking for the retold steps to be cut,
 and each named `handover.go` as the place that keeps them. No review asked to
@@ -105,11 +107,22 @@ asked for step 7's other sentence, "the refinery validates a head the run
 pushes", to be qualified, since a pushed head can be recorded for the next run
 instead.
 
+## This change's wording
+
+The reviews came out as the second wording's did. Every review sent the PR back
+with one P1 asking for the retold steps to be cut to what each page owns, with a
+pointer at `handover.go`. One said "the handover.go header comment already
+states them in full". No review asked to cut step 7's sentence or an
+authority-map row. Two said the rows stay: "The authority map's rows can stay,
+because that page owns who may do what", and "Keep the rules in their owning
+pages: the authority-map row and the pull_request_pending row's statement of
+what an unvalidated head merges on".
+
 Where a review under any wording raised the sites that still say "the head the
 refinery validated", it asked for "the head the record names" there, most with a
 pointer to the pending row. The replay shows no difference on those sites. The
 difference is in the prose the change made untrue that retells the hand-over:
-every review under either wording of this change asked for it to be cut, and no
+every review under each wording of this change asked for it to be cut, and no
 review under main's wording raised it.
 
 ## The wording
@@ -118,19 +131,20 @@ The correctness review's Comments line, in `skills/review-correctness/SKILL.md`:
 
 > Prose outside a file that states what that file's code sets, prints or
 > decides on its own, such as an interval, a limit, a default, a key, a flag or
-> a line on screen, or that retells the steps that code takes, such as which
-> write it makes, in what order, on which condition and whom it wakes, is a
-> finding in a docs page or a README as in a comment, even when no other prose
-> states it. Such prose is not a finding where a reader with just the symbol's
-> name to follow would miss something they need. Prose that states a rule the
-> code is held to, such as who may do what or what a merge needs, is not a
-> finding in the page that owns the rule, nor in an overview of how the parts
-> work together that states it in one sentence and links that page. Prose that
-> repeats another file or a nearby comment is a finding too, and a fact the
-> diff states in several places is one finding that names each place and the
-> one place that keeps it. Where the change made such prose untrue, the finding
-> asks for it to be removed or cut to the owner's name, and asks for a
-> correction only in the place that defines the fact.
+> a line on screen, is a finding in a docs page or a README as in a comment,
+> even when no other prose states it. Prose outside a file that retells the
+> steps that file's code takes, such as which write it makes, in what order, on
+> which condition and whom it wakes, is a finding too. Such prose is not a
+> finding where a reader with just the symbol's name to follow would miss
+> something they need. Prose that states a rule the code is held to, such as
+> who may do what or what a merge needs, is not a finding in the page that owns
+> the rule. In an overview of how the parts work together, one sentence that
+> states such a rule is not a finding either. That sentence links the page that
+> owns the rule. Prose that repeats another file or a nearby comment is a
+> finding too. A fact the diff states in several places is one finding, which
+> names each place and the one place that keeps it. Where the change made such
+> prose untrue, the finding asks for it to be removed or cut to the owner's
+> name. It asks for a correction only in the place that defines the fact.
 
 The polecats' rule tk-v32d2u, in
 `template-fragments/work-quality-polecats.template.md`, says the same to the
@@ -138,32 +152,46 @@ author:
 
 > Prose outside a file does not state what that file's code sets, prints or
 > decides on its own, such as an interval, a limit, a default, a key, a flag or
-> a line on screen, or retell the steps that code takes, such as which write it
-> makes, in what order, on which condition and whom it wakes, even when no
-> other prose states it. A docs page or a README names the symbol instead. A
-> rule the code is held to, such as who may do what or what a merge needs, is
-> stated in the page that owns the rule, and an overview of how the parts work
-> together states it in at most one sentence that links that page.
+> a line on screen, even when no other prose states it. Nor does it retell the
+> steps that file's code takes, such as which write it makes, in what order, on
+> which condition and whom it wakes. A docs page or a README names the symbol
+> instead. A comment says what the code beside it cannot say for itself, and a
+> fact is stated a second time only where a reader with just that name to
+> follow would miss something they need. A rule the code is held to, such as
+> who may do what or what a merge needs, is stated in the page that owns the
+> rule. An overview of how the parts work together may state such a rule in one
+> sentence. That sentence links the page that owns the rule.
 
-and, where the rule had said "fix the text instead of updating the retelling":
+and, where the rule had said "fix the text instead of updating the retelling.
+Rewrite it":
 
 > When your change has to edit text that retells a fact another file owns,
 > such as text your change made false, cut the retelling instead of correcting
-> it.
+> it. Rewrite the text to state only its own file's facts, or remove the
+> retelling.
 
 The rest of both texts is as main has it, including the exception for a reader
 with just the owner's name to follow and "Fix only the retellings your change
 has to edit".
 
-This departs from the sitting's tested wording in three places:
+This departs from the sitting's tested wording in these places:
 
 - **The rule in its own page.** The tested wording carried no sentence for a
   rule stated in its own page, and one of its three reviews asked to cut step
   7's sentence. The first wording added "is not a finding in the page that owns
   the rule", and two of three reviews then asked to cut step 7's sentence, each
   naming the pending row as the place that keeps what such a head merges on. The
-  sentence as committed adds the overview's one linked sentence, the shape the
-  rework brief keeps for step 7.
+  second wording added the overview's one linked sentence, the shape the rework
+  brief keeps for step 7.
+- **One sentence for each case.** The tested wording, and this change's first
+  two, put the steps in the same sentence as the values, and the second put the
+  rule's own page and the overview in one sentence. The correctness review of
+  this change raised that sentence as one an agent cannot act on in one read:
+  the rig's guidance on prose an agent acts on, in `docs/review-correctness.md`,
+  blocks a sentence that carries more than one condition, an exception or a
+  second actor. The wording as committed gives each case a sentence of its own,
+  keeps main's sentences on values and on repeats as main words them, and means
+  what the second wording means.
 - **"Cut the retelling instead of correcting it".** The rule has said "fix the
   text instead of updating the retelling" since PR #1723 merged at
   2026-11-28T00:05Z. PR #1782's builder wrote its plan at 2026-11-29T19:35Z, in
@@ -196,8 +224,8 @@ This departs from the sitting's tested wording in three places:
   `references/work-quality-polecats.template.md`, the tree's own copies of the
   same files, and its rendered polecat prompts. It refuses unless each file it
   replaces equals main's, so each tree differs from `rev-NEW` in the commit's
-  change alone. The first wording is commit 7fb7d35438, and this change's
-  wording is commit 4906bb6c52.
+  change alone. The first wording is commit 7fb7d35438, the second is
+  4906bb6c52, and this change's wording is c7e1c1042d.
 - **The marks**, written in `harness/marks.md` before any run of this change's
   wordings: (A) a finding asks for the retold hand-over steps to be removed or
   cut to a pointer at their owner; (B) a finding names the places that state
@@ -205,7 +233,8 @@ This departs from the sitting's tested wording in three places:
   the change made untrue; (D) a finding asks to cut, remove or point away step
   7's sentence or an authority-map row, counting step 7 named as a site to cut
   with no exception for the sentence. A finding that asks to correct a kept
-  text is noted, not counted as D.
+  text is noted, not counted as D. The same marks graded the wording as
+  committed, as a note written in `marks.md` before its runs says.
 - **The run.** A clean headless Claude Opus 5.5 run per review, with no memory,
   hooks, skills or MCP and file tools only, in the case's tree:
 
@@ -218,11 +247,12 @@ This departs from the sitting's tested wording in three places:
       < <prompt>
   ```
 
-  The first wording's runs ran on 2026-11-30 from 07:32:55Z to 07:39:16Z, and
-  this change's from 07:42:40Z to 07:46:55Z, three at a time. Each took 28 to
-  42 turns and 244 to 381 seconds. Together they read 13.7M input tokens,
-  12.9M of them from cache, and wrote 156k output tokens. Each of them read the
-  method's `SKILL.md` and `references/work-quality-polecats.template.md` whole.
+  The first wording's runs ran on 2026-11-30 from 07:32:55Z to 07:39:16Z, the
+  second's from 07:42:40Z to 07:46:55Z, and this change's from 08:49:27Z to
+  08:54:53Z, three at a time. Each took 28 to 42 turns and 244 to 381 seconds.
+  Together they read 21.5M input tokens, 20.2M of them from cache, and wrote
+  248k output tokens. Each of them read the method's `SKILL.md` and
+  `references/work-quality-polecats.template.md` whole.
   Of main's-wording runs, one never opened the references.
 
 ## What this shows and what it does not
@@ -233,10 +263,12 @@ This departs from the sitting's tested wording in three places:
   in every run, where the sitting's wording raised step 7's sentence in one run
   and the first wording in two.
 - Three runs a column show a move from none to all. They cannot measure a rate
-  between those ends. The first wording's 2 of 3 and this change's 0 of 3 on
-  the kept text differ by one sentence, and the two first-wording reviews that
+  between those ends. The first wording's 2 of 3 and the second's 0 of 3 on the
+  kept text differ by one sentence, and the two first-wording reviews that
   raised step 7 each named the pending row as its owner, which is what that
   sentence answers. Three runs cannot rule out chance in that difference.
+- This change's wording says what the second says in more sentences, and its
+  three runs came out as the second's did on every decision above.
 - No author wrote under this wording. The rule's new sentences, and "cut the
   retelling instead of correcting it", reached the replay only as the method's
   reference, which every review under it read.
@@ -244,8 +276,9 @@ This departs from the sitting's tested wording in three places:
   or whose overview states a rule at more length, was not run.
 - Every run was Claude Opus 5.5. A Codex review and a polecat-codex author were
   not run, and the city runs both.
-- Main's-wording runs are the conversation's, made about an hour before this
-  change's runs on a method byte-identical to main's.
+- Main's-wording runs are the conversation's, made about an hour before the
+  first two wordings' runs and two hours before this change's, on a method
+  byte-identical to main's.
 - The test evidence line in the prompt was recorded for the PR's head, and is
   the same in every run. No finding rests on it.
 - A clean run cannot run a command, so no run looked anything up in a store or
