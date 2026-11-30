@@ -114,7 +114,7 @@ a PR whole. A record:
     lags the branch, so nothing is sent back until the watch saves the head.
     Any other tip goes back as the head the branch holds, and a fetch or a
     read that fails sends nothing back until the next run
-  - merged at the validated head, with the merge commit on the freshly fetched
+  - merged at the record's head, with the merge commit on the freshly fetched
     target: mr_merged, and the bead closes
   - closed unmerged, merged at another head, or no longer the PR the record
     names: an exception, kept blocked behind a human gate keyed by its value
