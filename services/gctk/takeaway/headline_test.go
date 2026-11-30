@@ -55,3 +55,21 @@ func TestAReleaseNeedsThePacksScripts(t *testing.T) {
 		t.Errorf("a headline with no scripts directory exits %d (%v)", code, err)
 	}
 }
+
+// The headline's own update stamps its time on the bead, beside the note that
+// names the same time, so the bead keeps a mark that it was handled once Gas
+// City collects the run that wrote it (STAMP). A refused headline stamps
+// nothing.
+func TestTheHeadlineStampsItsTimeOnTheBead(t *testing.T) {
+	w := newWorld(t)
+	if code, _, err := w.take(Request{Bead: "tk-a", Text: "held for review", NoWait: true}); code != 0 {
+		t.Fatalf("(STAMP) a headline exits %d (%v)", code, err)
+	}
+	if b := w.row("tk-a"); b.Metadata["gc.takeaway_at"] != stamp || b.Notes != Note("host", stamp, "held for review") {
+		t.Errorf("(STAMP) the bead carries gc.takeaway_at %q and notes %q, want %s beside its note", b.Metadata["gc.takeaway_at"], b.Notes, stamp)
+	}
+	w = newWorld(t)
+	if code, _, _ := w.take(Request{Bead: "tk-a", Text: strings.Repeat("x", lifecycle.TakeawayMax+1)}); code != 2 || w.row("tk-a").Metadata["gc.takeaway_at"] != "" {
+		t.Errorf("(STAMP) a refused headline exits %d and stamps %q", code, w.row("tk-a").Metadata["gc.takeaway_at"])
+	}
+}

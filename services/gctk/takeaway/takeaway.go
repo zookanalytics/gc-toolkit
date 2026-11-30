@@ -1,7 +1,7 @@
 // Package takeaway is a bead's takeaway: the one-line headline its handling
 // concluded, which `gctk bead takeaway` appends to the bead's notes with who
-// wrote it and when, in one update, and the waits it names, each written as a
-// blocks edge after it. With --release the same update takes the bead out of
+// wrote it and when, in one update that also stamps the headline's time on the
+// bead, and the waits it names, each written as a blocks edge after it. With --release the same update takes the bead out of
 // play, and the verb removes its arm first and ends the run beneath it after,
 // so a release stops the bead or sends it on to a pool or a named agent.
 //
@@ -32,6 +32,17 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
+
+// atKey is the one key a headline leaves on the bead: its time, the lasting
+// mark that the bead was handled, since Gas City collects a run's closed root
+// (docs/warrants.md, Handled mark).
+var atKey = ledger.Declare("gc.takeaway_at", ledger.String,
+	"When the bead's headline was written, RFC 3339 UTC to the second, stamped in the update that appends "+
+		"the headline to the notes. The first reaction's sweep passes over a bead that carries it, as one "+
+		"already handled.")
+
+// At is the reading face of when a bead's headline was written.
+var At = atKey.View()
 
 // Request is one takeaway on Bead: the headline Text, the writer By names,
 // host when it names none, and the beads the bead waits on, or NoWait when
@@ -561,13 +572,15 @@ func (r *take) write() (string, error) {
 }
 
 // update is the one update: the headline appended to the bead's notes under a
-// heading that names its writer and its time, and for a release the park,
-// guarded by the status and the assignee the release read. The park reopens
-// the bead and assigns it to the named agent or to nobody, clears Gas City's
-// route and session pins, and lifts hold:mayor from a bead it sends on.
+// heading that names its writer and its time, that time stamped on the bead,
+// and for a release the park, guarded by the status and the assignee the
+// release read. The park reopens the bead and assigns it to the named agent or
+// to nobody, clears Gas City's route and session pins, and lifts hold:mayor
+// from a bead it sends on.
 func (r *take) update(at string, release bool) *ledger.Write {
 	w := r.t.Ledger.Write(r.bead)
 	w.Note(Note(r.by, at, r.text))
+	atKey.Set(w, at)
 	if release {
 		w.Guard(r.status, r.assignee)
 		w.Status("open")

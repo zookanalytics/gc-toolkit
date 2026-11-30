@@ -1104,13 +1104,16 @@ keys = [
   "gc.ruling", "gc.folded_into", "gc.handback", "gc.handback_at",
   "gc.ruling_consequence",
 ]
-# gc.takeaway / _at / _by — RETIRED. A bead's headline, when it was written and
-#   who wrote it. gctk bead takeaway, and gctk reaction dispose through it,
-#   append the headline to the bead's notes under a heading that names its
-#   writer and its time, so nothing writes the keys. liveness-recheck.sh, which
-#   the deletion plan retires, still reads gc.takeaway and gc.takeaway_at into
-#   its recorded bucket. Registered so that residue on a pre-retirement bead
-#   reads as known, not as a stray.
+# gc.takeaway / _by — RETIRED. A bead's headline and who wrote it. gctk bead
+#   takeaway, and gctk reaction dispose through it, append the headline to the
+#   bead's notes under a heading that names its writer and its time, so nothing
+#   writes the keys. liveness-recheck.sh, which the deletion plan retires,
+#   still reads gc.takeaway into its recorded bucket. Registered so that
+#   residue on a pre-retirement bead reads as known, not as a stray.
+# gc.takeaway_at — when the bead's headline was written. The takeaway package
+#   declares it and stamps it in each headline's update, and the first
+#   reaction's sweep passes over a bead that carries it (docs/warrants.md,
+#   Handled mark). liveness-recheck.sh reads it too.
 # gc.takeaway_settled — RETIRED. `1` where the headline's writer said nothing
 #   waited on the bead. Nothing writes or reads it. Registered so that residue
 #   on a pre-retirement bead reads as known, not as a stray.

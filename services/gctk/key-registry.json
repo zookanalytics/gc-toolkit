@@ -382,6 +382,12 @@
     "doc": "The formula step a step bead carries out, as \u003cformula\u003e.\u003cstep\u003e. A live run with an open step whose ref ends in .load-context has not passed load-context. A review run's step's place in its formula. Its last part names the step, triage, rule-and-repair or lane, which says the output the step writes. A first reaction takes no bead that names the step it carries out."
   },
   {
+    "name": "gc.takeaway_at",
+    "type": "string",
+    "owner": "takeaway",
+    "doc": "When the bead's headline was written, RFC 3339 UTC to the second, stamped in the update that appends the headline to the notes. The first reaction's sweep passes over a bead that carries it, as one already handled."
+  },
+  {
     "name": "gc.var.branch",
     "type": "string",
     "readers": [
