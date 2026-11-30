@@ -111,10 +111,15 @@ finding, raised under the angle that names its cause.
 - **Readiness** — back-compat and migration, fail-closed where fail-closed
   was intended, docs the change just made false.
 - **Comments** — a comment carries the code's non-obvious why. Narration of
-  the change belongs in the commit message, and a fact is stated once, where
-  it is defined, so prose that repeats another file or a nearby comment is a
-  finding, in a docs page as in a comment. When a comment is long, ask whether
-  the code is complex or the comment is making a simple thing look complex.
+  the change belongs in the commit message. A fact is stated once, where it
+  is defined. Prose outside a file that states what that file's code sets,
+  prints or decides on its own, such as an interval, a limit, a default, a
+  key, a flag or a line on screen, is a finding in a docs page or a README as
+  in a comment, even when no other prose states it. Such prose is not a
+  finding where a reader with just the symbol's name to follow would miss
+  something they need. Prose that repeats another file or a nearby comment is
+  a finding too. When a comment is long, ask whether the code is complex or
+  the comment is making a simple thing look complex.
 - **The PR as published** — the PR's summary is where the merge is decided, so
   it accounts for the whole diff you read, and its title names what the diff
   does, by the skill `gc-toolkit.commit-conventions`. A summary that does not

@@ -1,6 +1,6 @@
 ---
 name: Human engagement — gc-toolkit's subject, human gate and conversation model
-description: gc-toolkit's own model for engaging a person — the subject, the human gate and the conversation, how a gate reaches the operator, the way in through Engage, how a conversation starts, how a sitting claims, holds, answers, edits a change and ends, Accept, how a parked subject comes back, how a po sitting opens, the helm board, and the ground the pack builds itself. A pack convention; the Gas City primitives it rides are gascity/human-engagement.md.
+description: gc-toolkit's own model for engaging a person — the subject, the human gate and the conversation, how a gate reaches the operator, how a stuck prompt reaches a person, the way in through Engage, how a conversation starts, how a sitting claims, holds, answers, edits a change and ends, Accept, how a parked subject comes back, how a po sitting opens, the helm board, and the ground the pack builds itself. A pack convention; the Gas City primitives it rides are gascity/human-engagement.md.
 ---
 
 # Human engagement
@@ -165,16 +165,31 @@ renudge-stale-human-gates mails it again while the gate stays open. Both
 address the gate's assignee, then `gc.deferred_assignee`, then
 `$GC_ESCALATION_RECIPIENT`, which defaults to the `human` mailbox
 ([gascity/human-engagement.md](gascity/human-engagement.md#human-gates-and-the-orders-that-surface-them)).
-The operator of this city reads the board, not mail, so the town's `city.toml`
-disables the renudge order, and the creation notice is a record in an unread
-mailbox rather than the reach. A city whose operator reads mail keeps both, and
-every gate the pack files reaches that operator through them unchanged.
+The town's `city.toml` disables both, so in this city neither mails a gate. A
+city that keeps them mails every gate the pack files to its addressee through
+them unchanged.
 
 **The board is the reach.** The helm board draws each open human gate as a
 question, and lists the gate and each bead it holds as waiting on the operator,
 until the gate is cleared, its filer withdraws it, or, for the gate that put a
 recommendation to the operator, Accept clears it. Nothing re-mails, and no session claims a gate, so a gate a sitting is
 discussing is still open and unassigned until the sitting answers it.
+
+## How a stuck prompt reaches a person
+
+A pool seat that waits at a prompt for a person, a permission prompt or a
+question, is a pending interaction
+([gascity/human-engagement.md](gascity/human-engagement.md#where-a-question-surfaces)).
+Gas City's work ladder holds back the seat's nudges while it waits and
+escalates the seat about hourly. The prompt-alert orders turn that escalation
+into mail to `$GC_ESCALATION_RECIPIENT`, by default the `human` mailbox, and
+to no other: one alert per prompt, then one note when the prompt clears
+(`gctk session prompt-alert --help` states the rule). The pack's mayor reads
+`human` with the operator in the sittings they open with it (*A mayor
+sitting*, below), so the alert reaches the operator at their next sitting with
+the mayor. Nothing in the pack answers or refuses the prompt, so a person
+decides it. The ladder escalates pool seats alone, so a named session at a
+prompt, such as a sitting waiting on the operator, is not alerted.
 
 ## The way in
 
@@ -213,8 +228,8 @@ for a po that has never run. The session is the one the city's agent roster
 for, or several, is not listed. When the roster cannot be read, the page lists
 no seat and says the seats did not read, and the other pages still list. A
 suspended rig's po reads rig suspended, since Gas City starts no session in a
-suspended rig, and the page says why it cannot start and how to resume the rig. The page reads the city again every ten seconds
-while it is on screen. ↑/↓ pick a seat, a line says what Enter does for it, and
+suspended rig, and the page says why it cannot start and how to resume the rig.
+↑/↓ pick a seat, a line says what Enter does for it, and
 Enter leaves the terminal and then runs the seat's command, `gc-helm mechanik`,
 `gc-helm mayor` or `gc-helm po --rig <name>`, as the form runs a
 conversation's attach. So all the command prints stays on the terminal and its
@@ -711,7 +726,8 @@ shows the bind finds its sitting and reads starting from the moment
 the bind lands. Each row says whether a terminal is attached to the
 sitting. `gc-helm attach` opens the conversation form on that list, those no
 terminal is attached to first, by readiness and then newest first, and reads it
-again every ten seconds while it is on screen. What is picked is a
+again as `refreshCity` in `services/helm/internal/form/model.go` schedules. What
+is picked is a
 conversation, so a read that re-sorts the list keeps it picked, and one that
 leaves the list leaves nothing picked until ↑/↓ picks again. A list longer than
 the terminal shows the page the pick is on, and a last line counts the rows
@@ -837,10 +853,10 @@ claimed and the session stays, because the converse templates keep
 and writes what the operator owes as the subject's headline,
 `holding — <the one decision needed>`. The headline names the gate that holds
 the subject with `--waiting-on`, or says `--no-wait` when nothing holds it but
-the conversation, so `doctor/check-wait-is-an-edge` never reads an unedged
-hold. On an open PR's anchor that wait is the conversation itself, whose edge
-holds the merge, and a review or rework of an open PR waits on nothing the
-conversation adds, because the edge holds the anchor and not the subject. The
+the conversation, so the headline is never a hold on prose. On an open PR's
+anchor that wait is the conversation itself, whose edge holds the merge, and a
+review or rework of an open PR waits on nothing the conversation adds, because
+the edge holds the anchor and not the subject. The
 gates the conversation replies to stay open and owed. When something else must
 wait for the answer and no gate the conversation replies to holds it, as when
 a pre-open anchor's PR must not open before the operator rules, the sitting
@@ -1336,8 +1352,8 @@ as a hold unless its writer stamped that key beside it.
 
 Everywhere else a takeaway carries its wait as an edge: `--waiting-on` for
 work a pool owes, a human gate for what a person owes. A headline written with
-neither the edge nor the flag is a subject parked on a sentence, and
-`doctor/check-wait-is-an-edge` reports it. No agent in the pack writes a
+neither the edge nor the flag is a subject parked on a sentence, which sits
+until someone notices. No agent in the pack writes a
 `triage.hold`; the liveness sweep's disposition menu offers a human gate in its
 place.
 
@@ -1613,7 +1629,7 @@ A live sitting is attached to as it stands. Any other seat, one whose sitting
 ended, one whose sitting slept once its idle limit passed (`sleep_after_idle`)
 or one with no session yet, is started by the city's controller: the attach
 asks for the start, waits for the session to run and then attaches. The start
-gives the po its prompt as its first message, and because the po wakes fresh
+gives the po its prompt, and because the po wakes fresh
 (`wake_mode = "fresh"`), it opens a new conversation, so a sitting that slept
 comes back as a new one. A po still ending its last sitting is attached as it
 ends until the controller begins to stop it. While that stop runs, the attach

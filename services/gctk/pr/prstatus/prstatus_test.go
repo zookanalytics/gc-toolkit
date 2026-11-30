@@ -1,9 +1,13 @@
 package prstatus
 
 import (
+	"fmt"
+	"maps"
 	"slices"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
@@ -115,21 +119,33 @@ func TestOwnAttention(t *testing.T) {
 	}
 }
 
-// isSet mirrors the shell is_set: null and false arrive empty through
-// `(v // "") | tostring`, and the string spellings of an unset flag read as
-// unset too. A merge_hold carrying one of those must NOT read as a hold.
-func TestIsSetMatchesTheShellTruthiness(t *testing.T) {
-	for _, v := range []string{"", "false", "False", "FALSE", "0", "null"} {
-		if isSet(v) {
-			t.Errorf("isSet(%q) = true, want false (unset spelling)", v)
-		}
-		if got := Derive(Facts{MergeHold: v}); got != NeedsReview {
-			t.Errorf("merge_hold=%q derived %q, want needs-review (not a hold)", v, got)
+// A row's holds read through the pr domain's one reading of a hold
+// (pr.Holds): a blank text and the spellings of an unset flag read as no hold,
+// as lifecycle/lifecycle.toml's [metadata.holds] reads them, so a merge_hold
+// carrying one of those does NOT hold the PR, and any other value does.
+func TestRowFactsReadAHoldThroughItsOneReading(t *testing.T) {
+	type spelling struct {
+		key, value string
+		holds      bool
+	}
+	s := fake.New()
+	want := map[string]spelling{}
+	for _, key := range []string{"merge_hold", "rebase_hold"} {
+		for i, v := range []string{"", "  ", "false", "False", "FALSE", "0", "null", "true", "held", "1", "yes", "anything"} {
+			id := fmt.Sprintf("tk-%s-%d", key, i)
+			s.Put(fake.Bead{ID: id, Status: "open", IssueType: "task", Metadata: map[string]string{key: v}})
+			want[id] = spelling{key: key, value: v, holds: i >= 7}
 		}
 	}
-	for _, v := range []string{"true", "held", "1", "yes", "anything"} {
-		if !isSet(v) {
-			t.Errorf("isSet(%q) = false, want true (a set value)", v)
+	rows, err := ledger.New(s).Find(ledger.ByID(slices.Collect(maps.Keys(want))...))
+	if err != nil || len(rows) != len(want) {
+		t.Fatalf("Find = %d rows, %v", len(rows), err)
+	}
+	for _, r := range rows {
+		w, f := want[r.ID], RowFacts(r)
+		held := f.MergeHold != "" || f.RebaseHold != ""
+		if wantState := map[bool]State{true: NeedsAttention, false: NeedsReview}[w.holds]; held != w.holds || Derive(f) != wantState {
+			t.Errorf("%s=%q read as hold %q/%q, derived %q; want a hold %t and %q", w.key, w.value, f.MergeHold, f.RebaseHold, Derive(f), w.holds, wantState)
 		}
 	}
 }

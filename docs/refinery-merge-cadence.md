@@ -9,8 +9,8 @@ The merge side of the anchor lifecycle is driven by orders, never by an agent.
 The PR watch saves GitHub's side of each PR the city owns
 ([The PR watch](#the-pr-watch)), and the landing order merges each PR on the
 pending record and takes each person's post on it, its red checks and its
-conflicts as work ([The landing order](#the-landing-order)). Each order's
-liveness is the doctor check `check-cadence-live`'s.
+conflicts as work ([The landing order](#the-landing-order)). Gas City's doctor
+check `order-firing-current` reports an order that stops firing.
 
 ## Scope
 
@@ -23,7 +23,7 @@ guarantees the arrangement depends on.
 which land, publish, park or send work back, live in
 `formulas/mol-refinery-patrol.toml` and the scripts each step calls, and are not
 driven by either order. The witness patrol's `check-refinery` step watches
-that patrol's queue for a hand-off gone stuck.
+the refinery's queue for a hand-off gone stuck.
 
 ## The PR watch
 
@@ -38,9 +38,10 @@ reads each of those PRs in full every hour and saves each one that differs from
 the read saved on its bead, which catches within the hour the few changes no
 cheap sign shows, and clears the city's labels off the PRs no live bead owns
 (the net, below). The two are the first of the PR's two loops: they keep each
-PR's saved read current, and the landing order, the second, finds and does its
-work from that read and the store, reading GitHub first only for a merge,
-which has the one-PR update re-read the PR in full
+PR's saved read current, and the landing order, the second, finds its work
+from that read and the store, reading GitHub first for a merge, which has the
+one-PR update re-read the PR in full, and for the gate of an approved PR GitHub
+holds back, which reads the PR's base
 ([The landing order](#the-landing-order)).
 
 These two orders and the landing order run at their set intervals, `pr-poll`
@@ -179,16 +180,15 @@ pass.
 PRs the beads own ([The landing order](#the-landing-order)), and nothing holds
 a PR no live bead owns for it, such as one whose bead closed. So each pass of
 the net searches the rig's own repository, the one its clone's origin names,
-for the PRs that carry a `status:` or `held:` label the labels' writer names:
+for the PRs that carry a `status:` or `held:` label the city names:
 `search(type: ISSUE)` over `repo:<owner>/<name> is:pr label:"status:
 working",...`, 100 PRs a page for 1 point. It reads on a page at a time until
 it has found 20 PRs that no live bead owns or the results end, so a page that
-holds only owned PRs hides none behind it, and has the writer,
-`pr-status-label.sh clear`, take the city's labels off each. It takes them in a
-shuffled order, so a PR whose clear is slow or keeps failing holds no other
-back, and starts none past its 3 minutes. The writer reads each PR's labels
-itself first. A clear that does not land fails the pass, and the next pass's
-search finds the PR again. At 20 a pass and a pass an hour, the net clears
+holds only owned PRs hides none behind it, and takes the city's labels off
+each, reading the PR's labels first. It takes them in a shuffled order, so a
+PR whose clear is slow or keeps failing holds no other back, and starts none
+past its 3 minutes. A clear that does not land fails the pass, and the next
+pass's search finds the PR again. At 20 a pass and a pass an hour, the net clears
 about 20 such PRs an hour in a rig's repository, so the 586 PRs in gc-toolkit's
 that carried the city's labels with no live bead owning them on 2026-11-20 take
 about 30 hours to clear, each removal showing in that PR's timeline.
@@ -223,10 +223,11 @@ other reader of GitHub in the city, such as the agents' own `gh` calls. A pass o
 point for each 50 PRs a rig owns, and a rig that owns none asks nothing, so it
 costs 60 points an hour for each rig that owns a PR. A pass of the net costs 1
 or 2 points for each 10 owned PRs, more for a PR whose lists run past a page,
-and 1 point for each page of its label search, once an hour. The landing order
-reads GitHub to learn nothing: a run in which no record owes an act asks
-GitHub nothing, and a merge's re-read costs about 5 points
-([The landing order](#the-landing-order)). So a change to a PR costs about 2
+and 1 point for each page of its label search, once an hour. A run of the
+landing order in which no record owes an act asks GitHub nothing, a merge's
+re-read costs about 5 points, and the read of the base of a PR GitHub holds
+back, once for each gate it files, costs two REST requests and up to three
+points ([The landing order](#the-landing-order)). So a change to a PR costs about 2
 points, the one-PR update that saves it, and each merge about 5 more.
 
 On 2026-11-22 the city's account had 20 open PRs, in all 6 of its rigs. Before
@@ -269,7 +270,7 @@ from a fresh read of its bead, before the act. A record whose bead holds no
 saved read of its PR, as before the watch's first pass over it, waits for the
 watch's next pass, which reads such a PR whole.
 
-Only the merge checks GitHub before it acts. A merge made in error puts work on
+The merge checks GitHub before it acts. A merge made in error puts work on
 the target, which no run takes back, and GitHub refuses on its own what else
 could go wrong with it: a merge pinned to a head that moved, one an approval or
 a required check does not cover, and a write by an account without the access.
@@ -282,7 +283,9 @@ merge holds it,
 which the GitHub intake's design relies on, and a ruling that lands during the
 re-read is read by the decision under the lock. A re-read that finds the PR
 not ready leaves the saved read corrected, so the next run finds no merge to
-check. Every other act reads of GitHub only what it changes: a withdrawal
+check. The gate for an approved PR GitHub holds back reads what the PR's base
+asks of the merge before it files, since the saved read holds only the PR's
+own side (below). Every other act reads of GitHub only what it changes: a withdrawal
 reads the reviews it dismisses and their threads (below), a send-back and a
 landing fetch the branch they judge, and a label write leaves the PR's labels
 to their writer, which reads them itself. An exception, a ready transition, a
@@ -298,7 +301,7 @@ So a run reads the store six times whatever its records: the marked records,
 every live bead, the beads that carry a ruling's disposition, in one read the
 closed beads their blocks edges name, the store's blocked set, and the closed
 beads the waits name. It reads GitHub only for a merge's re-read, about 5
-points, and for what an act changes. Measured on 2026-11-22, read-only on the
+points, for the base of a PR whose gate it files, and for what an act changes. Measured on 2026-11-22, read-only on the
 gc-toolkit rig's store, with 10 records, 796 live beads and the saved reads in
 the shape the PR watch saves, a run in which no record owed an act took 2.1 to
 2.3 seconds, read the store six times and read GitHub not at all, and its
@@ -392,10 +395,17 @@ created last that holds one for it, a skip aside. The city re-runs no check and
 restarts none, so a check that failed for a cause no code change fixes, or that
 never starts, waits for a person.
 
-- Once the merge's rule for required checks reads every required check passed
-  at the head, it withdraws each red-check gate open on the bead, `pr-fix-unmoved.<n>`, `pr-fix-capped.<n>`,
-  `pr-fix-noncode.<n>` and `pr-check-unreported.<n>` for PR number `<n>`, as
-  moot (`human-gate.sh --retract`), whatever holds the bead.
+- Once GitHub reads the PR `CLEAN` or `UNSTABLE`, which leaves nothing the
+  base requires unmet, it withdraws each red-check gate open on the bead,
+  `pr-fix-unmoved.<n>`, `pr-fix-capped.<n>`, `pr-fix-noncode.<n>`,
+  `pr-check-unreported.<n>` and `pr-merge-blocked.<n>` for PR number `<n>`, as
+  moot (`human-gate.sh --retract`), whatever holds the bead, a `pr-fix` gate
+  only while no required check's newest result failed, since such a result
+  files it. A `pr-fix` gate is also withdrawn once the merge's rule for
+  required checks reads every required check passed at the head. A PR that
+  merges or closes has its red-check gates withdrawn by its record's act,
+  before the bead closes or its exception is recorded, since bd refuses to
+  close a bead a live gate holds.
 - Every other step waits for the record to be pending at the head the
   refinery validated, and for nothing to hold the bead: a merge or rebase hold
   set by hand, or an open human gate. A conversation on the PR holds only its
@@ -418,12 +428,27 @@ never starts, waits for a person.
   action or went stale files `pr-fix-noncode.<n>`, only on an approved PR. An
   unapproved PR waits for its review.
 - An approved PR whose review passed at the head, which GitHub reads
-  `BLOCKED` with no required check reported there but a skip, behind a check
-  suite that has stayed queued with no check runs for ten minutes since GitHub
-  created it, files `pr-check-unreported.<n>`.
+  `BLOCKED` with no required check failing, no ask open on its bead, no post
+  or thread on it waiting on the city, and nothing at its head still running,
+  gets the one step that reads GitHub first. A check suite that has held no
+  check run for ten minutes since GitHub created it counts as one that never
+  starts, and a commit status still pending as running. The act reads the
+  base's rules and its legacy protection, and, where the gate needs them, the
+  commit statuses at the head, the OAuth scopes of the city's token and the
+  workflow files the merge GitHub tested would write. A check the base
+  requires with no run at the head, where a skipped run counts as one, since
+  GitHub counts it as passing, files `pr-check-unreported.<n>`, which names a
+  check suite queued with no check runs only when its app is the one the base
+  names for that check. Otherwise
+  it files `pr-merge-blocked.<n>`, naming what else holds the merge: a
+  required commit status that failed, a review decision other than an
+  approval, review threads a rule requires resolved, or a merge that would
+  write a workflow file no branch holds with a token that lacks GitHub's
+  `workflow` scope, which GitHub refuses. When it finds none of them, the gate
+  says so, names what it checked, and asks for no restart of the checks.
 
-Each gate's message says what the person can do, and that the gate is
-withdrawn once every required check passes at the head. The act takes its
+Each gate's message says what the person can do, and when the gate is
+withdrawn. The act takes its
 place in the shuffled order, under the same 45 and 30 seconds, and its line's
 action names its step: `asked`, `gated` or `withdrawn`. A step that does not
 complete, such as a gate that did not file, records nothing, the next run
@@ -559,13 +584,14 @@ run.
 what the store derives, for every PR the rig's live beads own
 ([state-machine.md](state-machine.md#the-status-label-github-projection)). For
 each owned PR whose bead holds the PR watch's read of it, it compares the labels
-of the writer's that the read saved with the ones the store derives, as `gctk
-pr status` derives them over the run's own listing: the PR's status and held
+the city names that the read saved with the ones the store derives, as `gctk
+pr status` derives them, over the run's own listing: the PR's status and held
 values while it is open, and none once it merged or closed. Where they differ,
-it has the labels' one writer, `pr-status-label.sh`, write them, reading
-nothing of the PR first, `reconcile` on a PR the saved read shows open and
-`clear` on one it shows merged or closed, handing it no labels, so the writer
-reads the PR's labels itself. A label is a view of the saved read and the
+it writes the labels it derived, and derives nothing again and reads nothing
+of the store to do it. It reads the PR's labels, adds each derived label the
+PR lacks, first having the repository hold every label the city names with
+its colour and description, and takes off each of the city's labels it did not
+derive, leaving every other label. A label is a view of the saved read and the
 store, so one a saved read out of date made wrong is put right once the watch
 saves the PR. A label write is an act among the others: it takes its
 place in the shuffled order, starts inside the 45 seconds, stops at 30, takes

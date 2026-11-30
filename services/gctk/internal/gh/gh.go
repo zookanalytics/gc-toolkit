@@ -142,11 +142,15 @@ type Review struct {
 
 // CheckSuite is one check suite at a commit, with the latest result of each of
 // its check runs. Status is the suite's own, QUEUED, IN_PROGRESS, COMPLETED and
-// the like, and CreatedAt when GitHub created it.
+// the like, and CreatedAt when GitHub created it. AppID and App are the id and
+// the slug of the app that runs it, such as github-actions, 0 and empty when
+// GitHub names none.
 type CheckSuite struct {
 	ID        int64
 	Status    string
 	CreatedAt string
+	AppID     int64
+	App       string
 	Runs      []CheckRun
 }
 
@@ -264,8 +268,9 @@ const (
       nodes{` + suiteFields + `}}}}}}`
 
 	// A check suite as the reads ask for it: its own status, when it was
-	// created, and its check runs read with GitHub's LATEST filter.
-	suiteFields = `databaseId status createdAt
+	// created, the app that runs it, and its check runs read with GitHub's
+	// LATEST filter.
+	suiteFields = `databaseId status createdAt app{databaseId slug}
         checkRuns(first:100,filterBy:{checkType:LATEST}){pageInfo{hasNextPage}
           nodes{name status conclusion detailsUrl isRequired(pullRequestNumber:$number)}}`
 

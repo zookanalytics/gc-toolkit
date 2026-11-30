@@ -69,14 +69,14 @@
 #
 # The remedy the finding names is arming — gctk bead arm, which is a safe
 # universal substitute for a hand-held sling (docs/deferred-dispatch.md).
-# The complement check is doctor/check-wait-is-an-edge (I1): that one asserts
-# the wait IS an edge rather than prose; this one asserts an edged wait has
-# somewhere to go. A bead can pass one and fail the other.
-#
 # Read-only. Exit 0=OK 1=Warning. stdout: first line = message, then
 # "  - detail" lines. Warn-only: a standing backlog of unarmed blocked work
 # exists, so this reports and never fails the sweep. An UNREADABLE probe warns
 # (1), never passes — an unread store is not a clean one.
+#
+# Each loop reads its input through a pipe, never a `<<<` here-string, because
+# a here-string bash cannot stage in a temp file reads as no rows
+# (docs/review-correctness.md, Loop input).
 
 set -u
 
@@ -111,8 +111,7 @@ WORK_TYPES=" bug feature task chore spike story "
     printf '  - %s\n' "assets/scripts/standing-kinds.sh could not be sourced from this pack, so a standing record cannot be told from stranded work."
     exit 1
 }
-# What counts as a dispatch path and a dispatch hold, from the one definition
-# shared with check-step-terminal and gc-helm.sh.
+# What counts as a dispatch path and a dispatch hold, from the one definition.
 # Exposes $DISPATCH_PATH_JQ. An unsourceable one warns: without it no bead can be
 # told to have a dispatch path or a hold.
 # shellcheck source=../../assets/scripts/dispatch-path.sh
@@ -269,7 +268,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     worked=" "; liveness_ok=1
     if runs=$(run_lib map rig_bd); then
         while IFS= read -r m; do [ -n "$m" ] && worked="$worked$m "; done \
-            <<< "$(printf '%s' "$runs" | jq -r '.[] | .bead | select(. != "")' 2>/dev/null)"
+            < <(printf '%s' "$runs" | jq -r '.[] | .bead | select(. != "")' 2>/dev/null)
     else
         liveness_ok=0           # the runs could not be read: cannot confirm any coverage
     fi
@@ -287,7 +286,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     if [ "$gates_rc" -eq 0 ] && printf '%s' "$gates" | jq -e 'type == "array"' >/dev/null 2>&1 \
         && sitting_ids=$(printf '%s' "$gates" | jq -r "$HUMAN_GATE_JQ"'.[]? | select(open_human_gate("")
                 and (((.await_id // "") | tostring) | startswith("conversation."))) | .id' 2>/dev/null); then
-        while IFS= read -r g; do [ -n "$g" ] && sittings="$sittings$g "; done <<< "$sitting_ids"
+        while IFS= read -r g; do [ -n "$g" ] && sittings="$sittings$g "; done < <(printf '%s\n' "$sitting_ids")
     else
         sitting_ok=0
     fi
@@ -303,7 +302,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             sat=""
             while IFS= read -r b; do
                 case "$sittings" in *" $b "*) sat=1 ;; esac
-            done <<< "$(printf '%s\n' "$blockers" | tr ',' '\n')"
+            done < <(printf '%s\n' "$blockers" | tr ',' '\n')
             [ -z "$sat" ] || continue                       # a sitting holds it; its ruling decides the dispatch
             if [ "$sitting_ok" != "1" ]; then
                 warnings+=("$label bead $id [$btype]: blocked, but whether a converse sitting's gate holds it could not be read in $rig_path/.beads — NOT flagged, because arming a bead a sitting holds would send it ahead of the operator's ruling")
@@ -311,8 +310,8 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             fi
         fi
         findings+=("$label bead $id [$btype]: blocked with no gc.routed_to and no gc.dispatch_when_ready — when its blocker closes it becomes ready and no pool is offered it. Arm it so it auto-resumes: gctk bead arm $id --target <rig>/<agent> --reason \"waits for <blocker>\" ($title)")
-    done <<< "$cand"
-done <<< "$scopes"
+    done < <(printf '%s\n' "$cand")
+done < <(printf '%s\n' "$scopes")
 
 if budget_spent; then
     warnings+=("this run reached its ${BUDGET_TOTAL}s doctor budget before every store was scanned — what follows is partial, and a store skipped for time is not a store that passed")

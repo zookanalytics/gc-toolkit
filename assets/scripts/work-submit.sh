@@ -471,7 +471,7 @@ fi
 [ ! -f "${SUMMARY_FILE:-/nonexistent}" ] || rm -f "$SUMMARY_FILE"
 
 gc session wake "$REFINERY_TARGET" </dev/null >/dev/null 2>&1 || true
-gc session nudge "$REFINERY_TARGET" "Run 'gc prime' to check merge queue and begin processing." </dev/null >/dev/null 2>&1 || true
+gc session nudge "$REFINERY_TARGET" "Check the merge queue and begin processing." </dev/null >/dev/null 2>&1 || true
 
 close_step
 

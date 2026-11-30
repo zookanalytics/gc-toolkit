@@ -13,7 +13,6 @@ import (
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/feedback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
@@ -487,7 +486,7 @@ func reviewAsk(req review.AskRequest, db string, stdout, stderr io.Writer) int {
 // over it.
 func storeOf(db, id string) (string, *ledger.Ledger, error) {
 	if db == "" {
-		routed, err := gcbd.New().Route(id)
+		routed, err := ledger.Route(id)
 		if err != nil {
 			return "", nil, err
 		}

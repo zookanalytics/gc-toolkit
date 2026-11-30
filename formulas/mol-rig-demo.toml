@@ -12,9 +12,8 @@ ends (the gc-toolkit.review-demo skill).
     --var serve_dir=<dir>               # or: --var serve_cmd="<cmd>" / --var base_url=<url> / none, for the rig's ui_serve_command
     --var deliver_subject=<bead>        # optional; or --var deliver_pr=<n>; omit to just report
 
-The capture is engine-driven over @zookanalytics/sprintshow
-(the gc-toolkit.demo-capture skill): the engine drives Playwright headlessly,
-the only path a pool session has, since it carries no browser MCP. The
+The capture is engine-driven over @zookanalytics/sprintshow (the
+gc-toolkit.demo-capture skill): the engine drives Playwright headlessly. The
 mechanical half — engine resolution, lint, capture, liveness check — lives in
 assets/scripts/rig-demo-capture.sh so this formula, the demo review check, and a
 shell all drive it the same way. Delivery is assets/scripts/demo-deliver.sh,
@@ -120,7 +119,6 @@ description = """
 **1. Prime and derive the demo-request bead** (the single tracked member of the
 input convoy):
 ```bash
-gc prime
 gc bd prime
 CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
 REQUEST_BEAD=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
@@ -263,7 +261,7 @@ fi
 CAPTURE_RC=0
 "$SCRIPTS/rig-demo-capture.sh" "$@" || CAPTURE_RC=$?
 if [ "$CAPTURE_RC" -ne 0 ]; then
-  WHY="the engine or the app produced no MP4, the engine refused the app target it was given, or no worktree of {{rig_name}} could be made for the app to run from. A script that drives an app is given none when neither the pour nor the rig's ui_serve_command names one, or when the engine's surface command (sprintshow surface) names no surface for it. A human must check the app target, the rig's ui_serve_command, that the engine has a surface command, that gc rig list names the rig, and the demo toolchain (doctor/check-demo-toolchain)"
+  WHY="the engine or the app produced no MP4, the engine refused the app target it was given, or no worktree of {{rig_name}} could be made for the app to run from. A script that drives an app is given none when neither the pour nor the rig's ui_serve_command names one, or when the engine's surface command (sprintshow surface) names no surface for it. A human must check the app target, the rig's ui_serve_command, that the engine has a surface command, that gc rig list names the rig, and the demo toolchain"
   [ "$CAPTURE_RC" -eq 3 ] && WHY="the clip at $OUT recorded at least one step failing its proof; a human must judge from it whether the app or the script is wrong"
   gc bd update "$REQUEST_BEAD" --append-notes "rig-demo: capture failed for {{rig_name}} from $SCRIPT_PATH: $WHY."
   "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/decline.sh" --step mol-rig-demo.capture --reason "capture of {{rig_name}} failed: $WHY" --subject "$REQUEST_BEAD" --key rig-demo-capture-failed --message "mol-rig-demo could not capture a clean clip of {{rig_name}} from $SCRIPT_PATH (serve_dir='$SERVE_DIR' serve_cmd='$SERVE_CMD' base_url='$BASE_URL'): $WHY. Its run is cancelled; re-pour it once the cause is fixed."
