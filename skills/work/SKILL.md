@@ -28,10 +28,15 @@ gc bd create "<title>" -t task -d "<what needs doing, why, and what done looks l
 ```
 
 Add `--parent <epic>` when an epic applies, and `--labels hold:mayor` when the
-bead may not be sent yet (below). A bead that already exists is held with
-`gc bd update <id> --add-label hold:mayor --append-notes "<why it waits for placement>"`.
-The added label leaves any other hold the bead carries, such as `hold:external`,
-which `set-state` would swap out for it.
+bead may not be sent yet (below). A bead that already exists is held with:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead hold-for-placement <id> --reason "<why it waits for placement>"
+```
+
 Filing starts nothing: afterwards, send the bead, make it wait (the waits
 skill), or leave it for the operator to place.
 
@@ -227,10 +232,14 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
   deferred-dispatch order sling it once nothing holds it. Send it one way, and
   disarm an armed bead before you send it another. Any two start two workers
   on one branch.
-- **Release its wait first.** A worker's first step builds nothing that still
-  waits. It re-arms a bead with an open blocker to be sent again when the
-  blocker closes, and it ends the run on a bead that carries a `merge_result`
-  as finished. Release the wait (the waits skill), then send.
+- **Release its wait first.** On `mol-polecat-work`, a worker's first step
+  builds nothing that still waits. It re-arms a bead with an open blocker to be
+  sent again when the blocker closes, and it ends the run on a bead that
+  carries a `merge_result` as finished. Release the wait (the waits skill),
+  then send. `mol-design-convoy`'s first step does not check, so never sling it
+  onto a subject that still waits: arm the subject with
+  `--on mol-design-convoy` instead (the waits skill). The arm carries no var,
+  so the run it starts takes the formula's defaults.
 
 ### In a sitting, decide which bead is the work
 
@@ -336,7 +345,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" reaction accept <bead>
 Never send a recommended formula with a sling of your own. Accept holds a lock
 on the bead while it clears the recommendation's gate and nothing else, sends
 the formula, and records the dispatch. It refuses while another human
-gate blocks the bead, because a worker builds nothing that still waits. When an
+gate blocks the bead, because a sling reads no wait. When an
 Accept stopped after its sling, run it again: it finds the run it sent by the
 token in that run's title and only records it, where a sling of your own sends
 the work a second time once that run has finished.

@@ -265,13 +265,3 @@ func anchoredTo(l *ledger.Ledger, bead string) ([]Condition, error) {
 	}
 	return out, nil
 }
-
-// isSet is the truthiness rule the holds are read by: null and false arrive
-// empty, and the string spellings of an unset flag are unset too.
-func isSet(v string) bool {
-	switch v {
-	case "", "false", "False", "FALSE", "0", "null":
-		return false
-	}
-	return true
-}

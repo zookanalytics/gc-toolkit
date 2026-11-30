@@ -230,7 +230,7 @@ bd's own reason:
 if [ -z "$DESIGN_CHILD" ]; then
   EPIC=$(printf '%s' "$SUBJECT_JSON" | jq -r '[.[0].dependencies[]? | select(.dependency_type == "parent-child" and .issue_type == "epic") | .id] | .[0] // empty' 2>/dev/null)
   if [ "$DESIGN_GATED" = "true" ]; then
-    DESIGN_LANDS="It is a stage: its PR into $BRANCH is the design gate, and the operator's approval of it releases the implementation."
+    DESIGN_LANDS="It is a stage: its PR into $BRANCH is the design gate, and the operator's approval of it accepts the calls the doc's opening section names and releases the implementation. Say in the PR summary that approving the PR accepts those calls and starts the build."
   else
     DESIGN_LANDS="It lands on $BRANCH with no PR of its own (design_gated=false), and the operator first reviews it in the PR that carries $BRANCH to the default branch."
   fi
@@ -244,8 +244,14 @@ effort.
 <the design questions from the initiative card>
 
 ## Deliverable
-A design doc committed to $BRANCH. The design defines the implementation
-child's breakdown. Use the filing-documentation skill for placement.")
+A design doc committed to $BRANCH. It opens with a section headed 'What the
+operator approves': what approving the design does, and each call that costs
+something either way, with its other course. A call is the design's until the
+approval. A ruling the operator gave before the design was written is quoted
+with where they gave it. The rest of the doc is the plan the build follows,
+and it defines the implementation child's breakdown. A design that shows
+directions as prototypes commits them with their screenshots and the demo
+scripts that record them. Use the filing-documentation skill for placement.")
   [ -z "$EPIC" ] || DESIGN_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${DESIGN_ARGS[@]}" --json | tr -d '[:cntrl:]')
   DESIGN_CHILD=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
@@ -349,7 +355,9 @@ each bead you split into the way this one was filed: with target=$BRANCH in its
 create, under this bead's parent, in the store of $SUBJECT, whose id prefix
 it shares. Then make $SUBJECT and the summary task (the bead $SUBJECT records
 as gc.summary_task) each wait on it with a blocks edge before you sling it. A
-write that exits non-zero did not land.
+write that exits non-zero did not land. In the PR summary you record at submit,
+say where the build left the design and which calls you made that it left
+open. Ask the same of each bead you split into.
 $IMPL_START")
   [ -z "$EPIC" ] || IMPL_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${IMPL_ARGS[@]}" --json | tr -d '[:cntrl:]')
@@ -436,8 +444,15 @@ has landed.
 The polecat doctrine's paragraph on integration branches: read the finished
 branch and each landed bead's own summary, state what the whole branch does,
 name where it departs from the description of $SUBJECT, and title $SUBJECT
-with the branch's subject line. Change no file, and write nothing else on
-$SUBJECT.")
+with the branch's subject line. Name too where the build left the design that
+$DESIGN_CHILD landed, and the calls the build made that the design left open.
+Cite a call as approved by the operator only when both of these hold:
+
+- The design's opening section names the call.
+- The design's own PR carries the operator's approval.
+
+Name that PR beside each call you cite as approved. Cite anything else in the
+doc as the design. Change no file, and write nothing else on $SUBJECT.")
   [ -z "$EPIC" ] || SUMMARY_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${SUMMARY_ARGS[@]}" --json | tr -d '[:cntrl:]')
   SUMMARY_TASK=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)

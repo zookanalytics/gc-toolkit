@@ -261,7 +261,7 @@ and what ends it:
   its merge commit and its time. A read or an act that fails is recorded by no
   key, where Gas Town writes `pr_reconcile_error`, because the next pass finds
   the same difference and acts on it. The landing order decides every record
-  on the saved read and the store, and reads GitHub first only for a merge,
+  on the saved read and the store, and reads GitHub first for a merge,
   through the one-PR update's re-read of the PR in full, since a merge made in
   error puts work on the target, which no run takes back. No end is planned.
 - **find-work reads waits.** Its search leaves a bead something holds, makes a
@@ -282,8 +282,8 @@ and what ends it:
   call bounds it.
 - **The integration-effort hand-off.** The refinery brings an integration
   effort's branch current with its target (`effort-bring-current.sh`). Gas Town
-  has no integration efforts. This ends when the convoys member (tk-1tfzr71.23)
-  moves efforts onto `gc convoy land`.
+  has no integration efforts. This ends when every branch is brought current
+  through one command (tk-1tfzr71.243).
 - **One worker per branch.** While a review run is attached to the bead that
   owns a PR, the run is the one worker on the PR's branch, and the bead stays
   assigned to nobody until the run ends, so the refinery's find-work, which
@@ -540,14 +540,13 @@ more than its size. A branch already in flight shows its measured net instead.
 ### 3. The lanes
 
 Each member is armed behind the one before it, and at most two migrations are
-in flight at once, on disjoint subsystems. The retirement last in lane A is the
+in flight at once, on disjoint subsystems. The retirement in lane A is the
 exception: the old review path's (tk-1tfzr71.122) is armed behind every rig's
 cutover. A member whose method is a design convoy lands only after the operator
 approves its design.
 
 | Lane | Member | What it removes | Size |
 |---|---|---|---|
-| A | tk-1tfzr71.23 | the membership readers on parent-child | partial files |
 | A | tk-1tfzr71.122 | the old review path, once every rig's cutover has moved its PRs onto the pending record: review beads, lane derivation, validation passes, machine findings and their sweeps, `signoff.sh`, `mol-review`, `mol-review-quorum-signoff`, the bring-current guard and audit, the review dismissal, the refinery's merge cadence with its order and its pacing, and the cutover script | 20,698, and the cutover script |
 | B | tk-1tfzr71.174 | the patrols' second landing, once the first (tk-1tfzr71.19) has added the doctor order and the orders that look: the deacon and its doctor runner, boot health, the incident ledger, the liveness census, the witness's patrol loop and its nudge order, the salvage's branch context | 16,081, and `seat-progress.sh` with its test |
 | B | tk-1tfzr71.24 | the board's second data plane and pack-stamped rows, verbs that only call Gas City | partial files |

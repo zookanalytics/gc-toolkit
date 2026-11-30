@@ -51,6 +51,7 @@ through `gc bd` and the supervisor's API.
 | `rig` | actions taken on the rig: running its checks and recording each result against the commit, and running a copy of its UI from a checkout for a demo capture or a person | `gctk rig --help`, `internal/cli/rig.go`, `internal/cli/rig_serve.go`, `internal/rig` |
 | `session title` | giving a session a title its Gas City record and its terminal both show, made of the bead it is about (`--subject`), the pull request it is about (`--pr`) and its topic (`--topic`). A Claude Code or Codex terminal takes the title at the session's next boundary, a few seconds after the turn ends | `gctk session title --help`, `internal/cli/session.go` |
 | `session progress` | the seat-progress-detect order's look: each busy pool seat whose claim it holds under the identity its writes carry, and that has written nothing to the claim's store or the city's for three hours since it last woke, recorded as one `gc-toolkit.seat-progress.stalled` event when it finds one | `gctk session progress --help`, `internal/cli/session_progress.go`, `session` |
+| `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
 | `version` | the revision the binary was built from | `cmd/gctk` |
 
 Logic gctk does not hold runs as shell scripts.
@@ -139,9 +140,13 @@ worktree of the clone shares and which outlives any one of them:
 `--publish-bead <bead>` copies a record onto the bead's `rig_check.<check>` key,
 a key rig declares through the ledger, in one write that nothing reads back. A record says what a command did at
 a commit and never whose failure it is: a caller that judges a recorded fail
-pre-existing writes that judgment on a bead with
-`assets/scripts/rig-check-pre-existing.sh`. `gctk rig <check> --help` states the
-flags, which record answers a call, and the exit codes. `specs/tk-1hazlo2/rig-checks.md`
+pre-existing, red on the target too and carried by a tracker, marks it on a
+bead with `gctk rig pre-existing`, and the self-review's exit condition and
+`review-evidence.sh` ask the same verb whether the mark holds the record they
+read, which they pass it with `--record`. It holds only for the fail it judged
+and while a tracker it names is open.
+`gctk rig <check> --help` states the flags, which record answers a call, and
+the exit codes. `specs/tk-1hazlo2/rig-checks.md`
 records the design and its measured cost.
 
 `serve` runs a copy of the rig's UI from the checkout it is called in: the serve
@@ -182,8 +187,6 @@ caller's path, so a gctk change goes live when the order next publishes it, on
 the first pass after the change reaches the checkout, while a script edit is
 live from the working tree at once. A build that fails is tried again every
 five minutes. The bridges run whatever binary the order last published.
-`doctor/check-cadence-live` reports a deployed binary built from sources other
-than the checkout's.
 
 ## Layout
 
