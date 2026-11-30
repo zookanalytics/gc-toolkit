@@ -13,6 +13,8 @@ role of the session that made it, sorts each write into a class, and reports:
   ruling-lines.json, for the audit the proof asks for;
 - how often two different writers appended to one bead close together, and how
   many writes did anything but append;
+- how many rulings the sign-off wrote into the subjects' gates, and how many of
+  those the subject's description or notes carry;
 - with --comments, the same ruling-line scan over the subjects' comment threads,
   each line checked against the text an opening read prints.
 
@@ -57,13 +59,13 @@ HEADED = [
 ]
 UNHEADED = [
     ("handoff", r"^(implemented:|done:)"),
-    ("sitting-holding", r"^conversation tk-\S+ (holding|held|holds)"),
-    ("notice", r"^(deferred-dispatch:|deferred dispatch|merge_result|refinery:|landing:|landed |gate |human gate|patrol|finding |witness:|deacon:|\[order|stale-|orphan|reaped|requeued|re-?queued|auto-|claimed by|released|\[20\d\d-\d\d-\d\dt[0-9:z]*\] deacon-findings)"),
-    ("filing", r"^(filed\b|folded in|folded\b|correction to|placed\b|re-?filed|carried from|split from|from tk-|moved from|superseded|duplicate of|re-?homed|disposition\b|declined at)"),
+    ("sitting-holding", r"^conversation \S+ (holding|held|holds)"),
+    ("notice", r"^(deferred-dispatch:|deferred dispatch|merge_result|refinery:|landing:|landed |gate |human gate|patrol|finding |witness:|deacon:|\[order|stale-|orphan|reaped|requeued|re-?queued|auto-|claimed by|released|\[20\d\d-\d\d-\d\dt[0-9:z]*\] deacon-findings|triage-add:|rig-demo:)"),
+    ("filing", r"^(filed\b|folded in|folded\b|correction to|placed\b|re-?filed|carried from|split from|from tk-|moved from|superseded|duplicate of|re-?homed|disposition\b|declined at|(moot|benign) \(conversation |proposed by\b)"),
     ("worker-step", r"^(\[20\d\d-\d\d-\d\dt[^\]]*(polecat|self-review|submit|implement|load-context|preflight))"),
     ("overlap", r"^(\[20\d\d-\d\d-\d\dt[0-9:z]* from tk-|overlap|cross-note)"),
-    ("ruling", r"^(ruling|ruled|the operator (ruled|said|answered|decided|asked|wants|approved|placed)|operator (ruling|answered|ruled)|placed by the operator|decision:|## decided)"),
-    ("brief", r"^(rework brief|close brief|rework tk-\S+ \(|rework \()"),
+    ("ruling", r"^(ruling|ruled|the operator (ruled|said|answered|decided|asked|wants|approved|placed)|operator (ruling|answered|ruled)|placed by the operator|decision:|## decided|stated by the operator\b)"),
+    ("brief", r"^(rework brief|close brief|rework tk-\S+ \(|rework \(|did not close\b|upstream finding ')"),
 ]
 SITTING = ("converse",)
 DECIDERS = {"po", "mayor", "mechanik"}
@@ -136,25 +138,38 @@ def batched(rig, ids, n, make):
     return out
 
 
+def gc_json(*args):
+    p = subprocess.run(["gc", *args], capture_output=True, text=True)
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        sys.exit(f"census: gc {' '.join(args)} failed: {(p.stdout + p.stderr)[:300]}")
+
+
 def roles():
-    p = subprocess.run(["gc", "session", "list", "--state", "all", "--json"], capture_output=True, text=True)
-    d = json.loads(p.stdout)
+    d = gc_json("session", "list", "--state", "all", "--json")
     rows = d if isinstance(d, list) else d.get("sessions", [])
     out = {}
     for r in rows:
         t = (r.get("template") or "").split("/")[-1].replace("gc-toolkit.", "")
-        for k in ("id", "alias", "agent_name", "name"):
+        for k in ("id", "alias", "agent_name", "name", "session_name"):
             if r.get(k):
                 out.setdefault(r[k], t)
     return out
 
 
-def role_of(actor, known):
+def bead_ids():
+    """A bead id in any of the city's stores, whose prefixes `gc rig list` gives."""
+    pre = [re.escape(r["prefix"]) for r in gc_json("rig", "list", "--json").get("rigs", []) if r.get("prefix")]
+    return re.compile(r"^(%s)-[a-z0-9]+(\.\d+)*$" % "|".join(pre))
+
+
+def role_of(actor, known, bead_id):
     a = actor or "?"
     r = known.get(a) or (a if a.startswith("order:") else a.split("/")[-1].replace("gc-toolkit.", ""))
-    if r.startswith("converse") or r.startswith("tk-"):
-        return "converse"  # a sitting's session is named for its conversation
-    if r.startswith("lx-wisp-"):
+    if r.startswith("converse") or bead_id.match(r):
+        return "converse"  # a sitting's session is named for its conversation, in any rig
+    if re.match(r"^[a-z0-9]+-wisp-", r):
         return "pool?"  # a pool session the session list no longer holds
     return r
 
@@ -193,7 +208,7 @@ def ordered(events, base, final):
     return out
 
 
-def rebuild(subject, events, base, known, later):
+def rebuild(subject, events, base, role, later):
     """Spans of the notes as they stood at --until, each with the write that
     left it there. A subject written to after --until has its text taken from
     its last write before then, and one written to since only from the store."""
@@ -209,7 +224,7 @@ def rebuild(subject, events, base, known, later):
         nv = notes_of(e)
         if nv.startswith(prev):
             if len(nv) > len(prev):
-                spans.append({"s": len(prev), "e": len(nv), "role": role_of(e["actor"], known), "at": e["created_at"], "actor": e["actor"]})
+                spans.append({"s": len(prev), "e": len(nv), "role": role(e["actor"]), "at": e["created_at"], "actor": e["actor"]})
         else:
             cuts += 1
             i = 0
@@ -217,7 +232,7 @@ def rebuild(subject, events, base, known, later):
                 i += 1
             spans = [dict(sp, e=min(sp["e"], i)) for sp in spans if sp["s"] < i]
             if len(nv) > i:
-                spans.append({"s": i, "e": len(nv), "role": role_of(e["actor"], known), "at": e["created_at"], "actor": e["actor"]})
+                spans.append({"s": i, "e": len(nv), "role": role(e["actor"]), "at": e["created_at"], "actor": e["actor"]})
         prev = nv
     if prev != final:
         return None, cuts
@@ -271,13 +286,14 @@ def main():
             base[firsts[r["id"]]] = json.loads(r["old_value"]).get("notes") or ""
         except (ValueError, TypeError, AttributeError):
             pass
-    known = roles()
+    known, bead_id = roles(), bead_ids()
+    role = lambda actor: role_of(actor, known, bead_id)
 
     spans, cuts, unrebuilt = [], 0, []
     for i in ids:
         if i not in subjects:
             continue
-        sp, c = rebuild(subjects[i], by.get(i, []), base[i], known, i in later)
+        sp, c = rebuild(subjects[i], by.get(i, []), base[i], role, i in later)
         cuts += c
         if sp is None:
             unrebuilt.append(i)  # an event is missing, so the writes do not end at the stored text
@@ -356,12 +372,18 @@ def main():
                     beads.add(i)
         print(f"  within {w:5d} s: {pairs:4d}, on {len(beads)} beads")
 
+    # The sign-off answers each gate it settles with `ruled: <ruling>`.
+    gates = batched(a.rig, kept, 20, lambda q: f"select d.issue_id as subject, g.close_reason as answer, g.closed_at from dependencies d join issues g on g.id = d.depends_on_issue_id and g.issue_type = 'gate' where d.issue_id in ({q}) and d.type = 'blocks'")
+    text = {i: (subjects[i].get("description") or "") + "\n" + (subjects[i].get("notes") or "") for i in kept}
+    mark = "ruled: "
+    ruled = [g for g in gates if (g.get("answer") or "").startswith(mark) and len(g["answer"]) - len(mark) >= 12 and (g.get("closed_at") or "") <= a.until]
+    seen = sum(1 for g in ruled if g["answer"][len(mark) :][:60] in text[g["subject"]])
+    print(f"\ngates answered `{mark}` with a ruling of 12 characters or more: {len(ruled)}, on {len({g['subject'] for g in ruled})} subjects")
+    print(f"  the ruling's first 60 characters in the subject's description or notes: {seen}")
+
     if a.comments:
         rows = batched(a.rig, kept, 20, lambda q: f"select issue_id, author, text, created_at from comments where issue_id in ({q}) and created_at <= '{a.until}'")
-        gates = batched(a.rig, kept, 20, lambda q: f"select d.issue_id as subject, g.close_reason as answer from dependencies d join issues g on g.id = d.depends_on_issue_id and g.issue_type = 'gate' where d.issue_id in ({q}) and d.type = 'blocks'")
-        read = collections.defaultdict(str)
-        for i in kept:
-            read[i] = (subjects[i].get("description") or "") + "\n" + (subjects[i].get("notes") or "")
+        read = collections.defaultdict(str, text)
         for g in gates:
             read[g["subject"]] += "\n" + (g.get("answer") or "")
         norm = lambda s: re.sub(r"\s+", " ", s).strip().lower()

@@ -27,8 +27,8 @@ answered "Yes as recommended." to the sitting's recommendation, which said:
 round appends its log to the notes. It becomes: the logs go to the bead's
 comment thread, and the notes hold where the bead stands and what you decided."
 Approving this design accepts the six calls below and starts the build
-(tk-1tfzr71.267). On today's records it brings that median to between 6.4k and
-7.9k characters.
+(tk-1tfzr71.267). On today's records it brings that median to between 6.7k and
+8.5k characters.
 
 1. **Accounts of work go to the comment thread.** A worker's step logs, a
    review round's account, a sitting's findings, and the overlap notes one
@@ -42,13 +42,13 @@ Approving this design accepts the six calls below and starts the build
    misses the rulings no heading marks.
 2. **The notes stay append-only.** Nothing rewrites them. Cost: a superseded
    state block stays above the newer one, and the notes still grow, to a median
-   of about 3.6k to 5.2k characters where they reach 15.6k today. The other
+   of about 3.8k to 5.5k characters where they reach 15.6k today. The other
    course rewrites them as the current state, as bd's own skill teaches. bd
    guards no such rewrite, and on 118 of these beads one writer appended within
    five minutes of another, so a rewrite would erase the other writer's note
    (section 3).
 3. **The sign-off writes each ruling into the subject's notes.** It already
-   writes each ruling into the gates it answers, but 112 of the 114 rulings it
+   writes each ruling into the gates it answers, but 111 of the 113 rulings it
    wrote there appear in neither the subject's notes nor its description in those
    words, and a worker's opening read prints no gate. It will also append the
    ruling to the subject's notes under `## Ruled`. Placements, epic reviews and
@@ -62,7 +62,7 @@ Approving this design accepts the six calls below and starts the build
    bead is rewritten and no date or size applies. Cost: the 21 of these beads
    still open keep their larger reads, a median of 23.3k, until they close. The
    other course moves today's accounts out, which needs a judgment on each of
-   the 1,401 lines in them that read like rulings (section 5).
+   the 1,386 lines in them that read like rulings (section 5).
 5. **No opening read changes.** A sitting's read (the command tk-xecm6uv.7
    builds), a worker's claim read and the closer's read print the notes whole,
    and they print less. Two reads are added where a reader needs an account: a
@@ -99,18 +99,18 @@ over the same window can count one or two subjects fewer.
 | What the write is | Share of notes text | Writes | Written by |
 |---|---|---|---|
 | A worker's step logs: plans, implement, self-review and submit accounts | 23.6% | 561 | polecats |
-| Other accounts by workers | 17.4% | 842 | polecats |
-| A sitting's account: findings, measurements, returns, proposals not yet ruled | 16.3% | 540 | sittings |
-| Briefs to the next worker | 9.2% | 123 | sittings 80%, polecats 17% |
-| Rulings | 7.3% | 219 | sittings 98% |
+| Other accounts by workers | 16.6% | 740 | polecats |
+| A sitting's account: findings, measurements, returns, proposals not yet ruled | 16.2% | 536 | sittings |
+| Briefs to the next worker | 9.7% | 133 | sittings 76%, polecats 20% |
+| Rulings | 7.3% | 219 | sittings 99% |
 | A review round's account | 6.1% | 235 | polecats |
-| Current-state blocks | 5.2% | 170 | sittings 96% |
+| Current-state blocks | 5.2% | 170 | sittings 97% |
 | Overlap notes left on another branch's bead | 4.9% | 233 | polecats |
-| One-line state changes from scripts and gctk | 3.6% | 889 | the deacon 39%, the refinery 20%, sittings' arms 13% |
+| One-line state changes from scripts and gctk | 3.8% | 979 | the deacon 36%, the refinery 19%, sittings' arms 13% |
 | The submit's `Implemented:` summary | 2.4% | 119 | polecats |
-| Placements | 1.5% | 127 | the mechanik 70%, the po 30% |
 | The subject's copy of a sitting's holding line | 1.4% | 478 | sittings |
-| Dispositions and folds | 1.1% | 140 | the po, sittings, polecats |
+| Placements | 1.4% | 126 | the mechanik 71%, the po 29% |
+| Filings, dispositions and folds | 1.2% | 147 | the po, sittings, polecats |
 
 "Polecats" includes the pool sessions the session list no longer holds, which
 the report names `pool?`. Their writes carry polecats' headings, such as Plan,
@@ -119,9 +119,9 @@ Implement and Overlap.
 | Per subject, in characters | Median | p90 | Largest | Over 40k |
 |---|---|---|---|---|
 | Description and notes today | 18,851 | 45,451 | 150,368 | 31 |
-| Description and notes under this design | 6,448 to 7,873 | 18,661 to 22,469 | 71,032 to 85,057 | 5 to 9 |
+| Description and notes under this design | 6,720 to 8,508 | 19,259 to 22,469 | 71,032 to 85,057 | 5 to 9 |
 | Notes today | 15,633 | 39,678 | 146,607 | 22 |
-| Notes under this design | 3,560 to 5,186 | 14,020 to 18,432 | 70,272 to 80,076 | 3 to 7 |
+| Notes under this design | 3,754 to 5,477 | 14,367 to 18,432 | 70,272 to 80,076 | 3 to 7 |
 
 The lower figure keeps only what section 2 keeps. The upper figure also keeps
 each sitting's account that holds a line reading like a ruling, since this
@@ -154,17 +154,23 @@ store's comment text column holds long text.
   prompt. `portfolio-sync` reads each `## Epic review` block and the last
   `Portfolio sync, po sitting <date>:` note (skills/portfolio-sync/SKILL.md:51-55),
   and a later sitting reads a declined proposal's reason before proposing the
-  same again (skills/backlog-refinement/SKILL.md:262-264).
+  same again (skills/backlog-refinement/SKILL.md:262-264). The `work` skill
+  records on an epic whose words each field is, and a change proposed for the
+  epic's next review, which judges it (skills/work/SKILL.md:166-186).
 - **Briefs to the next worker.** The rework brief (`converse-settle`,
   `converse-edit`), the close brief (`converse-signoff.sh`,
-  `store-only-exit.sh`, `work-submit.sh --store-only`), the first reaction's
-  card (agents/proactive), a scaffold (`converse-iterate-document`), a rework
-  child's reason (`refinery-requeue.sh`) and a coordinator's correction. A
-  sitting's ruling names the rework brief by its heading
-  (skills/converse-settle/SKILL.md:143), and the review run applies such an ask
-  "as ruled" (skills/review-ruling/SKILL.md:259-260). The closer tests the
-  latest `## Close brief (` section (formulas/mol-validate-close.toml:76-90), and
-  `converse-signoff.sh` parses it (:1310-1330). `work-enter.sh` prints the notes
+  `store-only-exit.sh`, `work-submit.sh --store-only`, the `waits` skill's
+  held-on brief at skills/waits/SKILL.md:75), the first reaction's card
+  (agents/proactive), a scaffold (`converse-iterate-document`), a rework child's
+  reason (`refinery-requeue.sh`), the validating closer's
+  `Did not close (<time>): <why>`, which it writes "so the operator lands on the
+  disagreement" (formulas/mol-validate-close.toml:163, :181), and a
+  coordinator's correction. A sitting's ruling names the rework brief by its
+  heading (skills/converse-settle/SKILL.md:143), and the review run applies
+  such an ask "as ruled" (skills/review-ruling/SKILL.md:259-260). The closer
+  tests the latest `## Close brief (` section
+  (formulas/mol-validate-close.toml:76-90), and `converse-signoff.sh` parses it
+  (:1310-1330). `work-enter.sh` prints the notes
   because "a coordinator may have appended a correction since the claim's read"
   (assets/scripts/work-enter.sh:14-15), and the step treats a requirement there
   as its own to meet (formulas/mol-polecat-work.toml:380-382).
@@ -175,7 +181,10 @@ store's comment text column holds long text.
   cleared lines (services/gctk/arm/arm.go:138, :231), the refinery's scripts,
   `bead-rehome.sh`'s disposition, `run-cancel.sh`, `work-gate.sh`,
   `work-setup.sh`, `hand-back.sh`, `self-review-check.sh`, `patrol-finding.sh`,
-  and the submit's one `Implemented:` line (formulas/mol-polecat-work.toml:620).
+  `mol-rig-demo`'s `rig-demo:` lines (formulas/mol-rig-demo.toml:169-325), a
+  recheck's `<moot or benign> (conversation <id>): <why>`
+  (skills/converse-recheck-premise/SKILL.md:105), and the submit's one
+  `Implemented:` line (formulas/mol-polecat-work.toml:620).
   Scripts parse several: the closer reads the `deferred-dispatch: dispatch
   armed` line when no brief stands, `converse-signoff.sh` ends a brief's body
   at a `deferred-dispatch: ` line, `bead-rehome.sh` (:996-1000) and gctk
@@ -191,20 +200,28 @@ A conversation's own notes are state lines of this kind too: its `holding:` and
 `staying:` lines, `## Return hand-over`, `change in flight:` and
 `Gate <g> also holds`. Its scripts parse them (assets/scripts/converse-entry.sh:150,
 assets/scripts/converse-signoff.sh:1183-1189, assets/scripts/gc-helm.sh:991-993),
-and they stay.
+and they stay. So do an upstream finding's notes, which wait for the operator,
+who decides what to do upstream "when they choose to look"
+(skills/external-issue/SKILL.md:9-14): the evidence the `external-issue` skill
+adds to an open finding (:49), and its warning on a work bead that a finding
+may not be recorded (:99).
 
 ### Goes to the comment thread
 
-- **A worker's step logs and other accounts** (41.0%). Polecats write them by
-  habit. The one pack line that asks for one is
-  template-fragments/scratch-reclaim.template.md:21-22, "what a reader of the
-  bead needs, such as a plan, goes in its notes". Its reader is a session that
-  takes over a run: in 163 of the 893 November runs that closed both steps,
-  implement was claimed by another session than load-context, and that
-  session's claim read printed whatever plan the notes held
-  (assets/scripts/claim-context.sh:108). The
-  demo script skill reads the report's "Quality", "Tests" and "Out of scope".
-  After the build, both read the comment thread (section 6).
+- **A worker's step logs and other accounts** (40.2%). Polecats write most of
+  them by habit, and two pack texts ask for one. The scratch-reclaim fragment
+  says "what a reader of the bead needs, such as a plan, goes in its notes"
+  (template-fragments/scratch-reclaim.template.md:21-22). The validating closer
+  appends what it checked as it closes a bead
+  (formulas/mol-validate-close.toml:151), and its close reason keeps the
+  verdict, `validated <done, or no work>: <one line>` (:155-157). The plan's
+  reader is a session that takes over a run. Of the 827 November runs whose
+  load-context and implement steps both record the session that held them, 101
+  ran implement in another session than load-context, and that session's claim
+  read printed whatever plan the notes held
+  (assets/scripts/claim-context.sh:108). The demo script skill reads the
+  report's "Quality", "Tests" and "Out of scope". After the build, both read
+  the comment thread (section 6). Nothing reads the closer's account.
 - **A review round's account** (6.1%). Polecats at rule-and-repair write it by
   habit: no formula or skill asks for it. No reader looks for it. The next
   round reads the PR's bead for the requirements it states
@@ -214,7 +231,7 @@ and they stay.
   bead, and that bead's next worker reads them in its whole-notes read. They go
   to that bead's comment thread. A note that tells that bead's next worker what
   to do is a brief, and stays.
-- **A sitting's account** (16.3%). Written under `converse-settle`'s Record step,
+- **A sitting's account** (16.2%). Written under `converse-settle`'s Record step,
   which asks for "what was decided or found" (skills/records/SKILL.md:16-17),
   under `converse-stay`'s return, and under `converse-iterate-document`. The
   next sitting reads it in its whole read. It goes to the subject's comment
@@ -270,14 +287,14 @@ keep a ruling safe under it: nothing removes text from the notes, the sign-off
 writes each ruling into the subject's notes (section 4), and every opening read
 that reads the notes prints them whole (section 6). The notes grow by
 decisions, briefs and state changes, which on today's records is the median of
-3.6k to 5.2k characters in section 1. A superseded current-state block stays,
+3.8k to 5.5k characters in section 1. A superseded current-state block stays,
 and the records skill already says the newest one is in force.
 
 ## 4. How a ruling is recorded
 
 Rulings are written today at a sitting's end, in a rework brief, in the po's
 and the mayor's placements, in an epic review, and by a filer who quotes the
-operator in a description. Sittings write 98% of the rulings the census
+operator in a description. Sittings write 99% of the rulings the census
 classed. A filer's quote sits in the description, which every opening read
 prints whole. A placement goes through `gctk place` or the po's skills, and an
 epic review through its own block, and their readers parse those blocks
@@ -292,10 +309,10 @@ answers a gate on a turn that does not (`--answer`). The script writes
 into the subject's notes. The sitting's Record step then appends its own
 "<the decision>. <why>. <what changed>." (skills/converse-settle/SKILL.md:33-37).
 
-Two measurements say that is not enough. Over the 239 subjects of a first read
-at 07:32Z, 114 gates were answered `ruled: ` with a ruling of twelve characters
-or more, and the first 60 characters of only 2 of those rulings appear in the
-subject's notes or description. A worker's opening read prints the work bead's
+Two measurements say that is not enough. On 73 of the census's 236 subjects,
+113 gates were answered `ruled: ` with a ruling of twelve characters or more,
+and the first 60 characters of only 2 of those rulings appear in the subject's
+notes or description. A worker's opening read prints the work bead's
 metadata, notes and description, and no gate. And in a random sample of 24
 of the lines in sittings' accounts that read like rulings, 13 were the operator's
 ruling or the sitting's record of one, such as "The operator ruled in
@@ -345,7 +362,7 @@ command tk-xecm6uv.7 builds prints the notes field as a unit. Size does not
 enter the criterion, so the design sets no date and no size.
 
 Moving the accounts out of today's notes would rewrite each bead, which is the
-rewrite section 3 declines, and it would need a judgment on each of the 1,401
+rewrite section 3 declines, and it would need a judgment on each of the 1,386
 lines that read like rulings in the text that would move (section 4's sample
 found that about half are). bd offers nothing for it either: `bd admin compact`
 compacts old closed issues only (cmd/bd/compact.go:41).
@@ -407,9 +424,9 @@ It passes when two things hold:
 
 Beside them it reports the sizes in section 1's form, for comparing with the
 baseline in `census-2026-11-30.txt`. `census.py` is this design's record of how
-it measured, run by hand from this folder, and nothing in the pack calls it, so
-it is not pack code for gctk. A writer that still puts an account in the
-notes shows as its class, with the role that wrote it, which names the
+it measured the notes, run by hand from this folder, and nothing in the pack
+calls it, so it is not pack code for gctk. A writer that still puts an account
+in the notes shows as its class, with the role that wrote it, which names the
 instruction or the habit to fix. The build files the run as a bead that waits
 on this effort's landing (section 8, unit 4).
 
@@ -433,6 +450,8 @@ the build checks its render against the size check that bounds it.
    that run's comment thread (`gc bd comments <work-bead>`).
    `skills/gc-demo-script/SKILL.md:117-122` reads the worker's report from the
    notes' `Implemented:` line and the comment thread.
+   `formulas/mol-validate-close.toml` writes what the closer checked (:151) with
+   `gc bd comment` and keeps its `Did not close` note (:181).
 2. **Sittings.** `assets/scripts/converse-signoff.sh` writes the `## Ruled`
    entry (section 4), with its cases in the sign-off's suite.
    `skills/converse-settle/SKILL.md`'s Record step records the operator's words
