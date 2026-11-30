@@ -738,9 +738,8 @@ a bead the anchor waits on holds the merge through that open blocker. The
 finalize gate (`finalize-gate.sh`) refuses the anchor's close while one is open
 on it. The labels count each human gate `prstatus.Holding` reaches that is
 not closed, one a person has claimed included.
-A conversation on an open PR blocks the anchor until it closes, so while it
-is open the PR reads `needs-attention` with `held: blocked`, naming the
-conversation, and once it closes the labels read what they read before it
+A conversation on an open PR blocks the anchor until it closes, and once it
+closes the labels read what they read before it
 opened. A conversation whose sitting lifted the hold blocks nothing, so it
 holds no label.
 
