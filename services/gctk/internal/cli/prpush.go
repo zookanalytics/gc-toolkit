@@ -37,8 +37,8 @@ to draft, and the checkout's HEAD goes onto the branch under git's lease on the
 tip read there, never forced, so a push another writer made is never
 overwritten. --check proves the holding and changes nothing.
 
-The refinery validates the head the sitting left, and the landing order pours
-a review run there, as for any other head.
+The landing order hands the head the sitting left on, and a review run judges
+it, as for any other changed head.
 
 exit: 0 pushed, or the branch held the checkout's HEAD already; with --check,
         the sitting holds the PR

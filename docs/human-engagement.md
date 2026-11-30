@@ -1202,9 +1202,9 @@ that names the PR's head. The landing order's ready switch reads no
 conversation, so it can mark the PR ready between the push's return to draft
 and its push, which starts the PR's CI before the edit's review. The sitting
 rewrites the PR's summary to cover the edit and answers the PR with
-`--no-rework` at the sign-off. The refinery validates the head the sitting
-left, and the landing order pours a review run there, which repairs what it
-rules must-fix with no send-back to the sitting.
+`--no-rework` at the sign-off. The landing order hands the head the sitting
+left on, and the review run that judges it repairs what it rules must-fix with
+no send-back to the sitting.
 
 ## Accept
 

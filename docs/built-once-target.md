@@ -191,7 +191,7 @@ and what ends it:
   ends when an operator ruling gives the po escalation handling.
 - **The PR opens as a draft.** Each city writer returns the PR to draft before
   it pushes onto the PR's branch (`gctk pr draft`), and the landing order marks
-  it ready once a review run has passed at the head the refinery validated, with
+  it ready once a review run has passed at the head the record names, with
   no run attached and no ask a run can take open. Gas Town opens it ready and
   never returns it to draft. The city's checks run on the PR before it asks the
   operator, and a repository whose workflows skip drafts runs its CI on the

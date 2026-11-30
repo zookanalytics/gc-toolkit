@@ -13,7 +13,7 @@ var (
 			"target, and reads none while the key is absent. The landing order counts a closed run as one that "+
 			"recorded its result only while the entry for its last head names it.")
 	checksKey = ledger.Declare("review_checks", ledger.String,
-		"On an ask, the checks it sends back, a comma list of names from the check index at the PR's validated "+
+		"On an ask, the checks it sends back, a comma list of names from the check index at the record's "+
 			"head, which gctk review ask writes as it files the ask. A review run picks each at the first head it "+
 			"judges once it can take the ask. Absent, the ask sends back no check.")
 )

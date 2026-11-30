@@ -609,7 +609,7 @@
     "name": "review_checks",
     "type": "string",
     "owner": "review",
-    "doc": "On an ask, the checks it sends back, a comma list of names from the check index at the PR's validated head, which gctk review ask writes as it files the ask. A review run picks each at the first head it judges once it can take the ask. Absent, the ask sends back no check."
+    "doc": "On an ask, the checks it sends back, a comma list of names from the check index at the record's head, which gctk review ask writes as it files the ask. A review run picks each at the first head it judges once it can take the ask. Absent, the ask sends back no check."
   },
   {
     "name": "review_results",

@@ -255,7 +255,7 @@ keys = [
 # merged_target — where the work actually lands. The refinery's pending record
 #   (gctk pr record) writes it with the PR, and direct-merge-push.sh records it
 #   at a direct landing. Read by the landing order and gate-ensure.sh to catch a
-#   base moved out from under a validated PR. Absent falls back to target then
+#   base moved out from under a PR. Absent falls back to target then
 #   the default branch. Never cleared.
 # merged_sha — the merge commit recorded at close, by the landing order and
 #   direct-merge-push.sh. I5 forbids an empty one, so a
@@ -897,7 +897,7 @@ keys = [
   "pr_finishing_settled",
   # RETIRED. The head of the anchor's PR the old intake last read. Nothing
   # writes or reads it: the saved read holds the head, and the record holds the
-  # validated one.
+  # one the PR may merge at.
   "pr_head_oid",
 ]
 

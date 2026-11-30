@@ -182,7 +182,7 @@ performer; the full transition table with writers is
    bead the refinery opens the PR as a draft, or updates the PR the bead owns,
    and puts the PR on Gas Town's pending record
    ([state-machine.md](state-machine.md#the-pending-record)).
-7. **Review.** For each head the refinery validates without a passed review
+7. **Review.** For each head the record names without a passed review
    result, the landing order pours a review run. The run records the PR's
    review result, which the evaluator reads. While it works, the run is the
    one worker on the PR's branch, and it brings the PR's title and summary to

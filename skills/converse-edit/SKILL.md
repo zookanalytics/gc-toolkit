@@ -141,7 +141,7 @@ failed or why it could not say. Fix a failure with the operator as Run the
 rig's checks says, commit, and run the checks again.
 
 **Write the summary.** The PR's summary is recorded on its bead, and the
-refinery composes the PR's body from it when it validates your head. Read the
+city composes the PR's body from it. Read the
 one it records with `"$GCTK" pr summary "$PR"`, then write the whole summary
 again to the standard the `gc-toolkit.commit-conventions` skill holds for a
 PR's summary, so it also says what your edit changes, quotes the ruling and
@@ -192,8 +192,8 @@ git -C "$TREE" merge-base --is-ancestor HEAD "origin/$BRANCH" \
 
 The conversation still holds the PR's merge. At the sign-off, answer the PR
 with `--no-rework`, since its branch carries what the ruling asked for, and
-name no wait on it. The refinery validates the head you left, and the landing
-order pours a review run there, whose triage judges your commits as it judges
+name no wait on it. The landing order hands the head you left on, as it does
+any changed head, and a review run's triage judges your commits as it judges
 any head. The run repairs what it rules must-fix, and nothing it finds comes
 back into this sitting.
 

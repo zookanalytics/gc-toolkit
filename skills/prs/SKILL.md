@@ -8,7 +8,7 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 
 An open pull request is tracked by its anchor, the bead whose `merge_result` is
 `pull_request_pending` on Gas Town's pending record, or
-`pull_request_head_changed` while the refinery validates a head it has not. The
+`pull_request_head_changed` at a head the refinery has not validated. The
 landing order reads the PR and its anchor on each run and merges the PR once it
 is approved and nothing holds it. Each option says what
 the message means, who acts on it, and the one writer that sends it. The

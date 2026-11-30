@@ -1338,7 +1338,7 @@ func unknownState(s state, state string) plan {
 // decideRequeued decides, on the saved read, a changed head that a withdrawal
 // open on the bead holds from the refinery. It carries the withdrawal out while
 // the PR is open, keeping the marker while a withdrawal is open or a review run
-// is attached, so the bead goes to the refinery once nothing the order owes
+// is attached, so the bead is handed on once nothing the order owes
 // holds it (handOver). A PR that closed or merged meanwhile is the record's
 // exception, as on a pending record.
 func (u *run) decideRequeued(s state) plan {

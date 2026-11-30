@@ -25,8 +25,8 @@ It reads the PR's draft flag first and converts the PR only when it is ready,
 so a round's first push converts it and a later push changes nothing, and a
 retry, a restart or a person's own toggle leaves the round to go on from where
 the PR stands. A return to draft dismisses no approval. The landing order marks
-the PR ready again once the review loop has passed at the head the refinery
-validated.
+the PR ready again once the review loop has passed at the head the record
+names.
 
 The PR is the one --pr names, else the one the bead's record names, else the
 one the bead records for the refinery to reuse (existing_pr). It must be in

@@ -629,7 +629,7 @@ never starts, waits for a person.
   `pr-fix-noncode.<n>` and `pr-check-unreported.<n>` for PR number `<n>`, as
   moot (`human-gate.sh --retract`), whatever holds the bead.
 - Every other step waits for the record to be pending at the head the
-  refinery validated, and for nothing to hold the bead: a merge or rebase hold
+  PR is open at, and for nothing to hold the bead: a merge or rebase hold
   set by hand, or an open human gate. A conversation on the PR holds only its
   merge, so it holds none of them.
 - A PR GitHub reads `DIRTY` gets an ask to merge its target in once it is
@@ -682,7 +682,7 @@ the question never read a post taken after it. A conversation on the PR holds
 its merge and nothing else, so runs are poured while one is open, and the
 evaluator's wait holds the merge until it closes. A run that ended without a
 result is poured again.
-When the last two runs at the validated head both ended without one, counting
+When the last two runs at the record's head both ended without one, counting
 only runs that ended after the bead's last `review-run-failed` gate closed, it
 files a human gate keyed `review-run-failed` instead, naming both runs and how
 each ended ([state-machine.md](state-machine.md#checks)).
