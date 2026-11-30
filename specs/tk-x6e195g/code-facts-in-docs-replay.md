@@ -203,8 +203,11 @@ that both texts say the same thing. The third wording was not run on #1624 or
   as #1767's.
 - **This change's text.** `harness/lay.py` copies the rule's entry and the
   Comments line from the branch, as committed, over the method, its references,
-  the tree's own copies and the rendered polecat prompt. The rendered prompt it
-  makes is byte for byte the branch's `generated/seed-audit/agents/polecat.md`.
+  the tree's own copies and the rendered polecat prompt. For #1624 and #1585 the
+  rendered prompt it makes is byte for byte the branch's
+  `generated/seed-audit/agents/polecat.md`. #1767's is that case's baseline
+  prompt with the rule's entry laid over it, and differs from the baseline in
+  that entry alone.
 - **The run.** A clean headless Claude Opus 5.5 run per decision, with no
   memory, hooks, skills or MCP and file tools only, in the case's tree:
 
