@@ -39,6 +39,13 @@
 // The pool a start or a closer goes to is named before the first write, so a
 // rig whose roster names none is refused with nothing written.
 //
+// A start that has judged an armed bead ready sends it on that judgment, under
+// the bead's dispatch lock, so the wait onto a bead armed already, for a start
+// or for its closer, is written under that lock after a read under it. Either
+// the start sent the bead first, which the read finds, or none sends it before
+// the wait lands, since a start that finds the lock held leaves the bead to a
+// pass that reads the wait.
+//
 // It asks waits what holds the bead, whether its work is in flight and which
 // runs work it, reaction whether intake admits the bead, place for the rig's
 // polecat pool, the arm to arm it, the arm's record whether it is armed, and the
@@ -111,8 +118,11 @@ type Waits struct {
 	Runtime gascity.Runtime
 	// Arm arms a bead, as gctk bead arm does.
 	Arm func(arm.Request) (string, error)
-	Rig string
-	DB  string
+	// Locked runs an act while it holds a bead's dispatch lock, as gctk bead arm
+	// holds it.
+	Locked func(id string, act func() error) error
+	Rig    string
+	DB     string
 	// Elsewhere reads a bead its id prefix puts in another rig's store: its row,
 	// nil when that store does not hold it.
 	Elsewhere func(rig, id string) (*ledger.Record, error)
@@ -273,31 +283,11 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 		Close:     st.armed != nil && len(st.held) == 0 && briefed(st.row.Notes(), req.For, req.Brief),
 	}[req.Then]
 
-	// The wait: an edge onto the bead in this store, or a human gate that names
-	// a bead in another, which needs none once that bead has landed.
-	on := req.For
-	switch {
-	case b.rig != "" && b.landed:
-		w.say("%s in rig %s is closed already, so %s takes no wait on it", req.For, b.rig, req.Bead)
-	case b.rig != "":
-		gate, err := w.gate(req, b)
-		if err != nil {
-			return out, err
-		}
-		on, out.Gate = gate, gate
-	case st.edge != ledger.EdgeBlocks:
-		// bd keeps one edge per pair of beads, so a relates-to link between the
-		// two goes before the wait, as a placement removes one before a parent.
-		if st.edge == ledger.EdgeRelatesTo {
-			if err := w.Ledger.Unrelate(req.Bead, req.For); err != nil {
-				return out, fmt.Errorf("the removal of %s's relates-to link to %s did not land (%v), and bd refuses a wait beside it. Nothing else was written. Run again: %s", req.Bead, req.For, err, again)
-			}
-		}
-		if err := w.Ledger.AddBlocker(req.Bead, req.For); err != nil {
-			return out, fmt.Errorf("the wait of %s on %s did not land (%v), so nothing more was written. Run again once the cause is fixed: %s", req.Bead, req.For, err, again)
-		}
-		w.say("%s waits on %s", req.Bead, req.For)
+	on, gate, err := w.waitOn(req, st, b, again)
+	if err != nil {
+		return out, err
 	}
+	out.Gate = gate
 	landing := landingOf(req, b, out.Gate)
 
 	switch req.Then {
@@ -344,6 +334,96 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 		out.How = "the validating closer checks it once " + landing + ", and closes it or asks a person"
 	}
 	return out, nil
+}
+
+// waitOn writes the wait: an edge onto the bead in this store, or a human gate
+// that names a bead in another, which needs none once that bead has landed. A
+// bead armed already takes it under its dispatch lock, once a read under the
+// lock shows the bead as this wait judged it. It returns what the bead waits
+// on, and the gate when one stands in for the bead waited on.
+func (w *Waits) waitOn(req Request, st state, b blocker, again string) (string, string, error) {
+	if writes := b.rig != "" && !b.landed || b.rig == "" && st.edge != ledger.EdgeBlocks; !writes || st.armed == nil {
+		return w.write(req, st, b, again)
+	}
+	if w.Locked == nil {
+		return "", "", fmt.Errorf("%s is armed, and its wait is written under its dispatch lock, which this call cannot take. Nothing was written", req.Bead)
+	}
+	var on, gate string
+	held := false
+	err := w.Locked(req.Bead, func() error {
+		held = true
+		if err := w.unchanged(req, st, again); err != nil {
+			return err
+		}
+		var err error
+		on, gate, err = w.write(req, st, b, again)
+		return err
+	})
+	if err != nil && !held {
+		err = fmt.Errorf("%v: %s", err, again)
+	}
+	return on, gate, err
+}
+
+// write writes the wait waitOn names.
+func (w *Waits) write(req Request, st state, b blocker, again string) (string, string, error) {
+	switch {
+	case b.rig != "" && b.landed:
+		w.say("%s in rig %s is closed already, so %s takes no wait on it", req.For, b.rig, req.Bead)
+	case b.rig != "":
+		gate, err := w.gate(req, b)
+		if err != nil {
+			return "", "", err
+		}
+		return gate, gate, nil
+	case st.edge != ledger.EdgeBlocks:
+		// bd keeps one edge per pair of beads, so a relates-to link between the
+		// two goes before the wait, as a placement removes one before a parent.
+		if st.edge == ledger.EdgeRelatesTo {
+			if err := w.Ledger.Unrelate(req.Bead, req.For); err != nil {
+				return "", "", fmt.Errorf("the removal of %s's relates-to link to %s did not land (%v), and bd refuses a wait beside it. Nothing else was written. Run again: %s", req.Bead, req.For, err, again)
+			}
+		}
+		if err := w.Ledger.AddBlocker(req.Bead, req.For); err != nil {
+			return "", "", fmt.Errorf("the wait of %s on %s did not land (%v), so nothing more was written. Run again once the cause is fixed: %s", req.Bead, req.For, err, again)
+		}
+		w.say("%s waits on %s", req.Bead, req.For)
+	}
+	return req.For, "", nil
+}
+
+// unchanged reads an armed bead again under its dispatch lock, and refuses it,
+// or says it changed, when that read does not show it as this wait judged it:
+// sent or armed otherwise since, for a run again to judge it as it is now.
+func (w *Waits) unchanged(req Request, st state, again string) error {
+	fresh, err := w.read(req)
+	if err != nil {
+		return err
+	}
+	if fresh.sent != st.sent || armOf(fresh) != armOf(st) {
+		return fmt.Errorf("%s changed while this wait was being made: it was %s, and is now %s. Nothing was written. Run again, which reads it as it is now: %s", req.Bead, course(st), course(fresh), again)
+	}
+	return nil
+}
+
+// armOf is the arm a read found, by its target, formula and time, empty for
+// none.
+func armOf(st state) string {
+	if st.armed == nil {
+		return ""
+	}
+	return st.armed.Target + " " + st.armed.Formula() + " " + st.armed.ArmedAt
+}
+
+// course says what a read found sends the bead, or the closer's arm it carries.
+func course(st state) string {
+	switch {
+	case st.sent != "":
+		return "sent already (" + st.sent + ")"
+	case st.armed != nil:
+		return "armed for " + st.armed.Target + onFormula(st.armed.Formula())
+	}
+	return "neither sent nor armed"
 }
 
 // read reads the bead and what shows its state, and refuses a bead this wait

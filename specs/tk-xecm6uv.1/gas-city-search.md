@@ -19,8 +19,9 @@ it depends on the bead, and each part is what an agent was taught to look up
 before it chose a command:
 
 - **start**: a bead a route, an assignee, an arm or a live run of
-  `mol-polecat-work` already sends needs nothing more. A live run of another
-  formula needs stopping first, since that run's first step does not hold a
+  `mol-polecat-work` already sends needs nothing more, and the wait onto an
+  armed bead is written under its dispatch lock (the accommodation below). A
+  live run of another formula needs stopping first, since that run's first step does not hold a
   bead that still waits. Any other bead needs a dispatch that waits for its
   blockers, and only when intake admits it (`docs/steering.md`, "The intake
   rule").
@@ -170,13 +171,22 @@ of that formula as a start that waits. It refuses a live run of any other
 formula with nothing written, and names the stop and the command to run again
 once the run has stopped, so this is an accommodation of a Gas City behavior.
 
+A run about to be poured meets the same behavior. The deferred-dispatch start
+sends an armed bead on the readiness its pass read, and a run it pours after a
+wait has landed is a run already poured. So the verb writes a wait onto a bead
+armed already under the bead's dispatch lock, after a read under it. A start
+that held the lock first has sent the bead, and the read finds its run. A start
+that finds the lock held leaves the bead for a pass that reads the wait
+(`docs/deferred-dispatch.md`, "The dispatch lock and the time bound"). The lock
+is the arm's own, and it retires with the arm.
+
 **Gas City's reason.** It gives none. Upstream tracks the behavior as two open
 P1 bugs: gastownhall/gascity#8832, native execution admission loses current
 input readiness, whose fix is the open PR #8834, and #7163, a formula slung
 onto a blocked bead runs before its blockers close, whose fix is the open PR
 #9406. They are the gap the Deferred dispatch residual warrant in
 `docs/warrants.md` records, read open and unmerged at gastownhall/gascity main
-88ae6fd2f8d5 on 2026-11-30. PR #9406 copies the bead's blocking edges onto its
+7f092064ee5a on 2026-11-30. PR #9406 copies the bead's blocking edges onto its
 workflow at the launch, and its Limitations section says "a blocker added to B
 later holds only B", which is this case.
 

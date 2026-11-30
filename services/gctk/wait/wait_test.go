@@ -35,6 +35,10 @@ type world struct {
 
 	armErr error
 	gate   string
+	// lockErr is the lock's answer, and onLock what changes in the store
+	// before the lock is held, as a start holding it would change it.
+	lockErr error
+	onLock  func()
 }
 
 func newWorld(t *testing.T) *world {
@@ -86,6 +90,17 @@ func newWorld(t *testing.T) *world {
 			return "", x.armErr
 		}
 		return "armed " + req.ID, nil
+	}
+	x.w.Locked = func(id string, act func() error) error {
+		if x.onLock != nil {
+			x.onLock()
+		}
+		if x.lockErr != nil {
+			return x.lockErr
+		}
+		x.add("LOCK " + id)
+		defer x.add("UNLOCK " + id)
+		return act()
 	}
 	return x
 }
@@ -151,6 +166,13 @@ func (x *world) live(bead, formula string) {
 
 func (x *world) wait(req Request) (Waited, error) { return x.w.Wait(req) }
 
+// writes is the log's writes, scripts and arms, without the lock's lines.
+func (x *world) writes() []string {
+	return slices.DeleteFunc(x.lines(), func(l string) bool {
+		return strings.HasPrefix(l, "LOCK ") || strings.HasPrefix(l, "UNLOCK ")
+	})
+}
+
 // refused runs req and requires a refusal that names want, with nothing
 // written and nothing armed.
 func (x *world) refused(req Request, want string) {
@@ -162,7 +184,7 @@ func (x *world) refused(req Request, want string) {
 	if !strings.Contains(err.Error(), want) {
 		x.t.Errorf("refusal %q does not say %q", err, want)
 	}
-	if got := x.lines(); len(got) != 0 {
+	if got := x.writes(); len(got) != 0 {
 		x.t.Errorf("a refusal wrote %v", got)
 	}
 }
@@ -315,6 +337,119 @@ func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 			x.live(c.req.Bead, c.formula)
 			x.refused(c.req, "then run again: "+c.again)
 		})
+	}
+}
+
+// A start that has judged an armed bead ready sends it on that judgment, so the
+// wait onto a bead armed already, for a start or for its closer, is written
+// while its dispatch lock is held. A bead with no arm takes no lock, since its
+// arm comes after its wait.
+func TestAWaitOntoAnArmedBeadIsWrittenUnderItsLock(t *testing.T) {
+	for name, c := range map[string]struct {
+		formula string
+		req     Request
+	}{
+		"a start":    {"mol-polecat-work", Request{Bead: "tk-member", For: "tk-blocker", Then: Start}},
+		"a closer's": {closer, Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			x := newWorld(t)
+			x.put("tk-member", armed("tk-member", pool, c.formula))
+			if _, err := x.wait(c.req); err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			lock, edge, unlock := x.index("LOCK tk-member"), x.index("DEP-ADD tk-member tk-blocker"), x.index("UNLOCK tk-member")
+			if lock < 0 || edge < lock || unlock < edge {
+				t.Errorf("log %v: want the wait written while the lock is held", x.lines())
+			}
+		})
+	}
+	x := newWorld(t)
+	if _, err := x.wait(Request{Bead: "tk-member", For: "tk-blocker", Then: Start}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if x.index("LOCK") >= 0 {
+		t.Errorf("log %v: an unarmed bead took the lock", x.lines())
+	}
+}
+
+// A start that holds the lock when the wait asks for it may send the bead on
+// its earlier judgment. The read under the lock finds the run it poured: a run
+// that would not wait is refused, and a run of mol-polecat-work, which differs
+// from the arm the wait judged, is left to a run again, with nothing written
+// in either case. A lock the wait cannot take writes nothing.
+func TestTheReadUnderTheLockFindsAStartThatSentTheBead(t *testing.T) {
+	sent := func(x *world, formula string) func() {
+		return func() {
+			x.put("tk-member", func(b *fake.Bead) {
+				for k := range b.Metadata {
+					if strings.HasPrefix(k, "gc.dispatch_when_ready") {
+						delete(b.Metadata, k)
+					}
+				}
+			})
+			x.live("tk-member", formula)
+		}
+	}
+	req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
+
+	x := newWorld(t)
+	x.put("tk-member", armed("tk-member", pool, "mol-design-convoy"))
+	x.onLock = sent(x, "mol-design-convoy")
+	x.refused(req, "tk-member has a live run, tk-root on mol-design-convoy, that would not wait for tk-blocker")
+
+	x = newWorld(t)
+	x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
+	x.onLock = sent(x, "mol-polecat-work")
+	_, err := x.wait(req)
+	if err == nil || Refused(err) || !strings.Contains(err.Error(), "it was sent already (armed for "+pool+" on mol-polecat-work), and is now sent already (live run tk-root). Nothing was written") {
+		t.Errorf("Wait = %v, want it found changed under the lock", err)
+	}
+	if got := x.writes(); len(got) != 0 {
+		t.Errorf("a changed bead wrote %v", got)
+	}
+	x.onLock = nil
+	if out, err := x.wait(req); err != nil || !strings.Contains(out.How, "sent already (live run tk-root)") {
+		t.Errorf("run again = %+v, %v, want the wait alone on the live run", out, err)
+	}
+
+	x = newWorld(t)
+	x.put("tk-member", armed("tk-member", pool, "mol-design-convoy"))
+	x.lockErr = errors.New("tk-member's dispatch lock is held by pid 7, so a start is sending it; nothing was written, and the call can run again once it finishes")
+	if _, err := x.wait(req); err == nil || !strings.Contains(err.Error(), "held by pid 7") || !strings.Contains(err.Error(), "finishes: gctk bead wait tk-member --for tk-blocker --then start") {
+		t.Errorf("Wait = %v, want the lock's holder and the run again", err)
+	}
+	if got := x.writes(); len(got) != 0 {
+		t.Errorf("a lock not taken wrote %v", got)
+	}
+}
+
+// The wait takes the dispatch lock the start takes: a pass that runs while the
+// wait holds it leaves the bead, which nothing sends before its wait lands.
+func TestAPassWhileTheWaitHoldsTheLockLeavesTheBead(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-member", armed("tk-member", pool, "mol-design-convoy"))
+	x.store.MakeReady("tk-member")
+	a := &arm.Arms{Ledger: x.w.Ledger, Runtime: x.rt, Locks: t.TempDir(), Now: time.Now, Actor: "test", Wait: 50 * time.Millisecond}
+	var act arm.Act
+	x.w.Locked = func(id string, write func() error) error {
+		return a.Locked(id, func() error {
+			_, _ = a.StartArmed(arm.StartOptions{}, func(l arm.Line) {
+				if l.ID == id {
+					act = l.Start
+				}
+			})
+			return write()
+		})
+	}
+	if _, err := x.wait(Request{Bead: "tk-member", For: "tk-blocker", Then: Start}); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if act.Action != arm.ActLeave || act.Case != "locked" || len(x.rt.Slings()) != 0 {
+		t.Errorf("the pass did %+v and slung %v, want the bead left locked", act, x.rt.Slings())
+	}
+	if !waitsOn(x.row("tk-member"), "tk-blocker") {
+		t.Errorf("tk-member = %+v, want its wait", x.row("tk-member"))
 	}
 }
 

@@ -744,7 +744,8 @@ no warrant.
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
   `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
-  writes for a start or a validating closer, the `gc.dispatch_when_ready`
+  writes for a start or a validating closer, and writes a wait onto a bead
+  armed already under that bead's dispatch lock, the `gc.dispatch_when_ready`
   keys, and [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once.
@@ -769,7 +770,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5, with
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 7f092064ee5a, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,

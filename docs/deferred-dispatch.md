@@ -354,6 +354,11 @@ among them, carries it.
   allowance, and exit non-zero, writing nothing and naming the holder, if it is
   still held. So once `disarm` exits 0, no start has the bead in flight and
   none will send it.
+- `gctk bead wait` takes the lock as `arm` does before it writes a wait onto a
+  bead armed already, and reads the bead again under it. A start sends a bead
+  on the readiness its pass read, so either it sent the bead first, which that
+  read finds, or it finds the lock held and leaves the bead for a pass that
+  reads the wait.
 - Two passes over one store need no lock of their own: each sling runs under
   its bead's lock and Gas City's launch lock, and the order's open-tracking
   gate keeps most passes apart anyway.

@@ -104,7 +104,7 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not reach %s's arm (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			w := &wait.Waits{Ledger: l, Runtime: rt, Arm: a.Arm, Rig: rig, DB: db, Now: time.Now,
+			w := &wait.Waits{Ledger: l, Runtime: rt, Arm: a.Arm, Locked: a.Locked, Rig: rig, DB: db, Now: time.Now,
 				Elsewhere: func(rig, id string) (*ledger.Record, error) { return readIn(rt, rig, id) },
 				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)
