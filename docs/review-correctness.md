@@ -168,13 +168,18 @@ defect only on a line some test executes.
   which makes jq refuse the whole payload, so store text goes through the
   shared `scrub` helper first, and `inline-ctrl-scrub.sh` flags a scrub written
   inline.
-- **Loop input.** A loop that can report an all-clear reads an explicit,
-  checked temp file, as `assets/scripts/notification-wisp-reap.sh` does, never
-  a `<<<` here-string. Under disk pressure bash cannot write the temp file
-  behind a large here-string, so the loop runs zero times and the caller
-  reports nothing found, and no detector flags the shape. A helper whose side effects the caller needs answers in a
-  variable instead of on stdout, as `mktemp_tracked` in
-  `assets/scripts/queue-priority.sh` answers in `REPLY`.
+- **Loop input.** A loop that can report an all-clear reads its input from a
+  process substitution, as `done < <(printf '%s\n' "$step_rows")` does in
+  `doctor/check-root-advancing/run.sh`, or from an explicit, checked temp file,
+  as `assets/scripts/notification-wisp-reap.sh` does, never from a `<<<`
+  here-string. Under disk pressure bash cannot write the temp file behind a
+  large here-string, so the loop runs zero times and the caller reports nothing
+  found, and no detector flags the shape. A suite reproduces that failure by
+  running the script under test with `BASH_COMPAT=50` exported, SIGXFSZ ignored
+  and `ulimit -f 0`, as `no_temp_files` in
+  `doctor/check-root-advancing/run.test.sh` does. A helper whose side effects
+  the caller needs answers in a variable instead of on stdout, as
+  `mktemp_tracked` in `assets/scripts/queue-priority.sh` answers in `REPLY`.
 - **bd metadata in jq.** bd infers a scalar's type at `--set-metadata`, so
   `k=1` stores a number and `k=true` a boolean, and a comparison with a string
   takes `tostring` first. `id-read-unguarded.sh` flags `.id // .[0].id` on a bd
