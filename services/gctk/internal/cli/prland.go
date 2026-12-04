@@ -160,21 +160,16 @@ withdrawal for the next run, and the record keeps its marker while a
 withdrawal is open, its changed head sent back to the refinery included,
 since the withdrawal holds the bead from the refinery until it is carried out.
 
-A changed head goes to the refinery once no withdrawal is open on the bead and
-no review run is attached to it, in the write that assigns the bead to the
-refinery and clears the marker. Until then the bead stays assigned to nobody
-and keeps its marker, so a later run reads the run's end, and no run attached
-to the bead is ever one whose input bead the refinery is assigned. An
-assignment alone gives a running refinery no turn, so whenever the refinery
-can take the bead, because nothing holds it or only conversations and asks
-do, the run assigns the bead to the refinery, wakes the refinery and nudges it
-(gc session wake, then gc session nudge), and only then clears the marker. A
-wake that does not land keeps the marker, and the next run wakes the refinery
-again. While another wait holds the bead, the run hands the head over in the
-one write and wakes no one. A record a writer left half written, an open bead
-whose marker stands with no whole record, goes back to the refinery for its
-full validation as pull_request_record_incomplete, handed over the same way,
-with a wake that says the record is incomplete.
+A changed head that no withdrawal and no review run holds goes to the
+refinery, as does a record a writer left half written, an open bead whose
+marker stands with no whole record, which goes back for its full validation
+as pull_request_record_incomplete. The run assigns the bead to the refinery.
+While another wait holds the bead, such as a human gate, the bead keeps the
+marker, or gets it when it has none, and no one is woken. Once nothing but
+conversations and asks holds the bead, the run wakes the refinery and nudges
+it (gc session wake, then gc session nudge), and only then clears the marker.
+A wake that does not land keeps the marker, and the next run wakes the
+refinery again.
 
 A PR a ruling retired is decided apart from these: its bead carries the
 disposition pr-dispose.sh records before it closes the PR, under the record
@@ -304,9 +299,10 @@ at a later landing.
 
 It acts only on a bead it reads under the lock as carrying the marker, as an
 open or blocked bead on the record that carries a ruling's disposition, with
-or without the marker, or, for a take and for a red check or a conflict, as an
-open or blocked bead that owns a PR on the record, with each write guarded on
-the status and assignee it read.
+or without the marker, as an open bead the refinery is assigned whose changed
+head or half-written record carries no marker, or, for a take and for a red
+check or a conflict, as an open or blocked bead that owns a PR on the record,
+with each write guarded on the status and assignee it read.
 A bead's assignee says who works it now: nobody while its PR waits, and the
 refinery --refinery names while it validates a head. A bead assigned to anyone
 else is theirs: the run writes nothing to it, requests no merge, pours no

@@ -7,8 +7,8 @@ import "strings"
 // every label under either prefix, so it takes off one whose value it did not
 // derive, whether or not it names that value. The landing order and the net
 // write them through the pr domain (services/gctk/pr/labels.go), and
-// assets/scripts/pr-status-label.sh writes them for the old path's callers, in
-// its own spelling of each label below.
+// assets/scripts/pr-status-label.sh writes them in its own spelling of each
+// label below.
 const (
 	statusLabelPrefix = "status: "
 	heldLabelPrefix   = "held: "

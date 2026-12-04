@@ -45,7 +45,7 @@ through `gc bd` and the supervisor's API.
 | `reaction dispose` | one exit of a first reaction on its subject, its writes in their order: a release to a pool or a hand-off to the named agent whose work it is, a hold on what it waits for, a validating closer now or once the beads that end its job land, or a human gate for the operator, with or without an action Accept runs; intake holds what it does not admit for placement | `gctk reaction dispose --help`, `internal/cli/reaction.go`, `reaction` |
 | `reaction accept` | the acceptance of a recommendation a recommend exit left: under the bead's acceptance lock, its first write the arm's removal, the dispatch input recorded on the recommendation's gate, the gate answered and read for which answer it took, the formula slung at the bead once under the acceptance's token, the hold lifted and the dispatch recorded; a run finishes an acceptance an earlier one left | `gctk reaction accept --help`, `internal/cli/reaction.go`, `reaction` |
 | `refinery stuck` | the refinery-queue-detect order's look: each open handoff assigned to a rig's refinery that carries a branch and no merge_result, has gone four hours without a write, and that nothing holds by `bead holds`, recorded as one `gc-toolkit.refinery-queue.stuck` event when it finds one; a rig whose queue does not read is left out and the run exits 1 | `gctk refinery stuck --help`, `internal/cli/refinery.go`, `refinery` |
-| `review checks`, `review guidance` | the check index at a commit, with the rig's index laid over the pack's: every row, one check's row, or the checks of a check_set that gate a transition; and the rig's guidance for a check at the reviewed commit, or the guidance a change edits | `gctk review checks --help`, `gctk review guidance --help`, `internal/cli/review.go`, `review` |
+| `review checks`, `review guidance` | the check index at a commit, with the rig's index laid over the pack's: every row, or one check's row; and the rig's guidance for a check at the reviewed commit, or the guidance a change edits | `gctk review checks --help`, `gctk review guidance --help`, `internal/cli/review.go`, `review` |
 | `review passed`, `review ask` | a review run's loop check, which with `--record` writes the run's result, and an ask on the bead that owns a PR | `gctk review passed --help`, `gctk review ask --help`, `internal/cli/review.go`, `review` |
 | `review step`, `review output`, `review comment` | for a review run's steps: what a step judges, the check of the output a step wrote, and the head's one comment | `gctk review step --help`, `gctk review output --help`, `gctk review comment --help`, `internal/cli/reviewrun.go`, `review` |
 | `rig` | actions taken on the rig: running its checks and recording each result against the commit, and running a copy of its UI from a checkout for a demo capture or a person | `gctk rig --help`, `internal/cli/rig.go`, `internal/cli/rig_serve.go`, `internal/rig` |
@@ -69,14 +69,13 @@ skill, whose examples call every writer through the pack command. Each finds
 the binary through `assets/scripts/gctk-resolve.sh`, which states the
 resolution chain, and none has a shell fallback. With no binary to run, a
 bridge refuses the call with exit 1 and names the `gctk-build` order that
-publishes the binary. A caller reads a refused write as a failed one: the merge
-cadence's arms try it again on their next pass, and the refinery's direct
-landing on its next patrol. A fresh city has no binary until that order's first
-build, and a city whose build failed keeps serving the last good binary.
+publishes the binary. A caller reads a refused write as a failed one. A fresh
+city has no binary until that order's first build, and a city whose build
+failed keeps serving the last good binary.
 
 `assets/scripts/pr-status-label.sh` writes the `status:` and `held:` labels in
-shell for the old path's caller, `signoff.sh`, and takes their values from
-`gctk pr status`. It resolves the binary the same way, and
+shell and takes their values from `gctk pr status`. It resolves the binary the
+same way, and
 when there is none, or the binary is too old to carry `pr status` or its
 `--json`, it leaves the labels unchanged. `gctk pr reconcile` and
 `gctk pr compare` write the labels themselves, through the GitHub adapter
