@@ -310,7 +310,8 @@ GC
 pour() {
   : > "$TMP/log"; : > "$TMP/gc.argv"; : > "$TMP/engine.argv"; : > "$TMP/decline.argv"; : > "$TMP/gctk.argv"; : > "$TMP/formula.argv"; : > "$TMP/surface.argv"; : > "$TMP/npx.argv"
   rm -f "$TMP/profile" "$TMP/copy-profile" "$TMP/copy-dir" "$TMP/terminal.out"
-  REVIEW_WORKSPACE_DIR="$WS" "$HERE/review-workspace.sh" remove --review-bead tk-req >/dev/null
+  [ ! -e "$WT" ] || git -C "$RIG" worktree remove --force "$WT" >/dev/null
+  rm -rf "$WS/gc-review-tk-req"
   local rc=0
   ( cd "$TMP/cwd" && env -i PATH="$PATH" HOME="$TMP/home" TMPDIR="$TMP" GC_CITY_PATH="$CITY" GIT_CEILING_DIRECTORIES="$TMP" \
       REVIEW_WORKSPACE_DIR="$WS" DEMO_ENGINE_BIN="$TMP/bin/engine" STUB_PACK="$TMP/pack" \
