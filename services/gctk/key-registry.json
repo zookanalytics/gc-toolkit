@@ -11,7 +11,7 @@
       "reaction",
       "refinery"
     ],
-    "doc": "A hold for placement refuses PR-finishing work, which follows its anchor and is not new work to place. A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. The pr evaluator holds the PR of the bead an open bead names, until that work is filed with a blocks edge. prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, in the PR's in-flight set. The refinery's search takes a rework child before the anchor it names, and the anchor is no writer of the child's branch. The merge anchor a child of a PR's anchor names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
+    "doc": "A hold for placement refuses PR-finishing work, which follows its anchor and is not new work to place. A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. The PR watch reads a bead whose anchor_bead names another bead as that bead's child, which owns no PR. prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, in the PR's in-flight set. The refinery's search takes a rework child before the anchor it names, and the anchor is no writer of the child's branch. The merge anchor a child of a PR's anchor names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
   },
   {
     "name": "blocked_reason",

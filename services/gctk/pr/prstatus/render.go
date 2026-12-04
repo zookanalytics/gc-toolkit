@@ -158,10 +158,10 @@ func RenderOwnAttention(a pr.Answer, f Facts) bool {
 
 // threadsHeld is how many review threads the answer names as waiting on the
 // city's answer, or 0 while something of the city's acts on them: a post the
-// city has not taken, a bead that names the PR's bead as its anchor, or a
-// wait of the bead's own that is neither a gate, a bead a person owes nor one
-// that waits on work of its own first ([Facts.Staying]), such as work on the
-// PR's branch. A bead that waits on its work acts on no thread.
+// city has not taken, or a wait of the bead's own that is neither a gate, a
+// bead a person owes nor one that waits on work of its own first
+// ([Facts.Staying]), such as work on the PR's branch. A bead that waits on its
+// work acts on no thread.
 func threadsHeld(a pr.Answer, f Facts) int {
 	persons := slices.Concat(f.Gates, f.Owed, f.Staying)
 	person := func(id string) bool {
@@ -172,7 +172,7 @@ func threadsHeld(a pr.Answer, f Facts) int {
 		switch {
 		case c.Kind == pr.KindThread:
 			n++
-		case c.Kind == pr.KindFeedback, c.Kind == pr.KindInFlight, c.Kind == pr.KindWait && !person(c.ID):
+		case c.Kind == pr.KindFeedback, c.Kind == pr.KindWait && !person(c.ID):
 			return 0
 		}
 	}

@@ -130,9 +130,9 @@ func fromSaved(l *ledger.Ledger, bead string) (Answer, error) {
 }
 
 // side is the bead's side of a read: what the store holds about the bead. The
-// store's conditions are its holds set by hand, its assignee, its own waits and
-// the beads anchored to it. missing is what its record lacks to name its PR,
-// and host and number name the PR once it lacks nothing.
+// store's conditions are its holds set by hand, its assignee and its own waits.
+// missing is what its record lacks to name its PR, and host and number name the
+// PR once it lacks nothing.
 type side struct {
 	bead     string
 	rec      record.Record
@@ -203,11 +203,7 @@ func readSide(l *ledger.Ledger, bead string) (side, *ledger.Record, error) {
 	if err := postAsks(l, r, rec.URL, waitConds); err != nil {
 		return side{}, nil, err
 	}
-	anchored, err := anchoredTo(l, bead)
-	if err != nil {
-		return side{}, nil, err
-	}
-	b.waits = append(waitConds, anchored...)
+	b.waits = waitConds
 	return b, r, nil
 }
 

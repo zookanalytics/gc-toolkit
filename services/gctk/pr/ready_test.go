@@ -548,19 +548,22 @@ func TestTheBeadsOwnWaitsAndHolds(t *testing.T) {
 		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "closed"}}
 		isReady(t, w.answer(t))
 	})
-	t.Run("an open bead whose anchor_bead names the bead holds the PR", func(t *testing.T) {
+	t.Run("an open bead whose anchor_bead names the bead holds the PR only through its edge", func(t *testing.T) {
+		child := fake.Bead{ID: "tk-child", Title: "rework", Status: "open", Metadata: map[string]string{"anchor_bead": bead}}
 		w := ready()
-		w.others = []fake.Bead{{ID: "tk-child", Title: "rework", Status: "open", Metadata: map[string]string{"anchor_bead": bead}}}
-		a := w.answer(t)
-		only(t, a, pr.KindInFlight)
-		if a.Conditions[0].ID != "tk-child" {
-			t.Fatalf("the condition names %q, want tk-child", a.Conditions[0].ID)
-		}
-	})
-	t.Run("a closed one holds nothing", func(t *testing.T) {
-		w := ready()
-		w.others = []fake.Bead{{ID: "tk-child", Status: "closed", Metadata: map[string]string{"anchor_bead": bead}}}
+		w.others = []fake.Bead{child}
 		isReady(t, w.answer(t))
+
+		w = ready()
+		w.others = []fake.Bead{child}
+		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-child", Status: "open"}}
+		w.store.List(bead, "tk-child")
+		w.store.Mark(bead)
+		a := w.answer(t)
+		only(t, a, pr.KindWait)
+		if a.Conditions[0].ID != "tk-child" {
+			t.Fatalf("the wait names %q, want tk-child", a.Conditions[0].ID)
+		}
 	})
 	for _, key := range []string{"merge_hold", "rebase_hold"} {
 		t.Run(key, func(t *testing.T) {
