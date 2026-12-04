@@ -137,7 +137,7 @@ under your own worktree. A branch is never rebased.
 - Exit 3: the merge conflicted, and the work went back with the reason
   "Conflicts with <target> at <commit>": the bead itself to the pool through
   `gc sling` when it records no open PR, or, when it does, to its PR's review
-  run as an ask, or to the rework child already on its branch. Or the bead had
+  run as an ask. Or the bead had
   left you before the requeue wrote. Jump to end-session.
 - Exit 4: the target or the branch is not on origin, so the bead waits behind
   a human gate. Jump to end-session.
@@ -198,8 +198,8 @@ failure.**
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/refinery-requeue.sh" --bead <the bead> --reason "<failure summary>" --pool {{binding_prefix}}polecat
 ```
 It goes back as the bead itself through `gc sling`, unassigned, or, when it
-records an open PR, to its PR's review run as an ask, or to the rework child
-already on its branch. Exit 0 or 3: jump to end-session. Exit 1: nothing went
+records an open PR, to its PR's review run as an ask. Exit 0 or 3: jump to
+end-session. Exit 1: nothing went
 back. Run it once more. When it exits 1 again, jump to end-session, where the
 bead waits on a finding.
 

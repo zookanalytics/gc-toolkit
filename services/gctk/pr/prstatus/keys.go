@@ -12,8 +12,7 @@ import "github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 // own.
 
 // anchorKey is the link from work on a PR's branch to the bead that owns the
-// PR, which the review lanes and the intake write (lifecycle/lifecycle.toml,
-// [metadata.gates]).
+// PR (lifecycle/lifecycle.toml, [metadata.gates]).
 var anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
 	"prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, "+
 		"in the PR's in-flight set.")
