@@ -481,9 +481,9 @@ count on its line counts the needs that count too.
 `specs/tk-yhquh93.14/needs-you-count.md` records the rule and the calls it
 settled, and `specs/tk-yhquh93.14/gas-city-search.md` the search behind it.
 
-**How it is cached.** The document depends on the store's answers and the
-stuck prompts alone, so it is cached whole per rig, the work's order with it, since the order is a function
-of the rig's one read. The cache keeps the board's rule: a minute's time to
+**How it is cached.** The document is a function of the rig's one read
+(`rigboard.Read`), so it is cached whole per rig, the work's order with it. The
+cache keeps the board's rule: a minute's time to
 live (`server.RigBoardTTL`, from a measured 2.9 s read of gc-toolkit), one
 gather of a rig at a time however many requests wait on it, and every rig
 dropped when a write route succeeds. The drop also lets the next request gather
@@ -493,9 +493,7 @@ stops every store call it made, with the processes each call started, `bd`
 among them, and only then does the request answer its failure, so polls that
 come while the store hangs do not pile up reads on it. A failed read answers
 502 with the failure, never a document, so the page keeps its last good
-document and says the read failed. A stuck prompt answered since a gather writes
-nothing that drops the cache, so its row reads as the gather left it until the
-time to live ends.
+document and says the read failed.
 
 **When GitHub was last asked.** The rig's `pr-poll` order asks GitHub, once a
 pass, whether each pull request the rig's beads own moved, and a pass that
@@ -526,21 +524,16 @@ as old as the read beside it, and a read of it that fails leaves the document
 as it is. `specs/tk-1tfzr71.149/gas-city-search.md` records the search behind
 it.
 
-**The stuck prompts.** Beside the store, the read takes the stuck prompts (`ReadStuck` in
-`internal/rigboard/stuck.go`), and standing names each on the row of the work it
-holds up: the bead its session holds, or the bead that bead's run works, or the
-pull request that work is a review or a rework of. That row needs attention,
-and its reasons carry the prompt's words. A prompt that holds up no row's work,
-such as one of a run that works no bead, changes no row. `session.Stuck`
-(`services/gctk/session/stuck.go`) owns what a stuck prompt is: one the prompt
-alert holds open in its ledger under the city's root, which Gas City's list of
-the prompts sessions wait at, `GET /v0/city/{city}/pending`, still lists. What
-the list's read adds to the board's read is
-[measured in the search](../../specs/tk-dls5z7f/gas-city-search.md#what-the-read-adds).
-A read of the list or the ledger that fails names no prompt, and the service
-logs why, as `board --json` says it on stderr: the alert's mail reaches the
-operator either way. `specs/tk-dls5z7f/gas-city-search.md` records the search
-behind it.
+**The stuck prompts.** Beside the store, the read takes the stuck prompts
+(`ReadStuck` in `internal/rigboard/stuck.go`). `session.Stuck`
+(`services/gctk/session/stuck.go`) owns what a stuck prompt is. Standing's
+`Reading.Prompts` (`services/gctk/standing/standing.go`) owns which row's work
+each one holds up, and [bead-standing.md](../../docs/bead-standing.md#the-asks)
+says what that row reads. `server.stuckPrompts`, and `boardReader.run` for
+`board --json`, own what a read of them that fails does. What the list's read
+adds to the board's read is
+[measured in the search](../../specs/tk-dls5z7f/gas-city-search.md#what-the-read-adds),
+the page that records the search behind it.
 
 **The page's types are generated.** `web/src/rigboard/document.gen.ts` comes
 from `internal/rigboard/document.go` and `table.go`, through tygo, and nobody
