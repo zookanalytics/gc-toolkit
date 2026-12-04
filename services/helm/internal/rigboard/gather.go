@@ -150,7 +150,7 @@ func gather(ls *listing.Listing, rig string, stuck []session.Prompt) (*gathered,
 	if g.closed, err = readClosedMembers(ls, g.open); err != nil {
 		return nil, err
 	}
-	if g.reading, err = standing.Read(rowIDs(g), ls, stuck); err != nil {
+	if g.reading, err = standing.Read(rowIDs(g), ls, stuck...); err != nil {
 		return nil, fmt.Errorf("read where the beads of %s stand: %w", rig, err)
 	}
 	if slices.ContainsFunc(g.open, func(b bead) bool { return ownRow(b) && g.reading.Kind(b.ID) == standing.KindDecision }) {

@@ -225,7 +225,7 @@ func TestAdvance(t *testing.T) {
 				every = append(every, b.ID)
 			}
 			for _, ids := range [][]string{{c.asked}, every} {
-				r, err := Read(ids, g, nil)
+				r, err := Read(ids, g)
 				if err != nil {
 					t.Fatalf("asked about %v: %v", ids, err)
 				}
@@ -250,7 +250,7 @@ func TestTheFrontierIsReadForABeadAsked(t *testing.T) {
 		{ID: "tk-w", Status: "open", IssueType: "task"},
 		{ID: "tk-done", Status: "closed", IssueType: "task"},
 	}, map[string][]string{"tk-x": {"tk-w"}})
-	r, err := Read([]string{"tk-x", "tk-done"}, g, nil)
+	r, err := Read([]string{"tk-x", "tk-done"}, g)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestAWaitWhoseHoldsDidNotReadIsStuckOnIt(t *testing.T) {
 		{ID: "tk-y", Status: "open", IssueType: "task", Assignee: "gc-toolkit.polecat"},
 	}, map[string][]string{"tk-x": {"tk-y"}})
 	delete(g.holds, "tk-y")
-	r, err := Read([]string{"tk-x"}, g, nil)
+	r, err := Read([]string{"tk-x"}, g)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +300,7 @@ func TestAWaitWhoseHoldsDidNotReadIsStuckOnIt(t *testing.T) {
 func TestUnanswered(t *testing.T) {
 	g := graphOf([]Bead{{ID: "tk-x", Status: "open", IssueType: "task"}}, nil)
 	g.store.beads = append(g.store.beads, Bead{ID: "tk-step", Status: "open", IssueType: "task", Run: true})
-	r, err := Read([]string{"tk-step", "tk-gone"}, g, nil)
+	r, err := Read([]string{"tk-step", "tk-gone"}, g)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,7 +328,7 @@ func TestAWaitTheStoreCannotJudgeHolds(t *testing.T) {
 	g.holds["tk-x"] = waits.Holds{ID: "tk-x", Status: waits.Unjudged,
 		Waits: []waits.Wait{{ID: "tk-spawner", Type: "waits-for", Status: "open", IssueType: "task"}}}
 	for _, ids := range [][]string{{"tk-x"}, {"tk-x", "tk-spawner"}} {
-		r, err := Read(ids, g, nil)
+		r, err := Read(ids, g)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -358,7 +358,7 @@ func TestTheFrontierReadsEachWait(t *testing.T) {
 		{ID: "tk-theirs", Status: "open", IssueType: "task", Anchor: "tk-z"},
 		{ID: "tk-z", Status: "open", IssueType: "task"},
 	}, map[string][]string{"tk-x": {"tk-own", "tk-y", "tk-theirs"}})
-	r, err := Read([]string{"tk-x"}, g, nil)
+	r, err := Read([]string{"tk-x"}, g)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -385,7 +385,7 @@ func TestClosedMembersAreReadForAnEpicWithNoOpenMember(t *testing.T) {
 	}, nil, Bead{ID: "tk-c", Status: "closed", IssueType: "task", Edges: []Edge{{ID: "tk-done", Type: "parent-child"}}})
 	var beneath [][]string
 	g.beneath = &beneath
-	r, err := Read([]string{"tk-busy", "tk-done"}, g, nil)
+	r, err := Read([]string{"tk-busy", "tk-done"}, g)
 	if err != nil {
 		t.Fatal(err)
 	}

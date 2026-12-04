@@ -169,7 +169,7 @@ func readStanding(db string, ids []string) (*standing.Reading, error) {
 	if err != nil {
 		return nil, err
 	}
-	return standing.Read(ids, ls, nil)
+	return standing.Read(ids, ls)
 }
 
 // standsLineOf is a bead's line, and false for a bead the reading did not

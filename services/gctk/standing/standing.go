@@ -156,10 +156,10 @@ type Reading struct {
 // that could not answer for one bead leaves that bead unread, and the rest are
 // answered.
 //
-// stuck is the stuck prompts the caller read ([session.Stuck]), and nil for a
-// caller that reads none. Each holds up the work its seat's bead serves
+// stuck is the stuck prompts the caller read ([session.Stuck]), and a caller
+// that reads none passes none. Each holds up the work its seat's bead serves
 // ([Reading.Prompts]), which then asks a person to answer it.
-func Read(ids []string, s Store, stuck []session.Prompt) (*Reading, error) {
+func Read(ids []string, s Store, stuck ...session.Prompt) (*Reading, error) {
 	r := &Reading{beads: map[string]Bead{}, kinds: map[string]Kind{}, answers: map[string]Answer{},
 		asked: map[string]bool{}, unanswered: map[string]string{}, children: map[string][]string{},
 		answeredBy: map[string]string{}, gathered: map[string]bool{}, holds: map[string]waits.Holds{},
