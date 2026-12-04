@@ -1638,10 +1638,10 @@ func (u *run) decideHeadChanged(s state, f seen) plan {
 // head is not the validated one.
 func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carriedOut) RunOutcome {
 	r := s.rec
-	reason := fmt.Sprintf("PR head changed after refinery validation (%s -> %s); quality gates must run again", r.Head, seen)
-	said := reason
+	back := headChanged(r.Head, seen)
+	said := back.why
 	if shown != "" {
-		said = reason + "; " + shown
+		said = back.why + "; " + shown
 	}
 	detail := withNote(said, c.note)
 	if !c.held && len(s.runs) > 0 {
@@ -1661,12 +1661,13 @@ func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carri
 		holds, takeable, unread = u.mergeHolds(s)
 	}
 	keep := watched || unread != nil || takeable
-	to, done := u.Refinery, RunOutcome{Bead: s.id, Action: ActRequeued, Detail: detail + "; the bead is assigned to the refinery"}
-	if keep {
-		to, done.Detail = "", detail
-	}
+	done := RunOutcome{Bead: s.id, Action: ActRequeued, Detail: detail}
 	w := u.Ledger.Write(s.id)
-	record.Requeue(w, r.URL, seen, reason, to)
+	record.Requeue(w, r.URL, seen)
+	if !keep {
+		record.Settle(w, u.Refinery, back.why)
+		done.Detail += "; the bead is assigned to the refinery"
+	}
 	done = u.commit(s, w, done)
 	if done.Action != ActRequeued || !keep || watched {
 		return done
@@ -1675,7 +1676,7 @@ func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carri
 	if unread != nil {
 		return u.handOverLater(s, detail, "what holds the bead did not read, so the next run reads it again: "+unread.Error())
 	}
-	return u.wakeAndSettle(ctx, s, headChanged, holds, ActRequeued, detail)
+	return u.wakeAndSettle(ctx, s, back, holds, ActRequeued, detail)
 }
 
 // decideAtHead decides a PR the saved read shows open at the validated head. A

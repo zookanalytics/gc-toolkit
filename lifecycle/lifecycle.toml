@@ -201,8 +201,8 @@ keys = [
 #   branch is rewritten or force-pushed.
 # rejection_reason — why the last attempt bounced, embedding `head <oid>` so a
 #   later pass can tell which head it spoke for. Written by the refinery's
-#   requeue (refinery-requeue.sh), the landing order's requeue of a changed head
-#   (gctk pr reconcile) and mol-polecat-work.toml; read at
+#   requeue (refinery-requeue.sh), the landing order's hand-over of a bead to
+#   the refinery (gctk pr reconcile) and mol-polecat-work.toml; read at
 #   load-context to resume rather than redo. Cleared by the direct landing's
 #   merged transition (lifecycle.sh), by the publication of a pending record
 #   (gctk pr record), and by the polecat once the merge its resume runs
