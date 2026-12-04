@@ -43,7 +43,6 @@ The rigs' open questions, as the board counts them:
     "\($r)\t\($b.needs_you.not_counted | length) more, parked or held for the po" end)'
 ```
 
-A need's reasons follow its title: what holds it, in the board's words.
 An `unread` line names a rig, or a bead in it, whose read failed. Until a read
 covers it, the overview leaves it unassessed: say so. With no `read_at` line
 the read failed: say what it printed and read again. Read deeper where it
