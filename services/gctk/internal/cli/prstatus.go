@@ -36,10 +36,7 @@ import (
 // headline from this status (converse-signoff.sh), which no later read
 // corrects.
 
-// prStatusProg is the name warnings carry: the script whose derivation this is,
-// because its callers grep those lines and the language behind the command is
-// invisible to them.
-const prStatusProg = "pr-status-label"
+const prStatusProg = "gctk pr status"
 
 const prStatusLong = `Prints where the PR the bead owns stands, in the words its status: label
 shows: working, merging, needs-review or needs-attention. The bead is the PR's
