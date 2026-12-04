@@ -179,15 +179,10 @@ func Block(w *ledger.Write) {
 
 // Requeue records a PR open at a head the refinery has not validated: the bead
 // open, merge_result head changed, the head found, and why, keeping the
-// validated head. With to naming the refinery, the same write hands the head to
-// it: the bead assigned to the refinery and the marker gone, as in Gas Town's
-// requeue (requeue_changed_open_head), which the landing order writes only
-// while another wait holds the bead and the refinery cannot take it yet. With
-// to empty, the bead stays assigned to nobody and keeps its marker: the landing
-// order keeps it while a withdrawal still open on the bead or a review run
-// attached to it holds the head from the refinery, and, whenever the refinery
-// can take the bead, until it has assigned the bead to the refinery and woken
-// it, and then hands the head over (Settle).
+// validated head. With to naming the refinery, the same write assigns the bead
+// to it, and with to empty the bead stays assigned to nobody. The marker stays
+// either way, until Settle, unlike Gas Town's requeue
+// (requeue_changed_open_head), which clears it in the same write.
 func Requeue(w *ledger.Write, prURL, observed, reason, to string) {
 	w.Status("open")
 	mergeResultKey.Set(w, HeadChanged)
@@ -197,7 +192,6 @@ func Requeue(w *ledger.Write, prURL, observed, reason, to string) {
 	blockedReasonKey.Clear(w)
 	if to != "" {
 		w.Assignee(to)
-		pendingKey.Clear(w)
 	}
 }
 
@@ -219,12 +213,9 @@ func Settle(w *ledger.Write, refinery string) {
 // Revalidate sends a half-written record back to the refinery for its full
 // validation: the bead open, merge_result incomplete, why, and the partial
 // evidence cleared, keeping the PR the refinery may reuse so it opens no second
-// one. With to naming the refinery, the same write hands the record to it: the
-// bead assigned to the refinery and the marker gone, which the landing order
-// writes only while another wait holds the bead and the refinery cannot take
-// it yet. With to empty, the bead keeps its assignee and its marker until the
-// landing order has assigned the bead to the refinery and woken it, and then
-// hands the record over (Settle).
+// one. With to naming the refinery, the same write assigns the bead to it, and
+// with to empty the bead keeps its assignee. The marker stays either way, until
+// Settle.
 func Revalidate(w *ledger.Write, reason, to string) {
 	w.Status("open")
 	mergeResultKey.Set(w, Incomplete)
@@ -235,7 +226,6 @@ func Revalidate(w *ledger.Write, reason, to string) {
 	}
 	if to != "" {
 		w.Assignee(to)
-		pendingKey.Clear(w)
 	}
 }
 

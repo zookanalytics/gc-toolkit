@@ -485,7 +485,7 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5,
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 7f092064ee5a,
   `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
   3b9e9716641a.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
