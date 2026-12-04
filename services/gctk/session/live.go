@@ -11,7 +11,8 @@
 // City escalated the seat for, and once when it clears. The domain owns that
 // alert's ledger, prompt-alert.json in the city's .gc/runtime/packs/gc-toolkit,
 // which keeps each prompt whose mail is still owed, and the lock its passes
-// share.
+// share. [Stuck] reads that ledger for the helm board, which names each stuck
+// prompt on the row of the work it holds up.
 package session
 
 import (

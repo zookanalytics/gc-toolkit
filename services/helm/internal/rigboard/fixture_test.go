@@ -87,7 +87,7 @@ func stubStore(t *testing.T, rows []json.RawMessage) Rig {
 // -run TestFixtureBoard -update` writes the golden again.
 func TestFixtureBoard(t *testing.T) {
 	rig := stubStore(t, loadFixture(t))
-	doc, err := Read(context.Background(), rig)
+	doc, err := Read(context.Background(), rig, nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}

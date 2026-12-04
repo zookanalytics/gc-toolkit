@@ -88,7 +88,8 @@ func Render(a pr.Answer, f Facts) State {
 
 // RenderReasons returns what holds a PR on Gas Town's pending record, each a
 // move of a person's on it other than a review, in this order: each open human
-// gate the walk names, a review run that ended without a result at the PR's
+// gate the walk names, each stuck prompt that holds up the city's work on it
+// ([Facts.Prompts]), a review run that ended without a result at the PR's
 // head, the review threads the evaluator finds waiting on the city's answer,
 // each bead a person owes the next move on, then each fault of the PR's own
 // that nothing of the city's moves: a hold set by hand, a pending record that
@@ -109,6 +110,7 @@ func RenderReasons(a pr.Answer, f Facts) []Reason {
 	for _, g := range f.Gates {
 		out = append(out, gateReason(g))
 	}
+	out = append(out, promptReasons(f.Prompts)...)
 	if r, failed := runFailed(a, f); failed {
 		out = append(out, r)
 	}

@@ -75,5 +75,5 @@ func (b Bead) Standing() standing.Bead {
 	}
 	return standing.Bead{ID: b.ID, Title: b.Title, Status: b.Status, IssueType: b.IssueType, AwaitType: b.AwaitType,
 		Assignee: b.Assignee, Labels: b.Labels, Edges: edges, Hypothesis: b.Epic.Hypothesis, MergeResult: b.MergeResult,
-		PRNumber: b.PRNumber, Anchor: b.Anchor, Run: b.Run, EphemeralPlane: b.EphemeralPlane, Template: b.Template}
+		PRNumber: b.PRNumber, Anchor: b.Anchor, Run: b.Run, Root: b.Root, EphemeralPlane: b.EphemeralPlane, Template: b.Template}
 }

@@ -246,8 +246,11 @@ func (bt *built) row(id string) Row {
 		Waits: []Ref{}, WaitedOnBy: []Ref{}, Holds: []string{}}
 	if a := bt.asks[id]; a != nil {
 		r.Ask = a.kind
-		if a.kind == AskPullRequest {
+		switch a.kind {
+		case AskPullRequest:
 			r.Reasons = reasonsOf(ix.g.reading.PullRequest(id))
+		case AskStuckPrompt:
+			r.Reasons = promptReasons(ix.g.reading.Prompts(id))
 		}
 	}
 	if h, ok := ix.g.reading.Holds(id); ok {
@@ -641,15 +644,15 @@ func (bt *built) view(needs []Need, covers func(string) bool) NeedsYou {
 // them: the kinds every view shows, each one zero included, so a glance tells
 // which is empty, which are the pull requests that need review and those that
 // need attention, questions, conversations that wait for you, those in
-// conversation and rulings, then Human-needed and Assigned to you, each when
-// one counts.
+// conversation and rulings, then stuck prompts, Human-needed and Assigned to
+// you, each when one counts.
 func kindCounts(by map[NeedKind]int) []KindCount {
 	out := []KindCount{}
 	for _, k := range []NeedKind{NeedKindPullRequestReview, NeedKindPullRequestAttention, NeedKindQuestion, NeedKindWaitsForYou,
 		NeedKindInConversation, NeedKindRuling} {
 		out = append(out, KindCount{Kind: k, Count: by[k]})
 	}
-	for _, k := range []NeedKind{NeedKindHumanNeeded, NeedKindAssignedToYou} {
+	for _, k := range []NeedKind{NeedKindStuckPrompt, NeedKindHumanNeeded, NeedKindAssignedToYou} {
 		if n := by[k]; n > 0 {
 			out = append(out, KindCount{Kind: k, Count: n})
 		}

@@ -52,6 +52,13 @@ fixes the target. It reads `needs-attention`, naming the check and the
 version it failed at, only when nothing of the city's acts on it and no PR
 holds it.
 
+On the board, a PR also reads `needs-attention` while a session doing the
+city's work on it, such as its review or a rework, waits at a prompt Gas City
+escalated. The board names the prompt among what stops the PR, with no `held:`
+value. The PR's labels do not change, since nothing writes the prompt to
+GitHub. Answer the prompt in the session's terminal, with the command the board
+names.
+
 `services/gctk/pr/prstatus` declares the values as `State`, each with its
 meaning, and `gctk pr status <bead>` prints the one a PR reads. Where the board
 places the PR's bead, by whose move it is, is

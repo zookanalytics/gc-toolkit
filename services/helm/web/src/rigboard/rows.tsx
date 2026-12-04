@@ -84,7 +84,7 @@ export function ObjectRow({ id, ctx, depth, kids }: ObjectRowProps) {
     for (const [i, r] of (row.reasons ?? []).entries()) {
       bits.push(
         <span key={`reason${i}`} className="bit bit--ref">
-          {r.held}: {r.title}
+          {r.held !== '' ? `${r.held}: ${r.title}` : r.title}
           {r.id !== undefined && r.id !== '' && (
             <>
               {' '}
@@ -418,8 +418,8 @@ export function NeedsView({ needs, ctx, depth }: { needs: NeedsYou; ctx: string;
 function KindCounts({ kinds, shown, ctx, depth }: { kinds: KindCount[]; shown?: NeedKind; ctx: string; depth: number }) {
   const v = useView();
   const look = GROUP_LOOK['Waiting on you'];
-  // A view's kinds hold Human-needed and Assigned to you only while one
-  // counts, so a read can leave out the kind shown alone. It is drawn at zero
+  // A view's kinds hold stuck prompts, Human-needed and Assigned to you only
+  // while one counts, so a read can leave out the kind shown alone. It is drawn at zero
   // then, so the view can still show every kind again.
   const drawn = shown === undefined || kinds.some((k) => k.kind === shown) ? kinds : [...kinds, { kind: shown, count: 0 }];
   return (

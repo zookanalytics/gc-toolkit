@@ -123,7 +123,8 @@ type Row struct {
 	Line3 []Ref `json:"line3,omitempty"`
 	// Reasons are what holds a pull request a person owes a move on, in the
 	// pack's words (prstatus.Reasons, or prstatus.RenderReasons over the
-	// evaluator's answer for a pull request on Gas Town's pending record).
+	// evaluator's answer for a pull request on Gas Town's pending record), and
+	// for any other work a stuck prompt holds up, each such prompt.
 	Reasons []Reason `json:"reasons,omitempty"`
 	// PullRequest is the facts of the bead's pull request, when it has one.
 	PullRequest *PullRequest `json:"pull_request,omitempty"`
@@ -173,8 +174,10 @@ type Handback struct {
 	Text         string `json:"text"`
 }
 
-// Reason is one thing that holds a pull request: the held: value it stands
-// for and what it is, a bead when ID names one.
+// Reason is one thing that holds a row's work: the held: value it stands for
+// and what it is, a bead when ID names one. Held is empty for what no held:
+// label names, such as the machine's own fault or a stuck prompt, whose Title
+// is the whole reason.
 type Reason struct {
 	Held  string `json:"held"`
 	ID    string `json:"id,omitempty"`

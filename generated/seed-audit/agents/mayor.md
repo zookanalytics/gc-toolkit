@@ -38,7 +38,7 @@ The rigs' open questions, as the board counts them:
 "$GC_CITY_PATH/.gc/services/helm/bin/helm-svc" board --json | jq -r '"read_at \(.read_at)",
   (.rigs[] | .rig as $r | if .error then "unread\t\($r)\t\(.error)" else .board as $b
     | ($b.needs_you.counted[] | $b.rows[.id] as $w
-      | "\($r)\t\(.kind)\t\(.id)\t\($w.title)\(if $w.conversation then "\tin \($w.conversation)" else "" end)"),
+      | "\($r)\t\(.kind)\t\(.id)\t\($w.title)\(if $w.conversation then "\tin \($w.conversation)" else "" end)\([$w.reasons[]? | "\t\(if .held != "" then "\(.held): " else "" end)\(.title)"] | add // "")"),
     ($b.work_queue.unread[] | "unread\t\($r)\t\(.)\t\($b.rows[.].title)"),
     "\($r)\t\($b.needs_you.not_counted | length) more, parked or held for the po" end)'
 ```
