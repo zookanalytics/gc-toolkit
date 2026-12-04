@@ -51,7 +51,7 @@ die() { local p="${0##*/}"; printf '%s: %s\n' "${PROG:-${p%.sh}}" "$1" >&2; exit
 # is that pipeline's: grep's 1 when no line is left, which an empty read is,
 # else gc's.
 bd_json() {
-  local raw line rc=0 st
+  local raw line rc=0 pipe_rc
   { raw=$(r=0; gc bd "$@" --json </dev/null 2>/dev/null || r=$?; printf .; exit "$r") || rc=$?; } 2>/dev/null
   raw=${raw%.}
   if [ -z "$raw" ]; then [[ -o pipefail ]] || return 0; return 1; fi
@@ -59,10 +59,10 @@ bd_json() {
   case "$line" in
     *[[:cntrl:]]*|'gc bd:'*)
       printf '%s' "$raw" | grep -a -vE '^gc bd:' | scrub
-      st=("${PIPESTATUS[@]}")
-      [ "${st[2]}" -eq 0 ] || return "${st[2]}"
+      pipe_rc=("${PIPESTATUS[@]}")
+      [ "${pipe_rc[2]}" -eq 0 ] || return "${pipe_rc[2]}"
       [[ -o pipefail ]] || return 0
-      [ "${st[1]}" -eq 0 ] || return "${st[1]}" ;;
+      [ "${pipe_rc[1]}" -eq 0 ] || return "${pipe_rc[1]}" ;;
     *) printf '%s' "$line"; [[ -o pipefail ]] || return 0 ;;
   esac
   return "$rc"
