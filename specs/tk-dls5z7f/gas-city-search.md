@@ -73,8 +73,8 @@ log holds 3 `session.pending` events, and each has a later
 `session.pending_cleared` for the same session and request: 2 `resolved` and
 1 `replaced`. No clear went missing in that week. The live list is read all the
 same, because the board must stop naming a prompt once its session is gone,
-whatever the log records, and the read costs no time
-([below](#what-the-read-adds)). The missing clear is Gas City's documented
+whatever the log records. [What the read adds](#what-the-read-adds) gives its
+cost. The missing clear is Gas City's documented
 limit of its restart contract, not a fault the board works around, so it
 carries no fix of its own here.
 
@@ -121,9 +121,14 @@ tracks tk-zlot608.15, the pull request's bead.
   reads, with 20 active sessions, and listed no prompt.
 - `helm-svc board --json --rig gc-toolkit`, run four times from main's build
   (b6fb8f1116) and four from this branch's, alternated, took 6.75 s to 7.32 s
-  on main and 6.80 s to 9.35 s on the branch. The board read runs the list's
-  read beside the store's, which takes seconds, so the spread is the store's.
-  Each pair of documents was byte-identical, less `read_at`.
+  on main and 6.80 s to 9.35 s on the branch. Each pair of documents was
+  byte-identical, less `read_at`.
+- `rigboard.Read` starts the list's read beside the store's and returns once
+  both have, so a list read that outlasts the store's delays the board's read
+  by the difference, up to the time limit of the supervisor's client
+  (`source.NewSupervisorAPI`) or the read's own deadline, whichever ends
+  first. The reads above measured a list that answered in tenths of a second,
+  not a slower one.
 - The ledger is one small file, read once per gather without the alert's lock:
   a pass replaces it whole by a rename.
 
