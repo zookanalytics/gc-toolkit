@@ -428,6 +428,7 @@ document never mixes two reads of a bead:
 | `services/gctk/pr` (`FromStore` through `Listing.PRAnswers`), rendered by `prstatus` (`Render`, `RenderHeld`, `RenderReasons`, `RenderOwnAttention`) | where a pull request on Gas Town's pending record stands, what holds it and whether it needs attention for a reason of its own: the evaluator's answer over the listing's rows and the read the one-PR update saved on the PR's bead, as `gctk pr status` gives it, so the board reads no GitHub. A pull request whose answer did not read, because a read of the store failed, reads unread |
 | `services/gctk/conversation` | what a conversation is, what it tracks and replies to, so a decision it tracks and a gate it replies to read its state |
 | `services/gctk/queue` (`Order` over the listing) | the order the rig's open work is expected to land in, which `queue` reads from the listing's rows, waits' answers, the store's ready set and the live runs, and which of it is the ready work nothing sends anywhere |
+| `services/gctk/session` (`Stuck`, through `ReadStuck`) | the stuck prompts, which standing names on the rows of the work they hold up, as *The stuck prompts* below says |
 
 The listing reads the store's ephemeral plane and its templates because waits
 reads every run, and a row is a bead bd's own listing shows: the board leaves
@@ -480,8 +481,8 @@ count on its line counts the needs that count too.
 `specs/tk-yhquh93.14/needs-you-count.md` records the rule and the calls it
 settled, and `specs/tk-yhquh93.14/gas-city-search.md` the search behind it.
 
-**How it is cached.** The document depends on the store's answers alone, so it
-is cached whole per rig, the work's order with it, since the order is a function
+**How it is cached.** The document depends on the store's answers and the
+stuck prompts alone, so it is cached whole per rig, the work's order with it, since the order is a function
 of the rig's one read. The cache keeps the board's rule: a minute's time to
 live (`server.RigBoardTTL`, from a measured 2.9 s read of gc-toolkit), one
 gather of a rig at a time however many requests wait on it, and every rig
@@ -492,7 +493,9 @@ stops every store call it made, with the processes each call started, `bd`
 among them, and only then does the request answer its failure, so polls that
 come while the store hangs do not pile up reads on it. A failed read answers
 502 with the failure, never a document, so the page keeps its last good
-document and says the read failed.
+document and says the read failed. A stuck prompt answered since a gather writes
+nothing that drops the cache, so its row reads as the gather left it until the
+time to live ends.
 
 **When GitHub was last asked.** The rig's `pr-poll` order asks GitHub, once a
 pass, whether each pull request the rig's beads own moved, and a pass that
@@ -522,6 +525,23 @@ The line is judged at the read's time and cached with the document, so it is
 as old as the read beside it, and a read of it that fails leaves the document
 as it is. `specs/tk-1tfzr71.149/gas-city-search.md` records the search behind
 it.
+
+**The stuck prompts.** Beside the store, the read takes the stuck prompts (`ReadStuck` in
+`internal/rigboard/stuck.go`), and standing names each on the row of the work it
+holds up: the bead its session holds, or the bead that bead's run works, or the
+pull request that work is a review or a rework of. That row needs attention,
+and its reasons carry the prompt's words. A prompt that holds up no row's work,
+such as one of a run that works no bead, changes no row. `session.Stuck`
+(`services/gctk/session/stuck.go`) owns what a stuck prompt is: one the prompt
+alert holds open in its ledger under the city's root, which Gas City's list of
+the prompts sessions wait at, `GET /v0/city/{city}/pending`, still lists. The
+list's read runs beside the store's, which takes seconds against its tenths of
+a second, so it adds no time to a read
+([the measurement](../../specs/tk-dls5z7f/gas-city-search.md#what-the-read-adds)).
+A read of the list or the ledger that fails names no prompt, and the service
+logs why, as `board --json` says it on stderr: the alert's mail reaches the
+operator either way. `specs/tk-dls5z7f/gas-city-search.md` records the search
+behind it.
 
 **The page's types are generated.** `web/src/rigboard/document.gen.ts` comes
 from `internal/rigboard/document.go` and `table.go`, through tygo, and nobody
