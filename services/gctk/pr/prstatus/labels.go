@@ -17,7 +17,7 @@ const (
 // liveStates are the states the status: label shows, and holds the values the
 // held: label shows, each in the writer's order.
 var (
-	liveStates = []State{Working, Merging, NeedsReview, NeedsAttention}
+	liveStates = []State{Working, Merging, NeedsReview, WaitingOnPR, NeedsAttention}
 	holds      = []Hold{HeldGate, HeldReview, HeldBlocked}
 )
 
@@ -35,6 +35,7 @@ var descriptions = map[string]string{
 	statusLabelPrefix + string(Working):        "Workflow: the city is changing the PR or readying its draft; no human input needed.",
 	statusLabelPrefix + string(Merging):        "Workflow: approved, and the city is landing it; nothing known blocks the merge.",
 	statusLabelPrefix + string(NeedsReview):    "Workflow: settled at the current head; awaiting a human review or re-review.",
+	statusLabelPrefix + string(WaitingOnPR):    "Workflow: another open PR holds this one; it moves once that PR merges.",
 	statusLabelPrefix + string(NeedsAttention): "Workflow: a blocker stands that the city will not clear on its own; needs a human.",
 	heldLabelPrefix + string(HeldGate):         "Workflow: an open human gate holds the PR; a person clears it.",
 	heldLabelPrefix + string(HeldReview):       "Workflow: review feedback the city has not answered holds the PR; a person resolves it.",
