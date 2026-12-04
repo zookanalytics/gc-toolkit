@@ -5,8 +5,11 @@
 // what the city records about each anchor through a [Store], which holds no rule
 // of its own: the command and the board's listing both read through the one
 // Store over the ledger ([Over]), each over its own pass. [Derive], [Held] and
-// [Reasons] decide from the [Facts] it gathers. No reader gathers or decides any
-// of it for itself, so the readers cannot disagree.
+// [Reasons] decide from the [Facts] it gathers. No reader decides any of it for
+// itself, and no reader gathers any of it but the stuck prompts that hold up
+// the city's work on a PR ([Facts.Prompts]), which only the board reads. So the
+// readers agree but while such a prompt waits, when the board reads the PR as
+// needing attention and its labels do not.
 //
 // Where the PR stands is the anchor's status: vocabulary — working, merging,
 // needs-review, waiting-on-pr, needs-attention — which says whose move comes
@@ -33,8 +36,9 @@
 // (merge_hold/rebase_hold), the open human gates, the beads a person owes the
 // next move on and the open pull requests that its `blocks` edges reach, the
 // anchor's landing state
-// (merge_result), the review runs attached to it, and its in-flight set, any
-// live bead carrying anchor_bead. The rule reads none of GitHub's state itself:
+// (merge_result), the review runs attached to it, its in-flight set, any
+// live bead carrying anchor_bead, and the stuck prompts a reader hands in. The
+// rule reads none of GitHub's state itself:
 // the working -> needs-review flip rests on that live work, which closes as it
 // hands back.
 //
@@ -64,6 +68,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
@@ -172,6 +177,14 @@ type Facts struct {
 	// Runs are the review runs attached to the anchor, open and closed: the
 	// roots of mol-pr-review its own `blocks` edges name.
 	Runs []Run
+	// Prompts are the stuck prompts ([session.Stuck]) that hold up work the
+	// city does on the PR, such as its review or its rework. Each is a
+	// person's move, since that work moves again only once a person answers
+	// it. [Read] gathers none: they come from Gas City's live list of the
+	// prompts sessions wait at, which standing reads for the helm board and
+	// hands in. The PR's labels and `gctk pr status` read no such list, so
+	// they read the PR as though no prompt held it up.
+	Prompts []session.Prompt
 }
 
 // Run is a review run attached to an anchor, as its root reads: its id, its
@@ -231,9 +244,9 @@ func Held(f Facts) []Hold { return holdsOf(Reasons(f)) }
 
 // OwnAttention reports whether the PR reads needs-attention for a reason of its
 // own: one [Derive] still reads once each human gate and each bead a person owes
-// the next move on that holds it is answered, such as a merge or rebase hold. A
-// PR whose needs-attention rests on those beads alone has none, and answering
-// them is the person's move on it.
+// the next move on that holds it is answered, such as a merge or rebase hold,
+// or a stuck prompt ([Facts.Prompts]). A PR whose needs-attention rests on
+// those beads alone has none, and answering them is the person's move on it.
 func OwnAttention(f Facts) bool {
 	f.Gates, f.Owed = nil, nil
 	return Derive(f) == NeedsAttention
@@ -254,12 +267,14 @@ func holdsOf(reasons []Reason) []Hold {
 // Reason is one thing that holds an open PR: the held: value it stands for, and
 // what it is. A human gate or a bead a person owes the next move on is a bead,
 // which ID names and Title quotes, and engaging that bead is how a person acts
-// on it. A hold set by hand, review threads and a fault of the PR's own are the
-// PR's, so ID is empty and Title says what holds the PR. Held is empty for the
-// machine's own fault, which no held: label names: a review run that ended
-// without a result at the PR's head, or a gate a review run's failure filed
-// ([IsMachineGate]). It reads needs-attention, as the city's machinery failing
-// rather than a person's hold or a ruling owed.
+// on it. A hold set by hand, review threads, a fault of the PR's own and a
+// stuck prompt are the PR's, so ID is empty and Title says what holds the PR.
+// Held is empty for the machine's own fault, which no held: label names: a
+// review run that ended without a result at the PR's head, or a gate a review
+// run's failure filed ([IsMachineGate]). It reads needs-attention, as the
+// city's machinery failing rather than a person's hold or a ruling owed. Held
+// is empty for a stuck prompt too, which is the city's work waiting on a
+// person's answer, and no label writer is handed one ([Facts.Prompts]).
 type Reason struct {
 	Held  Hold   `json:"held"`
 	ID    string `json:"id"`
@@ -276,15 +291,16 @@ func gateReason(g person.Blocker) Reason {
 }
 
 // Reasons returns each thing that holds the PR, in the order of the held:
-// values they stand for: each open human gate, nearest first, then each bead a
-// person owes the next move on, nearest first, then each hold set by hand.
-// Nothing holds a PR whose list is empty, and [Derive] reads needs-attention
-// exactly while it is not.
+// values they stand for: each open human gate, nearest first, then each stuck
+// prompt, oldest first, then each bead a person owes the next move on, nearest
+// first, then each hold set by hand. Nothing holds a PR whose list is empty,
+// and [Derive] reads needs-attention exactly while it is not.
 func Reasons(f Facts) []Reason {
 	var out []Reason
 	for _, g := range f.Gates {
 		out = append(out, gateReason(g))
 	}
+	out = append(out, promptReasons(f.Prompts)...)
 	for _, b := range f.Owed {
 		out = append(out, Reason{Held: HeldBlocked, ID: b.ID, Title: b.Title})
 	}
@@ -292,6 +308,15 @@ func Reasons(f Facts) []Reason {
 		if h.value != "" {
 			out = append(out, handHold(h.name, h.value))
 		}
+	}
+	return out
+}
+
+// promptReasons is the reason each stuck prompt holds the PR, in its words.
+func promptReasons(prompts []session.Prompt) []Reason {
+	var out []Reason
+	for _, p := range prompts {
+		out = append(out, Reason{Title: p.Words})
 	}
 	return out
 }

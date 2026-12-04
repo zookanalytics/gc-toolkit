@@ -21,6 +21,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
@@ -44,10 +45,12 @@ type Bead struct {
 	MergeResult string
 	PRNumber    string
 	// Anchor is the merge anchor it is a child of. Run is true for a run's
-	// root or a step poured under it, EphemeralPlane for a row of the store's
-	// ephemeral plane, and Template for a template molecule.
+	// root or a step poured under it, and Root is the root a step was poured
+	// under. EphemeralPlane is true for a row of the store's ephemeral plane,
+	// and Template for a template molecule.
 	Anchor         string
 	Run            bool
+	Root           string
 	EphemeralPlane bool
 	Template       bool
 }
@@ -131,8 +134,12 @@ type Reading struct {
 	unsent map[string]bool
 	// through is the bead that speaks for each bead with no standing of its
 	// own that the read met: the anchor of work a merge anchor carries, and the
-	// bead a live run works for the run's root.
+	// bead a live run works for the run's root. roots is the root each live
+	// step was poured under.
 	through map[string]string
+	roots   map[string]string
+	// stuck is the stuck prompts that hold up each open bead's work.
+	stuck map[string][]session.Prompt
 	// advances is how far the city carries each open bead answered.
 	advances map[string]Advance
 }
@@ -146,17 +153,24 @@ type Reading struct {
 // through s, and a read that fails returns its error and no answer. A reader
 // that could not answer for one bead leaves that bead unread, and the rest are
 // answered.
-func Read(ids []string, s Store) (*Reading, error) {
+//
+// stuck is the stuck prompts the caller read ([session.Stuck]), and nil for a
+// caller that reads none. Each holds up the work its seat's bead serves
+// ([Reading.Prompts]), which then asks a person to answer it.
+func Read(ids []string, s Store, stuck []session.Prompt) (*Reading, error) {
 	r := &Reading{beads: map[string]Bead{}, kinds: map[string]Kind{}, answers: map[string]Answer{},
 		asked: map[string]bool{}, unanswered: map[string]string{}, children: map[string][]string{},
 		answeredBy: map[string]string{}, gathered: map[string]bool{}, holds: map[string]waits.Holds{},
 		unread: map[string]error{}, stays: map[string]bool{}, holding: map[string]prstatus.Holds{},
 		unwalked: map[string]bool{}, facts: map[string]prstatus.Facts{}, prAnswers: map[string]pr.Answer{},
 		noFacts: map[string]bool{}, worked: map[string]string{}, through: map[string]string{},
-		advances: map[string]Advance{}}
+		roots: map[string]string{}, stuck: map[string][]session.Prompt{}, advances: map[string]Advance{}}
 	live := s.Every()
 	for _, b := range live {
 		r.keep(b)
+		if b.Root != "" && isOpen(b) {
+			r.roots[b.ID] = b.Root
+		}
 	}
 	var missing []string
 	for _, id := range ids {
@@ -212,6 +226,11 @@ func Read(ids []string, s Store) (*Reading, error) {
 		}
 		if _, held := r.beads[run.Root]; !held && run.Root != "" {
 			r.through[run.Root] = run.Bead
+		}
+	}
+	for _, p := range stuck {
+		if id, ok := r.heldUp(p.Bead); ok {
+			r.stuck[id] = append(r.stuck[id], p)
 		}
 	}
 	if r.order, err = queue.Order(openWork(live), s); err != nil {
@@ -441,6 +460,33 @@ func (r *Reading) Answer(id string) (Answer, bool) {
 	return a, ok
 }
 
+// heldUp is the open bead whose work a seat holding bead does: bead itself
+// when it has a standing of its own, and otherwise the bead that speaks for
+// it, followed until one does: a step's root, the bead the root's live run
+// works, and the anchor of work a merge anchor carries. It is false for a bead
+// that reaches no open bead the read holds, such as a step of a run that works
+// no bead.
+func (r *Reading) heldUp(bead string) (string, bool) {
+	for seen := map[string]bool{}; bead != "" && !seen[bead]; {
+		seen[bead] = true
+		if b, ok := r.beads[bead]; ok {
+			return bead, isOpen(b)
+		}
+		next, ok := r.through[bead]
+		if !ok {
+			next = r.roots[bead]
+		}
+		bead = next
+	}
+	return "", false
+}
+
+// Prompts is the stuck prompts that hold up an open bead's work, oldest first:
+// each prompt the read was handed whose seat holds the bead or a bead that
+// speaks through it, such as a step of the run that works it, or of the review
+// or the rework of its pull request.
+func (r *Reading) Prompts(id string) []session.Prompt { return r.stuck[id] }
+
 // Unanswered is why the read has no answer for a bead named: the store holds
 // no such bead, or the bead has no standing of its own ([Stands]). It is ""
 // for a bead the read answered, and for one it was not asked about.
@@ -481,6 +527,7 @@ func (r *Reading) PullRequest(id string) *PR {
 	if !ok || r.noFacts[id] {
 		return nil
 	}
+	f.Prompts = r.stuck[id]
 	p := &PR{facts: f}
 	if a, ok := r.prAnswers[id]; ok {
 		p.answer = &a

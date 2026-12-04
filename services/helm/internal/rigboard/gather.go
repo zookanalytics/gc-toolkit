@@ -15,9 +15,12 @@
 // counts and its views, and holds no rule of its own about what holds a bead,
 // whose move it is or whether work is moving.
 //
+// Beside the store, the read takes the stuck prompts ([ReadStuck]), and
+// standing names each on the row of the work it holds up.
+//
 // The listing decodes each key the board shows, so the board spells no key,
-// and the document depends on the store's answers alone, so it can be cached
-// whole per rig and dropped when a write lands.
+// and the document depends on the store's answers and the stuck prompts
+// alone, so it can be cached whole per rig and dropped when a write lands.
 package rigboard
 
 import (
@@ -29,6 +32,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 )
 
@@ -115,26 +119,38 @@ type gathered struct {
 // never draws a board from a read that did not happen. Every store call the
 // read makes ends when ctx does, the processes it started killed with it, so a
 // read that runs out has stopped them all when it returns.
-func Read(ctx context.Context, rig Rig) (Document, error) {
+//
+// stuck gives the stuck prompts ([ReadStuck]), each named on the row of the
+// work it holds up, and runs beside the store's read. A nil stuck gives none.
+// A stuck that could not read them gives none and reports why itself, so the
+// rig's board still draws without them.
+func Read(ctx context.Context, rig Rig, stuck func(context.Context) []session.Prompt) (Document, error) {
+	prompts := make(chan []session.Prompt, 1)
+	if stuck == nil {
+		prompts <- nil
+	} else {
+		go func() { prompts <- stuck(ctx) }()
+	}
 	ls, err := listing.Read(ctx, rig.Store)
 	if err != nil {
 		return Document{}, fmt.Errorf("list the beads of %s: %w", rig.Name, err)
 	}
-	g, err := gather(ls, rig.Name)
+	g, err := gather(ls, rig.Name, <-prompts)
 	if err != nil {
 		return Document{}, err
 	}
 	return build(g), nil
 }
 
-// gather reads the rig's beads and asks standing where each row's bead stands.
-func gather(ls *listing.Listing, rig string) (*gathered, error) {
+// gather reads the rig's beads and asks standing where each row's bead stands,
+// with the stuck prompts beside them.
+func gather(ls *listing.Listing, rig string, stuck []session.Prompt) (*gathered, error) {
 	g := &gathered{rig: rig, open: ls.Live()}
 	var err error
 	if g.closed, err = readClosedMembers(ls, g.open); err != nil {
 		return nil, err
 	}
-	if g.reading, err = standing.Read(rowIDs(g), ls); err != nil {
+	if g.reading, err = standing.Read(rowIDs(g), ls, stuck); err != nil {
 		return nil, fmt.Errorf("read where the beads of %s stand: %w", rig, err)
 	}
 	if slices.ContainsFunc(g.open, func(b bead) bool { return ownRow(b) && g.reading.Kind(b.ID) == standing.KindDecision }) {

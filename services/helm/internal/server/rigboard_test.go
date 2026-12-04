@@ -7,11 +7,16 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/helm/internal/rigboard"
 )
 
@@ -33,7 +38,7 @@ type rigReads struct {
 	fail  error
 }
 
-func (r *rigReads) read(_ context.Context, rig rigboard.Rig) (rigboard.Document, error) {
+func (r *rigReads) read(_ context.Context, rig rigboard.Rig, _ func(context.Context) []session.Prompt) (rigboard.Document, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.fail != nil {
@@ -45,10 +50,13 @@ func (r *rigReads) read(_ context.Context, rig rigboard.Rig) (rigboard.Document,
 
 // rigAPI answers the reads of the line saying when GitHub was last asked
 // about gc-toolkit's pull requests: its pr-poll order every minute, and one
-// pass that exited 0 at passAt. A fail fails every read.
+// pass that exited 0 at passAt. It lists each session waiting names waiting
+// at its prompt, tmux-<session>, as GET /pending does, and answers 404 for
+// that list when waiting is nil. A fail fails every read.
 type rigAPI struct {
-	passAt time.Time
-	fail   error
+	passAt  time.Time
+	waiting []string
+	fail    error
 }
 
 func (a rigAPI) JSON(_ context.Context, out any, path string, _ url.Values) (bool, error) {
@@ -60,6 +68,19 @@ func (a rigAPI) JSON(_ context.Context, out any, path string, _ url.Values) (boo
 		return true, json.Unmarshal([]byte(`{"entries":[{"created_at":"`+a.passAt.Format(time.RFC3339)+`","labels":["exec"]}]}`), out)
 	case "/order/pr-poll:rig:gc-toolkit":
 		return true, json.Unmarshal([]byte(`{"interval":"1m","enabled":true}`), out)
+	case "/pending":
+		if a.waiting == nil {
+			return false, nil
+		}
+		items := []map[string]string{}
+		for _, s := range a.waiting {
+			items = append(items, map[string]string{"session_id": s, "request_id": "tmux-" + s, "kind": "approval"})
+		}
+		raw, err := json.Marshal(map[string]any{"items": items, "total": len(items)})
+		if err != nil {
+			return false, err
+		}
+		return true, json.Unmarshal(raw, out)
 	}
 	return false, nil
 }
@@ -68,7 +89,7 @@ func (a rigAPI) JSON(_ context.Context, out any, path string, _ url.Values) (boo
 var rigNow = time.Date(2026, 11, 16, 17, 0, 0, 0, time.UTC)
 
 func newRigServer(reads *rigReads) *Server {
-	s := New(WithRigBoard(rigGC{}, rigAPI{passAt: rigNow.Add(-time.Minute)}, time.Minute))
+	s := New(WithRigBoard(rigGC{}, rigAPI{passAt: rigNow.Add(-time.Minute)}, "", time.Minute))
 	s.now = func() time.Time { return rigNow }
 	s.rigBoard.read = reads.read
 	return s
@@ -167,5 +188,50 @@ func TestRigBoardOff(t *testing.T) {
 	s := New()
 	if rr := get(t, s, "/helm/rigs/gc-toolkit"); rr.Code != http.StatusServiceUnavailable {
 		t.Errorf("without the rig board = %d, want 503", rr.Code)
+	}
+}
+
+// A rig's read is handed the stuck prompts, read through the supervisor's list
+// of the prompts sessions wait at and the prompt alert's ledger under the
+// city's root. A read of them that fails hands the read none, and the rig's
+// document is served all the same.
+func TestRigBoardHandsTheReadTheStuckPrompts(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "gctk", "session", "testdata", "stuck-ledger.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	if err := os.MkdirAll(arm.PackDir(root), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(arm.PackDir(root), session.AlertLedgerFile), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct {
+		api      rigAPI
+		sessions []string
+	}{
+		"Gas City lists s-w waiting":     {api: rigAPI{passAt: rigNow, waiting: []string{"s-w"}}, sessions: []string{"s-w"}},
+		"the list answers 404":           {api: rigAPI{passAt: rigNow}},
+		"Gas City lists no one":          {api: rigAPI{passAt: rigNow, waiting: []string{}}},
+		"the supervisor does not answer": {api: rigAPI{fail: errors.New("GET /pending: status 503")}},
+	} {
+		var handed []session.Prompt
+		s := New(WithRigBoard(rigGC{}, c.api, root, time.Minute))
+		s.now = func() time.Time { return rigNow }
+		s.rigBoard.read = func(ctx context.Context, rig rigboard.Rig, stuck func(context.Context) []session.Prompt) (rigboard.Document, error) {
+			handed = stuck(ctx)
+			return rigboard.Document{Rig: rig.Name}, nil
+		}
+		if rr := get(t, s, "/helm/rigs/gc-toolkit"); rr.Code != http.StatusOK {
+			t.Errorf("%s: status %d", name, rr.Code)
+		}
+		var sessions []string
+		for _, p := range handed {
+			sessions = append(sessions, p.Session)
+		}
+		if !slices.Equal(sessions, c.sessions) {
+			t.Errorf("%s: the read was handed %+v, want the prompts of %v", name, handed, c.sessions)
+		}
 	}
 }

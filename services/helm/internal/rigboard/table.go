@@ -6,6 +6,7 @@ import (
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
@@ -18,10 +19,11 @@ import (
 //   - closed: "Closed", with how it closed.
 //   - ask: the ask's words. A question reads "Question", or the words of the
 //     conversation that answers it. A conversation reads whether it waits for
-//     you or a sitting holds it. A pull request reads where it stands, a
-//     ruling what it waits for, a bead that carries bd's human label
-//     "Human-needed", and any other bead only a person clears "Assigned to
-//     you".
+//     you or a sitting holds it. A pull request reads where it stands, work a
+//     stuck prompt holds up "Needs attention", with the prompt among its
+//     reasons, a ruling what it waits for, a bead that carries bd's human
+//     label "Human-needed", and any other bead only a person clears "Assigned
+//     to you".
 //   - own-wait: "Waits on your answer" for a human gate or a decision, the
 //     conversation's words for a conversation, and otherwise "Waits on <id>"
 //     naming each of its waits, so a bead behind another bead's pull request
@@ -83,6 +85,7 @@ const (
 	AskQuestion      Ask = "Question"
 	AskConversation  Ask = "Conversation"
 	AskPullRequest   Ask = "Pull request"
+	AskStuckPrompt   Ask = "Stuck prompt"
 	AskHumanNeeded   Ask = "Human-needed"
 	AskAssignedToYou Ask = "Assigned to you"
 	AskRuling        Ask = "Ruling"
@@ -94,7 +97,9 @@ const (
 // attention, so the view groups its pull requests by their status, a
 // conversation's kind says whether it waits for you or a sitting holds it, and
 // a question a sitting is talking over is in conversation too, since your
-// attention is already on it.
+// attention is already on it. A stuck prompt that holds up a pull request's
+// work makes the pull request need attention, so a stuck prompt's kind holds
+// the prompts that hold up any other work.
 type NeedKind string
 
 const (
@@ -104,6 +109,7 @@ const (
 	NeedKindWaitsForYou          NeedKind = "Conversation waits for you"
 	NeedKindInConversation       NeedKind = "In conversation"
 	NeedKindRuling               NeedKind = "Ruling"
+	NeedKindStuckPrompt          NeedKind = "Stuck prompt"
 	NeedKindHumanNeeded          NeedKind = "Human-needed"
 	NeedKindAssignedToYou        NeedKind = "Assigned to you"
 )
@@ -131,6 +137,9 @@ const (
 	// docs/epics.md, "How a Delivery ends", gives a landed Delivery's row.
 	signalLandedDelivery = "landed — waits for its Epic Checkpoint"
 	signalNeedsRuling    = "Needs a ruling"
+	// The work a stuck prompt holds up reads as a pull request in that state
+	// reads (services/gctk/pr/prstatus, needs-attention).
+	signalNeedsAttention = "Needs attention"
 )
 
 // conversationKind is whether a conversation waits in the operator's queue or a
@@ -168,6 +177,8 @@ func (bt *built) askWords(id string, a standing.Answer) *askAnswer {
 			need = NeedKindPullRequestAttention
 		}
 		return &askAnswer{kind: AskPullRequest, words: st, need: need}
+	case standing.AskStuckPrompt:
+		return &askAnswer{kind: AskStuckPrompt, words: signalNeedsAttention, need: NeedKindStuckPrompt}
 	case standing.AskHumanNeeded:
 		return &askAnswer{kind: AskHumanNeeded, words: string(AskHumanNeeded), need: NeedKindHumanNeeded}
 	case standing.AskAssignedToYou:
@@ -344,6 +355,17 @@ func reasonsOf(p *standing.PR) []Reason {
 	var out []Reason
 	for _, r := range p.Reasons() {
 		out = append(out, Reason{Held: string(r.Held), ID: r.ID, Title: r.Title})
+	}
+	return out
+}
+
+// promptReasons is each stuck prompt that holds up a row's work, in its own
+// words, which name the agent, how long it has waited, the prompt and the
+// command that answers it.
+func promptReasons(prompts []session.Prompt) []Reason {
+	var out []Reason
+	for _, p := range prompts {
+		out = append(out, Reason{Title: p.Words})
 	}
 	return out
 }

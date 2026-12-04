@@ -238,7 +238,7 @@ func parentsOf(b bead) []string { return parents(b) }
 func boardOf(t *testing.T, r *testRead) Document {
 	t.Helper()
 	g := &gathered{rig: r.rig, open: r.open, closed: r.closed, handedBack: r.handedBack}
-	reading, err := standing.Read(rowIDs(g), storeOf{r})
+	reading, err := standing.Read(rowIDs(g), storeOf{r}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1114,11 +1114,11 @@ func TestAPullRequestHeldOnlyByWhatItWaitsOn(t *testing.T) {
 			if r.PullRequest == nil || r.PullRequest.Number != "7" || r.PullRequest.State != state {
 				t.Errorf("tk-a's pull request reads %+v, want #7 at %s, its label's state", r.PullRequest, state)
 			}
-			board, err := standing.Read(rowIDs(&gathered{open: g.open, closed: g.closed}), storeOf{g})
+			board, err := standing.Read(rowIDs(&gathered{open: g.open, closed: g.closed}), storeOf{g}, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
-			alone, err := standing.Read([]string{"tk-a"}, storeOf{g})
+			alone, err := standing.Read([]string{"tk-a"}, storeOf{g}, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

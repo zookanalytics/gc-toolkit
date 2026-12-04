@@ -148,8 +148,13 @@ const (
 	// ([prstatus.OwnAttention], [prstatus.RenderOwnAttention]), is no ask while
 	// it stands beneath the ask of one of them ([Reading.Beneath]). Answering
 	// that ask is the person's move on it, so it reads as waiting on them, by
-	// the own-wait or the further-along rule.
+	// the own-wait or the further-along rule. A stuck prompt that holds up the
+	// work on a pull request ([Reading.Prompts]) makes it read needs-attention.
 	AskPullRequest Ask = "pull-request"
+	// AskStuckPrompt: any other bead whose work a stuck prompt holds up
+	// ([Reading.Prompts]): the session doing that work waits at a prompt Gas
+	// City escalated, and the work moves again only once a person answers it.
+	AskStuckPrompt Ask = "stuck-prompt"
 	// AskHumanNeeded: any other open bead that carries bd's human label
 	// ([gascity.HasHumanLabel]), whatever its route, arm or assignee. bd reads
 	// that label as a request for a person, and `bd human list` lists such a
@@ -503,8 +508,9 @@ func (r *Reading) reach(ids []string) []string {
 // gate that carries bd's human label, which [person.Clears] reads as a
 // person's, and otherwise never an ask. An epic or a Delivery is tried as a
 // ruling first. Any other bead, and an epic or a Delivery that is no ruling, is
-// tried as a pull request, then as a bead only a person clears: human-needed
-// when it carries bd's human label, and otherwise assigned to you. beneath
+// tried as a pull request, then as work a stuck prompt holds up, then as a bead
+// only a person clears: human-needed when it carries bd's human label, and
+// otherwise assigned to you. beneath
 // reports whether the bead stands beneath another ask ([Reading.Beneath]),
 // where a pull request that needs attention for no reason of its own is no
 // ask.
@@ -544,6 +550,9 @@ func (r *Reading) askOf(b Bead, k Kind, stays map[string]bool, membersOpen, memb
 		case st == prstatus.NeedsReview, st == prstatus.NeedsAttention && (!beneath || p.ownAttention()):
 			return AskPullRequest
 		}
+	}
+	if len(r.stuck[b.ID]) > 0 {
+		return AskStuckPrompt
 	}
 	if person.Clears(person.Blocker{ID: b.ID, Status: b.Status, IssueType: b.IssueType, AwaitType: b.AwaitType,
 		Assignee: b.Assignee, Labels: b.Labels}) {

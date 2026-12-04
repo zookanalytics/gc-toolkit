@@ -26,7 +26,7 @@ func TestReadGathersALandedDelivery(t *testing.T) {
 		json.RawMessage(`{"id":"tk-e.1","title":"Delivery: one","status":"closed","priority":1,"issue_type":"epic","description":"Aim: land one","dependencies":[{"issue_id":"tk-e.1","depends_on_id":"tk-e","type":"parent-child"}],"created_at":"2026-01-02"}`),
 		json.RawMessage(`{"id":"tk-e.1.1","title":"story under the delivery","status":"closed","priority":2,"issue_type":"task","dependencies":[{"issue_id":"tk-e.1.1","depends_on_id":"tk-e.1","type":"parent-child"}],"created_at":"2026-01-03"}`),
 	}
-	doc, err := Read(context.Background(), stubStore(t, rows))
+	doc, err := Read(context.Background(), stubStore(t, rows), nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestReadPlacesWorkUnderEveryEpicItSitsUnder(t *testing.T) {
 		json.RawMessage(`{"id":"tk-x","title":"story","status":"open","priority":2,"issue_type":"task","dependencies":[{"issue_id":"tk-x","depends_on_id":"tk-e1","type":"parent-child"}],"created_at":"2026-01-07"}`),
 		json.RawMessage(`{"id":"tk-w3","title":"part of the story","status":"open","priority":2,"issue_type":"task","dependencies":[{"issue_id":"tk-w3","depends_on_id":"tk-e1","type":"parent-child"},{"issue_id":"tk-w3","depends_on_id":"tk-x","type":"parent-child"}],"created_at":"2026-01-08"}`),
 	}
-	doc, err := Read(context.Background(), stubStore(t, rows))
+	doc, err := Read(context.Background(), stubStore(t, rows), nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -130,7 +130,7 @@ func TestReadFoldsNeedsAboutParkedWork(t *testing.T) {
 		json.RawMessage(`{"id":"tk-d4","title":"pick for parked work","status":"open","priority":2,"issue_type":"decision","dependencies":[{"issue_id":"tk-d4","depends_on_id":"tk-q5","type":"blocks"}],"created_at":"2026-01-12"}`),
 		json.RawMessage(`{"id":"tk-w2","title":"behind the pick and the park","status":"open","priority":2,"issue_type":"task","dependencies":[{"issue_id":"tk-w2","depends_on_id":"tk-d4","type":"blocks"},{"issue_id":"tk-w2","depends_on_id":"tk-park","type":"blocks"}],"created_at":"2026-01-13"}`),
 	}
-	doc, err := Read(context.Background(), stubStore(t, rows))
+	doc, err := Read(context.Background(), stubStore(t, rows), nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestReadGathersADecisionsHandBack(t *testing.T) {
 		json.RawMessage(`{"id":"tk-c1","title":"talk it over","status":"closed","priority":2,"issue_type":"task","assignee":"gc-toolkit/gc-toolkit.tk-c1","metadata":{"gc.handback":"tk-d — ruled\nkeep it","gc.handback_at":"2026-01-03T00:00:00Z"},"dependencies":[{"issue_id":"tk-c1","depends_on_id":"tk-d","type":"tracks"}],"created_at":"2026-01-02"}`),
 		json.RawMessage(`{"id":"tk-c2","title":"talk it over again","status":"in_progress","priority":2,"issue_type":"task","assignee":"gc-toolkit/gc-toolkit.tk-c2","metadata":{"gc.handback":"tk-d — still open","gc.handback_at":"2026-01-02T12:00:00Z"},"dependencies":[{"issue_id":"tk-c2","depends_on_id":"tk-d","type":"tracks"}],"created_at":"2026-01-02"}`),
 	}
-	doc, err := Read(context.Background(), stubStore(t, rows))
+	doc, err := Read(context.Background(), stubStore(t, rows), nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -218,7 +218,7 @@ func TestReadListsHandBacksOnlyWhileADecisionIsOpen(t *testing.T) {
 			t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 			t.Setenv("GC_CALLS", calls)
 			t.Setenv("STUB_GC", stub)
-			if _, err := Read(context.Background(), rig); err != nil {
+			if _, err := Read(context.Background(), rig, nil); err != nil {
 				t.Fatalf("Read: %v", err)
 			}
 			raw, err := os.ReadFile(calls)
@@ -262,7 +262,7 @@ func TestReadThatRunsOutStopsItsStoreCalls(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), deadline)
 	defer cancel()
 	start := time.Now()
-	_, err := Read(ctx, Rig{Name: "gc-toolkit", Store: "/fixture/gc-toolkit/.beads"})
+	_, err := Read(ctx, Rig{Name: "gc-toolkit", Store: "/fixture/gc-toolkit/.beads"}, nil)
 	took := time.Since(start)
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("Read = %v, want the deadline's error", err)
@@ -338,7 +338,7 @@ func TestReadListsTheReadyWorkNothingSends(t *testing.T) {
 	rig := stubStore(t, rows(""))
 	read := func() Document {
 		t.Helper()
-		doc, err := Read(context.Background(), rig)
+		doc, err := Read(context.Background(), rig, nil)
 		if err != nil {
 			t.Fatalf("Read: %v", err)
 		}

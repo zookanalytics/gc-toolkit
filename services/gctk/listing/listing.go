@@ -76,8 +76,10 @@ type Bead struct {
 	Handback   string
 	HandbackAt string
 	// Run is true for one of a run's own beads, its root or a step poured under
-	// it ([waits.IsRootOrStep]).
-	Run bool
+	// it ([waits.IsRootOrStep]), and Root is the root a step was poured under
+	// ([waits.StepRoot]).
+	Run  bool
+	Root string
 }
 
 // Edge is one of a bead's own edges: the far bead and the edge's type.
@@ -192,7 +194,7 @@ func beadOf(r *ledger.Record) (Bead, error) {
 			RulingReason: text(epicRulingReasonKey, r), RulingAt: text(epicRulingAtKey, r),
 		},
 		Handback: text(handbackKey, r), HandbackAt: text(handbackAtKey, r),
-		Run: waits.IsRootOrStep(r)}
+		Run: waits.IsRootOrStep(r), Root: waits.StepRoot(r)}
 	for _, e := range edges {
 		b.Edges = append(b.Edges, Edge{ID: e.ID, Type: e.Type})
 	}

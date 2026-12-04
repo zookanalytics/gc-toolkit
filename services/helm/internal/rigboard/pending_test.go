@@ -129,7 +129,7 @@ func TestAPullRequestOnThePendingRecordReadsTheEvaluatorsAnswer(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			doc, err := Read(context.Background(), stubStore(t, pendingRows(t, c.gated, savedRead(t, c.read))))
+			doc, err := Read(context.Background(), stubStore(t, pendingRows(t, c.gated, savedRead(t, c.read))), nil)
 			if err != nil {
 				t.Fatalf("Read: %v", err)
 			}
@@ -160,7 +160,7 @@ func TestAPullRequestOnThePendingRecordReadsTheEvaluatorsAnswer(t *testing.T) {
 // yet to read at the head the store holds reads working, as its pull request
 // in the queue, until the order's next check.
 func TestAPullRequestTheLandingOrderHasNotReadIsWorking(t *testing.T) {
-	doc, err := Read(context.Background(), stubStore(t, pendingRows(t, false, "")))
+	doc, err := Read(context.Background(), stubStore(t, pendingRows(t, false, "")), nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestAPullRequestTheLandingOrderHasNotReadIsWorking(t *testing.T) {
 // for, because its saved read does not decode, reads unread, with no status,
 // as `gctk pr status` derives none for it.
 func TestAPullRequestTheEvaluatorDidNotAnswerReadsUnread(t *testing.T) {
-	doc, err := Read(context.Background(), stubStore(t, pendingRows(t, false, "{not json")))
+	doc, err := Read(context.Background(), stubStore(t, pendingRows(t, false, "{not json")), nil)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}

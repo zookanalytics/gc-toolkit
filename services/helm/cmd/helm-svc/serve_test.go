@@ -174,7 +174,7 @@ func stuckGroups(t *testing.T, groups string, n int) []int {
 func TestAStopEndsEveryStoreReadInFlightBeforeServeReturns(t *testing.T) {
 	logs := captureLog(t)
 	groups := storeStub(t)
-	srv := server.New(server.WithRigBoard(source.NewGC(""), noAPI{}, time.Minute))
+	srv := server.New(server.WithRigBoard(source.NewGC(""), noAPI{}, "", time.Minute))
 	addr, stop, served := startServing(t, srv)
 
 	answers := make(chan string, 2)

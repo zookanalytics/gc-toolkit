@@ -1,0 +1,116 @@
+{
+  "incidents": {
+    "s-d/tmux-s-d/7": {
+      "session": "s-d",
+      "request": "tmux-s-d",
+      "pending_seq": 7,
+      "appeared": "2026-11-23T20:13:42Z",
+      "prompt": {
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "kind": "approval",
+        "prompt": "Bash: rm -rf build",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "metadata": {
+          "command": "rm -rf build",
+          "description": "Remove the build",
+          "source": "tmux",
+          "tool_name": "Bash"
+        }
+      },
+      "seat": {
+        "session_name": "gc-toolkit__polecat-s-d",
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "bead_id": "tk-d-step"
+      },
+      "escalated": "2026-11-23T20:35:42Z",
+      "alerted": "2026-11-23T20:36:42Z"
+    },
+    "s-fix/tmux-s-fix/3": {
+      "session": "s-fix",
+      "request": "tmux-s-fix",
+      "pending_seq": 3,
+      "appeared": "2026-11-23T20:13:42Z",
+      "prompt": {
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "kind": "approval",
+        "prompt": "Bash: rm -rf build",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "metadata": {
+          "command": "rm -rf build",
+          "description": "Remove the build",
+          "source": "tmux",
+          "tool_name": "Bash"
+        }
+      },
+      "seat": {
+        "session_name": "gc-toolkit__polecat-s-fix",
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "bead_id": "tk-fix-step"
+      },
+      "escalated": "2026-11-23T20:35:42Z",
+      "alerted": "2026-11-23T20:36:42Z"
+    },
+    "s-rev/tmux-s-rev/1": {
+      "session": "s-rev",
+      "request": "tmux-s-rev",
+      "pending_seq": 1,
+      "appeared": "2026-11-23T20:13:42Z",
+      "prompt": {
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "kind": "approval",
+        "prompt": "Bash: rm -rf build",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "metadata": {
+          "command": "rm -rf build",
+          "description": "Remove the build",
+          "source": "tmux",
+          "tool_name": "Bash"
+        }
+      },
+      "seat": {
+        "session_name": "gc-toolkit__polecat-s-rev",
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "bead_id": "tk-rev-step"
+      },
+      "escalated": "2026-11-23T20:35:42Z",
+      "alerted": "2026-11-23T20:36:42Z"
+    },
+    "s-w/tmux-s-w/5": {
+      "session": "s-w",
+      "request": "tmux-s-w",
+      "pending_seq": 5,
+      "appeared": "2026-11-23T20:13:42Z",
+      "prompt": {
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "kind": "approval",
+        "prompt": "Bash: rm -rf build",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "metadata": {
+          "command": "rm -rf build",
+          "description": "Remove the build",
+          "source": "tmux",
+          "tool_name": "Bash"
+        }
+      },
+      "seat": {
+        "session_name": "gc-toolkit__polecat-s-w",
+        "template": "gc-toolkit/gc-toolkit.polecat",
+        "bead_id": "tk-w-step"
+      },
+      "escalated": "2026-11-23T20:35:42Z",
+      "alerted": "2026-11-23T20:36:42Z"
+    }
+  }
+}

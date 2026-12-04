@@ -67,7 +67,7 @@ func TestCutFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, err := gather(ls, rig.Name)
+	g, err := gather(ls, rig.Name, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -137,7 +137,7 @@ func TestAConversationReadsAlikeAskedAloneOrWithEveryBead(t *testing.T) {
 		s := store{beads: beads, holds: map[string]waits.Holds{"tk-c": {ID: "tk-c", Status: waits.Clear},
 			"tk-d": c.decision, "tk-w": {ID: "tk-w", Status: waits.Clear}}}
 		for _, ids := range [][]string{{"tk-c", "tk-d", "tk-w"}, {"tk-c"}} {
-			r, err := Read(ids, s)
+			r, err := Read(ids, s, nil)
 			if err != nil {
 				t.Fatalf("%s, asked about %v: %v", c.name, ids, err)
 			}
@@ -292,7 +292,7 @@ func TestAPullRequestBeneathAnAskReadsAlikeAskedAloneOrWithEveryBead(t *testing.
 			every = append(every, b.ID)
 		}
 		for _, ids := range [][]string{every, {"tk-pr"}} {
-			r, err := Read(ids, s)
+			r, err := Read(ids, s, nil)
 			if err != nil {
 				t.Fatalf("%s, asked about %v: %v", c.name, ids, err)
 			}
@@ -361,7 +361,7 @@ func TestAPullRequestAnotherHoldsWaitsOnIt(t *testing.T) {
 			every = append(every, b.ID)
 		}
 		for _, ids := range [][]string{every, {"tk-pr"}} {
-			r, err := Read(ids, s)
+			r, err := Read(ids, s, nil)
 			if err != nil {
 				t.Fatalf("%s, asked about %v: %v", c.name, ids, err)
 			}
@@ -403,7 +403,7 @@ func TestAFrontierBehindAPullRequestBeneathAnAsk(t *testing.T) {
 	}
 	s := pullStoreOf(beads, pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindWait, ID: "tk-q"}}})
 	for _, ids := range [][]string{{"tk-w", "tk-pr", "tk-q"}, {"tk-w"}} {
-		r, err := Read(ids, s)
+		r, err := Read(ids, s, nil)
 		if err != nil {
 			t.Fatalf("asked about %v: %v", ids, err)
 		}
@@ -446,7 +446,7 @@ func TestABeadThatCarriesTheHumanLabelWaitsOnYou(t *testing.T) {
 		{id: "tk-x", rule: RuleOwnWait, names: []string{"tk-t"}},
 	} {
 		for _, ids := range [][]string{{"tk-h", "tk-a", "tk-w", "tk-v", "tk-t", "tk-x"}, {c.id}} {
-			r, err := Read(ids, s)
+			r, err := Read(ids, s, nil)
 			if err != nil {
 				t.Fatalf("%s, asked about %v: %v", c.id, ids, err)
 			}
@@ -486,7 +486,7 @@ func TestAGateThatCarriesTheHumanLabelParksNothing(t *testing.T) {
 	for _, b := range beads {
 		ids = append(ids, b.ID)
 	}
-	r, err := Read(ids, pullStoreOf(beads, pr.Answer{}))
+	r, err := Read(ids, pullStoreOf(beads, pr.Answer{}), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

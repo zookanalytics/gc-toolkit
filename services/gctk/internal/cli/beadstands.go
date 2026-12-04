@@ -22,7 +22,9 @@ import (
 
 const beadStandsLong = `Prints where each bead named stands and whose move it is, from one listing
 of the store: one JSON object per line, in the order named, each bead once.
-The helm board's rig page asks the same rule for each row it draws.
+The helm board's rig page asks the same rule for each row it draws, with the
+stuck prompts beside it, which this command does not read: a bead whose work
+one holds up asks a person there, and reads here as it would without it.
 
 {"id", "group", "rule", "ask", "names", "why", "advance", "stuck_on",
  "frontier"}
@@ -159,13 +161,15 @@ func beadStands(db string, ids []string, stdout, stderr io.Writer) int {
 	return code
 }
 
-// readStanding reads one listing of the store and asks standing about ids.
+// readStanding reads one listing of the store and asks standing about ids,
+// with no stuck prompt: their live list is Gas City's API's, which gctk does
+// not read.
 func readStanding(db string, ids []string) (*standing.Reading, error) {
 	ls, err := listing.Read(context.Background(), db, ids...)
 	if err != nil {
 		return nil, err
 	}
-	return standing.Read(ids, ls)
+	return standing.Read(ids, ls, nil)
 }
 
 // standsLineOf is a bead's line, and false for a bead the reading did not
