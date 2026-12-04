@@ -7,7 +7,9 @@
 // facts through a [Store] and asks waits what holds a bead, prstatus where a
 // pull request stands and what a person owes along a bead's waits, queue
 // whether the city takes a bead, conversation a conversation's shape, and
-// standing/person the rules about one bead.
+// standing/person the rules about one bead. A caller that reads the stuck
+// prompts ([session.Stuck]) hands them in, and it names each on the work it
+// holds up.
 package standing
 
 import (
