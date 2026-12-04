@@ -40,7 +40,7 @@ in the discard list below it.
 |---|---|---|
 | **Bead** | one durable row: id, status, assignee, metadata, notes | state lives in agent context and dies with the session |
 | **Graph edge** | typed relation between two beads (`blocks`, `parent-child`, `tracks`, …) | a wait becomes a sentence, and nothing can re-evaluate a sentence |
-| **Anchor** | the single open bead that owns a PR and carries its checks | N beads claim one PR, and the weakest of their review results decides the merge |
+| **Anchor** | the single open bead that owns a PR and carries its checks | the weakest review result among N beads claiming one PR decides the merge |
 | **Convoy** | Gas City's status grouping: a bead whose `tracks` edges name a batch, and the input every graph.v2 run is poured over. It carries no branch: an integration effort reaches main through its landing bead, an ordinary bead | a run's steps cannot derive the bead they work, and a batch cannot be followed as one unit |
 | **Formula + step bead** | a workflow materialised as beads | a crashed session resumes by reconstructing intent from prose |
 | **Review run + lane** | the checks a PR's head needs, run as the lanes of one review run per head (`mol-pr-review`), attached to the bead that owns the PR. Triage picks the lanes at each head, and the run records its result for the head and the target in `review_results`, the one review fact the evaluator reads. [state-machine.md](state-machine.md#checks) owns the vocabulary. | merges depend on whoever remembers to look |

@@ -78,7 +78,7 @@ nor what it promises them, such as a refactor, a typo fixed or a link mended,
 needs no product review. Neither does internal plumbing those people never meet,
 such as the build, CI or a dependency upgrade that changes nothing for them, and
 neither do tests and the fixtures they use. Triage adds nothing for any of
-these, and this check runs only on a diff triage added it to.
+these. This check runs only on a diff triage added it to.
 
 ### The discipline you apply
 
