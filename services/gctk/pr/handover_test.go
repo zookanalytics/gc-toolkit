@@ -227,6 +227,74 @@ func TestAChangedHeadNothingHoldsWakesTheRefinery(t *testing.T) {
 	})
 }
 
+// While a review run attached to the bead, or a withdrawal open on it, holds a
+// changed head from the refinery, the bead is open and assigned to nobody,
+// where core's spawn-storm-detect counts a bead that carries a
+// rejection_reason as work sent back to its pool. So the requeue records the
+// head found and no reason, and so does each run while the hold lasts. The
+// hand-over records why the head goes back, naming the head the refinery
+// validated and the one found, in the write that assigns the bead to the
+// refinery.
+func TestAHeldHeadRecordsWhyItGoesBackOnlyAtItsHandOver(t *testing.T) {
+	because := func(found string) string {
+		return "PR head changed after refinery validation (" + head + " -> " + found + "); quality gates must run again"
+	}
+	held := func(t *testing.T, d *handing, found string) {
+		t.Helper()
+		b := d.row(t)
+		if b.Status != "open" || b.Assignee != "" {
+			t.Fatalf("the held head left the bead %s under %q, want open and assigned to nobody", b.Status, b.Assignee)
+		}
+		meta(t, b, map[string]string{"merge_result": record.HeadChanged, "observed_pr_head_sha": found, "pr_head_sha": head,
+			"pr_reconcile_pending": "true", "rejection_reason": "<absent>"})
+	}
+	handedOver := func(t *testing.T, d *handing, found string) {
+		t.Helper()
+		var why []fake.Write
+		for _, w := range d.runWrites() {
+			if w.ID == bead && slices.ContainsFunc(w.Args, func(a string) bool { return strings.HasPrefix(a, "rejection_reason") }) {
+				why = append(why, w)
+			}
+		}
+		if len(why) != 1 || !slices.Contains(why[0].Args, "--assignee="+boundRefinery) ||
+			!slices.Contains(why[0].Args, "rejection_reason="+because(found)) {
+			t.Fatalf("the hand-over recorded why in %+v, want once, in a write that assigns the bead to the refinery", why)
+		}
+		meta(t, d.row(t), map[string]string{"rejection_reason": because(found), "pr_reconcile_pending": "<absent>"})
+		assignedTo(t, d.land, boundRefinery)
+	}
+	t.Run("a review run attached", func(t *testing.T) {
+		d := newHanding(t)
+		is(t, d.once(t), pr.ActPoured)
+		d.pr.Facts.HeadRefOid = other
+		is(t, d.once(t), pr.ActRequeued)
+		held(t, d, other)
+		is(t, d.once(t), pr.ActChecked)
+		held(t, d, other)
+		d.end(t, "tk-run1", "pass", "2026-11-12T09:30:00Z")
+		is(t, d.once(t), pr.ActSettled)
+		handedOver(t, d, other)
+	})
+	t.Run("a withdrawal open", func(t *testing.T) {
+		d := newHanding(t)
+		d.pr.Reviews = []gh.Review{approved(100, "operator", older)}
+		d.pr.Threads = []gh.Thread{{ID: "T1", Comments: []gh.Comment{carried(300, 100)}}}
+		d.conversation(t, "open", "human", "")
+		d.pr.Facts.HeadRefOid = later
+		id := d.withdraw(t, head)
+		d.holdOnAsks(id, "tk-conv")
+		d.github.Fail["AddReaction"] = errUnmarked
+		_, o := d.onceTaking(t)
+		is(t, o, pr.ActRequeued)
+		held(t, d, later)
+		delete(d.github.Fail, "AddReaction")
+		d.holdOnAsks("tk-conv", d.theAsk(t))
+		_, o = d.onceTaking(t)
+		is(t, o, pr.ActSettled)
+		handedOver(t, d, later)
+	})
+}
+
 // A conversation beside another wait wakes no one, since the bead is not the
 // refinery's to take while that wait holds it, as with a human gate. An ask is
 // the review run's work, a merge hold find-work takes the bead past as it does

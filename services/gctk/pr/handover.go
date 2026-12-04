@@ -56,14 +56,15 @@ import (
 // are what the run did with the record before the hand-over, which its
 // outcome reports. The wake is stopped once ctx, the act's, ends.
 func (u *run) handOver(ctx context.Context, s state, action, detail string) RunOutcome {
+	said := headChanged(s.rec.Head, s.rec.Observed)
 	holds, takeable, err := u.mergeHolds(s)
 	if err != nil {
 		return u.handOverLater(s, detail, "what holds the bead did not read, so the next run reads it again: "+err.Error())
 	}
 	if !takeable {
-		return u.settle(s, action, detail)
+		return u.settle(s, said, action, detail)
 	}
-	return u.wakeAndSettle(ctx, s, headChanged, holds, action, detail)
+	return u.wakeAndSettle(ctx, s, said, holds, action, detail)
 }
 
 // revalidate sends a record a dead writer left half written back to the
@@ -81,12 +82,11 @@ func (u *run) revalidate(ctx context.Context, s state) RunOutcome {
 	detail := "the record was half written: the bead goes back to the refinery, and no merge is requested"
 	holds, takeable, unread := u.mergeHolds(s)
 	keep := unread != nil || takeable
-	to := u.Refinery
-	if keep {
-		to = ""
-	}
 	w := u.Ledger.Write(s.id)
-	record.Revalidate(w, "Interrupted PR handoff record is incomplete; full refinery validation is required", to)
+	record.Revalidate(w)
+	if !keep {
+		record.Settle(w, u.Refinery, recordIncomplete.why)
+	}
 	done := u.commit(s, w, RunOutcome{Bead: s.id, Action: ActRevalidate, Detail: detail})
 	if done.Action != ActRevalidate || !keep {
 		return done
@@ -97,16 +97,21 @@ func (u *run) revalidate(ctx context.Context, s state) RunOutcome {
 	return u.wakeAndSettle(ctx, s, recordIncomplete, holds, ActRevalidate, detail)
 }
 
-// news is what a hand-over's wake tells the refinery: what came of the PR's
-// record, and what is the refinery's to do about it.
-type news struct{ what, owed string }
+// news is what a hand-over tells the refinery: what came of the PR's record and
+// what is the refinery's to do about it, which its wake says, and why the work
+// goes back to it, which the write that hands the bead over records (Settle).
+type news struct{ what, owed, why string }
 
-var (
-	// headChanged is a PR's head the refinery has not validated.
-	headChanged = news{what: "PR head changed", owed: "the new head is yours to validate"}
-	// recordIncomplete is a record a dead writer left half written.
-	recordIncomplete = news{what: "PR record incomplete", owed: "its full validation is yours"}
-)
+// headChanged is a PR's head the refinery has not validated: validated is the
+// head it validated, and found the one in its place.
+func headChanged(validated, found string) news {
+	return news{what: "PR head changed", owed: "the new head is yours to validate", why: fmt.Sprintf(
+		"PR head changed after refinery validation (%s -> %s); quality gates must run again", validated, found)}
+}
+
+// recordIncomplete is a record a dead writer left half written.
+var recordIncomplete = news{what: "PR record incomplete", owed: "its full validation is yours",
+	why: "Interrupted PR handoff record is incomplete; full refinery validation is required"}
 
 // wakeAndSettle hands what the bead s read carries for the refinery, which it
 // can take now, to the refinery. It first assigns the bead to the refinery
@@ -133,14 +138,15 @@ func (u *run) wakeAndSettle(ctx context.Context, s state, said news, holds []hol
 		return u.handOverLater(s, detail, fmt.Sprintf("%s, and the refinery's wake did not land, so the next run wakes it: %v",
 			whatHolds(holds), err))
 	}
-	return u.settle(s, action, detail+"; "+whatHolds(holds)+", so the refinery was woken and nudged")
+	return u.settle(s, said, action, detail+"; "+whatHolds(holds)+", so the refinery was woken and nudged")
 }
 
 // settle hands what the bead s read carries for the refinery to it in one
-// write, which assigns the bead to it and clears the marker (Settle).
-func (u *run) settle(s state, action, detail string) RunOutcome {
+// write, which assigns the bead to it, records why the work goes back as said
+// gives it, and clears the marker (Settle).
+func (u *run) settle(s state, said news, action, detail string) RunOutcome {
 	w := u.Ledger.Write(s.id)
-	record.Settle(w, u.Refinery)
+	record.Settle(w, u.Refinery, said.why)
 	w.Guard(s.status, s.assignee)
 	switch err := u.Ledger.Commit(w); {
 	case err == nil:
