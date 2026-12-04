@@ -16,10 +16,8 @@ import (
 )
 
 // `gctk pr status <bead>` is how the shell asks what holds a PR and where it
-// stands: assets/scripts/pr-status-label.sh for the PR's labels, and gc-helm.sh
-// engage for what holds the bead it engages. It is the pr noun's status verb,
-// in the words the PR's status: label shows (docs/gctk-architecture.md, "The
-// rule that names a verb").
+// stands. It is the pr noun's status verb, in the words the PR's status: label
+// shows (docs/gctk-architecture.md, "The rule that names a verb").
 //
 // prstatus.Read gathers the facts through prstatus's Store over one pass of the
 // store gc routes the bead to (prstatus.Over), and nothing here decides: the

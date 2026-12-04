@@ -5,10 +5,8 @@ import "strings"
 // The labels a PR shows on GitHub: one `status:` label for where the PR
 // stands, and a `held:` label for each thing that holds it. Their writer keeps
 // every label under either prefix, so it takes off one whose value it did not
-// derive, whether or not it names that value. The landing order and the net
-// write them through the pr domain (services/gctk/pr/labels.go), and
-// assets/scripts/pr-status-label.sh writes them in its own spelling of each
-// label below.
+// derive, whether or not it names that value. The pr domain writes them
+// (services/gctk/pr/labels.go).
 const (
 	statusLabelPrefix = "status: "
 	heldLabelPrefix   = "held: "

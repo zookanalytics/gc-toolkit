@@ -19,8 +19,7 @@ var (
 	personOwed = []person.Blocker{{ID: "d", Title: "pick the release window", Status: "open", IssueType: "decision"}}
 )
 
-// The precedence table, one row per case pr-status-label.test.sh asserts.
-// Keeping them here too proves the rule in isolation from the gathering
+// The precedence table, which proves the rule in isolation from the gathering
 // ([Read]), so a failure names the logic or the wiring, never both at once. The
 // facts hold no approval, so Derive gives no merging: only the evaluator's
 // answer for a PR on the pending record reads one ([Render]).
