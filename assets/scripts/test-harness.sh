@@ -60,7 +60,7 @@ harness_init() {
   # scripts resolve a deployed `gctk` from the ambient city otherwise, and these
   # suites run from a tree INSIDE a live city, so left alone a suite would test
   # whichever binary that city last built. A suite that built nothing reaches no
-  # binary at all: GCTK_BIN=none names none (gctk-resolve.sh). The pin names a
+  # binary at all: GCTK_BIN=none names no binary (gctk-resolve.sh). The pin names a
   # scratch city of the suite's own as gctk's city when nothing names one, for
   # the lock the arm's verbs take under the city's runtime directory: the sweep
   # above cleared the session's, and the ambient city is a live one.
