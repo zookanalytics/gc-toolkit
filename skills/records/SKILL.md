@@ -27,15 +27,13 @@ Put `--notify` before the bead when your note changes what the work on the bead
 should do. Leave it off a note on work you are doing yourself. Decide the flag
 by what your note says, never by whether anyone is working the bead.
 
-Exit 3 means the note landed and a nudge may not have: send the nudge its
-message gives, then go on with what follows the note.
-
 With `--notify`, expect the note to reach:
 
 - a Claude Code session working the bead inside its running turn, with its next
   tool result;
 - a Codex session working the bead once any turn it is running ends;
-- whoever takes the bead next, through its notes, when nobody works it now.
+- whoever takes the bead next, through its notes, when nobody works it now;
+- a session the output says was not told, at its next read of the bead's notes.
 
 Never pass `--notes` to a bd write: it replaces the whole field and erases every
 note other writers left there.

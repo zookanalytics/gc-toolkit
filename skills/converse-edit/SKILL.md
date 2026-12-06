@@ -86,8 +86,7 @@ gc bd dep add "$PR" "$CONVERSATION" --type=blocks \
 
 Exit 3 from the check names each reason it refused, such as a PR that is no
 longer on the pending record. Tell the operator, and edit nothing until the
-check passes. Exit 3 after the note's `noted` line means the ruling landed and a
-nudge may not have: send the nudge the message gives.
+check passes.
 
 A review run, or another writer such as the operator, can push onto the branch
 while you edit it. Your push never overwrites theirs: it stops, and you merge
@@ -236,10 +235,8 @@ Scope: <what the change covers>" --json | jq -er '.id') \
   && echo "filed and held"
 ```
 
-No `noted` line means a write did not land: repair what printed before the
-first edit. Exit 3 after that line means the ruling landed and a nudge may not
-have: send the nudge the message gives. The `blocks` edge onto the conversation
-is the hold.
+No `filed and held` line means a write did not land: repair what printed
+before the first edit. The `blocks` edge onto the conversation is the hold.
 While the conversation is open, bd counts the change blocked, so no pool is
 offered it, and Work's writers take the edge as the proof that this sitting
 holds the change.

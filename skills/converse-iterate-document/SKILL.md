@@ -146,13 +146,11 @@ VERIFY: <each fact a decision rests on that you did not check, where to read it,
 Open questions: none
 BLOCK
 )" \
-  && echo "the scaffold is dated $TODAY" \
-  && "$GCTK" bead note --notify "$SUBJECT" "$SCAFFOLD"
+  && "$GCTK" bead note --notify "$SUBJECT" "$SCAFFOLD" \
+  && echo "the scaffold is written, dated $TODAY"
 ```
 
-No `noted` line means the store refused the scaffold: send nothing. Exit 3 after
-that line means the scaffold landed and a nudge may not have: send the nudge the
-message gives.
+No closing line means the store refused the scaffold: send nothing.
 
 ## Send one rework
 
