@@ -192,7 +192,12 @@ Check before you propose:
   again. Such a bead stays held, with a note of one line that gives the
   question that would decide it: what would make it worth doing, and what we
   would look at to know. Once the operator agrees, write the note:
-  `gc bd --rig <rig> update <bead> --append-notes "Backlog refinement: kept, since nothing would file it again. What would decide it: <the question>."`
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <bead> "Backlog refinement: kept, since nothing would file it again. What would decide it: <the question>."
+```
 
   Work that serves none of the rig's goals is still proposed for closing, idea
   or not.
