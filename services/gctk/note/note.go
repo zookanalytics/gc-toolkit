@@ -162,19 +162,18 @@ func (n *Notes) notify(bead, text string, lines []string) []string {
 
 // message is the nudge that tells a session of the note: who wrote it, that it
 // changes what the session's work on the bead should do, where the bead's notes
-// hold it whole, and the note on one line, cut to fit within NudgeMax.
+// hold it whole, and the note, all on one line and cut to fit within NudgeMax.
 func (n *Notes) message(bead, text string) string {
-	head := fmt.Sprintf("%s put a note on %s that changes what your work on it should do. Its notes hold the note in full (gc bd show %s), so read them and build on it from here. The note: ", n.by(), bead, bead)
-	body := strings.Join(strings.Fields(text), " ")
-	if len(head)+len(body) <= NudgeMax {
-		return head + body
+	msg := strings.Join(strings.Fields(fmt.Sprintf("%s put a note on %s that changes what your work on it should do. Its notes hold the note in full (gc bd show %s), so read them and build on it from here. The note: %s", n.by(), bead, bead, text)), " ")
+	if len(msg) <= NudgeMax {
+		return msg
 	}
 	const more = " ..."
-	cut := max(NudgeMax-len(head)-len(more), 0)
-	for cut > 0 && !utf8.RuneStart(body[cut]) {
+	cut := NudgeMax - len(more)
+	for cut > 0 && !utf8.RuneStart(msg[cut]) {
 		cut--
 	}
-	return head + strings.TrimSpace(body[:cut]) + more
+	return strings.TrimSpace(msg[:cut]) + more
 }
 
 // holders is each name a session holds the bead's work under, once each: the

@@ -173,9 +173,9 @@ func TestNotifyReachesTheSessionHoldingTheRun(t *testing.T) {
 	has(t, all, "sent to sess-live: Nudged sess-live", "the output")
 }
 
-// The nudge is one typed line within NudgeMax bytes, whatever the note's
-// length or lines, cut on a character's boundary and marked as cut, while the
-// notes keep the note whole.
+// The nudge is one typed line within NudgeMax bytes, whatever the note's or its
+// writer's length or lines, cut on a character's boundary and marked as cut,
+// while the notes keep the note whole.
 func TestNotifyNudgeIsOneLineWithinTheBound(t *testing.T) {
 	w := newWorld(t)
 	text := strings.Repeat("Keep the old endpoint working.\nAdd the new one beside it, ", 30) + "and say where they differ."
@@ -195,6 +195,15 @@ func TestNotifyNudgeIsOneLineWithinTheBound(t *testing.T) {
 	}
 	if msg := w.rt.Nudges()[0].Message; len(msg) > NudgeMax || !utf8.ValidString(msg) {
 		t.Errorf("a note of two-byte characters made a nudge of %d bytes, valid UTF-8 %v", len(msg), utf8.ValidString(msg))
+	}
+
+	w = newWorld(t)
+	w.n.By = strings.Repeat("writer ", NudgeMax/7) + "\nsecond line"
+	if _, err := w.n.Note(Request{Bead: "tk-a", Text: "Use the new schema.", Notify: true}); err != nil {
+		t.Fatalf("Note: %v", err)
+	}
+	if msg := w.rt.Nudges()[0].Message; len(msg) > NudgeMax || strings.Contains(msg, "\n") || !strings.HasSuffix(msg, " ...") {
+		t.Errorf("a long writer's name of two lines made a nudge of %d bytes, ending %q", len(msg), msg[max(len(msg)-20, 0):])
 	}
 }
 
