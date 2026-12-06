@@ -24,9 +24,9 @@ flag even when it starts with a dash, as a Markdown list or frontmatter does.
 the note lands, whoever is working the bead now is told of it: the bead's own
 assignee, and whoever holds a member of a live workflow that works the bead,
 since a bead whose workflow is running reads open and unassigned. Each such
-session is sent an immediate nudge (gc session nudge --delivery immediate), one
-line of at most 800 bytes: who wrote the note, that the bead's notes hold it in
-full, then the note, cut to fit. A Claude Code session takes it inside its
+session is sent an immediate nudge (gc session nudge --delivery immediate) on
+one line: who wrote the note, that the bead's notes hold it in full, then the
+note, cut to fit. A Claude Code session takes it inside its
 running turn, with its next tool result. Gas City holds a nudge to a Codex
 session that is running a turn until that turn ends, since Codex's submit keys
 would cancel the turn, so until then such a session has the note only where its
