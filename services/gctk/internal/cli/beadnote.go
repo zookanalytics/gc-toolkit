@@ -38,18 +38,18 @@ a closed bead has no work on it to tell.
 
 It prints a line that says the note landed. With --notify it then prints a line
 for each session working the bead, with what gc said of its nudge or why it was
-sent none, or one line that says why nobody was told.
+sent none, or one line that says why nobody was told. When a read fails or a
+nudge does not land, its line says so, and that work gets the note at its next
+read of the bead's notes, which hold it already.
 
 The note's writer, whom the nudge names, is GC_ALIAS, else GC_SESSION_NAME,
 else host. --db names the store, a store's .beads directory. Without it the
 bead's store is the one gc routes the bead to.
 
-exit: 0 the note is on the bead's notes, and with --notify each session working
-        the bead was told, or none works it
+exit: 0 the note is on the bead's notes, and with --notify the lines say who
+        was told and who was not
       1 nothing was written: the store did not read, or the note did not land
-      2 usage, or refused: nothing written
-      3 the note is on the bead's notes, but a session working the bead may not
-        have been told, and the message says what to send by hand`
+      2 usage, or refused: nothing written`
 
 func newBeadNoteCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db string
@@ -101,9 +101,6 @@ func beadNote(req note.Request, db string, stdout, stderr io.Writer) error {
 	case note.Refused(err):
 		fmt.Fprintf(stderr, "%s: %v\n", prog, err)
 		return exit(2)
-	case note.IsUntold(err):
-		fmt.Fprintf(stderr, "%s: %v\n", prog, err)
-		return exit(3)
 	}
 	fmt.Fprintf(stderr, "%s: %v\n", prog, err)
 	return exit(1)

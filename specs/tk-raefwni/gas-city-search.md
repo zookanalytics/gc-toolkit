@@ -93,8 +93,7 @@ implement steps.
   at 887a253144 and again on 2026-11-26 at main d38ec7842f. The city's build
   also carries `--reference-bead` from its fork, which collapses repeated
   queued nudges about one bead. Gas City as shipped has no such flag, so the
-  command does not pass it, and the nudge it prints to send by hand does not
-  either.
+  command does not pass it.
 - **`gc session submit --intent interrupt_now`** interrupts the running turn and
   then delivers the message. It cuts short the tool call the work is running,
   and the work is meant to go on, so it is not the act.
@@ -167,9 +166,7 @@ out:
 - a closed bead has no work on it to tell, and a bead nobody works says the
   note waits for whoever picks it up;
 - the nudge is one typed line within 800 bytes that names the bead and says
-  its notes hold the note whole;
-- the exit tells a note that reached each session working the bead from one
-  that landed but whose nudges may not have, with the nudge to send by hand.
+  its notes hold the note whole.
 
 ## The command, run on the city
 

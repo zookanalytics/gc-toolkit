@@ -76,24 +76,12 @@ func Refused(err error) bool {
 	return errors.As(err, &r)
 }
 
-// Untold is a note that landed but whose notice may not have reached every
-// session working the bead: who works it did not read, or a nudge did not land.
-type Untold struct{ Msg string }
-
-func (e *Untold) Error() string { return e.Msg }
-
-// IsUntold reports whether err is a note that landed and whose nudges did not
-// all land.
-func IsUntold(err error) bool {
-	var u *Untold
-	return errors.As(err, &u)
-}
-
 // Note appends req's text to the bead's notes, and with req.Notify then nudges
 // each session working the bead with it. It returns one line for the note and,
 // with req.Notify, one for each session it decided on, or one that says why
-// nobody was told. A *Refusal wrote nothing. An *Untold landed the note, and
-// its lines are returned with it. Any other error wrote nothing.
+// nobody was told. An error wrote nothing, and a *Refusal is one refused before
+// the write. Once the note lands, a session the notice did not reach is a line
+// and no error, since that work gets the note at its next read of the notes.
 func (n *Notes) Note(req Request) ([]string, error) {
 	bead := strings.TrimSpace(req.Bead)
 	if strings.TrimSpace(req.Text) == "" {
@@ -108,33 +96,35 @@ func (n *Notes) Note(req Request) ([]string, error) {
 	if !req.Notify {
 		return lines, nil
 	}
-	return n.notify(bead, req.Text, lines)
+	return n.notify(bead, req.Text, lines), nil
 }
 
 // notify tells each session working the bead of the note that landed on it,
-// adding a line to lines for each session it decided on.
-func (n *Notes) notify(bead, text string, lines []string) ([]string, error) {
-	byHand := fmt.Sprintf("gc session nudge --delivery immediate <session> \"<what the note changes, and that %s's notes hold it>\"", bead)
+// adding a line to lines for each session it decided on. A read that fails, or
+// a nudge that does not land, is a line that says the work gets the note at its
+// next read of the bead's notes, which hold it already.
+func (n *Notes) notify(bead, text string, lines []string) []string {
+	later := "gets the note at its next read of " + bead + "'s notes"
 	row, err := n.read(bead)
 	if err == nil && row == nil {
 		err = errors.New("the store does not hold it")
 	}
 	if err != nil {
-		return lines, &Untold{Msg: fmt.Sprintf("the note is on %s's notes, but %s did not read (%v), so nobody was told. Tell each session working %s: %s", bead, bead, err, bead, byHand)}
+		return append(lines, fmt.Sprintf("%s did not read (%v), so nobody was told, and the work on it %s", bead, err, later))
 	}
 	if row.Status() == "closed" {
-		return append(lines, bead+" is closed, so no work on it runs, and nobody was told"), nil
+		return append(lines, bead+" is closed, so no work on it runs, and nobody was told")
 	}
 	holders, err := n.holders(row)
 	if err != nil {
-		return lines, &Untold{Msg: fmt.Sprintf("the note is on %s's notes, but who works %s now did not read (%v), so nobody was told. Tell each session working %s: %s", bead, bead, err, bead, byHand)}
+		return append(lines, fmt.Sprintf("who works %s now did not read (%v), so nobody was told, and the work on it %s", bead, err, later))
 	}
 	if len(holders) == 0 {
-		return append(lines, "nobody works "+bead+" now, so the note waits for whoever picks it up"), nil
+		return append(lines, "nobody works "+bead+" now, so the note waits for whoever picks it up")
 	}
 	list, err := n.City.Sessions(context.Background())
 	if err != nil {
-		return lines, &Untold{Msg: fmt.Sprintf("the note is on %s's notes, but gc session list did not read (%v), so nobody was told. Tell each session working %s, which these name (%s): %s", bead, err, bead, strings.Join(holders, ", "), byHand)}
+		return append(lines, fmt.Sprintf("gc session list did not read (%v), so nobody was told, and the work on %s held by %s %s", err, bead, strings.Join(holders, ", "), later))
 	}
 	var sent, failed []string
 	for _, h := range holders {
@@ -159,7 +149,7 @@ func (n *Notes) notify(bead, text string, lines []string) ([]string, error) {
 				res := n.City.NudgeNow(id, n.message(bead, text), "")
 				if f := res.Failure(); f != "" {
 					failed = append(failed, id)
-					lines = append(lines, "not sent to "+id+": "+f)
+					lines = append(lines, "not sent to "+id+": "+f+", so its work "+later)
 					continue
 				}
 				sent = append(sent, id)
@@ -167,10 +157,7 @@ func (n *Notes) notify(bead, text string, lines []string) ([]string, error) {
 			}
 		}
 	}
-	if len(failed) > 0 {
-		return lines, &Untold{Msg: fmt.Sprintf("the note is on %s's notes, but the nudge to %s did not land, so that work may build on without it. Send it again: %s", bead, strings.Join(failed, ", "), byHand)}
-	}
-	return lines, nil
+	return lines
 }
 
 // message is the nudge that tells a session of the note: who wrote it, that it

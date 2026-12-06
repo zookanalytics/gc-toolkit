@@ -243,7 +243,7 @@ func TestNoteRefusesWithNothingWritten(t *testing.T) {
 		t.Errorf("a refusal wrote %+v and nudged %+v", w.store.Writes(), w.rt.Nudges())
 	}
 	_, err := w.n.Note(Request{Bead: "tk-nowhere", Text: "Change it.", Notify: true})
-	if err == nil || Refused(err) || IsUntold(err) {
+	if err == nil || Refused(err) {
 		t.Errorf("a note on a bead the store does not hold answered %v, want a plain failure", err)
 	}
 	if n := w.rt.Nudges(); len(n) != 0 {
@@ -292,44 +292,48 @@ func TestNotifyReachesTheAssigneeOnceEach(t *testing.T) {
 	}
 }
 
-// A note that landed but whose notice may not have reached a session working
-// the bead says so: a nudge that did not land, a session list that did not
-// read, a read of the bead's runs that failed and a read of the bead that
-// failed each leave the note and say what to send by hand.
+// A note that landed is a note that landed, whether or not its notice reached
+// each session working the bead: a nudge that did not land, a session list that
+// did not read, a read of the bead's runs that failed and a read of the bead
+// that failed each leave the note and return no error, with a line that names
+// who was not told, or says who works the bead did not read, and that the work
+// gets the note at its next read of the notes. No line asks the writer to send
+// anything.
 func TestNotifySaysWhatDidNotReach(t *testing.T) {
+	note := func(w *world, what string, want ...string) {
+		t.Helper()
+		out, err := w.n.Note(Request{Bead: "tk-a", Text: "Use the new schema.", Notify: true})
+		if err != nil {
+			t.Fatalf("%s answered %v, want the note landed with no error", what, err)
+		}
+		has(t, w.notes("tk-a"), "Use the new schema.", what+": the note")
+		all := strings.Join(out, "\n")
+		for _, line := range append([]string{"noted tk-a", "gets the note at its next read of tk-a's notes"}, want...) {
+			has(t, all, line, what+": the output")
+		}
+		if strings.Contains(all, "--delivery") {
+			t.Errorf("%s printed %q, which gives the writer a nudge to send", what, all)
+		}
+	}
+
 	w := newWorld(t)
 	w.nudgeFails = true
-	out, err := w.n.Note(Request{Bead: "tk-a", Text: "Use the new schema.", Notify: true})
-	if !IsUntold(err) {
-		t.Fatalf("a failed nudge answered %v, want an untold note", err)
-	}
-	has(t, err.Error(), "gc session nudge --delivery immediate <session> \"<what the note changes, and that tk-a's notes hold it>\"", "the error")
-	has(t, strings.Join(out, "\n"), "not sent to sess-live: exit 1", "the output")
-	has(t, w.notes("tk-a"), "Use the new schema.", "the note")
+	note(w, "a failed nudge", "not sent to sess-live: exit 1: gc session nudge: fake refusal, so its work")
 
 	w = newWorld(t)
 	w.roster.SessionsErr = errors.New("the supervisor did not answer")
-	if _, err := w.n.Note(Request{Bead: "tk-a", Text: "Use the new schema.", Notify: true}); !IsUntold(err) {
-		t.Errorf("an unread session list answered %v, want an untold note", err)
-	}
-	if n := w.rt.Nudges(); len(n) != 0 || !strings.Contains(w.notes("tk-a"), "Use the new schema.") {
-		t.Errorf("an unread session list nudged %+v and left notes %q", n, w.notes("tk-a"))
+	note(w, "an unread session list", "gc session list did not read (the supervisor did not answer), so nobody was told", "held by sess-live")
+	if n := w.rt.Nudges(); len(n) != 0 {
+		t.Errorf("an unread session list nudged %+v", n)
 	}
 
 	w = newWorld(t)
 	w.store.DependentsErr = errors.New("the store did not answer")
-	if _, err := w.n.Note(Request{Bead: "tk-a", Text: "Use the new schema.", Notify: true}); !IsUntold(err) {
-		t.Errorf("an unread run link answered %v, want an untold note", err)
-	}
+	note(w, "an unread run link", "who works tk-a now did not read (the store did not answer), so nobody was told")
 
 	w = newWorld(t)
 	w.store.OnFind = func(gcbd.Query) { w.store.FindErr = errors.New("the store did not answer") }
-	if _, err := w.n.Note(Request{Bead: "tk-a", Text: "Use the new schema.", Notify: true}); !IsUntold(err) {
-		t.Errorf("an unread bead answered %v, want an untold note", err)
-	}
-	if !strings.Contains(w.notes("tk-a"), "Use the new schema.") {
-		t.Errorf("an unread bead left notes %q, want the note", w.notes("tk-a"))
-	}
+	note(w, "an unread bead", "tk-a did not read (the store did not answer), so nobody was told")
 }
 
 // A note that does not land tells no one, since the nudge points at it.
@@ -337,7 +341,7 @@ func TestNotifySendsNothingWithoutTheNote(t *testing.T) {
 	w := newWorld(t)
 	w.store.UpdateErr = errors.New("the store did not answer")
 	_, err := w.n.Note(Request{Bead: "tk-a", Text: "Use the new schema.", Notify: true})
-	if err == nil || Refused(err) || IsUntold(err) {
+	if err == nil || Refused(err) {
 		t.Fatalf("a note that did not land answered %v, want a plain failure", err)
 	}
 	if n := w.rt.Nudges(); len(n) != 0 {
