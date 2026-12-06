@@ -1,6 +1,6 @@
 ---
 name: records
-description: Use when you put a note on a bead, such as an outcome, a finding or a change to what the work on it should do, sum up long notes, set a bead's one-line headline (its takeaway), or file an observation of feedback about standing agent behavior. To ask a person to decide, use waits; for a durable document such as a spec, use filing-documentation.
+description: Use when you put a note on a bead, such as an outcome, a finding or a change to what the work on it should do, sum up long notes, set a bead's one-line headline (its takeaway), or file an observation of feedback about standing agent behavior or of a change to it you would suggest. To ask a person to decide, use waits; for a durable document such as a spec, use filing-documentation.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -8,7 +8,8 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 
 Use this skill to record an outcome in a bead's notes, to sum up long notes in
 a current-state block, to set a bead's one-line headline, or to file an
-observation of feedback about standing agent behavior.
+observation of feedback about standing agent behavior or of a change to it you
+would suggest.
 
 ## Record an outcome on a bead
 
@@ -77,9 +78,9 @@ wait is also written as a `blocks` edge, after the headline. A wait in another
 store than the bead is refused before anything is written, because an edge
 there would hold nothing, and an edge the store refuses leaves the headline
 written and makes the call exit 4 (the waits skill). A headline with neither
-flag leaves the bead waiting on its text alone, which
-`doctor/check-wait-is-an-edge` reports unless a live `blocks` edge holds the
-bead.
+flag writes no edge. When a live `blocks` edge already holds the bead, that
+edge is its wait. When no such edge holds it, the bead waits on the headline's
+text alone and sits until someone notices.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
 converse-hold and converse-settle steps). The one other headline a sitting
@@ -95,6 +96,9 @@ one observation before the turn ends, by
 it says which turns carry feedback, gives the one `gc bd create` call that
 files the observation with every field, and says how to set its provenance,
 category and directive.
+
+A change to how agents work that you would suggest but should not make on your
+own is an observation too, filed the same way and kept out of your memory.
 
 Feedback about one change's content, such as a bug or a wrong approach, is
 review, not an observation.

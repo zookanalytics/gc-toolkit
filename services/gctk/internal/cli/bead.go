@@ -96,15 +96,17 @@ func newBeadCmd(stdout, stderr io.Writer) *cobra.Command {
 		},
 	}
 	holds.Flags().StringVar(&db, "db", "", "the store to read, a store's .beads directory")
-	return group("bead", "what holds a bead, where it stands, its arm, its park, its placement, its headline and its notes",
+	return group("bead", "what holds a bead, where it stands, its arm, its park, its placement, its headline, its carrier and its notes",
 		"A bead's waits, what holds it, read from the store, where it stands and whose move it is, "+
 			"the arm that starts it by itself once nothing does, "+
-			"the park that holds everything under it that has not started, the placement of a bead held for one, "+
+			"the park that holds everything under it that has not started, a bead's hold for placement and its placement, "+
 			"the headline its handling concluded, written with the release that takes it out of play, "+
+			"the open bead that carries its work once its disposition closed it, "+
 			"and a note on it, told to whoever is working it when the note changes what that work should do.",
 		holds, newBeadStandsCmd(stdout, stderr), newBeadArmCmd(stdout, stderr), newBeadDisarmCmd(stdout, stderr),
-		newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr), newBeadPlaceCmd(stdout, stderr),
-		newBeadTakeawayCmd(stdout, stderr), newBeadNoteCmd(stdout, stderr))
+		newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr), newBeadHoldForPlacementCmd(stdout, stderr),
+		newBeadPlaceCmd(stdout, stderr), newBeadTakeawayCmd(stdout, stderr), newBeadCarrierCmd(stdout, stderr),
+		newBeadNoteCmd(stdout, stderr))
 }
 
 const beadArmLong = `Arms the bead: it starts by itself once nothing holds it, poured on the

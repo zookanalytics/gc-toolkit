@@ -83,7 +83,6 @@ point.
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
 FM="${SC%/*}/feedback-miner.sh"
-gc prime                    # role context
 gc bd prime                 # beads context
 
 # Each missing prerequisite is a clean no-op, not an error.
@@ -196,11 +195,7 @@ characters; a post with one point takes a sentence or two. A short reply
 again", "change all occurrences", "stop doing X everywhere"); everything
 phrased about this change is `diff`, and so is anything unsure. An optional
 **`context`** says what the diff was doing when the statement needs it; the
-PR, file and line are added for you. An optional **`correction`** names, as a
-lowercase slug, the standing correction a post makes: one about how the work
-is done in general, not a point about this diff. The recurrence metric counts
-repeats by it, so reuse a slug when one fits: show lists the corrections
-already named, and the categories recorded on the post.
+PR, file and line are added for you.
 
 Show and file in turns until show reports nothing left to show or file, and
 file a post shown in parts after its last part. Every outside post gets its
@@ -251,8 +246,8 @@ dropped with a logged count, and the window re-covers those PRs next run.
 ## 4. Flag the city's unmarked posts, move the outside capture's day, summarize, and drain
 
 A city post without its mark, posted after its PR's provenance cutover and not
-`/code-review` output, came from a writer that skipped the mark, so
-pr-facts.sh reads it as feedback to answer. The flag names each such post
+`/code-review` output, came from a writer that skipped the mark, so it reads
+as a person's feedback to answer (`pr-post.sh feedback-def`). The flag names each such post
 once, in one patrol finding, which a proactive first reaction disposes.
 Advance moves the outside capture's day to the oldest last update among the
 PRs the run still owes, unread or with an outside post unrecorded, or to this

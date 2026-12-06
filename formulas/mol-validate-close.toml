@@ -54,7 +54,6 @@ it.
 
 **1. Prime and derive the subject:**
 ```bash
-gc prime
 gc bd prime
 
 CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)

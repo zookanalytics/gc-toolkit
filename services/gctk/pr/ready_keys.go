@@ -1,13 +1,18 @@
 package pr
 
-import "github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+import (
+	"strings"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+)
 
 // The keys the evaluator reads beside Gas Town's pending record and the PR's
-// branch, which the record package owns, and the review loop's results, which
-// the review domain owns and the evaluator reads through review.Results. No
+// branch, which the record package owns, the review loop's results, which the
+// review domain owns and the evaluator reads through review.Results, and the
+// saved read and the provenance instant, which this domain owns (read.go). No
 // domain owns any of these yet, so each is declared read-only here: shell
-// writes the holds, the feedback receipts and the anchor link, and their
-// definitions stay in lifecycle/lifecycle.toml.
+// writes the holds and the anchor link, and their definitions stay in
+// lifecycle/lifecycle.toml.
 
 // reading is a key's read, through its own declaration or through the reading
 // face the key's owner exports.
@@ -16,40 +21,40 @@ type reading interface {
 }
 
 // The holds a person sets by hand (lifecycle/lifecycle.toml, [holds] and
-// [metadata.holds]).
+// [metadata.holds]). Every reader of a hold reads it through Holds.
 var (
 	mergeHoldKey = ledger.ReadOnly("merge_hold", ledger.String,
-		"A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR.")
+		"A hold on the bead's merge, set by hand. Any value but an unset spelling holds the PR, which the pr "+
+			"evaluator, its red-checks arm and prstatus each read through pr.Holds.")
 	rebaseHoldKey = ledger.ReadOnly("rebase_hold", ledger.String,
 		"A hold on bringing the bead's branch current, set by hand. Any value but an unset spelling "+
-			"holds the PR.")
+			"holds the PR, which the pr evaluator, its red-checks arm and prstatus each read through pr.Holds.")
 )
 
-// The receipts of the feedback the intake has handled, which pr-facts.sh
-// writes (lifecycle/lifecycle.toml, [posture] and [metadata.pr_posture]). Each
-// watermark is the highest id it routed in its own id space, and each answered
-// mark how far the review threads have answered past its watermark.
-var (
-	reviewWatermarkKey = ledger.ReadOnly("pr_review_watermark", ledger.String,
-		"The highest review id the intake has routed. A value that is not a whole number reads as 0.")
-	commentWatermarkKey = ledger.ReadOnly("pr_comment_watermark", ledger.String,
-		"The highest inline comment id the intake has routed. A value that is not a whole number reads as 0.")
-	issueCommentWatermarkKey = ledger.ReadOnly("pr_issue_comment_watermark", ledger.String,
-		"The highest conversation comment id the intake has routed. A value that is not a whole number "+
-			"reads as 0.")
-	reviewAnsweredKey = ledger.ReadOnly("pr_review_answered", ledger.String,
-		"The review id through which the review threads have answered the reviews past the review "+
-			"watermark. A value that is not a whole number reads as 0.")
-	commentAnsweredKey = ledger.ReadOnly("pr_comment_answered", ledger.String,
-		"The inline comment id through which the review threads have answered the comments past the "+
-			"comment watermark. A value that is not a whole number reads as 0.")
-	provenanceKey = ledger.ReadOnly("pr_provenance_since", ledger.String,
-		"The instant from which a post under the city's login is feedback unless it carries the city's "+
-			"mark. A value that is not an instant in GitHub's form makes every such post the city's own.")
-)
+// Holds is the merge hold and the rebase hold r carries, each the text a person
+// set, and "" when the hold is unset: when r holds no value of its key, or holds
+// a spelling of an unset flag, false, False, FALSE, 0 or null, as
+// lifecycle/lifecycle.toml's [metadata.holds] reads a hold. A value that does
+// not read is an error.
+func Holds(r *ledger.Record) (merge, rebase string, err error) {
+	read := func(k ledger.Key[string]) (string, error) {
+		v, _, err := k.Get(r)
+		switch v = strings.TrimSpace(v); v {
+		case "false", "False", "FALSE", "0", "null":
+			return "", err
+		}
+		return v, err
+	}
+	if merge, err = read(mergeHoldKey); err != nil {
+		return "", "", err
+	}
+	if rebase, err = read(rebaseHoldKey); err != nil {
+		return "", "", err
+	}
+	return merge, rebase, nil
+}
 
-// The link from work on a PR's branch to the bead that owns the PR, which the
-// review lanes and the intake write until they file that work with a blocks
-// edge (lifecycle/lifecycle.toml, [metadata.gates]).
+// The link from work on a PR's branch to the bead that owns the PR
+// (lifecycle/lifecycle.toml, [metadata.gates]).
 var anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
 	"The pr evaluator holds the PR of the bead an open bead names, until that work is filed with a blocks edge.")

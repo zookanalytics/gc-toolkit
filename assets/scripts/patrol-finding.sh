@@ -22,15 +22,6 @@
 #   patrol-finding.sh --key <situation-key> --cleared --message <text>
 #                     [--about <bead-id>] [--scope <slug>] [--rig <rig>]
 #                     [--dry-run]
-# Callers: formulas/mol-deacon-patrol.toml, formulas/mol-witness-patrol.toml
-# and its assets/scripts/seat-progress.sh, formulas/mol-refinery-patrol.toml,
-# mol-polecat-work's refusals of a work bead it cannot read, the refinery
-# reconcile's assets/scripts/pr-facts.sh, the feedback miner's
-# assets/scripts/feedback-miner.sh, the feedback distiller's memory intake,
-# `gctk memory settle`, the production-deploy-report order's
-# `gctk deployment report`, the boot-health order's
-# assets/scripts/boot-health.sh, and an agent home's setup at pre_start,
-# assets/scripts/worktree-setup.sh.
 # Filing a finding asks no person anything. A finding needing the operator's
 # judgment gets there through the reaction's `ruling` or `recommend`
 # disposition, which files a human gate on the finding through
@@ -77,7 +68,7 @@ usage: patrol-finding.sh --key <situation-key> --title <one line>
               is reserved for that derivation (`doctor-sweep-failed`, a
               whole-sweep failure, is the one hand-typed doctor key)
   --check     a doctor check name — the sweep payload's `.name`, e.g.
-              `gc-toolkit:check-step-terminal`. Derives the key `doctor-<check>`
+              `gc-toolkit:check-root-advancing`. Derives the key `doctor-<check>`
               with the `<rig>:` prefix stripped, so every rendering of one
               check's name dedups to one bead. Mutually exclusive with --key;
               give exactly one

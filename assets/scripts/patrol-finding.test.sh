@@ -173,21 +173,23 @@ eq "$(beads)" "2" "(distinct keys) two situations are two beads"
 # second subject under the key is its own finding, and --distinct leaves the
 # exact match in force: a repeat on the same subject still lands on its bead.
 reset
+put_bead tk-aaa open
+put_bead tk-bbb open
 "$SUT" --key witness-salvage-refused --about tk-aaa --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
 "$SUT" --key witness-salvage-refused --about tk-bbb --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
-eq "$(beads)" "2" "(--about) one per-bead key over two beads is two findings"
+eq "$(findings witness-salvage-refused)" "2" "(--about) one per-bead key over two beads is two findings"
 "$SUT" --key witness-salvage-refused --about tk-aaa --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
-eq "$(beads)" "2" "(--about) a repeat on the same bead files nothing new, --distinct or not"
-eq "$(meta new-1 'finding.occurrences')" "2" "(--about) the repeat is counted on the first subject's bead"
-eq "$(meta new-1 'finding.about')" "tk-aaa" "(--about) the subject is stamped"
-eq "$(cat "$STUB_DEPS")" "new-1|tracks|tk-aaa
-new-2|tracks|tk-bbb" "(--about) tracks edges, never parent-child"
+eq "$(findings witness-salvage-refused)" "2" "(--about) a repeat on the same bead files nothing new, --distinct or not"
+eq "$(meta new-3 'finding.occurrences')" "2" "(--about) the repeat is counted on the first subject's bead"
+eq "$(meta new-3 'finding.about')" "tk-aaa" "(--about) the subject is stamped"
+eq "$(cat "$STUB_DEPS")" "new-3|tracks|tk-aaa
+new-4|tracks|tk-bbb" "(--about) tracks edges, never parent-child"
 
 # A finding with no --about must not adopt an --about-scoped bead: finding.about
 # is ABSENT there, which the listing filter alone cannot express.
 "$SUT" --key witness-salvage-refused --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
-eq "$(beads)" "3" "(--about) a finding with no subject is its own situation"
-eq "$(meta new-3 'finding.about')" "<absent>" "(--about) and carries no subject stamp"
+eq "$(findings witness-salvage-refused)" "3" "(--about) a finding with no subject is its own situation"
+eq "$(meta new-5 'finding.about')" "<absent>" "(--about) and carries no subject stamp"
 
 # ── 6. recurring after the bead was closed ───────────────────────────
 reset
@@ -320,9 +322,9 @@ eq "$(beads)" "0" "(dry-run) --distinct still files nothing"
 # key, so the key must not vary with how the `<rig>:` prefix is rendered. --check
 # strips the prefix, resolving every rendering of one check to one key.
 reset
-"$SUT" --check "gc-toolkit:check-step-terminal" --scope deacon-findings \
-  --title "doctor gc-toolkit:check-step-terminal: I8 holds" --message "step-terminal I8" >/dev/null 2>&1
-eq "$(meta new-1 'finding.key')" "doctor-check-step-terminal" "(check) the <rig>: prefix is stripped to one canonical key"
+"$SUT" --check "gc-toolkit:check-root-advancing" --scope deacon-findings \
+  --title "doctor gc-toolkit:check-root-advancing: I13 holds" --message "root-advancing I13" >/dev/null 2>&1
+eq "$(meta new-1 'finding.key')" "doctor-check-root-advancing" "(check) the <rig>: prefix is stripped to one canonical key"
 
 # A bare check name (no `<rig>:` prefix) passes through unchanged.
 reset
@@ -332,8 +334,8 @@ eq "$(meta new-1 'finding.key')" "doctor-fork-rate" "(check) a prefix-less name 
 # One check is one bead: the derived key is stable, so a recurrence lands on the
 # open bead instead of filing another.
 reset
-"$SUT" --check "gc-toolkit:check-step-terminal" --title "t" --message "first" >/dev/null 2>&1
-"$SUT" --check "gc-toolkit:check-step-terminal" --title "t" --message "first" >/dev/null 2>&1
+"$SUT" --check "gc-toolkit:check-root-advancing" --title "t" --message "first" >/dev/null 2>&1
+"$SUT" --check "gc-toolkit:check-root-advancing" --title "t" --message "first" >/dev/null 2>&1
 eq "$(beads)" "1" "(check) one check is one bead across recurrences"
 eq "$(meta new-1 'finding.occurrences')" "2" "(check) the recurrence counted on it"
 
@@ -356,11 +358,11 @@ has "$OUT" "--check" "(doctor-key) the refusal names --check"
 eq "$(beads)" "0" "(doctor-key) nothing filed on the refused dot-form call"
 
 reset
-OUT=$("$SUT" --key doctor-gc-toolkit-check-cadence-live --scope deacon-findings --title t --message m 2>&1); RC=$?
+OUT=$("$SUT" --key doctor-gc-toolkit-check-root-advancing --scope deacon-findings --title t --message m 2>&1); RC=$?
 eq "$RC" "2" "(doctor-key) a hand-typed rig-embedded (dash) doctor key is refused"
 
 reset
-OUT=$("$SUT" --key doctor-gc-toolkit.check-cadence-live --scope deacon-findings --title t --message m 2>&1); RC=$?
+OUT=$("$SUT" --key doctor-gc-toolkit.check-root-advancing --scope deacon-findings --title t --message m 2>&1); RC=$?
 eq "$RC" "2" "(doctor-key) a hand-typed rig-embedded (dot) doctor key is refused"
 
 # The whole-sweep failure names no check, so its key is the one hand-typed

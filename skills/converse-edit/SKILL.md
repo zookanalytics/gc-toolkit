@@ -326,8 +326,7 @@ sign-off.
 
 Your prompt carries the standards for what a sitting writes. The standards for
 changing a repository are the polecat class's, in their fragments, so read them
-before the first edit, as the mechanik reads its own, when they are not in your
-context:
+before the first edit, when they are not in your context:
 
 ```bash
 cat "$CONV"/../../template-fragments/work-quality-polecats.template.md "$CONV"/../../template-fragments/learned-conventions-polecat.template.md
@@ -520,7 +519,7 @@ answer it:
   gc bd dep list "$CHANGE" --direction=down --type blocks --json \
       | jq -e --arg c "$CONVERSATION" 'any(.[]; .id == $c)' >/dev/null \
     && gc bd dep remove "$CHANGE" "$CONVERSATION"
-  gc session wake <the refinery>; gc session nudge <the refinery> "Run 'gc prime' to check merge queue and begin processing."
+  gc session wake <the refinery>; gc session nudge <the refinery> "Check the merge queue and begin processing."
   ```
 
   Gas City's reaper removes the tree once the change closes.

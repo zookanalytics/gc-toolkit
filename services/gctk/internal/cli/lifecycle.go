@@ -11,7 +11,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/lifecycle"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 )
 
 // `gctk lifecycle` is the plain write of a bead's merge_result, and the only
@@ -34,7 +36,7 @@ import (
 // they invoked.
 const prog = "lifecycle"
 
-const lifecycleUsage = `usage: gctk lifecycle transition <bead-id> --to <value> [--expect <value>] [--set k=v]... [--set-dated k=<value>@<oid>]... [--unset k]... [--assignee <a>] [--route <rig>/<agent> | --keep-route] [--takeaway <text>] [--close] [--append-notes <text>] [--json]
+const lifecycleUsage = `usage: gctk lifecycle transition <bead-id> --to <value> [--expect <value>] [--set k=v]... [--set-dated k=<value>@<oid>]... [--unset k]... [--assignee <a>] [--route <rig>/<agent>] [--takeaway <text>] [--close] [--append-notes <text>] [--json]
 `
 
 // Lifecycle dispatches the subcommand's verbs. It returns a process exit code
@@ -53,11 +55,12 @@ func Lifecycle(args []string, stdout, stderr io.Writer) int {
 	}
 }
 
-// currentOf reads the merge_result a bead carries, with "unanchored" for none,
-// the name --to and --expect give an absent value.
-func currentOf(b *gcbd.Bead) string {
-	if mr := b.Meta("merge_result"); mr != "" {
-		return mr
+// currentOf is the merge_result the bead's record carries, as pr/record reads
+// it, with "unanchored" for none, the name --to and --expect give an absent
+// value.
+func currentOf(rec record.Record) string {
+	if rec.Result != "" {
+		return rec.Result
 	}
 	return "unanchored"
 }
@@ -80,10 +83,10 @@ var objectID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
 // landingOf reads the landing a transition into `merged` records. The commit is
 // the merged_sha this call sets, when that value is an object id. The branch is
-// the merged_target this call sets, else the one the bead carries; the direct
-// landing passes it. Either is empty when the landing does not name it.
-func landingOf(sets []string, bead *gcbd.Bead) (commit, branch string) {
-	branch = bead.Meta("merged_target")
+// the merged_target this call sets, else the one the bead's record carries; the
+// direct landing passes it. Either is empty when the landing does not name it.
+func landingOf(sets []string, rec record.Record) (commit, branch string) {
+	branch = rec.Target
 	for _, s := range sets {
 		switch k, v := kv(s); k {
 		case "merged_sha":
@@ -198,7 +201,6 @@ type transitionOpts struct {
 	expect      string
 	route       string
 	routeSet    bool
-	keepRoute   bool
 	assignee    string
 	assigneeSet bool
 	closeIt     bool
@@ -252,9 +254,6 @@ func parseTransition(args []string) (transitionOpts, error) {
 		case "--route":
 			o.route, i = next(i)
 			o.routeSet = true
-		case "--keep-route":
-			o.keepRoute = true
-			i++
 		case "--takeaway":
 			o.takeaway, i = next(i)
 			o.takeawaySet = true
@@ -290,11 +289,6 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 	}
 	if o.to == "" {
 		fmt.Fprintf(stderr, "%s: transition needs --to <value>\n", prog)
-		return 1
-	}
-	// --keep-route writes no route at all, so it cannot also name one.
-	if o.keepRoute && o.routeSet {
-		fmt.Fprintf(stderr, "%s: --keep-route and --route ask for opposite things: --keep-route leaves gc.routed_to as the bead carries it\n", prog)
 		return 1
 	}
 	// gc.routed_to is matched as an exact string by every pool claim, so a route
@@ -358,7 +352,12 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "%s: %s unreadable — refusing to transition blind\n", prog, id)
 		return 2
 	}
-	cur := currentOf(bead)
+	rec, err := record.Read(ledger.RecordOf(bead))
+	if err != nil {
+		fmt.Fprintf(stderr, "%s: %s's record does not read (%v) — refusing to transition blind\n", prog, id, err)
+		return 2
+	}
+	cur := currentOf(rec)
 	if o.expect != "" && cur != o.expect {
 		fmt.Fprintf(stderr, "%s: %s is '%s', not the expected '%s'; transition refused\n", prog, id, cur, o.expect)
 		return 1
@@ -392,7 +391,7 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 	// the whole three-component value.
 	for _, d := range o.dated {
 		dk, dwant := kv(d)
-		o.sets = append(o.sets, dk+"="+dwant+"@"+datedSince(bead.Meta(dk), dwant))
+		o.sets = append(o.sets, dk+"="+dwant+"@"+datedSince(bead.KeyText(dk), dwant))
 	}
 
 	// A transition that would change nothing performs no write. The observer arms
@@ -400,7 +399,10 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 	// each re-assertion costs an update, a store subprocess per anchor, on a
 	// cadence whose whole budget is store subprocesses. Skipping is safe because
 	// the comparison is made against the bead this transition already re-read,
-	// which carries every value the write would set.
+	// which carries every value the write would set. The comparison is the
+	// store's own: a key it sets already holds the value as bd's listing compares
+	// a value, and a key it clears is one the row lacks in every form, a null, a
+	// false or an empty text included, since the clear removes any of them.
 	//
 	// Only a pure re-assertion qualifies. --append-notes accumulates, --takeaway
 	// stamps a fresh instant, and --close and --assignee move fields this
@@ -410,20 +412,20 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 		idle := true
 		for _, sv := range o.sets {
 			k, v := kv(sv)
-			if bead.Meta(k) != v {
+			if bead.KeyText(k) != v {
 				idle = false
 				break
 			}
 		}
 		if idle {
 			for _, k := range o.unsets {
-				if bead.Meta(k) != "" {
+				if bead.HasKey(k) {
 					idle = false
 					break
 				}
 			}
 		}
-		if idle && o.routeSet && bead.Meta("gc.routed_to") != o.route {
+		if idle && o.routeSet && bead.KeyText("gc.routed_to") != o.route {
 			idle = false
 		}
 		if idle {
@@ -472,7 +474,7 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 	// the record as it was. A key the caller sets or clears itself keeps the
 	// caller's value either way.
 	if o.to == "merged" {
-		commit, branch := landingOf(o.sets, bead)
+		commit, branch := landingOf(o.sets, rec)
 		if commit != "" && branch != "" {
 			for _, w := range [][2]string{
 				{"gc.work_outcome", "shipped"},

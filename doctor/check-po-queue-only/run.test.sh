@@ -175,7 +175,7 @@ store alpha '{"id":"al-r1","status":"open","issue_type":"task","metadata":{"gc.r
 OUT=$(run_check); RC=$?
 eq "$RC" "2" "an unheld bead routed to the po is an ERROR"
 has "$OUT" "alpha bead al-r1 (open task): routed to gc-toolkit.po, outside the po's queue" "the finding names the store, the bead and the route"
-has "$OUT" "gc bd set-state al-r1 hold=mayor --reason" "…and names holding it for the po as a remedy"
+has "$OUT" "gctk bead hold-for-placement al-r1 --reason \"<why it waits for placement>\" --db $TMP/alpha/.beads, which clears its route and its assignee" "…and names holding it for the po as a remedy, in its own store"
 
 # --- 3. a bead assigned to the po's alias ------------------------------------
 reset
@@ -280,8 +280,10 @@ runs '{"root":"al-run1","convoy":"al-cv1","bead":"al-q6","formula":"mol-polecat-
 OUT=$(run_check); RC=$?
 eq "$RC" "2" "a queued bead something already sends is an ERROR"
 has "$OUT" "queued bead al-q4 is armed for dispatch to alpha/gc-toolkit.polecat" "an arm on a queued bead is named"
-has "$OUT" "gctk bead disarm al-q4 --reason" "…with the disarm"
+has "$OUT" "queued bead al-q4 is armed for dispatch to alpha/gc-toolkit.polecat: a placement that stopped before its lift, an arm set while it was held, or a hold written over an older arm" "…with each cause, a hold written over an older arm among them"
+has "$OUT" "gctk bead hold-for-placement al-q4 --reason \"<why it waits for placement>\" --db $TMP/alpha/.beads, which removes the arm" "…with the hold that removes the arm, in its own store"
 has "$OUT" "queued bead hq-q5 is assigned to someone" "an assignee on a queued bead is named"
+has "$OUT" "gctk bead hold-for-placement hq-q5 --reason \"<why it waits for placement>\"" "…with the hold that clears it"
 has "$OUT" "queued bead al-q6 is worked by live run al-run1 (mol-polecat-work)" "a live run working a queued bead is named"
 has "$OUT" "gctk bead place al-q6 --under <parent> or --standalone" "…with the placement that finishes it"
 hasnt "$OUT" "al-q7" "a run that has ended is not a live run"
@@ -317,7 +319,7 @@ hasnt "$Q8" "disarm" "…and no disarm, which would drop the check"
 hasnt "$Q8" "gctk bead place" "…and no placement"
 Q9=$(line_of "$OUT" "al-q9")
 has "$Q9" "queued bead al-q9 is armed for dispatch to alpha/gc-toolkit.polecat" "an arm on another formula keeps the placement remedy"
-has "$Q9" "gctk bead disarm al-q9 --reason" "…and its disarm"
+has "$Q9" "gctk bead hold-for-placement al-q9 --reason" "…and the hold that removes its arm"
 has "$(line_of "$OUT" "al-q10")" "armed for its validating closer (mol-validate-close)" "the --on=<formula> spelling names the closer too"
 # bd removes a label by its exact text, so the lift names each spelling of the
 # hold the bead carries, and only those.

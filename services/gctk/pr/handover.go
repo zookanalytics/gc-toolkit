@@ -16,85 +16,141 @@ import (
 
 // The hand-over to the refinery of a changed head, and of a record a dead
 // writer left half written (specs/tk-1tfzr71.165/gas-city-search.md,
-// specs/tk-1tfzr71.209/gas-city-search.md). A changed head goes to the
-// refinery in the write that assigns the bead to it and clears the marker,
-// once no open withdrawal and no attached review run holds the head. A bead a
-// run is attached to stays assigned to nobody, since Gas City retires a
+// specs/tk-1tfzr71.209/gas-city-search.md,
+// specs/tk-1tfzr71.202/gas-city-search.md). A record owes the hand-over while
+// it carries the marker, and the hand-over is the write that assigns the bead
+// to the refinery and clears the marker. A changed head is held from the
+// refinery while a withdrawal is open on the bead or a review run is attached
+// to it, and the bead stays assigned to nobody then, since Gas City retires a
 // workflow at its next claim once its input bead is assigned to an agent
-// outside it (workflowInputMembersSettled). A half-written record is sent back
-// for its full validation, and it too goes to the refinery in the write that
-// assigns the bead to it and clears the marker (revalidate). The refinery can
-// take the bead at its next find-work once nothing holds it but merge holds: a
-// conversation on the PR, or an ask on it, each of which holds the PR's merge
-// and not the refinery's take of the head (refinery-find-work.sh). An
-// assignment alone gives a running refinery no turn: an open bead assigned to
-// a session is demand that wakes it only while the session is stopped and the
-// store reads the bead ready (workBeadHasAwakeDemand, at gastownhall/gascity
-// 192fa2d394), and nothing tells a running, idle refinery of the bead
-// (docs/deferred-dispatch.md, "A named agent hears through Gas City's
-// hand-off"). So whenever the refinery can take the bead, because nothing
-// holds it or only merge holds do, the run assigns the bead to the refinery,
-// then wakes and nudges the refinery, and only then clears the marker. The
-// find-work the wake starts lists the beads the refinery is assigned, so the
-// bead is among them by then. A wake that does not land keeps the marker, so
-// the next run wakes the refinery again. While another wait holds the bead,
-// such as a human gate, the bead is not the refinery's to take yet: the run
-// hands the head over in one write and wakes no one, and core's
-// cascade-nudge-on-blocker-close nudges the bead's assignee once that blocker
-// closes with no other still holding the bead (its still_held, at the same
-// commit). A run records no error for a hand-over it could not finish: the
-// marker stays on the bead, and the next run finds the same changed head, or
-// the same half-written record, and hands it over
-// (specs/tk-1tfzr71.149/design.md, section 11).
+// outside it (workflowInputMembersSettled).
+//
+// The refinery can take the bead at its next search once nothing holds it but
+// merge holds: a conversation on the PR, or an ask on it, each of which holds
+// the PR's merge and not the refinery's take of the head (gctk refinery next).
+// Gas City gives the refinery no turn for a bead a merge hold holds. An open
+// bead assigned to a session is demand that wakes it only while the store
+// reads the bead ready (workBeadHasAwakeDemand), which a merge hold's blocks
+// edge keeps it from being, and core's cascade-nudge-on-blocker-close nudges a
+// bead's assignee only once no other blocker still holds it (still_held). So
+// the run wakes the refinery for a bead it can take (wakeAndSettle), and keeps
+// the marker on one another wait holds until then (keepOwed).
+//
+// A run records no error for a hand-over it could not finish: the marker stays
+// on the bead, and the next run finds the same changed head, or the same
+// half-written record, and hands it over (specs/tk-1tfzr71.149/design.md,
+// section 11).
+
+// handover is what holds a bead whose changed head or half-written record the
+// run would hand to the refinery. holds are its merge holds, the conversations
+// and the asks on its PR. others are the other waits, each of which holds the
+// bead from the refinery.
+type handover struct {
+	holds  []hold
+	others []string
+}
+
+// takeable reports whether the refinery can take the bead now: nothing holds
+// it but merge holds.
+func (h handover) takeable() bool { return len(h.others) == 0 }
+
+// heldWhy says why a bead another wait holds waits for its hand-over.
+func (h handover) heldWhy() string {
+	noun, verb := "wait ", "holds"
+	if len(h.others) > 1 {
+		noun, verb = "waits ", "hold"
+	}
+	return noun + strings.Join(h.others, ", ") + " " + verb + " the bead, so the refinery is woken once nothing " +
+		"else holds it but conversations and asks"
+}
+
+// owedHandOver is what the record s read owes for a changed head or a
+// half-written record that no open withdrawal and no attached review run
+// holds: the hand-over (handOverRead), or nothing this run while another wait
+// holds a bead already in the state keepOwed leaves, so the run takes no lock
+// for it. said is what a wake tells the refinery, and action and detail are
+// what the hand-over reports.
+func (u *run) owedHandOver(s state, said news, action, detail string) plan {
+	h, err := u.handoverOf(s.reads, s)
+	if err == nil && !h.takeable() && s.assignee == u.Refinery && s.rec.Marked {
+		return none(s, ActChecked, detail+"; "+h.heldWhy())
+	}
+	return doing(func(ctx context.Context, _ carriedOut) RunOutcome {
+		return u.handOverRead(ctx, s, h, err, said, action, detail)
+	})
+}
 
 // handOver hands a changed head that no open withdrawal and no attached review
-// run holds to the refinery, in the write that assigns the bead to it and
-// clears the marker. When the refinery can take the bead (mergeHolds), the
-// bead is assigned to the refinery and the refinery woken and nudged before
-// the marker clears (wakeAndSettle). A read of what holds the bead that fails
-// keeps the marker, for the next run to hand the head over. action and detail
-// are what the run did with the record before the hand-over, which its
-// outcome reports. The wake is stopped once ctx, the act's, ends.
+// run holds to the refinery, once it has read what holds the bead
+// (handOverRead). action and detail are what the run did with the record before
+// the hand-over, which its outcome reports. The wake is stopped once ctx, the
+// act's, ends.
 func (u *run) handOver(ctx context.Context, s state, action, detail string) RunOutcome {
-	holds, takeable, err := u.mergeHolds(s)
-	if err != nil {
-		return u.handOverLater(s, detail, "what holds the bead did not read, so the next run reads it again: "+err.Error())
+	h, err := u.handoverOf(u.Ledger, s)
+	return u.handOverRead(ctx, s, h, err, headChanged, action, detail)
+}
+
+// handOverRead hands what the bead s read carries for the refinery to it, on h,
+// the read of what holds the bead, which failed with unread.
+func (u *run) handOverRead(ctx context.Context, s state, h handover, unread error, said news, action, detail string) RunOutcome {
+	switch {
+	case unread != nil:
+		return u.handOverLater(s, detail, "what holds the bead did not read, so the next run reads it again: "+unread.Error())
+	case !h.takeable():
+		return u.keepOwed(s, detail, h)
 	}
-	if !takeable {
-		return u.settle(s, action, detail)
-	}
-	return u.wakeAndSettle(ctx, s, headChanged, holds, action, detail)
+	return u.wakeAndSettle(ctx, s, said, h.holds, action, detail)
 }
 
 // revalidate sends a record a dead writer left half written back to the
-// refinery for its full validation, and requests no merge. Whenever the
-// refinery can take the bead (mergeHolds), the write that sends the record
-// back keeps the marker, and the bead is assigned to the refinery and the
-// refinery woken and nudged before the marker clears (wakeAndSettle), so a wake
-// that does not land leaves the next run to send the record back and wake the
-// refinery again. A read of what holds the bead that fails keeps the marker as
-// well, for the next run to read it again. While another wait holds the bead,
-// the write that sends the record back assigns the bead to the refinery and
-// clears the marker, and wakes no one. The wake is stopped once ctx, the
-// act's, ends.
+// refinery for its full validation, and requests no merge, then hands the bead
+// over as handOverRead does a record already sent back. The wake is stopped
+// once ctx, the act's, ends.
 func (u *run) revalidate(ctx context.Context, s state) RunOutcome {
 	detail := "the record was half written: the bead goes back to the refinery, and no merge is requested"
-	holds, takeable, unread := u.mergeHolds(s)
-	keep := unread != nil || takeable
+	h, unread := u.handoverOf(u.Ledger, s)
 	to := u.Refinery
-	if keep {
+	if unread != nil {
 		to = ""
 	}
 	w := u.Ledger.Write(s.id)
 	record.Revalidate(w, "Interrupted PR handoff record is incomplete; full refinery validation is required", to)
 	done := u.commit(s, w, RunOutcome{Bead: s.id, Action: ActRevalidate, Detail: detail})
-	if done.Action != ActRevalidate || !keep {
+	if done.Action != ActRevalidate {
 		return done
 	}
 	if unread != nil {
 		return u.handOverLater(s, detail, "what holds the bead did not read, so the next run reads it again: "+unread.Error())
 	}
-	return u.wakeAndSettle(ctx, s, recordIncomplete, holds, ActRevalidate, detail)
+	s.status, s.assignee = "open", u.Refinery
+	if !h.takeable() {
+		return RunOutcome{Bead: s.id, Action: ActRevalidate, Detail: detail + "; the bead is assigned to the refinery and " +
+			"keeps the marker, and " + h.heldWhy()}
+	}
+	return u.wakeAndSettle(ctx, s, recordIncomplete, h.holds, ActRevalidate, detail)
+}
+
+// keepOwed leaves the hand-over owed on a bead another wait holds, h says
+// which: the bead assigned to the refinery, so core's cascade nudge reaches it
+// once nothing else holds the bead, and the marker kept, so a later run hands
+// it over once only merge holds remain.
+func (u *run) keepOwed(s state, detail string, h handover) RunOutcome {
+	if s.assignee == u.Refinery && s.rec.Marked {
+		return RunOutcome{Bead: s.id, Action: ActChecked, Detail: detail + "; " + h.heldWhy()}
+	}
+	action := ActRequeued
+	if s.rec.Result == record.Incomplete {
+		action = ActRevalidate
+	}
+	w := u.Ledger.Write(s.id)
+	if s.assignee != u.Refinery {
+		w.Assignee(u.Refinery)
+	}
+	if !s.rec.Marked {
+		record.Mark(w)
+	}
+	return u.commit(s, w, RunOutcome{Bead: s.id, Action: action,
+		Detail: detail + "; the bead is assigned to the refinery and keeps the marker, and " + h.heldWhy()})
 }
 
 // news is what a hand-over's wake tells the refinery: what came of the PR's
@@ -166,53 +222,63 @@ type hold struct {
 	id, kind string
 }
 
-// mergeHolds says whether the refinery can take the bead s read now, which it
-// can when nothing holds the bead or only merge holds do, and names those merge
-// holds, none when nothing holds it. When another wait holds the bead, the
-// bead is not the refinery's to take yet. What holds the bead is the store's
-// answer through waits, as the evaluator reads it (ownWaits), and each wait's
-// row, read here, says what the wait is. A conversation has the shape
-// conversation.sh gives the scripts, and an ask is review.IsAsk's on the
+// handoverOf reads what holds the bead s read, through l: the merge holds and
+// the other waits. l is the run's pass when its plan decides the record, and
+// the act's ledger when the act hands the bead over, so the read sees what the
+// act carried out before it, such as a withdrawal it closed. What holds the
+// bead is the store's answer through waits, as the evaluator reads it
+// (ownWaits), and each wait's row says what the wait is. A wait whose row is
+// closed holds nothing, as bd reads a closed blocker. A conversation has the
+// shape conversation.sh gives the scripts, and an ask is review.IsAsk's on the
 // bead's branch with the status open, as refinery-lib.sh's refinery_ask reads
-// one: the two waits refinery-find-work.sh takes a bead past.
-func (u *run) mergeHolds(s state) (holds []hold, takeable bool, err error) {
-	snap, err := waits.Read(u.Ledger, s.id)
+// one: the two waits the refinery's search, gctk refinery next, takes a bead
+// past. Any other wait, an ancestor's among them, holds the bead from the
+// refinery.
+func (u *run) handoverOf(l *ledger.Ledger, s state) (handover, error) {
+	var h handover
+	snap, err := waits.Read(l, s.id)
 	if err != nil {
-		return nil, false, err
+		return h, err
 	}
-	h, err := snap.Holds(s.id)
+	held, err := snap.Holds(s.id)
 	if err != nil {
-		return nil, false, err
+		return h, err
 	}
-	if h.Status == waits.Clear || len(h.Waits) == 0 {
-		return nil, true, nil
+	if held.Status == waits.Clear || len(held.Waits) == 0 {
+		return h, nil
 	}
 	var ids []string
-	for _, w := range h.Waits {
+	for _, w := range held.Waits {
 		if w.Ancestor != "" || w.Type != ledger.EdgeBlocks {
-			return nil, false, nil
+			h.others = append(h.others, w.ID)
+			continue
 		}
 		ids = append(ids, w.ID)
 	}
-	rows, err := u.Ledger.Find(ledger.ByID(ids...).WithClosed())
-	if err != nil {
-		return nil, false, err
+	var rows []*ledger.Record
+	if len(ids) > 0 {
+		if rows, err = l.Find(ledger.ByID(ids...).WithClosed()); err != nil {
+			return handover{}, err
+		}
 	}
 	for _, id := range ids {
 		i := slices.IndexFunc(rows, func(r *ledger.Record) bool { return r.ID == id })
 		switch {
 		case i < 0:
-			return nil, false, nil
+			h.others = append(h.others, id)
+		case rows[i].Status() == "closed":
 		case isConversation(rows[i]):
-			holds = append(holds, hold{id: id, kind: "conversation"})
+			h.holds = append(h.holds, hold{id: id, kind: "conversation"})
 		case rows[i].Status() == "open" && review.IsAsk(rows[i], s.branch):
-			holds = append(holds, hold{id: id, kind: "ask"})
+			h.holds = append(h.holds, hold{id: id, kind: "ask"})
 		default:
-			return nil, false, nil
+			h.others = append(h.others, id)
 		}
 	}
-	slices.SortFunc(holds, func(a, b hold) int { return strings.Compare(a.id, b.id) })
-	return slices.CompactFunc(holds, func(a, b hold) bool { return a.id == b.id }), true, nil
+	slices.SortFunc(h.holds, func(a, b hold) int { return strings.Compare(a.id, b.id) })
+	h.holds = slices.CompactFunc(h.holds, func(a, b hold) bool { return a.id == b.id })
+	h.others = slices.Compact(slices.Sorted(slices.Values(h.others)))
+	return h, nil
 }
 
 // isConversation reports whether r is an open conversation: a task whose
@@ -245,8 +311,8 @@ func (u *run) wakeRefinery(ctx context.Context, s state, said news, holds []hold
 	if len(holds) > 0 {
 		while = fmt.Sprintf(" while %s %s its merge", holdNames(holds), holdVerb(holds))
 	}
-	return u.Wake.Wake(ctx, u.Refinery, fmt.Sprintf("%s on %s (%s)%s: %s. Run 'gc prime' to check merge "+
-		"queue and begin processing.", said.what, s.id, firstOf(s.rec.URL, s.rec.ExistingPR, "its PR"), while, said.owed))
+	return u.Wake.Wake(ctx, u.Refinery, fmt.Sprintf("%s on %s (%s)%s: %s. Check the merge queue and begin "+
+		"processing.", said.what, s.id, firstOf(s.rec.URL, s.rec.ExistingPR, "its PR"), while, said.owed))
 }
 
 // whatHolds says what holds a bead the refinery can take: only its merge holds,
