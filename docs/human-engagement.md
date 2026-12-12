@@ -187,9 +187,11 @@ to no other: one alert per prompt, then one note when the prompt clears
 (`gctk session prompt-alert --help` states the rule). The pack's mayor reads
 `human` with the operator in the sittings they open with it (*A mayor
 sitting*, below), so the alert reaches the operator at their next sitting with
-the mayor. Nothing in the pack answers or refuses the prompt, so a person
-decides it. The ladder escalates pool seats alone, so a named session at a
-prompt, such as a sitting waiting on the operator, is not alerted.
+the mayor. The helm board names each such prompt while it waits, on the row of
+the work it holds up ([bead-standing.md](bead-standing.md#the-asks)). Nothing in
+the pack answers or refuses the prompt, so a person decides it. The ladder
+escalates pool seats alone, so a named session at a prompt, such as a sitting
+waiting on the operator, is neither alerted nor named on the board.
 
 ## The way in
 

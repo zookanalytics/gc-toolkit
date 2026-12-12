@@ -7,6 +7,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
@@ -190,6 +191,7 @@ func TestNeedsAttentionAlwaysNamesWhatItNeeds(t *testing.T) {
 		"a PR wait": {PRs: []person.Blocker{{ID: "tk-b", Title: "another PR"}}},
 		"a run that ended": {Runs: []prstatus.Run{{ID: "tk-run", Status: "closed", Head: at, Target: "main",
 			ClosedAt: "2026-11-29T00:00:00Z"}}},
+		"a stuck prompt": {Prompts: []session.Prompt{{Session: "s-1", Bead: "tk-step", Words: "Session s-1 has waited 2h"}}},
 	}
 	check := func(t *testing.T, a pr.Answer, f prstatus.Facts) {
 		t.Helper()
@@ -452,5 +454,64 @@ func TestTheReviewConditionRendersWithTheRunsState(t *testing.T) {
 		AwaitType: "human", AwaitID: "review-question-scope"}}}
 	if got := prstatus.RenderHeld(pr.Answer{}, question); !reflect.DeepEqual(got, []prstatus.Hold{prstatus.HeldGate}) {
 		t.Fatalf("a run's question to a person held %v, want a person's hold, gate", got)
+	}
+}
+
+// A stuck prompt that holds up the city's work on a PR makes the PR need
+// attention, whether the evaluator answers for it or the facts alone do, and
+// whatever the work would have it read: the review in flight on an approved
+// PR, or the rework on one waiting for review. The reason names the prompt in
+// its own words, carries no held: value, and is the PR's own, so the PR is an
+// ask even beneath another one.
+func TestAStuckPromptMakesThePRNeedAttention(t *testing.T) {
+	stuck := session.Prompt{Session: "s-1", Bead: "tk-step", Words: "Session s-1 has waited 2h at an approval prompt"}
+	rework := []pr.Condition{{Kind: pr.KindWait, ID: "tk-rework"}}
+	cases := map[string]struct {
+		a    pr.Answer
+		was  prstatus.State
+		gate bool
+	}{
+		"an approved PR in review": {a: pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindWait, ID: "tk-run"}}}, was: prstatus.Merging},
+		"a PR in rework":           {a: pr.Answer{Conditions: append([]pr.Condition{{Kind: pr.KindApproval}}, rework...)}, was: prstatus.Working},
+		"a PR a gate holds too":    {a: pr.Answer{Conditions: rework}, was: prstatus.NeedsAttention, gate: true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			var f prstatus.Facts
+			if c.gate {
+				f.Gates = []person.Blocker{{ID: "tk-gate", Title: "decide", IssueType: "gate", AwaitType: "human"}}
+			}
+			if got := prstatus.Render(c.a, f); got != c.was {
+				t.Fatalf("without the prompt it reads %s, want %s", got, c.was)
+			}
+			f.Prompts = []session.Prompt{stuck}
+			if got := prstatus.Render(c.a, f); got != prstatus.NeedsAttention {
+				t.Errorf("with the prompt it reads %s", got)
+			}
+			reasons := prstatus.RenderReasons(c.a, f)
+			want := prstatus.Reason{Title: stuck.Words}
+			if c.gate {
+				if len(reasons) != 2 || reasons[0].ID != "tk-gate" || reasons[1] != want {
+					t.Errorf("reasons %+v, want the gate, then the prompt", reasons)
+				}
+			} else if len(reasons) != 1 || reasons[0] != want {
+				t.Errorf("reasons %+v, want the prompt alone", reasons)
+			}
+			if held := prstatus.RenderHeld(c.a, f); c.gate != (len(held) > 0) {
+				t.Errorf("held %v", held)
+			}
+			if !prstatus.RenderOwnAttention(c.a, f) {
+				t.Error("the prompt is no reason of the PR's own")
+			}
+		})
+	}
+	f := prstatus.Facts{InFlightCount: 1}
+	if got := prstatus.Derive(f); got != prstatus.Working {
+		t.Fatalf("off the record, without the prompt it reads %s", got)
+	}
+	f.Prompts = []session.Prompt{stuck}
+	if got, reasons := prstatus.Derive(f), prstatus.Reasons(f); got != prstatus.NeedsAttention ||
+		!reflect.DeepEqual(reasons, []prstatus.Reason{{Title: stuck.Words}}) || !prstatus.OwnAttention(f) || len(prstatus.Held(f)) != 0 {
+		t.Errorf("off the record it reads %s with reasons %+v", got, reasons)
 	}
 }

@@ -98,7 +98,7 @@ func serve() {
 	srv := server.New(
 		server.WithSPA(spaHandler()),
 		server.WithActuator(selectActuator(cityPath)),
-		server.WithRigBoard(source.NewGC(cityPath), source.NewSupervisorAPI(), server.RigBoardTTL),
+		server.WithRigBoard(source.NewGC(cityPath), source.NewSupervisorAPI(), cityPath, server.RigBoardTTL),
 		server.WithCityPage(source.NewEventLog(), source.NewMailCount(), server.CityPageTTL),
 	)
 

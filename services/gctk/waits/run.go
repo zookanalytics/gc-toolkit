@@ -53,6 +53,10 @@ func isRoot(r *ledger.Record) bool {
 // isRoot reads one, or a step poured under a root, which names that root.
 func IsRootOrStep(r *ledger.Record) bool { return isRoot(r) || str(rootBeadKey, r) != "" }
 
+// StepRoot is the root a step was poured under, and "" for a bead that names
+// none.
+func StepRoot(r *ledger.Record) string { return str(rootBeadKey, r) }
+
 // LiveRuns reads every live run in the store, in root order, as run-lib.sh's
 // map verb does: the live roots that name an input convoy, the live roots that
 // record an issue, and every convoy those roots name, closed ones included. A

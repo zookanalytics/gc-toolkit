@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/helm/internal/rigboard"
 	"golang.org/x/sync/singleflight"
 )
@@ -18,7 +19,9 @@ import (
 // whole for a time to live, with one gather of a key at a time, and every key
 // is dropped when a write route succeeds, since a write changes what the
 // store answers. The drop also lets the next request gather beside a gather
-// that began before the write, whose answer stays out of the cache.
+// that began before the write, whose answer stays out of the cache. A stuck
+// prompt answered since a gather writes nothing, so its row reads as the
+// gather left it until the time to live ends.
 
 // RigBoardTTL is how long one rig's document is served before the next read
 // gathers again. One read of the gc-toolkit rig, the city's largest store,
@@ -30,12 +33,14 @@ const RigBoardTTL = 60 * time.Second
 var errNoRig = errors.New("the city lists no such rig")
 
 // rigBoard is the rig board's reads and their cache: gc lists the rigs, read
-// reads one rig's store and builds its document, and api reads when GitHub was
-// last asked about the rig's pull requests.
+// reads one rig's store and builds its document, api reads when GitHub was
+// last asked about the rig's pull requests and the prompts sessions wait at,
+// and city is the city's root, under which the prompt alert keeps its ledger.
 type rigBoard struct {
 	gc   rigboard.GC
 	api  rigboard.Supervisor
-	read func(ctx context.Context, rig rigboard.Rig) (rigboard.Document, error)
+	city string
+	read func(ctx context.Context, rig rigboard.Rig, stuck func(context.Context) []session.Prompt) (rigboard.Document, error)
 	rigs *keyedCache[rigList]
 	docs *keyedCache[rigboard.Response]
 }
@@ -60,15 +65,15 @@ func (s *Server) rigList(ctx context.Context) (rigList, error) {
 
 // WithRigBoard enables the rig board's routes, listing the city's rigs
 // through gc, reading each rig's store through gctk's listing, and reading when
-// GitHub was last asked through the supervisor's API. A nil gc or api leaves
-// them answering 503.
-func WithRigBoard(gc rigboard.GC, api rigboard.Supervisor, ttl time.Duration) Option {
+// GitHub was last asked and the stuck prompts through the supervisor's API and
+// the city's root. A nil gc or api leaves them answering 503.
+func WithRigBoard(gc rigboard.GC, api rigboard.Supervisor, city string, ttl time.Duration) Option {
 	return func(s *Server) {
 		if gc == nil || api == nil {
 			return
 		}
 		now := func() time.Time { return s.now() }
-		s.rigBoard = &rigBoard{gc: gc, api: api, read: rigboard.Read,
+		s.rigBoard = &rigBoard{gc: gc, api: api, city: city, read: rigboard.Read,
 			rigs: newKeyedCache[rigList](ttl, now, s.gathers), docs: newKeyedCache[rigboard.Response](ttl, now, s.gathers)}
 	}
 }
@@ -106,7 +111,7 @@ func (s *Server) handleRig(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, rig := range list.rigs {
 			if rig.Name == name {
-				board, err := rb.read(ctx, rig)
+				board, err := rb.read(ctx, rig, s.stuckPrompts)
 				if err != nil {
 					return rigboard.Response{}, err
 				}
@@ -126,6 +131,19 @@ func (s *Server) handleRig(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeJSON(w, http.StatusOK, doc)
 	}
+}
+
+// stuckPrompts reads the stuck prompts a rig's document names, and gives none
+// when they do not read, which the service logs. The prompt alert's mail
+// reaches the operator whether or not the board names a prompt.
+func (s *Server) stuckPrompts(ctx context.Context) []session.Prompt {
+	rb := s.rigBoard
+	got, err := rigboard.ReadStuck(ctx, rb.api, rb.city, s.now())
+	if err != nil {
+		log.Printf("helm: no row names a stuck prompt, since they did not read: %v", err)
+		return nil
+	}
+	return got
 }
 
 func writeJSONError(w http.ResponseWriter, status int, msg string) {

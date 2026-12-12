@@ -147,7 +147,8 @@ export interface Row {
   /**
    * Reasons are what holds a pull request a person owes a move on, in the
    * pack's words (prstatus.Reasons, or prstatus.RenderReasons over the
-   * evaluator's answer for a pull request on Gas Town's pending record).
+   * evaluator's answer for a pull request on Gas Town's pending record), and
+   * for any other work a stuck prompt holds up, each such prompt.
    */
   reasons?: Reason[];
   /**
@@ -216,8 +217,10 @@ export interface Handback {
   text: string;
 }
 /**
- * Reason is one thing that holds a pull request: the held: value it stands
- * for and what it is, a bead when ID names one.
+ * Reason is one thing that holds a row's work: the held: value it stands for
+ * and what it is, a bead when ID names one. Held is empty for what no held:
+ * label names, such as the machine's own fault or a stuck prompt, whose Title
+ * is the whole reason.
  */
 export interface Reason {
   held: string;
@@ -387,10 +390,11 @@ export type Group = typeof GroupWaitingOnYou | typeof GroupQueued | typeof Group
 export const AskQuestion = "Question";
 export const AskConversation = "Conversation";
 export const AskPullRequest = "Pull request";
+export const AskStuckPrompt = "Stuck prompt";
 export const AskHumanNeeded = "Human-needed";
 export const AskAssignedToYou = "Assigned to you";
 export const AskRuling = "Ruling";
-export type Ask = typeof AskQuestion | typeof AskConversation | typeof AskPullRequest | typeof AskHumanNeeded | typeof AskAssignedToYou | typeof AskRuling;
+export type Ask = typeof AskQuestion | typeof AskConversation | typeof AskPullRequest | typeof AskStuckPrompt | typeof AskHumanNeeded | typeof AskAssignedToYou | typeof AskRuling;
 /**
  * NeedKind is the kind of need a row is, the kinds a Needs you view counts and
  * filters its needs by. It is the row's ask, in the ask's own words, except
@@ -398,7 +402,9 @@ export type Ask = typeof AskQuestion | typeof AskConversation | typeof AskPullRe
  * attention, so the view groups its pull requests by their status, a
  * conversation's kind says whether it waits for you or a sitting holds it, and
  * a question a sitting is talking over is in conversation too, since your
- * attention is already on it.
+ * attention is already on it. A stuck prompt that holds up a pull request's
+ * work makes the pull request need attention, so a stuck prompt's kind holds
+ * the prompts that hold up any other work.
  */
 export const NeedKindPullRequestReview = "Pull request needs review";
 export const NeedKindPullRequestAttention = "Pull request needs attention";
@@ -406,6 +412,7 @@ export const NeedKindQuestion = "Question";
 export const NeedKindWaitsForYou = "Conversation waits for you";
 export const NeedKindInConversation = "In conversation";
 export const NeedKindRuling = "Ruling";
+export const NeedKindStuckPrompt = "Stuck prompt";
 export const NeedKindHumanNeeded = "Human-needed";
 export const NeedKindAssignedToYou = "Assigned to you";
-export type NeedKind = typeof NeedKindPullRequestReview | typeof NeedKindPullRequestAttention | typeof NeedKindQuestion | typeof NeedKindWaitsForYou | typeof NeedKindInConversation | typeof NeedKindRuling | typeof NeedKindHumanNeeded | typeof NeedKindAssignedToYou;
+export type NeedKind = typeof NeedKindPullRequestReview | typeof NeedKindPullRequestAttention | typeof NeedKindQuestion | typeof NeedKindWaitsForYou | typeof NeedKindInConversation | typeof NeedKindRuling | typeof NeedKindStuckPrompt | typeof NeedKindHumanNeeded | typeof NeedKindAssignedToYou;

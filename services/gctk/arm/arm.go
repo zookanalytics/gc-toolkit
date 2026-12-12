@@ -60,8 +60,12 @@ func LockDir(rt gascity.Runtime) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%v, and a lock two callers could name as two files excludes nothing", err)
 	}
-	return root + "/.gc/runtime/packs/gc-toolkit", nil
+	return PackDir(root), nil
 }
+
+// PackDir is LockDir for a caller that holds the city's root, such as the helm
+// board, which reads the prompt alert's ledger there.
+func PackDir(root string) string { return root + "/.gc/runtime/packs/gc-toolkit" }
 
 // Request is one arm: the bead, the pool or agent a start slings it to, the
 // formula it pours, empty for the target's default, and why.

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/helm/internal/rigboard"
 )
 
@@ -33,6 +34,15 @@ type fakeCity struct {
 	listDeadline time.Time
 	reads        []rigboard.Rig
 	deadlines    []time.Time
+
+	// stuck is what the read of the stuck prompts gives, or stuckErr its
+	// failure. stuckReads counts the reads, under the cities stuckCities
+	// names, and handed is what each rig's read was handed.
+	stuck       []session.Prompt
+	stuckErr    error
+	stuckReads  int
+	stuckCities []string
+	handed      [][]session.Prompt
 }
 
 func newFakeCity(t *testing.T, rigs ...string) *fakeCity {
@@ -72,8 +82,9 @@ func rigPath(name string) string { return "/city/rigs/" + name }
 
 // read is the rig's read, as rigboard.Read answers it: the rig's document, or
 // an error once its context has ended.
-func (c *fakeCity) read(ctx context.Context, rig rigboard.Rig) (rigboard.Document, error) {
+func (c *fakeCity) read(ctx context.Context, rig rigboard.Rig, stuck func(context.Context) []session.Prompt) (rigboard.Document, error) {
 	c.reads = append(c.reads, rig)
+	c.handed = append(c.handed, stuck(ctx))
 	deadline, _ := ctx.Deadline()
 	c.deadlines = append(c.deadlines, deadline)
 	if c.slow[rig.Name] {
@@ -105,9 +116,15 @@ func docFor(rig string) rigboard.Document {
 
 func (c *fakeCity) run(args ...string) (code int, stdout, stderr string) {
 	r := boardReader{
-		gc: func() rigboard.GC {
+		city: func() string {
 			c.gcBuilt = true
-			return c
+			return "/city"
+		},
+		gc: func(string) rigboard.GC { return c },
+		stuck: func(_ context.Context, city string, _ time.Time) ([]session.Prompt, error) {
+			c.stuckReads++
+			c.stuckCities = append(c.stuckCities, city)
+			return c.stuck, c.stuckErr
 		},
 		read: c.read,
 		now:  func() time.Time { return c.now },
@@ -440,5 +457,39 @@ func TestBoardEmptyCityPrintsAnEmptyList(t *testing.T) {
 	}
 	if got := strings.TrimSpace(string(raw["rigs"])); got != "[]" {
 		t.Errorf("rigs = %s, want []", got)
+	}
+}
+
+// The stuck prompts are the city's, read once under its root for every rig the
+// command prints, and each rig's read is handed them. A read of them that fails
+// prints every rig all the same, and stderr says why no row names a prompt.
+func TestBoardReadsTheStuckPromptsOnceForEveryRig(t *testing.T) {
+	c := newFakeCity(t, "alpha", "beta")
+	c.stuck = []session.Prompt{{Session: "s-w", Bead: "alpha-1", Words: "Session s-w has waited 1h30m"}}
+	code, out, errOut := c.run("--json")
+	if code != boardExitOK || errOut != "" {
+		t.Fatalf("board exited %d, stderr:\n%s", code, errOut)
+	}
+	if c.stuckReads != 1 || !slices.Equal(c.stuckCities, []string{"/city"}) {
+		t.Errorf("the stuck prompts were read %d times, under %v; want once, under /city", c.stuckReads, c.stuckCities)
+	}
+	if len(c.handed) != 2 || !reflect.DeepEqual(c.handed[0], c.stuck) || !reflect.DeepEqual(c.handed[1], c.stuck) {
+		t.Errorf("the rigs' reads were handed %+v, want the prompts each", c.handed)
+	}
+	if !strings.Contains(out, `"rig": "beta"`) {
+		t.Errorf("stdout lacks a rig:\n%s", out)
+	}
+
+	c = newFakeCity(t, "alpha", "beta")
+	c.stuckErr = errors.New("read the prompts sessions wait at: GET /pending: status 503")
+	code, out, errOut = c.run("--json")
+	if code != boardExitOK || !strings.Contains(out, `"rig": "alpha"`) || !strings.Contains(out, `"rig": "beta"`) {
+		t.Fatalf("board exited %d with stdout:\n%s", code, out)
+	}
+	if want := "helm-svc board: no row names a stuck prompt, since they did not read: read the prompts sessions wait at: GET /pending: status 503\n"; errOut != want {
+		t.Errorf("stderr %q, want %q", errOut, want)
+	}
+	if c.stuckReads != 1 || len(c.handed) != 2 || c.handed[0] != nil || c.handed[1] != nil {
+		t.Errorf("a failed read was read %d times and handed %+v, want once and none", c.stuckReads, c.handed)
 	}
 }

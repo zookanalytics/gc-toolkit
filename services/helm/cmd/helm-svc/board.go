@@ -9,8 +9,10 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 	"github.com/zookanalytics/gc-toolkit/services/helm/internal/rigboard"
 	"github.com/zookanalytics/gc-toolkit/services/helm/internal/source"
 )
@@ -154,21 +156,29 @@ type rigAnswer struct {
 }
 
 // boardReader is what the command reads through: the city's rigs as gc lists
-// them, and one rig's document. runBoard reads the live city, and a test hands
-// in fakes.
+// them, the stuck prompts, and one rig's document. runBoard reads the live
+// city, and a test hands in fakes.
 type boardReader struct {
-	// gc returns the gc command the rig list is read through. It is called only
-	// once the arguments parse, because finding the city can itself run gc.
-	gc   func() rigboard.GC
-	read func(ctx context.Context, rig rigboard.Rig) (rigboard.Document, error)
-	now  func() time.Time
+	// city finds the city's root. It is called only once the arguments parse,
+	// because finding the city can itself run gc.
+	city func() string
+	// gc returns the gc command the rig list is read through.
+	gc func(city string) rigboard.GC
+	// stuck reads the stuck prompts under the city's root, at now.
+	stuck func(ctx context.Context, city string, now time.Time) ([]session.Prompt, error)
+	read  func(ctx context.Context, rig rigboard.Rig, stuck func(context.Context) []session.Prompt) (rigboard.Document, error)
+	now   func() time.Time
 }
 
 // runBoard is the `board` entry point over the live city. It returns a process
 // exit code rather than calling os.Exit so it stays testable.
 func runBoard(args []string, stdout, stderr io.Writer) int {
 	r := boardReader{
-		gc:   func() rigboard.GC { return source.NewGC(source.DiscoverCityPath()) },
+		city: source.DiscoverCityPath,
+		gc:   func(city string) rigboard.GC { return source.NewGC(city) },
+		stuck: func(ctx context.Context, city string, now time.Time) ([]session.Prompt, error) {
+			return rigboard.ReadStuck(ctx, source.NewSupervisorAPI(), city, now)
+		},
 		read: rigboard.Read,
 		now:  time.Now,
 	}
@@ -194,7 +204,8 @@ func (r boardReader) run(args []string, stdout, stderr io.Writer) int {
 	ctx, cancel := context.WithTimeout(context.Background(), opts.timeout)
 	defer cancel()
 
-	rigs, err := rigboard.ReadRigs(ctx, r.gc())
+	city := r.city()
+	rigs, err := rigboard.ReadRigs(ctx, r.gc(city))
 	if err != nil {
 		fmt.Fprintf(stderr, "helm-svc board: cannot list the city's rigs: %v\n", err)
 		return boardExitRead
@@ -209,10 +220,26 @@ func (r boardReader) run(args []string, stdout, stderr io.Writer) int {
 		rigs = []rigboard.Rig{one}
 	}
 
+	// The stuck prompts are the city's, read once for every rig, beside the
+	// first rig's store. A board whose prompts did not read still prints, and
+	// stderr says why no row names one.
+	var once sync.Once
+	var prompts []session.Prompt
+	stuck := func(ctx context.Context) []session.Prompt {
+		once.Do(func() {
+			got, err := r.stuck(ctx, city, r.now())
+			if err != nil {
+				fmt.Fprintf(stderr, "helm-svc board: no row names a stuck prompt, since they did not read: %v\n", err)
+			}
+			prompts = got
+		})
+		return prompts
+	}
+
 	answer := boardAnswer{Rigs: make([]rigAnswer, 0, len(rigs))}
 	failed := false
 	for _, rig := range rigs {
-		doc, err := r.read(ctx, rig)
+		doc, err := r.read(ctx, rig, stuck)
 		if err != nil {
 			// A rig that could not be read is named with why, never printed as
 			// a board with nothing on it.

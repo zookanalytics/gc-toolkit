@@ -428,6 +428,7 @@ document never mixes two reads of a bead:
 | `services/gctk/pr` (`FromStore` through `Listing.PRAnswers`), rendered by `prstatus` (`Render`, `RenderHeld`, `RenderReasons`, `RenderOwnAttention`) | where a pull request on Gas Town's pending record stands, what holds it and whether it needs attention for a reason of its own: the evaluator's answer over the listing's rows and the read the one-PR update saved on the PR's bead, as `gctk pr status` gives it, so the board reads no GitHub. A pull request whose answer did not read, because a read of the store failed, reads unread |
 | `services/gctk/conversation` | what a conversation is, what it tracks and replies to, so a decision it tracks and a gate it replies to read its state |
 | `services/gctk/queue` (`Order` over the listing) | the order the rig's open work is expected to land in, which `queue` reads from the listing's rows, waits' answers, the store's ready set and the live runs, and which of it is the ready work nothing sends anywhere |
+| `services/gctk/session` (`Stuck`, through `ReadStuck`) | the stuck prompts, which standing names on the rows of the work they hold up, as *The stuck prompts* below says |
 
 The listing reads the store's ephemeral plane and its templates because waits
 reads every run, and a row is a bead bd's own listing shows: the board leaves
@@ -480,9 +481,9 @@ count on its line counts the needs that count too.
 `specs/tk-yhquh93.14/needs-you-count.md` records the rule and the calls it
 settled, and `specs/tk-yhquh93.14/gas-city-search.md` the search behind it.
 
-**How it is cached.** The document depends on the store's answers alone, so it
-is cached whole per rig, the work's order with it, since the order is a function
-of the rig's one read. The cache keeps the board's rule: a minute's time to
+**How it is cached.** The document is a function of the rig's one read
+(`rigboard.Read`), so it is cached whole per rig, the work's order with it. The
+cache keeps the board's rule: a minute's time to
 live (`server.RigBoardTTL`, from a measured 2.9 s read of gc-toolkit), one
 gather of a rig at a time however many requests wait on it, and every rig
 dropped when a write route succeeds. The drop also lets the next request gather
@@ -522,6 +523,17 @@ The line is judged at the read's time and cached with the document, so it is
 as old as the read beside it, and a read of it that fails leaves the document
 as it is. `specs/tk-1tfzr71.149/gas-city-search.md` records the search behind
 it.
+
+**The stuck prompts.** Beside the store, the read takes the stuck prompts
+(`ReadStuck` in `internal/rigboard/stuck.go`). `session.Stuck`
+(`services/gctk/session/stuck.go`) owns what a stuck prompt is. Standing's
+`Reading.Prompts` (`services/gctk/standing/standing.go`) owns which row's work
+each one holds up, and [bead-standing.md](../../docs/bead-standing.md#the-asks)
+says what that row reads. `server.stuckPrompts`, and `boardReader.run` for
+`board --json`, own what a read of them that fails does. What the list's read
+adds to the board's read is
+[measured in the search](../../specs/tk-dls5z7f/gas-city-search.md#what-the-read-adds),
+the page that records the search behind it.
 
 **The page's types are generated.** `web/src/rigboard/document.gen.ts` comes
 from `internal/rigboard/document.go` and `table.go`, through tygo, and nobody

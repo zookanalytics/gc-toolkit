@@ -1042,3 +1042,34 @@ describe('Details', () => {
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/rigs/gc-toolkit')).toHaveLength(2));
   });
 });
+
+describe('a stuck prompt', () => {
+  it('reads on the row of the work it holds up, in the prompt’s own words, and counts as a kind of its own', async () => {
+    const doc: Document = structuredClone(board);
+    const id = doc.work_queue.queue.find((w) => doc.rows[w].ask === undefined && doc.rows[w].kind === 'work')!;
+    const words =
+      'Session s-w, agent gc-toolkit.polecat in rig gc-toolkit, holding tk-w-step, has waited 1h30m at an approval prompt ' +
+      "since 2026-11-23T20:13:42Z: Bash: rm -rf build. Answer it in the session's terminal: gc session attach s-w";
+    Object.assign(doc.rows[id], {
+      ask: 'Stuck prompt',
+      signal: 'Needs attention',
+      note: undefined,
+      group: 'Waiting on you',
+      reasons: [{ held: '', title: words }],
+    });
+    const n = doc.needs_you;
+    n.counted = [...n.counted, { id, kind: 'Stuck prompt', holds: [] }];
+    n.kinds = [...n.kinds, { kind: 'Stuck prompt', count: 1 }];
+    n.count += 1;
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(screen.getByRole('button', { name: '1 stuck prompt' }));
+    expect(rowIds()).toEqual([id]);
+    const line = rowOf(id);
+    expect(text(line.querySelector('.tag'))).toBe('Stuck prompt');
+    expect(text(line.querySelector('.signal'))).toContain('Needs attention');
+    expect([...line.querySelectorAll('.bit--ref')].map((b) => text(b))).toEqual([words]);
+  });
+});
