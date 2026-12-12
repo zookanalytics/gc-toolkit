@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -17,8 +18,11 @@ import (
 // domains' exported questions; the ledger depends on the store adapter; and
 // adapters depend on nothing else in gctk. The compiler already refuses an
 // import cycle between two packages. This test refuses an import that points
-// up the layers, or across from one adapter to another, and a domain that
-// reaches the store around the ledger.
+// up the layers, or across from one adapter to another, and a file above the
+// ledger that reaches the store around it. Only the store adapter hands out a
+// bead's row, so a file that cannot import it reads a bead only as the
+// ledger's record, whose keys it reads through their declarations: it can read
+// no key by name.
 
 const module = "github.com/zookanalytics/gc-toolkit/services/gctk/"
 
@@ -62,12 +66,15 @@ var pkgLayer = map[string]struct {
 	"arm/record":               {layer: domain},
 	"conversation":             {layer: domain},
 	"deployment":               {layer: domain},
+	"disposition":              {layer: domain},
 	"distiller":                {layer: domain},
 	"doctor":                   {layer: domain},
 	"epic":                     {layer: domain},
+	"hold":                     {layer: domain},
 	"listing":                  {layer: domain},
 	"mail":                     {layer: domain},
 	"memory":                   {layer: domain},
+	"note":                     {layer: domain},
 	"park":                     {layer: domain},
 	"place":                    {layer: domain},
 	"pr":                       {layer: domain},
@@ -87,6 +94,17 @@ var pkgLayer = map[string]struct {
 	"cmd/gctk":                 {layer: binary},
 }
 
+// storeFakes are the packages above the ledger that build the fake store for
+// tests, a fake gc and the board's fixture stores, which hold a row as the
+// store does.
+var storeFakes = []string{"internal/gcbd/fakegc", "pr/prstatus/fixture"}
+
+// aroundTheLedger are the files above the ledger that still reach the store
+// around it, each named, with the work that moves it behind the ledger, in
+// docs/gctk-architecture.md's Debt. No other file above the ledger imports the
+// store adapter.
+var aroundTheLedger = []string{"internal/cli/epic.go", "internal/cli/lifecycle.go"}
+
 func TestImportsPointDown(t *testing.T) {
 	imports := moduleImports(t)
 	pkgs := make([]string, 0, len(imports))
@@ -100,7 +118,8 @@ func TestImportsPointDown(t *testing.T) {
 			t.Errorf("%s has no layer: place it in pkgLayer", p)
 			continue
 		}
-		for _, q := range imports[p] {
+		for _, imp := range imports[p] {
+			q := imp.path
 			to, ok := pkgLayer[q]
 			if !ok {
 				t.Errorf("%s imports %s, which has no layer", p, q)
@@ -114,18 +133,39 @@ func TestImportsPointDown(t *testing.T) {
 			case from.layer == theLedger && to.layer == theLedger:
 			case from.layer == theLedger && to.adapter != "store":
 				t.Errorf("%s imports %s: the ledger depends on the store adapter alone", p, q)
-			case from.layer == domain && to.adapter == "store":
-				t.Errorf("%s (a domain) imports %s: only the ledger reaches the store", p, q)
+			case from.layer > theLedger && to.adapter == "store" &&
+				!slices.Contains(storeFakes, p) && !slices.Contains(aroundTheLedger, imp.file):
+				t.Errorf("%s (%s) imports %s: only the ledger reaches the store, so read a bead through the ledger's "+
+					"record and a key through its declaration", imp.file, layerName[from.layer], q)
 			}
 		}
 	}
 }
 
+// The files the layers name as reaching the store around the ledger are each
+// still there and still import the store adapter, so an entry goes with the
+// change that moves its file behind the ledger.
+func TestEachFileAroundTheLedgerStillReachesTheStore(t *testing.T) {
+	reaches := map[string]bool{}
+	for p, imps := range moduleImports(t) {
+		for _, imp := range imps {
+			if pkgLayer[p].layer > theLedger && pkgLayer[imp.path].adapter == "store" {
+				reaches[imp.file] = true
+			}
+		}
+	}
+	for _, f := range aroundTheLedger {
+		if !reaches[f] {
+			t.Errorf("%s no longer reaches the store: take it out of aroundTheLedger", f)
+		}
+	}
+}
+
 // moduleImports reads, for each gctk package, the gctk packages its non-test
-// files import.
-func moduleImports(t *testing.T) map[string][]string {
+// files import, each with the file that imports it.
+func moduleImports(t *testing.T) map[string][]fileImport {
 	t.Helper()
-	out := map[string][]string{}
+	out := map[string][]fileImport{}
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -147,7 +187,7 @@ func moduleImports(t *testing.T) map[string][]string {
 				return err
 			}
 			if q, ok := strings.CutPrefix(ip, module); ok {
-				out[pkg] = append(out[pkg], q)
+				out[pkg] = append(out[pkg], fileImport{file: filepath.ToSlash(path), path: q})
 			}
 		}
 		return nil
@@ -157,3 +197,6 @@ func moduleImports(t *testing.T) map[string][]string {
 	}
 	return out
 }
+
+// fileImport is one gctk package a file imports.
+type fileImport struct{ file, path string }

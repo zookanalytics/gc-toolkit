@@ -5,7 +5,7 @@
 # only gc.execution_routed_to — provenance, not a dispatch path — and one whose
 # route or arm holds only whitespace), every exemption (routed, armed, assigned,
 # worked by a live run, merge anchor, held by either hold label in any case,
-# held by a converse sitting's gate, review/step/workflow metadata, every
+# held by a converse sitting's gate, step/workflow metadata, every
 # standing kind, decision/epic/infra types), a bead carrying only the retired
 # placement marker, the per-rig labelling, the remedy string, the fail-closed
 # probes (unreadable blocked listing, unreadable runs, unreadable gate listing,
@@ -86,6 +86,12 @@ export GC_RUN_LIB="$HERE/../../assets/scripts/run-lib.stub.sh" RUN_LIB_STUB_CMD=
 run_check() {
     RIGS_JSON="${RIGS_JSON:-$TMP/rigs.json}" GC_PACK_DIR="$TMP/pack" bash "$CHECK" 2>&1
 }
+# no_temp_files <cmd>... runs <cmd> where no regular file can take a byte: the
+# file size limit is 0, and SIGXFSZ is ignored so a write fails instead of
+# ending the writer. BASH_COMPAT=50 has bash stage every here-string in a temp
+# file, as it does unasked only for one longer than the pipe buffer, so a read
+# a here-string feeds gets nothing, whatever the fixture's size.
+no_temp_files() { ( trap '' XFSZ; ulimit -f 0; export BASH_COMPAT=50; "$@" ); }
 blocked_store() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.blocked.json"; }
 clear_stores() { rm -f "$TMP/stores/"*.json "$TMP/stores/gates.calls"; }
 gates_store() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.gates.json"; }
@@ -254,8 +260,9 @@ eq "$RC" "0" "a blocked bead already routed (gc.routed_to) is not flagged"
 has "$OUT" "OK:" "clean run prints the OK line"
 clear_stores
 
-# A merge anchor (merge_result set) is driven by the merge cadence and offered
-# by no pool queue (lifecycle.toml: anchor state = status x merge_result), so
+# A merge anchor (merge_result set) is driven by the refinery and the landing
+# order, and offered by no pool queue (lifecycle.toml: anchor state = status x
+# merge_result), so
 # blocked-and-unrouted is not the anti-pattern for it — not flagged.
 blocked_store alpha "$(bmeta a-1 merge_result pre_open_gate)"
 eq "$(run_check >/dev/null; echo $?)" "0" "a blocked merge anchor (merge_result) is not flagged"
@@ -315,7 +322,7 @@ blocked_store alpha "$(bassigned a-1)"
 eq "$(run_check >/dev/null; echo $?)" "0" "an assigned blocked bead is not flagged (not unrouted-and-remember)"
 clear_stores
 
-for pair in "task_kind=review" "gc.step_ref=mol-x.step" "gc.kind=workflow"; do
+for pair in "gc.step_ref=mol-x.step" "gc.kind=workflow"; do
     k="${pair%%=*}"; v="${pair#*=}"
     blocked_store alpha "$(bmeta a-1 "$k" "$v")"
     eq "$(run_check >/dev/null; echo $?)" "0" "a blocked bead carrying $k is not plainly work — not flagged"
@@ -426,6 +433,30 @@ clear_stores
 OUT=$(RIGS_RC=3 run_check); RC=$?
 eq "$RC" "1" "an unreadable rig list warns"
 has "$OUT" "cannot determine" "it says it could not determine the answer"
+
+# --- 8. a temp file bash cannot write changes no answer ----------------------
+# Each run below reads a fixture whose answer turns on a loop that a
+# here-string would leave empty under no_temp_files: the stores and their
+# candidates behind a finding, a sitting's gates and a candidate's blockers
+# behind one exemption, and the beads live runs work behind another.
+clear_stores
+blocked_store alpha "$(bwork a-1)"
+OUT=$(no_temp_files run_check); RC=$?
+eq "$RC" "1" "a blocked bead with no dispatch path is still reported when no temp file can be written"
+has "$OUT" "alpha bead a-1" "…naming the rig and bead"
+has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
+clear_stores
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 conversation.tk-c1)"
+OUT=$(no_temp_files run_check); RC=$?
+eq "$RC" "0" "a bead a converse sitting's gate holds is still not flagged when no temp file can be written"
+clear_stores
+blocked_store alpha "$(bexec a-1)"
+alive_store  alpha "$(broot root-1 convoy-1)"
+convoy_tracks convoy-1 a-1 alpha
+OUT=$(no_temp_files run_check); RC=$?
+eq "$RC" "0" "a bead a live molecule drives is still not flagged when no temp file can be written"
+hasnt "$OUT" "alpha bead a-1" "…and is not named as a finding"
+clear_stores
 
 echo "----"
 echo "PASS=$PASS FAIL=$FAIL"

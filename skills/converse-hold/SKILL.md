@@ -22,9 +22,12 @@ The conversation's `holding:` line is the record the entry reads after a
 restart, so post no framing until the block below has written that line:
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 NEED="<the one decision or input needed, at most 130 characters>"
-gc bd update "$CONVERSATION" --append-notes "holding: $NEED" \
-  && gc bd update "$SUBJECT" --append-notes "Conversation $CONVERSATION holding: $NEED" \
+"$GCTK" bead note "$CONVERSATION" "holding: $NEED" \
+  && "$GCTK" bead note "$SUBJECT" "Conversation $CONVERSATION holding: $NEED" \
   && echo "the hold is recorded"
 ```
 
@@ -130,12 +133,10 @@ recommend a ruling on an open PR, list each point its reviews raised that is
 still open: a review comment of the operator's that the branch has not
 answered, and a finding of the city's review that its round put to a person or
 deferred to a later fix. The PR's conversation holds both, with the city's
-review comment saying how its round ruled each finding. `converse-prep` read
-it when the subject's metadata carries the PR's `pr_number` or `pr_url`.
-Otherwise read it from the anchor with
-`"$CONV/converse-pr-conversation.sh" <the anchor>`. The PR's status names what
-still holds it, such as a question a person owes or a review thread that waits
-on the city's answer:
+review comment saying how its round ruled each finding. Read it from the anchor
+with `"$CONV/converse-pr-conversation.sh" <the anchor>`, unless you read it
+while you prepared. The PR's status names what still holds it, such as a
+question a person owes or a review thread that waits on the city's answer:
 
 ```bash
 ANCHOR="<the open PR's anchor: the subject, or the bead its anchor_bead names>"

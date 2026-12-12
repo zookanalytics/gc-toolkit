@@ -408,9 +408,7 @@ func TestReactionDisposeReadsAFalseAnchorAsNone(t *testing.T) {
 			t.Errorf("an anchor of %s: the dispose exited %d: %s", anchor, code, errb.String())
 			continue
 		}
-		routed := slices.ContainsFunc(calls(t, log, "sling "), func(l string) bool {
-			return strings.Contains(l, "sling gc-toolkit/gc-toolkit.polecat tk-sub --no-formula --no-convoy")
-		})
+		routed := slices.Contains(calls(t, log, "sling "), "sling gc-toolkit/gc-toolkit.polecat tk-sub")
 		held := slices.ContainsFunc(calls(t, log, "bd "), func(l string) bool { return strings.Contains(l, " update tk-sub --add-label hold:mayor ") })
 		if routed != admitted || held == admitted {
 			t.Errorf("an anchor of %s was routed %t and held %t, want routed %t: %v", anchor, routed, held, admitted, calls(t, log, ""))
@@ -443,8 +441,8 @@ func TestReactionCheckReadsAFalseRouteAsNone(t *testing.T) {
 // bead over.
 func TestReactionSweepReadsTypedKeysAsTheScriptsDo(t *testing.T) {
 	log, store := stubCity(t, []byte("[]"))
-	keys := []string{"gc.routed_to", "gc.step_ref", "gc.step_id", "gc.root_bead_id", "gc.takeaway", "gc.takeaway_by",
-		"branch", "merge_result", "work_dir", "pr_url", "pr_number", "check_name", "anchor_bead"}
+	keys := []string{"gc.routed_to", "gc.step_ref", "gc.step_id", "gc.root_bead_id",
+		"branch", "merge_result", "work_dir", "pr_url", "pr_number", "anchor_bead"}
 	listed := func(metadata string) bool {
 		t.Helper()
 		withMetadata(t, log, metadata)
