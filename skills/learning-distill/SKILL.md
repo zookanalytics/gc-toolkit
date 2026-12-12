@@ -216,10 +216,10 @@ Choose by what the learning *is*:
   repository's `docs/review-correctness.md`, through an engineering bead.
 - **`convention`** when the behavior must be carried *into* the turn by one
   role and no reviewer sees the moment it goes wrong — a claiming rule, a
-  handoff, the choice to ask a person. A role's conventions render in every
-  prompt that composes them, and the polecat conventions render in the review
-  pool's, so this carrier does not keep a standard out of review. The
-  reviewing method's own list does that.
+  handoff, the choice to ask a person. A proposal that picks this carrier to
+  keep a standard out of review says that the polecat conventions also render
+  in the review pool's prompt, and that the reviewing method's own list is
+  what keeps the standard out.
 - **`exemplar`** when the lesson is a shape rather than a statement: two
   versions of the same artifact where the better one is obvious side by side
   and mushy in a sentence. Costs the most per read, so it earns its place
