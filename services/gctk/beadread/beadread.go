@@ -471,6 +471,9 @@ func (rd *reader) frontier() {
 	}
 	if c := rd.out.Children; c != nil {
 		var unread []string
+		if c.Unread != "" {
+			unread = append(unread, c.Unread)
+		}
 		if standsErr != nil && len(c.OpenNamed) > 0 {
 			unread = append(unread, "where its open children stand did not read: "+standsErr.Error())
 		}

@@ -249,6 +249,33 @@ func TestChildrenWhoseStandingDoesNotReadSayWhy(t *testing.T) {
 	}
 }
 
+// childrenFail is a store whose read of a bead's children fails.
+type childrenFail struct{ *fake.Store }
+
+func (s childrenFail) Find(q gcbd.Query) ([]gcbd.Bead, error) {
+	if q.Parent != "" {
+		return nil, errors.New("the children read failed")
+	}
+	return s.Store.Find(q)
+}
+
+// A read of the children that does not answer leaves them unread and says why,
+// so the reading is unread while the subject's verdict stands.
+func TestChildrenThatDoNotReadSayWhy(t *testing.T) {
+	s := store(fake.Bead{ID: "tk-e", Title: "epic", Status: "open", IssueType: "epic"},
+		fake.Bead{ID: "tk-e.1", Title: "child", Status: "open", Edges: []gcbd.Edge{parent("tk-e")}})
+	r, err := Over(ledger.New(childrenFail{s}), "tk-e", false)
+	if err != nil {
+		t.Fatalf("read tk-e: %v", err)
+	}
+	if c := r.Children; c == nil || !strings.Contains(c.Unread, "the children read failed") || !r.Unread() {
+		t.Fatalf("children %+v, reading unread %v; want the children to say why and the reading unread", c, r.Unread())
+	}
+	if r.Frontier.Verdict != "ready" || r.Frontier.Unread != "" {
+		t.Errorf("the subject reads %+v; want ready, since nothing holds it", r.Frontier)
+	}
+}
+
 // A child or a wait that is stuck where standing could not read one bead says
 // why, so the reading is unread while the rest of standing answered. A wait the
 // store cannot judge yet is stuck, unread, and is no failed read.
