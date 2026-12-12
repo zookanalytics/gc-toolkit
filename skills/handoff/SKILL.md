@@ -141,12 +141,12 @@ Terse and resumable — each line a future-self could read cold:
 
 Avoid: narrative recaps (bead notes hold that); work-list dumps (the bead
 store holds that); resolved threads (the point is to forget them);
-restating the boot prompt (`gc prime` re-injects it); unverified claimed
-actions.
+restating the boot prompt (the next life starts with it); unverified
+claimed actions.
 
 ## After the handoff
 
-The next-life agent boots, runs `gc prime`, reads the handoff mail first,
+The next-life agent starts with its prompt, reads the handoff mail first,
 and picks up. There is no verification step for the handing-off agent —
 once the restart fires, the old session is gone. Trust the mail.
 

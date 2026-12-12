@@ -131,9 +131,9 @@ The check runs at every turn's end and before every prompt. The witness and the
 deacon close each patrol cycle at a turn's end, where the check recycles a
 drifted session, or in Gas City's fresh restart onto their next wisp, which
 starts from the current text, so a change reaches them within the cycle it
-lands in. The refinery's turns start from a nudge, and it waits idle between
-them, which is when a change usually lands, so the check before its next prompt
-is the one that reaches it.
+lands in. A refinery session takes one item and ends, and the next session
+starts from the current text, so a change reaches the refinery by its next item
+at the latest.
 
 A session mid-turn keeps the text it has until that turn ends. The hook never
 ends a turn early, for the reason it defers under an attached operator or a
@@ -145,8 +145,9 @@ that turn's end recycles the session, so its next turn runs the new text.
 Under `--prompt`, a drifted session recycles before the prompt reaches the
 model. The hook sends the HANDOFF mail, which carries the prompt's text,
 requests the restart, and then blocks the prompt, so the old text never acts
-on it. The restarted session starts from the current prompt, adopts its wisp,
-reads its inbox and works its queue.
+on it. The restarted session starts from the current prompt and reads its
+inbox. The witness and the deacon adopt their wisps and work their queues, and
+the refinery takes the item it left in progress.
 
 The hook blocks the prompt exactly when a restart is requested, and its
 handoff and its reset can each request one:
@@ -251,10 +252,8 @@ from outside; what it asserts is that the measurement chain works.
   about *anything*, not only about recycling. It is injected onto the same
   three roles this overlay is wired to, because a role that has the hook but
   not the doctrine has a boundary that will not prompt and an agent that was
-  never told not to. `doctor/check-cycle-recycle-hook` asserts the two halves
-  stay in step: the set of roles carrying the overlay and the set injecting the
-  fragment must be equal, so a role cannot end up with the hook but not the
-  doctrine, or the doctrine but not the hook.
+  never told not to. No check holds the set of roles carrying the overlay
+  equal to the set injecting the fragment.
 - **Always exit 0**, so a failing hook never blocks the `Stop` event or a
   prompt.
 - **Keep stdout empty** — all diagnostics go to stderr, so Claude never
@@ -294,6 +293,10 @@ has that context before it re-derives its wisp.
 
 Pour-before-burn cycle-recycle can therefore leave an open wisp behind;
 the startup-discovery fragments handle that case explicitly.
+
+The refinery holds no wisp. Its item is a claim in progress under the
+refinery, and the restarted session's search takes that claim first
+(`gctk refinery next`), so the claim adopts it.
 
 ## Manual escape hatch
 

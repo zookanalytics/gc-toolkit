@@ -84,6 +84,8 @@ func pendingRows(t *testing.T, gated bool, read string) []json.RawMessage {
 // is listed beneath it and reads what it waits on, with its label's words left
 // to its pull request.
 func TestAPullRequestOnThePendingRecordReadsTheEvaluatorsAnswer(t *testing.T) {
+	failed := Reason{Held: "blocked", Title: "required check test failed at head " + pendingHead +
+		", and nothing of the city's acts on it: required check test has a result at the head that did not pass (FAILURE)"}
 	cases := []struct {
 		name     string
 		gated    bool
@@ -115,14 +117,15 @@ func TestAPullRequestOnThePendingRecordReadsTheEvaluatorsAnswer(t *testing.T) {
 			read: func(r *pr.GitHubRead) {
 				r.Checks = []pr.RequiredRun{{Name: "test", Status: "COMPLETED", Conclusion: "FAILURE"}}
 			},
-			state: "needs-attention", held: []string{"gate"},
-			reasons: []Reason{{Held: "gate", ID: "tk-q", Title: "which way?"}},
+			state: "needs-attention", held: []string{"gate", "blocked"},
+			reasons: []Reason{{Held: "gate", ID: "tk-q", Title: "which way?"}, failed},
 			signal:  "needs-attention", group: GroupWaitingOnYou, ask: AskPullRequest, beneathQ: true},
-		{name: "a failed required check needs attention",
+		{name: "a failed required check nothing of the city's acts on needs attention, and names the check",
 			read: func(r *pr.GitHubRead) {
 				r.Checks = []pr.RequiredRun{{Name: "test", Status: "COMPLETED", Conclusion: "FAILURE"}}
 			},
-			state: "needs-attention", signal: "needs-attention", group: GroupWaitingOnYou, ask: AskPullRequest},
+			state: "needs-attention", held: []string{"blocked"}, reasons: []Reason{failed},
+			signal: "needs-attention", group: GroupWaitingOnYou, ask: AskPullRequest},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

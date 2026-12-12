@@ -1,7 +1,6 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -68,7 +67,8 @@ var githubReadKey = ledger.Declare("pr_github_read", ledger.JSON[*SavedRead](),
 		"state, draft, head, base, base_tip and updated_at. checks: head; runs, the required check runs at "+
 		"that head as {name, status, conclusion, suite, url}, suite the id of the check suite that holds the "+
 		"result and url its log; and suites, each check suite at that head as {id, status, created_at, "+
-		"check_runs}, check_runs how many check runs it holds; with the signs head, rollup, contexts, "+
+		"check_runs, app_id, app}, check_runs how many check runs it holds and app_id and app the id and slug of "+
+		"the app that runs it, absent when GitHub names none; with the signs head, rollup, contexts, "+
 		"check_runs and statuses, the last two counts by state. conversation: since, the provenance instant the definition "+
 		"of feedback was applied from; approvers and requesters, the accounts that can push whose approval or "+
 		"request for changes stands; untaken, each post that is feedback and carries neither of the city's "+
@@ -88,7 +88,7 @@ var githubReadKey = ledger.Declare("pr_github_read", ledger.JSON[*SavedRead](),
 		"checks at the PR's head, names the record's repository and number, its head is the head the store "+
 		"holds (observed_pr_head_sha on a changed head, pr_head_sha otherwise) and its since is the bead's "+
 		"pr_provenance_since. Absent or not current, GitHub's side of the PR reads as unread. The landing "+
-		"order finds and does its work from it and the store, and reads GitHub first only for a merge: it has "+
+		"order finds its work from it and the store, and reads GitHub first for a merge: it has "+
 		"the update read every part of the PR again, and decides the merge on what that read saved. Its take "+
 		"files an ask for each untaken post and marks the post with the city's EYES, then has the update read "+
 		"the PR's conversation again. The order's "+
@@ -130,9 +130,9 @@ func fromSaved(l *ledger.Ledger, bead string) (Answer, error) {
 }
 
 // side is the bead's side of a read: what the store holds about the bead. The
-// store's conditions are its holds set by hand, its assignee, its own waits and
-// the beads anchored to it. missing is what its record lacks to name its PR,
-// and host and number name the PR once it lacks nothing.
+// store's conditions are its holds set by hand, its assignee and its own waits.
+// missing is what its record lacks to name its PR, and host and number name the
+// PR once it lacks nothing.
 type side struct {
 	bead     string
 	rec      record.Record
@@ -170,8 +170,12 @@ func readSide(l *ledger.Ledger, bead string) (side, *ledger.Record, error) {
 	if err == nil {
 		err = serr
 	}
+	merge, rebase, herr := Holds(r)
+	if err == nil {
+		err = herr
+	}
 	b := side{bead: bead, rec: rec, branch: read(record.Branch),
-		holds:    []string{read(mergeHoldKey), read(rebaseHoldKey)},
+		holds:    []string{merge, rebase},
 		assignee: strings.TrimSpace(r.Assignee()),
 		since:    read(provenanceKey),
 	}
@@ -199,11 +203,7 @@ func readSide(l *ledger.Ledger, bead string) (side, *ledger.Record, error) {
 	if err := postAsks(l, r, rec.URL, waitConds); err != nil {
 		return side{}, nil, err
 	}
-	anchored, err := anchoredTo(l, bead)
-	if err != nil {
-		return side{}, nil, err
-	}
-	b.waits = append(waitConds, anchored...)
+	b.waits = waitConds
 	return b, r, nil
 }
 
@@ -238,31 +238,6 @@ func postAsks(l *ledger.Ledger, r *ledger.Record, url string, waits []Condition)
 
 // head is the head the store holds for the PR (storeHead).
 func (b side) head() string { return storeHead(b.rec) }
-
-// AwaitsReview reports whether a PR waits on a person's review as the read the
-// one-PR update saved on its bead shows it, from three of the bead's values as
-// stored: its merge_result, the head the refinery validated (pr_head_sha) and
-// the saved read (pr_github_read). It does when the bead is on the pending
-// record at that head ([record.Pending]), the saved read is of the PR at that
-// head, open and no draft, and no approval stands there with no request for
-// changes beside it. A read that is absent, does not decode, or is of another
-// head shows nothing, so the PR waits on the PR watch's next read and on no
-// person yet.
-func AwaitsReview(result, head, saved string) bool {
-	head = strings.TrimSpace(head)
-	if strings.TrimSpace(result) != record.Pending || head == "" || strings.TrimSpace(saved) == "" {
-		return false
-	}
-	var read SavedRead
-	if err := json.Unmarshal([]byte(saved), &read); err != nil || read.PR == nil || read.Conversation == nil {
-		return false
-	}
-	if read.PR.Head != head || !strings.EqualFold(read.PR.State, "OPEN") || read.PR.Draft {
-		return false
-	}
-	c := read.Conversation
-	return len(c.Approvers) == 0 || len(c.Requesters) > 0
-}
 
 // storeHead is the head the store holds for a record's PR: the one the landing
 // order found when the record reads a changed head, and the one the refinery
@@ -316,7 +291,8 @@ func requiredRuns(suites []gh.CheckSuite) []RequiredRun {
 func savedSuites(suites []gh.CheckSuite) []SavedSuite {
 	out := []SavedSuite{}
 	for _, s := range suites {
-		out = append(out, SavedSuite{ID: s.ID, Status: s.Status, CreatedAt: s.CreatedAt, CheckRuns: len(s.Runs)})
+		out = append(out, SavedSuite{ID: s.ID, Status: s.Status, CreatedAt: s.CreatedAt, CheckRuns: len(s.Runs),
+			AppID: s.AppID, App: s.App})
 	}
 	return out
 }
@@ -349,7 +325,7 @@ func decideOver(b side, read *GitHubRead, why string) Answer {
 			Detail: "the bead's pending record is incomplete: it lacks " + strings.Join(b.missing, ", ")})
 	}
 	for i, name := range []string{"merge hold", "rebase hold"} {
-		if isSet(b.holds[i]) {
+		if b.holds[i] != "" {
 			store = append(store, Condition{Kind: KindHold,
 				Detail: fmt.Sprintf("a %s is set on the bead (%s)", name, b.holds[i])})
 		}

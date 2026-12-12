@@ -83,6 +83,12 @@ chmod +x "$TMP/bin/gc" "$TMP/bin/bd"
 export PATH="$TMP/bin:$PATH" STORES="$TMP/stores" RIGS_ATTEMPT_FILE="$TMP/rigs-attempts.log"
 
 run_check() { : > "$RIGS_ATTEMPT_FILE"; RIGS_JSON="$TMP/rigs.json" GC_PACK_DIR="$TMP" bash "$CHECK" 2>&1; }
+# no_temp_files <cmd>... runs <cmd> where no regular file can take a byte: the
+# file size limit is 0, and SIGXFSZ is ignored so a write fails instead of
+# ending the writer. BASH_COMPAT=50 has bash stage every here-string in a temp
+# file, as it does unasked only for one longer than the pipe buffer, so a read
+# a here-string feeds gets nothing, whatever the fixture's size.
+no_temp_files() { ( trap '' XFSZ; ulimit -f 0; export BASH_COMPAT=50; "$@" ); }
 
 # rigs <name>[:suspended] ... — writes the rig list the check enumerates.
 rigs() {
@@ -225,6 +231,23 @@ for bad in \
     has   "$OUT" "$needle"             "the finding names the field that diverges ($override)"
     hasnt "$OUT" "no wisp plane"       "a present-but-wrong constraint is not read as a missing plane ($override)"
 done
+
+# --- 11. a temp file bash cannot write changes no answer ------------------------
+# Each run below reads a fixture whose answer turns on a loop or split that a
+# here-string would leave empty under no_temp_files: the stores, one store's
+# constraint rows, and one constraint's fields.
+rigs alpha beta
+store alpha $ALL
+store beta fk_wisp_labels_issue fk_wisp_events_issue fk_wisp_comments_issue
+OUT=$(no_temp_files run_check); RC=$?
+eq    "$RC" "1"                             "a missing constraint still warns when no temp file can be written"
+has   "$OUT" "fk_wisp_child_counters_parent" "…naming the missing constraint"
+hasnt "$OUT" "alpha:"                        "…and the fully-constrained store is still not reported"
+rigs alpha
+store alpha fk_wisp_labels_issue fk_wisp_comments_issue fk_wisp_child_counters_parent "fk_wisp_events_issue:del=RESTRICT"
+OUT=$(no_temp_files run_check); RC=$?
+eq  "$RC" "1"                   "a constraint that does not cascade still warns when no temp file can be written"
+has "$OUT" "(ON DELETE=RESTRICT want CASCADE)" "…naming only the field that diverges"
 
 printf '\n%s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

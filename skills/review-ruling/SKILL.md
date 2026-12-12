@@ -120,13 +120,74 @@ Add `--title "<the subject line>"` to that call when the PR's title changes.
 
 Then push as the step says, even when the round has no commits to push.
 
+## A requirement the change promises
+
+The change promises each requirement stated in the PR's bead, as
+`gc bd show <pr-bead>` prints it, or in the part of a design or a plan that the
+bead points the change at. A requirement is stated for a point when a sentence
+there names what the change must do in the case the point is about, such as the
+path, the file or the behavior the point finds missing. Quote that sentence in
+the ruling's reason, and only that sentence, so the answer on the PR shows why
+the change owes the fix.
+
+A point that shows the change falls short of a stated requirement is must-fix,
+whatever grade its source gives it. Such a point is never deferred. The round
+makes its fix wherever its code sits, in code the PR does not touch too. A
+summary that discloses the gap beside a bead filed for the rest does not meet
+the requirement.
+
+Put the point to the operator as a question instead (A question only a person
+can answer, below) in either of these cases:
+
+- The round cannot make the fix, such as a fix in software the rig does not
+  own or one that must wait for other work to land.
+- The only fix in reach is heavier than the gap warrants.
+
+The question quotes the requirement's sentence and asks whether the PR waits
+until it meets the requirement or the requirement leaves what the change
+promises. The round never drops a stated requirement on its own, in a fix for
+another point too. When the fix a point needs would leave a stated requirement
+unmet, put that point to the operator as the same question.
+
+The change does not promise either of these:
+
+- Something no stated requirement names. A sentence that names no case, such
+  as a goal the change serves or an ask to keep all of today's behavior, states
+  no requirement for any one case. A reading of such a sentence that would call
+  the point owed does not make it a requirement.
+- Something only the PR's summary says the change does.
+
+A fix for either of them that reaches outside the reviewed diff goes to a bead
+of its own (A fix outside the reviewed diff, below).
+
+For a point about something only the summary says the change does, correct the
+summary so it says what the change does (A fix in the PR's title or summary,
+above). Rule that point must-fix with `"summary": true`. When that point's fix
+to the code reaches outside the reviewed diff, that fix still goes to a bead of
+its own. `review-run.sh defer` files that bead. The ruling's reason names it.
+
 ## A fix outside the reviewed diff
 
-A fix that reaches outside the diff the operator reviews, such as code the PR
-does not touch, goes to a bead of its own: `review-run.sh defer` files it
-waiting on the PR's bead, armed to start once the PR lands, with the PR's
-target as its own. Rule the point deferred, and name the bead in the reason.
-The PR stays the change the operator reviewed.
+A fix goes to a bead of its own when both of these hold:
+
+- It reaches outside the diff the operator reviews, such as code the PR does
+  not touch.
+- It fixes something the change does not promise (A requirement the change
+  promises, above).
+
+`review-run.sh defer` files that bead waiting on the PR's bead, armed to start
+once the PR lands, with the PR's target as its own. Rule the point deferred,
+and name the bead in the reason. The PR stays the change the operator reviewed.
+
+The same two conditions decide for a site outside the diff that shares the
+cause of a point the round fixes inside it. When a stated requirement names the
+site, the change promises the site's fix. The round makes that fix with the
+point's fix. A requirement the change promises, above, lists the cases that put
+the point to the operator as a question instead. When no stated requirement
+names the site, its fix goes to a bead of its own. The reason of the point's
+must-fix ruling names that bead. Whether the point's failure can still happen
+through the site until that bead lands does not change where the site's fix
+goes.
 
 ## A red check the target carries
 
