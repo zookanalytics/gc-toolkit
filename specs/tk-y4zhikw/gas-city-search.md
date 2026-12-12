@@ -54,8 +54,11 @@ on 2026-12-12:
   is logged only as a `queue-operation` record. A filter over these would need
   to know every kind of text Claude Code puts in a user turn, and each release
   can add one.
-- On a Codex session of this city (`lx-wisp-stwo8`), it answered `no session
-  file found`, since the city's `observe_paths` names no Codex directory.
+- On a Codex session of this city, it answered `no session file found`. It
+  looks for Codex sessions only under `~/.codex/sessions` of the home gc runs
+  under and in the city's `observe_paths` (`sessionlog.DefaultCodexSearchPaths`
+  and `mergeCodexSearchPaths`). This city's Codex sessions keep theirs under
+  their own account's home, which `observe_paths` does not name.
 
 The sitting tells its operator's turns from city text in its own thread on
 either provider. So the command takes them from the sitting, verbatim, and reads

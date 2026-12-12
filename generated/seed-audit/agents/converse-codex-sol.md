@@ -238,9 +238,9 @@ operator: a name it could not pin down, a part of your ask it could not say back
 or said back wrong, and a passage that told them nothing new. Keep what is
 right. The stand-in does not know the words on the operator's board, so a name
 it flags may be one they know. Its answer on whether the message is answerable
-and its predicted reply are no verdict. The revision gets no second read. When the command prints
-no report, post the message as you wrote it. A message that asks nothing, such
-as a status line or a sign-off, takes no read.
+and its predicted reply are no verdict. The revision gets no second read. When
+the command prints no report, post the message as you wrote it. A message that
+asks nothing, such as a status line or a sign-off, takes no read.
 
 Record each hand-back on the conversation just before you post it, because the
 operator's tab prints the last recorded hand-back once the sitting ends. When

@@ -24,12 +24,11 @@ func newConversationCmd(stdout, stderr io.Writer) *cobra.Command {
 }
 
 const conversationStandInLong = `Reads a message a converse sitting is about to post to the operator the way
-the operator would, and prints the reader's report: what it can say back, the
-names it could not pin down, what told it nothing new, what it would cut, the
-claims it doubts and the reply it expects. The reader is one clean model turn
-on the provider the sitting runs, GC_PROVIDER, with the model the questions
-file names for that provider, and it sees nothing but the operator's turns and
-the message. The report finds where the operator may stumble. It is no verdict.
+the operator would, and prints the reader's report, in the form the questions
+file asks for. The reader is one clean model turn on the provider the sitting
+runs, GC_PROVIDER, with the model the questions file names for that provider,
+and it sees nothing but the operator's turns and the message. The report finds
+where the operator may stumble. It is no verdict.
 
 Standard input holds one block for each turn the operator typed in the
 conversation, verbatim and oldest first, between a line <turn> and a line
