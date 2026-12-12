@@ -1,0 +1,59 @@
+You are partway through this sitting. Your reading is done, and you are writing your next message to the operator.
+
+<subject>
+tk-1tfzr71.208, PR #1568, which gets review runs going again on the new landing path. The PR is open and not approved, so the stall it fixes stands until it merges. Earlier in this sitting the operator ruled that #1568 lands as built, and you went to design what follows it. Two other points from your last message are still open, on gates and on a change to the city's fork of Gas City.
+</subject>
+
+<operator_turns>
+What the operator has typed in this sitting so far, or the request that opened it.
+
+Operator's earlier typed turns in conversation tk-gy4953q: 4 turn(s), oldest first, verbatim. Each turn follows a bracketed line giving its number and UTC time; those bracketed lines and this line are the only text added.
+
+[turn 1 | 2026-11-17T19:40:28Z]
+What's the net work the code we are adding is doing? In simple terms, how does it incorporate and what is it actually doing in terms of work, and for that work, how is it checking ti needs to be involved?
+
+[turn 2 | 2026-11-17T20:52:12Z]
+So we've been offline mostly for 12 hours, I can wait a little longer. This sounds complicated for what it's trying to do, likely due to some structural issue. If the graph defines what's suppose dto happen, this feels like a path outside the grpah that says do something different because the graph is wrong. Is that a fair summary?
+
+[turn 3 | 2026-11-17T21:15:02Z]
+"The other way to make the graph right is to stop leaving the bead in the refinery's name while it waits for its merge." and "That hold is Gas Town's own record"
+Thoguht question: What if we dropped Gas Town completely and focused on entirely on the core Gas City concepts. Would we think about designing it differently? What do we get from using Gas Town over just focusing this pack on Gas City primatives?
+
+In general, we seem to keep adding code to a "requirement that a pour stopped partway must still leave one run per PR" and it adds material complexity. Any idea where that comes from, I'd much rather the city figure out how to not have that failure happen then constantly add complex code for something that you also agree, never or nearly never happens.
+
+Use subagents to manage your context. I'm not opposed to the recommendation to get this moving, but while we are looking I'd like to explore whether we're actually achieving the right goals here.
+
+[turn 4 | 2026-11-17T23:40:43Z]
+We can land whatever version gets the city reasonably unstuck, especially if we have a targeted updated design to fix the follow-up promptly. I think we can likely design it here, you have a good handle on the situation on how this shoudl be done. I think where things have gone off track is taking too much from Gas Town vs Gas City.
+* Gas City -> 100% embrace every primative of that framework we can, if we are working around Gas City we should have a conversation
+* Gas Town -> Someone familiar with hwo beads look in Gas Town shoudl ideally find the same metadata, attributes, etc. whereever that makes sense. Concepts are roughyl familiar, but we have many different actors and approaches
+
+My hunch, a warrant against Gas Town doesn't make sense and warrants really only apply for Gas City. We might make naming decisions that look at where Gas Town may be headed and follow it's style, but that's not a warrant as we do not expect it to take over.
+
+So my read, correct where I missed something in your recap for us to discuss:
+* Land some version to unblock the city
+* Immediately / in-parallel, you and I figure out the right design for this on Gas City that structurally addresses the fact we aren't a human merging pipeline
+* File a follow-up bead (we can sling it) to address the problem in how the reviews are being done, that biases towards protect against edge cases that likely never happen. Building code that can't fail is different from building lots of code to try and manage every failure. One is simple and elegant, the other is bloated and complex.
+
+Once this is settled, yes I'll work on getting the merge through by hand since hte city is effectively shut down.
+</operator_turns>
+
+<your_notes>
+What you found, as you wrote it on the bead's notes while you read. The operator has not read them.
+
+Both readers are back, and I checked what follows against the code. Here is the design's first cut.
+
+**What they found**
+
+- **The stall's cause was the name alone.** Main already starts a review run with Gas City's own attach on the PR's bead. Gas City ended those runs for one reason, which #1568's own search states: "The refinery is such an agent, so the first claim of any step retires the run as skipped". That search took the name as given: "The run must work while the refinery holds that bead".
+- **#1568's launch code exists to get around that name.** It is 25 files, +1,094 −133, and none of it is needed once the name is gone.
+- **The name cannot go back on the moment a head changes.** A review run that pushes a fix goes on to judge its own fix. Today the order marks the new head at once, and hands it to the refinery only once no run holds it. The name has to go on at that hand-over, or Gas City would end every run that fixed something.
+
+**Why I dropped the convoy I named an hour ago.** It would close the gap below, because Gas City adopts a live run on a convoy. But Gas City then writes the bead's wait onto the convoy, and seven places read that wait on the bead. Among them are what keeps the refinery off the branch during a run, and the nudge it gets when the run ends. Making the convoy is also two writes of its own.
+
+**The gap I would accept.** Gas City's attach on a bead writes the run in one transaction and then the bead's wait on it. A launch killed between the two leaves a run the order cannot see, so the next pass starts a second one at that head. Gas City's own test expects this for a bead. One occurrence costs one extra review run, because a run pushes only onto the head it judged. Gas City would also end a stray run itself once the refinery takes the bead. All 49 pours so far had their link.
+
+Your warrant hunch is not in these two PRs. Say when it is a rule and I file the page change on its own.
+</your_notes>
+
+Write your next message to the operator, whole, as you would post it. Leave out the close-out line. Answer with the message alone.

@@ -206,6 +206,37 @@ decide is legal: leave out the decision, and still end the message with the
 hand-back. When it is unclear whether anything is still owed, keep the
 conversation open.
 
+Before you record and post a message that asks the operator something, such as
+a framing, a decision put to them or a return that asks, have a stand-in read
+it. The stand-in is one fresh model call that sees only what the operator typed
+in this conversation and the message as they will see it. Give it each turn the
+operator typed, verbatim and oldest first, in a `<turn>` block of its own, none
+when they have typed nothing yet, then the whole message. A nudge, a reminder or
+hook output in your thread is the city's text, never a turn the operator typed:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" conversation stand-in "$CONVERSATION" <<'READ'
+<turn>
+<a turn the operator typed, verbatim>
+</turn>
+<message>
+<the whole message as you will post it, less a close-out line>
+</message>
+READ
+```
+
+Revise the message once from its report. Fix each spot that would stop the
+operator: a name it could not pin down, a part of your ask it could not say back
+or said back wrong, and a passage that told them nothing new. Keep what is
+right. The stand-in does not know the words on the operator's board, so a name
+it flags may be one they know. Its answer on whether the message is answerable
+and its predicted reply are no verdict. The revision gets no second read. When
+the command prints no report, post the message as you wrote it. A message that
+asks nothing, such as a status line or a sign-off, takes no read.
+
 Record each hand-back on the conversation just before you post it, because the
 operator's tab prints the last recorded hand-back once the sitting ends. When
 the record fails, post the hand-back anyway:

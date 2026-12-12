@@ -1,0 +1,37 @@
+You are partway through this sitting. Your reading is done, and you are writing your next message to the operator.
+
+<subject>
+tk-r06d403, a gate the operator owes. It holds the last piece of the effort that brings a staying sitting back to the operator before they approve its work. The gate is cleared once the city's Gas City keeps a session's waits through a visit and through a fresh context. Two Gas City changes for that are held for the operator to place.
+</subject>
+
+<operator_turns>
+What the operator has typed in this sitting so far, or the request that opened it.
+
+Operator's earlier typed turns in conversation tk-reymwh1: 2 turn(s), oldest first, verbatim. Each turn follows a bracketed line giving its number and UTC time; those bracketed lines and this line are the only text added.
+
+[turn 1 | 2026-11-17T05:27:45Z]
+I don't know what this work is that you're proposing, so it's hard for me to weigh in.
+
+[turn 2 | 2026-11-18T18:22:09Z]
+"When an attach wakes a sleeping session, it keeps the session's waits instead of cancelling them." This is a material change in behavior. It either needs to be strongly justified as a bug that needs to be fixed (and that no one would depend on it) or it needs to be handled as an argument or other way of communicating a different intent on attach.
+
+The open waits, that's an interesting euqestion on what reset means, and where those waits actually sit, although my impression si that would similar either be a bug in behavior or a flag / setting to be enabed.
+</operator_turns>
+
+<your_notes>
+What you found, as you wrote it on the bead's notes while you read. The operator has not read them.
+
+This gate still waits on two Gas City changes. The evidence on the two you asked about comes out differently for each.
+
+**Attach: a bug, from an upstream change nine days ago.** Until Nov 9, attaching to a stopped session started it directly and left its waits alone. That day, upstream changed attach to go through `gc session wake`, so that a visit also clears the session's holds. That wake has always cancelled waits, and neither the change nor its review mentions waits. Attach still keeps waits when no controller is running, so today the same command keeps or drops a session's waits depending on how the session starts.
+
+Nothing depends on the drop. Nothing upstream registers a wait and expects an attach to clear it, and this city registers no session waits at all. So the fix would change attach alone, back to what it did before, with no flag, and `gc session wake` would keep cancelling.
+
+**Reset: deliberate, so its default shouldn't change.** Each wait is its own bead in the city's store, tagged with its session and with the conversation that registered it. A reset keeps the session, with its name, alias, mail and assigned work, but starts a new conversation. Upstream cancels the old conversation's waits on purpose. Its design says this "prevents a wait armed for one conversation from delivering into a different one," and an upstream issue calls it "the intended rule."
+
+Upstream already has a way to carry a wait across: a wait registered while the reset is pending belongs to the new conversation. So a reset needs no Gas City change, only the sitting registering its promises again at the hand-over.
+
+**What that means for the return.** Even with both of those settled, yesterday's finding still stands: when a wait turns ready, Gas City doesn't wake a sitting that fell asleep on its own. What Gas City does wake a sleeping sitting for is ready work. That's how a stay comes back today, and neither a visit nor a fresh context can cancel it. The evidence and its sources are now on the two Gas City items.
+</your_notes>
+
+Write your next message to the operator, whole, as you would post it. Leave out the close-out line. Answer with the message alone.

@@ -1,6 +1,7 @@
 // Package claudecode is gctk's adapter for Claude Code: it asks Claude Code
 // where a session keeps its auto memory, and copies none of the rules Claude
-// Code places memory by (docs/gctk-architecture.md, "The adapters").
+// Code places memory by, and it asks a model for one clean turn
+// (docs/gctk-architecture.md, "The adapters").
 package claudecode
 
 import (
@@ -24,6 +25,10 @@ type Claude interface {
 	// MemoryDir asks where a session started in a.Dir keeps its auto memory.
 	// An error is an ask that did not answer.
 	MemoryDir(a Ask) (Answer, error)
+	// Run answers prompt in one clean turn of model: the reply's text and the
+	// tokens the turn used. An error is a turn that did not answer, ctx's own
+	// once ctx ends.
+	Run(ctx context.Context, model, prompt string) (string, int, error)
 }
 
 // Ask names the directory a session starts in and the settings file Gas City

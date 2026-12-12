@@ -50,6 +50,7 @@ through `gc bd` and the supervisor's API.
 | `review passed`, `review ask` | a review run's loop check, which with `--record` writes the run's result, and an ask on the bead that owns a PR | `gctk review passed --help`, `gctk review ask --help`, `internal/cli/review.go`, `review` |
 | `review step`, `review output`, `review comment` | for a review run's steps: what a step judges, the check of the output a step wrote, and the head's one comment | `gctk review step --help`, `gctk review output --help`, `gctk review comment --help`, `internal/cli/reviewrun.go`, `review` |
 | `rig` | actions taken on the rig: running its checks and recording each result against the commit, and running a copy of its UI from a checkout for a demo capture or a person | `gctk rig --help`, `internal/cli/rig.go`, `internal/cli/rig_serve.go`, `internal/rig` |
+| `conversation stand-in` | a stand-in read of a message a converse sitting is about to post: one clean model turn on the sitting's own provider, with the model the pack's questions file names for it, that sees only the operator's turns, or the conversation's opening request when they typed none, and the message, and prints what it could not follow; a read that fails or runs past its limit prints no report, and the message posts as written | `gctk conversation stand-in --help`, `internal/cli/conversation.go`, `conversation`, `internal/claudecode`, `internal/codex` |
 | `session title` | giving a session a title its Gas City record and its terminal both show, made of the bead it is about (`--subject`), the pull request it is about (`--pr`) and its topic (`--topic`). A Claude Code or Codex terminal takes the title at the session's next boundary, a few seconds after the turn ends | `gctk session title --help`, `internal/cli/session.go` |
 | `session progress` | the seat-progress-detect order's look: each busy pool seat whose claim it holds under the identity its writes carry, and that has written nothing to the claim's store or the city's for three hours since it last woke, recorded as one `gc-toolkit.seat-progress.stalled` event when it finds one | `gctk session progress --help`, `internal/cli/session_progress.go`, `session` |
 | `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
@@ -214,8 +215,10 @@ internal/gh/fake/    the GitHub adapter's in-memory fake, for the domains' tests
 internal/feedback/   the pack's one definition of feedback, pr-post.sh's feedback-def, run
                      through jq
 internal/claudecode/ the Claude Code adapter: where a session started in a directory keeps
-                     its auto memory, asked of Claude Code itself
+                     its auto memory, asked of Claude Code itself, and one clean model turn
 internal/claudecode/fake/  the Claude Code adapter's fake, which answers as a test says
+internal/codex/      the Codex adapter: one clean model turn of `codex exec`
+internal/codex/fake/ the Codex adapter's fake, which answers as a test says
 internal/rig/        rig's runner, its commit-keyed record store, and a copy of the rig's UI
 arm/                 the arm's verbs and its start: what arm refuses, the dispatch lock, and the
                      steps that send each armed bead once
@@ -258,6 +261,8 @@ takeaway/            a bead's takeaway: its headline, the mark that the bead was
 note/                a note on a bead: the append, as written, and with --notify the
                      sessions working the bead, read through waits' run link and the
                      session list, and the nudge that tells each of the note
+conversation/        a conversation's shape, which the helm board and the scripts read, and
+                     the stand-in that reads a message its sitting is about to post
 reaction/            a bead's first reaction: each exit's writes in their order, intake's rule,
                      an emergency's check of the default branch, the form a named agent takes
                      a bead in, whether a pool or an agent would take one, and the

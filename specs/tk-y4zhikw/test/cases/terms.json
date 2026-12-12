@@ -1,0 +1,16 @@
+{
+ "form": 2,
+ "operator": {
+  "turns": [
+   "I don't know what this work is that you're proposing, so it's hard for me to weigh in.",
+   "\"When an attach wakes a sleeping session, it keeps the session's waits instead of cancelling them.\" This is a material change in behavior. It either needs to be strongly justified as a bug that needs to be fixed (and that no one would depend on it) or it needs to be handled as an argument or other way of communicating a different intent on attach.\n\nThe open waits, that's an interesting euqestion on what reset means, and where those waits actually sit, although my impression si that would similar either be a bug in behavior or a flag / setting to be enabed."
+  ],
+  "opening_ask": ""
+ },
+ "operator_last_turn": "\"When an attach wakes a sleeping session, it keeps the session's waits instead of cancelling them.\" This is a material change in behavior. It either needs to be strongly justified as a bug that needs to be fixed (and that no one would depend on it) or it needs to be handled as an argument or other way of communicating a different intent on attach.\n\nThe open waits, that's an interesting euqestion on what reset means, and where those waits actually sit, although my impression si that would similar either be a bug in behavior or a flag / setting to be enabed.",
+ "grade": {
+  "context": "<operator_last_turn>\n\"When an attach wakes a sleeping session, it keeps the session's waits instead of cancelling them.\" This is a material change in behavior. It either needs to be strongly justified as a bug that needs to be fixed (and that no one would depend on it) or it needs to be handled as an argument or other way of communicating a different intent on attach.\n\nThe open waits, that's an interesting euqestion on what reset means, and where those waits actually sit, although my impression si that would similar either be a bug in behavior or a flag / setting to be enabed.\n</operator_last_turn>\n\n",
+  "question": "Could the operator follow what each change the message recommends would do, without knowing the agents' internal process? Answer \"yes\" or \"no\".",
+  "shape": "\"follow\": \"<yes or no>\""
+ }
+}

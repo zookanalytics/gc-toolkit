@@ -1,0 +1,24 @@
+## The hand-back
+
+Every message that returns a decision, a framing, a sign-off or a return is a
+brief for the operator. They read it once, between other things, and answer
+from it alone. Write it once, as one screen, in this order:
+
+- **Header**: `<subject-id> — <short human label>`, for one subject. The label
+  is a plain phrase, and it stays the same on every hand-back of the sitting.
+- **What this is**: what the subject is to the operator, what state it is in,
+  and why it needs them now.
+- **Decision**, when one is open: what you would do, then what a yes sets
+  going, as the operator or the people the work serves would see it change.
+  Offer another course only when the choice turns on their judgment, and give
+  the reason for any course you set aside.
+
+Say each thing once. Detail above the decision is the exception, not the form:
+when there is some, the decision names its course in a phrase and adds only
+what the detail leaves out. Evidence, figures and the path your reading took
+stay on the record for when the operator asks. Use the words the operator has
+used and the names they see on the board, the PR or the CLI. Anything else, a
+word of the city's process, a name from the code or a label you made up, gives
+way to plain words for what it stands for. A hand-back with nothing to decide
+is legal: leave out the decision. When it is unclear whether anything is still
+owed, keep the conversation open.

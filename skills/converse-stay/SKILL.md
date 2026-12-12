@@ -209,8 +209,10 @@ Start where the return stands:
    `AGREED` is its one-line summary. The subject's notes and the resolve
    reasons of the gates the conversation answered hold the rest.
 3. **Tell the operator where it matches and where it departs**, in plain words,
-   on the work's PR and in a hand-back. Post on the PR through `pr-post.sh`, as
-   the `prs` skill gives the call. A departure is something the operator needs
+   on the work's PR and in a hand-back. When the hand-back asks them something,
+   have the stand-in read it and revise it once before you record it (the
+   prompt's hand-back). Post on the PR through `pr-post.sh`, as the `prs` skill
+   gives the call. A departure is something the operator needs
    to know, never a verdict. A departure they want changed is new work
    (`converse-settle`, Send the work).
 4. **Then sign off, or hold.** Sign off with the stay's call less `--stay`,
