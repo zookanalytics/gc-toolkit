@@ -188,7 +188,7 @@ printf 'the formula'"'"'s step 2b carries it.\n' >"$FIX/specs/record.md"
 git -C "$FIX" add -A
 # A UTF-8 locale where the host has one, so a scan that reads characters, not
 # bytes, fails on the line that cuts inside a dash.
-U8="$(locale -a 2>/dev/null | grep -i -m1 -E '^(c|en_us)\.utf-?8$' || true)"
+U8="$(grep -i -m1 -E '^(c|en_us)\.utf-?8$' < <(locale -a 2>/dev/null) || true)"
 OUT="$(LC_ALL="${U8:-C}" scan "$FIX")"; RC=$?
 eq "$RC" 0 "the scan reads a fixture tree"
 want="$(grep -n ' cited$' "$FIX/docs/cases.md" | cut -d: -f1 | paste -sd' ' -)"
