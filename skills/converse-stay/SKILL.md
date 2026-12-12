@@ -157,8 +157,8 @@ The stay's call refuses these stays, each before any write:
 - **A stay whose piece is in another store** than the conversation's. End at
   the hand-off, and tell the operator why the sitting does not stay.
 - **A conversation this sitting does not hold**, such as one back in the
-  operator's queue, and a call from a session under another alias than the
-  sitting's.
+  operator's queue.
+- **A call from a session under another alias** than the sitting's.
 
 The call can stop short after its send has landed. What the ruling sends is
 then sent, and each gate it answers is answered. Only the promise of the work
@@ -224,8 +224,8 @@ to land first, and otherwise end at the hand-off.
 
 ## While the work is out
 
-The entry says `waiting` when an attach, a restart or a notice brought the
-sitting back while the work is still out. Nothing needs registering again: the
+The entry says `waiting` when the sitting wakes while the work is still out.
+Nothing needs registering again: the
 conversation's gate is still the wait, or in the city's own store its edge onto
 the work, and Gas City sleeps and brings back the session as it does after the
 stay (above). Take the case that fits:
@@ -256,11 +256,15 @@ stay (above). Take the case that fits:
 
 ## A stay that stopped short
 
-The entry says `interrupted` and names this skill when a stay stopped short:
-before its sign-off finished, before the sign-off left the conversation to
-wait, or after you promised the work and before the stay's call ran. The
-recovery is the stay's call, run again with the same ruling. Run it only when
-you can give the whole call. Take the case that fits:
+The entry says `interrupted` and names this skill when a stay stopped short at
+any of these points:
+
+- before its sign-off finished;
+- before the sign-off left the conversation to wait;
+- between your promise of the work and the stay's call.
+
+The recovery is the stay's call, run again with the same ruling. Run it only
+when you can give the whole call. Take the case that fits:
 
 - **Your thread holds the call.** Run it again with the same ruling, and act on
   the entry it runs, as after any stay.
@@ -276,10 +280,13 @@ you can give the whole call. Take the case that fits:
     heading holds it on work that `WORK` names, and that work is then its
     `--waiting-on`. When no brief is held on that work, the stay gave none,
     because the sign-off armed the subject no closer.
-- **The record does not give the whole call**, as when `WORK` is empty, or
-  `AGREED` is, after you promised the work and before the stay's call recorded
-  what was agreed. Hold instead (`converse-hold`, after the claim-back below),
-  and tell the operator that the stay stopped short and what it had done.
+- **The record does not give the whole call**, as when either of these is
+  empty:
+  - `WORK`
+  - `AGREED`
+
+  Hold instead (`converse-hold`, after the claim-back below), and tell the
+  operator that the stay stopped short and what it had done.
 
 A re-run with the same ruling never files a second rework. What it does
 depends on the rework the stopped stay left:
