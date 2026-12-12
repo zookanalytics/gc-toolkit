@@ -39,7 +39,7 @@ changes what the work on the subject should do:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead note "$SUBJECT" "<the operator's words, quoted>, ruled in conversation $CONVERSATION. <what it changes>."
+"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <their words, quoted>. <what it changes>."
 ```
 
 The sitting's account of its work, such as what it found, measured or
