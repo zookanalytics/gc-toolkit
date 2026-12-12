@@ -399,11 +399,6 @@ CODEX_HOME="$(perl -e 'print((getpwuid($<))[7])')/.codex" \
   --disable apps --disable hooks "<prompt>" </dev/null
 ```
 
-When the carrier reaches a reviewer, also run a change the operator already
-approved, as the control for over-firing. Name in the reasoning which part of
-the trigger moved and the provider behind each number. A part that did not move
-routes as this gate says, and a case too thin to run is named as unrun.
-
 *Worked example.* A candidate of the form "choose the right X for the
 situation" states the outcome (the right X) but leaves the choosing — the
 whole difficulty — to the judgment that already erred, so it passes gate 2 as
