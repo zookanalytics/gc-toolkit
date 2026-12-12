@@ -28,6 +28,12 @@ MODEL=claude-opus-5-5
 CASES="recap label terms label3"
 RUNS=6
 CONV=tk-standin
+# Each stage writes its jobs as lines of words, which xargs splits again.
+case $OUT in /*) ;; *) OUT=$PWD/$OUT ;; esac
+case $OUT in *[[:space:]]*)
+  echo "run.sh: '$OUT' holds whitespace, which a stage's job lines cannot carry; name an <out-dir> without it" >&2
+  exit 2 ;;
+esac
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 
