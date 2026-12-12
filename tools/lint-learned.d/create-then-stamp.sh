@@ -20,11 +20,10 @@
 #
 # A finding is one `bd update` (bare, as `gc bd`, or through a wrapper such as
 # `gc_bd`) whose id is a variable holding a bead that a `bd create` with no
-# --metadata filed, and whose own words include --set-metadata. A
-# `bd_create_child` call (assets/scripts/bd-lib.sh) is read as the create it
-# runs. The id is the first word after any flags, so a write that names its
-# store first (`--db "$DB"`, or `${STORE_DB:+--db "$STORE_DB"}`) is read the
-# same way. The variable holds that bead when it was assigned from the create's
+# --metadata filed, and whose own words include --set-metadata. The id is the
+# first word after any flags, so a write that names its store first
+# (`--db "$DB"`, or `${STORE_DB:+--db "$STORE_DB"}`) is read the same way.
+# The variable holds that bead when it was assigned from the create's
 # command substitution, quoted or not, or from a substitution that reads `.id`
 # out of a variable that holds it (the
 # `ID=$(printf '%s' "$JSON" | jq … .id …)` step). Any other assignment
@@ -181,7 +180,7 @@ function judge_command(s, r, ln,   asg, rhs, k, pat, cmd, src) {
 }
 
 BEGIN {
-    CREATE = "(^|[^[:alnum:]_.-])((gc[[:space:]]+bd|gc_bd|bd)[[:space:]]+create|bd_create_child)([^[:alnum:]_-]|$)"
+    CREATE = "(^|[^[:alnum:]_.-])(gc[[:space:]]+bd|gc_bd|bd)[[:space:]]+create([^[:alnum:]_-]|$)"
     # The words an update can carry ahead of its id: a flag, with its value as
     # the next word or after `=`, and a `${VAR:+…}` expansion that adds one, the
     # form a write pinned to a store takes (`${STORE_DB:+--db "$STORE_DB"}`).
@@ -215,7 +214,7 @@ BEGIN {
 '
 
 MSG_HEAD='holds a bead filed by the `bd create` at line'
-MSG_TAIL='with no --metadata, and this write stamps its metadata second. A bead whose stamp fails, or whose create id never comes back, carries nothing a reader selects it by, and the next run files a twin; fix: carry the keys on the create (`--metadata`, or bd_create in assets/scripts/bd-lib.sh) (learned rule: create-then-stamp)'
+MSG_TAIL='with no --metadata, and this write stamps its metadata second. A bead whose stamp fails, or whose create id never comes back, carries nothing a reader selects it by, and the next run files a twin; fix: carry the keys on the create (`--metadata`) (learned rule: create-then-stamp)'
 
 # cannot_scan <file> <tool> — a tool that failed on a file left it unscanned,
 # and reporting nothing would pass it as clean, so the run ends in an error.
@@ -239,7 +238,7 @@ for f in "$@"; do
     grep -Eq -- '--set-metadata' "$f" 2>/dev/null; rc=$?
     [ "$rc" -eq 1 ] && continue
     [ "$rc" -eq 0 ] || cannot_scan "$f" grep
-    grep -Eq -- '((gc_bd|(^|[^[:alnum:]_.-])bd)[[:space:]]+create|(^|[^[:alnum:]_.-])bd_create_child)([^[:alnum:]_-]|$)' "$f" 2>/dev/null; rc=$?
+    grep -Eq -- '(gc_bd|(^|[^[:alnum:]_.-])bd)[[:space:]]+create([^[:alnum:]_-]|$)' "$f" 2>/dev/null; rc=$?
     [ "$rc" -eq 1 ] && continue
     [ "$rc" -eq 0 ] || cannot_scan "$f" grep
     hits="$(awk -v mode="$mode" "$SCAN_AWK" "$f")" || cannot_scan "$f" awk

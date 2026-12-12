@@ -66,9 +66,8 @@ Triage adds `demo` when the diff changes a surface a person looks at:
 Logic, refactors, internal plumbing, tests, and docs read as text need no
 visual, and triage adds nothing for them. That is the common case. A message is
 text in the diff, as a doc is, but its recipient reads the message and never the
-diff, so a diff that changes only a message still adds `demo`. The default check
-set is the baseline, `correctness,triage`, so under it `demo` runs only on a
-diff triage added it to.
+diff, so a diff that changes only a message still adds `demo`. This check runs
+only on a diff triage added it to.
 
 ### Decide need
 
