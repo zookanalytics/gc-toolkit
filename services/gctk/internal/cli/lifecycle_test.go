@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"strings"
 	"testing"
-	"time"
 )
 
 // The behaviour of `gctk lifecycle` against a bead store is covered by
@@ -72,7 +71,7 @@ func TestUnknownArgumentIsRefused(t *testing.T) {
 // would transition unguarded.
 func TestValueTakingFlagRejectsAMissingValue(t *testing.T) {
 	for _, flag := range []string{
-		"--to", "--expect", "--set", "--set-dated", "--unset",
+		"--to", "--expect", "--set", "--unset",
 		"--assignee", "--route", "--append-notes",
 	} {
 		// The flag under test is last, with no token after it. A valid earlier
@@ -116,10 +115,6 @@ func TestPreReadRefusalsNeverTouchABead(t *testing.T) {
 		{"no --to", []string{"b-1"}, "needs --to <value>"},
 		{"--set merge_result", []string{"b-1", "--to", "blocked", "--set", "merge_result=x"}, "written by --to"},
 		{"--set gc.routed_to", []string{"b-1", "--to", "blocked", "--set", "gc.routed_to=x"}, "route via --route"},
-		{"--set-dated merge_result", []string{"b-1", "--to", "blocked", "--set-dated", "merge_result=x@oid"}, "written by --to"},
-		{"--set-dated with no oid", []string{"b-1", "--to", "blocked", "--set-dated", "pr.machine=settled"}, "<value>@<oid>"},
-		{"--set-dated carrying its own instant", []string{"b-1", "--to", "blocked", "--set-dated", "pr.machine=settled@oid@2026-01-01T00:00:00Z"}, "<value>@<oid>"},
-		{"--set-dated with no '='", []string{"b-1", "--to", "blocked", "--set-dated", "pr.machine"}, "is not k=<value>@<oid>"},
 		// A route names a pool by its qualified address. `human` is a bare name
 		// like any other: a person's wait is a human gate, never a route. The
 		// refusal is decided on arguments alone, so it happens before any bead is
@@ -152,36 +147,5 @@ func TestUnknownVerbPrintsUsage(t *testing.T) {
 	}
 	if !strings.Contains(errOut.String(), "gctk lifecycle transition") {
 		t.Errorf("stderr = %q, want the usage block", errOut.String())
-	}
-}
-
-func TestDatedSincePreservesWhileValueAndOIDHold(t *testing.T) {
-	// The reconcile cadence re-reaches the same verdict at the same head every
-	// few minutes. A clock that restarted there would report a three-day wait as
-	// new and sort the most neglected row last, with nothing in either key saying
-	// so — the failure is invisible on the rendered board.
-	const oid = "1111111111111111111111111111111111111111"
-	const oid2 = "2222222222222222222222222222222222222222"
-	pinned := time.Date(2026, 9, 3, 12, 0, 0, 0, time.UTC)
-	restore := now
-	now = func() time.Time { return pinned }
-	defer func() { now = restore }()
-	fresh := pinned.Format("2006-01-02T15:04:05Z")
-
-	for _, tc := range []struct{ name, have, want, expect string }{
-		{"first write", "", "settled@" + oid, fresh},
-		{"unchanged value at an unchanged head", "settled@" + oid + "@2026-08-28T04:05:06Z", "settled@" + oid, "2026-08-28T04:05:06Z"},
-		{"a changed verdict is a new turn", "progressing@" + oid + "@2026-08-28T04:05:06Z", "settled@" + oid, fresh},
-		{"a moved head is a new turn", "settled@" + oid + "@2026-08-28T04:05:06Z", "settled@" + oid2, fresh},
-		{"an undated legacy value has no instant to keep", "settled@" + oid, "settled@" + oid, fresh},
-		// A stored value carrying a fourth component is not the shape this rule
-		// reads, so it cannot yield an instant to preserve.
-		{"a malformed stored value", "settled@" + oid + "@a@b", "settled@" + oid, fresh},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := datedSince(tc.have, tc.want); got != tc.expect {
-				t.Errorf("datedSince(%q, %q) = %q, want %q", tc.have, tc.want, got, tc.expect)
-			}
-		})
 	}
 }

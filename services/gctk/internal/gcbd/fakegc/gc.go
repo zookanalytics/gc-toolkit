@@ -465,22 +465,16 @@ func (c *Call) sling(s string, args []string) error {
 		if bead == "" {
 			return nil
 		}
-		route := !contains(c.dropsFor(bead), "gc.routed_to")
 		return c.rewrite(s, func(rows []*Object) error {
 			for _, o := range rows {
 				if !idIs(o, bead) {
 					continue
 				}
-				m, err := metadataOf(o)
+				m, err := metadataFor(o)
 				if err != nil {
 					return err
 				}
-				if route {
-					if m, err = metadataFor(o); err != nil {
-						return err
-					}
-					m.Set("gc.routed_to", target)
-				}
+				m.Set("gc.routed_to", target)
 				exec, root := get(m, "gc.execution_routed_to"), get(m, "gc.root_bead_id")
 				if Truthy(exec) && notEmpty(exec) && !(Truthy(root) && notEmpty(root)) {
 					m.Set("gc.execution_routed_to", "")
@@ -505,7 +499,6 @@ func (c *Call) sling(s string, args []string) error {
 	if bead == "" {
 		return nil
 	}
-	stamp := !contains(c.dropsFor(bead), "gc.execution_routed_to")
 	return c.rewrite(s, func(rows []*Object) error {
 		for _, o := range rows {
 			if !idIs(o, bead) {
@@ -514,13 +507,11 @@ func (c *Call) sling(s string, args []string) error {
 			if err := delMetadata(o, "gc.routed_to"); err != nil {
 				return err
 			}
-			if stamp {
-				m, err := metadataFor(o)
-				if err != nil {
-					return err
-				}
-				m.Set("gc.execution_routed_to", target)
+			m, err := metadataFor(o)
+			if err != nil {
+				return err
 			}
+			m.Set("gc.execution_routed_to", target)
 			o.Set("poured_priority", orDefault(get(o, "priority"), Number("2")))
 		}
 		return nil

@@ -1039,27 +1039,6 @@ func (c *Call) create(s, d string, args []string) error {
 		return err
 	}
 	id := fmt.Sprintf("new-%d", len(rows)+1)
-	var drop []string
-	for _, pair := range regexp.MustCompile(`[ \t\n]+`).Split(c.getenv("STUB_DROP_KEYS"), -1) {
-		if strings.HasPrefix(pair, id+":") {
-			drop = strings.Split(pair[len(id)+1:], ",")
-			if pair[len(id)+1:] == "" {
-				drop = nil
-			}
-		}
-	}
-	if mo, ok := m.(*Object); ok {
-		kept := NewObject()
-		for _, k := range mo.Keys() {
-			if !contains(drop, k) {
-				kept.Set(k, get(mo, k))
-			}
-		}
-		m = kept
-	}
-	if contains(drop, "status") {
-		status = "open"
-	}
 	for _, spec := range specs {
 		_, target, _ := strings.Cut(spec, ":")
 		if !strings.Contains(spec, ":") {

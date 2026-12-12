@@ -4,13 +4,8 @@
 # listed here is not pack state (docs/component-model.md §2-§3).
 
 [gates]
-# check_set: a comma list of check names an anchor may carry. Nothing writes or
-# reads it: a review run's triage picks the checks each head needs.
-# Approval is a UNIVERSAL merge rule, not a check_set member: the landing
-# order's evaluator (services/gctk/pr) merges a PR only on a standing APPROVED
-# review from an account that can push to the repository. No check_set token
-# arms or opts out of it; GitHub branch protection is an extra layer, not the
-# authority. Declaration only, like the rest of this section.
+# The approval rule every PR merges under. The landing order's evaluator
+# (services/gctk/pr) applies it, and nothing reads approval_rule.
 approval_rule = "universal-nonself-standing"
 
 # The hold markers: the metadata a live bead carries to say it is not moving.
@@ -68,8 +63,8 @@ terminal_wait_type = "gate"
 # things a reader needs and only two of which the value shows: what WRITES it,
 # what READS it, what its ABSENCE means, how it is CLEARED, and its value TYPE.
 # Prose is spent where a reader cannot recover those from the group and the
-# sections above; a key whose mechanics already sit in [gates] or [holds] is
-# defined there and only registered here.
+# sections above; a key whose mechanics already sit in [holds] is defined there
+# and only registered here.
 #
 # Four field-vocabulary rules the whole registry rests on, each settled against
 # the code that reads it:
@@ -278,7 +273,11 @@ keys = [
   "review_pool", "source_review_bead", "source_ruling_bead", "source_review", "task_kind",
   "fix_target_pool", "wedge_seen_root",
 ]
-# check_set carries its mechanics in [gates] above.
+# check_set — RETIRED. The comma list of checks an anchor of the old review
+#   path declared, each a review lane its PR owed before it merged. That path
+#   stamped a default on an anchor that carried no list, and `none` or `off`
+#   opted an anchor out of every lane. Nothing writes or reads it: a review
+#   run's triage picks the checks each head needs.
 #
 # withdraw_head — the head a withdrawal of a PR's approvals names, on a PR the
 #   pending record holds, is the pr domain's key, declared in services/gctk/pr

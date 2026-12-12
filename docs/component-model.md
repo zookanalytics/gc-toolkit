@@ -40,7 +40,7 @@ in the discard list below it.
 |---|---|---|
 | **Bead** | one durable row: id, status, assignee, metadata, notes | state lives in agent context and dies with the session |
 | **Graph edge** | typed relation between two beads (`blocks`, `parent-child`, `tracks`, …) | a wait becomes a sentence, and nothing can re-evaluate a sentence |
-| **Anchor** | the single open bead that owns a PR and carries its checks | N claimants on one PR ⇒ the weakest check-set decides the merge |
+| **Anchor** | the single open bead that owns a PR and carries its checks | the weakest review result among N beads claiming one PR decides the merge |
 | **Convoy** | Gas City's status grouping: a bead whose `tracks` edges name a batch, and the input every graph.v2 run is poured over. It carries no branch: an integration effort reaches main through its landing bead, an ordinary bead | a run's steps cannot derive the bead they work, and a batch cannot be followed as one unit |
 | **Formula + step bead** | a workflow materialised as beads | a crashed session resumes by reconstructing intent from prose |
 | **Review run + lane** | the checks a PR's head needs, run as the lanes of one review run per head (`mol-pr-review`), attached to the bead that owns the PR. Triage picks the lanes at each head, and the run records its result for the head and the target in `review_results`, the one review fact the evaluator reads. [state-machine.md](state-machine.md#checks) owns the vocabulary. | merges depend on whoever remembers to look |
@@ -147,10 +147,9 @@ The edge answers for the closed children only in a store marked joined.
 `--mark` records the store joined (`anchor_edges.joined` in `gc bd kv`) after a
 run that found no child missing its edge. A store without the mark reads its
 closed children by `anchor_bead` too. `assets/scripts/bd-lib.sh` holds the read
-(`bd_anchor_children`) and both writes. A child is created joined to its
-anchor, the edge riding the create (`bd_create_child`), and an existing bead is
-joined before `anchor_bead` is stamped on it (`bd_anchor_link`), so a marked
-store stays joined. `related` holds nothing: it gates neither `bd ready` nor a
+(`bd_anchor_children`) and the backfill's joins (`bd_anchor_backfill`). No pack
+writer files a child (the `anchor_bead` entry in `lifecycle/lifecycle.toml`),
+so a marked store stays joined. `related` holds nothing: it gates neither `bd ready` nor a
 close, and the merge hold stays on the `blocks` edges read down from the
 anchor.
 
