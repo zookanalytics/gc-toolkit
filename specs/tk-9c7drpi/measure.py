@@ -8,10 +8,12 @@
 
 The stages are form1, form2, p3 and level. Every call goes through call.sh, and every run lives under
 $BRIEF_TEST_RUNS (default $TMPDIR/brief-test-runs), so a stage can be run again and only its missing runs are made.
+A run whose prompt or system prompt changed is made again whole, with its grades, which live inside it. run, check
+and score exit 1 when any of their runs has no result, and score then prints no table.
 The arms come from git: main is the converse render at the base, and the brief arms are the render in this tree,
 with and without the need line.
 """
-import argparse, concurrent.futures, hashlib, json, os, re, statistics, subprocess, sys
+import argparse, concurrent.futures, hashlib, json, os, re, shutil, statistics, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -108,20 +110,21 @@ def result(d):
 
 
 def put(d, prompt, system=""):
-    """Writes a run's prompt, and drops a result made from another prompt or system prompt."""
-    os.makedirs(d, exist_ok=True)
+    """Writes a run's prompt. A run made from another prompt or system prompt is removed whole first: its result,
+    the files its call left and its grades."""
     stamp = hashlib.sha256((prompt + "\0" + (open(system).read() if system else "")).encode()).hexdigest()
     sp = os.path.join(d, "inputs.sha256")
-    if not os.path.exists(sp) or open(sp).read().strip() != stamp:
-        open(os.path.join(d, "prompt.md"), "w").write(prompt)
-        open(sp, "w").write(stamp + "\n")
-        o = os.path.join(d, "out.json")
-        if os.path.exists(o):
-            os.remove(o)
+    if os.path.exists(sp) and open(sp).read().strip() == stamp:
+        return
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    open(os.path.join(d, "prompt.md"), "w").write(prompt)
+    open(sp, "w").write(stamp + "\n")
 
 
 def call_all(jobs, parallel):
-    """jobs: (writer, dir, system file or ""). Runs the missing ones through call.sh, and returns the failures."""
+    """jobs: (writer, dir, system file or ""). Runs the missing ones through call.sh, and returns the runs that still
+    have no result."""
     todo = [j for j in jobs if not result(j[1])]
     print(f"  {len(jobs)} runs, {len(todo)} to make", flush=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=parallel) as ex:
@@ -197,7 +200,8 @@ def check(parallel):
                     put(d, grade_prompt(q, text, ctx))
                     jobs.append((GRADER, d, ""))
                     plan.append((q, pair, side, d))
-    call_all(jobs, parallel)
+    if call_all(jobs, parallel):
+        sys.exit("check: a grade has no result, so the checks are not printed")
     print("\n| Question | Pair | Corrected: good answers | Accepted: good answers | Holds |\n|---|---|---|---|---|")
     seen = {}
     for q, pair, side, d in plan:
@@ -228,7 +232,7 @@ def run(stage, writers, arm_names, parallel, only=None):
                     put(d, CASES[case]["prompt"], paths[w][arm])
                     gen.append((w, d, paths[w][arm]))
     print(f"{stage}: writing, {', '.join(TAG[w] for w in writers)}; arms {', '.join(arm_names)}")
-    call_all(gen, parallel)
+    failed = call_all(gen, parallel)
     grades = []
     for w, d, _ in gen:
         case = d.split(os.sep)[-3]
@@ -238,11 +242,13 @@ def run(stage, writers, arm_names, parallel, only=None):
         for q in stage_questions(stage):
             if case not in q["cases"]:
                 continue
-            g = os.path.join(RUNS, "grade", q["id"], *d.split(os.sep)[-3:])
+            g = os.path.join(d, "grade", q["id"])
             put(g, grade_prompt(q, text, CASES[case]))
             grades.append((GRADER, g, ""))
     print(f"{stage}: grading")
-    call_all(grades, parallel)
+    failed += call_all(grades, parallel)
+    if failed:
+        sys.exit(f"{stage}: {len(failed)} runs have no result")
 
 
 # ---- the tables ----
@@ -261,29 +267,42 @@ def ask_at(msg, ask):
 
 
 def rows(stage):
-    out = []
+    """(rows, missing): one row per measure of each graded run of the stage, and each of its runs or grades that
+    has no result."""
+    out, missing = [], []
     for q in stage_questions(stage):
         for case in q["cases"]:
-            base = os.path.join(RUNS, "grade", q["id"], case)
+            base = os.path.join(RUNS, "gen", case)
             if not os.path.isdir(base):
                 continue
             for wt in sorted(os.listdir(base)):
                 for run_dir in sorted(os.listdir(os.path.join(base, wt))):
                     arm, r = run_dir.rsplit("-r", 1)
-                    text = result(os.path.join(RUNS, "gen", case, wt, run_dir))
-                    j = parse(result(os.path.join(base, wt, run_dir)))
+                    d = os.path.join(base, wt, run_dir)
+                    g = os.path.join(d, "grade", q["id"])
+                    text, graded = result(d), result(g)
+                    if not text or not graded:
+                        missing.append(g if text else d)
+                        continue
+                    j = parse(graded)
                     for m in q["measures"]:
                         out.append(dict(stage=stage, question=q["id"], case=case, writer=wt, arm=arm, run=int(r),
                                         measure=m["name"], answer=j.get(m["key"]), good=j.get(m["key"]) == m["good"],
                                         unknown=len(j.get("unknown_words") or []) if j else None,
                                         words=len(text.split()), ask_at=ask_at(text, j.get("ask_start"))))
-    return out
+    return out, missing
 
 
 def score(stages, tsv):
+    found = {stage: rows(stage) for stage in stages}
+    missing = [d for _, m in found.values() for d in m]
+    if missing:
+        for d in missing:
+            print(f"  NO RESULT {d}")
+        sys.exit(f"score: {len(missing)} runs have no result, so no table is printed")
     allrows = []
     for stage in stages:
-        rs = rows(stage)
+        rs = found[stage][0]
         allrows += rs
         if not rs:
             continue
