@@ -27,8 +27,8 @@ without the fix it promised.
    left to do, or the record a store-only exit names finishes the bead. A
    close is only as good as the check behind it.
 3. **Close only when fully confident; otherwise ask the operator.** Confident
-   that there is nothing to do: close the subject with `gc.work_outcome=no-op`
-   and a note recording what you checked. Any doubt — the premise does not
+   that there is nothing to do: close the subject with `gc.work_outcome=no-op`,
+   with what you checked in its comment thread. Any doubt — the premise does not
    hold, there is real work, or the call is the operator's — leaves the bead
    OPEN and files a human gate on it. This workflow is authorized to close the
    SUBJECT, which is the one bead it closes, and only on its own confident

@@ -18,8 +18,9 @@ one of these places:
   is removed soon after the session ends or once it sits a day untouched, and a
   returning session may need `mkdir -p` first.
 - A file a later session of the same bead needs, such as a build env file or a
-  harness, goes in `~/.cache/<bead-id>/`, and what a reader of the bead needs,
-  such as a plan, goes in its notes.
+  harness, goes in `~/.cache/<bead-id>/`. An account a later reader of the bead
+  needs, such as a plan, goes in its comment thread
+  (`gc bd comment <bead> --file <file>`).
 
 Keep build artifacts and whole-store bead dumps out of scratch: reference a
 binary at its build path, and ask for the narrow `gc bd list` rather than
