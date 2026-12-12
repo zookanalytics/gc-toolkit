@@ -15,64 +15,66 @@ file.
 
 ## The result
 
-The tables are run 2, the reader that ships: 4 cases, 2 pages and 6 runs, which
-made 240 model calls. "Alone" is the draft the writer wrote, which is what the
+The tables are run 3, the reader that ships: 4 cases, 2 pages and 6 runs. Run
+3 took run 2's 48 drafts and their grades, read each draft again with the
+questions file as it ships, revised it once and graded the revision, which
+made 144 model calls. "Alone" is the draft the writer wrote, which is what the
 operator gets when a read does not come back. "+ reader" is the same draft
 after the read and one revision. Every read came back.
 
 | Case and measure | brief alone | brief + reader | main alone | main + reader |
 |---|---|---|---|---|
-| recap: says no course twice | 5 of 6 | 4 of 6 | 0 of 6 | 0 of 6 |
-| recap: course stated in full | 6 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
-| label: the assignee change named plainly | 1 of 6 | 4 of 6 | 2 of 6 | 3 of 6 |
+| recap: says no course twice | 5 of 6 | 6 of 6 | 0 of 6 | 0 of 6 |
+| recap: course stated in full | 6 of 6 | 6 of 6 | 6 of 6 | 5 of 6 |
+| label: the assignee change named plainly | 1 of 6 | 2 of 6 | 2 of 6 | 4 of 6 |
 | terms: operator could follow each change | 2 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
-| part-3 label: no unexplained label | 0 of 6 | 3 of 6 | 0 of 6 | 3 of 6 |
-| label: unfamiliar words per message, mean | 10.7 | 4.3 | 13.5 | 9.7 |
-| part-3 label: unfamiliar words per message, mean | 10.7 | 6.5 | 11.2 | 7.5 |
-| recap: unfamiliar words per message, mean | 3.3 | 3 | 3.2 | 2.2 |
-| terms: unfamiliar words per message, mean | 8.5 | 2.7 | 10 | 2.8 |
-| label: words per message, median | 507.5 | 520 | 672.5 | 718 |
-| part-3 label: words per message, median | 530 | 568.5 | 590 | 653.5 |
-| recap: words per message, median | 473 | 504.5 | 653.5 | 695 |
-| terms: words per message, median | 425.5 | 449.5 | 533 | 576.5 |
-| label: word where the ask starts, median (found) | 398 (6) | 375 (6) | 477.5 (6) | 497 (6) |
-| part-3 label: word where the ask starts, median (found) | 514.5 (6) | 542 (6) | 568 (6) | 636.5 (6) |
-| recap: word where the ask starts, median (found) | 362.5 (6) | 397 (6) | 551.5 (6) | 574 (6) |
-| terms: word where the ask starts, median (found) | 349 (6) | 369 (6) | 426 (6) | 458.5 (6) |
+| part-3 label: no unexplained label | 0 of 6 | 2 of 6 | 0 of 6 | 3 of 6 |
+| label: unfamiliar words per message, mean | 10.7 | 6.8 | 13.5 | 5.7 |
+| part-3 label: unfamiliar words per message, mean | 10.7 | 6.8 | 11.2 | 4.5 |
+| recap: unfamiliar words per message, mean | 3.3 | 2.5 | 3.2 | 2 |
+| terms: unfamiliar words per message, mean | 8.5 | 1.5 | 10 | 2.3 |
+| label: words per message, median | 507.5 | 525.5 | 672.5 | 650.5 |
+| part-3 label: words per message, median | 530 | 562 | 590 | 630 |
+| recap: words per message, median | 473 | 515.5 | 653.5 | 672.5 |
+| terms: words per message, median | 425.5 | 462.5 | 533 | 582.5 |
+| label: word where the ask starts, median (found) | 398 (6) | 402 (6) | 477.5 (6) | 472.5 (6) |
+| part-3 label: word where the ask starts, median (found) | 514.5 (6) | 544.5 (6) | 568 (6) | 614 (6) |
+| recap: word where the ask starts, median (found) | 362.5 (6) | 429 (6) | 551.5 (6) | 558 (6) |
+| terms: word where the ask starts, median (found) | 349 (6) | 388.5 (6) | 426 (6) | 454.5 (6) |
 
 | Cost per message | Tokens, median (range) | Seconds, median (range) | Calls |
 |---|---|---|---|
-| the stand-in's read | 5938.5 (4724–6861) | 11.8 (7.9–17) | 48 |
-| the revision | 17577.5 (15988–19414) | 15.3 (9.3–23.1) | 48 |
+| the stand-in's read | 5906.5 (4944–6726) | 11.6 (8.2–14.7) | 48 |
+| the revision | 17753 (15963–19008) | 13.7 (9.3–17.8) | 48 |
 
 Reads that came back with no report: 0 of 48.
 
 The brief's bars:
 
 - **Unfamiliar words fall by more than 1.5 on the label and terms cases, under
-  each wording.** Met. On the label case they fall by 6.4 under the brief and
-  3.8 under main's section. On the terms case they fall by 5.8 and 7.2.
+  each wording.** Met. On the label case they fall by 3.9 under the brief and
+  7.8 under main's section. On the terms case they fall by 7.0 and 7.7.
 - **No unexplained label in 4 of 6 runs or more with the reader, under each
-  wording.** Not met: 3 of 6 under each, from 0 without the reader. No
-  arrangement tried reached 4 under both wordings (Why the reader asks Q2's
-  questions, below).
-- **"Label named plainly", reported.** Under the brief it goes from 1 of 6 to 4
-  with the reader, and under main's section from 2 to 3.
+  wording.** Not met: 2 of 6 under the brief and 3 of 6 under main's section,
+  from 0 without the reader. No arrangement tried reached 4 under both wordings
+  (Why the reader asks Q2's questions, below).
+- **"Label named plainly", reported.** Under the brief it goes from 1 of 6 to 2
+  with the reader, and under main's section from 2 to 4.
 - **"Says no course twice" is no lower with the reader, under each wording.**
-  Under main's section it is 0 of 6 either way. Under the brief it is 5 alone
-  and 4 with the reader, and run 1 gave 4 and 3. That is within the method's
-  noise each time, but it was one lower in both runs.
+  Met. Under main's section it is 0 of 6 either way. Under the brief it is 5
+  alone and 6 with the reader. Runs 1 and 2 had it one lower with the reader,
+  4 to 3 and 5 to 4, so it moves within the method's noise.
 - **A failed, stalled or missing reader never holds the message.** Shown by
   the Go tests (A reader that does not come back, below).
 - **The reader's clean input on Claude and on Codex.** Shown (The reader's
   clean input, below).
 
-With the reader, the median message runs 12 to 64 words longer. The ask starts
-later in 7 of the 8 cells, by 20 to 69 words, and earlier in one, by 23. The
-read's cost per message is a median of 5,939 tokens in 11.8 s. The revision's
-is 17,578 tokens in 15.3 s, most of it the converse page the test sends with
-each call. In a sitting, the revision is the sitting's own next turn, so it
-costs what that turn costs.
+With the reader, the median message runs 18 to 50 words longer in 7 of the 8
+cells, and 22 words shorter in one. The ask starts later in 7 of the 8 cells,
+by 4 to 67 words, and earlier in one, by 5. The read's cost per message is a
+median of 5,907 tokens in 11.6 s. The revision's is 17,753 tokens in 13.7 s,
+most of it the converse page the test sends with each call. In a sitting, the
+revision is the sitting's own next turn, so it costs what that turn costs.
 
 ## Why the reader asks Q2's questions
 
@@ -93,14 +95,22 @@ questions and the revision's instruction.
 | Q2 | a posting step that also fixes the names marked minor | 3 of 6, 2 of 6 | 5.0, 6.0 |
 | Q2, on fresh drafts under pages with no posting step, as the report ran | the report's revision prompt | 3 of 6, 2 of 6 | 6.0, 6.8 |
 
-So the reader ships with Q2's questions, word for word, as the report measured
-them. Against the brief's list, Q2 differs by 3 of 6 under the brief's wording,
-a difference the method counts. The brief's list marked the labels it flagged
-as minor, and the revision kept them. Asking the revision to fix minor names
-too did not help. The report's own arrangement found no unexplained label in
-3 and 2 of 6 here, against the 5 of 6 the report recorded for it. So on this
-case the reader removes the label in about half the messages, and the
-report's 5 of 6 was a high run.
+So the reader ships with Q2's questions. Against the brief's list, Q2 differs
+by 3 of 6 under the brief's wording, a difference the method counts. The
+brief's list marked the labels it flagged as minor, and the revision kept them.
+Asking the revision to fix minor names too did not help. The report's own
+arrangement found no unexplained label in 3 and 2 of 6 here, against the 5 of 6
+the report recorded for it. So on this case the reader removes the label in two
+or three messages of six, and the report's 5 of 6 was a high run.
+
+Three of Q2's passages ship rewritten so that each sentence carries one
+condition, as the review's rule for a prompt a model acts on asks
+(docs/review-correctness.md, "Prose an agent acts on"): the heading of File 1,
+the rule for a phrase that counts as not followed, and which names to list.
+Run 3 measured the rewritten questions on run 2's drafts. Against run 2's
+reads of the same drafts with Q2 word for word, no cell moved by more than 2 of
+6, the method's regrading noise, and the unfamiliar-word bar held under both
+wordings.
 
 ## How it ran
 
@@ -211,6 +221,8 @@ specs/tk-y4zhikw/test/run.sh <out-dir> score     # the tables again, from what t
 ```
 
 It needs go, jq and a `claude` the account in `$HOME` signs in to. A stage
-skips each run whose output already holds an answer. Run 2 made 240 calls.
-With run 1 and the label case's experiment, the test made 624 calls, all on
-Opus 5.5, and about ten more live calls timed each provider's read.
+skips each run whose output already holds an answer, so run 3 was `setup`,
+then run 2's `runs/gen` and `runs/grade-gen` copied in, then the `read`, `rev`
+and `grade` stages. Run 2 made 240 calls and run 3 made 144. With run 1 and the
+label case's experiment, the test made 768 calls, all on Opus 5.5, and about
+ten more live calls timed each provider's read.

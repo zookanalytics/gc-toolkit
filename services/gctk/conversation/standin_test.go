@@ -61,6 +61,7 @@ func TestStandInSeesOnlyTheTurnsAndTheMessage(t *testing.T) {
 	}
 	prompt := turns[0].Prompt
 	for _, want := range []string{
+		"File 1 — what this person typed earlier in this conversation:\n<file_1>",
 		"Operator's earlier typed turns in this conversation: 2 turn(s)",
 		"[turn 1]\nwhat's left on the review?",
 		"[turn 2]\nand is it safe\nto merge today?",
@@ -70,7 +71,7 @@ func TestStandInSeesOnlyTheTurnsAndTheMessage(t *testing.T) {
 			t.Errorf("the prompt lacks %q:\n%s", want, prompt)
 		}
 	}
-	if strings.Contains(prompt, "Opening ask") {
+	if strings.Contains(prompt, "Opening ask") || strings.Contains(prompt, "the request that opened") {
 		t.Errorf("the prompt names the opening ask though the operator typed turns:\n%s", prompt)
 	}
 	file := strings.Split(packQuestions(t), "\n")
@@ -79,6 +80,7 @@ func TestStandInSeesOnlyTheTurnsAndTheMessage(t *testing.T) {
 		switch {
 		case line == "", slices.Contains(input, line), slices.Contains(file, line),
 			line == "[turn 1]", line == "[turn 2]",
+			line == "File 1 — what this person typed earlier in this conversation:",
 			strings.HasPrefix(line, "Operator's earlier typed turns in this conversation: 2 turn(s)"),
 			strings.HasPrefix(line, "<file_1>"):
 		default:
@@ -96,7 +98,9 @@ func TestStandInSeesTheOpeningAskWhenTheOperatorTypedNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	prompt := claude.Turns()[0].Prompt
-	if !strings.Contains(prompt, "Opening ask: the operator had typed nothing") ||
+	if !strings.Contains(prompt, "File 1 — the request that opened this conversation:\n<file_1>") ||
+		strings.Contains(prompt, "what this person typed earlier") ||
+		!strings.Contains(prompt, "Opening ask: the operator had typed nothing") ||
 		!strings.Contains(prompt, "\n\nDecide how the widget ships.\n</file_1>") {
 		t.Errorf("the prompt does not carry the opening ask as File 1:\n%s", prompt)
 	}
