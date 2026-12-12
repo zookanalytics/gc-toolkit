@@ -85,6 +85,16 @@ func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
 // directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
 func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
 
+// InRig reports whether a rig's store holds id, and not the city's own
+// ([gcbd.Client.InRig]), with the client pinned to db when db is set.
+func InRig(db, id string) (rig, ok bool, err error) {
+	c := gcbd.New()
+	if db != "" {
+		c = c.In(db)
+	}
+	return c.InRig(id)
+}
+
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
 		routed, err := c.Route(ids...)
@@ -551,6 +561,19 @@ func (l *Ledger) ResolveGate(id, reason string) error {
 		return landed("the answer on "+id, out, err)
 	}
 	return nil
+}
+
+// CreateGate files a gate of type typ titled title, whose await id is awaitID
+// and which blocks the bead blocks, as one `gc bd gate create`, and returns the
+// gate's id. bd writes the gate and then the blocked bead's edge onto it, so a
+// create that stops between the two leaves a gate that nothing waits on, and an
+// error may still have filed the gate.
+func (l *Ledger) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	id, err := l.store.CreateGate(typ, awaitID, blocks, title)
+	if err != nil {
+		return "", fmt.Errorf("ledger: the %s gate on %s for %s did not file: %w", typ, awaitID, blocks, err)
+	}
+	return id, nil
 }
 
 // Reopen opens the closed bead id again with reason, as one `gc bd reopen`,

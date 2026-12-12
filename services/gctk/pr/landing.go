@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/gate"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -254,7 +255,10 @@ func (e *RefusedClose) Error() string { return e.Why }
 // the refinery its turn for each changed head the run
 // hands it that it can take. Labels keeps the labels of each PR the store's
 // live beads own equal to the ones the store derives, and a run writes none
-// when it is nil. Wait bounds how long a writer waits for the lock, and Yield
+// when it is nil. Status reads a PR's own status, at which a stay's gate on its
+// bead resolves (gates.go), and a run resolves no such gate on a PR, and
+// requests no merge of one a gate names, when it is nil. Wait bounds how long
+// a writer waits for the lock, and Yield
 // is how long a run lets the lock stand free between two acts, so a writer
 // waiting for it takes it. Shuffle orders the acts a run takes, at random when
 // nil. Now is the clock a write's stamp and a run's window read, the system's
@@ -277,6 +281,7 @@ type Landing struct {
 	Audit               Audit
 	Wake                Waker
 	Labels              Labels
+	Status              Status
 	Now                 func() time.Time
 	Wait                time.Duration
 	Yield               time.Duration
@@ -420,6 +425,12 @@ const (
 	ActAssigned = "assigned"
 	// ActSettled: no further run is owed, and the run cleared the marker.
 	ActSettled = "settled"
+	// ActResolved: a stay's gate is resolved: an open gctk:needs-review gate
+	// named the bead, whose PR read needs-review or merging in its own right,
+	// and the run put the hold of each conversation waiting on it on the PR
+	// and resolved the gate, requesting nothing else of the PR; or the gate's
+	// work had closed, and the run resolved the gate.
+	ActResolved = "resolved"
 	// ActTaken: the read saved on the bead held posts that are feedback the
 	// city has not taken, and the run filed the ask of each, or found the one
 	// filed before, marked each post with the city's EYES, and had the one-PR
@@ -519,6 +530,7 @@ func (l Landing) Reconcile(o Options, report func(RunOutcome)) error {
 	writes := map[string]labelWrite{}
 	takes := map[string]takeOf{}
 	reds := map[string]redOf{}
+	resolves := map[string]gate.Gate{}
 	for _, p := range plans {
 		switch {
 		case p.write != nil:
@@ -527,6 +539,8 @@ func (l Landing) Reconcile(o Options, report func(RunOutcome)) error {
 			takes[p.id] = *p.take
 		case p.red != nil:
 			reds[p.id] = *p.red
+		case p.resolve != nil:
+			resolves[p.id] = *p.resolve
 		case !p.due:
 			tally(p.out)
 			continue
@@ -556,6 +570,11 @@ func (l Landing) Reconcile(o Options, report func(RunOutcome)) error {
 						"the run started no act past its %s, so the next run decides %s", o.Window, r.of())})
 					continue
 				}
+				if g, ok := resolves[left]; ok {
+					report(RunOutcome{Bead: g.ID, Action: ActLeft, Detail: fmt.Sprintf(
+						"the run started no act past its %s, so the next run resolves the gate of %s, which has closed", o.Window, g.Work)})
+					continue
+				}
 				report(RunOutcome{Bead: left, Action: ActLeft,
 					Detail: fmt.Sprintf("the run started no act past its %s, so the next run acts on the record", o.Window)})
 			}
@@ -577,6 +596,13 @@ func (l Landing) Reconcile(o Options, report func(RunOutcome)) error {
 		}
 		if r, ok := reds[id]; ok {
 			tally(u.red(r, o.Stop))
+			if l.Yield > 0 && i < len(acts)-1 {
+				time.Sleep(l.Yield)
+			}
+			continue
+		}
+		if g, ok := resolves[id]; ok {
+			tally(u.resolveClosed(g, o.Stop))
 			if l.Yield > 0 && i < len(acts)-1 {
 				time.Sleep(l.Yield)
 			}
@@ -880,16 +906,18 @@ type act func(ctx context.Context, c carriedOut) RunOutcome
 // planned under its URL, with write holding the write, a PR that owes a take is
 // planned under its bead's id with the word take before it, with take holding
 // the take, and a PR whose red checks or conflict owe an act under its bead's
-// id with the word red before it, with red holding the act.
+// id with the word red before it, with red holding the act. A gate whose work
+// has closed is planned under its id, with resolve holding the gate.
 type plan struct {
-	id     string
-	out    RunOutcome
-	act    act
-	reread bool
-	due    bool
-	write  *labelWrite
-	take   *takeOf
-	red    *redOf
+	id      string
+	out     RunOutcome
+	act     act
+	reread  bool
+	due     bool
+	write   *labelWrite
+	take    *takeOf
+	red     *redOf
+	resolve *gate.Gate
 }
 
 func none(s state, action, detail string) plan {
@@ -942,7 +970,7 @@ func (u *run) plan() ([]plan, error) {
 	}
 	if !every {
 		if len(ruled) == 0 {
-			return u.ownedPlans(pass, nil)
+			return u.ownedPlans(pass, u.gateCloses(pass))
 		}
 		if _, err := pass.Find(ledger.Every()); err != nil {
 			return nil, err
@@ -1038,6 +1066,7 @@ func (u *run) plan() ([]plan, error) {
 		}
 		out = append(out, writes...)
 	}
+	out = append(out, u.gateCloses(pass)...)
 	slices.SortFunc(out, func(a, b plan) int { return strings.Compare(a.id, b.id) })
 	return out, nil
 }
@@ -1778,6 +1807,9 @@ func (u *run) decideAtHead(s state, f seen) plan {
 	if err != nil {
 		return none(s, ActRetry, "the evaluator's read of the store did not answer; the next run decides again: "+err.Error())
 	}
+	if owed, ok := u.decideGates(s, f, ans); ok {
+		return owed
+	}
 	if !ans.Ready {
 		if i := slices.IndexFunc(ans.Conditions, func(c Condition) bool { return c.Kind == KindGitHubUnread }); i >= 0 {
 			return u.withCarry(s, f, none(s, ActChecked, ans.Conditions[i].Detail+"; the record waits for the PR "+
@@ -1826,6 +1858,16 @@ func (u *run) merge(ctx context.Context, s state, f seen, ans Answer, c carriedO
 	// it, not taken from the PR's title, which the refinery sets from the bead
 	// only when it publishes the PR. An enqueue takes no subject.
 	subject := Subject(s.id, now.Title(), now.IssueType(), f.pr.Number)
+	// A stay's gate is no edge of the bead's, so the read above does not see one
+	// filed during the act: the store's open gates are listed again here.
+	switch gates, err := openGates(u.Ledger, s.id); {
+	case err != nil:
+		return RunOutcome{Bead: s.id, Action: ActRetry, Detail: withNote("the store's open gates did not read again before the merge "+
+			"request; the next run decides again: "+err.Error(), c.note)}
+	case len(gates) > 0:
+		return RunOutcome{Bead: s.id, Action: ActChecked, Detail: withNote(fmt.Sprintf("the gate %s, filed during the act, names "+
+			"the bead, so no merge is requested; the next run puts the hold on and resolves it", gates[0].ID), c.note)}
+	}
 	hub := u.Hub(ctx, f.host)
 	method, ask := "merge", func() error { return hub.MergePullRequest(f.pr.ID, ans.Head, subject) }
 	under := fmt.Sprintf(", under the subject %q", subject)

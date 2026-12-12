@@ -382,7 +382,7 @@ no warrant.
   - In `gastownhall/beads`, an update that would close a bead with an open
     child or a live direct blocker returns `CloseOpenChildrenError` or
     `ErrCloseBlocked` to its caller unless it forces the close policy
-    (`issueops/issueops.go` 573-578). bd's human gate
+    (`issueops/issueops.go` 585-590). bd's human gate
     (`bd gate create --type human`, `cmd/bd/gate.go` 1952) is the primitive the
     exception's gate composes.
   - A search of `gastownhall/gascity` and `gastownhall/beads` for a refused
@@ -390,9 +390,9 @@ no warrant.
     in Gas City handles a refusal inside the closes Gas City makes itself, such
     as the autoclose sweep's retry of a convoy, wisp or molecule autoclose
     (`cmd/gc/autoclose_sweep.go` 21-22).
-- **Verified.** 2026-11-26, at `gastownhall/gascity-packs` main 44b9db7168f6,
-  `gastownhall/beads` main 786241099046 and `gastownhall/gascity` main
-  74819cdc9d36.
+- **Verified.** 2026-12-12, at `gastownhall/gascity-packs` main 003b0da0707a,
+  `gastownhall/beads` main 3a6b78c257c0 and `gastownhall/gascity` main
+  16499ebb1b26.
 - **Retires when.** Gas Town's `pr-merge-reconcile` escalates a close it cannot
   make. The exception then moves onto what Gas Town records.
 
@@ -421,8 +421,11 @@ no warrant.
   read the conversation again through `RefreshConversation` in `refresh.go`),
   decides each owned PR's red checks and conflict from its checks, its merge
   state and its conversation (`redPlans`, `redOn` and `decideRed` in
-  `services/gctk/pr/redchecks.go`), and compares each owned PR's saved labels with the ones the store derives (`labelPlans` in
-  `services/gctk/pr/labels.go`), and the PR watch itself, which compares a
+  `services/gctk/pr/redchecks.go`), compares each owned PR's saved labels with
+  the ones the store derives (`labelPlans` in `services/gctk/pr/labels.go`),
+  and reads a PR's own status for a stay's gate (`decideGates` in
+  `services/gctk/pr/gates.go`, through `PROwn` in
+  `services/gctk/listing/pr.go`), and the PR watch itself, which compares a
   PR's signs with the ones each part keeps (`moved` in
   `services/gctk/pr/saved.go`), and the net's full read with each part's facts
   (`differs` there).
@@ -483,9 +486,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-04, at `gastownhall/gascity` main 7d17f8fcd860,
-  `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  c9d5848a9f84.
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26,
+  `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
+  3a6b78c257c0.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -548,9 +551,9 @@ no warrant.
     reviews.
   - The search is the draft cycle and the withdrawal in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5, with
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, with
   the `gastown` pack it bundles at 66897e7132c9, and `gastownhall/gascity-packs`
-  main 44b9db7168f6.
+  main 003b0da0707a.
 - **Retires when.** Gas City dismisses a pull request's approvals given before
   a head, or keeps a write to GitHub that a later pass carries out. The
   withdrawal then moves onto that operation.
@@ -986,3 +989,52 @@ no warrant.
   the first reaction no longer needs a mark that a bead was handled. The sweep
   then reads that record, or nothing, and the key retires onto the notes with
   the rest of the headline.
+
+## The stay's gate
+
+- **Covers.** `services/gctk/gate`, the gate type `gctk:needs-review` it
+  defines, with the rule that the city closes a gate of it, the gate's filing
+  and its resolve. The verb that files it, `gctk gate create`
+  (`services/gctk/internal/cli/gate.go`), and its closer, the stay's step of
+  the landing order (`services/gctk/pr/gates.go`).
+- **Stands in for.** Gas City's session wait, `gc session wait <session>
+  --on-beads <ids> --note <text>`, as the promise that brings a staying
+  sitting back to its conversation once the work it sent comes back.
+- **Evidence.**
+  - The session wait cannot hold the promise. An attach that starts a sleeping
+    session cancels its waits. While the city's controller runs, such an
+    attach makes the wake `gc session wake` makes
+    (`attachOnceControllerStarts` in `cmd/gc/cmd_session.go`), and that wake
+    is the operator's override: it clears every blocker and cancels the
+    session's open waits (`EvWake` in `internal/session/disposition.go`, and
+    `wakeSessionFromBead`, which `Store.WakeSession` calls, in
+    `internal/session/wait_store.go`). A visit to a staying sitting that
+    sleeps is such an attach, and asks for no override. A fresh restart cancels
+    each wait registered before it as continuation-stale
+    (`WaitInfo.ContinuationStale` in `internal/session/waits.go`), so that a
+    wait armed for one conversation never reaches another, the thread a
+    restart opens. A sitting's promise belongs to its task, which its alias
+    keeps through a restart. A ready wait does not wake a session that slept
+    at the end of its idle window, since the idle latch lets through an
+    attach, assigned work, an explicit wake, routed demand, pool demand on a
+    non-interactive session and the min-active floor, and no ready wait
+    (`wakeDemandOverridesSleepSuppression` in `cmd/gc/session_reconciler.go`),
+    with no reason given for leaving it out. How often each would have cost a
+    stay in this city, and the fix at the source for each, are in the search
+    below.
+  - No gate resolves when a PR is left with only a person's part. bd's own
+    check evaluates `gh:run`, `gh:pr`, `timer` and `bead` gates, a `gh:pr` gate
+    only at the PR's merge (`evaluateGates` and `checkGHPR` in
+    `cmd/bd/gate.go`), and stores any other type unchecked (`buildGateIssue`).
+    Gas City's core sweep checks only timer and `gh` gates
+    (`internal/bootstrap/packs/core/assets/scripts/gate-sweep.sh`).
+  - The rest of the gate is native: a bd gate, filed with `bd gate create`,
+    whose await id names the work and whose blocked bead is the conversation,
+    which Gas City reads as ready work once the gate closes. The search is
+    [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+  `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
+- **Retires when.** Gas City's session wait keeps its promise through an
+  attach and a fresh restart, and wakes a session that slept at the end of its
+  idle window; or bd or Gas City ships a gate that resolves when a PR is left
+  with only a person's part. The stay then moves onto that primitive.
