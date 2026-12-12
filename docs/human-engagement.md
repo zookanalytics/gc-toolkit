@@ -802,24 +802,19 @@ values every later call sets and the skill to load next:
 | Entry | What the record shows | Next |
 |---|---|---|
 | `fresh` | A new claim, with no `staying:` line newest. | The premise re-check. |
-| `interrupted` | A restart, where the claim returns the conversation as an existing assignment: a `holding:` line newest means the hold stands, and none means nothing was held yet. A `no_work` drain over a conversation whose newest line is `holding:` is a hold that stands too. Or a stay that stopped short: its newest `staying:` line names no gate or work yet, or names work that is still out with no edge onto it, or the conversation is still claimed while what that line names is open. Or a claimed conversation with neither line that waits on an open stay's gate: the sitting promised its work and has not run the stay's call. | `converse-continue`, the premise re-check, or `converse-stay`. |
-| `waiting` | No ready work (a `no_work` drain), and the conversation open under the alias waits on what its newest `staying:` line names, as `gctk bead holds` reads it: the stay's gate, still open, or in the city's own store each bead of its work that is still out, through an edge. | `converse-stay`. |
-| `returned` | A claim whose newest `holding:` or `staying:` line is a `staying:` line that names the stay's gate, now closed, or in the city's own store work each bead of which has closed, with nothing left open that the conversation waits on. The entry's line gives the gate's close reason, and `WORK` is its await id. Or a restart on a claimed conversation with neither line whose stay's gate closed after its last recorded hand-back with no stay naming it: the work the sitting promised came back before it stayed. | `converse-stay`. |
+| `interrupted` | A restart, where the claim returns the conversation as an existing assignment: a `holding:` line newest means the hold stands, and none means nothing was held yet. A `no_work` drain over a conversation whose newest line is `holding:` is a hold that stands too. Or a stay that stopped short. | `converse-continue`, the premise re-check, or `converse-stay`. |
+| `waiting` | No ready work (a `no_work` drain), while the work a stay is for is still out. | `converse-stay`. |
+| `returned` | A claim once the work a stay is for is back. | `converse-stay`. |
 | `none` | No ready work (a `no_work` drain), and no conversation under the alias. | Drain. |
 | `stop` | A drain for a reason other than `no_work` and `claims_errored`, such as `drain_pending` or `stale_session`: Gas City is stopping the session and hands it no work, whatever the conversation's state. The entry prints what the hook wrote to stderr, which can name the acknowledgement to run. | Drain. Gas City refuses the acknowledgement while the session holds a claim it started and has not finished, as a conversation in progress under it is, and tells it to continue. So a sitting refused over its conversation goes on with it, and acknowledges the drain once the conversation is closed, back in the operator's queue or left to wait. |
 
-A read that fails, a listing that answers no list, a conversation assigned to
-the sitting with nothing holding it though the claim found no work, a claim
-served while its work still reads open, a drain with no reason and a claim of
-ready work that did not land (`claims_errored`) are each `unreadable`, and so
-are a conversation that waits on open work with no `staying:` line, unless it
-is claimed and that work is a stay's open gate, and a bead a `staying:` line
-names that does not read: the entry exits 1, and the sitting neither drains
-nor closes. The hold and the stay each write their line to the conversation's
-notes before the act it records, so the newest line names the act that began
-last, and a stay that stops anywhere reads as a stay, never as a hold that
-stands or a sitting that held nothing. `converse-hold` gives the hold's write,
-`converse-signoff.sh` makes the stay's writes (`--stay`), and
+`assets/scripts/converse-entry.sh` decides which entry a record reads as. A
+record it cannot read as one of them is `unreadable`, and the sitting neither
+drains nor closes. The hold and the stay each write their line to the
+conversation's notes before the act it records, so the newest line names the
+act that began last, and a stay that stops anywhere reads as a stay, never as a
+hold that stands or a sitting that held nothing. `converse-hold` gives the
+hold's write, `converse-signoff.sh` makes the stay's writes (`--stay`), and
 `converse-entry.sh` reads them. A return records its hold before it checks the
 work, so a restart after it reads the hold, and `converse-continue` sends a
 return whose check is not finished back to finish it. A conversation handed
@@ -1654,7 +1649,7 @@ as stale, and a ready wait does not wake a session that slept at the end of
 its idle window.
 
 **The return.** The sitting takes the return up when its entry reads
-`returned`, whose line gives the gate's close reason, in this order:
+`returned`, in this order:
 
 1. It records what the operator owes first, as a `holding:` line in one write
    guarded on the claim the entry took. The PR's merge is already held, and
