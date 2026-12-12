@@ -163,8 +163,8 @@ func TestTheFrontierNamesWhatHoldsTheBeadAndHowEachWaitStands(t *testing.T) {
 	}
 	waiter := read(t, s, "tk-w", false).Frontier
 	if waiter.Holds != "unjudged" || waiter.Verdict != "stuck" || len(waiter.Open) != 1 || !waiter.Open[0].Unjudged ||
-		waiter.Open[0].Advance != (standing.Advance{On: "tk-spawner", Why: "unread"}) {
-		t.Errorf("a waits-for wait reads %+v; want unjudged, stuck on itself, unread", waiter)
+		waiter.Open[0].Advance != (standing.Advance{On: "tk-spawner", Why: "unread"}) || waiter.Unread != "" {
+		t.Errorf("a waits-for wait reads %+v; want unjudged, stuck on itself, unread, and no failed read", waiter)
 	}
 	if shut := read(t, s, "tk-shut", false).Frontier; shut.Verdict != "ready" || shut.Unread != "" {
 		t.Errorf("a closed subject reads %+v; want ready", shut)
@@ -246,6 +246,47 @@ func TestChildrenWhoseStandingDoesNotReadSayWhy(t *testing.T) {
 	s.ReadyErr = nil
 	if r := read(t, s, "tk-e", false); r.Children.Unread != "" || r.Unread() {
 		t.Errorf("once the read answers, children %+v; want nothing unread", r.Children)
+	}
+}
+
+// A child or a wait that is stuck where standing could not read one bead says
+// why, so the reading is unread while the rest of standing answered. A wait the
+// store cannot judge yet is stuck, unread, and is no failed read.
+func TestABeadWhoseStandingDoesNotReadSaysWhy(t *testing.T) {
+	s := store(
+		fake.Bead{ID: "tk-e", Title: "parent", Status: "open", IssueType: "task"},
+		fake.Bead{ID: "tk-e.1", Title: "child", Status: "open", Edges: []gcbd.Edge{parent("tk-e")}},
+		fake.Bead{ID: "tk-spawner", Title: "spawner", Status: "open"},
+		fake.Bead{ID: "tk-e.2", Title: "waits for a spawner", Status: "open",
+			Edges:    []gcbd.Edge{parent("tk-e"), edge("waits-for", "tk-spawner")},
+			Metadata: map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.polecat"}},
+		fake.Bead{ID: "tk-w", Title: "wait", Status: "open"},
+		fake.Bead{ID: "tk-s", Title: "subject", Status: "open", Edges: []gcbd.Edge{blocks("tk-w")}},
+	)
+	// A bead the store marks blocked that its blocked listing leaves out is one
+	// whose holds do not read.
+	s.List("tk-e.2", "tk-spawner")
+	s.List("tk-s", "tk-w")
+	s.Mark("tk-e.1", "tk-e.2", "tk-s", "tk-w")
+
+	r := read(t, s, "tk-e", false)
+	c := r.Children
+	if c == nil || !strings.HasPrefix(c.Unread, "where tk-e.1 stands did not read: ") || strings.Contains(c.Unread, "tk-spawner") ||
+		!r.Unread() {
+		t.Fatalf("children %+v, reading unread %v; want tk-e.1's failed read named alone and the reading unread", c, r.Unread())
+	}
+	if c.OpenNamed[1].Advance != (standing.Advance{On: "tk-spawner", Why: "unread"}) {
+		t.Errorf("the child behind a waits-for wait reads %+v; want it stuck on the spawner, unread", c.OpenNamed[1])
+	}
+	if r.Frontier.Verdict != "ready" || r.Frontier.Unread != "" {
+		t.Errorf("the subject reads %+v; want ready, since nothing holds it", r.Frontier)
+	}
+
+	r = read(t, s, "tk-s", false)
+	f := r.Frontier
+	if f.Verdict != "stuck" || len(f.Open) != 1 || f.Open[0].Advance != (standing.Advance{On: "tk-w", Why: "unread"}) ||
+		!strings.HasPrefix(f.Unread, "where tk-w stands did not read: ") || !r.Unread() {
+		t.Errorf("a subject behind a wait whose holds did not read reads %+v; want stuck on it and the wait's failed read named", f)
 	}
 }
 

@@ -137,7 +137,8 @@ type Frontier struct {
 	Verdict string
 	// Holds is waits' status for the bead, or unread when it did not answer.
 	Holds string
-	// Unread says why the verdict could not be read, "" when it could.
+	// Unread says why the verdict, or where a wait behind it stands, could not
+	// be read, "" when both could.
 	Unread string
 	// Open is each wait behind what holds the bead, in waits' order.
 	Open []Wait
@@ -444,7 +445,8 @@ func (rd *reader) children() {
 // among them. Otherwise it is the subject's frontier as standing reads it. A
 // read of what holds it that does not answer, or a held subject standing does
 // not answer, is stuck, and says why, and a wait or a child with no answer is
-// stuck on itself, unread.
+// stuck on itself, unread. A wait or a child stuck on a bead whose standing did
+// not read leaves its part unread, and the part names that bead and why.
 func (rd *reader) frontier() {
 	f := &rd.out.Frontier
 	for _, e := range rd.own {
@@ -468,17 +470,20 @@ func (rd *reader) frontier() {
 		return standing.Advance{On: id, Why: "unread"}
 	}
 	if c := rd.out.Children; c != nil {
+		var unread []string
 		if standsErr != nil && len(c.OpenNamed) > 0 {
-			c.Unread = "where its open children stand did not read: " + standsErr.Error()
+			unread = append(unread, "where its open children stand did not read: "+standsErr.Error())
 		}
 		for i := range c.OpenNamed {
 			c.OpenNamed[i].Advance = advance(c.OpenNamed[i].ID)
+			unread = failedRead(unread, st, c.OpenNamed[i].Advance)
 			if c.OpenNamed[i].Advance.Advancing {
 				c.Advancing++
 			} else {
 				c.Stuck++
 			}
 		}
+		c.Unread = strings.Join(unread, "; ")
 	}
 	held, failed, err := rd.ls.Holds([]string{rd.id})
 	h, ok := held[rd.id]
@@ -510,11 +515,13 @@ func (rd *reader) frontier() {
 			waited[w.ID] = w.Advance
 		}
 	}
+	var unreadWaits []string
 	for _, w := range h.Waits {
 		a, ok := waited[w.ID]
 		if !ok {
 			a = standing.Advance{On: w.ID, Why: "unread"}
 		}
+		unreadWaits = failedRead(unreadWaits, st, a)
 		f.Open = append(f.Open, Wait{Ref: Ref{ID: w.ID, Title: w.Title, Status: cmp.Or(w.Status, "unknown")},
 			Ancestor: w.Ancestor, Unjudged: w.Unjudged(), Advance: a})
 	}
@@ -527,8 +534,28 @@ func (rd *reader) frontier() {
 		why := cmp.Or(st.Unanswered(rd.id), "the read of where it stands gave no frontier")
 		f.Verdict, f.Unread = string(standing.VerdictStuck), why
 	default:
-		f.Verdict = string(sf.Verdict)
+		f.Verdict, f.Unread = string(sf.Verdict), strings.Join(unreadWaits, "; ")
 	}
+}
+
+// failedRead adds to unread a line naming the bead adv is stuck on and why,
+// when adv stops there because standing could not read that bead, once for each
+// bead. A wait the store cannot judge yet leaves adv stuck, unread, on a bead
+// standing did read, and adds nothing. st is nil when standing did not read at
+// all, which its caller reports as a whole.
+func failedRead(unread []string, st *standing.Reading, adv standing.Advance) []string {
+	if st == nil || adv.Advancing || adv.Why != string(standing.RuleUnread) {
+		return unread
+	}
+	a, ok := st.Answer(adv.On)
+	if !ok || a.Rule != standing.RuleUnread {
+		return unread
+	}
+	line := "where " + adv.On + " stands did not read: " + a.Why
+	if slices.Contains(unread, line) {
+		return unread
+	}
+	return append(unread, line)
 }
 
 // full reads what a sitting opens on.
