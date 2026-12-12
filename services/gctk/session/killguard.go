@@ -102,12 +102,13 @@ func callKills(words []*syntax.Word, depth int) string {
 
 // runs names the pattern killer that the command words names runs: the
 // command itself, or a call in a script it is given as a shell or as eval, or
-// in the string it splits as env.
+// in the string it splits as env. A command whose name is built as it runs can
+// be any of them, so it is held to the killers its words name.
 func runs(words []*syntax.Word, depth int) string {
 	name, ok := commandName(words)
 	switch {
 	case !ok:
-		return ""
+		return namedKiller(wordsText(words))
 	case patternKillers[name]:
 		return name
 	case shells[name]:
@@ -274,7 +275,9 @@ func scriptText(w *syntax.Word) string {
 }
 
 // opaqueWord stands in a script's text for an expansion the guard cannot know.
-const opaqueWord = "_"
+// It is an expansion itself, so a call it names in the script reads as one
+// whose name is built as it runs.
+const opaqueWord = "${_}"
 
 // namedKiller is the pattern killer that text the guard cannot read names, the
 // first when it names both. Quotes, backslashes and escaped newlines are
