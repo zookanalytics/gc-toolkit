@@ -21,7 +21,10 @@
 #   2. writes the subject's headline through gctk bead takeaway, and stops
 #      when the takeaway refuses it, then, when the ruling leaves the subject
 #      waiting on work, its close brief and the arm of its validating closer,
-#      and lifts a hold:mayor that would keep that arm from sending it;
+#      and lifts a hold:mayor that would keep that arm from sending it, and
+#      last appends the ruling to the subject's notes through gctk bead note,
+#      under `## Ruled (<time>, conversation <id>)`, and stops when the note
+#      does not land;
 #   3. resolves each open gate the conversation replies to with
 #      `ruled: <ruling>`, except each one --leave names, and reads each back. bd
 #      resolves a closed gate without changing it and reports success either
@@ -973,6 +976,29 @@ if [ -n "$CLOSER_WAITS" ]; then
 fi
 [ -z "$CLOSE_BRIEF" ] || [ -n "$CLOSER_RIG" ] \
   || die "--close-brief is the claim $SUBJECT's validating closer checks once the work it waits on lands, and none of --waiting-on${WAIT_IDS:+ ($WAIT_IDS)} is work in $SUBJECT's own store that it waits on, a bead that is no gate and no member of $SUBJECT, so no closer is armed; nothing was written. Drop --close-brief"
+# The ruling also goes into the subject's notes, under a `## Ruled` heading that
+# names the conversation, because a worker's opening read prints the subject's
+# notes and description and no gate it answers. gctk bead note writes it in the
+# store gc routes the subject to, the city's own included. A block under this
+# conversation's heading whose first lines are this ruling is one an earlier
+# attempt wrote, whatever was appended after it since, so a re-run writes none
+# again. The same words under another conversation's heading, or anywhere else,
+# do not count.
+RULED_TEXT=""
+RULED_WRITTEN=""
+if [ "$RULED" = yes ]; then
+  RULED_TEXT="${ANSWER#ruled:}"
+  RULED_TEXT="${RULED_TEXT# }"
+  printf '%s' "$SUBJECT_ROW" | jq -e --arg c "$CONVERSATION" --arg r "$RULED_TEXT" '
+      def rtrim: sub("[[:space:]]+$"; "");
+      ((.notes // "") | tostring | split("\n")) as $l
+      | ($r | rtrim | split("\n") | map(rtrim)) as $want
+      | [ range(0; $l | length) as $i
+          | select(($l[$i] | startswith("## Ruled (")) and ($l[$i] | endswith(", conversation " + $c + ")")))
+          | $l[$i + 1:$i + 1 + ($want | length)] | map(rtrim) ]
+      | any(. == $want)' >/dev/null 2>&1 \
+    && RULED_WRITTEN=yes
+fi
 [ -x "$GCTK" ] || stopped "no gctk binary at '$GCTK' (GCTK_BIN names one, or GC_CITY_PATH the city whose build it is), so the subject's headline cannot be written; nothing was written"
 
 # pr_status <bead> — what `gctk pr status` says of the PR the bead owns, as one
@@ -1344,6 +1370,18 @@ EOF
     echo "lifted hold:mayor from $SUBJECT, so its validating closer is sent once $CLOSER_WAITS lands"
   fi
   record_action "Arranged the check that closes this once the work it waits on lands."
+fi
+# The ruling into the subject's notes, after the headline and the closer and
+# before any gate is answered, so a note that does not land stops the sign-off
+# with every gate still open.
+if [ "$RULED" = yes ]; then
+  if [ -n "$RULED_WRITTEN" ]; then
+    echo "$SUBJECT's notes already carry this ruling under conversation $CONVERSATION"
+  else
+    "$GCTK" bead note "$SUBJECT" "## Ruled ($(date -u +%Y-%m-%dT%H:%M:%SZ), conversation $CONVERSATION)
+$RULED_TEXT" >/dev/null \
+      || stopped "gctk bead note did not land the ruling on $SUBJECT's notes, the record of it a worker's opening read prints, and its message above says why; the writes before it stand, no gate was resolved and the conversation is not closed"
+  fi
 fi
 
 if [ "$RULED" = yes ]; then

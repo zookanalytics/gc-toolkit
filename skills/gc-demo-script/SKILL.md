@@ -8,9 +8,9 @@ description: Use when you need to generate a demo:capture script from a closed G
 Generate a `demo:capture`-format markdown script from a completed Gas City
 work bead.
 This skill is the Gas City-native sibling of `demo:epic`: it reads the bead
-description, notes, parent epic, molecule, sibling design-leg beads, and git/PR
-diff, then produces a user-facing demo script that `demo:capture` can
-execute.
+description, notes, comment thread, parent epic, molecule, sibling design-leg
+beads, and git/PR diff, then produces a user-facing demo script that
+`demo:capture` can execute.
 It drafts against the rig's demo guide, the `docs/review-demo.md` the commit
 being demoed holds: the surfaces, the start state and the sign-in the guide
 names. Only for a rig that keeps no guide does it fall back to the generic
@@ -106,7 +106,9 @@ bd show "$BEAD"                               # Human-readable summary
 bd show "$BEAD" --json > /tmp/bead-"$BEAD".json  # Full structured data
 ```
 
-From the JSON, extract and keep in working memory:
+The polecat's report is its one `Implemented:` line in the notes and its
+account of the work in the comment thread, which `bd comments "$BEAD"` prints.
+From the JSON and the comment thread, extract and keep in working memory:
 
 - `title` — becomes part of the demo title
 - `description` — original assignment (the "what to build"). Scan for:
@@ -114,8 +116,9 @@ From the JSON, extract and keep in working memory:
   - Locked decisions or must-have behaviors
   - References to sibling beads (e.g., `tk-9hi`, `tk-so9`)
   - Test strategies (hints about what to verify in the demo)
-- `notes` — the polecat's implementation report. Scan for:
-  - "Implemented:" section — lists what was actually built
+- `notes` — the decisions and briefs that steered the work, and the
+  `Implemented:` line, which lists what was actually built
+- the comment thread — the polecat's account of the work. Scan for:
   - File paths mentioned (narrows user-facing changes)
   - "Quality" / "Tests" section — hints at Scrutiny items
   - "Out of scope" / "deferred" — what was NOT done (do NOT demo it)
@@ -200,8 +203,9 @@ git show "$COMMIT" -- \
   'src/app/**' 'src/components/**' '**/*.css' '**/*.tsx' 'public/**'
 ```
 
-If the branch is not accessible, fall back to bead description and notes
-only — those are usually detailed enough for script outlining.
+If the branch is not accessible, fall back to the bead's description and the
+polecat's report only — those are usually detailed enough for script
+outlining.
 
 ### Step A6: Read the PR diff (if the bead has one)
 
@@ -245,8 +249,8 @@ For every user-facing file, extract the diff intent:
 - **Deleted file**: "Removes `<feature>`" — only demo if the removal is
   the point of the work
 
-**Pull quotes from bead notes.**
-The polecat's notes often say things like "the mobile branch now keeps both
+**Pull quotes from the polecat's report.**
+The report often says things like "the mobile branch now keeps both
 panes mounted" — these are already in user-facing language and are gold for
 step narration.
 
@@ -293,7 +297,7 @@ Each step should exercise one user-observable behavior.
 Draw from, in order:
 
 1. The bead's `description` scope section (what was supposed to be built)
-2. The bead's `notes` implementation section (what was actually built)
+2. The polecat's report (what was actually built)
 3. The PR diff user-facing changes
 4. The design-leg beads' test scenarios (often have concrete user flows)
 
@@ -339,8 +343,8 @@ lines that `demo:capture` consumes to score the frame (see
   purpose even though the page rendered (e.g. "only additions, no modified
   lines", "empty list", "spinner still visible").
 
-Draw both from the same evidence you use for Scrutiny (Step C4): the bead
-notes' "tested" claims, its "fragile"/"silent bug" language, and the
+Draw both from the same evidence you use for Scrutiny (Step C4): the
+report's "tested" claims, its "fragile"/"silent bug" language, and the
 design-leg beads' risk sections. A step with a vague or unachievable
 `_Prove:_` yields a superficial demo — without a sharp criterion the
 executor can only screenshot a page, not prove a feature.
@@ -350,9 +354,9 @@ executor can only screenshot a page, not prove a feature.
 Scrutiny items are things the demo should verify visually.
 Draw them from:
 
-- Bead notes' "tested" claims (e.g., "state persists across tab
+- The report's "tested" claims (e.g., "state persists across tab
   switches" → scrutiny: "Tool-call stream continues after tab switch")
-- Bead notes' "fragile" or "silent bug" language (e.g., "silent
+- The report's "fragile" or "silent bug" language (e.g., "silent
   correctness bug" → scrutiny: "No silent data loss when switching tabs
   mid-stream")
 - Design-leg beads' risk sections
@@ -414,7 +418,7 @@ If any fails, fix inline and re-check (up to 2 rewrite attempts).
      observable (reject "page loads" / "no errors")
    - a `_Fail if:_ <condition>` line is present and names a concrete failure
      state
-   If any step is missing a field, add it (drawing from the bead notes and
+   If any step is missing a field, add it (drawing from the report and
    design-leg risk sections as in Step C3) and re-validate.
 
 3. **Step count** — between 5 and 12 inclusive.
@@ -511,7 +515,7 @@ video capture session.
 | Bead not found                    | Stop with clear error                                  |
 | Rig keeps no demo guide           | Draft in the generic shape; say so in the summary      |
 | Bead has zero user-facing changes | Stop with Phase B report, no script                    |
-| Branch not fetchable              | Fall back to description + notes only                  |
+| Branch not fetchable              | Fall back to description + report only                 |
 | No PR on bead                     | Skip Step A6, proceed with other sources               |
 | Validation fails after 2 rewrites | Save anyway + warn in summary                          |
 | More than 12 steps after dedup    | Narrow with implicit `--focus` on highest-impact route |

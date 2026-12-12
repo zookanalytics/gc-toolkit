@@ -139,8 +139,8 @@ Terse and resumable — each line a future-self could read cold:
   direction on resume.
 ```
 
-Avoid: narrative recaps (bead notes hold that); work-list dumps (the bead
-store holds that); resolved threads (the point is to forget them);
+Avoid: narrative recaps (a bead's comment thread holds that); work-list dumps
+(the bead store holds that); resolved threads (the point is to forget them);
 restating the boot prompt (the next life starts with it); unverified
 claimed actions.
 

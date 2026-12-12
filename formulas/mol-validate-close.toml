@@ -27,8 +27,8 @@ without the fix it promised.
    left to do, or the record a store-only exit names finishes the bead. A
    close is only as good as the check behind it.
 3. **Close only when fully confident; otherwise ask the operator.** Confident
-   that there is nothing to do: close the subject with `gc.work_outcome=no-op`
-   and a note recording what you checked. Any doubt — the premise does not
+   that there is nothing to do: close the subject with `gc.work_outcome=no-op`,
+   with what you checked in its comment thread. Any doubt — the premise does not
    hold, there is real work, or the call is the operator's — leaves the bead
    OPEN and files a human gate on it. This workflow is authorized to close the
    SUBJECT, which is the one bead it closes, and only on its own confident
@@ -136,22 +136,21 @@ carrying `metadata.merge_result` is the refinery's, closed on a verified merge �
 put it to the operator. A bead whose close needs a successor (a duplicate, a
 supersede) is `bead-rehome.sh`'s and the operator's — put it to the operator.
 
-**2a. CLOSE — you confirmed the brief.** Close the subject with the no-op
-marker and a note recording what you checked, freshness-stamped.
-`gc.work_outcome=no-op` is the work record of a close that ships no commit. The
-note and the reason say what the close records: `done` for a store-only exit's
-brief, whose record finished the work, and `no work` for a first reaction's.
+**2a. CLOSE — you confirmed the brief.** First add what you checked to the
+subject's comment thread, which stamps the comment's time: write
+`Validated <done, or no work>: <what you checked>` to a file and run
+`gc bd comment <the subject> --file <that file>`. Then close the subject with
+the no-op marker. `gc.work_outcome=no-op` is the work record of a close that
+ships no commit. The comment and the reason say what the close records: `done`
+for a store-only exit's brief, whose record finished the work, and `no work`
+for a first reaction's.
 Write your text on the lines between each quoted here-document's delimiters,
 where every character stays as you wrote it:
 ```bash
 CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 [ -n "$WORK_BEAD_ID" ] || { echo "mol-validate-close needs an input convoy with exactly one tracked member" >&2; exit 1; }
-gc bd update "$WORK_BEAD_ID" --set-metadata gc.work_outcome=no-op \
-  --append-notes "$(printf 'Validated <done, or no work> and closed (%s): %s' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(cat <<'CHECKED'
-<what you checked>
-CHECKED
-)")"
+gc bd update "$WORK_BEAD_ID" --set-metadata gc.work_outcome=no-op
 gc bd close "$WORK_BEAD_ID" --reason "$(cat <<'REASON'
 validated <done, or no work>: <one line>
 REASON
