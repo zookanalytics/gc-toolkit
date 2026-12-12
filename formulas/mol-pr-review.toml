@@ -83,14 +83,14 @@ id = "review-loop"
 title = "Review {{pr_bead}} until a head passes"
 description = """
 The loop: each iteration judges one head of `{{pr_bead}}`'s PR. Triage picks
-the head's checks, one mol-pr-review-lane runs each, rule-and-repair rules and
-fixes, and a fresh look of mol-pr-review-look follows when the run's account
-calls for one. The check after each iteration is `gctk review passed --record`,
-and a round that pushed, ruled a finding must-fix or left one unruled gets the
-next iteration, up to {{max_attempts}}. The iteration that ends the loop by its
-check, a pass or the last attempt, has the check record the run's result before
-the loop closes. A look that stops the review ends the loop by its own hard
-failure, with no check and no result.
+the head's checks, one mol-pr-review-lane runs each, and rule-and-repair rules
+and fixes. The check after each iteration is `gctk review passed --record`, and
+a round that pushed, ruled a finding must-fix or left one unruled gets the next
+iteration, up to {{max_attempts}}. When the check ends the loop, it records the
+run's result before the loop closes. A fresh look of mol-pr-review-look follows
+each round whose rule-and-repair output calls for one. A look that stops the
+review ends the loop at its round, by its own hard failure. No check runs at
+that round. The run records no result.
 """
 
 [steps.check]
