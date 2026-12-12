@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
 )
 
 // runKillGuard runs `gctk session kill-guard` with payload on its stdin.
@@ -44,12 +46,18 @@ func shellCall(t *testing.T, tool, command string) string {
 	return string(raw)
 }
 
+// A call the guard cannot read gets the refusal a call it reads gets.
 func TestKillGuardRefusesAPatternKill(t *testing.T) {
 	codex := `{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cd /work && killall node"},` +
 		`"cwd":"/work","turn_id":"t-1","transcript_path":"/tmp/t.jsonl","tool_use_id":"call-1"}`
 	for name, c := range map[string]struct{ payload, killer string }{
 		"a Claude Code call": {shellCall(t, "Bash", "pkill -f 'tools/run-tests.sh'"), "pkill"},
 		"a Codex call":       {codex, "killall"},
+		"a -c script whose second line does not parse": {
+			shellCall(t, "Bash", "bash -c $'pkill -f x\\n('"), "pkill"},
+		"evals nested past the depth bound": {
+			shellCall(t, "Bash", "eval eval eval eval eval killall x"), "killall"},
+		"a path built as the call runs": {shellCall(t, "Bash", `"$BIN/pkill" -f x`), "pkill"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, errText, code := runKillGuard(t, c.payload)
@@ -63,6 +71,9 @@ func TestKillGuardRefusesAPatternKill(t *testing.T) {
 			h := deny.HookSpecificOutput
 			if h.HookEventName != "PreToolUse" || h.PermissionDecision != "deny" {
 				t.Errorf("deny = %+v, want PreToolUse and deny", h)
+			}
+			if want := session.PatternKillRefusal(c.killer); h.PermissionDecisionReason != want {
+				t.Errorf("reason = %q, want the refusal of %s: %q", h.PermissionDecisionReason, c.killer, want)
 			}
 			for _, want := range []string{"`" + c.killer + "`", "TaskStop", "`kill <pid>`", "`kill -- -<pgid>`"} {
 				if !strings.Contains(h.PermissionDecisionReason, want) {

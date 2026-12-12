@@ -29,15 +29,17 @@ Every word given to a shell is read as a script it may run, because which word
 a shell runs by its -c option depends on how that shell reads its options.
 Behind a wrapper such as env, timeout, xargs or nohup, any later word that
 names one of them refuses, because a wrapper's options take values the guard
-does not count. Text that only names them passes: an argument such as grep's
-pattern, quoted text and a here-document's body. So does a kill by a pid or a
-process group, and a kill whose pids pgrep or ps finds, which the refusal steers
-away from.
+does not count. Text the guard reads that only names them passes: an argument
+such as grep's pattern, quoted text and a here-document's body. So does a kill
+by a pid or a process group, and a kill whose pids pgrep or ps finds, which the
+refusal steers away from.
 
-A call the guard cannot read passes: a payload that is not a shell call, a
-command that does not parse, and a command whose name is built as it runs. The
-guard reads what is typed, so the calls a script makes are its own, and it is
-not a sandbox.
+Text the guard cannot read may run pkill or killall, so it refuses with the same
+reason when it names either: a command that does not parse, whose lines before
+the error bash still runs, a script nested past the guard's depth bound, and a
+call whose command name is built as it runs, such as "$BIN/pkill" or
+$WRAP pkill. A payload that is not a shell call passes. The guard reads what is
+typed, so the calls a script makes are its own, and it is not a sandbox.
 
 exit: 0 whatever the payload holds, since the refusal travels in the JSON and a
         guard that cannot read its payload must never block a call
