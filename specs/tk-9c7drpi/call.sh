@@ -20,6 +20,9 @@
 # database).
 set -u
 writer=$1 run=$2 sys=${3:-}
+# The Claude call runs from an empty directory, where a relative run path
+# names nothing.
+case $run in /*) ;; *) run=$PWD/$run ;; esac
 prompt="$run/prompt.md" out="$run/out.json" part="$run/out.json.part"
 [ -s "$out" ] && jq -e '(.result // "") | length > 0' "$out" >/dev/null 2>&1 && exit 0
 empty=$(mktemp -d "${TMPDIR:-/tmp}/brief-test-cwd.XXXXXX") || exit 1
