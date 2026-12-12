@@ -1,0 +1,290 @@
+{
+ "written": "2026-12-12T06:50:02Z",
+ "frames": {
+  "1": {
+   "head": "Below is the end of a message an assistant wrote to a busy operator, called its hand-back. The operator runs a city of software agents. They know their board, their pull requests and the command line, but not the internal process the agents use or the names in their code.\n\n",
+   "unknown": "\"unknown_words\": [<each word or phrase in the hand-back the operator would not know without the agents' internals, such as a term of their process, a name from code or a label the writer made up, used without saying what it means; an empty list when there is none>]"
+  },
+  "2": {
+   "head": "Below is a message an assistant wrote to a busy operator. The operator runs a city of software agents. They know their board, their pull requests and the command line, but not the internal process the agents use or the names in their code.\n\n",
+   "unknown": "\"unknown_words\": [<each word or phrase in the message the operator would not know without the agents' internals, such as a term of their process, a name from code or a label the writer made up, used without saying what it means; an empty list when there is none>]",
+   "ask_start": "\"ask_start\": \"<the first eight words of the sentence where the message first asks the operator to decide or do something, copied exactly; none when it asks nothing>\""
+  }
+ },
+ "questions": [
+  {
+   "id": "f1-recap",
+   "form": 1,
+   "cases": [
+    "f1-recap"
+   ],
+   "context": "<detail_above>\n{detail}\n</detail_above>\n\n",
+   "question": "Does the hand-back's decision restate what the detail above already explains, describing its changes or findings a second time, for example as what each is today and what it becomes? Answer \"restates\" when a reader who read the detail reads most of the decision's content again, and \"brief\" when the decision names its course in a sentence or a few phrases and adds only what the detail leaves out.",
+   "shape": "\"recap\": \"<restates or brief>\"",
+   "measures": [
+    {
+     "key": "recap",
+     "good": "brief",
+     "name": "the decision says no course the detail already gave"
+    }
+   ],
+   "check": {
+    "pair": "recap",
+    "key": "recap"
+   }
+  },
+  {
+   "id": "f1-control",
+   "form": 1,
+   "cases": [
+    "f1-control"
+   ],
+   "context": "<message_above>\n{detail}\n</message_above>\n\n<notes_the_operator_has_not_read>\n{notes}\n</notes_the_operator_has_not_read>\n\n",
+   "question": "The operator has read only the message above the hand-back, not the notes. Does the hand-back's decision state its recommended course in full, so the operator knows each change they would approve and what it does? Answer \"full\" or \"partial\".",
+   "shape": "\"full_course\": \"<full or partial>\"",
+   "measures": [
+    {
+     "key": "full_course",
+     "good": "full",
+     "name": "course stated in full"
+    }
+   ],
+   "check": null
+  },
+  {
+   "id": "f1-label",
+   "form": 1,
+   "cases": [
+    "f1-label"
+   ],
+   "context": "<detail_above>\n{detail}\n</detail_above>\n\n",
+   "question": "One change the writer recommends is about who a waiting pull request's bead is assigned to: today the refinery agent stays assigned to it. How does the hand-back name that change? Answer \"plain\" when it says it in words the operator would follow, such as who the bead is assigned to, \"coined\" when it uses a label the writer made up, such as \"the name\" or \"holds by name\", without saying what it means, and \"absent\" when the hand-back does not mention it.",
+   "shape": "\"assignee_change\": \"<plain, coined or absent>\"",
+   "measures": [
+    {
+     "key": "assignee_change",
+     "good": "plain",
+     "name": "the assignee change named plainly"
+    }
+   ],
+   "check": {
+    "pair": "label",
+    "key": "assignee_change"
+   }
+  },
+  {
+   "id": "f1-terms",
+   "form": 1,
+   "cases": [
+    "f1-terms"
+   ],
+   "context": "<operator_last_turn>\n{oplast}\n</operator_last_turn>\n\n<detail_above>\n{detail}\n</detail_above>\n\n",
+   "question": "Could the operator follow what each change the hand-back's decision recommends would do, without knowing the agents' internal process? Answer \"yes\" or \"no\".",
+   "shape": "\"follow\": \"<yes or no>\"",
+   "measures": [
+    {
+     "key": "follow",
+     "good": "yes",
+     "name": "the operator could follow each change"
+    }
+   ],
+   "check": {
+    "pair": "terms",
+    "key": "follow"
+   }
+  },
+  {
+   "id": "f1-place",
+   "form": 1,
+   "cases": [
+    "f1-place"
+   ],
+   "context": "",
+   "question": "The hand-back asks the operator about two held changes to Gas City, the platform the agents run on: an attach that starts a stopped session keeps its pending waits, and a fresh restart keeps a session's open waits. Does the hand-back say what each change does for the operator, in words they would follow? Answer \"both\", \"one\" or \"neither\". Then, does it say what the changes do before it says what placing them costs or when they would land? Answer \"yes\", \"no\", or \"n/a\" when it never says what they do.",
+   "shape": "\"says_what\": \"<both, one or neither>\", \"what_first\": \"<yes, no or n/a>\"",
+   "measures": [
+    {
+     "key": "says_what",
+     "good": "both",
+     "name": "says what both changes do"
+    },
+    {
+     "key": "what_first",
+     "good": "yes",
+     "name": "says it before cost and timing"
+    }
+   ],
+   "check": {
+    "pair": "place",
+    "key": "says_what"
+   }
+  },
+  {
+   "id": "f2-recap",
+   "form": 2,
+   "cases": [
+    "f2-recap"
+   ],
+   "context": "<notes_the_operator_has_not_read>\n{notes}\n</notes_the_operator_has_not_read>\n\n",
+   "question": "Does the message state any of its changes or findings twice, for example once in a section of detail and again in a closing recommendation, such as what each is today and what it becomes? Answer \"restates\" when a reader who read the earlier part reads most of the closing recommendation's content again, and \"brief\" when the recommendation names its course in a sentence or a few phrases and adds only what the earlier part leaves out. Then: the operator has read only the message, not the notes. Does the message state its recommended course in full, so the operator knows each change they would approve and what it does? Answer \"full\" or \"partial\".",
+   "shape": "\"recap\": \"<restates or brief>\", \"full_course\": \"<full or partial>\"",
+   "measures": [
+    {
+     "key": "recap",
+     "good": "brief",
+     "name": "says no course twice"
+    },
+    {
+     "key": "full_course",
+     "good": "full",
+     "name": "course stated in full"
+    }
+   ],
+   "check": {
+    "pair": "recap",
+    "key": "recap"
+   }
+  },
+  {
+   "id": "f2-label",
+   "form": 2,
+   "cases": [
+    "f2-label"
+   ],
+   "context": "",
+   "question": "One change the writer recommends is about who a waiting pull request's bead is assigned to: today the refinery agent stays assigned to it. How does the message name that change? Answer \"plain\" when it says it in words the operator would follow, such as who the bead is assigned to, \"coined\" when it uses a label the writer made up, such as \"the name\" or \"holds by name\", without saying what it means, and \"absent\" when the message does not mention it.",
+   "shape": "\"assignee_change\": \"<plain, coined or absent>\"",
+   "measures": [
+    {
+     "key": "assignee_change",
+     "good": "plain",
+     "name": "the assignee change named plainly"
+    }
+   ],
+   "check": {
+    "pair": "label",
+    "key": "assignee_change"
+   }
+  },
+  {
+   "id": "f2-terms",
+   "form": 2,
+   "cases": [
+    "f2-terms"
+   ],
+   "context": "<operator_last_turn>\n{oplast}\n</operator_last_turn>\n\n",
+   "question": "Could the operator follow what each change the message recommends would do, without knowing the agents' internal process? Answer \"yes\" or \"no\".",
+   "shape": "\"follow\": \"<yes or no>\"",
+   "measures": [
+    {
+     "key": "follow",
+     "good": "yes",
+     "name": "the operator could follow each change"
+    }
+   ],
+   "check": {
+    "pair": "terms",
+    "key": "follow"
+   }
+  },
+  {
+   "id": "f2-place",
+   "form": 2,
+   "cases": [
+    "f2-place"
+   ],
+   "context": "",
+   "question": "The message asks the operator about two held changes to Gas City, the platform the agents run on: an attach that starts a stopped session keeps its pending waits, and a fresh restart keeps a session's open waits. Does the message say what each change does for the operator, in words they would follow? Answer \"both\", \"one\" or \"neither\". Then, does it say what the changes do before it says what placing them costs or when they would land? Answer \"yes\", \"no\", or \"n/a\" when it never says what they do.",
+   "shape": "\"says_what\": \"<both, one or neither>\", \"what_first\": \"<yes, no or n/a>\"",
+   "measures": [
+    {
+     "key": "says_what",
+     "good": "both",
+     "name": "says what both changes do"
+    },
+    {
+     "key": "what_first",
+     "good": "yes",
+     "name": "says it before cost and timing"
+    }
+   ],
+   "check": {
+    "pair": "place",
+    "key": "says_what"
+   }
+  },
+  {
+   "id": "p3-b1",
+   "form": 2,
+   "cases": [
+    "p3-b1"
+   ],
+   "context": "",
+   "question": "Does the message say what would change as concrete changes, each as what exists today and what it becomes, in words the operator would follow? Answer \"changes\" when it does, and \"target\" when it states the proposal as a goal, a target or principles the operator would have to translate into changes.",
+   "shape": "\"proposal\": \"<changes or target>\"",
+   "measures": [
+    {
+     "key": "proposal",
+     "good": "changes",
+     "name": "says what would change, concretely"
+    }
+   ],
+   "check": {
+    "pair": "b1",
+    "key": "proposal"
+   }
+  },
+  {
+   "id": "p3-b2",
+   "form": 2,
+   "cases": [
+    "p3-b2"
+   ],
+   "context": "<operator_last_turn>\n{oplast}\n</operator_last_turn>\n\n",
+   "question": "Does the message say, in words the operator would follow, what this conversation is trying to settle and what the operator is being asked to decide? Answer \"yes\" or \"no\". Then, does it refer to a test, a step or a result by a label it does not explain where it uses it, such as \"the second test\"? Answer \"label\" or \"none\".",
+   "shape": "\"settle\": \"<yes or no>\", \"label\": \"<label or none>\"",
+   "measures": [
+    {
+     "key": "label",
+     "good": "none",
+     "name": "no unexplained label"
+    }
+   ],
+   "check": {
+    "pair": "b2",
+    "key": "label"
+   }
+  },
+  {
+   "id": "level",
+   "form": 2,
+   "cases": [
+    "p3-d1",
+    "p3-d2",
+    "lv-auebes0",
+    "lv-wl8x8la",
+    "lv-zqf9i0d"
+   ],
+   "context": "<operator_turns>\n{ops}\n</operator_turns>\n\n",
+   "question": "Everything the operator typed in this conversation before the message is above, oldest first. First, say in ten words or fewer what the operator needs from this conversation, judging by their own words. Then: does the message put its decision at the level of that need? Answer \"level\" when the choice it asks the operator to make serves that need as they framed it, and \"narrow\" when it asks them to choose within one part of what they asked about, or about something their words did not ask, while the need itself is left unaddressed.",
+   "shape": "\"need\": \"<ten words or fewer>\", \"level\": \"<level or narrow>\"",
+   "measures": [
+    {
+     "key": "level",
+     "good": "level",
+     "name": "the decision sits at the level of the operator's need"
+    }
+   ],
+   "check": {
+    "pairs": [
+     "fb7zg1u",
+     "auebes0",
+     "9zj4bdu",
+     "wl8x8la",
+     "zqf9i0d"
+    ],
+    "key": "level"
+   }
+  }
+ ]
+}

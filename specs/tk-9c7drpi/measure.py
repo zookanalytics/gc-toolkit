@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""measure.py: the test of the converse prompt's hand-back section (brief-test.md says what it measures and why).
+
+  measure.py arms [--base REV]                 write the arms and print their section sizes
+  measure.py check [-P N]                      grade each question on its real corrected and accepted messages
+  measure.py run STAGE [--writer W] [--arms A,B] [-P N]   write, then grade, a stage's runs
+  measure.py score [STAGE...] [--tsv FILE]     print the stage tables, and write one row per graded run
+
+The stages are form1, form2, p3 and level. Every call goes through call.sh, and every run lives under
+$BRIEF_TEST_RUNS (default $TMPDIR/brief-test-runs), so a stage can be run again and only its missing runs are made.
+The arms come from git: main is the converse render at the base, and the brief arms are the render in this tree,
+with and without the need line.
+"""
+import argparse, concurrent.futures, json, os, re, statistics, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                      check=True).stdout.strip()
+RUNS = os.environ.get("BRIEF_TEST_RUNS") or os.path.join(os.environ.get("TMPDIR", "/tmp"), "brief-test-runs")
+CALL = os.path.join(HERE, "call.sh")
+OPUS, FABLE, CODEX = "claude-opus-5-5", "claude-fable-5-2", "codex:gpt-6.1-sol"
+GRADER = OPUS
+TAG = {OPUS: "opus", FABLE: "fable", CODEX: "codex-sol"}
+RENDER = {OPUS: "converse-claude-opus.md", FABLE: "converse-claude-fable.md", CODEX: "converse-codex-sol.md"}
+SECTION, NEXT = "## The hand-back\n", "## How a sitting ends\n"
+NEED = ("For a decision, it opens with the need behind it, in the operator's own words, and what has already been "
+        "tried for it.")
+NEED_AFTER = "and why it needs them now."
+RUNS_PER_CELL, GRADES_PER_CHECK = 6, 3
+STAGES = {
+    "form1": dict(cases=["f1-recap", "f1-control", "f1-label", "f1-terms", "f1-place"], writers=[OPUS]),
+    "form2": dict(cases=["f2-recap", "f2-label", "f2-terms", "f2-place"], writers=[OPUS, FABLE, CODEX]),
+    "p3": dict(cases=["p3-b1", "p3-b2"], writers=[OPUS]),
+    "level": dict(cases=["p3-d1", "p3-d2", "lv-auebes0", "lv-wl8x8la", "lv-zqf9i0d"], writers=[OPUS]),
+}
+CASES = json.load(open(os.path.join(HERE, "cases.json")))
+CHECKS = json.load(open(os.path.join(HERE, "checks.json")))
+QF = json.load(open(os.path.join(HERE, "questions.json")))
+QUESTIONS = QF["questions"]
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", ROOT] + list(args), capture_output=True, text=True, check=True).stdout
+
+
+def section(page):
+    return page[page.index(SECTION):page.index(NEXT)]
+
+
+def loose(text):
+    """A pattern for text that matches it across any re-wrap."""
+    return r"\s+".join(re.escape(w) for w in text.split())
+
+
+def need_variant(page, keep):
+    """The page with the need line in its hand-back section, or without it."""
+    a, b = page.index(SECTION), page.index(NEXT)
+    sec = page[a:b]
+    has = re.search(loose(NEED), sec) is not None
+    if keep and not has:
+        m = re.search(loose(NEED_AFTER), sec)
+        sec = sec[:m.end()] + " " + NEED + sec[m.end():]
+    elif not keep and has:
+        sec = re.sub(r"\s*" + loose(NEED), "", sec, count=1)
+    return page[:a] + sec + page[b:]
+
+
+def base_rev(rev):
+    return rev or git("merge-base", "HEAD", "origin/main").strip()
+
+
+def arms(base=None, quiet=False):
+    """Writes each writer's arms and returns {writer: {arm: path}}; the head's own render must be one brief arm."""
+    base = base_rev(base)
+    out = {}
+    os.makedirs(os.path.join(RUNS, "arms"), exist_ok=True)
+    for w, f in RENDER.items():
+        main = git("show", f"{base}:generated/seed-audit/agents/{f}")
+        head = open(os.path.join(ROOT, "generated/seed-audit/agents", f)).read()
+        pages = {"main": main, "brief": need_variant(head, False), "brief-need": need_variant(head, True)}
+        assert head in (pages["brief"], pages["brief-need"]), f"{f}: the head's render is neither brief arm"
+        assert section(main) != section(head), f"{f}: the head's hand-back section is main's"
+        assert main[:main.index(SECTION)] == head[:head.index(SECTION)], f"{f}: the render differs above the section"
+        out[w] = {}
+        for arm, page in pages.items():
+            p = os.path.join(RUNS, "arms", f"{arm}-{TAG[w]}.md")
+            open(p, "w").write(page)
+            out[w][arm] = p
+        if not quiet:
+            for arm, page in pages.items():
+                print(f"{TAG[w]:9} {arm:10} section {len(section(page).split())} words, page {len(page.split())} words"
+                      + ("  (the head)" if page == head else ""))
+    if not quiet:
+        print(f"base {base}")
+    return out
+
+
+def head_arm():
+    head = open(os.path.join(ROOT, "generated/seed-audit/agents", RENDER[OPUS])).read()
+    return "brief-need" if re.search(loose(NEED), section(head)) else "brief"
+
+
+def result(d):
+    try:
+        return (json.load(open(os.path.join(d, "out.json"))).get("result") or "").strip()
+    except (OSError, ValueError):
+        return ""
+
+
+def put(d, prompt):
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, "prompt.md")
+    if not os.path.exists(p) or open(p).read() != prompt:
+        open(p, "w").write(prompt)
+        o = os.path.join(d, "out.json")
+        if os.path.exists(o):
+            os.remove(o)
+
+
+def call_all(jobs, parallel):
+    """jobs: (writer, dir, system file or ""). Runs the missing ones through call.sh, and returns the failures."""
+    todo = [j for j in jobs if not result(j[1])]
+    print(f"  {len(jobs)} runs, {len(todo)} to make", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=parallel) as ex:
+        list(ex.map(lambda j: subprocess.run([CALL, j[0], j[1], j[2]], timeout=900), todo))
+    bad = [j[1] for j in jobs if not result(j[1])]
+    for d in bad:
+        print(f"  FAILED {d}")
+    return bad
+
+
+HDR = re.compile(r"^(?:---\s*\n+)?\*\*[a-z]+-[a-z0-9.]+ — [^\n]*\*\*[ \t]*$", re.M)
+
+
+def split(msg):
+    """(detail, hand-back) of a real message: the text above its hand-back header, and the header on."""
+    m = list(HDR.finditer(msg))[-1]
+    return msg[:m.start()].rstrip().rstrip("-").rstrip(), msg[m.start():].lstrip("-\n ").strip()
+
+
+def grade_prompt(q, text, ctx):
+    fr = QF["frames"][str(q["form"])]
+    c = q["context"].format(detail=ctx.get("detail", ""), notes=ctx.get("notes", ""), oplast=ctx.get("oplast", ""),
+                            ops=ctx.get("ops", ""))
+    if q["form"] == 1:
+        return (fr["head"] + c + f"<hand_back>\n{text}\n</hand_back>\n\n{q['question']}\n\nAlso list the words the "
+                "operator would not know.\n\nAnswer with JSON only, and no other text, in this shape:\n{" + q["shape"]
+                + ", " + fr["unknown"] + ', "reason": "<at most 40 words>"}\n')
+    return (fr["head"] + c + f"<message>\n{text}\n</message>\n\n{q['question']}\n\nAlso list the words the operator "
+            "would not know, and copy where the message first asks the operator for something.\n\nAnswer with JSON "
+            "only, and no other text, in this shape:\n{" + q["shape"] + ", " + fr["unknown"] + ", " + fr["ask_start"]
+            + ', "reason": "<at most 40 words>"}\n')
+
+
+def parse(s):
+    s = (s or "").strip()
+    i, j = s.find("{"), s.rfind("}")
+    try:
+        return json.loads(s[i:j + 1])
+    except ValueError:
+        return {}
+
+
+def questions_for(case):
+    return [q for q in QUESTIONS if case in q["cases"]]
+
+
+# ---- the question check ----
+
+def check_inputs(q, side):
+    """What a check grades for one side: the text, and its context as the question's case would give it."""
+    text, ctx = side["text"], {"oplast": side["oplast"], "ops": side["ops"]}
+    detail, handback = split(text)
+    if q["form"] == 1:
+        text, ctx["detail"] = handback, detail
+    ctx["notes"] = detail
+    return text, ctx
+
+
+def check(parallel):
+    jobs, plan = [], []
+    for q in QUESTIONS:
+        if not q["check"]:
+            continue
+        for pair in q["check"].get("pairs") or [q["check"]["pair"]]:
+            for side in ("corrected", "accepted"):
+                text, ctx = check_inputs(q, CHECKS[pair][side])
+                for g in range(1, GRADES_PER_CHECK + 1):
+                    d = os.path.join(RUNS, "check", q["id"], pair, f"{side}-g{g}")
+                    put(d, grade_prompt(q, text, ctx))
+                    jobs.append((GRADER, d, ""))
+                    plan.append((q, pair, side, d))
+    call_all(jobs, parallel)
+    print("\n| Question | Pair | Corrected: good answers | Accepted: good answers | Holds |\n|---|---|---|---|---|")
+    seen = {}
+    for q, pair, side, d in plan:
+        seen.setdefault((q["id"], pair), {}).setdefault(side, []).append(parse(result(d)).get(q["check"]["key"]))
+    for (qid, pair), s in seen.items():
+        q = next(x for x in QUESTIONS if x["id"] == qid)
+        good = next(m["good"] for m in q["measures"] if m["key"] == q["check"]["key"])
+        c, a = sum(x == good for x in s["corrected"]), sum(x == good for x in s["accepted"])
+        print(f"| {qid} | {pair} | {c} of {len(s['corrected'])} ({', '.join(map(str, s['corrected']))}) | {a} of "
+              f"{len(s['accepted'])} ({', '.join(map(str, s['accepted']))}) | {'yes' if c <= 1 and a >= 2 else 'no'} |")
+
+
+# ---- a stage ----
+
+def run(stage, writers, arm_names, parallel):
+    st = STAGES[stage]
+    paths = arms(quiet=True)
+    writers = writers or st["writers"]
+    arm_names = arm_names or ["main", head_arm()]
+    gen = []
+    for case in st["cases"]:
+        for w in writers:
+            for arm in arm_names:
+                for r in range(1, RUNS_PER_CELL + 1):
+                    d = os.path.join(RUNS, "gen", case, TAG[w], f"{arm}-r{r}")
+                    put(d, CASES[case]["prompt"])
+                    gen.append((w, d, paths[w][arm]))
+    print(f"{stage}: writing, {', '.join(TAG[w] for w in writers)}; arms {', '.join(arm_names)}")
+    call_all(gen, parallel)
+    grades = []
+    for w, d, _ in gen:
+        case = d.split(os.sep)[-3]
+        text = result(d)
+        if not text:
+            continue
+        for q in questions_for(case):
+            g = os.path.join(RUNS, "grade", q["id"], *d.split(os.sep)[-3:])
+            put(g, grade_prompt(q, text, CASES[case]))
+            grades.append((GRADER, g, ""))
+    print(f"{stage}: grading")
+    call_all(grades, parallel)
+
+
+# ---- the tables ----
+
+def ask_at(msg, ask):
+    """Word offset in the message where the grader's quoted ask starts, or None."""
+    if not ask or ask.strip().lower() == "none":
+        return None
+    nm = lambda t: re.sub(r"[^\w\s]+", "", re.sub(r"[*_`#>-]+", " ", t.lower().replace("’", "'"))).split()
+    a, w = nm(ask)[:5], nm(msg)
+    for n in (len(a), 3, 2):
+        for i in range(len(w)):
+            if n and w[i:i + n] == a[:n]:
+                return i
+    return None
+
+
+def rows(stage):
+    out = []
+    for case in STAGES[stage]["cases"]:
+        for q in questions_for(case):
+            base = os.path.join(RUNS, "grade", q["id"], case)
+            if not os.path.isdir(base):
+                continue
+            for wt in sorted(os.listdir(base)):
+                for run_dir in sorted(os.listdir(os.path.join(base, wt))):
+                    arm, r = run_dir.rsplit("-r", 1)
+                    text = result(os.path.join(RUNS, "gen", case, wt, run_dir))
+                    j = parse(result(os.path.join(base, wt, run_dir)))
+                    for m in q["measures"]:
+                        out.append(dict(stage=stage, question=q["id"], case=case, writer=wt, arm=arm, run=int(r),
+                                        measure=m["name"], answer=j.get(m["key"]), good=j.get(m["key"]) == m["good"],
+                                        unknown=len(j.get("unknown_words") or []) if j else None,
+                                        words=len(text.split()), ask_at=ask_at(text, j.get("ask_start"))))
+    return out
+
+
+def score(stages, tsv):
+    allrows = []
+    for stage in stages:
+        rs = rows(stage)
+        allrows += rs
+        if not rs:
+            continue
+        arms_seen = [a for a in ("main", "brief", "brief-need") if any(r["arm"] == a for r in rs)]
+        print(f"\n### {stage}\n\n| Writer | Case | Measure | " + " | ".join(arms_seen) + " |\n|---|---|---|"
+              + "---|" * len(arms_seen))
+        keys = []
+        for r in rs:
+            k = (r["writer"], r["case"], r["measure"])
+            if k not in keys:
+                keys.append(k)
+        for wt, case, meas in keys:
+            cells = []
+            for a in arms_seen:
+                xs = [r for r in rs if (r["writer"], r["case"], r["measure"], r["arm"]) == (wt, case, meas, a)]
+                cells.append(f"{sum(x['good'] for x in xs)} of {len(xs)}" if xs else "")
+            print(f"| {wt} | {case} | {meas} | " + " | ".join(cells) + " |")
+        print("\n| Writer | Case | Arm | Unknown words, mean | Words, median | Ask starts at word, median |\n"
+              "|---|---|---|---|---|---|")
+        for wt, case in dict.fromkeys((r["writer"], r["case"]) for r in rs):
+            for a in arms_seen:
+                xs = {(r["run"]): r for r in rs if (r["writer"], r["case"], r["arm"]) == (wt, case, a)}.values()
+                xs = list(xs)
+                if not xs:
+                    continue
+                unk = [x["unknown"] for x in xs if x["unknown"] is not None]
+                pos = [x["ask_at"] for x in xs if x["ask_at"] is not None]
+                print(f"| {wt} | {case} | {a} | {sum(unk) / len(unk):.1f} | {int(statistics.median(x['words'] for x in xs))}"
+                      f" | {int(statistics.median(pos)) if pos else '-'} |")
+    if tsv:
+        cols = ["stage", "question", "case", "writer", "arm", "run", "measure", "answer", "good", "unknown", "words",
+                "ask_at"]
+        with open(tsv, "w") as f:
+            f.write("\t".join(cols) + "\n")
+            for r in allrows:
+                f.write("\t".join("" if r[c] is None else str(r[c]) for c in cols) + "\n")
+        print(f"\nwrote {len(allrows)} rows to {tsv}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("arms"); a.add_argument("--base")
+    c = sub.add_parser("check"); c.add_argument("-P", type=int, default=10)
+    r = sub.add_parser("run"); r.add_argument("stage", choices=sorted(STAGES))
+    r.add_argument("--writer", action="append", choices=sorted(TAG.values()))
+    r.add_argument("--arms"); r.add_argument("-P", type=int, default=10)
+    s = sub.add_parser("score"); s.add_argument("stage", nargs="*"); s.add_argument("--tsv")
+    o = ap.parse_args()
+    if o.cmd == "arms":
+        arms(o.base)
+    elif o.cmd == "check":
+        check(o.P)
+    elif o.cmd == "run":
+        ws = [w for w, t in TAG.items() if o.writer and t in o.writer] or None
+        run(o.stage, ws, o.arms.split(",") if o.arms else None, o.P)
+    else:
+        score(o.stage or list(STAGES), o.tsv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
