@@ -17,7 +17,7 @@
   waiting. An untracked spec dump, or a fix that defers to nothing, is the
   anti-pattern. The discipline is the tracked deferral, not a ban on specs.
 
-<!-- rule:tk-qenzk6e src:bead:tk-qjc4uaa, bead:tk-cxtkwyw, pr:#1008:comment:5983192498, visit:tk-z9vxelu, visit:tk-9adohq9 (operator feedback) adopted:2026-10-31 -->
+<!-- rule:tk-qenzk6e src:bead:tk-qjc4uaa, bead:tk-cxtkwyw, pr:#1008:comment:5983192498, visit:tk-z9vxelu, visit:tk-9adohq9 (operator feedback) adopted:2026-10-31 updated:2026-11-23 -->
 - Before you add or keep a compatibility, legacy or transitional path, such
   as a fallback, a lenient mode, old logic kept beside its replacement, or a
   bridge's behavior preserved in the code that replaces it, name the caller
@@ -25,7 +25,7 @@
   what that caller does when the strict form refuses it. When nothing
   depends on it, build only the end state, and when a real case does, file
   the bead that removes the path in the same change, blocked by what retires
-  the case and armed to dispatch when it lands.
+  the case.
 
 <!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling) adopted:2026-10-31 -->
 - Before a change adds machinery, such as a script, a client for a
@@ -51,11 +51,34 @@
   word. When the thing does not share that meaning, choose a word for what
   it is, and leave a general name to the thing built to fill it.
 
-<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback) adopted:2026-11-17 -->
+<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling), bead:tk-xzt00rm (operator ruling), bead:tk-8gzciy3 (operator ruling) adopted:2026-11-17 updated:2026-11-30 -->
 - Write each fact where it applies, and where a reader elsewhere needs
   it, name the file or symbol that owns it instead of retelling it, such
   as another script's cases, the callers a test lists or why a tool is
-  installed. A comment says what the code beside it cannot say for
-  itself, and a fact is stated a second time only where a reader with
-  just that name to follow would miss something they need.
+  installed. Prose outside a file does not state what that file's code
+  sets, prints or decides on its own, such as an interval, a limit, a
+  default, a key, a flag or a line on screen, even when no other prose
+  states it. Nor does it retell the steps that file's code takes, such
+  as which write it makes, in what order, on which condition and whom
+  it wakes. A docs page or a README names the symbol instead. A comment
+  says what the code beside it cannot say for itself, and a fact is
+  stated a second time only where a reader with just that name to
+  follow would miss something they need. A rule the code is held to,
+  such as who may do what or what a merge needs, is stated in the page
+  that owns the rule. An overview of how the parts work together may
+  state such a rule in one sentence. That sentence links the page that
+  owns the rule.
+  When your change has to edit text that retells a fact another file
+  owns, such as text your change made false, cut the retelling instead
+  of correcting it. Rewrite the text to state only its own file's facts,
+  or remove the retelling. Where a reader needs a pointer, name the
+  owner. Fix only the retellings your change has to edit. Keep a list a
+  check requires, such as a registry a test compares with the code, and
+  update it.
+
+<!-- rule:tk-xxb1jh src:pr:#1045:comment:4212283570, pr:#1267:review:5539030669 (operator feedback), bead:tk-riu2z5n, visit:tk-7ierwq7 (operator ruling) adopted:2026-11-23 -->
+- When a test stands in for data another program writes, such as a tool's
+  files, a command's output or a service's answers, build its fixture from
+  that program's real output, recorded or sampled, and make a case that
+  simulates its write change what the real write changes.
 {{ end }}

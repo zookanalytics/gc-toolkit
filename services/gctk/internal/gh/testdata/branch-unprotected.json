@@ -1,0 +1,1 @@
+{"name": "main", "commit": {"sha": "2cff619f7032681ed43835a5e0c2e4cf125477d3"}, "protected": true, "protection": {"enabled": false, "required_status_checks": {"enforcement_level": "off", "contexts": [], "checks": []}}, "protection_url": "https://api.github.com/repos/acme/widgets/branches/main/protection"}
