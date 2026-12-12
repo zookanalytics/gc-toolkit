@@ -11,7 +11,7 @@ $BRIEF_TEST_RUNS (default $TMPDIR/brief-test-runs), so a stage can be run again 
 The arms come from git: main is the converse render at the base, and the brief arms are the render in this tree,
 with and without the need line.
 """
-import argparse, concurrent.futures, json, os, re, statistics, subprocess, sys
+import argparse, concurrent.futures, hashlib, json, os, re, statistics, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -107,11 +107,14 @@ def result(d):
         return ""
 
 
-def put(d, prompt):
+def put(d, prompt, system=""):
+    """Writes a run's prompt, and drops a result made from another prompt or system prompt."""
     os.makedirs(d, exist_ok=True)
-    p = os.path.join(d, "prompt.md")
-    if not os.path.exists(p) or open(p).read() != prompt:
-        open(p, "w").write(prompt)
+    stamp = hashlib.sha256((prompt + "\0" + (open(system).read() if system else "")).encode()).hexdigest()
+    sp = os.path.join(d, "inputs.sha256")
+    if not os.path.exists(sp) or open(sp).read().strip() != stamp:
+        open(os.path.join(d, "prompt.md"), "w").write(prompt)
+        open(sp, "w").write(stamp + "\n")
         o = os.path.join(d, "out.json")
         if os.path.exists(o):
             os.remove(o)
@@ -220,7 +223,7 @@ def run(stage, writers, arm_names, parallel):
             for arm in arm_names:
                 for r in range(1, RUNS_PER_CELL + 1):
                     d = os.path.join(RUNS, "gen", case, TAG[w], f"{arm}-r{r}")
-                    put(d, CASES[case]["prompt"])
+                    put(d, CASES[case]["prompt"], paths[w][arm])
                     gen.append((w, d, paths[w][arm]))
     print(f"{stage}: writing, {', '.join(TAG[w] for w in writers)}; arms {', '.join(arm_names)}")
     call_all(gen, parallel)
