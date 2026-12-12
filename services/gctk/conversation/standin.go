@@ -41,9 +41,10 @@ type Draft struct {
 
 // StandIn reads a draft the way the operator would.
 type StandIn struct {
-	// Questions is the questions file: each provider's reader model in its
-	// header, then the prompt, a text/template over the draft.
-	Questions string
+	// Questions reads the questions file: each provider's reader model in its
+	// header, then the prompt, a text/template over the draft. It runs within
+	// the read's limit.
+	Questions func(ctx context.Context) (string, error)
 	// Provider is the sitting's provider, which runs its reader.
 	Provider string
 	// Readers is each provider's reader, by provider.
@@ -78,7 +79,17 @@ func (s StandIn) Read(ctx context.Context, d Draft) (Report, error) {
 	if !ok {
 		return Report{}, fmt.Errorf("no reader runs on the provider %q", s.Provider)
 	}
-	q, err := parseQuestions(s.Questions)
+	if s.Questions == nil {
+		return Report{}, errors.New("nothing reads the questions file")
+	}
+	file, err := s.Questions(ctx)
+	switch {
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return Report{}, fmt.Errorf("the read ran past its limit of %s", limit)
+	case err != nil:
+		return Report{}, fmt.Errorf("the questions file did not read: %w", err)
+	}
+	q, err := parseQuestions(file)
 	if err != nil {
 		return Report{}, fmt.Errorf("the questions file does not read: %w", err)
 	}

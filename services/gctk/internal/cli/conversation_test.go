@@ -2,10 +2,12 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // runStandIn runs `gctk conversation stand-in` on stdin with a claude stub on
@@ -71,5 +73,25 @@ func TestConversationStandInRefusesADraftItCannotRead(t *testing.T) {
 	_, errText, code := runStandIn(t, "claude", `exit 0`, "the message, with no blocks\n")
 	if code != 2 || !strings.Contains(errText, "stands outside a <turn> or <message> block") {
 		t.Fatalf("exit %d, stderr %q; want a usage refusal", code, errText)
+	}
+}
+
+// A `gc` lookup of the questions file that stalls ends once its context does,
+// so the read's limit holds while the file is found.
+func TestStandInQuestionsLookupEndsWithItsContext(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "gc"), []byte("#!/bin/sh\nsleep 10\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("GCTK_SCRIPTS_DIR", "")
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if q, err := standInQuestions(ctx); err == nil {
+		t.Fatalf("a stalled lookup found the questions file: %q", q)
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("the lookup came back after %s, long past its context's end", took)
 	}
 }

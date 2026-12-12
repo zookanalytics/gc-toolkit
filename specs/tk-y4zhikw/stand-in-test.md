@@ -177,9 +177,15 @@ The message never waits on the reader. The Go tests show it:
 
 - `conversation.TestStandInEndsAStalledReadAtItsLimit` stalls the reader and
   shows that the read comes back with no report at the limit, on a fake clock.
+- `conversation.TestStandInEndsAStalledQuestionsLookupAtItsLimit` does the
+  same with the lookup of the questions file, which runs within the limit.
+  `cli.TestStandInQuestionsLookupEndsWithItsContext` stalls the `gc` that
+  names the pack's scripts directory, and shows the lookup ends with its
+  context.
 - `conversation.TestStandInComesBackWithNoReport` covers a sitting with no
   provider, a provider with no reader, a call that fails, a questions file
-  with no model or no header, and an opening request that does not read.
+  that does not read or has no model or no header, and an opening request that
+  does not read.
 - `cli.TestConversationStandInNeverHoldsTheMessage` runs the command with a
   failing `claude` and with no provider. Each exits 1 at once with no report,
   and tells the sitting to post the message as written.

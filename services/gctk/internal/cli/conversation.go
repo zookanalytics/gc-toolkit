@@ -64,8 +64,9 @@ func newConversationStandInCmd(stdout, stderr io.Writer) *cobra.Command {
 				return exit(2)
 			}
 			s := conversation.StandIn{
-				Provider: os.Getenv("GC_PROVIDER"),
-				Readers:  map[string]conversation.Reader{"claude": claudecode.New(), "codex": codex.New()},
+				Questions: standInQuestions,
+				Provider:  os.Getenv("GC_PROVIDER"),
+				Readers:   map[string]conversation.Reader{"claude": claudecode.New(), "codex": codex.New()},
 				OpeningAsk: func(ctx context.Context) (string, error) {
 					return openingAsk(ctx, args[0])
 				},
@@ -75,26 +76,22 @@ func newConversationStandInCmd(stdout, stderr io.Writer) *cobra.Command {
 	}
 }
 
-// standIn runs s on d with the pack's questions file and prints what came back.
+// standIn runs s on d and prints what came back.
 func standIn(s conversation.StandIn, d conversation.Draft, stdout, stderr io.Writer) int {
-	q, err := standInQuestions()
-	if err == nil {
-		s.Questions = q
-		var r conversation.Report
-		if r, err = s.Read(context.Background(), d); err == nil {
-			fmt.Fprintln(stdout, r.Text)
-			fmt.Fprintf(stderr, "gctk conversation stand-in: read by %s on %s in %s, %d tokens\n",
-				r.Model, r.Provider, r.Elapsed.Round(100*time.Millisecond), r.Tokens)
-			return 0
-		}
+	r, err := s.Read(context.Background(), d)
+	if err != nil {
+		fmt.Fprintf(stderr, "gctk conversation stand-in: no read: %v; post the message as you wrote it\n", err)
+		return 1
 	}
-	fmt.Fprintf(stderr, "gctk conversation stand-in: no read: %v; post the message as you wrote it\n", err)
-	return 1
+	fmt.Fprintln(stdout, r.Text)
+	fmt.Fprintf(stderr, "gctk conversation stand-in: read by %s on %s in %s, %d tokens\n",
+		r.Model, r.Provider, r.Elapsed.Round(100*time.Millisecond), r.Tokens)
+	return 0
 }
 
 // standInQuestions is the pack's questions file, beside its scripts directory.
-func standInQuestions() (string, error) {
-	scripts, err := feedback.ScriptsDir()
+func standInQuestions(ctx context.Context) (string, error) {
+	scripts, err := feedback.ScriptsDirContext(ctx)
 	if err != nil {
 		return "", err
 	}

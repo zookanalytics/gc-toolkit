@@ -16,6 +16,7 @@ package feedback
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +24,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Rule is the definition, loaded.
@@ -63,11 +65,15 @@ type Thread struct {
 // ScriptsDir is the pack's scripts directory: GCTK_SCRIPTS_DIR when it is set,
 // which gctk-resolve.sh exports, and otherwise the one `gc gc-toolkit
 // scripts-dir` prints.
-func ScriptsDir() (string, error) {
+func ScriptsDir() (string, error) { return ScriptsDirContext(context.Background()) }
+
+// ScriptsDirContext is ScriptsDir, with the `gc` lookup ended once ctx ends.
+func ScriptsDirContext(ctx context.Context) (string, error) {
 	if dir := os.Getenv("GCTK_SCRIPTS_DIR"); dir != "" {
 		return dir, nil
 	}
-	cmd := exec.Command("gc", "gc-toolkit", "scripts-dir")
+	cmd := exec.CommandContext(ctx, "gc", "gc-toolkit", "scripts-dir")
+	cmd.WaitDelay = time.Second
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

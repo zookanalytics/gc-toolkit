@@ -24,6 +24,11 @@ func packQuestions(t *testing.T) string {
 	return string(raw)
 }
 
+// found is a lookup of the questions file that finds text.
+func found(text string) func(context.Context) (string, error) {
+	return func(context.Context) (string, error) { return text, nil }
+}
+
 // standIn is a stand-in over the pack's questions file and fakes of both
 // providers' readers, on the provider named.
 func standIn(t *testing.T, provider string) (StandIn, *claudefake.Claude, *codexfake.Codex) {
@@ -31,7 +36,7 @@ func standIn(t *testing.T, provider string) (StandIn, *claudefake.Claude, *codex
 	claude := &claudefake.Claude{Reply: "1. SAY IT BACK — (a) a report", Tokens: 4000}
 	codex := &codexfake.Codex{Reply: "1. SAY IT BACK — (a) a codex report", Tokens: 16000}
 	return StandIn{
-		Questions:  packQuestions(t),
+		Questions:  found(packQuestions(t)),
 		Provider:   provider,
 		Readers:    map[string]Reader{"claude": claude, "codex": codex},
 		OpeningAsk: func(context.Context) (string, error) { return "", errors.New("the opening ask was read") },
@@ -133,9 +138,13 @@ func TestStandInComesBackWithNoReport(t *testing.T) {
 		"the call fails": {func(_ *StandIn, c *claudefake.Claude) { c.TurnErr = errors.New("claude: exit 1: no account") },
 			"claude: exit 1: no account"},
 		"no model for the provider": {func(s *StandIn, _ *claudefake.Claude) {
-			s.Questions = strings.Replace(s.Questions, "claude: claude-opus-5-5\n", "", 1)
+			s.Questions = found(strings.Replace(packQuestions(t), "claude: claude-opus-5-5\n", "", 1))
 		}, `names no reader model for the provider "claude"`},
-		"a file with no header": {func(s *StandIn, _ *claudefake.Claude) { s.Questions = "Read this." }, "does not open with a --- header"},
+		"a file with no header": {func(s *StandIn, _ *claudefake.Claude) { s.Questions = found("Read this.") }, "does not open with a --- header"},
+		"the questions file does not read": {func(s *StandIn, _ *claudefake.Claude) {
+			s.Questions = func(context.Context) (string, error) { return "", errors.New("no pack") }
+		}, "the questions file did not read: no pack"},
+		"nothing reads the questions file": {func(s *StandIn, _ *claudefake.Claude) { s.Questions = nil }, "nothing reads the questions file"},
 		"the opening ask does not read": {func(s *StandIn, _ *claudefake.Claude) {
 			s.OpeningAsk = func(context.Context) (string, error) { return "", errors.New("store down") }
 		}, "the request that opened the conversation did not read: store down"},
@@ -169,6 +178,29 @@ func TestStandInEndsAStalledReadAtItsLimit(t *testing.T) {
 		}
 		if took := time.Since(start); took != StandInLimit {
 			t.Errorf("the read came back after %s, want %s", took, StandInLimit)
+		}
+	})
+}
+
+// A lookup of the questions file that stalls is ended at the read's limit
+// too, so finding the file never holds the message past it.
+func TestStandInEndsAStalledQuestionsLookupAtItsLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s, claude, _ := standIn(t, "claude")
+		s.Questions = func(ctx context.Context) (string, error) {
+			<-ctx.Done()
+			return "", ctx.Err()
+		}
+		start := time.Now()
+		_, err := s.Read(context.Background(), Draft{Turns: []string{"go on"}, Message: "The message."})
+		if err == nil || !strings.Contains(err.Error(), "ran past its limit of 1m0s") {
+			t.Fatalf("Read error = %v; want the limit", err)
+		}
+		if took := time.Since(start); took != StandInLimit {
+			t.Errorf("the read came back after %s, want %s", took, StandInLimit)
+		}
+		if n := len(claude.Turns()); n != 0 {
+			t.Errorf("the reader was asked %d turns with no questions file", n)
 		}
 	})
 }
