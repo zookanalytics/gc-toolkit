@@ -215,9 +215,10 @@ Before you record and post a message that asks the operator something, such as
 a framing, a decision put to them or a return that asks, have a stand-in read
 it. The stand-in is one fresh model call that sees only what the operator typed
 in this conversation and the message as they will see it. Give it each turn the
-operator typed, verbatim and oldest first, in a `<turn>` block of its own, none
-when they have typed nothing yet, then the whole message. A nudge, a reminder or
-hook output in your thread is the city's text, never a turn the operator typed:
+operator typed, verbatim and oldest first, each in a `<turn>` block of its own,
+then the whole message. When the operator has typed nothing yet, give it the
+message alone. A nudge, a reminder or hook output in your thread is the city's
+text, never a turn the operator typed:
 
 ```bash
 # >>> gctk-bin
