@@ -35,9 +35,6 @@ cause that holds.
   true:
   - The PR changed course partway.
   - Its comments, docs or summary still describe the first design.
-
-  Each round's findings then name another place that still describes the first
-  design.
 - **Each fix breaks something new.** This cause holds when both of these are
   true:
   - The counts fall slowly or not at all.
@@ -62,8 +59,7 @@ The read's `rule:` line names the kind of round this is.
 
 **The run's last round by its bound.** Stop the review.
 
-**A round where the rule forces a question.** The rule is the run's test for a
-review that is not converging. Read the rules list first.
+**A round where the rule forces a question.** Read the rules list first.
 
 - When its commits explain the counts, name them in your output's `rules`.
   Only then can the review go on.
