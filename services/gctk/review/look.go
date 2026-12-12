@@ -311,16 +311,19 @@ type LookUnrecorded struct{ Why string }
 
 func (e *LookUnrecorded) Error() string { return e.Why }
 
-// RecordLook checks the output a fresh look wrote, then records it, each write
-// one that a run again makes no different: a stop's question goes to a human
-// gate on the bead that owns the PR under LookQuestionKey, which filer files
-// or finds open there; the look's step takes the look as its output, and for a
-// stop Gas City's hard failure record; and the bead that owns the PR is noted
-// with the look, stamped at. Each rule the look names is one of changed, the
-// review's rules that changed under the PR, as the look's read printed them
-// (RulesChanged). An output that does not stand returns its *Refused, a read
-// that fails the store's error, and a write that does not land a
-// *LookUnrecorded, after the writes before it landed.
+// RecordLook checks the output a fresh look wrote, then records it: a stop's
+// question goes to a human gate on the bead that owns the PR under
+// LookQuestionKey, which filer files or finds open there; the look's step
+// takes the look as its output, and for a stop Gas City's hard failure record;
+// and the bead that owns the PR is noted with the look, stamped at. A record
+// run again writes the same output and notes the look once more. Its question
+// finds the first gate while that gate is open. A person who answered that
+// gate before the record ran again gets the question a second time, as a new
+// gate, which the rig board shows on the PR at its next refresh. Each rule the
+// look names is one of changed, the review's rules that changed under the PR,
+// as the look's read printed them (RulesChanged). An output that does not
+// stand returns its *Refused, a read that fails the store's error, and a write
+// that does not land a *LookUnrecorded, after the writes before it landed.
 func RecordLook(l *ledger.Ledger, req OutputRequest, changed []RuleChange, filer Gates, at time.Time) (*LookRecord, error) {
 	raw, err := Output(l, req)
 	if err != nil {

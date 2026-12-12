@@ -50,8 +50,7 @@ the scripts directory GCTK_SCRIPTS_DIR names), filed or found open there. The
 step takes the look as its gc.output_json, and for a stop gc.failure_class hard
 with its gc.failure_reason, so the loop ends at the round once the step closes
 with gc.outcome fail. The bead that owns the PR is then noted with the look. A
-record run again files no second gate and writes the same output, and notes the
-look once more.
+record run again writes the same output, and notes the look once more.
 
 exit: 0 printed, or recorded
       1 a write did not land: what landed stands, and a record run again makes
