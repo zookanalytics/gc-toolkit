@@ -24,15 +24,15 @@ by its pid (kill <pid>), and a process group by its id (kill -- -<pgid>).
 
 The command is read as bash. pkill or killall refuses wherever the command runs
 it: in a list, a pipeline, a subshell, a substitution, a function or a clause's
-body, and in a script given to eval or to a shell such as sh, bash or zsh.
-Every word given to a shell is read as a script it may run, because which word
-a shell runs by its -c option depends on how that shell reads its options.
-Behind a wrapper such as env, timeout, xargs or nohup, any later word that
-names one of them refuses, because a wrapper's options take values the guard
-does not count. Text the guard reads that only names them passes: an argument
-such as grep's pattern, quoted text and a here-document's body. So does a kill
-by a pid or a process group, and a kill whose pids pgrep or ps finds, which the
-refusal steers away from.
+body, and in a script given to eval, to trap or to a shell such as sh, bash or
+zsh. Every word given to a shell or to trap is read as a script it may run,
+because which word a shell runs by its -c option depends on how that shell
+reads its options. Behind a wrapper such as env, timeout, xargs or nohup, any
+later word that names one of them refuses, because a wrapper's options take
+values the guard does not count. Text the guard reads that only names them
+passes: an argument such as grep's pattern, quoted text and a here-document's
+body. So does a kill by a pid or a process group, and a kill whose pids pgrep
+or ps finds, which the refusal steers away from.
 
 Text the guard cannot read may run pkill or killall, so it refuses with the same
 reason when it names either: a command that does not parse, whose lines before

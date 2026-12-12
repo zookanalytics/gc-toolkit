@@ -21,19 +21,22 @@ var patternKillers = map[string]bool{"killall": true, "pkill": true}
 
 // wrappers run a command that one of their later words names.
 var wrappers = map[string]bool{
-	"command": true, "env": true, "exec": true, "nice": true, "nohup": true,
-	"setsid": true, "sudo": true, "timeout": true, "xargs": true,
+	"builtin": true, "command": true, "env": true, "exec": true, "nice": true,
+	"nohup": true, "setsid": true, "sudo": true, "timeout": true, "xargs": true,
 }
 
-// shells run the script their -c option is given. Which of a shell's words that
-// is depends on how the shell reads its options and their values, which differs
-// from shell to shell, so every word a shell is given is read as a script it may
-// run.
-var shells = map[string]bool{"bash": true, "dash": true, "ksh": true, "sh": true, "zsh": true}
+// scriptRunners run a word they are given as a script: a shell runs the one its
+// -c option is given, and trap the one it is given for a signal, once that
+// signal arrives or the shell exits. Which word that is depends on how each
+// reads its options and their values, which differs from shell to shell, so
+// every word one is given is read as a script it may run.
+var scriptRunners = map[string]bool{
+	"bash": true, "dash": true, "ksh": true, "sh": true, "trap": true, "zsh": true,
+}
 
-// maxScriptDepth bounds how deeply scripts given to a shell or to eval, and
-// strings env splits, inside one another, are read. Text past it is not read,
-// so it is held to the killers it names.
+// maxScriptDepth bounds how deeply scripts given to a shell, to trap or to
+// eval, and strings env splits, inside one another, are read. Text past it is
+// not read, so it is held to the killers it names.
 const maxScriptDepth = 4
 
 // PatternKill names the pattern killer, pkill or killall, that a typed shell
@@ -101,9 +104,9 @@ func callKills(words []*syntax.Word, depth int) string {
 }
 
 // runs names the pattern killer that the command words names runs: the
-// command itself, or a call in a script it is given as a shell or as eval, or
-// in the string it splits as env. A command whose name is built as it runs can
-// be any of them, so it is held to the killers its words name.
+// command itself, or a call in a script it is given as a shell, as trap or as
+// eval, or in the string it splits as env. A command whose name is built as it
+// runs can be any of them, so it is held to the killers its words name.
 func runs(words []*syntax.Word, depth int) string {
 	name, ok := commandName(words)
 	switch {
@@ -111,7 +114,7 @@ func runs(words []*syntax.Word, depth int) string {
 		return namedKiller(wordsText(words))
 	case patternKillers[name]:
 		return name
-	case shells[name]:
+	case scriptRunners[name]:
 		for _, w := range words[1:] {
 			if killer := scriptKills(scriptText(w), depth+1); killer != "" {
 				return killer
