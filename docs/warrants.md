@@ -943,3 +943,46 @@ no warrant.
   it, as its entry in the re-implementation register of
   [gctk-architecture.md](gctk-architecture.md#the-re-implementation-register)
   says.
+
+## Handled mark
+
+- **Covers.** The `gc.takeaway_at` key, declared as `atKey` in
+  `services/gctk/takeaway/takeaway.go`, which `update` there stamps in each
+  headline's update, and the first reaction's sweep, which passes over a bead
+  that carries it (`isCandidate` in `services/gctk/reaction/sweep.go`).
+- **Stands in for.** A lasting record on a bead that it has had its first
+  reaction or a ruling, which the first reaction's sweep reads so that it never
+  offers a handled bead again.
+- **Evidence.** In `gastownhall/gascity`, the record of a run is its root, and
+  Gas City collects a closed root:
+  - `wispGCRootSelectors` in `cmd/gc/wisp_gc.go` names graph.v2 and workflow
+    roots, the shape a first reaction's run takes. `(*memoryWispGC).runGC`
+    there passes each closed root older than the city's TTL to
+    `purgeExpiredBeadClosuresWith`, and `deleteExpiredBeadClosureFrom` deletes
+    the root's ownership closure.
+  - The reason Gas City gives is that a run's beads are ephemeral: `wisp_ttl` is
+    "how long a closed wisp (an ephemeral v1 formula-run bead) survives before
+    being purged" (`docs/reference/config.md`), and the collector "performs
+    mechanical garbage collection of closed molecules that have exceeded their
+    TTL" (`wispGC` in `cmd/gc/wisp_gc.go`). This city sets `wisp_ttl = "8h"`
+    and `wisp_gc_interval = "30m"` in its `city.toml`.
+  - Tested against this city at 2026-11-30T08:18Z: the gc-toolkit store held
+    9,349 closed workflow roots, 9,329 of them closed more than 8 hours
+    earlier, the oldest on 2026-04-30 (`gc bd list --status closed
+    --metadata-field gc.kind=workflow`). The collector keeps them here, against
+    the configuration, and tk-b97lj65 investigates why. The mark relies on
+    neither behavior, because it is a key on the bead itself.
+  - Gas City's own reads of whether a bead needs a person derive it at each
+    read and store no mark that it was handled: the dashboard's Needs you
+    selector (`internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`),
+    and `gc beads state`, the classifier that #3304 proposes (`Classify` in
+    `internal/beads/state/classify.go` at the PR's head 07502514cf6d), which
+    is open.
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 7f092064ee5a, where
+  `cmd/gc/wisp_gc.go` reads as it does at 6dce31bbb68e, with #3304 at its head
+  07502514cf6d.
+- **Retires when.** Gas City keeps a lasting record of the runs a bead has had,
+  such as a closed root its collector keeps or a run history on the bead, or
+  the first reaction no longer needs a mark that a bead was handled. The sweep
+  then reads that record, or nothing, and the key retires onto the notes with
+  the rest of the headline.

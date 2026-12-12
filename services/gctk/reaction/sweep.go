@@ -48,11 +48,11 @@ var workMarkers = []stringKey{prrecord.Branch, prrecord.Result, workDirKey, prre
 // next move is decided; one with no description; one whose type the allowlist
 // leaves out; a topology root, and a step, a reaction's own root and step among
 // them, which advance only through their own run; a standing record and a
-// feedback pattern; one that carries a headline, which every
-// exit of a first reaction and a sitting's ruling write, so it has been
-// triaged; one whose work markers put it in motion; and a member of a parent,
-// whose parent-child edge is its own. The sling's refusals are read again at
-// its sling, since a bead can change while the sweep runs.
+// feedback pattern; one that carries the time a headline was written, which
+// every exit of a first reaction, a sitting's sign-off and a stop leave, so it
+// has been handled; one whose work markers put it in motion; and a member of a
+// parent, whose parent-child edge is its own. The sling's refusals are read
+// again at its sling, since a bead can change while the sweep runs.
 func isCandidate(r *ledger.Record) (bool, error) {
 	if len(dispatchPaths(r)) > 0 || gascity.HasDispatchHold(r.Labels()) {
 		return false, nil
@@ -60,7 +60,7 @@ func isCandidate(r *ledger.Record) (bool, error) {
 	if r.Description() == "" || !slices.Contains(sweepTypes, r.IssueType()) || slices.Contains(topologyKinds, raw(kindKey, r)) {
 		return false, nil
 	}
-	for _, k := range []stringKey{stepRefKey, stepIDKey, rootBeadKey, takeaway.Text, takeaway.By} {
+	for _, k := range []stringKey{stepRefKey, stepIDKey, rootBeadKey, takeaway.At} {
 		if raw(k, r) != "" {
 			return false, nil
 		}
