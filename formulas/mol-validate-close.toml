@@ -137,8 +137,8 @@ put it to the operator. A bead whose close needs a successor (a duplicate, a
 supersede) is `bead-rehome.sh`'s and the operator's — put it to the operator.
 
 **2a. CLOSE — you confirmed the brief.** First add what you checked to the
-subject's comment thread: write `Validated <done, or no work> (<UTC time>):
-<what you checked>` to a file and run
+subject's comment thread, which stamps the comment's time: write
+`Validated <done, or no work>: <what you checked>` to a file and run
 `gc bd comment <the subject> --file <that file>`. Then close the subject with
 the no-op marker. `gc.work_outcome=no-op` is the work record of a close that
 ships no commit. The comment and the reason say what the close records: `done`
