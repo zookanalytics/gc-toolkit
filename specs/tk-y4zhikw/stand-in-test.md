@@ -192,7 +192,8 @@ The message never waits on the reader. The Go tests show it:
 
 The limit is 60 seconds, about twice the slowest read measured. In the report,
 390 Claude reads took at most 18 s (median 10.3 s, p99 15.4 s, at 10 to 14
-calls at once). Five Codex reads took 16 to 27 s.
+calls at once). Five Codex reads took 16 to 27 s, and one more, with the
+account's settings file unread and its skills unlisted, took 7.9 s.
 
 ## The reader's clean input
 
@@ -208,14 +209,24 @@ at no model cost, and `test/clean-input.txt` holds its output from this host.
   stay listed, but with no tools the model can call none of them.
   `claudecode.TestRunAsksOneCleanTurn` pins the flags, the empty directory and
   an environment of the account's variables alone.
-- **Codex.** `codex debug prompt-input` with the adapter's flags renders what
-  the model would see: Codex's own instructions, its four built-in skills, the
-  read-only sandbox's note, its multi-agent mode, the empty directory as the
-  environment, and the prompt. It holds no AGENTS.md file's instructions and no
-  app or hook. Codex keeps built-in tools that no flag of this release removes,
-  among them code-mode `exec` and the multi-agent tools. So the adapter reads
-  the turn's events and returns no reply from a turn in which the model used a
-  tool (`codex.TestRunAnswersOnlyAReplyFromThePrompt`).
+- **Codex.** The adapter's own `codex exec` sends its request to
+  `test/capture.go`, a loopback endpoint in place of the model provider, which
+  keeps the request and answers with an error, so no model runs. From the
+  account's home, the model gets Codex's own instructions, the read-only
+  sandbox's note, its collaboration mode and multi-agent notes, the empty
+  directory as the environment, and the prompt. It gets no skills list, no
+  AGENTS.md file's instructions and no app or hook. A planted home shows what an
+  account's own instructions do. Developer instructions and a model
+  instructions file in its settings file, and a skill in its skills folder,
+  reach the model in none of their text, because the adapter leaves the
+  settings file unread and the skills unlisted. An AGENTS.md in the home
+  reaches the model under every setting of this release, so the adapter answers
+  an error for a home that holds one, before any call
+  (`codex.TestRunRefusesAHomeWhoseInstructionsReachEveryTurn`). Codex keeps
+  built-in tools that no flag of this release removes, among them code-mode
+  `exec` and the multi-agent tools. So the adapter reads the turn's events and
+  returns no reply from a turn in which the model used a tool
+  (`codex.TestRunAnswersOnlyAReplyFromThePrompt`).
   `codex.TestRunAsksOneCleanTurn` pins the flags, the empty directory, an
   empty stdin and the environment.
 

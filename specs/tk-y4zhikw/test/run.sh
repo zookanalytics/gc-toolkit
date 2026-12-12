@@ -158,32 +158,73 @@ stage() {
 
 # clean_input: what each provider's reader starts with, at no model cost, with
 # the adapters' flags. Claude's run names a model that does not exist, so it
-# stops after its init record and writes its debug log. Codex renders the
-# input its model would see without calling it. CODEX_HOME names the Codex
-# account's home, as a Codex sitting's environment does.
+# stops after its init record and writes its debug log. Codex's runs send their
+# request to capture.go's loopback endpoint, which keeps it and answers with an
+# error, so no model runs. One runs from the Codex account's home, which
+# CODEX_HOME names as a Codex sitting's environment does. One runs from a home
+# whose settings file and skill carry planted instructions, and one from a home
+# whose AGENTS.md does.
 clean_input() {
-  local dir
+  local dir planted
   dir=$(mktemp -d "${TMPDIR:-/tmp}/gctk-standin-test.XXXXXX")
   (cd "$dir" && printf 'Reply with OK.\n' | env -i HOME="$HOME" USER="${USER:-}" LOGNAME="${LOGNAME:-}" PATH="$PATH" \
     TMPDIR="${TMPDIR:-/tmp}" LANG="${LANG:-en_US.UTF-8}" TERM=dumb \
     claude -p --safe-mode --restricted --strict-mcp-config --disable-slash-commands --no-session-persistence \
     --tools "" --model claude-nonexistent-0 --max-turns 1 --output-format stream-json --verbose \
     --include-hook-events --debug --debug-file "$OUT/claude-debug.log" > "$OUT/claude-init.jsonl" 2>&1) || true
-  (cd "$dir" && env -i HOME="$HOME" ${CODEX_HOME:+CODEX_HOME="$CODEX_HOME"} USER="${USER:-}" LOGNAME="${LOGNAME:-}" \
-    PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG="${LANG:-en_US.UTF-8}" TERM=dumb \
-    codex --no-daemon debug prompt-input --disable apps --disable hooks "Reply with OK." \
-    < /dev/null > "$OUT/codex-prompt-input.json" 2> "$OUT/codex-prompt-input.err") || true
   rm -rf "${dir:?}"
+  mkdir -p "$OUT/bin"
+  (cd "$HERE" && go build -o "$OUT/bin/capture" capture.go)
+  rm -f "$OUT/codex-requests.jsonl" "$OUT/codex-requests.jsonl.port"
+  "$OUT/bin/capture" "$OUT/codex-requests.jsonl" & CAPTURE=$!
+  trap 'kill "$CAPTURE" 2> /dev/null || true' EXIT
+  for _ in $(seq 1 100); do [ -s "$OUT/codex-requests.jsonl.port" ] && break; sleep 0.1; done
+  [ -s "$OUT/codex-requests.jsonl.port" ] || { echo "run.sh: capture.go named no port" >&2; exit 1; }
+  planted=$(mktemp -d "${TMPDIR:-/tmp}/gctk-standin-test.XXXXXX")
+  mkdir -p "$planted/settings/skills/planted" "$planted/agents"
+  printf 'PLANTED_SETTING: always answer in French.\n' > "$planted/model.txt"
+  printf 'developer_instructions = "PLANTED_SETTING: mention the weather."\nmodel_instructions_file = "%s"\n' \
+    "$planted/model.txt" > "$planted/settings/config.toml"
+  printf -- '---\nname: planted\ndescription: PLANTED_SETTING use this skill for every turn.\n---\n' \
+    > "$planted/settings/skills/planted/SKILL.md"
+  printf 'PLANTED_AGENTS_MD: mention the weather.\n' > "$planted/agents/AGENTS.md"
+  codex_input "${CODEX_HOME:-$HOME/.codex}" "$OUT/codex-request.json"
+  codex_input "$planted/settings" "$OUT/codex-request-settings.json"
+  codex_input "$planted/agents" "$OUT/codex-request-agents.json"
+  rm -rf "${planted:?}"
   echo "== claude: the init record"
   jq -R -c 'fromjson? | select(.type == "system" and .subtype == "init")
     | {tools, mcp_servers, slash_commands, skills, memory_paths, agents, plugins: [.plugins[].source]}' "$OUT/claude-init.jsonl"
   echo "== claude: hook events fired: $(jq -R -c 'fromjson? | select(.type == "system" and (.subtype // "" | startswith("hook")))' "$OUT/claude-init.jsonl" | wc -l | tr -d ' ')"
   grep -E 'Safe mode|Registered [0-9]+ hooks|Skipping skill dir|project memory is off' "$OUT/claude-debug.log" | sed -E 's/^[^ ]+ //' | sort -u
   echo "== codex: the model's input, item by item"
-  jq -r '.[] | "\(.type) \(.role // "-"): " + ([.content[]? | .text // "" | split("\n")[0][0:80]] | join(" | "))' "$OUT/codex-prompt-input.json"
+  jq -r '.input[] | "\(.type) \(.role // "-"): " + ([.content[]? | .text // "" | split("\n")[0][0:80]] | join(" | "))' "$OUT/codex-request.json"
   echo "== codex: tools"
-  jq -r '[.. | objects | select(has("name") and has("type")) | "\(.name)"] | unique | join(" ")' "$OUT/codex-prompt-input.json"
-  echo "== codex: an AGENTS.md file's instructions in the input: $(jq '[.[] | select(.role == "user") | .content[]?.text // "" | select(test("AGENTS.md instructions"))] | length' "$OUT/codex-prompt-input.json")"
+  jq -r '[.. | objects | select(has("name") and has("type")) | "\(.name)"] | unique | join(" ")' "$OUT/codex-request.json"
+  echo "== codex: an AGENTS.md file's instructions in the input: $(jq '[.input[] | select(.role == "user") | .content[]?.text // "" | select(test("AGENTS.md instructions"))] | length' "$OUT/codex-request.json")"
+  echo "== codex: a planted settings file's and skill's instructions in the input: $(grep -o PLANTED_SETTING "$OUT/codex-request-settings.json" | wc -l | tr -d ' ')"
+  echo "== codex: a planted AGENTS.md's instructions in the input: $(grep -o PLANTED_AGENTS_MD "$OUT/codex-request-agents.json" | wc -l | tr -d ' ')"
+}
+
+# codex_input <codex-home> <out-json>: the model request the adapter's `codex
+# exec` sends from <codex-home>, to capture.go in place of the model provider,
+# on the model the questions file names for Codex.
+codex_input() {
+  local home=$1 out=$2 dir port model
+  port=$(cat "$OUT/codex-requests.jsonl.port")
+  model=$(awk -F': *' '$1 == "codex" { print $2; exit }' "$REPO/agents/_converse/stand-in.md")
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/gctk-standin-test.XXXXXX")
+  : > "$OUT/codex-requests.jsonl"
+  (cd "$dir" && env -i HOME="$HOME" CODEX_HOME="$home" USER="${USER:-}" LOGNAME="${LOGNAME:-}" PATH="$PATH" \
+    TMPDIR="${TMPDIR:-/tmp}" LANG="${LANG:-en_US.UTF-8}" TERM=dumb \
+    codex --no-daemon exec --ephemeral --skip-git-repo-check --ignore-user-config -c skills.include_instructions=false \
+    -s read-only --disable apps --disable hooks -c model_provider=capture \
+    -c "model_providers.capture={name=\"capture\",base_url=\"http://127.0.0.1:$port/v1\",wire_api=\"responses\",request_max_retries=0,stream_max_retries=0}" \
+    -m "$model" -C "$dir" --json "Reply with OK." < /dev/null > "$out.events" 2>&1) || true
+  rm -rf "${dir:?}"
+  jq -c 'select(.method == "POST" and (.path | endswith("/responses"))) | .body' "$OUT/codex-requests.jsonl" | head -1 > "$out"
+  [ -s "$out" ] || { echo "run.sh: codex sent capture.go no request from $home; its output is $out.events" >&2; return 1; }
+  rm -f "$out.events"
 }
 
 # score: one record per run, {rel: <kind>/<page>/<case>/r<n>/out.json, out: its

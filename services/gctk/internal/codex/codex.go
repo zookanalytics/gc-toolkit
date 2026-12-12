@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -44,6 +45,12 @@ const stopGrace = 2 * time.Second
 // turn.
 var turnEnv = []string{"HOME", "USER", "LOGNAME", "PATH", "TMPDIR", "LANG", "CODEX_HOME"}
 
+// homeInstructions are the files in the account's Codex home whose text Codex
+// gives every turn it runs from that home. No setting of the CLI leaves them
+// out, and the turn signs in from that home, so a home that holds one runs no
+// clean turn.
+var homeInstructions = []string{"AGENTS.override.md", "AGENTS.md"}
+
 // quiet are the items a turn may hold besides its reply: the model's
 // reasoning, its plan and a warning Codex itself raises. Any other item, such
 // as a command it ran or a file it read, is a tool the model used.
@@ -51,8 +58,10 @@ var quiet = []string{"reasoning", "todo_list", "error"}
 
 // Run answers prompt in one turn of model, run clean: `codex exec` on no
 // daemon, its session kept nowhere, in a fresh empty directory that is no git
-// repository, under the read-only sandbox, with the account's apps and hooks
-// off and an environment of turnEnv alone. The prompt is its argument and its
+// repository, under the read-only sandbox, with the account's settings file
+// unread, its skills unlisted, its apps and hooks off and an environment of
+// turnEnv alone. A Codex home that holds instructions Codex gives every turn
+// answers an error before any call. The prompt is its argument and its
 // standard input is empty, since Codex waits for standard input to end. It
 // reads the turn's events: the last message is the reply and the completed
 // turn's usage its tokens. A turn in which the model used a tool answers an
@@ -60,12 +69,22 @@ var quiet = []string{"reasoning", "todo_list", "error"}
 // ctx ends, the call is stopped with SIGTERM, then killed after a short grace,
 // and Run answers ctx's error.
 func (c *CLI) Run(ctx context.Context, model, prompt string) (string, int, error) {
+	home := os.Getenv("CODEX_HOME")
+	if home == "" {
+		home = filepath.Join(os.Getenv("HOME"), ".codex")
+	}
+	for _, name := range homeInstructions {
+		if fi, err := os.Stat(filepath.Join(home, name)); err == nil && !fi.IsDir() {
+			return "", 0, fmt.Errorf("the account's Codex home %s holds %s, which Codex gives every turn, so no clean turn runs", home, name)
+		}
+	}
 	dir, err := os.MkdirTemp("", "gctk-turn-")
 	if err != nil {
 		return "", 0, fmt.Errorf("the turn's empty directory was not made: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	cmd := exec.CommandContext(ctx, c.bin, "--no-daemon", "exec", "--ephemeral", "--skip-git-repo-check",
+		"--ignore-user-config", "-c", "skills.include_instructions=false",
 		"-s", "read-only", "--disable", "apps", "--disable", "hooks", "-m", model, "-C", dir, "--json", prompt)
 	cmd.Dir = dir
 	cmd.Env = append(only(os.Environ(), turnEnv), "TERM=dumb")

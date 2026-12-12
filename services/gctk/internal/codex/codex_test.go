@@ -43,8 +43,9 @@ const (
 
 // A turn is one `codex exec` on no daemon, kept nowhere, in an empty directory
 // of its own that is no repository, under the read-only sandbox with the
-// account's apps and hooks off, on the model named, with the prompt as its
-// argument, its standard input empty, and the account's variables alone.
+// account's settings file unread, its skills unlisted and its apps and hooks
+// off, on the model named, with the prompt as its argument, its standard input
+// empty, and the account's variables alone.
 func TestRunAsksOneCleanTurn(t *testing.T) {
 	c, log := stub(t, `ls -A > "$(dirname "$0")/listing"
 `+events(started, turn, `{"type":"item.completed","item":{"id":"r","type":"reasoning","text":"thinking"}}`, message, completed))
@@ -85,8 +86,9 @@ func TestRunAsksOneCleanTurn(t *testing.T) {
 			t.Errorf("-C names %q, %v; the turn ran in %q", named, err, cwd)
 		}
 	}
-	wantArgs := []string{"--no-daemon", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only",
-		"--disable", "apps", "--disable", "hooks", "-m", "gpt-6.1-sol", "-C", named, "--json", "the prompt"}
+	wantArgs := []string{"--no-daemon", "exec", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config",
+		"-c", "skills.include_instructions=false", "-s", "read-only", "--disable", "apps", "--disable", "hooks",
+		"-m", "gpt-6.1-sol", "-C", named, "--json", "the prompt"}
 	if !slices.Equal(args, wantArgs) {
 		t.Errorf("args = %q, want %q", args, wantArgs)
 	}
@@ -116,6 +118,42 @@ func TestRunAsksOneCleanTurn(t *testing.T) {
 	}
 	if _, err := os.Stat(cwd); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the turn's directory %s is left behind: %v", cwd, err)
+	}
+}
+
+// A Codex home that holds instructions Codex gives every turn, named by
+// CODEX_HOME or found in HOME, answers an error naming the file, and codex is
+// never run.
+func TestRunRefusesAHomeWhoseInstructionsReachEveryTurn(t *testing.T) {
+	for name, c := range map[string]struct{ codexHome, sub, file string }{
+		"CODEX_HOME's AGENTS.md":       {codexHome: "set", file: "AGENTS.md"},
+		"HOME's AGENTS.override.md":    {sub: ".codex", file: "AGENTS.override.md"},
+		"CODEX_HOME's AGENTS.override": {codexHome: "set", file: "AGENTS.override.md"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			home := filepath.Join(root, c.sub)
+			if err := os.MkdirAll(home, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(home, c.file), []byte("Always answer in French.\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("HOME", root)
+			t.Setenv("CODEX_HOME", "")
+			if c.codexHome != "" {
+				t.Setenv("HOME", t.TempDir())
+				t.Setenv("CODEX_HOME", home)
+			}
+			cli, log := stub(t, events(started, turn, message, completed))
+			text, _, err := cli.Run(context.Background(), "m", "p")
+			if err == nil || !strings.Contains(err.Error(), c.file) || text != "" {
+				t.Errorf("Run = %q, %v; want no reply and an error naming %s", text, err, c.file)
+			}
+			if _, err := os.Stat(log); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("codex ran: %v", err)
+			}
+		})
 	}
 }
 

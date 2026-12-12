@@ -8,7 +8,7 @@
 == codex: the model's input, item by item
 additional_tools developer: 
 message developer: You are Codex, an agent based on GPT-6. You and the user share one workspace, an
-message developer: <skills_instructions> | <permissions instructions> | <collaboration_mode># Collaboration Mode: Default
+message developer: <permissions instructions> | <collaboration_mode># Collaboration Mode: Default
 message developer: <multi_agent_role>You are `/root`, the primary agent in a team of agents collabo
 message developer: <multi_agent_mode>Any earlier instruction enabling proactive multi-agent delegat
 message user: <environment_context>
@@ -16,3 +16,5 @@ message user: Reply with OK.
 == codex: tools
 clock collaboration exec followup_task functions interrupt_agent list_agents request_user_input request_user_input_async send_message sleep spawn_agent wait wait_agent
 == codex: an AGENTS.md file's instructions in the input: 0
+== codex: a planted settings file's and skill's instructions in the input: 0
+== codex: a planted AGENTS.md's instructions in the input: 1
