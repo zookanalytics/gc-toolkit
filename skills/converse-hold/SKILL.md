@@ -153,8 +153,9 @@ screen or a record entry with the PR does not make a point the PR's. A
 follow-up carries only a point outside that scope, or one the operator rules
 separable.
 
-Post the framing as a hand-back whose decision leads with your recommendation,
-and record it on the conversation first (the prompt's hand-back). When the
+Post the framing as a hand-back whose decision leads with your recommendation.
+Have the stand-in read it and revise it once, then record it on the
+conversation before you post it (the prompt's hand-back). When the
 recommendation sends work, the decision names the formula the work goes on,
 chosen as the `work` skill says. The decision also says whether you recommend
 that the sitting end at its hand-off or stay for the work's return, and why
