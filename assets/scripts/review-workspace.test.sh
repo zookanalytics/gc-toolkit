@@ -9,9 +9,10 @@
 # directory was deleted by hand, and refusing an oid that is not a commit and a
 # workspace name that is a symlink; a run's repair part kept past the head with
 # its commits and uncommitted files, and refused and kept when it is not at the
-# head or past it; remove taking every worktree inside a
+# head or past it; reap taking every worktree inside a closed review's
 # workspace, a nested one included, with its registration, and a read-only
-# subtree, while another worktree's stale registration is left in place; and
+# subtree, while another worktree's stale registration is left in place, and a
+# closed run's workspace with every part; and
 # reap's gates — the workspace of a closed review goes, its bead looked up in
 # the store its prefix names; a review that is not closed and a status that
 # cannot be read hold at any age; a bead the ledger no longer has, a name with no
@@ -149,26 +150,27 @@ WT2="$(bash "$SUT" add --review-bead tk-stale --oid "$C1" --repo "$REPO" 2>/dev/
 eq "$?" "0" "add re-creates a worktree whose directory was deleted by hand"
 eq "$(git -C "$WT2" rev-parse HEAD 2>/dev/null)" "$C1" "the re-created worktree is at the commit"
 
-# --- remove --------------------------------------------------------------------
-WT="$(bash "$SUT" add --review-bead tk-rm --oid "$C1" --repo "$REPO" 2>/dev/null)"
-g worktree add -q --detach "$WS/gc-review-tk-rm/base" "$C2"
+# --- teardown, through reap ----------------------------------------------------
+# A closed review's workspace holds a worktree beside wt, one nested in wt and a
+# read-only subtree, a Go module cache. The other workspaces here name beads the
+# ledger does not have and are fresh, so the pass keeps them.
+WT="$(bash "$SUT" add --review-bead tk-tear --oid "$C1" --repo "$REPO" 2>/dev/null)"; status tk-tear closed
+g worktree add -q --detach "$WS/gc-review-tk-tear/base" "$C2"
 g worktree add -q --detach "$WT/nested" "$C2"
-mkdir -p "$WS/gc-review-tk-rm/gomod/pkg"; touch "$WS/gc-review-tk-rm/gomod/pkg/f"
-chmod -R a-w "$WS/gc-review-tk-rm/gomod"
+mkdir -p "$WS/gc-review-tk-tear/gomod/pkg"; touch "$WS/gc-review-tk-tear/gomod/pkg/f"
+chmod -R a-w "$WS/gc-review-tk-tear/gomod"
 # Another worktree's directory deleted by hand: its registration, and the admin
 # HEAD that may be the only ref to its commits, stay. No prune here touches it.
 g worktree add -q --detach "$TMP/other" "$C1"; rm -rf "$TMP/other"
-OUT="$(run remove --review-bead tk-rm)"
-eq "$?" "0" "remove exits 0"
-if exists "$WS/gc-review-tk-rm"; then bad "remove takes the whole workspace"; else ok "remove takes the whole workspace"; fi
-for p in "$WT" "$WS/gc-review-tk-rm/base" "$WT/nested"; do
-    if is_registered "$p"; then bad "remove deregisters ${p#"$WS"/}"; else ok "remove deregisters ${p#"$WS"/}"; fi
+OUT="$(run reap)"
+eq "$?" "0" "reap exits 0"
+has "$OUT" "removed 1 workspaces" "and takes the closed review's workspace alone"
+if exists "$WS/gc-review-tk-tear"; then bad "reap takes the whole workspace"; else ok "reap takes the whole workspace"; fi
+for p in "$WT" "$WS/gc-review-tk-tear/base" "$WT/nested"; do
+    if is_registered "$p"; then bad "reap deregisters ${p#"$WS"/}"; else ok "reap deregisters ${p#"$WS"/}"; fi
 done
-if is_registered "$TMP/other"; then ok "remove prunes nothing outside the workspace"; else bad "remove prunes nothing outside the workspace"; fi
+if is_registered "$TMP/other"; then ok "reap prunes nothing outside the workspace"; else bad "reap prunes nothing outside the workspace"; fi
 g worktree prune
-OUT="$(run remove --review-bead tk-rm)"
-eq "$?" "0" "remove of an absent workspace exits 0"
-has "$OUT" "no workspace" "and says there was none"
 
 # --- a review run's workspace --------------------------------------------------
 # A run's workspace is named for its root, and each step takes a part of it: a
@@ -210,16 +212,16 @@ if exists "$REPAIR/scratch.txt"; then ok "…with its uncommitted file"; else ba
 has "$(cat "$TMP/err")" "which is not $C2 or past it" "and it says why"
 for args in "add --root tk-run --oid $C1" "add --lane arch --oid $C1" "add --root tk-run --lane arch --repair --oid $C1" \
             "add --root tk-run --review-bead tk-abc --lane arch --oid $C1" "path --root tk-run --lane arch" \
-            "remove --root tk-run --repair" "add --root tk-run --lane ../x --oid $C1"; do
+            "add --root tk-run --lane ../x --oid $C1"; do
     # shellcheck disable=SC2086
     bash "$SUT" $args --repo "$REPO" >/dev/null 2>&1
     eq "$?" "2" "'$args' is a usage error"
 done
-OUT="$(run remove --root tk-run)"
-eq "$?" "0" "remove takes a run's workspace by its root"
-if exists "$WS/gc-review-tk-run"; then bad "with every part"; else ok "with every part"; fi
+status tk-run closed
+OUT="$(run reap)"
+if exists "$WS/gc-review-tk-run"; then bad "reap takes a closed run's workspace with every part"; else ok "reap takes a closed run's workspace with every part"; fi
 for p in "$LANE_A" "$LANE_B" "$REPAIR" "$TRIAGE"; do
-    if is_registered "$p"; then bad "remove deregisters ${p#"$WS"/}"; else ok "remove deregisters ${p#"$WS"/}"; fi
+    if is_registered "$p"; then bad "reap deregisters ${p#"$WS"/}"; else ok "reap deregisters ${p#"$WS"/}"; fi
 done
 
 # --- reap ----------------------------------------------------------------------
