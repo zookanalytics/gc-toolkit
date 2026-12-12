@@ -74,18 +74,14 @@ publishes the binary. A caller reads a refused write as a failed one. A fresh
 city has no binary until that order's first build, and a city whose build
 failed keeps serving the last good binary.
 
-`assets/scripts/pr-status-label.sh` writes the `status:` and `held:` labels in
-shell and takes their values from `gctk pr status`. It resolves the binary the
-same way, and
-when there is none, or the binary is too old to carry `pr status` or its
-`--json`, it leaves the labels unchanged. `gctk pr reconcile` and
-`gctk pr compare` write the labels themselves, through the GitHub adapter
+`gctk pr reconcile` and `gctk pr compare` write the `status:` and `held:`
+labels through the GitHub adapter
 (`pr/labels.go`). The landing order derives each owned PR's labels over its
 run's listing (`listing.PRLabels`, and `prstatus.Labels` for the labels'
 names), and writes them only where they differ from the ones the PR watch
 saved. The net derives nothing: it searches for the labels `prstatus.Defined`
 lists and takes them off each PR it finds that no live bead owns. `gc-helm.sh` engage
-lists what holds a bead from the reasons in the same verb's `--json` answer, and
+lists what holds a bead from the reasons `gctk pr status --json` gives, and
 the helm board imports the package behind it, `prstatus`, so the labels, engage
 and the board read one definition of what holds a PR. For a PR on Gas Town's
 pending record, the verb and the rig board ask the pr domain's evaluator over

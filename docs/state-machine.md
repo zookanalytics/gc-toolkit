@@ -550,13 +550,9 @@ which walks a rig's PRs together, as on its label and at engage, which walk it
 alone. A walk is bounded, and one that passes its bound reads as a read that did
 not answer, for that bead alone.
 
-A read that does not answer changes no label. The landing order writes no
-label for a PR whose derivation did not read, and when gctk is unavailable, or
-the anchor, its in-flight set, its blockers or the walk from them do not read,
-`pr-status-label.sh` exits 2 and leaves both families as they are. Otherwise
-each writes both from one derivation: the `status:` value and a `held:` label
-for each held value, with every other label under either prefix taken off. A
-`held:` label comes off on the first derivation after its condition clears.
+A read that does not answer changes no label (`labelPlans` in
+`services/gctk/pr/labels.go`). A `held:` label comes off on the first
+derivation after its condition clears.
 
 The labels come off when the PR merges or closes, where GitHub's own Merged or
 Closed state takes over. The landing order takes them off a PR a live bead owns
