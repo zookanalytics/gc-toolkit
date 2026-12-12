@@ -273,11 +273,12 @@ can apply one directly.
   - nothing would file it again, as for an idea or a defect a person reported
     by hand.
 
-  Such work is set aside.
+  Such work is set aside when each condition the next bullet lists holds.
 - **Set it aside**, when each of these holds:
   - it serves the rig's goals;
   - it waits on nothing;
   - no open epic covers it;
+  - its group is no theme worth a push now;
   - nothing would file it again.
 
   The po names the question that would decide it: what would make it worth
