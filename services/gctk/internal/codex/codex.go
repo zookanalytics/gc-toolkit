@@ -64,7 +64,7 @@ func (c *CLI) Run(ctx context.Context, model, prompt string) (string, int, error
 	if err != nil {
 		return "", 0, fmt.Errorf("the turn's empty directory was not made: %w", err)
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	cmd := exec.CommandContext(ctx, c.bin, "--no-daemon", "exec", "--ephemeral", "--skip-git-repo-check",
 		"-s", "read-only", "--disable", "apps", "--disable", "hooks", "-m", model, "-C", dir, "--json", prompt)
 	cmd.Dir = dir
