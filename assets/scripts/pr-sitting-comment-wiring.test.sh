@@ -46,7 +46,7 @@ git -C "$REPO" remote add origin https://github.com/acme/widgets.git
 # The pack the sign-off runs from: the real scripts it composes, and stubs for
 # the headline writer, the rework's filer and the store resolver.
 SR="$TMPD/pack/assets/scripts"; mkdir -p "$SR"
-for f in converse-signoff.sh pr-sitting-comment.sh pr-post.sh bd-lib.sh conversation.sh work-outcome.sh dispatch-path.sh; do
+for f in converse-signoff.sh pr-sitting-comment.sh pr-post.sh bd-lib.sh conversation.sh work-outcome.sh dispatch-path.sh rig-map.sh; do
   ln -s "$HERE/$f" "$SR/$f"
 done
 cat > "$SR/gc-helm.sh" <<'H'
@@ -70,13 +70,15 @@ chmod +x "$SR/gc-helm.sh" "$SR/converse-rework.sh" "$SR/bead-store.sh"
 # that does not answer does; garbled and none exit 0 having printed JSON cut
 # off part way, or no bead; and notice prints gc's rig-store notice line on
 # stdout ahead of the bead, as a store can. @TAB@ and @LF@ in a bead's notes
-# are shown as the raw bytes a note can reach the store's JSON with.
+# are shown as the raw bytes a note can reach the store's JSON with. The rig
+# map holds one rig, whose prefix is the beads'.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$BIN/gc" <<'GC'
 B="$STORE/b"
 row() { cat "$B/$1.json" 2>/dev/null; }
 put() { cat > "$B/$1.json.tmp" && mv "$B/$1.json.tmp" "$B/$1.json"; }
 case "$1 ${2:-}" in
   "session rename") ;;
+  "rig list") printf '{"rigs":[{"name":"widgets","prefix":"tk","path":"%s","hq":false}]}\n' "$STORE" ;;
   "bd show")
     case "$(cat "$B/$3.show" 2>/dev/null)" in
       unread) exit 1 ;;
