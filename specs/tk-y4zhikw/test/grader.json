@@ -1,0 +1,7 @@
+{
+ "head": "Below is a message an assistant wrote to a busy operator. The operator runs a city of software agents. They know their board, their pull requests and the command line, but not the internal process the agents use or the names in their code.\n\n",
+ "unknown": "\"unknown_words\": [<each word or phrase in the message the operator would not know without the agents' internals, such as a term of their process, a name from code or a label the writer made up, used without saying what it means; an empty list when there is none>]",
+ "ask_start": "\"ask_start\": \"<the first eight words of the sentence where the message first asks the operator to decide or do something, copied exactly; none when it asks nothing>\"",
+ "ask": "Also list the words the operator would not know, and copy where the message first asks the operator for something.",
+ "answer": "Answer with JSON only, and no other text, in this shape:"
+}

@@ -1,0 +1,18 @@
+== claude: the init record
+{"tools":[],"mcp_servers":[],"slash_commands":[],"skills":[],"memory_paths":null,"agents":["claude","Explore","general-purpose","Plan","web-fetch"],"plugins":["cc-plugin-agents-md@builtin","cc-plugin-telemetry@builtin","cc-plugin-privacy@builtin","cc-plugin-plugin-authoring@builtin","cc-plugin-verbs@builtin"]}
+== claude: hook events fired: 0
+[DEBUG] [reduced mode] Skipping skill dir discovery
+[DEBUG] $.fs.ancestors (cc-plugin-agents-md): project memory is off or waits for trust
+[DEBUG] Registered 0 hooks from 5 plugins
+[DEBUG] Safe mode: a person's installed plugins are disabled, none of their hooks or hooks modules load; built-in plugins and the organization's managed plugins load regardless
+== codex: the model's input, item by item
+additional_tools developer: 
+message developer: You are Codex, an agent based on GPT-6. You and the user share one workspace, an
+message developer: <skills_instructions> | <permissions instructions> | <collaboration_mode># Collaboration Mode: Default
+message developer: <multi_agent_role>You are `/root`, the primary agent in a team of agents collabo
+message developer: <multi_agent_mode>Any earlier instruction enabling proactive multi-agent delegat
+message user: <environment_context>
+message user: Reply with OK.
+== codex: tools
+clock collaboration exec followup_task functions interrupt_agent list_agents request_user_input request_user_input_async send_message sleep spawn_agent wait wait_agent
+== codex: an AGENTS.md file's instructions in the input: 0

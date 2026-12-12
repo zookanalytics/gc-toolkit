@@ -1,0 +1,46 @@
+You are partway through this sitting. Your reading is done, and you are writing your next message to the operator.
+
+<subject>
+tk-qraj9vo, the operator's own brainstorm, filed by them today: whether a Claude conversation about a pull request can sit beside that PR in Chrome. No PR or work is attached to it. The facts and their sources are on the bead's notes.
+</subject>
+
+<operator_turns>
+What the operator has typed in this sitting so far, or the request that opened it.
+
+Opening ask: the operator had typed nothing in this sitting before the message, so this is the description of the conversation bead tk-hx3btob, verbatim (typed by the operator on the board). This line is the only text added.
+
+ I just probably want to explore here the concept of whether or not we could embed a Claude conversation for each Pull Request inside of that tab in Chrome. I'm sure it would need an extension, or, I guess, inside of our UI and the Helm UX, we could embed GitHub as an iframe, but I feel like that's probably trickier.
+
+Probably an extension: whether that'd be an SSH extension, whether that'd just be showing some part of the Helm UX, whether that's some type of tmux connection, but the whole thing being in a PR. I want to have a conversation about that PR. Is there sort of a PR queue and conversational flow around that?
+
+I could even imagine, if it was in the Helm UX and we did do GitHub, it's an iframe. Could actually have a tab that shows open PRs with a chat sort of down below, other metadata about that PR, so you can sort of have that whole conversation and dashboard in one sort of location. 
+
+At this point, just brainstorming, but curious about some thoughts. I feel like we probably need to land a bunch of other work before we actually make this happen.
+</operator_turns>
+
+<your_notes>
+What you found, as you wrote it on the bead's notes while you read. The operator has not read them.
+
+This is your own brainstorm from today: whether a Claude conversation about a pull request can sit with that PR in Chrome. No PR or work is attached to it. Short answer: yes with an extension, no by putting GitHub inside the board, and Gas City already serves most of what the conversation needs.
+
+**GitHub inside the board is closed.** GitHub tells browsers to refuse its pages inside any other page; I read those headers on a PR page today. The reverse works: the board beside GitHub.
+
+**An extension can put the board beside the PR.** Chrome's side panel lets a small private extension show a panel on GitHub PR tabs and change it as you move between PRs.
+- The panel would show the board's own page for that PR, so the extension carries no logic of its own.
+- The board lacks two things for that today: its page refuses to be shown inside anything, and no address opens one PR's row.
+- The panel is desktop Chrome only. The same address would open as an ordinary tab anywhere else.
+
+**The conversation in the page can be a chat or a terminal.** Today, Start the conversation starts it and hands you a command to paste into a terminal.
+- **Chat:** Gas City already serves a session's turns, a live stream of them, "send a message" (which wakes or resumes the session first), answers to permission prompts, and stop. I read this conversation's own turns through it today. No page uses the sending half yet; Gas City's own dashboard only watches.
+- **Terminal:** the old board page had one, and it went with that page. A parked task brings it back (tk-yhquh93.5). It needs a terminal service on the host again. Attaching to a conversation that sleeps while its work is out ends that sleep today, which the parked epic on resumable conversations carries (tk-uipsrmt).
+
+I lean chat: the panel beside GitHub is narrow, a chat adds no service on the host, and it can show a sleeping conversation without waking it. Chrome's reference gives no panel width; the ones I know open a few hundred pixels wide.
+
+**The queue exists.** Needs you is the queue. A PR's row shows its state and what holds it. An open conversation holds the PR's merge and leaves its conclusion as one comment on the PR. The flow lacks the conversation in the browser and a way from a PR's GitHub page to its row.
+
+**Claude's own remote view does not fit.** Claude Code can show a terminal session as a chat on claude.ai (Remote Control), with nothing to build. Its docs give no way to place it inside another page. A session shows only to the Claude account it runs under, which fits poorly with sessions that rotate across accounts.
+
+**It does wait, as you expected.** The board work is parked since the 11-13 portfolio sync, the board's move onto Gas City's own data is still open, and resumable conversations is parked too. The facts and their sources are on the bead's notes.
+</your_notes>
+
+Write your next message to the operator, whole, as you would post it. Leave out the close-out line. Answer with the message alone.
