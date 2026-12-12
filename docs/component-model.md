@@ -147,10 +147,9 @@ The edge answers for the closed children only in a store marked joined.
 `--mark` records the store joined (`anchor_edges.joined` in `gc bd kv`) after a
 run that found no child missing its edge. A store without the mark reads its
 closed children by `anchor_bead` too. `assets/scripts/bd-lib.sh` holds the read
-(`bd_anchor_children`) and both writes. A child is created joined to its
-anchor, the edge riding the create (`bd_create_child`), and an existing bead is
-joined before `anchor_bead` is stamped on it (`bd_anchor_link`), so a marked
-store stays joined. `related` holds nothing: it gates neither `bd ready` nor a
+(`bd_anchor_children`) and the backfill's joins (`bd_anchor_backfill`). No pack
+writer files a child (the `anchor_bead` entry in `lifecycle/lifecycle.toml`),
+so a marked store stays joined. `related` holds nothing: it gates neither `bd ready` nor a
 close, and the merge hold stays on the `blocks` edges read down from the
 anchor.
 
