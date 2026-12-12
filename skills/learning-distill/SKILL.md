@@ -377,13 +377,6 @@ the moment. This is why clearing gate 1 on an endorsed direction is not
 enough — the operator can be right that a behavior matters while a static
 entry remains unable to act on it.
 
-**When the evidence holds a real case, run it before clearing this gate.** Put
-the case's facts through the old text and the new, three runs a cell and more
-in both arms on the cell the call leans on, reporting them all, on a prompt
-holding the whole section the entry joins. Use the provider of the agent who
-will read it: `claude -p` for a polecat, `codex exec` for a reviewer, since
-the review pool runs on codex.
-
 *Worked example.* A candidate of the form "choose the right X for the
 situation" states the outcome (the right X) but leaves the choosing — the
 whole difficulty — to the judgment that already erred, so it passes gate 2 as
