@@ -36,7 +36,7 @@ import (
 // they invoked.
 const prog = "lifecycle"
 
-const lifecycleUsage = `usage: gctk lifecycle transition <bead-id> --to <value> [--expect <value>] [--set k=v]... [--set-dated k=<value>@<oid>]... [--unset k]... [--assignee <a>] [--route <rig>/<agent>] [--takeaway <text>] [--close] [--append-notes <text>] [--json]
+const lifecycleUsage = `usage: gctk lifecycle transition <bead-id> --to <value> [--expect <value>] [--set k=v]... [--unset k]... [--assignee <a>] [--route <rig>/<agent>] [--takeaway <text>] [--close] [--append-notes <text>] [--json]
 `
 
 // Lifecycle dispatches the subcommand's verbs. It returns a process exit code
@@ -169,22 +169,9 @@ func normalizeTakeaway(s string) (string, []string) {
 	return s, nil
 }
 
-// now is the clock the @<since> component is stamped from. A variable so a test
-// can pin it; every caller reads UTC.
+// now is the clock this package's commands read the current instant from. A
+// variable so a test can pin it; every caller reads UTC.
 var now = func() time.Time { return time.Now().UTC() }
-
-// datedSince is the `since` write rule, in one place so two writers cannot
-// disagree about when a turn began: keep the existing instant while both the
-// value and the oid hold, and stamp the current one when either differs. A
-// value not already in the three-component shape has no instant to keep.
-func datedSince(have, want string) string {
-	if rest, ok := strings.CutPrefix(have, want+"@"); ok {
-		if rest != "" && !strings.Contains(rest, "@") {
-			return rest
-		}
-	}
-	return now().Format("2006-01-02T15:04:05Z")
-}
 
 // transitionResult is the --json payload. Field ORDER is the contract: the jq
 // object literal it replaces emitted id, from, to, ok in that sequence, and
@@ -208,7 +195,6 @@ type transitionOpts struct {
 	notesSet    bool
 	asJSON      bool
 	sets        []string
-	dated       []string
 	unsets      []string
 	takeaway    string
 	takeawaySet bool
@@ -240,10 +226,6 @@ func parseTransition(args []string) (transitionOpts, error) {
 			var v string
 			v, i = next(i)
 			o.sets = append(o.sets, v)
-		case "--set-dated":
-			var v string
-			v, i = next(i)
-			o.dated = append(o.dated, v)
 		case "--unset":
 			var v string
 			v, i = next(i)
@@ -302,7 +284,7 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 			prog, o.route)
 		return 1
 	}
-	for _, s := range append(append([]string{}, o.sets...), o.dated...) {
+	for _, s := range o.sets {
 		switch k, _ := kv(s); k {
 		case "merge_result":
 			fmt.Fprintf(stderr, "%s: merge_result is written by --to, never by --set\n", prog)
@@ -312,21 +294,6 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 			return 1
 		case "gc.takeaway", "gc.takeaway_at", "gc.takeaway_by", "gc.takeaway_settled":
 			fmt.Fprintf(stderr, "%s: the takeaway stamp is written by --takeaway, never by --set\n", prog)
-			return 1
-		}
-	}
-	// A dated key's ARGUMENT carries the two components its writer decided; this
-	// command owns the third. Refusing a malformed one here is what keeps the
-	// preserve rule decidable: it compares on value and oid, and cannot find them
-	// in a value that does not have exactly those two parts.
-	for _, d := range o.dated {
-		if !strings.Contains(d, "=") {
-			fmt.Fprintf(stderr, "%s: --set-dated '%s' is not k=<value>@<oid>\n", prog, d)
-			return 1
-		}
-		_, dv := kv(d)
-		if strings.Count(dv, "@") != 1 || strings.HasSuffix(dv, "@") {
-			fmt.Fprintf(stderr, "%s: --set-dated '%s' must carry exactly <value>@<oid>; lifecycle.sh appends the @<since>\n", prog, d)
 			return 1
 		}
 	}
@@ -342,11 +309,10 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 	}
 
 	client := gcbd.New()
-	// This read governs the write: --expect's compare-and-swap, the dated-value
-	// resolution, and the idle-skip below all decide from it, and nothing
-	// re-checks the backing store at write time. So it takes Show, the
-	// authoritative read, and never the daemon's cache: a stale read would let
-	// --expect pass against an old value.
+	// This read governs the write: --expect's compare-and-swap and the idle-skip
+	// below both decide from it, and nothing re-checks the backing store at write
+	// time. So it takes Show, the authoritative read, and never the daemon's
+	// cache: a stale read would let --expect pass against an old value.
 	bead := client.Show(id)
 	if bead == nil {
 		fmt.Fprintf(stderr, "%s: %s unreadable — refusing to transition blind\n", prog, id)
@@ -384,14 +350,6 @@ func cmdTransition(args []string, stdout, stderr io.Writer) int {
 				o.unsets = append(o.unsets, pin)
 			}
 		}
-	}
-
-	// Resolve each dated key against the bead already in hand, appending the
-	// instant, then let it ride the ordinary --set path: one atomic write carries
-	// the whole three-component value.
-	for _, d := range o.dated {
-		dk, dwant := kv(d)
-		o.sets = append(o.sets, dk+"="+dwant+"@"+datedSince(bead.KeyText(dk), dwant))
 	}
 
 	// A transition that would change nothing performs no write. The observer arms

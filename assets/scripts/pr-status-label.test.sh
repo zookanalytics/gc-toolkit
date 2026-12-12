@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # pr-status-label.test.sh — hermetic tests for the workflow-owned status: PR
-# label: its derivation (anchor state -> working, merging, needs-review or
-# needs-attention), its mutually-exclusive set, ensure, reconcile, and the clear
+# label: its derivation (anchor state -> working, merging, needs-review,
+# waiting-on-pr or needs-attention), its mutually-exclusive set, ensure,
+# reconcile, and the clear
 # that takes it off a PR that merged or closed. No live city, gh, or network.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -195,7 +196,7 @@ eq "$?" "2" "an unresolvable anchor exits 2 — derive never guesses a status"
 # ---------------------------------------------------------------------------
 rm -f "$STUB_GH_DIR/labels.json"
 "$SUT" ensure --repo "$REPO" >/dev/null 2>&1
-for v in working merging needs-review needs-attention; do
+for v in working merging needs-review waiting-on-pr needs-attention; do
   { repo_has "status: $v" && ok "ensure creates 'status: $v'"; } || bad "ensure missed 'status: $v'"
 done
 BEFORE=$(jq 'length' "$STUB_GH_DIR/labels.json")
@@ -304,6 +305,18 @@ resetlog
 "$SUT" reconcile --anchor tk-a --pr 70 --repo "$REPO" --current-labels "bug"
 eq "$(pv_labels 70)" "bug,status: needs-review" "a PR nothing holds gets its status: label and no held: label"
 
+# waiting-on-pr — another open PR the anchor waits on holds it until that PR
+# merges, whatever that PR's state, and names no held: value.
+store '[{"id":"tk-a","status":"open","metadata":{}},
+        {"id":"tk-b","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request_pending","pr_head_sha":"def"}}]'
+printf 'tk-b|blocks|tk-a\n' > "$STUB_DEPS"
+eq "$("$SUT" derive --anchor tk-a)" "waiting-on-pr" "another open PR the anchor waits on => waiting-on-pr"
+pv 69 '[{"name":"status: needs-attention"},{"name":"held: blocked"}]'
+resetlog
+"$SUT" reconcile --anchor tk-a --pr 69 --repo "$REPO" --current-labels "status: needs-attention,held: blocked"
+eq "$(pv_labels 69)" "status: waiting-on-pr" "…and reconcile writes status: waiting-on-pr with no held: label"
+: > "$STUB_DEPS"
+
 # held: gate — an open human gate on the anchor holds it, though its rework is
 # live work the city would otherwise be doing.
 store '[{"id":"tk-a","status":"open","metadata":{}},
@@ -376,13 +389,13 @@ resetlog
 eq "$(pv_labels 74)" "bug,held: blocked,held: gate,status: needs-attention" "a human gate and a decision blocker => two held: labels"
 : > "$STUB_DEPS"
 
-# the merge freeze reads needs-attention with no held value, and a stale held:
-# label comes off.
+# the merge freeze reads needs-attention as a blocker no automated actor clears,
+# held: blocked, and a stale held: label comes off.
 store '[{"id":"tk-a","status":"open","metadata":{"merge_hold":"true"}}]'
 pv 75 '[{"name":"held: gate"},{"name":"status: needs-attention"}]'
 resetlog
 "$SUT" reconcile --anchor tk-a --pr 75 --repo "$REPO" --current-labels "held: gate,status: needs-attention"
-eq "$(pv_labels 75)" "status: needs-attention" "the merge freeze => needs-attention, and a stale held: gate comes off"
+eq "$(pv_labels 75)" "held: blocked,status: needs-attention" "the merge freeze => needs-attention with held: blocked, and a stale held: gate comes off"
 
 # a held: label of a value the writer does not derive comes off, as a status:
 # one does; a label that only looks like one is a human's and stays.

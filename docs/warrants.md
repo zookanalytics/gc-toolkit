@@ -96,8 +96,8 @@ no warrant.
   - `self-review` is a bounded check loop over those records, whose last attempt
     asks a person through a human gate when a check is still red, where Gas
     Town's is one inline step.
-  - `submit-and-exit` holds the anchor, the bring-current guard and the store-only
-    exit, which are nouns of the merge and review subsystems. Once the handoff is
+  - `submit-and-exit` holds the anchor and the store-only exit, which are nouns of
+    the merge and work subsystems. Once the handoff is
     written it removes the run's worktree with its local branch, as core's own
     variants remove theirs. Gas Town's detaches the tree and deletes the branch, so
     once a squash merge deletes origin's branch the tree sits on commits no ref
@@ -145,7 +145,7 @@ no warrant.
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, rebases a rejected branch, and at the handoff detaches the tree
   and deletes its branch.
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa9b and
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2 and
   `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup`: no end
@@ -155,8 +155,7 @@ no warrant.
   retires once the build a city runs carries `gc hook --claim --worktree` and the
   formula moves onto the tree the claim cuts.
   `preflight-tests` and `self-review`: Gas City ships a record of a check per
-  commit. `submit-and-exit`: the merge and review nouns it holds retire, the
-  bring-current guard among them with the old review path (`tk-1tfzr71.122`).
+  commit. `submit-and-exit`: the merge and work nouns it holds retire.
 
 ## Dolt reclaim
 
@@ -270,11 +269,11 @@ no warrant.
   epic's priority (bd's `cmd/bd/swarm.go`). Nothing updates the copy when the
   source's priority changes. Neither one's documentation describes a priority
   that follows another bead's.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main 97c0c9b3b11b
+- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e
   (`readySortPriority` in `internal/beads/query.go`, `BeadPriorityOverride` in
   `internal/sling/sling.go`, `Attach` and `InstantiateFragment` in
   `internal/molecule/molecule.go`, `newFormulaCookCmd` in
-  `cmd/gc/cmd_formula.go`), and at `gastownhall/beads` main 786241099046 and
+  `cmd/gc/cmd_formula.go`), and at `gastownhall/beads` main 0c9c8e697843 and
   bd 1.3.4 (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go`
   orders the priority policy by the bead's own priority).
 - **Retires when.** Gas City or bd ships an inherited or derived claim priority,
@@ -335,7 +334,7 @@ no warrant.
   launch pours again. No `gc sling` flag checks an earlier root by its title or
   by a key, and `--scope-kind` with `--scope-ref` names a logical workflow
   scope, not a caller's key (`cmd/gc/cmd_sling.go`).
-- **Verified.** 2026-11-20, at `gastownhall/gascity` main b31d0b1194.
+- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
   key whatever the first root's status.
 
@@ -397,57 +396,6 @@ no warrant.
 - **Retires when.** Gas Town's `pr-merge-reconcile` escalates a close it cannot
   make. The exception then moves onto what Gas Town records.
 
-## Machine axis
-
-- **Covers.** The `pr.machine`, `pr.machine_cause` and `pr.machine_reason`
-  keys: `[machine_axis]` in `lifecycle/lifecycle.toml`, with its `machines`
-  and `causes` lists, and the keys' entry in its `[metadata.pr_round_trip]`
-  table. Their writer and their one reader: the "record the pass's own verdict
-  on the anchor" section of `assets/scripts/gate-ensure.sh`, which records
-  `pr.machine` alone and reads the cause beside a `blocked` verdict it finds
-  there.
-- **Stands in for.** A merge-readiness verdict kept on the bead whose pull
-  request it is, which tells a block no automated actor will clear from a wait
-  the city is acting on, with the block's cause as a value a reader keys on.
-- **Evidence.**
-  - In `gastownhall/gascity`, the `gc` binary's PR readiness monitor
-    classifies an open PR from its draft flag, its merge state and its check
-    rollup alone, so a `BLOCKED` PR that is no draft and has no failed check
-    is `blocked` and actionable, a required check still running included (`classifyPullRequest` in
-    `internal/githubmonitor/monitor.go`). It reads no branch rule, review
-    thread or approval, and it records its class on a repair bead it files
-    (`ensureGitHubPRRepairBead` in `cmd/gc/cmd_github.go`), not on the bead
-    whose PR it is. Only `gc github pr backfill` runs it (`gc github pr
-    backfill` in `docs/reference/cli.md`, and `GitHubPRMonitor` in
-    `docs/reference/config.md`).
-  - The one state dimension Gas City reads as a bead label is `hold`, for
-    its dispatch holds `hold:mayor` and `hold:external`
-    (`engdocs/contributors/hold-label-conventions.md`, and
-    `DispatchHoldLabels` in `internal/beadmeta/hold_labels.go`). Its other
-    label reads are flags and markers, such as a convoy's `owned`
-    (`convoyStillAutocloses` in `cmd/gc/cmd_convoy.go`), and none of them is
-    a verdict tied to a head.
-  - In `gastownhall/beads`, labels as state keep one value per dimension,
-    read on its own, with an event bead as its history (*Labels as State
-    Cache* in `docs/core-concepts/labels.md`). `bd set-state` refuses an
-    empty value, and no state command removes a dimension (`setStateCmd`
-    and `runSetState` in `cmd/bd/state.go`), so a cause could not be
-    cleared when the verdict it qualifies moves on. A custom status (*Custom
-    Statuses and Types* in `docs/reference/configuration.md`) would take the
-    place of the bead's own status.
-  - In `gastownhall/gascity-packs`, no pack reads a branch's rules or a
-    check's required flag, and none records why a PR cannot merge as a value
-    a reader keys on. The `gastown` pack's `pr-merge-reconcile` records a PR's
-    lifecycle in `pr_state`, a key of its own.
-  - The search is [specs/tk-blloeo/gas-city-search.md](../specs/tk-blloeo/gas-city-search.md).
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main ffd9f6b0cb68,
-  `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  786241099046.
-- **Retires when.** Gas City records a pull request's merge readiness where a
-  reader of the PR's own bead finds it, and tells a required check still
-  running from a block, for example once its PR monitor reads the base
-  branch's rules. The axis then moves onto that record.
-
 ## Saved GitHub read
 
 - **Covers.** The `pr_github_read` key, declared as `githubReadKey` in
@@ -462,9 +410,7 @@ no warrant.
   `services/gctk/internal/cli/prstatus.go` calls for `gctk pr status`, and
   `PRAnswers` in `services/gctk/listing/pr.go` calls from `Read` in
   `services/gctk/standing/standing.go`, which the rig board's read and
-  `gctk bead stands` ask, `AwaitsReview` there, which prstatus's walk asks of
-  each merge anchor it reaches (`awaitsPerson` in
-  `services/gctk/pr/prstatus/gates.go`), the landing order, which finds
+  `gctk bead stands` ask, the landing order, which finds
   and does its work from it and the store (`plan`, `seenPR` and
   `decideAtHead` in `services/gctk/pr/landing.go`, through `Reconcile` for
   `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
@@ -537,9 +483,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5,
+- **Verified.** 2026-12-04, at `gastownhall/gascity` main 7d17f8fcd860,
   `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  3b9e9716641a.
+  c9d5848a9f84.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -656,7 +602,7 @@ no warrant.
     and never the role key `task_kind` that a rework child carries. The search
     is asks in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa9b, with
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, with
   the `gastown` pack it bundles at 66897e7132c9, `gastownhall/gascity-packs`
   main 44b9db7168f6, and `gastownhall/beads` v1.3.4 (7ef2fd05eb0c), the bd
   the city runs.
@@ -768,7 +714,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 3c50c8bcfa9b, with
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
@@ -815,7 +761,7 @@ no warrant.
     --until`), a `blocks` edge onto its follow-up, `bd close`, and `bd reopen`.
     The search is
     [specs/tk-ltcv43q/gas-city-search.md](../specs/tk-ltcv43q/gas-city-search.md).
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main 20dfdcfb68ef, `gastownhall/beads`
+- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, `gastownhall/beads`
   main 3b9e9716641a and `gastownhall/gascity-packs` main 44b9db7168f6.
 - **Retires when.** Gas City ships a loop that decides agents' recurring
   feedback as work, with the evidence each decision rests on.

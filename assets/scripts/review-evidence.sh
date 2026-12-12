@@ -2,14 +2,8 @@
 # review-evidence.sh — what `gctk rig` recorded at the commit a review reads.
 #   review-evidence.sh --anchor <bead> --commit <sha> --worktree <path>
 # Reads the review's worktree, which --worktree names and which must be checked
-# out at <sha>, whatever directory the call is made in. Callers: a review run's
-# lane (review-run.sh lane), and the review-gather block of
-# formulas/mol-review.toml and of formulas/mol-review-quorum-signoff.toml.
-#
-# A call that names no worktree reads the checkout it is made in. A run keeps
-# the step text it was poured with, and a review poured before its gather named
-# the worktree makes that call after a cd into it. That form goes once no open
-# step calls this script without --worktree.
+# out at <sha>, whatever directory the call is made in. Caller: a review run's
+# lane (review-run.sh lane).
 #
 # Every run of a rig's checks through `gctk rig`, by a self-review, the
 # refinery or an earlier review, is recorded against the commit it ran at, and
@@ -32,8 +26,8 @@
 # only when some record fails.
 #
 # Exit: 0 printed · 1 nothing printed: the worktree cannot be entered or is not
-# at <sha>, or a temp file is missing · 2 usage, a --worktree with no path
-# included
+# at <sha>, or a temp file is missing · 2 usage, a missing --worktree or one
+# with no path included
 set -uo pipefail
 
 PROG="review-evidence"
@@ -44,7 +38,7 @@ usage() {
   exit 2
 }
 
-ANCHOR=""; COMMIT=""; WORKTREE=""; NAMED=""
+ANCHOR=""; COMMIT=""; WORKTREE=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --anchor|--commit|--worktree)
@@ -52,7 +46,7 @@ while [ "$#" -gt 0 ]; do
       case "$1" in
         --anchor) ANCHOR="$2" ;;
         --commit) COMMIT="$2" ;;
-        --worktree) WORKTREE="$2"; NAMED=1 ;;
+        --worktree) WORKTREE="$2" ;;
       esac
       shift 2 ;;
     -h|--help) usage ;;
@@ -62,13 +56,11 @@ done
 [ -n "$ANCHOR" ] || usage "--anchor is required"
 [ -n "$COMMIT" ] || usage "--commit is required"
 # An empty path is a caller that lost its worktree, never the checkout it is in.
-[ -z "$NAMED" ] || [ -n "$WORKTREE" ] || usage "--worktree needs a path"
+[ -n "$WORKTREE" ] || usage "--worktree needs a path"
 
 # gctk rig reads the checkout of the directory it runs in, so every read below
 # runs in the worktree.
-if [ -n "$WORKTREE" ]; then
-  CDPATH='' cd -- "$WORKTREE" 2>/dev/null || { echo "$PROG: cannot enter the worktree $WORKTREE, so no record of it can be read" >&2; exit 1; }
-fi
+CDPATH='' cd -- "$WORKTREE" 2>/dev/null || { echo "$PROG: cannot enter the worktree $WORKTREE, so no record of it can be read" >&2; exit 1; }
 
 # A record and a pre-existing mark both name a full sha, so the commit is the
 # one the checkout's HEAD resolves to, and a checkout at any other commit has

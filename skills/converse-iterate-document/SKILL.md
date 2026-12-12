@@ -117,6 +117,9 @@ because the next sitting primes from the subject. The first lines below are the
 worker's rules, so keep them as they stand:
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 TODAY=$(date -u +%Y-%m-%d) \
   && SCAFFOLD="## Current state ($TODAY)
 $(cat <<'BLOCK'
@@ -143,7 +146,7 @@ VERIFY: <each fact a decision rests on that you did not check, where to read it,
 Open questions: none
 BLOCK
 )" \
-  && gc bd update "$SUBJECT" --append-notes "$SCAFFOLD" \
+  && "$GCTK" bead note --notify "$SUBJECT" "$SCAFFOLD" \
   && echo "the scaffold is written, dated $TODAY"
 ```
 

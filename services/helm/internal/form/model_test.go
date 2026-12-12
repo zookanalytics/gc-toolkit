@@ -2266,6 +2266,23 @@ func TestHoldsWithNoBeadAreShownAndNeverChosen(t *testing.T) {
 	}
 }
 
+// An open PR the subject waits on is a row whose choice makes it the subject,
+// and the row names it as the PR the subject waits on: waiting-on-pr is a
+// status, so the row shows no held: value for it.
+func TestAPullRequestTheSubjectWaitsOnIsARow(t *testing.T) {
+	a := subjectAbout("tk-a", "gc-toolkit")
+	a.Holds = []Hold{{Held: "waiting-on-pr", ID: "tk-b", Title: "the PR the rework builds on"}}
+	m := newForm(t, &fakeHelm{about: map[string]About{"tk-a": a}}, Options{Subject: "tk-a"})
+	settle(m)
+	rows := m.contextRows()
+	if len(rows) != 2 || rows[1].id != "tk-b" || rows[1].kind != "hold" {
+		t.Fatalf("rows = %+v, want the new conversation and tk-b's row", rows)
+	}
+	if want := "tk-b  the PR it waits on — the PR the rework builds on (becomes the subject)"; rows[1].label != want {
+		t.Fatalf("tk-b's row reads %q, want %q", rows[1].label, want)
+	}
+}
+
 // sharedGateHelm answers tk-a, held by gate tk-g1, which tk-a and tk-b both wait
 // on, and by decision tk-dec. Typed alone the gate is about tk-b, whose wait on
 // it is the older, as gc-helm.sh takes it. Reached from tk-a it is about tk-a.
