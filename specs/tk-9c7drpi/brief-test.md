@@ -223,6 +223,37 @@ messages ran 15 to 26 percent shorter, and Codex's ran 219 to 319 words against
 205 to 372 under main. Under form 1 the brief's hand-backs ran longer than
 main's, because the writer writes a whole brief after the fixed detail.
 
+## What Codex's courses leave out
+
+On the repeat case Codex stated the course in full in 2 of 6 runs under main
+and in none of 12 under the brief, where Opus and Fable did in 6 of 6. The
+messages behind those counts were read. The case is the operator's own
+brainstorm about a conversation beside a pull request in Chrome, with no PR or
+work attached, and its notes recommend building nothing yet. All 18 of Codex's
+messages on it, under main and under the brief, recommend keeping the idea as a
+direction and starting no work, as in "I’d keep this as a direction for now,
+with no implementation work sent." A yes there sends nothing.
+
+Every message the grader called partial left out the same thing: the board's
+own page refuses to be shown inside another page, so a Chrome panel could not
+show it yet. Most also left out that no address opens one PR's row, and two
+that the panel works only in desktop Chrome. Those are the board's gaps for a
+build that no course starts. Main's two full messages named them, in the
+closing part that repeated the detail.
+
+Where a yes does send work, the place case measures whether the message says
+what each change does. It asks the operator to place two held changes to Gas
+City. Under the brief Codex said what both do in 5 of 6 runs, against main's 2
+of 6, and the sixth gave them only in the agents' own terms. One of the five:
+
+> I recommend sending both fixes to the Gas City builders on our fork.
+> Attaching would resume the session while keeping its waits, and resetting
+> would carry its open waits into the fresh context.
+
+So Codex's misses on the repeat case are facts about later work, not changes a
+yes would send without the operator knowing. One case stands behind each of
+these measures.
+
 ## What the numbers do not show
 
 - **One case per headline measure.** "Says no course twice" and "says what
