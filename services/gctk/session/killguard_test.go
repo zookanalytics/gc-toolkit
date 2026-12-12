@@ -6,8 +6,9 @@ import (
 )
 
 // The guard refuses pkill and killall wherever a typed command runs them, and
-// passes a kill by a recorded pid or process group, text that only names them,
-// and a command it cannot read.
+// text it cannot read that names them. It passes a kill by a recorded pid or
+// process group, text it reads that only names them, and text it cannot read
+// that names neither.
 func TestPatternKill(t *testing.T) {
 	cases := []struct {
 		name, command, want string
@@ -107,11 +108,21 @@ func TestPatternKill(t *testing.T) {
 		{"text after a \\c in env's split string", `env -S 'echo hi \c pkill -f x'`, ""},
 		{"a value env sets", `env NOTE='pkill -f x' make check`, ""},
 
-		// What the guard cannot read passes.
+		// Text the guard cannot read refuses when it names either command.
+		{"a command that does not parse", `pkill -f 'unterminated`, "pkill"},
+		{"a -c script whose second line does not parse", `bash -c $'pkill -f x\n('`, "pkill"},
+		{"a -c script of killall whose second line does not parse", `bash -c $'killall x\n('`, "killall"},
+		{"an eval whose second line does not parse", `eval $'echo a\nkillall x\n('`, "killall"},
+		{"a name split by quotes in a command that does not parse", `p''kill -f x; (`, "pkill"},
+		{"a name split by an escaped newline in a command that does not parse", "pk\\\nill -f x; (", "pkill"},
+		{"the first named in a command that does not parse", `killall a; pkill -f b; (`, "killall"},
+
+		// What the guard cannot read passes when it names neither.
 		{"a name built as the call runs", `$KILLER -f x`, ""},
 		{"a script built as the call runs", `bash -c "$SCRIPT"`, ""},
 		{"a name env's split string builds as the call runs", `env -S '${KILLER} -f x'`, ""},
-		{"a command that does not parse", `pkill -f 'unterminated`, ""},
+		{"a command that does not parse and names neither", `echo 'unterminated`, ""},
+		{"a -c script that does not parse and names neither", `bash -c $'echo a\n('`, ""},
 		{"an empty command", ``, ""},
 		{"a -c with no script", `bash -c`, ""},
 	}
@@ -125,14 +136,31 @@ func TestPatternKill(t *testing.T) {
 }
 
 // Scripts nested past the depth bound are not read, so a command cannot hold
-// the guard in a parse without end.
+// the guard in a parse without end, and such a script refuses when it names
+// either command.
 func TestPatternKillBoundsNestedScripts(t *testing.T) {
-	inner := "pkill -f x"
-	for range maxScriptDepth + 2 {
-		inner = "eval " + shellQuote(inner)
+	deep := maxScriptDepth + 2
+	for _, killer := range []string{"pkill", "killall"} {
+		quoted, words, split := killer+" -f x", killer+" -f x", killer+" -f x"
+		for range deep {
+			quoted = "eval " + shellQuote(quoted)
+			words = "eval " + words
+		}
+		for range deep - 1 {
+			split = "env -S " + envQuote(split)
+		}
+		for name, command := range map[string]string{
+			"quoted evals":        quoted,
+			"evals of words":      words,
+			"env's split strings": "env -S " + shellQuote(split),
+		} {
+			if got := PatternKill(command); got != killer {
+				t.Errorf("%s nested %d deep in %s = %q, want %s", killer, deep, name, got, killer)
+			}
+		}
 	}
-	if got := PatternKill(inner); got != "" {
-		t.Errorf("a pkill nested %d scripts deep was read: %q", maxScriptDepth+2, got)
+	if got := PatternKill(strings.Repeat("eval ", 10000) + "echo x"); got != "" {
+		t.Errorf("10000 nested evals that name neither command = %q, want \"\"", got)
 	}
 	shallow := "eval " + shellQuote("eval "+shellQuote("pkill -f x"))
 	if got := PatternKill(shallow); got != "pkill" {
@@ -154,4 +182,10 @@ func TestPatternKillRefusalNamesTheWays(t *testing.T) {
 // shellQuote quotes s as one single-quoted shell word.
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// envQuote quotes s as one single-quoted word of a string env's -S option
+// splits, where a backslash escapes a backslash or a single quote.
+func envQuote(s string) string {
+	return "'" + strings.NewReplacer(`\`, `\\`, "'", `\'`).Replace(s) + "'"
 }

@@ -1,6 +1,7 @@
 package session
 
 import (
+	"bytes"
 	"fmt"
 	"path"
 	"strings"
@@ -31,13 +32,15 @@ var wrappers = map[string]bool{
 var shells = map[string]bool{"bash": true, "dash": true, "ksh": true, "sh": true, "zsh": true}
 
 // maxScriptDepth bounds how deeply scripts given to a shell or to eval, and
-// strings env splits, inside one another, are read.
+// strings env splits, inside one another, are read. Text past it is not read,
+// so it is held to the killers it names.
 const maxScriptDepth = 4
 
 // PatternKill names the pattern killer, pkill or killall, that a typed shell
-// command runs, read as bash. It returns "" for a command that runs neither,
-// and for one it cannot read: a command that does not parse, or one whose
-// command name is built as it runs.
+// command runs, read as bash, and returns "" for a command that runs neither.
+// Text it cannot read, such as a script that does not parse or one nested past
+// its depth bound, may run either, so for that text it names the killer the
+// text names.
 func PatternKill(command string) string {
 	return scriptKills(command, 0)
 }
@@ -56,14 +59,16 @@ func PatternKillRefusal(killer string) string {
 }
 
 // scriptKills names the pattern killer a script runs anywhere in it: in a list,
-// a pipeline, a subshell, a substitution, a function or a clause's body.
+// a pipeline, a subshell, a substitution, a function or a clause's body. A
+// script that does not parse still runs each line bash reads before the one it
+// cannot, so it is held to the killers it names.
 func scriptKills(script string, depth int) string {
 	if depth > maxScriptDepth {
-		return ""
+		return namedKiller(script)
 	}
 	file, err := syntax.NewParser(syntax.Variant(syntax.LangBash)).Parse(strings.NewReader(script), "")
 	if err != nil {
-		return ""
+		return namedKiller(script)
 	}
 	found := ""
 	syntax.Walk(file, func(n syntax.Node) bool {
@@ -141,7 +146,7 @@ func commandName(words []*syntax.Word) (string, bool) {
 // arguments, so the call is read again with the string's words in its place.
 func envSplitKills(words []*syntax.Word, depth int) string {
 	if depth >= maxScriptDepth {
-		return ""
+		return namedKiller(wordsText(words))
 	}
 	for i := 1; i < len(words); i++ {
 		split, next, ok := splitString(words, i)
@@ -270,6 +275,33 @@ func scriptText(w *syntax.Word) string {
 
 // opaqueWord stands in a script's text for an expansion the guard cannot know.
 const opaqueWord = "_"
+
+// namedKiller is the pattern killer that text the guard cannot read names, the
+// first when it names both. Quotes, backslashes and escaped newlines are
+// dropped first, since they can split a name the shell joins, as in 'p'kill.
+func namedKiller(text string) string {
+	text = strings.NewReplacer("\\\n", "", `\`, "", `'`, "", `"`, "").Replace(text)
+	first, at := "", len(text)
+	for killer := range patternKillers {
+		if i := strings.Index(text, killer); i >= 0 && i < at {
+			first, at = killer, i
+		}
+	}
+	return first
+}
+
+// wordsText is words as the command they make is typed.
+func wordsText(words []*syntax.Word) string {
+	var b bytes.Buffer
+	printer := syntax.NewPrinter()
+	for i, w := range words {
+		if i > 0 {
+			b.WriteByte(' ')
+		}
+		_ = printer.Print(&b, w)
+	}
+	return b.String()
+}
 
 // looksUp says whether command's options make it look a name up, as -v and -V
 // do, rather than run it.
