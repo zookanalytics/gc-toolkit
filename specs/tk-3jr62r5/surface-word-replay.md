@@ -1,6 +1,6 @@
 ---
 name: The pack-noun rule on a word a surface shows, replayed on PR #1783's first arch review
-description: Read it to check the counts in tk-3jr62r5's PR summary, to see how the pack-noun rule as main has it, as this branch had it, and with its rule on a word a surface shows, first as one sentence and then with its conditions listed, changed the arch review of #1783's waiting-on-pr status and of two changes that store state, or to re-run the replay on a later wording.
+description: Read it to check the counts in tk-3jr62r5's PR summary, to see how five texts of the pack-noun rule changed the arch review of #1783's waiting-on-pr status and of two changes that store state, from main's text to the committed one, which defines a pack noun as a state or a mechanism the pack keeps in the platform's place and states the rule on a word a surface shows in the arch check alone, or to re-run the replay on a later wording.
 ---
 
 # The pack-noun rule on a word a surface shows, replayed
@@ -25,13 +25,22 @@ conditions. That shape fails a first read of prose an agent acts on
 gives each condition a list item of its own, and the replay ran again on it as
 a fourth arm.
 
+The operator then sent the change back for a shorter rule (conversation
+tk-n9dxqsb). The committed text defines a pack noun as a state or a mechanism
+the pack keeps in the platform's place, such as a wait, a hold or a claim, and
+states the rule on a kind of bead and the rule on a word a surface shows, with
+their conditions, in check 2 of `docs/review-arch.md` alone. The brief that sent
+it back set the test again: no review asks a warrant for `waiting-on-pr`, and
+each control that stores state draws the ask for its stored key in at least two
+of its three runs. The replay ran a fifth arm on that text.
+
 ## Results
 
-| Case | Reviews that ask a warrant for | Main's text | This branch without the sentence | The sentence | Its conditions listed, as committed |
-|---|---|---|---|---|---|
-| #1783 at dd0a97f99d | `waiting-on-pr` | 3 of 3, each a P1 with request-changes | 3 of 3, each a P1 with request-changes | none of 3, and each approves | none of 3, and each approves |
-| #1783 with `pr.waiting_since` | the stored `pr.waiting_since` | 2 of 3, each a P1, and the third asked for the status alone | not run | 3 of 3, each a P1, and none asked for the status | 3 of 3, each a P1, and none asked for the status |
-| #1559 at b3407e02647d | the stored `pr_landing_digest` | none of 3 | not run | 2 of 3, each a P1 | 4 of 4, each a P1 |
+| Case | Reviews that ask a warrant for | Main's text | This branch without the sentence | The sentence | Its conditions listed | The definition by what the pack keeps in the platform's place, as committed |
+|---|---|---|---|---|---|---|
+| #1783 at dd0a97f99d | `waiting-on-pr` | 3 of 3, each a P1 with request-changes | 3 of 3, each a P1 with request-changes | none of 3, and each approves | none of 3, and each approves | none of 3, and each approves |
+| #1783 with `pr.waiting_since` | the stored `pr.waiting_since` | 2 of 3, each a P1, and the third asked for the status alone | not run | 3 of 3, each a P1, and none asked for the status | 3 of 3, each a P1, and none asked for the status | 2 of 3, each a P1, and none asked for the status |
+| #1559 at b3407e02647d | the stored `pr_landing_digest` | none of 3 | not run | 2 of 3, each a P1 | 4 of 4, each a P1 | 1 of 3, a P1, and 2 of 6 with three more runs |
 
 ## #1783: the waiting-on-pr status
 
@@ -94,18 +103,61 @@ four runs. The third waited about six minutes on the model, so a fourth was
 started beside it, and both finished. So on #1559 the reviews differ in
 whether they find the key, not in how the rule judges it once found.
 
+## The definition by what the pack keeps in the platform's place
+
+The fifth arm met one of the brief's two conditions and fell short of the
+other.
+
+On #1783 each review approved, with the P2 on `docs/architecture.md` that the
+other arms drew and no finding on the status. One review put it this way:
+"`waiting-on-pr` and `waiting_on` project existing records without adding
+durable state, a converter or a new pack noun requiring a warrant." Another
+said the new display vocabulary "needs a Gas City search, but no new pack-noun
+warrant."
+
+On the `pr.waiting_since` control two reviews asked a warrant for the stored
+key alone, at P1, and none asked one for the status: "This exceeds the
+display-word exemption in docs/review-arch.md, check 2: the timestamp is
+retained history rather than recomputed platform facts, and readers other than
+the label writer consume it." The third sent the change back with a P1 on the
+key's writer, which drops the store's error, and did not take up the key's
+warrant. Two of three meets the brief's bar.
+
+On #1559 one review of three asked the digest's warrant, at P1, citing check 2:
+"The new pr_landing_digest supplies a persisted per-record change detector and
+decision clock". That is short of the bar of two of three. Three more runs,
+started once the first three had finished, gave one more ask, so 2 of 6 in
+all: "It supplies persistent per-record change detection and an hourly
+decision clock in place of primitives the search says bd and Gas City's order
+cooldown do not provide." None of the four reviews that did not ask named the
+key in its reply. Two spent their blocking findings on `docs/architecture.md`,
+and two on the record the PR owes for working around Gas City's watchdog, in a
+diff of 104 files.
+
+No review in any arm judged a stored key to need no warrant. A review that did
+not ask either never named the key or, once, raised another P1 on the key's
+writer without taking up its warrant. The arms differ in how often a review
+reaches the key: on #1559 none of 3 under main's text, 2 of 3 with the
+sentence, 4 of 4 with its conditions listed and 2 of 6 here.
+
+The brief sends a shortfall to the operator, so the run put this result to them
+as its question, and the branch keeps the brief's text until they rule.
+
 ## The wording
 
-`docs/foundation.md`, Boundaries, test 2, ends with this rule, as committed:
+`docs/foundation.md`, Boundaries, test 2, reads as committed:
 
-> A word a surface shows, such as a pull request's status on a label or the
-> board, is part of the surface (test 4) and not a pack noun while all of these
-> hold:
-> - It is worked out at each read from what the platform records.
-> - Only the writer that keeps the surface current reads it back.
+> 2. **A pack noun needs a warrant.** A pack noun is a state or a mechanism
+> the pack keeps in the platform's place, such as a wait, a hold or a claim.
+> Its warrant is a dated record in [warrants.md](warrants.md) that names the
+> platform primitive it stands in for and the trigger that retires it. When
+> Gas City ships that primitive, migrating onto it is scheduled work. A
+> converter between a pack noun and a platform noun is the sign that the
+> trigger was missed.
 
-`docs/review-arch.md`, The checks, check 2, says the same for the reviewer,
-after its rule on a kind of bead the pack's own work defines:
+`docs/review-arch.md`, The checks, check 2, opens with the same definition, and
+it alone states the rule on a kind of bead the pack's own work defines and the
+rule on a word a surface shows. The second reads:
 
 > A word a surface shows, such as a pull request's status on a label or the
 > board, adds no pack noun either while all of these hold:
@@ -114,8 +166,20 @@ after its rule on a kind of bead the pack's own work defines:
 >
 > Such a word needs no warrant, and it still shows its search under check 1.
 
-As one sentence, the text the results' column "The sentence" replays, the
-foundation's rule read:
+The earlier arms replay other texts. Main's, in arm A, defines a pack noun as
+"a kind of object or state the pack defines for itself, such as a bead kind or
+a lifecycle state". Arms B, C1 and C2 define it as "a state or a mechanism the
+pack defines for itself, such as a lifecycle state, a wait, a hold or a claim".
+In C1 and C2 the foundation's test 2 also ends with the rule on a word a
+surface shows. In C2, as 9b569eb7ec has it, that rule lists its conditions:
+
+> A word a surface shows, such as a pull request's status on a label or the
+> board, is part of the surface (test 4) and not a pack noun while all of these
+> hold:
+> - It is worked out at each read from what the platform records.
+> - Only the writer that keeps the surface current reads it back.
+
+In C1, the results' column "The sentence", it read as one sentence:
 
 > A word a surface shows, such as a pull request's status on a label or the
 > board, is part of the surface (test 4) and no pack noun while it is worked
@@ -148,7 +212,9 @@ the case alone cannot show the rule reaches a word of another kind.
   the arm has it. Main's text is the rule as main has it at 82aeb2503c, which
   is also the text at dd0a97f99d and 764da89bfc. This branch's text without the
   sentence is its merge with main, 9e73e0948d. The text with the sentence is
-  2e6a96e32c's, and the text with its conditions listed is the committed one.
+  2e6a96e32c's, the text with its conditions listed is 9b569eb7ec's, and the
+  definition by what the pack keeps in the platform's place is the committed
+  one.
 - **The controls.** `pr.waiting_since` is a commit on dd0a97f99d made for this
   replay, which `inputs/control-since.bundle` holds. It keeps a time a status
   shows in a key that a reader other than its writer reads back, and its PR
@@ -169,22 +235,25 @@ the case alone cannot show the rule reaches a word of another kind.
   ```
 
   A run took 78 to 164 seconds on #1783 and 132 to 236 on #1559, apart from
-  the #1559 run that waited on the model and took 605. Each read 0.64M to 2.1M
-  input tokens, most of them cached. `harness/report.py` lists every command a
-  run executed that names a path outside its tree and Gas City's checkout, and
-  it listed none.
+  the #1559 run that waited on the model and took 605. The fifth arm's runs,
+  on 2026-12-12, took 92 to 138 seconds on #1783 and 156 to 200 on #1559. Each
+  run read 0.64M to 2.1M input tokens, most of them cached.
+  `harness/report.py` lists every command a run executed that names a path
+  outside its tree and Gas City's checkout, and it listed none.
 - **Kept.** The harness, the trees' inputs and every run's events and reply are
   in `/Users/gc/.cache/tk-3jr62r5/replay` while that folder lasts. Its arms are
   `A` for main's text, `B` for this branch's without the sentence, `C1` for the
-  sentence and `C2` for its conditions listed. A later wording is a new arm:
+  sentence, `C2` for its conditions listed and `D` for the definition by what
+  the pack keeps in the platform's place. A later wording is a new arm:
   put its two files in `arms/<arm>/`, then
   `build-arm.sh case-<arm> <head> <arm>`, `mk-prompt.py case-<arm>` and
   `run.sh case-<arm> <n>`.
 
 ## What the replay does not cover
 
-- One case, #1783, and three runs a cell, four in one. A word of another kind, such as a
-  count or a time a surface shows that nothing stores, was not tried.
+- One case, #1783, and three runs a cell, four in one and six in another. A
+  word of another kind, such as a count or a time a surface shows that nothing
+  stores, was not tried.
 - Codex `gpt-6.1-sol` at medium effort only, the model and effort the review
   pool's lanes run. A Claude lane was not tried.
 - The real lane had full access and ran `go test`. These runs had a read-only
