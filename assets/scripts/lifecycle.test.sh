@@ -3,10 +3,8 @@
 # Covers: --expect; the ONE atomic `gc bd update` carrying every field; bd
 # refusal (exit 1); a write that names no route leaving the route as it is; the
 # refusal of a route that is not rig-qualified, `human` included; the clear of
-# the executor identity with the assignee; --set-dated's compare-and-preserve
-# rule for the @<since> component; the --takeaway writer and its cap;
-# a landing's work record and its clear of the live objections; and the
-# refusal when no gctk binary resolves.
+# the executor identity with the assignee; a landing's work record and its
+# clear of the live objections; and the refusal when no gctk binary resolves.
 #
 # ONE IMPLEMENTATION, REACHED THROUGH THE SCRIPT. lifecycle.sh execs
 # `gctk lifecycle` (services/gctk) and has no other implementation. The suite
@@ -88,101 +86,23 @@ out="$("$SUT" transition obj-2 --to unanchored --route rig/polecat 2>&1)"; rc=$?
 eq "$rc" 0 "non-closed transition exits 0"
 eq "$(meta obj-2 blocked_reason)" "merge_hold: still blocked" "blocked_reason survives a non-closed transition"
 
-# --- --set-dated: the @<since> compare-and-preserve rule ------------------------
-# The operator's queue is ordered by how long a row has been owed, so the instant
-# a turn began has to survive every pass that re-reaches the same verdict at the
-# same head. Getting this wrong is not a visible failure: the row keeps rendering,
-# it just reports a three-day wait as new and sorts the most neglected row last.
-echo "# --set-dated"
-OID="1111111111111111111111111111111111111111"
-OID2="2222222222222222222222222222222222222222"
-
-store '[{"id":"d-1","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-out="$("$SUT" transition d-1 --to blocked --set-dated "pr.machine=blocked@$OID" 2>&1)"; rc=$?
-eq "$rc" 0 "a first dated write exits 0"
-got="$(meta d-1 pr.machine)"
-eq "${got%@*}" "blocked@$OID" "the value and oid are written as given"
-case "$got" in
-  *@*@20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*Z) ok "…and lifecycle.sh appended an RFC 3339 UTC instant" ;;
-  *) bad "no instant appended: '$got'" ;;
-esac
-
-# Preserve: the reconcile cadence re-reaches the same verdict at the same head
-# every few minutes, which is the case a naive clock restarts.
-store '[{"id":"d-2","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"blocked@'"$OID"'@2026-08-28T04:05:06Z"}}]'
-"$SUT" transition d-2 --to blocked --set-dated "pr.machine=blocked@$OID" >/dev/null 2>&1
-eq "$(meta d-2 pr.machine)" "blocked@$OID@2026-08-28T04:05:06Z"   "an unchanged value at an unchanged head keeps its instant"
-
-# Restamp on a changed VALUE: a new verdict is a new turn.
-store '[{"id":"d-3","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"progressing@'"$OID"'@2026-08-28T04:05:06Z"}}]'
-"$SUT" transition d-3 --to blocked --set-dated "pr.machine=blocked@$OID" >/dev/null 2>&1
-got="$(meta d-3 pr.machine)"
-eq "${got%@*}" "blocked@$OID" "a changed value is written"
-case "$got" in
-  *@2026-08-28T04:05:06Z) bad "a changed value kept the old instant: '$got'" ;;
-  *) ok "…and starts a fresh clock" ;;
-esac
-
-# Restamp on a moved HEAD: a verdict is pinned to the head it judged, so the old
-# instant dates a state that no longer holds.
-store '[{"id":"d-4","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"blocked@'"$OID"'@2026-08-28T04:05:06Z"}}]'
-"$SUT" transition d-4 --to blocked --set-dated "pr.machine=blocked@$OID2" >/dev/null 2>&1
-got="$(meta d-4 pr.machine)"
-eq "${got%@*}" "blocked@$OID2" "a moved head is written"
-case "$got" in
-  *@2026-08-28T04:05:06Z) bad "a moved head kept the old instant: '$got'" ;;
-  *) ok "…and starts a fresh clock" ;;
-esac
-
-# A value still in the bare <value>@<oid> shape has no instant to keep.
-store '[{"id":"d-5","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"settled@'"$OID"'"}}]'
-"$SUT" transition d-5 --to blocked --set-dated "pr.machine=settled@$OID" >/dev/null 2>&1
-got="$(meta d-5 pr.machine)"
-case "$got" in
-  "settled@$OID@"?*) ok "an undated legacy value gains an instant" ;;
-  *) bad "the legacy value was left undated: '$got'" ;;
-esac
-
-# One atomic write, exactly as an ordinary --set: the dated key rides the same
-# update rather than adding a second one.
-store '[{"id":"d-6","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-: > "$STUB_GC_LOG"
-"$SUT" transition d-6 --to blocked --set-dated "pr.machine=settled@$OID" --set check_set=correctness >/dev/null 2>&1
-eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "1" "a dated key rides the ONE atomic update"
-
-# Shape refusals: the writer supplies value and oid, this script supplies the
-# instant, and a malformed argument makes the preserve comparison undecidable.
-store '[{"id":"d-7","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-out="$("$SUT" transition d-7 --to blocked --set-dated "pr.machine=settled" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated with no oid is refused"
-has "$out" "<value>@<oid>" "the refusal names the shape"
-out="$("$SUT" transition d-7 --to blocked --set-dated "pr.machine=settled@$OID@2026-01-01T00:00:00Z" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated carrying its own instant is refused"
-out="$("$SUT" transition d-7 --to blocked --set-dated "pr.machine" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated with no '=' is refused"
-out="$("$SUT" transition d-7 --to blocked --set-dated "merge_result=x@$OID" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated merge_result is refused (owned by --to)"
-out="$("$SUT" transition d-7 --to blocked --set-dated "gc.routed_to=x@$OID" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated gc.routed_to is refused (owned by --route)"
-eq "$(meta d-7 pr.machine)" "<absent>" "no refusal wrote anything"
-
 # --- a transition that changes nothing performs no write -----------------------
 # The observer arms re-reach the same verdict on most anchors of every pass, and
 # each re-assertion cost an update, a store subprocess per anchor, on a cadence
 # whose budget is store subprocesses. What must not
 # change with them gone: the exit code, the report, and the stored value.
 echo "# idle transitions"
-store '[{"id":"n-1","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"settled@'"$OID"'@2026-08-28T04:05:06Z","gc.routed_to":"rig/pool"}}]'
+store '[{"id":"n-1","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","check_set":"correctness","gc.routed_to":"rig/pool"}}]'
 : > "$STUB_GC_LOG"
 out="$("$SUT" transition n-1 --to blocked --expect blocked \
-  --route rig/pool --set-dated "pr.machine=settled@$OID" 2>&1)"; rc=$?
+  --route rig/pool --set check_set=correctness 2>&1)"; rc=$?
 eq "$rc" 0 "a re-assertion of the state already on the bead exits 0"
 eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "…and issues NO gc bd update"
 has "$out" "n-1 blocked -> blocked" "…and still reports the state"
-eq "$(meta n-1 pr.machine)" "settled@$OID@2026-08-28T04:05:06Z" "…leaving the instant it would have preserved"
+eq "$(meta n-1 check_set)" "correctness" "…leaving the value it carried"
 eq "$(meta n-1 gc.routed_to)" "rig/pool" "…and the route it carried back"
 out="$("$SUT" transition n-1 --to blocked --route rig/pool \
-  --set-dated "pr.machine=settled@$OID" --json 2>&1)"
+  --set check_set=correctness --json 2>&1)"
 eq "$(printf '%s' "$out" | jq -r '.ok')" "true" "--json still reports ok"
 eq "$(printf '%s' "$out" | jq -r '.from + ">" + .to')" "blocked>blocked" "…with the same from/to"
 
@@ -203,12 +123,6 @@ store "[{$BASE,\"metadata\":{\"merge_result\":\"blocked\"}}]"
 : > "$STUB_GC_LOG"
 "$SUT" transition n-2 --to blocked >/dev/null 2>&1
 eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "BASE re-asserted unchanged writes nothing"
-writes_when "a moved head writes" \
-  "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"pr.machine\":\"settled@$OID@2026-08-28T04:05:06Z\"}}" \
-  n-2 --to blocked --set-dated "pr.machine=settled@$OID2"
-writes_when "a changed verdict writes" \
-  "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"pr.machine\":\"settled@$OID@2026-08-28T04:05:06Z\"}}" \
-  n-2 --to blocked --set-dated "pr.machine=blocked@$OID"
 writes_when "a changed --set writes" \
   "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"check_set\":\"correctness\"}}" \
   n-2 --to blocked --set check_set=correctness,ci
@@ -246,9 +160,6 @@ writes_when "a moved state writes" \
 writes_when "--append-notes always writes" \
   "{$BASE,\"metadata\":{\"merge_result\":\"blocked\"}}" \
   n-2 --to blocked --append-notes "another line"
-writes_when "--takeaway always writes (it stamps a fresh instant)" \
-  '{"id":"n-2","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","gc.takeaway":"same text","gc.takeaway_at":"2026-08-28T04:05:06Z","gc.takeaway_by":"lifecycle"}}' \
-  n-2 --to blocked --takeaway "same text"
 # The assignee the flag names does not change, and only the flag can force the
 # write.
 writes_when "--assignee always writes" \
@@ -298,33 +209,19 @@ echo "# a write names no route unless asked"
 store '[{"id":"a-6","status":"open","assignee":"rig/refinery","notes":"","metadata":{"merge_result":"blocked"}}]'
 : > "$STUB_GC_LOG"
 out="$("$SUT" transition a-6 --to refused_false_completion --assignee "" \
-  --set blocked_reason="PR#7 closed out-of-band" \
-  --takeaway "PR#7 was closed without merging — rework it or close this bead" 2>&1)"; rc=$?
+  --set blocked_reason="PR#7 closed out-of-band" 2>&1)"; rc=$?
 eq "$rc" 0 "transition to refused_false_completion exits 0"
 eq "$(meta a-6 'gc.routed_to')" "<absent>" "refused_false_completion writes no route"
 hasnt "$(grep '^bd update' "$STUB_GC_LOG")" "gc.routed_to" "…since the update names no route"
 eq "$(bassignee a-6)" "" "--assignee '' cleared the assignee"
-eq "$(meta a-6 'gc.takeaway')" "PR#7 was closed without merging — rework it or close this bead" \
-  "the park names what it wants"
-eq "$(meta a-6 'gc.takeaway_by')" "lifecycle" "the takeaway names its writer"
-case "$(meta a-6 'gc.takeaway_at')" in
-  ????-??-??T??:??:??Z) ok "the takeaway is dated" ;;
-  *) bad "the takeaway carries no gc.takeaway_at" ;;
-esac
-eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "1" "state + clear + reason + takeaway ride in ONE update"
-eq "$(meta a-6 'gc.takeaway_settled')" "" "the park's headline carries its own disposition, not a settled one"
+eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "1" "state + clear + reason ride in ONE update"
 
 # The entry keeps whatever route the bead carries: a transition routes no work,
 # and the gate holds the bead whatever its route.
 store '[{"id":"a-6b","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","gc.routed_to":"rig/pool"}}]'
-out="$("$SUT" transition a-6b --to blocked --expect blocked --takeaway "PR#7 sits on another base" 2>&1)"; rc=$?
+out="$("$SUT" transition a-6b --to blocked --expect blocked 2>&1)"; rc=$?
 eq "$rc" 0 "transition to blocked exits 0"
 eq "$(meta a-6b 'gc.routed_to')" "rig/pool" "…and the bead keeps the route it carries"
-
-store '[{"id":"a-8","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","gc.takeaway_settled":"1"}}]'
-out="$("$SUT" transition a-8 --to refused_false_completion --takeaway "needs a ruling on the base branch" 2>&1)"; rc=$?
-eq "$rc" 0 "a takeaway over an inherited settled-key exits 0"
-eq "$(meta a-8 'gc.takeaway_settled')" "" "…and clears it, leaving the park's own disposition on the bead"
 
 # --- unassigning takes the executor identity with it ----------------------------
 # gc.session_id and gc.session_name name the session that claimed the bead, so
@@ -407,78 +304,14 @@ eq "$(meta r-2 'gc.routed_to')" "gc-toolkit/gc-toolkit.polecat" "…and stamped 
 # on the bead, so no transition parks a bead on a route, whatever the state.
 store '[{"id":"r-3","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
 : > "$STUB_GC_LOG"
-out="$("$SUT" transition r-3 --to refused_false_completion --route human --takeaway "PR#7 was closed without merging" 2>&1)"; rc=$?
+out="$("$SUT" transition r-3 --to refused_false_completion --route human 2>&1)"; rc=$?
 eq "$rc" 1 "--route human exits 1"
 has "$out" "not rig-qualified" "…refused as a bare name"
 has "$out" "human gate" "…and the refusal names the gate that parks a bead for a person"
-out="$("$SUT" transition r-3 --to blocked --expect blocked --route human --takeaway "parked" 2>&1)"; rc=$?
+out="$("$SUT" transition r-3 --to blocked --expect blocked --route human 2>&1)"; rc=$?
 eq "$rc" 1 "--route human on a re-record exits 1 too"
 eq "$(meta r-3 merge_result)" "blocked" "the refused transitions wrote nothing"
 eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "and never reached bd"
-
-# --- --takeaway writes the bead's headline ---------------------------------------
-# gc.takeaway is the bead's one-line headline. A write that parks a bead needs
-# none, since the gate its caller files says what is asked.
-# A caller that passes --takeaway gets the headline in the transition's one
-# update, capped, and refused when it says nothing.
-echo "# --takeaway"
-store '[{"id":"p-1","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-: > "$STUB_GC_LOG"
-out="$("$SUT" transition p-1 --to refused_false_completion --set blocked_reason="PR#7 closed out-of-band" 2>&1)"; rc=$?
-eq "$rc" 0 "a write with no takeaway exits 0"
-eq "$(meta p-1 merge_result)" "refused_false_completion" "…and enters the state"
-eq "$(meta p-1 'gc.takeaway')" "<absent>" "…writing no headline"
-eq "$(meta p-1 'gc.routed_to')" "<absent>" "…and no route"
-eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "1" "…in one update"
-
-# The takeaway triple is this flag's to write.
-store '[{"id":"p-6","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-out="$("$SUT" transition p-6 --to refused_false_completion --set gc.takeaway="via --set" 2>&1)"; rc=$?
-eq "$rc" 1 "--set gc.takeaway is refused (owned by --takeaway)"
-has "$out" "--takeaway" "the refusal names the owning flag"
-
-# Over the cap the verb REJECTS rather than truncating: only the author knows
-# which clause is the headline, and a truncated one loses it silently.
-# gc-helm.sh truncates the conversation titles it writes at the same cap, and it
-# is sh, which reads no Go, so it carries its own copy as TAKEAWAY_MAX.
-eq "$(sed -n 's/^TAKEAWAY_MAX=\([0-9]*\).*/\1/p' "$HERE/gc-helm.sh" | head -1)" "140" "gc-helm.sh caps a conversation's title at the same 140 codepoints"
-store '[{"id":"p-7","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-LONG=$(printf 'x%.0s' $(seq 141))
-: > "$STUB_GC_LOG"
-out="$("$SUT" transition p-7 --to refused_false_completion --takeaway "$LONG" 2>&1)"; rc=$?
-eq "$rc" 1 "a takeaway over the cap exits 1"
-has "$out" "141 chars" "the refusal reports the measured length"
-has "$out" "the cap is 140" "…and the cap"
-eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "and nothing was written"
-
-store '[{"id":"p-8","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-out="$("$SUT" transition p-8 --to refused_false_completion --takeaway "$(printf 'x%.0s' $(seq 140))" 2>&1)"; rc=$?
-eq "$rc" 0 "a takeaway AT the cap is accepted"
-
-# An EMPTY takeaway is not one. Normalization can leave nothing behind, and
-# writing that would overwrite the headline a bead carries with nothing, under
-# a fresh date and author.
-store '[{"id":"p-9","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-: > "$STUB_GC_LOG"
-out="$("$SUT" transition p-9 --to refused_false_completion --takeaway "" 2>&1)"; rc=$?
-eq "$rc" 1 "an empty --takeaway exits 1"
-has "$out" "tells the operator nothing" "the refusal says what an empty headline would show"
-eq "$(meta p-9 'gc.takeaway')" "<absent>" "no empty takeaway is written"
-eq "$(meta p-9 merge_result)" "blocked" "the refused transition wrote nothing"
-eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "and never reached bd"
-
-store '[{"id":"p-10","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-: > "$STUB_GC_LOG"
-out="$("$SUT" transition p-10 --to refused_false_completion --takeaway "   " 2>&1)"; rc=$?
-eq "$rc" 1 "a whitespace-only --takeaway exits 1"
-has "$out" "tells the operator nothing" "…with the same refusal"
-eq "$(meta p-10 'gc.takeaway')" "<absent>" "…and nothing is written"
-eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "…and nothing reaches bd"
-
-# The refusal belongs to the flag, whatever the route.
-store '[{"id":"p-11","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-out="$("$SUT" transition p-11 --to blocked --route rig/mechanik --takeaway " " 2>&1)"; rc=$?
-eq "$rc" 1 "an empty --takeaway is refused on a pool route too"
 
 # --- rejection to unanchored ------------------------------------------------------
 echo "# unanchored"

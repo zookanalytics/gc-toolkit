@@ -5,10 +5,8 @@ import "strings"
 // The labels a PR shows on GitHub: one `status:` label for where the PR
 // stands, and a `held:` label for each thing that holds it. Their writer keeps
 // every label under either prefix, so it takes off one whose value it did not
-// derive, whether or not it names that value. The landing order and the net
-// write them through the pr domain (services/gctk/pr/labels.go), and
-// assets/scripts/pr-status-label.sh writes them for the old path's callers, in
-// its own spelling of each label below.
+// derive, whether or not it names that value. The pr domain writes them
+// (services/gctk/pr/labels.go).
 const (
 	statusLabelPrefix = "status: "
 	heldLabelPrefix   = "held: "
@@ -17,7 +15,7 @@ const (
 // liveStates are the states the status: label shows, and holds the values the
 // held: label shows, each in the writer's order.
 var (
-	liveStates = []State{Working, Merging, NeedsReview, NeedsAttention}
+	liveStates = []State{Working, Merging, NeedsReview, WaitingOnPR, NeedsAttention}
 	holds      = []Hold{HeldGate, HeldReview, HeldBlocked}
 )
 
@@ -35,6 +33,7 @@ var descriptions = map[string]string{
 	statusLabelPrefix + string(Working):        "Workflow: the city is changing the PR or readying its draft; no human input needed.",
 	statusLabelPrefix + string(Merging):        "Workflow: approved, and the city is landing it; nothing known blocks the merge.",
 	statusLabelPrefix + string(NeedsReview):    "Workflow: settled at the current head; awaiting a human review or re-review.",
+	statusLabelPrefix + string(WaitingOnPR):    "Workflow: another open PR holds this one; it moves once that PR merges.",
 	statusLabelPrefix + string(NeedsAttention): "Workflow: a blocker stands that the city will not clear on its own; needs a human.",
 	heldLabelPrefix + string(HeldGate):         "Workflow: an open human gate holds the PR; a person clears it.",
 	heldLabelPrefix + string(HeldReview):       "Workflow: review feedback the city has not answered holds the PR; a person resolves it.",
