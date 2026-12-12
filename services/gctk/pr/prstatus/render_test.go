@@ -33,7 +33,7 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 		{"an approved PR with a check still running is merging",
 			false, []pr.Condition{cond(pr.KindCheckPending, "test")}, prstatus.Facts{}, prstatus.Merging},
 		{"an approved PR the review loop has not passed is merging",
-			false, []pr.Condition{cond(pr.KindReview, ""), cond(pr.KindInFlight, "")}, prstatus.Facts{}, prstatus.Merging},
+			false, []pr.Condition{cond(pr.KindReview, "")}, prstatus.Facts{}, prstatus.Merging},
 		{"an unapproved PR with the city's work left is working",
 			false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindDraft, "")}, prstatus.Facts{}, prstatus.Working},
 		{"an unapproved PR with a post the city has not taken is working",
@@ -79,8 +79,8 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 			false, []pr.Condition{cond(pr.KindThread, "T1")}, prstatus.Facts{}, prstatus.NeedsAttention},
 		{"one that work on the PR's branch acts on is the city's",
 			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindWait, ID: "tk-fix"}}, prstatus.Facts{}, prstatus.Merging},
-		{"one that a bead anchored to the PR acts on is the city's",
-			false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindThread, "T1"), {Kind: pr.KindInFlight, ID: "tk-k"}},
+		{"one that work on the PR's branch acts on is the city's, and an unapproved PR is working",
+			false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindThread, "T1"), {Kind: pr.KindWait, ID: "tk-fix"}},
 			prstatus.Facts{}, prstatus.Working},
 		{"one beside a post the city has not taken is the city's, and the PR is working",
 			false, []pr.Condition{cond(pr.KindThread, "T1"), cond(pr.KindFeedback, post)}, prstatus.Facts{}, prstatus.Working},
@@ -92,13 +92,13 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindWait, ID: "tk-conv"}}, staying, prstatus.NeedsAttention},
 		{"a review thread beside a wait on another open PR, whose work acts on no thread of this PR's, needs attention",
 			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindWait, ID: "tk-b"}}, waiting, prstatus.NeedsAttention},
-		{"one that a bead anchored to the PR acts on, beside a wait on another open PR, waits on that PR",
-			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindInFlight, ID: "tk-k"}, {Kind: pr.KindWait, ID: "tk-b"}},
+		{"one that work on the PR's branch acts on, beside a wait on another open PR, waits on that PR",
+			false, []pr.Condition{cond(pr.KindThread, "T1"), {Kind: pr.KindWait, ID: "tk-k"}, {Kind: pr.KindWait, ID: "tk-b"}},
 			waiting, prstatus.WaitingOnPR},
 		{"a PR whose GitHub side is unread is working, since no approval is known",
 			false, []pr.Condition{cond(pr.KindGitHubUnread, "")}, prstatus.Facts{}, prstatus.Working},
 		{"an unread PR beside the city's work is working",
-			false, []pr.Condition{cond(pr.KindGitHubUnread, ""), {Kind: pr.KindInFlight, ID: "tk-k"}}, prstatus.Facts{},
+			false, []pr.Condition{cond(pr.KindGitHubUnread, ""), {Kind: pr.KindWait, ID: "tk-fix"}}, prstatus.Facts{},
 			prstatus.Working},
 		{"an unread PR a conversation whose sitting stays for work holds is working",
 			false, []pr.Condition{cond(pr.KindGitHubUnread, ""), {Kind: pr.KindWait, ID: "tk-conv"}}, staying, prstatus.Working},
@@ -117,9 +117,6 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 			prstatus.Facts{}, prstatus.Working},
 		{"an approved PR whose failed check the city's work acts on is working, not merging",
 			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindWait, ID: "tk-ask"}}, prstatus.Facts{},
-			prstatus.Working},
-		{"a failed required check a rework on the branch acts on is working",
-			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), {Kind: pr.KindInFlight, ID: "tk-rw"}}, prstatus.Facts{},
 			prstatus.Working},
 		{"a failed required check the review run rules is working",
 			false, []pr.Condition{cond(pr.KindCheckFailed, "test"), cond(pr.KindReview, ""), {Kind: pr.KindWait, ID: "tk-run"}},
@@ -172,7 +169,7 @@ func TestNeedsAttentionAlwaysNamesWhatItNeeds(t *testing.T) {
 	const at = "1111111111111111111111111111111111111111"
 	kinds := []pr.Kind{pr.KindRecord, pr.KindGitHubUnread, pr.KindOpen, pr.KindDraft, pr.KindHead, pr.KindMergeState,
 		pr.KindCheckFailed, pr.KindCheckPending, pr.KindApproval, pr.KindChangesRequested, pr.KindReview, pr.KindHold,
-		pr.KindAssigned, pr.KindWait, pr.KindInFlight, pr.KindFeedback, pr.KindThread}
+		pr.KindAssigned, pr.KindWait, pr.KindFeedback, pr.KindThread}
 	values := map[pr.Kind][]string{pr.KindMergeState: {"BLOCKED", "DIRTY", "BEHIND", "UNKNOWN"}, pr.KindWait: {"", "post"}}
 	condsOf := func(k pr.Kind) []pr.Condition {
 		var out []pr.Condition
