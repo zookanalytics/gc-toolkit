@@ -85,8 +85,7 @@ these forms:
   subject.
 - **You send the work.** New work, the subject you sling, and another PR you
   send back through the `prs` skill are sent before the sign-off. Once the send
-  is made, promise the work, and then stay. The stay's call finds the promise
-  and keeps it.
+  is made, promise the work, and then stay.
 
 The promise is the gate the stay waits on, whose type names the condition that
 resolves it:
@@ -248,7 +247,7 @@ Nothing needs registering again. Take the case that fits:
   them too that it stays held until the sitting is back.
 - **The operator ends the stay.** Sign off without `--stay`
   (`converse-settle`), which closes the conversation and releases what it
-  holds. The stay's gate then resolves with nothing waiting on it.
+  holds.
 
 ## A stay that stopped short
 
@@ -389,8 +388,7 @@ Then carry out what the operator rules:
   closer as the stay armed it, and releases the PR's hold with the close.
 - **They settle it. The sitting stays for another piece.** Lift the hold
   on the PR they settled (`converse-hold`), then promise the next piece and
-  stay (Stay, above). Nothing promises the settled work again, and nothing
-  waits for it to land.
+  stay (Stay, above).
 - **They send the work back.** That is a new stay, and the ask comes before
   the promise. For the PR under discussion, run the stay's call in its rework
   form, which files the ask and then promises the PR. For another PR, such as
