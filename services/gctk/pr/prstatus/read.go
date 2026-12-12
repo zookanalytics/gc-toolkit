@@ -41,10 +41,10 @@ type Store interface {
 var ErrUnresolved = errors.New("the anchor does not resolve")
 
 // Read gathers the [Facts] the city records about each anchor's PR: the anchor's
-// own row, its in-flight set over [InFlightStatuses], and what holds it that
-// only a person moves, which [Holding] reads through its `blocks` edges: the
-// open human gates, the beads a person owes the next move on, and the beads
-// that hold it while they wait on work of their own first. It is the one
+// own row, its in-flight set over [InFlightStatuses], and what holds it, which
+// [Holding] reads through its `blocks` edges: the open human gates, the beads a
+// person owes the next move on, the beads that hold it while they wait on work
+// of their own first, and the open pull requests it waits on. It is the one
 // place that decides what is read, so every reader that asks what holds a PR, or
 // where a PR stands, gives Read its own [Store] and decides from the same facts.
 //
@@ -126,7 +126,7 @@ func Read(anchors []string, s Store) (map[string]Facts, error) {
 			continue
 		}
 		f := RowFacts(rows[id])
-		f.Gates, f.Owed, f.Staying, f.InFlightCount = h.Gates, h.Owed, h.Staying, len(inFlight[id])
+		f.Gates, f.Owed, f.Staying, f.PRs, f.InFlightCount = h.Gates, h.Owed, h.Staying, h.PRs, len(inFlight[id])
 		f.Runs = runsOf(own[id])
 		facts[id] = f
 	}
@@ -136,8 +136,8 @@ func Read(anchors []string, s Store) (map[string]Facts, error) {
 // RowFacts are the facts a bead's own row records, read off its keys: its holds
 // and its landing state. [Read] adds what it gathers beside the row to them:
 // the gates, the beads a person owes, the beads that wait on work of their own
-// first, the in-flight count and the review runs. [Holding] weighs a merge
-// anchor it reaches by its row's facts. A nil row records none.
+// first, the open pull requests it waits on, the in-flight count and the review
+// runs. A nil row records none.
 func RowFacts(r *Row) Facts {
 	f := Facts{MergeResult: keyText(record.Result, r)}
 	if r != nil {

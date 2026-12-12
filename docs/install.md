@@ -116,8 +116,7 @@ that does not import the pack itself.
   binary that the `gctk-build` order builds from `services/gctk`, so the city
   needs a Go toolchain. Until the first build lands, every such write is
   refused, and no PR merges either: the landing order runs the same binary.
-- **Orders** — the merge cadence (`refinery-reconcile`, 60s, rig-scoped),
-  `deferred-dispatch`, `liveness-sweep`, `reconcile-rig-checkouts`,
+- **Orders** — the landing order (`pr-reconcile`), `deferred-dispatch`, `liveness-sweep`, `reconcile-rig-checkouts`,
   `boot-health`, `witness-nudge`, `gctk-build`, `helm-build`, and the feedback
   miner/distiller.
 - **Skills** — surfaced via `gc skill list` (`gc-toolkit.handoff`,
@@ -221,8 +220,6 @@ The pack's checks, and what a failure means:
 |---|---|---|
 | `check-state-space` | every open bead's `merge_result` is a value the pack writes, and no open bead carries a closed-only one (I2) | a writer minted a value nothing handles, or a landed bead was reopened |
 | `check-closed-implies-landed` | closed anchor ⇒ `merged` + `merged_sha`, or explicit terminal (I5) | something closed a bead out-of-band |
-| `check-gate-integrity` | gating anchors declare a non-empty `check_set` or the `none` opt-out (I6) | an anchor normalized by no gate-ensure pass, or a `check_set` written empty by hand |
-| `check-gate-marker-provenance` | every closed approve review backing a lane on an open gating anchor records the outcome its writer stamps, `gc.outcome=recorded` or `superseded` (I7 depth) | an approve verdict whose outcome was never recorded, which still derives its lane green |
 | `check-pour-text-current` | the pack each rig executes is the pack that landed (I9) | a rig checkout lagging past the reconciler's self-heal window, or an unfetched remote-tracking ref |
 | `check-root-advancing` | a started workflow root is still advancing or reachable: no in_progress `gc.kind=workflow` root sits with a dead session, unlanded work, and an unclaimable — unrouted AND unowned — executable frontier (I13) | a molecule drained mid-flight, and its inline steps have no owner and no route, so orphan recovery and the pool both pass over them |
 | `check-po-queue-only` | each rig's po receives nothing but its queue: no bead that a hold does not hold is routed or assigned to it, no mail to it waits unread, and every bead in its queue is new work that nothing has sent (I16) | a path that sends the po work: a route, an assignment, `gc sling <po> --on <formula>`, mail from any sender, or `hold:mayor` set on PR-finishing work, on a bead with a landing state, or on a bead an arm, an assignee or a live run already sends |

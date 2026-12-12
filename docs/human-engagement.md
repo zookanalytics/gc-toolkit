@@ -976,9 +976,9 @@ filed, once it is filed, because the store keeps no trace of which ruling
 filed a child. A re-run that finds that rework closed files no second one and
 supersedes no review again, and a stay waits on the closed rework. An attempt
 that stopped after filing its rework and before recording it leaves a rework
-no record names: a re-run adopts and records it while it is open, and once it
-has closed the sign-off refuses the re-run before any write, because the
-writer would file a second one, and the sitting holds to ask the operator. A conversation owns one live rework, so
+no record names: a re-run finds that ask by its source and reason, whether it
+is open or has closed, and records it, so it files no second one. A
+conversation owns one live rework, so
 a second PR whose branch must change waits behind its gate, left owed, for a
 ruling of its own. A
 sitting signs off only when nothing important is pending; a turn that hands
@@ -1143,8 +1143,8 @@ commits, and the commits stay local until Work's hand-off pushes them.
 asks for once the agreed steps are in, or which the operator gives when they
 rule the edit. It is Work's hand-off, `work-submit.sh --held-by <conversation>`:
 the polecat's submit, with the same branch gate, push and check of origin's ref,
-bring-current guard, anchor summary and title, three hand-off writes, refinery
-wake and removal of the tree. Under `--held-by` both writers take as proof that
+anchor summary and title, three hand-off writes, refinery wake and removal of
+the tree. Under `--held-by` both writers take as proof that
 `gc hook current` names the conversation and the bead has its edge onto it, and
 they refuse a bead assigned to anyone, the refinery included, one whose PR
 waits on the pending record, one a run works or one routed to a pool. A refusal
@@ -1556,8 +1556,8 @@ alias, which drops the claim. Gas City does the rest with what it already has
 - **What reads it.** The board lists a conversation its sitting stays in, open
   under the sitting and held by its work, as no ask: its row reads "Waits on"
   the work, in the Queued group, until the work closes. The pull request whose
-  merge it holds is no ask either: its status reads `working`, approved or not,
-  with no `held:` label for the conversation, and the merge stays held. Once
+  merge it holds is no ask either: no `held:` label names the conversation, its
+  status is `prstatus.Render`'s, and the merge stays held. Once
   the work closes, the conversation and its pull request are both asks again.
   One the sitting has claimed to hold is an ask, whatever edge an earlier stay
   left on it. A
