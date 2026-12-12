@@ -10,5 +10,5 @@ wake_mode = "fresh"
 # .gc tree sits in. One tree per rig (no {{.AgentBase}}): witness is a singleton.
 work_dir = ".gc/worktrees/{{.Rig}}/witness"
 pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
-nudge = "Run gc prime, then the startup wisp reconcile; patrol the rig."
+nudge = "Run the startup wisp reconcile, then patrol the rig."
 idle_timeout = "2h"

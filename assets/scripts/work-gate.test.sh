@@ -127,7 +127,9 @@ case "$1 $2" in
     [ -z "${FAKE_CONVOY_DOWN:-}" ] || { echo "convoy: store down" >&2; exit 1; }
     ONE='{"children":[{"id":"tk-work"}]}'
     printf '%s\n' "${FAKE_CONVOY:-$ONE}"; exit 0 ;;
-  "hook current") [ -n "${FAKE_HELD:-}" ] || exit 1; printf '%s\n' "$FAKE_HELD"; exit 0 ;;
+  # The step this session claimed, which a decline reads before it writes and a
+  # drain reads before it gives the step back.
+  "hook current") printf '%s\n' "${FAKE_HELD:-${FAKE_HOOK_CURRENT:-tk-step}}"; exit 0 ;;
   # Gas City refuses a session's own drain-ack while the session holds a claim
   # it started and has not finished.
   "runtime drain-ack")

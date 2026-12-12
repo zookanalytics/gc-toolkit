@@ -1,6 +1,6 @@
 ---
 name: records
-description: Use when you record an outcome or a finding in a bead's notes, sum up long notes, set a bead's one-line headline (its takeaway), or file an observation of feedback about standing agent behavior. To ask a person to decide, use waits; for a durable document such as a spec, use filing-documentation.
+description: Use when you put a note on a bead, such as an outcome, a finding or a change to what the work on it should do, sum up long notes, set a bead's one-line headline (its takeaway), or file an observation of feedback about standing agent behavior or of a change to it you would suggest. To ask a person to decide, use waits; for a durable document such as a spec, use filing-documentation.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -8,26 +8,45 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 
 Use this skill to record an outcome in a bead's notes, to sum up long notes in
 a current-state block, to set a bead's one-line headline, or to file an
-observation of feedback about standing agent behavior.
+observation of feedback about standing agent behavior or of a change to it you
+would suggest.
 
 ## Record an outcome on a bead
 
-Append the outcome to the bead notes: what was decided or found, why, and what
-changed. Do not replace existing notes.
+Put every note on a bead with `gctk bead note`: what was decided or found, why,
+and what changed.
 
 ```bash
-gc bd update <bead> --append-notes "<decision or finding, the reason, what changed>"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <bead> "<decision or finding, the reason, what changed>"
 ```
 
-Never pass `--notes`: it replaces the whole field and erases every note other
-writers left there.
+Put `--notify` before the bead when your note changes what the work on the bead
+should do. Leave it off a note on work you are doing yourself. Decide the flag
+by what your note says, never by whether anyone is working the bead.
+
+With `--notify`, expect the note to reach:
+
+- a Claude Code session working the bead inside its running turn, with its next
+  tool result;
+- a Codex session working the bead once any turn it is running ends;
+- whoever takes the bead next, through its notes, when nobody works it now;
+- a session the output says was not told, at its next read of the bead's notes.
+
+Never pass `--notes` to a bd write: it replaces the whole field and erases every
+note other writers left there.
 
 When the notes have grown past a quick read, append a current-state block that
 says where things stand, each decision in force and each open question. The
 newest current-state block is the one in force:
 
 ```bash
-gc bd update <bead> --append-notes "## Current state ($(date -u +%Y-%m-%d))
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <bead> "## Current state ($(date -u +%Y-%m-%d))
 <where things stand>
 Decisions in force: <each decision in force>
 Open questions: <each open question, or none>"
@@ -51,15 +70,16 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" bead takeaway <bead> "<what it needs now, at most 140 characters>" --no-wait
 ```
 
-Pass `--no-wait` when the bead waits on nothing. When it waits, pass
-`--waiting-on <bead>` in its place, once for each bead it waits on. Each named
-wait is also written as a `blocks` edge, after the headline. A wait in another
-store than the bead is refused before anything is written, because an edge
-there would hold nothing, and an edge the store refuses leaves the headline
-written and makes the call exit 4 (the waits skill). A headline with neither
-flag leaves the bead waiting on its text alone, which
-`doctor/check-wait-is-an-edge` reports unless a live `blocks` edge holds the
-bead.
+The headline goes into the bead's notes, under a `## Takeaway` heading that
+names who wrote it and when. Pass `--no-wait` when the bead waits on nothing.
+When it waits, pass `--waiting-on <bead>` in its place, once for each bead it
+waits on. Each named wait is also written as a `blocks` edge, after the
+headline. A wait in another store than the bead is refused before anything is
+written, because an edge there would hold nothing, and an edge the store
+refuses leaves the headline written and makes the call exit 4 (the waits
+skill). A headline with neither flag writes no edge. When a live `blocks` edge
+already holds the bead, that edge is its wait. When no such edge holds it, the
+bead waits on the headline's text alone and sits until someone notices.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
 converse-hold and converse-settle steps). The one other headline a sitting
@@ -75,6 +95,9 @@ one observation before the turn ends, by
 it says which turns carry feedback, gives the one `gc bd create` call that
 files the observation with every field, and says how to set its provenance,
 category and directive.
+
+A change to how agents work that you would suggest but should not make on your
+own is an observation too, filed the same way and kept out of your memory.
 
 Feedback about one change's content, such as a bug or a wrong approach, is
 review, not an observation.

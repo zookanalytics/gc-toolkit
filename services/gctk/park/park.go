@@ -253,7 +253,7 @@ func (p *Parks) openGate(bead *ledger.Record, title string) (*ledger.Record, err
 	}
 	slices.SortFunc(rows, func(a, b *ledger.Record) int { return strings.Compare(a.ID, b.ID) })
 	for _, r := range rows {
-		if r.IssueType() == "gate" && r.Status() != "closed" && r.Title() == title && r.AwaitType() == "" && len(r.Rendered()) == 0 {
+		if r.IssueType() == "gate" && r.Status() != "closed" && r.Title() == title && r.AwaitType() == "" && r.Metadata().IsZero() {
 			return r, nil
 		}
 	}

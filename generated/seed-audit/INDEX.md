@@ -44,10 +44,10 @@ when one is named, and are not committed:
 - [`converse-codex-astra`](agents/converse-codex-astra.render.md)
 - [`converse-codex-sol`](agents/converse-codex-sol.render.md)
 - [`deacon`](agents/deacon.render.md)
-- [`demo`](agents/demo.render.md)
 - [`dog`](agents/dog.render.md)
 - [`gemini`](agents/gemini.render.md)
 - [`keeper`](agents/keeper.render.md)
+- [`mayor`](agents/mayor.render.md)
 - [`mechanik`](agents/mechanik.render.md)
 - [`po`](agents/po.render.md)
 - [`polecat`](agents/polecat.render.md)
@@ -81,9 +81,7 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 | [`mol-pr-review-lane`](formulas/mol-pr-review-lane.render.md) | `city` |
 | [`mol-prompt-synth`](formulas/mol-prompt-synth.render.md) | `city` |
 | [`mol-refinery-patrol`](formulas/mol-refinery-patrol.render.md) | `city` |
-| [`mol-review`](formulas/mol-review.render.md) | `city` |
 | [`mol-review-quorum`](formulas/mol-review-quorum.render.md) | `city` |
-| [`mol-review-quorum-signoff`](formulas/mol-review-quorum-signoff.render.md) | `city` |
 | [`mol-rig-demo`](formulas/mol-rig-demo.render.md) | `city` |
 | [`mol-scoped-work`](formulas/mol-scoped-work.render.md) | `city` |
 | [`mol-upstream-gc-pr-prep`](formulas/mol-upstream-gc-pr-prep.render.md) | `gascity` |
@@ -91,7 +89,6 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 | [`mol-upstream-gc-rebase-finish`](formulas/mol-upstream-gc-rebase-finish.render.md) | `gascity` |
 | [`mol-upstream-gc-rebase-rework`](formulas/mol-upstream-gc-rebase-rework.render.md) | `gascity` |
 | [`mol-upstream-gc-sync`](formulas/mol-upstream-gc-sync.render.md) | `gascity` |
-| [`mol-validate`](formulas/mol-validate.render.md) | `city` |
 | [`mol-validate-close`](formulas/mol-validate-close.render.md) | `city` |
 | [`mol-witness-patrol`](formulas/mol-witness-patrol.render.md) | `city` |
 
@@ -115,14 +112,14 @@ runs to re-prime after compaction.
 | converse-codex-astra | `gascity`, `gc-toolkit` | 1 | _none_ |
 | converse-codex-sol | `gascity`, `gc-toolkit` | 1 | _none_ |
 | deacon | `city` | 1 | _none_ |
-| demo | `gascity`, `gc-toolkit` | 1 | _none_ |
 | dog | `city` | 1 | _none_ |
 | gemini | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
 | keeper | `gascity` | 1 | _none_ |
+| mayor | `city` | 1 | _none_ |
 | mechanik | `city` | 1 | _none_ |
 | po | `gascity`, `gc-toolkit` | 1 | _none_ |
 | polecat **DIVERGES** | `gc-toolkit` | 2 | _none_ |
-|  | `gascity` | 2 | `rebase-conventions`, `polecat-patterns` |
+|  | `gascity` | 2 | `rebase-conventions` |
 | polecat-codex | `gascity`, `gc-toolkit` | 1 | _none_ |
 | proactive | `gascity`, `gc-toolkit` | 1 | _none_ |
 | refinery | `gascity`, `gc-toolkit` | 1 | _none_ |

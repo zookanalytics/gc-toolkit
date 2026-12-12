@@ -60,7 +60,7 @@ func TestDependentsReadWhatHasAnEdgeOntoTheBead(t *testing.T) {
 	log := stubWriter(t)
 	t.Setenv("STUB_REPLY", `[{"id":"tk-cv","issue_type":"convoy","status":"open","metadata":{"gc.synthetic":"true"},"dependency_type":"tracks"}]`)
 	rows, err := New().In("/rig/.beads").Dependents("tk-1", "tracks")
-	if err != nil || len(rows) != 1 || rows[0].ID != "tk-cv" || rows[0].DependencyType != "tracks" || rows[0].Meta("gc.synthetic") != "true" {
+	if err != nil || len(rows) != 1 || rows[0].ID != "tk-cv" || rows[0].DependencyType != "tracks" || rows[0].KeyText("gc.synthetic") != "true" {
 		t.Fatalf("Dependents = %+v, %v", rows, err)
 	}
 	if got, want := ranArgs(t, log), "bd --db /rig/.beads dep list tk-1 --direction=up --type tracks --json"; got != want {
