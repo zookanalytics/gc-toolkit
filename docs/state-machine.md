@@ -305,6 +305,18 @@ names it, because Gas City grades a check whose re-runs ran out as an ordinary
 failure, which closes the loop as a recorded `passed: false` does
 ([The machine axis](#the-machine-axis)).
 
+The run goes on while its must-fix findings fall, up to its bound, the
+`max_attempts` var of `formulas/mol-pr-review.toml`. When the run's account
+calls for one (`Converge` in `services/gctk/review/converge.go`), a fresh look
+(`mol-pr-review-look`) reads the whole review on a session that is never the
+round's ruler. The look sends the review on, or stops it with one question to a
+person. A stop ends the loop at that round with no result (`RecordLook` in
+`services/gctk/review/look.go`).
+The look's question is a review run's question: a person's post on the PR
+filed after it pours a run that rules the post and can settle it, and clearing
+it pours a fresh run. The landing order counts a run its look stopped as no
+failure of the re-offer.
+
 **Asks.** Work the PR's branch needs, or a check owed at its next head, is an
 ask: an open task with no assignee, neither of Gas City's routes
 (`gc.routed_to`, `gc.execution_routed_to`) and no `task_kind`, that blocks the
@@ -621,7 +633,9 @@ at one head both ended without a result since that gate last closed, and
 `review-loop-exhausted`, which a run files when its loop spent its attempts.
 All three are the machine's fault, so none carries a `held:` value, and nothing
 reads one as a person's hold or a ruling owed. Clearing either gate gets one
-more run.
+more run. A run its fresh look stopped closed with no result as well, and while
+the look's question holds the bead the PR reads that ruling, a person's hold
+(`held:gate`), and no fault of the machine's.
 
 ## The handoff
 
