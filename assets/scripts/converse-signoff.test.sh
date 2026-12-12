@@ -37,11 +37,12 @@
 #             stops the sign-off before any write
 #   (LEAVE)   a gate the ruling leaves owed stays open
 #   (RULED-NOTE*) the ruling is appended to the subject's notes under a
-#             `## Ruled` heading that names the conversation, in the subject's
-#             own store, the city's own included, after the headline and before
-#             any gate is answered, by a sign-off and by an answer alike; a
-#             re-run writes it once, a refused write stops the sign-off with
-#             every gate open, and a cut-short sign-off writes none
+#             `## Ruled` heading that names the conversation, through gctk
+#             bead note, a subject in the city's own store included, after the
+#             headline and before any gate is answered, by a sign-off and by an
+#             answer alike; a re-run writes it once, a note appended after it
+#             since included, a refused note stops the sign-off with every gate
+#             open, and a cut-short sign-off writes none
 #   (UNCLOSED, HEADLINE) a gate that does not close or a headline that does not
 #             land stops the sign-off before the conversation closes
 #   (ARMED)   a ruling on an armed subject resolves its gate, which is what
@@ -246,6 +247,9 @@ GH
 # refuses it (the takeaway package's TestARefusedUpdateFailsTheVerb holds the
 # real one to that), then each --waiting-on as a blocks edge from the bead onto
 # it, exiting 4 once the rest is written when the store refuses one.
+#
+# bead note appends the note as the note verb does, in one append, and exits 1
+# with nothing written when the store refuses it.
 { _stub_shebang; cat; } > "$BIN/gctk" <<'GCTK'
 printf 'writes=%s %s\n' "$(grep -c -E "$WRITES" "$CALLS" 2>/dev/null)" "$*" >> "$GCTK_CALLS"
 [ -n "${GCTK_DOWN:-}" ] && [ "${1:-} ${2:-}" = "pr status" ] && { echo "gctk: could not read the store" >&2; exit 2; }
@@ -263,6 +267,10 @@ case "${1:-} ${2:-}" in
       _p="$a"
     done
     [ -z "$_miss" ] || exit 4 ;;
+  "bead note")
+    printf 'gctk %s\n' "$*" >> "$CALLS"
+    gc bd update "$3" --append-notes "$4" >/dev/null \
+      || { echo "gctk bead note: the note did not land on $3's notes, so nothing was written" >&2; exit 1; } ;;
   "pr status")
     _s=needs-review; [ -f "$ST/status-$3" ] && _s=$(<"$ST/status-$3")
     _c=""; [ -f "$ST/conditions-$3" ] && _c=",\"conditions\":$(<"$ST/conditions-$3")"
@@ -568,7 +576,7 @@ eq "$RC" 0 "(RULED-NOTE) the sign-off exits 0"
 has "$(field tk-anc notes)" ", conversation tk-conv)
 fix the retry before the merge" "(RULED-NOTE) the subject's notes carry the ruling under a heading that names the conversation"
 eq "$(ruled_blocks tk-anc)" 1 "(RULED-NOTE) …once"
-has "$(grep -e '## Ruled' "$CALLS")" "--db $RIG_A/.beads" "(RULED-NOTE) …written in the subject's own rig's store"
+has "$(calls)" "gctk bead note tk-anc ## Ruled (" "(RULED-NOTE) …through gctk bead note, which writes in the store gc routes the subject to"
 case "$(calls)" in
   *"gctk bead takeaway tk-anc"*"## Ruled ("*"gate resolve tk-rev"*"bd close tk-conv"*) ok "(RULED-NOTE-ORDER) the headline, then the ruling's note, then the gate and the close" ;;
   *) bad "(RULED-NOTE-ORDER) the writes ran out of order: $(calls)" ;;
@@ -577,6 +585,10 @@ run_signoff --conversation tk-conv --outcome "review settled: fix the retry firs
 eq "$RC" 0 "(RULED-NOTE-RERUN) a re-run of the same ruling exits 0"
 eq "$(ruled_blocks tk-anc)" 1 "(RULED-NOTE-RERUN) …writing the ruling's note no second time"
 has "$OUT" "tk-anc's notes already carry this ruling under conversation tk-conv" "(RULED-NOTE-RERUN) …and saying so"
+setf tk-anc notes "$(field tk-anc notes)
+Accept dispatched mol-fix (acceptance 0123456789abcdef); gc.recommended_formula withdrawn."
+run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" "${RULED[@]}"
+eq "$(ruled_blocks tk-anc)" 1 "(RULED-NOTE-LATER) a note appended after the ruling's block, such as an Accept's, leaves a re-run writing the ruling no second time"
 acceptance
 setf tk-anc notes "## Ruled (2026-11-01T09:00:00Z, conversation tk-other)
 fix the retry before the merge
@@ -596,7 +608,8 @@ keep the retry" "(RULED-NOTE-PREFIX) a ruling given with its ruled: prefix is wr
 acceptance
 STUB_UPDATE_FAIL_ON='## Ruled' run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" "${RULED[@]}"
 eq "$RC" 1 "(RULED-NOTE-REFUSED) a ruling's note the store refuses stops the sign-off"
-has "$OUT" "the store refused the ruling's note on tk-anc" "(RULED-NOTE-REFUSED) …saying so"
+has "$OUT" "gctk bead note did not land the ruling on tk-anc's notes" "(RULED-NOTE-REFUSED) …saying so"
+has "$OUT" "gctk bead note: the note did not land on tk-anc's notes" "(RULED-NOTE-REFUSED) …beneath the note verb's own message"
 eq "$(field tk-rev status)/$(field tk-conv status)" "open/in_progress" "(RULED-NOTE-REFUSED) …with the gate still open and the conversation not closed"
 acceptance
 run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" --ruled no
@@ -606,7 +619,8 @@ fresh; bead hq-sub; gate hq-g conversation; edge hq-sub blocks hq-g
 conv tk-conv hq-sub; edge tk-conv replies-to hq-g
 run_signoff --conversation tk-conv --outcome "settled" "${RULED[@]}"
 eq "$RC" 0 "(RULED-NOTE-CITY) a ruling on a subject in the city's own store exits 0"
-has "$(grep -e '## Ruled' "$CALLS")" "--db $CITY_ROOT/.beads" "(RULED-NOTE-CITY) …writing the ruling's note in the city's own store"
+has "$(field hq-sub notes)" ", conversation tk-conv)
+fix the retry before the merge" "(RULED-NOTE-CITY) …and writes the ruling into that subject's notes"
 
 echo "# an answer that reached the gate first stands"
 acceptance; edge tk-conv replies-to tk-rec; bset tk-rec status=closed "close_reason=ruled: accepted mol-fix accept:0123456789abcdef"
@@ -1693,7 +1707,7 @@ case "$OUT" in
 esac
 eq "$(field tk-rev status)" "closed" "(APPROVE-OWED) the ruling still answers the gate"
 has "$(cat "$GCTK_CALLS")" "pr status tk-anc --json" "(APPROVE-OWED) the status is read for the PR's anchor"
-eq "$(grep -cv '^writes=0 ' "$GCTK_CALLS" || true)" 0 "(APPROVE-OWED) …before the first write"
+eq "$(grep -E '^writes=[0-9]+ pr status ' "$GCTK_CALLS" | grep -cv '^writes=0 ' || true)" 0 "(APPROVE-OWED) …before the first write"
 has "$(cat "$ST/timeout-args")" "-k 5 20 $GCTK_BIN pr status tk-anc --json" "(APPROVE-OWED) the read gives up after 20 seconds"
 run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-RERUN) a re-run exits 0"
