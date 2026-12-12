@@ -120,16 +120,36 @@ resolve_subject() {
 
 # scratch_city <dir> <path> <rel> <rev> — a copy of the city in <dir> with the
 # tree of <rev> in place of the checkout at <path>, which <rel> names from the
-# city's root. Every other entry of the city's root, and of each folder on the
-# way to the checkout, is a link to the city's own, so gc reads each file the
-# city's load reads, such as an include fragment or another checkout. .gc holds
-# only a copy of site.toml, because the city's .gc is its running state and a
-# load writes there. So a city that still loads a pack from under its .gc, as
-# only Gas City's V1 and retired forms do, fails to load with both trees, and
-# nothing is held. A source the config names by an absolute path, or one whose
-# path passes through a link to the checkout, such as packs/<name> linked to
-# rigs/<rig>, reads the live checkout from the copy too, so the check cannot
-# see what the incoming tree changes in a pack imported that way.
+# city's root. The copy differs from the city in these ways:
+# - Every other entry of the city's root but .gc, and of each folder on the way
+#   to the checkout, is a link to the city's own. gc reads the city's file
+#   through it, such as an include fragment or a pack in another checkout, and
+#   the check sees the incoming tree.
+# - A path the config gives absolutely, or through a link to the checkout,
+#   reaches the live checkout from the copy too. Such a path can be an import's
+#   source, packs/<name> linked to rigs/<rig>, or a rig's path in .gc/site.toml,
+#   from which Gas City loads the rig's own pack.toml when the rig has no
+#   imports or includes. The check does not see the incoming tree in a pack
+#   reached that way, and the fast-forward goes ahead.
+# - The copy lacks what git archive leaves out of the checkout's place: an
+#   untracked or ignored file, a local change, which it holds as committed, a
+#   submodule's files, .git, and a path the export-ignore attribute names. It
+#   lacks everything in .gc but a copy of site.toml, because the city's .gc is
+#   its running state and a load writes there. It also lacks whatever a
+#   relative path that climbs out of the city's root names, since that path
+#   reads beside the copy. When a load needs one of these, the config fails
+#   with both trees, and nothing is held. When it does without, the check sees
+#   the incoming tree without it, so a local change the fast-forward keeps goes
+#   unchecked.
+# - A path the incoming commits mark export-ignore is missing from the incoming
+#   copy alone, which can hold a tree the city would load.
+# - The copy fills export-subst placeholders, and the name of <dir>, next or
+#   head in config_refusal, is the city's name when neither city.toml nor
+#   .gc/site.toml names the city. The check sees the incoming tree, though a
+#   load that turns on either, such as a bead prefix Gas City derives from the
+#   city's name when none is set, can differ from the city's.
+# - A copy that cannot be built holds nothing, and the fast-forward goes ahead
+#   unchecked.
 scratch_city() (
     dir="$1" path="$2" rest="$3" rev="$4" from="$CITY_DIR"
     shopt -s dotglob nullglob
