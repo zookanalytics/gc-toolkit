@@ -578,11 +578,9 @@ keys = [
 #   reaction wrote on its subject before the act, with the reason, the target it
 #   named and the time. Nothing writes them: the card a first reaction writes in
 #   its subject's notes is the record of what it chose and why. Registered so
-#   that residue on a pre-retirement bead reads as known, not as a stray.
-#   gctk bead read still shows gc.first_reaction and its _target on such a
-#   bead, and a validating closer
-#   reads _reason as the close brief of an older reaction that left its brief
-#   there.
+#   that residue on a pre-retirement bead reads as known, not as a stray. A
+#   validating closer reads _reason as the close brief of an older reaction
+#   that left its brief there.
 
 [metadata.priority]
 # The priority flow (docs/steering.md): a bead's priority is the priority of the
@@ -728,12 +726,10 @@ keys = [
 # gc.origin — `operator` marks a topic a human commissioned. operator-intake.sh
 #   stamps it on its subject when the key is absent, and gc-helm.sh `engage
 #   --new-subject` writes it in the create payload of the subject it files.
-#   gctk bead read shows it in a bead's core. It decides no
-#   first-reaction exit. The rubric in agents/proactive/prompt.template.md has
-#   the reacting agent triage an operator capture on its merits like any other
-#   bead, and
-#   gctk reaction dispose gates nothing on it. Absent is an ordinary bead.
-#   Not cleared.
+#   It decides no first-reaction exit. The rubric in
+#   agents/proactive/prompt.template.md has the reacting agent triage an
+#   operator capture on its merits like any other bead, and gctk reaction
+#   dispose gates nothing on it. Absent is an ordinary bead. Not cleared.
 # gc.outcome_reason — RETIRED. On a closed visit, the one-line sentence naming
 #   why it closed, stamped beside the gc.outcome word a reader groups by.
 #   Nothing writes or reads it: a conversation's close reason carries that

@@ -227,10 +227,10 @@ edge should mirror the wait into the waiting bead's own store, where it holds.
 
 ### How far the city carries a bead
 
-The read names each wait and each open child with how far the city carries
-it to its end without a person, by the rule the helm board reads
-([the `bead stands` contract](gctk-architecture.md#the-bead-stands-contract)),
-which `gctk bead stands` answers. A bead advances when the city takes it as
+The rule the helm board reads
+([the `bead stands` contract](gctk-architecture.md#the-bead-stands-contract))
+decides how far the city carries a bead to its end without a person, and
+`gctk bead stands` answers it. A bead advances when the city takes it as
 things stand, queued in the board's words, and every bead it waits on
 advances, and an epic or a Delivery advances while every open member does.
 Anything else is stuck on the bead that stops it, with the word that says why:

@@ -97,7 +97,7 @@ says "waiting on #m", with a link to the pull request it waits on.
 - `services/gctk/standing` declares each group, ask and rule, and each kind of
   bead the rules tell apart, with its meaning beside it, in `rules.go`. Its
   `advance.go` declares how far the city carries a bead: `ready`, `advancing`
-  or `stuck`, the words `gctk bead read` prints, which
+  or `stuck`, which
   [bead-store-resolution.md](bead-store-resolution.md#how-far-the-city-carries-a-bead)
   explains.
 - `gctk bead stands <bead>...` prints the answer for each bead named, and its
