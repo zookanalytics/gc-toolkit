@@ -179,20 +179,20 @@ func Block(w *ledger.Write) {
 
 // Requeue records a PR open at a head the refinery has not validated: the bead
 // open, merge_result head changed and the head found, keeping the validated
-// head. It hands nothing over. While another wait holds the bead and the
-// refinery cannot take it yet, the landing order adds the hand-over (Settle) to
-// the same write, as Gas Town's requeue (requeue_changed_open_head) records the
-// head and hands it over in one write. Otherwise the bead stays assigned to
-// nobody and keeps its marker while a withdrawal still open on the bead or a
-// review run attached to it holds the head from the refinery, and, whenever the
-// refinery can take the bead, until the order has assigned the bead to the
-// refinery and woken it. Then the order hands the head over.
-func Requeue(w *ledger.Write, prURL, observed string) {
+// head. With to naming the refinery, the same write assigns the bead to it, and
+// with to empty the bead stays assigned to nobody. The marker stays either way,
+// and why the work goes back waits for Settle, while Gas Town's requeue
+// (requeue_changed_open_head) records why and clears the marker in the same
+// write.
+func Requeue(w *ledger.Write, prURL, observed, to string) {
 	w.Status("open")
 	mergeResultKey.Set(w, HeadChanged)
 	existingPRKey.Set(w, prURL)
 	observedHeadKey.Set(w, observed)
 	blockedReasonKey.Clear(w)
+	if to != "" {
+		w.Assignee(to)
+	}
 }
 
 // Mark sets the marker on a bead whose record has none, so the landing order
@@ -215,21 +215,21 @@ func Settle(w *ledger.Write, refinery, reason string) {
 	}
 }
 
-// Revalidate records a half-written record for the refinery's full validation:
-// the bead open, merge_result incomplete, and the partial evidence cleared,
-// keeping the PR the refinery may reuse so it opens no second one. It hands
-// nothing over. While another wait holds the bead and the refinery cannot take
-// it yet, the landing order adds the hand-over (Settle) to the same write, as
-// Gas Town's recovery of an incomplete record (recover_incomplete_open_marker)
-// records it and hands it over in one write. Otherwise the bead keeps its
-// assignee and its marker until the order has assigned the bead to the
-// refinery and woken it, and then hands the record over.
-func Revalidate(w *ledger.Write) {
+// Revalidate sends a half-written record back to the refinery for its full
+// validation: the bead open, merge_result incomplete and the partial evidence
+// cleared, keeping the PR the refinery may reuse so it opens no second one.
+// With to naming the refinery, the same write assigns the bead to it, and with
+// to empty the bead keeps its assignee. The marker stays either way, and why
+// the work goes back waits for Settle.
+func Revalidate(w *ledger.Write, to string) {
 	w.Status("open")
 	mergeResultKey.Set(w, Incomplete)
 	for _, k := range []ledger.Key[string]{prURLKey, prNumberKey, prHeadKey, prRepoKey, mergedSHAKey,
 		mergedTargetKey, mergedAtKey, observedHeadKey, blockedReasonKey} {
 		k.Clear(w)
+	}
+	if to != "" {
+		w.Assignee(to)
 	}
 }
 

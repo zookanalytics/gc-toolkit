@@ -169,20 +169,26 @@ worktree, pushed branch, refinery handoff).
   word. When the thing does not share that meaning, choose a word for what
   it is, and leave a general name to the thing built to fill it.
 
-<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling), bead:tk-xzt00rm (operator ruling) adopted:2026-11-17 updated:2026-11-29 -->
+<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling), bead:tk-xzt00rm (operator ruling), bead:tk-8gzciy3 (operator ruling) adopted:2026-11-17 updated:2026-11-30 -->
 - Write each fact where it applies, and where a reader elsewhere needs
   it, name the file or symbol that owns it instead of retelling it, such
   as another script's cases, the callers a test lists or why a tool is
   installed. Prose outside a file does not state what that file's code
   sets, prints or decides on its own, such as an interval, a limit, a
   default, a key, a flag or a line on screen, even when no other prose
-  states it. A docs page or a README names the symbol instead. A comment
+  states it. Nor does it retell the steps that file's code takes, such
+  as which write it makes, in what order, on which condition and whom
+  it wakes. A docs page or a README names the symbol instead. A comment
   says what the code beside it cannot say for itself, and a fact is
   stated a second time only where a reader with just that name to
-  follow would miss something they need.
+  follow would miss something they need. A rule the code is held to,
+  such as who may do what or what a merge needs, is stated in the page
+  that owns the rule. An overview of how the parts work together may
+  state such a rule in one sentence. That sentence links the page that
+  owns the rule.
   When your change has to edit text that retells a fact another file
-  owns, such as text your change made false, fix the text instead of
-  updating the retelling. Rewrite it to state only its own file's facts,
+  owns, such as text your change made false, cut the retelling instead
+  of correcting it. Rewrite the text to state only its own file's facts,
   or remove the retelling. Where a reader needs a pointer, name the
   owner. Fix only the retellings your change has to edit. Keep a list a
   check requires, such as a registry a test compares with the code, and
@@ -457,12 +463,12 @@ claimed bead everything else.
 
 ## Notes are APPENDED, never replaced
 
-Wherever you write a work bead's notes, use `--append-notes`, never
-`--notes`. `--notes` REPLACES: it silently erases the dispatch note — routing
-diagnosis, added requirements, reviewer corrections — at the exact moment the
-bead is handed to the people who need it, and nothing downstream can miss a
-note it never saw. This applies to every write in the done sequence,
-including the `auto_push=false` halt arm.
+Put a note on a bead with `gctk bead note` (the `records` skill), which only
+appends. Never pass `--notes` to a bd write: it REPLACES, silently erasing the
+dispatch note — routing diagnosis, added requirements, reviewer corrections — at
+the exact moment the bead is handed to the people who need it, and nothing
+downstream can miss a note it never saw. This applies to every write in the done
+sequence, including the `auto_push=false` halt arm.
 
 
 ## No consent UI
