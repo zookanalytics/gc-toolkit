@@ -27,7 +27,7 @@ All agents are native to this pack — no gastown import.
 | `polecat` | worker pool | claims routed work beads, implements, hands off |
 | `polecat-codex` | worker pool (codex provider) | a polecat; a review run's triage and lanes run on this pool |
 | `refinery` | patrol | merge judgment: rejection, blocked/refused calls; the landing order runs as an order |
-| `witness` | on-demand singleton | the rig's mail: answers HELP and files each NOTICE as a finding, woken by its mail |
+| `witness` | on-demand singleton | the rig's mail triage: answers HELP and records each NOTICE, woken by its mail |
 | `converse-claude-opus`, `converse-claude-fable`, `converse-codex-sol`, `converse-codex-astra` | conversation sitting | one per engaged conversation: `gc-helm engage` starts it on a conversation about a board row's bead, and it holds that conversation |
 | `mechanik` | named session | city-scoped structural engineer: formulas, prompts, conventions |
 | `proactive` | optional | always-on first-reaction pass (2-slot pool) |

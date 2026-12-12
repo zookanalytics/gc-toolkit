@@ -551,7 +551,7 @@ the operator's mailbox. `web/src/cityboard/` draws it at the address `?city`,
 with the board's one row structure (`Line`).
 
 **What it reads.** The newest `gc-toolkit.doctor.ran` event in the city's event
-log, which the doctor order records every four hours (`gctk doctor run`), read from the
+log, which the doctor order records (`orders/doctor-run.toml`, `gctk doctor run`), read from the
 supervisor's `GET /v0/city/{city}/events?type=gc-toolkit.doctor.ran&limit=1`
 (`source.EventLog`). The route answers the newest match first, and the read names
 no window, so a doctor that has stopped still shows its last run. Its payload is
@@ -566,10 +566,9 @@ lists none.
 
 **What it shows.** `internal/cityboard` decides it, and the page lays it out:
 
-- when doctor last ran, and whether that run completed. A run that started more
-  than eight hours before the read is late, twice the order's cadence. It is the
-  one lateness rule the board holds, because doctor cannot report that it
-  stopped;
+- when doctor last ran, and whether that run completed. A run that started
+  longer than `LateAfter` before the read is late. It is the one lateness rule
+  the board holds, because doctor cannot report that it stopped;
 - each failing check that two runs in a row measured failing and the operator
   has not accepted, with the time it first failed and its runs in a row. A
   rig's instance of a per-rig check, `rig:<rig>:<check>`, is a row of its own.
