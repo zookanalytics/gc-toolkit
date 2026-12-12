@@ -61,7 +61,7 @@ What you did, found, measured or tried on a bead goes in its comment thread,
 not in its notes. Write the account to a file and add it to the thread:
 
 ```bash
-gc bd comment <bead> --file <the account's file>
+gc bd comment <bead> --file <a file holding the account>
 ```
 
 `gc bd comments <bead>` reads the thread. A decision the account reports, such

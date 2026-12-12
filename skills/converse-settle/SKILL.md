@@ -46,7 +46,7 @@ The sitting's account of its work, such as what it found, measured or
 proposed, goes in the subject's comment thread:
 
 ```bash
-gc bd comment "$SUBJECT" --file <the account's file>
+gc bd comment "$SUBJECT" --file <a file holding the account>
 ```
 
 When the notes have grown past a quick read, append a current-state block too.
