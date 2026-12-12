@@ -53,7 +53,7 @@ one call to the next, so at the top of every later call, set `CONV`,
 | `interrupted` | A restart or a compaction came in the middle of the sitting. | The skill `NEXT` names. The `ENTRY` line says which case it is: the hold stands, nothing was held yet, or a stay stopped short. |
 | `waiting` | You are staying for work that is still out, and an attach, a restart, a compaction or a notice brought you back before it closed. | `converse-stay` |
 | `returned` | The work you stayed for has closed. | `converse-stay` |
-| `none` | No conversation is assigned to this session. | When your own sign-off ran and the steps after it have not all landed, as a compaction after the sign-off can leave them, finish those steps first, whether the sign-off closed the conversation or handed it back to the operator's queue: the send or the close of the subject that some rulings make after the sign-off, and the hand-back, recorded and posted. Then `gc runtime drain-ack`, and stop. |
+| `none` | No conversation is assigned to this session. | Check your thread for a sign-off of your own. It may have closed the conversation or handed it back to the operator's queue. Take each step after it that has not landed. Those steps are the subject's send or close, where the ruling makes one, and the hand-back, recorded and posted. Then `gc runtime drain-ack`, and stop. |
 | `stop` | Gas City is stopping this session, as for a drain under way, whatever the conversation's state. | Acknowledge the drain, as the cases below say. |
 | `unreadable` | The entry could not read the claim or the record. | Do not drain and do not close anything. Run the entry again. If it stays unreadable, or the scripts directory does not resolve, say so in the thread, mail the witness `HELP:`, and wait. |
 

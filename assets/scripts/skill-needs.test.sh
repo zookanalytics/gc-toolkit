@@ -604,7 +604,7 @@ tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-early"
 have "the settle skill ends a sitting early when the operator asks to end it before they rule" \
     'When the operator asks to end the sitting before they rule, such as asking to put the conversation back in their queue or for a handoff, end the sitting early:' "$TMP/settle-early"
 have "…and never because its context filled, since a full context is compacted and the sitting goes on" \
-    'or because its context filled: the provider compacts a full context, and the sitting runs its entry again and goes on' "$TMP/settle-early"
+    'Never end a sitting the operator has not ruled on to unblock something else. A full context ends no sitting either: the provider compacts it, and the sitting runs its entry again and goes on' "$TMP/settle-early"
 tr -s '[:space:]' ' ' <"$REPO/skills/converse-edit/SKILL.md" >"$TMP/edit-early"
 for f in "$TMP/prompt-stay" "$TMP/settle-early" "$TMP/edit-early"; do
     lacks "$(basename "$f"): no sitting ends because its context runs low" 'context runs low' "$f" \
@@ -621,7 +621,7 @@ tr -s '[:space:]' ' ' <"$CONTINUE" >"$TMP/continue-restart"
 have "the continue skill picks a sitting up after a compaction as after a restart" \
     'names this skill when a restart or a compaction came while the hold stood' "$TMP/continue-restart"
 have "…and first takes up each turn of the operator's it has not finished, whether the thread or the summary shows it" \
-    'First take up each turn of the operator'"'"'s that you have not finished, such as a ruling you have not carried out or a question you have not answered, whether the thread or the summary shows it' "$TMP/continue-restart"
+    'First take up each turn of the operator'"'"'s that you have not finished, as Each turn says. Such a turn can be a ruling you have not carried out or a question you have not answered, in your thread or in its summary.' "$TMP/continue-restart"
 have "…and works from its thread or summary and the entry's output, reading again only the part a turn needs that neither holds" \
     'Work from your thread, or its summary, and from what the entry printed. Read again only what a turn needs that neither holds, and only that part of it.' "$TMP/continue-restart"
 have "…and waits for the operator only once none is left" \
@@ -634,7 +634,7 @@ lacks "…and never waits while a turn of the operator's is unfinished" \
 # conversation or handed it back to the operator's queue. The entry then finds
 # no conversation, so the sitting takes those steps before it drains.
 have "the prompt finishes the steps after its own sign-off before a none entry drains, whichever way the sign-off left the conversation" \
-    'When your own sign-off ran and the steps after it have not all landed, as a compaction after the sign-off can leave them, finish those steps first, whether the sign-off closed the conversation or handed it back to the operator'"'"'s queue: the send or the close of the subject that some rulings make after the sign-off, and the hand-back, recorded and posted. Then `gc runtime drain-ack`, and stop.' "$TMP/prompt-stay"
+    'Check your thread for a sign-off of your own. It may have closed the conversation or handed it back to the operator'"'"'s queue. Take each step after it that has not landed. Those steps are the subject'"'"'s send or close, where the ruling makes one, and the hand-back, recorded and posted. Then `gc runtime drain-ack`, and stop.' "$TMP/prompt-stay"
 lacks "…and never drains on none before that message" \
     '| `none` | No conversation is assigned to this session. | `gc runtime drain-ack`, and stop. |' "$TMP/prompt-stay" \
     "a compaction between a sign-off and its message leaves the entry no conversation"

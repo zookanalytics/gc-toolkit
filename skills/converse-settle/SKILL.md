@@ -492,7 +492,7 @@ early:
 
 The next engagement takes the conversation up from its record. Ending early is
 the one ending that drains with the conversation open. Never end a sitting the
-operator has not ruled on to unblock something else, or because its context
-filled: the provider compacts a full context, and the sitting runs its entry
-again and goes on (the prompt's "How a sitting ends"). During a return,
+operator has not ruled on to unblock something else. A full context ends no
+sitting either: the provider compacts it, and the sitting runs its entry again
+and goes on (the prompt's "How a sitting ends"). During a return,
 `converse-stay` says how the comparison carries on through a compaction.

@@ -260,7 +260,7 @@ asks "a last line that sends the sitting through its entry before anything else"
 asks "…and has it work from the summary and the entry, reading again only what the operator's message needs" \
     'Tell it also to work from this summary and from what the entry prints, and to read again only what the operator'"'"'s message needs that neither holds.'
 asks "each step still owed after a sign-off, whichever way it left the conversation" \
-    'When a sign-off in this session ran and a step after it has not landed, say which steps are still owed, whether the sign-off closed the conversation or handed it back to the operator'"'"'s queue: the send or the close of the subject that some rulings make after the sign-off, and the hand-back, recorded and posted.'
+    'Then look for a sign-off in this session. It may have closed the conversation or handed it back to the operator'"'"'s queue. Name each step after it that has not landed. Those steps are the subject'"'"'s send or close, where the ruling makes one, and the hand-back, recorded and posted.'
 asks "…taken before the drain" \
     'Tell the sitting to take those steps before it drains, because the entry then finds no conversation and prints NEXT=drain.'
 

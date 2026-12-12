@@ -63,8 +63,9 @@ compaction came while the hold stood. Take the case that fits:
 
 - **Your thread holds the framing you posted**, whole or in a compaction's
   summary. First take up each turn of the operator's that you have not
-  finished, such as a ruling you have not carried out or a question you have
-  not answered, whether the thread or the summary shows it, as Each turn says.
+  finished, as Each turn says. Such a turn can be a ruling you have not
+  carried out or a question you have not answered, in your thread or in its
+  summary.
   Work from your thread, or its summary, and from what the entry printed. Read
   again only what a turn needs that neither holds, and only that part of it.
   Once none is left, wait for the operator: there is nothing else to do.
