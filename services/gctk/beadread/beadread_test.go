@@ -48,24 +48,24 @@ func (w Wait) ref() Ref    { return w.Ref }
 func (c Child) ref() Ref   { return c.Ref }
 func (o Outcome) ref() Ref { return o.Ref }
 
-// The core carries the bead's own fields, its routing, its origin, its
-// headline with whether its writer settled it, the record an older first
-// reaction left, and the anchor record of a bead that carries a merge_result.
+// The core carries the bead's own fields, its routing, its origin, the record
+// an older first reaction left, and the anchor record of a bead that carries a
+// merge_result.
 func TestTheCoreCarriesTheBeadsFieldsAndRecords(t *testing.T) {
 	s := store(
 		fake.Bead{ID: "tk-a", Title: "rich anchor", Status: "open", IssueType: "task", Priority: 1,
 			Metadata: map[string]string{"task_kind": "rework", "gc.execution_routed_to": "gc-toolkit/gc-toolkit.polecat",
-				"gc.origin": "operator", "gc.takeaway": "ruled: land it", "gc.takeaway_settled": "1",
+				"gc.origin":         "operator",
 				"gc.first_reaction": "ruling", "gc.first_reaction_target": "tk-frt",
 				"merge_result": "pull_request_head_changed", "pr_number": "9", "branch": "polecat/tk-a",
 				"merged_target": "main"}},
 		fake.Bead{ID: "tk-b", Title: "plain", Status: "in_progress", IssueType: "bug", Assignee: "polecat-1",
-			Metadata: map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.polecat", "gc.takeaway": "waits"}},
+			Metadata: map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.polecat"}},
 	)
 	got := read(t, s, "tk-a", false).Subject
 	want := Subject{ID: "tk-a", Title: "rich anchor", Status: "open", IssueType: "task", Priority: 1, TaskKind: "rework",
-		ExecutionRoutedTo: "gc-toolkit/gc-toolkit.polecat", Origin: "operator", Takeaway: "ruled: land it",
-		TakeawaySettled: true, FirstReaction: "ruling", FirstReactionTarget: "tk-frt",
+		ExecutionRoutedTo: "gc-toolkit/gc-toolkit.polecat", Origin: "operator",
+		FirstReaction: "ruling", FirstReactionTarget: "tk-frt",
 		Anchor: &Anchor{MergeResult: "pull_request_head_changed", PRNumber: "9", Branch: "polecat/tk-a", MergedTarget: "main"}}
 	gotAnchor, wantAnchor := *got.Anchor, *want.Anchor
 	got.Anchor, want.Anchor = nil, nil
@@ -73,9 +73,8 @@ func TestTheCoreCarriesTheBeadsFieldsAndRecords(t *testing.T) {
 		t.Errorf("core\n got %+v %+v\nwant %+v %+v", got, gotAnchor, want, wantAnchor)
 	}
 	plain := read(t, s, "tk-b", false).Subject
-	if plain.Anchor != nil || plain.RoutedTo != "gc-toolkit/gc-toolkit.polecat" || plain.Assignee != "polecat-1" ||
-		plain.TakeawaySettled || plain.Takeaway != "waits" {
-		t.Errorf("a bead with no merge_result and an unsettled headline reads %+v", plain)
+	if plain.Anchor != nil || plain.RoutedTo != "gc-toolkit/gc-toolkit.polecat" || plain.Assignee != "polecat-1" {
+		t.Errorf("a bead with no merge_result reads %+v", plain)
 	}
 }
 

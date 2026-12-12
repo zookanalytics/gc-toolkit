@@ -23,10 +23,10 @@ orienting on it, so one call says what the bead is and what holds it.
 
 The core is the bead's title, status, priority, type, task kind and assignee,
 the store that answered, its route and the route Gas City's sling stamped on
-it, its origin, its headline, the record an older first reaction left on it,
-and its anchor record when it carries one. The edges hold nothing: its parent,
-its relates-to links, the beads that track it, and the beads that wait on it by
-a blocks or an until edge, the open ones first, %d named and the rest counted.
+it, its origin, the record an older first reaction left on it, and its anchor
+record when it carries one. The edges hold nothing: its parent, its relates-to
+links, the beads that track it, and the beads that wait on it by a blocks or an
+until edge, the open ones first, %d named and the rest counted.
 The frontier is what holds it, as gctk bead holds answers, with the verdict
 gctk bead stands gives: ready when nothing holds it, advancing when every wait
 behind that advances, and stuck when one does not, with each wait and how far
@@ -114,13 +114,6 @@ func writeReading(w io.Writer, r *beadread.Reading) {
 	}
 	if s.Origin != "" {
 		line("Origin", s.Origin)
-	}
-	if s.Takeaway != "" {
-		settled := ""
-		if s.TakeawaySettled {
-			settled = "  [settled]"
-		}
-		line("Takeaway", s.Takeaway+settled)
 	}
 	if s.FirstReaction != "" {
 		target := ""

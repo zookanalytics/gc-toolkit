@@ -56,9 +56,9 @@ conversation with `gc bd show "$CONVERSATION"`, and each gate with
 `gc bd show <gate>`.
 
 Then read where the subject stands, whatever the ask, in one call: its core
-state with its headline, its own human gates with their answers, the
-conversations about it with their outcomes, where its pull request stands
-while the PR is open, and its description and its notes whole. Take the
+state, its own human gates with their answers, the conversations about it with
+their outcomes, where its pull request stands while the PR is open, and its
+description and its notes whole. Take the
 newest `## Current state` block in the notes as the decisions in force, and a
 ruling recorded before it as still binding unless a later note replaces it:
 

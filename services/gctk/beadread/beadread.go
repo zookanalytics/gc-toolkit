@@ -9,10 +9,10 @@
 //
 // Each question goes to the domain that owns it, through one listing of the
 // store: what holds a bead to waits, where a bead and each wait stand to
-// standing, a PR's state to the pr domain, the anchor's record to pr/record and
-// the headline to takeaway. The package holds only the rules of the reading
-// itself: which edges it names and how many, which children it counts, and
-// which reads leave the verdict stuck and unread.
+// standing, a PR's state to the pr domain and the anchor's record to pr/record.
+// The package holds only the rules of the reading itself: which edges it names
+// and how many, which children it counts, and which reads leave the verdict
+// stuck and unread.
 package beadread
 
 import (
@@ -29,7 +29,6 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -81,16 +80,14 @@ type Reading struct {
 	Full *Full
 }
 
-// Subject is the bead's core: its own fields, its routing, its origin, its
-// headline, the retired first-reaction record an older reaction left on it,
-// and its anchor record when it carries one.
+// Subject is the bead's core: its own fields, its routing, its origin, the
+// retired first-reaction record an older reaction left on it, and its anchor
+// record when it carries one.
 type Subject struct {
 	ID, Title, Status, IssueType, Assignee string
 	Priority                               int
 	TaskKind, RoutedTo, ExecutionRoutedTo  string
 	Origin                                 string
-	Takeaway                               string
-	TakeawaySettled                        bool
 	FirstReaction, FirstReactionTarget     string
 	// Anchor is nil on a bead that carries no merge_result.
 	Anchor *Anchor
@@ -319,7 +316,6 @@ func (rd *reader) core() error {
 	s := Subject{ID: r.ID, Title: r.Title(), Status: r.Status(), IssueType: r.IssueType(), Assignee: r.Assignee(),
 		Priority: r.Priority(), TaskKind: text(taskKindKey, r), RoutedTo: text(routedToKey, r),
 		ExecutionRoutedTo: text(executionRoutedKey, r), Origin: text(originKey, r),
-		Takeaway: view(takeaway.Text, r), TakeawaySettled: view(takeaway.Settled, r) != "",
 		FirstReaction: text(firstReactionKey, r), FirstReactionTarget: text(firstReactionTargetKey, r)}
 	rec, err := record.Read(r)
 	if err != nil {
