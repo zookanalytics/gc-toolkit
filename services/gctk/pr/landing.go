@@ -1277,7 +1277,7 @@ func (u *run) decideOpen(s state) plan {
 	case s.rec.Result == record.HeadChanged && len(s.runs) > 0:
 		return none(s, ActChecked, onRuns(s))
 	case s.rec.Result == record.HeadChanged:
-		return u.owedHandOver(s, headChanged, ActSettled, "its changed head waits on the refinery's validation")
+		return u.owedHandOver(s, headChanged(s.rec.Head, s.rec.Observed), ActSettled, "its changed head waits on the refinery's validation")
 	case s.rec.Result == record.Incomplete:
 		return u.owedHandOver(s, recordIncomplete, ActRevalidate, "its half-written record waits on the refinery's full validation")
 	case s.rec.Result == record.Pending && len(recordGaps(s.rec, s.branch)) == 0:
@@ -1699,10 +1699,10 @@ func (u *run) decideHeadChanged(s state, f seen) plan {
 // showed that the head is not the validated one.
 func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carriedOut) RunOutcome {
 	r := s.rec
-	reason := fmt.Sprintf("PR head changed after refinery validation (%s -> %s); quality gates must run again", r.Head, seen)
-	said := reason
+	back := headChanged(r.Head, seen)
+	said := back.why
 	if shown != "" {
-		said = reason + "; " + shown
+		said = back.why + "; " + shown
 	}
 	detail := withNote(said, c.note)
 	if !c.held && len(s.runs) > 0 {
@@ -1719,7 +1719,7 @@ func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carri
 		to = ""
 	}
 	w := u.Ledger.Write(s.id)
-	record.Requeue(w, r.URL, seen, reason, to)
+	record.Requeue(w, r.URL, seen, to)
 	done := u.commit(s, w, RunOutcome{Bead: s.id, Action: ActRequeued, Detail: detail})
 	if done.Action != ActRequeued || watched {
 		return done
@@ -1733,7 +1733,7 @@ func (u *run) sendBack(ctx context.Context, s state, seen, shown string, c carri
 		done.Detail = detail + "; the bead is assigned to the refinery and keeps the marker, and " + h.heldWhy()
 		return done
 	}
-	return u.wakeAndSettle(ctx, s, headChanged, h.holds, ActRequeued, detail)
+	return u.wakeAndSettle(ctx, s, back, h.holds, ActRequeued, detail)
 }
 
 // decideAtHead decides a PR the saved read shows open at the validated head. A
