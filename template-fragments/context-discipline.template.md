@@ -25,7 +25,6 @@ spends it.
 - **Read a bead in one bounded call.** When a decision turns on one bead, such
   as whether it is actionable or its blockers have landed,
   `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <id>` reads it in its own
-  store: its core, its edges, what holds it and its children. Orienting on a
-  bead costs that one call, not a `gc bd show` and jq. `gc bd show <id>` stays
-  for the body when one bead's prose decides the call.
+  store: its core, its edges, what holds it and its children. `gc bd show <id>`
+  stays for the body when one bead's prose decides the call.
 {{ end }}
