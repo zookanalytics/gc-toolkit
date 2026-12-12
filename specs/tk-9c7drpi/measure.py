@@ -3,7 +3,7 @@
 
   measure.py arms [--base REV]                 write the arms and print their section sizes
   measure.py check [-P N]                      grade each question on its real corrected and accepted messages
-  measure.py run STAGE [--writer W] [--arms A,B] [-P N]   write, then grade, a stage's runs
+  measure.py run STAGE [--writer W] [--arms A,B] [--case C] [-P N]   write, then grade, a stage's runs
   measure.py score [STAGE...] [--tsv FILE]     print the stage tables, and write one row per graded run
 
 The stages are form1, form2, p3 and level. Every call goes through call.sh, and every run lives under
@@ -212,13 +212,15 @@ def check(parallel):
 
 # ---- a stage ----
 
-def run(stage, writers, arm_names, parallel):
+def run(stage, writers, arm_names, parallel, only=None):
     st = STAGES[stage]
     paths = arms(quiet=True)
     writers = writers or st["writers"]
     arm_names = arm_names or ["main", head_arm()]
     gen = []
     for case in stage_cases(stage):
+        if only and case not in only:
+            continue
         for w in writers:
             for arm in arm_names:
                 for r in range(1, RUNS_PER_CELL + 1):
@@ -328,7 +330,7 @@ def main():
     c = sub.add_parser("check"); c.add_argument("-P", type=int, default=10)
     r = sub.add_parser("run"); r.add_argument("stage", choices=sorted(STAGES))
     r.add_argument("--writer", action="append", choices=sorted(TAG.values()))
-    r.add_argument("--arms"); r.add_argument("-P", type=int, default=10)
+    r.add_argument("--arms"); r.add_argument("--case", action="append"); r.add_argument("-P", type=int, default=10)
     s = sub.add_parser("score"); s.add_argument("stage", nargs="*"); s.add_argument("--tsv")
     o = ap.parse_args()
     if o.cmd == "arms":
@@ -337,7 +339,7 @@ def main():
         check(o.P)
     elif o.cmd == "run":
         ws = [w for w, t in TAG.items() if o.writer and t in o.writer] or None
-        run(o.stage, ws, o.arms.split(",") if o.arms else None, o.P)
+        run(o.stage, ws, o.arms.split(",") if o.arms else None, o.P, o.case)
     else:
         score(o.stage or list(STAGES), o.tsv)
 

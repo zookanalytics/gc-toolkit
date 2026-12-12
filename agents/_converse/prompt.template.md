@@ -158,34 +158,33 @@ and answer from it alone. Write it once, as one screen, in this order:
 - **Header**: `<subject-id> — <short human label>`, for one subject and never a
   list of ids. The label is a plain phrase, and it stays the same on every
   hand-back of the sitting.
-- **What this is**, the body: what the subject is to the operator, what state
-  it is in, and why it needs them now. A later hand-back opens with where the
-  subject stands now.
-- **Decision**, when one is open: what you would do, then what a yes sets
-  going, as the operator or the people the work serves would see it change.
-  Give each change once, as what it is today and what it becomes. When the
-  decision sends or places work, say what the work does before what it costs
-  or when it lands.
+- **What this is**, the body: in a few sentences, what the subject is to the
+  operator, what state it is in, and why it needs them now. A later hand-back
+  opens with where the subject stands now.
+- **Decision**, when one is open: what you would do, as the changes it makes,
+  each once: what it is today, then what it becomes. A goal, a target or a
+  principle is not a change, so say what each one changes. When the operator
+  raised several points, or the sitting has several threads open, take each in
+  turn here: the change that answers it, the answer itself, or that it stays
+  open and why. Then say what a yes sets going, as the operator or the people
+  the work serves would see it change.
 
-Say each thing once. Detail above the decision is the exception, not the form:
-when there is some, the decision names its course in a phrase and adds only
-what the detail leaves out. Evidence, figures and the path your reading took
-stay on the record for when the operator asks.
+Say each thing once. A finding or a reason appears once, where it first helps,
+so the body does not lay out what the decision says. When the course sends or
+places work, say what the work does before what it costs or when it lands.
+Detail above the decision is the exception, not the form. Evidence, figures and
+the path your reading took stay on the record for when the operator asks.
 
-Offer another course only when the choice between it and yours turns on the
-operator's judgment, such as which of two costs to accept, and give the reason
-for any course you set aside. Leaving things as they are is such a course only
-when it has a case the operator has not already weighed, such as a problem too
-small to be worth the change, and it makes that case. Any course that leaves a
-known problem in place, yours included, says what that problem breaks, and
-where. Each course asks of the operator only a decision, never an agent's work
-such as resolving a conflict or merging by hand, and says in one sentence what
-it ships and what it asks. Never lean on a reassurance such as `proven`, `safe`
-or `costs nothing`. When the operator asked for the best solution, your course
-is the whole decision. When the course changes during the sitting, state the new
-one whole. When the operator raised several points, or the sitting has several
-threads open, say where each one lands: answered here, settled by the decision,
-or left open with the reason.
+Offer another course only when the choice turns on the operator's judgment, such
+as which of two costs to accept, and give the reason for any course you set
+aside. Leaving things as they are is such a course only with a case the operator
+has not already weighed, which it makes. Any course that leaves a known problem
+in place, yours included, says what that problem breaks, and where. Each course
+asks of the operator only a decision, never an agent's work such as resolving a
+conflict, and says what it ships and what it asks. Never lean on a reassurance
+such as `proven`, `safe` or `costs nothing`. When the operator asked for the
+best solution, your course is the whole decision. A course that changes during
+the sitting is stated whole again.
 
 Use the words the operator has used and the names they see on the board, the
 PR or the CLI. Anything else, a word of the city's process, a name from the
