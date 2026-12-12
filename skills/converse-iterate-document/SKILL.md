@@ -168,8 +168,8 @@ and the date the write printed:
 The `converse-settle` step carries the rest of that call, such as `--pr-anchor`
 when the ruling reaches more than one PR. Send it only when no rework is running
 on the branch: a running worker may never read a newer block, and two workers on
-one branch collide at the push. `"$CONV/bead-context.sh" <bead> --frontier` lists
-a running rework among the open blockers.
+one branch collide at the push. `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <bead>`
+lists a running rework among the open blockers.
 
 With no PR open, `--rework` has nothing to act on. A subject that is the work
 keeps the block in its own notes, and work on a new bead names the block in its

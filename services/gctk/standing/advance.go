@@ -28,8 +28,6 @@ type Frontier struct {
 }
 
 // Verdict is a frontier in one word, one of the three below.
-// docs/bead-store-resolution.md ("Reading a bead's whole context") gives them
-// as bead-context.sh prints them.
 type Verdict string
 
 const (
