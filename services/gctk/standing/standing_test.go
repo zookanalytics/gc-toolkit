@@ -74,10 +74,12 @@ func (s store) Holds(ids []string) (map[string]waits.Holds, map[string]error, er
 	return holds, failed, nil
 }
 
-func (store) Beads([]string) (map[string]prstatus.Row, error) { return map[string]prstatus.Row{}, nil }
+func (store) Beads([]string) (map[string]*prstatus.Row, error) {
+	return map[string]*prstatus.Row{}, nil
+}
 
-func (store) Anchored([]string, []string) (map[string][]prstatus.Row, error) {
-	return map[string][]prstatus.Row{}, nil
+func (store) Anchored([]string, []string) (map[string][]*prstatus.Row, error) {
+	return map[string][]*prstatus.Row{}, nil
 }
 
 func (store) Blockers(ids []string) (map[string][]person.Blocker, error) {
@@ -157,13 +159,13 @@ func TestAConversationReadsAlikeAskedAloneOrWithEveryBead(t *testing.T) {
 // request on Gas Town's pending record comes from answers.
 type pullStore struct {
 	store
-	prs     *fixture.Store
+	prs     prstatus.Store
 	answers map[string]pr.Answer
 }
 
-func (s pullStore) Beads(ids []string) (map[string]prstatus.Row, error) { return s.prs.Beads(ids) }
+func (s pullStore) Beads(ids []string) (map[string]*prstatus.Row, error) { return s.prs.Beads(ids) }
 
-func (s pullStore) Anchored(ids, statuses []string) (map[string][]prstatus.Row, error) {
+func (s pullStore) Anchored(ids, statuses []string) (map[string][]*prstatus.Row, error) {
 	return s.prs.Anchored(ids, statuses)
 }
 
@@ -194,7 +196,7 @@ func pullStoreOf(beads []Bead, answer pr.Answer) pullStore {
 	holds := map[string]waits.Holds{}
 	for _, b := range beads {
 		row := fixture.Bead{ID: b.ID, Title: b.Title, Status: b.Status, IssueType: b.IssueType, AwaitType: b.AwaitType,
-			Assignee: b.Assignee, WaitsOn: edgesOf(b, "blocks"), Tracks: edgesOf(b, "tracks")}
+			Assignee: b.Assignee, Labels: b.Labels, WaitsOn: edgesOf(b, "blocks"), Tracks: edgesOf(b, "tracks")}
 		if b.MergeResult != "" {
 			row.Metadata = map[string]string{"merge_result": b.MergeResult}
 		}
@@ -313,6 +315,81 @@ func TestAPullRequestBeneathAnAskReadsAlikeAskedAloneOrWithEveryBead(t *testing.
 	}
 }
 
+// TestAPullRequestAnotherHoldsWaitsOnIt: a pull request that another open pull
+// request holds reads waiting-on-pr whatever that one's state, and is no ask.
+// It stands beneath the other's need, or beneath the need that holds the other,
+// so it waits on you while that need stands and is the city's while the other
+// is, whether Read is asked about the pull request alone or about every bead.
+func TestAPullRequestAnotherHoldsWaitsOnIt(t *testing.T) {
+	pull := func(id string, waitsOn ...string) Bead {
+		b := Bead{ID: id, Title: "the change " + id, Status: "blocked", IssueType: "task", Assignee: "gc-toolkit/refinery",
+			MergeResult: "pull_request_pending", PRNumber: id[3:]}
+		for _, w := range waitsOn {
+			b.Edges = append(b.Edges, Edge{ID: w, Type: "blocks"})
+		}
+		return b
+	}
+	review := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}}}
+	changing := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-rw"}}}
+	held := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-3"}}}
+	for _, c := range []struct {
+		name    string
+		beads   []Bead
+		answers map[string]pr.Answer
+		rule    Rule
+		names   []string
+		beneath []string
+	}{
+		{name: "stacked on a pull request that waits on your review",
+			beads:   []Bead{pull("tk-pr", "tk-2"), pull("tk-2")},
+			answers: map[string]pr.Answer{"tk-2": review},
+			rule:    RuleOwnWait, names: []string{"tk-2"}, beneath: []string{"tk-2"}},
+		{name: "stacked on a pull request the city is changing",
+			beads:   []Bead{pull("tk-pr", "tk-2"), pull("tk-2"), {ID: "tk-rw", Title: "rework", Status: "open", IssueType: "task"}},
+			answers: map[string]pr.Answer{"tk-2": changing}},
+		{name: "behind a pull request that waits on another that waits on your review",
+			beads:   []Bead{pull("tk-pr", "tk-2"), pull("tk-2", "tk-3"), pull("tk-3")},
+			answers: map[string]pr.Answer{"tk-2": held, "tk-3": review},
+			rule:    RuleFurtherAlong, names: []string{"tk-3"}, beneath: []string{"tk-3"}},
+	} {
+		s := pullStoreOf(c.beads, pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindWait, ID: "tk-2"}}})
+		for id, a := range c.answers {
+			s.answers[id] = a
+		}
+		var every []string
+		for _, b := range c.beads {
+			every = append(every, b.ID)
+		}
+		for _, ids := range [][]string{every, {"tk-pr"}} {
+			r, err := Read(ids, s)
+			if err != nil {
+				t.Fatalf("%s, asked about %v: %v", c.name, ids, err)
+			}
+			if p := r.PullRequest("tk-pr"); p == nil || p.State() != prstatus.WaitingOnPR || len(p.WaitingOn()) != 1 ||
+				p.WaitingOn()[0].ID != "tk-2" {
+				t.Fatalf("%s, asked about %v: tk-pr's pull request = %+v, want waiting-on-pr on tk-2", c.name, ids, p)
+			}
+			a, _ := r.Answer("tk-pr")
+			var names []string
+			for _, n := range a.Names {
+				names = append(names, n.ID)
+			}
+			switch {
+			case a.Rule == RuleAsk:
+				t.Errorf("%s, asked about %v: tk-pr is an ask, %q, want none: it owes nothing itself", c.name, ids, a.Ask)
+			case c.rule != "" && (a.Rule != c.rule || a.Group != GroupWaitingOnYou || !slices.Equal(names, c.names)):
+				t.Errorf("%s, asked about %v: got rule=%q group=%q names=%v, want rule=%q group=%q names=%v",
+					c.name, ids, a.Rule, a.Group, names, c.rule, GroupWaitingOnYou, c.names)
+			case c.rule == "" && (a.Group == GroupWaitingOnYou || a.Rule == RuleOwnWait || a.Rule == RuleFurtherAlong):
+				t.Errorf("%s, asked about %v: got rule=%q group=%q, want the city's: nothing a person owes holds it", c.name, ids, a.Rule, a.Group)
+			}
+			if got := r.Beneath("tk-pr"); !slices.Equal(got, c.beneath) {
+				t.Errorf("%s, asked about %v: tk-pr stands beneath %v, want %v", c.name, ids, got, c.beneath)
+			}
+		}
+	}
+}
+
 // TestAFrontierBehindAPullRequestBeneathAnAsk: work that waits on a pull request
 // a question alone holds reads that pull request as stuck on the question,
 // whether Read is asked about the work alone, as bead-context.sh asks for its
@@ -334,6 +411,88 @@ func TestAFrontierBehindAPullRequestBeneathAnAsk(t *testing.T) {
 		want := Waited{ID: "tk-pr", Advance: Advance{On: "tk-q", Why: string(RuleOwnWait)}}
 		if !ok || f.Verdict != VerdictStuck || !slices.Equal(f.Waits, []Waited{want}) {
 			t.Errorf("asked about %v: tk-w's frontier = %+v, want stuck with %+v", ids, f, want)
+		}
+	}
+}
+
+// TestABeadThatCarriesTheHumanLabelWaitsOnYou: an open bead that carries bd's
+// human label is itself an ask, human-needed, whatever its assignee, a gate that
+// is no human gate among them, and the work it blocks waits on it, through one
+// of its own waits or further along, as prstatus's walk of what a person owes
+// reads the label, whether Read is asked about each bead alone or about every
+// bead.
+func TestABeadThatCarriesTheHumanLabelWaitsOnYou(t *testing.T) {
+	beads := []Bead{
+		{ID: "tk-h", Title: "confirm the release notes", Status: "open", IssueType: "task", Labels: []string{"human"}},
+		{ID: "tk-a", Title: "check the migration", Status: "open", IssueType: "bug", Assignee: "gc-toolkit.mechanik",
+			Labels: []string{"human"}},
+		{ID: "tk-w", Title: "cut the release", Status: "open", IssueType: "task", Edges: []Edge{{ID: "tk-h", Type: "blocks"}}},
+		{ID: "tk-v", Title: "announce the release", Status: "open", IssueType: "task", Edges: []Edge{{ID: "tk-w", Type: "blocks"}}},
+		{ID: "tk-t", Title: "wait out the freeze", Status: "open", IssueType: "gate", AwaitType: "timer", Labels: []string{"human"}},
+		{ID: "tk-x", Title: "ship after the freeze", Status: "open", IssueType: "task", Edges: []Edge{{ID: "tk-t", Type: "blocks"}}},
+	}
+	s := pullStoreOf(beads, pr.Answer{})
+	for _, c := range []struct {
+		id    string
+		rule  Rule
+		ask   Ask
+		names []string
+	}{
+		{id: "tk-h", rule: RuleAsk, ask: AskHumanNeeded},
+		{id: "tk-a", rule: RuleAsk, ask: AskHumanNeeded},
+		{id: "tk-w", rule: RuleOwnWait, names: []string{"tk-h"}},
+		{id: "tk-v", rule: RuleFurtherAlong, names: []string{"tk-h"}},
+		{id: "tk-t", rule: RuleAsk, ask: AskHumanNeeded},
+		{id: "tk-x", rule: RuleOwnWait, names: []string{"tk-t"}},
+	} {
+		for _, ids := range [][]string{{"tk-h", "tk-a", "tk-w", "tk-v", "tk-t", "tk-x"}, {c.id}} {
+			r, err := Read(ids, s)
+			if err != nil {
+				t.Fatalf("%s, asked about %v: %v", c.id, ids, err)
+			}
+			a, _ := r.Answer(c.id)
+			var names []string
+			for _, n := range a.Names {
+				names = append(names, n.ID)
+			}
+			if a.Group != GroupWaitingOnYou || a.Rule != c.rule || a.Ask != c.ask || !slices.Equal(names, c.names) {
+				t.Errorf("%s, asked about %v: got group=%q rule=%q ask=%q names=%v, want group=%q rule=%q ask=%q names=%v",
+					c.id, ids, a.Group, a.Rule, a.Ask, names, GroupWaitingOnYou, c.rule, c.ask, c.names)
+			}
+		}
+	}
+}
+
+// TestAGateThatCarriesTheHumanLabelParksNothing: a gate that carries bd's human
+// label asks a person, so Parked reads no park in it, while a park beside it
+// still parks the work both hold. A park labeled Human, which is not bd's
+// label, parks as any park does.
+func TestAGateThatCarriesTheHumanLabelParksNothing(t *testing.T) {
+	work := func(id string, waitsOn ...string) Bead {
+		b := Bead{ID: id, Title: "work " + id, Status: "open", IssueType: "task"}
+		for _, w := range waitsOn {
+			b.Edges = append(b.Edges, Edge{ID: w, Type: "blocks"})
+		}
+		return b
+	}
+	beads := []Bead{
+		{ID: "tk-t", Title: "wait out the freeze", Status: "open", IssueType: "gate", AwaitType: "timer", Labels: []string{"human"}},
+		{ID: "tk-h", Title: "parked for a person", Status: "open", IssueType: "gate", Labels: []string{"human"}},
+		{ID: "tk-p", Title: "parked", Status: "open", IssueType: "gate"},
+		{ID: "tk-c", Title: "parked, labeled Human", Status: "open", IssueType: "gate", Labels: []string{"Human"}},
+		work("tk-x", "tk-t"), work("tk-y", "tk-h"), work("tk-z", "tk-h", "tk-p"), work("tk-w", "tk-c"),
+	}
+	var ids []string
+	for _, b := range beads {
+		ids = append(ids, b.ID)
+	}
+	r, err := Read(ids, pullStoreOf(beads, pr.Answer{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{"tk-x": "", "tk-y": "", "tk-z": "tk-p", "tk-w": "tk-c"} {
+		if got, parked := r.Parked(id); parked != (want != "") || got.ID != want {
+			t.Errorf("%s is parked by %q (%v), want %q", id, got.ID, parked, want)
 		}
 	}
 }

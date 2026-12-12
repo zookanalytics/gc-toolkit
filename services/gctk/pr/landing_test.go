@@ -37,7 +37,7 @@ import (
 // runs the order with no agent, and the refinery's formula is unit 4's.
 //
 // A run decides every record on the read the one-PR update saved on its bead
-// and the store, and reads GitHub first only for a merge, through the update's
+// and the store, and reads GitHub first for a merge, through the update's
 // re-read of the PR in full. So a case that changes GitHub has the PR watch save
 // it first (once), as its next pass would, and asserts on what the run itself
 // read and wrote.
@@ -682,9 +682,10 @@ func TestAnOpenChangedHeadIsRequeuedForValidation(t *testing.T) {
 	d := newLand(t)
 	d.pr.Facts.HeadRefOid = other
 	is(t, d.once(t), pr.ActRequeued)
-	if ws := d.runWrites(); len(ws) != 3 || !slices.Contains(ws[1].Args, "--assignee="+refinery) ||
-		!slices.Contains(ws[2].Args, "pr_reconcile_pending") {
-		t.Fatalf("the requeue wrote %+v, want the requeue, the refinery's assignment and the settle that clears the marker", ws)
+	if ws := d.runWrites(); len(ws) != 2 || !slices.Contains(ws[0].Args, "--assignee="+refinery) ||
+		slices.Contains(ws[0].Args, "pr_reconcile_pending") || !slices.Contains(ws[1].Args, "pr_reconcile_pending") {
+		t.Fatalf("the requeue wrote %+v, want the requeue that assigns the bead to the refinery and keeps the "+
+			"marker, then the settle that clears the marker", ws)
 	}
 	if got := d.wakes.woken(); len(got) != 1 || !strings.HasPrefix(got[0], refinery+": ") || !strings.Contains(got[0], bead) {
 		t.Fatalf("the refinery was woken %q, want once for %s", got, bead)
@@ -2123,8 +2124,8 @@ func TestARecordWriteWaitsWhileAnActHoldsTheLockAndLandsAfterItsLastWrite(t *tes
 		t.Fatal(err)
 	}
 	ws := d.store.Writes()[mark:]
-	if len(ws) != 5 || !slices.Contains(ws[0].Args, "merge_result="+record.HeadChanged) ||
-		!slices.Contains(ws[2].Args, "pr_reconcile_pending") || !slices.Contains(ws[4].Args, "pr_head_sha="+other) {
+	if len(ws) != 4 || !slices.Contains(ws[0].Args, "merge_result="+record.HeadChanged) ||
+		!slices.Contains(ws[1].Args, "pr_reconcile_pending") || !slices.Contains(ws[3].Args, "pr_head_sha="+other) {
 		t.Fatalf("the writes landed out of order: %+v", ws)
 	}
 	b := d.row(t)
@@ -2472,8 +2473,9 @@ func TestASecondRunActsOnARecordOnlyOnceTheFirstHasWrittenIt(t *testing.T) {
 	if len(secondOut) != 1 || secondOut[0].Action != pr.ActSkipped {
 		t.Fatalf("the second run did %+v, want it to read the record as the first left it, with no marker", secondOut)
 	}
-	if n := len(d.store.Writes()) - mark; n != 3 {
-		t.Fatalf("%d writes, want the first run's three: the requeue, the refinery's assignment and the settle", n)
+	if n := len(d.store.Writes()) - mark; n != 2 {
+		t.Fatalf("%d writes, want the first run's two: the requeue, which assigns the bead to the refinery, and "+
+			"the settle", n)
 	}
 }
 

@@ -292,16 +292,13 @@ depends on the rework the stopped stay left:
 
 - **The ruling's record names the rework it filed.** The re-run files no
   second one, even after that rework has closed.
-- **A rework of this ruling is open, and no record names it yet.** The re-run
-  adopts that rework and records it.
-- **The stay stopped after its rework was filed and before the record named
-  it, and that rework has since closed.** The sign-off cannot tell that rework
-  from an earlier ruling's, so the call refuses before any write, saying it
-  found a closed rework that no recorded ruling names. Run nothing again: hold
-  instead (`converse-hold`, after the claim-back below), and tell the operator
-  which rework closed, because the ruling may already be carried out.
+- **No record names the rework yet**, because the stay stopped after its
+  rework was filed and before the record named it. The re-run finds the ask
+  that stay filed, by its source and reason, whether it is open or has closed,
+  and records it. It files no second one, and goes on as when the record names
+  the rework.
 
-Before either hold, claim the conversation back. A hold keeps its conversation
+Before the hold, claim the conversation back. A hold keeps its conversation
 claimed, but a stay run again on a visit that stopped short leaves the
 conversation open, waiting on its gate, and the hold's record is written only
 to a conversation this sitting has claimed. Run the claim-back, and record the
@@ -433,7 +430,10 @@ notes. No line of it may start with `holding:` or `staying:`, because the
 entry reads those lines as the conversation's state:
 
 ```bash
-gc bd update "$CONVERSATION" --append-notes "## Return hand-over ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "$CONVERSATION" "## Return hand-over ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 Agreed: <each agreed item, and where it is recorded: the work's brief or the send-back's order, AGREED, the subject's notes, the gates' resolve reasons, and what was said only in this thread>
 Returned work: <the WORK bead, its PR, the head the gate closed at, and the head to examine>
 Compared so far: <each item compared, covered or not, with its evidence, and what was already posted on the PR or to the operator>

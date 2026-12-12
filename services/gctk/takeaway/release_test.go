@@ -25,8 +25,7 @@ func TestAReleaseParksAnOpenBeadInOneGuardedWrite(t *testing.T) {
 	}
 	up := w.update("tk-a")
 	has(t, up, "--if-status=open --if-assignee= --status=open --assignee= ", "(CAS) the park is guarded on the status and the assignee it read")
-	for _, want := range []string{"--set-metadata gc.takeaway=parked", "--set-metadata gc.takeaway_by=proactive",
-		"--set-metadata gc.takeaway_at=2026-11-20T06:00:00Z", "--set-metadata gc.takeaway_settled=1", "--set-metadata gc.routed_to= ",
+	for _, want := range []string{"--append-notes " + Note("proactive", stamp, "parked"), "--set-metadata gc.routed_to= ",
 		"--unset-metadata gc.execution_routed_to", "--unset-metadata gc.session_name", "--unset-metadata gc.session_id"} {
 		has(t, up, want, "(RELEASE) the one update")
 	}
@@ -105,15 +104,19 @@ func TestRunsThatDoNotReadEndNothing(t *testing.T) {
 	}
 }
 
-// A run whose live member this session holds is its own, such as a sitting
-// disposing the bead it runs on, and closes its own chain: the release writes
+// A run whose live member this session holds is its own, such as the first
+// reaction a dispose runs from, and closes its own chain: the release writes
 // none of its beads and cancels nothing of it, and the release itself still
-// lands whole (OWNRUN, LIVESTEP).
+// lands whole, with the pool's run of another formula slung beside it (OWNRUN,
+// LIVESTEP).
 func TestAReleaseLeavesThisSessionsOwnRun(t *testing.T) {
 	w := newWorld(t)
-	w.tk.Self = []string{"polecat-me", "s-me"}
+	w.tk.Self = []string{"proactive-me", "s-me"}
+	root := w.row("tk-root")
+	root.Title, root.Metadata["gc.formula_name"] = "mol-first-reaction", "mol-first-reaction"
+	w.put(root)
 	w.put(fake.Bead{ID: "tk-root-step", Status: "in_progress", Assignee: "s-me",
-		Metadata: map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": "mol-polecat-work.submit"}})
+		Metadata: map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": "mol-first-reaction.react"}})
 	if code, _, err := w.take(Request{Bead: "tk-a", Text: "released to the pool", Release: true, Route: pool}); code != 0 {
 		t.Fatalf("a release beside this session's own run exits %d (%v)", code, err)
 	}
@@ -134,10 +137,32 @@ func TestAReleaseLeavesThisSessionsOwnRun(t *testing.T) {
 	}
 }
 
-// A route sends the released bead to its pool through a sling that pours
-// nothing and files no convoy, once the release has landed and the run beneath
-// it has ended. The release write itself clears the route, and says where the
-// bead went (ROUTE, ROUTEONE, ROUTECLR).
+// A route that pours the formula of a run this session holds on the bead is
+// refused with nothing written. The release would leave that run to close its
+// own chain, and Gas City starts no second live run of a formula on a bead, so
+// the route's sling would leave the bead released and sent nowhere (OWNFORMULA).
+func TestARouteOntoThisSessionsOwnRunsFormulaIsRefused(t *testing.T) {
+	w := newWorld(t)
+	w.tk.Self = []string{"polecat-me", "s-me"}
+	w.put(fake.Bead{ID: "tk-root-step", Status: "in_progress", Assignee: "s-me",
+		Metadata: map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": "mol-polecat-work.submit"}})
+	code, _, err := w.take(Request{Bead: "tk-a", Text: "released to the pool", Release: true, Route: pool})
+	if code != 2 {
+		t.Fatalf("(OWNFORMULA) a route onto this session's own run's formula exits %d (%v), want 2", code, err)
+	}
+	has(t, err.Error(), "this session holds a step of run tk-root, which already runs mol-polecat-work on tk-a", "(OWNFORMULA) the refusal")
+	if len(w.log) != 0 {
+		t.Errorf("(OWNFORMULA) the refusal wrote %q", w.log)
+	}
+	if b := w.row("tk-a"); b.Status != "open" || b.Notes != "" {
+		t.Errorf("(OWNFORMULA) the bead reads %s with notes %q, want it untouched", b.Status, b.Notes)
+	}
+}
+
+// A route sends the released bead to its pool through a plain sling, which
+// pours the pool's default formula, once the release has landed and the run
+// beneath it has ended. The release write itself clears the route, and says
+// where the bead went (ROUTE, ROUTEONE, ROUTECLR).
 func TestARouteSlingsTheBeadOnceItsRunHasEnded(t *testing.T) {
 	w := newWorld(t)
 	code, out, err := w.take(Request{Bead: "tk-a", Text: "actionable — routed to the polecat pool", By: "proactive", Release: true, Route: pool})
@@ -145,7 +170,7 @@ func TestARouteSlingsTheBeadOnceItsRunHasEnded(t *testing.T) {
 		t.Fatalf("a release to a pool exits %d (%v)", code, err)
 	}
 	has(t, w.update("tk-a"), "--set-metadata gc.routed_to= ", "(ROUTE) the release write clears the route")
-	if got := w.lines("SLING "); !slices.Equal(got, []string{"SLING " + pool + " tk-a --no-formula --no-convoy"}) {
+	if got := w.lines("SLING "); !slices.Equal(got, []string{"SLING " + pool + " tk-a"}) {
 		t.Errorf("(ROUTE) the slings are %q", got)
 	}
 	w.before("DISARM tk-a", "UPDATE tk-a", "the disarm comes first")
@@ -290,7 +315,7 @@ func TestAReleaseOnAClosedBeadKeepsItsDisposition(t *testing.T) {
 	for _, never := range []string{"--status", "--assignee", "--if-", "gc.routed_to", "--unset-metadata"} {
 		hasnt(t, up, never, "(FOLDED) the closed bead's write")
 	}
-	has(t, up, "--set-metadata gc.takeaway=folded into tk-carrier", "(FOLDED) the headline")
+	has(t, up, "--append-notes "+Note("proactive", stamp, "folded into tk-carrier"), "(FOLDED) the headline")
 	if b := w.row("tk-a"); b.Status != "closed" || b.Assignee != "polecat-old" || b.Metadata["gc.routed_to"] != "human" {
 		t.Errorf("(FOLDSTORE) the closed bead reads %s under %q routed %q", b.Status, b.Assignee, b.Metadata["gc.routed_to"])
 	}

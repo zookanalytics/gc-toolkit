@@ -26,7 +26,7 @@ func TestFakeRowsAnswerAsTheStoreDoes(t *testing.T) {
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("Rows = %v, %v; want b-1 alone", rows, err)
 	}
-	if got := rows[0].Meta("branch"); got != "polecat/b-1" {
+	if got := rows[0].KeyText("branch"); got != "polecat/b-1" {
 		t.Errorf("branch = %q", got)
 	}
 	set, err := s.Blocked()
@@ -172,7 +172,7 @@ func TestFakeDependentsAnswerAsTheDependentsReadDoes(t *testing.T) {
 			t.Errorf("%s's dependents row carries edges %+v", r.ID, e)
 		}
 	}
-	if err != nil || !slices.Equal(got, []string{"cv-1/tracks", "cv-2/tracks"}) || rows[0].Meta("gc.synthetic") != "true" {
+	if err != nil || !slices.Equal(got, []string{"cv-1/tracks", "cv-2/tracks"}) || rows[0].KeyText("gc.synthetic") != "true" {
 		t.Errorf("Dependents(b-1, tracks) = %v, %v; want both convoys, with their keys", got, err)
 	}
 	if rows, err := s.Dependents("gone", "tracks"); err == nil {

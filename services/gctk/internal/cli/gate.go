@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/gate"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
 
@@ -72,11 +71,8 @@ func newGateCreateCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not open %s's store (%v). Nothing was written\n", prog, req.Conversation, err)
 				return exit(4)
 			}
-			client := gcbd.New()
-			if db != "" {
-				client = client.In(db)
-			}
-			p := &gate.Promises{Ledger: l, InRig: client.InRig, Alias: os.Getenv("GC_ALIAS")}
+			inRig := func(id string) (bool, bool, error) { return ledger.InRig(db, id) }
+			p := &gate.Promises{Ledger: l, InRig: inRig, Alias: os.Getenv("GC_ALIAS")}
 			out, err := p.Create(req)
 			switch {
 			case gate.Refused(err):

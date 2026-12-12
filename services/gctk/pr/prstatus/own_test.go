@@ -5,6 +5,7 @@ import (
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus/fixture"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
@@ -20,8 +21,8 @@ func TestOwnReadsThePRsOwnConditions(t *testing.T) {
 	cond := func(k pr.Kind, value string) pr.Condition { return pr.Condition{Kind: k, Value: value} }
 	wait := func(id string) pr.Condition { return pr.Condition{Kind: pr.KindWait, ID: id} }
 	run := prstatus.Facts{Runs: []prstatus.Run{{ID: "tk-run", Status: "closed", Head: "h1", Target: "main", ClosedAt: "2026-11-23T01:00:00Z"}}}
-	otherPR := prstatus.Facts{Owed: []person.Blocker{{ID: "tk-other-pr", Title: "another PR that waits on its review",
-		IssueType: "task", Status: "blocked", Metadata: map[string]string{"merge_result": "pending"}}}}
+	otherPR := prstatus.Facts{PRs: []person.Blocker{fixture.BlockerOf(fixture.Bead{ID: "tk-other-pr", Title: "another PR that waits on its review",
+		IssueType: "task", Status: "blocked", Metadata: map[string]string{"merge_result": "pull_request_pending"}})}}
 	cases := []struct {
 		name  string
 		ready bool
@@ -41,9 +42,9 @@ func TestOwnReadsThePRsOwnConditions(t *testing.T) {
 		{"a wait on other work is working, whoever that work waits for",
 			false, []pr.Condition{cond(pr.KindApproval, ""), wait("tk-other")},
 			prstatus.Facts{Owed: []person.Blocker{{ID: "tk-behind-other", Title: "a conversation behind the other work"}}}, prstatus.Working},
-		{"a wait on another PR whose next move is a person's is working",
+		{"a wait on another open PR is working",
 			false, []pr.Condition{cond(pr.KindApproval, ""), wait("tk-other-pr")}, otherPR, prstatus.Working},
-		{"an attached review run is working", false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindInFlight, "")}, prstatus.Facts{}, prstatus.Working},
+		{"an attached review run is working", false, []pr.Condition{cond(pr.KindApproval, ""), wait("tk-run")}, prstatus.Facts{}, prstatus.Working},
 		{"an approved PR the city is still changing is working", false, []pr.Condition{cond(pr.KindHead, "")}, prstatus.Facts{}, prstatus.Working},
 		{"an approved PR with nothing of its own left is merging", false, nil, prstatus.Facts{}, prstatus.Merging},
 		{"an approved PR GitHub has not computed yet is merging", false, []pr.Condition{cond(pr.KindMergeState, "UNKNOWN")}, prstatus.Facts{}, prstatus.Merging},

@@ -1,9 +1,9 @@
 // Package takeaway is a bead's takeaway: the one-line headline its handling
-// concluded, who wrote it and when, and whether anything still waits on the
-// bead, which `gctk bead takeaway` writes in one update. With --release the
-// same update takes the bead out of play, and the verb removes its arm first
-// and ends the run beneath it after, so a release stops the bead or sends it
-// on to a pool or a named agent.
+// concluded, which `gctk bead takeaway` appends to the bead's notes with who
+// wrote it and when, in one update that also stamps the headline's time on the
+// bead, and the waits it names, each written as a blocks edge after it. With --release the same update takes the bead out of
+// play, and the verb removes its arm first and ends the run beneath it after,
+// so a release stops the bead or sends it on to a pool or a named agent.
 //
 // The release is one update guarded by the status and the assignee it read, so
 // a close or a claim that lands after the read refuses it whole, and a re-read
@@ -12,8 +12,8 @@
 // bead with whoever holds it now. A claim a live session holds is never taken.
 // The verb asks waits what holds the bead and which runs work it, the pr record
 // where its PR stands and which branch its work is on, prstatus which beads are
-// human gates, and the arm to remove its arm. The reaction's dispose writes each exit's headline through
-// it, and its sweep asks it whether a bead carries a headline.
+// human gates, and the arm to remove its arm. The reaction's dispose writes each
+// exit's headline through it.
 package takeaway
 
 import (
@@ -33,33 +33,16 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
-// The takeaway's keys, which this package writes, each in the one update that
-// writes the headline. gctk lifecycle's --takeaway can also write them, and
-// shell still reads them (docs/gctk-architecture.md, Debt), so they stay
-// registered in lifecycle/lifecycle.toml too.
-var (
-	textKey = ledger.Declare("gc.takeaway", ledger.String,
-		"A bead's headline: the one line, at most lifecycle.TakeawayMax codepoints, that its handling concluded, "+
-			"which gctk bead takeaway writes and every exit of a first reaction and every sitting's sign-off "+
-			"leaves. The first reaction's sweep passes over a bead that carries one, as one already triaged. "+
-			"Absent, nothing has concluded on the bead.")
-	atKey = ledger.Declare("gc.takeaway_at", ledger.String,
-		"When the bead's headline was written, RFC 3339 UTC to the second, in the update that writes it.")
-	byKey = ledger.Declare("gc.takeaway_by", ledger.String,
-		"Who wrote the bead's headline, such as host, proactive or converse, in the update that writes it. The "+
-			"first reaction's sweep passes over a bead that carries one, as one already triaged.")
-	settledKey = ledger.Declare("gc.takeaway_settled", ledger.String,
-		"1 when the writer of the bead's headline said nothing waits on the bead, and empty when it named a "+
-			"wait or said neither, written with every headline so no earlier headline's answer stands for a "+
-			"later one. lifecycle/lifecycle.toml [holds] pairs it with gc.takeaway, so a headline left with "+
-			"neither an edge nor this mark reads as a hold on prose.")
-)
+// atKey is the one key a headline leaves on the bead: its time, the lasting
+// mark that the bead was handled, since Gas City collects a run's closed root
+// (docs/warrants.md, Handled mark).
+var atKey = ledger.Declare("gc.takeaway_at", ledger.String,
+	"When the bead's headline was written, RFC 3339 UTC to the second, stamped in the update that appends "+
+		"the headline to the notes. The first reaction's sweep passes over a bead that carries it, as one "+
+		"already handled.")
 
-// Text and By are the reading faces of a bead's headline and of who wrote it.
-var (
-	Text = textKey.View()
-	By   = byKey.View()
-)
+// At is the reading face of when a bead's headline was written.
+var At = atKey.View()
 
 // Request is one takeaway on Bead: the headline Text, the writer By names,
 // host when it names none, and the beads the bead waits on, or NoWait when
@@ -73,12 +56,14 @@ type Request struct {
 	Route, Assign  string
 }
 
-// City is Gas City as a takeaway reaches it: the sling that routes a released
-// bead, the pack's run-cancel.sh, which ends a run through Gas City's run
-// cancel, the session list that says whether a claim's holder is gone, and the
-// nudge that asks a live holder to give the bead back.
+// City is Gas City as a takeaway reaches it: the sling that sends a released
+// bead to a pool and the default formula that sling pours, the pack's
+// run-cancel.sh, which ends a run through Gas City's run cancel, the session
+// list that says whether a claim's holder is gone, and the nudge that asks a
+// live holder to give the bead back.
 type City interface {
 	Sling(s gascity.Sling) gascity.SlingResult
+	DefaultFormula(s gascity.Sling) (string, error)
 	Script(name string, args ...string) gascity.Result
 	NudgeNow(session, message, bead string) gascity.Result
 	Sessions(ctx context.Context) ([]gascity.Session, error)
@@ -185,7 +170,7 @@ func (t *Takeaways) Take(req Request) (string, error) {
 		return "", refuse("--release ends the run beneath %s through the pack's run-cancel.sh, and GCTK_SCRIPTS_DIR names no pack scripts directory to run it from. Run it as GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead takeaway ... Nothing was written.", bead)
 	}
 
-	r := &take{t: t, req: req, bead: bead, text: text, by: by, noWait: req.NoWait}
+	r := &take{t: t, req: req, bead: bead, text: text, by: by}
 	if err := r.readAnchor(); err != nil {
 		return "", err
 	}
@@ -208,7 +193,6 @@ type take struct {
 	t                *Takeaways
 	req              Request
 	bead, text, by   string
-	noWait           bool
 	anchor           *ledger.Record // the bead as a release read it
 	status, assignee string         // its status and assignee then
 	mergeResult      string
@@ -275,19 +259,19 @@ func (r *take) guardRelease() error {
 	if r.req.Route != "" || r.req.Assign != "" {
 		r.holds = gascity.Spellings(r.anchor.Labels(), "hold:mayor")
 	}
-	// A release that parks the bead for a person states its disposition: the
-	// wait as an edge, or the settled mark that says there is none. Only an
-	// open blocker the bead already carries lets it go with neither, since that
-	// edge is the wait. A headline holding the bead with no edge and no mark is
-	// the hold on prose doctor/check-wait-is-an-edge reports.
+	// A release that parks the bead for a person says what it waits on: the
+	// wait as an edge, or --no-wait for none. Only an open blocker the bead
+	// already carries lets it go with neither, since that edge is the wait. A
+	// park with neither would leave a wait its headline names in prose alone,
+	// which holds nothing.
 	if r.req.Route == "" && r.req.Assign == "" && !r.req.NoWait && len(r.req.WaitingOn) == 0 {
 		pending, err := r.t.pending(r.bead)
 		if err != nil {
-			return refuse("--release parks %s for a person, and a park states its disposition, but %s's blockers could not be read (%v), so an open blocker that holds it cannot be proven. Pass --waiting-on <bead> for the wait it holds on, which becomes a blocks edge, or --no-wait when nothing waits on it, or re-run once the store answers. Nothing was written.",
+			return refuse("--release parks %s for a person, and a park says what it waits on, but %s's blockers could not be read (%v), so an open blocker that holds it cannot be proven. Pass --waiting-on <bead> for the wait it holds on, which becomes a blocks edge, or --no-wait when nothing waits on it, or re-run once the store answers. Nothing was written.",
 				r.bead, r.bead, err)
 		}
 		if len(pending) == 0 {
-			return refuse("--release parks %s for a person, and a park states its disposition: --waiting-on <bead> for the wait it holds on, which becomes a blocks edge, or --no-wait when nothing waits on it. %s carries no open blocker to hold it, so with neither the headline is a hold on prose, which doctor/check-wait-is-an-edge reports. Nothing was written.",
+			return refuse("--release parks %s for a person, and a park says what it waits on: --waiting-on <bead> for the wait it holds on, which becomes a blocks edge, or --no-wait when nothing waits on it. %s carries no open blocker to hold it, so with neither, a wait its headline names would hold nothing. Nothing was written.",
 				r.bead, r.bead)
 		}
 	}
@@ -300,9 +284,8 @@ func (r *take) guardRelease() error {
 // merge on work that merges with it. A shared branch alone is no proof, since
 // workspace-setup writes it before the wait pushes. The proof is a state a
 // push precedes: the wait closed, handed to the refinery, or its PR on the
-// pending record. When every named wait is a landed rider, nothing waits, and
-// the headline takes the settled mark --no-wait writes. A route also counts
-// each owed wait that is neither closed nor a human gate as work on a blocker.
+// pending record. A route also counts each owed wait that is neither closed
+// nor a human gate as work on a blocker.
 func (r *take) sortWaits() error {
 	if len(r.req.WaitingOn) == 0 {
 		return nil
@@ -352,9 +335,6 @@ func (r *take) sortWaits() error {
 			r.routeWaits = append(r.routeWaits, w)
 		}
 	}
-	if len(r.riders) > 0 && len(r.real) == 0 {
-		r.noWait = true
-	}
 	return nil
 }
 
@@ -376,7 +356,8 @@ func landed(w *ledger.Record) bool {
 // those are written only after the release. An assignment that names its waits
 // is gated by them, since the agent's hook offers the bead only once bd reports
 // it ready. A blocker read that fails lets the destination through, and says
-// so: a store that does not answer must not cost a sitting its disposition.
+// so: a store that does not answer must not cost a sitting its disposition. A
+// route is refused as well where guardOwnRun says.
 func (r *take) guardDestination() error {
 	dest, flag := r.req.Route, "--route"
 	if dest == "" && r.req.Assign != "" && len(r.req.WaitingOn) == 0 {
@@ -419,6 +400,56 @@ func (r *take) guardDestination() error {
 	if len(blockedBy) > 0 {
 		return refuse("--assign %s on %s, which is blocked by %s. None of those is a human gate on %s, so the work is on them: assigned, %s reaches %s once they close, as a record of work already done. Re-run with --release alone, which still lands the headline and the release and leaves the bead at rest. A bead that should reach %s once its blocker clears names that wait: gctk reaction dispose --disposition blocked --then-assign %s.",
 			dest, r.bead, strings.Join(blockedBy, " "), r.bead, r.bead, dest, dest, dest)
+	}
+	if flag == "--route" {
+		return r.guardOwnRun()
+	}
+	return nil
+}
+
+// guardOwnRun refuses a route onto a bead whose run this session holds when
+// that run's formula is the one the route pours. The release leaves this
+// session's own run to close its own chain, and Gas City starts no second live
+// run of a formula on a bead, so the route's sling would fail once the release
+// had landed and leave the bead released and sent nowhere. A run of another
+// formula, such as the first reaction a dispose runs from, takes the route's
+// run beside it. A read that fails lets the route through and says so, as the
+// blocker read does.
+func (r *take) guardOwnRun() error {
+	t := r.t
+	unchecked := func(err error) error {
+		t.say("could not read whether a run this session holds on %s already runs the formula %s pours (%v), so --route goes unchecked against it", r.bead, r.req.Route, err)
+		return nil
+	}
+	runs, err := waits.RunsOf(t.Ledger, r.bead)
+	if err != nil {
+		return unchecked(err)
+	}
+	var own []waits.Run
+	for _, run := range runs {
+		if !run.Live {
+			continue
+		}
+		holders, err := waits.RunHolders(t.Ledger, run.Root)
+		if err != nil {
+			return unchecked(err)
+		}
+		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(t.Self, h) }) {
+			own = append(own, run)
+		}
+	}
+	if len(own) == 0 {
+		return nil
+	}
+	pours, err := t.City.DefaultFormula(gascity.Sling{Target: r.req.Route, Bead: r.bead})
+	if err != nil {
+		return unchecked(err)
+	}
+	for _, run := range own {
+		if pours != "" && run.Formula == pours {
+			return refuse("--route %s on %s pours %s, and this session holds a step of run %s, which already runs %s on %s. A release leaves this session's own run to close its own chain, and Gas City starts no second live run of a formula on a bead, so the route would release %s and send it nowhere. Finish that run, or end it with %s, whose --formula arms the bead's re-sling for when a person rules. Nothing was written.",
+				r.req.Route, r.bead, pours, run.Root, pours, r.bead, r.bead, t.script("decline.sh"))
+		}
 	}
 	return nil
 }
@@ -510,11 +541,13 @@ func (r *take) write() (string, error) {
 		return "", fmt.Errorf("a --waiting-on edge on %s did not land, as the lines above say. The headline%s stands", r.bead, r.released())
 	}
 	// The bead is released and its run has ended, so a route sends it to the
-	// pool now, through a sling that pours nothing and files no convoy.
+	// pool now. The plain sling pours the pool's default formula and files the
+	// convoy its steps read, so the pool takes the work as a started run and
+	// never as the bead itself.
 	if r.req.Route != "" {
-		res := t.City.Sling(gascity.Sling{Target: r.req.Route, Bead: r.bead, NoFormula: true})
+		res := t.City.Sling(gascity.Sling{Target: r.req.Route, Bead: r.bead})
 		if f := res.Failure(); f != "" {
-			return "", fmt.Errorf("%s is released and the run beneath it has ended, but gc sling did not route it to %s (%s), so it rests open, unassigned and routed to no pool. Route it once the cause is fixed: gc sling %s %s --no-formula --no-convoy", r.bead, r.req.Route, f, r.req.Route, r.bead)
+			return "", fmt.Errorf("%s is released and the run beneath it has ended, but gc sling did not send it to %s (%s), so it rests open, unassigned and routed to no pool. Send it once the cause is fixed: gc sling %s %s", r.bead, r.req.Route, f, r.req.Route, r.bead)
 		}
 	}
 	note := ""
@@ -538,21 +571,16 @@ func (r *take) write() (string, error) {
 	return fmt.Sprintf("takeaway set on %s (by %s)%s: %s", r.bead, r.by, note, r.text), nil
 }
 
-// update is the one update: the headline, its time, its writer and its settled
-// mark, and for a release the park, guarded by the status and the assignee the
+// update is the one update: the headline appended to the bead's notes under a
+// heading that names its writer and its time, that time stamped on the bead,
+// and for a release the park, guarded by the status and the assignee the
 // release read. The park reopens the bead and assigns it to the named agent or
 // to nobody, clears Gas City's route and session pins, and lifts hold:mayor
 // from a bead it sends on.
 func (r *take) update(at string, release bool) *ledger.Write {
 	w := r.t.Ledger.Write(r.bead)
-	textKey.Set(w, r.text)
+	w.Note(Note(r.by, at, r.text))
 	atKey.Set(w, at)
-	byKey.Set(w, r.by)
-	settled := ""
-	if r.noWait {
-		settled = "1"
-	}
-	settledKey.Set(w, settled)
 	if release {
 		w.Guard(r.status, r.assignee)
 		w.Status("open")
@@ -563,6 +591,12 @@ func (r *take) update(at string, release bool) *ledger.Write {
 		}
 	}
 	return w
+}
+
+// Note is the headline as the bead's notes carry it: a heading that names who
+// wrote it and when, RFC 3339 UTC to the second, over the headline itself.
+func Note(by, at, text string) string {
+	return "## Takeaway (" + by + ", " + at + ")\n" + text
 }
 
 // keptClaim nudges the holder of the claim the release kept to stop and give
@@ -666,27 +700,17 @@ func (t *Takeaways) pending(bead string) ([]waits.Wait, error) {
 }
 
 // holders is the sessions the session list names a claim's holder under, by
-// any form a claim writes: the session's id, its session name, or its alias
-// or the end of one, which an agent address is. The list holds every session
-// that has not closed, asleep ones included.
+// any form a claim writes (gascity.Named). The list holds every session that
+// has not closed, asleep ones included.
 func (t *Takeaways) holders(holder string) ([]string, error) {
 	list, err := t.City.Sessions(context.Background())
 	if err != nil {
 		return nil, err
 	}
 	var out []string
-	for _, s := range list {
-		if s.Alias == holder || (s.Alias != "" && strings.HasSuffix(s.Alias, holder)) || s.SessionName == holder || s.ID == holder {
-			id := s.ID
-			if id == "" {
-				id = s.SessionName
-			}
-			if id == "" {
-				id = s.Alias
-			}
-			if !slices.Contains(out, id) {
-				out = append(out, id)
-			}
+	for _, s := range gascity.Named(list, holder) {
+		if id := s.Handle(); !slices.Contains(out, id) {
+			out = append(out, id)
 		}
 	}
 	return out, nil

@@ -72,6 +72,29 @@ func (l *Ledger) Within(ctx context.Context) *Ledger {
 	return l
 }
 
+// Unpinned returns a ledger over the city's store adapter pinned to no store,
+// so gc routes each call it makes: one that names a bead to the store that
+// holds the bead, and one that names none to the store it resolves here.
+func Unpinned() *Ledger { return New(gcbd.New()) }
+
+// Route is the store Open pins to when db is empty, a .beads directory: the
+// store gc routes a read of the first of ids to ([gcbd.Client.Route]).
+func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
+
+// RigStore is the store of the rig the city's config names name, its .beads
+// directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
+func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
+
+// InRig reports whether a rig's store holds id, and not the city's own
+// ([gcbd.Client.InRig]), with the client pinned to db when db is set.
+func InRig(db, id string) (rig, ok bool, err error) {
+	c := gcbd.New()
+	if db != "" {
+		c = c.In(db)
+	}
+	return c.InRig(id)
+}
+
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
 		routed, err := c.Route(ids...)
@@ -101,6 +124,7 @@ type Write struct {
 	labelsOn    []string
 	labelsOff   []string
 	status      string
+	deferUntil  string
 	assignee    *string
 	note        string
 	prio        *int
@@ -142,6 +166,12 @@ func (w *Write) Title(title string) { w.title = title }
 // checked close, which bd refuses while a live blocker or an open child holds
 // the bead.
 func (w *Write) Status(status string) { w.status = status }
+
+// Defer moves the bead to bd's deferred status until the date given, such as
+// +1h, in the same write, the date riding with the status. bd leaves a
+// deferred bead out of its ready set and returns it to open on the first ready
+// read after that date.
+func (w *Write) Defer(until string) { w.status, w.deferUntil = "deferred", until }
 
 // Assignee assigns the bead to assignee in the same write, "" for nobody. Gas
 // City reads an assignee as the delivery of the bead to that session as its
@@ -246,6 +276,9 @@ func (w *Write) args() []string {
 	}
 	if w.status != "" {
 		args = append(args, "--status="+w.status)
+		if w.deferUntil != "" {
+			args = append(args, "--defer="+w.deferUntil)
+		}
 	}
 	if w.assignee != nil {
 		args = append(args, "--assignee="+*w.assignee)
