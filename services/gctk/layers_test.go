@@ -64,6 +64,7 @@ var pkgLayer = map[string]struct {
 	"internal/rig":             {layer: domain},
 	"arm":                      {layer: domain},
 	"arm/record":               {layer: domain},
+	"beadread":                 {layer: domain},
 	"conversation":             {layer: domain},
 	"deployment":               {layer: domain},
 	"disposition":              {layer: domain},
