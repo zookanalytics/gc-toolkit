@@ -36,6 +36,12 @@
 #             store releases that PR, and a PR whose rig cannot be resolved
 #             stops the sign-off before any write
 #   (LEAVE)   a gate the ruling leaves owed stays open
+#   (RULED-NOTE*) the ruling is appended to the subject's notes under a
+#             `## Ruled` heading that names the conversation, in the subject's
+#             own store, the city's own included, after the headline and before
+#             any gate is answered, by a sign-off and by an answer alike; a
+#             re-run writes it once, a refused write stops the sign-off with
+#             every gate open, and a cut-short sign-off writes none
 #   (UNCLOSED, HEADLINE) a gate that does not close or a headline that does not
 #             land stops the sign-off before the conversation closes
 #   (ARMED)   a ruling on an armed subject resolves its gate, which is what
@@ -450,6 +456,9 @@ meta() { local v; v=$("$HARNESS_FAKE_GC" --harness-read meta "$1" "$2"); [ "$v" 
 # calls — the lines of the call log that write, in order, and nth_write <n> the
 # n-th of them.
 calls() { grep -E "$WRITES" "$CALLS" || true; }
+# untimed — the write lines with the time a `## Ruled` heading carries masked,
+# so the writes of two runs compare equal.
+untimed() { sed -E 's/## Ruled \([^,]*, conversation /## Ruled (<time>, conversation /'; }
 nth_write() {
     local c i=1
     c=$(calls)
@@ -549,6 +558,55 @@ eq "$RC" 0 "(RERUN) a re-run of a finished sign-off exits 0"
 has "$OUT" "gate tk-rev was already cleared before this sign-off" "(RERUN) …finding its gate already answered"
 eq "$(grep -c '^bd close' "$CALLS")" "$(printf '%s\n' "$SIGNED" | grep -c '^bd close')" "(RERUN) …and closing nothing again"
 eq "$(acts tk-conv)" "Ruled: fix the retry before the merge" "(RERUN) …and recording its ruling no second time"
+
+echo "# the ruling goes into the subject's notes, where a worker's opening read finds it"
+# ruled_blocks <id> — how many `## Ruled (` headings the bead's notes carry.
+ruled_blocks() { field "$1" notes | grep -c '^## Ruled (' || true; }
+acceptance
+run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" "${RULED[@]}"
+eq "$RC" 0 "(RULED-NOTE) the sign-off exits 0"
+has "$(field tk-anc notes)" ", conversation tk-conv)
+fix the retry before the merge" "(RULED-NOTE) the subject's notes carry the ruling under a heading that names the conversation"
+eq "$(ruled_blocks tk-anc)" 1 "(RULED-NOTE) …once"
+has "$(grep -e '## Ruled' "$CALLS")" "--db $RIG_A/.beads" "(RULED-NOTE) …written in the subject's own rig's store"
+case "$(calls)" in
+  *"gctk bead takeaway tk-anc"*"## Ruled ("*"gate resolve tk-rev"*"bd close tk-conv"*) ok "(RULED-NOTE-ORDER) the headline, then the ruling's note, then the gate and the close" ;;
+  *) bad "(RULED-NOTE-ORDER) the writes ran out of order: $(calls)" ;;
+esac
+run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" "${RULED[@]}"
+eq "$RC" 0 "(RULED-NOTE-RERUN) a re-run of the same ruling exits 0"
+eq "$(ruled_blocks tk-anc)" 1 "(RULED-NOTE-RERUN) …writing the ruling's note no second time"
+has "$OUT" "tk-anc's notes already carry this ruling under conversation tk-conv" "(RULED-NOTE-RERUN) …and saying so"
+acceptance
+setf tk-anc notes "## Ruled (2026-11-01T09:00:00Z, conversation tk-other)
+fix the retry before the merge
+## Ruled (2026-11-02T09:00:00Z, conversation tk-conv)
+ship it as it stands"
+run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" "${RULED[@]}"
+eq "$(ruled_blocks tk-anc)" 3 "(RULED-NOTE-OTHER) the same words under another conversation, or another ruling under this one, do not count, so the note is written"
+acceptance
+run_signoff --conversation tk-conv --answer tk-rev "${ANSWERED[@]}"
+eq "$RC" 0 "(RULED-NOTE-ANSWER) an answer on a turn that does not sign off exits 0"
+has "$(field tk-anc notes)" ", conversation tk-conv)
+fix the retry before the merge" "(RULED-NOTE-ANSWER) …and writes the ruling into the subject's notes too"
+acceptance
+run_signoff --conversation tk-conv --outcome "review settled" --ruled yes --ruling "ruled: keep the retry" --no-wait
+has "$(field tk-anc notes)" ", conversation tk-conv)
+keep the retry" "(RULED-NOTE-PREFIX) a ruling given with its ruled: prefix is written as the gates carry it after that prefix"
+acceptance
+STUB_UPDATE_FAIL_ON='## Ruled' run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" "${RULED[@]}"
+eq "$RC" 1 "(RULED-NOTE-REFUSED) a ruling's note the store refuses stops the sign-off"
+has "$OUT" "the store refused the ruling's note on tk-anc" "(RULED-NOTE-REFUSED) …saying so"
+eq "$(field tk-rev status)/$(field tk-conv status)" "open/in_progress" "(RULED-NOTE-REFUSED) …with the gate still open and the conversation not closed"
+acceptance
+run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" --ruled no
+eq "$RC" 0 "(RULED-NOTE-NO) a cut-short sign-off exits 0"
+eq "$(ruled_blocks tk-anc)" 0 "(RULED-NOTE-NO) …and writes no ruling into the subject's notes"
+fresh; bead hq-sub; gate hq-g conversation; edge hq-sub blocks hq-g
+conv tk-conv hq-sub; edge tk-conv replies-to hq-g
+run_signoff --conversation tk-conv --outcome "settled" "${RULED[@]}"
+eq "$RC" 0 "(RULED-NOTE-CITY) a ruling on a subject in the city's own store exits 0"
+has "$(grep -e '## Ruled' "$CALLS")" "--db $CITY_ROOT/.beads" "(RULED-NOTE-CITY) …writing the ruling's note in the city's own store"
 
 echo "# an answer that reached the gate first stands"
 acceptance; edge tk-conv replies-to tk-rec; bset tk-rec status=closed "close_reason=ruled: accepted mol-fix accept:0123456789abcdef"
@@ -1683,7 +1741,7 @@ approval_owed='{"kind":"approval","detail":"no approval stands from an account t
 requested() { printf '{"kind":"changes-requested","value":"%s","detail":"%s requests changes, and the request stands"}' "$1" "$1"; }
 pending_pr '[]'; pr_status tk-anc merging
 run_signoff "${STAND[@]}"
-MERGING_WRITES=$(calls)
+MERGING_WRITES=$(calls | untimed)
 # vetoed <label> <login> — what a sign-off on PR #77 wrote and printed when its
 # status names an approval standing beside <login>'s request for changes.
 vetoed() {
@@ -1695,7 +1753,7 @@ vetoed() {
     has "$OUT" "An approval stands on PR #77, and a request for changes from $2 holds its merge until $2 approves or the request is dismissed. This ruling does neither." "$1 …but names whose request holds the merge and what clears it"
     has "$OUT" "link it: https://github.com/acme/widgets/pull/77" "$1 …with the PR's link"
     eq "$(field tk-rev status)" "closed" "$1 the ruling still answers the gate"
-    eq "$(calls)" "$MERGING_WRITES" "$1 …writing what a sign-off on a PR that asks for no Approve writes"
+    eq "$(calls | untimed)" "$MERGING_WRITES" "$1 …writing what a sign-off on a PR that asks for no Approve writes"
 }
 pending_pr "[$(requested maintainer)]"
 run_signoff "${STAND[@]}"
