@@ -217,12 +217,12 @@ the head the round judged or did not read: run it again.
 `{"check", "finding"}` or `{"ask"}` each with its `ruling`, its `reason`, the
 `commit` of a must-fix, `"summary": true` on a must-fix fixed in the PR's title
 or summary, and the `gate` of a question, and `pushed`, the head the push
-printed, when it pushed. When a lane's finding raises again a finding an earlier
-round of this run ruled must-fix, name that finding in its ruling as
-`"restates": {"iteration", "check", "finding"}`, as the bar says. When an ask's
-post settles a question that a gate on `{{pr_bead}}` asks, name that gate in the
-ask's ruling as `settles`. When the post makes the question moot, also set
-`"moot": true` in that ruling. Then check and write it:
+printed, when it pushed. For a finding that restates an earlier one, name the
+earlier finding in its ruling as `"restates": {"iteration", "check", "finding"}`,
+as the bar says. When an ask's post settles a question that a gate on
+`{{pr_bead}}` asks, name that gate in the ask's ruling as `settles`. When the
+post makes the question moot, also set `"moot": true` in that ruling. Then
+check and write it:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/review-run.sh" output`
 Exit 3 prints why the output does not stand: correct the file and run it again.
 
