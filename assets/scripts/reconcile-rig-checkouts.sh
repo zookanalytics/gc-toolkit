@@ -30,8 +30,10 @@
 # `gc config show --validate` on a copy of the city with the incoming tree in
 # the checkout's place (scratch_city), and on one with the tree at HEAD. It
 # holds the fast-forward when the config does not load with the incoming tree
-# but does with the tree at HEAD. A config that fails with both is no fault of
-# the incoming commits, and holds nothing. A held fast-forward takes the
+# but does with the tree at HEAD. A config that fails with both trees holds
+# nothing, because the check cannot tell then whether the incoming commits
+# break it: the city's own config may fail already, or the copy may lack
+# something the city's load needs (scratch_city). A held fast-forward takes the
 # exception path, with what gc said.
 #
 # A parked HEAD and a refused fast-forward take the exception path, which never

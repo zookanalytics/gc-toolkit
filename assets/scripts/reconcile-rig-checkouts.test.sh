@@ -512,7 +512,8 @@ eq "$(calls)" "1" "a fast-forward the config loads with validates the incoming t
 bash "$SCRIPT" >/dev/null
 eq "$(calls)" "0" "a checkout already at its remote runs no check"
 
-# A config that fails with the tree at HEAD too is no fault of the incoming commits.
+# A config that fails with the tree at HEAD too holds nothing, since the check
+# cannot tell then whether the incoming commits break it.
 pack_rig pq
 config_names rigs/pq keeper ghost
 city_rigs pq

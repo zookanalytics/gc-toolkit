@@ -1,7 +1,7 @@
 # reconcile-rig-checkouts — keep the live rigs/* checkouts advanced to origin.
 # A directory-imported pack runs from the working tree, so a merged PR is not
 # live until the checkout syncs. It fast-forwards with `git merge --ff-only`,
-# holds a fast-forward the city's config does not load with, and escalates a
+# holds a fast-forward its check of the city's config refuses, and escalates a
 # hold, a refusal, or a checkout off its default branch, for a human
 # (assets/scripts/reconcile-rig-checkouts.sh).
 [order]
