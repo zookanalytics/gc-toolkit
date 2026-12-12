@@ -8,8 +8,10 @@
 
 The stages are form1, form2, p3 and level. Every call goes through call.sh, and every run lives under
 $BRIEF_TEST_RUNS (default $TMPDIR/brief-test-runs), so a stage can be run again and only its missing runs are made.
-A run whose prompt or system prompt changed is made again whole, with its grades, which live inside it. run, check
-and score exit 1 when any of their runs has no result, and score then prints no table.
+A run whose prompt or system prompt changed is made again whole, with its grades, which live inside it. A grade has a
+result only when its reply gives each of its question's measures one of the answers the question offers, so the
+next run or check makes an unreadable grade again. run, check and score exit 1 when any of their runs has no result,
+and score then prints no table.
 The arms come from git: main is the converse render at the base, and the brief arms are the render in this tree,
 with and without the need line.
 """
@@ -122,14 +124,23 @@ def put(d, prompt, system=""):
     open(sp, "w").write(stamp + "\n")
 
 
+def done(job):
+    """A writer's run is done once it has a result, and a grade once its reply answers its question."""
+    return answers(job[3], job[1]) is not None if job[3] else bool(result(job[1]))
+
+
 def call_all(jobs, parallel):
-    """jobs: (writer, dir, system file or ""). Runs the missing ones through call.sh, and returns the runs that still
-    have no result."""
-    todo = [j for j in jobs if not result(j[1])]
+    """jobs: (writer, dir, system file or "", the question a grade answers or None). Runs the ones not done through
+    call.sh, and returns the runs that are still not done."""
+    todo = [j for j in jobs if not done(j)]
+    for j in todo:
+        # call.sh keeps any result it finds, so an unreadable grade's reply goes first.
+        if os.path.exists(os.path.join(j[1], "out.json")):
+            os.remove(os.path.join(j[1], "out.json"))
     print(f"  {len(jobs)} runs, {len(todo)} to make", flush=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=parallel) as ex:
         list(ex.map(lambda j: subprocess.run([CALL, j[0], j[1], j[2]], timeout=900), todo))
-    bad = [j[1] for j in jobs if not result(j[1])]
+    bad = [j[1] for j in jobs if not done(j)]
     for d in bad:
         print(f"  FAILED {d}")
     return bad
@@ -167,6 +178,19 @@ def parse(s):
         return {}
 
 
+def offered(q, key):
+    """The answers a question's shape offers for one key, such as yes and no for "<yes or no>"."""
+    m = re.search(r'"%s": "<([^>]*)>"' % re.escape(key), q["shape"])
+    return re.split(r",\s*|\s+or\s+", m.group(1))
+
+
+def answers(q, d):
+    """The grade in d, when its reply gives each of the question's measures an answer the question offers, else
+    None."""
+    j = parse(result(d))
+    return j if j and all(j.get(m["key"]) in offered(q, m["key"]) for m in q["measures"]) else None
+
+
 def stage_questions(stage):
     return [q for q in QUESTIONS if q["id"] in STAGES[stage]["questions"]]
 
@@ -198,14 +222,14 @@ def check(parallel):
                 for g in range(1, GRADES_PER_CHECK + 1):
                     d = os.path.join(RUNS, "check", q["id"], pair, f"{side}-g{g}")
                     put(d, grade_prompt(q, text, ctx))
-                    jobs.append((GRADER, d, ""))
+                    jobs.append((GRADER, d, "", q))
                     plan.append((q, pair, side, d))
     if call_all(jobs, parallel):
         sys.exit("check: a grade has no result, so the checks are not printed")
     print("\n| Question | Pair | Corrected: good answers | Accepted: good answers | Holds |\n|---|---|---|---|---|")
     seen = {}
     for q, pair, side, d in plan:
-        seen.setdefault((q["id"], pair), {}).setdefault(side, []).append(parse(result(d)).get(q["check"]["key"]))
+        seen.setdefault((q["id"], pair), {}).setdefault(side, []).append(answers(q, d)[q["check"]["key"]])
     for (qid, pair), s in seen.items():
         q = next(x for x in QUESTIONS if x["id"] == qid)
         good = next(m["good"] for m in q["measures"] if m["key"] == q["check"]["key"])
@@ -230,11 +254,11 @@ def run(stage, writers, arm_names, parallel, only=None):
                 for r in range(1, RUNS_PER_CELL + 1):
                     d = os.path.join(RUNS, "gen", case, TAG[w], f"{arm}-r{r}")
                     put(d, CASES[case]["prompt"], paths[w][arm])
-                    gen.append((w, d, paths[w][arm]))
+                    gen.append((w, d, paths[w][arm], None))
     print(f"{stage}: writing, {', '.join(TAG[w] for w in writers)}; arms {', '.join(arm_names)}")
     failed = call_all(gen, parallel)
     grades = []
-    for w, d, _ in gen:
+    for w, d, _, _ in gen:
         case = d.split(os.sep)[-3]
         text = result(d)
         if not text:
@@ -244,7 +268,7 @@ def run(stage, writers, arm_names, parallel, only=None):
                 continue
             g = os.path.join(d, "grade", q["id"])
             put(g, grade_prompt(q, text, CASES[case]))
-            grades.append((GRADER, g, ""))
+            grades.append((GRADER, g, "", q))
     print(f"{stage}: grading")
     failed += call_all(grades, parallel)
     if failed:
@@ -280,15 +304,14 @@ def rows(stage):
                     arm, r = run_dir.rsplit("-r", 1)
                     d = os.path.join(base, wt, run_dir)
                     g = os.path.join(d, "grade", q["id"])
-                    text, graded = result(d), result(g)
-                    if not text or not graded:
+                    text, j = result(d), answers(q, g)
+                    if not text or j is None:
                         missing.append(g if text else d)
                         continue
-                    j = parse(graded)
                     for m in q["measures"]:
                         out.append(dict(stage=stage, question=q["id"], case=case, writer=wt, arm=arm, run=int(r),
-                                        measure=m["name"], answer=j.get(m["key"]), good=j.get(m["key"]) == m["good"],
-                                        unknown=len(j.get("unknown_words") or []) if j else None,
+                                        measure=m["name"], answer=j[m["key"]], good=j[m["key"]] == m["good"],
+                                        unknown=len(j.get("unknown_words") or []),
                                         words=len(text.split()), ask_at=ask_at(text, j.get("ask_start"))))
     return out, missing
 
