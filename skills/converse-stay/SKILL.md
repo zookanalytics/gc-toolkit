@@ -143,20 +143,7 @@ own member: sign off with `--no-wait`, or a `--waiting-on` for only the
 dependencies you also sent, and promise the member. The conversation waits on
 its gate alone.
 
-The sign-off with `--stay` writes in this order:
-
-1. It appends `staying: <what was agreed>` to the conversation's notes, so a
-   restart anywhere in the call finds the stay.
-2. It writes everything an ending sign-off writes: the ruling's send, the
-   subject's headline and wait, the close brief and the validating closer's arm
-   where it arms one, and the gate answers. So the subject's record stands even
-   if this sitting never comes back.
-3. In place of the close, it keeps the gate you promised, or promises the work
-   its own call sent, then appends
-   `staying: <what was agreed> (waits on <the gate>)`, and leaves the
-   conversation open under this sitting.
-
-It refuses these stays, each before any write:
+The stay's call refuses these stays, each before any write:
 
 - **A call with nothing to come back for.** The call refuses when both of these
   hold:
@@ -210,10 +197,8 @@ lift that hold (`converse-hold`).
 
 The landing order does not read the city's own store, so nothing there
 resolves a gate, and the promise refuses. A stay there waits on the work
-itself: the stay's call makes the conversation wait on each `--waiting-on`
-bead that is no gate, and on the rework its `--rework` files, and the sitting
-comes back once that work closes. So the call needs a `--waiting-on` for the
-work, or `--rework`, which it refuses without.
+itself, and the sitting comes back once that work closes. Give the call a
+`--waiting-on` for the work, or `--rework`: it refuses a stay with neither.
 
 **A member of the subject**, such as the member an epic's ruling files under
 the epic, goes in `--waiting-on` like any other work there. bd refuses the

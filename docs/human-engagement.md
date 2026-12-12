@@ -815,28 +815,18 @@ ready work that did not land (`claims_errored`) are each `unreadable`, and so
 are a conversation that waits on open work with no `staying:` line, unless it
 is claimed and that work is a stay's open gate, and a bead a `staying:` line
 names that does not read: the entry exits 1, and the sitting neither drains
-nor closes. The hold writes its `holding:` line before it posts the framing,
-in one write guarded on the claim the entry took. The stay writes
-`staying: <what was agreed>` before anything else, and
-`staying: <what was agreed> (waits on <the gate>)` once all but the wait has
-landed, then the status. In the city's own store the second line names the
-work, and the edges onto that work come before the status. So the newest line
-is the act that began last, and a stay that stops anywhere reads as a stay,
-never as a hold that stands or a sitting that held nothing. A conversation
-keeps its edges onto the closed gates and the work of stays that returned, so
-an edge alone proves nothing: the entry reads a stay by what its newest line
-names, as waiting or returned only once each bead that line names has an edge
-or has closed. A return records its hold before it checks the work, which
-writes a newer `holding:` line, so a restart after it reads the hold, and
-`converse-continue` sends a return whose check is not finished back to finish
-it. A conversation handed back to the queue after such a hold starts its next
-sitting fresh. A stay that stopped short where the record cannot rebuild its
-call holds too. A stay run again on a visit leaves its conversation open over
-its gate, and a claim of an open conversation reads a `holding:` line as a
-fresh sitting's, so the sitting claims the conversation back before it records
-that hold. The sitting reads none of these lines itself.
-`assets/scripts/converse-entry.test.sh` runs each entry and each unreadable
-case.
+nor closes. The hold and the stay each write their line to the conversation's
+notes before the act it records, so the newest line names the act that began
+last, and a stay that stops anywhere reads as a stay, never as a hold that
+stands or a sitting that held nothing. `converse-hold` gives the hold's write,
+`converse-signoff.sh` makes the stay's writes (`--stay`), and
+`converse-entry.sh` reads them. A return records its hold before it checks the
+work, so a restart after it reads the hold, and `converse-continue` sends a
+return whose check is not finished back to finish it. A conversation handed
+back to the queue after such a hold starts its next sitting fresh. A stay that
+stopped short where the record cannot rebuild its call holds too. The sitting
+reads none of these lines itself. `assets/scripts/converse-entry.test.sh` runs
+each entry and each unreadable case.
 
 **The premise re-check.** The condition that justified a conversation, or a
 gate it replies to, routinely dies before the operator engages it. The sitting
@@ -1565,56 +1555,34 @@ conversation holds has landed.
 - **The stay's own call sends the work.** A ruling that sends the PR under
   discussion back goes out through `converse-signoff.sh --stay --rework`, as an
   ask on the PR's bead, and one that takes the subject's recommendation through
-  `--accept`, which dispatches the subject. Once that send and the waits the
-  call writes have landed, the call promises the work itself, so the verb's
-  check reads the ask and the headline's edges too.
+  `--accept`, which dispatches the subject. The call then promises the work
+  itself.
 - **The sitting sends the work.** New work, the subject the sitting slings, and
   another PR it sends back through the `prs` skill are sent before the
   sign-off. The sitting promises the work once the send is made, and then the
   stay's call finds the open gate and keeps it.
 
-The stay's call writes in this order: `staying: <what was agreed>` on the
-conversation's notes before anything else; everything an ending sign-off
-writes, with `--waiting-on` as the subject's wait alone; the gate, kept or
-filed; `staying: <what was agreed> (waits on <the gate>)`; and last, one write
-guarded on the holder and the status it read that leaves the conversation open
-under the sitting. A call that sends nothing, on a conversation that waits on
-no open gate, refuses before any write and names the promise's command, or
-says that the work is back when a gate the sitting filed has closed since. The
-sitting writes what was agreed as a list of items the return can check, in the
-work's brief or in the order of a send-back, and `--stay` takes one line that
-sums them up, which the entry prints as `AGREED`.
+`converse-signoff.sh` makes the stay's writes, and its header gives their
+order and the calls `--stay` refuses. The sitting writes what was agreed as a
+list of items the return can check, in the work's brief or in the order of a
+send-back, and `--stay` takes one line that sums them up, which the entry
+prints as `AGREED`.
 
 **The landing order resolves it.** Only the landing order resolves a stay's
 gate, where it decides an open PR at its head
 ([gctk-architecture.md](gctk-architecture.md), `gctk pr reconcile`). bd's gate
-check and Gas City's sweep pass a type of the pack's own over. The order reads
-the PR's own status: the label's rule over every condition the pr domain's
-evaluator lists, with what holds the PR set aside and the city's work ranked
-before an approval. What holds the PR is a hold set by hand, and a wait on a
-bead that only a person clears, such as a human gate or a conversation. So the
-own status reads `needs-review` once only an approval is left, and `merging`
-once an approval stands with nothing else left, which a PR the operator
-approved early reads in place of `needs-review`. At either one, for each open
-gate whose await id is the PR's bead, the order does this in order:
-
-1. It writes the PR's bead's `blocks` edge onto the conversation that waits on
-   the gate, when that conversation is open or in progress. That edge is the
-   hold a conversation keeps on a PR's merge, the one engage writes, and an
-   edge already there is a no-op.
-2. It resolves the gate, with a reason that names the work and what resolved
-   it: `<work>'s PR reads <status> in its own right at <head>`.
-3. It requests nothing else of that PR in that pass.
-
-It requests no merge of a PR while an open gate names its bead, and lists the
-store's open gates once more at its last read before a merge request, because a
-gate is no edge of the bead's. In every pass it resolves an open gate whose
-work has closed, with the reason `<work> closed`, and puts no hold anywhere. A
-gate that no open or in-progress conversation waits on, as after the operator
-ends the conversation, resolves at its condition and holds nothing. A read or a
-write that does not land leaves the gate open, and the next pass tries again.
-New work gets the hold only at step 1, because a `blocks` edge on work that is
-not built yet would stop the build, not only the merge.
+check and Gas City's sweep pass a type of the pack's own over. The gate
+resolves once the PR reads `needs-review` or `merging` in its own right, with
+what a person holds it by set aside (`prstatus.Own`): only the operator's
+approval is left, or an approval stands with nothing else left. As it resolves,
+the conversation's hold goes on the PR's merge, so the merge waits for the
+operator to settle the work with the sitting. No merge is requested while an
+open gate names the PR's bead. A gate whose work has closed resolves with no
+hold, and so does a gate that no open or in-progress conversation waits on, as
+after the operator ends the conversation. New work's PR takes the hold only as
+its gate resolves, because a `blocks` edge on work that is not built yet would
+stop the build, not only the merge. `services/gctk/pr/gates.go` makes the
+order's writes.
 
 **One hold, whose meaning moves with the stay.** The hold holds only the merge:
 the landing order keeps a review run off a PR only for an open human gate, and
@@ -1652,9 +1620,7 @@ approval given then merges nothing, because the gate is still open.
 - **The wake.** The gate's close makes the conversation ready work assigned to
   the sitting's alias, so Gas City wakes the same session on its session key,
   and `wake_mode = "resume"` keeps the thread. The prompt it delivers again
-  runs the entry, whose claim returns the conversation as a ready assignment,
-  and its newest `staying:` line, which names the closed gate, makes the entry
-  `returned`.
+  runs the entry, which reads `returned`.
 - **A sitting still up.** The idle sleep also skips a session whose assigned
   work is ready, and the wake reaches only a session that sleeps. So a sitting
   still up when its gate closes, before `sleep_after_idle` runs out or with a
@@ -1666,9 +1632,8 @@ approval given then merges nothing, because the gate is still open.
   waiting leaves no close to wake the sitting or send the notice, so the stay
   ends by running the entry, which then reads `returned`.
 - **A visit before then.** An attach wakes the sitting with its thread and
-  changes nothing: the claim answers `drain`, the entry finds the conversation
-  open with its gate open and answers `waiting`, which keeps the sitting, and
-  it sleeps again once the tab detaches. `gc-helm engage` attaches an asleep
+  changes nothing: the entry answers `waiting`, which keeps the sitting, and it
+  sleeps again once the tab detaches. `gc-helm engage` attaches an asleep
   sitting at once. Gas City cancels a session's own waits as it starts it, and
   a staying sitting has none: the return waits in the store, on the
   conversation's edge onto its gate. A ruling made on a visit that adds to the
@@ -1744,18 +1709,12 @@ it brings one back.
 
 **Every round.** Each round the operator rules is a stay of its own, and each
 gate closes once, so each stay brings the sitting back once. A send-back after
-a return is an ask, and the ask comes before the gate: the stay's call files
-it with `--rework` and then promises the PR, and for another PR, such as new
-work's, the sitting files the ask through the `prs` skill and promises the PR
-before it stays. So the PR reads `working` in its own right when the gate is
-filed, and the hold from the return stays on, so an approval given in an
-earlier round merges nothing. The PR reads `needs-review` again whether or not
-the review run pushes. A run that pushes a fix returns the PR to draft, and the
-landing order marks the new head ready once its review has passed. A run that
-declines, defers or answers the ask closes it as a no-op and pushes nothing,
-so the gate resolves at the head the PR was ready at, once the run has let go
-of the bead. A round the city starts by itself keeps the PR `working` until
-the head it leaves has passed its review and its checks.
+a return is an ask, and the ask comes before the gate, so the PR reads
+`working` in its own right when the gate is filed. The hold from the return
+stays on, so an approval given in an earlier round merges nothing. The gate
+resolves once the city has finished with the PR again, whether or not the
+review run pushes. A round the city starts by itself keeps the PR `working`
+until the head it leaves has passed its review and its checks.
 
 **Settling and ending.** On the operator's ruling that settles the returned
 work, the sitting ends the conversation with its sign-off, which releases the
@@ -1796,26 +1755,20 @@ files another, and the stray one resolves at its condition with no hold.
 so a sitting stays only for work in its conversation's own store, and ends at
 the hand-off otherwise.
 
-**The city's own store.** The landing order is a rig-scoped order
-(`scope = "rig"` in `orders/pr-reconcile.toml`), so it reads each rig's store
-and never the city's own, and nothing there would resolve a gate. There the
-promise refuses, the sign-off files no gate, and a stay waits on its work
-itself. The stay's call makes the conversation wait on that work through bd's
-`blocks` edge, one onto each `--waiting-on` bead that is no gate and one onto
-the rework `--rework` files, and the sitting comes back once that work closes,
-which for new work that opens its own PR is after the merge. A member of the
-subject, as an epic's own decomposition is, is the conversation's wait alone:
-bd refuses a `blocks` edge from a bead onto its own descendant (beads
-`CheckBlockingHierarchyInTx`), so the subject's headline leaves the member out,
-and no closer is armed on it, since the epic's members carry its close. The
-sign-off refuses before any write a stay on the subject itself, because the
-conversation tracks the subject and bd keeps one edge from a bead onto another,
-and a stay for the PR whose merge the conversation holds, or for work that
-waits on that PR, itself or through other beads, since that PR's anchor already
-waits on the conversation and neither could close. bd would refuse that
-stay's edge as a cycle, so the sign-off walks the edges bd's cycle check walks,
-blocks, conditional-blocks and parent-child, and refuses the stay until the
-sitting lifts the hold.
+**The city's own store.** The landing order reads the rigs' stores and never
+the city's own (`orders/pr-reconcile.toml`), so nothing there would resolve a
+gate. There the promise refuses, the sign-off files no gate, and a stay waits
+on its work itself, through the conversation's `blocks` edge onto that work
+(`converse-signoff.sh`, `--stay`). The sitting comes back once that work
+closes, which for new work that opens its own PR is after the merge. A member
+of the subject, as an epic's own decomposition is, is the conversation's wait
+alone, because bd refuses a `blocks` edge from a bead onto its own descendant
+(beads `CheckBlockingHierarchyInTx`). The sign-off refuses a stay on the
+subject itself, because the conversation tracks the subject and bd keeps one
+edge from a bead onto another. It refuses a stay for the PR whose merge the
+conversation holds, or for work that waits on that PR, until the sitting lifts
+that hold, because that PR's anchor already waits on the conversation and
+neither could close.
 
 ## A po sitting
 
