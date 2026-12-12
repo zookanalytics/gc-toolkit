@@ -264,9 +264,18 @@ func scheduled(h waits.Holds, worked bool, routedTo, assignee string, labels []s
 
 // ForProductOwner reports whether labels hold a bead for the Product Owner's
 // placement: hold:mayor, in every spelling Gas City reads as that hold. Such a
-// bead waits in the Product Owner's queue, so a reader that lists that queue
-// reads the label as the order does.
+// bead is the Product Owner's, in its queue or set aside ([SetAside]), so a
+// reader of either reads the label as the order does.
 func ForProductOwner(labels []string) bool { return gascity.HasHold(labels, gascity.HoldMayor) }
+
+// SetAside reports whether a bead held for the Product Owner's placement
+// ([ForProductOwner]) is one it set aside: its status is bd's deferred, which
+// bd defer writes and which bd lifts on the date the deferral names, or bd
+// undefer lifts. Such a bead is out of the Product Owner's queue until it
+// comes back (docs/steering.md, "The queue the po works").
+func SetAside(status string, labels []string) bool {
+	return ForProductOwner(labels) && strings.EqualFold(strings.TrimSpace(status), "deferred")
+}
 
 // canGo reports whether a status lets a bead go now: open, which bd's ready
 // set admits, or a claim (in_progress, hooked), which is work going already.

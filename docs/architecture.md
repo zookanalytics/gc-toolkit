@@ -337,8 +337,10 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
     session of the rig the operator opens for a sitting, which starts fresh
     each time ([human-engagement.md](human-engagement.md#a-po-sitting)). Its
     backlog refinement works the rig's queue of new work no epic holds, and its
-    portfolio sync works the rig's epics, their parks and their priorities. It owns the queue's writes, and each placement,
-    park and priority move the operator agrees to in a sitting. Here the po
+    portfolio sync works the rig's epics, their parks and their priorities, and
+    brings back the ideas set aside that it would now place or close. It owns
+    the queue's writes, and each placement, set-aside, park and priority move
+    the operator agrees to in a sitting. Here the po
     works the platform's coordination hold, `hold:mayor`: Gas City's dispatcher
     reads only its two fixed hold values, whose names are not roles.
   - **Mechanik**, the operator's standing conversation, owns how the city works
@@ -354,7 +356,7 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
     authorized, the owner's record for an owned matter, and a conversation
     about the missing home for a matter no role owns. It owns no matter past
     its handoff. It implements nothing, places nothing and sets no priority,
-    and the queue `hold:mayor` holds stays the po's. No escalation or fallback
+    and what `hold:mayor` holds stays the po's. No escalation or fallback
     of the city's names it, so the mail still goes to `human`.
   - **A converse sitting** holds one bead's conversation, below. The patrols,
     the pools and the refinery keep what they own.
@@ -437,8 +439,8 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   with the operator. The write verbs are gctk commands, which skills,
   prompts and the board's write routes call. Accept clears a first reaction's
   recommendation gate and nothing else, under the bead's acceptance lock. The
-  po's backlog refinement works the queue, every bead `hold:mayor` holds in any
-  spelling ([steering.md](steering.md#the-queue-the-po-works)). Everything
+  po's backlog refinement works the queue
+  ([steering.md](steering.md#the-queue-the-po-works)). Everything
   works without the board: it spends no state, so it can never be wrong for
   longer than one render.
 

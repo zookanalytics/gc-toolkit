@@ -166,7 +166,7 @@ has "$LOG" "town list" "the town store is searched too"
 hasnt "$LOG" "gc.routed_to=gc-toolkit.repo" "an agent whose name only ends in po is not the po"
 has "$(cat "$TMP/gc.log")" "mail inbox gc-toolkit.po --json" "the mailbox is read at the po's address"
 has "$(cat "$TMP/gc.log")" "session list --template gc-toolkit.po --json" "the seat's sessions are read by its template"
-has "$(cat "$TMP/gc.log")" "beads list --format=json" "the queue is read the way the po reads it"
+has "$(cat "$TMP/gc.log")" "beads list --format=json" "every held bead is read in one listing of every store, set aside or not"
 hasnt "$(cat "$TMP/gc.log")" "beads list --label" "…with no exact-label filter, which would miss another spelling of the hold"
 
 # --- 2. a bead routed to the po ---------------------------------------------

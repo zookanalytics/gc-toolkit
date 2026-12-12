@@ -3,11 +3,12 @@
 # docs/component-model.md).
 #
 # The po (agents/po) is the operator's prioritization partner, one for each
-# rig, and it owns little. What a rig's po receives is the queue of new work no
-# epic holds in its rig's store, the beads carrying Gas City's hold:mayor label
-# in any spelling Gas City reads as the hold, which a sitting reads from `gc
-# beads list`. The check judges every rig's queue and every rig's po alike, so
-# the city's queue is the queues of its rigs. Nothing at a writer keeps
+# rig, and it owns little. What a rig's po receives is the new work no epic
+# holds in its rig's store, the beads carrying Gas City's hold:mayor label in
+# any spelling Gas City reads as the hold: its queue, and the beads it set aside
+# (docs/steering.md, "The queue the po works"). This check calls them all the
+# queue. It judges every rig's queue and every rig's po alike, so the city's
+# queue is the queues of its rigs. Nothing at a writer keeps
 # anything else away from it: an assignment, a mail and `gc sling <po> --on
 # <formula>` each reach the seat whatever its config says, and any writer can
 # set a label. So this check observes the invariant after the fact, one check
@@ -62,11 +63,12 @@
 # "_cache_age_s": n} through the supervisor API, and the check takes both. The
 # queue is each open bead of that listing on which
 # dispatch_hold_spellings("hold:mayor") finds a spelling, trimmed and in any
-# case, as Gas City's hold reads it. `gc beads list --label` matches a label's
-# exact text, so it would leave out a bead a person labeled `Hold:Mayor`, which
-# Gas City holds all the same. A queued bead lives in the rig store its id's
-# prefix names. A suspended rig's store is not read, because querying it would
-# auto-start an orphan Dolt server.
+# case, as Gas City's hold reads it. The listing reads bd's deferred status as
+# open, so a bead the po set aside is judged with the rest. `gc beads list
+# --label` matches a label's exact text, so it would leave out a bead a person
+# labeled `Hold:Mayor`, which Gas City holds all the same. A queued bead lives
+# in the rig store its id's prefix names. A suspended rig's store is not read,
+# because querying it would auto-start an orphan Dolt server.
 #
 # The rig map, the agent list and the queue are read at once, and the po's
 # mailbox and sessions once the agent list names it. Each store is then

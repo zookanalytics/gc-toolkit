@@ -321,8 +321,8 @@ func (bt *built) isWork(id string) bool {
 
 // forProductOwner reports whether a row is work held for the Product Owner: an
 // open piece of work that carries hold:mayor. The Unprioritized page alone
-// lists it, so no view lists it and no count counts it, though the work behind
-// it waits on it all the same.
+// lists it, unless the Product Owner set it aside, so no view lists it and no
+// count counts it, though the work behind it waits on it all the same.
 func (bt *built) forProductOwner(id string) bool { return bt.ix.g.reading.ForProductOwner(id) }
 
 // place lists the rig's open work in the Work queue's order once, the order
@@ -505,8 +505,8 @@ func (bt *built) parked(id string) bool {
 	return false
 }
 
-// onDesk reports whether a bead is the Unprioritized page's: an open bead that
-// carries hold:mayor.
+// onDesk reports whether a bead is on the Product Owner's desk: an open bead
+// that carries hold:mayor, in its queue or set aside.
 func (bt *built) onDesk(id string) bool {
 	b, ok := bt.ix.beads[id]
 	return ok && isOpen(b) && carriesHoldMayor(b)
@@ -747,13 +747,17 @@ func (bt *built) needsYouPage() NeedsYou {
 // carriesHoldMayor reports whether a bead carries hold:mayor, the label that
 // puts it on the Product Owner's desk, in every spelling the work queue's order
 // reads it in (queue.ForProductOwner), so a bead that hold keeps out of the
-// ready work nothing sends is on the Unprioritized page.
+// ready work nothing sends is on the Unprioritized page unless the Product
+// Owner set it aside.
 func carriesHoldMayor(b bead) bool { return queue.ForProductOwner(b.Labels) }
 
+// unprioritizedPage lists the Product Owner's queue: each open bead that
+// carries hold:mayor, less each one it set aside (queue.SetAside), which waits
+// for its date or the Product Owner's portfolio sync and so is on no page.
 func (bt *built) unprioritizedPage() []PriorityGroup {
 	by := map[int][]string{}
 	for _, id := range bt.ix.rows {
-		if b := bt.ix.beads[id]; isOpen(b) && carriesHoldMayor(b) {
+		if b := bt.ix.beads[id]; isOpen(b) && carriesHoldMayor(b) && !queue.SetAside(b.Status, b.Labels) {
 			by[b.Priority] = append(by[b.Priority], id)
 		}
 	}
