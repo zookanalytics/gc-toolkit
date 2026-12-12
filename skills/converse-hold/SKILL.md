@@ -27,7 +27,6 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 NEED="<the one decision or input needed, at most 130 characters>"
 "$GCTK" bead note "$CONVERSATION" "holding: $NEED" \
-  && "$GCTK" bead note "$SUBJECT" "Conversation $CONVERSATION holding: $NEED" \
   && echo "the hold is recorded"
 ```
 

@@ -115,6 +115,9 @@ Read the rest only where their question, and later their decision, is about
 it:
 
 - another conversation's record, with `gc bd show <conversation>`;
+- the subject's comment thread, the account of the work done on it, which you
+  read when the question is how that work went, with
+  `gc bd comments "$SUBJECT"`;
 - a PR's summary, which you read first for a question about the PR, with
   `pr summary` in place of `pr status` in the PR's status block above, and its
   diff, with `gh pr diff <PR>`;

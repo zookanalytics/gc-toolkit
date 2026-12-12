@@ -30,10 +30,8 @@ The sign-off with `--stay` writes in this order:
 
 1. It appends `staying: <what was agreed>` to the conversation's notes, so a
    restart anywhere in the call finds the stay.
-2. It writes everything an ending sign-off writes: the subject's headline and
-   wait, the close brief and the validating closer's arm where it arms one,
-   and the gate answers. So the subject's record stands even if this sitting
-   never comes back.
+2. It writes everything an ending sign-off writes, so the subject's record
+   stands even if this sitting never comes back.
 3. In place of the close, it appends
    `staying: <what was agreed> (waits on <the work>)`, makes the conversation
    wait on that work, and leaves the conversation open under this sitting.
@@ -209,10 +207,11 @@ Start where the return stands:
    `AGREED` is its one-line summary. The subject's notes and the resolve
    reasons of the gates the conversation answered hold the rest.
 3. **Tell the operator where it matches and where it departs**, in plain words,
-   on the work's PR and in a hand-back. Post on the PR through `pr-post.sh`, as
-   the `prs` skill gives the call. A departure is something the operator needs
-   to know, never a verdict. A departure they want changed is new work
-   (`converse-settle`, Send the work).
+   on the work's PR and in a hand-back, and record the comparison in the
+   subject's comment thread (`gc bd comment "$SUBJECT" --file <its file>`). Post
+   on the PR through `pr-post.sh`, as the `prs` skill gives the call. A
+   departure is something the operator needs to know, never a verdict. A
+   departure they want changed is new work (`converse-settle`, Send the work).
 4. **Then sign off, or hold.** Sign off with the stay's call less `--stay`,
    with `--no-wait` in place of its waits and brief, and with `--no-rework` in
    place of a `--rework`, whose child has landed. Leave out the `--pr-anchor`

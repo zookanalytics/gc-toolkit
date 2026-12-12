@@ -849,8 +849,8 @@ the message's lists.
 **The hold** is the operator owing an answer later. The sitting keeps its task
 claimed and the session stays, because the converse templates keep
 `idle_timeout = "0"`. Before it posts its framing, the hold appends the
-`holding:` line to the conversation's notes and the same line to the subject's,
-and writes what the operator owes as the subject's headline,
+`holding:` line to the conversation's notes, and writes what the operator owes
+as the subject's headline,
 `holding — <the one decision needed>`. The headline names the gate that holds
 the subject with `--waiting-on`, or says `--no-wait` when nothing holds it but
 the conversation, so the headline is never a hold on prose. On an open PR's
@@ -905,29 +905,11 @@ line. That answer stands, and the resolver reports it instead of claiming its
 own.
 
 **The sign-off** is `assets/scripts/converse-signoff.sh`, which writes the
-durable trace in one order every time:
-
-1. what a ruling does to an open PR it reaches, the subject, the PR whose
-   merge the conversation holds or a PR that a gate it answers releases: its
-   rework, through `converse-rework.sh`, as an ask sourced by the
-   conversation, which holds the PR's merge until the review run that answers
-   it records its result, so a ruling that changes what the PR's branch must
-   contain becomes work on that branch; or its retirement, through
-   `pr-dispose.sh`, which records the disposition and closes the PR;
-2. the subject's headline;
-3. `ruled: <the ruling>` on each open gate the conversation replies to that the
-   ruling answers, each read back, with an earlier answer reported;
-4. the subject's recommendation, when the ruling takes it (`--accept`): the
-   recommendation's gate, which step 3 leaves, is answered by Accept's writer
-   (below), which sends the formula once;
-5. the conversation's close, whose reason is the headline the sitting settled
-   on;
-6. the comment that shows the visit on the subject's PR, drawn again from the
-   conversation.
-
-As it goes, it records the rework or the retirement, the ruling once the gates
-carry it, and the recommendation taken on the conversation, each a comment in
-plain words, which that comment lists as the visit's actions.
+durable trace in one order every time, and its header names each write. As it
+goes, it records the rework or the retirement, the ruling once the gates carry
+it, and the recommendation taken on the conversation, each a comment in plain
+words, which the comment it draws on the subject's PR lists as the visit's
+actions.
 
 A ruling that leaves the subject waiting on work the sitting sent also gets the
 subject checked once that work lands. Right after the headline, whose
