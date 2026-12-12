@@ -9,8 +9,8 @@
 # releases skip them (each keys on a holder), and with no route no pool is ever
 # offered them, so the molecule advances no further and its
 # workflow-finalize waits forever under the control-dispatcher. Nothing else
-# fires on it: I8 is scoped to CLOSED roots, I11 to CLAIMED or ROUTED steps, and
-# every recovery pass needs either an owner or a route this one has neither of.
+# fires on it: every recovery pass needs either an owner or a route, and this one
+# has neither.
 #
 # A root is reported STRANDED only when all four hold, because each of the four
 # is a distinct healthy shape this must not report:
@@ -41,9 +41,9 @@
 #                recovery fix stamps to re-offer a strand, so a stamped molecule
 #                reads as reachable here and drops out.
 #
-# Held on purpose is a note, not a finding: a non-empty gc.takeaway or
-# hold_reason on the root or any member is an operator parking it, and the
-# resting state it names is `status=blocked`, which `bd ready` never offers.
+# Held on purpose is a note, not a finding: a non-empty hold_reason on the root
+# or any member is an operator parking it, and the resting state it names is
+# `status=blocked`, which `bd ready` never offers.
 #
 # Fail-safe toward silence. Every unestablished fact reports nothing rather than
 # guessing, because each input misread turns a healthy molecule into a false
@@ -51,6 +51,10 @@
 # frontier makes it look unclaimable, and an unread run or work bead cannot prove
 # the work unlanded. The roster read declines the whole run; a per-store or per-candidate
 # read that fails warns and leaves that store or candidate unjudged.
+#
+# Each loop and split reads its input through a pipe, never a `<<<`
+# here-string, because a here-string bash cannot stage in a temp file reads as
+# no rows (docs/review-correctness.md, Loop input).
 #
 # Read-only. Exit 0=OK 1=Warning 2=Error. stdout: message, then "  - detail"
 # lines. Probes bounded; an UNREADABLE probe warns (1), never passes.
@@ -64,8 +68,7 @@ SEP=$'\037'
 # What a hold looks like, spliced into the root and member reads so the two
 # cannot drift. `$m` is the bead's own metadata; an EMPTY value is a hold that
 # was CLEARED, which is the state a released bead is left in.
-HELD='((($m["gc.takeaway"] // "") | tostring) != "")
-      or ((($m["hold_reason"] // "") | tostring) != "")'
+HELD='((($m["hold_reason"] // "") | tostring) != "")'
 
 errors=(); warnings=(); notes=()
 declare -A held_count=() held_age=()
@@ -162,9 +165,9 @@ fi
 declare -A LIVE=()
 while IFS= read -r ident; do
     [ -n "$ident" ] && LIVE["$ident"]=1
-done <<< "$(printf '%s' "$sessions" | jq -r '.[] | select(((.state // "") | tostring) == "active")
+done < <(printf '%s' "$sessions" | jq -r '.[] | select(((.state // "") | tostring) == "active")
     | [.id, .session_name, .alias] | map(select((. // "") != "")) | .[]
-    | tostring | gsub("[[:cntrl:]]"; " ")' 2>/dev/null)"
+    | tostring | gsub("[[:cntrl:]]"; " ")' 2>/dev/null)
 
 # rig-map.sh prints the map when the listing reads and only its reason when it
 # does not, so one capture holds whichever came back.
@@ -246,7 +249,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
     declare -A READY=()
     while IFS= read -r rid; do
         [ -n "$rid" ] && READY["$rid"]=1
-    done <<< "$(printf '%s' "$ready_raw" | scrub | jq -r '.[]? | (.id // empty) | tostring | gsub("[[:cntrl:]]"; " ")' 2>/dev/null)"
+    done < <(printf '%s' "$ready_raw" | scrub | jq -r '.[]? | (.id // empty) | tostring | gsub("[[:cntrl:]]"; " ")' 2>/dev/null)
 
     # Group the members under their root.
     declare -A MEMBERS=() MASSIGNEE=() MSID=() MSNAME=() MROUTED=() MEXEC=() MKIND=() MUPD=() MHELD=()
@@ -255,7 +258,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
         MEMBERS["$root"]="${MEMBERS[$root]:-} $id"
         MASSIGNEE["$id"]="$as"; MSID["$id"]="$sid"; MSNAME["$id"]="$sname"
         MROUTED["$id"]="$routed"; MEXEC["$id"]="$erouted"; MKIND["$id"]="$kind"; MUPD["$id"]="$upd"; MHELD["$id"]="$held"
-    done <<< "$step_rows"
+    done < <(printf '%s\n' "$step_rows")
 
     # Candidates that clear the in-memory gates, carried into the probe phase.
     survivors=()
@@ -317,7 +320,7 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
         survivors+=("$root")
         S_LT["$root"]="$lt"; S_FRONTIER["$root"]="${frontier% }"
         S_SNAME["$root"]="$sname"; S_FORMULA["$root"]="$formula"
-    done <<< "$root_rows"
+    done < <(printf '%s\n' "$root_rows")
 
     if [ "${#survivors[@]}" -ne 0 ]; then
         # Landed check: the bead each survivor's run works (run-lib.sh), whose
@@ -341,9 +344,9 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
             else
                 while IFS="$SEP" read -r bid bstatus; do
                     [ -n "$bid" ] && BSTATUS["$bid"]="$bstatus"
-                done <<< "$(printf '%s' "$bead_raw" | scrub | jq -r '.[]? | select(type == "object")
+                done < <(printf '%s' "$bead_raw" | scrub | jq -r '.[]? | select(type == "object")
                     | [ (((.id // "") | tostring) | gsub("[[:cntrl:]]"; " ")),
-                        (((.status // "") | tostring) | gsub("[[:cntrl:]]"; " ")) ] | join("\u001f")' 2>/dev/null)"
+                        (((.status // "") | tostring) | gsub("[[:cntrl:]]"; " ")) ] | join("\u001f")' 2>/dev/null)
             fi
         fi
 
@@ -366,12 +369,12 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
                 warnings+=("$label root $root: its closed steps could not be read, so 'started' and full silence are unproven — NOT judged")
                 continue
             fi
-            read -r closed_count closed_lt <<< "$(printf '%s' "$closed_raw" | scrub | jq -r '
+            read -r closed_count closed_lt < <(printf '%s' "$closed_raw" | scrub | jq -r '
                 def ep: (try ((tostring) | sub("\\.[0-9]+"; "") | fromdateiso8601) catch null);
                 [ .[]? | select(type == "object") ] as $c
                 | [ ($c | length),
                     ([ $c[] | ((.updated_at // .created_at // "") | ep) // 0 ] | max // 0) ]
-                | join(" ")' 2>/dev/null)"
+                | join(" ")' 2>/dev/null)
             case "$closed_count" in *[!0-9]*|"") closed_count=0 ;; esac
             case "$closed_lt" in *[!0-9]*|"") closed_lt=0 ;; esac
 
@@ -389,13 +392,13 @@ while IFS="$SEP" read -r rig_name rig_path suspended; do
 
     unset -v READY MEMBERS MASSIGNEE MSID MSNAME MROUTED MEXEC MKIND MUPD MHELD
     unset -v S_LT S_FRONTIER S_SNAME S_FORMULA
-done <<< "$scopes"
+done < <(printf '%s\n' "$scopes")
 
 if [ "${#held_count[@]}" -ne 0 ]; then
     while IFS= read -r hlabel; do
         [ -n "$hlabel" ] || continue
-        notes+=("$hlabel: ${held_count[$hlabel]} started, session-less molecule(s) held on purpose — gc.takeaway or hold_reason on the root or a member — silent up to ${held_age[$hlabel]}m; reported, not judged")
-    done <<< "$(printf '%s\n' "${!held_count[@]}" | LC_ALL=C sort)"
+        notes+=("$hlabel: ${held_count[$hlabel]} started, session-less molecule(s) held on purpose — hold_reason on the root or a member — silent up to ${held_age[$hlabel]}m; reported, not judged")
+    done < <(printf '%s\n' "${!held_count[@]}" | LC_ALL=C sort)
 fi
 
 if budget_spent; then

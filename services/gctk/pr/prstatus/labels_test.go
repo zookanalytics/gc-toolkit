@@ -1,43 +1,25 @@
 package prstatus
 
 import (
-	"os"
 	"regexp"
 	"slices"
-	"strings"
 	"testing"
 )
 
-// The labels' names are spelled twice, here and in their one writer, so the
-// test reads the writer's own spelling: its two prefixes and the values it
-// names under each.
-func TestLabelNamesAreTheWritersNames(t *testing.T) {
-	raw, err := os.ReadFile("../../../../assets/scripts/pr-status-label.sh")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := string(raw)
-	assigned := func(name string) string {
-		t.Helper()
-		m := regexp.MustCompile(`(?m)^` + name + `="([^"]*)"`).FindStringSubmatch(src)
-		if m == nil {
-			t.Fatalf("pr-status-label.sh assigns no %s", name)
+// Each label the writer names is one IsLabel keeps, with a colour of six hex
+// digits and a description within GitHub's 100 characters, as GitHub holds a
+// label.
+func TestTheDefinedLabelsAreOnesGitHubHolds(t *testing.T) {
+	sixHex := regexp.MustCompile(`^[0-9A-Fa-f]{6}$`)
+	for _, l := range Defined() {
+		if !IsLabel(l.Name) {
+			t.Errorf("IsLabel(%q) = false for a label the writer names", l.Name)
 		}
-		return m[1]
-	}
-	var want []string
-	for _, family := range [][2]string{{"LABEL_PREFIX", "STATUS_VALUES"}, {"HELD_PREFIX", "HELD_VALUES"}} {
-		prefix := assigned(family[0])
-		for _, v := range strings.Fields(assigned(family[1])) {
-			want = append(want, prefix+v)
+		if !sixHex.MatchString(l.Color) {
+			t.Errorf("%q is coloured %q, which is not six hex digits", l.Name, l.Color)
 		}
-	}
-	if got := LabelNames(); !slices.Equal(got, want) {
-		t.Fatalf("LabelNames() = %q, the writer names %q", got, want)
-	}
-	for _, name := range want {
-		if !IsLabel(name) {
-			t.Errorf("IsLabel(%q) = false for a label the writer names", name)
+		if l.Description == "" || len(l.Description) > 100 {
+			t.Errorf("%q is described as %q, which GitHub does not hold", l.Name, l.Description)
 		}
 	}
 }

@@ -12,5 +12,5 @@ wake_mode = "fresh"
 # singleton.
 work_dir = ".gc/worktrees/{{.Rig}}/witness"
 pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
-nudge = "Run gc prime, then read your mail"
+nudge = "Read your mail"
 idle_timeout = "2h"

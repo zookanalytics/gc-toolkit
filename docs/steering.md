@@ -25,8 +25,8 @@ how a bead is placed. How
 the operator decides when work runs: the steering moves, the state each move
 writes, what that state holds and what it leaves running, and how each move is
 released. The order work queues in: how a bead's priority is derived, where it
-is written, and the writers that keep it there, the creators of PR-finishing
-work among them.
+is written, and the writers that keep it there, the landing order's settle of
+a review run among them.
 
 **Boundaries.** The design that decides how work is steered by epic, with the
 alternatives it rejected and the units that build it, is
@@ -88,8 +88,9 @@ Each writer that files or disposes new work follows the rule.
   finding, because its card is the triage that backlog refinement reads. Its
   actionable exit routes a member, PR-finishing work, a failure's tracker or a
   confirmed emergency. It releases any other bead with no route, then holds it
-  with `gc bd update <bead> --add-label hold:mayor --append-notes "<why>"`. The
-  blocked exit's `--then-route` arms a dispatch only for a bead the rule admits.
+  through the write `gctk bead hold-for-placement` makes (`hold.Write` in
+  `services/gctk/hold`), the label with a note that says why. The blocked
+  exit's `--then-route` arms a dispatch only for a bead the rule admits.
   Any other bead it holds, and arms nothing, while its wait still lands as a
   `blocks` edge. The close exit keeps its validating closer, because a close
   shrinks the queue, whether it slings the closer now or arms it for when the
@@ -117,18 +118,28 @@ Each writer that files or disposes new work follows the rule.
   waits on closes, whether or not the rule admits it, because a close shrinks
   the queue.
 - **The po**, in a sitting and only once the operator agrees, holds a bead with
-  `gc bd update <bead> --add-label hold:mayor --append-notes "<the operator's reason>"`.
+  the Hold lever of its prompt (`agents/po/prompt.template.md`).
 
 The witness and the distiller write the label in the create, which is the
-bead's own record of it. The first reaction and the po add it to a bead that
-exists with `--add-label`, in the update whose note says why. bd removes no
-label an update does not name (`ApplyLabelPatch` in
-`internal/storage/issueops/aggregate.go`, gastownhall/beads), so a hold another
-writer put on the bead, such as `hold:external`, stays beside `hold:mayor`.
-Gas City's hold conventions set a hold with `set-state`, whose event bead
-records the reason, but set-state swaps the first `hold:` label the bead
-carries, in label order, for the one it sets (`findStateLabel` in
-`cmd/bd/state.go`), so it would remove that hold.
+bead's own record of it. A bead that exists is held through `gctk bead
+hold-for-placement`, which the po's lever runs, and through its write, which the
+first reaction's exit makes: the label added with `--add-label`, in the update
+whose note says why. bd removes no label an update does not name
+(`ApplyLabelPatch` in `internal/storage/issueops/aggregate.go`,
+gastownhall/beads), so a hold another writer put on the bead, such as
+`hold:external`, stays beside `hold:mayor`. Gas City's hold conventions set a
+hold with `set-state`, whose event bead records the reason, but set-state swaps
+the first `hold:` label the bead carries, in label order, for the one it sets
+(`findStateLabel` in `cmd/bd/state.go`), so it would remove that hold.
+
+A bead that exists can carry an arm from an earlier dispatch, a route or an
+assignee, and each would still send it once its hold is lifted. The verb removes
+them in the hold's own write, under the bead's dispatch lock, and refuses a bead
+it cannot hold without undoing work or a wait, such as one armed for its
+validating closer (`gctk bead hold-for-placement --help`). The first reaction's
+release removes them before its exit writes the hold. The held bead then
+carries nothing that sends it, and its placement decides how it is sent
+([Placing a bead](#placing-a-bead)).
 
 The first reaction writes the hold last, after the release, because the check a
 re-offered reaction runs first refuses a held bead. A worker cut off before that
@@ -195,26 +206,59 @@ trimmed and in any case, as Gas City's own `HasDispatchHold` does. Its readers:
   or named to the sling directly;
 - the deferred-dispatch pass slings no armed bead while it is held, because a
   sling reads no hold, and its dry run (`gctk bead start-armed --dry-run`)
-  names the label that holds the arm, so `doctor/check-armed-dispatch-owed`
-  owes that arm no dispatch;
+  names the label that holds the arm;
 - `gctk bead place` refuses a bead that `hold:external` also holds, because a
   placement lifts only `hold:mayor`.
 
 ## Placing a bead
 
-For each bead in the queue, the sitting does one of three things. The po
-applies each once the operator agrees to it, and the operator can apply one
-directly.
+The sitting reads the queue by outcome before it rules on any bead. It groups
+the beads that serve one outcome and names, for each group, the open epic whose
+hypothesis covers it. Then it does one of these things with each bead, so that
+the work it rules on leaves the queue placed, waiting on what releases it, or
+closed. The po applies each once the operator agrees to it, and the operator
+can apply one directly.
 
 - **Place it under an epic.** Its parent is the epic's open Delivery whose aim
   covers it, which `gc bd list --parent <epic> -t epic --limit 0` lists, and
   otherwise the epic itself ([epics.md](epics.md#deliveries-and-epic-checkpoints)):
   `gctk bead place <bead> --under <delivery-or-epic>`. A park on the Delivery
-  or the epic holds it from then on, through bd's parent-child cascade.
+  or the epic holds it from then on, through bd's parent-child cascade. The
+  epic can be one the sitting graduates from a theme, a group of beads whose
+  outcome no open epic's hypothesis covers. The po proposes an epic for that
+  outcome. On the operator's agreement, the po files it
+  ([epics.md](epics.md#the-contract-an-epic-carries)). When the ruling says its
+  push waits, the po parks it. Only then does the po place the beads under it.
+  A placement sends at once a bead that nothing holds.
 - **Place it on its own**, with no parent, at its own priority:
-  `gctk bead place <bead> --standalone`.
-- **Close it**, when the work is not wanted. Nothing reads the label on a closed
-  bead.
+  `gctk bead place <bead> --standalone`. It is for an emergency that cannot
+  wait for an epic, such as the host going down. It is also for work the
+  operator names to run on its own.
+- **Make it wait on a bead**, when it cannot start until another bead lands. It
+  also waits when that bead's landing may end its job. The waits skill writes
+  the wait, a `blocks` edge onto that bead within one store. Work that goes on
+  once that bead lands is then placed. `place` arms it while the edge holds it.
+  Work whose job may end there is armed to its validating closer, and its hold
+  is lifted. The closer checks it once that bead closes. A bead can also wait
+  on the operator, when it cannot go until they answer or act. Such a bead was
+  ruled on already. It waits on a human gate that says what they owe, which
+  the waits skill files too. It is then placed as any other bead. `place` arms
+  it while the gate holds it and lifts its hold, so it leaves the queue for the
+  operator's board. It starts once the operator clears the gate.
+- **Close it**, when the work is not wanted. Work that waits on nothing closes
+  too, when each of these holds:
+  - it is not worth an epic's time;
+  - something would file it again if it mattered, such as the check, the
+    patrol or the failing run that found a defect, run again.
+
+  The po names what would file it again. Work closed that way is filed again
+  when it bites. Nothing reads the label on a closed bead. Work is not closed
+  for want of a release when both of these hold:
+  - it serves the rig's goals;
+  - nothing would file it again, as for an idea or a defect a person reported
+    by hand.
+
+  Such work stays held, with a note of the question that would decide it.
 
 ```
 gctk bead place <bead-id> --under <parent> [--shift <±n>] [--route <rig>/<pool>] [--on <formula>]
@@ -363,8 +407,7 @@ A park leaves work in flight running:
   changes nothing for it.
 - A poured workflow is out of the cascade's reach. Its root has no parent, and
   its steps hang off the root by `tracks` edges, which bd does not cascade.
-- PR-finishing work, such as a review rework, a merge-in, a red-check fix or a
-  validation pass, carries `anchor_bead` and a `blocks` edge to its anchor,
+- PR-finishing work carries `anchor_bead` and a `blocks` edge to its anchor,
   never a parent edge.
 - An anchor under a parked epic still merges and closes. The landing order's
   evaluator reads the anchor's own waits and the beads that name it as their
@@ -432,12 +475,12 @@ that has not started.
 
 The rig board's Needs you lists a need about parked work apart from the rest
 and does not count it. It tells a park as a wait on a gate that is no human
-gate, the gate the text form of `park` files, which its table reads as "Held by
-a gate". A park made with `--waiting-on` onto a task or a human gate reads as
-the wait it is. A need that waits on a park, or sits under an epic or Delivery
-that does, does not count, and neither does a question, decision or
-conversation about nothing but what is parked, what carries `hold:mayor`, or
-other needs that do not count
+gate and carries no `human` label, the gate the text form of `park` files,
+which its table reads as "Held by a gate". A park made with `--waiting-on` onto
+a task or a human gate reads as the wait it is. A need that waits on a park, or
+sits under an epic or Delivery that does, does not count, and neither does a
+question, decision or conversation about nothing but what is parked, what
+carries `hold:mayor`, or other needs that do not count
 ([services/helm/README.md](../services/helm/README.md), *What it counts*).
 
 ### Where a park goes
@@ -562,15 +605,8 @@ by the write.
 
 ### PR-finishing work
 
-PR-finishing work carries an anchor's built branch to its merge. Its creators
-are the scripts that make it claimable:
-
-- On the old review path, `gate-ensure.sh` slings the reviews it files, and the
-  validation passes that `signoff.sh` files.
-- On the old review path, `rework-child.sh` slings the rework that a review
-  verdict or an operator ruling asks for.
-
-Each child carries `anchor_bead` and follows its anchor. A review run and its
+PR-finishing work carries an anchor's built branch to its merge. A child
+carries `anchor_bead` and follows its anchor. A review run and its
 asks are no children. An ask is neither routed nor claimed, since only a run
 takes it. The landing order pours the run onto the anchor itself, and the run
 is the anchor's PR-finishing work all the same: its root names the anchor in
@@ -578,30 +614,24 @@ its `pr_bead` var (`gc.var.pr_bead`) and follows the anchor, and the run's
 steps, on every pool, follow the root. So a settle of the anchor writes the
 run's input convoy and leaves the run to its root, and the pass settles a
 queued step of the run with its root. The pour writes no shift on the root, so
-its shift reads -1, the shift each child is filed with, until a move writes
-one. The landing order settles the root once the act that poured it has freed
+its shift reads -1, one level sooner than its anchor, until a move writes one.
+The landing order settles the root once the act that poured it has freed
 the record lock, because the pour gives every bead it makes the anchor's own
 priority. A run whose settle fails runs at that priority until the pass
 reaches a step of it queued for the polecat pool. An approval that comes after
 the pour reaches the run the same way, because the re-rank below settles the
-anchor's reviews, reworks and validation passes and not the run.
+anchor's children and not the run.
 
 **It never has a parent.** Each child is joined to its anchor with a `blocks`
 edge and a membership edge, never a parent-child edge, so no cascade reaches
 it: a park or a decision hold on the anchor's epic leaves the PR's finishing
-work running. The suite of each script that files a child asserts that the
-child has no parent.
+work running.
 
-**Its rank.** Each child is filed with `priority_shift=-1` in its create, so it
-is born one level sooner than its anchor. Its priority is:
+**Its rank.** Its priority is:
 
 - P0 once the anchor's PR is approved, whatever its shift;
 - otherwise its anchor's priority plus its shift: at -1, P1 for an anchor at P2,
   and P0 for an anchor at P1 or P0.
-
-A child adopted or re-routed later keeps the shift it carries, because after its
-birth the shift is its own input, which `queue-priority.sh move --shift` may
-have set.
 
 **Reading the approval.** For the rank, a PR is approved when its anchor owns
 an open PR, at `pull_request_pending` or `pull_request_head_changed` on the
@@ -615,21 +645,13 @@ code the PR no longer carries, so it ranks nothing at P0. An anchor that rests
 anywhere else has no open PR to be approved, whatever read an earlier PR left
 on it.
 
-**Where it is written.** Each creator runs `queue-priority.sh settle` on a child
-before it makes the child claimable, in the order [Settle](#settle) gives.
-`rework-child.sh` and `gate-ensure.sh` then sling the child, and the pour copies
-its priority. A child whose priority does not settle is not slung, and the
-creator's retry settles it: the next pass of the cadence arm, or the caller of
-`rework-child.sh` running it again.
-
 **Re-ranked when its rank moves.** The rank moves when the PR watch saves a read
 that moves the anchor into or out of an approval at its head, and when the
 anchor leaves the values of an open PR. No writer settles the work at that
 moment: the fifteen-minute pass ([The pass](#the-pass)) settles each bead the
 polecat pool's queue offers at the rank the priority function reads, so a moved
 rank reaches the anchor's PR-finishing work waiting in that queue, with its live
-workflows, within that interval. A finding carries `anchor_bead` too, but no
-pool claims it, so the pass leaves it as it is.
+workflows, within that interval.
 
 ### The pass
 

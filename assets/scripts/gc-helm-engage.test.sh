@@ -220,18 +220,24 @@ conv_row() {
        then {dependencies:([ $tracked[] | {id:., dependency_type:"tracks"} ] + [ $r[] | {id:., dependency_type:"replies-to"} ])}
        else {dependencies:([ $tracked[] | {issue_id:$c, depends_on_id:., type:"tracks"} ] + [ $r[] | {issue_id:$c, depends_on_id:., type:"replies-to"} ])} end)'
 }
-# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper: a show
-# answers a row per id, its edges from $WALK_EDGES, a JSON object of each bead's
-# dependency rows, and the in-flight list answers $WALK_IN_FLIGHT, [] when unset.
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd list" ] && case " $* " in *" anchor_bead="*) true ;; *) false ;; esac; then
-  printf '%s\n' "${WALK_IN_FLIGHT:-[]}"
+# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper, through the
+# ledger's listing of the store `bd where` names: a list of the beads that name
+# the anchor answers none, and a list by id answers a row per id, its own edges
+# from $WALK_EDGES, a JSON object of each bead's dependency rows, and its fields
+# from the row an edge onto it carries there.
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd where" ]; then
+  printf '%s\n' '{"path":"/walk/.beads","prefix":"tk"}'
   exit 0
 fi
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd show" ]; then
-  shift 2
-  _ids=()
-  for a in "$@"; do case "$a" in --*) ;; *) _ids+=("$a") ;; esac; done
-  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --args '. as $e | [$ARGS.positional[] | {id: ., dependencies: ($e[.] // [])}]' "${_ids[@]}"
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd --db" ] && [ "${4:-}" = list ]; then
+  shift 4
+  case " $* " in *" anchor_bead="*) echo '[]'; exit 0 ;; esac
+  _ids=""
+  while [ $# -gt 0 ]; do [ "$1" = --id ] && _ids="${2:-}"; shift; done
+  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --arg ids "$_ids" '. as $e
+    | ([$e[][]] | map({key: .id, value: del(.dependency_type)}) | from_entries) as $row
+    | [$ids | split(",")[] | select(. != "") | . as $id
+        | ($row[$id] // {}) + {id: $id, dependencies: [($e[$id] // [])[] | {issue_id: $id, depends_on_id: .id, type: .dependency_type}]}]'
   exit 0
 fi
 case "$1 ${2:-}" in
@@ -2306,7 +2312,7 @@ if ( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMP/gctk" ./cmd/g
   OTHER_PR_EDGE='{"id":"tk-other","title":"the PR the rework builds on","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request_pending","pr_head_sha":"h","pr_github_read":"{\"pr\":{\"head\":\"h\",\"state\":\"OPEN\",\"draft\":false},\"conversation\":{\"approvers\":[],\"requesters\":[]}}","pr.machine":"settled@h@2026-10-27T00:00:00Z"},"dependency_type":"blocks"}'
   export WALK_EDGES='{"tk-subj":['"$REWORK_EDGE"'],"tk-rework":['"$OTHER_PR_EDGE"']}'
   run_fresh tk-subj --no-attach --no-input
-  has "$OUT" 'tk-subj is held by tk-other ("the PR the rework builds on"), which a person has to clear. To engage it: gc-helm engage tk-other' "(HOLD-REAL) another PR waiting on a review, which the rework waits on, is offered"
+  has "$OUT" 'tk-subj waits on the PR of tk-other ("the PR the rework builds on"), which holds it until that PR merges. To engage it: gc-helm engage tk-other' "(HOLD-REAL) another open PR the rework waits on is offered as the PR it waits on"
   # The conversation form reads the subject through the conversations verb, and
   # lists each hold that has an id as a row whose choice makes it the subject.
   reset; set +e

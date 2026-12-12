@@ -16,6 +16,7 @@ import (
 	ghfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
 )
 
@@ -548,19 +549,22 @@ func TestTheBeadsOwnWaitsAndHolds(t *testing.T) {
 		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "closed"}}
 		isReady(t, w.answer(t))
 	})
-	t.Run("an open bead whose anchor_bead names the bead holds the PR", func(t *testing.T) {
+	t.Run("an open bead whose anchor_bead names the bead holds the PR only through its edge", func(t *testing.T) {
+		child := fake.Bead{ID: "tk-child", Title: "rework", Status: "open", Metadata: map[string]string{"anchor_bead": bead}}
 		w := ready()
-		w.others = []fake.Bead{{ID: "tk-child", Title: "rework", Status: "open", Metadata: map[string]string{"anchor_bead": bead}}}
-		a := w.answer(t)
-		only(t, a, pr.KindInFlight)
-		if a.Conditions[0].ID != "tk-child" {
-			t.Fatalf("the condition names %q, want tk-child", a.Conditions[0].ID)
-		}
-	})
-	t.Run("a closed one holds nothing", func(t *testing.T) {
-		w := ready()
-		w.others = []fake.Bead{{ID: "tk-child", Status: "closed", Metadata: map[string]string{"anchor_bead": bead}}}
+		w.others = []fake.Bead{child}
 		isReady(t, w.answer(t))
+
+		w = ready()
+		w.others = []fake.Bead{child}
+		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-child", Status: "open"}}
+		w.store.List(bead, "tk-child")
+		w.store.Mark(bead)
+		a := w.answer(t)
+		only(t, a, pr.KindWait)
+		if a.Conditions[0].ID != "tk-child" {
+			t.Fatalf("the wait names %q, want tk-child", a.Conditions[0].ID)
+		}
 	})
 	for _, key := range []string{"merge_hold", "rebase_hold"} {
 		t.Run(key, func(t *testing.T) {
@@ -584,6 +588,101 @@ func TestTheBeadsOwnWaitsAndHolds(t *testing.T) {
 			t.Fatalf("the condition %+v does not name who works the bead", c)
 		}
 	})
+}
+
+// A failed required check whose one wait is a bead that waits on work of its
+// own first reads waiting-on-pr while that work is another open PR, such as
+// the PR that fixes main: a decision a ruling left waiting on the work it sent,
+// or a conversation whose sitting stays for it. The walk counts the bead as
+// staying and the PR behind it as the PR's wait, so no reason names the check.
+func TestAFailedCheckWhoseStayWaitsOnAnOpenPRWaitsOnIt(t *testing.T) {
+	work := gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "open"}
+	for _, c := range []struct {
+		name string
+		stay fake.Bead
+	}{
+		{"a decision", fake.Bead{ID: "tk-stay", Title: "decide the fix", Status: "open", IssueType: "decision",
+			Edges: []gcbd.Edge{work}}},
+		{"a conversation", fake.Bead{ID: "tk-stay", Title: "talk the fix through", Status: "open", IssueType: "task",
+			Assignee: "rig/gc-toolkit.tk-stay", Edges: []gcbd.Edge{work, {Type: "tracks", ID: bead, Status: "blocked"}}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := ready()
+			w.pr.Suites[head][0].Runs[0].Conclusion = "FAILURE"
+			w.pr.Facts.MergeStateStatus = "BLOCKED"
+			w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: c.stay.ID, Status: "open"}}
+			w.others = []fake.Bead{c.stay, {ID: "tk-fix", Title: "the PR that fixes main", Status: "blocked",
+				IssueType: "task", Metadata: map[string]string{"merge_result": "pull_request_pending"}}}
+			w.store.List(bead, c.stay.ID)
+			w.store.Mark(bead)
+			a := w.answer(t)
+			if !slices.ContainsFunc(a.Conditions, func(c pr.Condition) bool { return c.Kind == pr.KindCheckFailed }) {
+				t.Fatalf("the evaluator does not name the failed check: %+v", a.Conditions)
+			}
+			facts, err := prstatus.Read([]string{bead}, prstatus.Over(ledger.New(w.store)))
+			if err != nil {
+				t.Fatalf("Read: %v", err)
+			}
+			f := facts[bead]
+			if len(f.Staying) != 1 || f.Staying[0].ID != c.stay.ID || len(f.PRs) != 1 || f.PRs[0].ID != "tk-fix" {
+				t.Fatalf("the walk read %+v, want %s staying and tk-fix as the PR it waits on", f, c.stay.ID)
+			}
+			if got := prstatus.Render(a, f); got != prstatus.WaitingOnPR {
+				t.Fatalf("the PR reads %s with reasons %+v, want %s", got, prstatus.RenderReasons(a, f), prstatus.WaitingOnPR)
+			}
+		})
+	}
+}
+
+// A review thread that waits on the city's answer holds the PR beside a wait
+// on another open PR, whatever that PR's state, such as waiting on a review or
+// approved with work of its own in flight. That PR's work answers no thread of
+// this PR's, so the PR reads needs-attention, held: review, and not
+// waiting-on-pr.
+func TestAReviewThreadBesideAWaitOnAnotherOpenPRHoldsThePR(t *testing.T) {
+	const awaiting = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":[],"requesters":[]}}`
+	const approved = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":["operator"],"requesters":[]}}`
+	for _, c := range []struct {
+		name  string
+		read  string
+		edges []gcbd.Edge
+	}{
+		{"one that waits on a review", awaiting, nil},
+		{"one approved with work of its own in flight", approved,
+			[]gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-b-rework", Status: "open"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := ready()
+			w.pr.Threads = []gh.Thread{{ID: "T1", Comments: []gh.Comment{{ID: 303, URL: prURL + "#discussion_r303",
+				Author: "operator", Body: "please fix this", CreatedAt: "2026-11-12T02:00:00Z", ViewerReactions: []string{"EYES"}}}}}
+			w.rule.awaits["T1"] = true
+			w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-b", Status: "blocked"}}
+			w.others = []fake.Bead{
+				{ID: "tk-b", Title: "another PR", Status: "blocked", IssueType: "task", Edges: c.edges,
+					Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_head_sha": "h", "pr_github_read": c.read}},
+				{ID: "tk-b-rework", Title: "the other PR's rework", Status: "open", IssueType: "task"},
+			}
+			w.store.List(bead, "tk-b")
+			w.store.Mark(bead)
+			a := w.answer(t)
+			if !slices.ContainsFunc(a.Conditions, func(c pr.Condition) bool { return c.Kind == pr.KindThread }) {
+				t.Fatalf("the evaluator does not name the thread: %+v", a.Conditions)
+			}
+			facts, err := prstatus.Read([]string{bead}, prstatus.Over(ledger.New(w.store)))
+			if err != nil {
+				t.Fatalf("Read: %v", err)
+			}
+			f := facts[bead]
+			if len(f.PRs) != 1 || f.PRs[0].ID != "tk-b" || len(f.Owed) != 0 {
+				t.Fatalf("the walk read %+v, want tk-b as the PR it waits on and nothing owed", f)
+			}
+			if got, held := prstatus.Render(a, f), prstatus.RenderHeld(a, f); got != prstatus.NeedsAttention ||
+				!slices.Contains(held, prstatus.HeldReview) {
+				t.Fatalf("the PR reads %s held %v with reasons %+v, want needs-attention held: review",
+					got, held, prstatus.RenderReasons(a, f))
+			}
+		})
+	}
 }
 
 // Each post that is feedback the city has not taken holds the PR, by its URL:

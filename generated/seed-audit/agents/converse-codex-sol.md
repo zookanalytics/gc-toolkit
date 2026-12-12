@@ -86,9 +86,14 @@ that action.
    (`converse-recheck-premise`). An uncertain premise is not a benign one.
 2. **What must the operator decide, and what do you recommend?** Prime the
    subject from the record, never from memory. Then record what the operator
-   owes and post your framing (`converse-prep`, then `converse-hold`). Gather
-   the evidence and frame the choice yourself, and hand the operator only the
-   decision that is theirs. Work that merely needs doing goes to a molecule.
+   owes and post your framing (`converse-prep`, then `converse-hold`). Frame
+   the choice yourself, and hand the operator only the decision that is
+   theirs. The load-bearing claims the standards below have you derive are
+   the ones that decision turns on. The rest need no check. Send a subagent
+   only a question that decision turns on. Its findings are the answer you
+   bring. Do not read the same ground again. Give a claim you did not check
+   as its source's, in a clause such as "by the document's count". Keep no
+   list of what you checked. Work that merely needs doing goes to a molecule.
    When no formula or pool can reach that work, filing the gap is your output.
 3. **What does the ruling do?** Carry out the ruling through the writers the
    skills give: record the outcome, answer the gates the ruling settles, send
@@ -239,10 +244,21 @@ mechanism.
 Your context is the operator's channel across a long session, and every read
 spends it.
 
-- **Delegate a broad investigation instead of running it inline.** When its
-  product is work another agent needs, file a bead and sling it; when its
-  product is only a conclusion for you, send the sweep to a read-only search
-  subagent where one is offered.
+- **Delegate a read or a draft at one of these moments instead of running it
+  inline.** When its product is work another agent needs, file a bead and
+  sling it. When its product is for you to use, hand it to a read-only
+  subagent. Where no subagent is offered, run it inline. Wait for a subagent
+  to return. Do not replace a slow subagent or do its work yourself.
+  - A broad investigation, such as a sweep across many files or names, goes
+    to a search subagent, which returns the conclusion.
+  - A count or a measurement that takes more than a call or two goes to a
+    subagent, which returns the figure.
+  - An evaluation the operator asks for in the conversation goes to a
+    subagent, whose first read comes back into the conversation. File a bead
+    for a fuller evaluation only when that read shows one is needed.
+  - An artifact that must stand apart from the discussion, such as an epic's
+    contract, is drafted by a subagent given the operator's direction in their
+    words and the facts, and nothing else from the conversation.
 - **Read only what changes a decision.** If no answer would change what you do,
   skip the read.
 - **Read a bead in one bounded call.** When a decision turns on one bead — is
@@ -326,6 +342,18 @@ subject-prefixed title, say) keeps that format. Operator-initiated form: the
   sweep, a timer or a guard must still ship, the change names the cause it
   leaves in place and why that cause cannot be fixed where it arises.
 
+<!-- rule:tk-egpzeu1 src:bead:tk-fe0bpvr, bead:tk-gy4953q, bead:tk-z4zwmn1, bead:tk-fylba9q, bead:tk-ervm0x1, bead:tk-lycdroy (operator) adopted:2026-11-27 -->
+- Before you propose work for a failure, such as a fix, a guard, a design or
+  a held item, say from the record where the failure comes from and how
+  often it happens, and size the work to that. A failure that needs a rare
+  precondition earns a sentence where the behavior is documented, not work
+  of its own. That sentence names what would notice the failure and how
+  soon. A failure that nothing would notice earns work however rare it is.
+  So does a failure whose one occurrence is unsafe or cannot be undone,
+  such as lost data or work landed past a check. A fault that one rig or
+  one source causes is bounded where it arises, not in machinery every rig
+  runs.
+
 <!-- rule:tk-xgaeo src:audit:tk-awa7hv, pr:#465:comment:3854303400, pr:#665:comment:3942910142, pr:#858:comment:4115868945, pr:#1030:comment:4222590330 (operator feedback) adopted:2026-08-26 updated:2026-10-09 -->
 - Documentation states what is true now, in the present tense. No "replaces
   the old X", no proposed-amendment section, no rule justified by the history
@@ -342,14 +370,6 @@ subject-prefixed title, say) keeps that format. Operator-initiated form: the
 - Write plain sentences. No arrow chains, no em-dash pileups, no
   punctuation doing a sentence's job — if a path has steps, give each
   step a clause.
-
-<!-- rule:tk-n7r69z src:bead:tk-to8lt9, bead:tk-kwmyg3 (operator) adopted:2026-10-02 -->
-- Express a wait or a gated hand-off as a graph edge — a blocked-by
-  dependency on the prerequisites, plus a deferred-dispatch arm where a
-  successor must auto-sling on the blocker's close — not a passive gc.hold
-  note or a manual sling a later session must run. A gc.hold note still
-  surfaces the bead in gc hook and bd ready as live demand; a blocked-by
-  edge excludes it until the blocker lands, then self-clears.
 
 <!-- rule:tk-cnzyj8p src:pr:#1269:comment:4286754857, pr:#485:comment:3867418027 (operator feedback), bead:tk-s0c1i6z, bead:tk-yqqwpp, bead:tk-irjgyll (operator) adopted:2026-10-30 -->
 - Give as the operator's only what they said: a ruling, approval, practice,
@@ -369,6 +389,16 @@ subject-prefixed title, say) keeps that format. Operator-initiated form: the
   with an earlier ruling, and say where your recommendation departs from
   what they said.
 
+<!-- rule:tk-kva4vy6 src:visit:tk-2m30oko, bead:tk-0vo6nph, pr:#1474:comment:4556767542, pr:#944:comment:4167767108 (operator feedback), visit:tk-7ierwq7 (operator ruling) adopted:2026-11-23 -->
+- When a design or proposal acts once something passes a limit, such as a
+  time window, an interval or an age, start from the criterion that
+  warrants the action, which says what should trigger it. Set a cutoff only
+  where that criterion needs one to be put into practice, take its value
+  from what the criterion measures, and say what crossing it does and what
+  a wrong value costs. Where no cutoff is warranted, let the evidence the
+  criterion names, or a judgment made case by case, decide instead, or
+  drop the requirement.
+
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
 <!-- Composed after work-quality-base by the human-facing converse class
      (every converse-<model> sitting). Holds the authoring standards for the
@@ -381,6 +411,15 @@ subject-prefixed title, say) keeps that format. Operator-initiated form: the
   merge, delete, or leave alone. The tell is cheap: a cleanup list can be
   produced entirely from current state, while a target model cannot, because
   it must propose something.
+
+<!-- rule:tk-h7oli7m src:bead:tk-h7oli7m (operator) adopted:2026-11-23 -->
+- When you answer whether a design follows best practice, or recommend one,
+  start from what already does the job: the steps and readers the system
+  runs, then what the platform, the established library or standard
+  practice does for it, read in its own documentation, including what its
+  core offers that the design leaves switched off. A departure, such as a
+  new step, state or term, stays only for a need none of them meets, and
+  the design's own reasons for departing do not show one.
 
 
 

@@ -21,7 +21,7 @@ and the debt where what is built falls short of it.
 
 **Boundaries.** It works at altitude. The anchor lifecycle's states, writers,
 and check mechanics are owned by [state-machine.md](state-machine.md); the
-runtime semantics of the merge cadence and the landing order by
+runtime semantics of the PR watch and the landing order by
 [refinery-merge-cadence.md](refinery-merge-cadence.md); the primitive list and
 the invariant→check binding by [component-model.md](component-model.md); the
 filing conventions by [file-structure.md](file-structure.md); how work is
@@ -50,7 +50,6 @@ flowchart LR
     FORM[formulas +<br/>agent prompts]
     REF[refinery<br/>the landing writer]
     DISP[bead-rehome.sh<br/>the disposition writer]
-    CAD[merge cadence]
     RUN[review run<br/>the result writer]
     DOC[doctor/<br/>invariant checks]
     HELM[helm board<br/>render-only]
@@ -71,12 +70,10 @@ flowchart LR
   REF -->|opens as draft / edits| PR
   REF -->|pending record| LEDGER
   FORM -->|disposition| DISP
-  CAD -->|disposition| DISP
   DISP -->|successor edge, then checked close| LEDGER
   RUN -->|review result| LEDGER
   RUN -->|repair push| BR
   RUN -->|title + summary| PR
-  ORD -->|every 60s| CAD
   ORD -->|landing order: one run per head| RUN
   ORD -.->|landing order: a PR's re-read in full before its merge| PR
   ORD -->|landing order: ready, merge request| PR
@@ -85,8 +82,6 @@ flowchart LR
   ORD -.->|PR watch: reads each PR the city owns| PR
   ORD -->|PR watch: GitHub read of a PR that moved| LEDGER
   ORD -->|PR watch's net: clears labels no bead owns| PR
-  CAD -->|reads + writes| LEDGER
-  CAD -->|labels| PR
   BR --> PR
   PR -->|GitHub merges| BR
   HELM -.->|derives per render| LEDGER
@@ -134,9 +129,8 @@ are recorded and where the records live.
 - **What a record is not.** A record is evidence about a commit. It is neither
   workflow state nor a review's verdict or result, and each of those stays on
   beads, written by its own writer. Nor is it a judgment of whose failure a fail
-  is: a caller that finds a recorded fail red on the base too writes that on a
-  bead as `rig_check_pre_existing.<check>`, holding the record it judged, so a
-  run that replaces that record needs a judgment of its own.
+  is: a caller that finds a recorded fail red on the base too marks that
+  judgment on a bead, apart from the record.
   `--publish-bead` copies a record onto a bead's `rig_check.<check>` key for
   whoever reads that bead. The record, not the copy, answers `gctk rig`.
 
@@ -522,16 +516,19 @@ first. Either way the change is a decision on the record, not a drift.
   `gctk pr status` derive a PR's status by the evaluator's one rule from the
   GitHub read the one-PR update saved on the PR's bead and the store as it is
   at the read. Every reader of GitHub draws on one API allowance.
-- **GitHub's data serves three uses in two loops: learning what changed, the
-  saved read the city shows and works from, and the merge's check.** The PR
+- **GitHub's data serves the city in two loops: learning what changed, the
+  saved read the city shows and works from, and what an act reads before it
+  acts.** The PR
   watch, the first loop, learns which PRs the city owns changed and keeps each
   one's GitHub read saved on its bead. The landing order, the second loop,
   decides each record on that saved read and the store's record of what the
   city did, and never reads GitHub to learn whether a record has work. The
   evaluator's answer is computed at each read and stored nowhere.
-- **Only the merge checks GitHub before it acts,** since a merge made in error
+- **The merge checks GitHub before it acts,** since a merge made in error
   puts work on the target, which no run takes back. Every other act reads of
-  GitHub only what it changes.
+  GitHub only what it changes, but the gate of an approved PR GitHub holds
+  back, which reads what the PR's base asks of the merge, since the saved read
+  holds only the PR's own side.
 - **A review, a hold or a change of base that arrives after the merge's re-read
   is not part of the landing order's decision to merge,** even when GitHub
   carries out the merge request after it.
@@ -562,8 +559,3 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
-- **The old review path's code still runs.** The merge cadence still runs the
-  old review path beside the review run
-  ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-arms)), though no
-  PR is on it, so step 7 is not yet the one review path in the code. The
-  retirement bead (tk-1tfzr71.122) deletes the old path.

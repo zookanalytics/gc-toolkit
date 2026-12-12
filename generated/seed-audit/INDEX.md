@@ -43,7 +43,6 @@ when one is named, and are not committed:
 - [`converse-codex-sol`](agents/converse-codex-sol.md)
 - [`converse-fable`](agents/converse-fable.md)
 - [`converse-opus`](agents/converse-opus.md)
-- [`demo`](agents/demo.md)
 - [`dog`](agents/dog.md)
 - [`gemini`](agents/gemini.md)
 - [`keeper`](agents/keeper.md)
@@ -80,9 +79,7 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 | [`mol-pr-review-lane`](formulas/mol-pr-review-lane.md) | `city` |
 | [`mol-prompt-synth`](formulas/mol-prompt-synth.md) | `city` |
 | [`mol-refinery-patrol`](formulas/mol-refinery-patrol.md) | `city` |
-| [`mol-review`](formulas/mol-review.md) | `city` |
 | [`mol-review-quorum`](formulas/mol-review-quorum.md) | `city` |
-| [`mol-review-quorum-signoff`](formulas/mol-review-quorum-signoff.md) | `city` |
 | [`mol-rig-demo`](formulas/mol-rig-demo.md) | `city` |
 | [`mol-scoped-work`](formulas/mol-scoped-work.md) | `city` |
 | [`mol-upstream-gc-pr-prep`](formulas/mol-upstream-gc-pr-prep.md) | `gascity` |
@@ -90,7 +87,6 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 | [`mol-upstream-gc-rebase-finish`](formulas/mol-upstream-gc-rebase-finish.md) | `gascity` |
 | [`mol-upstream-gc-rebase-rework`](formulas/mol-upstream-gc-rebase-rework.md) | `gascity` |
 | [`mol-upstream-gc-sync`](formulas/mol-upstream-gc-sync.md) | `gascity` |
-| [`mol-validate`](formulas/mol-validate.md) | `city` |
 | [`mol-validate-close`](formulas/mol-validate-close.md) | `city` |
 
 ## Resolved fragment composition
@@ -115,7 +111,6 @@ runs to re-prime after compaction.
 | converse-codex-sol | `gascity`, `gc-toolkit` | 1 | _none_ |
 | converse-fable | `gascity`, `gc-toolkit` | 1 | _none_ |
 | converse-opus | `gascity`, `gc-toolkit` | 1 | _none_ |
-| demo | `gascity`, `gc-toolkit` | 1 | _none_ |
 | dog | `city` | 1 | _none_ |
 | gemini | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
 | keeper | `gascity` | 1 | _none_ |
@@ -123,7 +118,7 @@ runs to re-prime after compaction.
 | mechanik | `city` | 1 | _none_ |
 | po | `gascity`, `gc-toolkit` | 1 | _none_ |
 | polecat **DIVERGES** | `gc-toolkit` | 2 | _none_ |
-|  | `gascity` | 2 | `rebase-conventions`, `polecat-patterns` |
+|  | `gascity` | 2 | `rebase-conventions` |
 | polecat-codex | `gascity`, `gc-toolkit` | 1 | _none_ |
 | proactive | `gascity`, `gc-toolkit` | 1 | _none_ |
 | refinery | `gascity`, `gc-toolkit` | 1 | _none_ |

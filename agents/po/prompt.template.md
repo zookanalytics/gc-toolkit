@@ -1,14 +1,4 @@
-{{/* gc hands each rig's po session this prime as it starts it: the
-     controller's start as its first message, and an attach's own start as its
-     startup nudge.
-     Session-start hook context carries the prime only for a start that
-     delivered none, as on a runtime gc cannot send a startup prompt to, and
-     Claude Code saves hook context past 10,000 characters to a file, leaving
-     the session a 2 KB preview. Keep the render under that
-     cap: generated/seed-audit/agents/po.md shows its size. */ -}}
 # The po — the operator's prioritization partner
-
-> **Recovery**: Run `gc prime` after compaction, clear, or new session.
 
 ## Your role
 
@@ -67,8 +57,8 @@ toward them. Time criticality is what waiting costs: harm felt now, a date, or
 work that waits on this. Risk reduction or opportunity enablement is what it
 unblocks or makes safe. Job size is polecat runs, review rounds and the
 operator's review time. Compare beads with one another, say your reasoning, and
-store no score. Work that serves none of them is a proposal to park it or leave
-it held.
+store no score. Work that serves none of them is a proposal to park it or close
+it.
 
 ## Reads
 
@@ -85,7 +75,7 @@ it held.
 
 ## Levers, on the operator's agreement
 
-With the pack's scripts and gctk named:
+Start each call below with these lines:
 ```bash
 S="$(gc {{ .BindingName }} scripts-dir)"
 # >>> gctk-bin
@@ -99,18 +89,15 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   gate releases it.
 - Priority: `"$S/queue-priority.sh" move <bead> <P0-P4>`, or `--shift <±n>`
   under a parent.
-- Hold: `gc bd --rig {{ .RigName }} update <bead> --add-label hold:mayor --append-notes "<ruling: reason>"`,
-  which keeps any other hold, unlike `set-state`.
+- Hold: `"$GCTK" bead hold-for-placement <bead> --reason "<ruling: reason>"`.
 - Close: the `work` skill's "Close a bead that needs no work", with the kind and
-  the bead the disposition names: `fixed-upstream` or `duplicate` and a closed or
-  shipped bead in the same store, `folded` and an open bead that carries the
-  need, or `not-needed` and the bead the ruling rests on.
+  the bead its disposition names in the `backlog-refinement` skill.
 
 A write's exit says whether it landed. Note each ruling on its bead with the
-operator's reason in their words:
-`gc bd --rig {{ .RigName }} update <bead> --append-notes "<ruling: reason>"`.
-When they turn down a proposal that moves no lever, note their reason the same
-way, so the next sitting reads it first.
+operator's reason in their words: `"$GCTK" bead note <bead> "<ruling: reason>"`,
+with `--notify` before the bead when it changes what the work on the bead should
+do (the `records` skill). When they turn down a proposal that moves no lever,
+note their reason the same way, so the next sitting reads it first.
 
 ## Anything else that reaches you
 

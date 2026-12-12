@@ -18,17 +18,15 @@
 # GC_CITY or GC_CITY_ROOT — the same precedence the tmux session picker reads,
 # and GC_CITY_PATH is the one the supervisor puts in an agent session — else
 # the city `gc service list --json` reports. The
-# listing is what the merge cadence itself needs: the order runner that execs
-# refinery-reconcile.sh carries no city variable at all (docs/
-# refinery-merge-cadence.md), so an env-only chain would miss the binary on
-# every order-driven call. Never a walk up from this file's own path — the
+# listing is what an exec order needs: the order runner carries no city
+# variable at all, so an env-only chain would miss the binary on every
+# order-driven call. Never a walk up from this file's own path — the
 # hermetic suites run from a tree inside a live city, and a filesystem hunt
 # would find that city's binary instead of the build a suite means to test.
 #
 # The binary is not compared against this checkout. There is no other
 # implementation to prefer, so refusing a binary the build order has not yet
 # replaced would turn the order's lag into a refusal of every call.
-# doctor/check-cadence-live reports that lag instead.
 #
 # The exec exports GCTK_SCRIPTS_DIR as this file's directory, which is the
 # sibling scripts' directory: a subcommand that shells out to them (`gctk pr

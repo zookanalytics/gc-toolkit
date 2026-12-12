@@ -1,6 +1,6 @@
 ---
 name: Pack authoring — gc-toolkit's own conventions
-description: The conventions gc-toolkit's own formulas, scripts, skills and agents follow where Gas City leaves the choice to the pack — where a rule for a step's agent is written, how a step closes and how a run declines, how step text and skills reach a pack script, why each shell block in step text or a skill makes one call, how a landed pack change is confirmed live, how one text names another's step, where a rig-scoped agent runs, the patrol-wisp cycle, and how a scan resolves an owner or an address. A pack convention; the Gas City facts beneath it are gascity/packs.md and gascity/agent-types.md.
+description: The conventions gc-toolkit's own formulas, scripts, skills and agents follow where Gas City leaves the choice to the pack — where a rule for a step's agent is written, how a step closes and how a run declines, how step text and skills reach a pack script, why each shell block in step text or a skill makes one call, how a landed pack change is confirmed live, how one text names another's step, where a rig-scoped agent runs, why no agent here runs a patrol-wisp cycle, and how a scan resolves an owner or an address. A pack convention; the Gas City facts beneath it are gascity/packs.md and gascity/agent-types.md.
 ---
 
 # Pack authoring
@@ -19,8 +19,8 @@ step's agent is written, how a step closes
 and how a run declines, how step text and skills reach a pack script, why each
 shell block in step text or a skill makes one call, how a landed pack change is
 confirmed live, the names the pack's artifacts carry, how one text names another's step,
-where a rig-scoped agent runs, the patrol-wisp cycle, and how a scan resolves an
-owner or an address.
+where a rig-scoped agent runs, why no agent here runs a patrol-wisp cycle, and
+how a scan resolves an owner or an address.
 
 **Boundaries.** What Gas City itself does when a formula runs or a pack loads
 is [gascity/packs.md](gascity/packs.md); agent variants, identity and session
@@ -45,10 +45,9 @@ A rule several steps carry is the same text in each, a marked region between
 that text. `assets/scripts/review-methods.test.sh` holds the review formulas'
 regions.
 
-A patrol is poured as a root-only wisp, which materializes no step beads. Its
-agent holds the wisp, whose description is the formula's, and reads each
-step's text from the formula as it reaches it
-([Patrol agents run a patrol-wisp cycle](#patrol-agents-run-a-patrol-wisp-cycle)).
+The refinery works `mol-refinery-patrol` without pouring it, so that formula
+has no step beads. The refinery reads each step's text from the formula as it
+reaches it, so a rule for one of its steps is written in that step too.
 
 ## A step closes through `claim-close.sh`
 
@@ -375,85 +374,19 @@ pool it was slung to does not choose.
 `assets/scripts/formula-worktree-rig.test.sh` and
 `assets/scripts/formula-git-rig.test.sh` run these blocks from a foreign cwd.
 
-## Patrol agents run a patrol-wisp cycle
+## No agent in this pack runs a patrol-wisp cycle
 
-A patrol agent is not a distinct Gas City variant. It is a named singleton
+Upstream's gastown pack runs its deacon, its witness and its refinery as patrol
+agents: named singletons
 ([gascity/agent-types.md](gascity/agent-types.md#variant-a--named-singletons-named_session))
-whose prompt adds a patrol-wisp cycle on top of the standard lifecycle. The
-refinery is this pack's one patrol agent. Upstream's gastown pack also patrols
-with its deacon and its witness. Here the witness runs only for its mail, and
-the doctor and patrol orders do what upstream's deacon does. Its
-`[[named_session]]` declares the refinery like any other singleton, and its
-prompt implements the patrol contract below.
-
-It is called out on its own because the contract has substantial mechanics
-that pool workers and ad-hoc sessions do not have, and because regressions in
-it show up as missed-MERGE_READY and stale-patrol incidents (`tk-fyzvk`,
-`tk-6hm32`, `tk-yvtiv`).
-
-### Patrol wisps
-
-Each patrol cycle is a single bead — a **patrol wisp** — owned by
-the agent. The wisp is created at cycle start, status flips through
-`in_progress` while the agent works, and it is closed when the
-cycle completes. The next cycle pours a fresh wisp before burning
-the old one (**pour-before-burn**), so the agent always has a
-discoverable hook.
-
-Patrol wisps are **root-level**: they are not sub-beads of a
-parent workflow molecule. Each cycle is its own root.
-
-### Startup: adopt before pour
-
-When the refinery starts, restarts or recovers, its prompt's "Startup — adopt
-before pour" section reconciles to exactly one patrol wisp before it
-pours one. It lists the `mol-refinery-patrol` wisps with `--include-infra`, by
-title and never by assignee, narrowed to its own rig, adopts the newest and
-burns the rest. Only when none is left does it pour a fresh wisp, which it
-stamps with its rig before it assigns it, and then it claims the wisp
-`in_progress`. `assets/scripts/patrol-wisp-reconcile.test.sh` runs that block,
-extracted between its `patrol-wisp-reconcile` markers, against a stub store.
-Each later wisp is poured by `refinery-patrol.sh next`, whose guard
-`refinery-patrol.test.sh` runs.
-
-### Lifecycle
-
-Beyond what the underlying named singleton provides:
-
-- **Restart-friendly.** A patrol agent can be killed mid-cycle
-  without losing work — the startup reconcile adopts the
-  `in_progress` wisp. Use `gc runtime request-restart` (preferred) or
-  `gc session reset` when a refresh is needed; `gc session kill`
-  also works for patrols because the reconciler will respawn and
-  the new instance will adopt the in-flight wisp at its startup.
-- **Handoff.** Patrols do not need explicit operator-driven
-  handoff — the next cycle is the handoff. Closing the current
-  wisp and the cycle-recycle behavior in the prompt template
-  together carry the cadence.
-- **Health.** The refinery queue's orders (`refinery-queue-detect` and
-  `refinery-queue-report`) report a handoff that sits unprepared past four
-  hours. The reconciler also surfaces patrol agents that are alive-but-stuck
-  via `gc doctor` checks, which the doctor order runs.
-
-### Addressing
-
-Same as the underlying named singleton — patrols use the same
-QualifiedName (`<rig>/<binding>.<template>` for the rig-scoped
-refinery). See [gascity/agent-types.md, Variant A](gascity/agent-types.md#variant-a--named-singletons-named_session).
-
-### Work routing visibility
-
-Patrol wisps are *produced* by the patrol cycle itself and recovered through
-the startup reconcile, not consumed from a routed pool. Outside work reaches a
-patrol agent in the form it finds its work by
+whose prompts add a patrol-wisp cycle on top of the standard lifecycle. This
+pack runs none. The witness runs only for its mail, and the doctor order and
+the patrol orders do what upstream's deacon does. A refinery session takes one
+item assigned to it and ends, and holds no wisp
+([built-once-target.md](built-once-target.md#merge)). Outside work reaches each
+of them in the form it finds its work by
 ([deferred-dispatch.md](deferred-dispatch.md#a-named-agent-hears-through-gas-citys-hand-off)):
-the refinery's patrol takes a bead assigned to it.
-
-### Examples in the wild
-
-- **Refinery** (`<rig>/gc-toolkit.refinery`, rig-scoped,
-  `mode = "on_demand"`): merge queue processor; patrol cycle pours
-  per merge-queue iteration.
+the witness takes mail, and the refinery's search takes a bead assigned to it.
 
 ## A scan resolves an owner before it calls one absent
 
