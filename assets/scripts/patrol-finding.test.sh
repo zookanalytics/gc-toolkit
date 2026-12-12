@@ -25,10 +25,9 @@ harness_init
 export STUB_PROACTIVE_LOG="$TMP/pro.log" RIG_LOG="$TMP/rig.log"
 
 # ── gctk's reaction verbs, stubbed ───────────────────────────────────
-# reaction deliverable answers per STUB_DELIVERABLE_RC; reaction sling logs
-# and answers per STUB_SLING_RC. Both land in their own log so a run that never
-# reached the reaction is distinguishable from one whose reaction failed. Every
-# other verb is the build's.
+# reaction sling logs and answers per STUB_SLING_RC, in its own log so a run
+# that never reached the reaction is distinguishable from one whose reaction
+# failed. Every other verb is the build's.
 cat > "$BIN/gctk" <<GCTK
 #!/usr/bin/env bash
 set -u
@@ -36,7 +35,6 @@ if [ "\${1:-}" = reaction ]; then
   shift
   printf '%s\\n' "\$*" >> "\${STUB_PROACTIVE_LOG:?}"
   case "\${1:-}" in
-    deliverable) exit "\${STUB_DELIVERABLE_RC:-0}" ;;
     sling) [ "\${STUB_SLING_RC:-0}" = "0" ] || { echo "sling failed" >&2; exit "\${STUB_SLING_RC}"; }; exit 0 ;;
   esac
   exit 0
@@ -60,7 +58,7 @@ reset() {
   store '[]'; : > "$STUB_DEPS"; : > "$STUB_GC_LOG"; : > "$STUB_PROACTIVE_LOG"; : > "$RIG_LOG"
   export STUB_CREATE_FAIL="" STUB_CREATE_GARBAGE="" STUB_LIST_FAIL="" STUB_LIST_FAIL_ON=""
   export STUB_SHOW_FAIL="" STUB_FAIL_ON="" STUB_HOOK_AT="" STUB_HOOK=""
-  export STUB_DELIVERABLE_RC=0 STUB_SLING_RC=0
+  export STUB_SLING_RC=0
   export GC_RIG="gc-toolkit"
 }
 
@@ -131,9 +129,9 @@ has "$(body new-1)" "state=failed elapsed=612" "(first) the finding text is the 
 has "$OUT" "filed new-1" "(first) reports the bead it filed"
 eq "$(meta new-1 'finding.first_seen')" "$(meta new-1 'finding.last_seen')" "(first) first_seen == last_seen"
 
-# It reaches the reaction, and only after the bead verified.
-has "$(cat "$STUB_PROACTIVE_LOG")" "deliverable" "(first) asks whether the pool can pick a reaction up"
-has "$(cat "$STUB_PROACTIVE_LOG")" "sling new-1" "(first) slings the first reaction at the bead"
+# It reaches the reaction, and only after the bead verified, asking nothing of
+# the pool before the sling.
+eq "$(cat "$STUB_PROACTIVE_LOG")" "sling new-1" "(first) slings the first reaction at the bead, its one reaction call"
 hasnt "$(cat "$STUB_GC_LOG")" "visit:" "(first) no visit is filed on this path"
 
 # ── 2. the same finding, again — the case a human gate's dedup cannot hold ─
@@ -175,21 +173,23 @@ eq "$(beads)" "2" "(distinct keys) two situations are two beads"
 # second subject under the key is its own finding, and --distinct leaves the
 # exact match in force: a repeat on the same subject still lands on its bead.
 reset
+put_bead tk-aaa open
+put_bead tk-bbb open
 "$SUT" --key witness-salvage-refused --about tk-aaa --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
 "$SUT" --key witness-salvage-refused --about tk-bbb --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
-eq "$(beads)" "2" "(--about) one per-bead key over two beads is two findings"
+eq "$(findings witness-salvage-refused)" "2" "(--about) one per-bead key over two beads is two findings"
 "$SUT" --key witness-salvage-refused --about tk-aaa --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
-eq "$(beads)" "2" "(--about) a repeat on the same bead files nothing new, --distinct or not"
-eq "$(meta new-1 'finding.occurrences')" "2" "(--about) the repeat is counted on the first subject's bead"
-eq "$(meta new-1 'finding.about')" "tk-aaa" "(--about) the subject is stamped"
-eq "$(cat "$STUB_DEPS")" "new-1|tracks|tk-aaa
-new-2|tracks|tk-bbb" "(--about) tracks edges, never parent-child"
+eq "$(findings witness-salvage-refused)" "2" "(--about) a repeat on the same bead files nothing new, --distinct or not"
+eq "$(meta new-3 'finding.occurrences')" "2" "(--about) the repeat is counted on the first subject's bead"
+eq "$(meta new-3 'finding.about')" "tk-aaa" "(--about) the subject is stamped"
+eq "$(cat "$STUB_DEPS")" "new-3|tracks|tk-aaa
+new-4|tracks|tk-bbb" "(--about) tracks edges, never parent-child"
 
 # A finding with no --about must not adopt an --about-scoped bead: finding.about
 # is ABSENT there, which the listing filter alone cannot express.
 "$SUT" --key witness-salvage-refused --distinct --title "salvage refused" --message "no worktree" >/dev/null 2>&1
-eq "$(beads)" "3" "(--about) a finding with no subject is its own situation"
-eq "$(meta new-3 'finding.about')" "<absent>" "(--about) and carries no subject stamp"
+eq "$(findings witness-salvage-refused)" "3" "(--about) a finding with no subject is its own situation"
+eq "$(meta new-5 'finding.about')" "<absent>" "(--about) and carries no subject stamp"
 
 # ── 6. recurring after the bead was closed ───────────────────────────
 reset
@@ -206,22 +206,15 @@ has "$OUT" "recurrence of closed new-1" "(after close) reported"
 eq "$(beads)" "2" "(after close) the recurrence-after-close files exactly one new bead"
 eq "$(meta new-2 'finding.occurrences')" "2" "(after close) later ticks land on the new bead"
 
-# ── 7. the pool cannot take a reaction ───────────────────────────────
-reset
-export STUB_DELIVERABLE_RC=1
-OUT=$("$SUT" --key doctor-x --title "x" --message "x fired" 2>&1); RC=$?
-eq "$RC" "0" "(pool down) the filing still succeeds"
-eq "$(beads)" "1" "(pool down) the bead is filed"
-eq "$(meta new-1 'gc.proactive')" "<absent>" "(pool down) no scan opt-in is stamped: the next sweep reads it as a ready bead"
-hasnt "$(cat "$STUB_PROACTIVE_LOG")" "sling" "(pool down) no sling into a pool that cannot claim it"
-has "$OUT" "waits for the next sweep" "(pool down) says how the reaction still happens"
-
+# ── 7. a sling Gas City refuses ──────────────────────────────────────
+# Such as a sling to a pool the city does not configure.
 reset
 export STUB_SLING_RC=1
 OUT=$("$SUT" --key doctor-y --title "y" --message "y fired" 2>&1); RC=$?
 eq "$RC" "0" "(sling fails) a failed reaction does not lose the finding"
 eq "$(beads)" "1" "(sling fails) the bead stands"
-has "$OUT" "sling on new-1 did not start a reaction" "(sling fails) reported"
+eq "$(meta new-1 'gc.proactive')" "<absent>" "(sling fails) no scan opt-in is stamped: the next sweep reads it as a ready bead"
+has "$OUT" "sling on new-1 did not start a reaction; it waits for the next sweep" "(sling fails) reported, saying how the reaction still happens"
 
 # ── 8. --no-react ────────────────────────────────────────────────────
 reset
@@ -329,9 +322,9 @@ eq "$(beads)" "0" "(dry-run) --distinct still files nothing"
 # key, so the key must not vary with how the `<rig>:` prefix is rendered. --check
 # strips the prefix, resolving every rendering of one check to one key.
 reset
-"$SUT" --check "gc-toolkit:check-step-terminal" --scope deacon-findings \
-  --title "doctor gc-toolkit:check-step-terminal: I8 holds" --message "step-terminal I8" >/dev/null 2>&1
-eq "$(meta new-1 'finding.key')" "doctor-check-step-terminal" "(check) the <rig>: prefix is stripped to one canonical key"
+"$SUT" --check "gc-toolkit:check-root-advancing" --scope deacon-findings \
+  --title "doctor gc-toolkit:check-root-advancing: I13 holds" --message "root-advancing I13" >/dev/null 2>&1
+eq "$(meta new-1 'finding.key')" "doctor-check-root-advancing" "(check) the <rig>: prefix is stripped to one canonical key"
 
 # A bare check name (no `<rig>:` prefix) passes through unchanged.
 reset
@@ -341,8 +334,8 @@ eq "$(meta new-1 'finding.key')" "doctor-fork-rate" "(check) a prefix-less name 
 # One check is one bead: the derived key is stable, so a recurrence lands on the
 # open bead instead of filing another.
 reset
-"$SUT" --check "gc-toolkit:check-step-terminal" --title "t" --message "first" >/dev/null 2>&1
-"$SUT" --check "gc-toolkit:check-step-terminal" --title "t" --message "first" >/dev/null 2>&1
+"$SUT" --check "gc-toolkit:check-root-advancing" --title "t" --message "first" >/dev/null 2>&1
+"$SUT" --check "gc-toolkit:check-root-advancing" --title "t" --message "first" >/dev/null 2>&1
 eq "$(beads)" "1" "(check) one check is one bead across recurrences"
 eq "$(meta new-1 'finding.occurrences')" "2" "(check) the recurrence counted on it"
 
@@ -365,11 +358,11 @@ has "$OUT" "--check" "(doctor-key) the refusal names --check"
 eq "$(beads)" "0" "(doctor-key) nothing filed on the refused dot-form call"
 
 reset
-OUT=$("$SUT" --key doctor-gc-toolkit-check-cadence-live --scope deacon-findings --title t --message m 2>&1); RC=$?
+OUT=$("$SUT" --key doctor-gc-toolkit-check-root-advancing --scope deacon-findings --title t --message m 2>&1); RC=$?
 eq "$RC" "2" "(doctor-key) a hand-typed rig-embedded (dash) doctor key is refused"
 
 reset
-OUT=$("$SUT" --key doctor-gc-toolkit.check-cadence-live --scope deacon-findings --title t --message m 2>&1); RC=$?
+OUT=$("$SUT" --key doctor-gc-toolkit.check-root-advancing --scope deacon-findings --title t --message m 2>&1); RC=$?
 eq "$RC" "2" "(doctor-key) a hand-typed rig-embedded (dot) doctor key is refused"
 
 # The whole-sweep failure names no check, so its key is the one hand-typed

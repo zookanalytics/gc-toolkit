@@ -62,6 +62,29 @@ func OpenContext(ctx context.Context, db string, ids ...string) (*Ledger, error)
 	return open(gcbd.New().WithContext(ctx), db, ids...)
 }
 
+// Within returns the ledger with every call it makes to the store ended once
+// ctx ends, as OpenContext's are, when the store is the city's client. Any
+// other store, such as a test's fake, answers as it does.
+func (l *Ledger) Within(ctx context.Context) *Ledger {
+	if c, ok := l.store.(*gcbd.Client); ok {
+		return New(c.WithContext(ctx))
+	}
+	return l
+}
+
+// Unpinned returns a ledger over the city's store adapter pinned to no store,
+// so gc routes each call it makes: one that names a bead to the store that
+// holds the bead, and one that names none to the store it resolves here.
+func Unpinned() *Ledger { return New(gcbd.New()) }
+
+// Route is the store Open pins to when db is empty, a .beads directory: the
+// store gc routes a read of the first of ids to ([gcbd.Client.Route]).
+func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
+
+// RigStore is the store of the rig the city's config names name, its .beads
+// directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
+func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
+
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
 		routed, err := c.Route(ids...)
@@ -81,15 +104,17 @@ var ErrGuard = gcbd.ErrGuard
 
 // Write is one act on one bead: every key it sets or clears, the title it gives
 // the bead, the status it moves the bead to, the agent it assigns the bead to,
-// the labels it removes, the note it appends and the guard it lands under, made
-// in one update.
+// the labels it adds and removes, the note it appends and the guard it lands
+// under, made in one update.
 type Write struct {
 	id          string
 	title       string
 	sets        []string // key=value, in the order set
 	unsets      []string
+	labelsOn    []string
 	labelsOff   []string
 	status      string
+	deferUntil  string
 	assignee    *string
 	note        string
 	prio        *int
@@ -132,6 +157,12 @@ func (w *Write) Title(title string) { w.title = title }
 // the bead.
 func (w *Write) Status(status string) { w.status = status }
 
+// Defer moves the bead to bd's deferred status until the date given, such as
+// +1h, in the same write, the date riding with the status. bd leaves a
+// deferred bead out of its ready set and returns it to open on the first ready
+// read after that date.
+func (w *Write) Defer(until string) { w.status, w.deferUntil = "deferred", until }
+
 // Assignee assigns the bead to assignee in the same write, "" for nobody. Gas
 // City reads an assignee as the delivery of the bead to that session as its
 // work, so an act that hands the bead to an agent assigns it, and an act that
@@ -164,6 +195,17 @@ func (w *Write) WorkRecord(outcome, commit, branch string) {
 		if branch != "" {
 			w.set("gc.work_branch", branch)
 		}
+	}
+}
+
+// AddLabel adds label to the bead in the same write. bd removes no label a
+// write does not name (ApplyLabelPatch in internal/storage/issueops/aggregate.go,
+// gastownhall/beads), so a label another writer put on the bead stays. A label
+// is the row's own field, which no key declares, so the act that adds one says
+// what it means.
+func (w *Write) AddLabel(label string) {
+	if !slices.Contains(w.labelsOn, label) {
+		w.labelsOn = append(w.labelsOn, label)
 	}
 }
 
@@ -216,7 +258,7 @@ func (w *Write) Guard(status, assignee string) { w.guard = &guard{status: status
 
 // args is the update's arguments: the guard, the status, the assignee, the
 // title, the priority, the description, the parent, every set, every removal,
-// every label removed, then the note.
+// every label added, every label removed, then the note.
 func (w *Write) args() []string {
 	var args []string
 	if w.guard != nil {
@@ -224,6 +266,9 @@ func (w *Write) args() []string {
 	}
 	if w.status != "" {
 		args = append(args, "--status="+w.status)
+		if w.deferUntil != "" {
+			args = append(args, "--defer="+w.deferUntil)
+		}
 	}
 	if w.assignee != nil {
 		args = append(args, "--assignee="+*w.assignee)
@@ -245,6 +290,9 @@ func (w *Write) args() []string {
 	}
 	for _, u := range w.unsets {
 		args = append(args, "--unset-metadata", u)
+	}
+	for _, l := range w.labelsOn {
+		args = append(args, "--add-label", l)
 	}
 	for _, l := range w.labelsOff {
 		args = append(args, "--remove-label", l)
@@ -470,7 +518,7 @@ func (l *Ledger) Commit(w *Write) error {
 	if w.err != nil {
 		return w.err
 	}
-	if len(w.sets)+len(w.unsets)+len(w.labelsOff) == 0 && w.status == "" && w.assignee == nil && w.title == "" && w.note == "" && w.prio == nil &&
+	if len(w.sets)+len(w.unsets)+len(w.labelsOn)+len(w.labelsOff) == 0 && w.status == "" && w.assignee == nil && w.title == "" && w.note == "" && w.prio == nil &&
 		w.description == nil && w.parent == nil {
 		return fmt.Errorf("ledger: a write to %s carries no key", w.id)
 	}
@@ -522,18 +570,6 @@ func landed(what, out string, err error) error {
 		return fmt.Errorf("ledger: %s did not land (%w): %s", what, err, out)
 	}
 	return fmt.Errorf("ledger: %s did not land: %w", what, err)
-}
-
-// SetState sets one state dimension of bead id to value, with reason, as one
-// `gc bd set-state`: bd records the change in an event bead and makes
-// <dimension>:<value> the bead's one label for the dimension. Gas City's hold
-// labels are such states (hold=mayor is the label hold:mayor). The write's exit
-// decides whether it landed, and nothing reads it back.
-func (l *Ledger) SetState(id, dimension, value, reason string) error {
-	if err := l.store.SetState(id, dimension, value, reason); err != nil {
-		return fmt.Errorf("ledger: the state %s=%s on %s did not land: %w", dimension, value, id, err)
-	}
-	return nil
 }
 
 // ReadyIDs is the id of every bead the store reports ready. A read that fails

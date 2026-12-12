@@ -28,16 +28,16 @@
 # call then settles the task and slings it to the pool on mol-polecat-work with
 # --merge direct, because a sling otherwise stamps the rig's default merge
 # strategy over it. The hand-off stays assigned to the refinery while it waits
-# on the task, so Gas City nudges the refinery about it once the task lands. The
-# task lands as a fast-forward of the effort's branch, so the polecat's merge
-# commit reaches the branch as it is. A pull request lands by squash, which
-# would leave the target's commits out of the branch's history, so the hand-off
-# would meet the same conflict each time it came back. A create can write the
-# task and still answer no id, so the call then looks for the task among what
-# the hand-off waits on. A call that stops after it filed the task names the
-# step that did not land, and a call again finds the hand-off waiting on the
-# task and brings nothing current. Once the task lands, nothing is left to
-# merge, and the next call closes the hand-off.
+# on the task, so once the task lands Gas City starts a refinery session that
+# claims it. The task lands as a fast-forward of the effort's branch, so the
+# polecat's merge commit reaches the branch as it is. A pull request lands by
+# squash, which would leave the target's commits out of the branch's history,
+# so the hand-off would meet the same conflict each time it came back. A create
+# can write the task and still answer no id, so the call then looks for the
+# task among what the hand-off waits on. A call that stops after it filed the
+# task names the step that did not land, and a call again finds the hand-off
+# waiting on the task and brings nothing current. Once the task lands, nothing
+# is left to merge, and the next call closes the hand-off.
 #
 # The repository is the refinery's own worktree ($GC_DIR), a worktree of the
 # rig's clone.
@@ -80,7 +80,7 @@ done
 
 stop() { echo "$PROG: $1; nothing is brought current" >&2; exit 1; }
 halt() { echo "$PROG: $1" >&2; exit 1; }
-POOL="gc-toolkit.polecat"
+POOL="polecat"
 
 refinery_bead "$H" || stop "$H did not read"
 HJ=$BEAD_ROW
@@ -148,6 +148,9 @@ The conflict is yours to resolve. Ask the operator only when a resolution needs 
 fi
 "$HERE/branch-push.sh" --repo "$REPO_DIR" --branch "$BRANCH" --head "$NEW" --from "$OURS" >&2 \
   || stop "the push of $NEW onto $BRANCH did not land (branch-push.sh says why above); call again to read the branch afresh"
+# Gas City's close gate asks the close of a plain task for its work record,
+# and a hand-off ships no work of its own.
+gc bd update "$H" --set-metadata gc.work_outcome=no-op </dev/null >/dev/null 2>&1 || true
 gc bd close "$H" --reason "Brought $BRANCH current with $TARGET at $(git -C "$REPO_DIR" rev-parse --short "$NEW")" </dev/null >/dev/null \
   || stop "$BRANCH holds $NEW, but $H did not close; call again, which finds nothing left to merge and closes it"
 echo "$PROG: brought $BRANCH current with $TARGET at $NEW and closed $H"

@@ -105,8 +105,10 @@ func has(args []string, flag string) bool {
 
 // The bead's assignee says who works it now: the writes that end the
 // refinery's work on it assign it to nobody, the writes that hand it to the
-// refinery assign the refinery, and a requeue that keeps the marker leaves the
-// assignee as it is.
+// refinery assign the refinery, and a requeue or a revalidation that names no
+// one leaves the assignee as it is. A requeue and a revalidation keep the
+// marker either way, since only the landing order's hand-over clears it
+// (Settle).
 func TestTheRecordsWritesAssignTheBeadToWhoWorksItNow(t *testing.T) {
 	const refinery = "rig/refinery"
 	p := record.Publication{URL: "https://github.com/acme/widgets/pull/7", Repo: "acme/widgets", Number: 7, Head: head, Target: "main"}
@@ -114,23 +116,57 @@ func TestTheRecordsWritesAssignTheBeadToWhoWorksItNow(t *testing.T) {
 		act  func(*ledger.Write)
 		want string
 	}{
-		"publish":         {func(w *ledger.Write) { record.Publish(w, p, "t") }, "--assignee="},
+		"publish":         {func(w *ledger.Write) { record.Publish(w, p) }, "--assignee="},
 		"block":           {record.Block, "--assignee="},
-		"settle":          {func(w *ledger.Write) { record.Settle(w, refinery) }, "--assignee=" + refinery},
-		"requeue handing": {func(w *ledger.Write) { record.Requeue(w, p.URL, head, "why", "t", refinery) }, "--assignee=" + refinery},
-		"revalidate":      {func(w *ledger.Write) { record.Revalidate(w, "why", "t", refinery) }, "--assignee=" + refinery},
+		"settle":          {func(w *ledger.Write) { record.Settle(w, refinery, "why") }, "--assignee=" + refinery},
+		"requeue handing": {func(w *ledger.Write) { record.Requeue(w, p.URL, head, refinery) }, "--assignee=" + refinery},
+		"revalidate":      {func(w *ledger.Write) { record.Revalidate(w, refinery) }, "--assignee=" + refinery},
 	} {
 		if args := writes(t, c.act); !has(args, c.want) {
 			t.Errorf("%s writes %q, want %s", name, args, c.want)
 		}
 	}
-	kept := writes(t, func(w *ledger.Write) { record.Requeue(w, p.URL, head, "why", "t", "") })
-	for _, a := range kept {
-		if strings.HasPrefix(a, "--assignee") || a == "pr_reconcile_pending" {
-			t.Fatalf("a requeue that keeps the marker writes %q", kept)
+	for name, c := range map[string]struct{ keep, hand func(*ledger.Write) }{
+		"requeue": {func(w *ledger.Write) { record.Requeue(w, p.URL, head, "") },
+			func(w *ledger.Write) { record.Requeue(w, p.URL, head, refinery) }},
+		"revalidation": {func(w *ledger.Write) { record.Revalidate(w, "") },
+			func(w *ledger.Write) { record.Revalidate(w, refinery) }},
+	} {
+		kept := writes(t, c.keep)
+		for _, a := range kept {
+			if strings.HasPrefix(a, "--assignee") || a == "pr_reconcile_pending" {
+				t.Fatalf("a %s that names no one writes %q", name, kept)
+			}
+		}
+		if handed := writes(t, c.hand); has(handed, "pr_reconcile_pending") {
+			t.Fatalf("a %s that assigns the refinery clears the marker: %q", name, handed)
 		}
 	}
-	if handed := writes(t, func(w *ledger.Write) { record.Requeue(w, p.URL, head, "why", "t", refinery) }); !has(handed, "pr_reconcile_pending") {
-		t.Fatalf("a requeue that hands the head over keeps the marker: %q", handed)
+}
+
+// Why the work goes back to the refinery is recorded only in the write that
+// hands the bead to it (Settle), never in a requeue or a revalidation, which
+// keep the marker whether or not they assign the refinery: core's
+// spawn-storm-detect counts an open bead assigned to nobody that carries a
+// rejection_reason as work sent back to its pool.
+func TestOnlyTheHandOverRecordsWhyTheWorkGoesBack(t *testing.T) {
+	const refinery = "rig/refinery"
+	const url = "https://github.com/acme/widgets/pull/7"
+	settle := func(w *ledger.Write) { record.Settle(w, refinery, "why") }
+	for name, keep := range map[string]func(*ledger.Write){
+		"requeue":                             func(w *ledger.Write) { record.Requeue(w, url, head, "") },
+		"requeue assigning the refinery":      func(w *ledger.Write) { record.Requeue(w, url, head, refinery) },
+		"revalidation":                        func(w *ledger.Write) { record.Revalidate(w, "") },
+		"revalidation assigning the refinery": func(w *ledger.Write) { record.Revalidate(w, refinery) },
+	} {
+		for _, a := range writes(t, keep) {
+			if strings.HasPrefix(a, "rejection_reason") {
+				t.Errorf("a %s writes %s", name, a)
+			}
+		}
+		handed := writes(t, func(w *ledger.Write) { keep(w); settle(w) })
+		if !has(handed, "rejection_reason=why") || !has(handed, "--assignee="+refinery) {
+			t.Errorf("a %s handed over writes %q, want the reason beside the refinery's assignment", name, handed)
+		}
 	}
 }

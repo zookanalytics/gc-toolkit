@@ -10,12 +10,48 @@ package rigboard
 // TypeScript types are generated from this file (web/src/rigboard/document.gen.ts),
 // and TestPageTypesAreCurrent fails when that file is stale.
 
-// Response is what the rig's route answers: the document, and the time its
-// gather finished beside it. The document depends on the store's answers
-// alone, so two reads of an unchanged store give the same document.
+// Response is what the rig's route answers: the document, the time its gather
+// finished beside it, and when GitHub was last asked about the rig's pull
+// requests as of that time. The document depends on the store's answers alone,
+// so two reads of an unchanged store give the same document.
 type Response struct {
 	ReadAt string   `json:"read_at"`
 	Board  Document `json:"board"`
+	Asked  Asked    `json:"asked"`
+}
+
+// AskedState is where the rig's line saying when GitHub was last asked
+// stands. It is asked when a pass of the rig's pr-poll order that exited 0
+// started within three of the order's intervals before the read, and stale
+// when the newest such pass started longer ago. It is not_asked when no pass in
+// Gas City's run history exited 0, unwatched when the city runs no enabled
+// pr-poll order for the rig, and unread when the order or its run history could
+// not be read.
+type AskedState string
+
+const (
+	AskedStateAsked     AskedState = "asked"
+	AskedStateStale     AskedState = "stale"
+	AskedStateNotAsked  AskedState = "not_asked"
+	AskedStateUnwatched AskedState = "unwatched"
+	AskedStateUnread    AskedState = "unread"
+)
+
+// Asked is when GitHub was last asked about the rig's pull requests: the start
+// of the newest pass of the rig's pr-poll order that exited 0, read from Gas
+// City's run history and judged at the read (ReadAt). A pass that could not
+// ask GitHub about every pull request the rig owns exits non-zero, so a failing
+// pass leaves the line at the last one that did.
+type Asked struct {
+	State AskedState `json:"state"`
+	// At is that pass's start, when the state is asked or stale.
+	At string `json:"at,omitempty"`
+	// Since is, when the state is not_asked, the start of the oldest pass the
+	// history holds, none of whose passes since then exited 0. It is empty
+	// when the history holds no pass.
+	Since string `json:"since,omitempty"`
+	// Error is why the line could not be read, when the state is unread.
+	Error string `json:"error,omitempty"`
 }
 
 // Rigs is what the rig list route answers: the city's rigs by name, each the
@@ -146,13 +182,24 @@ type Reason struct {
 }
 
 // PullRequest is a bead's pull request in the pack's words: its number and
-// link, where it stands (working, merging, needs-review, needs-attention), and
-// what holds it.
+// link, where it stands (working, merging, needs-review, waiting-on-pr,
+// needs-attention), what holds it, and, while it reads waiting-on-pr, each open
+// pull request that holds it, nearest first, which the board names as what it
+// waits on.
 type PullRequest struct {
-	Number string   `json:"number"`
-	URL    string   `json:"url,omitempty"`
-	State  string   `json:"state,omitempty"`
-	Held   []string `json:"held,omitempty"`
+	Number    string           `json:"number"`
+	URL       string           `json:"url,omitempty"`
+	State     string           `json:"state,omitempty"`
+	Held      []string         `json:"held,omitempty"`
+	WaitingOn []PullRequestRef `json:"waiting_on,omitempty"`
+}
+
+// PullRequestRef names an open pull request another waits on: the bead that
+// owns it, and its number and link where that bead records them.
+type PullRequestRef struct {
+	ID     string `json:"id"`
+	Number string `json:"number,omitempty"`
+	URL    string `json:"url,omitempty"`
 }
 
 // Counts are what a container holds. Needs counts each need that holds or
@@ -220,17 +267,18 @@ type Need struct {
 //
 // A need does not count when what it is about is parked or waits for the
 // Product Owner. It is parked itself when it, or an epic or Delivery above it,
-// waits on a park, a gate that is no human gate. A gate, a decision or a
-// conversation does not count when every bead it holds or is about is parked,
-// is a need that does not count, or carries hold:mayor, the Unprioritized
-// page's work. A need that is about nothing else counts, and so does a pull
-// request or other work that is itself a need, unless it is parked itself.
+// waits on a park, a gate that is no human gate and carries no human label. A
+// gate, a decision or a conversation does not count when every bead it holds
+// or is about is parked, is a need that does not count, or carries hold:mayor,
+// the Unprioritized page's work. A need that is about nothing else counts, and
+// so does a pull request or other work that is itself a need, unless it is
+// parked itself.
 //
 // Count is the needs that count, and it reaches zero only when nothing that
 // counts needs you. Kinds is how many of them are of each kind: Pull request,
 // Question, Conversation waits for you, In conversation and Ruling, each one
-// zero included, then Assigned to you when one counts. Counted lists the needs
-// that count, and NotCounted the needs that do not.
+// zero included, then Human-needed and Assigned to you, each when one counts.
+// Counted lists the needs that count, and NotCounted the needs that do not.
 type NeedsYou struct {
 	Count      int         `json:"count"`
 	Kinds      []KindCount `json:"kinds"`

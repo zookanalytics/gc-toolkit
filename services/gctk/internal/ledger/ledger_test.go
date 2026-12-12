@@ -1,11 +1,15 @@
 package ledger
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
@@ -296,6 +300,30 @@ func TestAStringKeyReadsAStoredFalseAsNoValue(t *testing.T) {
 	}
 	if got, held, err := testFlag.Get(rowOf(t, `{"test.ledger.flag":false}`)); got || !held || err != nil {
 		t.Errorf("a JSON flag holding false read %v, %v, %v; want false, held", got, held, err)
+	}
+}
+
+// A key of any codec holds no value when its row holds it as a blank text, as
+// when the row lacks it or holds a null, so a JSON key's blank text reads as no
+// value rather than failing to decode. Only that test trims: a text the row
+// holds reads as stored, and a blank current spelling gives way to its alias.
+func TestAKeyReadsABlankTextAsNoValue(t *testing.T) {
+	for _, stored := range []string{`""`, `"  "`, `"\t\n"`} {
+		if got, held, err := testShell.Get(rowOf(t, `{"test.ledger.shell":`+stored+`}`)); got != "" || held || err != nil {
+			t.Errorf("a String key holding %s read %q, %v, %v; want no value", stored, got, held, err)
+		}
+		if got, held, err := testFlag.Get(rowOf(t, `{"test.ledger.flag":`+stored+`}`)); got || held || err != nil {
+			t.Errorf("a JSON flag holding %s read %v, %v, %v; want no value", stored, got, held, err)
+		}
+		if got, held, err := testRecord.Get(rowOf(t, `{"test.ledger.record":`+stored+`}`)); got != (record{}) || held || err != nil {
+			t.Errorf("a JSON key holding %s read %+v, %v, %v; want no value", stored, got, held, err)
+		}
+	}
+	if got, held, err := testShell.Get(rowOf(t, `{"test.ledger.shell":" x "}`)); got != " x " || !held || err != nil {
+		t.Errorf("a String key holding \" x \" read %q, %v, %v; want it as stored", got, held, err)
+	}
+	if got, held, err := testText.Get(rowOf(t, `{"test.ledger.text":"  ","test.ledger.old_text":"older"}`)); got != "older" || !held || err != nil {
+		t.Errorf("a blank current spelling read %q, %v, %v; want its alias's value", got, held, err)
 	}
 }
 
@@ -616,6 +644,33 @@ func TestAReleaseAndALabelRemovalRideTheOneUpdate(t *testing.T) {
 	}
 }
 
+// A label added rides the one update that carries the act's note, once however
+// often the act adds it, and leaves every label the bead already carries.
+func TestALabelAdditionRidesTheOneUpdate(t *testing.T) {
+	s := fake.New()
+	s.Put(fake.Bead{ID: "b-1", Status: "open", Labels: []string{"hold:external"}})
+	l := New(s)
+	w := l.Write("b-1")
+	w.AddLabel("hold:mayor")
+	w.AddLabel("hold:mayor")
+	w.Note("held for placement")
+	if err := l.Commit(w); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"--add-label", "hold:mayor", "--append-notes", "held for placement"}
+	if got := s.Writes(); len(got) != 1 || !slices.Equal(got[0].Args, want) {
+		t.Fatalf("the writes are %q, want one update %q", got, want)
+	}
+	if b, _ := s.Row("b-1"); !slices.Equal(b.Labels, []string{"hold:external", "hold:mayor"}) {
+		t.Fatalf("the bead carries labels %q", b.Labels)
+	}
+	w = l.Write("b-1")
+	w.AddLabel("learning")
+	if err := l.Commit(w); err != nil {
+		t.Fatalf("a write that adds a label alone carries a change: %v", err)
+	}
+}
+
 // A key's reading face reads the key and names it, and offers no write.
 func TestAViewReadsItsKey(t *testing.T) {
 	s := fake.New()
@@ -628,6 +683,35 @@ func TestAViewReadsItsKey(t *testing.T) {
 	v := testText.View()
 	if got, ok, err := v.Get(r); err != nil || !ok || got != "aliased" || v.Name() != "test.ledger.text" {
 		t.Fatalf("the view read %q, %v, %v as %s", got, ok, err, v.Name())
+	}
+}
+
+// A ledger Within a context ends each call it makes to the city's store once
+// the context ends, as OpenContext's does: gc on PATH here sleeps. A store that
+// cannot be stopped, such as the fake, answers as it does.
+func TestWithinEndsTheStoresCallsWithItsContext(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "gc"), []byte("#!/bin/sh\nexec sleep 30\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("GC_NO_API", "1")
+	l, err := Open(filepath.Join(t.TempDir(), ".beads"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := l.Within(ctx).Find(Every()); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("a stopped read answered %v", err)
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("a stopped read took %s", took.Round(time.Millisecond))
+	}
+	f := New(fake.New())
+	if f.Within(ctx) != f {
+		t.Fatal("a fake store's ledger did not answer as it does")
 	}
 }
 

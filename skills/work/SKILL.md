@@ -28,8 +28,15 @@ gc bd create "<title>" -t task -d "<what needs doing, why, and what done looks l
 ```
 
 Add `--parent <epic>` when an epic applies, and `--labels hold:mayor` when the
-bead may not be sent yet (below). A bead that already exists is held with
-`gc bd set-state <id> hold=mayor --reason "<why it waits for placement>"`.
+bead may not be sent yet (below). A bead that already exists is held with:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead hold-for-placement <id> --reason "<why it waits for placement>"
+```
+
 Filing starts nothing: afterwards, send the bead, make it wait (the waits
 skill), or leave it for the operator to place.
 
@@ -69,14 +76,33 @@ skill), or leave it for the operator to place.
   takes only work its aim covers, such as a follow-up that finishes one of its
   Stories.
 - **Send it now only when it is one of these:** a member of an epic, work that
-  finishes an open PR and carries `anchor_bead`, an emergency, or work the
-  operator routed in a sitting (a converse session with the operator), by hand
-  or by Accept. An emergency is a check that fails on the default branch's head,
-  confirmed by reading that check. Other critical work runs now only when the
-  operator routes it. File any other bead with Gas City's `hold:mayor` label in
-  its create and no route or arm: the operator decides where it goes.
-  `gc beads list --label hold:mayor` lists each bead filed so that still waits,
-  in every rig.
+  finishes an open PR and carries `anchor_bead`, a failure on the default
+  branch, or work the operator routed in a sitting (a converse session with the
+  operator), by hand or by Accept. A failure on the default branch is one you
+  saw fail at its head, whether a check there shows it or you ran it there
+  yourself, and its tracker is filed and sent in one call (below). Other
+  critical work runs now only when the operator routes it. File any other bead
+  with Gas City's `hold:mayor` label in its create and no route or arm: the
+  operator decides where it goes. `gc beads list --label hold:mayor` lists each
+  bead filed so that still waits, in every rig.
+- **A failure on the default branch is filed as its tracker, and never held.**
+  The tracker writer files one tracker per failure, with no hold, and sends the
+  tracker it files to its rig's polecat pool, so the failure goes to be fixed.
+  Derive the failure's key, then file it, in a checkout of the rig or with
+  `GC_RIG=<rig>` in front of each call:
+
+  ```bash
+  KEY=$("$(gc <binding> scripts-dir)/preexisting-failure.sh" key --test "<the failing test function>")
+  "$(gc <binding> scripts-dir)/preexisting-failure.sh" file "$KEY" --summary "<a few words>" --message "<where it failed: the branch and commit, the check or the command that ran, and its raw output>"
+  ```
+
+  `key --target <repo-relative path>` keys a failure with no test function,
+  such as a suite file, a package or a build target, and
+  `key --lint <linter> <repo-relative path>` keys a lint finding, one key per
+  flagged file. When a bead already tracks the key, `file` files and sends
+  nothing and prints that bead's id: add what you saw to it with
+  `gc bd comment <that id> "<what you saw, and where>"`. A warning that the
+  sling failed names the sling that sends the tracker: run it.
 
 ### File a Delivery
 
@@ -111,11 +137,15 @@ boundaries too when you can. Write each field from the outcome the epic seeks,
 even when you file the epic from inside a design for its work, so that it would
 still read true if a different design landed. Each closure check tests that
 outcome, and no field names a mechanism of the design, such as its judge, its
-schedule, the limits it sets or the records it keeps. Wherever you report the
-filing, quote each field you wrote and call it your proposal. A Delivery
+schedule, the limits it sets or the records it keeps. The boundaries name the
+work that someone who reads the hypothesis could mistake for the epic's own,
+found from the hypothesis rather than from a list of the other epics
+(`docs/epics.md`, "Belongs and Boundaries"). Wherever you report the filing,
+quote each field you wrote and call it your proposal. A Delivery
 carries an `Aim:` line instead, as above. An area that is only ever improvable
-has no hypothesis to answer, so it is not an epic, and its work is ordinary
-flow (`docs/epics.md`, "Epics are mortal").
+has no hypothesis to answer, so it is not an epic. A bounded push on such an
+area is an epic: its hypothesis says that clearing a named standing set leads
+to an outcome (`docs/epics.md`, "Epics are mortal").
 
 The writer refuses an epic whose parent is not an epic when it has no
 hypothesis, and files nothing. It prints the new epic's id:
@@ -124,7 +154,7 @@ hypothesis, and files nothing. It prints the new epic's id:
 "$(gc <binding> scripts-dir)/epic.sh" create "<title>" \
   --hypothesis "<for whom, what changes, and the signal that shows it worked>" \
   --handle "<three to five words>" \
-  --boundaries "<the axis it is cut on, and the work beside it that it is not, with where that lives>" \
+  --boundaries "<the axis it is cut on, and the work a reader could mistake for its own, with where that lives>" \
   -d "<what the epic is about>"
 ```
 
@@ -133,7 +163,10 @@ hypothesis, and files nothing. It prints the new epic's id:
 has printed the epic's id, record on the epic whose words each field is:
 
 ```bash
-gc bd update <epic> --append-notes "Filed $(date -u +%Y-%m-%d) by <you>. Proposed by <you>: <each field you wrote>. Stated by the operator: <each field they stated, and where they stated it, or none>."
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <epic> "Filed $(date -u +%Y-%m-%d) by <you>. Proposed by <you>: <each field you wrote>. Stated by the operator: <each field they stated, and where they stated it, or none>."
 ```
 
 Work the epic plainly owns goes on under it meanwhile, and the epic's next
@@ -153,7 +186,10 @@ A change you would make yourself is a proposal for the epic's next review:
 leave the keys as they are, and record the change with its evidence:
 
 ```bash
-gc bd update <epic> --append-notes "Proposed by <you>, $(date -u +%Y-%m-%d): <the change, quoted>. Evidence: <what you read or ran>."
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <epic> "Proposed by <you>, $(date -u +%Y-%m-%d): <the change, quoted>. Evidence: <what you read or ran>."
 ```
 
 When work you must do depends on the operator's answer, file a human gate on
@@ -177,15 +213,17 @@ polecat pool is `mol-polecat-work`.
 
 - **A held bead is placed, never slung.** A bead carrying `hold:mayor` waits
   for the operator's placement, and a sling reads no hold, so it would start
-  the work with the label left on and the bead still in the queue. Once the
-  operator has placed it, carry that out with `gctk bead place`, under the
-  parent, which is the epic, or its open Delivery whose aim covers the bead, or
-  with `--standalone` for no parent. It sets the parent, settles the priority,
-  slings the bead to its rig's polecat pool, or arms it while a park or a
-  blocker holds it, and then lifts the hold. `--route <rig>/<pool>` and
-  `--on <formula>` send it elsewhere, and `--shift <±n>` ranks it against its
-  parent. Running it again after a failure finishes the placement without a
-  second run:
+  the work with the label left on and the bead still in the queue. Carry out
+  the operator's placement with `gctk bead place`. It sets the parent, settles
+  the priority, slings the bead to its rig's polecat pool, or arms it while a
+  park or a blocker holds it, and then lifts the hold. A placement under a
+  parent names it with `--under`. The parent is the epic, or the epic's open
+  Delivery whose aim covers the bead. A placement on its own takes
+  `--standalone`, which sets no parent. It is for an emergency that cannot wait
+  for an epic. It is also for work the operator names to run on its own.
+  `--route <rig>/<pool>` and `--on <formula>` send it elsewhere, and
+  `--shift <±n>` ranks it against its parent. Running it again after a failure
+  finishes the placement without a second run:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -193,18 +231,21 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under <parent>
 ```
 - **One dispatch, never two.** A sling starts a workflow on the bead and sets
-  `gc.execution_routed_to` on it. A raw route,
-  `gc sling <rig>/<pool> <bead> --no-formula --no-convoy`, has the pool claim
-  the bead itself, for work whose method the bead carries. It needs both flags,
-  because without them the sling pours the pool's default formula and files a
-  convoy for the bead, and it is never a `gc.routed_to` written by hand. Arming
-  the bead (`gctk bead arm`, the waits skill) has the deferred-dispatch order
-  sling it once nothing holds it. Send it one way, and disarm an armed bead
-  before you send it another. Any two start two workers on one branch.
-- **Release its wait first.** A worker's first step builds nothing that still
-  waits. It re-arms a bead with an open blocker to be sent again when the
-  blocker closes, and it ends the run on a bead that carries a `merge_result`
-  as finished. Release the wait (the waits skill), then send.
+  `gc.execution_routed_to` on it. A pool takes work only that way. Never send a
+  pool the bead itself, with `--no-formula` or a `gc.routed_to` written by
+  hand. A bare route is how a named agent takes its work, as Send a bead to a
+  named agent says. Arming the bead (`gctk bead arm`, the waits skill) has the
+  deferred-dispatch order sling it once nothing holds it. Send it one way, and
+  disarm an armed bead before you send it another. Any two start two workers
+  on one branch.
+- **Release its wait first.** On `mol-polecat-work`, a worker's first step
+  builds nothing that still waits. It re-arms a bead with an open blocker to be
+  sent again when the blocker closes, and it ends the run on a bead that
+  carries a `merge_result` as finished. Release the wait (the waits skill),
+  then send. `mol-design-convoy`'s first step does not check, so never sling it
+  onto a subject that still waits: arm the subject with
+  `--on mol-design-convoy` instead (the waits skill). The arm carries no var,
+  so the run it starts takes the formula's defaults.
 
 ### In a sitting, decide which bead is the work
 
@@ -310,7 +351,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" reaction accept <bead>
 Never send a recommended formula with a sling of your own. Accept holds a lock
 on the bead while it clears the recommendation's gate and nothing else, sends
 the formula, and records the dispatch. It refuses while another human
-gate blocks the bead, because a worker builds nothing that still waits. When an
+gate blocks the bead, because a sling reads no wait. When an
 Accept stopped after its sling, run it again: it finds the run it sent by the
 token in that run's title and only records it, where a sling of your own sends
 the work a second time once that run has finished.
@@ -370,7 +411,8 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead takeaway <bead> "<wh
   `--no-wait`.
 - **Send it elsewhere.** Name where it goes in the same call: add
   `--route <rig>/<pool>` to the release, and make its sentence where the bead
-  goes now, and why. For the refinery or the keeper, pass
+  goes now, and why. The route starts a run of the pool's default formula on
+  the bead, as a plain sling does. For the refinery or the keeper, pass
   `--assign <named-agent>` in place of `--route <rig>/<pool>`, which writes the
   assignee in the release, then nudge it once the bead is ready, as Send a bead
   to a named agent says. For the mechanik, the deacon or the witness, release
@@ -410,16 +452,31 @@ closes the bead once each such gate is cleared.
 
 A bead that duplicates another closes at once, whatever state its canonical is
 in, because the canonical carries the work: `--kind duplicate` needs the two in
-one store and a bead that did no work of its own. Before the close, each open
-bead it blocks comes to wait on the canonical too, so none goes ready before the
-canonical has closed or shipped, and a waiter that cannot refuses the close.
-`fixed-upstream` needs the fix closed or shipped. A duplicate close records the
-canonical, so `bd show` names it under DUPLICATE OF.
+one store and a bead that did no work of its own. `fixed-upstream` needs the fix
+closed or shipped. A duplicate close records the canonical, so `bd show` names
+it under DUPLICATE OF.
+
+What waits on the bead goes on waiting for its work. Under every kind but
+`not-needed`, while the successor has neither closed nor shipped, each open
+bead the closing bead blocks comes to wait on the successor before the close, so
+none goes ready before the successor has delivered, and a waiter that cannot
+take that wait refuses the close. Under `not-needed` the waits end with the
+close. A bead a ruling has recorded a PR-close disposition on closes under that
+ruling and gains no wait.
 
 Before you run it:
 
+- Read what waits on the bead:
+  `gc bd dep list <bead> --direction=up --type blocks`. End first the wait of a
+  bead that does not need the work the successor carries:
+  `gc bd dep remove <waiter> <bead>`.
+- A successor in another rig's store holds no wait from this store, so while a
+  bead waits on the closing bead the script refuses the close. Give each waiter
+  that needs the work a human gate that names the successor (the waits skill),
+  then end its wait on the closing bead as above. The refusal prints both
+  commands.
 - Check that no work on the bead is under way: it is unassigned, has no branch
-  or PR that a pool still works on, and is not a review, step or workflow bead.
+  or PR that a pool still works on, and is not a step or workflow bead.
   Check it yourself, because `gc doctor` skips a bead closed this way and
   nothing checks it again. Retire a bead with an open PR instead (the prs
   skill), which closes the PR too: a bare `gc bd close` on a bead whose

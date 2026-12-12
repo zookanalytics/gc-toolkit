@@ -118,12 +118,12 @@ the sitting has started. In a suspended rig attaching is off whatever the
 operator chose, and the form saves the question, starts no sitting and leaves.
 `--from`, which engage passes on too, names the bead a `--subject` gate was
 reached from. The People page lists the `seats` that `gc-helm.sh conversations
---json` gives, mechanik and each rig's po, each with its session's state as
-Gas City's session list gives it, and reads them again every ten seconds while
-it is on screen. Enter leaves the terminal to `gc-helm.sh mechanik` or
-`gc-helm.sh po --rig <rig>`, each of which hands it to the seat's session, and
-a seat takes no question. It writes nothing itself, so what it files is what the
-command line files. [human-engagement.md](../../docs/human-engagement.md#engage)
+--json` gives, mechanik, the mayor and each rig's po, each with its
+session's state as Gas City's session list gives it. Enter leaves the terminal to
+`gc-helm.sh mechanik`, `gc-helm.sh mayor` or `gc-helm.sh po --rig <rig>`,
+each of which hands it to the seat's session, and a seat takes no question. It
+writes nothing itself, so what it files is what the command line files.
+[human-engagement.md](../../docs/human-engagement.md#engage)
 says what it shows and when it saves. `internal/form/testdata/helm-fixture.sh`
 answers those verbs from fixture data, so the form can be run with no city
 behind it.
@@ -135,9 +135,9 @@ The packages, with clean dependency lines `rigboard <- server <- cmd` and
 
 | Package | Responsibility |
 |---|---|
-| `internal/source` | Gas City's own interfaces as the pages read them: the `gc` command, through which the rig board reads each rig's store and the service finds its city, and the supervisor's event log, which the city page reads. |
+| `internal/source` | Gas City's own interfaces as the pages read them: the `gc` command, through which the rig board reads each rig's store and the service finds its city, the supervisor's event log, which the city page reads, and the supervisor's API (`SupervisorAPI`), through which the rig board reads when GitHub was last asked. |
 | `internal/server` | HTTP routes + a server-side TTL cache of each rig's board document and of the city's. |
-| `internal/rigboard` | The rig board's read: one gctk listing of a rig's store, the pack's shared readers asked of its rows, and the one table that names each row's group and signal. See *The rig board*, below. |
+| `internal/rigboard` | The rig board's read: one gctk listing of a rig's store, the pack's shared readers asked of its rows, and the one table that names each row's group and signal, with the line saying when GitHub was last asked, read through the supervisor's API. See *The rig board*, below. |
 | `internal/cityboard` | The city page's read: doctor's newest run from the city's event log, and which of its checks the page shows and counts. See *The city page*, below. |
 | `internal/verbs` | Runs a `gc-helm.sh` write verb for the server's POST routes, under a deadline that kills the run's whole process group. It owns no verb logic. |
 | `internal/form` | The terminal conversation form, `helm-svc form`. See *The conversation form*, above. |
@@ -207,7 +207,7 @@ So the two jobs are separate:
 | start | `assets/scripts/gc-helm-svc.sh` | the supervisor, on demand |
 
 `gc-build.sh` is the pack's one out-of-band builder. The `gctk-build` order runs
-it as `gc-build.sh gctk`, which builds the merge cadence's binary the same way,
+it as `gc-build.sh gctk`, which builds the binary the orders exec the same way,
 without the restart described below.
 
 Both orders are condition orders. On each pass the order dispatcher runs
@@ -277,16 +277,25 @@ types. It reads the document again every half minute, whenever the tab is shown
 again, and after a write it sends. A read that fails keeps the last good
 document on screen, with the time it was read and the failure beside it, and a
 failed read with no document before it shows the failure alone, never an empty
-list.
+list. Under the read time, a line says when GitHub was last asked about the
+rig's pull requests, as the read judged it, with the date when that was on
+another day than the read. The line is amber when it is stale or GitHub was not
+asked, and red when it could not be read.
 
-**How it draws.** Two views make up the pages. Needs you is one entry per need
-(a question, a decision, a conversation, a pull request waiting on the
-operator's review, work assigned to them, a ruling), with every bead the need
-holds beneath it in the Work queue's order. Each Needs you view leads with how
-many of its needs count, and beneath that how many of each kind count: pull
-requests, questions, conversations waiting for you, in conversation and
-rulings, a zero among them, then assigned to you when one counts. A kind's count
-shows that kind alone, and a second click shows every kind again. The needs
+**How it draws.** Two views make up the pages. Needs you is one entry per
+need, of a kind `NeedKind` in `internal/rigboard/table.go` declares, with every
+bead the need holds beneath it in the Work queue's order. A pull request that
+needs attention only for the questions and the other beads a person owes that
+hold it is listed beneath each of their needs and reads what it waits on. It is
+a need of its own only for a reason of its own beside them, such as a failed
+check, or while it stands beneath no need on the board.
+`services/gctk/standing` answers both, so `gctk bead stands` reads such a pull
+request as waiting on the same need: its pull-request ask says when a pull
+request is a need, and `Reading.Beneath` names the needs a row is listed
+beneath. Each Needs you view leads with how many of its needs count, and
+beneath that how many of each kind count, as `kindCounts` in
+`internal/rigboard/build.go` lists them. A kind's count shows that kind alone,
+and a second click shows every kind again. The needs
 that do not count, those about parked work or work held for the Product Owner,
 fold beneath the rest under Parked or unprioritized, closed until opened. The
 Work queue is the work in the
@@ -302,7 +311,12 @@ pages show the same views across the rig. Every object, from an epic to a gate,
 is drawn with one row structure (`src/rigboard/Line.tsx`), whose look follows
 the operator's Claude Design export, and an object looks the same wherever it
 appears: on every page a need is tinted and tagged with its kind, and its line 3
-says how many beads it holds up and, for a pull request, what holds it. A page
+says how many beads it holds up and, for a pull request, what holds it. A need
+reads the highest priority among it and the beads it holds, so a question in
+front of P1 work reads P1, while the order of a Needs you view stays the work's.
+A row that waits on another need names its pull request by number beside what
+it waits on, and its Details gives where the pull request stands and what holds
+it, in the words `pullRequestStatus` in `src/rigboard/rows.tsx` gives. A page
 decides only what nests under a row: a need on a Needs you view nests the beads
 it holds there, and nothing else nests. Details opens in place under a row: the
 bead's whole description, formatted, which the page reads from the supervisor
@@ -384,7 +398,8 @@ each, and the Epics, Needs you, Work queue and Unprioritized pages as lists of
 those rows' ids. Each epic and Delivery on the Epics page carries its own Needs
 you, its own Work queue and its closed work, over the rows it holds nearest, and
 the Needs you and Work queue pages carry the same two views across the rig. Its
-read time sits beside it (`read_at`), not in it.
+read time sits beside it (`read_at`), not in it, and so does the line saying
+when GitHub was last asked about the rig's pull requests (`asked`).
 
 **What it reads.** One read of the rig's store through gctk's listing
 (`services/gctk/listing`), a ledger pass, never the beads library: one
@@ -405,21 +420,23 @@ document never mixes two reads of a bead:
 
 | Reader | What the read takes from it |
 |---|---|
-| `services/gctk/listing` | each bead's fields and the keys the page shows, decoded through the listing's declarations; whether a bead is a run's root or a step poured under one (`waits.IsRootOrStep`), a person's to clear (`prstatus.IsPersonBlocker`), or a row of the store's ephemeral plane; every bead that records a hand-back (`Listing.HandedBack`) |
+| `services/gctk/standing` (`Read` over the listing) | where each row's bead stands and whose move it is: its group, the rule that placed it, its ask and the beads that rule names, answered from the readers below, whose answers it gathers over the listing's rows and the page reuses |
+| `services/gctk/listing` | each bead's fields and the keys the page shows, decoded through the listing's declarations; whether a bead is a run's root or a step poured under one (`waits.IsRootOrStep`) or a row of the store's ephemeral plane; every bead that records a hand-back (`Listing.HandedBack`) |
 | `services/gctk/waits` (`Listing.Holds`) | what holds each bead, the waits behind it, whether it is in flight, its arm |
-| `services/gctk/prstatus` (`Holding` over `Listing.Blockers`, and `Stays`) | what a person owes on a bead through its `blocks` edges, and whether a conversation or a decision waits on work of its own first, which is no person's move until that work closes |
-| `services/gctk/prstatus` (`Read` over the listing, `Derive`, `Held`, `Reasons`) | each open pull request's facts, and where one on the old record stands and what holds it |
-| `services/gctk/pr` (`FromStore` through `Listing.PRAnswers`), rendered by `prstatus` (`Render`, `RenderHeld`, `RenderReasons`) | where a pull request on Gas Town's pending record stands and what holds it: the evaluator's answer over the listing's rows and the GitHub read the landing order saved on the PR's bead, as `gctk pr status` gives it, so the board reads no GitHub. A pull request whose answer did not read, because a read of the store failed, reads unread |
+| `services/gctk/pr/prstatus` (`Holding` over `Listing.Blockers`), and `services/gctk/standing/person` (`Stays`) | what a person owes on a bead through its `blocks` edges, and whether a conversation or a decision waits on work of its own first, which is no person's move until that work closes |
+| `services/gctk/pr/prstatus` (`Read` over the listing, `Derive`, `Held`, `Reasons`, `OwnAttention`) | each open pull request's facts, and where one on the old record stands, what holds it and whether it needs attention for a reason of its own |
+| `services/gctk/pr` (`FromStore` through `Listing.PRAnswers`), rendered by `prstatus` (`Render`, `RenderHeld`, `RenderReasons`, `RenderOwnAttention`) | where a pull request on Gas Town's pending record stands, what holds it and whether it needs attention for a reason of its own: the evaluator's answer over the listing's rows and the read the one-PR update saved on the PR's bead, as `gctk pr status` gives it, so the board reads no GitHub. A pull request whose answer did not read, because a read of the store failed, reads unread |
 | `services/gctk/conversation` | what a conversation is, what it tracks and replies to, so a decision it tracks and a gate it replies to read its state |
 | `services/gctk/queue` (`Order` over the listing) | the order the rig's open work is expected to land in, which `queue` reads from the listing's rows, waits' answers, the store's ready set and the live runs, and which of it is the ready work nothing sends anywhere |
 
 The listing reads the store's ephemeral plane and its templates because waits
 reads every run, and a row is a bead bd's own listing shows: the board leaves
 out a wisp, a row stored with no history, such as an order run's tracking bead,
-and a template molecule. `internal/rigboard/table.go` is the one table that
-turns the readers' answers into a row's group and signal, first match wins,
-and the only place those words are chosen. The read adds no rule about what
-holds a bead, whose move it is or whether work is moving. The blocked status
+and a template molecule. `services/gctk/standing` turns the readers' answers
+into each row's group and the rule that placed it, first match wins, and
+`internal/rigboard/table.go` is the only place the row's words for that answer
+are chosen. The read adds no rule about what holds a bead, whose move it is or
+whether work is moving. The blocked status
 Gas Town's pending record writes on a bead whose pull request it holds is the
 record's own and holds nothing, so such a pull request reads "Pull request
 #n" with where it stands, in the Work queue.
@@ -451,12 +468,13 @@ counts them by kind (`NeedsYou` in `internal/rigboard/document.go`), so a count
 reaches zero only when nothing that counts needs the operator. A need does not
 count when what it is about is parked or waits for the Product Owner. It is
 parked itself when it, or an epic or Delivery above it, waits on a park, which
-the read tells as a wait on a gate that is no human gate, the wait the table
-reads as "Held by a gate" (`gateHold`). A gate, a decision or a conversation
-does not count when every bead it holds or is about is parked, is a need that
-does not count, or carries hold:mayor. A pull request or other work that is
-itself a need counts unless it is parked itself, and a need about nothing else
-counts. A question a sitting
+the read tells as a wait on a gate that is no human gate and carries no `human`
+label, the wait standing reads as parked (`Reading.Parked`) and the row as
+"Held by a gate". A gate, a decision or a conversation does not count when
+every bead it holds or is about is parked, is a need that does not count, or
+carries hold:mayor. A pull request
+or other work that is itself a need counts unless it is parked itself, and a
+need about nothing else counts. A question a sitting
 is talking over counts as in conversation. An epic's or a Delivery's needs
 count on its line counts the needs that count too.
 `specs/tk-yhquh93.14/needs-you-count.md` records the rule and the calls it
@@ -475,6 +493,35 @@ among them, and only then does the request answer its failure, so polls that
 come while the store hangs do not pile up reads on it. A failed read answers
 502 with the failure, never a document, so the page keeps its last good
 document and says the read failed.
+
+**When GitHub was last asked.** The rig's `pr-poll` order asks GitHub, once a
+pass, whether each pull request the rig's beads own moved, and a pass that
+could not ask about every one of them exits non-zero. A pass in which nothing
+moved writes nothing to a pull request's bead, but for one whose merge state
+GitHub had not computed, so the line reads Gas City's
+record of the order's runs, through the supervisor's API
+(`internal/rigboard/asked.go`, read by `source.SupervisorAPI`). It reads the
+order's newest 50 runs,
+`GET /v0/city/{city}/orders/history?scoped_name=pr-poll:rig:<rig>`, then the
+order, `GET /v0/city/{city}/order/pr-poll:rig:<rig>`, for its interval as the
+city's `[[orders.overrides]]` leave it. Gas City labels a run's record `exec`
+when its command exited 0, and `exec-failed` or `exec-env-failed` when it did
+not, and the line is the start of the newest run labeled `exec`. The history's
+`exit_code` is a convergence gate's, which an exec order's run does not record.
+The line's state is one of these:
+
+| State | When |
+|---|---|
+| `asked` | the newest run that exited 0 started within three of the order's intervals before the read, and `at` is its start |
+| `stale` | that run started longer ago |
+| `not_asked` | no run the history holds exited 0, and `since` is the start of the oldest one, absent when it holds none |
+| `unwatched` | the city runs no enabled `pr-poll` order for the rig, as for a rig that runs none of the pack's rig orders |
+| `unread` | the history or the order could not be read, and `error` says why |
+
+The line is judged at the read's time and cached with the document, so it is
+as old as the read beside it, and a read of it that fails leaves the document
+as it is. `specs/tk-1tfzr71.149/gas-city-search.md` records the search behind
+it.
 
 **The page's types are generated.** `web/src/rigboard/document.gen.ts` comes
 from `internal/rigboard/document.go` and `table.go`, through tygo, and nobody
@@ -499,8 +546,9 @@ then write the golden with `go test ./internal/rigboard -run TestFixtureBoard -u
 ## The city page (`GET <mount>/helm/city`)
 
 The city's page shows what doctor found in its newest recorded run
-(`specs/tk-1tfzr71.158/design.md`, section 5). `web/src/cityboard/` draws it at
-the address `?city`, with the board's one row structure (`Line`).
+(`specs/tk-1tfzr71.158/design.md`, section 5), and how many messages wait in
+the operator's mailbox. `web/src/cityboard/` draws it at the address `?city`,
+with the board's one row structure (`Line`).
 
 **What it reads.** The newest `gc-toolkit.doctor.ran` event in the city's event
 log, which the doctor order records each hour (`gctk doctor run`), read from the
@@ -509,7 +557,12 @@ supervisor's `GET /v0/city/{city}/events?type=gc-toolkit.doctor.ran&limit=1`
 no window, so a doctor that has stopped still shows its last run. Its payload is
 gctk's `doctor.Record`, which `internal/cityboard` decodes.
 `specs/tk-1tfzr71.178/gas-city-search.md` says why the page reads the event log
-and what Gas City's own dashboard shows of it.
+and what Gas City's own dashboard shows of it. The mailbox's count is the
+`total` of the supervisor's `GET /v0/city/{city}/mail/count?agent=human`
+(`source.MailCount`): the open messages of Gas City's `human` mailbox, read or
+unread, which only an archive takes out.
+`specs/tk-1tfzr71.207/gas-city-search.md` says why the page counts them and
+lists none.
 
 **What it shows.** `internal/cityboard` decides it, and the page lays it out:
 
@@ -535,14 +588,21 @@ The page leads with the count of the failing checks it shows, which reaches zero
 when no check has failed two runs in a row. The words beside the count say so,
 and name how many accepted checks and checks not measured it leaves out. With no
 run in the log, or none that measured the checks, it shows no count and says why.
+Beside that count it shows how many messages wait in the mailbox, with how to
+open the mayor, who works through it with the operator (`gc-helm mayor`). A
+count that did not read shows why in place of a number, and a count that some
+store did not answer for says what it may miss.
 
-**How it is cached.** The document is cached whole for five minutes
+**How it is cached.** Doctor's part of the document is cached for five minutes
 (`server.CityPageTTL`), with one read at a time, since the newest run changes
-once an hour. The board's write routes change no doctor run, so a write leaves
-it cached. A failed read, or a newest event that holds no run's record, answers
-502 with the failure, and the page keeps the last good document and says the
-read failed. The page reads it every two and a half minutes, and whenever the
-tab is shown again.
+once an hour. The mailbox's count is cached apart, for a minute
+(`server.CityMailTTL`), so it is counted at most once a minute however many
+pages are open, and a count that did not read is kept for that minute too. The
+board's write routes change no doctor run and no mail, so a write leaves both
+cached. A failed read of the event log, or a newest event that holds no run's
+record, answers 502 with the failure, and the page keeps the last good document
+and says the read failed. The page reads it every two and a half minutes, and
+whenever the tab is shown again.
 
 **Its types are generated.** `web/src/cityboard/document.gen.ts` comes from
 `internal/cityboard/document.go`, through tygo, and `TestPageTypesAreCurrent`
@@ -738,8 +798,9 @@ Discovery env:
 ## The board on fixture data (`helm-fixture`)
 
 `cmd/helm-fixture` serves the app this commit embeds with no city behind it.
-`GET /helm/rigs` and `GET /helm/rigs/{rig}` answer one rig's document,
-`GET /helm/city` answers the city's document, and `POST /helm/<verb>` answers a
+`GET /helm/rigs` and `GET /helm/rigs/{rig}` answer one rig's document, with
+GitHub last asked at the time the fixture started, `GET /helm/city` answers the
+city's document, and `POST /helm/<verb>` answers a
 canned answer, so nothing it serves reads or writes a city. It is gc-toolkit's
 declared `ui_serve_command`, so a demo capture of the board serves it as its
 `--serve` command (`docs/review-demo.md`), and a sitting's live copy of the

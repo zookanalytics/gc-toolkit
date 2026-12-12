@@ -8,51 +8,90 @@
 // A read that GitHub did not answer whole returns an error, never a partial
 // answer: a page that does not decode, a GraphQL error, a connection cut short
 // or an id that is not a number. A decision read off part of a PR's reviews or
-// checks would be a decision about another PR.
+// checks would be a decision about another PR. The cheap question (watch.go)
+// asks about many PRs in one request, and answers each PR whole or with that
+// PR's own error.
 package gh
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os/exec"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Runner runs gh with args and returns its stdout. A failure carries gh's own
-// message.
+// message, and returns what gh wrote to stdout beside it, since gh writes a
+// GraphQL answer that carries errors and exits non-zero.
 type Runner func(args ...string) ([]byte, error)
 
 // Client reads GitHub through gh, as the account gh is logged in as on host.
+// A call it makes through the gh on PATH stops when ctx ends.
 type Client struct {
 	host string
 	run  Runner
+	ctx  context.Context
 }
 
 // New returns a client for host, such as github.com, that runs the gh on PATH.
-func New(host string) *Client { return &Client{host: host, run: gh} }
+func New(host string) *Client { return &Client{host: host} }
 
 // NewWithRunner returns a client for host that runs gh through run, so the
 // adapter's own tests serve recorded answers.
 func NewWithRunner(host string, run Runner) *Client { return &Client{host: host, run: run} }
 
-// gh runs the gh on PATH.
-func gh(args ...string) ([]byte, error) {
-	cmd := exec.Command("gh", args...)
+// Within returns a client for c's host whose every call stops when ctx ends:
+// the gh it is running is killed, and the call returns an error that wraps the
+// one that ended ctx. GitHub may still take a request whose call was stopped,
+// as it may one whose answer was lost. A client NewWithRunner made runs its
+// runner as it is.
+func (c *Client) Within(ctx context.Context) *Client {
+	d := *c
+	d.ctx = ctx
+	return &d
+}
+
+// call runs gh with args: through the client's runner when it has one, else
+// the gh on PATH, stopped when the client's context ends.
+func (c *Client) call(args ...string) ([]byte, error) {
+	if c.run != nil {
+		return c.run(args...)
+	}
+	ctx := c.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return gh(ctx, args...)
+}
+
+// ghStopGrace bounds how long a stopped gh, or a child of it that holds its
+// output, keeps a call waiting after the kill.
+const ghStopGrace = 2 * time.Second
+
+// gh runs the gh on PATH, killed when ctx ends. gh holds no lock that a kill
+// leaves behind.
+func gh(ctx context.Context, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "gh", args...)
+	cmd.WaitDelay = ghStopGrace
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
+		if ctx.Err() != nil {
+			return out, fmt.Errorf("gh: the call was stopped: %w", ctx.Err())
+		}
 		var ee *exec.ExitError
 		if msg := strings.TrimSpace(stderr.String()); errors.As(err, &ee) && msg != "" {
-			return nil, fmt.Errorf("gh: %s", msg)
+			return out, fmt.Errorf("gh: %s", msg)
 		}
-		return nil, fmt.Errorf("gh: %w", err)
+		return out, fmt.Errorf("gh: %w", err)
 	}
 	return out, nil
 }
@@ -80,37 +119,53 @@ type PullRequest struct {
 	MergeQueueEnabled bool
 }
 
-// Review is one review of a PR. State is APPROVED, CHANGES_REQUESTED,
+// Review is one review of a PR. NodeID is its node id, which a reaction names
+// it by, and URL its address on the PR. State is APPROVED, CHANGES_REQUESTED,
 // COMMENTED, DISMISSED or PENDING. AuthorCanPush is whether its author can push
 // to the repository (authorCanPushToRepository). Commit is the commit the
-// review was given on, its commit_id, empty when GitHub names none.
+// review was given on, its commit_id, empty when GitHub names none. UpdatedAt
+// is when the review last changed, which an edit of its text moves.
+// ViewerReactions are the reactions the account the read ran as left on it.
 type Review struct {
-	ID            int64
-	State         string
-	Body          string
-	SubmittedAt   string
-	Author        string
-	AuthorCanPush bool
-	Commit        string
+	ID              int64
+	NodeID          string
+	URL             string
+	State           string
+	Body            string
+	SubmittedAt     string
+	UpdatedAt       string
+	Author          string
+	AuthorCanPush   bool
+	Commit          string
+	ViewerReactions []string
 }
 
 // CheckSuite is one check suite at a commit, with the latest result of each of
-// its check runs.
+// its check runs. Status is the suite's own, QUEUED, IN_PROGRESS, COMPLETED and
+// the like, and CreatedAt when GitHub created it. AppID and App are the id and
+// the slug of the app that runs it, such as github-actions, 0 and empty when
+// GitHub names none.
 type CheckSuite struct {
-	ID   int64
-	Runs []CheckRun
+	ID        int64
+	Status    string
+	CreatedAt string
+	AppID     int64
+	App       string
+	Runs      []CheckRun
 }
 
 // CheckRun is one check run's latest result in its suite. Status is
 // QUEUED, IN_PROGRESS, COMPLETED and the like, and Conclusion, set once it
 // completed, is SUCCESS, FAILURE, NEUTRAL, CANCELLED, SKIPPED, TIMED_OUT,
 // ACTION_REQUIRED, STALE or STARTUP_FAILURE. Required is whether the PR the
-// read named requires it to pass before merging (isRequired).
+// read named requires it to pass before merging (isRequired). URL is where its
+// details and log are read (detailsUrl), empty when GitHub names none.
 type CheckRun struct {
 	Name       string
 	Status     string
 	Conclusion string
 	Required   bool
+	URL        string
 }
 
 // Thread is one review thread with all of its comments, oldest first.
@@ -120,14 +175,24 @@ type Thread struct {
 	Comments []Comment
 }
 
-// Comment is one inline comment on a PR. Review is the review that carried it,
-// nil when GitHub names none. ViewerReactions are the reactions the account
-// the read ran as left on it, such as THUMBS_UP.
+// Comment is one inline comment on a PR. NodeID is its node id, which a
+// reaction names it by, and URL its address on the PR. Path is the file it was
+// made on, and OriginalLine the line of that file it was made on, which a later
+// push does not move, 0 when GitHub names none, as for a comment on a file as a
+// whole. Review is the review that carried it, nil when GitHub names none.
+// ViewerReactions are the reactions the account the read ran as left on it,
+// such as THUMBS_UP. UpdatedAt is when it last changed, which an edit of its
+// text moves.
 type Comment struct {
 	ID              int64
+	NodeID          string
+	URL             string
 	Author          string
 	Body            string
 	CreatedAt       string
+	UpdatedAt       string
+	Path            string
+	OriginalLine    int
 	Review          *CommentReview
 	ViewerReactions []string
 }
@@ -139,12 +204,19 @@ type CommentReview struct {
 	SubmittedAt string
 }
 
-// IssueComment is one comment on a PR's conversation.
+// IssueComment is one comment on a PR's conversation. NodeID is its node id,
+// which a reaction names it by, and URL its address on the PR. UpdatedAt is
+// when it last changed, which an edit of its text moves. ViewerReactions are
+// the reactions the account the read ran as left on it.
 type IssueComment struct {
-	ID        int64
-	Author    string
-	Body      string
-	CreatedAt string
+	ID              int64
+	NodeID          string
+	URL             string
+	Author          string
+	Body            string
+	CreatedAt       string
+	UpdatedAt       string
+	ViewerReactions []string
 }
 
 // The queries. Each paginated one pages a single connection, which is what
@@ -157,9 +229,11 @@ const (
 
 	// A merge request pinned to the head the caller judged: GitHub merges, or
 	// adds the PR to its base's merge queue, only while the PR's head is that
-	// commit (expectedHeadOid). The merge squashes.
-	mergeMutation = `mutation($id:ID!,$head:GitObjectID!){
-  mergePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head,mergeMethod:SQUASH}){pullRequest{number}}}`
+	// commit (expectedHeadOid). The merge squashes, and the headline the caller
+	// gives is its commit's first line (commitHeadline). An enqueue takes no
+	// headline.
+	mergeMutation = `mutation($id:ID!,$head:GitObjectID!,$headline:String!){
+  mergePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head,mergeMethod:SQUASH,commitHeadline:$headline}){pullRequest{number}}}`
 
 	enqueueMutation = `mutation($id:ID!,$head:GitObjectID!){
   enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){mergeQueueEntry{id}}}`
@@ -172,21 +246,42 @@ const (
 	draftMutation = `mutation($id:ID!){
   convertPullRequestToDraft(input:{pullRequestId:$id}){pullRequest{isDraft}}}`
 
+	// A reaction on a post, which names the post by its node id: a review, an
+	// inline comment or a conversation comment.
+	reactMutation = `mutation($id:ID!,$content:ReactionContent!){
+  addReaction(input:{subjectId:$id,content:$content}){reaction{content}}}`
+
+	// A review thread's resolution, which names the thread by its node id.
+	resolveMutation = `mutation($id:ID!){
+  resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}`
+
 	reviewsQuery = `query($owner:String!,$name:String!,$number:Int!,$endCursor:String){
   repository(owner:$owner,name:$name){pullRequest(number:$number){
     reviews(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
-      nodes{fullDatabaseId state body submittedAt authorCanPushToRepository author{login} commit{oid}}}}}}`
+      nodes{` + reviewFields + `}}}}}`
 
 	// The check runs are read with GitHub's LATEST filter, so a re-run's
 	// result stands in place of the attempt it re-ran, in the suite of both.
 	checksQuery = `query($owner:String!,$name:String!,$oid:GitObjectID!,$number:Int!,$endCursor:String){
   repository(owner:$owner,name:$name){object(oid:$oid){... on Commit{
     checkSuites(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
-      nodes{databaseId checkRuns(first:100,filterBy:{checkType:LATEST}){pageInfo{hasNextPage}
-        nodes{name status conclusion isRequired(pullRequestNumber:$number)}}}}}}}}`
+      nodes{` + suiteFields + `}}}}}}`
 
-	commentFields = `fullDatabaseId author{login} body createdAt
+	// A check suite as the reads ask for it: its own status, when it was
+	// created, the app that runs it, and its check runs read with GitHub's
+	// LATEST filter.
+	suiteFields = `databaseId status createdAt app{databaseId slug}
+        checkRuns(first:100,filterBy:{checkType:LATEST}){pageInfo{hasNextPage}
+          nodes{name status conclusion detailsUrl isRequired(pullRequestNumber:$number)}}`
+
+	reviewFields = `fullDatabaseId id url state body submittedAt updatedAt authorCanPushToRepository author{login} commit{oid}
+          reactionGroups{content viewerHasReacted}`
+
+	commentFields = `fullDatabaseId id url author{login} body createdAt updatedAt path originalLine
           pullRequestReview{fullDatabaseId submittedAt state}
+          reactionGroups{content viewerHasReacted}`
+
+	issueCommentFields = `fullDatabaseId id url body createdAt updatedAt author{login}
           reactionGroups{content viewerHasReacted}`
 
 	threadsQuery = `query($owner:String!,$name:String!,$number:Int!,$endCursor:String){
@@ -203,33 +298,14 @@ const (
 	issueCommentsQuery = `query($owner:String!,$name:String!,$number:Int!,$endCursor:String){
   repository(owner:$owner,name:$name){pullRequest(number:$number){
     comments(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
-      nodes{fullDatabaseId body createdAt author{login}}}}}}`
+      nodes{` + issueCommentFields + `}}}}}`
 )
 
 // PullRequest reads PR number in repo, owner/name.
 func (c *Client) PullRequest(repo string, number int) (*PullRequest, error) {
 	var page struct {
 		Repository *struct {
-			PullRequest *struct {
-				ID               string `json:"id"`
-				Number           int    `json:"number"`
-				URL              string `json:"url"`
-				State            string `json:"state"`
-				IsDraft          bool   `json:"isDraft"`
-				HeadRefName      string `json:"headRefName"`
-				HeadRefOid       string `json:"headRefOid"`
-				BaseRefName      string `json:"baseRefName"`
-				MergeStateStatus string `json:"mergeStateStatus"`
-				Repository       struct {
-					NameWithOwner string `json:"nameWithOwner"`
-				} `json:"repository"`
-				MergedAt    *string `json:"mergedAt"`
-				MergeCommit *struct {
-					Oid string `json:"oid"`
-				} `json:"mergeCommit"`
-				IsInMergeQueue      bool `json:"isInMergeQueue"`
-				IsMergeQueueEnabled bool `json:"isMergeQueueEnabled"`
-			} `json:"pullRequest"`
+			PullRequest *prNode `json:"pullRequest"`
 		} `json:"repository"`
 	}
 	vars, err := prVars(repo, number)
@@ -244,28 +320,21 @@ func (c *Client) PullRequest(repo string, number int) (*PullRequest, error) {
 	if page.Repository == nil || page.Repository.PullRequest == nil {
 		return nil, fmt.Errorf("github: %s holds no pull request %d", repo, number)
 	}
-	p := page.Repository.PullRequest
-	out := &PullRequest{
-		ID: p.ID, Number: p.Number, URL: p.URL, State: p.State, IsDraft: p.IsDraft,
-		HeadRefName: p.HeadRefName, HeadRefOid: p.HeadRefOid, BaseRefName: p.BaseRefName,
-		MergeStateStatus: p.MergeStateStatus, Repository: p.Repository.NameWithOwner,
-		InMergeQueue: p.IsInMergeQueue, MergeQueueEnabled: p.IsMergeQueueEnabled,
-	}
-	if p.MergedAt != nil {
-		out.MergedAt = *p.MergedAt
-	}
-	if p.MergeCommit != nil {
-		out.MergeCommit = p.MergeCommit.Oid
-	}
-	return out, nil
+	out := page.Repository.PullRequest.pullRequest()
+	return &out, nil
 }
 
 // MergePullRequest asks GitHub to squash-merge the PR whose node id is id, only
-// while its head is head. An error is a request GitHub refused, such as one a
-// push since the caller's read made stale, or one whose answer did not arrive,
-// which may still take effect: the caller reads the PR again to learn which.
-func (c *Client) MergePullRequest(id, head string) error {
-	return c.mutate(mergeMutation, id, head)
+// while its head is head, with headline as the merge commit's first line.
+// GitHub writes a headline it is given as it stands, without the PR number its
+// own default adds. An error is a request GitHub refused, such as one a push
+// since the caller's read made stale, or one whose answer did not arrive, which
+// may still take effect: the caller reads the PR again to learn which.
+func (c *Client) MergePullRequest(id, head, headline string) error {
+	if strings.TrimSpace(headline) == "" {
+		return errors.New("github: a merge request names no commit headline")
+	}
+	return c.mutate(mergeMutation, id, head, "-f", "headline="+headline)
 }
 
 // EnqueuePullRequest asks GitHub to add the PR whose node id is id to its base's
@@ -274,15 +343,16 @@ func (c *Client) EnqueuePullRequest(id, head string) error {
 	return c.mutate(enqueueMutation, id, head)
 }
 
-// mutate runs a request that names a PR by its node id and pins it to head.
-func (c *Client) mutate(query, id, head string) error {
+// mutate runs a request that names a PR by its node id and pins it to head,
+// with vars, the request's other variables, after them.
+func (c *Client) mutate(query, id, head string, vars ...string) error {
 	if id == "" {
 		return errors.New("github: a merge request names no pull request")
 	}
 	if head == "" {
 		return errors.New("github: a merge request names no head to pin it to")
 	}
-	return c.graphql(query, []string{"-f", "id=" + id, "-f", "head=" + head}, false,
+	return c.graphql(query, append([]string{"-f", "id=" + id, "-f", "head=" + head}, vars...), false,
 		func(json.RawMessage) error { return nil })
 }
 
@@ -304,40 +374,63 @@ func (c *Client) stage(query, id string) error {
 	return c.graphql(query, []string{"-f", "id=" + id}, false, func(json.RawMessage) error { return nil })
 }
 
-// The statuses of a compare, how its head stands against its base.
-var compareStatuses = []string{"identical", "ahead", "behind", "diverged"}
+// reactionContent is the form of a reaction's content, such as EYES.
+var reactionContent = regexp.MustCompile(`^[A-Z_]+$`)
 
-// commitID is a full commit id, as GitHub names a commit.
-var commitID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
+// AddReaction adds the reaction content, such as EYES, to the post whose node
+// id is subject, as the account gh acts as. GitHub keeps one reaction of each
+// content for each account, so adding one the account left already leaves it
+// as it is. An error is a request GitHub refused or one whose answer did not
+// arrive, which may still take effect: a read of the post's reactions says
+// which.
+func (c *Client) AddReaction(subject, content string) error {
+	if subject == "" {
+		return errors.New("github: a reaction names no post")
+	}
+	if !reactionContent.MatchString(content) {
+		return fmt.Errorf("github: %q is no reaction's content", content)
+	}
+	return c.graphql(reactMutation, []string{"-f", "id=" + subject, "-f", "content=" + content}, false,
+		func(json.RawMessage) error { return nil })
+}
 
-// Compare reads how commit head stands against commit base in repo, by
-// GitHub's compare of the two (GET repos/<repo>/compare/<base>...<head>):
-// identical, ahead when head descends from base, behind when head is an
-// ancestor of base, or diverged. base and head are full commit ids. An answer
-// that names no status of those is an error, as is one GitHub did not give.
-func (c *Client) Compare(repo, base, head string) (string, error) {
-	if _, err := prVars(repo, 1); err != nil {
-		return "", err
+// ResolveThread resolves the review thread whose node id is id, as the account
+// gh acts as. An error is a request GitHub refused or one whose answer did not
+// arrive, which may still take effect: a read of the thread says which.
+func (c *Client) ResolveThread(id string) error {
+	if id == "" {
+		return errors.New("github: a resolution names no review thread")
 	}
-	if !commitID.MatchString(base) || !commitID.MatchString(head) {
-		return "", fmt.Errorf("github: a compare of %q with %q names no two full commit ids", head, base)
+	return c.graphql(resolveMutation, []string{"-f", "id=" + id}, false, func(json.RawMessage) error { return nil })
+}
+
+// loginShape is the form of an account's login: letters, digits, hyphens and
+// underscores, not opening with a hyphen. A bot's login, such as
+// dependabot[bot], is not one GitHub takes a review request for.
+var loginShape = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]*$`)
+
+// refusal is a request the client refuses before it asks, because GitHub takes
+// no such request. Refused reads it as GitHub's own refusal, since asking again
+// meets it again.
+type refusal struct{ error }
+
+// RequestReview asks the account login to review PR number in repo again,
+// through GitHub's review request (POST
+// repos/<repo>/pulls/<n>/requested_reviewers), which puts the PR back in their
+// queue. An error is a request GitHub refused, such as one for an account that
+// cannot review the repository, or one whose answer did not arrive, which may
+// still take effect; Refused tells the two apart. A login GitHub takes no
+// review request for, such as a bot's, is refused before GitHub is asked.
+func (c *Client) RequestReview(repo string, number int, login string) error {
+	if _, err := prVars(repo, number); err != nil {
+		return err
 	}
-	// One commit a page is enough: the status is the answer, and the commits
-	// between the two are not read.
-	raw, err := c.run("api", "--hostname", c.host, fmt.Sprintf("repos/%s/compare/%s...%s?per_page=1", repo, base, head))
-	if err != nil {
-		return "", err
+	if !loginShape.MatchString(login) {
+		return refusal{fmt.Errorf("github: %q is no login a review can be requested from", login)}
 	}
-	var out struct {
-		Status string `json:"status"`
-	}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return "", fmt.Errorf("github: the compare of %s with %s did not decode: %w", head, base, err)
-	}
-	if !slices.Contains(compareStatuses, out.Status) {
-		return "", fmt.Errorf("github: the compare of %s with %s named the status %q", head, base, out.Status)
-	}
-	return out.Status, nil
+	_, err := c.call("api", "--hostname", c.host, "-X", "POST",
+		fmt.Sprintf("repos/%s/pulls/%d/requested_reviewers", repo, number), "-f", "reviewers[]="+login)
+	return err
 }
 
 // DismissReview dismisses review id of PR number in repo with message, through
@@ -354,7 +447,7 @@ func (c *Client) DismissReview(repo string, number int, id int64, message string
 	if strings.TrimSpace(message) == "" {
 		return errors.New("github: a dismissal needs a message")
 	}
-	_, err := c.run("api", "--hostname", c.host, "-X", "PUT",
+	_, err := c.call("api", "--hostname", c.host, "-X", "PUT",
 		fmt.Sprintf("repos/%s/pulls/%d/reviews/%d/dismissals", repo, number, id), "-f", "message="+message)
 	return err
 }
@@ -364,12 +457,17 @@ func (c *Client) DismissReview(repo string, number int, id int64, message string
 var httpStatus = regexp.MustCompile(`\(HTTP ([0-9]{3})\)`)
 
 // Refused reports whether err is GitHub's refusal of a request it answered: an
-// HTTP status from 400 to 499, other than a rate limit. Any other error, such
-// as a connection that failed, a server error or a rate limit, is a request
-// whose answer did not arrive, which a later try may still see taken.
+// HTTP status from 400 to 499, other than a rate limit. A request the client
+// refused before asking, because GitHub takes no such request, is refused too.
+// Any other error, such as a connection that failed, a server error or a rate
+// limit, is a request whose answer did not arrive, which a later try may still
+// see taken.
 func Refused(err error) bool {
 	if err == nil {
 		return false
+	}
+	if errors.As(err, new(refusal)) {
+		return true
 	}
 	msg := err.Error()
 	m := httpStatus.FindAllStringSubmatch(msg, -1)
@@ -391,17 +489,7 @@ func (c *Client) Reviews(repo string, number int) ([]Review, error) {
 		var page struct {
 			Repository *struct {
 				PullRequest *struct {
-					Reviews *connection[struct {
-						ID            string `json:"fullDatabaseId"`
-						State         string `json:"state"`
-						Body          string `json:"body"`
-						SubmittedAt   string `json:"submittedAt"`
-						AuthorCanPush bool   `json:"authorCanPushToRepository"`
-						Author        *actor `json:"author"`
-						Commit        *struct {
-							Oid string `json:"oid"`
-						} `json:"commit"`
-					}] `json:"reviews"`
+					Reviews *connection[reviewNode] `json:"reviews"`
 				} `json:"pullRequest"`
 			} `json:"repository"`
 		}
@@ -412,14 +500,9 @@ func (c *Client) Reviews(repo string, number int) ([]Review, error) {
 			return fmt.Errorf("the page holds no reviews of %s#%d", repo, number)
 		}
 		for _, n := range page.Repository.PullRequest.Reviews.Nodes {
-			id, err := databaseID(n.ID)
+			v, err := n.review()
 			if err != nil {
 				return err
-			}
-			v := Review{ID: id, State: n.State, Body: n.Body, SubmittedAt: n.SubmittedAt,
-				Author: n.Author.name(), AuthorCanPush: n.AuthorCanPush}
-			if n.Commit != nil {
-				v.Commit = n.Commit.Oid
 			}
 			out = append(out, v)
 		}
@@ -442,20 +525,7 @@ func (c *Client) CheckSuites(repo, oid string, number int) ([]CheckSuite, error)
 		var page struct {
 			Repository *struct {
 				Object *struct {
-					CheckSuites *connection[struct {
-						ID        int64 `json:"databaseId"`
-						CheckRuns *struct {
-							PageInfo struct {
-								HasNextPage bool `json:"hasNextPage"`
-							} `json:"pageInfo"`
-							Nodes []struct {
-								Name       string  `json:"name"`
-								Status     string  `json:"status"`
-								Conclusion *string `json:"conclusion"`
-								IsRequired bool    `json:"isRequired"`
-							} `json:"nodes"`
-						} `json:"checkRuns"`
-					}] `json:"checkSuites"`
+					CheckSuites *connection[suiteNode] `json:"checkSuites"`
 				} `json:"object"`
 			} `json:"repository"`
 		}
@@ -466,19 +536,9 @@ func (c *Client) CheckSuites(repo, oid string, number int) ([]CheckSuite, error)
 			return fmt.Errorf("the page holds no check suites at %s in %s", oid, repo)
 		}
 		for _, n := range page.Repository.Object.CheckSuites.Nodes {
-			if n.CheckRuns == nil {
-				return fmt.Errorf("check suite %d at %s holds no check runs", n.ID, oid)
-			}
-			if n.CheckRuns.PageInfo.HasNextPage {
-				return fmt.Errorf("check suite %d at %s has more check runs than one page holds", n.ID, oid)
-			}
-			s := CheckSuite{ID: n.ID}
-			for _, r := range n.CheckRuns.Nodes {
-				run := CheckRun{Name: r.Name, Status: r.Status, Required: r.IsRequired}
-				if r.Conclusion != nil {
-					run.Conclusion = *r.Conclusion
-				}
-				s.Runs = append(s.Runs, run)
+			s, err := n.suite(oid)
+			if err != nil {
+				return err
 			}
 			out = append(out, s)
 		}
@@ -487,21 +547,93 @@ func (c *Client) CheckSuites(repo, oid string, number int) ([]CheckSuite, error)
 	return out, err
 }
 
+// reactionGroups are a post's reactions as the reads ask for them: one group
+// for each content, saying whether the account the read runs as left it.
+type reactionGroups []struct {
+	Content          string `json:"content"`
+	ViewerHasReacted bool   `json:"viewerHasReacted"`
+}
+
+// viewer is each reaction the account the read runs as left, in GitHub's order.
+func (g reactionGroups) viewer() []string {
+	var out []string
+	for _, r := range g {
+		if r.ViewerHasReacted {
+			out = append(out, r.Content)
+		}
+	}
+	return out
+}
+
+// reviewNode is a review as the reads ask for it.
+type reviewNode struct {
+	ID            string `json:"fullDatabaseId"`
+	NodeID        string `json:"id"`
+	URL           string `json:"url"`
+	State         string `json:"state"`
+	Body          string `json:"body"`
+	SubmittedAt   string `json:"submittedAt"`
+	UpdatedAt     string `json:"updatedAt"`
+	AuthorCanPush bool   `json:"authorCanPushToRepository"`
+	Author        *actor `json:"author"`
+	Commit        *struct {
+		Oid string `json:"oid"`
+	} `json:"commit"`
+	ReactionGroups reactionGroups `json:"reactionGroups"`
+}
+
+func (n reviewNode) review() (Review, error) {
+	id, err := databaseID(n.ID)
+	if err != nil {
+		return Review{}, err
+	}
+	v := Review{ID: id, NodeID: n.NodeID, URL: n.URL, State: n.State, Body: n.Body, SubmittedAt: n.SubmittedAt,
+		UpdatedAt: n.UpdatedAt, Author: n.Author.name(), AuthorCanPush: n.AuthorCanPush,
+		ViewerReactions: n.ReactionGroups.viewer()}
+	if n.Commit != nil {
+		v.Commit = n.Commit.Oid
+	}
+	return v, nil
+}
+
+// issueCommentNode is a conversation comment as the reads ask for it.
+type issueCommentNode struct {
+	ID             string         `json:"fullDatabaseId"`
+	NodeID         string         `json:"id"`
+	URL            string         `json:"url"`
+	Body           string         `json:"body"`
+	CreatedAt      string         `json:"createdAt"`
+	UpdatedAt      string         `json:"updatedAt"`
+	Author         *actor         `json:"author"`
+	ReactionGroups reactionGroups `json:"reactionGroups"`
+}
+
+func (n issueCommentNode) comment() (IssueComment, error) {
+	id, err := databaseID(n.ID)
+	if err != nil {
+		return IssueComment{}, err
+	}
+	return IssueComment{ID: id, NodeID: n.NodeID, URL: n.URL, Author: n.Author.name(), Body: n.Body,
+		CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, ViewerReactions: n.ReactionGroups.viewer()}, nil
+}
+
 // commentNode is an inline comment as the thread reads ask for it.
 type commentNode struct {
-	ID        string `json:"fullDatabaseId"`
-	Author    *actor `json:"author"`
-	Body      string `json:"body"`
-	CreatedAt string `json:"createdAt"`
-	Review    *struct {
+	ID           string `json:"fullDatabaseId"`
+	NodeID       string `json:"id"`
+	URL          string `json:"url"`
+	Author       *actor `json:"author"`
+	Body         string `json:"body"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
+	Path         string `json:"path"`
+	OriginalLine *int   `json:"originalLine"`
+	Review       *struct {
 		ID          string `json:"fullDatabaseId"`
 		SubmittedAt string `json:"submittedAt"`
 		State       string `json:"state"`
 	} `json:"pullRequestReview"`
-	ReactionGroups []struct {
-		Content          string `json:"content"`
-		ViewerHasReacted bool   `json:"viewerHasReacted"`
-	} `json:"reactionGroups"`
+	ReactionGroups reactionGroups `json:"reactionGroups"`
 }
 
 func (n commentNode) comment() (Comment, error) {
@@ -509,18 +641,17 @@ func (n commentNode) comment() (Comment, error) {
 	if err != nil {
 		return Comment{}, err
 	}
-	c := Comment{ID: id, Author: n.Author.name(), Body: n.Body, CreatedAt: n.CreatedAt}
+	c := Comment{ID: id, NodeID: n.NodeID, URL: n.URL, Author: n.Author.name(), Body: n.Body, CreatedAt: n.CreatedAt,
+		UpdatedAt: n.UpdatedAt, Path: n.Path, ViewerReactions: n.ReactionGroups.viewer()}
+	if n.OriginalLine != nil {
+		c.OriginalLine = *n.OriginalLine
+	}
 	if n.Review != nil {
 		rid, err := databaseID(n.Review.ID)
 		if err != nil {
 			return Comment{}, err
 		}
 		c.Review = &CommentReview{ID: rid, State: n.Review.State, SubmittedAt: n.Review.SubmittedAt}
-	}
-	for _, g := range n.ReactionGroups {
-		if g.ViewerHasReacted {
-			c.ViewerReactions = append(c.ViewerReactions, g.Content)
-		}
 	}
 	return c, nil
 }
@@ -539,16 +670,7 @@ func (c *Client) ReviewThreads(repo string, number int) ([]Thread, error) {
 		var page struct {
 			Repository *struct {
 				PullRequest *struct {
-					ReviewThreads *connection[struct {
-						ID         string `json:"id"`
-						IsResolved bool   `json:"isResolved"`
-						Comments   *struct {
-							PageInfo struct {
-								HasNextPage bool `json:"hasNextPage"`
-							} `json:"pageInfo"`
-							Nodes []commentNode `json:"nodes"`
-						} `json:"comments"`
-					}] `json:"reviewThreads"`
+					ReviewThreads *connection[threadNode] `json:"reviewThreads"`
 				} `json:"pullRequest"`
 			} `json:"repository"`
 		}
@@ -559,18 +681,11 @@ func (c *Client) ReviewThreads(repo string, number int) ([]Thread, error) {
 			return fmt.Errorf("the page holds no review threads of %s#%d", repo, number)
 		}
 		for _, n := range page.Repository.PullRequest.ReviewThreads.Nodes {
-			if n.Comments == nil {
-				return fmt.Errorf("review thread %s holds no comments", n.ID)
+			t, more, err := n.thread()
+			if err != nil {
+				return err
 			}
-			t := Thread{ID: n.ID, Resolved: n.IsResolved}
-			for _, cn := range n.Comments.Nodes {
-				cm, err := cn.comment()
-				if err != nil {
-					return err
-				}
-				t.Comments = append(t.Comments, cm)
-			}
-			if n.Comments.PageInfo.HasNextPage {
+			if more {
 				long = append(long, len(out))
 			}
 			out = append(out, t)
@@ -630,12 +745,7 @@ func (c *Client) IssueComments(repo string, number int) ([]IssueComment, error) 
 		var page struct {
 			Repository *struct {
 				PullRequest *struct {
-					Comments *connection[struct {
-						ID        string `json:"fullDatabaseId"`
-						Body      string `json:"body"`
-						CreatedAt string `json:"createdAt"`
-						Author    *actor `json:"author"`
-					}] `json:"comments"`
+					Comments *connection[issueCommentNode] `json:"comments"`
 				} `json:"pullRequest"`
 			} `json:"repository"`
 		}
@@ -646,11 +756,11 @@ func (c *Client) IssueComments(repo string, number int) ([]IssueComment, error) 
 			return fmt.Errorf("the page holds no comments of %s#%d", repo, number)
 		}
 		for _, n := range page.Repository.PullRequest.Comments.Nodes {
-			id, err := databaseID(n.ID)
+			cm, err := n.comment()
 			if err != nil {
 				return err
 			}
-			out = append(out, IssueComment{ID: id, Author: n.Author.name(), Body: n.Body, CreatedAt: n.CreatedAt})
+			out = append(out, cm)
 		}
 		return nil
 	})
@@ -659,7 +769,7 @@ func (c *Client) IssueComments(repo string, number int) ([]IssueComment, error) 
 
 // Login reads the login of the account gh acts as on the host.
 func (c *Client) Login() (string, error) {
-	raw, err := c.run("api", "--hostname", c.host, "user")
+	raw, err := c.call("api", "--hostname", c.host, "user")
 	if err != nil {
 		return "", err
 	}
@@ -698,14 +808,24 @@ func (a *actor) name() string {
 
 // prVars are the variables every PR query takes.
 func prVars(repo string, number int) ([]string, error) {
-	owner, name, ok := strings.Cut(repo, "/")
-	if !ok || owner == "" || name == "" || strings.Contains(name, "/") {
-		return nil, fmt.Errorf("github: %q names no repository as owner/name", repo)
+	vars, err := repoVars(repo)
+	if err != nil {
+		return nil, err
 	}
 	if number < 1 {
 		return nil, fmt.Errorf("github: %d is no pull request number", number)
 	}
-	return []string{"-f", "owner=" + owner, "-f", "name=" + name, "-F", "number=" + strconv.Itoa(number)}, nil
+	return append(vars, "-F", "number="+strconv.Itoa(number)), nil
+}
+
+// repoVars are the variables every repository query takes, read from repo,
+// owner/name.
+func repoVars(repo string) ([]string, error) {
+	owner, name, err := splitRepo(repo)
+	if err != nil {
+		return nil, err
+	}
+	return []string{"-f", "owner=" + owner, "-f", "name=" + name}, nil
 }
 
 // databaseID reads a fullDatabaseId, which GitHub gives as a string.
@@ -727,7 +847,7 @@ func (c *Client) graphql(query string, vars []string, paginate bool, take func(j
 	}
 	args = append(args, "-f", "query="+query)
 	args = append(args, vars...)
-	raw, err := c.run(args...)
+	raw, err := c.call(args...)
 	if err != nil {
 		return err
 	}

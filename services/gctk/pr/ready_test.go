@@ -2,11 +2,12 @@ package pr_test
 
 import (
 	"encoding/json"
-	"errors"
-	"maps"
+	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/feedback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
@@ -15,6 +16,7 @@ import (
 	ghfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
 )
 
@@ -22,9 +24,9 @@ import (
 // condition it is about. The store and GitHub are the adapters' fakes, and the
 // definition of feedback is a test double that reads every post as feedback
 // unless a test names it, since the definition itself is pr-post.sh's and the
-// feedback adapter's own tests run it. Every answer is asked twice, of Ready
-// over the fake GitHub and of FromStore over the GitHub read Ready made, saved
-// on the bead, and the two must be one answer.
+// feedback adapter's own tests run it. Every answer is FromStore's, over the
+// read the one-PR update made of the fake GitHub in full and saved on the bead,
+// as the PR watch's pass and a merge's re-read save it.
 
 const (
 	bead   = "tk-1"
@@ -36,43 +38,54 @@ const (
 	self   = "zook-bot"
 )
 
-// rule is the definition of feedback as a test sets it.
+// rule is the definition of feedback as a test sets it: every post is feedback
+// unless notFeedback names it or the login the read runs as made it carrying
+// the city's mark, as gc_city_own reads the city's own post, an inline comment
+// a dismissal retired is none, and a post that carries the city's EYES or
+// THUMBS_UP is taken.
 type rule struct {
 	notFeedback map[int64]bool
 	awaits      map[string]bool
 	err         error
 }
 
-func (r *rule) Reviews(_, _ string, reviews []feedback.Review) ([]int64, error) {
-	var out []int64
+// untaken reports whether the post id, which author made with body and which
+// carries reactions, is feedback the city has not taken, as the login self
+// reads it.
+func (r *rule) untaken(self string, id int64, author, body string, reactions []string) bool {
+	own := author == self && strings.Contains(body, cityMark)
+	return !own && !r.notFeedback[id] && !slices.Contains(reactions, "EYES") && !slices.Contains(reactions, "THUMBS_UP")
+}
+
+func (r *rule) Untaken(self, _ string, reviews []feedback.Review, inline, convo []feedback.Comment) (feedback.Untaken, error) {
+	var out feedback.Untaken
 	for _, v := range reviews {
-		if !r.notFeedback[v.ID] {
-			out = append(out, v.ID)
+		if r.untaken(self, v.ID, v.Author, v.Body, v.Reactions) {
+			out.Reviews = append(out.Reviews, v.ID)
+		}
+	}
+	for _, c := range inline {
+		if (c.Review == nil || c.Review.State != "DISMISSED") && r.untaken(self, c.ID, c.Author, c.Body, c.Reactions) {
+			out.Inline = append(out.Inline, c.ID)
+		}
+	}
+	for _, c := range convo {
+		if r.untaken(self, c.ID, c.Author, c.Body, c.Reactions) {
+			out.Conversation = append(out.Conversation, c.ID)
 		}
 	}
 	return out, r.err
 }
 
-func (r *rule) comments(cs []feedback.Comment) ([]int64, error) {
-	var out []int64
-	for _, c := range cs {
-		if !r.notFeedback[c.ID] {
-			out = append(out, c.ID)
-		}
-	}
-	return out, r.err
-}
-
-func (r *rule) Comments(_, _ string, cs []feedback.Comment) ([]int64, error) { return r.comments(cs) }
-
-func (r *rule) IssueComments(_, _ string, cs []feedback.Comment) ([]int64, error) {
-	return r.comments(cs)
-}
-
+// Awaiting names each thread awaits marks, unless the city's THUMBS_UP is on
+// one of its comments, which answers it as gc_thread_awaits_answer reads it.
 func (r *rule) Awaiting(_, _ string, ts []feedback.Thread) ([]string, error) {
 	var out []string
 	for _, t := range ts {
-		if r.awaits[t.ID] {
+		handled := slices.ContainsFunc(t.Comments, func(c feedback.Comment) bool {
+			return slices.Contains(c.Reactions, "THUMBS_UP")
+		})
+		if r.awaits[t.ID] && !handled {
 			out = append(out, t.ID)
 		}
 	}
@@ -137,35 +150,18 @@ func (w *world) put(md map[string]string) {
 	}
 }
 
-// live asks Ready over the world, and returns its answer and the GitHub read
-// it made.
-func (w *world) live(t *testing.T) (pr.Answer, *pr.GitHubRead) {
-	t.Helper()
-	w.put(w.md)
-	ans, read, err := pr.Ready(pr.Sources{
-		Ledger:   ledger.New(w.store),
-		GitHub:   func(string) pr.GitHub { return w.github },
-		Feedback: w.rule,
-	}, bead)
-	if err != nil {
-		t.Fatalf("Ready: %v", err)
+// saveRead is read, GitHub's side of a PR at one head, in the four parts of the
+// saved read, each read at the read's instant with no signs.
+func saveRead(read *pr.GitHubRead) *pr.SavedRead {
+	return &pr.SavedRead{
+		PR: &pr.SavedPR{ReadAt: read.ReadAt, URL: read.URL, Number: read.Number, Repository: read.Repository,
+			HeadBranch: read.HeadBranch, Base: read.Base, Head: read.Head, State: read.State, Draft: read.Draft,
+			MergeState: read.MergeState},
+		Checks: &pr.SavedChecks{ReadAt: read.ReadAt, Head: read.Head, Runs: read.Checks},
+		Conversation: &pr.SavedConversation{ReadAt: read.ReadAt, Since: read.Since, Approvers: read.Approvers,
+			Requesters: read.Requesters, Untaken: read.Untaken, Awaiting: read.Awaiting, Unresolved: []string{}},
+		Labels: &pr.SavedLabels{ReadAt: read.ReadAt, Names: []string{}},
 	}
-	return ans, read
-}
-
-// withRead is the world's metadata with read saved on it, as the landing order
-// saves it, through the key's JSON codec: none for no read.
-func (w *world) withRead(t *testing.T, read *pr.GitHubRead) map[string]string {
-	t.Helper()
-	md := maps.Clone(w.md)
-	if read != nil {
-		raw, err := json.Marshal(read)
-		if err != nil {
-			t.Fatal(err)
-		}
-		md["pr_github_read"] = string(raw)
-	}
-	return md
 }
 
 // fromStore asks FromStore over the world's bead carrying md, and fails if it
@@ -184,15 +180,19 @@ func (w *world) fromStore(t *testing.T, md map[string]string) pr.Answer {
 	return ans
 }
 
-// answer is Ready's answer over the world, which FromStore must give over the
-// GitHub read Ready made, saved on the bead.
+// answer is FromStore's answer over the world once the one-PR update has read
+// its PR in full and saved it on the bead. A bead that owns no PR at the URL,
+// as a record that names another, gets no read saved.
 func (w *world) answer(t *testing.T) pr.Answer {
 	t.Helper()
-	ans, read := w.live(t)
-	if saved := w.fromStore(t, w.withRead(t, read)); !reflect.DeepEqual(saved, ans) {
-		t.Fatalf("over the read it saves the rule answers\n%+v\nand live\n%+v", saved, ans)
+	w.put(w.md)
+	watch := pr.Watcher{Ledger: ledger.New(w.store), Dir: t.TempDir(), GitHub: func(string) pr.Watch { return w.github },
+		Feedback: func() (pr.Feedback, error) { return w.rule, nil }, Wait: 5 * time.Second}
+	if done, err := watch.Reread(prURL); err != nil && done.Action != pr.ActUnowned {
+		t.Fatalf("the one-PR update's read: %v", err)
 	}
-	return ans
+	row, _ := w.store.Row(bead)
+	return w.fromStore(t, row.Metadata)
 }
 
 func kinds(a pr.Answer) []pr.Kind {
@@ -259,10 +259,23 @@ func TestApproval(t *testing.T) {
 			[]gh.Review{approve(100, "operator", "2026-11-12T01:00:00Z"),
 				{ID: 101, State: "CHANGES_REQUESTED", Author: "operator", AuthorCanPush: true, SubmittedAt: "2026-11-12T02:00:00Z"}},
 			[]pr.Kind{pr.KindApproval, pr.KindChangesRequested}},
-		{"an approval still counts once the same account's later request for changes is dismissed",
+		{"an approval given before the same account's request for changes that was dismissed does not stand",
 			[]gh.Review{approve(100, "operator", "2026-11-12T01:00:00Z"),
 				{ID: 101, State: "DISMISSED", Author: "operator", AuthorCanPush: true, SubmittedAt: "2026-11-12T02:00:00Z"}},
+			[]pr.Kind{pr.KindApproval}},
+		{"…and an approval given after the dismissed request counts",
+			[]gh.Review{approve(100, "operator", "2026-11-12T01:00:00Z"),
+				{ID: 101, State: "DISMISSED", Author: "operator", AuthorCanPush: true, SubmittedAt: "2026-11-12T02:00:00Z"},
+				approve(102, "operator", "2026-11-12T03:00:00Z")},
 			nil},
+		{"a dismissed request for changes holds nothing",
+			[]gh.Review{approve(100, "maintainer", "2026-11-12T01:00:00Z"),
+				{ID: 101, State: "DISMISSED", Author: "operator", AuthorCanPush: true, SubmittedAt: "2026-11-12T02:00:00Z"}},
+			nil},
+		{"a request for changes stays superseded once the same account's later approval is dismissed",
+			[]gh.Review{{ID: 100, State: "CHANGES_REQUESTED", Author: "operator", AuthorCanPush: true, SubmittedAt: "2026-11-12T01:00:00Z"},
+				{ID: 101, State: "DISMISSED", Author: "operator", AuthorCanPush: true, SubmittedAt: "2026-11-12T02:00:00Z"}},
+			[]pr.Kind{pr.KindApproval}},
 		{"an approval after the same account's request for changes lifts it",
 			[]gh.Review{{ID: 100, State: "CHANGES_REQUESTED", Author: "operator", AuthorCanPush: true, SubmittedAt: "2026-11-12T01:00:00Z"},
 				approve(101, "operator", "2026-11-12T02:00:00Z")},
@@ -495,15 +508,12 @@ func TestOpenDraftAndTheRecordsIdentity(t *testing.T) {
 	}
 }
 
-func TestAnIncompleteRecordReadsNoGitHub(t *testing.T) {
+func TestAnIncompleteRecordIsNotReady(t *testing.T) {
 	for _, key := range []string{"pr_head_sha", "merged_target", "pr_url", "pr_number", "pr_repo", "branch", "merge_result"} {
 		t.Run(key, func(t *testing.T) {
 			w := ready()
 			delete(w.md, key)
 			only(t, w.answer(t), pr.KindRecord)
-			if reads := w.github.Reads(); len(reads) > 0 {
-				t.Fatalf("read GitHub %v for a record that names no PR whole", reads)
-			}
 		})
 	}
 	t.Run("a URL that names another number", func(t *testing.T) {
@@ -517,9 +527,6 @@ func TestAnIncompleteRecordReadsNoGitHub(t *testing.T) {
 		w := ready()
 		w.md["pr_head_sha"] = "abc1234"
 		only(t, w.answer(t), pr.KindRecord)
-		if reads := w.github.Reads(); len(reads) > 0 {
-			t.Fatalf("read GitHub %v for a record whose head is no commit id", reads)
-		}
 	})
 }
 
@@ -542,19 +549,22 @@ func TestTheBeadsOwnWaitsAndHolds(t *testing.T) {
 		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "closed"}}
 		isReady(t, w.answer(t))
 	})
-	t.Run("an open bead whose anchor_bead names the bead holds the PR", func(t *testing.T) {
+	t.Run("an open bead whose anchor_bead names the bead holds the PR only through its edge", func(t *testing.T) {
+		child := fake.Bead{ID: "tk-child", Title: "rework", Status: "open", Metadata: map[string]string{"anchor_bead": bead}}
 		w := ready()
-		w.others = []fake.Bead{{ID: "tk-child", Title: "rework", Status: "open", Metadata: map[string]string{"anchor_bead": bead}}}
-		a := w.answer(t)
-		only(t, a, pr.KindInFlight)
-		if a.Conditions[0].ID != "tk-child" {
-			t.Fatalf("the condition names %q, want tk-child", a.Conditions[0].ID)
-		}
-	})
-	t.Run("a closed one holds nothing", func(t *testing.T) {
-		w := ready()
-		w.others = []fake.Bead{{ID: "tk-child", Status: "closed", Metadata: map[string]string{"anchor_bead": bead}}}
+		w.others = []fake.Bead{child}
 		isReady(t, w.answer(t))
+
+		w = ready()
+		w.others = []fake.Bead{child}
+		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-child", Status: "open"}}
+		w.store.List(bead, "tk-child")
+		w.store.Mark(bead)
+		a := w.answer(t)
+		only(t, a, pr.KindWait)
+		if a.Conditions[0].ID != "tk-child" {
+			t.Fatalf("the wait names %q, want tk-child", a.Conditions[0].ID)
+		}
 	})
 	for _, key := range []string{"merge_hold", "rebase_hold"} {
 		t.Run(key, func(t *testing.T) {
@@ -580,93 +590,192 @@ func TestTheBeadsOwnWaitsAndHolds(t *testing.T) {
 	})
 }
 
-func TestFeedbackReceipts(t *testing.T) {
-	commented := func(id int64, at string) gh.Review {
-		return gh.Review{ID: id, State: "COMMENTED", Author: "operator", AuthorCanPush: true, Body: "rename this", SubmittedAt: at}
+// A failed required check whose one wait is a bead that waits on work of its
+// own first reads waiting-on-pr while that work is another open PR, such as
+// the PR that fixes main: a decision a ruling left waiting on the work it sent,
+// or a conversation whose sitting stays for it. The walk counts the bead as
+// staying and the PR behind it as the PR's wait, so no reason names the check.
+func TestAFailedCheckWhoseStayWaitsOnAnOpenPRWaitsOnIt(t *testing.T) {
+	work := gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "open"}
+	for _, c := range []struct {
+		name string
+		stay fake.Bead
+	}{
+		{"a decision", fake.Bead{ID: "tk-stay", Title: "decide the fix", Status: "open", IssueType: "decision",
+			Edges: []gcbd.Edge{work}}},
+		{"a conversation", fake.Bead{ID: "tk-stay", Title: "talk the fix through", Status: "open", IssueType: "task",
+			Assignee: "rig/gc-toolkit.tk-stay", Edges: []gcbd.Edge{work, {Type: "tracks", ID: bead, Status: "blocked"}}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := ready()
+			w.pr.Suites[head][0].Runs[0].Conclusion = "FAILURE"
+			w.pr.Facts.MergeStateStatus = "BLOCKED"
+			w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: c.stay.ID, Status: "open"}}
+			w.others = []fake.Bead{c.stay, {ID: "tk-fix", Title: "the PR that fixes main", Status: "blocked",
+				IssueType: "task", Metadata: map[string]string{"merge_result": "pull_request_pending"}}}
+			w.store.List(bead, c.stay.ID)
+			w.store.Mark(bead)
+			a := w.answer(t)
+			if !slices.ContainsFunc(a.Conditions, func(c pr.Condition) bool { return c.Kind == pr.KindCheckFailed }) {
+				t.Fatalf("the evaluator does not name the failed check: %+v", a.Conditions)
+			}
+			facts, err := prstatus.Read([]string{bead}, prstatus.Over(ledger.New(w.store)))
+			if err != nil {
+				t.Fatalf("Read: %v", err)
+			}
+			f := facts[bead]
+			if len(f.Staying) != 1 || f.Staying[0].ID != c.stay.ID || len(f.PRs) != 1 || f.PRs[0].ID != "tk-fix" {
+				t.Fatalf("the walk read %+v, want %s staying and tk-fix as the PR it waits on", f, c.stay.ID)
+			}
+			if got := prstatus.Render(a, f); got != prstatus.WaitingOnPR {
+				t.Fatalf("the PR reads %s with reasons %+v, want %s", got, prstatus.RenderReasons(a, f), prstatus.WaitingOnPR)
+			}
+		})
+	}
+}
+
+// A review thread that waits on the city's answer holds the PR beside a wait
+// on another open PR, whatever that PR's state, such as waiting on a review or
+// approved with work of its own in flight. That PR's work answers no thread of
+// this PR's, so the PR reads needs-attention, held: review, and not
+// waiting-on-pr.
+func TestAReviewThreadBesideAWaitOnAnotherOpenPRHoldsThePR(t *testing.T) {
+	const awaiting = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":[],"requesters":[]}}`
+	const approved = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":["operator"],"requesters":[]}}`
+	for _, c := range []struct {
+		name  string
+		read  string
+		edges []gcbd.Edge
+	}{
+		{"one that waits on a review", awaiting, nil},
+		{"one approved with work of its own in flight", approved,
+			[]gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-b-rework", Status: "open"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := ready()
+			w.pr.Threads = []gh.Thread{{ID: "T1", Comments: []gh.Comment{{ID: 303, URL: prURL + "#discussion_r303",
+				Author: "operator", Body: "please fix this", CreatedAt: "2026-11-12T02:00:00Z", ViewerReactions: []string{"EYES"}}}}}
+			w.rule.awaits["T1"] = true
+			w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-b", Status: "blocked"}}
+			w.others = []fake.Bead{
+				{ID: "tk-b", Title: "another PR", Status: "blocked", IssueType: "task", Edges: c.edges,
+					Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_head_sha": "h", "pr_github_read": c.read}},
+				{ID: "tk-b-rework", Title: "the other PR's rework", Status: "open", IssueType: "task"},
+			}
+			w.store.List(bead, "tk-b")
+			w.store.Mark(bead)
+			a := w.answer(t)
+			if !slices.ContainsFunc(a.Conditions, func(c pr.Condition) bool { return c.Kind == pr.KindThread }) {
+				t.Fatalf("the evaluator does not name the thread: %+v", a.Conditions)
+			}
+			facts, err := prstatus.Read([]string{bead}, prstatus.Over(ledger.New(w.store)))
+			if err != nil {
+				t.Fatalf("Read: %v", err)
+			}
+			f := facts[bead]
+			if len(f.PRs) != 1 || f.PRs[0].ID != "tk-b" || len(f.Owed) != 0 {
+				t.Fatalf("the walk read %+v, want tk-b as the PR it waits on and nothing owed", f)
+			}
+			if got, held := prstatus.Render(a, f), prstatus.RenderHeld(a, f); got != prstatus.NeedsAttention ||
+				!slices.Contains(held, prstatus.HeldReview) {
+				t.Fatalf("the PR reads %s held %v with reasons %+v, want needs-attention held: review",
+					got, held, prstatus.RenderReasons(a, f))
+			}
+		})
+	}
+}
+
+// Each post that is feedback the city has not taken holds the PR, by its URL:
+// a review whose message is not blank, an approval's included, an inline
+// comment and a conversation comment. The city's EYES or THUMBS_UP on a post
+// takes it, whatever its id, so a review submitted late, below the ids of the
+// posts the city has taken, still holds the PR.
+func TestEachPostTheCityHasNotTakenHoldsThePR(t *testing.T) {
+	commented := func(id int64, at string, reacted ...string) gh.Review {
+		return gh.Review{ID: id, URL: fmt.Sprintf("%s#pullrequestreview-%d", prURL, id), State: "COMMENTED",
+			Author: "operator", AuthorCanPush: true, Body: "rename this", SubmittedAt: at, ViewerReactions: reacted}
 	}
 	thread := func(id string, comments ...gh.Comment) gh.Thread {
 		return gh.Thread{ID: id, Comments: comments}
 	}
-	comment := func(id int64) gh.Comment {
-		return gh.Comment{ID: id, Author: "operator", Body: "and this", CreatedAt: "2026-11-12T02:00:00Z",
+	comment := func(id int64, reacted ...string) gh.Comment {
+		return gh.Comment{ID: id, URL: fmt.Sprintf("%s#discussion_r%d", prURL, id), Author: "operator", Body: "and this",
+			CreatedAt: "2026-11-12T02:00:00Z", ViewerReactions: reacted,
 			Review: &gh.CommentReview{ID: 200, State: "COMMENTED", SubmittedAt: "2026-11-12T02:00:00Z"}}
 	}
-	t.Run("a review newer than the review watermark holds the PR", func(t *testing.T) {
+	t.Run("a review the city has not taken holds the PR", func(t *testing.T) {
 		w := ready()
-		w.md["pr_review_watermark"] = "150"
 		w.pr.Reviews = append(w.pr.Reviews, commented(200, "2026-11-12T02:00:00Z"))
 		a := w.answer(t)
 		only(t, a, pr.KindFeedback)
-		if !strings.Contains(a.Conditions[0].Detail, "review 200") {
-			t.Fatalf("detail %q names no review 200", a.Conditions[0].Detail)
+		if c := a.Conditions[0]; !strings.Contains(c.Detail, "review 200") || c.Value != prURL+"#pullrequestreview-200" {
+			t.Fatalf("the condition %+v names no review 200 by its URL", c)
 		}
 	})
-	t.Run("one the intake has routed holds nothing", func(t *testing.T) {
+	for _, mark := range []string{"EYES", "THUMBS_UP"} {
+		t.Run("one that carries the city's "+mark+" holds nothing", func(t *testing.T) {
+			w := ready()
+			w.pr.Reviews = append(w.pr.Reviews, commented(200, "2026-11-12T02:00:00Z", mark))
+			w.pr.Threads = []gh.Thread{thread("T1", comment(260, mark))}
+			w.pr.Comments = []gh.IssueComment{{ID: 5, Author: "operator", Body: "one more thing", ViewerReactions: []string{mark}}}
+			isReady(t, w.answer(t))
+		})
+	}
+	t.Run("a review submitted late, below the ids the city has taken, holds the PR", func(t *testing.T) {
 		w := ready()
-		w.md["pr_review_watermark"] = "200"
-		w.pr.Reviews = append(w.pr.Reviews, commented(200, "2026-11-12T02:00:00Z"))
-		isReady(t, w.answer(t))
+		w.pr.Reviews = append(w.pr.Reviews, commented(150, "2026-11-12T04:00:00Z"), commented(200, "2026-11-12T02:00:00Z", "EYES"))
+		w.pr.Threads = []gh.Thread{thread("T1", comment(260, "EYES"))}
+		a := w.answer(t)
+		only(t, a, pr.KindFeedback)
+		if !strings.Contains(a.Conditions[0].Detail, "review 150") {
+			t.Fatalf("detail %q names no review 150", a.Conditions[0].Detail)
+		}
 	})
-	t.Run("one the threads have answered through holds nothing", func(t *testing.T) {
+	t.Run("beside posts the definition reads as no feedback, which hold nothing", func(t *testing.T) {
 		w := ready()
-		w.md["pr_review_watermark"] = "150"
-		w.md["pr_review_answered"] = "200"
-		w.pr.Reviews = append(w.pr.Reviews, commented(200, "2026-11-12T02:00:00Z"))
-		isReady(t, w.answer(t))
-	})
-	t.Run("beside feedback the intake's rule leaves out, which holds nothing", func(t *testing.T) {
-		w := ready()
-		w.md["pr_review_watermark"] = "150"
-		w.md["pr_comment_watermark"] = "150"
-		w.md["pr_issue_comment_watermark"] = "150"
 		approvalMessage := approve(300, "operator", "2026-11-12T03:00:00Z")
 		approvalMessage.Body = "ship it, and rename X"
 		empty := gh.Review{ID: 301, State: "COMMENTED", Author: "operator", AuthorCanPush: true, Body: " \n", SubmittedAt: "2026-11-12T03:00:00Z"}
+		dismissed := gh.Review{ID: 305, State: "DISMISSED", Author: "operator", AuthorCanPush: true, Body: "an old request",
+			SubmittedAt: "2026-11-12T02:30:00Z"}
 		cityOwn := commented(302, "2026-11-12T03:00:00Z")
-		w.pr.Reviews = append(w.pr.Reviews, approvalMessage, empty, cityOwn)
+		w.pr.Reviews = append(w.pr.Reviews, approvalMessage, empty, dismissed, cityOwn)
 		w.pr.Threads = []gh.Thread{thread("T1", comment(303))}
 		w.pr.Comments = []gh.IssueComment{{ID: 304, Author: "vercel", Body: "[vc]: #deployed"}}
+		w.rule.notFeedback[300] = true
 		w.rule.notFeedback[302] = true
 		w.rule.notFeedback[303] = true
 		w.rule.notFeedback[304] = true
 		isReady(t, w.answer(t))
-		// The same posts as feedback hold it in each space but the review
-		// space, whose counted reviews are only those that comment or request
-		// changes and carry text.
+		// The same posts as feedback hold it, each but the review with no
+		// message and the dismissed review's: the intake counts a review's
+		// message when the review comments, requests changes or approves.
 		w = ready()
-		w.md["pr_review_watermark"] = "150"
-		w.md["pr_comment_watermark"] = "150"
-		w.md["pr_issue_comment_watermark"] = "150"
-		w.pr.Reviews = append(w.pr.Reviews, approvalMessage, empty, cityOwn)
+		w.pr.Reviews = append(w.pr.Reviews, approvalMessage, empty, dismissed, cityOwn)
 		w.pr.Threads = []gh.Thread{thread("T1", comment(303))}
 		w.pr.Comments = []gh.IssueComment{{ID: 304, Author: "vercel", Body: "[vc]: #deployed"}}
 		a := w.answer(t)
-		only(t, a, pr.KindFeedback, pr.KindFeedback, pr.KindFeedback)
-		if !strings.Contains(a.Conditions[0].Detail, "review 302") {
-			t.Fatalf("the review space counts %q, want review 302 alone", a.Conditions[0].Detail)
+		only(t, a, pr.KindFeedback, pr.KindFeedback, pr.KindFeedback, pr.KindFeedback)
+		var named []string
+		for _, c := range a.Conditions {
+			named = append(named, c.Detail)
+		}
+		for i, want := range []string{"review 300", "review 302", "inline comment 303", "conversation comment 304"} {
+			if !strings.Contains(named[i], want) {
+				t.Fatalf("the conditions name %q, want %s at %d", named, want, i)
+			}
 		}
 	})
-	t.Run("an inline comment newer than the comment watermark, and past the answered mark", func(t *testing.T) {
+	t.Run("an inline comment a dismissal retired holds nothing", func(t *testing.T) {
 		w := ready()
-		w.md["pr_comment_watermark"] = "250"
-		w.md["pr_comment_answered"] = "260"
-		w.pr.Threads = []gh.Thread{{ID: "T1", Resolved: true, Comments: []gh.Comment{comment(260), comment(270)}}}
-		a := w.answer(t)
-		only(t, a, pr.KindFeedback)
-		if !strings.Contains(a.Conditions[0].Detail, "inline comment 270") {
-			t.Fatalf("detail %q names no inline comment 270", a.Conditions[0].Detail)
-		}
-	})
-	t.Run("a conversation comment newer than its watermark", func(t *testing.T) {
-		w := ready()
-		w.md["pr_issue_comment_watermark"] = "not a number"
-		w.pr.Comments = []gh.IssueComment{{ID: 5, Author: "operator", Body: "one more thing"}}
-		only(t, w.answer(t), pr.KindFeedback)
+		retired := comment(270)
+		retired.Review = &gh.CommentReview{ID: 201, State: "DISMISSED", SubmittedAt: "2026-11-12T02:00:00Z"}
+		w.pr.Threads = []gh.Thread{{ID: "T1", Resolved: true, Comments: []gh.Comment{comment(260, "EYES"), retired}}}
+		isReady(t, w.answer(t))
 	})
 	t.Run("a review thread waiting on the city's answer holds the PR", func(t *testing.T) {
 		w := ready()
-		w.md["pr_comment_watermark"] = "999"
-		w.pr.Threads = []gh.Thread{thread("T1", comment(303)), thread("T2", comment(304))}
+		w.pr.Threads = []gh.Thread{thread("T1", comment(303, "EYES")), thread("T2", comment(304, "EYES"))}
 		w.rule.awaits["T2"] = true
 		a := w.answer(t)
 		only(t, a, pr.KindThread)
@@ -677,45 +786,16 @@ func TestFeedbackReceipts(t *testing.T) {
 }
 
 func TestAReadThatFailsAnswersNothing(t *testing.T) {
-	for _, read := range []string{"PullRequest", "Reviews", "CheckSuites", "ReviewThreads", "IssueComments", "Login"} {
-		t.Run(read, func(t *testing.T) {
-			w := ready()
-			w.github.Fail[read] = errors.New("github: unreachable")
-			w.store.Put(fake.Bead{ID: bead, Status: "blocked", Metadata: w.md})
-			_, gr, err := pr.Ready(pr.Sources{Ledger: ledger.New(w.store),
-				GitHub: func(string) pr.GitHub { return w.github }, Feedback: w.rule}, bead)
-			if err == nil || gr != nil {
-				t.Fatalf("answered on a read that failed, or returned the read %+v", gr)
-			}
-		})
-	}
-	t.Run("the definition of feedback", func(t *testing.T) {
-		w := ready()
-		w.rule.err = errors.New("jq: failed")
-		w.store.Put(fake.Bead{ID: bead, Status: "blocked", Metadata: w.md})
-		if _, gr, err := pr.Ready(pr.Sources{Ledger: ledger.New(w.store),
-			GitHub: func(string) pr.GitHub { return w.github }, Feedback: w.rule}, bead); err == nil || gr != nil {
-			t.Fatalf("answered on a definition that did not run, or returned the read %+v", gr)
-		}
-	})
 	t.Run("review results that do not decode", func(t *testing.T) {
 		w := ready()
 		w.md["review_results"] = "{not json"
 		w.store.Put(fake.Bead{ID: bead, Status: "blocked", Metadata: w.md})
-		if _, _, err := pr.Ready(pr.Sources{Ledger: ledger.New(w.store),
-			GitHub: func(string) pr.GitHub { return w.github }, Feedback: w.rule}, bead); err == nil {
-			t.Fatal("answered on review results that did not decode")
-		}
 		if _, err := pr.FromStore(ledger.New(w.store), bead); err == nil {
 			t.Fatal("answered over the store on review results that did not decode")
 		}
 	})
 	t.Run("a bead the store does not hold", func(t *testing.T) {
 		w := ready()
-		if _, _, err := pr.Ready(pr.Sources{Ledger: ledger.New(w.store),
-			GitHub: func(string) pr.GitHub { return w.github }, Feedback: w.rule}, bead); err == nil {
-			t.Fatal("answered for a bead the store does not hold")
-		}
 		if _, err := pr.FromStore(ledger.New(w.store), bead); err == nil {
 			t.Fatal("answered over the store for a bead the store does not hold")
 		}

@@ -38,9 +38,9 @@ func rosterCalls(t *testing.T, log string) []string {
 	return strings.Split(strings.TrimSpace(string(raw)), "\n")
 }
 
-// The roster reads every agent with the fields the pool's and a named agent's
-// answers read, and a roster that does not answer, or answers with no list, is
-// an error rather than an empty city.
+// The roster reads every agent with the fields a named agent's answer reads,
+// and a roster that does not answer, or answers with no list, is an error
+// rather than an empty city.
 func TestTheRosterReadsEveryAgent(t *testing.T) {
 	c, _ := rosterCity(t, map[string]string{"agent-list": `{"agents":[
 		{"qualified_name":"rig/gc-toolkit.polecat","name":"polecat","dir":"rig","scope":"rig","suspended":false,"pool":{"min":0,"max":2}},
@@ -49,11 +49,11 @@ func TestTheRosterReadsEveryAgent(t *testing.T) {
 	if err != nil || len(agents) != 2 {
 		t.Fatalf("Agents = %+v, %v", agents, err)
 	}
-	if n, ok := agents[0].MaxSessions(); !ok || n != 2 || agents[0].Dir != "rig" || agents[0].Scope != "rig" {
-		t.Errorf("the pool read as %+v (max %d, %v)", agents[0], n, ok)
+	if a := agents[0]; a.QualifiedName != "rig/gc-toolkit.polecat" || a.Name != "polecat" || a.Dir != "rig" || a.Scope != "rig" || a.Suspended {
+		t.Errorf("the pool read as %+v", a)
 	}
-	if _, ok := agents[1].MaxSessions(); ok || !agents[1].Suspended || agents[1].Dir != "" {
-		t.Errorf("the named agent read as %+v", agents[1])
+	if a := agents[1]; a.Name != "mechanik" || a.Scope != "city" || !a.Suspended || a.Dir != "" {
+		t.Errorf("the named agent read as %+v", a)
 	}
 	for _, reply := range []string{`{"ok":true}`, `not json`} {
 		c, _ := rosterCity(t, map[string]string{"agent-list": reply})
@@ -214,17 +214,22 @@ func TestARigListThatNeverAnswersEndsAtItsBound(t *testing.T) {
 
 // A sling with no formula routes the bead to the target's own name and files
 // no convoy, a sling with no title passes none, and a nudge and a formula's
-// show each run as one call.
+// show each run as one call. An immediate nudge with no bead passes only the
+// flags Gas City ships, and one about a bead adds the fork's --reference-bead.
 func TestTheSlingNudgeAndFormulaCalls(t *testing.T) {
 	c, log := rosterCity(t, nil)
 	c.Sling(Sling{Rig: "rig", Target: "gc-toolkit.mechanik", Bead: "tk-1", NoFormula: true})
 	c.Sling(Sling{Target: "rig/gc-toolkit.polecat", Bead: "tk-1", Formula: "mol-validate-close"})
 	c.Nudge("gc-toolkit.mechanik", "tk-1 is routed to you and ready")
+	c.NudgeNow("rig__polecat-hq-1", "a note on tk-1 changes your work", "")
+	c.NudgeNow("rig__polecat-hq-1", "give tk-1 back", "tk-1")
 	c.ShowFormula("mol-polecat-work")
 	want := []string{
 		"sling --rig rig gc-toolkit.mechanik tk-1 --no-formula --no-convoy",
 		"sling rig/gc-toolkit.polecat tk-1 --on mol-validate-close",
 		"session nudge gc-toolkit.mechanik tk-1 is routed to you and ready",
+		"session nudge --delivery immediate rig__polecat-hq-1 a note on tk-1 changes your work",
+		"session nudge --delivery immediate --reference-bead tk-1 rig__polecat-hq-1 give tk-1 back",
 		"formula show mol-polecat-work",
 	}
 	if got := rosterCalls(t, log); strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -232,10 +237,12 @@ func TestTheSlingNudgeAndFormulaCalls(t *testing.T) {
 	}
 }
 
-// Sessions reads each row's identities, its state and its times, and reads a
-// last_active of "" or one that does not parse as no time.
+// Sessions reads each row's identities, its provider, its state and its times,
+// reads a row with no provider, as gc prints one for a session that runs a
+// command of its own, as no provider, and reads a last_active of "" or one that
+// does not parse as no time.
 func TestSessionsReadsTheList(t *testing.T) {
-	c, log := stubGC(t, `printf '%s\n' '{"schema_version":"1","_cache_age_s":2.5,"filters":{},"sessions":[{"id":"hq-1","name":"rig__polecat-hq-1","template":"rig/gc-toolkit.polecat","state":"active","rig":"rig","agent_name":"rig/gc-toolkit.polecat-3","session_name":"rig__polecat-hq-1","created_at":"2026-11-16T20:00:00Z","last_active":"2026-11-16T23:15:36Z","attached":false,"closed":false},{"id":"hq-2","name":"rig/gc-toolkit.refinery","template":"rig/gc-toolkit.refinery","state":"asleep","alias":"rig/gc-toolkit.refinery","created_at":"2026-11-01T00:00:00Z","last_active":""},{"id":"hq-3","state":"active","created_at":"2026-11-01T00:00:00Z","last_active":"yesterday"}],"summary":{"total":3}}'
+	c, log := stubGC(t, `printf '%s\n' '{"schema_version":"1","_cache_age_s":2.5,"filters":{},"sessions":[{"id":"hq-1","name":"rig__polecat-hq-1","template":"rig/gc-toolkit.polecat","provider":"claude","state":"active","rig":"rig","agent_name":"rig/gc-toolkit.polecat-3","session_name":"rig__polecat-hq-1","created_at":"2026-11-16T20:00:00Z","last_active":"2026-11-16T23:15:36Z","attached":false,"closed":false},{"id":"hq-2","name":"rig/gc-toolkit.refinery","template":"rig/gc-toolkit.refinery","provider":"claude-watch","state":"asleep","alias":"rig/gc-toolkit.refinery","created_at":"2026-11-01T00:00:00Z","last_active":""},{"id":"hq-3","state":"active","created_at":"2026-11-01T00:00:00Z","last_active":"yesterday"}],"summary":{"total":3}}'
 `)
 	got, err := c.Sessions(context.Background())
 	if err != nil {
@@ -254,8 +261,38 @@ func TestSessionsReadsTheList(t *testing.T) {
 	if got[1].Alias != "rig/gc-toolkit.refinery" || !got[1].LastActive.IsZero() || !got[2].LastActive.IsZero() {
 		t.Errorf("rows %+v", got[1:])
 	}
+	if s.Provider != "claude" || got[1].Provider != "claude-watch" || got[2].Provider != "" {
+		t.Errorf("providers %q, %q, %q", s.Provider, got[1].Provider, got[2].Provider)
+	}
 	if strings.Join(log(), " ") != "session list --json" {
 		t.Errorf("gc ran with %q", log())
+	}
+}
+
+// Named finds a session by each form a claim's assignee takes, its id, its
+// session name, its alias or the end of its alias, and Handle addresses it by
+// its id, else its session name, else its alias.
+func TestNamedMatchesTheFormsAClaimWrites(t *testing.T) {
+	list := []Session{
+		{ID: "hq-1", SessionName: "rig__polecat-hq-1", AgentName: "rig/gc-toolkit.polecat-1"},
+		{ID: "hq-2", Alias: "rig/gc-toolkit.refinery"},
+		{SessionName: "s-3", Alias: "rig/gc-toolkit.ripley"},
+		{Alias: "rig/gc-toolkit.witness"},
+	}
+	for name, want := range map[string]string{
+		"hq-1":                    "hq-1",
+		"rig__polecat-hq-1":       "hq-1",
+		"rig/gc-toolkit.refinery": "hq-2",
+		"gc-toolkit.ripley":       "s-3",
+		"rig/gc-toolkit.witness":  "rig/gc-toolkit.witness",
+	} {
+		var got []string
+		for _, s := range Named(list, name) {
+			got = append(got, s.Handle())
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("Named(%q) is %q, want %q", name, got, want)
+		}
 	}
 }
 

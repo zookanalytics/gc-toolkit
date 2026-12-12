@@ -1,10 +1,14 @@
 package gascity
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The previews below are the text gc sling --dry-run --force printed on the
@@ -230,6 +234,35 @@ func TestScriptRunsFromThePacksScriptsDirectory(t *testing.T) {
 	}
 }
 
+// A city Within a context stops each command it runs once the context ends,
+// and says so, whether or not the command's child still holds its output. A
+// city with no context lets the same command run to its end.
+func TestWithinStopsACommandWhenItsContextEnds(t *testing.T) {
+	dir := t.TempDir()
+	stub := "#!/bin/sh\nsleep 6 &\nsleep 6\n"
+	if err := os.WriteFile(filepath.Join(dir, "slow.sh"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	r := (&City{scriptsDir: dir}).In(dir).Within(ctx).Script("slow.sh")
+	if took := time.Since(start); took > 200*time.Millisecond+stopGrace+time.Second {
+		t.Fatalf("the stopped script held the call %s", took)
+	}
+	if r.Code != -1 || !errors.Is(r.Err, context.DeadlineExceeded) || !strings.Contains(r.Failure(), "slow.sh was stopped") {
+		t.Fatalf("a stopped script answered %+v", r)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "quick.sh"), []byte("#!/bin/sh\necho done\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	quick, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	defer stop()
+	if r := (&City{scriptsDir: dir}).Within(quick).Script("quick.sh"); r.Code != 0 || strings.TrimSpace(r.Output) != "done" {
+		t.Fatalf("a script that ends inside its bound answered %+v", r)
+	}
+}
+
 // A city In a directory starts every command there, its scripts and gc alike,
 // and a relative scripts directory still names the one it named from the
 // process's working directory. The city it came from runs where the process
@@ -266,6 +299,28 @@ func TestInStartsEveryCommandInItsDirectory(t *testing.T) {
 	raw, _ := os.ReadFile(log)
 	if want := resolvedThere + "\n" + resolvedThere + "\n" + resolvedBase + "\n"; string(raw) != want {
 		t.Fatalf("the commands ran in %q, want %q", raw, want)
+	}
+}
+
+// A sling names its formula with --on, pours the target's default when it names
+// none, and pours nothing only when NoFormula asks for the route alone.
+func TestSlingPoursItsFormulaOrTheTargetsDefault(t *testing.T) {
+	base := t.TempDir()
+	log := filepath.Join(base, "argv")
+	stub := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + log + "'\n"
+	if err := os.WriteFile(filepath.Join(base, "gc"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	c := &City{bin: filepath.Join(base, "gc")}
+	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-1", Formula: "mol-polecat-work"})
+	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-1"})
+	c.Sling(Sling{Target: "rig/rig.mechanik", Bead: "tk-1", NoFormula: true})
+	raw, _ := os.ReadFile(log)
+	want := "sling rig/rig.polecat tk-1 --on mol-polecat-work\n" +
+		"sling rig/rig.polecat tk-1\n" +
+		"sling rig/rig.mechanik tk-1 --no-formula --no-convoy\n"
+	if string(raw) != want {
+		t.Fatalf("the slings ran %q, want %q", raw, want)
 	}
 }
 
@@ -329,6 +384,38 @@ esac
 	}
 }
 
+// A formula sling names the target and the formula, asks for the JSON line, and
+// reads the run's root from it: the workflow, else the molecule. A notice on
+// standard error leaves the line readable, a sling that exits non-zero names no
+// root and fails with its last line, and one whose line names neither answers
+// with no root.
+func TestAFormulaSlingReadsTheRunsRoot(t *testing.T) {
+	c, log := stubGC(t, `case "$2" in
+  rig/rig.polecat) echo 'gc sling: warning: projecting execution facts' >&2
+    echo '{"schema_version":"1","success":true,"target":"rig/rig.polecat","method":"formula","formula":"mol-x","workflow_id":"tk-root","routed":true}' ;;
+  rig/rig.wisp) echo '{"schema_version":"1","success":true,"molecule_id":"tk-wisp"}' ;;
+  rig/rig.gone) echo 'gc sling: no agent rig/rig.gone' >&2; exit 1 ;;
+  *) echo '{"schema_version":"1","success":true}' ;;
+esac
+`)
+	got := c.SlingFormula(context.Background(), "rig/rig.polecat", "mol-x")
+	if got.Failure() != "" || got.Root != "tk-root" {
+		t.Fatalf("the sling answered %+v, want root tk-root", got)
+	}
+	if got := c.SlingFormula(context.Background(), "rig/rig.wisp", "mol-x"); got.Root != "tk-wisp" {
+		t.Fatalf("a sling that names only its molecule answered %+v", got)
+	}
+	if got := c.SlingFormula(context.Background(), "rig/rig.gone", "mol-x"); got.Failure() != "exit 1: gc sling: no agent rig/rig.gone" || got.Root != "" {
+		t.Fatalf("a refused sling answered %+v, failure %q", got, got.Failure())
+	}
+	if got := c.SlingFormula(context.Background(), "rig/rig.none", "mol-x"); got.Failure() != "" || got.Root != "" {
+		t.Fatalf("a sling whose line names no root answered %+v", got)
+	}
+	if want := []string{"sling", "rig/rig.polecat", "mol-x", "--formula", "--json"}; !slices.Equal(log()[:5], want) {
+		t.Fatalf("the sling ran %q, want %q", log()[:5], want)
+	}
+}
+
 // A wake and a nudge name the session, and a nudge passes its message as one
 // argument, whatever spaces and quotes it holds. A command that exits non-zero
 // answers with its exit and its last line.
@@ -344,7 +431,7 @@ exit 0
 		t.Fatal(err)
 	}
 	c := &City{bin: gc}
-	msg := "PR head changed on tk-1: run 'gc prime' to check merge queue and begin processing."
+	msg := "PR head changed on tk-1: check the merge queue and begin processing."
 	if r := c.Wake("rig/gc-toolkit.refinery"); r.Failure() != "" {
 		t.Fatalf("the wake answered %+v", r)
 	}

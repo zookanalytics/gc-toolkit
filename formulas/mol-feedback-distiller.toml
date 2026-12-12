@@ -45,7 +45,7 @@ Every step closes its own bead through `assets/scripts/claim-close.sh --step
 <step-id>` (resolved into `$SC` at the top of each shell block).
 No-op arms close their OWN bead and end their shell WITHOUT draining (the
 successors re-derive the gates and no-op cheaply; only the terminal step
-drains). `DISTILL_RUN` (open | gated | aborted | off-home) is session state;
+drains). `DISTILL_RUN` (open | gated | aborted) is session state;
 a worker waking fresh re-runs load-and-gate through its cadence gate to
 rebuild it — never guesses.
 
@@ -58,7 +58,7 @@ formula_compiler = ">=2.0.0"
 
 [vars]
 [vars.binding_prefix]
-description = "Agent identity prefix with trailing dot. Non-empty default on purpose: this formula is poured by a gc order, and order dispatch injects no routing vars."
+description = "Agent identity prefix with trailing dot. gc sling sets it from the binding of the pool the run is slung to, and the default holds for a pour that names no agent."
 required = false
 default = "gc-toolkit."
 
@@ -116,11 +116,7 @@ default = "200"
 id = "read-memory"
 title = "End the agent memory waits that are done, before load-and-gate lists the due notes"
 description = """
-Only the pack's home rig reads memory, as load-and-gate's gate says: when
-`grep -q '^name *= *"gc-toolkit"' "$(git rev-parse --show-toplevel)/pack.toml"`
-exits non-zero, close this step and go on.
-
-On the home rig, end the waits that are done:
+End the agent memory waits that are done:
 
 `GCTK_SCRIPTS_DIR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" memory settle`
 
@@ -134,21 +130,19 @@ with `gc hook --claim --json`):
 
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-feedback-distiller.read-memory --outcome pass`
 
-**Exit criteria:** settle printed its places and what it ended, or this is not
-the home rig. Bead closed on every path; session NOT drained.
+**Exit criteria:** settle printed its places and what it ended. Bead closed on
+every path; session NOT drained.
 """
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
 
 [[steps]]
 id = "load-and-gate"
-title = "Prime, home-rig gate, read pending observations cross-rig, apply the D7 cadence gate"
+title = "Prime, read pending observations cross-rig, apply the D7 cadence gate"
 needs = ["read-memory"]
 description = """
-## 1. Prime and home-rig gate
+## 1. Prime
 
 ```bash
-SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
-gc prime
 gc bd prime
 REPO="$(git rev-parse --show-toplevel)"
 # Load-bearing: judge-and-cluster reads the rubric and the adopted-rule
@@ -157,16 +151,7 @@ REPO="$(git rev-parse --show-toplevel)"
 # last-known origin/main.
 git -C "$REPO" fetch origin main --quiet || true
 
-DISTILL_RUN=open   # open | gated | aborted | off-home
-# Prompt updates are edits to the pack repo, authorable only from its home
-# rig; every importing rig fires this order, so anywhere else is a clean
-# no-op, not an error.
-if ! { [ -f "$REPO/pack.toml" ] && grep -q '^name *= *"gc-toolkit"' "$REPO/pack.toml"; }; then
-  DISTILL_RUN=off-home
-  echo "DISTILL_RUN=off-home — not the gc-toolkit pack home rig; nothing to distill here."
-  "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.load-and-gate --outcome pass
-  exit 0
-fi
+DISTILL_RUN=open   # open | gated | aborted
 ```
 
 ## 2. Cross-rig pending-observation read (D5)
@@ -174,9 +159,10 @@ fi
 Pending = observation beads not yet stamped `obs.distilled` (observations
 are CLOSED at creation, so list closed). The due memory notes, at most
 {{memory_notes_per_run}} and oldest first, seed the set, each marked by its
-`memory_ref`. FAIL-SAFE: an unreadable rig set or
-an unreadable listing for ANY store sets `DISTILL_RUN=aborted`, closes this
-step `--outcome fail`, and files nothing — never judge on partial data.
+`memory_ref`. FAIL-SAFE: never judge on partial data. An unreadable rig set,
+an unreadable listing for ANY store, or a write that fails to add a store's
+observations to the pending set aborts the run: it sets `DISTILL_RUN=aborted`,
+closes this step `--outcome fail`, and files nothing.
 
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
@@ -187,15 +173,14 @@ SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "
 RIGSET=$(mktemp "${TMPDIR:-/tmp}/gctk-feedback-distiller.XXXXXX")
 # The later blocks read $PENDING, so the trap keeps it only once this block
 # reaches the handoff at its end. Every earlier exit removes it with the rest.
-# The `.next` merge scratch is never handed on. An unset $RAW or $PENDING is
-# guarded because `rm -f "$RAW.pending"` would otherwise name `.pending` in
-# the cwd.
+# The `.next` merge scratch is never handed on. An unset $PENDING is guarded
+# because `rm -f "$PENDING.next"` would otherwise name `.next` in the cwd.
 RAW=""
 PENDING=""
 PENDING_HANDOFF=""
 distill_scratch_rm() {
   rm -f "$RIGSET"
-  [ -n "$RAW" ] && rm -f "$RAW" "$RAW.pending"
+  [ -n "$RAW" ] && rm -f "$RAW"
   if [ -n "$PENDING" ]; then
     rm -f "$PENDING.next"
     [ -n "$PENDING_HANDOFF" ] || rm -f "$PENDING"
@@ -225,7 +210,7 @@ PENDING=$(mktemp "${TMPDIR:-/tmp}/gctk-feedback-distiller.XXXXXX"); "${GCTK_BIN:
 TAB=$(printf '\\t')
 while IFS="$TAB" read -r R RPATH; do
   [ -n "$R" ] || continue
-  [ -n "$RAW" ] && rm -f "$RAW" "$RAW.pending"
+  [ -n "$RAW" ] && rm -f "$RAW"
   RAW=$(mktemp "${TMPDIR:-/tmp}/gctk-feedback-distiller.XXXXXX")
   if [ -n "$RPATH" ]; then
     gc bd -C "$RPATH" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
@@ -239,12 +224,18 @@ while IFS="$TAB" read -r R RPATH; do
     exit 0
   fi
   # obs_rig_path rides along so file-and-dispatch's stamping reopens the SAME
-  # store.
-  jq --arg rig "$R" --arg rigpath "$RPATH" '[.[]
+  # store. One call filters and merges, so an entry jq cannot read fails the
+  # write instead of dropping the store's observations.
+  if ! jq --slurpfile set "$PENDING" --arg rig "$R" --arg rigpath "$RPATH" '($set | add // []) + [.[]
       | select((.metadata.task_kind // "") == "observation")
       | select((.metadata["obs.distilled"] // "") == "")
-      | . + {obs_rig: $rig, obs_rig_path: $rigpath}]' "$RAW" > "$RAW.pending"
-  jq -s 'add' "$PENDING" "$RAW.pending" > "$PENDING.next" && mv "$PENDING.next" "$PENDING"
+      | . + {obs_rig: $rig, obs_rig_path: $rigpath}]' "$RAW" > "$PENDING.next" ||
+     ! mv "$PENDING.next" "$PENDING"; then
+    DISTILL_RUN=aborted
+    echo "FAIL-SAFE: the observations of store $R did not reach the pending set — DISTILL_RUN=aborted, nothing judged, nothing filed"
+    "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.load-and-gate --outcome fail
+    exit 0
+  fi
 done < "$RIGSET"
 # The pending set is complete: hand it past the trap to the later blocks.
 PENDING_HANDOFF=1
@@ -256,21 +247,27 @@ PENDING_HANDOFF=1
 Judge iff: pending >= {{distill_min_pending}}, OR any pending observation is
 urgent (`obs.endorsed=operator` / `obs.directive=standing`), OR the oldest
 pending exceeds {{distill_max_age_days}} days (an unparseable timestamp
-forces the trickle guard OPEN, not shut).
+forces the trickle guard OPEN, not shut). A set that is missing or does not
+parse as an array aborts the run as §2's fail-safe does, because a count the
+gate cannot read is no count below the floor.
 
 ```bash
 # >>> distiller-cadence-gate
-N=$(jq 'length' "$PENDING")
-URGENT=$(jq '[.[] | select(((.metadata["obs.endorsed"] // "") == "operator")
-                        or ((.metadata["obs.directive"] // "") == "standing"))] | length' "$PENDING")
-NOW=$(date -u +%s)
-OLDEST=$(jq -r '[.[] | (.created_at // .created // empty)] | sort | first // empty' "$PENDING")
-AGE_D=0
-if [ -n "$OLDEST" ]; then
-  if OLDEST_S=$(jq -rn --arg t "$OLDEST" '$t | fromdateiso8601' 2>/dev/null); then AGE_D=$(( (NOW - OLDEST_S) / 86400 )); else AGE_D=$(( {{distill_max_age_days}} + 1 )); fi
-elif [ "$N" -gt 0 ]; then
-  AGE_D=$(( {{distill_max_age_days}} + 1 ))
+if ! GATE=$(jq -er --argjson max_age "{{distill_max_age_days}}" 'if type != "array" then error("the pending set is not an array") else
+    ([.[] | (.created_at // .created // empty)] | sort | first) as $oldest
+    | [length,
+       ([.[] | select(((.metadata["obs.endorsed"] // "") == "operator")
+                   or ((.metadata["obs.directive"] // "") == "standing"))] | length),
+       (if $oldest == null then (if length > 0 then $max_age + 1 else 0 end)
+        else (try ((now - ($oldest | fromdateiso8601)) / 86400 | floor) catch ($max_age + 1)) end)]
+    | map(tostring) | join(" ") end' "$PENDING"); then
+  DISTILL_RUN=aborted
+  echo "FAIL-SAFE: the pending set is missing or unreadable — DISTILL_RUN=aborted, nothing judged, nothing filed"
+  [ -n "${PENDING:-}" ] && rm -f "$PENDING"
+  "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.load-and-gate --outcome fail
+  exit 0
 fi
+read -r N URGENT AGE_D <<< "$GATE"
 if [ "$N" -ge "{{distill_min_pending}}" ] || [ "$URGENT" -gt 0 ] || [ "$AGE_D" -gt "{{distill_max_age_days}}" ]; then
   DISTILL_RUN=open
   echo "DISTILL_RUN=open — gate open: $N pending, $URGENT urgent, oldest ${AGE_D}d"
@@ -332,11 +329,6 @@ truth; never restate it in parallel prose.
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
 REPO="${REPO:-$(git rev-parse --show-toplevel)}"
-if ! { [ -f "$REPO/pack.toml" ] && grep -q '^name *= *"gc-toolkit"' "$REPO/pack.toml"; }; then
-  echo "DISTILL_RUN=off-home — nothing to judge here."
-  "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.judge-and-cluster --outcome pass
-  exit 0
-fi
 if [ "${DISTILL_RUN:-}" = "aborted" ]; then
   # An untrustworthy read: judge nothing AND propose nothing.
   echo "DISTILL_RUN=aborted — judging nothing, proposing nothing."
@@ -411,10 +403,10 @@ Count over distinct `obs.provenance`, as the rubric counts.
 One outcome per cluster: **promote** (ADD/UPDATE/SUPERSEDE, reasoning
 written down — the D3 reviewer judges from the PR alone), **hold** (say
 what recurrence would change the call), **contest** (becomes a human gate in
-file-and-dispatch), **discard with reason**, **surface** (Gate 1 block — hold
-awaiting corroboration or operator endorsement), or **route-to-engineering**
-(the rubric's Fixes in code: file-and-dispatch files its bead). §7 turns each
-outcome into the pattern's state.
+file-and-dispatch), **discard with reason**, **surface** (Gate 1 block — its
+proposal is filed held for placement with the block stated), or
+**route-to-engineering** (the rubric's Fixes in code: file-and-dispatch files
+its bead). §7 turns each outcome into the pattern's state.
 
 ## 5. Retirement pass over adopted rules — EVERY run (gated runs included)
 
@@ -472,7 +464,7 @@ gc bd dep add "$PATTERN" "<the open follow-up>" --type=blocks
 ```
 **Deferred.** For {{pattern_defer_days}} days, with the block it is held on:
 ```bash
-gc bd update "$PATTERN" --set-metadata "promotion_hold=<the block, such as gate1-single-source-self>"
+gc bd update "$PATTERN" --set-metadata "promotion_hold=<the block, such as gate1-single-event-operator>"
 ```
 ```bash
 gc bd defer "$PATTERN" --until "+{{pattern_defer_days}}d" --reason "<the recurrence that would change the call>"
@@ -508,21 +500,14 @@ The TERMINAL step, the one place this workflow drains.
 
 It MUST finalize on every path: close its own bead, then
 `gc runtime drain-ack`, even with nothing to file. Never leave it `open` or
-`blocked`: the order is single-flight on an open root, so a step blocked here
-stalls the distiller until a person runs
-`gc order sweep-tracking --include-wisps feedback-distiller`.
+`blocked`: the order starts no run while this run's root is open, so a step
+left here stalls the distiller until a person ends the run with
+`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/run-cancel.sh" --root <the run's root> --reason "<why>"`.
 
 ## 0. Carry the run disposition
 
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
-REPO="${REPO:-$(git rev-parse --show-toplevel)}"
-if ! { [ -f "$REPO/pack.toml" ] && grep -q '^name *= *"gc-toolkit"' "$REPO/pack.toml"; }; then
-  echo "DISTILL_RUN=off-home — no bead filed, no observation stamped."
-  "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.file-and-dispatch --outcome pass
-  gc runtime drain-ack
-  exit 0
-fi
 if [ "${DISTILL_RUN:-}" = "aborted" ]; then
   echo "DISTILL_RUN=aborted — no bead filed, no observation stamped."
   "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.file-and-dispatch --outcome fail
@@ -647,7 +632,7 @@ gc bd ready --metadata-field task_kind=feedback-pattern --brief --json --limit 0
 
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
-echo "distiller complete (DISTILL_RUN=${DISTILL_RUN:-open}): filed F prompt-update(s), E engineering bead(s), held/surfaced H, G human gate(s), discarded D, stamped S observation(s)."
+echo "distiller complete (DISTILL_RUN=${DISTILL_RUN:-open}): filed F prompt-update(s), E engineering bead(s), held H, G human gate(s), discarded D, stamped S observation(s)."
 # The loop's success metric, in the log of the run that moved it.
 REPO="${REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}"
 RECUR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/learning-recurrence.sh" && [ -x "$RECUR" ] || RECUR=""

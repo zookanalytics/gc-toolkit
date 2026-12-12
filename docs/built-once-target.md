@@ -1,6 +1,6 @@
 ---
 name: Built-once target — the shape gc-toolkit would have if built once, and where its weight is
-description: What gc-toolkit would be if built once on Gas City as shipped, with each subsystem's estimated weight beside what it weighs at the baseline; what the tree carries that has no place in that shape and what retires it; the order the removals land in; and the rules every change follows. Read it before filing or building work in code the deletion plan retires, before writing formula step text, and when reading a PR's size change.
+description: What gc-toolkit would be if built once on Gas City as shipped, with each subsystem's estimated weight beside what it weighs at the baseline; what the tree carries that has no place in that shape and what retires it; the order the removals land in; and the rules every change follows. Read it before filing or building work in code the deletion plan retires, before writing formula step text or a skill's shell blocks, and when reading a PR's size change.
 ---
 
 # Built-once target
@@ -11,7 +11,7 @@ tests. At the baseline it weighs 283.9k: 122.2k of runtime and 161.7k of tests.
 The estimates show where the weight is. They set no limit, since useful code
 grows. [The rules](#the-rules) aim at code written without value to the
 operator: no new work in code the deletion plan retires, no procedures in step
-text, and a computed size change on every PR. The migration epic's members
+text or skills, and a computed size change on every PR. The migration epic's members
 (tk-1tfzr71) carry most of the removals below.
 
 ## Scope
@@ -116,21 +116,20 @@ reads. A lane's verdict lives in the run. Every lane runs once the PR is open as
 a draft, and the operator reads each lane's verdict at a head in the run's one
 comment for that head on the PR, beside how each finding was ruled.
 
-The trade: review beads, lane derivation, validation passes, machine finding
-beads and the sweeps that close their leftovers go. A rig runs them until its
-cutover, and the old path's retirement (tk-1tfzr71.122) deletes them once every
-rig has cut over and the GitHub intake (tk-1tfzr71.21) has landed. A person's
-finding on a PR stays a record the operator rules on.
+The trade: a check leaves no bead of its own, so nothing derives a lane from
+closed reviews, files a finding as a bead or sweeps leftovers. A person's post
+on a PR is an ask the PR's review run rules and answers where it was made.
 
 ### Merge
 
 The pack's own refinery lands a branch directly or publishes it as a PR, and
 Gas Town's pending-through-merge record keeps the work's bead open until the
 merge is verified on the target. The pack adds one approval contract for every PR the
-city opens, on any target, in one evaluator of the PR's readiness. The merge
-runs it on a fresh read of GitHub, and every display runs it on the GitHub read
-the landing order saves at each check. The pack also adds a merge request
-pinned to the head the evaluator judged, the PR's managed summary and title,
+city opens, on any target, in one evaluator of the PR's readiness. Every
+display and the landing order run it on the GitHub read the PR watch saves on
+the PR's bead when the PR moves, and the landing order runs it again on the
+one-PR update's re-read of the PR in full before it requests a merge. The pack also adds a merge request pinned to the
+head the evaluator judged, the PR's managed summary and title,
 and the step that takes a GitHub event to the bead that owns it.
 
 The trade: the pack's transition machine, its second copy of the approval
@@ -142,11 +141,24 @@ pack's, because no rule of GitHub's covers an integration branch, and the
 operator ruled at tk-1tfzr71.20's design that the city requires an approval on
 every target.
 
-The refinery's target is Gas Town's refinery, and its patrol takes Gas Town's
-steps one for one. The pack keeps a refinery of its own because the city imports
-no gastown pack, and no gastown release carries the pending-through-merge record
-yet. Each remaining difference names its reason and what ends it:
+The refinery's target is Gas Town's refinery, and its steps take Gas Town's one
+for one up to the landing. The pack keeps a refinery of its own because the
+city imports no gastown pack, and no gastown release carries the
+pending-through-merge record yet. Each remaining difference names its reason
+and what ends it:
 
+- **One item per session, with no standing wisp.** A refinery session claims
+  one item assigned to it through its own search (`gctk refinery next`, the
+  agent's work query), works it and ends with `gc runtime drain-ack`, and Gas
+  City starts a session only when an item waits or a wake names one. Gas Town's
+  refinery keeps a patrol wisp assigned to itself and pours the next one at the
+  end of each pass (gastownhall/gascity-packs 44b9db7168,
+  `gastown/agents/refinery` and its prompt). Gas City counts an open molecule
+  root assigned to a session as wake demand, so that wisp starts a new session
+  as soon as an idle stop, a kill or a city restart ends one, and the new
+  session does nothing when no work waits
+  ([the search](../specs/tk-1tfzr71.242/gas-city-search.md#the-standing-wisp)).
+  No end is planned.
 - **Merge, never rebase.** The refinery brings a branch current by merging its
   target in, and every push is a fast-forward. A push onto a work's branch goes
   under git's lease on the commit the writer read there, once the writer has
@@ -165,6 +177,11 @@ yet. Each remaining difference names its reason and what ends it:
   keys a failure already on the target by its symptom, where Gas Town searches
   open bugs by title. Two agents title one failure two ways, and the key finds
   the tracker after a retitle. This ends when Gas Town keys its tracker.
+- **A pre-existing failure goes to be fixed when it is filed.**
+  `preexisting-failure.sh` slings each tracker it files to its rig's polecat
+  pool, where Gas Town files the bug unrouted and moves on. Here new work waits
+  for the operator's placement, and a failure on the target is work to fix
+  rather than new work to place. No end is planned.
 - **Human gates in place of mayor mail.** Where a person must act, such as the
   refinery's park or an exception the landing order finds, the pack files a
   human gate on the bead, keyed by the case. Gas Town routes the bead to
@@ -181,6 +198,23 @@ yet. Each remaining difference names its reason and what ends it:
   refinery validated once the evaluator finds the PR ready, where Gas Town
   leaves the merge to a person. The operator approves and the city lands the
   PR, on every target. No end is planned.
+- **The landing order takes a PR's posts, red checks and conflicts.** It
+  decides each from the read the PR watch saves on the PR's bead, where the old
+  intake, `pr-facts.sh`, polled every open PR and copied GitHub's state into
+  keys of its own. It files each person's post as an ask on the bead and marks
+  it with the city's 👀, files an ask for a required check that failed and for
+  a conflict on an approved PR, and asks a person where the city cannot go on. The PR's review run
+  works every ask. Gas City's PR monitor would file a repair bead that a second
+  worker takes onto the PR's branch, and copy GitHub's facts onto it. It would
+  also file one for a check that is not required, since its query reads no
+  check's required flag, read a cancelled check as still pending, and file one
+  for a PR that only waits on a review
+  ([the design, section 4](../specs/tk-1tfzr71.161/design.md#4-red-checks-and-conflicts)).
+  The first two rest on the city's rules of one writer per branch and one copy
+  of GitHub's state, so no upstream change ends them. The third ends once the
+  monitor reads each check's required flag, spells a cancelled check's
+  conclusion as GitHub does, and files nothing for a PR that only waits on a
+  review.
 - **Only the city's own PRs.** The `mr` step takes a PR only when the city's
   account opened it, and parks the bead behind a gate when another account
   opened the PR on its branch. Gas Town takes the PR open on the branch and
@@ -210,10 +244,29 @@ yet. Each remaining difference names its reason and what ends it:
   nothing escalated. What holds the close is no fact a run can change, so a
   retry alone leaves a landed merge holding its work with no one told. This
   ends when Gas Town's command escalates a close it cannot make.
-- **find-work reads waits.** It skips a bead something holds or whose branch
-  another open bead works on, and takes a rework child before its anchor. Gas
-  Town takes any bead assigned to the refinery. Two writers on one branch would
-  overwrite each other's work. This ends when Gas Town's find-work reads waits.
+- **A cheap question watches every PR, and an update reads one.** A pass asks
+  GitHub whether each PR the city owns moved, in one request for each 50 PRs in
+  a repository, and reads and saves a PR only when one of its signs moved, or
+  when the net, which reads every PR in full every hour at the order budget
+  the city sets, finds it differs
+  from the read saved on its bead. Gas Town's command reads each pending PR by
+  its URL at each find-work and writes the check on the record each time. The
+  city's readers of GitHub share one allowance, and a pass whose cost follows
+  the number of PRs cannot watch them all every few minutes. A pass writes
+  nothing for a PR that did not move or differ, so `pr_last_checked_at` says
+  when the PR was last read and saved, not when it was last asked about, and
+  `pr_state` is the PR's state as that read found it, so a landing's evidence is
+  its merge commit and its time. A read or an act that fails is recorded by no
+  key, where Gas Town writes `pr_reconcile_error`, because the next pass finds
+  the same difference and acts on it. The landing order decides every record
+  on the saved read and the store, and reads GitHub first for a merge,
+  through the one-PR update's re-read of the PR in full, since a merge made in
+  error puts work on the target, which no run takes back. No end is planned.
+- **find-work reads waits.** Its search leaves a bead something holds, makes a
+  bead whose branch another open bead works on wait on that bead, and takes a
+  rework child before its anchor. Gas Town takes any bead assigned to the
+  refinery. Two writers on one branch would overwrite each other's work. This
+  ends when Gas Town's find-work reads waits.
 - **A branch already on its target.** A direct landing an earlier pass pushed
   but did not record is recorded `merged`, at the commit the bead's
   `direct_landing_sha` names, and any other branch with no change is refused as
@@ -227,8 +280,8 @@ yet. Each remaining difference names its reason and what ends it:
   call bounds it.
 - **The integration-effort hand-off.** The refinery brings an integration
   effort's branch current with its target (`effort-bring-current.sh`). Gas Town
-  has no integration efforts. This ends when the convoys member (tk-1tfzr71.23)
-  moves efforts onto `gc convoy land`.
+  has no integration efforts. This ends when every branch is brought current
+  through one command (tk-1tfzr71.243).
 - **One worker per branch.** While a review run is attached to the bead that
   owns a PR, the run is the one worker on the PR's branch, and the bead stays
   assigned to nobody until the run ends, so the refinery's find-work, which
@@ -237,10 +290,7 @@ yet. Each remaining difference names its reason and what ends it:
   a sitting's ruling whose change the sitting does not make itself, is filed as
   an ask, which the run takes. A sitting that edits the branch with the
   operator can push while a run works it, and the lease keeps either push from
-  overwriting the other. A conflict on a branch whose rework child is still
-  open goes to that child's notes, until the old review path's retirement
-  (tk-1tfzr71.122). Gas
-  Town has no review run and no asks. Two workers on one branch would move it
+  overwriting the other. Gas Town has no review run and no asks. Two workers on one branch would move it
   under each other, and the lease refuses the second push until its worker
   merges the first. No end is planned.
 
@@ -318,10 +368,12 @@ because the session that next claims it resumes in the worktree the bead
 records. The witness
 triages HELP and NOTICE mail, and the mail wakes it. An order runs `gc doctor`
 each hour and records the run, and the board shows the checks that keep
-failing, when doctor last ran, each monitor order's last good run and the
-`human` mailbox that Gas City's orders send their alerts to. Patrol owns the
-warranted Dolt reclaim and suspended-store backup, and the reapers no native one
-covers: scratch and the review workspaces outside `.gc/worktrees/`.
+failing, when doctor last ran, each monitor order's last good run and how
+many messages wait in the `human` mailbox that Gas City's orders send their
+alerts to, which the mayor works through with the operator. Patrol owns
+the warranted Dolt reclaim and suspended-store backup, and the reapers no
+native one covers: scratch and the review workspaces outside
+`.gc/worktrees/`.
 
 The trade: the deacon, boot health, the incident ledger, the liveness census and
 the witness's patrol loop retire (tk-1tfzr71.19).
@@ -335,13 +387,14 @@ and what ends it:
   because code does the work that needs no judgment (conversation tk-9l9pg0x).
   This ends when Gas Town's witness runs its scripted steps outside its session.
 - **Reading our anchors, PR states and conversations.** Our pipeline writes them.
-  This ends as the old review path's retirement (tk-1tfzr71.122) lands.
+  This ends when the patrols' second landing (tk-1tfzr71.174) retires the
+  witness's patrol loop.
 - **Findings and human gates in place of mayor mail.** Gas Town's witness mails
   the mayor about emergencies, failures, recovered and handed-off orphans and
   queue health. Here the orders and the witness file findings and human gates,
-  because the operator ruled at tk-rl8gz4b.29's design that it stays and the
-  city runs no mayor. This ends when an operator ruling gives escalation to a
-  seat.
+  because the operator ruled at tk-rl8gz4b.29's design that it stays, and the
+  city's mayor, a seat the operator opens, takes no escalation. This ends when
+  an operator ruling gives escalation to a seat.
 - **No orphan recovery.** Gas Town's witness salvages a dead owner's worktree
   and reopens its bead. Here Gas City's controller and core's orphan sweep
   release the claim within minutes, which a second writer would race, and the
@@ -424,7 +477,6 @@ bd 1.3.2.
 |---|---|---|
 | the hand-stamped routes in code other members retire, and the rescues that repair them | `gc sling --no-formula`, assignment | the member that retires each, tk-1tfzr71.19 to .22 |
 | `orphan-dispose.sh`'s generic arms | core's orphan-sweep | tk-1tfzr71.19 |
-| `pr-facts.sh` polling and its mirrored keys | the PR monitor and webhook receiver | tk-1tfzr71.21 |
 
 ### Copied boilerplate
 
@@ -435,11 +487,6 @@ home.
   gc copies into a session with no template pass, so their text cannot name the
   binding. Carried by tk-rzic0sg. All other pack text asks gc, in one line per
   shell block that runs a pack script, since each block is its own shell.
-- The decline sequence (file the human gate, cancel the run, drain): two copies
-  in the step text of `mol-validate.toml`, which tk-1tfzr71.122 retires. Outside
-  that file a decline calls `decline.sh`. `mol-review`'s failed gather cancels
-  its own run, because it returns the review to its pool through `gc sling` once
-  the cancel has landed.
 
 ### Compatibility debt
 
@@ -484,16 +531,11 @@ more than its size. A branch already in flight shows its measured net instead.
 ### 3. The lanes
 
 Each member is armed behind the one before it, and at most two migrations are
-in flight at once, on disjoint subsystems. The retirement last in lane A is the
-exception: the old review path's (tk-1tfzr71.122) is armed behind every rig's
-cutover and tk-1tfzr71.21. A member whose method is a design convoy lands only after
-the operator approves its design.
+in flight at once, on disjoint subsystems. A member whose method is a design
+convoy lands only after the operator approves its design.
 
 | Lane | Member | What it removes | Size |
 |---|---|---|---|
-| A | tk-1tfzr71.21 | `pr-facts.sh` polling and mirroring, the merge cadence's driver and its pacing, the failure cap and the supersession check | 18,145 |
-| A | tk-1tfzr71.23 | the membership readers on parent-child | partial files |
-| A | tk-1tfzr71.122 | the old review path, once every rig's cutover has moved its PRs onto the pending record and the GitHub intake has landed: review beads, lane derivation, validation passes, machine findings and their sweeps, `signoff.sh`, `mol-review`, `mol-review-quorum-signoff`, the bring-current guard and audit, and the cutover script | 18,326, and the cutover script |
 | B | tk-1tfzr71.174 | the patrols' second landing, once the first (tk-1tfzr71.19) has added the doctor order and the orders that look: the deacon and its doctor runner, boot health, the incident ledger, the liveness census, the witness's patrol loop and its nudge order, the salvage's branch context | 16,081, and `seat-progress.sh` with its test |
 | B | tk-1tfzr71.24 | the board's second data plane and pack-stamped rows, verbs that only call Gas City | partial files |
 | B | tk-1tfzr71.25 | registry entries, wrapper lint rules, parity tests, the `board` stub verb | 588 |
@@ -524,10 +566,11 @@ Every change follows these rules.
    [AGENTS.md](../AGENTS.md) says what becomes of a problem found in that
    code. Every session that works in a gc-toolkit worktree loads it, a first
    reaction's included, and the mechanik's prompt points at it.
-2. **Step text holds no procedures.**
+2. **Step text and skills hold no procedures.**
    [pack-authoring.md](pack-authoring.md#step-text-calls-a-tested-script)
-   states the rule where formulas are written, and `tools/lint-step-text.sh`
-   fails a change that adds a procedure to step text.
+   states the rule where formulas and skills are written, and
+   `tools/lint-step-text.sh` fails a change that adds a procedure to step text
+   or to a skill.
 3. **Every PR shows its size change.** The size line is computed from git, from
    the merge base to the head: the net runtime and test lines, by subsystem. It
    names separately the lines the change adds to code the plan retires, and the
@@ -540,8 +583,9 @@ Every change follows these rules.
    ([suite-time.sh](../.github/workflows/suite-time.sh)).
    `tools/measure.sh --pr` computes the size, and gc-toolkit's CI
    ([pr-size.yml](../.github/workflows/pr-size.yml)) posts both on each PR as
-   one comment that it rewrites on each push, each change of the PR's base
-   branch and each end of the PR's tests run.
+   one comment. It rewrites the comment on each push and each change of the
+   PR's base branch, while the PR has no merge conflict, and each time one of
+   the PR's tests runs passes or fails.
 
 ## Keeping it true
 

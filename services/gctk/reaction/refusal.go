@@ -11,16 +11,17 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 // Formula is the formula a first reaction is a run of.
 const Formula = "mol-first-reaction"
 
-// proactivePool is the pool, in the caller's rig, a first reaction is slung
-// through (agents/proactive/agent.toml).
-const proactivePool = "gc-toolkit.proactive"
+// proactivePool is the template of the pool, in the caller's rig, a first
+// reaction is slung through (agents/proactive/agent.toml; rigPool names the
+// pool).
+const proactivePool = "proactive"
 
 // The codes of the refusals, which three callers branch on: operator-intake.sh
 // names the cause of each in the conversation it files instead, the reaction's
@@ -59,13 +60,10 @@ var (
 		"The id of the formula step a step bead carries out, which Gas City writes at the pour. A first reaction "+
 			"takes no step.")
 	taskKindKey = ledger.ReadOnly("task_kind", ledger.String,
-		"A standing kind and a feedback pattern take no first reaction, and the sweep passes over a review lane.")
+		"A standing kind and a feedback pattern take no first reaction.")
 	workDirKey = ledger.ReadOnly("work_dir", ledger.String,
 		"The worktree a bead's work is built in, which work-setup.sh writes. The sweep passes over a bead that "+
 			"carries one, as work in flight.")
-	checkNameKey = ledger.ReadOnly("check_name", ledger.String,
-		"The check a review lane of the old review path runs. The sweep passes over a bead that carries one, as "+
-			"work in flight.")
 )
 
 // standingKinds are the task kinds of a standing record, open by design and
@@ -113,19 +111,25 @@ func CheckRun(run string) error {
 }
 
 // Sling slings a first reaction on bead through the rig's proactive pool, as
-// `gc sling --rig <rig> <rig>/gc-toolkit.proactive <bead> --on
-// mol-first-reaction`, unless a refusal holds. gc sling refuses a second live
-// run of the formula on a bead, and its refusal is the Reacting refusal. It
-// returns nil once the sling has landed. An error is a read that did not
-// answer, an unset rig or a sling that failed, and nothing is slung.
+// `gc sling --rig <rig> <rig>/<binding>.proactive <bead> --on
+// mol-first-reaction`, unless a refusal holds. The pool's name carries the key
+// the city imports the pack under, which the city's roster names
+// (proactiveTarget). gc sling refuses a second live run of the formula on a
+// bead, and its refusal is the Reacting refusal. It returns nil once the sling
+// has landed. An error is a read that did not answer, an unset rig, a roster
+// that names no one proactive pool in the rig or a sling that failed, and
+// nothing is slung.
 func (r *Reactions) Sling(bead string) (*Refusal, error) {
-	target, err := r.proactiveTarget()
-	if err != nil {
-		return nil, err
+	if r.Rig == "" {
+		return nil, ErrNoRig
 	}
 	refused, err := r.refusal(bead, "")
 	if refused != nil || err != nil {
 		return refused, err
+	}
+	target, err := r.proactiveTarget()
+	if err != nil {
+		return nil, err
 	}
 	res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: target, Bead: bead, Formula: Formula})
 	switch {
@@ -140,36 +144,33 @@ func (r *Reactions) Sling(bead string) (*Refusal, error) {
 	return nil, nil
 }
 
-// ErrNoRig is a sling, a sweep or a pool's answer in no rig, whose proactive
-// pool cannot be named.
-var ErrNoRig = errors.New("cannot rig-qualify the proactive pool: set GC_RIG. The pool is rig-scoped (agents/proactive/agent.toml serves <rig>/" + proactivePool + "), and a bare route matches nobody")
+// ErrNoRig is a sling or a sweep in no rig, whose proactive pool cannot be
+// named.
+var ErrNoRig = errors.New("cannot rig-qualify the proactive pool: set GC_RIG. The pool is rig-scoped (agents/proactive/agent.toml serves <rig>/<binding>." + proactivePool + "), and a bare route matches nobody")
 
-// proactiveTarget is the rig's proactive pool, rig-qualified.
+// proactiveTarget is the rig's proactive pool, by the qualified name the
+// city's roster gives it (rigPool), read once for the life of r.
 func (r *Reactions) proactiveTarget() (string, error) {
 	if r.Rig == "" {
 		return "", ErrNoRig
 	}
-	return r.Rig + "/" + proactivePool, nil
-}
-
-// ProactiveDeliverable answers whether the rig's proactive pool can take a
-// first reaction now, as Deliverable answers for a pool, with no bead named.
-// A caller in no rig is answered no.
-func (r *Reactions) ProactiveDeliverable() (ok bool, why string) {
-	target, err := r.proactiveTarget()
-	if err != nil {
-		return false, err.Error()
+	if r.proactive == "" {
+		target, err := rigPool(r.Runtime, r.Rig, proactivePool)
+		if err != nil {
+			return "", err
+		}
+		r.proactive = target
 	}
-	return r.Deliverable(target, "")
+	return r.proactive, nil
 }
 
 // refusal is the first refusal that holds on bead, in their order: the kind,
 // then the row's status, assignee, dispatch path and dispatch hold, then an open
 // conversation, a live reaction, a live run of another formula and an open
-// human gate. run
-// is the asking reaction's run under the check, passed over, and empty for a
-// sling. A read that does not answer decides nothing, so it returns an error
-// and no refusal.
+// human gate. run is the asking reaction's run under the check, passed over,
+// and empty for a sling. It reads bead's row and the beads that track it once
+// each, for every question it asks of them. A read that does not answer decides
+// nothing, so it returns an error and no refusal.
 func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
 	rows, err := r.Ledger.Find(ledger.ByID(bead).WithClosed())
 	if err != nil {
@@ -183,7 +184,11 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
 		return refused, nil
 	}
 
-	convs, err := r.conversations(bead)
+	up, err := r.Ledger.Dependents(bead, "tracks")
+	if err != nil {
+		return nil, fmt.Errorf("could not read whether an open conversation tracks %s (%v)", bead, err)
+	}
+	convs, err := r.conversations(bead, up)
 	if err != nil {
 		return nil, fmt.Errorf("could not read whether an open conversation tracks %s (%v)", bead, err)
 	}
@@ -191,14 +196,13 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
 		return &Refusal{Code: Reacting, Why: "an open conversation tracks it (" + strings.Join(convs, ", ") + "), which puts it to the operator already"}, nil
 	}
 
-	runs, err := waits.RunsOf(r.Ledger, bead)
+	runs, err := waits.LiveRunsOf(r.Ledger, bead, up)
 	if err != nil {
 		return nil, fmt.Errorf("could not read the runs that work %s (%v), and a reaction that raced one could dispose of work in flight", bead, err)
 	}
 	var reacting, driven []string
 	for _, w := range runs {
 		switch {
-		case !w.Live:
 		case w.Formula == Formula && w.Root != run:
 			reacting = append(reacting, w.Root)
 		case w.Formula != Formula:
@@ -216,7 +220,7 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
 		return &Refusal{Code: Driven, Why: "a live workflow already works it (" + strings.Join(driven, ", ") + "), and a reaction would race work in flight"}, nil
 	}
 
-	gates, err := r.personsGates(bead, run)
+	gates, err := r.personsGates(bead, run, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -275,16 +279,12 @@ func dispatchPaths(row *ledger.Record) []string {
 }
 
 // conversations is the open conversations about bead, by the conversation
-// domain's shape. The tasks that track the bead are the candidates, open and
-// assigned as a conversation is. That proves only that each one tracks the
-// bead, not that the bead is all it tracks, so the candidates' own rows are read
-// with their edges, and the shape decides. A candidate whose row does not read
-// fails the read.
-func (r *Reactions) conversations(bead string) ([]string, error) {
-	up, err := r.Ledger.Dependents(bead, "tracks")
-	if err != nil {
-		return nil, err
-	}
+// domain's shape. The tasks among up, the beads that track it, are the
+// candidates, open and assigned as a conversation is. That proves only that
+// each one tracks the bead, not that the bead is all it tracks, so the
+// candidates' own rows are read with their edges, and the shape decides. A
+// candidate whose row does not read fails the read.
+func (r *Reactions) conversations(bead string, up []*ledger.Record) ([]string, error) {
 	var cands []string
 	for _, d := range up {
 		if t := d.IssueType(); t != "" && t != conversation.IssueType {
@@ -328,11 +328,12 @@ func (r *Reactions) conversations(bead string) ([]string, error) {
 }
 
 // personsGates names each open human gate among what waits says holds bead,
-// with the ancestor it is on, if any. Under the check, run names the asking
-// reaction's run, and a gate filed under the reaction's key whose message names
-// the run among its words is that run's own and passed over.
-func (r *Reactions) personsGates(bead, run string) ([]string, error) {
-	snap, err := waits.Read(r.Ledger, bead)
+// with the ancestor it is on, if any, over listed, bead's row as the refusal
+// read it. Under the check, run names the asking reaction's run, and a gate
+// filed under the reaction's key whose message names the run among its words
+// is that run's own and passed over.
+func (r *Reactions) personsGates(bead, run string, listed []*ledger.Record) ([]string, error) {
+	snap, err := waits.ReadFrom(r.Ledger, listed, bead)
 	var h waits.Holds
 	if err == nil {
 		h, err = snap.Holds(bead)
@@ -342,7 +343,7 @@ func (r *Reactions) personsGates(bead, run string) ([]string, error) {
 	}
 	var open []waits.Wait
 	for _, w := range h.Waits {
-		if prstatus.IsHumanGate(w.IssueType, w.AwaitType) && !strings.EqualFold(w.Status, "closed") &&
+		if person.IsHumanGate(w.IssueType, w.AwaitType) && !strings.EqualFold(w.Status, "closed") &&
 			!slices.ContainsFunc(open, func(o waits.Wait) bool { return o.ID == w.ID }) {
 			open = append(open, w)
 		}
@@ -389,7 +390,7 @@ func (r *Reactions) ownGates(gates []waits.Wait, run string) (map[string]bool, e
 			return nil, fmt.Errorf("the gate %s did not read", id)
 		}
 		g := rows[i]
-		if !prstatus.IsHumanGate(g.IssueType(), g.AwaitType()) || g.Status() == "closed" || g.AwaitID() != GateKey {
+		if !person.IsHumanGate(g.IssueType(), g.AwaitType()) || g.Status() == "closed" || g.AwaitID() != GateKey {
 			continue
 		}
 		for _, w := range word.FindAllString(g.Description(), -1) {

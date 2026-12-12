@@ -4,21 +4,24 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/park"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
 )
 
-// `gctk bead park` and `gctk bead place` are the operator's steering moves on a
-// bead (docs/steering.md), through the park and place packages. Neither holds
-// a rule: the domain decides, and the command prints its answer.
+// `gctk bead park`, `gctk bead hold-for-placement` and `gctk bead place` are
+// the steering moves on a bead (docs/steering.md), through the park, hold and
+// place packages. None holds a rule: the domain decides, and the command prints
+// its answer.
 
 const beadParkLong = `Parks the bead: everything under it that has not started waits on one
 blocker, and work already in flight finishes. The bead takes one blocks edge,
@@ -112,6 +115,87 @@ func newBeadParkCmd(stdout, stderr io.Writer) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&body, "body", "", "the description of the gate the text form files")
 	cmd.Flags().StringArrayVar(&waitingOn, "waiting-on", nil, "park the bead behind this bead, filing no gate")
+	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
+	return cmd
+}
+
+const beadHoldLong = `Holds a bead that exists for the operator's placement: Gas City's hold:mayor
+label, beside any other hold the bead carries, and a note with the --reason it
+waits, so its placement (gctk bead place) decides where it goes. A bead filed
+new is held by the label in its create instead.
+
+The label stops a pool from serving the bead, and nothing else that would send
+it, so the hold removes the rest in the same write: the arm the bead carries
+(gctk bead arm), its route with the session pins its last executor left, and
+its assignee. A claim this session holds, such as an item a refinery took that
+is not its work, is released to open in that write. The write is guarded on
+the status and the assignee it read, and made under the bead's dispatch lock,
+which gctk bead disarm and each start hold too, so once it exits 0 the bead
+carries hold:mayor and the note, and no arm, route or assignee, and no start
+has it in flight.
+
+It refuses, with nothing written:
+  - a closed bead;
+  - a bead armed for its validating closer (mol-validate-close), which waits
+    on another bead to land and is checked then, so it is not new work to
+    place. The refusal names the hold's lift when the bead is held already,
+    and the disarm to run first when it is new work after all;
+  - PR-finishing work (anchor_bead) and a bead with a landing state
+    (merge_result), which are not new work either;
+  - a bead a live run works, other than a first reaction's, which triages it
+    and works none of it, since a hold stops no run, and a bead another agent
+    has claimed (in_progress or hooked). The refusal names the release to run
+    first, gctk bead takeaway --release, which ends the run and asks a live
+    holder to give the bead back.
+A bead that carries hold:mayor in any spelling, and nothing the write would
+remove, is held already, and nothing is written.
+
+--db names the store, a store's .beads directory. Without it the hold is made
+in the store gc routes the bead to.
+
+exit: 0 held, or held already
+      2 usage, or refused: nothing written
+      4 the lock, a read or the write did not land, and the message says what did`
+
+func newBeadHoldForPlacementCmd(stdout, stderr io.Writer) *cobra.Command {
+	var db, reason string
+	cmd := &cobra.Command{
+		Use:   "hold-for-placement <bead> --reason <text> [--db <path>]",
+		Short: "hold a bead that exists for the operator's placement, with nothing left on it that would send it",
+		Long:  beadHoldLong,
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			const prog = "gctk bead hold-for-placement"
+			req := hold.Request{Bead: strings.TrimSpace(args[0]), Reason: strings.TrimSpace(reason)}
+			if req.Bead == "" || req.Reason == "" {
+				return errors.New("name the bead and the --reason it waits for placement")
+			}
+			a, err := openArms(db, req.Bead, true)
+			if err != nil {
+				fmt.Fprintf(stderr, "%s: could not reach %s's store and its dispatch lock (%v). Nothing was written\n", prog, req.Bead, err)
+				return exit(4)
+			}
+			var self []string
+			for _, v := range []string{"GC_SESSION_NAME", "GC_SESSION_ID", "GC_AGENT", "GC_ALIAS"} {
+				if s := strings.TrimSpace(os.Getenv(v)); s != "" {
+					self = append(self, s)
+				}
+			}
+			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Self: self, Actor: actor(), DB: db, Now: time.Now}
+			out, err := h.Hold(req)
+			switch {
+			case hold.Refused(err):
+				fmt.Fprintf(stderr, "%s: %v\n", prog, err)
+				return exit(2)
+			case err != nil:
+				fmt.Fprintf(stderr, "%s: %v\n", prog, err)
+				return exit(4)
+			}
+			fmt.Fprintln(stdout, out.Line(req))
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&reason, "reason", "", "why the bead waits for placement, written in its note")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
 	return cmd
 }

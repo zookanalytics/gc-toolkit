@@ -1,11 +1,12 @@
 // Package fake is the runtime adapter's fake: it records each call a domain
-// makes of gascity.Runtime, and each doctor run, event and list read a domain
-// asks for through an interface of its own, and answers as its test says, so
-// a domain's rules about Gas City are tested in Go with no Gas City
-// (docs/gctk-architecture.md, "The adapters").
+// makes of gascity.Runtime, and each doctor run, event, list, inbox and queue
+// read and wait-idle nudge a domain asks for through an interface of its own,
+// and answers as its test says, so a domain's rules about Gas City are tested
+// in Go with no Gas City (docs/gctk-architecture.md, "The adapters").
 package fake
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"sync"
@@ -191,6 +192,10 @@ func (r *Runtime) Script(name string, args ...string) gascity.Result {
 	}
 	return gascity.Result{}
 }
+
+// Within answers with the runtime itself, which records every call in one
+// place: a call the fake answers ends when its answer returns.
+func (r *Runtime) Within(context.Context) gascity.Runtime { return r }
 
 // CityRoot answers Root.
 func (r *Runtime) CityRoot() (string, error) {

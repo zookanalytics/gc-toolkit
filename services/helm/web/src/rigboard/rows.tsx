@@ -17,6 +17,7 @@ import type {
   NeedKind,
   NeedsYou,
   PullRequest,
+  PullRequestRef,
   Ref,
   Row,
   WorkQueue,
@@ -113,7 +114,7 @@ export function ObjectRow({ id, ctx, depth, kids }: ObjectRowProps) {
         hasKids={childIds.length > 0}
         open={kidsOpen}
         onToggle={() => v.flip(kidsKey, true)}
-        priority={row.priority}
+        priority={priorityOf(v.doc.rows, row)}
         tag={tagOf(row)}
         title={titleOf(row)}
         quiet={closed}
@@ -128,6 +129,15 @@ export function ObjectRow({ id, ctx, depth, kids }: ObjectRowProps) {
       {kidsOpen && childIds.map((c) => <ObjectRow key={c} id={c} ctx={key} depth={depth + 1} />)}
     </>
   );
+}
+
+/** The priority a row reads: a need's is the highest among it and the beads it
+ *  holds, so a question in front of P1 work reads P1, and any other row's is
+ *  its own. Every row that draws a priority reads it here, so a row reads the
+ *  same on every page. */
+function priorityOf(rows: Record<string, Row>, row: Row): number {
+  if (row.ask === undefined) return row.priority;
+  return Math.min(row.priority, ...row.holds.map((h) => rows[h]?.priority ?? row.priority));
 }
 
 /** A need's tag is its kind, in amber while it waits on you, and any other
@@ -180,22 +190,55 @@ function askActions(v: View, row: Row): ReactNode[] {
 }
 
 /** Where a pull request stands and what holds it, as its row and its Details
- *  both read it: the state, then the reasons it is held. Empty where the
- *  document records neither. */
-function pullRequestStatus(pr: PullRequest): string {
-  const facts: string[] = [];
-  if (pr.state !== undefined && pr.state !== '') facts.push(pr.state);
-  if (pr.held !== undefined && pr.held.length > 0) facts.push(`held: ${pr.held.join(', ')}`);
-  return facts.join(' · ');
+ *  both read it: the state, or, while another open pull request holds it, the
+ *  pull requests it waits on, then the reasons it is held, each part apart.
+ *  Empty where the document records neither. */
+function pullRequestStatus(pr: PullRequest): ReactNode[] {
+  const parts: ReactNode[] = [];
+  const waits = pr.waiting_on ?? [];
+  if (waits.length > 0) parts.push(<WaitingOn key="waits" waits={waits} />);
+  else if (pr.state !== undefined && pr.state !== '') parts.push(pr.state);
+  if (pr.held !== undefined && pr.held.length > 0) parts.push(`held: ${pr.held.join(', ')}`);
+  return parts.flatMap((p, i) => (i === 0 ? [p] : [' · ', p]));
 }
 
+/** The pull requests a pull request waits on, "waiting on #n", each linked to
+ *  its pull request, or named by its bead where that bead records no number. */
+function WaitingOn({ waits }: { waits: PullRequestRef[] }) {
+  return (
+    <>
+      waiting on{' '}
+      {waits.map((w, i) => (
+        <span key={w.id}>
+          {i > 0 && ', '}
+          {w.number === undefined || w.number === '' ? (
+            w.id
+          ) : w.url === undefined || w.url === '' ? (
+            `#${w.number}`
+          ) : (
+            <a href={w.url} target="_blank" rel="noreferrer noopener">
+              #{w.number}
+            </a>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** A row's pull request: its number, then where it stands and what holds it,
+ *  except on a row that waits on another need, whose signal says what it
+ *  waits on and whose Details keeps the rest. A pull request another holds
+ *  always says which it waits on, the queue's rows among them. */
 function pullRequestBits(row: Row): ReactNode[] {
   const pr = row.pull_request;
   if (pr === undefined) return [];
-  const status = pullRequestStatus(pr);
+  const waitsOnANeed = row.ask === undefined && row.group === 'Waiting on you' && (pr.waiting_on ?? []).length === 0;
+  const status = waitsOnANeed ? [] : pullRequestStatus(pr);
   return [
     <span key="pr" className="bit bit--mono">
-      {status === '' ? `#${pr.number}` : `#${pr.number} · ${status}`}
+      #{pr.number}
+      {status.length > 0 && <> · {status}</>}
     </span>,
   ];
 }
@@ -240,7 +283,7 @@ export function DetailsBlock({ row, depth }: { row: Row; depth: number }) {
         ) : (
           `#${pr.number}`
         )}
-        {status !== '' && <span className="muted"> {status}</span>}
+        {status.length > 0 && <span className="muted"> {status}</span>}
       </>,
     ]);
   }
@@ -375,9 +418,9 @@ export function NeedsView({ needs, ctx, depth }: { needs: NeedsYou; ctx: string;
 function KindCounts({ kinds, shown, ctx, depth }: { kinds: KindCount[]; shown?: NeedKind; ctx: string; depth: number }) {
   const v = useView();
   const look = GROUP_LOOK['Waiting on you'];
-  // A view's kinds hold Assigned to you only while one counts, so a read can
-  // leave out the kind shown alone. It is drawn at zero then, so the view can
-  // still show every kind again.
+  // A view's kinds hold Human-needed and Assigned to you only while one
+  // counts, so a read can leave out the kind shown alone. It is drawn at zero
+  // then, so the view can still show every kind again.
   const drawn = shown === undefined || kinds.some((k) => k.kind === shown) ? kinds : [...kinds, { kind: shown, count: 0 }];
   return (
     <div className="kinds" role="group" aria-label="Kinds of need" style={{ paddingLeft: depth * STEP + 4 }}>
@@ -586,7 +629,7 @@ export function EpicBlock({ entry, index }: { entry: EpicEntry; index: number })
         hasKids
         open={open}
         onToggle={() => v.flip(key, false)}
-        priority={row.priority}
+        priority={priorityOf(v.doc.rows, row)}
         hue={hue.hue}
         title={titleOf(row)}
         signal={{ text: row.signal, note: row.note, ink: signalInk(row) }}
@@ -660,7 +703,7 @@ function DeliveryBlock({ entry, epicKey }: { entry: DeliveryEntry; epicKey: stri
         hasKids
         open={open}
         onToggle={() => v.flip(key, !done)}
-        priority={row.priority}
+        priority={priorityOf(v.doc.rows, row)}
         tag={tagOf(row)}
         title={row.title}
         signal={{ text: row.signal, note: row.note, ink: signalInk(row) }}

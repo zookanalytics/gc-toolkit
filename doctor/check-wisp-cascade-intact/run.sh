@@ -19,6 +19,10 @@
 # orphans means a join across the largest tables in the store, which a check
 # on a cadence must not issue.
 #
+# Each loop and split reads its input through a pipe, never a `<<<`
+# here-string, because a here-string bash cannot stage in a temp file reads as
+# no rows (docs/review-correctness.md, Loop input).
+#
 # Read-only. Exit 0=OK 1=Warning 2=Error. stdout: message, then "  - detail"
 # lines. Probes bounded; an UNREADABLE store warns (1), never passes.
 
@@ -182,7 +186,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     while IFS=$'\037' read -r gname gtbl gcol grtbl grcol gdel gupd; do
         [ -n "$gname" ] || continue
         GOT["$gname"]="$gtbl$US$gcol$US$grtbl$US$grcol$US$gdel$US$gupd"
-    done <<< "$parsed"
+    done < <(printf '%s\n' "$parsed")
 
     problems=(); absent=0
     for want in "${EXPECTED[@]}"; do
@@ -194,7 +198,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         [ "$got" = "$etbl$US$ecol$US$REF_TABLE$US$REF_COLUMN${US}CASCADE${US}CASCADE" ] && continue
         # Present but not the whole tuple — name each field that diverges, so
         # the finding says what to fix, not merely that something is off.
-        IFS="$US" read -r gtbl gcol grtbl grcol gdel gupd <<< "$got"
+        IFS="$US" read -r gtbl gcol grtbl grcol gdel gupd < <(printf '%s\n' "$got")
         d=""
         [ "$gtbl" = "$etbl" ]        || d="${d:+$d; }table=$gtbl want $etbl"
         [ "$gcol" = "$ecol" ]        || d="${d:+$d; }column=$gcol want $ecol"
@@ -220,7 +224,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
 
     finding="$label: $rig_path/.beads is not enforcing ${#problems[@]} of ${#EXPECTED[@]} wisp cascade constraints (${problems[*]}) — a constraint that is absent or does not cascade lets the bulk wisp delete leave the matching auxiliary rows behind, and a write naming a wisp with no row in wisps is accepted rather than refused. Repair an absent constraint with ALTER TABLE <table> ADD CONSTRAINT <name> FOREIGN KEY (issue_id, or parent_id on wisp_child_counters) REFERENCES wisps(id) ON DELETE CASCADE ON UPDATE CASCADE; a constraint present with the wrong shape must be dropped (ALTER TABLE <table> DROP FOREIGN KEY \`<name>\`) and re-added the same way. Adding validates existing rows and so has to follow a purge of this store's orphaned auxiliary rows"
     if [ "$SEVERITY" = "error" ]; then errors+=("$finding"); else warnings+=("$finding"); fi
-done <<< "$scopes"
+done < <(printf '%s\n' "$scopes")
 
 if [ "${#errors[@]}" -ne 0 ]; then
     echo "wisp cascade not enforced: ${#errors[@]} store(s)"

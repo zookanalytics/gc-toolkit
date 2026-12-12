@@ -58,7 +58,7 @@ On a repository the session does own, a post is held to one more rule, below.
 ## Posts carry the city's mark
 
 The city posts under the bot account that backs every agent's `gh` token, so
-`assets/scripts/pr-facts.sh` tells the city's own posts from feedback by the
+the definition of feedback tells the city's own posts from a person's by the
 mark `assets/scripts/pr-post.sh` appends, not by the author
 ([state-machine.md](state-machine.md#operator-feedback)). An unmarked post under
 the city's login reads back as feedback, and the reconcile routes it into a
@@ -344,7 +344,7 @@ take `overlays/gh-origin-guard`. A Codex agent reads no `.claude` overlay and ru
 | `overlays/work-context` | polecat |
 | `overlays/cycle-recycle` | refinery, witness, deacon |
 | `overlays/converse-compact` | converse-claude-opus, converse-claude-fable, converse-opus, converse-fable |
-| `overlays/gh-origin-guard` | mechanik, po, proactive, demo |
+| `overlays/gh-origin-guard` | mechanik, po, proactive |
 | the Codex home, by `pre_start` | polecat-codex, converse-codex-sol, converse-codex-astra, converse-codex |
 
 converse-opus, converse-fable and converse-codex are the converse templates
