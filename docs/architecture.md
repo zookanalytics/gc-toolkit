@@ -109,6 +109,11 @@ refinery included. The sub-pack's landing check then writes the landing on the
 rebase bead. [fork-patching.md](fork-patching.md#agent-driven-rebase) holds the
 procedure.
 
+**A bead's notes and its comment thread.** A bead's notes hold what is decided
+on it, what its work must do and where it stands, and its comment thread holds
+the account of the work, such as what an agent did, found or measured on it, as
+the [`gc-toolkit.records`](../skills/records/SKILL.md) skill sets out.
+
 **Beside the ledger.** The pack also keeps files of its own. Some hold a run's
 progress, such as a paced cadence arm's cursor or the job directory of the
 refinery's merge gate. `gctk rig`'s check records differ, because a later call
