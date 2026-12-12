@@ -1022,16 +1022,18 @@ keys = ["upstream_send_key", "gh_command", "gh_verb", "gh_target_repo"]
 #   Strings; never cleared.
 
 [metadata.patrol_bookkeeping]
-# Rig-stamps the patrols write on beads they touch, and the retired recovery
-# bookkeeping.
+# The rig stamp a checkout reconcile writes, and the rig stamp and recovery
+# bookkeeping the retired patrols wrote.
 keys = [
   "gc.rig", "reconcile_rig",
   "recovered", "recovered_at", "recovered_count",
 ]
-# gc.rig — the rig a patrol stamps on a bead just before assigning it, so an
-#   interrupted pour leaves a rig-scoped orphan; written by the refinery's
-#   startup pour (agents/refinery/prompt.template.md) and refinery-patrol.sh.
-#   The rig name.
+# gc.rig — RETIRED. The rig a patrol stamped on a bead it poured, just before
+#   assigning it, so an interrupted pour left a rig-scoped orphan. Nothing
+#   writes or reads it now. Registered so that the residue on beads stamped
+#   before the retirement reads as known, not as a stray, and left out of
+#   check-state-space's RETIRED_KEYS, since that residue leaves nothing undone.
+#   The rig name; never cleared.
 # reconcile_rig — the rig a checkout-reconcile bead pertains to, the field
 #   reconcile-rig-checkouts.sh enumerates the mayor's beads by. A rig name.
 # recovered / recovered_at / recovered_count — RETIRED. The witness's orphan
