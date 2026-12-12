@@ -14,28 +14,12 @@ the findings keep coming.
 
 ## What the read gives you
 
-The read, `gctk review look` without `--file`, prints these, in order:
+The read, `gctk review look` without `--file`, prints the whole review. Read
+the change itself, and the findings against it, before you judge.
 
-- The account of the run's rounds, in one line: this round's must-fix findings,
-  the counts by round and their trend, such as
-  `Round 3: 1 must-fix finding (5, 2, 1 by round), falling`.
-- A `rule:` line, which names the kind of round this is.
-- Every round's findings, each with its ruling.
-- Each finding that came back after a fix, with the earlier finding it
-  `restates`.
-- The PR's earlier review runs, each with its counts and how it ended.
-- The rules list, below.
-- The commands that read the PR's change.
-- The shape of the output.
-
-Read the change itself, and the findings against it, before you judge.
-
-The rules list holds each commit that changed the review's rules under the PR.
-It takes them from two places:
-
-- The PR's target: each such commit that the PR's first reviewed head does not
-  carry.
-- The pack: each such commit since the PR's first review run was poured.
+The counts are the number of must-fix findings in each round of the run. The
+rules list is the read's list of the commits that changed the review's rules
+under the PR.
 
 ## Why the findings keep coming
 
@@ -74,17 +58,12 @@ cause that holds.
 
 ## Going on, or stopping
 
-The read's `rule:` line names which of three kinds of round this is.
+The read's `rule:` line names the kind of round this is.
 
 **The run's last round by its bound.** Stop the review.
 
 **A round where the rule forces a question.** The rule is the run's test for a
-review that is not converging. It forces a question in either of these cases:
-
-- The round's must-fix findings have not fallen since two rounds before.
-- A finding has come back a second time after fixes.
-
-Read the rules list first.
+review that is not converging. Read the rules list first.
 
 - When its commits explain the counts, name them in your output's `rules`.
   Only then can the review go on.
@@ -126,13 +105,3 @@ Write one JSON object in the shape the read printed:
 - `recommendation`: for a stop, the option you recommend
 - `rules`: each commit from the read's rules list that your reading gives as a
   cause of the counts
-
-The record, `gctk review look --file`, refuses each of these outputs:
-
-- a stop without its question;
-- a stop without its recommendation;
-- a continue at the run's last round;
-- a commit in `rules` that is not in the read's rules list.
-
-At a round where the rule forces a question, the record also refuses a
-continue whose `rules` is empty.

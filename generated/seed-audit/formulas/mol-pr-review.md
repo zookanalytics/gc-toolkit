@@ -14,13 +14,10 @@ order merges on, and closes the asks the run answered, so no step records it.
 The design is specs/tk-1tfzr71.108/design.md.
 
 The run goes on while its must-fix findings fall, with no fixed number of
-rounds. When the run's account calls for one, at every third round, when the
-findings stop falling or one comes back a second time, and at the last attempt,
+rounds. When the run's account calls for one (review.Converge),
 rule-and-repair's fan-out bonds a fresh look of mol-pr-review-look on the review
 pool, so the look is never the round's ruler. The look reads the whole review
-and sends it on or stops it for a person's answer. A stop's question goes to a
-gate on the bead that owns the PR, and the look's hard failure ends the loop at
-that round with no result (specs/tk-vdyedm5/design.md).
+and sends it on or stops it for a person's answer (specs/tk-vdyedm5/design.md).
 
 The landing order pours a run attached to the bead that owns the PR, which the
 run then holds, with the record it read as the run's vars.
@@ -42,7 +39,7 @@ Variables:
   {{binding_prefix}}: The binding the city imports the pack under, with its trailing dot: the prefix of the pack's skill names in a session's catalog, and with no dot the name of its commands. Sling adds it to every pour, and a cooked run is passed it, as gc formula cook passes only its --var flags. (default=gc-toolkit.)
   {{branch}}: The PR's branch, as the bead's record names it. (default=)
   {{head}}: The head the refinery validated, the run's first head. Nothing moves it. (default=)
-  {{max_attempts}}: The loop's bound, which Gas City's checked step requires: the heads one run judges, each iteration one head. The run's account stops a run whose findings stop falling well before it, and a fresh look at the last attempt stops the review for a person's answer. The loop's check reads it to know its last attempt, where it records a result that does not pass. (default=30)
+  {{max_attempts}}: The loop's bound, which Gas City's checked step requires: the heads one run judges, each iteration one head (specs/tk-vdyedm5/design.md, The bound). The loop's check reads it to know its last attempt, where it records a result that does not pass. (default=30)
   {{pr_bead}}: The bead that owns the PR, which the run is attached to and holds. (default=)
   {{repair_target}}: The pool rule-and-repair runs on, and a deferred fix's bead is armed for: <rig>/<binding>polecat. (default=)
   {{review_target}}: The pool triage and the lanes run on: <rig>/<binding>polecat-codex. (default=)

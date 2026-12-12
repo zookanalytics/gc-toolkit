@@ -306,20 +306,15 @@ failure, which closes the loop as a recorded `passed: false` does
 ([The machine axis](#the-machine-axis)).
 
 The run goes on while its must-fix findings fall, with no fixed number of
-rounds. Each round's account counts the lane findings the round ruled must-fix
-and each that came back after a fix (`services/gctk/review/converge.go`), and
-each round's comment on the PR carries it in one line. At every third round, at
-a round whose must-fix findings are no fewer than two rounds before while that
-round had some, when one finding comes back a second time, and at the loop's
-last attempt, rule-and-repair's fan-out bonds a fresh look
-(`mol-pr-review-look`) on the review pool. The look sends the review on, or
-stops it for a person's answer. A stop files one framed question as a human
-gate keyed `review-question-not-converging` on the bead and closes the look's
-step failed hard, so the loop ends at that round without its check and the run
-records no result. The gate is a review run's question: a person's post on the
-PR filed after it pours a run that rules the post and can settle it, and
-clearing it pours a fresh run. The landing order counts a run its look stopped
-as no failure of the re-offer.
+rounds. When the run's account calls for one (`Converge` in
+`services/gctk/review/converge.go`), a fresh look (`mol-pr-review-look`) reads
+the whole review on a session that is never the round's ruler. The look sends
+the review on, or stops it with one question to a person. A stop ends the loop
+at that round with no result (`RecordLook` in `services/gctk/review/look.go`).
+The look's question is a review run's question: a person's post on the PR
+filed after it pours a run that rules the post and can settle it, and clearing
+it pours a fresh run. The landing order counts a run its look stopped as no
+failure of the re-offer.
 
 **Asks.** Work the PR's branch needs, or a check owed at its next head, is an
 ask: an open task with no assignee, neither of Gas City's routes
