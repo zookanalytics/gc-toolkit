@@ -9,11 +9,14 @@
 //  1. It reads the bead, its parent and the runs that work it, and refuses
 //     what it does not place with nothing written. A bead with no hold:mayor
 //     that a live run, a route, an arm or an assignee shows dispatched is
-//     placed already.
-//  2. It clears a route, which gctk bead arm refuses. With a parent it removes
-//     a relates-to link between the bead and the parent, since bd refuses a
-//     parent-child edge beside one, sets the parent, and moves the shift
-//     through queue-priority.sh move.
+//     placed already. A bead at a status other than open that nothing shows
+//     dispatched is refused, except one the Product Owner set aside, held at
+//     bd's deferred status.
+//  2. It clears a route, which gctk bead arm refuses, and returns a bead set
+//     aside to open, as bd undefer does. With a parent it removes a relates-to
+//     link between the bead and the parent, since bd refuses a parent-child
+//     edge beside one, sets the parent, and moves the shift through
+//     queue-priority.sh move.
 //  3. It settles the bead's priority (queue-priority.sh settle), because a
 //     pour copies the priority once.
 //  4. It dispatches, unless an assignee, a merge_result, a live run or an arm
@@ -33,10 +36,11 @@
 // nothing a placement reads as the dispatch, and a stop at the lift names the
 // lift by hand, which dispatches nothing.
 //
-// It asks waits what holds the bead and which runs work it, the arm to arm one
-// and the arm's record whether one is armed, the pr record whether it carries a
-// merge_result, and the runtime for the rig's polecat pool, the sling, and the
-// pack's priority writer, queue-priority.sh. No domain asks it.
+// It asks waits what holds the bead and which runs work it, the queue whether
+// it is set aside, the arm to arm one and the arm's record whether one is
+// armed, the pr record whether it carries a merge_result, and the runtime for
+// the rig's polecat pool, the sling, and the pack's priority writer,
+// queue-priority.sh. No domain asks it.
 package place
 
 import (
@@ -52,6 +56,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -247,7 +252,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 		}
 	}
 	dispatched := strings.Join(shown, ", ")
-	if st := row.Status(); st != "open" && dispatched == "" {
+	if st := row.Status(); st != "open" && !queue.SetAside(st, row.Labels()) && dispatched == "" {
 		return out, refuse("%s is %s, a status set on purpose, and a placement dispatches only an open bead. Return it to open, then place it. Nothing was written", req.Bead, st)
 	}
 	parents, err := row.Parents()
@@ -317,7 +322,8 @@ func (p *Places) Place(req Request) (Placed, error) {
 		keptArm = armed
 	}
 
-	// Step 2: clear the route, then give the bead its parent and its shift.
+	// Step 2: clear the route, return a bead set aside to open, then give the
+	// bead its parent and its shift.
 	if dispatched == "" {
 		now, err := p.read(req.Bead)
 		if err != nil || now == nil {
@@ -330,6 +336,14 @@ func (p *Places) Place(req Request) (Placed, error) {
 				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.dbFlag(), again)
 			}
 			p.say("cleared the route %q %s carried while held", r, req.Bead)
+		}
+		if queue.SetAside(now.Status(), now.Labels()) {
+			w := p.Ledger.Write(req.Bead)
+			w.Undefer()
+			if err := p.Ledger.Commit(w); err != nil {
+				return out, fmt.Errorf("%s is set aside, at bd's deferred status, and the write that returns it to open did not land (%v). It stays set aside, with its hold on. Run again: %s", req.Bead, err, again)
+			}
+			p.say("returned %s to open from where it was set aside", req.Bead)
 		}
 	}
 	if req.Under != "" {

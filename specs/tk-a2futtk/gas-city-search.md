@@ -1,6 +1,6 @@
 ---
 name: Gas City search for setting an idea aside
-description: The Gas City and bd primitives searched for the po's set-aside, a held idea that leaves the po's queue with the question that would decide it and comes back on a date or at a portfolio sync, and the record of the po's queue read moving from Gas City's listing to bd's. It says what each search found at a named upstream commit, which primitive the set-aside composes, Gas City's reason for folding bd's statuses with its test in this city, why that fold is no fault for this need, and how fast bd's own wake returns a dated deferral here. Read it when changing how the po's queue is read or how a bead is set aside, or when the arch check asks for the search.
+description: The Gas City and bd primitives searched for the po's set-aside, a held idea that leaves the po's queue with the question that would decide it and comes back on a date or at a portfolio sync, and the record of the po's queue read moving from Gas City's listing to bd's. It says what each search found at a named upstream commit, which primitive the set-aside composes, Gas City's reason for folding bd's statuses with its test in this city, why that fold is no fault for this need, how a placement returns a bead set aside to open through bd's own undefer, and how fast bd's own wake returns a dated deferral here. Read it when changing how the po's queue is read or how a bead is set aside, or when the arch check asks for the search.
 ---
 
 # Gas City search for setting an idea aside
@@ -105,6 +105,39 @@ that owns it rather than working around Gas City. The gap Gas City's comment
 names, that an operator cannot read on Gas City's own surfaces why a bead is
 not served, is not on a surface this need reads. No upstream finding is filed
 for it, and no fork patch is owed.
+
+## Placing an idea set aside
+
+Read on 2026-12-12 at bd v1.4.0, the build the city runs then: `gc bd version`
+prints `bd version 1.4.0`.
+
+A placement is one intent, so `gctk bead place` returns a bead set aside to
+open itself, the one state its caller would otherwise prepare by hand
+([gctk-architecture.md](../../docs/gctk-architecture.md#writes-stay-native-and-pack-logic-reacts)).
+It composes bd's undefer in bd's update form, `--defer` with no date, in an
+update of its own through the ledger, so the pack adds no state and no write
+of its own:
+
+- **bd's undefer.** `cmd/bd/undefer.go` writes `defer_until` empty and, for a
+  bead whose status is `deferred`, the status `open`. `cmd/bd/update.go` and
+  `cmd/bd/update_proxied_server.go` give `--defer=` the same writes: "Empty
+  string clears the defer_until and restores ready-work visibility (GH#3233).
+  Explicit --status still wins."
+- **A move to open alone does not cover it.** bd's ready read leaves out a bead
+  whose `defer_until` has not passed, whatever its status (`cmd/bd/undefer.go`,
+  ga-bq3w5), so a dated set-aside moved to open alone stays out of every pool's
+  ready set until its date.
+- **Measured, 2026-12-12, in a throwaway store** made with
+  `bd init --proxied-server` and stopped once read. `bd update <bead> --defer=`
+  returned a bead deferred until 2027-01-15 and a bead deferred with no date to
+  `open`, each with `defer_until` null and `hold:mayor` kept, and both were in
+  `bd ready`. A `blocked` bead kept its status. `bd update <bead> --status=open`
+  on a bead deferred until 2027-01-15 left its `defer_until` set, and
+  `bd ready` left it out.
+- **bd's wake at v1.4.0.** `uow.WakeExpiredDefersAdvisory` still runs before a
+  ready read and a claim (`internal/storage/uow/issue_reader.go`,
+  `ready_claimer.go`), so the return on a date described above holds at this
+  build.
 
 ## How fast a dated set-aside comes back
 

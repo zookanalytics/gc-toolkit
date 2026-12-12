@@ -397,11 +397,13 @@ func (s *Store) Blocked() (*gcbd.BlockedSet, error) {
 }
 
 // Update applies one update's --set-metadata, --unset-metadata, --status,
-// --assignee, --append-notes, --title, --priority, --add-label, --remove-label,
-// --description and --parent to the row, and records it. An argument that is no
-// flag names another bead the update writes the same way, as bd's update takes
-// each bead it writes, and each is recorded as a write of its own. A bead the
-// store does not hold refuses the write, as bd does. --if-status and
+// --defer, --assignee, --append-notes, --title, --priority, --add-label,
+// --remove-label, --description and --parent to the row, and records it.
+// --defer with a date moves the row to deferred, and --defer with none moves a
+// deferred row to open, as bd's update does when it sets no status. An argument
+// that is no flag names another bead the update writes the same way, as bd's
+// update takes each bead it writes, and each is recorded as a write of its own.
+// A bead the store does not hold refuses the write, as bd does. --if-status and
 // --if-assignee are bd's guards: an update whose guard no longer holds writes
 // nothing and fails with an error that is gcbd.ErrGuard.
 func (s *Store) Update(id string, args ...string) (string, error) {
@@ -519,7 +521,12 @@ func (s *Store) update(id string, args []string) (Bead, error) {
 				b.ClosedAt = s.CloseTime
 			}
 		case "--defer":
-			b.Status = "deferred"
+			switch {
+			case value != "":
+				b.Status = "deferred"
+			case s.rows[id].Status == "deferred" && !slices.ContainsFunc(args, isStatusFlag):
+				b.Status = "open"
+			}
 		case "--assignee":
 			b.Assignee = value
 		case "--append-notes":
@@ -567,6 +574,12 @@ func (s *Store) update(id string, args []string) (Bead, error) {
 		}
 	}
 	return b, nil
+}
+
+// isStatusFlag reports whether an update's argument sets the status, which bd
+// lets win over the open that --defer with no date gives a deferred bead.
+func isStatusFlag(arg string) bool {
+	return arg == "--status" || strings.HasPrefix(arg, "--status=")
 }
 
 // wrote runs OnWrite, once the store's lock is released, for a write it took.

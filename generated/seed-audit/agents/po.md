@@ -92,8 +92,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   under a parent.
 - Hold: `"$GCTK" bead hold-for-placement <bead> --reason "<ruling: reason>"`.
 - Set aside: `gc bd --rig gc-toolkit defer <bead> [--until <YYYY-MM-DD>] --reason "Set aside $(date -u +%Y-%m-%d): <the question>. Back: <the date, or the portfolio sync>."`,
-  which keeps the hold; `gc bd --rig gc-toolkit undefer <bead>` brings it
-  back.
+  which keeps the hold.
 - Close: the `work` skill's "Close a bead that needs no work", with the kind and
   the bead its disposition names in the `backlog-refinement` skill.
 

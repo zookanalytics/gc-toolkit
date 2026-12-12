@@ -115,6 +115,7 @@ type Write struct {
 	labelsOff   []string
 	status      string
 	deferUntil  string
+	undefer     bool
 	assignee    *string
 	note        string
 	prio        *int
@@ -162,6 +163,13 @@ func (w *Write) Status(status string) { w.status = status }
 // deferred bead out of its ready set and returns it to open on the first ready
 // read after that date.
 func (w *Write) Defer(until string) { w.status, w.deferUntil = "deferred", until }
+
+// Undefer returns the bead from bd's deferred status to open and clears the
+// date a deferral set, in the same write, as bd undefer does. bd's update
+// takes it as --defer with no date, which moves only a deferred bead to open
+// and leaves any other status as it is. A move to open alone keeps the date,
+// and bd leaves a bead whose date has not passed out of its ready set.
+func (w *Write) Undefer() { w.undefer = true }
 
 // Assignee assigns the bead to assignee in the same write, "" for nobody. Gas
 // City reads an assignee as the delivery of the bead to that session as its
@@ -256,9 +264,9 @@ func (w *Write) Release() {
 // is ErrGuard.
 func (w *Write) Guard(status, assignee string) { w.guard = &guard{status: status, assignee: assignee} }
 
-// args is the update's arguments: the guard, the status, the assignee, the
-// title, the priority, the description, the parent, every set, every removal,
-// every label added, every label removed, then the note.
+// args is the update's arguments: the guard, the status, the undefer, the
+// assignee, the title, the priority, the description, the parent, every set,
+// every removal, every label added, every label removed, then the note.
 func (w *Write) args() []string {
 	var args []string
 	if w.guard != nil {
@@ -269,6 +277,9 @@ func (w *Write) args() []string {
 		if w.deferUntil != "" {
 			args = append(args, "--defer="+w.deferUntil)
 		}
+	}
+	if w.undefer {
+		args = append(args, "--defer=")
 	}
 	if w.assignee != nil {
 		args = append(args, "--assignee="+*w.assignee)
@@ -518,7 +529,7 @@ func (l *Ledger) Commit(w *Write) error {
 	if w.err != nil {
 		return w.err
 	}
-	if len(w.sets)+len(w.unsets)+len(w.labelsOn)+len(w.labelsOff) == 0 && w.status == "" && w.assignee == nil && w.title == "" && w.note == "" && w.prio == nil &&
+	if len(w.sets)+len(w.unsets)+len(w.labelsOn)+len(w.labelsOff) == 0 && w.status == "" && !w.undefer && w.assignee == nil && w.title == "" && w.note == "" && w.prio == nil &&
 		w.description == nil && w.parent == nil {
 		return fmt.Errorf("ledger: a write to %s carries no key", w.id)
 	}

@@ -117,10 +117,9 @@ you unsure. Leave the rest set aside. Tell the operator nothing of them beyond
 the count and the age you opened with.
 
 Bring the ideas you would act on as one piece after the portfolio, with a
-recommendation for each. A placement first runs
-`gc bd --rig <rig> undefer <bead>`, then places the bead through your prompt's
-levers. A close runs the `work` skill's close, as the `backlog-refinement`
-skill's section 6 says. When the operator keeps an idea set aside, note their
+recommendation for each. Place one with your prompt's lever for a held bead.
+A close runs the `work` skill's close, as the `backlog-refinement` skill's
+section 6 says. When the operator keeps an idea set aside, note their
 reason:
 
 ```bash

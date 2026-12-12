@@ -289,8 +289,7 @@ can apply one directly.
   - Otherwise at the po's next portfolio sync, which reads each bead set aside
     at a line, its title and its question, opens with how many there are and
     the age of the oldest, and brings the operator only those it would now
-    place or close. `place` refuses a bead whose status is not open, so placing
-    one runs `gc bd undefer <bead>` first.
+    place or close. `gctk bead place` places one as it places any held bead.
 
 ```
 gctk bead place <bead-id> --under <parent> [--shift <±n>] [--route <rig>/<pool>] [--on <formula>]
@@ -300,12 +299,10 @@ gctk bead place <bead-id> --standalone [--route <rig>/<pool>] [--on <formula>]
 A sling reads no hold, and no write of Gas City's both sends a bead and lifts
 its hold, so `place` runs the writes in one order, each taking its exit:
 
-1. It refuses a closed bead, PR-finishing work (`anchor_bead`), a bead that
-   `hold:external` also holds, a bead whose status is not open, a parent that
-   is closed or not in the bead's store, `--standalone` on a bead that has a
-   parent, and a bead an arm already sends to another pool or on another
-   formula. A bead with no `hold:mayor` is refused, or reported as already
-   placed when a live run, a route, an arm or an assignee shows its dispatch.
+1. It refuses what it does not place, with nothing written (`Places.Place` in
+   `services/gctk/place`). A bead with no `hold:mayor` is refused, or reported
+   as already placed when a live run, a route, an arm or an assignee shows its
+   dispatch.
 2. It clears any route, since the `--fix` of Gas City's `hold-label-routed-to`
    check writes one and `gctk bead arm` refuses a routed bead. With
    `--under` it removes a relates-to link between the bead and the parent,
