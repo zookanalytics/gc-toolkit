@@ -3,7 +3,8 @@
 // adapters"). It runs `gc sling`, reads the formula a sling to an agent pours
 // when it names none, reads the city's roster, its named sessions, its
 // session list, its rigs and whether a formula resolves, wakes and nudges a
-// session, names the city's root and the settings file its Claude sessions
+// session, reads a session's unread mail and the nudges still to be delivered
+// to it, names the city's root and the settings file its Claude sessions
 // start with, runs the pack's scripts that ask a person, runs gc doctor, and
 // reads and records the city's events. A domain reaches them only through
 // Runtime, or through an interface of its own that City meets. City is the
@@ -76,10 +77,11 @@ type Runtime interface {
 // with no <target> when Target is empty, which pours the formula on the bead
 // and leaves each step to the route the formula gives it, gc's --rig when Rig
 // names one, no --title when Title is empty, and a
-// --var for each of Vars, each a <key>=<value> the formula's pour takes. A
-// sling with NoFormula set pours nothing and files no convoy (`gc sling <target>
-// <bead> --no-formula --no-convoy`): it routes the bead to the target's own
-// name, which a named session's hook serves.
+// --var for each of Vars, each a <key>=<value> the formula's pour takes. With
+// no Formula it is a plain `gc sling <target> <bead>`, which pours the target's
+// default_sling_formula. A sling with NoFormula set pours nothing and files no
+// convoy (`gc sling <target> <bead> --no-formula --no-convoy`): it routes the
+// bead to the target's own name, which a named session's hook serves.
 type Sling struct {
 	Rig, Target, Bead, Formula, Title string
 	Vars                              []string
@@ -196,7 +198,9 @@ func (c *City) Sling(s Sling) SlingResult {
 	if s.NoFormula {
 		args = append(args, "--no-formula", "--no-convoy")
 	} else {
-		args = append(args, "--on", s.Formula)
+		if s.Formula != "" {
+			args = append(args, "--on", s.Formula)
+		}
 		if s.Title != "" {
 			args = append(args, "--title", s.Title)
 		}
@@ -473,15 +477,21 @@ func (c *City) Nudge(session, message string) Result {
 	return c.run(c.bin, "session", "nudge", session, message)
 }
 
-// NudgeNow runs the nudge with immediate delivery, about bead: the message
-// reaches a running turn where the session's runtime can steer, and the next
-// idle boundary otherwise, and a nudge about the same bead still queued for the
-// session is replaced rather than stacked. --delivery is gc session nudge's in
-// docs/reference/cli.md, at gastownhall/gascity bfe7a19cc2, and
-// --reference-bead the city's build carries from its fork (zookanalytics/gascity
-// 51055e7d3f). Its standard input reads nothing.
+// NudgeNow runs the nudge with immediate delivery: the message reaches a
+// running turn where the session's runtime can steer, and the next idle
+// boundary otherwise (--delivery, gc session nudge in docs/reference/cli.md, at
+// gastownhall/gascity bfe7a19cc2). Given a bead, it also passes
+// --reference-bead, which the city's build carries from its fork
+// (zookanalytics/gascity 51055e7d3f), so a nudge about the same bead still
+// queued for the session is replaced rather than stacked. Gas City as shipped
+// has no such flag, so a caller that must run on it passes no bead. Its
+// standard input reads nothing.
 func (c *City) NudgeNow(session, message, bead string) Result {
-	return c.run(c.bin, "session", "nudge", "--delivery", "immediate", "--reference-bead", bead, session, message)
+	args := []string{"session", "nudge", "--delivery", "immediate"}
+	if bead != "" {
+		args = append(args, "--reference-bead", bead)
+	}
+	return c.run(c.bin, append(args, session, message)...)
 }
 
 // Script runs the script from the directory GCTK_SCRIPTS_DIR names, which the

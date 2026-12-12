@@ -237,13 +237,13 @@ func TestTheRefinerysWakeWakesThenNudgesThroughTheRuntime(t *testing.T) {
 	}
 	rt := &gcfake.Runtime{}
 	w := wakes{rt: rt}
-	if err := w.Wake(context.Background(), "rig/gc-toolkit.refinery", "PR head changed on tk-1. Run 'gc prime'."); err != nil {
+	if err := w.Wake(context.Background(), "rig/gc-toolkit.refinery", "PR head changed on tk-1. Check the merge queue and begin processing."); err != nil {
 		t.Fatal(err)
 	}
 	if got := rt.Wakes(); !slices.Equal(got, []string{"rig/gc-toolkit.refinery"}) {
 		t.Fatalf("woke %q", got)
 	}
-	want := gcfake.Nudge{Session: "rig/gc-toolkit.refinery", Message: "PR head changed on tk-1. Run 'gc prime'."}
+	want := gcfake.Nudge{Session: "rig/gc-toolkit.refinery", Message: "PR head changed on tk-1. Check the merge queue and begin processing."}
 	if got := rt.Nudges(); !slices.Equal(got, []gcfake.Nudge{want}) {
 		t.Fatalf("nudged %+v", got)
 	}
@@ -301,12 +301,44 @@ func TestAReviewRunIsPouredAttachedToItsBeadThroughTheRuntime(t *testing.T) {
 	}
 }
 
+// The landing order settles a review run's priority through the pack's
+// priority writer: queue-priority.sh settle on the run's root, in the store the
+// order acts on. A settle that did not exit 0 is an error that says why.
+func TestAReviewRunsPriorityIsSettledThroughThePriorityWriter(t *testing.T) {
+	db := filepath.Join(t.TempDir(), ".beads")
+	l, err := landing(db, "rig/gc-toolkit.refinery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, ok := l.Runs.(runs); !ok || r.db != db {
+		t.Fatalf("the landing order settles through %+v, not the runtime in the store at %s", l.Runs, db)
+	}
+	rt := &gcfake.Runtime{}
+	if err := (runs{rt: rt, db: db}).Rank(context.Background(), "tk-root"); err != nil {
+		t.Fatalf("the settle answered %v", err)
+	}
+	want := []gcfake.Call{{Name: "queue-priority.sh", Args: []string{"settle", "tk-root", "--db", db}}}
+	if got := rt.Scripts(); !slices.EqualFunc(got, want, func(a, b gcfake.Call) bool {
+		return a.Name == b.Name && slices.Equal(a.Args, b.Args)
+	}) {
+		t.Fatalf("ran %+v, want %+v", got, want)
+	}
+	rt = &gcfake.Runtime{OnScript: func(gcfake.Call) gascity.Result {
+		return gascity.Result{Code: 1, Output: "queue-priority.sh: settle: could not take the priority lock"}
+	}}
+	if err := (runs{rt: rt, db: db}).Rank(context.Background(), "tk-root"); err == nil ||
+		!strings.Contains(err.Error(), "queue-priority.sh settle tk-root: exit 1") {
+		t.Fatalf("a settle that did not exit 0 answered %v", err)
+	}
+}
+
 // The landing order closes a bead whose PR a ruling retired through the
 // runtime adapter: the pack's bead-rehome.sh, from GCTK_SCRIPTS_DIR, gets the
 // bead, the disposition, the note and the run's judgment of the bead, a waiting
-// bead's empty assignee among it, and runs as the refinery. Its exits 4 and 5
-// are a close held for now, and any other failure is an error carrying the
-// script's own words.
+// bead's empty assignee among it, and the key of the gate a refusal files, and
+// runs as the refinery. Its exits 4 and 5 are a close held for now, its exits
+// 3, 6 and 7 a close refused until a person acts, and any other failure is an
+// error carrying the script's own words.
 func TestLandingClosesADisposedBeadThroughThePacksWriterAsTheRefinery(t *testing.T) {
 	scripts := t.TempDir()
 	log := filepath.Join(scripts, "calls")
@@ -322,13 +354,13 @@ func TestLandingClosesADisposedBeadThroughThePacksWriterAsTheRefinery(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	x := pr.Disposal{Bead: "tk-1", Status: "blocked", Assignee: "", Note: "PR #7 closed",
+	x := pr.Disposal{Bead: "tk-1", Status: "blocked", Assignee: "", Note: "PR #7 closed", Number: 7,
 		Disposition: pr.Disposition{Kind: "not-needed", Successor: "tk-conv", Store: "rig:rig"}}
 	if err := l.Dispositions.Close(x); err != nil {
 		t.Fatal(err)
 	}
 	want := "actor=rig/gc-toolkit.refinery\n--origin\ntk-1\n--successor\ntk-conv\n--kind\nnot-needed\n--note\nPR #7 closed\n" +
-		"--successor-store\nrig:rig\n--if-status\nblocked\n--if-assignee\n\n--if-ruled\n"
+		"--successor-store\nrig:rig\n--if-status\nblocked\n--if-assignee\n\n--if-ruled\n--except-key\npr-dispose-failed.7\n"
 	if raw, _ := os.ReadFile(log); string(raw) != want {
 		t.Fatalf("bead-rehome.sh got %q, want %q", raw, want)
 	}
@@ -339,10 +371,18 @@ func TestLandingClosesADisposedBeadThroughThePacksWriterAsTheRefinery(t *testing
 			t.Fatalf("exit %s read as %v", code, err)
 		}
 	}
-	t.Setenv("STUB_EXIT", "3")
+	for _, code := range []string{"3", "6", "7"} {
+		t.Setenv("STUB_EXIT", code)
+		var refused *pr.RefusedClose
+		if err := l.Dispositions.Close(x); !errors.As(err, &refused) || !strings.Contains(refused.Why, "held by tk-conv") {
+			t.Fatalf("exit %s read as %v", code, err)
+		}
+	}
+	t.Setenv("STUB_EXIT", "2")
 	var held *pr.HeldClose
-	if err := l.Dispositions.Close(x); err == nil || errors.As(err, &held) || !strings.Contains(err.Error(), "exit 3") {
-		t.Fatalf("exit 3 read as %v", err)
+	var refused *pr.RefusedClose
+	if err := l.Dispositions.Close(x); err == nil || errors.As(err, &held) || errors.As(err, &refused) || !strings.Contains(err.Error(), "exit 2") {
+		t.Fatalf("exit 2 read as %v", err)
 	}
 }
 

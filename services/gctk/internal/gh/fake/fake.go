@@ -8,6 +8,7 @@ package fake
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,14 +17,17 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 )
 
-// PR is one pull request's state on GitHub. Suites holds the check suites at
-// each commit, by its oid. ReviewDecision is what the net's read and the read
-// of the conversation give. The rest is what the cheap question reads beside
-// what it counts from the rest: its labels, when GitHub last changed it, its
-// base's tip, and its head's check rollup state and the commit statuses there,
-// counted by state.
+// PR is one pull request's state on GitHub. Title and Body are its text, which
+// PullRequestText reads and EditPullRequest sets. Suites holds the check suites
+// at each commit, by its oid. ReviewDecision is what the net's read and the
+// read of the conversation give. The rest is what the cheap question reads
+// beside what it counts from the rest: its labels, when GitHub last changed it,
+// its base's tip, and its head's check rollup state and the commit statuses
+// there, counted by state. Requested is each account a review request asked to
+// review it. TestMerge is the merge GitHub tested for it, nil for none.
 type PR struct {
 	Facts          gh.PullRequest
+	Title, Body    string
 	Reviews        []gh.Review
 	Suites         map[string][]gh.CheckSuite
 	Threads        []gh.Thread
@@ -34,6 +38,8 @@ type PR struct {
 	ReviewDecision string
 	Rollup         string
 	Statuses       map[string]int
+	Requested      []string
+	TestMerge      *gh.TestMerge
 }
 
 // GitHub is an in-memory GitHub. Self is the login the reads run as. Fail
@@ -46,6 +52,8 @@ type PR struct {
 // in place of the default, which refuses a request whose head is not the PR's
 // and otherwise merges the PR, or adds it to the queue. OnDismiss, when set,
 // answers a dismissal in place of the default, which dismisses the review.
+// OnReact, when set, runs as a reaction is asked, and an error it returns
+// fails that reaction, which then leaves nothing on the post.
 type GitHub struct {
 	Self      string
 	PRs       map[string]*PR
@@ -53,6 +61,7 @@ type GitHub struct {
 	OnRead    func(method string, p *PR)
 	OnMerge   func(method string, p *PR, head string) error
 	OnDismiss func(p *PR, review int64) error
+	OnReact   func(subject, content string) error
 	SignsFail map[int]error
 	FullFail  map[int]error
 	// LabeledPage is how many PRs a page of the search holds,
@@ -61,6 +70,10 @@ type GitHub struct {
 	// Repos is each repository's default branch and the checks at each ref,
 	// by its owner/name.
 	Repos map[string]*Repo
+	// TokenScopes are the OAuth scopes of the token the reads run with, which
+	// GitHub lists unless ScopesUnlisted is set.
+	TokenScopes    []string
+	ScopesUnlisted bool
 
 	mu       sync.Mutex
 	reads    []string
@@ -136,20 +149,35 @@ func (g *GitHub) FullAsked() [][]int {
 	return slices.Clone(g.full)
 }
 
-// Repo is one repository's default branch, the checks at each ref, and the
-// deployments of each environment, newest first, by the environment's name.
+// Repo is one repository's default branch, the checks at each ref, the
+// deployments of each environment, newest first, by the environment's name, and
+// the labels it holds; the rules GitHub applies to each branch and its legacy
+// protection, by the branch's name; the commit statuses at each commit, by its
+// oid; and, by each branch's name, the contents its tip holds at each path.
 type Repo struct {
 	DefaultBranch string
 	Checks        map[string]*gh.HeadChecks
 	Deployments   map[string][]gh.Deployment
+	Labels        []gh.Label
+	Rules         map[string][]gh.BranchRule
+	Protection    map[string]*gh.BranchProtection
+	Statuses      map[string][]gh.StatusContext
+	Branches      map[string]map[string]string
 }
 
 // Ask is one request a test's code made of GitHub: "MergePullRequest" or
-// "EnqueuePullRequest" with the PR's node id and the head it was pinned to,
-// "MarkReady" or "ConvertToDraft" with the PR's node id, or "DismissReview"
-// with the review's id and the dismissal's message.
+// "EnqueuePullRequest" with the PR's node id and the head it was pinned to, and
+// a merge's commit headline, "MarkReady" or "ConvertToDraft" with the PR's node
+// id, "DismissReview" with the review's id and the dismissal's message,
+// "AddReaction" with the post's node id and the reaction as its message,
+// "ResolveThread" with the thread's node id, "RequestReview" with the login
+// asked, "EditPullRequest" with the PR's node id and what it sets, title,
+// body or both, as its message, "CreateLabel" or "EditLabel" with the
+// repository, owner/name, and the label's name, or "AddLabels" or
+// "RemoveLabel" with the PR, as owner/name#number, and the labels it names,
+// joined by ", ".
 type Ask struct {
-	Method, ID, Head, Message string
+	Method, ID, Head, Headline, Message string
 }
 
 // Asks returns the merge requests made, in order.
@@ -210,8 +238,8 @@ func (g *GitHub) byID(id string) *PR {
 // MergePullRequest records the request and answers it: by OnMerge when set,
 // else by refusing a head that is not the PR's and otherwise merging the PR,
 // with a merge commit named after its head.
-func (g *GitHub) MergePullRequest(id, head string) error {
-	return g.ask("MergePullRequest", id, head, func(p *PR) {
+func (g *GitHub) MergePullRequest(id, head, headline string) error {
+	return g.ask(Ask{Method: "MergePullRequest", ID: id, Head: head, Headline: headline}, func(p *PR) {
 		p.Facts.State, p.Facts.MergedAt = "MERGED", "2026-11-12T08:00:00Z"
 		p.Facts.MergeCommit = "e" + head[1:]
 	})
@@ -220,25 +248,25 @@ func (g *GitHub) MergePullRequest(id, head string) error {
 // EnqueuePullRequest records the request and answers it as MergePullRequest
 // does, adding the PR to the queue where that one merges it.
 func (g *GitHub) EnqueuePullRequest(id, head string) error {
-	return g.ask("EnqueuePullRequest", id, head, func(p *PR) { p.Facts.InMergeQueue = true })
+	return g.ask(Ask{Method: "EnqueuePullRequest", ID: id, Head: head}, func(p *PR) { p.Facts.InMergeQueue = true })
 }
 
-func (g *GitHub) ask(method, id, head string, take func(*PR)) error {
+func (g *GitHub) ask(a Ask, take func(*PR)) error {
 	g.mu.Lock()
-	g.asks = append(g.asks, Ask{Method: method, ID: id, Head: head})
-	err := g.Fail[method]
-	p := g.byID(id)
+	g.asks = append(g.asks, a)
+	err := g.Fail[a.Method]
+	p := g.byID(a.ID)
 	g.mu.Unlock()
 	if err != nil {
 		return err
 	}
 	if p == nil {
-		return fmt.Errorf("github: no pull request has the node id %s", id)
+		return fmt.Errorf("github: no pull request has the node id %s", a.ID)
 	}
 	if g.OnMerge != nil {
-		return g.OnMerge(method, p, head)
+		return g.OnMerge(a.Method, p, a.Head)
 	}
-	if p.Facts.HeadRefOid != head {
+	if p.Facts.HeadRefOid != a.Head {
 		return fmt.Errorf("github: Head branch was modified. Review and try the merge again")
 	}
 	take(p)
@@ -253,6 +281,44 @@ func (g *GitHub) PullRequest(repo string, number int) (*gh.PullRequest, error) {
 	}
 	f := p.Facts
 	return &f, nil
+}
+
+// PullRequestText returns the PR's title and body, with its facts.
+func (g *GitHub) PullRequestText(repo string, number int) (*gh.Text, error) {
+	p, err := g.pr("PullRequestText", repo, number)
+	if err != nil {
+		return nil, err
+	}
+	return &gh.Text{PullRequest: p.Facts, Title: p.Title, Body: p.Body}, nil
+}
+
+// EditPullRequest records the request and sets each of the PR's title and body
+// it is given, leaving the other as it stands.
+func (g *GitHub) EditPullRequest(id string, title, body *string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	var set []string
+	if title != nil {
+		set = append(set, "title")
+	}
+	if body != nil {
+		set = append(set, "body")
+	}
+	g.asks = append(g.asks, Ask{Method: "EditPullRequest", ID: id, Message: strings.Join(set, " and ")})
+	if err := g.Fail["EditPullRequest"]; err != nil {
+		return err
+	}
+	p := g.byID(id)
+	if p == nil {
+		return fmt.Errorf("github: no pull request has the node id %s", id)
+	}
+	if title != nil {
+		p.Title = *title
+	}
+	if body != nil {
+		p.Body = *body
+	}
+	return nil
 }
 
 // Reviews returns the PR's reviews.
@@ -347,6 +413,99 @@ func (g *GitHub) DismissReview(repo string, number int, id int64, message string
 		return nil
 	}
 	return fmt.Errorf("gh: gh: Not Found (HTTP 404)")
+}
+
+// AddReaction records the reaction and answers it: with OnReact's error when it
+// returns one, else by leaving content among the reactions Self left on the
+// review, inline comment or conversation comment whose node id is subject,
+// once, as GitHub keeps one reaction of each content for each account. A node
+// id no post holds is an error, as GitHub answers one that resolves to nothing.
+func (g *GitHub) AddReaction(subject, content string) error {
+	g.mu.Lock()
+	g.asks = append(g.asks, Ask{Method: "AddReaction", ID: subject, Message: content})
+	err := g.Fail["AddReaction"]
+	g.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	if g.OnReact != nil {
+		if err := g.OnReact(subject, content); err != nil {
+			return err
+		}
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	add := func(have []string) []string {
+		if slices.Contains(have, content) {
+			return have
+		}
+		return append(slices.Clone(have), content)
+	}
+	for _, p := range g.PRs {
+		for i, v := range p.Reviews {
+			if v.NodeID == subject {
+				p.Reviews[i].ViewerReactions = add(v.ViewerReactions)
+				return nil
+			}
+		}
+		for i, t := range p.Threads {
+			for j, c := range t.Comments {
+				if c.NodeID == subject {
+					p.Threads[i].Comments = slices.Clone(t.Comments)
+					p.Threads[i].Comments[j].ViewerReactions = add(c.ViewerReactions)
+					return nil
+				}
+			}
+		}
+		for i, c := range p.Comments {
+			if c.NodeID == subject {
+				p.Comments[i].ViewerReactions = add(c.ViewerReactions)
+				return nil
+			}
+		}
+	}
+	return fmt.Errorf("github: Could not resolve to a node with the global id of '%s'", subject)
+}
+
+// ResolveThread records the resolution and answers it: with Fail's error for
+// it when set, else by marking resolved the review thread whose node id is id.
+// A node id no thread holds is an error, as GitHub answers one that resolves to
+// nothing.
+func (g *GitHub) ResolveThread(id string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.asks = append(g.asks, Ask{Method: "ResolveThread", ID: id})
+	if err := g.Fail["ResolveThread"]; err != nil {
+		return err
+	}
+	for _, p := range g.PRs {
+		for i, t := range p.Threads {
+			if t.ID == id {
+				p.Threads[i].Resolved = true
+				return nil
+			}
+		}
+	}
+	return fmt.Errorf("github: Could not resolve to a node with the global id of '%s'", id)
+}
+
+// RequestReview records the request and adds login to the PR's requested
+// reviewers, once, as GitHub keeps one request for each account.
+func (g *GitHub) RequestReview(repo string, number int, login string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.asks = append(g.asks, Ask{Method: "RequestReview", ID: login})
+	if err := g.Fail["RequestReview"]; err != nil {
+		return err
+	}
+	p, ok := g.PRs[key(repo, number)]
+	if !ok {
+		return fmt.Errorf("gh: gh: Not Found (HTTP 404)")
+	}
+	if !slices.Contains(p.Requested, login) {
+		p.Requested = append(p.Requested, login)
+	}
+	return nil
 }
 
 // Login returns Self.
@@ -567,6 +726,103 @@ func (g *GitHub) Deployments(repo, environment string, n int) ([]gh.Deployment, 
 	return slices.Clone(d[:min(n, len(d))]), nil
 }
 
+// BranchRules answers the rules Repos holds for branch, none for a branch it
+// holds none for, failing as Fail["BranchRules"] says.
+func (g *GitHub) BranchRules(repo, branch string) ([]gh.BranchRule, error) {
+	r, err := g.repo("BranchRules", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]gh.BranchRule{}, r.Rules[branch]...), nil
+}
+
+// BranchProtection answers the protection Repos holds for branch, none for a
+// branch it holds none for, failing as Fail["BranchProtection"] says.
+func (g *GitHub) BranchProtection(repo, branch string) (*gh.BranchProtection, error) {
+	r, err := g.repo("BranchProtection", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	out := gh.BranchProtection{}
+	if p := r.Protection[branch]; p != nil {
+		out = *p
+		out.Checks = slices.Clone(p.Checks)
+	}
+	return &out, nil
+}
+
+// Scopes answers TokenScopes, listed unless ScopesUnlisted is set, failing as
+// Fail["Scopes"] says.
+func (g *GitHub) Scopes() ([]string, bool, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.reads = append(g.reads, "Scopes")
+	if err := g.Fail["Scopes"]; err != nil {
+		return nil, false, err
+	}
+	if g.ScopesUnlisted {
+		return nil, false, nil
+	}
+	return append([]string{}, g.TokenScopes...), true, nil
+}
+
+// StatusContexts answers the commit statuses Repos holds at oid, failing as
+// Fail["StatusContexts"] says.
+func (g *GitHub) StatusContexts(repo, oid string) ([]gh.StatusContext, error) {
+	r, err := g.repo("StatusContexts", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]gh.StatusContext{}, r.Statuses[oid]...), nil
+}
+
+// TestMerge answers the PR's TestMerge, whatever directory it is asked for,
+// and no test merge at the PR's base tip when it holds none, failing as
+// Fail["TestMerge"] says.
+func (g *GitHub) TestMerge(repo string, number int, _ string) (*gh.TestMerge, error) {
+	p, err := g.pr("TestMerge", repo, number)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if p.TestMerge == nil {
+		return &gh.TestMerge{BaseTip: p.BaseTip, Files: []gh.TreeFile{}, BaseFiles: []gh.TreeFile{}}, nil
+	}
+	out := *p.TestMerge
+	out.Files, out.BaseFiles = slices.Clone(out.Files), slices.Clone(out.BaseFiles)
+	return &out, nil
+}
+
+// BranchesHolding answers, for each file, the branches Repos holds whose tip
+// holds it at its path with its contents, by the branch's name, failing as
+// Fail["BranchesHolding"] says.
+func (g *GitHub) BranchesHolding(repo string, files []gh.TreeFile) (map[gh.TreeFile][]string, error) {
+	r, err := g.repo("BranchesHolding", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	out := map[gh.TreeFile][]string{}
+	names := slices.Sorted(maps.Keys(r.Branches))
+	for _, f := range files {
+		out[f] = nil
+		for _, b := range names {
+			if r.Branches[b][f.Path] == f.Oid {
+				out[f] = append(out[f], b)
+			}
+		}
+	}
+	return out, nil
+}
+
 func (g *GitHub) repo(read, repo string) (*Repo, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -579,4 +835,112 @@ func (g *GitHub) repo(read, repo string) (*Repo, error) {
 		return nil, fmt.Errorf("github: no repository %s", repo)
 	}
 	return r, nil
+}
+
+// PullRequestLabels returns the labels the PR carries, failing as
+// Fail["PullRequestLabels"] says.
+func (g *GitHub) PullRequestLabels(repo string, number int) ([]string, error) {
+	p, err := g.pr("PullRequestLabels", repo, number)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return slices.Clone(p.Labels), nil
+}
+
+// RepoLabels returns the labels Repos holds for repo, none for a repository
+// it holds nothing for, failing as Fail["RepoLabels"] says.
+func (g *GitHub) RepoLabels(repo string) ([]gh.Label, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.reads = append(g.reads, "RepoLabels")
+	if err := g.Fail["RepoLabels"]; err != nil {
+		return nil, err
+	}
+	if r := g.Repos[strings.ToLower(repo)]; r != nil {
+		return slices.Clone(r.Labels), nil
+	}
+	return nil, nil
+}
+
+// CreateLabel records the request and adds l to the labels Repos holds for
+// repo, in place of one of its name.
+func (g *GitHub) CreateLabel(repo string, l gh.Label) error {
+	return g.label(Ask{Method: "CreateLabel", ID: repo, Message: l.Name}, func() error {
+		r := g.repoOf(repo)
+		r.Labels = append(slices.DeleteFunc(r.Labels, func(x gh.Label) bool { return x.Name == l.Name }), l)
+		return nil
+	})
+}
+
+// EditLabel records the request and sets the description of the label of l's
+// name that Repos holds for repo, refusing one it does not hold.
+func (g *GitHub) EditLabel(repo string, l gh.Label) error {
+	return g.label(Ask{Method: "EditLabel", ID: repo, Message: l.Name}, func() error {
+		r := g.repoOf(repo)
+		i := slices.IndexFunc(r.Labels, func(x gh.Label) bool { return x.Name == l.Name })
+		if i < 0 {
+			return fmt.Errorf("github: %s holds no label %q (HTTP 404)", repo, l.Name)
+		}
+		r.Labels[i].Description = l.Description
+		return nil
+	})
+}
+
+// AddLabels records the request and adds each label named that the PR lacks.
+func (g *GitHub) AddLabels(repo string, number int, names []string) error {
+	return g.label(Ask{Method: "AddLabels", ID: key(repo, number), Message: strings.Join(names, ", ")}, func() error {
+		p, ok := g.PRs[key(repo, number)]
+		if !ok {
+			return fmt.Errorf("github: %s holds no pull request %d", repo, number)
+		}
+		for _, n := range names {
+			if !slices.Contains(p.Labels, n) {
+				p.Labels = append(p.Labels, n)
+			}
+		}
+		return nil
+	})
+}
+
+// RemoveLabel records the request and takes the label named off the PR,
+// refusing one it does not carry.
+func (g *GitHub) RemoveLabel(repo string, number int, name string) error {
+	return g.label(Ask{Method: "RemoveLabel", ID: key(repo, number), Message: name}, func() error {
+		p, ok := g.PRs[key(repo, number)]
+		if !ok {
+			return fmt.Errorf("github: %s holds no pull request %d", repo, number)
+		}
+		if !slices.Contains(p.Labels, name) {
+			return fmt.Errorf("github: Label does not exist (HTTP 404)")
+		}
+		p.Labels = slices.DeleteFunc(p.Labels, func(l string) bool { return l == name })
+		return nil
+	})
+}
+
+// label records a, then fails it as Fail names its method, or carries it out
+// through do.
+func (g *GitHub) label(a Ask, do func() error) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.asks = append(g.asks, a)
+	if err := g.Fail[a.Method]; err != nil {
+		return err
+	}
+	return do()
+}
+
+// repoOf is the Repo the fake holds for repo, added when it holds none.
+func (g *GitHub) repoOf(repo string) *Repo {
+	if g.Repos == nil {
+		g.Repos = map[string]*Repo{}
+	}
+	r := g.Repos[strings.ToLower(repo)]
+	if r == nil {
+		r = &Repo{}
+		g.Repos[strings.ToLower(repo)] = r
+	}
+	return r
 }

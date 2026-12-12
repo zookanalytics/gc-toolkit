@@ -27,7 +27,7 @@ closed.
 
 Two distinct BEAD questions, the same way: the bead you claimed is not always
 the bead the branch is gated by. On a rework or rebase child the anchor is a
-separate bead, and the refinery and pr-facts.sh read the anchor.
+separate bead, which every reader of the PR reads.
 work-submit.sh resolves it once, and the summary follows it.
 
 Rejection-aware: metadata.branch + metadata.rejection_reason mean a prior
@@ -59,9 +59,6 @@ contract names has printed the work bead's description, metadata and notes.
 
 **1. Prime your environment:**
 ```bash
-gc prime
-```
-```bash
 gc bd prime
 ```
 
@@ -85,7 +82,8 @@ your prompt's "Blocked work and human gates" section says.
 If `metadata.rejection_reason` exists, this bead was previously attempted
 and rejected by the refinery. Read the reason carefully:
 - Conflict with the base: you'll resume the existing branch, bring it current
-  by MERGE, and write an audit entry for each conflict you resolve
+  by MERGE, and give each conflict you resolve its account in the merge
+  commit's message
 - Test failure: you'll resume the branch and fix the issue
 
 If `metadata.branch` exists, a branch already exists from the prior attempt.
@@ -127,17 +125,19 @@ Ensure an isolated git worktree and a clean feature branch. The call is
 idempotent, so it is safe to re-run after a crash or restart.
 
 **Config: base_branch = {{base_branch}}** (resolved by `gc sling`: the
-bead's own metadata.target, else the first convoy target on the one parent
-chain bd reports, else the rig default branch)
+bead's own metadata.target, else the rig's default branch)
 
 **1. Make or find the worktree and branch:**
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/work-setup.sh" --convoy {{convoy_id}} --base {{base_branch}}
 ```
-The last line it prints is the worktree. Exit 0 or 3: enter it, and stay in it:
+The last line it prints is the worktree. Exit 0 or 3: enter it:
 ```bash
 cd "<the path it printed>"
 ```
+The tree sits outside your home, so a shell that does not keep its directory
+between calls needs that `cd` at the head of each call below that works in the
+tree.
 Exit 3 means it resumed a rejected branch by MERGE and the merge stopped on
 conflicts, which it listed. Exit 1: stop here and do not close this step. The
 script says why, and when the refusal is final it has already recorded what
@@ -146,38 +146,22 @@ releases the work, cancelled the run and drained.
 **2. Conflicts: resolve, write the account, then commit.** You are the only
 party that knows what collided and why you chose what you chose, so you write
 it down as you resolve. This applies to any merge of the base you run in this
-bead. For each file git could not merge, resolve it, stage it, and record one
-entry before you commit the merge. An edit beyond what the merge needed, such as
-a test repair a conflict forced, owes an entry too, and on a bead whose only job
-is the bring-current every file a commit of your own changes owes one:
-```bash
-"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/bring-current-audit.sh" add --bead "<the work bead>" --path "<file>" --rating "<routine|judgment>" --collided "<the two intents that met: what the base changed and why, what the branch changed and why>" --resolution "<what you kept or wrote, and why>" --check "<what a reviewer should look at to confirm it>"
-```
-Write the same account into the merge commit's message before you commit. A
-review bead's triage rules on the round from your entries, and the person who
-reads its verdict on the PR reads them there. A review run's triage reads the
-merge commit itself: its message, and the hunks you resolved, which
-`git show --remerge-diff` shows. Replace the file
-`git rev-parse --git-path MERGE_MSG` names with git's first line, then one
-paragraph for each entry, naming its file, what collided, what you kept or wrote
-and why, and what a reviewer should check. The commit keeps the file as written,
-so leave in no line that starts with `#`. Then commit the merge, which also
-clears the rejection:
+bead. For each file git could not merge, resolve it and stage it. Replace the
+file `git rev-parse --git-path MERGE_MSG` names with git's first line, then one
+paragraph for each file you resolved, and for each edit beyond what the merge
+needed, such as a test repair a conflict forced: name its file, what collided,
+what you kept or wrote and why, and what a reviewer should check. The commit
+keeps the file as written, so leave in no line that starts with `#`. Then
+commit the merge, which also clears the rejection:
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/work-setup.sh" --conclude-merge --convoy {{convoy_id}}
 ```
-Rate an entry `routine` for an adjacent-line collision, an overlapping comment
-edit or an obvious composition, and `judgment` for an informed decision: an
-inferred intent, a side chosen on substance, or something new written. The
-rating informs triage; it gates nothing, so rate honestly rather than low.
-`bring-current-guard.sh coverage --bead <the work bead>` lists every item the
-guard will hold the hand-off to, and which already have an entry.
 
 **A conflict you cannot resolve without guessing** (two live designs, an
 intent you cannot infer) is a question for a person, not a guess. Push
 nothing: the branch stays as it was last reviewed. Ask once, with what collided
-and the one decision you need. The human gate it files on the anchor carries
-your entries so far and holds the anchor's merge. This call asks, aborts the
+and the one decision you need. The human gate it files on the anchor holds the
+anchor's merge. This call asks, aborts the
 merge, ends the run and drains. The work bead waits on that gate through its own
 edge, and clearing the gate re-slings the work:
 ```bash
@@ -442,12 +426,19 @@ the gate the same way, with `--test '<its test command>'` on the call.
 **4. A failure your diff did not cause.** A red check that fails the same way on
 `origin/{{base_branch}}` is pre-existing and does not hold the loop. Find or
 file its tracker with `preexisting-failure.sh`, as preflight-tests does for a
-failure on the base, then mark its record at this HEAD on the work bead; the
-exit condition takes the mark in place of a passing record while that record
-stands:
+failure on the base. Then mark its record at this HEAD on the work bead, running
+the call from the worktree:
 ```bash
-"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/rig-check-pre-existing.sh" --bead "<the work bead>" --check "<test, lint, typecheck, setup or build: the red check>" --commit "<git rev-parse HEAD>" --trackers "<the tracker id of each failure in it, space-separated>"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" rig pre-existing "<test, lint, typecheck, setup or build: the red check>" --bead "<the work bead>" --commit "<git rev-parse HEAD>" --tracker "<the tracker id of each failure in it, space-separated>"
 ```
+The exit condition takes the mark in place of a passing record while each of
+these holds:
+- the record the mark names is still the record at this HEAD;
+- a tracker the mark names is open.
+
 Mark only a failure you reproduced on the base, and never one whose tracker is
 your own work bead: that failure is the work you were sent to fix, so it holds
 the loop until it passes. A run with another command or scope replaces the
@@ -478,10 +469,16 @@ Never close the work bead, and never close the `self-review` control bead: the
 orchestrator closes the control when the loop converges or its last attempt
 fails.
 
-**Exit criteria (for the loop, not for you):** the records of the test, lint and
-typecheck runs above and the note of setup and build at HEAD pass, or name a
-failure the work bead marks pre-existing at that HEAD, and this iteration bead
-is closed, or the last attempt, still red, is declined.
+**Exit criteria (for the loop, not for you):** the loop ends in one of these
+ways.
+- It converges when each of these holds:
+  - each check passes at HEAD;
+  - this iteration bead is closed.
+- It stops when step 5 declines the last attempt.
+
+The checks are the records of the test, lint and typecheck runs above, and the
+note of setup and build. A failing check counts as passing while its
+pre-existing mark on the work bead holds at HEAD.
 Any iteration that leaves the tree closer to that has done its job."""
 
 [steps.check]
@@ -521,6 +518,8 @@ so enter it, and commit whatever `git status` shows there.
 ```bash
 cd "<the work bead's metadata.work_dir>"
 ```
+A shell that does not keep its directory between calls needs that `cd` at the
+head of each call below that works in the tree.
 
 **2. Store-only exit: a run whose whole product is store work (TERMINAL).**
 Some work has no diff: the deliverable is a bead filed in another rig's
@@ -570,10 +569,18 @@ only when that one meets the standard.
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/rig-mentions.sh" --file "<the summary file>"
 ```
+When this bead's PR has not opened yet, put each thing a person must do or
+decide in its place (the skill `{{binding_prefix}}prs`, "Hold its merge"):
+- A check a person makes on the open PR, such as a look at its preview, goes in
+  the summary's opening brief, not in a human gate.
+- An action the merge waits for, such as storing a secret the merge's own run
+  reads, goes in the summary's opening brief, not in a human gate.
+- A ruling that must come before anyone sees the PR, such as whether the change
+  may be published at all, is a human gate on this bead.
 
-**4. Name the branch on the anchor's title.** The refinery and `pr-facts.sh`
-read the anchor, the open bead that carries a `merge_result` for this branch,
-which on fresh work is this bead. The PR's title is composed from its
+**4. Name the branch on the anchor's title.** Every reader of the PR reads the
+anchor, the open bead that carries a `merge_result` for this branch, which on
+fresh work is this bead. The PR's title is composed from its
 title: the PR is opened with it, the refinery's merge-push step brings an open
 PR's title back to it at each round it lands on the branch, and the squash merge
 takes its commit subject from it. Like the
@@ -590,11 +597,12 @@ words, with no bead id, because the PR title adds it.
 title with no type takes one from the bead's kind, which reads `chore:` on a
 task. Leave `--title` out only when the title already opens with the type and
 scope that fit and still names what the branch does. The handoff writes it onto
-the anchor, never onto the PR: the merge cadence composes the PR title from the
-anchor, so a title typed into the PR alone is replaced on its next pass.
+the anchor, never onto the PR: the PR's title is composed from the anchor at
+each push to the PR, so a title typed into the PR alone is replaced at the next
+one.
 
-**5. Hand off.** This pushes the branch and verifies it on origin, runs the
-bring-current guard, writes the summary and any retitle onto the anchor, writes
+**5. Hand off.** This pushes the branch and verifies it on origin, writes the
+summary and any retitle onto the anchor, writes
 the refinery handoff, wakes the refinery, closes this step, removes the worktree
 and its local branch, and drains. Pass the anchor the last call printed, when it
 printed one.
@@ -607,9 +615,7 @@ echo of its exit, so that its exit is the hand-off's own.
 ```
 - Exit 0: handed off and drained. You are gone.
 - Exit 3: nothing is handed off and you must not drain: it names what you owe,
-  an uncommitted change or a bring-current audit entry. Finish that and re-run
-  this call. What the bring-current guard holds a round to, and what it reopens,
-  is docs/state-machine.md, *Bringing a branch current*.
+  such as an uncommitted change. Finish that and re-run this call.
 - Exit 1: stop. The script says why, and when the refusal is final it has already
   recorded what releases the work, cancelled the run and drained.
 

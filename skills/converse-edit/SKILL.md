@@ -81,7 +81,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 gc bd dep add "$PR" "$CONVERSATION" --type=blocks \
   && "$GCTK" pr push "$PR" --held-by "$CONVERSATION" --check \
-  && gc bd update "$PR" --append-notes "$(date -u +%Y-%m-%d): the operator ruled that conversation $CONVERSATION edit this PR's branch with them: \"<their words>\""
+  && "$GCTK" bead note --notify "$PR" "$(date -u +%Y-%m-%d): the operator ruled that conversation $CONVERSATION edit this PR's branch with them: \"<their words>\""
 ```
 
 Exit 3 from the check names each reason it refused, such as a PR that is no
@@ -223,12 +223,15 @@ once the one before it has landed. Add `--parent "$SUBJECT"` to the create when
 the subject is an epic:
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 CHANGE=$(gc bd create "<what the change does>" -t task --metadata '{"target":"<the target>"}' \
     -d "Made with the operator in conversation $CONVERSATION, on their ruling of $(date -u +%Y-%m-%d): \"<their words>\"
 Scope: <what the change covers>" --json | jq -er '.id') \
   && echo "CHANGE=$CHANGE" \
   && gc bd dep add "$CHANGE" "$CONVERSATION" --type=blocks \
-  && gc bd update "$SUBJECT" --append-notes "$(date -u +%Y-%m-%d): the operator ruled that this sitting make a change with them: \"<their words>\". $CHANGE carries it." \
+  && "$GCTK" bead note --notify "$SUBJECT" "$(date -u +%Y-%m-%d): the operator ruled that this sitting make a change with them: \"<their words>\". $CHANGE carries it." \
   && echo "filed and held"
 ```
 
@@ -277,12 +280,16 @@ names it again:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-gc bd update "$SUBJECT" --append-notes "## Close brief (held on $CHANGE, $(date -u +%Y-%m-%dT%H:%M:%SZ))
+"$GCTK" bead note "$SUBJECT" "## Close brief (held on $CHANGE, $(date -u +%Y-%m-%dT%H:%M:%SZ))
 <what the change's landing settles on the subject, and what to check once it has>" \
   && gc bd dep add "$SUBJECT" "$CHANGE" --type=blocks \
-  && "$GCTK" bead arm "$SUBJECT" --target "$GC_RIG/gc-toolkit.polecat" --on mol-validate-close --reason "waits for $CHANGE, the change conversation $CONVERSATION makes; the validating closer checks it once that lands" \
+  && "$GCTK" bead arm "$SUBJECT" --target "$GC_RIG/<binding>.polecat" --on mol-validate-close --reason "waits for $CHANGE, the change conversation $CONVERSATION makes; the validating closer checks it once that lands" \
   && gc bd label list "$SUBJECT"
 ```
+
+`<binding>` is the name the city imports the pack under, which gc puts in front
+of this skill's name: `gc-toolkit` in `gc-toolkit.converse-edit`. `gc skill
+list` prints it in this skill's FROM column.
 
 The deferred-dispatch pass sends no arm while `hold:mayor` holds the subject,
 so remove each label it lists that spells `hold:mayor`, in any case, one
@@ -300,8 +307,11 @@ hold, and append this sitting's ruling to the change, which as the subject also
 takes your outcome record:
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 gc bd dep add "$SUBJECT" "$CONVERSATION" --type=blocks \
-  && gc bd update "$SUBJECT" --append-notes "$(date -u +%Y-%m-%d): resumed in conversation $CONVERSATION on the operator's ruling: \"<their words>\". <what is left to do>" \
+  && "$GCTK" bead note "$SUBJECT" "$(date -u +%Y-%m-%d): resumed in conversation $CONVERSATION on the operator's ruling: \"<their words>\". <what is left to do>" \
   && echo "held and recorded"
 ```
 
@@ -313,8 +323,7 @@ sign-off.
 
 Your prompt carries the standards for what a sitting writes. The standards for
 changing a repository are the polecat class's, in their fragments, so read them
-before the first edit, as the mechanik reads its own, when they are not in your
-context:
+before the first edit, when they are not in your context:
 
 ```bash
 cat "$CONV"/../../template-fragments/work-quality-polecats.template.md "$CONV"/../../template-fragments/learned-conventions-polecat.template.md
@@ -322,9 +331,10 @@ cat "$CONV"/../../template-fragments/work-quality-polecats.template.md "$CONV"/.
 
 ## Set up the tree
 
-Work's setup cuts the change's tree under your home, at
-`worktrees/<the change>`, on `polecat/<the change>` fresh from its target, and
-records `work_dir` and `branch` on the change, as it does for a polecat's work.
+Work's setup cuts the change's tree beside the agents' homes, at
+`.gc/worktrees/<rig>/<the change>` in the city, on `polecat/<the change>` fresh
+from its target, and records `work_dir` and `branch` on the change, as it does
+for a polecat's work.
 Under `--held-by` it takes your hold as the proof that you hold the change:
 
 ```bash
@@ -506,7 +516,7 @@ answer it:
   gc bd dep list "$CHANGE" --direction=down --type blocks --json \
       | jq -e --arg c "$CONVERSATION" 'any(.[]; .id == $c)' >/dev/null \
     && gc bd dep remove "$CHANGE" "$CONVERSATION"
-  gc session wake <the refinery>; gc session nudge <the refinery> "Run 'gc prime' to check merge queue and begin processing."
+  gc session wake <the refinery>; gc session nudge <the refinery> "Check the merge queue and begin processing."
   ```
 
   Gas City's reaper removes the tree once the change closes.
@@ -599,9 +609,12 @@ own.
   held, and the next sitting resumes it from the record. A sitting on another
   model has another home, and it enters the tree where the change records it:
 
-  ```bash
-  gc bd update "$CONVERSATION" --append-notes "change in flight: $CHANGE at $(git -C "$TREE" rev-parse --short HEAD), its tree at $TREE. In: <the steps agreed and committed>. Left: <what is still to do>."
-  ```
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "$CONVERSATION" "change in flight: $CHANGE at $(git -C "$TREE" rev-parse --short HEAD), its tree at $TREE. In: <the steps agreed and committed>. Left: <what is still to do>."
+```
 
 - **A dismiss** closes the conversation and so ends the hold. The change stays
   open and unrouted with its tree, its subject keeps waiting on it, and the

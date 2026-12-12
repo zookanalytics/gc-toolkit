@@ -375,7 +375,8 @@ describe('the Epics page', () => {
     expect(headings()[0]).toBe(`Needs you${entry.needs.count}`);
     const strip = screen.getByRole('group', { name: 'Kinds of need' });
     expect(kindsOf(strip).map((k) => k.text)).toEqual([
-      '0 pull requests',
+      '0 pull requests need review',
+      '0 pull requests need attention',
       '0 questions',
       '0 conversations waiting for you',
       '1 in conversation',
@@ -409,7 +410,7 @@ describe('the Needs you page', () => {
     // own as well, as a failed check would, so it is a need on every page.
     const own: Document = structuredClone(board);
     own.rows['tk-yhquh93.10'] = { ...own.rows['tk-yhquh93.10'], ask: 'Pull request', signal: 'needs-attention' };
-    const need = { id: 'tk-yhquh93.10', kind: 'Pull request' as const, holds: [] };
+    const need = { id: 'tk-yhquh93.10', kind: 'Pull request needs attention' as const, holds: [] };
     own.needs_you.counted.push(need);
     own.epics.find((e) => e.id === 'tk-yhquh93')!.needs.counted.push(need);
     rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: own })];
@@ -564,7 +565,8 @@ describe('the Needs you page', () => {
     tab(/Needs you/);
     const strip = screen.getByRole('group', { name: 'Kinds of need' });
     expect(kindsOf(strip)).toEqual([
-      { text: '0 pull requests', control: false },
+      { text: '0 pull requests need review', control: false },
+      { text: '0 pull requests need attention', control: false },
       { text: '4 questions', control: true },
       { text: '0 conversations waiting for you', control: false },
       { text: '1 in conversation', control: true },
@@ -884,6 +886,10 @@ describe('a pull request', () => {
   });
 
   it('reads a state with nothing held, and a number alone, the same way in both', async () => {
+    const doc = structuredClone(board);
+    const working = doc.rows['tk-c9dcsbn'];
+    working.pull_request = { ...working.pull_request!, state: 'working' };
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
     render(<Page />);
     await loaded();
     expect(readings('tk-c9dcsbn')).toEqual({ row: '#1464 · working', details: '#1464 working' });
@@ -905,6 +911,39 @@ describe('a pull request', () => {
     expect(text(line.querySelector('.tag'))).toBe('');
     expect(line.querySelectorAll('.bit--ref')).toHaveLength(0);
     expect(readings('tk-yhquh93.10')).toEqual({ row: '#1476', details: '#1476 needs-attention · held: blocked' });
+  });
+
+  it('reads the open pull request that holds it, linked, on its row and in Details', async () => {
+    const url = 'https://github.com/zookanalytics/gc-toolkit/pull/1459';
+    const doc = structuredClone(board);
+    const waiting = doc.rows['tk-c9dcsbn'];
+    waiting.pull_request = {
+      ...waiting.pull_request!,
+      state: 'waiting-on-pr',
+      waiting_on: [{ id: 'tk-1tfzr71.66', number: '1459', url }, { id: 'tk-9wojzh' }],
+    };
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
+    render(<Page />);
+    await loaded();
+    expect(readings('tk-c9dcsbn')).toEqual({
+      row: '#1464 · waiting on #1459, tk-9wojzh',
+      details: '#1464 waiting on #1459, tk-9wojzh',
+    });
+    const line = found('tk-c9dcsbn');
+    expect(within(line).getByRole('link', { name: '#1459' }).getAttribute('href')).toBe(url);
+    const details = line.nextElementSibling as HTMLElement;
+    expect(within(details).getByRole('link', { name: '#1459' }).getAttribute('href')).toBe(url);
+  });
+
+  it('says what holds it even beneath the need that holds the other pull request', async () => {
+    const doc = structuredClone(board);
+    const held = doc.rows['tk-yhquh93.10'];
+    held.pull_request = { ...held.pull_request!, state: 'waiting-on-pr', waiting_on: [{ id: 'tk-1tfzr71.66', number: '1459' }] };
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    expect(text(rowOf('tk-yhquh93.10').querySelector('.bit--mono'))).toBe('#1476 · waiting on #1459');
   });
 });
 

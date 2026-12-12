@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
@@ -18,7 +19,8 @@ import (
 //   - ask: the ask's words. A question reads "Question", or the words of the
 //     conversation that answers it. A conversation reads whether it waits for
 //     you or a sitting holds it. A pull request reads where it stands, a
-//     ruling what it waits for, and a bead only a person clears "Assigned to
+//     ruling what it waits for, a bead that carries bd's human label
+//     "Human-needed", and any other bead only a person clears "Assigned to
 //     you".
 //   - own-wait: "Waits on your answer" for a human gate or a decision, the
 //     conversation's words for a conversation, and otherwise "Waits on <id>"
@@ -30,8 +32,9 @@ import (
 //   - status: "Deferred", or the store's word for any other status.
 //   - staying: "Waits on <id>", naming each wait.
 //   - answers: the conversation's words. members and gate: nothing.
-//   - in-flight: "Pull request #<n>", with where it stands, or "In flight",
-//     with its assignee.
+//   - in-flight: "Pull request #<n>", with where it stands, "waiting on #<m>"
+//     naming each pull request that holds it while it reads waiting-on-pr, or
+//     "In flight", with its assignee.
 //   - scheduled: "Queued" when nothing holds it, and "Waits on <id>" naming
 //     each wait when one does.
 //   - not-scheduled: "Not scheduled", whatever stamps its row carries, so the
@@ -80,24 +83,29 @@ const (
 	AskQuestion      Ask = "Question"
 	AskConversation  Ask = "Conversation"
 	AskPullRequest   Ask = "Pull request"
+	AskHumanNeeded   Ask = "Human-needed"
 	AskAssignedToYou Ask = "Assigned to you"
 	AskRuling        Ask = "Ruling"
 )
 
 // NeedKind is the kind of need a row is, the kinds a Needs you view counts and
 // filters its needs by. It is the row's ask, in the ask's own words, except
-// that a conversation's kind says whether it waits for you or a sitting holds
-// it, and a question a sitting is talking over is in conversation too, since
-// your attention is already on it.
+// that a pull request's kind says whether it needs your review or your
+// attention, so the view groups its pull requests by their status, a
+// conversation's kind says whether it waits for you or a sitting holds it, and
+// a question a sitting is talking over is in conversation too, since your
+// attention is already on it.
 type NeedKind string
 
 const (
-	NeedKindPullRequest    NeedKind = "Pull request"
-	NeedKindQuestion       NeedKind = "Question"
-	NeedKindWaitsForYou    NeedKind = "Conversation waits for you"
-	NeedKindInConversation NeedKind = "In conversation"
-	NeedKindRuling         NeedKind = "Ruling"
-	NeedKindAssignedToYou  NeedKind = "Assigned to you"
+	NeedKindPullRequestReview    NeedKind = "Pull request needs review"
+	NeedKindPullRequestAttention NeedKind = "Pull request needs attention"
+	NeedKindQuestion             NeedKind = "Question"
+	NeedKindWaitsForYou          NeedKind = "Conversation waits for you"
+	NeedKindInConversation       NeedKind = "In conversation"
+	NeedKindRuling               NeedKind = "Ruling"
+	NeedKindHumanNeeded          NeedKind = "Human-needed"
+	NeedKindAssignedToYou        NeedKind = "Assigned to you"
 )
 
 // verdict is a row's words for its standing.
@@ -155,7 +163,13 @@ func (bt *built) askWords(id string, a standing.Answer) *askAnswer {
 		if p := ix.g.reading.PullRequest(id); p != nil {
 			st = string(p.State())
 		}
-		return &askAnswer{kind: AskPullRequest, words: st, need: NeedKindPullRequest}
+		need := NeedKindPullRequestReview
+		if st == string(prstatus.NeedsAttention) {
+			need = NeedKindPullRequestAttention
+		}
+		return &askAnswer{kind: AskPullRequest, words: st, need: need}
+	case standing.AskHumanNeeded:
+		return &askAnswer{kind: AskHumanNeeded, words: string(AskHumanNeeded), need: NeedKindHumanNeeded}
 	case standing.AskAssignedToYou:
 		return &askAnswer{kind: AskAssignedToYou, words: string(AskAssignedToYou), need: NeedKindAssignedToYou}
 	case standing.AskRuling:
@@ -219,7 +233,7 @@ func (bt *built) verdictOf(id string, a standing.Answer) verdict {
 		v.signal = conversationWords(b.Assignee)
 	case standing.RuleInFlight:
 		if p := bt.ix.g.reading.PullRequest(id); p != nil && b.PRNumber != "" {
-			v.signal, v.note = "Pull request #"+b.PRNumber, string(p.State())
+			v.signal, v.note = "Pull request #"+b.PRNumber, stateWords(pullRequestOf(b, p, bt.ix.beads))
 		} else {
 			v.signal, v.note = "In flight", b.Assignee
 		}
@@ -277,20 +291,49 @@ func joinIDs(refs []Ref) string {
 }
 
 // pullRequestOf is a bead's pull request in the pack's words, nil when it
-// records none.
-func pullRequestOf(b bead, p *standing.PR) *PullRequest {
+// records none: while it reads waiting-on-pr, with each open pull request that
+// holds it, by the number and the link its bead among beads records.
+func pullRequestOf(b bead, p *standing.PR, beads map[string]bead) *PullRequest {
 	n := b.PRNumber
 	if n == "" {
 		return nil
 	}
 	out := &PullRequest{Number: n, URL: b.PRURL}
 	if p != nil {
-		out.State = string(p.State())
+		st := p.State()
+		out.State = string(st)
 		for _, h := range p.Held() {
 			out.Held = append(out.Held, string(h))
 		}
+		if st == prstatus.WaitingOnPR {
+			for _, w := range p.WaitingOn() {
+				far := beads[w.ID]
+				out.WaitingOn = append(out.WaitingOn, PullRequestRef{ID: w.ID, Number: far.PRNumber, URL: far.PRURL})
+			}
+		}
 	}
 	return out
+}
+
+// stateWords is where a pull request stands in the board's words: "waiting on
+// #<m>" naming each pull request that holds it while it reads waiting-on-pr, by
+// its bead where its bead records no number, and its status otherwise.
+func stateWords(p *PullRequest) string {
+	switch {
+	case p == nil:
+		return ""
+	case len(p.WaitingOn) == 0:
+		return p.State
+	}
+	var names []string
+	for _, w := range p.WaitingOn {
+		if w.Number != "" {
+			names = append(names, "#"+w.Number)
+		} else {
+			names = append(names, w.ID)
+		}
+	}
+	return "waiting on " + strings.Join(names, ", ")
 }
 
 // reasonsOf is what holds a pull request, in the pack's words.

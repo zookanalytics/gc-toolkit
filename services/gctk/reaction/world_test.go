@@ -144,6 +144,26 @@ func newWorld(t *testing.T) *world {
 	return w
 }
 
+// rebind is the world's city importing the pack under binding: each agent the
+// roster lists carries binding in its qualified name where it carried
+// gc-toolkit.
+func (w *world) rebind(binding string) {
+	for i := range w.rt.Roster {
+		w.rt.Roster[i].QualifiedName = strings.Replace(w.rt.Roster[i].QualifiedName, "gc-toolkit.", binding+".", 1)
+	}
+}
+
+// countOf is how many of reads are what.
+func countOf(reads []string, what string) int {
+	n := 0
+	for _, r := range reads {
+		if r == what {
+			n++
+		}
+	}
+	return n
+}
+
 // configured is whether the city configures an agent at target, one its roster
 // lists.
 func (w *world) configured(target string) bool {
@@ -211,7 +231,7 @@ func (w *world) takeaway(req takeaway.Request) (string, error) {
 	}
 	w.released(req)
 	if req.Route != "" && !w.configured(req.Route) {
-		return "", fmt.Errorf("%s is released and the run beneath it has ended, but gc sling did not route it to %s (exit 1: %s), so it rests open, unassigned and routed to no pool. Route it once the cause is fixed: gc sling %s %s --no-formula --no-convoy",
+		return "", fmt.Errorf("%s is released and the run beneath it has ended, but gc sling did not send it to %s (exit 1: %s), so it rests open, unassigned and routed to no pool. Send it once the cause is fixed: gc sling %s %s",
 			req.Bead, req.Route, w.unconfigured(req.Route), req.Route, req.Bead)
 	}
 	return "takeaway set on " + req.Bead, nil
