@@ -654,8 +654,8 @@ have "…and its second, where the sitting sends the work, promises it, then sta
     'You send the work.** New work, the subject you sling, and another PR you send back through the `prs` skill are sent before the sign-off. Once the send is made, promise the work, and then stay.' "$TMP/stay-squeezed"
 have "…with the promise's command, which names the gate's type where the sitting types it" \
     '"$GCTK" gate create --type gctk:needs-review --await-id <work-bead-id> --blocks "$CONVERSATION"' "$STAY"
-have "…which a call that sends nothing needs, since it refuses with no open gate" \
-    'A call that sends nothing**, neither `--rework` nor `--accept`, while the conversation waits on no open gate. Its message gives the promise'"'"'s command.' "$TMP/stay-squeezed"
+have "…which a call that sends nothing needs, since it refuses with no open gate, each condition its own item" \
+    'A call with nothing to come back for.** The call refuses when both of these hold: - It sends nothing: neither `--rework` nor `--accept`. - The conversation waits on no open gate. Its message gives the promise'"'"'s command. Promise the work you sent with it, then run the call again.' "$TMP/stay-squeezed"
 have "…and the stay says a piece its call sends that it is not for brings no return of its own" \
     'For each piece the call sends that the stay does not come back for, it prints that the piece brings no return of its own. Say so in the hand-back.' "$TMP/stay-squeezed"
 lacks "…and no stay waits on a convoy" 'convoy' "$STAY" \

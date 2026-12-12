@@ -158,10 +158,15 @@ The sign-off with `--stay` writes in this order:
 
 It refuses these stays, each before any write:
 
-- **A call that sends nothing**, neither `--rework` nor `--accept`, while the
-  conversation waits on no open gate. Its message gives the promise's command.
-  When a gate you promised has closed since, it says that the work is back
-  instead: carry out the return (below) in place of the stay.
+- **A call with nothing to come back for.** The call refuses when both of these
+  hold:
+  - It sends nothing: neither `--rework` nor `--accept`.
+  - The conversation waits on no open gate.
+
+  Its message gives the promise's command. Promise the work you sent with it,
+  then run the call again. When a gate you promised has closed since, the
+  message says that the work is back instead. Then carry out the return
+  (below) in place of the stay.
 - **A stay whose piece is in another store** than the conversation's. End at
   the hand-off, and tell the operator why the sitting does not stay.
 - **A conversation this sitting does not hold**, such as one back in the
