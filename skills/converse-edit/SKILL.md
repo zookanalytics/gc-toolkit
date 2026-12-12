@@ -200,8 +200,9 @@ back into this sitting.
 ## File the change and hold it, before the first edit
 
 First read who holds the subject: its assignee, its route and a run in flight,
-which the prime showed (`converse-prep`) and `"$CONV/bead-context.sh" "$SUBJECT"` shows
-again. When a pool, a run or the refinery already holds it, tell the operator,
+which the prime showed (`converse-prep`) and
+`"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read "$SUBJECT"`
+shows again. When a pool, a run or the refinery already holds it, tell the operator,
 and their ruling decides whether that work stops (the `work` skill, stopping
 work already sent) before you file anything. That reading informs the operator
 and never picks the bead.
