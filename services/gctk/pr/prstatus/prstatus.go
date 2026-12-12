@@ -9,25 +9,30 @@
 // of it for itself, so the readers cannot disagree.
 //
 // Where the PR stands is the anchor's status: vocabulary — working, merging,
-// needs-review, needs-attention — which says whose move it is on an open PR.
-// A resolved PR has none: the label writer takes both label families off a PR
-// that merged or closed, where GitHub's own state takes over.
+// needs-review, waiting-on-pr, needs-attention — which says whose move comes
+// next on an open PR. A resolved PR has none: the label writer takes both label
+// families off a PR that merged or closed, where GitHub's own state takes over.
 //
 // What holds an open PR is what the city will not clear on its own: an open
 // human gate on the PR or behind a bead it waits on, review feedback the city has
-// not answered, or a bead a person owes the next move on, among the PR's
-// blockers or behind a bead it waits on, such as another PR waiting on a review
-// that the PR's rework waits for. [Holding] reads the gates and the beads a
-// person owes through the PR's `blocks` edges. [Held] names these as values of
-// the `held:` label family, and more than one can stand. [Reasons] names each
-// thing behind those values by its bead, each gate and each bead a person owes,
-// and [RenderReasons] adds the PR's own review threads by what they say. Each
-// names something a person has to act on, so the PR reads needs-attention while
-// any stands.
+// not answered, a bead a person owes the next move on, among the PR's blockers
+// or behind a bead it waits on, a hold set by hand, or a fault of the PR's own
+// that nothing of the city's moves, such as a required check that failed with
+// no work of the city's on it. [Holding] reads the gates and the beads a person
+// owes through the PR's `blocks` edges. [Reasons] and [RenderReasons] name each
+// thing that holds the PR, and the PR reads needs-attention exactly while one
+// stands, so needs-attention always names what it needs. [Held] names their
+// kinds as values of the `held:` label family, and more than one can stand.
+//
+// Another open pull request the PR waits on, on its own blockers or behind a bead
+// it waits on, is no reason: it holds the PR until it merges, whatever its own
+// state, so the PR reads waiting-on-pr, and what holds that pull request is its
+// own concern ([Holds.PRs]).
 //
 // The facts are state the city records: the anchor's holds
-// (merge_hold/rebase_hold), the open human gates and the beads a person owes the
-// next move on that its `blocks` edges reach, the anchor's landing state
+// (merge_hold/rebase_hold), the open human gates, the beads a person owes the
+// next move on and the open pull requests that its `blocks` edges reach, the
+// anchor's landing state
 // (merge_result), the review runs attached to it, and its in-flight set, any
 // live bead carrying anchor_bead. The rule reads none of GitHub's state itself:
 // the working -> needs-review flip rests on that live work, which closes as it
@@ -43,18 +48,16 @@
 // (services/helm/internal/rigboard) ask the evaluator over the read the one-PR
 // update saved on the PR's bead and the store as it stands
 // ([pr.FromStore]), so none of them reads GitHub, and a change in the city
-// shows at its next read. A PR whose saved read is absent, or is not of the PR
-// at the head the store holds, reads working until the PR watch's next pass
-// reads it, unless something only a person clears holds it, which reads
-// needs-attention.
+// shows at its next read. Until the PR watch's next pass reads a PR whose saved
+// read is absent, or is not of the PR at the head the store holds, the
+// evaluator's answer carries one condition, [pr.KindGitHubUnread], in place of
+// GitHub's, and [Render] decides where the PR stands.
 //
 // The evaluator reads GitHub's merge state, its draft flag and each required
 // check, so it tells a required check still running from a wedge, which GitHub
 // reports alike as BLOCKED. [Derive], [Held] and [Reasons] read the facts
 // alone: for a bead off the record, such as the one engage asks what holds or
-// one whose record a writer left half written, and for each merge anchor the
-// walk reaches ([Holding]), which it weighs by its row and the read the one-PR
-// update saved on it ([pr.AwaitsReview]), because the walk reads no GitHub.
+// one whose record a writer left half written.
 package prstatus
 
 import (
@@ -70,9 +73,9 @@ import (
 type State string
 
 const (
-	// Working: an unapproved PR the city is changing. Live work is anchored to
-	// it, or it is a draft the city marks ready once its review loop passes. No
-	// human input is needed.
+	// Working: a PR the city is changing, approved or not, as [Render] decides.
+	// Live work is anchored to it, or it is a draft the city marks ready once
+	// its review loop passes. No human input is needed.
 	Working State = "working"
 	// Merging: an approved PR with no known blocker. The city has it and
 	// believes its next state is merged: required checks may still be running,
@@ -83,8 +86,14 @@ const (
 	// it. The only thing left before it lands is a human's review verdict on its
 	// settled head.
 	NeedsReview State = "needs-review"
-	// NeedsAttention: a blocker stands that the city will not clear on its own:
-	// a merge or rebase hold, or anything [Held] names.
+	// WaitingOnPR: another open pull request holds the PR ([Facts.PRs]), and
+	// nothing else that a person has to act on does. It moves once that pull
+	// request merges, whatever that pull request's state, so the move is on
+	// that pull request and none is owed on this one.
+	WaitingOnPR State = "waiting-on-pr"
+	// NeedsAttention: something holds the PR that the city will not clear on its
+	// own and that a person acts on, other than a review: each of its [Reasons]
+	// or [RenderReasons], which name every one of them.
 	NeedsAttention State = "needs-attention"
 )
 
@@ -103,11 +112,14 @@ const (
 	// resolving it falls to a person: the review threads the evaluator finds
 	// waiting on the city's answer, by the rule [RenderReasons] states.
 	HeldReview Hold = "review"
-	// HeldBlocked: a live blocker holds the PR that no automated actor will
-	// clear: a bead a person owes the next move on that the PR waits on, on its
-	// own blockers or behind a bead it waits on ([Facts.Owed]). Live work that
-	// waits on such a bead is not the city changing the PR. A blocker the city
-	// is changing or landing is no hold.
+	// HeldBlocked: a blocker holds the PR that no automated actor will clear:
+	// a bead a person owes the next move on that the PR waits on, on its own
+	// blockers or behind a bead it waits on ([Facts.Owed]), a hold set by hand,
+	// or a fault of the PR's own that nothing of the city's moves, such as a
+	// required check that failed with no work of the city's on it, a merge state
+	// only a person moves, or a PR that is not open or not the one its record
+	// names. Live work that waits on such a bead is not the city changing the
+	// PR. A blocker the city is changing or landing is no hold.
 	HeldBlocked Hold = "blocked"
 )
 
@@ -130,12 +142,17 @@ type Facts struct {
 	Gates []person.Blocker
 	// Owed are the beads other than human gates that a person owes the next move
 	// on, on the anchor's own blockers or behind a bead it waits on, nearest
-	// first, as [Holding] reads them ([Holds.Owed]): a decision, a conversation
-	// that holds the PR's merge until it closes, or another merge anchor whose
-	// own state is a person's to move, such as a PR waiting on a review that a
-	// rework of this one waits for. No automated actor will move any of them, so
-	// each holds the PR.
+	// first, as [Holding] reads them ([Holds.Owed]): a decision, or a
+	// conversation that holds the PR's merge until it closes. No automated actor
+	// will move any of them, so each holds the PR.
 	Owed []person.Blocker
+	// PRs are the open pull requests the PR waits on, on the anchor's own
+	// blockers or behind a bead it waits on, such as the PR a rework builds on
+	// or the one that fixes a failure its target carries, nearest first, as
+	// [Holding] reads them ([Holds.PRs]). Each holds the PR until it merges,
+	// whatever its own state, so the PR reads waiting-on-pr while one does and
+	// nothing else a person acts on holds it.
+	PRs []person.Blocker
 	// Staying are the beads a person would owe that the PR waits on, on its own
 	// blockers or behind a bead it waits on, while each waits on work of its own
 	// first, as [Holding] reads them ([Holds.Staying]): a conversation whose
@@ -187,40 +204,29 @@ var InFlightStatuses = []string{"open", "in_progress", "blocked", "deferred", "h
 
 // Derive returns the state the anchor projects from the facts alone, which
 // hold no approval: only the evaluator's answer for a PR on the pending record
-// reads one ([Render]). Precedence: needs-attention > working > needs-review. A
-// blocker the city will not clear holds the PR whatever else stands. A bead
-// among [Facts.Staying] holds the merge until the work it waits on closes, so
-// the PR is working while one does. Live city work comes before the review
-// verdict it leads to, and the verdict is what remains when neither stands.
+// reads one ([Render]). Precedence: needs-attention > waiting-on-pr > working
+// > needs-review. The PR reads needs-attention exactly while one of its
+// [Reasons] stands, whatever else does. Another open pull request it waits on
+// comes next, since nothing moves the PR until that one merges. A bead among
+// [Facts.Staying] holds the merge until the work it waits on closes, so the PR
+// is working while one does. Live city work comes before the review verdict it
+// leads to, and the verdict is what remains when neither stands.
 func Derive(f Facts) State {
-	// needs-attention: a blocker the city will not clear on its own. A hold
-	// stands, or something [Reasons] names, each a thing a person has to act
-	// on.
-	if f.MergeHold != "" || f.RebaseHold != "" || len(Reasons(f)) > 0 {
+	switch {
+	case len(Reasons(f)) > 0:
 		return NeedsAttention
-	}
-
-	// working: a bead that waits on work of its own first holds the merge, so
-	// that work comes first, then the person's move on the bead.
-	if len(f.Staying) > 0 {
+	case len(f.PRs) > 0:
+		return WaitingOnPR
+	case len(f.Staying) > 0, f.InFlightCount > 0:
 		return Working
 	}
-
-	// working: the city is changing the PR.
-	if f.InFlightCount > 0 {
-		return Working
-	}
-
-	// needs-review: only a human's verdict on the settled head is left.
 	return NeedsReview
 }
 
 // Held returns what holds the PR, in the order gate, blocked, and nothing when
 // the PR is not held: the held: value of each of its [Reasons], once each. A
 // value stands only while its condition does, so the first derivation after
-// the condition clears leaves it out. The merge freeze and the rebase hold are
-// not among them: they read needs-attention in [Derive] with no held value of
-// their own.
+// the condition clears leaves it out.
 func Held(f Facts) []Hold { return holdsOf(Reasons(f)) }
 
 // OwnAttention reports whether the PR reads needs-attention for a reason of its
@@ -248,11 +254,12 @@ func holdsOf(reasons []Reason) []Hold {
 // Reason is one thing that holds an open PR: the held: value it stands for, and
 // what it is. A human gate or a bead a person owes the next move on is a bead,
 // which ID names and Title quotes, and engaging that bead is how a person acts
-// on it. Review threads are the PR's own, so ID is empty and Title says what
-// holds the PR. Held is empty for the machine's own fault, which no held: label
-// names: a review run that ended without a result at the PR's head, or a gate a
-// review run's failure filed ([IsMachineGate]). It reads needs-attention, as
-// the city's machinery failing rather than a person's hold or a ruling owed.
+// on it. A hold set by hand, review threads and a fault of the PR's own are the
+// PR's, so ID is empty and Title says what holds the PR. Held is empty for the
+// machine's own fault, which no held: label names: a review run that ended
+// without a result at the PR's head, or a gate a review run's failure filed
+// ([IsMachineGate]). It reads needs-attention, as the city's machinery failing
+// rather than a person's hold or a ruling owed.
 type Reason struct {
 	Held  Hold   `json:"held"`
 	ID    string `json:"id"`
@@ -270,8 +277,9 @@ func gateReason(g person.Blocker) Reason {
 
 // Reasons returns each thing that holds the PR, in the order of the held:
 // values they stand for: each open human gate, nearest first, then each bead a
-// person owes the next move on, nearest first. Nothing holds a PR whose list is
-// empty.
+// person owes the next move on, nearest first, then each hold set by hand.
+// Nothing holds a PR whose list is empty, and [Derive] reads needs-attention
+// exactly while it is not.
 func Reasons(f Facts) []Reason {
 	var out []Reason
 	for _, g := range f.Gates {
@@ -280,7 +288,19 @@ func Reasons(f Facts) []Reason {
 	for _, b := range f.Owed {
 		out = append(out, Reason{Held: HeldBlocked, ID: b.ID, Title: b.Title})
 	}
+	for _, h := range []struct{ name, value string }{{"merge hold", f.MergeHold}, {"rebase hold", f.RebaseHold}} {
+		if h.value != "" {
+			out = append(out, handHold(h.name, h.value))
+		}
+	}
 	return out
+}
+
+// handHold is the reason a hold set by hand holds the PR: name says which, and
+// value is what the bead holds, in the words the pr evaluator's hold condition
+// uses, so the PR reads alike on and off the pending record.
+func handHold(name, value string) Reason {
+	return Reason{Held: HeldBlocked, Title: fmt.Sprintf("a %s is set on the bead (%s)", name, value)}
 }
 
 // threadsAwaiting says how many review threads wait on the city's answer.

@@ -182,13 +182,24 @@ type Reason struct {
 }
 
 // PullRequest is a bead's pull request in the pack's words: its number and
-// link, where it stands (working, merging, needs-review, needs-attention), and
-// what holds it.
+// link, where it stands (working, merging, needs-review, waiting-on-pr,
+// needs-attention), what holds it, and, while it reads waiting-on-pr, each open
+// pull request that holds it, nearest first, which the board names as what it
+// waits on.
 type PullRequest struct {
-	Number string   `json:"number"`
-	URL    string   `json:"url,omitempty"`
-	State  string   `json:"state,omitempty"`
-	Held   []string `json:"held,omitempty"`
+	Number    string           `json:"number"`
+	URL       string           `json:"url,omitempty"`
+	State     string           `json:"state,omitempty"`
+	Held      []string         `json:"held,omitempty"`
+	WaitingOn []PullRequestRef `json:"waiting_on,omitempty"`
+}
+
+// PullRequestRef names an open pull request another waits on: the bead that
+// owns it, and its number and link where that bead records them.
+type PullRequestRef struct {
+	ID     string `json:"id"`
+	Number string `json:"number,omitempty"`
+	URL    string `json:"url,omitempty"`
 }
 
 // Counts are what a container holds. Needs counts each need that holds or

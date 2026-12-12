@@ -410,9 +410,7 @@ no warrant.
   `services/gctk/internal/cli/prstatus.go` calls for `gctk pr status`, and
   `PRAnswers` in `services/gctk/listing/pr.go` calls from `Read` in
   `services/gctk/standing/standing.go`, which the rig board's read and
-  `gctk bead stands` ask, `AwaitsReview` there, which prstatus's walk asks of
-  each merge anchor it reaches (`awaitsPerson` in
-  `services/gctk/pr/prstatus/gates.go`), the landing order, which finds
+  `gctk bead stands` ask, the landing order, which finds
   and does its work from it and the store (`plan`, `seenPR` and
   `decideAtHead` in `services/gctk/pr/landing.go`, through `Reconcile` for
   `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
@@ -485,9 +483,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5,
+- **Verified.** 2026-12-04, at `gastownhall/gascity` main 7d17f8fcd860,
   `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  3b9e9716641a.
+  c9d5848a9f84.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR

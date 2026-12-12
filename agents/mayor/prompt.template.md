@@ -71,8 +71,10 @@ exit says whether it landed, so read nothing back.
 - **Work a ruling or placement already authorized, which nothing sends:**
   dispatch it through the `work` skill's writer, on the route it names.
 - **A matter an agent owns:** put what you found on its record,
-  `gc bd --rig <rig> update <bead> --append-notes "<what, and why>"`, and tell
-  the owner: reply to an agent that sent a message,
+  `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note <bead> "<what, and why>"`,
+  with `--notify` before `<bead>` when it changes what the work on the bead
+  should do (the `records` skill), and tell the owner: reply to an agent that
+  sent a message,
   `gc mail reply <id> -m "<what to do>" --notify`. Nudge a running one,
   `gc session nudge <agent> "<msg>"`. Write to the mechanik only about work it
   is doing now.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # lifecycle.sh — the plain write of a bead's merge_result.
 #   lifecycle.sh transition <bead-id> --to <value> [--expect <value>] [--set k=v]...
-#     [--set-dated k=<value>@<oid>]... [--unset k]... [--assignee <a>]
+#     [--unset k]... [--assignee <a>]
 #     [--route <rig>/<agent>] [--takeaway <text>] [--close]
 #     [--append-notes <t>] [--json]
 # transition: ONE atomic `gc bd update` carrying every field, whose exit is the
@@ -10,11 +10,6 @@
 # (doctor/check-closed-implies-landed, doctor/check-state-space).
 # --expect is a compare-and-swap on the merge_result the bead carries, with
 # unanchored for none.
-# --set-dated writes a key in the dated shape <value>@<oid>@<since>, appending
-# the third component under compare-and-preserve: the existing instant survives
-# while value and oid both hold, and a change to either stamps a fresh one. The
-# reconcile cadence re-derives the same verdict at the same head every few
-# minutes, so a naive clock would restart a three-day wait on every pass.
 # --to merged is a landing. The same write clears rejection_reason and
 # blocked_reason, and records the work the landing shipped: gc.work_outcome=
 # shipped, gc.work_commit (the merged_sha) and gc.work_branch (merged_target),

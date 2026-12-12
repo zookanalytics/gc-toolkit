@@ -105,8 +105,10 @@ func has(args []string, flag string) bool {
 
 // The bead's assignee says who works it now: the writes that end the
 // refinery's work on it assign it to nobody, the writes that hand it to the
-// refinery assign the refinery, and a requeue or a revalidation that keeps the
-// marker leaves the assignee as it is.
+// refinery assign the refinery, and a requeue or a revalidation that names no
+// one leaves the assignee as it is. A requeue and a revalidation keep the
+// marker either way, since only the landing order's hand-over clears it
+// (Settle).
 func TestTheRecordsWritesAssignTheBeadToWhoWorksItNow(t *testing.T) {
 	const refinery = "rig/refinery"
 	p := record.Publication{URL: "https://github.com/acme/widgets/pull/7", Repo: "acme/widgets", Number: 7, Head: head, Target: "main"}
@@ -133,11 +135,11 @@ func TestTheRecordsWritesAssignTheBeadToWhoWorksItNow(t *testing.T) {
 		kept := writes(t, c.keep)
 		for _, a := range kept {
 			if strings.HasPrefix(a, "--assignee") || a == "pr_reconcile_pending" {
-				t.Fatalf("a %s that keeps the marker writes %q", name, kept)
+				t.Fatalf("a %s that names no one writes %q", name, kept)
 			}
 		}
-		if handed := writes(t, c.hand); !has(handed, "pr_reconcile_pending") {
-			t.Fatalf("a %s that hands the bead over keeps the marker: %q", name, handed)
+		if handed := writes(t, c.hand); has(handed, "pr_reconcile_pending") {
+			t.Fatalf("a %s that assigns the refinery clears the marker: %q", name, handed)
 		}
 	}
 }
