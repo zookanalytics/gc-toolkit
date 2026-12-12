@@ -88,6 +88,9 @@ func (s StandIn) Read(ctx context.Context, d Draft) (Report, error) {
 	}
 	ask := ""
 	if len(d.Turns) == 0 {
+		if s.OpeningAsk == nil {
+			return Report{}, errors.New("the operator typed no turn, and nothing reads the request that opened the conversation")
+		}
 		if ask, err = s.OpeningAsk(ctx); err != nil {
 			return Report{}, fmt.Errorf("the request that opened the conversation did not read: %w", err)
 		}
