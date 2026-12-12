@@ -382,22 +382,7 @@ the case's facts through the old text and the new, three runs a cell and more
 in both arms on the cell the call leans on, reporting them all, on a prompt
 holding the whole section the entry joins. Use the provider of the agent who
 will read it: `claude -p` for a polecat, `codex exec` for a reviewer, since
-the review pool runs on codex. A Claude session can run under an account
-profile's home, which holds no Codex login. Run codex on the login the review
-pool's sessions use, in the home directory of your user account, without the
-shared background server, and keep the probe's session files out of it. A
-probe must change nothing, and either provider loads the account's connectors
-and runs the hooks its settings name unless the call turns them off. So run
-Claude with no tools, no MCP servers and no hooks, and codex in a read-only
-sandbox with its apps and hooks off:
-
-```bash
-claude -p --tools "" --strict-mcp-config \
-  --settings '{"disableAllHooks":true}' -- "<prompt>"
-CODEX_HOME="$(perl -e 'print((getpwuid($<))[7])')/.codex" \
-  codex --no-daemon exec --ephemeral --skip-git-repo-check -s read-only \
-  --disable apps --disable hooks "<prompt>" </dev/null
-```
+the review pool runs on codex.
 
 *Worked example.* A candidate of the form "choose the right X for the
 situation" states the outcome (the right X) but leaves the choosing — the
