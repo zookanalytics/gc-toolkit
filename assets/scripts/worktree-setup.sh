@@ -40,6 +40,7 @@ GC_WRITES='.beads/redirect
 .beads/formulas/
 /worktrees/
 .claude/settings.json
+.claude/hooks/converse-compact.md
 .claude/hooks/cycle-recycle.sh
 .claude/hooks/patrol-continue.sh
 .claude/hooks/work-context.sh

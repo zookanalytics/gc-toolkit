@@ -94,16 +94,22 @@ nudge = "Run the entry, converse-entry.sh, before anything else, and act on its 
 # ladder kills and restarts a session after no terminal output, and an operator
 # reading a held thread produces none.
 idle_timeout = "0"
+# Gas City's context advisory (ContextAdvisory in its config reference) asks a
+# session whose context fills to reset itself. A reset would restart a sitting
+# under the operator's tab and lose what its record does not hold yet, so the
+# advisory is off, and a sitting whose context fills is compacted and goes on
+# (docs/human-engagement.md, "The sitting").
+context_advisory = { enabled = false }
 # How a sitting ends. Its conversation is done only when the agent's sign-off
 # or the operator's bare `gc-helm dismiss` (it infers the conversation) closes
 # it, and each then runs `gc runtime drain-ack`, whose flag marks the tab done
 # (session_live above). The v2 reconciler holds that stop while a client is
 # attached, so the pane stays live while the operator watches, and stops the
 # agent within about five minutes of the detach. The record then reads drained,
-# and the core reaper closes it a day later. A sitting cut short while it holds
-# its conversation keeps running until the operator re-attaches or dismisses,
-# and a low-context sitting hands its conversation back to the operator's queue
-# and drains.
+# and the core reaper closes it a day later. A sitting the operator walks away
+# from before any sign-off keeps running, holding its conversation, until they
+# re-attach or dismiss it, and one the operator asks to end before they rule
+# hands its conversation back to their queue and drains.
 # A sitting that holds no open conversation, such as one whose conversation was
 # closed by hand, is stopped by this idle sleep. v2 sleeps a session that holds
 # no claimed or assigned work and has no client attached once this long has
