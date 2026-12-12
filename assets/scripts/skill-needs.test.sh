@@ -562,8 +562,8 @@ have "the prs skill gives the PR post calls the return uses" 'pr-post.sh" reply 
 tr -s '[:space:]' ' ' <"$PROMPT" >"$TMP/prompt-stay"
 have "the prompt says a stay comes back for one piece of work, before the operator's next decision, to discuss the result whatever it finds" \
     'A stay comes back for one piece of work, before the operator'"'"'s next decision about it, and always to discuss the result with them, whatever it finds.' "$TMP/prompt-stay"
-have "…says which piece and when it would come back, in the operator's terms" \
-    'Say which piece it is for, and when it would come back, in the operator'"'"'s terms: once the city has finished with that work'"'"'s PR and only their part is left, which is after its review and its required checks have passed, or once the work closes.' "$TMP/prompt-stay"
+have "…says which piece and when it would come back, in the operator's terms, from the skills' table" \
+    'Say which piece it is for, and when it would come back, in the operator'"'"'s terms, as the table of when a stay comes back gives (`converse-hold`, `converse-settle`).' "$TMP/prompt-stay"
 have "…says trouble on the work does not bring the sitting back" \
     'Trouble on the work, such as a failed check or a question filed on it, does not bring the sitting back' "$TMP/prompt-stay"
 have "…and that other work the ruling sends brings no return of its own" \
@@ -582,15 +582,17 @@ have "…and says a sitting that ends promises nothing it cannot keep" \
     'makes no promise of its own to confirm, check, watch or follow up' "$TMP/prompt-stay"
 for f in "$HOLD" "$SETTLE" "$STAY"; do
     skill=$(basename "$(dirname "$f")")
-    have "$skill: a stay for new work with its own PR comes back once the city has finished with that PR" \
-        '| New work that opens its own PR | Once the city has finished with that PR and only the operator'"'"'s part is left, which is after its review and its required checks have passed, or once the work closes. |' "$f"
+    have "$skill: a stay for new work with its own PR comes back once the city has finished with that PR, or at the work's close if that comes first" \
+        '| New work that opens its own PR | Once the city has finished with that PR. Work that closes first brings the sitting back at its close. |' "$f"
     have "$skill: …one for a rework of the PR under discussion once the city has finished with that PR again" \
-        '| A rework of the PR under discussion | Once the rework is done and the city has finished with the PR again. |' "$f"
-    have "$skill: …one for the conversation's own subject once the city has finished with its PR, or it closes" \
-        '| The conversation'"'"'s own subject | Once the city has finished with the subject'"'"'s PR, or once the subject closes. |' "$f"
+        '| A rework of the PR under discussion | Once the city has finished with the PR again. |' "$f"
+    have "$skill: …one for the conversation's own subject once the city has finished with its PR, or at its close if that comes first" \
+        '| The conversation'"'"'s own subject | Once the city has finished with the subject'"'"'s PR. A subject that closes first brings the sitting back at its close. |' "$f"
     have "$skill: …and one for work with no PR of its own once that work closes" \
         '| Work that opens no PR of its own | Once the work closes. |' "$f"
     tr -s '[:space:]' ' ' <"$f" >"$TMP/$skill-stay-table"
+    have "$skill: …where the city has finished with a PR once its review and its required checks have passed, each its own item" \
+        'The city has finished with a PR, leaving only the operator'"'"'s part, when both of these hold: - Its review has passed. - Its required checks have passed.' "$TMP/$skill-stay-table"
     have "$skill: …with the rule of the city's own store, where a stay comes back once its work closes" \
         'In the city'"'"'s own store a stay comes back only once its work closes' "$TMP/$skill-stay-table"
     have "$skill: …which for new work that opens its own PR is after the merge, so it recommends ending there" \

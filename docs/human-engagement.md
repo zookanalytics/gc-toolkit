@@ -1517,9 +1517,9 @@ In a rig's store, a stay comes back as this table gives:
 
 | The stay is for | It comes back |
 |---|---|
-| New work that opens its own PR | Once the city has finished with that PR and only the operator's part is left, which is after its review and its required checks have passed, or once the work closes. |
-| A rework of the PR under discussion | Once the rework is done and the city has finished with the PR again. |
-| The conversation's own subject | Once the city has finished with the subject's PR, or once the subject closes. |
+| New work that opens its own PR | Once the city has finished with that PR. Work that closes first brings the sitting back at its close. |
+| A rework of the PR under discussion | Once the city has finished with the PR again. |
+| The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
 | Work that opens no PR of its own | Once the work closes. |
 
 The city has finished with a PR once the landing order has marked it ready,

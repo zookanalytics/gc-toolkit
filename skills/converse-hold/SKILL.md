@@ -170,13 +170,17 @@ that the sitting end at its hand-off or stay for the work's return, and why
 (the prompt's End or stay). It names the one piece of work a stay would be
 for, and says when the stay would come back, in the operator's terms, that it
 comes back to discuss the result whatever it finds, and that other work the
-ruling sends brings no return of its own:
+ruling sends brings no return of its own. The city has finished with a PR,
+leaving only the operator's part, when both of these hold:
+
+- Its review has passed.
+- Its required checks have passed.
 
 | The stay is for | It comes back |
 |---|---|
-| New work that opens its own PR | Once the city has finished with that PR and only the operator's part is left, which is after its review and its required checks have passed, or once the work closes. |
-| A rework of the PR under discussion | Once the rework is done and the city has finished with the PR again. |
-| The conversation's own subject | Once the city has finished with the subject's PR, or once the subject closes. |
+| New work that opens its own PR | Once the city has finished with that PR. Work that closes first brings the sitting back at its close. |
+| A rework of the PR under discussion | Once the city has finished with the PR again. |
+| The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
 | Work that opens no PR of its own | Once the work closes. |
 
 In the city's own store a stay comes back only once its work closes. For new
