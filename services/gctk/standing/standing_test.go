@@ -330,7 +330,7 @@ func TestAPullRequestAnotherHoldsWaitsOnIt(t *testing.T) {
 		return b
 	}
 	review := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}}}
-	changing := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindInFlight, ID: "tk-rw"}}}
+	changing := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-rw"}}}
 	held := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-3"}}}
 	for _, c := range []struct {
 		name    string

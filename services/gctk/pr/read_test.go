@@ -5,6 +5,7 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
@@ -74,9 +75,11 @@ func TestASavedReadIsCurrentOnlyAtTheHeadTheStoreHolds(t *testing.T) {
 	t.Run("the store's conditions stand beside it", func(t *testing.T) {
 		w := ready()
 		w.md["merge_hold"] = "true"
-		w.others = append(w.others, fake.Bead{ID: "tk-child", Title: "rework", Status: "open",
-			Metadata: map[string]string{"anchor_bead": bead}})
-		unread(t, w.fromStore(t, w.md), pr.KindHold, pr.KindInFlight)
+		w.others = append(w.others, fake.Bead{ID: "tk-fix", Title: "fix the review's point", Status: "open"})
+		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "open"}}
+		w.store.List(bead, "tk-fix")
+		w.store.Mark(bead)
+		unread(t, w.fromStore(t, w.md), pr.KindHold, pr.KindWait)
 	})
 }
 
