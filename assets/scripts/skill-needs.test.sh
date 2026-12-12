@@ -675,8 +675,8 @@ have "the return records what the operator owes first" \
     'Record what the operator owes, first**, as `converse-hold` gives (Record the hold).' "$TMP/stay-squeezed"
 have "…reads the PR at the head the entry's returned line names and at the head it has now" \
     'Read the work'"'"'s PR at the head the entry'"'"'s `returned` line names and at the head it has now' "$TMP/stay-squeezed"
-have "…and reports on a newer head only once its review and required checks have passed" \
-    'Report on the head the PR has now only once its status shows that head'"'"'s review and required checks have passed' "$TMP/stay-squeezed"
+have "…and reports on a newer head only once the city has finished with the PR at that head" \
+    'Report on the head the PR has now only once its status shows that the city has finished with the PR at that head (When a stay comes back, above).' "$TMP/stay-squeezed"
 have "…and a return for work that closed checks it except when the PR merged at a head already discussed, in a step of its own" \
     '2. Check it against what was agreed, as above. Skip this check when the PR merged at a head you already discussed. 3. Wait for the operator, as on any return.' "$TMP/stay-squeezed"
 have "…checks the result against each agreed item" 'Check it against what was agreed, item by item.' "$TMP/stay-squeezed"

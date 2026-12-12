@@ -25,10 +25,15 @@ both of these hold:
 | The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
 | Work that opens no PR of its own | Once the work closes. |
 
-Trouble on the work does not bring the sitting back: a required check that
-failed, a review that ran out of attempts, a question filed on the work, or its
-PR closed unmerged. Each reaches the operator as it would with no stay, and the
-stay waits on until the city has finished with the PR. Other work the ruling
+Trouble on the work does not bring the sitting back. Each of these is trouble:
+
+- a required check that failed;
+- a review that ran out of attempts;
+- a question filed on the work;
+- its PR closed unmerged.
+
+Each reaches the operator as it would with no stay, and the stay waits on until
+the city has finished with the PR. Other work the ruling
 sends brings no return of its own, and lands as any work does. Work on a PR the
 conversation already holds waits for the sitting's next return.
 
@@ -106,8 +111,8 @@ write that did not land: run it again. Exit 2 writes nothing and says why:
   nothing. End at the hand-off.
 - **The work cannot move until something the conversation holds has landed.**
   Tell the operator, and carry out the way on they choose:
-  - They settle what the conversation holds, which lifts its hold
-    (`converse-hold`). The work can then move, so promise it again.
+  - They settle what the conversation holds. Lift its hold (`converse-hold`),
+    then promise the work again.
   - The sitting ends at the hand-off.
 - **The conversation is not held under this sitting's alias.** Run it from the
   sitting that holds the conversation.
@@ -348,8 +353,9 @@ Start where the return stands:
    PR's status, read as `converse-hold` reads an open PR's (Post the framing),
    the work's bead as its anchor. When the two heads differ, read what changed
    between them. Report on the head the PR has now only once its status shows
-   that head's review and required checks have passed. When the work has
-   closed, `gc bd show <work-bead-id>` gives how it closed and its PR.
+   that the city has finished with the PR at that head (When a stay comes
+   back, above). When the work has closed, `gc bd show <work-bead-id>` gives
+   how it closed and its PR.
 3. **Check it against what was agreed, item by item.** The items are the ones
    written in the work's brief or in the send-back's order, with your thread
    and `AGREED` beside them. The subject's notes and the resolve reasons of the
@@ -381,7 +387,7 @@ When the entry's `returned` line says the work closed:
 
 Then carry out what the operator rules:
 
-- **They settle it, and the sitting ends.** Sign off with the stay's call less
+- **They settle it. The sitting ends.** Sign off with the stay's call less
   `--stay` and less any `--rework`, whose ask has closed, and with `--no-wait`
   in place of its waits and brief. When the work has a PR, add `--no-rework`.
   Leave out the `--pr-anchor` that named the PR the rework went to: the
@@ -393,7 +399,7 @@ Then carry out what the operator rules:
   stay's `staying —` headline, which would otherwise stay on the subject. This
   sign-off answers nothing the stay already answered, leaves the subject's
   closer as the stay armed it, and releases the PR's hold with the close.
-- **They settle it, and the sitting stays for another piece.** Lift the hold
+- **They settle it. The sitting stays for another piece.** Lift the hold
   on the PR they settled (`converse-hold`), then promise the next piece and
   stay (Stay, above). Nothing promises the settled work again, and nothing
   waits for it to land.
