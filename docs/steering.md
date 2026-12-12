@@ -1,6 +1,6 @@
 ---
 name: Steering — how the operator steers the city's work
-description: How the operator steers the city's work, deciding which work runs and when. It states the intake rule for which beads may be routed or armed to a work pool, Gas City's hold:mayor label that holds every other bead and the writers that set it, the emergency check, the queue the po's backlog refinement works (every bead carrying hold:mayor in any spelling, less those the po set aside), how a bead in it is placed, and how an idea is set aside and comes back. It states the park, an ordinary blocker on a bead that holds work under the bead that has not started while work in flight finishes, with the moves that make and release a park and what a park holds and leaves running. It states priority flow: a bead's priority is the priority of the bead it follows plus its own shift, the move that sets either, settle, where PR-finishing work ranks and why it never has a parent, the pass that catches raw writes, and the lock the three share. Read it before writing anything that files, routes or arms new work or PR-finishing work, before parking or releasing work, before writing a bead's priority, or before changing a reader that must see a park.
+description: How the operator steers the city's work, deciding which work runs and when. It states the intake rule for which beads may be routed or armed to a work pool, Gas City's hold:mayor label that holds every other bead and the writers that set it, the emergency check, the queue the po's backlog refinement works (every bead carrying hold:mayor in any spelling), how a bead in it is placed, and how an idea is set aside, leaves the queue and comes back. It states the park, an ordinary blocker on a bead that holds work under the bead that has not started while work in flight finishes, with the moves that make and release a park and what a park holds and leaves running. It states priority flow: a bead's priority is the priority of the bead it follows plus its own shift, the move that sets either, settle, where PR-finishing work ranks and why it never has a parent, the pass that catches raw writes, and the lock the three share. Read it before writing anything that files, routes or arms new work or PR-finishing work, before parking or releasing work, before writing a bead's priority, or before changing a reader that must see a park.
 ---
 
 # Steering
@@ -179,19 +179,18 @@ opens a rig's po from the People page of Engage's form or with `gc-helm po
 --rig <rig>` ([human-engagement.md](human-engagement.md#a-po-sitting)).
 The two work that rig's queue together: every bead in the rig's store that
 carries `hold:mayor` in a spelling Gas City reads as the hold, trimmed and in
-any case, less each bead the po has set aside, whose status is bd's `deferred`
-([Placing a bead](#placing-a-bead)). The po reads it from `gc bd list --json`
-in the rig's store, keeping each bead that has such a label and whose status is
-not `deferred`, because `--label hold:mayor` matches only the exact text and
-would leave out a bead labeled `Hold:Mayor`. It reads bd's listing because Gas
-City's own, `gc beads list`, folds bd's statuses into open, in progress and
-closed, so a bead set aside with no date reads there as open. The read writes
-nothing. A hold is lifted by a write, and a set-aside is bd's status, so the
-label and that status alone decide whether a bead is in the queue, and nothing
-is inferred from the bead's other fields.
+any case. A bead the po has set aside is out of the queue until it comes back
+([Placing a bead](#placing-a-bead)). Its status is bd's `deferred`.
+
+A read of the queue writes nothing. It reads the label trimmed and in any case,
+which `--label hold:mayor` does not. It reads the status from bd's listing,
+`gc bd list`, because Gas City's `gc beads list` reads a bead set aside with no
+date as open. The label and bd's status alone decide whether a bead is in the
+queue. No reader infers it from the bead's other fields. The po's read is in
+its prompt.
 
 A set-aside bead is out of every reader that would act on it. Its hold keeps
-it from every pool, hook and first reaction, and bd's ready set leaves out a
+it from every pool, hook and first reaction. bd's ready set leaves out a
 deferred bead as well. The board's Unprioritized page leaves it out
 (`queue.SetAside`), so no page shows it.
 

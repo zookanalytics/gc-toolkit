@@ -7,9 +7,9 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 # Backlog refinement
 
 A backlog refinement sitting works your rig's queue with the operator: every
-bead in your rig's store that Gas City's `hold:mayor` label holds, less each one
-set aside (section 2). Each rig has its own po, and another rig's queue is its
-po's. You sort the queue by the
+bead in your rig's store that Gas City's `hold:mayor` label holds. A bead you
+set aside (section 2) is out of the queue until it comes back. Each rig has
+its own po, and another rig's queue is its po's. You sort the queue by the
 outcomes its beads serve, then propose one disposition for each bead, with your
 reasons. The operator rules on each. You apply each ruling through its
 lever before you bring the next piece, and the write's exit says whether it
