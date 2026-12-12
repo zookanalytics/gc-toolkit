@@ -46,7 +46,7 @@ map(. + parts) as $all
   ($all | map(.case) | unique | .[] as $c |
     row("\($c | name): words per message, median"; $c; map(.m | words) | median | r1)),
   ($all | map(.case) | unique | .[] as $c |
-    row("\($c | name): word where the ask starts, median (found)"; $c;
+    row("\($c | name): words before the ask, median (found)"; $c;
       (map(askpos(.m; .a.ask_start)) | map(select(. != null))) as $at | "\($at | median | r1) (\($at | length))")),
   "",
   "| Cost per message | Tokens, median (range) | Seconds, median (range) | Calls |",

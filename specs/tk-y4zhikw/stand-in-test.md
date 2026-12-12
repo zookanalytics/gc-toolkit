@@ -37,10 +37,10 @@ after the read and one revision. Every read came back.
 | part-3 label: words per message, median | 530 | 562 | 590 | 630 |
 | recap: words per message, median | 473 | 515.5 | 653.5 | 672.5 |
 | terms: words per message, median | 425.5 | 462.5 | 533 | 582.5 |
-| label: word where the ask starts, median (found) | 398 (6) | 402 (6) | 477.5 (6) | 472.5 (6) |
-| part-3 label: word where the ask starts, median (found) | 514.5 (6) | 544.5 (6) | 568 (6) | 614 (6) |
-| recap: word where the ask starts, median (found) | 362.5 (6) | 429 (6) | 551.5 (6) | 558 (6) |
-| terms: word where the ask starts, median (found) | 349 (6) | 388.5 (6) | 426 (6) | 454.5 (6) |
+| label: words before the ask, median (found) | 398 (6) | 402 (6) | 477.5 (6) | 472.5 (6) |
+| part-3 label: words before the ask, median (found) | 514.5 (6) | 544.5 (6) | 568 (6) | 614 (6) |
+| recap: words before the ask, median (found) | 362.5 (6) | 429 (6) | 551.5 (6) | 558 (6) |
+| terms: words before the ask, median (found) | 349 (6) | 388.5 (6) | 426 (6) | 454.5 (6) |
 
 | Cost per message | Tokens, median (range) | Seconds, median (range) | Calls |
 |---|---|---|---|
