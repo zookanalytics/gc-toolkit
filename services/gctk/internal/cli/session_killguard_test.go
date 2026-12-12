@@ -58,6 +58,8 @@ func TestKillGuardRefusesAPatternKill(t *testing.T) {
 		"evals nested past the depth bound": {
 			shellCall(t, "Bash", "eval eval eval eval eval killall x"), "killall"},
 		"a path built as the call runs": {shellCall(t, "Bash", `"$BIN/pkill" -f x`), "pkill"},
+		"a default value that gives a -c script": {
+			shellCall(t, "Bash", `bash -c "${RUN:-killall x}"`), "killall"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, errText, code := runKillGuard(t, c.payload)

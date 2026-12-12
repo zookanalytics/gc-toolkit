@@ -115,8 +115,8 @@ func runs(words []*syntax.Word, depth int) string {
 	case patternKillers[name]:
 		return name
 	case scriptRunners[name]:
-		for _, w := range words[1:] {
-			if killer := scriptKills(scriptText(w), depth+1); killer != "" {
+		for i := 1; i < len(words); i++ {
+			if killer := givenScriptKills(words[i:i+1], depth); killer != "" {
 				return killer
 			}
 		}
@@ -130,13 +130,33 @@ func runs(words []*syntax.Word, depth int) string {
 				args = args[1:]
 			}
 		}
-		parts := make([]string, 0, len(args))
-		for _, w := range args {
-			parts = append(parts, scriptText(w))
-		}
-		return scriptKills(strings.Join(parts, " "), depth+1)
+		return givenScriptKills(args, depth)
 	}
 	return ""
+}
+
+// givenScriptKills names the pattern killer in the script words give a shell,
+// trap or eval, joined by spaces as eval joins them. An expansion in them puts
+// its value into the script as the call runs, and that value can hold any
+// script, so the guard cannot read it. The expansion stands in the script as
+// one opaque word, and its own text, such as a default value or a command
+// substitution, is held to the killers it names.
+func givenScriptKills(words []*syntax.Word, depth int) string {
+	var hidden bytes.Buffer
+	printer := syntax.NewPrinter()
+	parts := make([]string, 0, len(words))
+	for _, w := range words {
+		s, _ := wordText(w, func(p syntax.WordPart) string {
+			_ = printer.Print(&hidden, p)
+			hidden.WriteByte('\n')
+			return opaqueWord
+		})
+		parts = append(parts, s)
+	}
+	if killer := scriptKills(strings.Join(parts, " "), depth+1); killer != "" {
+		return killer
+	}
+	return namedKiller(hidden.String())
 }
 
 // commandName is the base name of the command words names, when its first
@@ -178,7 +198,7 @@ func envSplitKills(words []*syntax.Word, depth int) string {
 // takes. The string is the rest of the option's own word, or else the next
 // word.
 func splitString(words []*syntax.Word, i int) (string, int, bool) {
-	opt := scriptText(words[i])
+	opt := envText(words[i])
 	switch {
 	case strings.HasPrefix(opt, "--"):
 		name, value, attached := strings.Cut(opt[2:], "=")
@@ -196,7 +216,7 @@ func splitString(words []*syntax.Word, i int) (string, int, bool) {
 		return "", 0, false
 	}
 	if i+1 < len(words) {
-		return scriptText(words[i+1]), i + 2, true
+		return envText(words[i+1]), i + 2, true
 	}
 	return "", 0, false
 }
@@ -276,11 +296,11 @@ scan:
 	return words
 }
 
-// scriptText is the script a word gives a shell or eval: its text, with each
-// expansion standing as one opaque word, since its value is known only as the
-// call runs.
-func scriptText(w *syntax.Word) string {
-	s, _ := wordText(w, opaqueWord)
+// envText is the text a word gives env, read for the string its -S option
+// splits: the word's text, with each expansion standing as one opaque word,
+// since its value is known only as the call runs.
+func envText(w *syntax.Word) string {
+	s, _ := wordText(w, func(syntax.WordPart) string { return opaqueWord })
 	return s
 }
 
@@ -333,18 +353,21 @@ func looksUp(args []*syntax.Word) bool {
 
 // literal is a word's value when the word holds no expansion.
 func literal(w *syntax.Word) (string, bool) {
-	return wordText(w, "")
+	return wordText(w, nil)
 }
 
 // wordText is the text a word gives the command it is passed to, quotes and
-// backslashes resolved as the shell resolves them. An expansion stands as
-// opaque, and with no opaque word given the word has no text the guard can
-// know.
-func wordText(w *syntax.Word, opaque string) (string, bool) {
+// backslashes resolved as the shell resolves them. Each expansion stands as the
+// text opaque gives for it, and with no opaque the word has no text the guard
+// can know.
+func wordText(w *syntax.Word, opaque func(syntax.WordPart) string) (string, bool) {
 	var b strings.Builder
-	expansion := func() bool {
-		b.WriteString(opaque)
-		return opaque != ""
+	expansion := func(p syntax.WordPart) bool {
+		if opaque == nil {
+			return false
+		}
+		b.WriteString(opaque(p))
+		return true
 	}
 	for _, part := range w.Parts {
 		switch p := part.(type) {
@@ -356,7 +379,7 @@ func wordText(w *syntax.Word, opaque string) (string, bool) {
 			for _, inner := range p.Parts {
 				lit, ok := inner.(*syntax.Lit)
 				if !ok {
-					if !expansion() {
+					if !expansion(inner) {
 						return "", false
 					}
 					continue
@@ -364,7 +387,7 @@ func wordText(w *syntax.Word, opaque string) (string, bool) {
 				b.WriteString(unescape(lit.Value, escapedInDoubleQuotes))
 			}
 		default:
-			if !expansion() {
+			if !expansion(p) {
 				return "", false
 			}
 		}

@@ -36,10 +36,13 @@ or ps finds, which the refusal steers away from.
 
 Text the guard cannot read may run pkill or killall, so it refuses with the same
 reason when it names either: a command that does not parse, whose lines before
-the error bash still runs, a script nested past the guard's depth bound, and a
-call whose command name is built as it runs, such as "$BIN/pkill" or
-$WRAP pkill. A payload that is not a shell call passes. The guard reads what is
-typed, so the calls a script makes are its own, and it is not a sandbox.
+the error bash still runs, a script nested past the guard's depth bound, a call
+whose command name is built as it runs, such as "$BIN/pkill" or $WRAP pkill,
+and an expansion in a script given to a shell, to trap or to eval, whose value
+becomes part of the script as the call runs, such as bash -c "${RUN:-pkill}".
+A payload that is not a shell call passes. The guard reads what is typed, so
+the calls a script makes are its own, and so is the value a variable takes from
+an assignment, as in KILLER=pkill; $KILLER. It is not a sandbox.
 
 exit: 0 whatever the payload holds, since the refusal travels in the JSON and a
         guard that cannot read its payload must never block a call
