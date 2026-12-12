@@ -714,7 +714,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, with
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
@@ -761,8 +761,8 @@ no warrant.
     --until`), a `blocks` edge onto its follow-up, `bd close`, and `bd reopen`.
     The search is
     [specs/tk-ltcv43q/gas-city-search.md](../specs/tk-ltcv43q/gas-city-search.md).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, `gastownhall/beads`
-  main 3b9e9716641a and `gastownhall/gascity-packs` main 44b9db7168f6.
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, `gastownhall/beads`
+  main 3a6b78c257c0 and `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City ships a loop that decides agents' recurring
   feedback as work, with the evidence each decision rests on.
 

@@ -233,8 +233,11 @@ step or workflow bead or a merge anchor — must carry a dispatch path,
 `gc.routed_to` or a `gc.dispatch_when_ready` arm, or it strands when its blocker
 closes and no pool is offered it; a bead a live molecule drives is exempt on a
 liveness check, a bead carrying a hold label is exempt because its dispatch
-is the placement sitting's, and a feedback pattern is exempt because the
-distiller decides it on every run once its wait clears, warn-only).
+is the placement sitting's, a bead a converse sitting's gate holds is exempt
+because the sitting's ruling decides its dispatch, a standing record is exempt
+because nothing dispatches it, a feedback pattern is exempt because the
+distiller decides it on every run once its wait clears, and an ask on a PR is
+exempt because the PR's review run takes it once its wait clears, warn-only).
 That is the whole set: every check asserts a live structural property, and none
 greps the source for a past fix.
 
