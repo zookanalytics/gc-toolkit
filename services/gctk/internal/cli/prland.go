@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -119,9 +118,9 @@ a PR whole. A record:
   - closed unmerged, merged at another head, or no longer the PR the record
     names: an exception, kept blocked behind a human gate keyed by its value
 
-Every act but the merge reads of GitHub only what it changes: the exceptions,
-a ready transition, a review run's pour and a retired PR's close read nothing
-of GitHub first. The records that owe an act are taken in a shuffled order. No
+Every act but the merge and the gate for a PR GitHub holds back (below) reads
+of GitHub only what it changes: the exceptions, a ready transition, a review
+run's pour and a retired PR's close read nothing of GitHub first. The records that owe an act are taken in a shuffled order. No
 act starts more than 45 seconds into the run, and each act is stopped at 30
 seconds, with whatever GitHub call, re-read, fetch, store read or write, human
 gate's filing or refinery's wake it is making: a fetch gets a SIGTERM to git's
@@ -161,21 +160,16 @@ withdrawal for the next run, and the record keeps its marker while a
 withdrawal is open, its changed head sent back to the refinery included,
 since the withdrawal holds the bead from the refinery until it is carried out.
 
-A changed head goes to the refinery once no withdrawal is open on the bead and
-no review run is attached to it, in the write that assigns the bead to the
-refinery and clears the marker. Until then the bead stays assigned to nobody
-and keeps its marker, so a later run reads the run's end, and no run attached
-to the bead is ever one whose input bead the refinery is assigned. An
-assignment alone gives a running refinery no turn, so whenever the refinery
-can take the bead, because nothing holds it or only conversations and asks
-do, the run assigns the bead to the refinery, wakes the refinery and nudges it
-(gc session wake, then gc session nudge), and only then clears the marker. A
-wake that does not land keeps the marker, and the next run wakes the refinery
-again. While another wait holds the bead, the run hands the head over in the
-one write and wakes no one. A record a writer left half written, an open bead
-whose marker stands with no whole record, goes back to the refinery for its
-full validation as pull_request_record_incomplete, handed over the same way,
-with a wake that says the record is incomplete.
+A changed head that no withdrawal and no review run holds goes to the
+refinery, as does a record a writer left half written, an open bead whose
+marker stands with no whole record, which goes back for its full validation
+as pull_request_record_incomplete. The run assigns the bead to the refinery.
+While another wait holds the bead, such as a human gate, the bead keeps the
+marker, or gets it when it has none, and no one is woken. Once nothing but
+conversations and asks holds the bead, the run wakes the refinery and nudges
+it (gc session wake, then gc session nudge), and only then clears the marker.
+A wake that does not land keeps the marker, and the next run wakes the
+refinery again.
 
 A PR a ruling retired is decided apart from these: its bead carries the
 disposition pr-dispose.sh records before it closes the PR, under the record
@@ -259,12 +253,16 @@ A red check or a conflict on such a PR becomes an ask on its bead, which its
 review run works, or a human gate where the city cannot go on. While the saved
 read shows the PR open with its checks read at its head, an act under the
 record lock reads each required check by its newest result there, a skip
-aside. Once the merge's rule reads every required check passed, it withdraws
-each red-check gate open on the bead (pr-fix-unmoved, pr-fix-capped,
-pr-fix-noncode and pr-check-unreported, each keyed .<number>) through
-human-gate.sh --retract, whatever holds the bead. Its other steps wait for the record to be pending at
-the head the refinery validated, and for no hold set by hand and no human gate
-to hold the bead; a conversation holds only the merge:
+aside. It withdraws each red-check gate open on the bead (pr-fix-unmoved,
+pr-fix-capped, pr-fix-noncode, pr-check-unreported and pr-merge-blocked, each
+keyed .<number>) through human-gate.sh --retract, whatever holds the bead,
+once GitHub reads the PR CLEAN or UNSTABLE, a pr-fix gate only while no
+required check's newest result failed, and a pr-fix gate also once the merge's
+rule reads every required check passed. A PR that merges or closes has them
+withdrawn by its record's act, before the bead closes or its exception is
+recorded. Its other steps wait for the record to be pending at the head the
+refinery validated, and for no hold set by hand and no human gate to hold the
+bead; a conversation holds only the merge:
 
   - an approved PR GitHub reads DIRTY, whose branch no open bead but its asks
     names: an ask to merge its target in, and nothing for its checks
@@ -276,8 +274,17 @@ to hold the bead; a conversation holds only the merge:
     went stale: pr-fix-noncode on an approved PR, and nothing on an unapproved
     one, since the city re-runs no check
   - an approved PR whose review passed, which GitHub reads BLOCKED with no
-    required check reported but a skip, behind a check suite queued with no
-    check runs for ten minutes: pr-check-unreported
+    required check failing, no ask open on its bead, no post or thread on it
+    waiting on the city, and nothing at its head still running, where a check
+    suite with no check runs ten minutes after GitHub created it counts as one
+    that never starts: the act reads what the base asks of the merge, its
+    rules and its legacy protection, then the commit statuses at the head, the
+    token's scopes and the workflow files the merge would write where the
+    gate needs them, and files pr-check-unreported for a check the base
+    requires that has no run there, a skipped run counting as one, naming a
+    stuck suite only of the app the base names for it, or pr-merge-blocked,
+    naming what else holds the merge, or what it checked when it found
+    nothing
 
 It takes its place among the acts in the shuffled order, under the same 45 and
 30 seconds, and its line's action is asked, gated or withdrawn. A step that does not complete records nothing, and the run exits 2.
@@ -292,9 +299,10 @@ at a later landing.
 
 It acts only on a bead it reads under the lock as carrying the marker, as an
 open or blocked bead on the record that carries a ruling's disposition, with
-or without the marker, or, for a take and for a red check or a conflict, as an
-open or blocked bead that owns a PR on the record, with each write guarded on
-the status and assignee it read.
+or without the marker, as an open bead the refinery is assigned whose changed
+head or half-written record carries no marker, or, for a take and for a red
+check or a conflict, as an open or blocked bead that owns a PR on the record,
+with each write guarded on the status and assignee it read.
 A bead's assignee says who works it now: nobody while its PR waits, and the
 refinery --refinery names while it validates a head. A bead assigned to anyone
 else is theirs: the run writes nothing to it, requests no merge, pours no
@@ -433,7 +441,7 @@ func prReconcile(refinery, db string, stdout, stderr io.Writer) int {
 // for the seed audit, whose scripts run in the clone.
 func landing(db, refinery string, ids ...string) (pr.Landing, error) {
 	if db == "" {
-		routed, err := gcbd.New().Route(ids...)
+		routed, err := ledger.Route(ids...)
 		if err != nil {
 			return pr.Landing{}, err
 		}

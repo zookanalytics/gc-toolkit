@@ -107,15 +107,17 @@ in progress under you. That item is your claim.
 - `"action": "work"`: its `bead_id` is your item. Note it, read its branch with
   `gc bd show <the item> --json | jq -r '.[0].metadata.branch // empty'`, and
   close this step. Then go on by what the item is:
-  - An item with a branch goes on to rebase.
+  - An item with a branch goes on to rebase. A PR's changed head that an open
+    ask holds takes the same steps as any other. Never release your claim on it
+    to wait for a push.
   - A hand-off to bring an effort's branch current carries no branch. Its
     title reads "Bring integration/<landing bead> current once ...". Work it
     by "Bringing an effort's branch current" in your prompt, then jump to
     end-session.
   - Any other item with no branch is not your work. Hand it to placement with
-    `gc bd update <the item> --status=open --assignee="" --add-label hold:mayor
-    --append-notes "<why the refinery cannot act on it>"`, then jump to
-    end-session.
+    `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead
+    hold-for-placement <the item> --reason "<why the refinery cannot act on it>"`,
+    which releases your claim, then jump to end-session.
 - No `"action": "work"`: nothing waits for you. End the session with
   `gc runtime drain-ack`.
 - A non-zero exit: the search's read did not answer. End the session with
@@ -137,7 +139,7 @@ under your own worktree. A branch is never rebased.
 - Exit 3: the merge conflicted, and the work went back with the reason
   "Conflicts with <target> at <commit>": the bead itself to the pool through
   `gc sling` when it records no open PR, or, when it does, to its PR's review
-  run as an ask, or to the rework child already on its branch. Or the bead had
+  run as an ask. Or the bead had
   left you before the requeue wrote. Jump to end-session.
 - Exit 4: the target or the branch is not on origin, so the bead waits behind
   a human gate. Jump to end-session.
@@ -198,8 +200,8 @@ failure.**
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/refinery-requeue.sh" --bead <the bead> --reason "<failure summary>" --pool {{binding_prefix}}polecat
 ```
 It goes back as the bead itself through `gc sling`, unassigned, or, when it
-records an open PR, to its PR's review run as an ask, or to the rework child
-already on its branch. Exit 0 or 3: jump to end-session. Exit 1: nothing went
+records an open PR, to its PR's review run as an ask. Exit 0 or 3: jump to
+end-session. Exit 1: nothing went
 back. Run it once more. When it exits 1 again, jump to end-session, where the
 bead waits on a finding.
 

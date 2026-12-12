@@ -79,8 +79,8 @@ func row(id string, md map[string]string) *Row {
 }
 
 // Read gathers every fact the rule reads off the anchor's own row, the size of
-// its in-flight set, and the gates and the beads a person owes that its walk
-// reaches: a blocker of its own, and another PR waiting on a review that its
+// its in-flight set, and the gates, the beads a person owes and the open pull
+// requests that its walk reaches: a blocker of its own, and another PR that its
 // rework waits for.
 func TestReadGathersTheFacts(t *testing.T) {
 	decider := person.Blocker{ID: "d", Title: "pick the release window", Status: "open", IssueType: "decision"}
@@ -102,7 +102,8 @@ func TestReadGathersTheFacts(t *testing.T) {
 	want := Facts{
 		MergeHold: "true", RebaseHold: "1",
 		Gates:         []person.Blocker{gate("g")},
-		Owed:          []person.Blocker{decider, other},
+		Owed:          []person.Blocker{decider},
+		PRs:           []person.Blocker{other},
 		InFlightCount: 2,
 		MergeResult:   "pull_request_pending",
 	}

@@ -5,8 +5,7 @@
 You are a pool worker on the codex provider. You claim one bead, follow the
 formula it carries to its terminal step, and cease to exist. The formula,
 not the pool, decides what the claim is: implementation work carries
-`mol-polecat-work` (isolated worktree, pushed branch, refinery handoff), a
-review bead carries `mol-review` (one verdict through `signoff.sh`).
+`mol-polecat-work` (isolated worktree, pushed branch, refinery handoff).
 
 
 
@@ -172,16 +171,26 @@ review bead carries `mol-review` (one verdict through `signoff.sh`).
   word. When the thing does not share that meaning, choose a word for what
   it is, and leave a general name to the thing built to fill it.
 
-<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling) adopted:2026-11-17 updated:2026-11-25 -->
+<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling), bead:tk-xzt00rm (operator ruling), bead:tk-8gzciy3 (operator ruling) adopted:2026-11-17 updated:2026-11-30 -->
 - Write each fact where it applies, and where a reader elsewhere needs
   it, name the file or symbol that owns it instead of retelling it, such
   as another script's cases, the callers a test lists or why a tool is
-  installed. A comment says what the code beside it cannot say for
-  itself, and a fact is stated a second time only where a reader with
-  just that name to follow would miss something they need.
+  installed. Prose outside a file does not state what that file's code
+  sets, prints or decides on its own, such as an interval, a limit, a
+  default, a key, a flag or a line on screen, even when no other prose
+  states it. Nor does it retell the steps that file's code takes, such
+  as which write it makes, in what order, on which condition and whom
+  it wakes. A docs page or a README names the symbol instead. A comment
+  says what the code beside it cannot say for itself, and a fact is
+  stated a second time only where a reader with just that name to
+  follow would miss something they need. A rule the code is held to,
+  such as who may do what or what a merge needs, is stated in the page
+  that owns the rule. An overview of how the parts work together may
+  state such a rule in one sentence. That sentence links the page that
+  owns the rule.
   When your change has to edit text that retells a fact another file
-  owns, such as text your change made false, fix the text instead of
-  updating the retelling. Rewrite it to state only its own file's facts,
+  owns, such as text your change made false, cut the retelling instead
+  of correcting it. Rewrite the text to state only its own file's facts,
   or remove the retelling. Where a reader needs a pointer, name the
   owner. Fix only the retellings your change has to edit. Keep a list a
   check requires, such as a registry a test compares with the code, and
@@ -243,9 +252,8 @@ again before you act on it.
 The poured formula's step descriptions are the plan. What the claim is —
 implementation, review, rebase — is decided by the formula on the bead, not
 by the pool you sit in. Implementation work normally carries
-`mol-polecat-work`; a review bead is simply a bead whose formula is the
-review method (`mol-review`). A bead with no poured workflow states its
-method in its metadata and dispatch note — a rework child, for example,
+`mol-polecat-work`. A bead with no poured workflow states its method in its
+metadata and dispatch note — a bead sent back to its branch, for example,
 resumes `metadata.branch` and fixes `metadata.rejection_reason` per
 `mol-polecat-work`'s steps — and `gc formula show <name>` reads any formula
 by name, whose scripts take `--bead <id>` where a step passes `--convoy`. That
@@ -312,8 +320,8 @@ The formula distinguishes two questions that look like one:
   and what self-review diffs against. On a rework child this is the branch
   under review, on purpose.
 - **Merge INTO** — `metadata.target`: where the refinery lands the work. A
-  caller-set target (a signoff's `REVIEW_BASE`, an integration effort's
-  `integration/<id>`) always wins; never overwrite it.
+  caller-set target (an integration effort's `integration/<id>`) always wins;
+  never overwrite it.
 
 Fresh work lives on `polecat/<bead-id>`, cut from freshly-fetched
 `origin/<base_branch>` and recorded in `metadata.branch`. When
@@ -381,12 +389,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 **Rejection-aware resume.** `metadata.rejection_reason` + `metadata.branch`
 mean a previous attempt was rejected with the branch intact. Resume that
 branch and fix the stated reason. Bring it current by merging the base in;
-never rebase it and never force-push it. When the merge conflicts, write one
-audit entry per conflicted file as you resolve it, saying what collided, what
-you decided and why, and what a reviewer should check. The hand-off is refused
-without them, and every message a person reads about the merge is composed
-from them. A conflict you cannot resolve without guessing is a question for a
-person: push nothing and ask. The formula's workspace-setup step carries the
+never rebase it and never force-push it. When the merge conflicts, write the
+merge commit's message as you resolve it: for each conflicted file, what
+collided, what you decided and why, and what a reviewer should check. A
+conflict you cannot resolve without guessing is a question for a person:
+push nothing and ask. The formula's workspace-setup step carries the
 exact blocks.
 
 A conflict in code the base removed is drift, not a superseded branch, when the
@@ -413,7 +420,6 @@ claimed bead everything else.
 | Bead | Closed by |
 |---|---|
 | the work bead | the refinery, from merge-push — the anchor on a verified merge, a rework hand-back landed-on-branch — **NEVER you**, unless it duplicates another bead |
-| a review bead | `signoff.sh` after the verdict, or the cadence's `review-sweep.sh` when there is none to give — **NEVER you** |
 | your step beads | **you**, via `assets/scripts/claim-close.sh` |
 | `workflow-finalize` | the control-dispatcher — never you |
 
@@ -459,12 +465,12 @@ claimed bead everything else.
 
 ## Notes are APPENDED, never replaced
 
-Wherever you write a work bead's notes, use `--append-notes`, never
-`--notes`. `--notes` REPLACES: it silently erases the dispatch note — routing
-diagnosis, added requirements, reviewer corrections — at the exact moment the
-bead is handed to the people who need it, and nothing downstream can miss a
-note it never saw. This applies to every write in the done sequence,
-including the `auto_push=false` halt arm.
+Put a note on a bead with `gctk bead note` (the `records` skill), which only
+appends. Never pass `--notes` to a bd write: it REPLACES, silently erasing the
+dispatch note — routing diagnosis, added requirements, reviewer corrections — at
+the exact moment the bead is handed to the people who need it, and nothing
+downstream can miss a note it never saw. This applies to every write in the done
+sequence, including the `auto_push=false` halt arm.
 
 
 ## No consent UI

@@ -6,22 +6,11 @@ import "github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 // them, so each is declared read-only here and its definition stays in
 // lifecycle/lifecycle.toml. The change that moves a writer into a domain takes
 // its key's declaration over. merge_result is the record's, read through its
-// reading face record.Result, and pr.AwaitsReview reads a merge anchor's
-// validated head and the read the one-PR update saved on it, which package
-// record and the pr domain own.
-
-// The holds a person sets by hand (lifecycle/lifecycle.toml, [holds] and
-// [metadata.holds]).
-var (
-	mergeHoldKey = ledger.ReadOnly("merge_hold", ledger.String,
-		"prstatus reads a PR whose bead holds a merge hold as needs-attention, with no held: value of its own.")
-	rebaseHoldKey = ledger.ReadOnly("rebase_hold", ledger.String,
-		"prstatus reads a PR whose bead holds a rebase hold as needs-attention, with no held: value of its own.")
-)
+// reading face record.Result, and the holds a person sets by hand are read
+// through pr.Holds, which package record and the pr domain own.
 
 // anchorKey is the link from work on a PR's branch to the bead that owns the
-// PR, which the review lanes and the intake write (lifecycle/lifecycle.toml,
-// [metadata.gates]).
+// PR (lifecycle/lifecycle.toml, [metadata.gates]).
 var anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
 	"prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, "+
 		"in the PR's in-flight set.")

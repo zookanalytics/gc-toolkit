@@ -28,10 +28,15 @@ gc bd create "<title>" -t task -d "<what needs doing, why, and what done looks l
 ```
 
 Add `--parent <epic>` when an epic applies, and `--labels hold:mayor` when the
-bead may not be sent yet (below). A bead that already exists is held with
-`gc bd update <id> --add-label hold:mayor --append-notes "<why it waits for placement>"`.
-The added label leaves any other hold the bead carries, such as `hold:external`,
-which `set-state` would swap out for it.
+bead may not be sent yet (below). A bead that already exists is held with:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead hold-for-placement <id> --reason "<why it waits for placement>"
+```
+
 Filing starts nothing: afterwards, send the bead, make it wait (the waits
 skill), or leave it for the operator to place.
 
@@ -158,7 +163,10 @@ hypothesis, and files nothing. It prints the new epic's id:
 has printed the epic's id, record on the epic whose words each field is:
 
 ```bash
-gc bd update <epic> --append-notes "Filed $(date -u +%Y-%m-%d) by <you>. Proposed by <you>: <each field you wrote>. Stated by the operator: <each field they stated, and where they stated it, or none>."
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <epic> "Filed $(date -u +%Y-%m-%d) by <you>. Proposed by <you>: <each field you wrote>. Stated by the operator: <each field they stated, and where they stated it, or none>."
 ```
 
 Work the epic plainly owns goes on under it meanwhile, and the epic's next
@@ -178,7 +186,10 @@ A change you would make yourself is a proposal for the epic's next review:
 leave the keys as they are, and record the change with its evidence:
 
 ```bash
-gc bd update <epic> --append-notes "Proposed by <you>, $(date -u +%Y-%m-%d): <the change, quoted>. Evidence: <what you read or ran>."
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <epic> "Proposed by <you>, $(date -u +%Y-%m-%d): <the change, quoted>. Evidence: <what you read or ran>."
 ```
 
 When work you must do depends on the operator's answer, file a human gate on
@@ -465,7 +476,7 @@ Before you run it:
   then end its wait on the closing bead as above. The refusal prints both
   commands.
 - Check that no work on the bead is under way: it is unassigned, has no branch
-  or PR that a pool still works on, and is not a review, step or workflow bead.
+  or PR that a pool still works on, and is not a step or workflow bead.
   Check it yourself, because `gc doctor` skips a bead closed this way and
   nothing checks it again. Retire a bead with an open PR instead (the prs
   skill), which closes the PR too: a bare `gc bd close` on a bead whose

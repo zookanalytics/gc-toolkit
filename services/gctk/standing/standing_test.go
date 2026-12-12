@@ -315,10 +315,84 @@ func TestAPullRequestBeneathAnAskReadsAlikeAskedAloneOrWithEveryBead(t *testing.
 	}
 }
 
+// TestAPullRequestAnotherHoldsWaitsOnIt: a pull request that another open pull
+// request holds reads waiting-on-pr whatever that one's state, and is no ask.
+// It stands beneath the other's need, or beneath the need that holds the other,
+// so it waits on you while that need stands and is the city's while the other
+// is, whether Read is asked about the pull request alone or about every bead.
+func TestAPullRequestAnotherHoldsWaitsOnIt(t *testing.T) {
+	pull := func(id string, waitsOn ...string) Bead {
+		b := Bead{ID: id, Title: "the change " + id, Status: "blocked", IssueType: "task", Assignee: "gc-toolkit/refinery",
+			MergeResult: "pull_request_pending", PRNumber: id[3:]}
+		for _, w := range waitsOn {
+			b.Edges = append(b.Edges, Edge{ID: w, Type: "blocks"})
+		}
+		return b
+	}
+	review := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}}}
+	changing := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-rw"}}}
+	held := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-3"}}}
+	for _, c := range []struct {
+		name    string
+		beads   []Bead
+		answers map[string]pr.Answer
+		rule    Rule
+		names   []string
+		beneath []string
+	}{
+		{name: "stacked on a pull request that waits on your review",
+			beads:   []Bead{pull("tk-pr", "tk-2"), pull("tk-2")},
+			answers: map[string]pr.Answer{"tk-2": review},
+			rule:    RuleOwnWait, names: []string{"tk-2"}, beneath: []string{"tk-2"}},
+		{name: "stacked on a pull request the city is changing",
+			beads:   []Bead{pull("tk-pr", "tk-2"), pull("tk-2"), {ID: "tk-rw", Title: "rework", Status: "open", IssueType: "task"}},
+			answers: map[string]pr.Answer{"tk-2": changing}},
+		{name: "behind a pull request that waits on another that waits on your review",
+			beads:   []Bead{pull("tk-pr", "tk-2"), pull("tk-2", "tk-3"), pull("tk-3")},
+			answers: map[string]pr.Answer{"tk-2": held, "tk-3": review},
+			rule:    RuleFurtherAlong, names: []string{"tk-3"}, beneath: []string{"tk-3"}},
+	} {
+		s := pullStoreOf(c.beads, pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindWait, ID: "tk-2"}}})
+		for id, a := range c.answers {
+			s.answers[id] = a
+		}
+		var every []string
+		for _, b := range c.beads {
+			every = append(every, b.ID)
+		}
+		for _, ids := range [][]string{every, {"tk-pr"}} {
+			r, err := Read(ids, s)
+			if err != nil {
+				t.Fatalf("%s, asked about %v: %v", c.name, ids, err)
+			}
+			if p := r.PullRequest("tk-pr"); p == nil || p.State() != prstatus.WaitingOnPR || len(p.WaitingOn()) != 1 ||
+				p.WaitingOn()[0].ID != "tk-2" {
+				t.Fatalf("%s, asked about %v: tk-pr's pull request = %+v, want waiting-on-pr on tk-2", c.name, ids, p)
+			}
+			a, _ := r.Answer("tk-pr")
+			var names []string
+			for _, n := range a.Names {
+				names = append(names, n.ID)
+			}
+			switch {
+			case a.Rule == RuleAsk:
+				t.Errorf("%s, asked about %v: tk-pr is an ask, %q, want none: it owes nothing itself", c.name, ids, a.Ask)
+			case c.rule != "" && (a.Rule != c.rule || a.Group != GroupWaitingOnYou || !slices.Equal(names, c.names)):
+				t.Errorf("%s, asked about %v: got rule=%q group=%q names=%v, want rule=%q group=%q names=%v",
+					c.name, ids, a.Rule, a.Group, names, c.rule, GroupWaitingOnYou, c.names)
+			case c.rule == "" && (a.Group == GroupWaitingOnYou || a.Rule == RuleOwnWait || a.Rule == RuleFurtherAlong):
+				t.Errorf("%s, asked about %v: got rule=%q group=%q, want the city's: nothing a person owes holds it", c.name, ids, a.Rule, a.Group)
+			}
+			if got := r.Beneath("tk-pr"); !slices.Equal(got, c.beneath) {
+				t.Errorf("%s, asked about %v: tk-pr stands beneath %v, want %v", c.name, ids, got, c.beneath)
+			}
+		}
+	}
+}
+
 // TestAFrontierBehindAPullRequestBeneathAnAsk: work that waits on a pull request
 // a question alone holds reads that pull request as stuck on the question,
-// whether Read is asked about the work alone, as bead-context.sh asks for its
-// frontier, or about every bead.
+// whether Read is asked about the work alone or about every bead.
 func TestAFrontierBehindAPullRequestBeneathAnAsk(t *testing.T) {
 	beads := []Bead{
 		{ID: "tk-w", Title: "the next change", Status: "open", IssueType: "task", Edges: []Edge{{ID: "tk-pr", Type: "blocks"}}},

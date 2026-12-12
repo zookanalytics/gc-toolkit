@@ -48,7 +48,7 @@ covers it, the overview leaves it unassessed: say so. With no `read_at` line
 the read failed: say what it printed and read again. Read deeper where it
 changes your advice:
 `gc bd show <id>`, and what holds it,
-`"$(gc gc-toolkit scripts-dir)/bead-context.sh" <id>`.
+`"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <id>`.
 
 ## The sitting
 
@@ -64,15 +64,17 @@ exit says whether it landed, so read nothing back.
   you found, `"$(gc gc-toolkit scripts-dir)/gc-helm.sh" open <bead> --reason "<the question>" --body "<what you found, and what each answer does>"`.
   For a gate's question, `<bead>` is the gate. `gc-helm engage <bead>` opens it.
 - **A priority or new work:** the rig's po decides it with the operator. Hold
-  a bead for the po, `gc bd --rig <rig> set-state <bead> hold=mayor --reason "<why>"`.
+  a bead for the po, `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead hold-for-placement <bead> --reason "<why>"`.
   File new work held, `gc bd --rig <rig> create "<title>" -t task -d "<what, why, and what done looks like>" --labels hold:mayor`.
   Point the operator to `gc-helm po --rig <rig>`. The beads `hold:mayor` holds
   are the po's, never yours.
 - **Work a ruling or placement already authorized, which nothing sends:**
   dispatch it through the `work` skill's writer, on the route it names.
 - **A matter an agent owns:** put what you found on its record,
-  `gc bd --rig <rig> update <bead> --append-notes "<what, and why>"`, and tell
-  the owner: reply to an agent that sent a message,
+  `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note <bead> "<what, and why>"`,
+  with `--notify` before `<bead>` when it changes what the work on the bead
+  should do (the `records` skill), and tell the owner: reply to an agent that
+  sent a message,
   `gc mail reply <id> -m "<what to do>" --notify`. Nudge a running one,
   `gc session nudge <agent> "<msg>"`. Write to the mechanik only about work it
   is doing now.

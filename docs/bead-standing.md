@@ -55,7 +55,7 @@ Waiting on you, and the board's Needs you view counts it by its kind.
 |---|---|---|---|
 | Question | `question` | A question the city asked you, or a decision that waits on your ruling. A decision your ruling left waiting on the work it sent is not a question again until that work closes. When a conversation answers the question, the row reads that conversation's words. | Answer it. Start the conversation from its row, or rejoin the one that answers it. |
 | Conversation waits for you, or In conversation | `conversation` | An open conversation. It waits in your queue for you to take it up, or a sitting holds it with you. A conversation that answers a question reads on the question's row instead. One whose sitting waits for the work it sent is not an ask until that work closes. | Rejoin the conversation from its row. |
-| Pull request, with its status | `pull-request` | The bead's pull request reads `needs-review`, so it waits for your review, or `needs-attention`, so something only you can clear stops it. A pull request that needs your attention only for a question, a conversation or another ask that holds it is not an ask of its own, [below](#where-a-beads-words-meet-its-pull-requests). | Review it, or clear what stops it, as [pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request) says. |
+| Pull request, with its status | `pull-request` | The bead's pull request reads `needs-review` or `needs-attention` ([pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request)). One that needs your attention only for a question, a conversation or another ask that holds it is not an ask of its own, and neither is one that another open pull request holds, [below](#where-a-beads-words-meet-its-pull-requests). | Review it, or clear what stops it, as [pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request) says. |
 | Human-needed | `human-needed` | Any other bead that carries bd's `human` label, which marks a bead that needs a person, whatever it is routed, armed or assigned to. `bd human list` lists it too. | Act on it, or open a conversation about it with Discuss, in the row's Details. |
 | Assigned to you | `assigned-to-you` | Any other bead only you can clear, such as a task in your queue, one assigned to `human`. | Act on it, or open a conversation about it with Discuss, in the row's Details. |
 | Needs a ruling, or landed — waits for its Epic Checkpoint | `ruling` | An epic whose members have all closed, or a Delivery whose Stories have all closed. Each waits for your review of the epic. | Call the epic's review ([epics.md](epics.md#reviewing-an-epic)). Discuss, in the row's Details, opens a conversation about it. |
@@ -67,8 +67,8 @@ you and the Product Owner to place it
 
 ## Where a bead's words meet its pull request's
 
-A pull request has a status of its own, one of four words, which its
-`status:` label and the board show
+A pull request has a status of its own, which its `status:` label and the
+board show
 ([pull-request-states.md](pull-request-states.md#the-labels-on-a-pull-request)).
 A bead whose pull request reads `needs-review`, or `needs-attention` for a
 reason of its own, such as a failed check or a hold, is itself the ask,
@@ -84,13 +84,21 @@ it waits on. `gctk bead stands` answers it the same way, `own-wait` or
 whose pull request reads `working` or `merging` is work in flight, so it reads
 under Queued as "Pull request #n" with that status, unless a park holds it.
 
+A bead whose pull request reads `waiting-on-pr` owes nothing itself, because
+another open pull request holds it, so it is never an ask. While a person owes
+the move that holds that other pull request, its own ask or one it stands
+beneath, the bead reads under Waiting on you as waiting on that ask, and the
+board lists it beneath that ask's need. While the city moves the other pull
+request, the bead reads under Queued as "Pull request #n". Either way its row
+says "waiting on #m", with a link to the pull request it waits on.
+
 ## Where the words are defined
 
 - `services/gctk/standing` declares each group, ask and rule, and each kind of
   bead the rules tell apart, with its meaning beside it, in `rules.go`. Its
   `advance.go` declares how far the city carries a bead: `ready`, `advancing`
-  or `stuck`, the words `bead-context.sh` prints, which
-  [bead-store-resolution.md](bead-store-resolution.md#reading-a-beads-whole-context)
+  or `stuck`, which
+  [bead-store-resolution.md](bead-store-resolution.md#how-far-the-city-carries-a-bead)
   explains.
 - `gctk bead stands <bead>...` prints the answer for each bead named, and its
   help gives the output's fields.

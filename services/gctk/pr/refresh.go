@@ -132,6 +132,12 @@ func identity(host, repo string, number int) string {
 // key is the identity of the PR o owns.
 func (o owned) key() string { return identity(o.host, o.repo, o.number) }
 
+// The link from a child to the bead whose PR its work finishes
+// (lifecycle/lifecycle.toml, [metadata.gates]). No domain owns it, so it is
+// declared read-only here.
+var anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
+	"The PR watch reads a bead whose anchor_bead names another bead as that bead's child, which owns no PR.")
+
 // ownersIn lists the live beads that own a PR, by the PR's identity, read
 // through l.
 // A bead owns a PR when it names it as its own and is no other bead's child: an

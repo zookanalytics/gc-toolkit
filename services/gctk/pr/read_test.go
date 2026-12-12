@@ -5,6 +5,7 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
@@ -74,9 +75,11 @@ func TestASavedReadIsCurrentOnlyAtTheHeadTheStoreHolds(t *testing.T) {
 	t.Run("the store's conditions stand beside it", func(t *testing.T) {
 		w := ready()
 		w.md["merge_hold"] = "true"
-		w.others = append(w.others, fake.Bead{ID: "tk-child", Title: "rework", Status: "open",
-			Metadata: map[string]string{"anchor_bead": bead}})
-		unread(t, w.fromStore(t, w.md), pr.KindHold, pr.KindInFlight)
+		w.others = append(w.others, fake.Bead{ID: "tk-fix", Title: "fix the review's point", Status: "open"})
+		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "open"}}
+		w.store.List(bead, "tk-fix")
+		w.store.Mark(bead)
+		unread(t, w.fromStore(t, w.md), pr.KindHold, pr.KindWait)
 	})
 }
 
@@ -203,64 +206,5 @@ func isReadyAt(t *testing.T, a pr.Answer, h string) {
 	t.Helper()
 	if !a.Ready || a.Head != h || a.Target != "main" {
 		t.Fatalf("ready=%v at %q into %q, conditions %+v, want ready at %s into main", a.Ready, a.Head, a.Target, a.Conditions, h)
-	}
-}
-
-// AwaitsReview reads a PR as waiting on a person's review only from a saved read
-// of the PR at the head the refinery validated, open and no draft, that names no
-// approval, or an approval beside a request for changes that stands.
-func TestAwaitsReview(t *testing.T) {
-	const head = "1111111111111111111111111111111111111111"
-	read := func(edit func(*pr.SavedRead)) string {
-		s := &pr.SavedRead{PR: &pr.SavedPR{Head: head, State: "OPEN"},
-			Conversation: &pr.SavedConversation{Approvers: []string{}, Requesters: []string{}}}
-		if edit != nil {
-			edit(s)
-		}
-		raw, err := json.Marshal(s)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(raw)
-	}
-	approved := func(s *pr.SavedRead) { s.Conversation.Approvers = []string{"operator"} }
-	for _, tc := range []struct {
-		name               string
-		result, head, read string
-		want               bool
-	}{
-		{"no approval at the validated head", "pull_request_pending", head, read(nil), true},
-		{"an approval beside a request for changes", "pull_request_pending", head,
-			read(func(s *pr.SavedRead) { approved(s); s.Conversation.Requesters = []string{"reviewer"} }), true},
-		{"an approval that stands", "pull_request_pending", head, read(approved), false},
-		{"a draft", "pull_request_pending", head, read(func(s *pr.SavedRead) { s.PR.Draft = true }), false},
-		{"a PR that is not open", "pull_request_pending", head, read(func(s *pr.SavedRead) { s.PR.State = "CLOSED" }), false},
-		{"a read of another head", "pull_request_pending", head,
-			read(func(s *pr.SavedRead) { s.PR.Head = "2222222222222222222222222222222222222222" }), false},
-		{"a read with no conversation", "pull_request_pending", head, read(func(s *pr.SavedRead) { s.Conversation = nil }), false},
-		{"no saved read", "pull_request_pending", head, "", false},
-		{"a saved read that does not decode", "pull_request_pending", head, "{not json", false},
-		{"no validated head", "pull_request_pending", "", read(nil), false},
-		{"a head the refinery has not validated", "pull_request_head_changed", head, read(nil), false},
-		{"no PR on the record", "", head, read(nil), false},
-	} {
-		md := map[string]string{}
-		for k, v := range map[string]string{"merge_result": tc.result, "pr_head_sha": tc.head, "pr_github_read": tc.read} {
-			if v != "" {
-				md[k] = v
-			}
-		}
-		s := fake.New()
-		s.Put(fake.Bead{ID: "tk-b", Status: "blocked", IssueType: "task", Metadata: md})
-		recs, err := ledger.New(s).Find(ledger.ByID("tk-b"))
-		if err != nil || len(recs) != 1 {
-			t.Fatalf("%s: the bead read %v, %v", tc.name, recs, err)
-		}
-		if got := pr.AwaitsReview(recs[0]); got != tc.want {
-			t.Errorf("%s: AwaitsReview = %v, want %v", tc.name, got, tc.want)
-		}
-	}
-	if pr.AwaitsReview(nil) {
-		t.Error("AwaitsReview(nil) = true, want false: no bead owns no PR")
 	}
 }

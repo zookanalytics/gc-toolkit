@@ -21,6 +21,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -235,6 +236,7 @@ func Read(ids []string, s Store) (*Reading, error) {
 		}
 	}
 	r.answerBeneath()
+	r.answerBehindPRs()
 	r.advanceAll()
 	return r, nil
 }
@@ -459,10 +461,10 @@ func (r *Reading) Holds(id string) (waits.Holds, bool) {
 	return h, ok
 }
 
-// Holding is prstatus's answer about the gates and the beads a person owes
-// along an open bead's waits, read at the bead whose waits hold it: the bead
-// itself, or the ancestor it is held through. It is false for a bead nothing
-// holds, and for one whose answer was not read.
+// Holding is prstatus's answer about the gates, the beads a person owes and the
+// open pull requests along an open bead's waits, read at the bead whose waits
+// hold it: the bead itself, or the ancestor it is held through. It is false for
+// a bead nothing holds, and for one whose answer was not read.
 func (r *Reading) Holding(id string) (prstatus.Holds, bool) {
 	h, ok := r.holds[id]
 	if !ok {
@@ -545,6 +547,11 @@ func (p *PR) Reasons() []prstatus.Reason {
 	}
 	return prstatus.Reasons(p.facts)
 }
+
+// WaitingOn is each open pull request that holds the pull request, nearest
+// first, which it reads waiting-on-pr for while nothing a person acts on holds
+// it ([prstatus.Facts.PRs]).
+func (p *PR) WaitingOn() []person.Blocker { return p.facts.PRs }
 
 // ownAttention reports whether the pull request reads needs-attention for a
 // reason of its own, beside the human gates and the beads a person owes that

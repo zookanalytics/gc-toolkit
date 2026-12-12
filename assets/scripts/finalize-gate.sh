@@ -116,17 +116,16 @@ clause_no_open_human_gate() {
 # never reaches an undisposed epic. A
 # review of an epic (skills/converse-epic-review) runs the gate on each
 # Delivery it closes and, once it has recorded the close ruling, on the epic.
-# A bare `gc bd close` runs no gate, and
-# doctor/check-epic-closed-implies-ruled (I15) reports it after the fact. The
-# disposition is read off the `gc bd show` row, which carries the edge onto a
-# successor in the epic's own store; an edge into another rig's store reaches
-# this clause only through <as-disposed>.
+# A bare `gc bd close` runs no gate. The disposition is read off the
+# `gc bd show` row, which carries the edge onto a successor in the epic's own
+# store; an edge into another rig's store reaches this clause only through
+# <as-disposed>.
 clause_epic_ruling_recorded() {
     _fgr_bead="$1"
     _fgr_as_disposed="${2:-}"
     # This probe runs for EVERY finalize (every bead-rehome.sh close, epic or
     # not). bd_json carries the strip of the `gc bd:` rig-store notice and
-    # the C0 scrub a `gc bd --json` read needs (bead-context.sh); empty output is an
+    # the C0 scrub a `gc bd --json` read needs (control-char-scrub); empty output is an
     # unreadable read (bd_json cannot signal a non-zero rc through its scrub), read
     # here as fail-closed — the act this guards cannot be taken back.
     _fgr_raw=$(bd_json show "$_fgr_bead")
@@ -145,7 +144,7 @@ clause_epic_ruling_recorded() {
     # carries the far bead with its issue_type, so it costs no second read. A
     # show row leaves out an edge into another rig's store (DISPOSITION_JQ), so
     # an epic whose parent sits there reads as having no epic parent and is
-    # held, as I15 reports it.
+    # held.
     _fgr_fields=$(printf '%s' "$_fgr_raw" | jq -r "$DISPOSITION_JQ"'
         if type != "array" then error("not an array")
         else [ (.[0].issue_type // .[0].type // ""),
@@ -161,8 +160,7 @@ clause_epic_ruling_recorded() {
     }
     IFS=$'\037' read -r _fgr_type _fgr_hashyp _fgr_disposed _fgr_ruling _fgr_hasreason _fgr_epicparent <<< "$_fgr_fields"
     [ "$_fgr_type" = "epic" ] || return 0   # not an epic: this clause does not apply
-    # The predicate doctor/check-epic-closed-implies-ruled (I15) applies to a
-    # closed epic. The close ruling with its outcome releases any epic, and it is
+    # The close ruling with its outcome releases any epic, and it is
     # read before the hypothesis, so an Epic the operator ruled closed with no
     # hypothesis passes. A disposition, the duplicates or supersedes edge
     # bead-rehome.sh records, is a recorded terminal reason, so it releases one
@@ -198,10 +196,7 @@ clause_epic_ruling_recorded() {
 finalize_gate_check() {
     [ -n "${1:-}" ] || { echo "$PROG: check requires a bead id" >&2; return 2; }
     # Every clause reads the store as it stands now, because the act this gate
-    # guards cannot be taken back. A refinery pass memoizes bd_list
-    # (GC_RECONCILE_BD_CACHE, bd-lib.sh), so the memo is off for every clause's
-    # reads.
-    local GC_RECONCILE_BD_CACHE=""
+    # guards cannot be taken back.
     clause_no_open_human_gate "$1" "${2:-}" || return 1
     clause_epic_ruling_recorded "$1" "${3:-}" || return 1
     # A further precondition is one more `clause_* "$1" || return 1` here.

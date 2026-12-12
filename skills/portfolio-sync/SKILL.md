@@ -122,4 +122,10 @@ recommendation for each. A placement first runs
 levers. A close runs the `work` skill's close, as the `backlog-refinement`
 skill's section 6 says. When the operator keeps an idea set aside, note their
 reason:
-`gc bd --rig <rig> update <bead> --append-notes "Portfolio sync, po sitting $(date -u +%Y-%m-%d): kept set aside: <their reason>"`.
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <bead> "Portfolio sync, po sitting $(date -u +%Y-%m-%d): kept set aside: <their reason>"
+```

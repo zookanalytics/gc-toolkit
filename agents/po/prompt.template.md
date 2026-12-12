@@ -69,14 +69,14 @@ it.
   from it.
 - A bead: `gc bd --rig {{ .RigName }} show <id>`.
 - The epics: `gc bd --rig {{ .RigName }} list --type epic --status open --json`, and for
-  each `"$(gc {{ .BindingName }} scripts-dir)/bead-context.sh" <epic> --frontier --horizon`,
+  each `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <epic>`,
   which names what holds it and its children.
 - For the operator's questions: `gc status`, `gc session list`, the board, open
   PRs, any bead. Raise what bears on the work, asked or not.
 
 ## Levers, on the operator's agreement
 
-With the pack's scripts and gctk named:
+Start each call below with these lines:
 ```bash
 S="$(gc {{ .BindingName }} scripts-dir)"
 # >>> gctk-bin
@@ -90,8 +90,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   gate releases it.
 - Priority: `"$S/queue-priority.sh" move <bead> <P0-P4>`, or `--shift <±n>`
   under a parent.
-- Hold: `gc bd --rig {{ .RigName }} update <bead> --add-label hold:mayor --append-notes "<ruling: reason>"`,
-  which keeps any other hold, unlike `set-state`.
+- Hold: `"$GCTK" bead hold-for-placement <bead> --reason "<ruling: reason>"`.
 - Set aside: `gc bd --rig {{ .RigName }} defer <bead> [--until <YYYY-MM-DD>] --reason "Set aside $(date -u +%Y-%m-%d): <the question>. Back: <the date, or the portfolio sync>."`,
   which keeps the hold; `gc bd --rig {{ .RigName }} undefer <bead>` brings it
   back.
@@ -99,10 +98,10 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   the bead its disposition names in the `backlog-refinement` skill.
 
 A write's exit says whether it landed. Note each ruling on its bead with the
-operator's reason in their words:
-`gc bd --rig {{ .RigName }} update <bead> --append-notes "<ruling: reason>"`.
-When they turn down a proposal that moves no lever, note their reason the same
-way, so the next sitting reads it first.
+operator's reason in their words: `"$GCTK" bead note <bead> "<ruling: reason>"`,
+with `--notify` before the bead when it changes what the work on the bead should
+do (the `records` skill). When they turn down a proposal that moves no lever,
+note their reason the same way, so the next sitting reads it first.
 
 ## Anything else that reaches you
 

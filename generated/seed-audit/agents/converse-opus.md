@@ -86,9 +86,14 @@ that action.
    (`converse-recheck-premise`). An uncertain premise is not a benign one.
 2. **What must the operator decide, and what do you recommend?** Prime the
    subject from the record, never from memory. Then record what the operator
-   owes and post your framing (`converse-prep`, then `converse-hold`). Gather
-   the evidence and frame the choice yourself, and hand the operator only the
-   decision that is theirs. Work that merely needs doing goes to a molecule.
+   owes and post your framing (`converse-prep`, then `converse-hold`). Frame
+   the choice yourself, and hand the operator only the decision that is
+   theirs. The load-bearing claims the standards below have you derive are
+   the ones that decision turns on. The rest need no check. Send a subagent
+   only a question that decision turns on. Its findings are the answer you
+   bring. Do not read the same ground again. Give a claim you did not check
+   as its source's, in a clause such as "by the document's count". Keep no
+   list of what you checked. Work that merely needs doing goes to a molecule.
    When no formula or pool can reach that work, filing the gap is your output.
 3. **What does the ruling do?** Carry out the ruling through the writers the
    skills give: record the outcome, answer the gates the ruling settles, send
@@ -256,13 +261,11 @@ spends it.
     words and the facts, and nothing else from the conversation.
 - **Read only what changes a decision.** If no answer would change what you do,
   skip the read.
-- **Read a bead in one bounded call.** When a decision turns on one bead — is
-  it actionable, have its blockers landed — `assets/scripts/bead-context.sh
-  <id> --frontier` returns its core, its context edges and a blocker verdict
-  (ready/advancing/stuck), read in the bead's own store (`--json` for a
-  machine, `--horizon` adds the direct-children snapshot for an epic), so
-  orienting on a bead costs one call, not a `gc bd show`/jq dance. `gc bd show <id>` stays for
-  the body when one bead's prose decides the call.
+- **Read a bead in one bounded call.** When a decision turns on one bead, such
+  as whether it is actionable or its blockers have landed,
+  `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <id>` reads it in its own
+  store: its core, its edges, what holds it and its children. `gc bd show <id>`
+  stays for the body when one bead's prose decides the call.
 
 
 
