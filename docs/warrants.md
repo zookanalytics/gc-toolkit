@@ -382,7 +382,7 @@ no warrant.
   - In `gastownhall/beads`, an update that would close a bead with an open
     child or a live direct blocker returns `CloseOpenChildrenError` or
     `ErrCloseBlocked` to its caller unless it forces the close policy
-    (`issueops/issueops.go` 573-578). bd's human gate
+    (`issueops/issueops.go` 585-590). bd's human gate
     (`bd gate create --type human`, `cmd/bd/gate.go` 1952) is the primitive the
     exception's gate composes.
   - A search of `gastownhall/gascity` and `gastownhall/beads` for a refused
@@ -390,9 +390,9 @@ no warrant.
     in Gas City handles a refusal inside the closes Gas City makes itself, such
     as the autoclose sweep's retry of a convoy, wisp or molecule autoclose
     (`cmd/gc/autoclose_sweep.go` 21-22).
-- **Verified.** 2026-11-26, at `gastownhall/gascity-packs` main 44b9db7168f6,
-  `gastownhall/beads` main 786241099046 and `gastownhall/gascity` main
-  74819cdc9d36.
+- **Verified.** 2026-12-12, at `gastownhall/gascity-packs` main 003b0da0707a,
+  `gastownhall/beads` main 3a6b78c257c0 and `gastownhall/gascity` main
+  16499ebb1b26.
 - **Retires when.** Gas Town's `pr-merge-reconcile` escalates a close it cannot
   make. The exception then moves onto what Gas Town records.
 
@@ -486,9 +486,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-04, at `gastownhall/gascity` main 7d17f8fcd860,
-  `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  c9d5848a9f84.
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26,
+  `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
+  3a6b78c257c0.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -551,9 +551,9 @@ no warrant.
     reviews.
   - The search is the draft cycle and the withdrawal in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5, with
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, with
   the `gastown` pack it bundles at 66897e7132c9, and `gastownhall/gascity-packs`
-  main 44b9db7168f6.
+  main 003b0da0707a.
 - **Retires when.** Gas City dismisses a pull request's approvals given before
   a head, or keeps a write to GitHub that a later pass carries out. The
   withdrawal then moves onto that operation.
@@ -1032,8 +1032,8 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-11-29, at `gastownhall/gascity` main aa76ef5838d3 and
-  `steveyegge/beads` v1.3.4, the bd the city runs.
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+  `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its
   idle window; or bd or Gas City ships a gate that resolves when a PR is left
