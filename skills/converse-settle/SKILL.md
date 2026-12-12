@@ -76,9 +76,7 @@ name it in the sign-off's `--waiting-on`, with a `--close-brief` when the
 sign-off arms the subject's validating closer (Sign off, below). The `work`
 skill says which bead carries the work and how to choose its formula. Write
 what was agreed into the order as a list of items. Each item is a thing the
-result either covers or does not. The order is all the work carries of the
-discussion, and a sitting that stays checks the result against those items
-when it comes back.
+result either covers or does not.
 
 Record a ruling that changes what the work on a bead should do as a note on
 that bead, with `--notify` (the `records` skill). Add the flag whether or not

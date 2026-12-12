@@ -175,9 +175,7 @@ work and stays.
 For each piece the call sends that the stay does not come back for, it prints
 that the piece brings no return of its own. Say so in the hand-back.
 
-The block runs the entry as soon as the stay lands, because the work can be
-back before the stay's last write, and then nothing is left to bring the
-sitting back. Act on what the entry prints:
+Act on what the entry prints:
 
 - **`returned`**: carry out the return (below) in place of a hand-back.
 - **`waiting`**: record and post the hand-back. It opens with where the subject
@@ -187,11 +185,7 @@ sitting back. Act on what the entry prints:
   stays ends the same way.
 
 A stay closes nothing, so it drains nothing: end the turn without
-`gc runtime drain-ack`. Gas City sleeps the session once no tab is attached,
-and wakes it with its thread when the stay's gate closes. When the gate closes
-while the session is still up, Gas City keeps the session up for the ready
-conversation and sends it a notice that a blocker closed, on which the prompt
-runs the entry. While the work is out, the merge of an open PR this
+`gc runtime drain-ack`. While the work is out, the merge of an open PR this
 conversation holds waits for the return. In a rig's store, the city also
 holds the merge of the PR the stay is for, from when it has finished with that
 PR, so an approval merges nothing until the operator has settled the work with
@@ -230,10 +224,7 @@ to land first, and otherwise end at the hand-off.
 ## While the work is out
 
 The entry says `waiting` when the sitting wakes while the work is still out.
-Nothing needs registering again: the
-conversation's gate is still the wait, or in the city's own store its edge onto
-the work, and Gas City sleeps and brings back the session as it does after the
-stay (above). Take the case that fits:
+Nothing needs registering again. Take the case that fits:
 
 - **The operator speaks.** Answer their turns as `converse-continue` says,
   through the sign-off's `--answer`. Do not hold: a hold keeps its
@@ -304,11 +295,8 @@ depends on the rework the stopped stay left:
   and records it. It files no second one, and goes on as when the record names
   the rework.
 
-Before the hold, claim the conversation back. A hold keeps its conversation
-claimed, but a stay run again on a visit that stopped short leaves the
-conversation open, waiting on its gate, and the hold's record is written only
-to a conversation this sitting has claimed. Run the claim-back, and record the
-hold only once it prints its line:
+Before the hold, claim the conversation back. Run the claim-back, and record
+the hold only once it prints its line:
 
 ```bash
 gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status open --status in_progress >/dev/null 2>&1; RC=$?
