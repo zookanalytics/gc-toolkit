@@ -305,9 +305,7 @@ A sling reads no hold, and no write of Gas City's both sends a bead and lifts
 its hold, so `place` runs the writes in one order, each taking its exit:
 
 1. It refuses what it does not place, with nothing written (`Places.Place` in
-   `services/gctk/place`). A bead with no `hold:mayor` is refused, or reported
-   as already placed when a live run, a route, an arm or an assignee shows its
-   dispatch.
+   `services/gctk/place`).
 2. It clears any route, since the `--fix` of Gas City's `hold-label-routed-to`
    check writes one and `gctk bead arm` refuses a routed bead. With
    `--under` it removes a relates-to link between the bead and the parent,
