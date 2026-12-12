@@ -176,7 +176,7 @@ you, so you stay parked until a human walks past your pane.
   from you; you never run its handoff/reset sequence by hand.
 - **`/handoff` is operator-initiated** — never proposed via consent UI.
 
-Applies to all heartbeat agents (witness, deacon, refinery); re-enforced at
+Applies to all heartbeat agents (witness, refinery); re-enforced at
 the threshold boundary by the cycle-recycle hook (docs/cycle-recycle.md).
 
 
@@ -261,10 +261,9 @@ the threshold boundary by the cycle-recycle hook (docs/cycle-recycle.md).
   drop the requirement.
 
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- Composed after work-quality-base by the system-class roles: deacon,
-     mechanik, proactive, witness, refinery, and keeper. Holds the authoring
-     standards for that class only; universal standards live in
-     work-quality-base. -->
+<!-- Composed after work-quality-base by the system-class roles: mechanik,
+     proactive, witness, refinery, and keeper. Holds the authoring standards
+     for that class only; universal standards live in work-quality-base. -->
 
 <!-- rule:tk-tketyk src:audit:tk-awa7hv adopted:2026-08-26 -->
 - File work as a bead in the pass that names it, and put the bead id in the

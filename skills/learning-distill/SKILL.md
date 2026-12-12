@@ -186,10 +186,10 @@ Choose by what the learning *is*:
   author must hold the standard as they write. Route a universal standard to
   the shared base (`work-quality-base`) and a class-specific one to the
   fragment(s) of the class(es) it impacts: polecats (polecat,
-  polecat-codex), human (every converse-<model> sitting), or system (deacon,
-  mechanik, proactive, witness, refinery, keeper). A standard about changing
-  a repository goes to the polecats' fragment, which a converse sitting
-  reads before its first edit of a change the operator rules it make
+  polecat-codex), human (every converse-<model> sitting), or system (mechanik,
+  proactive, witness, refinery, keeper). A standard about changing a
+  repository goes to the polecats' fragment, which a converse sitting reads
+  before its first edit of a change the operator rules it make
   (`gc-toolkit.converse-edit`).
 - **`review-rubric`** when the failure is **visible in a diff**. Prefer this
   over `convention` for anything a reader could catch: one rubric dimension

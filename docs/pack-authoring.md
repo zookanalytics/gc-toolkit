@@ -1,6 +1,6 @@
 ---
 name: Pack authoring — gc-toolkit's own conventions
-description: The conventions gc-toolkit's own formulas, scripts, skills and agents follow where Gas City leaves the choice to the pack — where a rule for a step's agent is written, how a step closes and how a run declines, how step text and skills reach a pack script, why each shell block in step text or a skill makes one call, how a landed pack change is confirmed live, how one text names another's step, where a rig-scoped agent runs, the patrol-wisp cycle, and how a scan resolves an owner or an address. A pack convention; the Gas City facts beneath it are gascity/packs.md and gascity/agent-types.md.
+description: The conventions gc-toolkit's own formulas, scripts, skills and agents follow where Gas City leaves the choice to the pack — where a rule for a step's agent is written, how a step closes and how a run declines, how step text and skills reach a pack script, why each shell block in step text or a skill makes one call, how a landed pack change is confirmed live, how one text names another's step, where a rig-scoped agent runs, why no agent here runs a patrol-wisp cycle, and how a scan resolves an owner or an address. A pack convention; the Gas City facts beneath it are gascity/packs.md and gascity/agent-types.md.
 ---
 
 # Pack authoring
@@ -19,8 +19,8 @@ step's agent is written, how a step closes
 and how a run declines, how step text and skills reach a pack script, why each
 shell block in step text or a skill makes one call, how a landed pack change is
 confirmed live, the names the pack's artifacts carry, how one text names another's step,
-where a rig-scoped agent runs, the patrol-wisp cycle, and how a scan resolves an
-owner or an address.
+where a rig-scoped agent runs, why no agent here runs a patrol-wisp cycle, and
+how a scan resolves an owner or an address.
 
 **Boundaries.** What Gas City itself does when a formula runs or a pack loads
 is [gascity/packs.md](gascity/packs.md); agent variants, identity and session
@@ -45,10 +45,9 @@ A rule several steps carry is the same text in each, a marked region between
 that text. `assets/scripts/review-methods.test.sh` holds the review formulas'
 regions.
 
-A patrol is poured as a root-only wisp, which materializes no step beads. Its
-agent holds the wisp, whose description is the formula's, and reads each
-step's text from the formula as it reaches it
-([Patrol agents run a patrol-wisp cycle](#patrol-agents-run-a-patrol-wisp-cycle)).
+The refinery works `mol-refinery-patrol` without pouring it, so that formula
+has no step beads. The refinery reads each step's text from the formula as it
+reaches it, so a rule for one of its steps is written in that step too.
 
 ## A step closes through `claim-close.sh`
 
@@ -351,7 +350,7 @@ closed bead of the rig's in a home's directory name
 `work_dir` and `pre_start` accept are upstream's
 ([config reference](https://docs.gascity.com/reference/config), `Agent`).
 
-A **city-scoped** agent (mechanik, deacon) spans rigs and has no single
+A **city-scoped** agent (mechanik, mayor) spans rigs and has no single
 `{{.Rig}}`, so it stays under `.gc/agents/` and passes the repo explicitly on
 each call (`gh --repo <owner>/<rig>`, `git -C <rig-root>`). A rig-scoped agent
 that legitimately targets a fixed repo the same way (the gascity-keeper
@@ -375,132 +374,19 @@ pool it was slung to does not choose.
 `assets/scripts/formula-worktree-rig.test.sh` and
 `assets/scripts/formula-git-rig.test.sh` run these blocks from a foreign cwd.
 
-## Patrol agents run a patrol-wisp cycle
+## No agent in this pack runs a patrol-wisp cycle
 
-A patrol agent is not a distinct Gas City variant. It is a named singleton
+Upstream's gastown pack runs its deacon, its witness and its refinery as patrol
+agents: named singletons
 ([gascity/agent-types.md](gascity/agent-types.md#variant-a--named-singletons-named_session))
-whose prompt adds a patrol-wisp cycle on top of the standard lifecycle. The
-deacon and the witness are this pack's patrol agents, as they are in upstream's
-gastown pack: each `[[named_session]]` declares them like any other singleton,
-and their prompts implement the patrol contract below. Upstream's refinery is a
-patrol agent too, and this pack's is not: a refinery session takes one item
-assigned to it and ends, and holds no wisp
-([built-once-target.md](built-once-target.md#merge)).
-
-It is called out on its own because the contract has substantial mechanics
-that pool workers and ad-hoc sessions do not have, and because regressions in
-it show up as missed-MERGE_READY and stale-patrol incidents (`tk-fyzvk`,
-`tk-6hm32`, `tk-yvtiv`).
-
-### Patrol wisps
-
-Each patrol cycle is a single bead — a **patrol wisp** — owned by
-the agent. The wisp is created at cycle start, status flips through
-`in_progress` while the agent works, and it is closed when the
-cycle completes. The next cycle pours a fresh wisp before burning
-the old one (**pour-before-burn**), so the agent always has a
-discoverable hook.
-
-Patrol wisps are **root-level**: they are not sub-beads of a
-parent workflow molecule. Each cycle is its own root.
-
-### Startup discovery (4-tier)
-
-When a patrol agent starts (boot, restart, or recovery), it walks
-four tiers before pouring a fresh wisp. The first tier that returns
-work wins:
-
-1. **In-progress wisp** — `bd list --status=in_progress
-   --assignee=$GC_AGENT`. Crash recovery: pick up where you left
-   off mid-cycle.
-2. **Routed work bead** — `bd ready --has-metadata-key=branch
-   --assignee=...`. Catches work that arrived during a
-   cycle-recycle window (e.g., operator `/clear`).
-3. **Open patrol wisp** — adopt the newest OPEN patrol wisp owned
-   by this agent; close older duplicates as
-   `orphaned cross-rotation`. Covers wisps that survived a
-   rotation without being claimed.
-4. **Fresh pour** — only when 1-3 are empty. Create a new patrol
-   wisp and claim it `in_progress`.
-
-In this pack the shape lives in each patrol prompt's own
-startup-adopt section (wisp queries with `--include-infra`,
-title-keyed adopt-before-pour) — the native agent prompts under
-`agents/` carry it directly; there is no shared
-startup-discovery fragment. If an agent's startup-discovery block is
-missing tier 2 or 3, expect missed-MERGE_READY-style stalls.
-
-Only the deacon is held to the full walk. The witness and boot
-share the fragment for its ephemeral-awareness rules rather than
-for tier coverage:
-
-- **witness** — reconcile-only by design. It monitors other agents'
-  work rather than receiving branch-bearing work beads of its own,
-  so tiers 2 and 3 are deliberately not asserted against it. What
-  is asserted instead: every `--type=molecule` query carries
-  `--include-infra`, and every one is scoped to `mol-witness-patrol`
-  roots — its reconcile *burns* surplus wisps, so an unscoped query
-  could adopt or destroy an unrelated molecule root.
-- **boot** — reads the *deacon's* wisp as a freshness signal rather
-  than reconciling one of its own, so the tiers do not apply. Its
-  block is held to a positive assertion that the patrol-wisp read
-  still exists at both call sites the fragment supersedes, carrying
-  `--include-infra`, `--limit=0`, `--json`, the deacon `--assignee`
-  and the `mol-deacon-patrol` title — and to the *absence* of any
-  `--status` filter, since a just-poured wisp sits at `open` through
-  the deacon's burn-then-claim window and any status filter
-  false-empties the read against a healthy deacon.
-
-### Lifecycle
-
-Beyond what the underlying named singleton provides:
-
-- **Restart-friendly.** A patrol agent can be killed mid-cycle
-  without losing work — tier-1 recovers via the `in_progress`
-  wisp. Use `gc runtime request-restart` (preferred) or
-  `gc session reset` when a refresh is needed; `gc session kill`
-  also works for patrols because the reconciler will respawn and
-  the new instance will adopt the in-flight wisp via tier 1.
-- **Handoff.** Patrols do not need explicit operator-driven
-  handoff — the next cycle is the handoff. Closing the current
-  wisp and the cycle-recycle behavior in the prompt template
-  together carry the cadence.
-- **Health.** Boot checks the deacon's patrol freshness: it reads
-  the deacon's newest patrol wisp (`assets/scripts/boot-health.sh`),
-  and files a finding while it is stale. The reconciler also
-  surfaces patrol agents that are alive-but-stuck via
-  `gc doctor` checks.
-
-### Addressing
-
-Same as the underlying named singleton — patrols use the same
-QualifiedName (`<rig>/<binding>.<template>` for the rig-scoped
-witness/refinery, `<binding>.<template>` for the city-scoped
-deacon). See [gascity/agent-types.md, Variant A](gascity/agent-types.md#variant-a--named-singletons-named_session).
-
-### Work routing visibility
-
-Patrol wisps are *produced* by the patrol cycle itself and recovered through
-the assignee tiers, not consumed from a routed pool. Outside work reaches a
-named agent in the form it finds its work by
+whose prompts add a patrol-wisp cycle on top of the standard lifecycle. This
+pack runs none. The witness runs only for its mail, and the doctor order and
+the patrol orders do what upstream's deacon does. A refinery session takes one
+item assigned to it and ends, and holds no wisp
+([built-once-target.md](built-once-target.md#merge)). Outside work reaches each
+of them in the form it finds its work by
 ([deferred-dispatch.md](deferred-dispatch.md#a-named-agent-hears-through-gas-citys-hand-off)):
-the deacon and the witness, whose hooks answer their own patrol wisps, take
-mail, and the refinery's search takes a bead assigned to it.
-
-### Examples in the wild
-
-- **Deacon** (`gc-toolkit.deacon`, city-scoped, `mode = "always"`):
-  cross-rig gate checks, convoy dispatch, stuck-agent escalation.
-  Patrol cycle: `mol-deacon-patrol.toml`.
-- **Witness** (`<rig>/gc-toolkit.witness`, rig-scoped,
-  `mode = "always"`): per-rig orphan worktree salvage, stuck polecat
-  detection, missing-bead-owner surfacing.
-- **Refinery** (`<rig>/gc-toolkit.refinery`, rig-scoped,
-  `mode = "on_demand"`), the named singleton beside them: merge queue
-  processor. Gas City starts a session when an item assigned to it
-  waits, and the session claims that item through its search
-  (`gctk refinery next`), works it through `mol-refinery-patrol.toml`'s
-  steps and ends.
+the witness takes mail, and the refinery's search takes a bead assigned to it.
 
 ## A scan resolves an owner before it calls one absent
 
@@ -523,11 +409,9 @@ assignee "gascity/gc-toolkit.gc-z0vi2" -> absent
 alias    "gc-toolkit.gc-z0vi2"         -> active  (session s-hq-wisp-q5qbl)
 ```
 
-Nothing downstream catches it: "absent after exact lookup" classifies as
-orphaned for pool/ephemeral identities, and the skip rule exempts only
-*configured infra* identities (refinery, witness). An ephemeral work
-identity falls through to source-delete + reopen —
-yanking a bead out from under a live owner mid-work.
+Nothing downstream catches it: a scan that reads "absent after exact
+lookup" as a dead owner acts on a live one, and one that then releases the
+claim takes the bead from its owner mid-work.
 
 The scan resolves `gc.session_id` first, then `assignee`, then
 `gc.session_name`, because only the id always names one session; the other
@@ -538,8 +422,8 @@ successor's life as the dead owner's, leaving the bead `in_progress` under an
 owner that never returns.
 
 **Rule: an `absent` owner is a lead, not a verdict.** Before
-classifying one as orphaned, resolve it the way the shipped witness
-recipe does — *exact first, then last segment, live wins*:
+classifying one as orphaned, resolve it *exact first, then last segment,
+live wins*:
 
 1. **The exact lookup stays authoritative.** A literal map-key hit
    stands even when a normalized retry would answer differently. That
@@ -566,15 +450,11 @@ a map that let the later entry win would give such a key to its dead
 predecessor. In the map a dead state never replaces a live one, so a shared
 key reads as its live holder's state.
 
-A step-2 hit means a live session, not an orphan. The lookup ships in
-`formulas/mol-witness-patrol.toml` between the `liveness-lookup` markers,
-and `assets/scripts/liveness-lookup.test.sh` executes that snippet
-extracted verbatim from the formula rather than a transcription of it —
-so the rule above and the running code cannot drift apart silently.
+A step-2 hit means a live session, not an orphan.
 
 One thing narrows the exposure without closing it: **bare does not imply
 a mismatch.** City-scoped singletons
-(`gc-toolkit.mechanik`, `gc-toolkit.deacon`) carry bare aliases too — but
+(`gc-toolkit.mechanik`, `gc-toolkit.mayor`) carry bare aliases too — but
 *their* assignees are written bare as well, so the exact lookup hits.
 The hazard is the mismatch between the two sides, not bareness.
 
@@ -592,7 +472,7 @@ and both scopes ship in one pack:
 
 | Agents | `scope` | Identity to stamp |
 | --- | --- | --- |
-| deacon, mechanik | `city` | `<binding>.<role>`, with no rig segment, so in a city that imports the pack as gc-toolkit the deacon is `gc-toolkit.deacon` |
+| mayor, mechanik | `city` | `<binding>.<role>`, with no rig segment, so in a city that imports the pack as gc-toolkit the mechanik is `gc-toolkit.mechanik` |
 | converse-claude-opus, converse-claude-fable, converse-codex-sol, converse-codex-astra, polecat, polecat-codex, proactive, refinery, witness | `rig` | `<rig>/<binding>.<role>`, so in that city the gc-toolkit rig's refinery is `gc-toolkit/gc-toolkit.refinery` |
 
 Each agent declares its own `scope` in `agents/<role>/agent.toml`, and the
@@ -625,12 +505,10 @@ carries its binding files unverified rather than not at all. A bare role
 carries no binding, so it addresses nobody unverified, and `pool-route.sh`
 refuses it there.
 
-The witness resolves the identity of the rig-scoped refinery before it reads
-the refinery's queue. Its recipe is the `refinery-stuck-handoff` block in
-`formulas/mol-witness-patrol.toml`, which
-`assets/scripts/refinery-stuck-handoff.test.sh` executes as extracted from the
-formula, and `assets/scripts/witness-route.test.sh` holds every step of that
-formula to resolving each address it builds.
+The refinery queue's look, `gctk refinery stuck`, reads each rig's queue at the
+identity of the agent named refinery that `gc agent list --json` lists in that
+rig, and a rig no refinery serves fails the run as a queue whose address does
+not resolve (`services/gctk/refinery`).
 
 ## Refresh procedure
 

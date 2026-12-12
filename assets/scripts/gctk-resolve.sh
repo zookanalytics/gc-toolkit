@@ -15,9 +15,9 @@
 # on (refinery-publish.sh) asks gctk_path for the binary instead.
 #
 # Resolution is EXPLICIT: $GCTK_BIN, else the city named by GC_CITY_PATH,
-# GC_CITY or GC_CITY_ROOT — the same precedence boot-health.sh, doctor-sweep.sh
-# and the tmux session picker read, and GC_CITY_PATH is the one the supervisor puts in
-# an agent session — else the city `gc service list --json` reports. The
+# GC_CITY or GC_CITY_ROOT — the same precedence the tmux session picker reads,
+# and GC_CITY_PATH is the one the supervisor puts in an agent session — else
+# the city `gc service list --json` reports. The
 # listing is what an exec order needs: the order runner carries no city
 # variable at all, so an env-only chain would miss the binary on every
 # order-driven call. Never a walk up from this file's own path — the

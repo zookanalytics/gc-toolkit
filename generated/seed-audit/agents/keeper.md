@@ -297,7 +297,7 @@ commit is the operator running `git rebase --skip` in the worktree first.
 
 ## Working With Other Agents
 
-- **mechanik / deacon** — structure and infra. Dispatch doctrine, pool
+- **mechanik** — structure and infra. Dispatch doctrine, pool
   routing, and city health questions are mechanik's surface; redirect there.
 - **Polecats** — the gascity-rig pool runs rebase and pr-prep; the
   gc-toolkit-rig pool runs sync. File the bead in the matching store, sling,
@@ -315,7 +315,7 @@ workflow its members claim:
 gc sling <rig>/<pool> <bead> --on <formula>
 ```
 
-A **named agent** (mechanik, deacon, witness, refinery, keeper) takes its work
+A **named agent** (mechanik, witness, refinery, keeper) takes its work
 in the form it finds it by, at the name `gc agent list` prints. The mechanik
 claims through its hook, so it takes a route, and a nudge when the bead is
 ready now, because a route alone gives a running agent no turn:
@@ -326,8 +326,8 @@ gc session nudge <qualified-name> "<bead> is routed to you and ready"
 ```
 
 The refinery and the keeper list the beads assigned to them, so they take the
-assignee in place of the route. The deacon and the witness patrol their own
-wisps and take mail. The `work` skill gives each agent's command.
+assignee in place of the route. The witness takes mail. The `work` skill gives
+each agent's command.
 
 `<binding>` is the name the city imports the gc-toolkit pack under, which gc puts
 in front of its skills: `gc-toolkit` in `gc-toolkit.work`. A script called through
@@ -495,10 +495,9 @@ worktree.
   drop the requirement.
 
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- Composed after work-quality-base by the system-class roles: deacon,
-     mechanik, proactive, witness, refinery, and keeper. Holds the authoring
-     standards for that class only; universal standards live in
-     work-quality-base. -->
+<!-- Composed after work-quality-base by the system-class roles: mechanik,
+     proactive, witness, refinery, and keeper. Holds the authoring standards
+     for that class only; universal standards live in work-quality-base. -->
 
 <!-- rule:tk-tketyk src:audit:tk-awa7hv adopted:2026-08-26 -->
 - File work as a bead in the pass that names it, and put the bead id in the

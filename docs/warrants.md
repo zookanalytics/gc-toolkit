@@ -175,7 +175,7 @@ no warrant.
     against the live server, which skips a store any session is connected to,
     or with the offline `dolt gc` procedure, which stops the city first
     (`docs/troubleshooting/dolt-bloat-recovery.md`).
-- **Verified.** 2026-11-26, at `gastownhall/gascity` main 44246e7f5.
+- **Verified.** 2026-11-28, at `gastownhall/gascity` main 6dce31bbb68e.
 - **Retires when.** The supervisor wires `DOLT_GC`, and the maintenance doc
   drops its observe-only note.
 
@@ -651,6 +651,10 @@ no warrant.
     link. [gastownhall/gascity#6736](https://github.com/gastownhall/gascity/issues/6736),
     open, proposes a block of gc's own in the exclude file, for its `.beads`
     files and `.gc/`.
+  - Nothing in Gas City removes a file it staged into a work dir. Its overlay
+    staging copies an overlay in and deletes nothing
+    (`StageProviderOverlayDir` in `internal/runtime/staging.go`), so a file a
+    pack drops from an overlay stays in every home it was staged into.
   - Nothing in Gas City brings a failed `pre_start` to a person. The command's
     output goes into the start's error, which the controller and reconciler log
     ([Agent](https://docs.gascity.com/reference/config#agent), `pre_start`). Five
@@ -677,8 +681,8 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main dfd5200c3ee3 and
-  `gastownhall/gascity-packs` main 44b9db7168f6.
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+  `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
   `pre_start`.
@@ -889,7 +893,7 @@ no warrant.
     code implements it.
   - The search is
     [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md).
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main ffd9f6b0cb68.
+- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e.
 - **Retires when.** A Gas City release requests a session's turn for its unread
   mail whoever sent it, as #1966 rules. The orders and the verb then retire,
   and each agent they list is woken by Gas City. Before that, once the city

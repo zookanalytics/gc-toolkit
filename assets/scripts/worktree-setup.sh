@@ -35,6 +35,10 @@ FINDING="${GC_PATROL_FINDING_TOOL:-$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd
 # skill links gc records join them (gc_writes). provision_worktree hides each
 # from git status, and sync_worktree counts none of them as an edit.
 # worktree-setup.test.sh holds the list to the files under overlays/.
+# .claude/hooks/patrol-continue.sh is a hook no overlay stages any more. It
+# stays while a home still holds the copy an overlay staged there, because gc
+# removes no file it staged, and the sync refuses an untracked file gc did not
+# write, which would stop that home's session from starting.
 GC_WRITES='.beads/redirect
 .beads/hooks/
 .beads/formulas/

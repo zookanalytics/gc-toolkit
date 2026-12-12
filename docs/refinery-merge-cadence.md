@@ -22,8 +22,9 @@ guarantees the arrangement depends on.
 [state-machine.md](state-machine.md). The refinery *agent*'s steps,
 which land, publish, park or send work back, live in
 `formulas/mol-refinery-patrol.toml` and the scripts each step calls, and are not
-driven by either order. The witness patrol's `check-refinery` step watches
-the refinery's queue for a hand-off gone stuck.
+driven by either order. The refinery-queue orders,
+`orders/refinery-queue-detect.toml` and `orders/refinery-queue-report.toml`,
+watch the refinery's queue for a hand-off gone stuck.
 
 ## The PR watch
 
