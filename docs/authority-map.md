@@ -128,7 +128,6 @@ and why every destructive act has exactly one auditable code path.
 
 ## Glossary (inherited vocabulary, now native)
 
-- **Check / lane / check-set** — see [state-machine.md](state-machine.md)
-  §Checks.
+- **Check / lane** — see [state-machine.md](state-machine.md) §Checks.
 - **Subject / human gate / conversation / sitting / takeaway** — see
   [human-engagement.md](human-engagement.md).
