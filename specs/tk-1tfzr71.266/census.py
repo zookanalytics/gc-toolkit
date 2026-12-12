@@ -54,23 +54,28 @@ import time
 # A write's class comes from its first heading when it opens with one, else
 # from its first line, else from the role that wrote it.
 HEADED = [
-    ("current-state", r"^current state"),
+    ("current-state", r"^(current state|takeaway \()"),
     ("ruling", r"^(ruling|ruled|rulings|decided|decision|the operator.s (ruling|direction|requirement|answer|decision|reply)|operator ruling|outcome of conversation|outcome\b|placed by the operator|placement|placed\b|epic review|epic checkpoint|what the operator (decided|ruled|said)|the operator ruled|answer from|answered)"),
     ("filing", r"^(folded in|filed by|disposition\b|declined\b)"),
     ("brief", r"^(first reaction|rework brief|close brief|proposed rework brief|brief update|rework order|work order|validation brief|dispatch|brief\b|rework to |rework \S+: forms|the brief|re-?dispatch)"),
     ("review-round", r"^(review run|review round|rework round|rule-and-repair|triage|review\b|round \d|repair\b|signoff|sign-off|verdict)"),
     ("overlap", r"^(overlap|cross-note|build clash|clash with|conflict with|overlaps)"),
     ("worker-step", r"^(plan\b|load-context|implement|implemented|self-review|submit|brought current|build plan|bring-current|preflight|workspace|progress|report\b|re-check|recheck|found\b|findings\b|evidence|resume|resumed|stage \d|unit \d|commit|landed|rework \S+ implemented|work log|what changed|what changes|step )"),
+    ("notice", r"^intake \(first reaction"),
 ]
 UNHEADED = [
     ("handoff", r"^(implemented:|done:)"),
     ("sitting-holding", r"^conversation \S+ (holding|held|holds)"),
-    ("notice", r"^(deferred-dispatch:|deferred dispatch|merge_result|refinery:|landing:|landed |gate |human gate|patrol|finding |witness:|deacon:|\[order|stale-|orphan|reaped|requeued|re-?queued|auto-|claimed by|released|\[20\d\d-\d\d-\d\dt[0-9:z]*\] deacon-findings|triage-add:|rig-demo:)"),
+    ("notice", r"^(deferred-dispatch:|deferred dispatch|merge_result|refinery:|landing:|landed |gate |human gate|patrol|finding |witness:|deacon:|\[order|stale-|orphan|reaped|requeued|re-?queued|auto-|claimed by|released|\[20\d\d-\d\d-\d\dt[0-9:z]*\] deacon-findings|triage-add:|rig-demo:"
+     r"|accept dispatched |recommendation invalidated|answered by review run |branch ready: auto_push=false|(duplicate dispatch refused|closed before claim|(unreadable|parked|held) work bead)\b[^:]*run cancelled[^:]*: "
+     r"|stopped bringing the branch current|yielded behind sibling |hand-back refused: |self-review loop of run \S+ exhausted its budget|branch-end: |branch \S+ is still on the git remote|\S+ has closed, and what came to wait on it"
+     r"|\[20\d\d-\d\d-\d\dt[0-9:z]*\] (\S+: finding recurred |feedback-miner: ))"),
     ("filing", r"^(filed\b|folded in|folded\b|correction to|placed\b|re-?filed|carried from|split from|from tk-|moved from|superseded|duplicate of|re-?homed|disposition\b|declined at|(moot|benign) \(conversation |proposed by\b)"),
     ("worker-step", r"^(\[20\d\d-\d\d-\d\dt[^\]]*(polecat|self-review|submit|implement|load-context|preflight))"),
     ("overlap", r"^(\[20\d\d-\d\d-\d\dt[0-9:z]* from tk-|overlap|cross-note)"),
-    ("ruling", r"^(ruling|ruled|the operator (ruled|said|answered|decided|asked|wants|approved|placed)|operator (ruling|answered|ruled)|placed by the operator|decision:|## decided|stated by the operator\b)"),
-    ("brief", r"^(rework brief|close brief|rework tk-\S+ \(|rework \(|did not close\b|upstream finding ')"),
+    ("ruling", r"^(ruling|ruled|the operator (ruled|said|answered|decided|asked|wants|approved|placed)|operator (ruling|answered|ruled)|placed by the operator|decision:|## decided|stated by the operator\b"
+     r"|20\d\d-\d\d-\d\d: (the operator ruled that |resumed in conversation \S+ on the operator.s ruling))"),
+    ("brief", r"^(rework brief|close brief|rework tk-\S+ \(|rework \(|did not close\b|upstream finding '|store-only exit: filed )"),
 ]
 SITTING = ("converse",)
 DECIDERS = {"po", "mayor", "mechanik"}
