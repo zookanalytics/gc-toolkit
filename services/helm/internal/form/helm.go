@@ -65,8 +65,9 @@ type Closed struct {
 	Said string `json:"said"`
 }
 
-// Hold is what holds the subject: an open human gate, a blocker a person has
-// to clear, or, with no ID, the PR's own review threads.
+// Hold is one thing that holds the subject, as holding_rows in gc-helm.sh gives
+// it: the held: value it stands for, or waiting-on-pr, the bead to engage,
+// empty where there is none but the subject, and its title.
 type Hold struct {
 	Held  string `json:"held"`
 	ID    string `json:"id"`
