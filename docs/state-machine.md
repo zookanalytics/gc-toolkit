@@ -305,12 +305,13 @@ names it, because Gas City grades a check whose re-runs ran out as an ordinary
 failure, which closes the loop as a recorded `passed: false` does
 ([The machine axis](#the-machine-axis)).
 
-The run goes on while its must-fix findings fall, with no fixed number of
-rounds. When the run's account calls for one (`Converge` in
-`services/gctk/review/converge.go`), a fresh look (`mol-pr-review-look`) reads
-the whole review on a session that is never the round's ruler. The look sends
-the review on, or stops it with one question to a person. A stop ends the loop
-at that round with no result (`RecordLook` in `services/gctk/review/look.go`).
+The run goes on while its must-fix findings fall, up to its bound, the
+`max_attempts` var of `formulas/mol-pr-review.toml`. When the run's account
+calls for one (`Converge` in `services/gctk/review/converge.go`), a fresh look
+(`mol-pr-review-look`) reads the whole review on a session that is never the
+round's ruler. The look sends the review on, or stops it with one question to a
+person. A stop ends the loop at that round with no result (`RecordLook` in
+`services/gctk/review/look.go`).
 The look's question is a review run's question: a person's post on the PR
 filed after it pours a run that rules the post and can settle it, and clearing
 it pours a fresh run. The landing order counts a run its look stopped as no

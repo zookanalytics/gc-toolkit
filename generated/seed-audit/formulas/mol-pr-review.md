@@ -13,8 +13,8 @@ the result for the last head the run judged and its target, which the landing
 order merges on, and closes the asks the run answered, so no step records it.
 The design is specs/tk-1tfzr71.108/design.md.
 
-The run goes on while its must-fix findings fall, with no fixed number of
-rounds. When the run's account calls for one (review.Converge),
+The run goes on while its must-fix findings fall, up to its bound, the
+max_attempts var. When the run's account calls for one (review.Converge),
 rule-and-repair's fan-out bonds a fresh look of mol-pr-review-look on the review
 pool, so the look is never the round's ruler. The look reads the whole review
 and sends it on or stops it for a person's answer (specs/tk-vdyedm5/design.md).
