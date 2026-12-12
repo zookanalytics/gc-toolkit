@@ -32,14 +32,13 @@ and stuck. An open Delivery under it advances while every open member of its own
 advances, and reads stuck on what stops the first that does not, or on itself
 when it holds no open work.
 
-Then list the ideas set aside, the beads `hold:mayor` holds whose status is
-bd's `deferred`, at a line each: its id, the day it was filed, the date that
-brings it back or `-`, its title, and the question its set-aside gave. A read
-that exits non-zero has listed nothing, so run it again before you give the
-count:
+Then list the ideas set aside, at a line each: its id, the day it was filed,
+the date that brings it back or `-`, its title, and the question its set-aside
+gave:
 `set -o pipefail; gc bd --rig <rig> list --status deferred --json --limit 0 | jq -r '.[] | select(any(.labels[]?; test("^[[:space:]]*hold:mayor[[:space:]]*$"; "i"))) | "\(.id)\t\(.created_at[0:10])\t\((.defer_until // "-")[0:10])\t\(.title)\t\((.notes // "") | split("\n") | map(select(startswith("Set aside"))) | last // "-")"'`.
-Open the sync with how many there are and how old the oldest is, from the day
-it was filed. Read nothing more of them until section 5.
+When the read exits non-zero, run it again before you give the count. Open the
+sync with how many there are and how old the oldest is, from the day it was
+filed. Read nothing more of them until section 5.
 
 ## 2. Weigh each epic closed or shifted since a sync last weighed it
 
@@ -112,7 +111,7 @@ Read each line section 1 listed, its title and its question, against what this
 sync has read: the rig's goals, and each epic closed or shifted (section 2).
 Bring the operator an idea only when you would now place it or close it, such
 as one an epic's hypothesis covers now, or one whose question a closed epic
-answered, and say why it is now. Read a bead's body only when its line leaves
+answered. Say why it is now. Read a bead's body only when its line leaves
 you unsure. Leave the rest set aside. Tell the operator nothing of them beyond
 the count and the age you opened with.
 

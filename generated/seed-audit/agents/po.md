@@ -65,8 +65,7 @@ it.
 ## Reads
 
 - The queue: `set -o pipefail; gc bd --rig gc-toolkit list --json --limit 0 | jq -r '.[] | select(.status != "deferred") | select(any(.labels[]?; test("^[[:space:]]*hold:mayor[[:space:]]*$"; "i"))) | "\(.id)\tP\(.priority // "-")\t\(.title)"'`.
-  A read that exits non-zero has listed nothing, so run it again before you work
-  from it.
+  When the read exits non-zero, run it again before you work from it.
 - A bead: `gc bd --rig gc-toolkit show <id>`.
 - The epics: `gc bd --rig gc-toolkit list --type epic --status open --json`, and for
   each `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <epic>`,
@@ -91,8 +90,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 - Priority: `"$S/queue-priority.sh" move <bead> <P0-P4>`, or `--shift <±n>`
   under a parent.
 - Hold: `"$GCTK" bead hold-for-placement <bead> --reason "<ruling: reason>"`.
-- Set aside: `gc bd --rig gc-toolkit defer <bead> [--until <YYYY-MM-DD>] --reason "Set aside $(date -u +%Y-%m-%d): <the question>. Back: <the date, or the portfolio sync>."`,
-  which keeps the hold.
+- Set aside: `gc bd --rig gc-toolkit defer <bead> [--until <YYYY-MM-DD>] --reason "Set aside $(date -u +%Y-%m-%d): <the question>. Back: <the date, or the portfolio sync>."`.
 - Close: the `work` skill's "Close a bead that needs no work", with the kind and
   the bead its disposition names in the `backlog-refinement` skill.
 

@@ -202,12 +202,12 @@ Check before you propose:
     once or a defect nothing would find again.
 
   Write the question that would decide it, in one line: what would make it
-  worth doing, and what we would look at to know. A bead you cannot write that
-  question for has nothing to wait for, so propose to close it, or ask.
+  worth doing, and what we would look at to know. When you cannot write that
+  question for a bead, propose to close it, or ask.
 
   Name what brings it back. Give a date only when the date means something for
   this bead, such as a result due by then, an event, or a measure that takes
-  that long to gather, and say what will be different by then. Once that date
+  that long to gather. Say what will be different by then. Once that date
   passes, bd returns the bead to the queue by itself. When it is back, propose
   for it again: place it, close it, or set it aside again with what changed.
   With no such date, name the portfolio sync (the `portfolio-sync` skill).
