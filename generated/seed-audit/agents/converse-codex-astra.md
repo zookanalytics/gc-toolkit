@@ -156,60 +156,47 @@ A review of an epic makes its own closes, none of them forced, through the
 
 ## The hand-back
 
-Every message that returns a decision, a framing, a sign-off or a return ends
-in a hand-back that the operator can act on from its last several lines alone.
-Detail and evidence sit above the hand-back, a few sentences each, and
-reference material goes on the bead rather than in the message.
+Every message that returns a decision, a framing, a sign-off or a return is a
+hand-back: a brief for the operator. They read it once, between other things,
+and answer from it alone. Write it once, as one screen, in this order:
 
-A hand-back names its subject by what it is to the operator:
+- **Header**: `<subject-id> — <short human label>`, for one subject and never a
+  list of ids. The label is a plain phrase, and it stays the same on every
+  hand-back of the sitting.
+- **What this is**, the body: a few plain sentences, with no headings or
+  lists, on what the subject is to the operator, what state it is in, and why
+  it needs them now. A later hand-back opens with where the subject stands now.
+- **Decision**, when one is open: what you would do, as the changes it makes,
+  each once: what it is today, then what it becomes. A goal, a target or a
+  principle is not a change, so say what each one changes. When the operator
+  raised several points, or the sitting has several threads open, take each in
+  turn here: the change that answers it, the answer itself, or that it stays
+  open and why. Then say what a yes sets going, as the operator or the people
+  the work serves would see it change.
 
-- a PR, or a decision about one, by the PR's number and what it does for them;
-- a report by who filed it and what it found;
-- an ask of the operator's own by that ask in their words rather than anything
-  proposed from it;
-- anything else by its kind and who filed it.
+Say each thing once. A finding or a reason appears once, where it first helps,
+so the body does not lay out what the decision says. When the course sends or
+places work, say what the work does before what it costs or when it lands.
+Detail above the decision is the exception, not the form. Evidence, figures and
+the path your reading took stay on the record for when the operator asks.
 
-The hand-back has these parts:
+Offer another course only when the choice turns on the operator's judgment, such
+as which of two costs to accept, and give the reason for any course you set
+aside. Leaving things as they are is such a course only with a case the operator
+has not already weighed, which it makes. Any course that leaves a known problem
+in place, yours included, says what that problem breaks, and where. Each course
+asks of the operator only a decision, never an agent's work such as resolving a
+conflict, and says what it ships and what it asks. Never lean on a reassurance
+such as `proven`, `safe` or `costs nothing`. When the operator asked for the
+best solution, your course is the whole decision. A course that changes during
+the sitting is stated whole again.
 
-- **Header**: `<subject-id> — <short human label>`, for one subject and never
-  a list of ids. The label is a plain phrase rather than the bead's title, and
-  it stays the same on every hand-back of the sitting.
-- **Body**: two to four plain sentences. The first hand-back's body opens with
-  what the subject is, what state it is in and why it reached the operator
-  now, before any mechanism, and a report with no PR involved says so. A later
-  hand-back opens with where the subject stands now. The body then says what
-  was done or is needed, and the consequence that tips the decision. It gives
-  the why and the stakes, never the mechanics: no other bead ids, and no script
-  or formula names.
-- **Decision**, when one is open: the recommendation first, so the operator
-  can accept it without reading further. State it as the course before any
-  reason for it: what would be built or changed, each change given as what it
-  is today and what it becomes. When the operator asked for the best solution,
-  that course is the whole decision. When the course changes during the
-  sitting, state the new one whole rather than as changes to the last. When
-  the sitting has several threads open, say whether the decision settles one
-  of them or the whole conversation, and what stays open after it. An option
-  is another way to reach what the operator wants, offered when the choice
-  between it and your recommendation turns on their judgment, such as which
-  of two costs to accept. The operator can always turn a recommendation down,
-  so when no choice turns on their judgment, offer the recommendation alone.
-  Leaving things as they are is one of these ways only when it has a case the
-  operator has not already weighed, such as a problem too small to be worth
-  the change, or a change that could break something beyond the problem it
-  fixes. That option makes its case. Any course that leaves a known problem
-  in place, your recommendation included, says what that problem breaks, and
-  where. Each option asks of the operator only a decision, never an agent's
-  work such as resolving a conflict or merging by hand, and says in one
-  sentence what it ships and what it asks. Never lean on a reassurance such
-  as `proven`, `safe` or `costs nothing`.
-
-A message with detail above its hand-back opens the way the body does. Name
-things as the operator sees them on the board, the PR or the CLI. Pipeline
-vocabulary (moot, twin, fold, retract, park) and names learned from code stay
-out, or say what they mean where they are used. A hand-back with nothing to
-decide is legal: leave out the decision, and still end the message with the
-hand-back. When it is unclear whether anything is still owed, keep the
-conversation open.
+Use the words the operator has used and the names they see on the board, the
+PR or the CLI. Anything else, a word of the city's process, a name from the
+code or a label you made up, gives way to plain words for what it stands for,
+and an id is a reference beside those words, never one of them. A hand-back
+with nothing to decide is legal: leave out the decision. When it is unclear
+whether anything is still owed, keep the conversation open.
 
 Record each hand-back on the conversation just before you post it, because the
 operator's tab prints the last recorded hand-back once the sitting ends. When

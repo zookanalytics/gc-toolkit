@@ -655,47 +655,47 @@ lacks "the prompt no longer carries the design-convoy questions" 'design-convoy-
 # them.
 PROMPT_JOINED="$TMP/prompt-squeezed"
 tr -s '[:space:]' ' ' <"$PROMPT" >"$PROMPT_JOINED"
-have "a hand-back names its subject by what it is to the operator" \
-    'names its subject by what it is to the operator' "$PROMPT_JOINED"
-have "a PR, or a decision about one, is named by the PR's number and what it does" \
-    "by the PR's number and what it does for them" "$PROMPT_JOINED"
-have "a report is named by who filed it and what it found" \
-    'by who filed it and what it found' "$PROMPT_JOINED"
-have "the operator's own ask stands in their words, ahead of what was proposed from it" \
-    'in their words rather than anything proposed from it' "$PROMPT_JOINED"
-have "the body opens on the subject, its state and why it reached the operator, before any mechanism" \
-    'why it reached the operator now, before any mechanism' "$PROMPT_JOINED"
-have "a report with no PR involved says so" 'a report with no PR involved says so' "$PROMPT_JOINED"
-have "a message with detail opens the way the body does" \
-    'A message with detail above its hand-back opens the way the body does' "$PROMPT_JOINED"
-have "the message keeps pipeline vocabulary out or says what it means" \
-    'Pipeline vocabulary (moot, twin, fold, retract, park) and names learned from code stay out, or say what they mean' "$PROMPT_JOINED"
-# A decision leads with the course as the changes it makes. An option is
-# another way to reach what the operator wants, leaving things as they are is
-# one only when it has a case the operator has not already weighed, any course
-# that leaves a known problem in place says what it breaks, and each option
-# says what it ships and what it asks of them. The operator profile every
-# sitting renders says what an option's cost is, so the prompt uses its terms
-# and leaves the sentence to the profile.
-have "the decision states the course as what would be built or changed, before any reason for it" \
-    'State it as the course before any reason for it: what would be built or changed, each change given as what it is today and what it becomes.' "$PROMPT_JOINED"
-have "…and that course is the whole decision when the operator asked for the best solution" \
-    'When the operator asked for the best solution, that course is the whole decision.' "$PROMPT_JOINED"
-have "…states a course that changed again whole" \
-    'When the course changes during the sitting, state the new one whole rather than as changes to the last.' "$PROMPT_JOINED"
-have "…and says, among several threads, what it settles and what stays open" \
-    'say whether the decision settles one of them or the whole conversation, and what stays open after it.' "$PROMPT_JOINED"
-have "an option is another way to reach what the operator wants, where the choice turns on their judgment" \
-    'An option is another way to reach what the operator wants, offered when the choice between it and your recommendation turns on their judgment, such as which of two costs to accept.' "$PROMPT_JOINED"
-have "…and with no such choice, the recommendation stands alone" \
-    'The operator can always turn a recommendation down, so when no choice turns on their judgment, offer the recommendation alone.' "$PROMPT_JOINED"
-have "…leaving things as they are is an option only with a case the operator has not already weighed" \
-    'Leaving things as they are is one of these ways only when it has a case the operator has not already weighed, such as a problem too small to be worth the change, or a change that could break something beyond the problem it fixes.' "$PROMPT_JOINED"
-have "…which that option makes" 'That option makes its case.' "$PROMPT_JOINED"
+have "a message that returns a decision, a framing, a sign-off or a return is one brief" \
+    'is a hand-back: a brief for the operator.' "$PROMPT_JOINED"
+have "…written once, as one screen, in order" 'Write it once, as one screen, in this order:' "$PROMPT_JOINED"
+have "…whose body is a few plain sentences, with no headings or lists, on what the subject is to the operator, its state and why it needs them now" \
+    'a few plain sentences, with no headings or lists, on what the subject is to the operator, what state it is in, and why it needs them now.' "$PROMPT_JOINED"
+have "…and opens a later hand-back with where the subject stands" \
+    'A later hand-back opens with where the subject stands now.' "$PROMPT_JOINED"
+have "the decision gives what you would do as its changes, each once, as what it is today and what it becomes" \
+    'what you would do, as the changes it makes, each once: what it is today, then what it becomes.' "$PROMPT_JOINED"
+have "…and never as a goal, a target or a principle" \
+    'A goal, a target or a principle is not a change, so say what each one changes.' "$PROMPT_JOINED"
+have "…takes each point the operator raised, or each open thread, in turn" \
+    'When the operator raised several points, or the sitting has several threads open, take each in turn here: the change that answers it, the answer itself, or that it stays open and why.' "$PROMPT_JOINED"
+have "…and says what a yes sets going" \
+    'Then say what a yes sets going, as the operator or the people the work serves would see it change.' "$PROMPT_JOINED"
+have "a finding or a reason appears once, so the body does not lay out what the decision says" \
+    'A finding or a reason appears once, where it first helps, so the body does not lay out what the decision says.' "$PROMPT_JOINED"
+have "…and work the course sends or places is said to do something before what it costs or when it lands" \
+    'When the course sends or places work, say what the work does before what it costs or when it lands.' "$PROMPT_JOINED"
+lacks "…in place of a closing hand-back the operator acts on from its last lines" \
+    'from its last several lines alone' "$PROMPT_JOINED" "the message is one brief, written once"
+have "the message uses the operator's words and the names they see, and plain words for anything else" \
+    'Anything else, a word of the city'"'"'s process, a name from the code or a label you made up, gives way to plain words for what it stands for' "$PROMPT_JOINED"
+# Another course is offered only where the choice turns on the operator's
+# judgment, leaving things as they are is one only when it has a case the
+# operator has not already weighed, any course that leaves a known problem in
+# place says what it breaks, and each course says what it ships and what it
+# asks of them. The operator profile every sitting renders says what an option's
+# cost is, so the prompt uses its terms and leaves the sentence to the profile.
+have "another course is offered only when the choice turns on the operator's judgment, with the reason for any set aside" \
+    'Offer another course only when the choice turns on the operator'"'"'s judgment, such as which of two costs to accept, and give the reason for any course you set aside.' "$PROMPT_JOINED"
+have "…leaving things as they are is a course only with a case the operator has not already weighed, which it makes" \
+    'Leaving things as they are is such a course only with a case the operator has not already weighed, which it makes.' "$PROMPT_JOINED"
 have "any course that leaves a known problem in place, the recommendation included, says what it breaks and where" \
-    'Any course that leaves a known problem in place, your recommendation included, says what that problem breaks, and where.' "$PROMPT_JOINED"
-have "…and each option asks only a decision and says what it ships and what it asks" \
-    'Each option asks of the operator only a decision, never an agent'"'"'s work such as resolving a conflict or merging by hand, and says in one sentence what it ships and what it asks.' "$PROMPT_JOINED"
+    'Any course that leaves a known problem in place, yours included, says what that problem breaks, and where.' "$PROMPT_JOINED"
+have "…and each course asks only a decision and says what it ships and what it asks" \
+    'Each course asks of the operator only a decision, never an agent'"'"'s work such as resolving a conflict, and says what it ships and what it asks.' "$PROMPT_JOINED"
+have "…and that course is the whole decision when the operator asked for the best solution" \
+    'When the operator asked for the best solution, your course is the whole decision.' "$PROMPT_JOINED"
+have "…states a course that changed again whole" \
+    'A course that changes during the sitting is stated whole again.' "$PROMPT_JOINED"
 lacks "…in place of a rule on wording an option that accepts a known defect" \
     'An option that accepts a known defect' "$PROMPT_JOINED" \
     "leaving things as they are is an option only when it has a case of its own"
