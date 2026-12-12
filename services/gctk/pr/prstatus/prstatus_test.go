@@ -17,6 +17,7 @@ import (
 var (
 	oneGate    = []person.Blocker{gate("g")}
 	personOwed = []person.Blocker{{ID: "d", Title: "pick the release window", Status: "open", IssueType: "decision"}}
+	anotherPR  = []person.Blocker{{ID: "b", Title: "the PR this one is stacked on", Status: "open", IssueType: "task"}}
 )
 
 // The precedence table, one row per case pr-status-label.test.sh asserts.
@@ -45,10 +46,22 @@ func TestDerive(t *testing.T) {
 		// as a human gate on the anchor does, whatever is in flight beside it.
 		{"a bead a person owes", Facts{Owed: personOwed}, NeedsAttention},
 		{"a bead a person owes with work in flight", Facts{Owed: personOwed, InFlightCount: 1}, NeedsAttention},
+
+		// Another open pull request the PR waits on holds it until it merges,
+		// ahead of the city's work, and anything a person acts on comes first.
+		{"another open PR it waits on", Facts{PRs: anotherPR}, WaitingOnPR},
+		{"another open PR outranks live work", Facts{PRs: anotherPR, InFlightCount: 1}, WaitingOnPR},
+		{"another open PR outranks a bead that stays for its work", Facts{PRs: anotherPR, Staying: personOwed}, WaitingOnPR},
+		{"a gate outranks another open PR", Facts{PRs: anotherPR, Gates: oneGate}, NeedsAttention},
+		{"a hold set by hand outranks another open PR", Facts{PRs: anotherPR, MergeHold: "true"}, NeedsAttention},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := Derive(tc.f); got != tc.want {
+			got := Derive(tc.f)
+			if got != tc.want {
 				t.Errorf("Derive(%+v) = %q, want %q", tc.f, got, tc.want)
+			}
+			if reasons := Reasons(tc.f); (got == NeedsAttention) != (len(reasons) > 0) {
+				t.Errorf("Derive(%+v) = %q with reasons %+v: needs-attention must hold exactly while a reason does", tc.f, got, reasons)
 			}
 		})
 	}
@@ -56,8 +69,9 @@ func TestDerive(t *testing.T) {
 
 // Held names each thing that holds the PR, in the order gate, blocked, and
 // leaves out a value whose condition no longer stands. Any value means
-// Derive reads needs-attention; the holds that carry no value (merge_hold and
-// rebase_hold) read needs-attention with Held empty.
+// Derive reads needs-attention, and so does nothing else: a hold set by hand
+// is a blocker no automated actor clears, and another open pull request the PR
+// waits on is no hold at all.
 func TestHeld(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -66,8 +80,10 @@ func TestHeld(t *testing.T) {
 	}{
 		{"nothing holds the PR", Facts{}, nil},
 		{"a PR the city is changing", Facts{InFlightCount: 1}, nil},
-		{"the merge freeze carries no held value", Facts{MergeHold: "true"}, nil},
-		{"the rebase hold carries no held value", Facts{RebaseHold: "true"}, nil},
+		{"the merge freeze is a blocker", Facts{MergeHold: "true"}, []Hold{HeldBlocked}},
+		{"the rebase hold is a blocker", Facts{RebaseHold: "true"}, []Hold{HeldBlocked}},
+		{"a merge hold beside a bead a person owes is one value", Facts{MergeHold: "true", Owed: personOwed}, []Hold{HeldBlocked}},
+		{"another open PR it waits on holds no value", Facts{PRs: anotherPR}, nil},
 
 		{"an open human gate on the anchor", Facts{Gates: oneGate}, []Hold{HeldGate}},
 		{"…whatever is in flight beside it", Facts{Gates: oneGate, InFlightCount: 1}, []Hold{HeldGate}},
@@ -107,6 +123,8 @@ func TestOwnAttention(t *testing.T) {
 		{"a bead a person owes beside the rebase hold", Facts{Owed: personOwed, RebaseHold: "true"}, true},
 		{"the merge freeze alone", Facts{MergeHold: "true"}, true},
 		{"a PR that waits only on its review", Facts{}, false},
+		{"a human gate beside another open PR it waits on", Facts{Gates: oneGate, PRs: anotherPR}, false},
+		{"the merge freeze beside another open PR it waits on", Facts{MergeHold: "true", PRs: anotherPR}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := OwnAttention(tc.f); got != tc.want {

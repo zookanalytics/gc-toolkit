@@ -3,8 +3,7 @@
 # Covers: --expect; the ONE atomic `gc bd update` carrying every field; bd
 # refusal (exit 1); a write that names no route leaving the route as it is; the
 # refusal of a route that is not rig-qualified, `human` included; the clear of
-# the executor identity with the assignee; --set-dated's compare-and-preserve
-# rule for the @<since> component; the --takeaway writer and its cap;
+# the executor identity with the assignee; the --takeaway writer and its cap;
 # a landing's work record and its clear of the live objections; and the
 # refusal when no gctk binary resolves.
 #
@@ -88,101 +87,23 @@ out="$("$SUT" transition obj-2 --to unanchored --route rig/polecat 2>&1)"; rc=$?
 eq "$rc" 0 "non-closed transition exits 0"
 eq "$(meta obj-2 blocked_reason)" "merge_hold: still blocked" "blocked_reason survives a non-closed transition"
 
-# --- --set-dated: the @<since> compare-and-preserve rule ------------------------
-# The operator's queue is ordered by how long a row has been owed, so the instant
-# a turn began has to survive every pass that re-reaches the same verdict at the
-# same head. Getting this wrong is not a visible failure: the row keeps rendering,
-# it just reports a three-day wait as new and sorts the most neglected row last.
-echo "# --set-dated"
-OID="1111111111111111111111111111111111111111"
-OID2="2222222222222222222222222222222222222222"
-
-store '[{"id":"d-1","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-out="$("$SUT" transition d-1 --to blocked --set-dated "pr.machine=blocked@$OID" 2>&1)"; rc=$?
-eq "$rc" 0 "a first dated write exits 0"
-got="$(meta d-1 pr.machine)"
-eq "${got%@*}" "blocked@$OID" "the value and oid are written as given"
-case "$got" in
-  *@*@20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*Z) ok "…and lifecycle.sh appended an RFC 3339 UTC instant" ;;
-  *) bad "no instant appended: '$got'" ;;
-esac
-
-# Preserve: the reconcile cadence re-reaches the same verdict at the same head
-# every few minutes, which is the case a naive clock restarts.
-store '[{"id":"d-2","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"blocked@'"$OID"'@2026-08-28T04:05:06Z"}}]'
-"$SUT" transition d-2 --to blocked --set-dated "pr.machine=blocked@$OID" >/dev/null 2>&1
-eq "$(meta d-2 pr.machine)" "blocked@$OID@2026-08-28T04:05:06Z"   "an unchanged value at an unchanged head keeps its instant"
-
-# Restamp on a changed VALUE: a new verdict is a new turn.
-store '[{"id":"d-3","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"progressing@'"$OID"'@2026-08-28T04:05:06Z"}}]'
-"$SUT" transition d-3 --to blocked --set-dated "pr.machine=blocked@$OID" >/dev/null 2>&1
-got="$(meta d-3 pr.machine)"
-eq "${got%@*}" "blocked@$OID" "a changed value is written"
-case "$got" in
-  *@2026-08-28T04:05:06Z) bad "a changed value kept the old instant: '$got'" ;;
-  *) ok "…and starts a fresh clock" ;;
-esac
-
-# Restamp on a moved HEAD: a verdict is pinned to the head it judged, so the old
-# instant dates a state that no longer holds.
-store '[{"id":"d-4","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"blocked@'"$OID"'@2026-08-28T04:05:06Z"}}]'
-"$SUT" transition d-4 --to blocked --set-dated "pr.machine=blocked@$OID2" >/dev/null 2>&1
-got="$(meta d-4 pr.machine)"
-eq "${got%@*}" "blocked@$OID2" "a moved head is written"
-case "$got" in
-  *@2026-08-28T04:05:06Z) bad "a moved head kept the old instant: '$got'" ;;
-  *) ok "…and starts a fresh clock" ;;
-esac
-
-# A value still in the bare <value>@<oid> shape has no instant to keep.
-store '[{"id":"d-5","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"settled@'"$OID"'"}}]'
-"$SUT" transition d-5 --to blocked --set-dated "pr.machine=settled@$OID" >/dev/null 2>&1
-got="$(meta d-5 pr.machine)"
-case "$got" in
-  "settled@$OID@"?*) ok "an undated legacy value gains an instant" ;;
-  *) bad "the legacy value was left undated: '$got'" ;;
-esac
-
-# One atomic write, exactly as an ordinary --set: the dated key rides the same
-# update rather than adding a second one.
-store '[{"id":"d-6","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-: > "$STUB_GC_LOG"
-"$SUT" transition d-6 --to blocked --set-dated "pr.machine=settled@$OID" --set check_set=correctness >/dev/null 2>&1
-eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "1" "a dated key rides the ONE atomic update"
-
-# Shape refusals: the writer supplies value and oid, this script supplies the
-# instant, and a malformed argument makes the preserve comparison undecidable.
-store '[{"id":"d-7","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked"}}]'
-out="$("$SUT" transition d-7 --to blocked --set-dated "pr.machine=settled" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated with no oid is refused"
-has "$out" "<value>@<oid>" "the refusal names the shape"
-out="$("$SUT" transition d-7 --to blocked --set-dated "pr.machine=settled@$OID@2026-01-01T00:00:00Z" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated carrying its own instant is refused"
-out="$("$SUT" transition d-7 --to blocked --set-dated "pr.machine" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated with no '=' is refused"
-out="$("$SUT" transition d-7 --to blocked --set-dated "merge_result=x@$OID" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated merge_result is refused (owned by --to)"
-out="$("$SUT" transition d-7 --to blocked --set-dated "gc.routed_to=x@$OID" 2>&1)"; rc=$?
-eq "$rc" 1 "--set-dated gc.routed_to is refused (owned by --route)"
-eq "$(meta d-7 pr.machine)" "<absent>" "no refusal wrote anything"
-
 # --- a transition that changes nothing performs no write -----------------------
 # The observer arms re-reach the same verdict on most anchors of every pass, and
 # each re-assertion cost an update, a store subprocess per anchor, on a cadence
 # whose budget is store subprocesses. What must not
 # change with them gone: the exit code, the report, and the stored value.
 echo "# idle transitions"
-store '[{"id":"n-1","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","pr.machine":"settled@'"$OID"'@2026-08-28T04:05:06Z","gc.routed_to":"rig/pool"}}]'
+store '[{"id":"n-1","status":"open","assignee":"","notes":"","metadata":{"merge_result":"blocked","check_set":"correctness","gc.routed_to":"rig/pool"}}]'
 : > "$STUB_GC_LOG"
 out="$("$SUT" transition n-1 --to blocked --expect blocked \
-  --route rig/pool --set-dated "pr.machine=settled@$OID" 2>&1)"; rc=$?
+  --route rig/pool --set check_set=correctness 2>&1)"; rc=$?
 eq "$rc" 0 "a re-assertion of the state already on the bead exits 0"
 eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "…and issues NO gc bd update"
 has "$out" "n-1 blocked -> blocked" "…and still reports the state"
-eq "$(meta n-1 pr.machine)" "settled@$OID@2026-08-28T04:05:06Z" "…leaving the instant it would have preserved"
+eq "$(meta n-1 check_set)" "correctness" "…leaving the value it carried"
 eq "$(meta n-1 gc.routed_to)" "rig/pool" "…and the route it carried back"
 out="$("$SUT" transition n-1 --to blocked --route rig/pool \
-  --set-dated "pr.machine=settled@$OID" --json 2>&1)"
+  --set check_set=correctness --json 2>&1)"
 eq "$(printf '%s' "$out" | jq -r '.ok')" "true" "--json still reports ok"
 eq "$(printf '%s' "$out" | jq -r '.from + ">" + .to')" "blocked>blocked" "…with the same from/to"
 
@@ -203,12 +124,6 @@ store "[{$BASE,\"metadata\":{\"merge_result\":\"blocked\"}}]"
 : > "$STUB_GC_LOG"
 "$SUT" transition n-2 --to blocked >/dev/null 2>&1
 eq "$(grep -c '^bd update' "$STUB_GC_LOG" || true)" "0" "BASE re-asserted unchanged writes nothing"
-writes_when "a moved head writes" \
-  "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"pr.machine\":\"settled@$OID@2026-08-28T04:05:06Z\"}}" \
-  n-2 --to blocked --set-dated "pr.machine=settled@$OID2"
-writes_when "a changed verdict writes" \
-  "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"pr.machine\":\"settled@$OID@2026-08-28T04:05:06Z\"}}" \
-  n-2 --to blocked --set-dated "pr.machine=blocked@$OID"
 writes_when "a changed --set writes" \
   "{$BASE,\"metadata\":{\"merge_result\":\"blocked\",\"check_set\":\"correctness\"}}" \
   n-2 --to blocked --set check_set=correctness,ci

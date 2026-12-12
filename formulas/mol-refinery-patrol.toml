@@ -107,7 +107,9 @@ in progress under you. That item is your claim.
 - `"action": "work"`: its `bead_id` is your item. Note it, read its branch with
   `gc bd show <the item> --json | jq -r '.[0].metadata.branch // empty'`, and
   close this step. Then go on by what the item is:
-  - An item with a branch goes on to rebase.
+  - An item with a branch goes on to rebase. A PR's changed head that an open
+    ask holds takes the same steps as any other. Never release your claim on it
+    to wait for a push.
   - A hand-off to bring an effort's branch current carries no branch. Its
     title reads "Bring integration/<landing bead> current once ...". Work it
     by "Bringing an effort's branch current" in your prompt, then jump to
