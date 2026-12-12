@@ -456,7 +456,8 @@ have() {
     if grep -qF -- "$2" "$3"; then ok "$1"; else bad "$1" "missing: $2"; fi
 }
 have "the action table points asking for work at the skills" '`work`, `waits`, `records`, `prs`' "$PROMPT"
-have "the record step gives the note it writes" '"$GCTK" bead note "$SUBJECT" "<the decision>.' "$SETTLE"
+have "the record step gives the note it writes" '"$GCTK" bead note "$SUBJECT" "<the operator'\''s words, quoted>, ruled in conversation' "$SETTLE"
+have "…and the comment that carries the sitting's account" 'gc bd comment "$SUBJECT" --file' "$SETTLE"
 have "…and the note of a current-state block" '"$GCTK" bead note "$SUBJECT" "## Current state' "$SETTLE"
 have "the settle step gives the create and the sling for routed work" 'gc sling <rig>/<pool> "$WORK" --on <formula>' "$SETTLE"
 have "the settle step gives the subject's parent lookup" 'converse-parent.sh" "$SUBJECT"' "$SETTLE"
