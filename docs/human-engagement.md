@@ -797,8 +797,8 @@ compact a thread on their own as it nears its limit. Claude Code also compacts
 a long conversation left idle for about an hour, so the next message sends a
 summary rather than the whole thread (code.claude.com/docs/en/settings-reference,
 `idleCompaction`). The session, its claim and the operator's tab stay as they
-were, and the saved transcript keeps every earlier line. The prompt reaches a
-sitting as a message, so after a compaction only the summary carries it, and
+were, and the saved transcript keeps every earlier line. After a compaction
+the thread's earlier turns reach the sitting only through the summary, and
 the record holds only what the sitting wrote to it. A Claude sitting's
 overlay, `overlays/converse-compact`, adds a PreCompact hook, whose output
 Claude Code takes as instructions for the summary
