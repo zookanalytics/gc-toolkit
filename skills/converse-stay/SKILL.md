@@ -390,10 +390,8 @@ When the entry's `returned` line says the work closed:
 Then carry out what the operator rules:
 
 - **They settle it, and the sitting ends.** Sign off with the stay's call less
-  `--stay`, with `--no-wait` in place of its waits and brief, and with
-  `--no-rework` in place of a `--rework`, whose ask has closed. Add
-  `--no-rework` to a call that had none when the work has a PR, because the
-  ruling reaches the PR this return holds and leaves its branch standing.
+  `--stay` and less any `--rework`, whose ask has closed, and with `--no-wait`
+  in place of its waits and brief. When the work has a PR, add `--no-rework`.
   Leave out the `--pr-anchor` that named the PR the rework went to: the
   sign-off takes one only beside `--rework` or `--retire`, and `--no-rework`
   leaves every PR the ruling reaches standing. Leave out each `--check` and

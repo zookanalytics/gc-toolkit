@@ -691,9 +691,9 @@ have "…the third: a departure they have to rule on" \
 have "…and waits for the operator whichever line it closed with" \
     'Wait for the operator**, whichever line the summary closed with.' "$TMP/stay-squeezed"
 have "the stay skill gives the return its sign-off" \
-    'Sign off with the stay'"'"'s call less `--stay`, with `--no-wait` in place of its waits and brief, and with `--no-rework` in place of a `--rework`, whose ask has closed.' "$TMP/stay-squeezed"
-have "…with --no-rework added when the work has a PR, which the return holds" \
-    'Add `--no-rework` to a call that had none when the work has a PR, because the ruling reaches the PR this return holds and leaves its branch standing.' "$TMP/stay-squeezed"
+    'Sign off with the stay'"'"'s call less `--stay` and less any `--rework`, whose ask has closed, and with `--no-wait` in place of its waits and brief.' "$TMP/stay-squeezed"
+have "…with --no-rework added when the work has a PR, which the return holds, in a sentence of its own" \
+    'When the work has a PR, add `--no-rework`.' "$TMP/stay-squeezed"
 have "…which leaves out the --pr-anchor of a rework that picked its PR" \
     'Leave out the `--pr-anchor` that named the PR the rework went to' "$TMP/stay-squeezed"
 have "…or settles, lifts the settled PR's hold, and stays for another piece" \
