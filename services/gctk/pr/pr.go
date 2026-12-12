@@ -12,11 +12,10 @@
 // and what the update saves is GitHub's facts, which grant nothing.
 //
 // The bead's side is its pending record and branch, the holds set by hand, its
-// own waits through waits, the open beads whose anchor_bead names it, the
-// review loop's results, the receipts of the feedback the intake has handled
-// and the provenance instant the definition of feedback is applied from. A read
-// that fails returns an error and no answer, since a decision made on part of
-// the facts is a decision about another PR.
+// own waits through waits, the review loop's results and the provenance instant
+// the definition of feedback is applied from. A read that fails returns an
+// error and no answer, since a decision made on part of the facts is a decision
+// about another PR.
 //
 // Its composition, [Compose], is what the PR says of the bead. Gas Town's
 // refinery opens a PR with its bead's title and writes the body once. A
@@ -85,12 +84,12 @@ const (
 	// the refinery validating a head. Value names the assignee.
 	KindAssigned Kind = "assigned"
 	// KindWait: a wait of the bead's own, such as work on the PR's branch, a
-	// human gate or a conversation's gate. ID names the bead waited on.
+	// human gate or a conversation's gate. ID names the bead waited on, and
+	// Value, on an open ask the take filed for a person's post, the post's URL.
 	KindWait Kind = "wait"
-	// KindInFlight: an open bead names the bead as its anchor. ID names it.
-	KindInFlight Kind = "in-flight"
-	// KindFeedback: a review or comment the intake counts is newer than the
-	// receipts of the feedback it has handled.
+	// KindFeedback: a post on the PR is feedback the city has not taken: it
+	// carries neither of the city's marks, so the take has not filed its ask.
+	// Value is the post's URL.
 	KindFeedback Kind = "feedback"
 	// KindThread: a review thread waits on the city's answer.
 	KindThread Kind = "thread"
@@ -98,7 +97,8 @@ const (
 
 // Condition is one condition not met: its kind, the sentence that names it,
 // the bead it is when it is one, and the value it turns on when GitHub names
-// one: the merge state, the check's name, the account or the review thread.
+// one: the merge state, the check's name, the account, the review thread or
+// the post.
 type Condition struct {
 	Kind   Kind   `json:"kind"`
 	Detail string `json:"detail"`
@@ -241,34 +241,4 @@ func ownWaits(l *ledger.Ledger, bead string) ([]Condition, error) {
 			Detail: fmt.Sprintf("the store reads the bead %s with no wait named", h.Status)})
 	}
 	return out, nil
-}
-
-// anchoredTo is one condition for each open bead whose anchor_bead names the
-// bead, the work on a PR's branch that its writers file with no blocks edge
-// yet. This is the one place the evaluator reads that link, and it goes once no
-// writer files such work without the edge.
-func anchoredTo(l *ledger.Ledger, bead string) ([]Condition, error) {
-	rows, err := l.Find(ledger.Matching(anchorKey, bead))
-	if err != nil {
-		return nil, err
-	}
-	var out []Condition
-	for _, r := range rows {
-		if r.ID == bead {
-			continue
-		}
-		out = append(out, Condition{Kind: KindInFlight, ID: r.ID,
-			Detail: fmt.Sprintf("%s (%s) names the bead as its anchor: %s", r.ID, r.Status(), r.Title())})
-	}
-	return out, nil
-}
-
-// isSet is the truthiness rule the holds are read by: null and false arrive
-// empty, and the string spellings of an unset flag are unset too.
-func isSet(v string) bool {
-	switch v {
-	case "", "false", "False", "FALSE", "0", "null":
-		return false
-	}
-	return true
 }

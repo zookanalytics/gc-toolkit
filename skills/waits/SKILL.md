@@ -27,9 +27,19 @@ FROM column.
 ## Make a bead wait on other work
 
 The message is that this bead does not go until that one closes. bd acts on
-it: the waiting bead stays out of `bd ready`, and once the blocker closes a
-routed bead is offered to its pool again. A waiting bead with no route needs an
-arm (below), or nothing sends it.
+it: the waiting bead stays out of `bd ready` until the blocker closes. The edge
+decides only when the bead can go. What sends it then depends on the bead:
+
+- A routed bead is offered to its pool again once the blocker closes, and needs
+  nothing more.
+- A bead takes an arm (below) when all of these hold:
+  - It carries no route.
+  - The work skill's intake rule lets you send it now.
+  - It should start by itself once the blocker closes.
+- A bead the intake rule leaves for the operator to place takes no route and no
+  arm. The edge still holds it once the operator places it.
+- A bead whose whole job ends once the blocker closes is checked and closed by
+  the validating closer instead (the next section).
 
 Writer: `gc bd dep add <waiting-bead> <blocker> --type=blocks`, its exit saying
 whether the edge landed. Write it only when both ids carry the same prefix, the
@@ -62,12 +72,12 @@ Write the edge only when `<bead>` and `<blocker>` carry the same id prefix, as
 above.
 
 ```bash
-gc bd update <bead> --append-notes "## Close brief (held on <blocker>, $(date -u +%Y-%m-%dT%H:%M:%SZ))
-<what <blocker>'s landing fixes here, and what to check once it has>"
-gc bd dep add <bead> <blocker> --type=blocks
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
+"$GCTK" bead note <bead> "## Close brief (held on <blocker>, $(date -u +%Y-%m-%dT%H:%M:%SZ))
+<what <blocker>'s landing fixes here, and what to check once it has>"
+gc bd dep add <bead> <blocker> --type=blocks
 "$GCTK" bead arm <bead> --target <rig>/<binding>.polecat --on mol-validate-close --reason "waits for <blocker>; the validating closer checks it once that closes"
 ```
 
@@ -123,6 +133,10 @@ same gate:
 - **What it blocks is your choice.** A gate on a bead with open children
   pauses every part of it that has not started, and a child added later
   waits too. When only one member waits, file the gate on that member.
+- **Work whose PR has not opened.** A gate on it holds the PR's opening as
+  well as its merge. A check of the open PR is never such a gate. An action
+  only its merge waits for is never such a gate either. The prs skill's "Hold
+  its merge" says where each goes.
 - **An action only a named person can perform**, when work waits on it, is
   such a gate assigned to that person after the create:
   `gc bd update <gate> --assignee <person>`. It is theirs to perform and
@@ -190,10 +204,12 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 Add `--on <formula>` to send it on a formula other than the default. The bead
 must be open and carry no route.
 
-Arm a blocked bead rather than leave it for someone to route once its blocker
-lands: a blocked work bead with no route and no arm is the debt
-`doctor/check-blocked-work-armed` reports. The intake rule that limits routing
-limits arming too (the work skill).
+An arm sends work, so the work skill's intake rule decides whether a bead may
+take one, as it decides whether a bead may be routed. Arm a blocked bead that
+rule lets you send now. A blocked work bead with no route and no arm is the
+debt `doctor/check-blocked-work-armed` reports. A bead the rule leaves for the
+operator to place carries Gas City's `hold:mayor` label and no arm. That check
+does not report it.
 
 ## Release a wait
 

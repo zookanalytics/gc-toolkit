@@ -9,8 +9,11 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
 // ready puts each bead in the store as one bd reports ready.
@@ -70,7 +73,6 @@ func TestTheSweepKeepsOnlyRawInput(t *testing.T) {
 	}
 	drop := map[string]func(*fake.Bead){
 		"tk-pattern":       meta("task_kind", feedbackPattern),
-		"tk-review":        meta("task_kind", "review"),
 		"tk-routed":        meta("gc.routed_to", "gc-toolkit/gc-toolkit.polecat"),
 		"tk-armed":         meta("gc.dispatch_when_ready", "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_args", "[]"),
 		"tk-capped":        meta("gc.dispatch_when_ready", "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_fail_count", "3"),
@@ -93,7 +95,6 @@ func TestTheSweepKeepsOnlyRawInput(t *testing.T) {
 		"tk-workdir":       meta("work_dir", "/tmp/tree"),
 		"tk-pr-url":        meta("pr_url", "https://github.com/zook/repo/pull/1"),
 		"tk-pr-number":     meta("pr_number", "1"),
-		"tk-lane":          meta("check_name", "correctness"),
 		"tk-anchored":      meta("anchor_bead", "tk-anchor"),
 		"tk-member":        func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic"}} },
 	}
@@ -127,21 +128,65 @@ func TestTheSweepKeepsOnlyRawInput(t *testing.T) {
 	}
 }
 
-// A bead that carries a headline, gc.takeaway or gc.takeaway_by, has been
-// triaged: every exit of a first reaction writes one, a blocker a blocked exit
-// filed among the beads it lands on, so no later sweep offers it. Each key
-// drops a bead alone.
-func TestTheCandidateRuleDropsAHeadline(t *testing.T) {
+// A closed run is no mark that a bead was handled. Gas City closes a run it
+// skips with gc.outcome=skipped and runs nothing, and collects closed roots, so
+// a bead whose only first reaction closed as skipped is still raw input
+// (SKIPPED).
+func TestASkippedRunLeavesItsBeadACandidate(t *testing.T) {
 	w := newWorld(t)
-	w.ready(input("tk-fresh", nil),
-		input("tk-headline", func(b *fake.Bead) { b.Metadata["gc.takeaway"] = "blocked on tk-blocker" }),
-		input("tk-headline-by", func(b *fake.Bead) { b.Metadata["gc.takeaway_by"] = "proactive" }))
+	w.ready(input("tk-skipped", nil))
+	w.run("tk-skipped-root", Formula, "tk-skipped", "closed")
+	root, _ := w.store.Row("tk-skipped-root")
+	root.Metadata["gc.outcome"] = "skipped"
+	w.put(root)
 	lines, _, err := w.sweep(true, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ids(lines, WouldSling); !slices.Equal(got, []string{"tk-fresh"}) {
-		t.Errorf("(HEADLINE) the candidates are %v; want tk-fresh alone", got)
+	if !slices.Contains(ids(lines, WouldSling), "tk-skipped") {
+		t.Errorf("(SKIPPED) the candidates are %v; want tk-skipped among them", ids(lines, WouldSling))
+	}
+}
+
+// A bead that carries the time a headline was written has been handled, and no
+// sweep offers it. Every exit of a first reaction, a sitting's sign-off and a
+// stop leave one. A headline written before the time became the mark, which
+// carries gc.takeaway alone, marks nothing (HEADLINE).
+func TestTheCandidateRuleDropsAHeadlinesTime(t *testing.T) {
+	w := newWorld(t)
+	w.ready(input("tk-fresh", nil),
+		input("tk-headline", func(b *fake.Bead) { b.Metadata["gc.takeaway_at"] = "2026-11-20T06:00:00Z" }),
+		input("tk-text-only", func(b *fake.Bead) { b.Metadata["gc.takeaway"] = "blocked on tk-blocker" }))
+	lines, _, err := w.sweep(true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(lines, WouldSling); !slices.Contains(got, "tk-fresh") || !slices.Contains(got, "tk-text-only") || slices.Contains(got, "tk-headline") {
+		t.Errorf("(HEADLINE) the candidates are %v; want tk-fresh and tk-text-only, and not tk-headline", got)
+	}
+}
+
+// A bead stopped by its takeaway, released with nothing waiting on it as the
+// work skill's stop does, stays stopped: the real writer's headline marks it,
+// and the sweep does not offer it again once bd reads it ready (STOPPED).
+func TestAStoppedBeadStaysOutOfTheSweep(t *testing.T) {
+	w := newWorld(t)
+	w.ready(input("tk-stopped", nil))
+	takes := takeaway.Takeaways{Ledger: ledger.New(w.store), City: struct {
+		*rtfake.Runtime
+		*rtfake.Roster
+	}{w.rt, &rtfake.Roster{}}, Scripts: "/pack/scripts", Now: time.Now,
+		Disarm: func(string, string) (string, error) { return "nothing armed", nil }}
+	if _, err := takes.Take(takeaway.Request{Bead: "tk-stopped", Text: "stopped deliberately", Release: true, NoWait: true}); err != nil {
+		t.Fatal(err)
+	}
+	w.store.MakeReady("tk-stopped")
+	lines, _, err := w.sweep(true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(ids(lines, WouldSling), "tk-stopped") {
+		t.Errorf("(STOPPED) the stopped bead is offered again: %v", ids(lines, WouldSling))
 	}
 }
 

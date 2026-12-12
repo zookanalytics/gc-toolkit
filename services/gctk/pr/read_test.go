@@ -5,6 +5,7 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
@@ -74,9 +75,11 @@ func TestASavedReadIsCurrentOnlyAtTheHeadTheStoreHolds(t *testing.T) {
 	t.Run("the store's conditions stand beside it", func(t *testing.T) {
 		w := ready()
 		w.md["merge_hold"] = "true"
-		w.others = append(w.others, fake.Bead{ID: "tk-child", Title: "rework", Status: "open",
-			Metadata: map[string]string{"anchor_bead": bead}})
-		unread(t, w.fromStore(t, w.md), pr.KindHold, pr.KindInFlight)
+		w.others = append(w.others, fake.Bead{ID: "tk-fix", Title: "fix the review's point", Status: "open"})
+		w.edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-fix", Status: "open"}}
+		w.store.List(bead, "tk-fix")
+		w.store.Mark(bead)
+		unread(t, w.fromStore(t, w.md), pr.KindHold, pr.KindWait)
 	})
 }
 
@@ -162,7 +165,8 @@ func TestASavedReadThatDoesNotDecodeAnswersNothing(t *testing.T) {
 }
 
 // A saved read is GitHub's side at one head only while it holds the PR, its
-// checks and its conversation, the checks read at the PR's head.
+// checks and its conversation, the checks read at the PR's head. Each case
+// keeps the provenance instant the update stamped with the conversation.
 func TestASavedReadMissingAPartOrSplitAcrossHeadsIsNotCurrent(t *testing.T) {
 	for name, edit := range map[string]func(*pr.SavedRead){
 		"no PR part":            func(s *pr.SavedRead) { s.PR = nil },
@@ -178,7 +182,7 @@ func TestASavedReadMissingAPartOrSplitAcrossHeadsIsNotCurrent(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			md := maps.Clone(w.md)
+			md := w.savedMD(t)
 			md["pr_github_read"] = string(raw)
 			unread(t, w.fromStore(t, md))
 		})
@@ -191,7 +195,7 @@ func TestASavedReadMissingAPartOrSplitAcrossHeadsIsNotCurrent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		md := maps.Clone(w.md)
+		md := w.savedMD(t)
 		md["pr_github_read"] = string(raw)
 		isReady(t, w.fromStore(t, md))
 	})

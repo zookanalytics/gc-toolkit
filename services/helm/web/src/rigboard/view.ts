@@ -85,11 +85,13 @@ export const COUNTS: { part: Part; count: keyof Counts; one: string; many: strin
 /** What a Needs you view's count of one kind of need reads, beside the
  *  number. */
 export const NEED_WORDS: Record<NeedKind, { one: string; many: string }> = {
-  'Pull request': { one: 'pull request', many: 'pull requests' },
+  'Pull request needs review': { one: 'pull request needs review', many: 'pull requests need review' },
+  'Pull request needs attention': { one: 'pull request needs attention', many: 'pull requests need attention' },
   Question: { one: 'question', many: 'questions' },
   'Conversation waits for you': { one: 'conversation waiting for you', many: 'conversations waiting for you' },
   'In conversation': { one: 'in conversation', many: 'in conversation' },
   Ruling: { one: 'ruling', many: 'rulings' },
+  'Human-needed': { one: 'human-needed', many: 'human-needed' },
   'Assigned to you': { one: 'assigned to you', many: 'assigned to you' },
 };
 

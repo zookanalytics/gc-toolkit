@@ -51,9 +51,7 @@
 # work-setup.sh and work-submit.sh refuse under --held-by a change a run works.
 # Its test of a branch's writer takes the runs that work a bead on the branch:
 # work-setup.sh reads it for a bead whose tree holds the branch, to tell a
-# sibling from a tree left behind, and refinery-find-work.sh for a bead that
-# waits on the one it would take, to tell a writer from a bead that only waits.
-# gate-ensure.sh takes the runs poured over a review, live or not, to judge whether a pour still drives it.
+# sibling from a tree left behind.
 # queue-priority.sh takes the live runs that work a bead it settles, to write
 # their convoys, roots and steps, and priority-lib.sh follows a root to the
 # convoy it names and a convoy to the bead it tracks through run_convoy and
@@ -68,12 +66,11 @@
 # whether its work has landed.
 # doctor/check-po-queue-only takes the map of each store that holds a bead in
 # the po's queue, to find a held bead a live run already works.
-# blocker-holder.sh takes the runs that work each live blocker of an anchor
-# that no route or claim marks, to tell one a live run works from one nothing
-# does.
 # store-only-exit.sh takes the run whose root its session's claimed step
 # names, to confirm it is live and works the bead over the step's --convoy
 # before that root holds the validating closer it arms until the run ends.
+# With no --convoy it takes the runs that work its bead, and arms the closer,
+# which nothing then holds, only when none of them is live.
 #
 # run-lib.test.sh runs every verb over run-lib.fixture.json, the cases a copy
 # of the rule in another language must agree with, as the Go copy in

@@ -9,8 +9,7 @@
 #   - a SUT dir holding copies of the scripts under test and the libraries
 #     they source, beside stubs for the scripts they call but no suite here
 #     proves (human-gate.sh, patrol-finding.sh, pool-route.sh, lifecycle.sh,
-#     preexisting-failure.sh, rig-check-pre-existing.sh, stand-down.sh), each
-#     logging its argv;
+#     preexisting-failure.sh, stand-down.sh), each logging its argv;
 #   - fake gc, gh and gctk on PATH, over a JSON bead store ($STORE). The fake
 #     `gctk bead arm` records the arm's target on the bead as
 #     gc.dispatch_when_ready, or writes nothing when $STUB_ARM_RC is set to a
@@ -22,8 +21,12 @@
 #     The fake `gctk review ask` files an ask on the bead's branch, with the
 #     bead's blocks edge onto it, or finds one of the same reason, and exits
 #     $STUB_ASK_RC with nothing filed when that is set.
+#     The fake `gctk rig pre-existing` logs its call and the directory it ran
+#     in, and exits $STUB_MARK_RC, 0 when unset.
 #     The fake `gctk pr compose` names, as riding the owner's PR, each bead whose
-#     landing onto the owner's branch the lifecycle stub logged. With --edit it
+#     landing onto the owner's branch the lifecycle stub logged. It answers the
+#     summary outcome $STUB_COMPOSE_SUMMARY names, written when that is unset,
+#     and for any other outcome a body with no summary region. With --edit it
 #     is the real one's, through $BIN/gctk-real (_rt_gctk_real). The fake gh
 #     answers GitHub's GraphQL as gctk asks it: the read of PR #<n>'s title and
 #     body from $GH_DIR/view_<n>.json, and updatePullRequest, which writes the
@@ -63,7 +66,7 @@ rt_init() {
   for f in bd-lib.sh refinery-lib.sh gctk-resolve.sh branch-push.sh pr-post.sh work-lib.sh run-lib.sh conversation.sh "$@"; do
     cp "$here/$f" "$SUT/"; chmod +x "$SUT/$f"
   done
-  for f in human-gate patrol-finding lifecycle preexisting-failure rig-check-pre-existing stand-down pool-route queue-priority; do
+  for f in human-gate patrol-finding lifecycle preexisting-failure stand-down pool-route queue-priority; do
     [ -e "$SUT/$f.sh" ] || _rt_stub "$f"
   done
   export GC_QUEUE_PRIORITY_TOOL="$SUT/queue-priority.sh"
@@ -278,17 +281,6 @@ case "$verb" in
   close)
     id="$1"
     st --arg id "$id" 'map(if .id == $id then .status = "closed" else . end)' ;;
-  mol)
-    case "$1" in
-      wisp)
-        [ -z "${STUB_WISP_FAIL:-}" ] || { echo "pour refused" >&2; exit 1; }
-        n=$(jq 'length' "$STORE"); id="wisp-$n"
-        st --arg id "$id" '. + [{id: $id, title: "mol-refinery-patrol", status: "open", assignee: "", issue_type: "molecule", created_at: "2026-11-12T02:00:00Z", notes: "", metadata: {}}]'
-        printf '{"new_epic_id":"%s"}\n' "$id" ;;
-      burn)
-        [ -z "${STUB_BURN_FAIL:-}" ] || { echo "burn refused" >&2; exit 1; }
-        st --arg id "$2" 'map(select(.id != $id))' ;;
-    esac ;;
   *) echo "gc stub: unsupported bd $verb" >&2; exit 2 ;;
 esac
 GC
@@ -407,9 +399,9 @@ case "$1 $2" in
     done ;;
   "pr compose")
     case " $* " in *" --edit "*) exec "$(dirname "$0")/gctk-real" "$@" ;; esac
-    owner="$3"; shift 3; head=""; target=""; bodyf=""
+    owner="$3"; shift 3; head=""; target=""
     while [ $# -gt 0 ]; do
-      case "$1" in --head) head="$2"; shift ;; --target) target="$2"; shift ;; --body-file) bodyf="$2"; shift ;; esac
+      case "$1" in --head) head="$2"; shift ;; --target) target="$2"; shift ;; esac
       shift
     done
     # The real command refuses a summary region with no --target as usage.
@@ -420,10 +412,12 @@ case "$1 $2" in
     riders=$(awk -v t="--set merged_target=$branch " '$1 == "lifecycle" && index($0, " --to merged ") && index($0 " ", t) { print $3 }' "$LOGS/scripts.log" | paste -sd, -)
     body="<!-- gc:pr-summary -->composed for $owner at $head<!-- /gc:pr-summary -->${riders:+
 riding: $riders}"
-    outcome=written
-    [ -n "$bodyf" ] && grep -qF "at $head" "$bodyf" && outcome=current
-    jq -n --arg t "feat: $owner (${owner})" --arg b "$body" --arg o "$outcome" \
-      '{title: $t, body: $b, summary: $o, branch_beads: "single", branch_bead_count: 1}' ;;
+    summary="${STUB_COMPOSE_SUMMARY:-written}" beads=single count=1
+    # Any other summary outcome composes no summary region, and the body is the
+    # branch-beads section alone, as a branch of two beads gives it.
+    [ "$summary" = written ] || { body="<!-- gc:branch-beads -->beads on $branch<!-- /gc:branch-beads -->"; beads=written count=2; }
+    jq -n --arg t "feat: $owner (${owner})" --arg b "$body" --arg s "$summary" --arg bb "$beads" --argjson n "$count" \
+      '{title: $t, body: $b, summary: $s, branch_beads: $bb, branch_bead_count: $n}' ;;
   "pr draft")
     exit "${STUB_DRAFT_RC:-0}" ;;
   "review ask")
@@ -458,6 +452,9 @@ riding: $riders}"
     jq --arg id "$bead" --arg u "$url" --arg h "$head" --arg t "$target" \
       'map(if .id == $id then .status = "blocked" | .assignee = "" | .metadata += {merge_result: "pull_request_pending", pr_url: $u, pr_head_sha: $h, merged_target: $t, pr_reconcile_pending: "true", existing_pr: $u} else . end)' \
       "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE" ;;
+  "rig pre-existing")
+    echo "rig pre-existing ran in $PWD" >> "$LOGS/gctk.log"
+    exit "${STUB_MARK_RC:-0}" ;;
   rig\ *)
     check="$2"; shift 2; cmd=""
     while [ $# -gt 0 ]; do case "$1" in --command) cmd="$2"; shift ;; esac; shift; done

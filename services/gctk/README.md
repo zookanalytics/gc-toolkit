@@ -19,7 +19,8 @@ through `gc bd` and the supervisor's API.
 | `bead arm`, `bead disarm` | arm a bead to start by itself once nothing holds it, on a formula through a pool, or remove its arm, each in one write under the bead's dispatch lock | `gctk bead arm --help`, `gctk bead disarm --help`, `arm` |
 | `bead start-armed` | the deferred-dispatch order's pass: retire each arm that is no longer owed, and start each armed bead the pool's own serve rule would serve and nothing bd cannot judge holds, exactly once, printing one JSON line per arm; `--dry-run` writes nothing | `gctk bead start-armed --help`, `arm`, [docs/deferred-dispatch.md](../../docs/deferred-dispatch.md) |
 | `bead park`, `bead place` | the operator's steering moves on a bead: a park, which holds everything under it that has not started behind a gate it files, born with its `blocks` edge, or behind a bead that exists, and refuses a bead in flight; and a placement, which gives a bead `hold:mayor` holds its parent or none, settles its priority, slings it or arms it while a wait holds it, and lifts the hold, each write taking its exit | `gctk bead park --help`, `gctk bead place --help`, `internal/cli/bead_steer.go`, `park`, `place`, [docs/steering.md](../../docs/steering.md) |
-| `bead takeaway` | a bead's headline, the one line its handling concluded, with who wrote it, when, and whether anything still waits on it, in one update: each wait a `blocks` edge, or `--no-wait`'s settled mark. With `--release` its arm is removed first, then the same update reopens the bead, guarded on the status and the assignee it read, and assigns it to nobody or to the agent `--assign` names, each run beneath it ends, and `--route` slings it to a pool. The store is the one `--db` names or the one gc routes the bead to | `gctk bead takeaway --help`, `internal/cli/beadtakeaway.go`, `takeaway` |
+| `bead takeaway` | a bead's headline, the one line its handling concluded, recorded in its notes with the mark that the bead was handled, in one update, and each wait it names a `blocks` edge. With `--release` its arm is removed first, then the same update reopens the bead, guarded on the status and the assignee it read, and assigns it to nobody or to the agent `--assign` names, each run beneath it ends, and `--route` slings it to a pool. The store is the one `--db` names or the one gc routes the bead to | `gctk bead takeaway --help`, `internal/cli/beadtakeaway.go`, `takeaway` |
+| `bead note` | a note on a bead, appended as written in the one write bd's own append makes. With `--notify`, for a note that changes what the work on the bead should do, it is then sent through an immediate nudge to each session working the bead, its assignee and the holders of each live run's members, leaving out a session that runs no agent and the one sending it. The store is the one `--db` names or the one gc routes the bead to | `gctk bead note --help`, `internal/cli/beadnote.go`, `note` |
 | `deployment report` | the production-deploy-report order's pass over one rig: the newest deployments of an environment, Production unless `--environment` names another, read from GitHub in one call for the repository the rig's checkout names as its origin, and one patrol finding in the rig's store for a run of failed ones, filed and noted through `patrol-finding.sh` while they fail and its situation cleared once one succeeds; `--dry-run` writes nothing | `gctk deployment report --help`, `internal/cli/deployment.go`, `deployment` |
 | `doctor run` | the doctor order's run: `gc doctor --json` under a deadline, never with `--fix`, recorded as one `gc-toolkit.doctor.ran` event whose payload names each failing check with the time it first failed and its streak, each check the run did not measure, each the accepted file accepts, and each monitor order's last good run; a run that did not complete carries the previous run's lists and exits 1 | `gctk doctor run --help`, `internal/cli/doctor.go`, `doctor` |
 | `epic create` | filing an epic with its contract, each field in its own key, refused when the epic has no hypothesis and its parent is not an epic | `gctk epic create --help`, `internal/cli/epic.go` |
@@ -30,31 +31,31 @@ through `gc bd` and the supervisor's API.
 | `distiller start` | the feedback-distiller order's start: the pack's home rig, the one rig whose checkout holds a `pack.toml` naming the gc-toolkit pack, and the polecat pool `gc agent list` places there, and one run of `mol-feedback-distiller` slung to that pool unless a run is open in the rig's store, under a lock that keeps overlapping starts apart; a city with no home rig, a suspended one, or another start holding the lock starts nothing, and a read that fails, a second home rig, a pool that is not one or a lock that cannot be taken starts nothing and exits 1 | `gctk distiller start --help`, `internal/cli/distiller.go`, `distiller` |
 | `pr compose` | a PR's title and body as the bead that owns it says they should be: its title with the conventional-commit type a repository's title check requires, and its body's managed summary region and branch-beads section, each read by its markers and kept current while the text people add stays as it is; with `--edit`, the open PR's title and body brought to that composition, each edited only where it differs | `gctk pr compose --help`, `internal/cli/prcompose.go`, `pr` |
 | `pr summary` | the account of what a change does, for its PR: the bead's PR summary and the change's subject line as its title, recorded in one write whose exit decides, or the summary recorded, printed for a reader of the PR's text | `gctk pr summary --help`, `internal/cli/prsummary.go`, `pr` |
-| `pr status` | a PR's status (working, merging, needs-review or needs-attention), the one derivation the `status:` label and the helm board share, and the open human gates that hold it, which `gc-helm engage` offers; for a PR on Gas Town's pending record, the pr domain's evaluator decides it over the store and the GitHub read the one-PR update saved on the PR's bead, so the verb reads no GitHub, and each condition not met follows it | `gctk pr status --help`, `internal/cli/prstatus.go`, `prstatus`, `pr` |
+| `pr status` | a PR's status (a value `prstatus.State` declares), the one derivation the `status:` label and the helm board share, and the open human gates that hold it, which `gc-helm engage` offers; for a PR on Gas Town's pending record, the pr domain's evaluator decides it over the store and the GitHub read the one-PR update saved on the PR's bead, so the verb reads no GitHub, and each condition not met follows it | `gctk pr status --help`, `internal/cli/prstatus.go`, `prstatus`, `pr` |
 | `pr record` | the refinery's record of the PR a bead owns as pending until its merge is verified, in Gas Town's two writes under the store's record lock, each guarded on the status and assignee it read, so a bead that a close or a release reached first gets no record | `gctk pr record --help`, `internal/cli/prland.go`, `pr`, `pr/record` |
 | `pr poll` | one pass of the PR watch: the PRs the store's live beads own asked about in one request for each 50 in a repository, reading their cheap signs and no detail, and the one-PR update run for each PR whose signs moved or whose saved merge state GitHub had not computed, taken from every repository in a shuffled order, none started past 90 seconds, so a pass in which nothing moved writes no bead but that of such a PR | `gctk pr poll --help`, `internal/cli/prwatch.go`, `pr` |
-| `pr compare` | one pass of the net, every hour: the PRs the store's live beads own read in full in one request for each 10 in a repository, their signs, merge state, review decision, merge-queue flags, review threads' resolutions, posts' times, the city's reactions on inline comments and required check runs, with each list read on to its end and no post's text, and the one-PR update run over each part of each PR that differs from its saved read, taken in a shuffled order, none started past 3 minutes, so a thread resolved, a thread the city's reaction answered or a post edited with no sign moved reaches the saved read within one pass; then the rig's own repository searched for the city's labels, a page at a time until 20 PRs no live bead owns are found or the results end, and each cleared through the labels' writer in a shuffled order | `gctk pr compare --help`, `internal/cli/prwatch.go`, `pr` |
-| `pr refresh` | the one-PR update, the one writer of GitHub's side on a bead: the parts of the PR its signs say moved, or the net finds differ, or every part for the re-read the landing order has made before a merge, read and saved on the live bead that owns it, in four parts that each keep the instant their read was sent, in one write under the store's record lock guarded on what it read, with pr_state and pr_last_checked_at on a bead on the pending record | `gctk pr refresh --help`, `internal/cli/prwatch.go`, `pr` |
-| `pr reconcile` | one run of the landing order over the store's pending records, the second of the PR's two loops: every record decided through one read of the store, on the read the PR watch saved on its bead and the store alone, with no read of GitHub for a record that owes no act, and each that owes one decided again under the store's record lock, taken in a shuffled order, none started past 45 seconds and each stopped at 30: the withdrawals filed on a bead carried out on the act's own reads of what they dismiss, a draft whose review result passed at its validated head marked ready, a PR ready on the saved read re-read in full by the one-PR update and merged with its head pinned only on what that read saved, a bead closed once its merge commit is on the target, the bead of a PR a ruling retired closed through `bead-rehome.sh` once the saved read shows the PR closed, a changed head sent back to the refinery, and each exception kept blocked behind a human gate, and each owned PR's `status:` and `held:` labels written through their one writer, reading nothing of the PR first, where the ones the bead's read saved differ from what the store derives, with nothing of GitHub's written but by the one-PR update and nothing recorded of an act that did not complete | `gctk pr reconcile --help`, `internal/cli/prland.go`, `pr`, `pr/record`, `listing`, `prstatus` |
+| `pr compare` | one pass of the net, every hour: the PRs the store's live beads own read in full in one request for each 10 in a repository, their signs, merge state, review decision, merge-queue flags, review threads' resolutions, posts' times, the city's reactions on inline comments and required check runs, with each list read on to its end and no post's text, and the one-PR update run over each part of each PR that differs from its saved read, taken in a shuffled order, none started past 3 minutes, so a thread resolved, a thread the city's reaction answered or a post edited with no sign moved reaches the saved read within one pass; then the rig's own repository searched for the city's labels, a page at a time until 20 PRs no live bead owns are found or the results end, and each cleared in a shuffled order | `gctk pr compare --help`, `internal/cli/prwatch.go`, `pr` |
+| `pr refresh` | the one-PR update, the one writer of GitHub's side on a bead: the parts of the PR that moved, read and saved on the live bead that owns it | `gctk pr refresh --help`, `internal/cli/prwatch.go`, `pr` |
+| `pr reconcile` | one run of the landing order over the store's pending records and the PRs the store's live beads own | `gctk pr reconcile --help`, `internal/cli/prland.go`, `pr`, `pr/record`, `listing`, `prstatus` |
 | `pr draft` | the PR a bead owns returned to draft before a writer of the city pushes onto it, read from its draft flag first and converted only when it is ready, so a round's later pushes change nothing | `gctk pr draft --help`, `internal/cli/prcycle.go`, `pr` |
 | `pr withdraw` | the withdrawal of the approvals a material change leaves behind: a bead that blocks the bead that owns the PR and names the head, which the landing order carries out by dismissing each approval given on a commit that does not contain it | `gctk pr withdraw --help`, `internal/cli/prcycle.go`, `pr` |
+| `pr answer` | a review round's post on its PR, which its step calls through `review-run.sh post` | `gctk pr answer --help`, `internal/cli/pranswer.go`, `pr` |
 | `pr push` | a converse sitting's push of its checkout's commits onto the branch of the PR a bead owns, once it proves that its conversation holds the PR and that the checkout's origin is the PR's repository: the PR returned to draft first, then the checkout's HEAD pushed under the lease through the pack's `branch-push.sh`, beside any review run that works the branch; `--check` proves the holding and changes nothing | `gctk pr push --help`, `internal/cli/prpush.go`, `pr` |
 | `reaction check`, `reaction sling` | whether a bead may take a first reaction: the refusals of a bead whose next move is someone's (its kind, its status, an assignee, a route or an arm, a dispatch hold, an open conversation, a live run, an open human gate), each with its exit code; the check is the reaction's own first act and writes nothing, and the sling then slings a run of `mol-first-reaction` through the rig's proactive pool | `gctk reaction check --help`, `gctk reaction sling --help`, `internal/cli/reaction.go`, `reaction` |
 | `reaction sweep` | the proactive order's pass: one ready read of the rig's store by priority, the raw input among it, less each bead a live run works, slung a first reaction each until the sweep's deadline, one JSON line per candidate; `--dry-run` slings nothing | `gctk reaction sweep --help`, `internal/cli/reaction.go`, `reaction` |
 | `reaction dispose` | one exit of a first reaction on its subject, its writes in their order: a release to a pool or a hand-off to the named agent whose work it is, a hold on what it waits for, a validating closer now or once the beads that end its job land, or a human gate for the operator, with or without an action Accept runs; intake holds what it does not admit for placement | `gctk reaction dispose --help`, `internal/cli/reaction.go`, `reaction` |
 | `reaction accept` | the acceptance of a recommendation a recommend exit left: under the bead's acceptance lock, its first write the arm's removal, the dispatch input recorded on the recommendation's gate, the gate answered and read for which answer it took, the formula slung at the bead once under the acceptance's token, the hold lifted and the dispatch recorded; a run finishes an acceptance an earlier one left | `gctk reaction accept --help`, `internal/cli/reaction.go`, `reaction` |
 | `refinery stuck` | the refinery-queue-detect order's look: each open handoff assigned to a rig's refinery that carries a branch and no merge_result, has gone four hours without a write, and that nothing holds by `bead holds`, recorded as one `gc-toolkit.refinery-queue.stuck` event when it finds one; a rig whose queue does not read is left out and the run exits 1 | `gctk refinery stuck --help`, `internal/cli/refinery.go`, `refinery` |
-| `review checks`, `review guidance` | the check index at a commit, with the rig's index laid over the pack's: every row, one check's row, or the checks of a check_set that gate a transition; and the rig's guidance for a check at the reviewed commit, or the guidance a change edits | `gctk review checks --help`, `gctk review guidance --help`, `internal/cli/review.go`, `review` |
-| `review passed`, `review ask` | a review run's loop check, which passes an iteration on what the run's steps wrote and the asks open on the bead, and with `--record`, at the iteration that ends the loop, writes the run's result for the head and target it judged, in review_results under the store's record lock, with the asks it answered closed; and an ask on the bead that owns a PR, filed once per source and reason | `gctk review passed --help`, `gctk review ask --help`, `internal/cli/review.go`, `review` |
-| `review step`, `review output`, `review comment` | for a review run's steps: what a step judges (its run, the PR, the iteration, the head that iteration judges and the change triage reads there), with `--stands`, triage's refusal of a run whose vars do not name the record or whose PR moved; the check of the output a step wrote, printed as the store keeps it, with the guidance-edit guard on a correctness approve; and the head's one comment, each lane's verdict with its findings and rulings | `gctk review step --help`, `gctk review output --help`, `gctk review comment --help`, `internal/cli/reviewrun.go`, `review` |
+| `review checks`, `review guidance` | the check index at a commit, with the rig's index laid over the pack's: every row, or one check's row; and the rig's guidance for a check at the reviewed commit, or the guidance a change edits | `gctk review checks --help`, `gctk review guidance --help`, `internal/cli/review.go`, `review` |
+| `review passed`, `review ask` | a review run's loop check, which with `--record` writes the run's result, and an ask on the bead that owns a PR | `gctk review passed --help`, `gctk review ask --help`, `internal/cli/review.go`, `review` |
+| `review step`, `review output`, `review comment` | for a review run's steps: what a step judges, the check of the output a step wrote, and the head's one comment | `gctk review step --help`, `gctk review output --help`, `gctk review comment --help`, `internal/cli/reviewrun.go`, `review` |
 | `rig` | actions taken on the rig: running its checks and recording each result against the commit, and running a copy of its UI from a checkout for a demo capture or a person | `gctk rig --help`, `internal/cli/rig.go`, `internal/cli/rig_serve.go`, `internal/rig` |
 | `session title` | giving a session a title its Gas City record and its terminal both show, made of the bead it is about (`--subject`), the pull request it is about (`--pr`) and its topic (`--topic`). A Claude Code or Codex terminal takes the title at the session's next boundary, a few seconds after the turn ends | `gctk session title --help`, `internal/cli/session.go` |
 | `session progress` | the seat-progress-detect order's look: each busy pool seat whose claim it holds under the identity its writes carry, and that has written nothing to the claim's store or the city's for three hours since it last woke, recorded as one `gc-toolkit.seat-progress.stalled` event when it finds one | `gctk session progress --help`, `internal/cli/session_progress.go`, `session` |
+| `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
 | `version` | the revision the binary was built from | `cmd/gctk` |
 
-Logic gctk does not hold runs as shell scripts. Among them are the rest of the
-merge cadence (`gate-ensure`, `pr-open`, `pr-facts`, `signoff`) and
-`refinery-reconcile.sh`, the driver that runs the cadence's arms.
+Logic gctk does not hold runs as shell scripts.
 [docs/gctk-architecture.md](../../docs/gctk-architecture.md) states which pack
 logic moves into gctk and the shape it takes there.
 
@@ -69,22 +70,18 @@ skill, whose examples call every writer through the pack command. Each finds
 the binary through `assets/scripts/gctk-resolve.sh`, which states the
 resolution chain, and none has a shell fallback. With no binary to run, a
 bridge refuses the call with exit 1 and names the `gctk-build` order that
-publishes the binary. A caller reads a refused write as a failed one: the merge
-cadence's arms try it again on their next pass, and the refinery's direct
-landing on its next patrol. A fresh city has no binary until that order's first
-build, and a city whose build failed keeps serving the last good binary.
+publishes the binary. A caller reads a refused write as a failed one. A fresh
+city has no binary until that order's first build, and a city whose build
+failed keeps serving the last good binary.
 
-`assets/scripts/pr-status-label.sh` writes the `status:` and `held:` labels in
-shell and takes their values from `gctk pr status`. It resolves the
-binary the same way, and when there is none, or the binary is too old to carry
-`pr status` or its `--json`, it leaves the labels unchanged. `gctk pr reconcile`
-and `gctk pr compare` run it through the runtime adapter. The landing order
-compares each owned PR's saved labels with the same derivation first
-(`listing.PRLabels`, and `prstatus.Labels` for the labels' names), and runs
-`reconcile` or `clear` only where they differ. The net derives nothing: it
-searches for the labels `prstatus.LabelNames` lists and runs `clear` on each PR
-it finds that no live bead owns. `gc-helm.sh` engage
-lists what holds a bead from the reasons in the same verb's `--json` answer, and
+`gctk pr reconcile` and `gctk pr compare` write the `status:` and `held:`
+labels through the GitHub adapter
+(`pr/labels.go`). The landing order derives each owned PR's labels over its
+run's listing (`listing.PRLabels`, and `prstatus.Labels` for the labels'
+names), and writes them only where they differ from the ones the PR watch
+saved. The net derives nothing: it searches for the labels `prstatus.Defined`
+lists and takes them off each PR it finds that no live bead owns. `gc-helm.sh` engage
+lists what holds a bead from the reasons `gctk pr status --json` gives, and
 the helm board imports the package behind it, `prstatus`, so the labels, engage
 and the board read one definition of what holds a PR. For a PR on Gas Town's
 pending record, the verb and the rig board ask the pr domain's evaluator over
@@ -139,9 +136,13 @@ worktree of the clone shares and which outlives any one of them:
 `--publish-bead <bead>` copies a record onto the bead's `rig_check.<check>` key,
 a key rig declares through the ledger, in one write that nothing reads back. A record says what a command did at
 a commit and never whose failure it is: a caller that judges a recorded fail
-pre-existing writes that judgment on a bead with
-`assets/scripts/rig-check-pre-existing.sh`. `gctk rig <check> --help` states the
-flags, which record answers a call, and the exit codes. `specs/tk-1hazlo2/rig-checks.md`
+pre-existing, red on the target too and carried by a tracker, marks it on a
+bead with `gctk rig pre-existing`, and the self-review's exit condition and
+`review-evidence.sh` ask the same verb whether the mark holds the record they
+read, which they pass it with `--record`. It holds only for the fail it judged
+and while a tracker it names is open.
+`gctk rig <check> --help` states the flags, which record answers a call, and
+the exit codes. `specs/tk-1hazlo2/rig-checks.md`
 records the design and its measured cost.
 
 `serve` runs a copy of the rig's UI from the checkout it is called in: the serve
@@ -182,8 +183,6 @@ caller's path, so a gctk change goes live when the order next publishes it, on
 the first pass after the change reaches the checkout, while a script edit is
 live from the working tree at once. A build that fails is tried again every
 five minutes. The bridges run whatever binary the order last published.
-`doctor/check-cadence-live` reports a deployed binary built from sources other
-than the checkout's.
 
 ## Layout
 
@@ -206,7 +205,7 @@ internal/gcbd/       the store adapter: bead reads and writes through `gc bd` an
 internal/gcbd/fake/  the store adapter's in-memory fake, for the domains' tests
 internal/gcbd/fakegc/  the compiled fake gc, which answers gc's command line from a store in
                      files for the shell suites, and its contract test against the city's bd
-internal/daemon/     finding the supervisor API the store adapter's reads go through
+internal/daemon/     finding the supervisor API the store adapter's cached read goes through
 internal/git/        the git subprocess seam: one git command per call, in a named directory
 internal/gh/         the GitHub adapter: one `gh api` call per read, paged to its end, the
                      cheap question, the signs of up to 50 PRs in one call, and the net's
@@ -230,6 +229,7 @@ pr/                  the pr domain: whether the PR a bead owns is ready to merge
                      title and body say: its title, and its body's managed summary
                      region and branch-beads section, with the renders they replaced
                      pinned under testdata
+pr/prstatus/         the PR status derivation, exported for the helm board
 epic/                which closes and shifts of a rig's epics no portfolio sync has weighed,
                      from the ruling's keys and each sync's mark, read-only
 memory/              the memory intake: each memory directory's list of the notes the
@@ -238,7 +238,6 @@ memory/              the memory intake: each memory directory's list of the note
 distiller/           where the city's one distiller run starts: the home rig, its polecat
                      pool, and whether a run is open there, read-only but for the sling
                      and the start's lock
-prstatus/            the PR status derivation, exported for the helm board
 listing/             one pass's read of a store for the helm board: every live bead, the
                      closed beads under a parent, the keys it decodes, and waits',
                      prstatus's and the pr evaluator's answers from the same rows
@@ -254,8 +253,11 @@ standing/person/     the rules about one bead: a human gate, a bead only a perso
 review/              the review domain: the check index and a rig's guidance at a commit; the
                      shape a review run's steps write, the loop's pass rule over it, the run's
                      result in review_results, and the asks a run works, in review_checks
-takeaway/            a bead's takeaway: its headline and the keys beside it, which it owns,
+takeaway/            a bead's takeaway: its headline, the mark that the bead was handled,
                      its wait edges, and the release that stops the bead or sends it on
+note/                a note on a bead: the append, as written, and with --notify the
+                     sessions working the bead, read through waits' run link and the
+                     session list, and the nudge that tells each of the note
 reaction/            a bead's first reaction: each exit's writes in their order, intake's rule,
                      an emergency's check of the default branch, the form a named agent takes
                      a bead in, whether a pool or an agent would take one, and the
@@ -274,9 +276,9 @@ cd services/gctk && go test ./cmd/gctk -run TestKeyRegistry -update   # write ke
 cd services/gctk && GCTK_STORE_ACCEPTANCE=1 go test ./internal/gcbd ./arm -run TestStoreAcceptance -v   # the city's bd on a scratch store
 cd services/gctk && GCTK_STORE_ACCEPTANCE=1 go test ./internal/gcbd/fakegc -run TestContract -v   # the fake gc against the city's bd
 cd services/gctk && GCTK_CITY_ACCEPTANCE=1 go test ./internal/gascity ./distiller -run TestCityAcceptance -v   # the city's gc on a scratch city
-bash assets/scripts/lifecycle.test.sh      # lifecycle through its bridge
-bash assets/scripts/epic.test.sh           # epic through its bridge
-bash assets/scripts/gctk-resolve.test.sh   # which binary a bridge runs
+tools/run-tests.sh --only assets/scripts/lifecycle.test.sh      # lifecycle through its bridge
+tools/run-tests.sh --only assets/scripts/epic.test.sh           # epic through its bridge
+tools/run-tests.sh --only assets/scripts/gctk-resolve.test.sh   # which binary a bridge runs
 ```
 
 A shell suite that reaches `lifecycle.sh` or `epic.sh` builds the

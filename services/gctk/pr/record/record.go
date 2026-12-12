@@ -178,26 +178,20 @@ func Block(w *ledger.Write) {
 }
 
 // Requeue records a PR open at a head the refinery has not validated: the bead
-// open, merge_result head changed, the head found, and why, keeping the
-// validated head. With to naming the refinery, the same write hands the head to
-// it: the bead assigned to the refinery and the marker gone, as in Gas Town's
-// requeue (requeue_changed_open_head), which the landing order writes only
-// while another wait holds the bead and the refinery cannot take it yet. With
-// to empty, the bead stays assigned to nobody and keeps its marker: the landing
-// order keeps it while a withdrawal still open on the bead or a review run
-// attached to it holds the head from the refinery, and, whenever the refinery
-// can take the bead, until it has assigned the bead to the refinery and woken
-// it, and then hands the head over (Settle).
-func Requeue(w *ledger.Write, prURL, observed, reason, to string) {
+// open, merge_result head changed and the head found, keeping the validated
+// head. With to naming the refinery, the same write assigns the bead to it, and
+// with to empty the bead stays assigned to nobody. The marker stays either way,
+// and why the work goes back waits for Settle, while Gas Town's requeue
+// (requeue_changed_open_head) records why and clears the marker in the same
+// write.
+func Requeue(w *ledger.Write, prURL, observed, to string) {
 	w.Status("open")
 	mergeResultKey.Set(w, HeadChanged)
 	existingPRKey.Set(w, prURL)
 	observedHeadKey.Set(w, observed)
-	rejectionReasonKey.Set(w, reason)
 	blockedReasonKey.Clear(w)
 	if to != "" {
 		w.Assignee(to)
-		pendingKey.Clear(w)
 	}
 }
 
@@ -207,35 +201,35 @@ func Requeue(w *ledger.Write, prURL, observed, reason, to string) {
 func Mark(w *ledger.Write) { pendingKey.Set(w, "true") }
 
 // Settle hands an open bead's changed head, or its half-written record, to the
-// refinery: the bead assigned to it, and the marker cleared, the write Gas
-// Town's recovery of an interrupted requeue makes.
-func Settle(w *ledger.Write, refinery string) {
+// refinery: the bead assigned to it, why the work goes back to it, and the
+// marker cleared. Gas Town writes rejection_reason only in a write that assigns
+// the bead to the refinery, and so does this record, because core's
+// spawn-storm-detect counts an open bead assigned to nobody that carries one as
+// work sent back to its pool, which a head the landing order holds from the
+// refinery is not.
+func Settle(w *ledger.Write, refinery, reason string) {
 	w.Assignee(refinery)
+	rejectionReasonKey.Set(w, reason)
 	for _, k := range []ledger.Key[string]{pendingKey, blockedReasonKey} {
 		k.Clear(w)
 	}
 }
 
 // Revalidate sends a half-written record back to the refinery for its full
-// validation: the bead open, merge_result incomplete, why, and the partial
-// evidence cleared, keeping the PR the refinery may reuse so it opens no second
-// one. With to naming the refinery, the same write hands the record to it: the
-// bead assigned to the refinery and the marker gone, which the landing order
-// writes only while another wait holds the bead and the refinery cannot take
-// it yet. With to empty, the bead keeps its assignee and its marker until the
-// landing order has assigned the bead to the refinery and woken it, and then
-// hands the record over (Settle).
-func Revalidate(w *ledger.Write, reason, to string) {
+// validation: the bead open, merge_result incomplete and the partial evidence
+// cleared, keeping the PR the refinery may reuse so it opens no second one.
+// With to naming the refinery, the same write assigns the bead to it, and with
+// to empty the bead keeps its assignee. The marker stays either way, and why
+// the work goes back waits for Settle.
+func Revalidate(w *ledger.Write, to string) {
 	w.Status("open")
 	mergeResultKey.Set(w, Incomplete)
-	rejectionReasonKey.Set(w, reason)
 	for _, k := range []ledger.Key[string]{prURLKey, prNumberKey, prHeadKey, prRepoKey, mergedSHAKey,
 		mergedTargetKey, mergedAtKey, observedHeadKey, blockedReasonKey} {
 		k.Clear(w)
 	}
 	if to != "" {
 		w.Assignee(to)
-		pendingKey.Clear(w)
 	}
 }
 
@@ -251,12 +245,12 @@ func Except(w *ledger.Write, result, reason string) {
 
 // Refuse records a verified merge whose close bd refused, CloseRefused: the
 // exception, with the merge's evidence beside it, so the person who clears what
-// held the close finds the landing recorded and closes the bead as landed.
+// held the close finds the landing recorded and closes the bead as landed. The
+// evidence includes the work record, so that close carries one whichever
+// command the person makes it with.
 func Refuse(w *ledger.Write, l Landing, reason string) {
 	Except(w, CloseRefused, reason)
-	mergedSHAKey.Set(w, l.MergedSHA)
-	mergedTargetKey.Set(w, l.Target)
-	mergedAtKey.Set(w, l.MergedAt)
+	evidence(w, l)
 }
 
 // Landing is a merge the landing order verified: the merge commit, the target
@@ -271,13 +265,23 @@ type Landing struct {
 func Land(w *ledger.Write, l Landing, note string) {
 	w.Status("closed")
 	mergeResultKey.Set(w, Merged)
-	mergedSHAKey.Set(w, l.MergedSHA)
-	mergedTargetKey.Set(w, l.Target)
-	mergedAtKey.Set(w, l.MergedAt)
+	evidence(w, l)
 	for _, k := range []ledger.Key[string]{rejectionReasonKey, blockedReasonKey, pendingKey} {
 		k.Clear(w)
 	}
 	w.Note(note)
+}
+
+// evidence records the verified merge l: the merge commit, the target it is on
+// and when GitHub says the PR merged, with the work record that names the work
+// shipped in that commit on the target (ledger.Write.WorkRecord). The record is
+// written whole, since workspace-setup stamps gc.work_branch with the branch the
+// work was cut on, which does not reach a squash merge's commit.
+func evidence(w *ledger.Write, l Landing) {
+	mergedSHAKey.Set(w, l.MergedSHA)
+	mergedTargetKey.Set(w, l.Target)
+	mergedAtKey.Set(w, l.MergedAt)
+	w.WorkRecord("shipped", l.MergedSHA, l.Target)
 }
 
 // Unmark clears the marker and nothing else, on a bead whose record needs no
