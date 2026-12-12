@@ -39,8 +39,8 @@ export interface Doctor {
   ran: boolean;
   /**
    * Started and Finished bound the run. Late is whether it started more than
-   * eight hours before the read, twice the doctor order's four-hour cadence: doctor
-   * cannot report that it stopped, so a run that is late is the sign.
+   * LateAfter before the read: doctor cannot report that it stopped, so a run
+   * that is late is the sign.
    */
   started?: string;
   finished?: string;

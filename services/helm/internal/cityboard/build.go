@@ -25,7 +25,7 @@ import (
 const ShowAfter = 2
 
 // LateAfter is how long after a run started the page marks it late, twice the
-// doctor order's four-hour cadence.
+// doctor order's interval (orders/doctor-run.toml).
 const LateAfter = 8 * time.Hour
 
 // Event is one event of the city's log as the supervisor's events route serves
