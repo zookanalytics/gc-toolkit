@@ -120,8 +120,15 @@ func runs(words []*syntax.Word, depth int) string {
 	case name == "env":
 		return envSplitKills(words, depth)
 	case name == "eval":
-		parts := make([]string, 0, len(words)-1)
-		for _, w := range words[1:] {
+		args := words[1:]
+		if len(args) > 0 {
+			// eval drops a first word of --, which ends a builtin's options.
+			if s, ok := literal(args[0]); ok && s == "--" {
+				args = args[1:]
+			}
+		}
+		parts := make([]string, 0, len(args))
+		for _, w := range args {
 			parts = append(parts, scriptText(w))
 		}
 		return scriptKills(strings.Join(parts, " "), depth+1)
