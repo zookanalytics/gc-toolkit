@@ -28,10 +28,10 @@ NEED = ("For a decision, it opens with the need behind it, in the operator's own
 NEED_AFTER = "and why it needs them now."
 RUNS_PER_CELL, GRADES_PER_CHECK = 6, 3
 STAGES = {
-    "form1": dict(cases=["f1-recap", "f1-control", "f1-label", "f1-terms", "f1-place"], writers=[OPUS]),
-    "form2": dict(cases=["f2-recap", "f2-label", "f2-terms", "f2-place"], writers=[OPUS, FABLE, CODEX]),
-    "p3": dict(cases=["p3-b1", "p3-b2"], writers=[OPUS]),
-    "level": dict(cases=["p3-d1", "p3-d2", "lv-auebes0", "lv-wl8x8la", "lv-zqf9i0d"], writers=[OPUS]),
+    "form1": dict(questions=["f1-recap", "f1-control", "f1-label", "f1-terms", "f1-place"], writers=[OPUS]),
+    "form2": dict(questions=["f2-recap", "f2-label", "f2-terms", "f2-place"], writers=[OPUS, FABLE, CODEX]),
+    "p3": dict(questions=["p3-b1", "p3-b2"], writers=[OPUS]),
+    "level": dict(questions=["level"], writers=[OPUS]),
 }
 CASES = json.load(open(os.path.join(HERE, "cases.json")))
 CHECKS = json.load(open(os.path.join(HERE, "checks.json")))
@@ -161,8 +161,12 @@ def parse(s):
         return {}
 
 
-def questions_for(case):
-    return [q for q in QUESTIONS if case in q["cases"]]
+def stage_questions(stage):
+    return [q for q in QUESTIONS if q["id"] in STAGES[stage]["questions"]]
+
+
+def stage_cases(stage):
+    return list(dict.fromkeys(c for q in stage_questions(stage) for c in q["cases"]))
 
 
 # ---- the question check ----
@@ -211,7 +215,7 @@ def run(stage, writers, arm_names, parallel):
     writers = writers or st["writers"]
     arm_names = arm_names or ["main", head_arm()]
     gen = []
-    for case in st["cases"]:
+    for case in stage_cases(stage):
         for w in writers:
             for arm in arm_names:
                 for r in range(1, RUNS_PER_CELL + 1):
@@ -226,7 +230,9 @@ def run(stage, writers, arm_names, parallel):
         text = result(d)
         if not text:
             continue
-        for q in questions_for(case):
+        for q in stage_questions(stage):
+            if case not in q["cases"]:
+                continue
             g = os.path.join(RUNS, "grade", q["id"], *d.split(os.sep)[-3:])
             put(g, grade_prompt(q, text, CASES[case]))
             grades.append((GRADER, g, ""))
@@ -251,8 +257,8 @@ def ask_at(msg, ask):
 
 def rows(stage):
     out = []
-    for case in STAGES[stage]["cases"]:
-        for q in questions_for(case):
+    for q in stage_questions(stage):
+        for case in q["cases"]:
             base = os.path.join(RUNS, "grade", q["id"], case)
             if not os.path.isdir(base):
                 continue

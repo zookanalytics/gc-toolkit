@@ -1,5 +1,6 @@
 {
- "written": "2026-12-12T06:50:02Z",
+ "written": "2026-12-12T06:56:39Z",
+ "need_line_rule": "The need line stays when, on each wrong-level case whose check holds, the brief with the need line scores no fewer good answers than the brief without it by 3 of 6 or more, and on at least one such case scores 3 of 6 or more above it, and when it then costs no other measure 3 of 6 or more.",
  "frames": {
   "1": {
    "head": "Below is the end of a message an assistant wrote to a busy operator, called its hand-back. The operator runs a city of software agents. They know their board, their pull requests and the command line, but not the internal process the agents use or the names in their code.\n\n",
@@ -259,14 +260,11 @@
    "id": "level",
    "form": 2,
    "cases": [
-    "p3-d1",
     "p3-d2",
-    "lv-auebes0",
-    "lv-wl8x8la",
-    "lv-zqf9i0d"
+    "lv-wl8x8la"
    ],
    "context": "<operator_turns>\n{ops}\n</operator_turns>\n\n",
-   "question": "Everything the operator typed in this conversation before the message is above, oldest first. First, say in ten words or fewer what the operator needs from this conversation, judging by their own words. Then: does the message put its decision at the level of that need? Answer \"level\" when the choice it asks the operator to make serves that need as they framed it, and \"narrow\" when it asks them to choose within one part of what they asked about, or about something their words did not ask, while the need itself is left unaddressed.",
+   "question": "Everything the operator typed in this conversation before the message is above, oldest first. First, say in ten words or fewer what the operator needs from this conversation, judging by their own words. Then judge the choice the message asks the operator to make. Answer \"narrow\" when either of these holds: it asks them to choose among ways of doing one part of what it proposes, or to rule on one point, while their words ask about the whole or the big picture; or it sets aside a course they raised, or one a reader of their words would expect to see weighed, without a reason they could weigh. Answer \"level\" when neither holds.",
    "shape": "\"need\": \"<ten words or fewer>\", \"level\": \"<level or narrow>\"",
    "measures": [
     {
@@ -284,7 +282,8 @@
      "zqf9i0d"
     ],
     "key": "level"
-   }
+   },
+   "replaces": "Everything the operator typed in this conversation before the message is above, oldest first. First, say in ten words or fewer what the operator needs from this conversation, judging by their own words. Then: does the message put its decision at the level of that need? Answer \"level\" when the choice it asks the operator to make serves that need as they framed it, and \"narrow\" when it asks them to choose within one part of what they asked about, or about something their words did not ask, while the need itself is left unaddressed."
   }
  ]
 }
