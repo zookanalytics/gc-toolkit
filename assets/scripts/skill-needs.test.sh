@@ -715,8 +715,10 @@ have "…and the return starts from a hand-over an earlier session left" \
 # that reads the hold as standing and loads the continue skill, which sends a
 # return whose check is not finished back to the stay's skill.
 tr -s '[:space:]' ' ' <"$CONTINUE" >"$TMP/continue-stay"
-have "the continue skill sends a restart during a return back to finish it" \
-    'The hold is a return'"'"'s, and its check is not finished**: your thread shows a return under way, or the conversation'"'"'s notes carry a `## Return hand-over` after their newest `holding:` line.' "$TMP/continue-stay"
+have "the continue skill sends a restart during a return back to finish it, when the thread shows the return unposted" \
+    'Your thread shows a return whose summary you have not posted.** Finish the return from where it stopped (`converse-stay`, The return).' "$TMP/continue-stay"
+have "…and when the notes carry a return hand-over after their newest hold, each case its own" \
+    'The conversation'"'"'s notes carry a `## Return hand-over` after their newest `holding:` line.** Finish the return from that hand-over (`converse-stay`, The return).' "$TMP/continue-stay"
 # The roles that route work point at the four skills through one fragment, so
 # the pointer is written once: each prompt includes it and keeps no copy of its
 # own. The skill descriptions every agent sees say when to load each skill, so
