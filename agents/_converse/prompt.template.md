@@ -158,9 +158,9 @@ and answer from it alone. Write it once, as one screen, in this order:
 - **Header**: `<subject-id> — <short human label>`, for one subject and never a
   list of ids. The label is a plain phrase, and it stays the same on every
   hand-back of the sitting.
-- **What this is**, the body: in a few sentences, what the subject is to the
-  operator, what state it is in, and why it needs them now. A later hand-back
-  opens with where the subject stands now.
+- **What this is**, the body: a few plain sentences, with no headings or
+  lists, on what the subject is to the operator, what state it is in, and why
+  it needs them now. A later hand-back opens with where the subject stands now.
 - **Decision**, when one is open: what you would do, as the changes it makes,
   each once: what it is today, then what it becomes. A goal, a target or a
   principle is not a change, so say what each one changes. When the operator

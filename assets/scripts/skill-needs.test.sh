@@ -658,8 +658,8 @@ tr -s '[:space:]' ' ' <"$PROMPT" >"$PROMPT_JOINED"
 have "a message that returns a decision, a framing, a sign-off or a return is one brief" \
     'is a hand-back: a brief for the operator.' "$PROMPT_JOINED"
 have "…written once, as one screen, in order" 'Write it once, as one screen, in this order:' "$PROMPT_JOINED"
-have "…whose body says in a few sentences what the subject is to the operator, its state and why it needs them now" \
-    'in a few sentences, what the subject is to the operator, what state it is in, and why it needs them now.' "$PROMPT_JOINED"
+have "…whose body is a few plain sentences, with no headings or lists, on what the subject is to the operator, its state and why it needs them now" \
+    'a few plain sentences, with no headings or lists, on what the subject is to the operator, what state it is in, and why it needs them now.' "$PROMPT_JOINED"
 have "…and opens a later hand-back with where the subject stands" \
     'A later hand-back opens with where the subject stands now.' "$PROMPT_JOINED"
 have "the decision gives what you would do as its changes, each once, as what it is today and what it becomes" \
