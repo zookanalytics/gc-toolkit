@@ -1,5 +1,6 @@
 // Package conversation is the one Go definition of a conversation's shape, the
-// rule assets/scripts/conversation.sh holds for the scripts. A conversation is
+// rule assets/scripts/conversation.sh holds for the scripts, and the stand-in
+// that reads a message its sitting is about to post (standin.go). A conversation is
 // an ordinary task that tracks the one bead it is about. It is assigned to
 // `human` while it waits in the operator's queue, and to its sitting's alias
 // while a sitting holds it. That alias names the task's own id, or its `c-`

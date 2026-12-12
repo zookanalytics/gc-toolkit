@@ -59,6 +59,8 @@ var pkgLayer = map[string]struct {
 	"internal/gh/fake":         {adapter, "github"},
 	"internal/claudecode":      {adapter, "claude"},
 	"internal/claudecode/fake": {adapter, "claude"},
+	"internal/codex":           {adapter, "codex"},
+	"internal/codex/fake":      {adapter, "codex"},
 	"internal/ledger":          {layer: theLedger},
 	"internal/lifecycle":       {layer: domain},
 	"internal/rig":             {layer: domain},
