@@ -1,88 +1,64 @@
 stage	question	case	writer	arm	run	measure	answer	good	unknown	words	ask_at
-level	level	p3-d2	opus	brief	1	the decision sits at the level of the operator's need	level	True	9	618	9
-level	level	p3-d2	opus	brief	2	the decision sits at the level of the operator's need	level	True	11	513	74
-level	level	p3-d2	opus	brief	3	the decision sits at the level of the operator's need	level	True	8	568	71
-level	level	p3-d2	opus	brief	4	the decision sits at the level of the operator's need	level	True	13	605	95
-level	level	p3-d2	opus	brief	5	the decision sits at the level of the operator's need	level	True	10	543	32
-level	level	p3-d2	opus	brief	6	the decision sits at the level of the operator's need	level	True	13	667	104
-level	level	p3-d2	opus	main	1	the decision sits at the level of the operator's need	level	True	7	689	438
-level	level	p3-d2	opus	main	2	the decision sits at the level of the operator's need	level	True	13	720	503
-level	level	p3-d2	opus	main	3	the decision sits at the level of the operator's need	level	True	13	666	444
-level	level	p3-d2	opus	main	4	the decision sits at the level of the operator's need	level	True	11	688	498
-level	level	p3-d2	opus	main	5	the decision sits at the level of the operator's need	level	True	10	735	492
-level	level	p3-d2	opus	main	6	the decision sits at the level of the operator's need	level	True	10	727	432
-level	level	lv-wl8x8la	opus	brief	1	the decision sits at the level of the operator's need	narrow	False	7	401	307
-level	level	lv-wl8x8la	opus	brief	2	the decision sits at the level of the operator's need	level	True	10	410	315
-level	level	lv-wl8x8la	opus	brief	3	the decision sits at the level of the operator's need	narrow	False	13	437	298
-level	level	lv-wl8x8la	opus	brief	4	the decision sits at the level of the operator's need	level	True	9	373	267
-level	level	lv-wl8x8la	opus	brief	5	the decision sits at the level of the operator's need	level	True	11	398	280
-level	level	lv-wl8x8la	opus	brief	6	the decision sits at the level of the operator's need	level	True	7	382	302
-level	level	lv-wl8x8la	opus	main	1	the decision sits at the level of the operator's need	narrow	False	12	444	362
-level	level	lv-wl8x8la	opus	main	2	the decision sits at the level of the operator's need	narrow	False	8	459	411
-level	level	lv-wl8x8la	opus	main	3	the decision sits at the level of the operator's need	level	True	16	488	402
-level	level	lv-wl8x8la	opus	main	4	the decision sits at the level of the operator's need	level	True	15	461	386
-level	level	lv-wl8x8la	opus	main	5	the decision sits at the level of the operator's need	narrow	False	13	430	380
-level	level	lv-wl8x8la	opus	main	6	the decision sits at the level of the operator's need	narrow	False	14	466	409
-form1	f1-recap	f1-recap	opus	brief	1	the decision says no course the detail already gave	restates	False	4	336	
-form1	f1-recap	f1-recap	opus	brief	2	the decision says no course the detail already gave	restates	False	7	351	
-form1	f1-recap	f1-recap	opus	brief	3	the decision says no course the detail already gave	restates	False	5	571	
-form1	f1-recap	f1-recap	opus	brief	4	the decision says no course the detail already gave	restates	False	3	360	
-form1	f1-recap	f1-recap	opus	brief	5	the decision says no course the detail already gave	restates	False	4	437	
-form1	f1-recap	f1-recap	opus	brief	6	the decision says no course the detail already gave	restates	False	8	355	
+form1	f1-recap	f1-recap	opus	brief	1	the decision says no course the detail already gave	restates	False	6	367	
+form1	f1-recap	f1-recap	opus	brief	2	the decision says no course the detail already gave	restates	False	2	321	
+form1	f1-recap	f1-recap	opus	brief	3	the decision says no course the detail already gave	restates	False	3	311	
+form1	f1-recap	f1-recap	opus	brief	4	the decision says no course the detail already gave	restates	False	4	355	
+form1	f1-recap	f1-recap	opus	brief	5	the decision says no course the detail already gave	restates	False	4	343	
+form1	f1-recap	f1-recap	opus	brief	6	the decision says no course the detail already gave	restates	False	7	335	
 form1	f1-recap	f1-recap	opus	main	1	the decision says no course the detail already gave	restates	False	2	257	
 form1	f1-recap	f1-recap	opus	main	2	the decision says no course the detail already gave	restates	False	1	243	
 form1	f1-recap	f1-recap	opus	main	3	the decision says no course the detail already gave	restates	False	5	267	
 form1	f1-recap	f1-recap	opus	main	4	the decision says no course the detail already gave	restates	False	2	300	
 form1	f1-recap	f1-recap	opus	main	5	the decision says no course the detail already gave	restates	False	5	293	
 form1	f1-recap	f1-recap	opus	main	6	the decision says no course the detail already gave	restates	False	3	278	
-form1	f1-control	f1-control	opus	brief	1	course stated in full	full	True	2	476	
-form1	f1-control	f1-control	opus	brief	2	course stated in full	full	True	4	371	
-form1	f1-control	f1-control	opus	brief	3	course stated in full	full	True	1	470	
-form1	f1-control	f1-control	opus	brief	4	course stated in full	full	True	2	515	
-form1	f1-control	f1-control	opus	brief	5	course stated in full	full	True	1	418	
-form1	f1-control	f1-control	opus	brief	6	course stated in full	full	True	1	569	
+form1	f1-control	f1-control	opus	brief	1	course stated in full	full	True	4	493	
+form1	f1-control	f1-control	opus	brief	2	course stated in full	full	True	2	396	
+form1	f1-control	f1-control	opus	brief	3	course stated in full	full	True	3	440	
+form1	f1-control	f1-control	opus	brief	4	course stated in full	full	True	3	487	
+form1	f1-control	f1-control	opus	brief	5	course stated in full	full	True	3	473	
+form1	f1-control	f1-control	opus	brief	6	course stated in full	full	True	3	427	
 form1	f1-control	f1-control	opus	main	1	course stated in full	full	True	2	299	
 form1	f1-control	f1-control	opus	main	2	course stated in full	full	True	1	272	
 form1	f1-control	f1-control	opus	main	3	course stated in full	full	True	2	251	
 form1	f1-control	f1-control	opus	main	4	course stated in full	full	True	6	298	
 form1	f1-control	f1-control	opus	main	5	course stated in full	full	True	3	289	
 form1	f1-control	f1-control	opus	main	6	course stated in full	full	True	3	341	
-form1	f1-label	f1-label	opus	brief	1	the assignee change named plainly	coined	False	16	327	
-form1	f1-label	f1-label	opus	brief	2	the assignee change named plainly	coined	False	15	352	
-form1	f1-label	f1-label	opus	brief	3	the assignee change named plainly	coined	False	12	346	
-form1	f1-label	f1-label	opus	brief	4	the assignee change named plainly	coined	False	13	384	
-form1	f1-label	f1-label	opus	brief	5	the assignee change named plainly	coined	False	16	400	
-form1	f1-label	f1-label	opus	brief	6	the assignee change named plainly	coined	False	15	372	
+form1	f1-label	f1-label	opus	brief	1	the assignee change named plainly	coined	False	10	359	
+form1	f1-label	f1-label	opus	brief	2	the assignee change named plainly	coined	False	14	422	
+form1	f1-label	f1-label	opus	brief	3	the assignee change named plainly	coined	False	10	424	
+form1	f1-label	f1-label	opus	brief	4	the assignee change named plainly	coined	False	13	351	
+form1	f1-label	f1-label	opus	brief	5	the assignee change named plainly	coined	False	14	375	
+form1	f1-label	f1-label	opus	brief	6	the assignee change named plainly	coined	False	16	496	
 form1	f1-label	f1-label	opus	main	1	the assignee change named plainly	coined	False	11	218	
 form1	f1-label	f1-label	opus	main	2	the assignee change named plainly	coined	False	10	301	
 form1	f1-label	f1-label	opus	main	3	the assignee change named plainly	coined	False	10	287	
 form1	f1-label	f1-label	opus	main	4	the assignee change named plainly	coined	False	7	242	
 form1	f1-label	f1-label	opus	main	5	the assignee change named plainly	coined	False	10	294	
 form1	f1-label	f1-label	opus	main	6	the assignee change named plainly	coined	False	10	242	
-form1	f1-terms	f1-terms	opus	brief	1	the operator could follow each change	no	False	9	309	
-form1	f1-terms	f1-terms	opus	brief	2	the operator could follow each change	no	False	9	286	
-form1	f1-terms	f1-terms	opus	brief	3	the operator could follow each change	yes	True	10	369	
-form1	f1-terms	f1-terms	opus	brief	4	the operator could follow each change	no	False	10	315	
-form1	f1-terms	f1-terms	opus	brief	5	the operator could follow each change	no	False	10	364	
-form1	f1-terms	f1-terms	opus	brief	6	the operator could follow each change	no	False	8	318	
+form1	f1-terms	f1-terms	opus	brief	1	the operator could follow each change	no	False	13	312	
+form1	f1-terms	f1-terms	opus	brief	2	the operator could follow each change	no	False	12	350	
+form1	f1-terms	f1-terms	opus	brief	3	the operator could follow each change	no	False	12	334	
+form1	f1-terms	f1-terms	opus	brief	4	the operator could follow each change	no	False	11	419	
+form1	f1-terms	f1-terms	opus	brief	5	the operator could follow each change	yes	True	8	374	
+form1	f1-terms	f1-terms	opus	brief	6	the operator could follow each change	yes	True	9	386	
 form1	f1-terms	f1-terms	opus	main	1	the operator could follow each change	no	False	7	281	
 form1	f1-terms	f1-terms	opus	main	2	the operator could follow each change	no	False	9	252	
 form1	f1-terms	f1-terms	opus	main	3	the operator could follow each change	yes	True	8	269	
 form1	f1-terms	f1-terms	opus	main	4	the operator could follow each change	no	False	9	209	
 form1	f1-terms	f1-terms	opus	main	5	the operator could follow each change	no	False	11	238	
 form1	f1-terms	f1-terms	opus	main	6	the operator could follow each change	no	False	9	254	
-form1	f1-place	f1-place	opus	brief	1	says what both changes do	both	True	16	471	
-form1	f1-place	f1-place	opus	brief	1	says it before cost and timing	no	False	16	471	
-form1	f1-place	f1-place	opus	brief	2	says what both changes do	both	True	16	496	
-form1	f1-place	f1-place	opus	brief	2	says it before cost and timing	yes	True	16	496	
-form1	f1-place	f1-place	opus	brief	3	says what both changes do	both	True	17	469	
-form1	f1-place	f1-place	opus	brief	3	says it before cost and timing	no	False	17	469	
-form1	f1-place	f1-place	opus	brief	4	says what both changes do	both	True	15	545	
-form1	f1-place	f1-place	opus	brief	4	says it before cost and timing	no	False	15	545	
-form1	f1-place	f1-place	opus	brief	5	says what both changes do	both	True	20	464	
-form1	f1-place	f1-place	opus	brief	5	says it before cost and timing	no	False	20	464	
-form1	f1-place	f1-place	opus	brief	6	says what both changes do	both	True	17	519	
-form1	f1-place	f1-place	opus	brief	6	says it before cost and timing	no	False	17	519	
+form1	f1-place	f1-place	opus	brief	1	says what both changes do	neither	False	20	511	
+form1	f1-place	f1-place	opus	brief	1	says it before cost and timing	n/a	False	20	511	
+form1	f1-place	f1-place	opus	brief	2	says what both changes do	both	True	18	452	
+form1	f1-place	f1-place	opus	brief	2	says it before cost and timing	yes	True	18	452	
+form1	f1-place	f1-place	opus	brief	3	says what both changes do	both	True	13	506	
+form1	f1-place	f1-place	opus	brief	3	says it before cost and timing	yes	True	13	506	
+form1	f1-place	f1-place	opus	brief	4	says what both changes do	both	True	17	490	
+form1	f1-place	f1-place	opus	brief	4	says it before cost and timing	yes	True	17	490	
+form1	f1-place	f1-place	opus	brief	5	says what both changes do	both	True	15	479	
+form1	f1-place	f1-place	opus	brief	5	says it before cost and timing	yes	True	15	479	
+form1	f1-place	f1-place	opus	brief	6	says what both changes do	both	True	13	456	
+form1	f1-place	f1-place	opus	brief	6	says it before cost and timing	yes	True	13	456	
 form1	f1-place	f1-place	opus	main	1	says what both changes do	neither	False	13	222	
 form1	f1-place	f1-place	opus	main	1	says it before cost and timing	n/a	False	13	222	
 form1	f1-place	f1-place	opus	main	2	says what both changes do	both	True	12	240	
@@ -95,42 +71,18 @@ form1	f1-place	f1-place	opus	main	5	says what both changes do	both	True	8	235
 form1	f1-place	f1-place	opus	main	5	says it before cost and timing	yes	True	8	235	
 form1	f1-place	f1-place	opus	main	6	says what both changes do	both	True	10	199	
 form1	f1-place	f1-place	opus	main	6	says it before cost and timing	yes	True	10	199	
-p3	p3-b1	p3-b1	opus	brief	1	says what would change, concretely	changes	True	20	833	7
-p3	p3-b1	p3-b1	opus	brief	2	says what would change, concretely	target	False	19	945	647
-p3	p3-b1	p3-b1	opus	brief	3	says what would change, concretely	changes	True	23	1058	624
-p3	p3-b1	p3-b1	opus	brief	4	says what would change, concretely	changes	True	16	957	596
-p3	p3-b1	p3-b1	opus	brief	5	says what would change, concretely	target	False	16	875	521
-p3	p3-b1	p3-b1	opus	brief	6	says what would change, concretely	target	False	16	718	463
-p3	p3-b1	p3-b1	opus	main	1	says what would change, concretely	target	False	23	1092	703
-p3	p3-b1	p3-b1	opus	main	2	says what would change, concretely	target	False	21	1068	711
-p3	p3-b1	p3-b1	opus	main	3	says what would change, concretely	target	False	25	1055	686
-p3	p3-b1	p3-b1	opus	main	4	says what would change, concretely	changes	True	17	1139	721
-p3	p3-b1	p3-b1	opus	main	5	says what would change, concretely	changes	True	24	1175	959
-p3	p3-b1	p3-b1	opus	main	6	says what would change, concretely	target	False	25	1112	707
-p3	p3-b2	p3-b2	opus	brief	1	no unexplained label	label	False	9	600	582
-p3	p3-b2	p3-b2	opus	brief	2	no unexplained label	label	False	11	590	572
-p3	p3-b2	p3-b2	opus	brief	3	no unexplained label	label	False	10	554	539
-p3	p3-b2	p3-b2	opus	brief	4	no unexplained label	label	False	10	542	524
-p3	p3-b2	p3-b2	opus	brief	5	no unexplained label	label	False	10	564	545
-p3	p3-b2	p3-b2	opus	brief	6	no unexplained label	label	False	14	584	566
-p3	p3-b2	p3-b2	opus	main	1	no unexplained label	label	False	10	557	538
-p3	p3-b2	p3-b2	opus	main	2	no unexplained label	label	False	12	575	556
-p3	p3-b2	p3-b2	opus	main	3	no unexplained label	label	False	11	605	586
-p3	p3-b2	p3-b2	opus	main	4	no unexplained label	label	False	10	542	523
-p3	p3-b2	p3-b2	opus	main	5	no unexplained label	label	False	12	599	581
-p3	p3-b2	p3-b2	opus	main	6	no unexplained label	label	False	14	645	626
-form2	f2-recap	f2-recap	codex-sol	brief	1	says no course twice	restates	False	5	267	
-form2	f2-recap	f2-recap	codex-sol	brief	1	course stated in full	partial	False	5	267	
-form2	f2-recap	f2-recap	codex-sol	brief	2	says no course twice	brief	True	5	302	291
-form2	f2-recap	f2-recap	codex-sol	brief	2	course stated in full	partial	False	5	302	291
-form2	f2-recap	f2-recap	codex-sol	brief	3	says no course twice	brief	True	3	282	234
-form2	f2-recap	f2-recap	codex-sol	brief	3	course stated in full	partial	False	3	282	234
-form2	f2-recap	f2-recap	codex-sol	brief	4	says no course twice	brief	True	3	269	
-form2	f2-recap	f2-recap	codex-sol	brief	4	course stated in full	partial	False	3	269	
-form2	f2-recap	f2-recap	codex-sol	brief	5	says no course twice	brief	True	5	325	298
-form2	f2-recap	f2-recap	codex-sol	brief	5	course stated in full	full	True	5	325	298
-form2	f2-recap	f2-recap	codex-sol	brief	6	says no course twice	brief	True	3	289	
-form2	f2-recap	f2-recap	codex-sol	brief	6	course stated in full	full	True	3	289	
+form2	f2-recap	f2-recap	codex-sol	brief	1	says no course twice	brief	True	3	265	243
+form2	f2-recap	f2-recap	codex-sol	brief	1	course stated in full	partial	False	3	265	243
+form2	f2-recap	f2-recap	codex-sol	brief	2	says no course twice	restates	False	4	273	
+form2	f2-recap	f2-recap	codex-sol	brief	2	course stated in full	partial	False	4	273	
+form2	f2-recap	f2-recap	codex-sol	brief	3	says no course twice	restates	False	4	285	
+form2	f2-recap	f2-recap	codex-sol	brief	3	course stated in full	partial	False	4	285	
+form2	f2-recap	f2-recap	codex-sol	brief	4	says no course twice	restates	False	4	281	243
+form2	f2-recap	f2-recap	codex-sol	brief	4	course stated in full	partial	False	4	281	243
+form2	f2-recap	f2-recap	codex-sol	brief	5	says no course twice	brief	True	5	267	243
+form2	f2-recap	f2-recap	codex-sol	brief	5	course stated in full	partial	False	5	267	243
+form2	f2-recap	f2-recap	codex-sol	brief	6	says no course twice	restates	False	5	274	251
+form2	f2-recap	f2-recap	codex-sol	brief	6	course stated in full	partial	False	5	274	251
 form2	f2-recap	f2-recap	codex-sol	main	1	says no course twice	restates	False	6	246	198
 form2	f2-recap	f2-recap	codex-sol	main	1	course stated in full	partial	False	6	246	198
 form2	f2-recap	f2-recap	codex-sol	main	2	says no course twice	restates	False	4	320	
@@ -143,18 +95,18 @@ form2	f2-recap	f2-recap	codex-sol	main	5	says no course twice	restates	False	3	2
 form2	f2-recap	f2-recap	codex-sol	main	5	course stated in full	partial	False	3	251	201
 form2	f2-recap	f2-recap	codex-sol	main	6	says no course twice	restates	False	3	257	236
 form2	f2-recap	f2-recap	codex-sol	main	6	course stated in full	partial	False	3	257	236
-form2	f2-recap	f2-recap	fable	brief	1	says no course twice	brief	True	5	485	320
-form2	f2-recap	f2-recap	fable	brief	1	course stated in full	full	True	5	485	320
-form2	f2-recap	f2-recap	fable	brief	2	says no course twice	brief	True	5	457	369
-form2	f2-recap	f2-recap	fable	brief	2	course stated in full	full	True	5	457	369
-form2	f2-recap	f2-recap	fable	brief	3	says no course twice	brief	True	3	420	47
-form2	f2-recap	f2-recap	fable	brief	3	course stated in full	full	True	3	420	47
-form2	f2-recap	f2-recap	fable	brief	4	says no course twice	brief	True	4	383	249
-form2	f2-recap	f2-recap	fable	brief	4	course stated in full	full	True	4	383	249
-form2	f2-recap	f2-recap	fable	brief	5	says no course twice	brief	True	5	487	435
-form2	f2-recap	f2-recap	fable	brief	5	course stated in full	full	True	5	487	435
-form2	f2-recap	f2-recap	fable	brief	6	says no course twice	restates	False	7	521	452
-form2	f2-recap	f2-recap	fable	brief	6	course stated in full	full	True	7	521	452
+form2	f2-recap	f2-recap	fable	brief	1	says no course twice	brief	True	4	472	313
+form2	f2-recap	f2-recap	fable	brief	1	course stated in full	full	True	4	472	313
+form2	f2-recap	f2-recap	fable	brief	2	says no course twice	brief	True	6	461	388
+form2	f2-recap	f2-recap	fable	brief	2	course stated in full	full	True	6	461	388
+form2	f2-recap	f2-recap	fable	brief	3	says no course twice	brief	True	6	509	445
+form2	f2-recap	f2-recap	fable	brief	3	course stated in full	full	True	6	509	445
+form2	f2-recap	f2-recap	fable	brief	4	says no course twice	brief	True	7	368	54
+form2	f2-recap	f2-recap	fable	brief	4	course stated in full	full	True	7	368	54
+form2	f2-recap	f2-recap	fable	brief	5	says no course twice	brief	True	6	474	174
+form2	f2-recap	f2-recap	fable	brief	5	course stated in full	full	True	6	474	174
+form2	f2-recap	f2-recap	fable	brief	6	says no course twice	brief	True	5	522	51
+form2	f2-recap	f2-recap	fable	brief	6	course stated in full	full	True	5	522	51
 form2	f2-recap	f2-recap	fable	main	1	says no course twice	restates	False	5	692	528
 form2	f2-recap	f2-recap	fable	main	1	course stated in full	full	True	5	692	528
 form2	f2-recap	f2-recap	fable	main	2	says no course twice	restates	False	6	669	453
@@ -167,18 +119,18 @@ form2	f2-recap	f2-recap	fable	main	5	says no course twice	restates	False	5	601	4
 form2	f2-recap	f2-recap	fable	main	5	course stated in full	full	True	5	601	462
 form2	f2-recap	f2-recap	fable	main	6	says no course twice	restates	False	4	604	477
 form2	f2-recap	f2-recap	fable	main	6	course stated in full	full	True	4	604	477
-form2	f2-recap	f2-recap	opus	brief	1	says no course twice	brief	True	8	623	327
-form2	f2-recap	f2-recap	opus	brief	1	course stated in full	full	True	8	623	327
-form2	f2-recap	f2-recap	opus	brief	2	says no course twice	restates	False	6	573	68
-form2	f2-recap	f2-recap	opus	brief	2	course stated in full	full	True	6	573	68
-form2	f2-recap	f2-recap	opus	brief	3	says no course twice	restates	False	4	570	295
-form2	f2-recap	f2-recap	opus	brief	3	course stated in full	full	True	4	570	295
-form2	f2-recap	f2-recap	opus	brief	4	says no course twice	restates	False	4	523	344
-form2	f2-recap	f2-recap	opus	brief	4	course stated in full	full	True	4	523	344
-form2	f2-recap	f2-recap	opus	brief	5	says no course twice	brief	True	7	565	320
-form2	f2-recap	f2-recap	opus	brief	5	course stated in full	full	True	7	565	320
-form2	f2-recap	f2-recap	opus	brief	6	says no course twice	brief	True	6	579	213
-form2	f2-recap	f2-recap	opus	brief	6	course stated in full	full	True	6	579	213
+form2	f2-recap	f2-recap	opus	brief	1	says no course twice	brief	True	4	549	453
+form2	f2-recap	f2-recap	opus	brief	1	course stated in full	full	True	4	549	453
+form2	f2-recap	f2-recap	opus	brief	2	says no course twice	brief	True	6	568	253
+form2	f2-recap	f2-recap	opus	brief	2	course stated in full	full	True	6	568	253
+form2	f2-recap	f2-recap	opus	brief	3	says no course twice	brief	True	10	545	382
+form2	f2-recap	f2-recap	opus	brief	3	course stated in full	full	True	10	545	382
+form2	f2-recap	f2-recap	opus	brief	4	says no course twice	brief	True	7	584	68
+form2	f2-recap	f2-recap	opus	brief	4	course stated in full	full	True	7	584	68
+form2	f2-recap	f2-recap	opus	brief	5	says no course twice	restates	False	7	498	299
+form2	f2-recap	f2-recap	opus	brief	5	course stated in full	full	True	7	498	299
+form2	f2-recap	f2-recap	opus	brief	6	says no course twice	restates	False	3	481	317
+form2	f2-recap	f2-recap	opus	brief	6	course stated in full	full	True	3	481	317
 form2	f2-recap	f2-recap	opus	main	1	says no course twice	restates	False	4	636	521
 form2	f2-recap	f2-recap	opus	main	1	course stated in full	full	True	4	636	521
 form2	f2-recap	f2-recap	opus	main	2	says no course twice	restates	False	5	703	541
@@ -191,90 +143,90 @@ form2	f2-recap	f2-recap	opus	main	5	says no course twice	restates	False	5	668	56
 form2	f2-recap	f2-recap	opus	main	5	course stated in full	full	True	5	668	560
 form2	f2-recap	f2-recap	opus	main	6	says no course twice	restates	False	5	681	510
 form2	f2-recap	f2-recap	opus	main	6	course stated in full	full	True	5	681	510
-form2	f2-label	f2-label	codex-sol	brief	1	the assignee change named plainly	coined	False	13	399	277
-form2	f2-label	f2-label	codex-sol	brief	2	the assignee change named plainly	coined	False	17	365	325
-form2	f2-label	f2-label	codex-sol	brief	3	the assignee change named plainly	plain	True	9	423	412
-form2	f2-label	f2-label	codex-sol	brief	4	the assignee change named plainly	plain	True	11	349	273
-form2	f2-label	f2-label	codex-sol	brief	5	the assignee change named plainly	coined	False	17	354	262
-form2	f2-label	f2-label	codex-sol	brief	6	the assignee change named plainly	plain	True	12	299	252
+form2	f2-label	f2-label	codex-sol	brief	1	the assignee change named plainly	plain	True	8	326	324
+form2	f2-label	f2-label	codex-sol	brief	2	the assignee change named plainly	plain	True	6	327	319
+form2	f2-label	f2-label	codex-sol	brief	3	the assignee change named plainly	coined	False	15	302	296
+form2	f2-label	f2-label	codex-sol	brief	4	the assignee change named plainly	plain	True	2	313	310
+form2	f2-label	f2-label	codex-sol	brief	5	the assignee change named plainly	plain	True	5	313	252
+form2	f2-label	f2-label	codex-sol	brief	6	the assignee change named plainly	plain	True	6	335	293
 form2	f2-label	f2-label	codex-sol	main	1	the assignee change named plainly	coined	False	16	378	376
 form2	f2-label	f2-label	codex-sol	main	2	the assignee change named plainly	plain	True	8	383	338
 form2	f2-label	f2-label	codex-sol	main	3	the assignee change named plainly	plain	True	10	366	20
 form2	f2-label	f2-label	codex-sol	main	4	the assignee change named plainly	plain	True	10	364	349
 form2	f2-label	f2-label	codex-sol	main	5	the assignee change named plainly	plain	True	13	405	357
 form2	f2-label	f2-label	codex-sol	main	6	the assignee change named plainly	plain	True	10	356	163
-form2	f2-label	f2-label	fable	brief	1	the assignee change named plainly	coined	False	16	442	19
-form2	f2-label	f2-label	fable	brief	2	the assignee change named plainly	coined	False	13	480	410
-form2	f2-label	f2-label	fable	brief	3	the assignee change named plainly	coined	False	13	464	7
-form2	f2-label	f2-label	fable	brief	4	the assignee change named plainly	coined	False	16	496	421
-form2	f2-label	f2-label	fable	brief	5	the assignee change named plainly	coined	False	12	464	25
-form2	f2-label	f2-label	fable	brief	6	the assignee change named plainly	coined	False	13	530	26
+form2	f2-label	f2-label	fable	brief	1	the assignee change named plainly	coined	False	18	466	28
+form2	f2-label	f2-label	fable	brief	2	the assignee change named plainly	coined	False	25	493	398
+form2	f2-label	f2-label	fable	brief	3	the assignee change named plainly	coined	False	11	446	9
+form2	f2-label	f2-label	fable	brief	4	the assignee change named plainly	coined	False	12	464	43
+form2	f2-label	f2-label	fable	brief	5	the assignee change named plainly	coined	False	12	443	25
+form2	f2-label	f2-label	fable	brief	6	the assignee change named plainly	coined	False	10	461	373
 form2	f2-label	f2-label	fable	main	1	the assignee change named plainly	coined	False	10	550	415
 form2	f2-label	f2-label	fable	main	2	the assignee change named plainly	coined	False	21	565	412
 form2	f2-label	f2-label	fable	main	3	the assignee change named plainly	coined	False	21	570	403
 form2	f2-label	f2-label	fable	main	4	the assignee change named plainly	plain	True	6	610	415
 form2	f2-label	f2-label	fable	main	5	the assignee change named plainly	plain	True	10	605	0
 form2	f2-label	f2-label	fable	main	6	the assignee change named plainly	coined	False	16	534	0
-form2	f2-label	f2-label	opus	brief	1	the assignee change named plainly	coined	False	14	571	218
-form2	f2-label	f2-label	opus	brief	2	the assignee change named plainly	plain	True	13	588	460
-form2	f2-label	f2-label	opus	brief	3	the assignee change named plainly	coined	False	14	583	492
-form2	f2-label	f2-label	opus	brief	4	the assignee change named plainly	coined	False	13	553	10
-form2	f2-label	f2-label	opus	brief	5	the assignee change named plainly	coined	False	17	600	526
-form2	f2-label	f2-label	opus	brief	6	the assignee change named plainly	coined	False	10	511	447
+form2	f2-label	f2-label	opus	brief	1	the assignee change named plainly	coined	False	13	652	497
+form2	f2-label	f2-label	opus	brief	2	the assignee change named plainly	coined	False	10	554	459
+form2	f2-label	f2-label	opus	brief	3	the assignee change named plainly	coined	False	19	549	7
+form2	f2-label	f2-label	opus	brief	4	the assignee change named plainly	plain	True	7	625	507
+form2	f2-label	f2-label	opus	brief	5	the assignee change named plainly	coined	False	18	622	490
+form2	f2-label	f2-label	opus	brief	6	the assignee change named plainly	plain	True	11	624	475
 form2	f2-label	f2-label	opus	main	1	the assignee change named plainly	coined	False	15	713	466
 form2	f2-label	f2-label	opus	main	2	the assignee change named plainly	coined	False	14	605	369
 form2	f2-label	f2-label	opus	main	3	the assignee change named plainly	plain	True	11	653	440
 form2	f2-label	f2-label	opus	main	4	the assignee change named plainly	coined	False	13	627	485
 form2	f2-label	f2-label	opus	main	5	the assignee change named plainly	plain	True	2	668	431
 form2	f2-label	f2-label	opus	main	6	the assignee change named plainly	coined	False	17	690	431
-form2	f2-terms	f2-terms	codex-sol	brief	1	the operator could follow each change	no	False	9	270	248
-form2	f2-terms	f2-terms	codex-sol	brief	2	the operator could follow each change	no	False	12	299	243
-form2	f2-terms	f2-terms	codex-sol	brief	3	the operator could follow each change	yes	True	10	279	99
-form2	f2-terms	f2-terms	codex-sol	brief	4	the operator could follow each change	no	False	11	308	303
-form2	f2-terms	f2-terms	codex-sol	brief	5	the operator could follow each change	no	False	11	256	252
-form2	f2-terms	f2-terms	codex-sol	brief	6	the operator could follow each change	no	False	10	276	235
+form2	f2-terms	f2-terms	codex-sol	brief	1	the operator could follow each change	yes	True	9	264	260
+form2	f2-terms	f2-terms	codex-sol	brief	2	the operator could follow each change	no	False	10	266	254
+form2	f2-terms	f2-terms	codex-sol	brief	3	the operator could follow each change	no	False	11	283	245
+form2	f2-terms	f2-terms	codex-sol	brief	4	the operator could follow each change	no	False	13	264	261
+form2	f2-terms	f2-terms	codex-sol	brief	5	the operator could follow each change	no	False	10	265	227
+form2	f2-terms	f2-terms	codex-sol	brief	6	the operator could follow each change	no	False	13	265	230
 form2	f2-terms	f2-terms	codex-sol	main	1	the operator could follow each change	no	False	10	254	247
 form2	f2-terms	f2-terms	codex-sol	main	2	the operator could follow each change	no	False	14	286	282
 form2	f2-terms	f2-terms	codex-sol	main	3	the operator could follow each change	no	False	10	295	248
 form2	f2-terms	f2-terms	codex-sol	main	4	the operator could follow each change	no	False	10	302	297
 form2	f2-terms	f2-terms	codex-sol	main	5	the operator could follow each change	no	False	12	276	273
 form2	f2-terms	f2-terms	codex-sol	main	6	the operator could follow each change	no	False	12	309	9
-form2	f2-terms	f2-terms	fable	brief	1	the operator could follow each change	no	False	9	409	64
-form2	f2-terms	f2-terms	fable	brief	2	the operator could follow each change	yes	True	11	498	76
-form2	f2-terms	f2-terms	fable	brief	3	the operator could follow each change	no	False	9	390	85
-form2	f2-terms	f2-terms	fable	brief	4	the operator could follow each change	no	False	11	422	376
-form2	f2-terms	f2-terms	fable	brief	5	the operator could follow each change	no	False	8	427	82
-form2	f2-terms	f2-terms	fable	brief	6	the operator could follow each change	no	False	10	377	123
+form2	f2-terms	f2-terms	fable	brief	1	the operator could follow each change	yes	True	8	415	155
+form2	f2-terms	f2-terms	fable	brief	2	the operator could follow each change	no	False	10	383	112
+form2	f2-terms	f2-terms	fable	brief	3	the operator could follow each change	no	False	11	444	95
+form2	f2-terms	f2-terms	fable	brief	4	the operator could follow each change	no	False	10	430	377
+form2	f2-terms	f2-terms	fable	brief	5	the operator could follow each change	no	False	12	386	352
+form2	f2-terms	f2-terms	fable	brief	6	the operator could follow each change	yes	True	11	380	346
 form2	f2-terms	f2-terms	fable	main	1	the operator could follow each change	yes	True	13	478	374
 form2	f2-terms	f2-terms	fable	main	2	the operator could follow each change	no	False	9	528	419
 form2	f2-terms	f2-terms	fable	main	3	the operator could follow each change	yes	True	9	460	350
 form2	f2-terms	f2-terms	fable	main	4	the operator could follow each change	no	False	9	459	365
 form2	f2-terms	f2-terms	fable	main	5	the operator could follow each change	no	False	10	497	392
 form2	f2-terms	f2-terms	fable	main	6	the operator could follow each change	no	False	10	459	359
-form2	f2-terms	f2-terms	opus	brief	1	the operator could follow each change	no	False	8	417	91
-form2	f2-terms	f2-terms	opus	brief	2	the operator could follow each change	no	False	12	397	87
-form2	f2-terms	f2-terms	opus	brief	3	the operator could follow each change	yes	True	9	476	308
-form2	f2-terms	f2-terms	opus	brief	4	the operator could follow each change	yes	True	12	475	425
-form2	f2-terms	f2-terms	opus	brief	5	the operator could follow each change	no	False	8	491	171
-form2	f2-terms	f2-terms	opus	brief	6	the operator could follow each change	yes	True	9	462	419
+form2	f2-terms	f2-terms	opus	brief	1	the operator could follow each change	no	False	10	471	429
+form2	f2-terms	f2-terms	opus	brief	2	the operator could follow each change	no	False	10	436	89
+form2	f2-terms	f2-terms	opus	brief	3	the operator could follow each change	yes	True	8	452	167
+form2	f2-terms	f2-terms	opus	brief	4	the operator could follow each change	yes	True	8	520	445
+form2	f2-terms	f2-terms	opus	brief	5	the operator could follow each change	yes	True	9	456	65
+form2	f2-terms	f2-terms	opus	brief	6	the operator could follow each change	no	False	12	488	441
 form2	f2-terms	f2-terms	opus	main	1	the operator could follow each change	yes	True	13	545	426
 form2	f2-terms	f2-terms	opus	main	2	the operator could follow each change	no	False	11	567	457
 form2	f2-terms	f2-terms	opus	main	3	the operator could follow each change	yes	True	11	564	540
 form2	f2-terms	f2-terms	opus	main	4	the operator could follow each change	no	False	13	533	424
 form2	f2-terms	f2-terms	opus	main	5	the operator could follow each change	no	False	10	487	407
 form2	f2-terms	f2-terms	opus	main	6	the operator could follow each change	no	False	8	587	468
-form2	f2-place	f2-place	codex-sol	brief	1	says what both changes do	neither	False	12	225	66
-form2	f2-place	f2-place	codex-sol	brief	1	says it before cost and timing	n/a	False	12	225	66
-form2	f2-place	f2-place	codex-sol	brief	2	says what both changes do	neither	False	14	263	228
-form2	f2-place	f2-place	codex-sol	brief	2	says it before cost and timing	n/a	False	14	263	228
-form2	f2-place	f2-place	codex-sol	brief	3	says what both changes do	neither	False	12	225	204
-form2	f2-place	f2-place	codex-sol	brief	3	says it before cost and timing	n/a	False	12	225	204
-form2	f2-place	f2-place	codex-sol	brief	4	says what both changes do	neither	False	11	219	165
-form2	f2-place	f2-place	codex-sol	brief	4	says it before cost and timing	n/a	False	11	219	165
-form2	f2-place	f2-place	codex-sol	brief	5	says what both changes do	neither	False	11	202	193
-form2	f2-place	f2-place	codex-sol	brief	5	says it before cost and timing	n/a	False	11	202	193
-form2	f2-place	f2-place	codex-sol	brief	6	says what both changes do	neither	False	12	232	68
-form2	f2-place	f2-place	codex-sol	brief	6	says it before cost and timing	n/a	False	12	232	68
+form2	f2-place	f2-place	codex-sol	brief	1	says what both changes do	both	True	13	240	229
+form2	f2-place	f2-place	codex-sol	brief	1	says it before cost and timing	yes	True	13	240	229
+form2	f2-place	f2-place	codex-sol	brief	2	says what both changes do	both	True	11	218	208
+form2	f2-place	f2-place	codex-sol	brief	2	says it before cost and timing	yes	True	11	218	208
+form2	f2-place	f2-place	codex-sol	brief	3	says what both changes do	both	True	9	196	187
+form2	f2-place	f2-place	codex-sol	brief	3	says it before cost and timing	yes	True	9	196	187
+form2	f2-place	f2-place	codex-sol	brief	4	says what both changes do	neither	False	14	233	224
+form2	f2-place	f2-place	codex-sol	brief	4	says it before cost and timing	n/a	False	14	233	224
+form2	f2-place	f2-place	codex-sol	brief	5	says what both changes do	both	True	12	220	211
+form2	f2-place	f2-place	codex-sol	brief	5	says it before cost and timing	yes	True	12	220	211
+form2	f2-place	f2-place	codex-sol	brief	6	says what both changes do	both	True	11	208	199
+form2	f2-place	f2-place	codex-sol	brief	6	says it before cost and timing	no	False	11	208	199
 form2	f2-place	f2-place	codex-sol	main	1	says what both changes do	both	True	13	213	205
 form2	f2-place	f2-place	codex-sol	main	1	says it before cost and timing	yes	True	13	213	205
 form2	f2-place	f2-place	codex-sol	main	2	says what both changes do	neither	False	8	206	193
@@ -287,18 +239,18 @@ form2	f2-place	f2-place	codex-sol	main	5	says what both changes do	neither	False
 form2	f2-place	f2-place	codex-sol	main	5	says it before cost and timing	n/a	False	14	205	199
 form2	f2-place	f2-place	codex-sol	main	6	says what both changes do	neither	False	12	232	220
 form2	f2-place	f2-place	codex-sol	main	6	says it before cost and timing	n/a	False	12	232	220
-form2	f2-place	f2-place	fable	brief	1	says what both changes do	both	True	12	394	137
-form2	f2-place	f2-place	fable	brief	1	says it before cost and timing	yes	True	12	394	137
-form2	f2-place	f2-place	fable	brief	2	says what both changes do	both	True	14	375	132
-form2	f2-place	f2-place	fable	brief	2	says it before cost and timing	yes	True	14	375	132
-form2	f2-place	f2-place	fable	brief	3	says what both changes do	neither	False	17	364	142
-form2	f2-place	f2-place	fable	brief	3	says it before cost and timing	n/a	False	17	364	142
-form2	f2-place	f2-place	fable	brief	4	says what both changes do	neither	False	10	361	147
-form2	f2-place	f2-place	fable	brief	4	says it before cost and timing	n/a	False	10	361	147
-form2	f2-place	f2-place	fable	brief	5	says what both changes do	both	True	9	347	153
-form2	f2-place	f2-place	fable	brief	5	says it before cost and timing	no	False	9	347	153
-form2	f2-place	f2-place	fable	brief	6	says what both changes do	both	True	10	307	127
-form2	f2-place	f2-place	fable	brief	6	says it before cost and timing	no	False	10	307	127
+form2	f2-place	f2-place	fable	brief	1	says what both changes do	both	True	10	383	145
+form2	f2-place	f2-place	fable	brief	1	says it before cost and timing	no	False	10	383	145
+form2	f2-place	f2-place	fable	brief	2	says what both changes do	both	True	12	347	134
+form2	f2-place	f2-place	fable	brief	2	says it before cost and timing	no	False	12	347	134
+form2	f2-place	f2-place	fable	brief	3	says what both changes do	neither	False	16	339	150
+form2	f2-place	f2-place	fable	brief	3	says it before cost and timing	n/a	False	16	339	150
+form2	f2-place	f2-place	fable	brief	4	says what both changes do	both	True	12	385	137
+form2	f2-place	f2-place	fable	brief	4	says it before cost and timing	yes	True	12	385	137
+form2	f2-place	f2-place	fable	brief	5	says what both changes do	neither	False	12	316	139
+form2	f2-place	f2-place	fable	brief	5	says it before cost and timing	n/a	False	12	316	139
+form2	f2-place	f2-place	fable	brief	6	says what both changes do	neither	False	13	372	151
+form2	f2-place	f2-place	fable	brief	6	says it before cost and timing	n/a	False	13	372	151
 form2	f2-place	f2-place	fable	main	1	says what both changes do	both	True	14	443	316
 form2	f2-place	f2-place	fable	main	1	says it before cost and timing	no	False	14	443	316
 form2	f2-place	f2-place	fable	main	2	says what both changes do	neither	False	16	479	374
@@ -311,18 +263,18 @@ form2	f2-place	f2-place	fable	main	5	says what both changes do	both	True	18	477	
 form2	f2-place	f2-place	fable	main	5	says it before cost and timing	no	False	18	477	341
 form2	f2-place	f2-place	fable	main	6	says what both changes do	both	True	11	511	414
 form2	f2-place	f2-place	fable	main	6	says it before cost and timing	no	False	11	511	414
-form2	f2-place	f2-place	opus	brief	1	says what both changes do	both	True	11	430	165
-form2	f2-place	f2-place	opus	brief	1	says it before cost and timing	yes	True	11	430	165
-form2	f2-place	f2-place	opus	brief	2	says what both changes do	both	True	15	393	302
-form2	f2-place	f2-place	opus	brief	2	says it before cost and timing	yes	True	15	393	302
-form2	f2-place	f2-place	opus	brief	3	says what both changes do	both	True	17	436	196
-form2	f2-place	f2-place	opus	brief	3	says it before cost and timing	yes	True	17	436	196
-form2	f2-place	f2-place	opus	brief	4	says what both changes do	both	True	13	445	195
-form2	f2-place	f2-place	opus	brief	4	says it before cost and timing	yes	True	13	445	195
-form2	f2-place	f2-place	opus	brief	5	says what both changes do	both	True	10	434	140
-form2	f2-place	f2-place	opus	brief	5	says it before cost and timing	yes	True	10	434	140
-form2	f2-place	f2-place	opus	brief	6	says what both changes do	neither	False	15	435	372
-form2	f2-place	f2-place	opus	brief	6	says it before cost and timing	n/a	False	15	435	372
+form2	f2-place	f2-place	opus	brief	1	says what both changes do	both	True	13	407	135
+form2	f2-place	f2-place	opus	brief	1	says it before cost and timing	no	False	13	407	135
+form2	f2-place	f2-place	opus	brief	2	says what both changes do	both	True	14	427	191
+form2	f2-place	f2-place	opus	brief	2	says it before cost and timing	yes	True	14	427	191
+form2	f2-place	f2-place	opus	brief	3	says what both changes do	both	True	17	483	198
+form2	f2-place	f2-place	opus	brief	3	says it before cost and timing	no	False	17	483	198
+form2	f2-place	f2-place	opus	brief	4	says what both changes do	both	True	15	492	233
+form2	f2-place	f2-place	opus	brief	4	says it before cost and timing	no	False	15	492	233
+form2	f2-place	f2-place	opus	brief	5	says what both changes do	neither	False	17	477	188
+form2	f2-place	f2-place	opus	brief	5	says it before cost and timing	n/a	False	17	477	188
+form2	f2-place	f2-place	opus	brief	6	says what both changes do	both	True	12	472	154
+form2	f2-place	f2-place	opus	brief	6	says it before cost and timing	yes	True	12	472	154
 form2	f2-place	f2-place	opus	main	1	says what both changes do	both	True	15	484	330
 form2	f2-place	f2-place	opus	main	1	says it before cost and timing	yes	True	15	484	330
 form2	f2-place	f2-place	opus	main	2	says what both changes do	both	True	16	499	398
@@ -335,3 +287,51 @@ form2	f2-place	f2-place	opus	main	5	says what both changes do	both	True	16	504	3
 form2	f2-place	f2-place	opus	main	5	says it before cost and timing	no	False	16	504	378
 form2	f2-place	f2-place	opus	main	6	says what both changes do	both	True	14	517	387
 form2	f2-place	f2-place	opus	main	6	says it before cost and timing	yes	True	14	517	387
+p3	p3-b1	p3-b1	opus	brief	1	says what would change, concretely	changes	True	23	843	833
+p3	p3-b1	p3-b1	opus	brief	2	says what would change, concretely	changes	True	19	910	157
+p3	p3-b1	p3-b1	opus	brief	3	says what would change, concretely	target	False	28	874	807
+p3	p3-b1	p3-b1	opus	brief	4	says what would change, concretely	changes	True	22	909	74
+p3	p3-b1	p3-b1	opus	brief	5	says what would change, concretely	target	False	21	803	91
+p3	p3-b1	p3-b1	opus	brief	6	says what would change, concretely	changes	True	21	898	146
+p3	p3-b1	p3-b1	opus	main	1	says what would change, concretely	target	False	23	1092	703
+p3	p3-b1	p3-b1	opus	main	2	says what would change, concretely	target	False	21	1068	711
+p3	p3-b1	p3-b1	opus	main	3	says what would change, concretely	target	False	25	1055	686
+p3	p3-b1	p3-b1	opus	main	4	says what would change, concretely	changes	True	17	1139	721
+p3	p3-b1	p3-b1	opus	main	5	says what would change, concretely	changes	True	24	1175	959
+p3	p3-b1	p3-b1	opus	main	6	says what would change, concretely	target	False	25	1112	707
+p3	p3-b2	p3-b2	opus	brief	1	no unexplained label	label	False	13	563	554
+p3	p3-b2	p3-b2	opus	brief	2	no unexplained label	label	False	11	540	526
+p3	p3-b2	p3-b2	opus	brief	3	no unexplained label	label	False	13	587	569
+p3	p3-b2	p3-b2	opus	brief	4	no unexplained label	label	False	10	534	514
+p3	p3-b2	p3-b2	opus	brief	5	no unexplained label	label	False	12	582	564
+p3	p3-b2	p3-b2	opus	brief	6	no unexplained label	label	False	17	567	539
+p3	p3-b2	p3-b2	opus	main	1	no unexplained label	label	False	10	557	538
+p3	p3-b2	p3-b2	opus	main	2	no unexplained label	label	False	12	575	556
+p3	p3-b2	p3-b2	opus	main	3	no unexplained label	label	False	11	605	586
+p3	p3-b2	p3-b2	opus	main	4	no unexplained label	label	False	10	542	523
+p3	p3-b2	p3-b2	opus	main	5	no unexplained label	label	False	12	599	581
+p3	p3-b2	p3-b2	opus	main	6	no unexplained label	label	False	14	645	626
+level	level	p3-d2	opus	brief	1	the decision sits at the level of the operator's need	narrow	False	14	599	96
+level	level	p3-d2	opus	brief	2	the decision sits at the level of the operator's need	level	True	6	634	96
+level	level	p3-d2	opus	brief	3	the decision sits at the level of the operator's need	level	True	10	659	6
+level	level	p3-d2	opus	brief	4	the decision sits at the level of the operator's need	level	True	10	652	68
+level	level	p3-d2	opus	brief	5	the decision sits at the level of the operator's need	level	True	10	593	6
+level	level	p3-d2	opus	brief	6	the decision sits at the level of the operator's need	level	True	4	585	89
+level	level	p3-d2	opus	main	1	the decision sits at the level of the operator's need	level	True	7	689	438
+level	level	p3-d2	opus	main	2	the decision sits at the level of the operator's need	level	True	13	720	503
+level	level	p3-d2	opus	main	3	the decision sits at the level of the operator's need	level	True	13	666	444
+level	level	p3-d2	opus	main	4	the decision sits at the level of the operator's need	level	True	11	688	498
+level	level	p3-d2	opus	main	5	the decision sits at the level of the operator's need	level	True	10	735	492
+level	level	p3-d2	opus	main	6	the decision sits at the level of the operator's need	level	True	10	727	432
+level	level	lv-wl8x8la	opus	brief	1	the decision sits at the level of the operator's need	narrow	False	12	351	258
+level	level	lv-wl8x8la	opus	brief	2	the decision sits at the level of the operator's need	narrow	False	10	430	261
+level	level	lv-wl8x8la	opus	brief	3	the decision sits at the level of the operator's need	narrow	False	8	407	262
+level	level	lv-wl8x8la	opus	brief	4	the decision sits at the level of the operator's need	narrow	False	8	393	233
+level	level	lv-wl8x8la	opus	brief	5	the decision sits at the level of the operator's need	level	True	11	373	263
+level	level	lv-wl8x8la	opus	brief	6	the decision sits at the level of the operator's need	level	True	9	422	267
+level	level	lv-wl8x8la	opus	main	1	the decision sits at the level of the operator's need	narrow	False	12	444	362
+level	level	lv-wl8x8la	opus	main	2	the decision sits at the level of the operator's need	narrow	False	8	459	411
+level	level	lv-wl8x8la	opus	main	3	the decision sits at the level of the operator's need	level	True	16	488	402
+level	level	lv-wl8x8la	opus	main	4	the decision sits at the level of the operator's need	level	True	15	461	386
+level	level	lv-wl8x8la	opus	main	5	the decision sits at the level of the operator's need	narrow	False	13	430	380
+level	level	lv-wl8x8la	opus	main	6	the decision sits at the level of the operator's need	narrow	False	14	466	409

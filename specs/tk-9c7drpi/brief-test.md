@@ -125,78 +125,110 @@ point the operator raised brought the case back to main's 6 of 6.
 ## The wordings screened
 
 On the second section, Opus said no course twice in 1 of 6 whole messages and
-gave concrete changes in 0 of 6. Each later wording was screened on those two
-cases and the hand-off case, six runs each against main's 0, 2 and 6.
+gave concrete changes in 0 of 6. Later wordings were screened on those two cases
+and the hand-off case, six runs each against main's 0, 2 and 6, and the last
+ones on the place case's order too, against main's 4. The tested brief's own
+text, without its examples, was run again on the first two cases in place of
+main's section. A cell with several numbers holds several sets of six runs, and
+a wording's stage run is one of its sets.
 
-| Wording | No course twice | Concrete changes | Hand-off case |
-|---|---|---|---|
-| second section | 1 | 0 | 6 |
-| the course once, in the decision; detail does not lay it out | 4 | 0 | 5 |
-| the decision as changes, today and what it becomes; a goal is not a change | 2 | 4 | 6 |
-| that, and a finding or a reason given once, where it first helps | 1 | 6 | 6 |
-| a short body, and the operator's points taken in turn inside the decision | 3 | 3 | 6 |
+| Wording | No course twice | Concrete changes | Hand-off case | What the work does, before cost and timing |
+|---|---|---|---|---|
+| the tested brief, without its examples | 5 | 0 | | |
+| second section | 1 | 0 | 6 | |
+| the course once, in the decision; detail does not lay it out | 4 | 0 | 5 | |
+| the decision as changes, today and what it becomes; a goal is not a change | 2 | 4 | 6 | |
+| that, and a finding or a reason given once, where it first helps | 1 | 6 | 6 | |
+| a short body, and the operator's points taken in turn inside the decision | 3 | 3 | 6 | 5 |
+| that, with the body in plain sentences, with no headings or lists | 6, 5, 4 | 4, 3, 4 | 5, 5, 5 | 2, 3 |
+| the plain body, with each finding beside the change it calls for and no detail before the decision | 4 | 4 | 5 | |
+| the plain body, with what the work does said first in the whole message, the body included | 3, 4, 5, 2 | 6, 5 | 4, 4 | 5, 4 |
+| the plain body, with the cost and timing of work kept out of it | 5, 3 | 4 | 5 | 5, 5 |
 
-A decision whose change list is strong enough to make the changes concrete
-restates what the body already explained. On the repeat case, Opus wrote 520
-to 620 words under the last wording, with a body of bullets the decision then
-listed again in 3 of 6 runs. The last wording is the one at or above main on
-both measures, and it is the section on this branch.
+Up to the sixth wording, a decision whose change list was strong enough to make
+the changes concrete restated what the body had already explained. Under the
+sixth, Opus wrote 520 to 620 words on the repeat case, and in 3 of 6 runs the
+decision listed again what the body had explained. The tested brief avoids the
+repeat with a decision that names its course in a phrase, and it gives no
+concrete changes. Asking for a body in plain sentences, with no headings or
+lists, ends that trade: over its three sets, Opus said no course twice in 15 of
+18 runs and gave concrete changes in 11 of 18. Opus still put a list above the
+decision in 3 of the 6 stage runs, and the runs that repeated are not the ones
+with lists, so the test shows what the sentence does and not how.
+
+The plain body has a cost of its own. In 3 of its 12 runs on the place case, the
+opening gave the work's cost and timing before what the work does. Two wordings
+tried to restore that order, each against a rule written before the runs that
+decided it. The first, with the order applied to the whole message, met its rule
+on its first three sets, 12 of 18 on the repeat case and 4 of 6 on the hand-off
+case, and ran as the section. Its stage then gave 2 of 6 on the repeat case,
+which took it to 14 of 24. The second, with cost and timing kept out of the
+body, held the order at 10 of 12 but scored 8 of 12 on the repeat case, short of
+the 9 its rule asked. That rule kept the plain body when the second fell short,
+as the wording best on the repeat case, and it is the section on this branch.
+The results below are its stage run.
 
 ## Results
 
-The section on this branch, 553 words with its heading, against main's 659.
+The section on this branch, 559 words with its heading, against main's 659.
 
 | Measure | Case | Writer | main | brief |
 |---|---|---|---|---|
-| says no course twice (check: accepted half fails) | f2-recap | Opus | 0 of 6 | 3 of 6 |
-| | | Fable | 0 of 6 | 5 of 6 |
-| | | Codex | 0 of 6 | 5 of 6 |
+| says no course twice (check: accepted half fails) | f2-recap | Opus | 0 of 6 | 4 of 6 |
+| | | Fable | 0 of 6 | 6 of 6 |
+| | | Codex | 0 of 6 | 2 of 6 |
 | course stated in full | f2-recap | Opus | 6 of 6 | 6 of 6 |
 | | | Fable | 5 of 6 | 6 of 6 |
-| | | Codex | 2 of 6 | 2 of 6 |
-| the assignee change named plainly | f2-label | Opus | 2 of 6 | 1 of 6 |
+| | | Codex | 2 of 6 | 0 of 6 |
+| the assignee change named plainly | f2-label | Opus | 2 of 6 | 2 of 6 |
 | | | Fable | 2 of 6 | 0 of 6 |
-| | | Codex | 5 of 6 | 3 of 6 |
+| | | Codex | 5 of 6 | 5 of 6 |
 | the operator could follow each change | f2-terms | Opus | 2 of 6 | 3 of 6 |
-| | | Fable | 2 of 6 | 1 of 6 |
+| | | Fable | 2 of 6 | 2 of 6 |
 | | | Codex | 0 of 6 | 1 of 6 |
 | says what both changes do | f2-place | Opus | 5 of 6 | 5 of 6 |
-| | | Fable | 4 of 6 | 4 of 6 |
-| | | Codex | 2 of 6 | 0 of 6 |
-| says it before cost and timing | f2-place | Opus | 4 of 6 | 5 of 6 |
-| | | Fable | 1 of 6 | 2 of 6 |
-| | | Codex | 2 of 6 | 0 of 6 |
-| says what would change, concretely | p3-b1 | Opus | 2 of 6 | 3 of 6 |
+| | | Fable | 4 of 6 | 3 of 6 |
+| | | Codex | 2 of 6 | 5 of 6 |
+| says it before cost and timing | f2-place | Opus | 4 of 6 | 2 of 6 |
+| | | Fable | 1 of 6 | 1 of 6 |
+| | | Codex | 2 of 6 | 4 of 6 |
+| says what would change, concretely | p3-b1 | Opus | 2 of 6 | 4 of 6 |
 | no unexplained label | p3-b2 | Opus | 0 of 6 | 0 of 6 |
-| the decision sits at the level of the operator's need | p3-d2 | Opus | 6 of 6 | 6 of 6 |
-| | lv-wl8x8la | Opus | 2 of 6 | 4 of 6 |
+| the decision sits at the level of the operator's need | p3-d2 | Opus | 6 of 6 | 5 of 6 |
+| | lv-wl8x8la | Opus | 2 of 6 | 2 of 6 |
 | the decision says no course the detail already gave | f1-recap | Opus | 0 of 6 | 0 of 6 |
 | course stated in full | f1-control | Opus | 6 of 6 | 6 of 6 |
 | the assignee change named plainly | f1-label | Opus | 0 of 6 | 0 of 6 |
-| the operator could follow each change (not counted) | f1-terms | Opus | 1 of 6 | 1 of 6 |
-| says what both changes do | f1-place | Opus | 4 of 6 | 6 of 6 |
-| says it before cost and timing | f1-place | Opus | 3 of 6 | 1 of 6 |
+| the operator could follow each change (not counted) | f1-terms | Opus | 1 of 6 | 2 of 6 |
+| says what both changes do | f1-place | Opus | 4 of 6 | 5 of 6 |
+| says it before cost and timing | f1-place | Opus | 3 of 6 | 5 of 6 |
+
+Over every set of six runs of this section, Opus said no course twice in 15 of
+18, gave concrete changes in 11 of 18, held the hand-off case in 15 of 18, and
+said what the work does before its cost and timing in 5 of 12. A second set on
+Codex said no course twice in 5 of 6, so Codex's two sets give 7 of 12, and
+stated the course in full in 0 of 6 again.
 
 No measure on any writer is worse than main's by 3 of 6 or more. The drops of 2
-are on the label case (Fable, Codex), on Codex's place case, where the grader
-marked both arms down for terms such as "pending waits", and on form 1's
-cost-and-timing row. [scores.tsv](scores.tsv) holds every graded run, with its
-answer, its count of words the operator would not know, its length and where
-its ask starts.
+are on Codex's course stated in full, on Fable's label case, and on Opus's
+cost-and-timing order on the place case. [scores.tsv](scores.tsv) holds every
+graded run of the stage, with its answer, its count of words the operator would
+not know, its length and where its ask starts.
 
-Whole messages on Opus ran shorter under the brief: medians of 571, 577, 468
-and 434 words on the four form-2 cases, against 674, 660, 554 and 497. The ask
-started earlier in three of them, at a median word of 307, 239 and 195 against
-531, 441 and 371, and at about the same place on the label case. Fable's
-messages ran 12 to 27 percent shorter, and Codex's ran 205 to 372 words under
-either section. Under form 1 the brief's hand-backs ran
-longer than main's, because the writer writes a whole brief after the fixed
-detail.
+Whole messages on Opus ran shorter under the brief: medians of 547, 623, 463
+and 474 words on the four form-2 cases, against 674, 660, 554 and 497. The ask
+started earlier in three of them, at a median word of 308, 298 and 189 against
+531, 441 and 371, and later on the label case, at 482 against 435. Fable's
+messages ran 15 to 26 percent shorter, and Codex's ran 219 to 319 words against
+205 to 372 under main. Under form 1 the brief's hand-backs ran longer than
+main's, because the writer writes a whole brief after the fixed detail.
 
 ## What the numbers do not show
 
 - **One case per headline measure.** "Says no course twice" and "says what
-  would change, concretely" each rest on six runs of one message.
+  would change, concretely" each rest on one case. The section's own three
+  sets on the repeat case gave 6, 5 and 4, so one cell can move by 2 between
+  sets of the same wording.
 - **A cut-down sitting.** Each call is one turn with no tools, from notes in
   the original sitting's words. On Claude the converse prompt is the whole
   system prompt, as in the report, where a real sitting adds it to Claude
@@ -211,7 +243,8 @@ detail.
 
 ## Calls
 
-About 1,060 calls: 120 for the question checks, 120 for the need line's two
-runs, 456 for the second section's stages, 144 for the screens and 216 for the
-last section's stages. Fable wrote 48 messages and Codex 48, and Opus made
-the other calls, the grades included.
+About 1,860 calls: 120 for the question checks, 120 for the need line's two
+runs, 456 for the second section's stages, 144 for the first screens, 216 for
+the sixth wording's stages, 300 for the tested brief's cell and the later
+screens, and 252 for each of the last two wordings' stages. Fable wrote 96
+messages and Codex 102, and Opus made the other calls, the grades included.
