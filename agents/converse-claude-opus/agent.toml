@@ -94,14 +94,11 @@ nudge = "Run the entry, converse-entry.sh, before anything else, and act on its 
 # ladder kills and restarts a session after no terminal output, and an operator
 # reading a held thread produces none.
 idle_timeout = "0"
-# Gas City's context advisory is off. It tells a session past 60% of its
-# context window to plan a handoff and reset itself, and past 80% to run
-# `gc session reset` on itself. A reset would restart the session under the
-# operator's tab and lose what the sitting's record does not hold yet, so a
-# sitting goes on instead when its context fills: its provider compacts the
-# thread, and the sitting runs its entry again (the prompt's "How a sitting
-# ends"). Gas City merges this table over the city's [agent_defaults] and its
-# built-in default, which is on, so every other agent keeps the advisory.
+# Gas City's context advisory (ContextAdvisory in its config reference) asks a
+# session whose context fills to reset itself. A reset would restart a sitting
+# under the operator's tab and lose what its record does not hold yet, so the
+# advisory is off, and a sitting whose context fills is compacted and goes on
+# (docs/human-engagement.md, "The sitting").
 context_advisory = { enabled = false }
 # How a sitting ends. Its conversation is done only when the agent's sign-off
 # or the operator's bare `gc-helm dismiss` (it infers the conversation) closes

@@ -802,56 +802,41 @@ the thread's earlier turns reach the sitting only through the summary, and
 the record holds only what the sitting wrote to it. A Claude sitting's
 overlay, `overlays/converse-compact`, adds a PreCompact hook, whose output
 Claude Code takes as instructions for the summary
-(code.claude.com/docs/en/hooks, PreCompact). It asks the summary to quote word
-for word what the operator said that the record does not hold yet, to state the
-open decision and the recommendation with the facts they rest on, each with
-where its source lives, and quote the last hand-back, to copy the entry's
-`CONV`, `CONVERSATION`, `SUBJECT` and `GATES` lines, and to end by telling the
-sitting to run the entry again before anything else, as the prompt also tells
-it, and to work from the summary and what the entry prints. The entry's claim
-then returns the conversation as an existing assignment, so the entry reads a
-hold that stands as `interrupted`, and the sitting first takes up each turn of
-the operator's that it had not finished, such as a ruling the summary quotes,
-before it waits (`converse-continue`). It works from the summary and from what
-the entry printed, and reads again only the part of a bead, a file or a skill
-that a turn needs and neither holds. A compaction that comes after the
-sitting's sign-off and before the steps after it have landed leaves the entry
-no conversation, whether the sign-off closed the conversation or handed it back
-to the operator's queue. So the prompt's `none` entry and the steer have the
-sitting take those steps before it drains: the send or the close of the
-subject that some rulings make after the sign-off, and the hand-back, recorded
-and posted.
+(code.claude.com/docs/en/hooks, PreCompact). Its steer,
+[converse-compact.md](../overlays/converse-compact/.claude/hooks/converse-compact.md),
+asks the summary to keep what the operator said that the record does not hold
+yet, and to send the sitting back to its entry, as the prompt also does. The
+entry then reads the conversation as `interrupted` (the table below), and the
+sitting takes up first each turn of the operator's that it had not finished. It
+works from the summary and from what the entry printed, and reads again only
+the part of a bead, a file or a skill that a turn needs and neither holds
+(`converse-continue`). A compaction that comes after the sitting's sign-off and
+before the steps after it have landed leaves the entry no conversation, so the
+prompt's `none` entry and the steer have the sitting take those steps before it
+drains.
 The city's own PreCompact hook still runs `gc handoff --auto`, which mails the
-session a note and requests no restart. No sitting gets Gas City's context
-advisory, which tells a session past 60% of its window to plan a handoff and
-reset itself and past 80% to run `gc session reset` on itself. Every
-`converse-<model>` template sets `context_advisory = { enabled = false }`,
-which Gas City merges over the city's setting and its built-in default. No
-other agent sets it, so each keeps the advisory. A Codex sitting has the
-advisory off and no summary steer.
+session a note and requests no restart. Gas City's context advisory, which asks
+a session whose context fills to reset itself, is off for the sittings and for
+no other agent (`context_advisory` in each `converse-<model>` template), since
+a reset would restart a sitting under the operator's tab. A Codex sitting has
+the advisory off and no summary steer.
 
 **A finished sitting is not compacted until its window fills.** A sitting's last
 act is `gc runtime drain-ack`, and Gas City holds the stop it asks for while a
 tab is attached (*A sitting ends its own session*, below). A summary of that
-thread carries nothing on, since the sitting runs nothing after its drain-ack,
-so the hook first reads `GC_DRAIN_ACK` from its own session's tmux environment
-with `tmux show-environment -t "$TMUX_PANE" GC_DRAIN_ACK`. That is the read Gas
-City's runtime makes of the flag every drain-ack of the session sets, and the
-flag the tab's `done` title reads (*Viewing a sitting holds its stop*, below).
-While it reads `GC_DRAIN_ACK=1`, the hook prints no steer, writes one line to
-stderr, which Claude Code shows when the operator typed `/compact`, and exits 2.
-That blocks a typed `/compact` and the compactions Claude Code starts before the
-context limit, the idle one and the one at the auto-compact window, so the
-thread stays as it was. It does not block the compaction Claude Code makes once
-a request no longer fits the window, which runs despite the hook
+thread carries nothing on, since the sitting runs nothing after its drain-ack.
+So the hook refuses to compact a sitting whose drain-ack has landed, by the
+flag that marks its tab done (*Viewing a sitting holds its stop*, below), and
+steers the rest ([settings.json](../overlays/converse-compact/.claude/settings.json)).
+A `/compact` the operator types there is refused with one line that says why.
+The refusal holds off the compactions Claude Code starts before the context
+limit, the idle one included, but not the one it makes once a request no longer
+fits the window
 ([the search](../specs/tk-kwnt509/gas-city-search.md#refuse-the-compaction-of-a-sitting-that-has-finished)),
 so a finished sitting someone keeps typing into is compacted when its window
-fills. Any other answer, or a read that fails, as outside tmux, prints the steer
-and exits 0, so a sitting whose drain is not acknowledged is compacted as
-before. The flag lives as long as the tmux session: a stop kills it, and a start
-makes a new one, so a sitting that starts again after a stop, as a stay's wake
-or an engage does, compacts as before. A compaction between a sign-off and its
-drain-ack is steered, because the flag is not set yet.
+fills. A sitting that starts again after a stop, as a stay's wake or an engage
+does, compacts as before, and so does one between its sign-off and its
+drain-ack.
 
 **The entry says where the sitting stands.** Gas City records no reason for a
 start or a wake, delivers the same prompt to each, and its claim answers a
