@@ -132,17 +132,23 @@ resolve_subject() {
 #   source, packs/<name> linked to rigs/<rig>, or a rig's path in .gc/site.toml,
 #   from which Gas City loads the rig's own pack.toml when the rig has no
 #   imports or includes. The check does not see the incoming tree in a pack
-#   reached that way, and the fast-forward goes ahead.
+#   reached that way, so a change there goes unchecked. When the config also
+#   reaches the checkout by a relative path, the load with the incoming tree
+#   reads that pack at HEAD beside it, which can hold a fast-forward the city
+#   would load, such as one that moves an agent into that pack.
 # - The copy lacks what git archive leaves out of the checkout's place: an
 #   untracked or ignored file, a local change, which it holds as committed, a
 #   submodule's files, .git, and a path the export-ignore attribute names. It
 #   lacks everything in .gc but a copy of site.toml, because the city's .gc is
 #   its running state and a load writes there. It also lacks whatever a
 #   relative path that climbs out of the city's root names, since that path
-#   reads beside the copy. When a load needs one of these, the config fails
-#   with both trees, and nothing is held. When it does without, the check sees
-#   the incoming tree without it, so a local change the fast-forward keeps goes
-#   unchecked.
+#   reads beside the copy. When the load with the tree at HEAD needs one of
+#   these, it fails, so nothing is held and the fast-forward goes ahead
+#   unchecked. When only the load with the incoming tree needs one, such as a
+#   pack the incoming commits import from an untracked folder, that load fails
+#   alone, which can hold a fast-forward the city would load. When a load does
+#   without one of these, the check sees the incoming tree without it, so a
+#   local change the fast-forward keeps goes unchecked.
 # - A path the incoming commits mark export-ignore is missing from the incoming
 #   copy alone, which can hold a tree the city would load.
 # - The copy fills export-subst placeholders, and the name of <dir>, next or
