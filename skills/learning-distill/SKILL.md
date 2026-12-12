@@ -97,10 +97,12 @@ something, grep the rendered prompts of the roles it binds, the repo's
 `AGENTS.md` and its architecture page for text that makes that thing or rules
 it out, list the live instances, and say in the proposal how they meet. Run
 each path and command the rule names from a session of the pool that will read
-it, and grep the tree for each key it names. A command that changes state, such
-as one that claims, closes, slings or hands away work, runs only when
-everything it changes was made for the test. In the proposal, name each such
-command you leave unrun. Then pick exactly one:
+it, and grep the tree for each key it names. When no pool reads the rule, as
+for the mechanik's conventions or the converse sittings' work-quality entries,
+name its paths and commands in the proposal as unrun. A command that changes
+state, such as one that claims, closes, slings or hands away work, runs only
+when everything it changes was made for the test. In the proposal, name each
+such command you leave unrun. Then pick exactly one:
 
 - **ADD** — genuinely new; no existing bullet covers it.
 - **UPDATE** — an existing bullet sharpened or widened. One edit, never
