@@ -465,15 +465,15 @@ func TestTheReviewConditionRendersWithTheRunsState(t *testing.T) {
 // ask even beneath another one.
 func TestAStuckPromptMakesThePRNeedAttention(t *testing.T) {
 	stuck := session.Prompt{Session: "s-1", Bead: "tk-step", Words: "Session s-1 has waited 2h at an approval prompt"}
-	inFlight := []pr.Condition{{Kind: pr.KindInFlight, ID: "tk-rework"}}
+	rework := []pr.Condition{{Kind: pr.KindWait, ID: "tk-rework"}}
 	cases := map[string]struct {
 		a    pr.Answer
 		was  prstatus.State
 		gate bool
 	}{
 		"an approved PR in review": {a: pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindWait, ID: "tk-run"}}}, was: prstatus.Merging},
-		"a PR in rework":           {a: pr.Answer{Conditions: append([]pr.Condition{{Kind: pr.KindApproval}}, inFlight...)}, was: prstatus.Working},
-		"a PR a gate holds too":    {a: pr.Answer{Conditions: inFlight}, was: prstatus.NeedsAttention, gate: true},
+		"a PR in rework":           {a: pr.Answer{Conditions: append([]pr.Condition{{Kind: pr.KindApproval}}, rework...)}, was: prstatus.Working},
+		"a PR a gate holds too":    {a: pr.Answer{Conditions: rework}, was: prstatus.NeedsAttention, gate: true},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
