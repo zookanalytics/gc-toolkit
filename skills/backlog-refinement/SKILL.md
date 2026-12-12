@@ -106,7 +106,7 @@ its group in view.
 | graduate into a new epic | its group needs an epic of its own, when each condition its check below lists holds | the beads it would hold, and the epic you propose: its handle, hypothesis and boundaries |
 | place on its own | it cannot wait for an epic, in a case its check below lists. Say which, in a line of its own | nothing |
 | wait on a bead | it cannot go until something else happens, in a case its check below lists | the bead it waits on, or what the operator owes |
-| set aside | it serves the rig's goals and waits on nothing, yet no open epic covers it and nothing would file it again, as its check below lists | the question that would decide it, and its date or the portfolio sync |
+| set aside | each condition its check below lists holds | the question that would decide it, and its date or the portfolio sync |
 | ask | it needs the operator's judgment, such as a design or product question, or you cannot tell; put the question in the reason | nothing |
 
 Check before you propose:
@@ -195,8 +195,8 @@ Check before you propose:
 - **Set aside:** propose it when each of these holds:
   - the bead serves the rig's goals;
   - it waits on nothing, no bead and no person;
-  - no open epic's hypothesis covers it, and its group is no theme worth a
-    push now;
+  - no open epic's hypothesis covers it;
+  - its group is no theme worth a push now;
   - nothing would file it again if it mattered, as for a product idea of the
     operator's, an opportunity an agent noticed once, a risk that bites only
     once or a defect nothing would find again.

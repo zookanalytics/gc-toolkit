@@ -275,20 +275,25 @@ can apply one directly.
     by hand.
 
   Such work is set aside.
-- **Set it aside**, when it serves the rig's goals, waits on nothing, no open
-  epic covers it and nothing would file it again. The po names the question
-  that would decide it: what would make it worth doing, and what we would look
-  at to know. bd's deferral, `gc bd defer`, sets the bead's status to
-  `deferred` and appends a reason that gives the question to its notes, with
-  the words the `backlog-refinement` skill gives. The hold stays, so the bead
-  is unplaced and the po's when it comes back. It comes back one of two ways:
+- **Set it aside**, when each of these holds:
+  - it serves the rig's goals;
+  - it waits on nothing;
+  - no open epic covers it;
+  - nothing would file it again.
+
+  The po names the question that would decide it: what would make it worth
+  doing, and what we would look at to know. bd's deferral, `gc bd defer`, sets
+  the bead's status to `deferred` and appends a reason that gives the question
+  to its notes, with the words the `backlog-refinement` skill gives. The hold
+  stays, so the bead is unplaced and the po's when it comes back. It comes back
+  one of two ways:
   - On a date, given with `--until` only when the date means something, such
     as a result due by then. Once the date passes, bd's own wake returns the
-    bead to open, so it is in the queue again with its question in its notes,
-    and the next sitting proposes for it again.
-  - Otherwise at the po's next portfolio sync, which reads each bead set aside
-    at a line, its title and its question, opens with how many there are and
-    the age of the oldest, and brings the operator only those it would now
+    bead to open, so it is in the queue again with its question in its notes.
+    The next sitting proposes for it again.
+  - Otherwise at the po's next portfolio sync. The sync opens with how many
+    beads are set aside and the age of the oldest. It reads each at a line, its
+    title and its question, and brings the operator only those it would now
     place or close. `gctk bead place` places one as it places any held bead.
 
 ```
