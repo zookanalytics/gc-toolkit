@@ -31,11 +31,15 @@ gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress -
   && echo "the hold is recorded"
 ```
 
-No closing line means nothing was held: the store refused a write, or the
-guarded write found the conversation no longer in progress under this sitting,
-as when the operator ended it meanwhile, and wrote nothing (exit 13). Do NOT
-post the framing, and say in the thread what stopped it rather than describing
-the subject as held.
+No closing line means the hold's record did not finish. Do NOT post the
+framing, and say in the thread what stopped it rather than describing the
+subject as held. The error the block printed tells which write stopped:
+
+- **The conversation's write.** It wrote nothing, so nothing is held. It exits
+  13 when its guard found the conversation no longer in progress under this
+  sitting, as when the operator ended it meanwhile.
+- **The subject's note** (`gctk bead note`). The conversation's `holding:`
+  line is written, so a restart reads the hold as standing.
 
 ## 2. Gate what must wait
 

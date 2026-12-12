@@ -1281,9 +1281,15 @@ echo "── a hold, a return's among them, is recorded only on the conversation
 # and a gctk that takes the subject's note: it prints its line on a
 # conversation in progress under the sitting, as an ordinary return and a
 # restart's entry leave it, and writes nothing when the guard does not match,
-# exit 13, or when the store refuses the write.
+# exit 13, or when the store refuses the write. A subject's note that fails
+# after the conversation's line has landed leaves that line written and prints
+# nothing, which the skill tells apart from a hold that wrote nothing.
 have "the hold records its line in one write guarded on the entry's claim" \
     'gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED"' "$HOLD"
+have "…and says that no closing line is a record that did not finish, not a hold that wrote nothing" \
+    'No closing line means the hold'"'"'s record did not finish.' "$TMP/hold-stay"
+have "…telling the conversation's write that wrote nothing from a subject's note that failed after it" \
+    'The subject'"'"'s note** (`gctk bead note`). The conversation'"'"'s `holding:` line is written, so a restart reads the hold as standing.' "$TMP/hold-stay"
 HR="$TMP/hold-record"
 mkdir -p "$HR/bin"
 cat >"$HR/bin/gc" <<'STUB'
@@ -1313,6 +1319,7 @@ chmod +x "$HR/bin/gc"
 cat >"$HR/bin/gctk" <<'STUB'
 #!/bin/sh
 [ "${1:-} ${2:-}" = "bead note" ] || exit 2
+[ "$HR_NOTE_RC" -eq 0 ] || exit "$HR_NOTE_RC"
 printf 'note %s\n' "$3" >>"$HR_LOG"
 STUB
 chmod +x "$HR/bin/gctk"
@@ -1323,21 +1330,22 @@ else
     for sh_ in $shells; do
         run=$sh_
         [ "$sh_" = zsh ] && run="zsh -f"
-        while IFS='|' read -r rc status assignee want label; do
+        while IFS='|' read -r rc note_rc status assignee want label; do
             : >"$HR/log"
             out=$(cd "$TMP/away" && env -u BASH_ENV -u ENV PATH="$HR/bin:$PATH" GCTK_BIN="$HR/bin/gctk" HR_LOG="$HR/log" CONVERSATION=tk-v SUBJECT=tk-s \
-                GC_ALIAS=rig/rig.tk-v HR_RC="$rc" HR_STATUS="$status" HR_ASSIGNEE="$assignee" $run "$HR/block" </dev/null 2>/dev/null)
+                GC_ALIAS=rig/rig.tk-v HR_RC="$rc" HR_NOTE_RC="$note_rc" HR_STATUS="$status" HR_ASSIGNEE="$assignee" $run "$HR/block" </dev/null 2>/dev/null)
             writes=$(tr '\n' ';' <"$HR/log")
             case "$want:$out:$writes" in
-                yes:"the hold is recorded":"update tk-v;note tk-s;" | no::) ok "($sh_) $label" ;;
+                yes:"the hold is recorded":"update tk-v;note tk-s;" | no:: | part::"update tk-v;") ok "($sh_) $label" ;;
                 *) bad "($sh_) $label" "printed: $out, writes: $writes" ;;
             esac
         done <<CASES
-0|in_progress|rig/rig.tk-v|yes|a return's hold, on the conversation the entry claimed, records its line
-0|open|rig/rig.tk-v|no|…but writes nothing on one left open to wait, which the sitting has not claimed back
-0|closed|rig/rig.tk-v|no|…nor on one the operator ended meanwhile
-0|in_progress|human|no|…nor on one claimed under another
-1|in_progress|rig/rig.tk-v|no|…nor when the store refused the write
+0|0|in_progress|rig/rig.tk-v|yes|a return's hold, on the conversation the entry claimed, records its line
+0|0|open|rig/rig.tk-v|no|…but writes nothing on one left open to wait, which the sitting has not claimed back
+0|0|closed|rig/rig.tk-v|no|…nor on one the operator ended meanwhile
+0|0|in_progress|human|no|…nor on one claimed under another
+1|0|in_progress|rig/rig.tk-v|no|…nor when the store refused the write
+0|1|in_progress|rig/rig.tk-v|part|…and a subject's note that fails leaves the conversation's line written, with no closing line
 CASES
     done
 fi
