@@ -145,8 +145,8 @@ no warrant.
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, rebases a rejected branch, and at the handoff detaches the tree
   and deletes its branch.
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2 and
-  `gastownhall/gascity-packs` main 44b9db7168f6.
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0 and
+  `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup`: no end
   is planned for the merge resume, since the refinery brings every branch current
