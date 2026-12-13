@@ -1230,7 +1230,7 @@ fi
 
 rm -rf "$OUT"
 mkdir -p "$(dirname "$OUT")"
-cp -r "$STAGE" "$OUT"
+cp -R "$STAGE" "$OUT"
 printf 'wrote %s (%s agents, %s formulas)\n' "${OUT#"$ROOT"/}" "${#AGENTS[@]}" "${#FORMULAS[@]}"
 report_totals "$OUT"
 if [ "${#KEPT[@]}" -gt 0 ]; then

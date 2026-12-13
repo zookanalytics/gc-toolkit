@@ -125,7 +125,7 @@ clause_epic_ruling_recorded() {
     _fgr_as_disposed="${2:-}"
     # This probe runs for EVERY finalize (every bead-rehome.sh close, epic or
     # not). bd_json carries the strip of the `gc bd:` rig-store notice and
-    # the C0 scrub a `gc bd --json` read needs (bead-context.sh); empty output is an
+    # the C0 scrub a `gc bd --json` read needs (control-char-scrub); empty output is an
     # unreadable read (bd_json cannot signal a non-zero rc through its scrub), read
     # here as fail-closed — the act this guards cannot be taken back.
     _fgr_raw=$(bd_json show "$_fgr_bead")
