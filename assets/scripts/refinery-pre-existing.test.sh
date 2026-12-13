@@ -7,6 +7,11 @@
 #   - a failure already tracked is confirmed, nothing is filed, and the tracker
 #     is marked on the bead at the prepared head and printed;
 #   - an untracked failure is filed with its key and its evidence, then marked;
+#   - a lint finding is keyed by its linter alone, and a linter's tracker the
+#     lookup finds passes only a flagged file one of its sightings names, so
+#     a finding the branch adds in a file the target does not flag lands
+#     nothing while that tracker is open, and a sightings read that does not
+#     answer lands nothing;
 #   - a rework child's mark goes on the anchor it names;
 #   - a failure whose tracker is the bead itself, or the anchor a rework child
 #     lands for, lands nothing, and nothing is marked;
@@ -57,10 +62,48 @@ fresh
 run --bead a --check lint --lint shellcheck assets/scripts/x.sh
 eq "$RC" 0 "the path exits 0"
 eq "$OUT" "tk-filed" "it prints the new tracker"
-has "$(logged scripts)" "preexisting-failure key --lint shellcheck assets/scripts/x.sh" "the key comes from the script"
+eq "$(grep '^preexisting-failure key' "$LOGS/scripts.log")" "preexisting-failure key --lint shellcheck" "the key comes from the script, from the linter alone"
 has "$(cat "$LOGS/filed.txt")" "FAIL: TestFoo (pkg/x)" "the filing carries the evidence"
 has "$(cat "$LOGS/filed.txt")" "while the refinery merged a" "…and where it was seen"
 has "$(logged gctk)" "--tracker tk-filed" "the new tracker is marked"
+
+echo "# a linter's tracker passes only the files its sightings name"
+# lint_tracker <description> <notes> [<comment>...] — the linter's open tracker,
+# tk-lint, with the sightings given.
+lint_tracker() {
+  local d="$1" n="$2"; shift 2
+  put "$(jq -nc --arg d "$d" --arg n "$n" '{id: "tk-lint", status: "open", issue_type: "bug",
+    title: "Pre-existing failure: shellcheck", description: $d, notes: $n,
+    metadata: {failure_key: "shellcheck"}, comments: $ARGS.positional}' --args "$@")"
+}
+fresh
+lint_tracker $'Observed on main.\nIn ./assets/scripts/old.sh line 12:\n  cp -r "$a" "$b"' "" \
+  "Also observed on main while starting tk-x: assets/scripts/seen.sh, line 4"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/new.sh:3:1
+eq "$RC" 1 "a file no sighting names exits 1, though the linter's tracker is open"
+eq "$OUT" "" "…prints no tracker"
+hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
+has "$ERR" "no sighting on it names assets/scripts/new.sh" "…names the file no sighting names"
+has "$ERR" "send it back as a failure its branch caused" "…and says to send the work back"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck ./assets/scripts/old.sh:12:5
+eq "$RC/$OUT" "0/tk-lint" "a file the tracker's description names passes, however the linter spells it"
+has "$(logged gctk)" "rig pre-existing lint --bead a --commit $HEAD_A --tracker tk-lint" "…and is marked"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/seen.sh
+eq "$RC/$OUT" "0/tk-lint" "a file a comment on the tracker names passes"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck "$HOME_DIR/worktrees/a/assets/scripts/seen.sh:4"
+eq "$RC/$OUT" "0/tk-lint" "a flagged file spelled from the prepared tree's path is read as the same file"
+fresh
+lint_tracker "Observed on main: assets/scripts/new.sh.orig and xassets/scripts/new.sh" \
+  "Fixing assets/scripts/noted.sh first."
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/new.sh
+eq "$RC" 1 "a path that only begins or ends another one is not a sighting of the file"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/noted.sh
+eq "$RC/$OUT" "0/tk-lint" "a file the tracker's notes name passes"
+reset_logs
+PF_FOUND=tk-lint STUB_COMMENTS_FAIL=1 run --bead a --check lint --lint shellcheck assets/scripts/noted.sh
+eq "$RC" 1 "a sightings read that does not answer exits 1"
+hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
+has "$ERR" "sightings of tk-lint did not read" "…and says the read did not answer"
 
 echo "# a rework child's mark goes on its anchor"
 fresh
