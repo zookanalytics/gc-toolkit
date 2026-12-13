@@ -358,7 +358,7 @@ was dismissed is its opinion, which counts when GitHub says the account can
 push to the repository. A later review that only comments leaves that opinion
 standing. A dismissed review stands for neither, so an approval given before
 the same account's request for changes stays superseded once that request is
-dismissed, and only an approval given after the dismissal counts. No account is
+dismissed, and only an approval given after that request counts. No account is
 excluded, the city's own included, though GitHub refuses an approval from the
 PR's author, which is the city's account, and no line of the city's own counts
 against an approval GitHub still shows. An approval stands
