@@ -6,8 +6,8 @@
 # nothing of the event that fired it, so the verb reads again through the
 # look's reader and records no event. The finding's writer, patrol-finding.sh,
 # decides what a second run for one event files. GCTK_SCRIPTS_DIR names the
-# pack's scripts. The verb's 90-second read deadline ends inside the 120s
-# timeout, as services/gctk/refinery's test holds.
+# pack's scripts. The verb's read deadline, Deadline in services/gctk/refinery,
+# ends inside the timeout, as that package's test holds.
 [order]
 description = "File a patrol finding for each refinery the refinery queue's look found holding a stuck handoff, after reading the queue again"
 trigger = "event"

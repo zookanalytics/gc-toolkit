@@ -46,11 +46,10 @@ follow an instruction fails silently at exactly the moment it is needed.
 
 At the end of every turn, and before every prompt, the hook, in order:
 
-1. **Self-gates to patrol roles.** It derives the role from the trailing
-   component of `GC_AGENT` and proceeds only for `witness` and `refinery`.
-   Every other agent — ephemeral polecats, converse sessions,
-   mechanik — is a no-op, so a focused worker is never recycled
-   mid-task.
+1. **Self-gates to patrol roles.** It goes on only for the roles its
+   self-gate names (`# --- 1. Self-gate` in the hook). Every other agent —
+   ephemeral polecats, converse sessions, mechanik — is a no-op, so a focused
+   worker is never recycled mid-task.
 2. **Measures context** from the session's own transcript, at a turn's end
    only. Every hook payload carries a `transcript_path`; the newest usage
    entry in that JSONL — prompt-side input tokens plus cache reads plus cache
@@ -65,11 +64,9 @@ At the end of every turn, and before every prompt, the hook, in order:
    a pack file its prompt or patrol formula comes from changed on disk after
    its first prompt ([Pack drift](#pack-drift)). With neither, the common
    path, the hook exits cheaply.
-5. **Recycles**: it writes a durable HANDOFF mail (`gc handoff`), reaps the
-   retiring session's scratch (`scratch-reap.sh --session`, since the recycle abandons
-   that tree whole — docs/scratch-reclaim.md), and requests a restart
-   (`gc session reset`). Before a prompt it then blocks the prompt once a
-   restart is requested ([Before a prompt](#before-a-prompt)).
+5. **Recycles** the session, as the hook's recycle section
+   (`# --- 3. Recycle`) does it. Before a prompt, the recycle also settles
+   what becomes of the prompt ([Before a prompt](#before-a-prompt)).
 
 ### Why 200K, absolutely rather than proportionally
 
@@ -95,13 +92,9 @@ current text.
 
 ### What it watches
 
-For a role, the hook watches its prompt template
-(`agents/<role>/prompt.template.md`), every fragment under
-`template-fragments/`, and its patrol formula
-(`formulas/mol-<role>-patrol.toml`) when it has one. The refinery runs one,
-and the witness, which answers mail, has none. It reads
-them in the pack checkout: in `GC_RIG_ROOT` when that carries the role's prompt
-template, and otherwise in `$GC_CITY_PATH/rigs/gc-toolkit`. Every fragment is watched, not only the ones
+`pack_drift` in the hook decides which pack files it watches for a role, the
+ones its prompt and its patrol formula come from, and in which checkout it
+reads them. Every fragment is watched, not only the ones
 the role's prompt includes, so a fragment edit restarts each patrol session
 whether or not its prompt includes that fragment. That costs a restart now and
 then, and spares the hook a reader of template includes.
@@ -139,26 +132,11 @@ that turn's end recycles the session, so its next turn runs the new text.
 ### Before a prompt
 
 Under `--prompt`, a drifted session recycles before the prompt reaches the
-model. The hook sends the HANDOFF mail, which carries the prompt's text,
-requests the restart, and then blocks the prompt, so the old text never acts
-on it. The restarted session starts from the current prompt and reads its
-inbox, and the refinery takes the item it left in progress.
-
-The hook blocks the prompt exactly when its reset requests a restart.
-`gc session reset` requests a restart for any session, and it is the only
-request for the refinery and the witness, which are on-demand sessions, because
-`gc handoff` requests a restart only for an always-mode one. The reset signals
-the controller before it writes anything, so a reset that fails has requested
-nothing.
-
-A requested restart would end a turn let through mid-command, so the prompt is
-blocked. With no restart requested, the prompt goes through: a blocked prompt with no restart
-behind it would leave the session idle on the old text, dropping every prompt
-it is sent. The prompt then runs in the old session, and the hook tries the
-recycle again at that turn's end. So that the next session does not act on
-the prompt a second time, the hook archives the HANDOFF that carries it when
-the handoff's report on stdout names that mail with the restart skipped. A
-report the hook does not recognize names no mail.
+model, and its HANDOFF mail carries the prompt to the restarted session, which
+starts from the current prompt and reads its inbox. The hook's recycle section
+(`# --- 3. Recycle`) decides when the prompt is blocked, when it runs in the
+old session instead, and what becomes of the HANDOFF that carries it, and its
+comments give the reasons.
 
 When the handoff fails before its report, the hook cannot tell whether the
 mail was sent. It archives nothing then, and a prompt it blocks may survive
@@ -193,7 +171,7 @@ hook re-checks next turn, and Claude's `PreCompact` hook remains the
 reactive safety net at the model's own compaction edge. Before a prompt, a
 deferral lets the prompt through. The same applies when no `transcript_path`
 arrives, the transcript is unreadable, it carries no usage entry or no
-timestamped record, or no pack checkout carries the role's formula — the
+timestamped record, or `pack_drift` cannot read the pack — the
 check skips silently rather than guessing. There is no fallback heuristic.
 
 ## Whether it can fire
@@ -271,15 +249,12 @@ UI and does not invoke the skill from internal judgment.
 
 Neither session the hook serves holds a wisp, so the hook pours nothing and
 the restarted session adopts nothing. The witness's mail waits in its inbox
-across the restart. The refinery's item is a claim in progress under the
-refinery, and the restarted session's search takes that claim first
-(`gctk refinery next`), so the claim adopts it. The HANDOFF names the trigger,
-the token count or the changed files, so the new session has that context.
+across the restart, the refinery's item stays its claim for the restarted
+session's search to take (`gctk refinery next`), and the HANDOFF mail
+(`send_handoff` in the hook) tells the new session why it restarted.
 
 ## Manual escape hatch
 
 If a patrol agent needs to bail mid-task before the hook's turn-boundary
-check fires, `gc runtime request-restart` is the manual route: the
-controller stops the session and starts it again fresh, a named or pinned
-session included. The automatic state-capturing recycle is the hook's job,
-not the agent's.
+check fires, `gc runtime request-restart` is the manual route. The automatic
+state-capturing recycle is the hook's job, not the agent's.

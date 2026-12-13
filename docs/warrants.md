@@ -175,7 +175,7 @@ no warrant.
     against the live server, which skips a store any session is connected to,
     or with the offline `dolt gc` procedure, which stops the city first
     (`docs/troubleshooting/dolt-bloat-recovery.md`).
-- **Verified.** 2026-11-28, at `gastownhall/gascity` main 6dce31bbb68e.
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0.
 - **Retires when.** The supervisor wires `DOLT_GC`, and the maintenance doc
   drops its observe-only note.
 

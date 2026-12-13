@@ -505,10 +505,9 @@ carries its binding files unverified rather than not at all. A bare role
 carries no binding, so it addresses nobody unverified, and `pool-route.sh`
 refuses it there.
 
-The refinery queue's look, `gctk refinery stuck`, reads each rig's queue at the
-identity of the agent named refinery that `gc agent list --json` lists in that
-rig, and a rig no refinery serves fails the run as a queue whose address does
-not resolve (`services/gctk/refinery`).
+The refinery queue's look, `gctk refinery stuck`, takes each rig's refinery
+identity from `gc agent list --json` (`Queue.Read` in
+`services/gctk/refinery/refinery.go`).
 
 ## Refresh procedure
 

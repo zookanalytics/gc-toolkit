@@ -63,9 +63,10 @@ passes `--force`. A store that a running city's processes keep a connection to
 is deferred on every pass, so collecting it takes the writers stopped, as Gas
 City's bloat-recovery runbook does.
 
-A reclaim never starts while the data plane is unreachable or overloaded,
-judged off `server.reachable` and a 5000ms latency ceiling. A full GC is heavy, and piling one onto a server that
-is already struggling is the amplifier this brake removes. The gate runs before
+A reclaim never starts while the data plane is unreachable or overloaded, as
+`dolt_degraded` in `assets/scripts/dolt-reclaim.sh` judges it. A full GC is
+heavy, and piling one onto a server that is already struggling is the
+amplifier this brake removes. The gate runs before
 the pass and again before each store, because a full GC can slow the server it
 just ran on.
 

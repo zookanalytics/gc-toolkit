@@ -58,7 +58,7 @@ overlay_dir = "overlays/work-context"
 
 # Deterministic context recycle for the long-running patrol roles: a Claude
 # Stop hook recycles the session past a 200K input-token threshold
-# (docs/cycle-recycle.md). Gates itself to witness | refinery.
+# (docs/cycle-recycle.md). The hook's own self-gate names the roles it serves.
 [[patches.agent]]
 name = "refinery"
 overlay_dir = "overlays/cycle-recycle"
