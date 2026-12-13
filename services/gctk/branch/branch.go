@@ -276,11 +276,12 @@ func short(c string) string {
 // holds the bead whose branch it is, such as an integration effort's landing
 // bead. The ask or request waits on each bead in waitingOn, by its own blocks
 // edge written in the create that files it, so no worker takes it before that
-// work lands. An open ask or request for the branch that waits on exactly those
-// beads is found rather than filed again. One that waits on other beads is left
-// as it stands, and a new one is filed: a wait written onto an ask or request
-// after its create can come after its worker took it, and one more wait would
-// hold back the caller that filed it.
+// work lands. An ask for the branch at the target's tip the call reads, open or
+// closed, or an open request for it, that waits on exactly those beads is found
+// rather than filed again. One that waits on other beads is left as it stands,
+// and a new one is filed: a wait written onto an ask or request after its
+// create can come after its worker took it, and one more wait would hold back
+// the caller that filed it.
 //
 // It refuses a closed bead, one that records no branch, and one whose branch
 // another worker works, such as a polecat's: that worker brings it current
@@ -304,12 +305,6 @@ func waitList(ids []string) []string {
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
-}
-
-// sameWaits reports whether held, the beads an ask or request waits on, are
-// exactly want, a waitList.
-func sameWaits(held, want []string) bool {
-	return slices.Equal(waitList(held), want)
 }
 
 // waitClause is the sentence an ask's reason or a request's description ends
@@ -380,11 +375,12 @@ func (b *Branches) holder(owner *ledger.Record) (refinery, other string, err err
 	}
 }
 
-// ask hands branch to the review run of the PR owner owns, as an ask. An open
-// ask that already asks for the branch to be brought current, such as the
-// landing order's conflict act files, and waits on exactly waitingOn, is found.
-// A new ask names the target's tip it was asked at, so a later call, once the
-// target has moved, files an ask of its own, and the beads it waits on.
+// ask hands branch to the review run of the PR owner owns, as an ask whose
+// reason names the target's tip it reads now and the beads in waitingOn. The
+// filing (review.FileAsk) finds an ask of that same reason, open or closed,
+// rather than file it again. So a caller is never handed an ask asked at an
+// earlier tip, whose run may have merged that tip already and would close the
+// ask before the branch holds the later one.
 func (b *Branches) ask(owner *ledger.Record, branch string, waitingOn []string) (Result, error) {
 	target, err := b.target(owner)
 	if err != nil {
@@ -394,18 +390,6 @@ func (b *Branches) ask(owner *ledger.Record, branch string, waitingOn []string) 
 		return Result{}, err
 	}
 	out := Result{Outcome: Asked, Bead: owner.ID, Branch: branch, Target: target}
-	asks, err := review.AsksOn(b.Ledger, owner.ID)
-	if err != nil {
-		return Result{}, err
-	}
-	line := "Bring '" + branch + "' current"
-	for _, a := range asks {
-		if a.Open() && strings.Contains(a.Reason, line) && sameWaits(a.WaitingOn, waitingOn) {
-			out.ID = a.ID
-			out.Why = fmt.Sprintf("ask %s, which asks %s's review run to bring %s current, is open", a.ID, owner.ID, branch)
-			return out, nil
-		}
-	}
 	if err := git.FetchBranch(b.ctx(), b.Dir, target); err != nil {
 		return Result{}, fmt.Errorf("origin/%s did not fetch: %w", target, err)
 	}
@@ -414,7 +398,7 @@ func (b *Branches) ask(owner *ledger.Record, branch string, waitingOn []string) 
 		return Result{}, err
 	}
 	out.Tip = tip
-	reason := fmt.Sprintf("%s with '%s' at %s by merging origin/%s in.", line, target, tip, target) + waitClause(waitingOn, "a run")
+	reason := fmt.Sprintf("Bring '%s' current with '%s' at %s by merging origin/%s in.", branch, target, tip, target) + waitClause(waitingOn, "a run")
 	noChecks := func(string) (review.Index, error) { return review.Index{}, errors.New("the ask sends back no check") }
 	id, filed, err := review.FileAsk(b.Ledger, review.AskRequest{Bead: owner.ID, Reason: reason, WaitingOn: waitingOn}, noChecks)
 	var refused *review.Refusal

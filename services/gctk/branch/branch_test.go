@@ -392,6 +392,29 @@ func TestHandAsksTheReviewRunOfABranchWhosePRIsOnTheRecord(t *testing.T) {
 	}
 }
 
+// An ask is found again only at the target's tip it was asked at. Once the
+// target moves, a call files an ask of its own at the new tip, so no caller
+// waits on an ask whose run may have merged the earlier tip already.
+func TestHandFilesAnAskOfItsOwnOnceTheTargetMoves(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-pr", "main", "b.txt", "two\n")
+	w.store.Put(fake.Bead{ID: "tk-pr", Status: "blocked", IssueType: "task", Metadata: map[string]string{
+		"merge_result": "pull_request_pending", "branch": "polecat/tk-pr", "merged_target": "main"}})
+	first, err := w.branches().Hand("tk-pr")
+	if err != nil || !first.Filed {
+		t.Fatalf("Hand = %+v, %v, want an ask filed", first, err)
+	}
+	moved := w.commit("main", "main", "c.txt", "three\n")
+	second, err := w.branches().Hand("tk-pr")
+	if err != nil || !second.Filed || second.ID == first.ID || second.Tip != moved ||
+		!strings.Contains(w.row(second.ID).Description, " at "+moved+" ") {
+		t.Fatalf("Hand once main moved = %+v, %v, want an ask of its own at %s beside open ask %s", second, err, moved, first.ID)
+	}
+	if again, err := w.branches().Hand("tk-pr"); err != nil || again.Filed || again.ID != second.ID {
+		t.Fatalf("Hand again = %+v, %v, want ask %s found", again, err, second.ID)
+	}
+}
+
 // A branch the rig's refinery holds the bead of goes to the refinery as one
 // request, under the bead's parent, and a second call finds it. Another
 // worker's branch is refused.
