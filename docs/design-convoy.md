@@ -26,8 +26,9 @@ formula choice reads. How any integration effort is stood up, and how its beads
 branch and land, is the `work` skill's effort recipe
 (`skills/work/integration-effort.md`). How a summary task writes its PR summary
 is the polecat doctrine's (`template-fragments/polecat-doctrine.template.md`).
-The merge rule the gates apply is the pack's approval contract, which the
-evaluator in `gctk`'s pr domain decides for the landing order
+The merge rule the gates apply is the pack's approval contract, which
+[state-machine.md](state-machine.md#checks) states in its Approval paragraph and
+the evaluator in `gctk`'s pr domain decides for the landing order
 ([refinery-merge-cadence.md](refinery-merge-cadence.md)); this page says how the
 pattern meets that rule and does not define it.
 
@@ -114,14 +115,13 @@ first commit.
 ## The two operator gates
 
 Every PR a design-convoy produces merges only once the operator's approval
-stands on it, on any target. An approval counts at whatever commit it was given
-and stands across later pushes until it is dismissed, so a push to an approved
-PR does not wait for a second approval, and a standing request for changes
-holds the merge. The city applies this rule to every PR it opens, no check
-names it, and GitHub's branch rules are an extra layer, not the authority. The
-design child's PR into the integration branch, when the design is gated, and
-the subject's PR into the default branch both pass through it. The pattern's
-two gates are the two approvals that decide what moves next.
+stands on it, on any target, under the approval rule that
+[state-machine.md](state-machine.md#checks) states in its Approval paragraph.
+The city applies this rule to every PR it opens, no check names it, and
+GitHub's branch rules are an extra layer, not the authority. The design child's
+PR into the integration branch, when the design is gated, and the subject's PR
+into the default branch both pass through it. The pattern's two gates are the
+two approvals that decide what moves next.
 
 The rule runs in the default branch's `gctk`, the binary the `gctk-build` order
 builds from the deployed pack: the landing order's `gctk pr reconcile`. It
