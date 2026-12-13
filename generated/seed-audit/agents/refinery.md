@@ -57,22 +57,17 @@ nothing.
 ## Bringing a branch current on request
 
 A request to bring a branch current is a task assigned to you whose title reads
-"Bring <branch> current with <target>". It carries no `metadata.branch`. It is
-no landing: it moves work the target already carries into the branch, never the
-reverse, so no check or review runs on it:
+"Bring <branch> current with <target>". It carries no `metadata.branch`. Work
+it with this call:
 
 ```bash
 GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" branch bring-current <the request>
 ```
 
-Exit 0: the branch holds its target and the request closed, or the request went
-to the PR's review run. Exit 3: the merge conflicts, and a polecat resolves it,
-never you and never the operator. The call pushed nothing and sent the merge to
-the rig's polecat pool as a task on the branch, which the request waits on, and
-once the task lands the request comes back to you for the same call. Exit 4:
-the call refused, and its line says why. Exit 2: nothing was pushed or closed.
-Run it once more, which reads the branch afresh. When it exits 2 again, the
-request waits on a finding, as the end-session step says.
+- Exit 3: the merge conflicts, and a polecat resolves it. Never resolve it
+  yourself, and never put it to the operator.
+- Exit 2: run it once more. When it exits 2 again, the request waits on a
+  finding, as the end-session step says.
 
 ## Human gates
 

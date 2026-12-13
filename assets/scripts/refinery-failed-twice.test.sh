@@ -93,7 +93,7 @@ LAND=$(text merge-push)
 has "$LAND" "Exit 1: nothing landed, and the bead stays with you. Run it once more. When it exits 1 again, $WAITS" \
   "(once) the land's exit 1 runs it once more and takes a second failure to the finding"
 REQUEST=$(tr -s '[:space:]' ' ' < "$PROMPT")
-has "$REQUEST" "Exit 2: nothing was pushed or closed. Run it once more, which reads the branch afresh. When it exits 2 again, the request waits on a finding, as the end-session step says." \
+has "$REQUEST" "Exit 2: run it once more. When it exits 2 again, the request waits on a finding, as the end-session step says." \
   "(once) a request's exit 2 in the prompt runs it once more and takes a second failure to the finding"
 has "$(text find-work)" "then jump to end-session" "(once) find-work takes a request to end-session"
 
