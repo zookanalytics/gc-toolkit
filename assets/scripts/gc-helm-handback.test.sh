@@ -132,7 +132,7 @@ eq "$RC" 0 "(REPLACE) the second record exits 0"
 eq "$(stored gc.handback)" "$HB2" "(REPLACE) the conversation now carries the second hand-back"
 
 echo "── the write's exit is its verdict ──"
-rm -f "$META"/*
+rm -f "${META:?}"/*
 REFUSE_WRITES=1 run_handback "$HB1" tk-conv
 eq "$RC" 4 "(REFUSED) a hand-back the store refuses exits 4"
 has "$OUT" "the store refused the hand-back on tk-conv" "(REFUSED) …and says it did not land"
@@ -160,14 +160,14 @@ has "$OUT" "bead not found" "(MISSING) …reported by the shared subject check"
 eq "$CALLED" "" "(MISSING) …and writes nothing"
 
 echo "── a hand-back recorded once the conversation has closed draws the visit's PR comment again ──"
-rm -f "$META"/*
+rm -f "${META:?}"/*
 run_handback "$HB2" tk-conv
 eq "$(cat "$REC_PSC_LOG")" "" "(CONCLUSION) a hand-back on an open conversation draws nothing, since an open visit's comment shows no conclusion"
 CONV_STATUS=closed run_handback "$HB2" tk-conv
 eq "$RC" 0 "(CONCLUSION) a hand-back on a closed conversation exits 0"
 eq "$(stored gc.handback)" "$HB2" "(CONCLUSION) …and is recorded"
 eq "$(cat "$REC_PSC_LOG")" "refresh --sitting tk-conv" "(CONCLUSION) …then the visit's PR comment is drawn again from the conversation"
-rm -f "$META"/*
+rm -f "${META:?}"/*
 CONV_STATUS=closed REFUSE_WRITES=1 run_handback "$HB1" tk-conv
 eq "$RC" 4 "(CONCLUSION) a hand-back the store refuses exits 4"
 eq "$(cat "$REC_PSC_LOG")" "" "(CONCLUSION) …and draws nothing"

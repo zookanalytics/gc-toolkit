@@ -248,8 +248,8 @@ command -v jq >/dev/null 2>&1 || { echo "$PROG: jq is required" >&2; exit 3; }
 command -v gc >/dev/null 2>&1 || { echo "$PROG: gc is required" >&2; exit 3; }
 
 # Portable timeout: GNU timeout, else gtimeout (macOS coreutils), else unbounded.
-if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN=timeout
-elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN=gtimeout
+if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN="gtimeout"
 else TIMEOUT_BIN=""
 fi
 with_timeout() {
