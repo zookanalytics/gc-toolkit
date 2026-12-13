@@ -1,0 +1,506 @@
+package branch_test
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/branch"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	gfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+)
+
+const (
+	refinery = "rig/gc-toolkit.refinery"
+	polecat  = "rig/gc-toolkit.polecat"
+)
+
+// world is a rig in miniature: origin, a bare repository; clone, the checkout
+// a call runs in; author, a clone that makes the commits each test needs on
+// origin; the store; and the runtime, whose roster names the rig's refinery
+// and polecat pool, and whose branch-push.sh is the pack's own.
+type world struct {
+	t                     *testing.T
+	origin, clone, author string
+	store                 *fake.Store
+	rt                    *gfake.Runtime
+}
+
+func git(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	cfg := filepath.Join(t.TempDir(), "gitconfig")
+	if err := os.WriteFile(cfg, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range map[string]string{
+		"GIT_CONFIG_GLOBAL": cfg, "GIT_CONFIG_NOSYSTEM": "1",
+		"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+		"GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
+	} {
+		t.Setenv(k, v)
+	}
+	seed := t.TempDir()
+	if err := os.WriteFile(filepath.Join(seed, "a.txt"), []byte("one\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, seed, "init", "-q", "-b", "main")
+	git(t, seed, "add", "-A")
+	git(t, seed, "commit", "-q", "-m", "one")
+	root := t.TempDir()
+	w := &world{t: t, origin: filepath.Join(root, "origin.git"), clone: filepath.Join(root, "clone"),
+		author: filepath.Join(root, "author"), store: fake.New()}
+	git(t, root, "clone", "-q", "--bare", seed, w.origin)
+	git(t, root, "clone", "-q", w.origin, w.clone)
+	git(t, root, "clone", "-q", w.origin, w.author)
+	w.store.IDPrefix = "tk"
+	pusher, err := filepath.Abs("../../../assets/scripts/branch-push.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.rt = &gfake.Runtime{Roster: []gascity.Agent{
+		{QualifiedName: refinery, Name: "refinery", Dir: "rig"},
+		{QualifiedName: polecat, Name: "polecat", Dir: "rig"},
+		{QualifiedName: "other/gc-toolkit.refinery", Name: "refinery", Dir: "other"},
+	}}
+	w.rt.OnScript = func(c gfake.Call) gascity.Result {
+		if c.Name != "branch-push.sh" {
+			return gascity.Result{}
+		}
+		cmd := exec.Command(pusher, c.Args...)
+		out, err := cmd.CombinedOutput()
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			return gascity.Result{Code: ee.ExitCode(), Output: string(out)}
+		}
+		if err != nil {
+			return gascity.Result{Code: -1, Err: err}
+		}
+		return gascity.Result{Output: string(out)}
+	}
+	return w
+}
+
+// commit makes a commit on origin's branch that writes content to file, cut
+// from origin's from when origin does not carry branch yet, and returns it.
+func (w *world) commit(branch, from, file, content string) string {
+	w.t.Helper()
+	git(w.t, w.author, "fetch", "-q", "origin")
+	start := "origin/" + branch
+	if exec.Command("git", "-C", w.author, "rev-parse", "--verify", "-q", start).Run() != nil {
+		start = "origin/" + from
+	}
+	git(w.t, w.author, "checkout", "-q", "-B", branch, start)
+	if err := os.WriteFile(filepath.Join(w.author, file), []byte(content), 0o644); err != nil {
+		w.t.Fatal(err)
+	}
+	git(w.t, w.author, "add", "-A")
+	git(w.t, w.author, "commit", "-q", "-m", "write "+file+" on "+branch)
+	git(w.t, w.author, "push", "-q", "origin", branch)
+	return git(w.t, w.author, "rev-parse", "HEAD")
+}
+
+// tip is the commit origin's branch names.
+func (w *world) tip(branch string) string {
+	w.t.Helper()
+	return git(w.t, w.origin, "rev-parse", "refs/heads/"+branch)
+}
+
+// checkout puts the clone on branch at origin's tip.
+func (w *world) checkout(branch string) {
+	w.t.Helper()
+	git(w.t, w.clone, "fetch", "-q", "origin")
+	git(w.t, w.clone, "checkout", "-q", "-B", branch, "origin/"+branch)
+}
+
+func (w *world) branches(self ...string) *branch.Branches {
+	return &branch.Branches{Ledger: ledger.New(w.store), Runtime: w.rt, Dir: w.clone, Rig: "rig", Self: self}
+}
+
+func (w *world) row(id string) fake.Bead {
+	w.t.Helper()
+	r, ok := w.store.Row(id)
+	if !ok {
+		w.t.Fatalf("the store holds no %s", id)
+	}
+	return r
+}
+
+func (w *world) work(id, branchName string, md map[string]string) {
+	m := map[string]string{"branch": branchName}
+	for k, v := range md {
+		m[k] = v
+	}
+	w.store.Put(fake.Bead{ID: id, Status: "open", IssueType: "task", Metadata: m})
+}
+
+func parents(t *testing.T, dir, commit string) []string {
+	t.Helper()
+	return strings.Fields(git(t, dir, "rev-list", "--parents", "-n", "1", commit))[1:]
+}
+
+// A checkout whose HEAD already holds its target is current: nothing merges.
+func TestHereLeavesACheckoutThatHoldsItsTargetAsItIs(t *testing.T) {
+	w := newWorld(t)
+	head := w.commit("polecat/tk-a", "main", "b.txt", "two\n")
+	w.work("tk-a", "polecat/tk-a", nil)
+	w.checkout("polecat/tk-a")
+	res, err := w.branches().Here("tk-a", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.Current || res.Target != "main" || git(t, w.clone, "rev-parse", "HEAD") != head {
+		t.Fatalf("Here = %+v, want current at %s", res, head)
+	}
+}
+
+// A checkout that holds nothing its target lacks fast-forwards to the target.
+func TestHereFastForwardsACheckoutBehindItsTarget(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-a", "main", "b.txt", "two\n")
+	w.checkout("polecat/tk-a")
+	git(t, w.author, "checkout", "-q", "-B", "main", "origin/main")
+	git(t, w.author, "merge", "-q", "--ff-only", "origin/polecat/tk-a")
+	git(t, w.author, "push", "-q", "origin", "main")
+	tip := w.commit("main", "main", "c.txt", "three\n")
+	w.work("tk-a", "polecat/tk-a", map[string]string{"target": "main"})
+	res, err := w.branches().Here("tk-a", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.FastForward || res.Head != tip || git(t, w.clone, "rev-parse", "HEAD") != tip {
+		t.Fatalf("Here = %+v, want a fast-forward to %s", res, tip)
+	}
+}
+
+// A branch and a target that both moved take a merge commit whose second
+// parent is the target's tip, with the message that names both and the bead.
+func TestHereMergesTheTargetIntoADivergedCheckout(t *testing.T) {
+	w := newWorld(t)
+	ours := w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	theirs := w.commit("main", "main", "c.txt", "three\n")
+	w.work("tk-l", "integration/tk-l", map[string]string{"target": "main"})
+	w.checkout("integration/tk-l")
+	res, err := w.branches().Here("tk-l", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.Merged || res.Tip != theirs {
+		t.Fatalf("Here = %+v, want a merge of %s", res, theirs)
+	}
+	if got := parents(t, w.clone, "HEAD"); !slices.Equal(got, []string{ours, theirs}) {
+		t.Fatalf("the merge's parents are %v, want %s then %s", got, ours, theirs)
+	}
+	if msg := git(t, w.clone, "log", "-1", "--format=%s"); msg != "Merge origin/main into integration/tk-l (tk-l)" {
+		t.Fatalf("the merge's message is %q", msg)
+	}
+	if w.tip("integration/tk-l") != ours {
+		t.Fatalf("Here pushed: origin's branch is at %s", w.tip("integration/tk-l"))
+	}
+}
+
+// A merge that conflicts stays in git's merge state for the caller, with the
+// files listed, and a call while it is in progress reads as that conflict.
+func TestHereLeavesAConflictInTheCheckoutForItsWorker(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-a", "main", "a.txt", "ours\n")
+	w.commit("main", "main", "a.txt", "theirs\n")
+	w.work("tk-a", "polecat/tk-a", nil)
+	w.checkout("polecat/tk-a")
+	res, err := w.branches().Here("tk-a", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.Conflict || !slices.Equal(res.Conflicts, []string{"a.txt"}) {
+		t.Fatalf("Here = %+v, want a conflict in a.txt", res)
+	}
+	if exec.Command("git", "-C", w.clone, "rev-parse", "-q", "--verify", "MERGE_HEAD").Run() != nil {
+		t.Fatal("the conflicted merge is not in progress in the checkout")
+	}
+	again, err := w.branches().Here("tk-a", "")
+	if err != nil || again.Outcome != branch.Conflict || !slices.Equal(again.Conflicts, []string{"a.txt"}) {
+		t.Fatalf("Here again = %+v, %v, want the same conflict", again, err)
+	}
+}
+
+// --target names the upstream the caller merges, over the bead's own.
+func TestHereMergesTheTargetTheCallerNames(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-a", "main", "b.txt", "two\n")
+	base := w.commit("integration/tk-l", "main", "c.txt", "three\n")
+	w.work("tk-a", "polecat/tk-a", map[string]string{"target": "main"})
+	w.checkout("polecat/tk-a")
+	res, err := w.branches().Here("tk-a", "integration/tk-l")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.Merged || res.Target != "integration/tk-l" || res.Tip != base {
+		t.Fatalf("Here = %+v, want a merge of integration/tk-l at %s", res, base)
+	}
+}
+
+// A checkout on another branch than the bead's, and a bead with no branch, are
+// refused, with nothing merged.
+func TestHereRefusesACheckoutOfAnotherBranchAndABeadWithNone(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-a", "main", "b.txt", "two\n")
+	w.commit("integration/tk-l", "main", "c.txt", "three\n")
+	w.work("tk-l", "integration/tk-l", nil)
+	w.store.Put(fake.Bead{ID: "tk-none", Status: "open", IssueType: "task"})
+	w.checkout("polecat/tk-a")
+	head := git(t, w.clone, "rev-parse", "HEAD")
+	var refused *branch.Refusal
+	for _, id := range []string{"tk-l", "tk-none"} {
+		if _, err := w.branches().Here(id, ""); !errors.As(err, &refused) {
+			t.Fatalf("Here(%s) = %v, want a refusal", id, err)
+		}
+	}
+	if git(t, w.clone, "rev-parse", "HEAD") != head {
+		t.Fatal("a refused call moved the checkout")
+	}
+}
+
+// A branch whose PR is on the record goes to the PR's review run as an ask that
+// names the target's tip, and a second call finds that ask. A rework child's
+// branch goes to its anchor's run.
+func TestHandAsksTheReviewRunOfABranchWhosePRIsOnTheRecord(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-pr", "main", "b.txt", "two\n")
+	tip := w.commit("main", "main", "c.txt", "three\n")
+	w.store.Put(fake.Bead{ID: "tk-pr", Status: "blocked", IssueType: "task", Metadata: map[string]string{
+		"merge_result": "pull_request_pending", "branch": "polecat/tk-pr", "merged_target": "main",
+		"pr_url": "https://github.com/acme/widgets/pull/7"}})
+	w.work("tk-child", "polecat/tk-pr", map[string]string{"anchor_bead": "tk-pr", "task_kind": "rework"})
+	res, err := w.branches().Hand("tk-child")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.Asked || !res.Filed || res.Bead != "tk-pr" {
+		t.Fatalf("Hand = %+v, want an ask filed on tk-pr", res)
+	}
+	ask := w.row(res.ID)
+	if want := "Bring 'polecat/tk-pr' current with 'main' at " + tip + " by merging origin/main in."; ask.Description != want ||
+		ask.Metadata["branch"] != "polecat/tk-pr" {
+		t.Fatalf("the ask reads %q on %q, want %q", ask.Description, ask.Metadata["branch"], want)
+	}
+	again, err := w.branches().Hand("tk-pr")
+	if err != nil || again.ID != res.ID || again.Filed {
+		t.Fatalf("Hand again = %+v, %v, want ask %s found", again, err, res.ID)
+	}
+}
+
+// A branch the rig's refinery holds the bead of goes to the refinery as one
+// request, under the bead's parent, and a second call finds it. Another
+// worker's branch is refused.
+func TestHandRequestsTheRefineryForABranchItHolds(t *testing.T) {
+	w := newWorld(t)
+	w.store.Put(fake.Bead{ID: "tk-epic", Status: "open", IssueType: "epic"})
+	w.store.Put(fake.Bead{ID: "tk-l", Status: "open", IssueType: "task", Assignee: refinery,
+		Metadata: map[string]string{"branch": "integration/tk-l", "target": "main"},
+		Edges:    []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic", Status: "open"}}})
+	w.work("tk-w", "polecat/tk-w", map[string]string{"gc.execution_routed_to": polecat})
+	res, err := w.branches().Hand("tk-l")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.Requested || !res.Filed {
+		t.Fatalf("Hand = %+v, want a request filed", res)
+	}
+	req := w.row(res.ID)
+	parented := slices.ContainsFunc(req.Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeParentChild && e.ID == "tk-epic" })
+	if req.Title != "Bring integration/tk-l current with main" || req.Assignee != refinery ||
+		req.Metadata["bring_current"] != "tk-l" || req.Metadata["branch"] != "" || !parented {
+		t.Fatalf("the request reads %+v", req)
+	}
+	again, err := w.branches().Hand("tk-l")
+	if err != nil || again.ID != res.ID || again.Filed {
+		t.Fatalf("Hand again = %+v, %v, want request %s found", again, err, res.ID)
+	}
+	var refused *branch.Refusal
+	if _, err := w.branches().Hand("tk-w"); !errors.As(err, &refused) {
+		t.Fatalf("Hand(tk-w) = %v, want a refusal for another worker's branch", err)
+	}
+}
+
+// request files a request for the landing bead tk-l on integration/tk-l and
+// returns it.
+func (w *world) request() string {
+	w.t.Helper()
+	w.store.Put(fake.Bead{ID: "tk-l", Status: "open", IssueType: "task", Assignee: refinery,
+		Metadata: map[string]string{"branch": "integration/tk-l", "target": "main"}})
+	res, err := w.branches().Hand("tk-l")
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return res.ID
+}
+
+// closedNoOp fails the test unless id closed with a no-op work record.
+func (w *world) closedNoOp(id string) {
+	w.t.Helper()
+	r := w.row(id)
+	if r.Status != "closed" || r.Metadata["gc.work_outcome"] != "no-op" || r.Notes == "" {
+		w.t.Fatalf("%s reads %+v, want closed with a no-op work record and a note", id, r)
+	}
+}
+
+// The refinery works its request with no checkout: a branch and a target that
+// both moved take a merge commit, pushed under the lease, and the request
+// closes.
+func TestWorkMergesAndPushesTheBranchAndClosesTheRequest(t *testing.T) {
+	w := newWorld(t)
+	ours := w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	theirs := w.commit("main", "main", "c.txt", "three\n")
+	req := w.request()
+	res, err := w.branches(refinery).Bring(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pushed := w.tip("integration/tk-l")
+	if res.Outcome != branch.Merged || res.Head != pushed || !slices.Equal(parents(t, w.origin, pushed), []string{ours, theirs}) {
+		t.Fatalf("Bring = %+v, origin's branch at %s, want a merge of %s into %s", res, pushed, theirs, ours)
+	}
+	w.closedNoOp(req)
+	if git(t, w.clone, "status", "--porcelain") != "" || git(t, w.clone, "rev-parse", "--abbrev-ref", "HEAD") != "main" {
+		t.Fatal("working the request changed the clone's checkout")
+	}
+}
+
+// A branch that holds nothing its target lacks is fast-forwarded, and one that
+// holds its target already closes the request with nothing pushed.
+func TestWorkFastForwardsABranchBehindAndClosesOneAlreadyCurrent(t *testing.T) {
+	w := newWorld(t)
+	git(t, w.author, "push", "-q", "origin", "origin/main:refs/heads/integration/tk-l")
+	tip := w.commit("main", "main", "c.txt", "three\n")
+	req := w.request()
+	res, err := w.branches(refinery).Bring(req)
+	if err != nil || res.Outcome != branch.FastForward || w.tip("integration/tk-l") != tip {
+		t.Fatalf("Bring = %+v, %v, origin's branch at %s, want a fast-forward to %s", res, err, w.tip("integration/tk-l"), tip)
+	}
+	w.closedNoOp(req)
+	again := w.request()
+	res, err = w.branches(refinery).Bring(again)
+	if err != nil || res.Outcome != branch.Current || w.tip("integration/tk-l") != tip {
+		t.Fatalf("Bring = %+v, %v, want current with nothing pushed", res, err)
+	}
+	w.closedNoOp(again)
+}
+
+// A merge that conflicts pushes nothing and files a task on the branch, which
+// the request and the landing bead wait on, settled and slung to the polecat
+// pool to land direct. A call that finds the request waiting on that task
+// sends it again and files no second one.
+func TestWorkSendsAConflictToAPolecatAsATaskTheRequestWaitsOn(t *testing.T) {
+	w := newWorld(t)
+	ours := w.commit("integration/tk-l", "main", "a.txt", "ours\n")
+	w.commit("main", "main", "a.txt", "theirs\n")
+	req := w.request()
+	res, err := w.branches(refinery).Bring(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != branch.Conflict || !res.Filed || !slices.Equal(res.Conflicts, []string{"a.txt"}) || w.tip("integration/tk-l") != ours {
+		t.Fatalf("Bring = %+v, want a conflict in a.txt sent as a task, with nothing pushed", res)
+	}
+	task := w.row(res.ID)
+	if task.Title != "Merge origin/main into integration/tk-l and resolve its conflicts" ||
+		task.Metadata["target"] != "integration/tk-l" || task.Metadata["merge_strategy"] != "direct" ||
+		!strings.Contains(task.Description, "a.txt") {
+		t.Fatalf("the task reads %+v", task)
+	}
+	for _, id := range []string{req, "tk-l"} {
+		if !slices.ContainsFunc(w.row(id).Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeBlocks && e.ID == task.ID }) {
+			t.Fatalf("%s does not wait on the task %s", id, task.ID)
+		}
+		// bd lists and marks a bead blocked once a blocks edge onto an open bead
+		// holds it, as the task's create makes it.
+		w.store.List(id, task.ID)
+		w.store.Mark(id)
+	}
+	slings := w.rt.Slings()
+	want := gascity.Sling{Rig: "rig", Target: polecat, Bead: task.ID, Formula: "mol-polecat-work", Merge: "direct"}
+	if len(slings) != 1 || !equalSling(slings[0], want) {
+		t.Fatalf("slings = %+v, want %+v", slings, want)
+	}
+	if !slices.ContainsFunc(w.rt.Scripts(), func(c gfake.Call) bool {
+		return c.Name == "queue-priority.sh" && slices.Equal(c.Args, []string{"settle", task.ID})
+	}) {
+		t.Fatalf("scripts = %+v, want the task settled", w.rt.Scripts())
+	}
+	again, err := w.branches(refinery).Bring(req)
+	if err != nil || again.Outcome != branch.Conflict || again.ID != task.ID || again.Filed {
+		t.Fatalf("Bring again = %+v, %v, want the task %s found and sent again", again, err, task.ID)
+	}
+	if len(w.store.Creates()) != 2 || len(w.rt.Slings()) != 2 {
+		t.Fatalf("creates %d, slings %d, want the request and one task, sent twice", len(w.store.Creates()), len(w.rt.Slings()))
+	}
+}
+
+func equalSling(a, b gascity.Sling) bool {
+	return a.Rig == b.Rig && a.Target == b.Target && a.Bead == b.Bead && a.Formula == b.Formula && a.Merge == b.Merge
+}
+
+// A request whose bead closed, or whose branch origin no longer carries,
+// closes with nothing pushed. One whose bead owns a PR on the record now goes
+// to the PR's review run as an ask, and closes.
+func TestWorkClosesARequestNothingWaitsOnAndHandsOneWhosePRIsOnTheRecord(t *testing.T) {
+	w := newWorld(t)
+	req := w.request()
+	res, err := w.branches(refinery).Bring(req)
+	if err != nil || res.Outcome != branch.Closed {
+		t.Fatalf("Bring with no branch on origin = %+v, %v, want closed", res, err)
+	}
+	w.closedNoOp(req)
+
+	w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	req = w.request()
+	l := w.row("tk-l")
+	l.Status = "closed"
+	w.store.Put(l)
+	if res, err := w.branches(refinery).Bring(req); err != nil || res.Outcome != branch.Closed {
+		t.Fatalf("Bring with its bead closed = %+v, %v, want closed", res, err)
+	}
+	w.closedNoOp(req)
+
+	req = w.request()
+	l = w.row("tk-l")
+	l.Assignee = ""
+	l.Metadata["merge_result"] = "pull_request_pending"
+	l.Metadata["merged_target"] = "main"
+	w.store.Put(l)
+	res, err = w.branches(refinery).Bring(req)
+	if err != nil || res.Outcome != branch.Asked || !strings.HasPrefix(w.row(res.ID).Description, "Bring 'integration/tk-l' current") {
+		t.Fatalf("Bring with its PR on the record = %+v, %v, want an ask", res, err)
+	}
+	w.closedNoOp(req)
+}
+
+// A request is the refinery's to work: another session's call refuses it, and
+// changes nothing.
+func TestBringRefusesARequestTheCallerDoesNotHold(t *testing.T) {
+	w := newWorld(t)
+	w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	req := w.request()
+	var refused *branch.Refusal
+	if _, err := w.branches("rig/gc-toolkit.polecat-1").Bring(req); !errors.As(err, &refused) {
+		t.Fatalf("Bring = %v, want a refusal", err)
+	}
+	if w.row(req).Status != "open" {
+		t.Fatalf("a refused call changed %s", req)
+	}
+}

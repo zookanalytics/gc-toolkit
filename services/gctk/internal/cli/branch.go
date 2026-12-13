@@ -1,0 +1,135 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/branch"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
+)
+
+// gctk branch bring-current is the one verb that brings a branch current with
+// its upstream, through the branch domain (docs/gctk-architecture.md, "The
+// surface").
+
+func newBranchCmd(stdout, stderr io.Writer) *cobra.Command {
+	return group("branch", "a branch work is on: bringing it current with its upstream",
+		`A branch work is on, a PR's or an integration effort's: bringing it current
+with its upstream (branch bring-current).`,
+		newBranchBringCurrentCmd(stdout, stderr))
+}
+
+const branchBringCurrentLong = `Brings the branch of a bead current with its upstream, the target the bead
+records, else the rig's default branch: it merges the upstream in, a
+fast-forward when the branch holds nothing the upstream lacks, and never a
+rebase. A merge that conflicts goes to an agent, never to a person. Run it in a
+checkout of the rig, such as your worktree or your home.
+
+With --here it merges into the checkout it runs in, for a caller that works the
+branch there: the refinery in the tree it prepares a bead in, a PR's review
+run in its worktree, a polecat on the branch it resumes. A checkout that
+already holds the upstream is current. A merge that conflicts stays in git's
+merge state: resolve each file, commit the merge with what collided and what
+you decided, and run it again. It pushes nothing, since the caller's own push
+carries the merge. --target names another upstream than the bead's, which only
+--here takes.
+
+Without --here it hands the branch to the agent that works it. A branch whose
+PR is on the record goes to the PR's review run, as an ask on the bead that
+owns the PR (gctk review ask), and a rework child's PR is its anchor's. Any
+other branch goes to the rig's refinery, as a request titled "Bring <branch>
+current with <target>", when the refinery holds the bead, such as an
+integration effort's landing bead. An open ask or request for the branch is
+found, not filed again. Another worker's branch, such as a polecat's, is
+refused: that worker brings it current with --here.
+
+Run by the rig's refinery on a request assigned to it, it works the request.
+It merges with no checkout and pushes the branch through branch-push.sh, from
+the scripts directory GCTK_SCRIPTS_DIR names, under the lease on the commit it
+read, then closes the request. A merge that conflicts pushes nothing and files
+a task on the branch, which the request and the bead wait on, sent to the
+rig's polecat pool on mol-polecat-work with direct as its merge strategy, so
+the polecat's merge lands on the branch as a fast-forward and the request
+comes back to the refinery once it lands. A request whose bead has closed, or
+whose branch origin no longer carries, closes with nothing pushed.
+
+exit: 0 the branch holds its upstream, or went to its worker
+      1 usage
+      2 a read, the merge, the push or a write did not answer or failed, and
+        nothing it changed is lost: run it again
+      3 the merge conflicts: with --here it stays in git's merge state for you;
+        on a request a polecat's task resolves it
+      4 refused, and nothing was changed`
+
+func newBranchBringCurrentCmd(stdout, stderr io.Writer) *cobra.Command {
+	var here bool
+	var target, db string
+	cmd := &cobra.Command{
+		Use:         "bring-current <bead> [--here [--target <branch>]]",
+		Short:       "bring a bead's branch current with its upstream, or hand it to the agent that works it",
+		Long:        branchBringCurrentLong,
+		Args:        cobra.ExactArgs(1),
+		Annotations: map[string]string{usageExitKey: "1"},
+		RunE: func(_ *cobra.Command, args []string) error {
+			bead := strings.TrimSpace(args[0])
+			if bead == "" {
+				return errors.New("name the bead whose branch it is")
+			}
+			target = strings.TrimSpace(target)
+			if target != "" && !here {
+				return errors.New("--target names the upstream only for a merge here, with --here")
+			}
+			return exit(bringCurrent(bead, target, db, here, stdout, stderr))
+		},
+	}
+	cmd.Flags().BoolVar(&here, "here", false, "merge into the checkout it runs in, for a caller that works the branch there")
+	cmd.Flags().StringVar(&target, "target", "", "with --here, the upstream to merge in, when it is not the bead's target")
+	cmd.Flags().StringVar(&db, "db", "", "the store's .beads directory, else the store gc routes the bead to")
+	return cmd
+}
+
+func bringCurrent(bead, target, db string, here bool, stdout, stderr io.Writer) int {
+	fail := func(code int, err error) int {
+		fmt.Fprintf(stderr, "gctk branch bring-current: %v\n", err)
+		return code
+	}
+	dir, err := os.Getwd()
+	if err != nil {
+		return fail(2, fmt.Errorf("the checkout's directory did not read: %w", err))
+	}
+	_, l, err := storeOf(db, bead)
+	if err != nil {
+		return fail(2, err)
+	}
+	b := &branch.Branches{Ledger: l, Runtime: gascity.New().In(dir), Dir: dir,
+		Rig: strings.TrimSpace(os.Getenv("GC_RIG")), Self: sessionNames()}
+	var res branch.Result
+	switch {
+	case here:
+		res, err = b.Here(bead, target)
+	default:
+		res, err = b.Bring(bead)
+	}
+	var refused *branch.Refusal
+	var reviewRefused *review.Refusal
+	switch {
+	case errors.As(err, &refused), errors.As(err, &reviewRefused):
+		return fail(4, err)
+	case err != nil:
+		return fail(2, err)
+	}
+	fmt.Fprintf(stdout, "%s: %s: %s\n", bead, res.Outcome, res.Why)
+	for _, f := range res.Conflicts {
+		fmt.Fprintf(stdout, "  %s\n", f)
+	}
+	if res.Outcome == branch.Conflict {
+		return 3
+	}
+	return 0
+}
