@@ -631,6 +631,6 @@ file a live checkout still needs, such as machine-local config, removes an
 unmodified copy of it there. A checkout whose HEAD is off its default branch is
 not fast-forwarded. The pass also holds a fast-forward its check of the city's
 config refuses. `assets/scripts/reconcile-rig-checkouts.sh` owns that check,
-which rigs the pass escalates to a person, and when that clears. The 15-minute
+whom each held or blocked rig goes to, and when that clears. The 15-minute
 window is also the exposure behind component-model I9, watched by
 `doctor/check-pour-text-current`.
