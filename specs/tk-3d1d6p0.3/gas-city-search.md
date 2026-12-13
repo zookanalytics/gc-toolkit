@@ -1,6 +1,6 @@
 ---
 name: Gas City search — accepting a question's one recommendation
-description: The search for the bd and Gas City primitives behind the surface the design for tk-3d1d6p0.3 adds (the gc.recommendation record on a human gate, gctk gate recommend, gctk gate accept and the board's POST /helm/accept), read at bd v1.3.4 and Gas City upstream main cb9a2621ae. Read it to check what the design composes and why each new element exists.
+description: The search for the bd and Gas City primitives behind the surface the design for tk-3d1d6p0.3 adds (the gc.recommendation record on a human gate, gctk gate recommend, gctk gate accept and the board's POST /helm/accept), read at bd v1.4.0 and Gas City upstream main cb9a2621ae. Read it to check what the design composes and why each new element exists.
 ---
 
 # Gas City search: accepting a question's one recommendation
@@ -16,7 +16,7 @@ It retires `gctk reaction accept`, the bead keys `gc.recommended_formula` and
 `gc.recommended_formula_dispatched`, and
 `converse-invalidate-recommendation.sh`. Each section below names a need, the
 primitives searched for it, and what they leave. bd is cited by symbol at
-v1.3.4, the version the city runs, and Gas City by symbol at upstream main
+v1.4.0, the version the city runs, and Gas City by symbol at upstream main
 cb9a2621ae.
 
 ## 1. Recording the operator's yes
@@ -107,10 +107,12 @@ puts the dispatch hold on the bead, and for `retire` the PR's merge hold, which
 the landing order already honors, unless the bead carries that hold already.
 Once its act is done or another answer stands, it lifts the holds it put on,
 and never a merge hold that someone else set. It runs each act through steps
-the pack already has: `gc sling` with today's token for `sling`, gctk's disarm
-and takeaway with `bead-rehome.sh` for `stand-down`, and `pr-dispose.sh` whole,
-after Accept's own answer, for `retire`. `proceed` composes the wait the bead
-already has, a `blocks` edge with what it releases, and adds nothing.
+the pack already has: `gc sling` with today's token for `sling`; for
+`stand-down`, the arm's record cleared under the dispatch lock Accept holds, as
+a hold for placement clears it, then gctk's takeaway and `bead-rehome.sh`; and
+`pr-dispose.sh` whole, after Accept's own answer, for `retire`. `proceed`
+composes the wait the bead already has, a `blocks` edge with what it releases,
+and adds nothing.
 
 ## 4. The board's door for the write
 
