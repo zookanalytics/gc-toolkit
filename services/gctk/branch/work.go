@@ -67,8 +67,15 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	if ownerID == "" {
 		return Result{}, refuse("%s is no request to bring a branch current", item.ID)
 	}
-	if !b.Mine(item) {
-		return Result{}, refuse("%s is assigned to %q, not to this session, and the rig's refinery works it", item.ID, item.Assignee())
+	refinery, err := b.rigAgent("refinery")
+	if err != nil {
+		return Result{}, err
+	}
+	switch {
+	case item.Assignee() != refinery:
+		return Result{}, refuse("%s is assigned to %q, not to the rig's refinery, %s, which alone works a request", item.ID, item.Assignee(), refinery)
+	case !b.Mine(item):
+		return Result{}, refuse("%s is assigned to the rig's refinery, %s, not to this session", item.ID, refinery)
 	}
 	owner, err := b.one(ownerID)
 	if err != nil {

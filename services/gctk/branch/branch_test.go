@@ -711,17 +711,25 @@ func TestWorkLeavesARequestThatStillWaitsWhoseBeadGainedAPR(t *testing.T) {
 }
 
 // A request is the refinery's to work: another session's call refuses it, and
-// changes nothing.
+// so does the call of a session the request was reassigned to, while the
+// refinery still holds the bead whose branch it is. Neither changes anything.
 func TestBringRefusesARequestTheCallerDoesNotHold(t *testing.T) {
 	w := newWorld(t)
-	w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	ours := w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	w.commit("main", "main", "c.txt", "three\n")
 	req := w.request()
 	var refused *branch.Refusal
 	if _, err := w.branches("rig/gc-toolkit.polecat-1").Bring(req); !errors.As(err, &refused) {
 		t.Fatalf("Bring = %v, want a refusal", err)
 	}
-	if w.row(req).Status != "open" {
-		t.Fatalf("a refused call changed %s", req)
+	r := w.row(req)
+	r.Assignee = "rig/gc-toolkit.polecat-1"
+	w.store.Put(r)
+	if _, err := w.branches("rig/gc-toolkit.polecat-1").Bring(req); !errors.As(err, &refused) {
+		t.Fatalf("Bring by the session the request was reassigned to = %v, want a refusal", err)
+	}
+	if w.row(req).Status != "open" || w.tip("integration/tk-l") != ours {
+		t.Fatalf("a refused call changed %s, or moved integration/tk-l from %s to %s", req, ours, w.tip("integration/tk-l"))
 	}
 }
 
