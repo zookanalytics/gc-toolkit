@@ -215,15 +215,12 @@ FAILLOG
 ```
 Give `--target <repo-relative path>` for a failure with no test function, or
 `--lint <linter> <repo-relative path>` for a lint finding, in place of
-`--test`. A lint finding's evidence is that linter's output for each file you
-judged pre-existing, since a tracker the first call files is the sighting each
-later call's file is read against. Exit 0 prints the tracker. Exit 1 means the
-bead does not land, and the output says why. When it says to send the work back,
-the failure is the branch's: the bead was sent to fix it and it still fails, or
-it is a lint finding in a file no sighting on the linter's tracker names. Send
-the work back as branch-caused, with that failure as the reason. Otherwise no
-tracker was found or filed. Run it once more. When it exits 1 again, jump to
-end-session, where the bead waits on a finding.
+`--test`. For a lint finding, give as its evidence that linter's output for
+each file you judged pre-existing. Exit 0 prints the tracker. Exit 1 means the
+bead does not land, and the output says why. When the output says to send the
+work back, send it back as branch-caused, with the failure as the reason.
+Otherwise no tracker was found or filed. Run it once more. When it exits 1
+again, jump to end-session, where the bead waits on a finding.
 
 **GATE**: no landing unless every check passed or every failure is tracked."""
 
