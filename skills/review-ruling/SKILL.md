@@ -284,10 +284,10 @@ the head carries what was asked. A lane's finding against the change is no
 reason to take it out, since the round never drops a stated requirement on its
 own (A requirement the change promises, above).
 
-When one post asks for several changes and the round would not make one of them
-as asked, its ask is one question. Make none of its changes yet. The question
-names each change the round would make and each it would not, with why, so one
-answer settles them all.
+One post can ask for several changes. When the round would not make one of
+them as asked, the post's ask is one question. Make none of its changes until
+the question is settled. The question names each change the round would make
+and each it would not, with why, so one answer settles them all.
 
 A change an approval leaves to the round's choice, such as one it calls
 optional, is no requirement, so it is graded as a reviewer's comment is.
@@ -295,10 +295,14 @@ optional, is no requirement, so it is graded as a reviewer's comment is.
 ### A reviewer's comment
 
 Grade it on the scale the correctness method gives a reviewer's finding, in
-its What blocks, and apply that scale's rule for the grade: a P0 or a P1 is
-must-fix; a P2 is must-fix when its fix is low-risk and net-positive and
-declined when it is risky or marginal; and a nit, a preference that no grade
-covers, is declined. The reason names the grade.
+its What blocks, and apply that scale's rule for the grade:
+
+- A P0 or a P1 is must-fix.
+- A P2 is must-fix when its fix is low-risk and net-positive.
+- A P2 is declined when its fix is risky or marginal.
+- A nit, a preference that no grade covers, is declined.
+
+The reason names the grade.
 
 ## A question only a person can answer
 
