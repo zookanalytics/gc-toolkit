@@ -6,9 +6,10 @@
 # the live city, Dolt, an agent, or the network. Covers: (a) a rig only behind
 # its remote advances; (b) a diverged rig is NOT mutated, files exactly one
 # reconcile bead that names what git refused, and is put to a person through
-# human-gate.sh with a declared quiet window, while an advanced or HQ rig is
-# not; (c) a re-run does not duplicate that bead; (d) the bead auto-closes once
-# the rig fast-forwards cleanly, recording gc.work_outcome=no-op before the
+# human-gate.sh with a declared quiet window on the pass that finds it, with no
+# route to an agent, while an advanced or HQ rig is not; (c) a re-run does not
+# duplicate that bead; (d) the bead auto-closes once the rig fast-forwards
+# cleanly, recording gc.work_outcome=no-op before the
 # close, and its human gate is withdrawn as moot through
 # human-gate.sh --retract in the same pass, with no fresh gate filed; (e) the
 # HQ root is excluded; (f) a rig that blocks again after a clean sync files on
@@ -27,11 +28,24 @@
 # keeps its subject open until a later withdrawal succeeds; (k) a rig whose
 # fetch fails is skipped, with nothing touched or filed, and is left with an
 # empty FETCH_HEAD, which doctor/check-pour-text-current reports, while a pass
-# whose fetch works leaves FETCH_HEAD listing what it fetched; (l) no escalation
-# tells a person to run git reset --hard or --keep; (m) a pass that cannot read
-# a rig's bead, whether the store fails or answers with something other than a
-# list of beads, warns and files, withdraws and closes nothing, and a later pass
-# that reads the store keeps to the bead already open.
+# whose fetch works leaves FETCH_HEAD listing what it fetched; (l) a
+# fast-forward the city's config does not load with is held, its bead carrying
+# gc's error lines, the incoming commits and what the mechanik is to do, whether
+# the city imports the checkout's pack or only another pack does; the pass that
+# files the bead routes it to the mechanik, by the name the city's roster gives
+# it, with a nudge and asks no person, a later pass that finds the hold standing
+# puts it to a person, saying where the bead was routed, a pass whose route does
+# not land, or whose roster names no mechanik, puts it to a person at once,
+# saying so, a bead an earlier pass filed for another stall is put to a person
+# with no route, and a nudge that does not land leaves the question to the next
+# pass; the fast-forward goes once the config loads, and closes the bead whether
+# or not a person was asked and while the mechanik holds it, while a config that
+# fails with both trees holds nothing, a checkout no pack comes from
+# fast-forwards on one check, and one already at its remote runs no check; (m)
+# a pass that cannot read a rig's bead, whether the store fails or answers with
+# something other than a list of beads, warns and files, withdraws and closes
+# nothing, and a later pass that reads the store keeps to the bead already open;
+# (n) no escalation tells a person to run git reset --hard or --keep.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -75,6 +89,9 @@ body_has()    { grep -q -E -- "$2" <<< "$(body_for "$1")"; }
 # human-gate.sh --retract calls recorded for a rig key, and the subject of the first.
 retract_count()   { awk -F'|' -v k="reconcile-diverged-$1" '$1==k' "$TMP/retractions" 2>/dev/null | wc -l | tr -d ' '; }
 retract_subject() { awk -F'|' -v k="reconcile-diverged-$1" '$1==k{print $2; exit}' "$TMP/retractions" 2>/dev/null; }
+# the gc sling calls recorded for a bead, and the target of each nudge about it.
+route_for()   { grep -E -- "(^| )$1( |\$)" "$TMP/slings" 2>/dev/null || true; }
+nudged_for()  { grep -F -- "|$1 is routed to you" "$TMP/nudges" 2>/dev/null | cut -d'|' -f1 || true; }
 rigs_json() { # names... -> the rig list holds the HQ root plus these rigs
   local n
   { printf '{"rigs":[\n  {"name":"mycity","path":"%s","hq":true}' "$TMP/hqrepo"
@@ -160,9 +177,76 @@ case "$1" in
           [ "$1" = "--description" ] && printf '%s\n' "$2" > "$FAKE_LEDGER.$id.body"
           shift
         done ;;
-      close) sed -i.bak "s/^\($1\)|\([^|]*\)|open/\1|\2|closed/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
+      close)
+        # bd refuses to close a bead another actor holds, in its own words.
+        a=$(cat "$FAKE_LEDGER.$1.assignee" 2>/dev/null)
+        if [ -n "$a" ]; then
+          echo "cannot close $1: assignee is \"$a\", actor is \"order:reconcile-rig-checkouts\"; reclaim or use --force to override" >&2
+          exit 1
+        fi
+        sed -i.bak "s/^\($1\)|\([^|]*\)|open/\1|\2|closed/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
+      unclaim)
+        # unclaim <id> --if-assignee <holder> releases the claim only while that
+        # holder still holds the bead.
+        id="$1"; want=""; while [ $# -gt 0 ]; do [ "$1" = "--if-assignee" ] && want="$2"; shift; done
+        [ -n "$want" ] && [ "$(cat "$FAKE_LEDGER.$id.assignee" 2>/dev/null)" = "$want" ] || exit 1
+        rm -f "$FAKE_LEDGER.$id.assignee" ;;
+      show)
+        # A bead shows its assignee, and the gc.routed_to a route that landed
+        # wrote on it.
+        r=$(cat "$FAKE_LEDGER.$1.routed_to" 2>/dev/null); a=$(cat "$FAKE_LEDGER.$1.assignee" 2>/dev/null)
+        jq -nc --arg id "$1" --arg r "$r" --arg a "$a" \
+          '[{id: $id, assignee: (if $a == "" then null else $a end), metadata: (if $r == "" then {} else {"gc.routed_to": $r} end)}]' ;;
     esac ;;
-  session) : ;;
+  config)
+    # config show --validate --city <dir>: the load fails when a fragment
+    # <dir>/city.toml includes is missing, or when <dir>/city.toml names an
+    # agent that no pack defines, among those it or <dir>/pack.toml imports and
+    # those their own pack.toml imports, as Gas City's does, and warns either way.
+    dir=""
+    while [ $# -gt 0 ]; do [ "$1" = "--city" ] && dir="$2"; shift; done
+    printf '%s\n' "$dir" >> "$FAKE_CONFIG_CALLS"
+    echo "gc config show: warning: a warning the check leaves out" >&2
+    for fragment in $(sed -n 's/^include = \["\(.*\)"\]$/\1/p' "$dir/city.toml"); do
+      if [ ! -f "$dir/$fragment" ]; then
+        echo "gc config show: loading fragment \"$fragment\": open $dir/$fragment: no such file or directory" >&2
+        exit 1
+      fi
+    done
+    sources() { sed -n -E 's#^source = "(\./|//)?(.*)"$#\2#p' "$@" 2>/dev/null; }
+    packs=$(sources "$dir/city.toml" "$dir/pack.toml")
+    for pack in $packs; do packs="$packs $(sources "$dir/$pack/pack.toml")"; done
+    rig=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$dir/city.toml"); i=0
+    for agent in $(sed -n 's/^agent = "\(.*\)"$/\1/p' "$dir/city.toml"); do
+      found=""
+      for pack in $packs; do [ ! -d "$dir/$pack/agents/$agent" ] || found=1; done
+      if [ -z "$found" ]; then
+        echo "gc config show: applying rig patches: rig \"$rig\": overrides[$i]: agent \"$agent\" not found in pack" >&2
+        exit 1
+      fi
+      i=$((i + 1))
+    done
+    echo "Config valid." ;;
+  agent)
+    # agent list --json: the roster, in the shape gc 1.4.3 prints, with the
+    # city-scoped mechanik under the key the city imports the pack as
+    # (FAKE_BINDING), or no mechanik under FAKE_ROSTER=nomechanik.
+    b="${FAKE_BINDING:-gc-toolkit}"
+    if [ "${FAKE_ROSTER:-}" = nomechanik ]; then
+      printf '{"schema_version":"1","ok":true,"agents":[{"name":"polecat","qualified_name":"app/%s.polecat","dir":"app","scope":"rig"}]}\n' "$b"
+    else
+      printf '{"schema_version":"1","ok":true,"agents":[{"name":"mechanik","qualified_name":"%s.mechanik","scope":"city"},{"name":"polecat","qualified_name":"app/%s.polecat","dir":"app","scope":"rig"}]}\n' "$b" "$b"
+    fi ;;
+  sling)
+    # Record each route as `<args>`. It fails under FAKE_SLING_FAIL, as gc sling
+    # does for a target the city defines no agent for.
+    shift; printf '%s\n' "$*" >> "$FAKE_SLINGS"
+    [ -z "${FAKE_SLING_FAIL:-}" ] || exit 1
+    printf '%s\n' "$1" > "$FAKE_LEDGER.$2.routed_to" ;;
+  session)
+    # Record each nudge as `<target>|<message>`. It fails under FAKE_NUDGE_FAIL.
+    [ "${2:-}" = nudge ] && printf '%s|%s\n' "$3" "$4" >> "$FAKE_NUDGES"
+    [ -z "${FAKE_NUDGE_FAIL:-}" ] || exit 1 ;;
 esac
 exit 0
 GC
@@ -200,8 +284,9 @@ chmod +x "$TMP/bin/human-gate.sh"
 
 export PATH="$TMP/bin:$PATH" FAKE_RIGS_JSON="$TMP/rigs.json" FAKE_LEDGER="$TMP/ledger"
 export GC_RECONCILE_HUMAN_GATE_TOOL="$TMP/bin/human-gate.sh" FAKE_ESCALATIONS="$TMP/escalations"
-export FAKE_RETRACTIONS="$TMP/retractions"
-: > "$TMP/escalations"; : > "$TMP/retractions"
+export FAKE_RETRACTIONS="$TMP/retractions" FAKE_CONFIG_CALLS="$TMP/config-calls"
+export FAKE_SLINGS="$TMP/slings" FAKE_NUDGES="$TMP/nudges"
+: > "$TMP/escalations"; : > "$TMP/retractions"; : > "$TMP/slings"; : > "$TMP/nudges"
 
 # --- Run 1: alpha advances, beta files a gate, hq is skipped. ----------------
 RUN1_OUT="$(bash "$SCRIPT")"
@@ -222,6 +307,7 @@ eq "$(esc_subject beta)" "$(bead_for beta)" "the gate's subject is the reconcile
 eq "$(esc_last_window beta)" "86400" "the call declares a day-long quiet window, since every pass detects the blocked rig again"
 eq "$(esc_count alpha)" "0" "advanced rig files no gate"
 eq "$(esc_count mycity)" "0" "HQ root files no gate"
+eq "$(route_for "$(bead_for beta)")" "" "a diverged rig's bead is routed to no agent"
 # A still-diverged rig's gate stays open: nothing is withdrawn while the
 # subject is unresolved.
 eq "$(retract_count beta)" "0" "a still-diverged rig withdraws no gate"
@@ -309,6 +395,7 @@ MU_OUT="$(bash "$SCRIPT")"
 eq "$(git -C "$TMP/mu" rev-parse HEAD)" "$MU_HEAD" "a refused fast-forward leaves the checkout where it was"
 eq "$(cat "$TMP/mu/f.txt")" "local-edit" "a refused fast-forward keeps the local change on the path it rewrites"
 eq "$(esc_count mu)" "1" "a refused fast-forward escalates once"
+eq "$(route_for "$(bead_for mu)")" "" "a refused fast-forward's bead is routed to no agent"
 eq "$(open_count mu)" "1" "a refused fast-forward files one reconcile bead"
 eq "$MU_OUT" "reconcile-rig-checkouts: 0 advanced, 1 blocked" "a refused fast-forward counts as blocked"
 body_has mu '^error: Your local changes to the following files would be overwritten by merge:$' \
@@ -384,6 +471,7 @@ KAPPA_OUT="$(bash "$SCRIPT")"
 eq "$(git -C "$TMP/kappa" rev-parse HEAD)" "$KAPPA_PARKED" "a rig parked off the default branch is not mutated"
 eq "$(git -C "$TMP/kappa" symbolic-ref --short HEAD)" "integration/seed" "a parked rig is left on its branch, not force-moved"
 eq "$(esc_count kappa)" "1" "a rig parked off the default branch is escalated"
+eq "$(route_for "$(bead_for kappa)")" "" "a parked rig's bead is routed to no agent"
 eq "$(open_count kappa)" "1" "a rig parked off the default branch files a reconcile bead"
 eq "$KAPPA_OUT" "reconcile-rig-checkouts: 0 advanced, 1 blocked" "a parked rig is not counted as advanced"
 body_has kappa '^rigs/kappa is parked off main — its live checkout HEAD is on integration/seed\.$' \
@@ -438,6 +526,258 @@ eq "$(bead_for lambda)" "$LAMBDA_BEAD" "the same subject stays open — no fresh
 bash "$SCRIPT" >/dev/null
 eq "$(retract_count lambda)" "1" "the next patrol retries the withdrawal on the still-open subject"
 eq "$(open_count lambda)" "0" "a successful withdrawal finally closes the subject"
+
+# --- A fast-forward the city's config does not load with. -------------------
+# The city imports a pack from each checkout a source of its city.toml or
+# pack.toml names, and names the pack's agent keeper. pack_rig's incoming commit
+# deletes keeper.
+CITY="$TMP/city"
+mkdir -p "$CITY/.gc"
+config_names() { # SOURCE AGENT... -> the city's rig app imports SOURCE and overrides each AGENT
+  local source="$1" agent; shift
+  { printf '[[rigs]]\nname = "app"\n\n[rigs.imports.pk]\nsource = "%s"\n' "$source"
+    for agent in "$@"; do printf '\n[[rigs.overrides]]\nagent = "%s"\n' "$agent"; done; } > "$CITY/city.toml"
+}
+city_rigs() { # NAME [ROOT] -> the rig list holds the city's root, at ROOT or the city, and its checkout NAME
+  local root="${2:-$CITY}"
+  printf '{"rigs":[\n  {"name":"mycity","path":"%s","hq":true},\n  {"name":"%s","path":"%s"}\n]}\n' \
+    "$root" "$1" "$root/rigs/$1" > "$TMP/rigs.json"
+}
+# pack_rig NAME -> a checkout under the city whose remote's main is one commit
+# ahead and deletes agents/keeper.
+pack_rig() {
+  local s="$TMP/$1.src"
+  git init -q -b main "$s"; mkdir -p "$s/agents/keeper" "$s/agents/other"
+  echo keeper > "$s/agents/keeper/agent.toml"; echo other > "$s/agents/other/agent.toml"
+  git -C "$s" add -A; git -C "$s" commit -qm p1
+  git clone -q --bare "$s" "$TMP/$1.git"; git clone -q "$TMP/$1.git" "$CITY/rigs/$1"
+  git -C "$s" rm -rq agents/keeper; git -C "$s" commit -qm "p2: drop keeper"
+  git -C "$s" push -q "$TMP/$1.git" main
+}
+calls() { wc -l < "$TMP/config-calls" | tr -d ' '; }
+
+pack_rig pk
+PK_HEAD="$(git -C "$CITY/rigs/pk" rev-parse HEAD)"
+config_names rigs/pk keeper
+city_rigs pk
+: > "$TMP/escalations"; : > "$TMP/retractions"; : > "$TMP/config-calls"; : > "$TMP/slings"; : > "$TMP/nudges"
+PK_OUT="$(bash "$SCRIPT")"
+PK_BEAD="$(bead_for pk)"
+eq "$(git -C "$CITY/rigs/pk" rev-parse HEAD)" "$PK_HEAD" "a fast-forward the city's config does not load with is held"
+eq "$PK_OUT" "reconcile-rig-checkouts: 0 advanced, 1 blocked" "a held fast-forward is counted blocked"
+eq "$(open_count pk)" "1" "a held fast-forward files one reconcile bead"
+eq "$(route_for "$PK_BEAD")" "gc-toolkit.mechanik $PK_BEAD --no-formula --no-convoy" \
+  "the pass that files a held fast-forward's bead routes it to the mechanik, pouring nothing and filing no convoy"
+eq "$(nudged_for "$PK_BEAD")" "gc-toolkit.mechanik" "…and nudges the mechanik about it"
+eq "$(esc_count pk)" "0" "…and puts it to no person on that pass"
+body_has pk 'agent "keeper" not found in pack' && ok "the held rig's bead carries what gc said" || bad "the held rig's bead carries what gc said"
+body_has pk 'a warning the check leaves out' && bad "the held rig's bead leaves out gc's warnings" || ok "the held rig's bead leaves out gc's warnings"
+body_has pk 'p2: drop keeper' && ok "the held rig's bead names the incoming commit" || bad "the held rig's bead names the incoming commit"
+body_has pk '^## For the mechanik$' && body_has pk "^- Take out, or rename, each entry of the town's city\.toml that the error above$" \
+  && ok "the held rig's bead tells the mechanik to take out or rename the entries gc names" \
+  || bad "the held rig's bead tells the mechanik to take out or rename the entries gc names (got '$(body_for pk)')"
+body_has pk '^- Leave this bead open\. The reconcile pass closes it once the incoming tree is$' \
+  && ok "…to leave the bead open for the pass to close" || bad "…to leave the bead open for the pass to close"
+body_has pk '^- A question to a person can appear on this bead while you hold it\. A later$' \
+  && ok "…that a question filed while it holds the bead does not stop its edit" \
+  || bad "…that a question filed while it holds the bead does not stop its edit"
+body_has pk '^  like one that should not have landed, write why in a note on this bead and$' \
+  && ok "…and to note why and leave the bead when the edit cannot be worked out" \
+  || bad "…and to note why and leave the bead when the edit cannot be worked out"
+eq "$(calls)" "2" "a held fast-forward validates the incoming tree and the tree at HEAD"
+
+# The mechanik takes the bead. A later pass that finds the hold standing puts
+# it to a person, on the same bead, and routes it no second time.
+printf 'gc-toolkit.mechanik\n' > "$TMP/ledger.$PK_BEAD.assignee"
+bash "$SCRIPT" >/dev/null
+eq "$(esc_count pk)" "1" "a later pass that finds the hold standing puts it to a person"
+eq "$(esc_subject pk)" "$PK_BEAD" "…on the bead the first pass filed and routed"
+eq "$(open_count pk)" "1" "…and files no second bead"
+eq "$(wc -l < "$TMP/slings" | tr -d ' ')" "1" "…and routes the bead no second time"
+grep -q 'agent "keeper" not found in pack' <<< "$(msg_for pk)" && ok "the held rig's gate says what gc said" || bad "the held rig's gate says what gc said"
+grep -qx "It was routed to gc-toolkit.mechanik, and the hold still stands at this later pass." <<< "$(msg_for pk)" \
+  && ok "…and that the mechanik was sent the hold and it still stands" \
+  || bad "…and that the mechanik was sent the hold and it still stands (got '$(msg_for pk)')"
+
+# Once the town takes the entry out, the next pass fast-forwards, withdraws the
+# question and closes the bead.
+config_names rigs/pk
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pk" rev-parse HEAD)" "$(git -C "$TMP/pk.git" rev-parse main)" "the fast-forward goes once the config loads with the incoming tree"
+eq "$(open_count pk)" "0" "the held rig's bead closes once it fast-forwards, while the mechanik holds it"
+eq "$(retract_count pk)" "1" "the held rig's gate is withdrawn once it fast-forwards"
+eq "$(calls)" "1" "a fast-forward the config loads with validates the incoming tree alone"
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(calls)" "0" "a checkout already at its remote runs no check"
+
+# A hold the town clears before a later pass closes a bead that never had a
+# question: the withdrawal finds none to withdraw, and nobody is asked.
+pack_rig pv
+config_names rigs/pv keeper
+city_rigs pv
+: > "$TMP/escalations"; : > "$TMP/retractions"
+bash "$SCRIPT" >/dev/null
+PV_BEAD="$(bead_for pv)"
+config_names rigs/pv
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pv" rev-parse HEAD)" "$(git -C "$TMP/pv.git" rev-parse main)" "a hold the town clears before a later pass fast-forwards"
+eq "$(open_count pv)" "0" "…and closes a bead that never had a question"
+eq "$(cat "$TMP/ledger.$PV_BEAD.work_outcome" 2>/dev/null)" "no-op open" "…recording its work outcome before the close"
+eq "$(retract_subject pv)" "$PV_BEAD" "…after a withdrawal on it, which finds no question when the real one runs"
+eq "$(esc_count pv)" "0" "…and nobody is asked"
+
+# A pass whose route does not land puts the hold to a person on that pass.
+pack_rig pw
+config_names rigs/pw keeper
+city_rigs pw
+: > "$TMP/escalations"; : > "$TMP/nudges"
+FAKE_SLING_FAIL=1 bash "$SCRIPT" >/dev/null 2>"$TMP/pw.err"
+eq "$(open_count pw)" "1" "a held fast-forward whose route does not land files its bead"
+eq "$(esc_count pw)" "1" "…and puts it to a person on that pass"
+eq "$(esc_subject pw)" "$(bead_for pw)" "…on that bead"
+eq "$(wc -l < "$TMP/nudges" | tr -d ' ')" "0" "…and nudges no one"
+grep -q "could not route rigs/pw's held fast-forward" "$TMP/pw.err" \
+  && ok "…and says the route did not land" || bad "…and says the route did not land (got '$(cat "$TMP/pw.err")')"
+grep -qx "It could not be routed to the mechanik, whose edit this is, so it comes to you on the pass that found it." <<< "$(msg_for pw)" \
+  && ok "…and its question says the route did not land" || bad "…and its question says the route did not land (got '$(msg_for pw)')"
+
+# A bead an earlier pass filed for another stall is not routed when its rig is
+# then held for the config, and its question claims no route. py's fast-forward
+# is first refused over a local change to a file the incoming commit deletes,
+# while the config names no agent, and then the town names keeper.
+pack_rig py
+echo local-edit > "$CITY/rigs/py/agents/keeper/agent.toml"
+config_names rigs/py
+city_rigs py
+: > "$TMP/escalations"; : > "$TMP/slings"
+bash "$SCRIPT" >/dev/null
+PY_BEAD="$(bead_for py)"
+grep -q 'though it is only behind it' <<< "$(msg_for py)" && ok "py's first pass is a refused fast-forward" || bad "py's first pass is a refused fast-forward (got '$(msg_for py)')"
+config_names rigs/py keeper
+bash "$SCRIPT" >/dev/null
+eq "$(bead_for py)" "$PY_BEAD" "a rig held for the config keeps the bead an earlier pass filed for another stall"
+grep -q 'is held off origin/main' <<< "$(msg_for py)" && ok "…and is put to a person as held" || bad "…and is put to a person as held (got '$(msg_for py)')"
+eq "$(route_for "$PY_BEAD")" "" "…with no route, since its pass did not file the bead"
+grep -q 'It was routed to' <<< "$(msg_for py)" && bad "…and its question claims no route" || ok "…and its question claims no route"
+
+# The mechanik's name comes from the city's roster, under the key the city
+# imports the pack as, and a roster that names no mechanik puts the hold to a
+# person on the pass that files its bead.
+pack_rig pb
+config_names rigs/pb keeper
+city_rigs pb
+: > "$TMP/slings"
+FAKE_BINDING=kit bash "$SCRIPT" >/dev/null 2>&1
+eq "$(route_for "$(bead_for pb)")" "kit.mechanik $(bead_for pb) --no-formula --no-convoy" \
+  "a held fast-forward is routed to the mechanik under the key the city imports the pack as"
+pack_rig pr
+config_names rigs/pr keeper
+city_rigs pr
+: > "$TMP/escalations"; : > "$TMP/slings"
+FAKE_ROSTER=nomechanik bash "$SCRIPT" >/dev/null 2>&1
+eq "$(wc -l < "$TMP/slings" | tr -d ' ')" "0" "a held fast-forward is routed nowhere when the roster names no mechanik"
+eq "$(esc_count pr)" "1" "…and is put to a person on the pass that files its bead"
+
+# A nudge that does not land leaves the question to the next pass.
+pack_rig px
+config_names rigs/px keeper
+city_rigs px
+: > "$TMP/escalations"
+FAKE_NUDGE_FAIL=1 bash "$SCRIPT" >/dev/null 2>"$TMP/px.err"
+eq "$(esc_count px)" "0" "a held fast-forward routed with a nudge that does not land is put to no person on that pass"
+grep -q "the nudge did not land" "$TMP/px.err" \
+  && ok "…and the pass says the nudge did not land" || bad "…and the pass says the nudge did not land (got '$(cat "$TMP/px.err")')"
+bash "$SCRIPT" >/dev/null
+eq "$(esc_count px)" "1" "…and the next pass puts it to a person while it still stands"
+
+# A config that fails with the tree at HEAD too holds nothing, since the check
+# cannot tell then whether the incoming commits break it.
+pack_rig pq
+config_names rigs/pq keeper ghost
+city_rigs pq
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pq" rev-parse HEAD)" "$(git -C "$TMP/pq.git" rev-parse main)" "a config that fails with both trees holds nothing"
+eq "$(open_count pq)" "0" "a config that fails with both trees files no reconcile bead"
+
+# A checkout no pack of the city comes from fast-forwards on one check, since
+# the config loads with its incoming tree. The city imports pk's pack and names
+# its agent other.
+pack_rig pz
+config_names rigs/pk other
+city_rigs pz
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pz" rev-parse HEAD)" "$(git -C "$TMP/pz.git" rev-parse main)" "a checkout no pack comes from fast-forwards"
+eq "$(calls)" "1" "a checkout no pack comes from is checked against its incoming tree alone"
+
+# A source Gas City resolves to the checkout holds it however it is spelled:
+# from the city's root with ./ in a rig's imports, and with // in the city's own.
+# In the first, the rig list reaches the city through a symlink.
+pack_rig pd
+PD_HEAD="$(git -C "$CITY/rigs/pd" rev-parse HEAD)"
+config_names ./rigs/pd keeper
+ln -s "$CITY" "$TMP/city-link"
+city_rigs pd "$TMP/city-link"
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pd" rev-parse HEAD)" "$PD_HEAD" "a fast-forward is held when a rig imports its pack by a source that starts with ./"
+eq "$(open_count pd)" "1" "a fast-forward held under a ./ source files its reconcile bead"
+eq "$(calls)" "2" "a ./ source is checked against the incoming tree and the tree at HEAD"
+pack_rig pe
+PE_HEAD="$(git -C "$CITY/rigs/pe" rev-parse HEAD)"
+config_names https://example.invalid/pk keeper
+printf '[imports.pe]\nsource = "//rigs/pe"\n' > "$CITY/pack.toml"
+city_rigs pe
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pe" rev-parse HEAD)" "$PE_HEAD" "a fast-forward is held when the city imports its pack by a source that starts with //"
+eq "$(open_count pe)" "1" "a fast-forward held under a // source files its reconcile bead"
+rm -f "$CITY/pack.toml"
+
+# A pack the city reaches only through another pack's imports holds its
+# checkout the same way: the city imports a wrapper pack from a folder of its
+# own, and the wrapper's pack.toml imports pn's pack.
+pack_rig pn
+PN_HEAD="$(git -C "$CITY/rigs/pn" rev-parse HEAD)"
+mkdir -p "$CITY/packs/wrapper"
+printf '[imports.pn]\nsource = "//rigs/pn"\n' > "$CITY/packs/wrapper/pack.toml"
+config_names packs/wrapper keeper
+city_rigs pn
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pn" rev-parse HEAD)" "$PN_HEAD" "a fast-forward is held when only another pack's imports name its pack"
+eq "$(open_count pn)" "1" "a fast-forward held under another pack's import files its reconcile bead"
+eq "$(calls)" "2" "a pack another pack imports is checked against the incoming tree and the tree at HEAD"
+rm -rf "$CITY/packs"
+
+# The check's copy of the city reads every file the city's load reads, so a
+# fast-forward is held the same way when the city's config takes a fragment by
+# include, here one that holds only a comment, or a pack from a folder outside
+# the checkout, as another checkout would be.
+pack_rig pf
+PF_HEAD="$(git -C "$CITY/rigs/pf" rev-parse HEAD)"
+config_names rigs/pf keeper
+printf 'include = ["fragment.toml"]\n\n%s\n' "$(cat "$CITY/city.toml")" > "$TMP/city.toml"
+mv "$TMP/city.toml" "$CITY/city.toml"
+echo '# a fragment of the city config' > "$CITY/fragment.toml"
+city_rigs pf
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pf" rev-parse HEAD)" "$PF_HEAD" "a fast-forward is held when the city's config includes a fragment"
+eq "$(open_count pf)" "1" "a fast-forward held in a city with an include fragment files its reconcile bead"
+eq "$(calls)" "2" "a city with an include fragment is checked against the incoming tree and the tree at HEAD"
+rm -f "$CITY/fragment.toml"
+pack_rig pg
+PG_HEAD="$(git -C "$CITY/rigs/pg" rev-parse HEAD)"
+mkdir -p "$CITY/rigs/helpers/agents/helper"
+{ printf '[[rigs]]\nname = "app"\n\n[rigs.imports.pg]\nsource = "rigs/pg"\n\n[rigs.imports.helpers]\nsource = "rigs/helpers"\n'
+  printf '\n[[rigs.overrides]]\nagent = "%s"\n' keeper helper; } > "$CITY/city.toml"
+city_rigs pg
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pg" rev-parse HEAD)" "$PG_HEAD" "a fast-forward is held when a pack of the city comes from outside the checkout too"
+eq "$(open_count pg)" "1" "a fast-forward held beside a pack from outside the checkout files its reconcile bead"
 
 # --- A rig whose fetch fails. -----------------------------------------------
 # rho's origin is gone, so its pass skips it: nothing moves and nothing is filed.
