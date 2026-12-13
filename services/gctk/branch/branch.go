@@ -255,21 +255,23 @@ func short(c string) string {
 // branch current in its worktree. A rework child's PR is its anchor's. Any
 // other branch goes to the rig's refinery, as a request, when the refinery
 // holds the bead whose branch it is, such as an integration effort's landing
-// bead. An open ask or request for the branch is found rather than filed
-// again.
+// bead. The ask or request waits on each bead in waitingOn, by its own blocks
+// edge, so no worker takes it before that work lands. An open ask or request
+// for the branch is found rather than filed again, and made to wait on each of
+// those beads it does not wait on yet.
 //
 // It refuses a closed bead, one that records no branch, and one whose branch
 // another worker works, such as a polecat's: that worker brings it current
 // where it works it.
-func (b *Branches) Hand(bead string) (Result, error) {
+func (b *Branches) Hand(bead string, waitingOn ...string) (Result, error) {
 	r, err := b.one(bead)
 	if err != nil {
 		return Result{}, err
 	}
-	return b.hand(r)
+	return b.hand(r, waitingOn)
 }
 
-func (b *Branches) hand(r *ledger.Record) (Result, error) {
+func (b *Branches) hand(r *ledger.Record, waitingOn []string) (Result, error) {
 	bead := r.ID
 	if r.Status() == "closed" {
 		return Result{}, refuse("%s is closed, so no work waits on its branch", bead)
@@ -290,14 +292,14 @@ func (b *Branches) hand(r *ledger.Record) (Result, error) {
 		return Result{}, err
 	}
 	if record.OnRecord(rec.Result) {
-		return b.ask(owner, branch, rec.Target)
+		return b.ask(owner, branch, rec.Target, waitingOn)
 	}
 	refinery, err := b.rigAgent("refinery")
 	if err != nil {
 		return Result{}, err
 	}
 	if owner.Assignee() == refinery {
-		return b.request(owner, branch, refinery)
+		return b.request(owner, branch, refinery, waitingOn)
 	}
 	who := owner.Assignee()
 	if who == "" {
@@ -311,7 +313,7 @@ func (b *Branches) hand(r *ledger.Record) (Result, error) {
 // ask that already asks for the branch to be brought current is found. A new
 // ask names the target's tip it was asked at, so a later call, once the target
 // has moved, files an ask of its own.
-func (b *Branches) ask(owner *ledger.Record, branch, target string) (Result, error) {
+func (b *Branches) ask(owner *ledger.Record, branch, target string, waitingOn []string) (Result, error) {
 	if target == "" {
 		var err error
 		if target, err = b.target(owner); err != nil {
@@ -329,6 +331,9 @@ func (b *Branches) ask(owner *ledger.Record, branch, target string) (Result, err
 	line := "Bring '" + branch + "' current"
 	for _, a := range asks {
 		if a.Open() && strings.Contains(a.Reason, line) {
+			if err := b.waitOn(a.ID, a.WaitingOn, waitingOn); err != nil {
+				return Result{}, err
+			}
 			out.ID = a.ID
 			out.Why = fmt.Sprintf("ask %s, which asks %s's review run to bring %s current, is open", a.ID, owner.ID, branch)
 			return out, nil
@@ -344,7 +349,7 @@ func (b *Branches) ask(owner *ledger.Record, branch, target string) (Result, err
 	out.Tip = tip
 	reason := fmt.Sprintf("%s with '%s' at %s by merging origin/%s in.", line, target, tip, target)
 	noChecks := func(string) (review.Index, error) { return review.Index{}, errors.New("the ask sends back no check") }
-	id, filed, err := review.FileAsk(b.Ledger, review.AskRequest{Bead: owner.ID, Reason: reason}, noChecks)
+	id, filed, err := review.FileAsk(b.Ledger, review.AskRequest{Bead: owner.ID, Reason: reason, WaitingOn: waitingOn}, noChecks)
 	var refused *review.Refusal
 	if errors.As(err, &refused) {
 		return Result{}, refuse("%s", refused.Error())
@@ -360,6 +365,20 @@ func (b *Branches) ask(owner *ledger.Record, branch, target string) (Result, err
 	return out, nil
 }
 
+// waitOn makes id, an open ask or request that waits on held, wait on each
+// bead in more it does not wait on yet, by a blocks edge.
+func (b *Branches) waitOn(id string, held, more []string) error {
+	for _, w := range more {
+		if slices.Contains(held, w) {
+			continue
+		}
+		if err := b.Ledger.AddBlocker(id, w); err != nil {
+			return fmt.Errorf("%s does not wait on %s: %w", id, w, err)
+		}
+	}
+	return nil
+}
+
 // requestTitle is a request's title, which the refinery's find-work reads.
 func requestTitle(branch, target string) string {
 	return fmt.Sprintf("Bring %s current with %s", branch, target)
@@ -368,7 +387,7 @@ func requestTitle(branch, target string) string {
 // request hands branch to the rig's refinery, as a request assigned to it, filed
 // under owner's parent when it has one. An open request for owner's branch is
 // found.
-func (b *Branches) request(owner *ledger.Record, branch, refinery string) (Result, error) {
+func (b *Branches) request(owner *ledger.Record, branch, refinery string, waitingOn []string) (Result, error) {
 	target, err := b.target(owner)
 	if err != nil {
 		return Result{}, err
@@ -382,6 +401,17 @@ func (b *Branches) request(owner *ledger.Record, branch, refinery string) (Resul
 		return Result{}, err
 	}
 	if len(open) > 0 {
+		var held []string
+		if edges, err := open[0].Edges(); err == nil {
+			for _, e := range edges {
+				if e.Type == ledger.EdgeBlocks {
+					held = append(held, e.ID)
+				}
+			}
+		}
+		if err := b.waitOn(open[0].ID, held, waitingOn); err != nil {
+			return Result{}, err
+		}
 		out.ID = open[0].ID
 		out.Why = fmt.Sprintf("request %s, which asks the rig's refinery to bring %s current, is open", out.ID, branch)
 		return out, nil
@@ -394,6 +424,7 @@ func (b *Branches) request(owner *ledger.Record, branch, refinery string) (Resul
 		branch, owner.ID, target, target, target))
 	f.Assignee(refinery)
 	requestKey.Set(f, owner.ID)
+	f.BlockedBy(waitingOn...)
 	if parents, err := owner.Parents(); err == nil && len(parents) > 0 {
 		f.Parent(parents[0])
 	}
@@ -437,15 +468,15 @@ func (b *Branches) rigAgent(template string) (string, error) {
 // a checkout of it: it works bead when bead is a request to the rig's refinery
 // that the caller holds (Work), and hands the branch of any other bead to the
 // agent that works it (Hand).
-func (b *Branches) Bring(bead string) (Result, error) {
+func (b *Branches) Bring(bead string, waitingOn ...string) (Result, error) {
 	r, err := b.one(bead)
 	if err != nil {
 		return Result{}, err
 	}
 	if Request(r) == "" {
-		return b.hand(r)
+		return b.hand(r, waitingOn)
 	}
-	if !b.Mine(r) {
+	if !b.Mine(r) || len(waitingOn) > 0 {
 		return Result{}, refuse("%s is a request to bring a branch current, which the rig's refinery works, and it is assigned to %q",
 			bead, r.Assignee())
 	}

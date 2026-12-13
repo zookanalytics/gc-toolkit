@@ -21,9 +21,11 @@
 # It then adds the tree for the bead (refinery-lib.sh) detached at the commit
 # it read on the branch, and records that commit in the tree's
 # refs/worktree/refinery/<branch>, the commit every later push onto the branch
-# leases on. When the target is already in the branch, the branch is the
-# prepared head as it stands, with its merges kept. Otherwise the target is
-# merged in, and a merge that conflicts is aborted and sent back to the pool
+# leases on. In the tree it brings the branch current with `gctk branch
+# bring-current --here`, the one command that brings any branch current, which
+# leaves a branch that already holds its target as the prepared head, with its
+# merges kept, and otherwise merges the target in. The refinery resolves no
+# conflict, so a merge that conflicts is aborted and sent back to the pool
 # through refinery-requeue.sh with the reason "Conflicts with <target> at
 # <commit>", and the tree is removed. A branch is never rebased.
 #
@@ -42,6 +44,9 @@ HERE="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
 . "${GC_BD_LIB:-$HERE/bd-lib.sh}" || { echo "$PROG: cannot source bd-lib.sh beside this script" >&2; exit 1; }
 # shellcheck source=refinery-lib.sh
 . "$HERE/refinery-lib.sh" || { echo "$PROG: cannot source refinery-lib.sh beside this script" >&2; exit 1; }
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 
 usage() { echo "usage: $PROG --bead <id> [--pool <name>]" >&2; exit 2; }
 BEAD=""; POOL="polecat"
@@ -117,17 +122,19 @@ if ! OUT=$(git -C "$HOME_DIR" worktree add -q -f -f --detach "$TREE" "$READ" 2>&
 fi
 git -C "$TREE" update-ref "$REFINERY_READ_NS/$BRANCH" "$READ" || stop "the commit read on $BRANCH was not recorded in $TREE"
 
-if git -C "$TREE" merge-base --is-ancestor "$TIP" "$READ"; then
-  echo "$PROG: prepared $BEAD: $BRANCH at $READ already carries $TARGET at $TIP, so it is the prepared head as it stands"
-  exit 0
-fi
-if OUT=$(git -C "$TREE" merge --no-edit "$TIP" -m "Merge origin/$TARGET into $BRANCH ($BEAD)" 2>&1); then
-  echo "$PROG: prepared $BEAD: merged $TARGET at $TIP into $BRANCH at $READ, at $(git -C "$TREE" rev-parse HEAD)"
-  exit 0
-fi
+BRC=0
+OUT=$(cd "$TREE" && "$GCTK" branch bring-current "$BEAD" --here 2>&1) || BRC=$?
+case "$BRC" in
+  0) echo "$PROG: prepared $BEAD: $(printf '%s' "$OUT" | tr -s '[:space:]' ' ')"
+     exit 0 ;;
+  3) ;;
+  *) git -C "$TREE" merge --abort >/dev/null 2>&1 || true
+     stop "bringing $BRANCH current with $TARGET did not answer (gctk branch bring-current exit $BRC): $(printf '%s' "$OUT" | tr -s '[:space:]' ' ')" ;;
+esac
+MERGED=$(git -C "$TREE" rev-parse --verify -q MERGE_HEAD) || MERGED="$TIP"
 git -C "$TREE" merge --abort >/dev/null 2>&1 || true
-REASON="Conflicts with $TARGET at $TIP"
-echo "$PROG: merging $TARGET at $TIP into $BRANCH at $READ conflicts: $(printf '%s' "$OUT" | tr -s '[:space:]' ' ')" >&2
+REASON="Conflicts with $TARGET at $MERGED"
+echo "$PROG: merging $TARGET at $MERGED into $BRANCH at $READ conflicts: $(printf '%s' "$OUT" | tr -s '[:space:]' ' ')" >&2
 "$HERE/refinery-requeue.sh" --bead "$BEAD" --reason "$REASON" --pool "$POOL"
 RQ=$?
 refinery_teardown "$HOME_DIR" "$BEAD" || echo "$PROG: the next prep removes the tree for $BEAD" >&2

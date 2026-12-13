@@ -74,7 +74,7 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 		return Result{}, err
 	}
 	if record.OnRecord(rec.Result) {
-		asked, err := b.ask(owner, branch, rec.Target)
+		asked, err := b.ask(owner, branch, rec.Target, nil)
 		if err != nil {
 			return Result{}, err
 		}

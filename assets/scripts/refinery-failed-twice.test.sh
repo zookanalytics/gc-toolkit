@@ -11,7 +11,8 @@
 #     the call once more and to take a second failure to end-session's finding:
 #     the exit 1 of refinery-prep.sh, refinery-gate.sh start, refinery-requeue.sh,
 #     refinery-pre-existing.sh and refinery-land.sh, a gate that stops short
-#     twice, and effort-bring-current.sh's exit 1 in the refinery's prompt;
+#     twice, and the exit 2 of a request to bring a branch current, in the
+#     refinery's prompt;
 #   * THE PARK: end-session files the finding and adds its edge before the
 #     give-back. Run as the step gives them, for each step that sends a failure
 #     there, with the real patrol-finding.sh over the compiled fake gc, they
@@ -91,10 +92,10 @@ has "$FAILURES" "Otherwise no tracker was found or filed. Run it once more. When
 LAND=$(text merge-push)
 has "$LAND" "Exit 1: nothing landed, and the bead stays with you. Run it once more. When it exits 1 again, $WAITS" \
   "(once) the land's exit 1 runs it once more and takes a second failure to the finding"
-HANDOFF=$(tr -s '[:space:]' ' ' < "$PROMPT")
-has "$HANDOFF" "When the call has filed no task, run it once more, which reads the branch afresh. When it exits 1 again, the hand-off waits on a finding, as the end-session step says." \
-  "(once) the hand-off's exit 1 in the prompt runs it once more and takes a second failure to the finding"
-has "$(text find-work)" "then jump to end-session" "(once) find-work takes the hand-off to end-session"
+REQUEST=$(tr -s '[:space:]' ' ' < "$PROMPT")
+has "$REQUEST" "Exit 2: nothing was pushed or closed. Run it once more, which reads the branch afresh. When it exits 2 again, the request waits on a finding, as the end-session step says." \
+  "(once) a request's exit 2 in the prompt runs it once more and takes a second failure to the finding"
+has "$(text find-work)" "then jump to end-session" "(once) find-work takes a request to end-session"
 
 # ── THE PARK, THE NEXT ITEM, THE RELEASE ─────────────────────────────
 CALL=$(park call); EDGE=$(park edge); GIVE_BACK=$(park give_back)

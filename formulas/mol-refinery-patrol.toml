@@ -110,10 +110,9 @@ in progress under you. That item is your claim.
   - An item with a branch goes on to rebase. A PR's changed head that an open
     ask holds takes the same steps as any other. Never release your claim on it
     to wait for a push.
-  - A hand-off to bring an effort's branch current carries no branch. Its
-    title reads "Bring integration/<landing bead> current once ...". Work it
-    by "Bringing an effort's branch current" in your prompt, then jump to
-    end-session.
+  - A request to bring a branch current carries no branch. Its title reads
+    "Bring <branch> current with <target>". Work it by "Bringing a branch
+    current on request" in your prompt, then jump to end-session.
   - Any other item with no branch is not your work. Hand it to placement with
     `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead
     hold-for-placement <the item> --reason "<why the refinery cannot act on it>"`,

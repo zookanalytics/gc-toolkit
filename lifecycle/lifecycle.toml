@@ -1132,7 +1132,8 @@ keys = [
 #   rebase, and `no-op` from these closes of beads that ship no commit of their
 #   own: bead-rehome.sh's close of a disposed bead, work-outcome.sh's on a
 #   conversation and on the work bead stand-down.sh stops, the refinery's
-#   hand-off close in effort-bring-current.sh, reconcile-rig-checkouts.sh's
+#   close of a request to bring a branch current (`gctk branch
+#   bring-current`), reconcile-rig-checkouts.sh's
 #   close of a rig's reconcile subject, mol-validate-close,
 #   mol-feedback-distiller's pattern close, mol-rig-demo's request close, the
 #   gascity-keeper sub-pack's drift-report and rework closes, the

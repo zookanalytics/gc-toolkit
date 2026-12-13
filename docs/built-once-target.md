@@ -278,10 +278,13 @@ and what ends it:
   job, where Gas Town runs each inline, because a tool call is cut off at ten
   minutes and a gate can run longer. This ends when the gate runs where no tool
   call bounds it.
-- **The integration-effort hand-off.** The refinery brings an integration
-  effort's branch current with its target (`effort-bring-current.sh`). Gas Town
-  has no integration efforts. This ends when every branch is brought current
-  through one command (tk-1tfzr71.243).
+- **A branch brought current on request.** An agent asks for a branch to be
+  brought current with its target through one command, `gctk branch
+  bring-current`, the same for a PR's branch and an integration effort's. The
+  refinery works the request for a branch whose bead it holds, such as an
+  effort's landing bead, and a PR's review run for the PR's branch. Gas Town
+  brings a branch current only as it lands it, and has no integration efforts.
+  No end is planned.
 - **One worker per branch.** While a review run is attached to the bead that
   owns a PR, the run is the one worker on the PR's branch, and the bead stays
   assigned to nobody until the run ends, so the refinery's find-work, which

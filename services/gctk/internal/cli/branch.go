@@ -46,8 +46,10 @@ owns the PR (gctk review ask), and a rework child's PR is its anchor's. Any
 other branch goes to the rig's refinery, as a request titled "Bring <branch>
 current with <target>", when the refinery holds the bead, such as an
 integration effort's landing bead. An open ask or request for the branch is
-found, not filed again. Another worker's branch, such as a polecat's, is
-refused: that worker brings it current with --here.
+found, not filed again. --waiting-on makes the ask or the request wait on a
+bead, such as work that must land upstream first, so no worker takes it before
+that bead closes. Another worker's branch, such as a polecat's, is refused:
+that worker brings it current with --here.
 
 Run by the rig's refinery on a request assigned to it, it works the request.
 It merges with no checkout and pushes the branch through branch-push.sh, from
@@ -70,8 +72,9 @@ exit: 0 the branch holds its upstream, or went to its worker
 func newBranchBringCurrentCmd(stdout, stderr io.Writer) *cobra.Command {
 	var here bool
 	var target, db string
+	var waits []string
 	cmd := &cobra.Command{
-		Use:         "bring-current <bead> [--here [--target <branch>]]",
+		Use:         "bring-current <bead> [--here [--target <branch>] | --waiting-on <bead>...]",
 		Short:       "bring a bead's branch current with its upstream, or hand it to the agent that works it",
 		Long:        branchBringCurrentLong,
 		Args:        cobra.ExactArgs(1),
@@ -85,16 +88,25 @@ func newBranchBringCurrentCmd(stdout, stderr io.Writer) *cobra.Command {
 			if target != "" && !here {
 				return errors.New("--target names the upstream only for a merge here, with --here")
 			}
-			return exit(bringCurrent(bead, target, db, here, stdout, stderr))
+			for _, w := range waits {
+				if strings.TrimSpace(w) == "" {
+					return errors.New("--waiting-on names the bead the ask or request waits on")
+				}
+			}
+			if here && len(waits) > 0 {
+				return errors.New("--waiting-on is for an ask or a request, and a merge here waits on nothing")
+			}
+			return exit(bringCurrent(bead, target, db, here, waits, stdout, stderr))
 		},
 	}
 	cmd.Flags().BoolVar(&here, "here", false, "merge into the checkout it runs in, for a caller that works the branch there")
 	cmd.Flags().StringVar(&target, "target", "", "with --here, the upstream to merge in, when it is not the bead's target")
+	cmd.Flags().StringArrayVar(&waits, "waiting-on", nil, "a bead the ask or request waits on, which must close before a worker takes it, once per bead")
 	cmd.Flags().StringVar(&db, "db", "", "the store's .beads directory, else the store gc routes the bead to")
 	return cmd
 }
 
-func bringCurrent(bead, target, db string, here bool, stdout, stderr io.Writer) int {
+func bringCurrent(bead, target, db string, here bool, waits []string, stdout, stderr io.Writer) int {
 	fail := func(code int, err error) int {
 		fmt.Fprintf(stderr, "gctk branch bring-current: %v\n", err)
 		return code
@@ -114,7 +126,7 @@ func bringCurrent(bead, target, db string, here bool, stdout, stderr io.Writer) 
 	case here:
 		res, err = b.Here(bead, target)
 	default:
-		res, err = b.Bring(bead)
+		res, err = b.Bring(bead, waits...)
 	}
 	var refused *branch.Refusal
 	var reviewRefused *review.Refusal
