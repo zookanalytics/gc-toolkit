@@ -71,6 +71,9 @@ A question is an open human gate, which the board shows as a Question. It
 offers Accept when all of these hold:
 
 - the gate carries its asker's recommendation record, `gc.recommendation`;
+- no other open human gate blocks the bead it holds, since that bead's next
+  step waits for every gate that blocks it, and a sling reads no `blocks`
+  edge;
 - the gate is assigned to nobody, since an assigned gate asks for an action
   only that person performs (the waits skill);
 - no open conversation replies to the gate or tracks the bead it holds. A
@@ -183,10 +186,16 @@ exception is the dispatch hold after a `sling` has run, which Accept lifts
 whoever set it, since a sling is a placement. On another answer, Accept lifts
 its holds and lets the locks go, having written nothing else, so the work goes
 as that answer leaves it. On its own answer to any act but `proceed`, it
-removes any arm before it lets the locks go. Then it runs the rest of the act,
-which lifts its holds last: the dispatch hold once no arm is left to send the
-bead, and the merge hold once the PR's disposition is stamped. `proceed` takes
-no lock and leaves the arm, which is how the work goes on.
+first reads the bead's human gates again, as today's Accept does before its
+sling. When a gate filed since its live read blocks the bead, the act would
+start or stop the work ahead of that question, so Accept reopens its own gate
+from its answer, lifts its holds and lets the locks go, having run nothing,
+and both questions are on your board. Otherwise it removes any arm before it
+lets the locks go. Then it runs the rest of the act, which lifts its holds
+last: the dispatch hold once no arm is left to send the bead, and the merge
+hold once the PR's disposition is stamped. `proceed` takes no lock and leaves
+the arm, which is how the work goes on, and a gate filed since holds the bead
+by its own `blocks` edge.
 
 | `act` | What a yes does | The rest of the act |
 |---|---|---|
@@ -307,6 +316,10 @@ makes it safe:
   the accepted record's `rev` and its act, with any var a sitting's ruling
   settled, and whether Accept put the dispatch hold on the bead;
 - the read that lets the first answer stand;
+- its refusal while another human gate blocks the bead, which it makes before
+  its answer and again before it runs the act, a run that finishes an earlier
+  acceptance included, and the reopen of its own gate when the second read
+  finds a gate filed since;
 - the reopen when a sling pours nothing, and the finishing of an acceptance an
   earlier run left.
 
@@ -444,7 +457,7 @@ with a Debt entry that the last unit to land removes.
 
 | Unit | What it builds | Waits on |
 |---|---|---|
-| 1 | The gate domain: the `gc.recommendation` record; `gctk gate recommend` with `proceed` and `sling`; `gctk gate accept`, moved from `gctk reaction accept`, with the same two acts, the refusal of a `rev` that is not the live one, and the refusal while another conversation is open. For `sling`, Accept takes the bead's dispatch lock through the arm domain's `Arms.Locked` (`services/gctk/arm/lock.go`), puts the dispatch hold on with `hold.Write` (`services/gctk/hold/hold.go`), holds the lock across its answer, and removes the arm under it by clearing the arm's record in its own write (`record.Clear`), as a hold for placement does in that file. `proceed` takes no hold and no lock, and leaves the arm. The first reaction's recommend exit records on its gate, and a recommendation whose gate is still open when the unit lands moves onto that gate (section 6). `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, and the sign-off's `--accept` calls the gate verb. | nothing |
+| 1 | The gate domain: the `gc.recommendation` record; `gctk gate recommend` with `proceed` and `sling`; `gctk gate accept`, moved from `gctk reaction accept`, with the same two acts, the refusal of a `rev` that is not the live one, the refusal while another human gate blocks the bead and the reopen when one was filed since its read, which today's tests pin, and the refusal while another conversation is open. For `sling`, Accept takes the bead's dispatch lock through the arm domain's `Arms.Locked` (`services/gctk/arm/lock.go`), puts the dispatch hold on with `hold.Write` (`services/gctk/hold/hold.go`), holds the lock across its answer, and removes the arm under it by clearing the arm's record in its own write (`record.Clear`), as a hold for placement does in that file. `proceed` takes no hold and no lock, and leaves the arm. The first reaction's recommend exit records on its gate, and a recommendation whose gate is still open when the unit lands moves onto that gate (section 6). `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, and the sign-off's `--accept` calls the gate verb. | nothing |
 | 2 | `stand-down` and `retire` in both verbs, in section 3's order and with their writers' checks. For `retire`, the pr domain, which declares `merge_hold`, gains the write that sets Accept's merge hold on a bead that carries none, and lifts only a merge hold that names Accept's token. | unit 1 |
 | 3 | The board's Accept: the course on a row that qualifies, the button, `POST /helm/accept`, the panel's answer, and the Question row of docs/bead-standing.md. | unit 1 |
 | 4 | The askers: the validating closer's step 2b records its course; the waits skill says how any asker records one, which a decliner and a wait on outside work follow; the polecat doctrine's paragraph on declining points there. | units 1 and 2 |
