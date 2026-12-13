@@ -27,4 +27,4 @@ scope = "city"
 [order.env]
 # The pack's converse templates, the agents under agents/converse-*, and the
 # witness, which runs only for its mail.
-GCTK_MAIL_NOTIFY_AGENTS = "converse-claude-fable converse-claude-opus converse-codex converse-codex-astra converse-codex-sol converse-fable converse-opus witness"
+GCTK_MAIL_NOTIFY_AGENTS = "converse-claude-fable converse-claude-opus converse-codex-astra converse-codex-sol witness"
