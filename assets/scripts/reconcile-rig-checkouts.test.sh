@@ -30,16 +30,16 @@
 # empty FETCH_HEAD, which doctor/check-pour-text-current reports, while a pass
 # whose fetch works leaves FETCH_HEAD listing what it fetched; (l) a
 # fast-forward the city's config does not load with is held, its bead carrying
-# gc's error lines and the incoming commits, whether the city imports the
-# checkout's pack or only another pack does; the pass that files the bead
-# routes it to the mechanik with a nudge and asks no person, a later pass that
-# finds the hold standing puts it to a person, as does a pass whose route does
-# not land, and a nudge that does not land leaves the question to the next
-# pass; the fast-forward goes once the config loads, and closes the bead whether
-# or not a person was asked, while a config that fails with both trees holds
-# nothing, a checkout no pack comes from fast-forwards on one check, and one
-# already at its remote runs no check; (m) no escalation tells a person to run
-# git reset --hard or --keep.
+# gc's error lines, the incoming commits and what the mechanik is to do, whether
+# the city imports the checkout's pack or only another pack does; the pass that
+# files the bead routes it to the mechanik with a nudge and asks no person, a
+# later pass that finds the hold standing puts it to a person, as does a pass
+# whose route does not land, and a nudge that does not land leaves the question
+# to the next pass; the fast-forward goes once the config loads, and closes the
+# bead whether or not a person was asked, while a config that fails with both
+# trees holds nothing, a checkout no pack comes from fast-forwards on one check,
+# and one already at its remote runs no check; (m) no escalation tells a person
+# to run git reset --hard or --keep.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -522,6 +522,17 @@ eq "$(esc_count pk)" "0" "…and puts it to no person on that pass"
 body_has pk 'agent "keeper" not found in pack' && ok "the held rig's bead carries what gc said" || bad "the held rig's bead carries what gc said"
 body_has pk 'a warning the check leaves out' && bad "the held rig's bead leaves out gc's warnings" || ok "the held rig's bead leaves out gc's warnings"
 body_has pk 'p2: drop keeper' && ok "the held rig's bead names the incoming commit" || bad "the held rig's bead names the incoming commit"
+body_has pk '^## For the mechanik$' && body_has pk "^- Take out, or rename, each entry of the town's city\.toml that the error above$" \
+  && ok "the held rig's bead tells the mechanik to take out or rename the entries gc names" \
+  || bad "the held rig's bead tells the mechanik to take out or rename the entries gc names (got '$(body_for pk)')"
+body_has pk '^- Leave this bead open\. The reconcile pass closes it once the incoming tree is$' \
+  && ok "…to leave the bead open for the pass to close" || bad "…to leave the bead open for the pass to close"
+body_has pk '^- A question to a person can appear on this bead while you hold it\. A later$' \
+  && ok "…that a question filed while it holds the bead does not stop its edit" \
+  || bad "…that a question filed while it holds the bead does not stop its edit"
+body_has pk '^  like one that should not have landed, write why in a note on this bead and$' \
+  && ok "…and to note why and leave the bead when the edit cannot be worked out" \
+  || bad "…and to note why and leave the bead when the edit cannot be worked out"
 eq "$(calls)" "2" "a held fast-forward validates the incoming tree and the tree at HEAD"
 
 # A later pass that finds the hold standing puts it to a person, on the same
