@@ -20,7 +20,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # The prompt and its render, named whole so that a change to either runs this
 # suite (tools/run-tests.sh).
 PROMPT="$ROOT/agents/mayor/prompt.template.md"
-RENDER="$ROOT/generated/seed-audit/agents/mayor.md"
+RENDER="$ROOT/generated/seed-audit/agents/mayor.render.md"
 
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
