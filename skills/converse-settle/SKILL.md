@@ -30,16 +30,18 @@ when the stay would come back after the merge:
 
 ## Record
 
-Record what the operator decided in the subject's notes, as a decision (the
-`records` skill): their words quoted, the conversation they said them in, and
-what the decision changes. Put `--notify` before `"$SUBJECT"` when the decision
-changes what the work on the subject should do:
+Record what the operator decided in the subject's notes, as a decision: what
+was decided, why, the question or recommendation it answered, the conversation
+it was made in, and what it changes. When they accepted a recommendation, what
+was decided is the recommendation as it was put to them. The `records` skill
+says when their exact words belong in the note. Put `--notify` before
+`"$SUBJECT"` when the decision changes what the work on the subject should do:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <their words, quoted>. <what it changes>."
+"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <what was decided>. <why>. It answered <the question or the recommendation>. <what it changes>."
 ```
 
 The sitting's account of its work, such as what it found, measured or
