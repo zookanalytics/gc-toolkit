@@ -159,12 +159,17 @@ no warrant.
 - **Verified.** 2026-12-12, at `gastownhall/gascity` main 77bf378d155a, with
   #5188 and #6442 open, and `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
-  parked and held work and ends a run by cancelling it. `workspace-setup`: its
-  cut of the tree retires once the build a city runs carries
-  `gc hook --claim --worktree` and the formula moves onto the tree the claim
-  cuts. Its sibling wait retires once Gas City binds a piece of work to one
-  worktree and settles which run owns its branch (gastownhall/gascity#5188, with
-  the per-bead worktrees #6442 proposes).
+  parked and held work and ends a run by cancelling it. `workspace-setup` retires
+  in two parts:
+  - Its cut of the tree retires once the build a city runs carries
+    `gc hook --claim --worktree`. The formula then moves onto the tree the claim
+    cuts.
+  - Its sibling wait retires once both of these hold:
+    - Gas City binds a piece of work to one worktree (gastownhall/gascity#5188,
+      and the per-bead worktrees #6442 proposes).
+    - Gas City settles which run owns the work's branch
+      (gastownhall/gascity#5188).
+
   `preflight-tests` and `self-review`: Gas City ships a record of a check per
   commit. `submit-and-exit`: the merge and work nouns it holds retire.
 
