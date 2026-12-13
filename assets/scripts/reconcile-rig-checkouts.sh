@@ -79,10 +79,6 @@ HUMAN_GATE_SH="${GC_RECONCILE_HUMAN_GATE_TOOL:-$SELF_DIR/human-gate.sh}"
 
 # The store the per-rig subject bead lives in. Its gate lands beside it.
 RECONCILE_RIG="${RECONCILE_BEAD_RIG:-gc-toolkit}"
-# The agent a held fast-forward's bead goes to first. A city that imports the
-# pack under another name defines no agent by this name, so gc sling refuses
-# the route, and the pass asks a person on the pass that files the bead.
-MECHANIK=gc-toolkit.mechanik
 # A blocked rig stays blocked from one pass to the next, and each pass detects
 # it again on the same subject bead, so the gate's call declares a quiet window:
 # a person's moot or benign answer stands for a day. A rig that blocks again
@@ -112,15 +108,18 @@ bead_field() {
 
 # Route a held fast-forward's bead to the mechanik as Gas City's own route to
 # it, a sling that pours nothing and files no convoy, which the mechanik's hook
-# offers (docs/authority-map.md, "Route work"). A route gives a running agent no
-# turn, so the mechanik is nudged too. It fails only when the route does not
-# land. A nudge that does not land is reported, and the next pass puts the hold
-# to a person if it still stands.
+# offers (docs/authority-map.md, "Route work"). Gas City names the mechanik
+# after the key the city imports the pack under, so its name comes from the
+# city's roster (resolve-route.sh). A route gives a running agent no turn, so
+# the mechanik is nudged too. It fails when the roster names no one mechanik or
+# the route does not land. A nudge that does not land is reported, and the next
+# pass puts the hold to a person if it still stands.
 route_to_mechanik() {
-    local bead="$1" name="$2"
-    gc sling "$MECHANIK" "$bead" --no-formula --no-convoy >/dev/null 2>&1 </dev/null || return 1
-    gc session nudge "$MECHANIK" "$bead is routed to you: rigs/$name is held off its remote, because the city's config does not load with the tree the remote brings. The bead says what gc said and what to edit in the town's city.toml." >/dev/null 2>&1 </dev/null \
-        || warn "rigs/$name's held fast-forward is routed to $MECHANIK as $bead, but the nudge did not land, so the next pass puts it to a person if it still stands"
+    local bead="$1" name="$2" mechanik
+    mechanik=$("$SELF_DIR/resolve-route.sh" mechanik 2>/dev/null </dev/null) || return 1
+    gc sling "$mechanik" "$bead" --no-formula --no-convoy >/dev/null 2>&1 </dev/null || return 1
+    gc session nudge "$mechanik" "$bead is routed to you: rigs/$name is held off its remote, because the city's config does not load with the tree the remote brings. The bead says what gc said and what to edit in the town's city.toml." >/dev/null 2>&1 </dev/null \
+        || warn "rigs/$name's held fast-forward is routed to $mechanik as $bead, but the nudge did not land, so the next pass puts it to a person if it still stands"
     return 0
 }
 
@@ -319,7 +318,7 @@ while IFS=$'\t' read -r name path; do
 
     if [ "$stall" = config ] && [ -n "$filed" ]; then
         route_to_mechanik "$bead" "$name" && continue
-        warn "could not route rigs/$name's held fast-forward to $MECHANIK, so it is put to a person on this pass"
+        warn "could not route rigs/$name's held fast-forward to the mechanik, so it is put to a person on this pass"
     fi
 
     # Make someone hear about it. A failure here is reported, never swallowed —
@@ -333,9 +332,10 @@ while IFS=$'\t' read -r name path; do
             # stall carries no route.
             sent=""
             if [ -n "$filed" ]; then
-                sent="It could not be routed to $MECHANIK, whose edit this is, so it comes to you on the pass that found it."$'\n'
-            elif [ "$(bead_field "$bead" '.metadata["gc.routed_to"]')" = "$MECHANIK" ]; then
-                sent="It was routed to $MECHANIK, whose edit this is, on the pass that first found it, and it still stands."$'\n'
+                sent="It could not be routed to the mechanik, whose edit this is, so it comes to you on the pass that found it."$'\n'
+            else
+                routed=$(bead_field "$bead" '.metadata["gc.routed_to"]')
+                [ -z "$routed" ] || sent="It was routed to $routed, and the hold still stands at this later pass."$'\n'
             fi
             msg=$(printf 'rigs/%s is held off %s: the config of the city does not load with the tree it brings, so its pack change is not live.\n%sgc config show --validate said: %s\nPath: %s\nSubject bead %s carries what gc said in full and the incoming commits, and clears when rigs/%s next fast-forwards cleanly.\nMake the config load with the incoming tree: take each city.toml entry that names an agent the incoming commits delete or rename out of the town repo, or revert the pack change.' \
                 "$name" "$remote" "$sent" "$(printf '%s\n' "$held" | head -1)" "$path" "$bead" "$name") ;;

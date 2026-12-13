@@ -32,16 +32,17 @@
 # fast-forward the city's config does not load with is held, its bead carrying
 # gc's error lines, the incoming commits and what the mechanik is to do, whether
 # the city imports the checkout's pack or only another pack does; the pass that
-# files the bead routes it to the mechanik with a nudge and asks no person, a
-# later pass that finds the hold standing puts it to a person, saying the
-# mechanik was sent it, a pass whose route does not land puts it to a person at
-# once, saying so, a bead an earlier pass filed for another stall is put to a
-# person with no route, and a nudge that does not land leaves the question to
-# the next pass; the fast-forward goes once the config loads, and closes the
-# bead whether or not a person was asked and while the mechanik holds it, while
-# a config that fails with both trees holds nothing, a checkout no pack comes
-# from fast-forwards on one check, and one already at its remote runs no check;
-# (m) no escalation tells a person to run git reset --hard or --keep.
+# files the bead routes it to the mechanik, by the name the city's roster gives
+# it, with a nudge and asks no person, a later pass that finds the hold standing
+# puts it to a person, saying where the bead was routed, a pass whose route does
+# not land, or whose roster names no mechanik, puts it to a person at once,
+# saying so, a bead an earlier pass filed for another stall is put to a person
+# with no route, and a nudge that does not land leaves the question to the next
+# pass; the fast-forward goes once the config loads, and closes the bead whether
+# or not a person was asked and while the mechanik holds it, while a config that
+# fails with both trees holds nothing, a checkout no pack comes from
+# fast-forwards on one check, and one already at its remote runs no check; (m)
+# no escalation tells a person to run git reset --hard or --keep.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -208,6 +209,16 @@ case "$1" in
       i=$((i + 1))
     done
     echo "Config valid." ;;
+  agent)
+    # agent list --json: the roster, in the shape gc 1.4.3 prints, with the
+    # city-scoped mechanik under the key the city imports the pack as
+    # (FAKE_BINDING), or no mechanik under FAKE_ROSTER=nomechanik.
+    b="${FAKE_BINDING:-gc-toolkit}"
+    if [ "${FAKE_ROSTER:-}" = nomechanik ]; then
+      printf '{"schema_version":"1","ok":true,"agents":[{"name":"polecat","qualified_name":"app/%s.polecat","dir":"app","scope":"rig"}]}\n' "$b"
+    else
+      printf '{"schema_version":"1","ok":true,"agents":[{"name":"mechanik","qualified_name":"%s.mechanik","scope":"city"},{"name":"polecat","qualified_name":"app/%s.polecat","dir":"app","scope":"rig"}]}\n' "$b" "$b"
+    fi ;;
   sling)
     # Record each route as `<args>`. It fails under FAKE_SLING_FAIL, as gc sling
     # does for a target the city defines no agent for.
@@ -566,7 +577,7 @@ eq "$(esc_subject pk)" "$PK_BEAD" "…on the bead the first pass filed and route
 eq "$(open_count pk)" "1" "…and files no second bead"
 eq "$(wc -l < "$TMP/slings" | tr -d ' ')" "1" "…and routes the bead no second time"
 grep -q 'agent "keeper" not found in pack' <<< "$(msg_for pk)" && ok "the held rig's gate says what gc said" || bad "the held rig's gate says what gc said"
-grep -qx "It was routed to gc-toolkit.mechanik, whose edit this is, on the pass that first found it, and it still stands." <<< "$(msg_for pk)" \
+grep -qx "It was routed to gc-toolkit.mechanik, and the hold still stands at this later pass." <<< "$(msg_for pk)" \
   && ok "…and that the mechanik was sent the hold and it still stands" \
   || bad "…and that the mechanik was sent the hold and it still stands (got '$(msg_for pk)')"
 
@@ -611,7 +622,7 @@ eq "$(esc_subject pw)" "$(bead_for pw)" "…on that bead"
 eq "$(wc -l < "$TMP/nudges" | tr -d ' ')" "0" "…and nudges no one"
 grep -q "could not route rigs/pw's held fast-forward" "$TMP/pw.err" \
   && ok "…and says the route did not land" || bad "…and says the route did not land (got '$(cat "$TMP/pw.err")')"
-grep -qx "It could not be routed to gc-toolkit.mechanik, whose edit this is, so it comes to you on the pass that found it." <<< "$(msg_for pw)" \
+grep -qx "It could not be routed to the mechanik, whose edit this is, so it comes to you on the pass that found it." <<< "$(msg_for pw)" \
   && ok "…and its question says the route did not land" || bad "…and its question says the route did not land (got '$(msg_for pw)')"
 
 # A bead an earlier pass filed for another stall is not routed when its rig is
@@ -631,7 +642,25 @@ bash "$SCRIPT" >/dev/null
 eq "$(bead_for py)" "$PY_BEAD" "a rig held for the config keeps the bead an earlier pass filed for another stall"
 grep -q 'is held off origin/main' <<< "$(msg_for py)" && ok "…and is put to a person as held" || bad "…and is put to a person as held (got '$(msg_for py)')"
 eq "$(route_for "$PY_BEAD")" "" "…with no route, since its pass did not file the bead"
-grep -q 'routed to gc-toolkit.mechanik' <<< "$(msg_for py)" && bad "…and its question claims no route" || ok "…and its question claims no route"
+grep -q 'It was routed to' <<< "$(msg_for py)" && bad "…and its question claims no route" || ok "…and its question claims no route"
+
+# The mechanik's name comes from the city's roster, under the key the city
+# imports the pack as, and a roster that names no mechanik puts the hold to a
+# person on the pass that files its bead.
+pack_rig pb
+config_names rigs/pb keeper
+city_rigs pb
+: > "$TMP/slings"
+FAKE_BINDING=kit bash "$SCRIPT" >/dev/null 2>&1
+eq "$(route_for "$(bead_for pb)")" "kit.mechanik $(bead_for pb) --no-formula --no-convoy" \
+  "a held fast-forward is routed to the mechanik under the key the city imports the pack as"
+pack_rig pr
+config_names rigs/pr keeper
+city_rigs pr
+: > "$TMP/escalations"; : > "$TMP/slings"
+FAKE_ROSTER=nomechanik bash "$SCRIPT" >/dev/null 2>&1
+eq "$(wc -l < "$TMP/slings" | tr -d ' ')" "0" "a held fast-forward is routed nowhere when the roster names no mechanik"
+eq "$(esc_count pr)" "1" "…and is put to a person on the pass that files its bead"
 
 # A nudge that does not land leaves the question to the next pass.
 pack_rig px
