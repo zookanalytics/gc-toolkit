@@ -320,6 +320,28 @@ func TestHereMergesTheTargetTheCallerNames(t *testing.T) {
 	}
 }
 
+// A bead whose PR is on the record is brought current with the PR's target,
+// the one its review run is held to, whatever target the bead records, and a
+// rework child's branch with its anchor's PR target, in a detached checkout as
+// a review run's worktree is.
+func TestHereMergesTheTargetOfThePROnTheRecord(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-pr", "main", "b.txt", "two\n")
+	w.commit("main", "main", "d.txt", "four\n")
+	base := w.commit("integration/base", "main", "c.txt", "three\n")
+	w.store.Put(fake.Bead{ID: "tk-pr", Status: "blocked", IssueType: "task", Metadata: map[string]string{
+		"branch": "polecat/tk-pr", "target": "main", "merge_result": "pull_request_pending", "merged_target": "integration/base"}})
+	w.work("tk-child", "polecat/tk-pr", map[string]string{"anchor_bead": "tk-pr", "target": "polecat/tk-pr"})
+	for _, bead := range []string{"tk-pr", "tk-child"} {
+		w.checkout("polecat/tk-pr")
+		git(t, w.clone, "checkout", "-q", "--detach")
+		res, err := w.branches().Here(bead, "")
+		if err != nil || res.Outcome != branch.Merged || res.Target != "integration/base" || res.Tip != base {
+			t.Fatalf("Here(%s) = %+v, %v, want a merge of integration/base at %s", bead, res, err, base)
+		}
+	}
+}
+
 // A checkout on another branch than the bead's, and a bead with no branch, are
 // refused, with nothing merged.
 func TestHereRefusesACheckoutOfAnotherBranchAndABeadWithNone(t *testing.T) {

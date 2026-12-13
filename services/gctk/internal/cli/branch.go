@@ -25,10 +25,11 @@ with its upstream (branch bring-current).`,
 		newBranchBringCurrentCmd(stdout, stderr))
 }
 
-const branchBringCurrentLong = `Brings the branch of a bead current with its upstream, the target the bead
-records, else the rig's default branch: it merges the upstream in, a
-fast-forward when the branch holds nothing the upstream lacks, and never a
-rebase. A merge that conflicts goes to an agent, never to a person. Run it in a
+const branchBringCurrentLong = `Brings the branch of a bead current with its upstream: it merges the upstream
+in, a fast-forward when the branch holds nothing the upstream lacks, and never
+a rebase. The upstream is the target of the PR the bead owns when the PR is on
+the record, the anchor's PR for a rework child, else the target the bead
+records, else the rig's default branch. A merge that conflicts goes to an agent, never to a person. Run it in a
 checkout of the rig, such as your worktree or your home.
 
 With --here it merges into the checkout it runs in, for a caller that works the

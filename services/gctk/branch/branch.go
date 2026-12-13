@@ -132,9 +132,18 @@ func text(v ledger.View[string], r *ledger.Record) string {
 	return strings.TrimSpace(s)
 }
 
-// target is the branch r's branch is brought current with: the target r
-// records, else the default branch origin's HEAD names in the clone.
+// target is the branch r's branch is brought current with: the target of r's
+// PR when r owns one on the record, which the PR's review run is held to, else
+// the target r records, else the default branch origin's HEAD names in the
+// clone.
 func (b *Branches) target(r *ledger.Record) (string, error) {
+	rec, err := record.Read(r)
+	if err != nil {
+		return "", err
+	}
+	if record.OnRecord(rec.Result) && rec.Target != "" {
+		return rec.Target, nil
+	}
 	if t := text(record.Target, r); t != "" {
 		return t, nil
 	}
@@ -160,8 +169,9 @@ func names(bead, branch, target string) error {
 
 // Here brings the branch of bead current in the checkout the call runs in, for
 // a caller that works the branch there. It merges origin/<target> into HEAD,
-// where target is the one the caller names, else the one bead records, else
-// the default branch. A HEAD that already holds the target is current, and
+// where target is the one the caller names, else the upstream of the bead that
+// owns the branch's work (target), which is the anchor's for a rework child. A
+// HEAD that already holds the target is current, and
 // nothing is merged. A merge that conflicts stays in git's merge state, for the
 // caller to resolve and commit, and a call made while a merge is in progress
 // reads as that conflict. Nothing is pushed: the caller's own push carries the
@@ -180,7 +190,11 @@ func (b *Branches) Here(bead, target string) (Result, error) {
 		return Result{}, refuse("%s records no branch, so there is nothing to bring current", bead)
 	}
 	if target == "" {
-		if target, err = b.target(r); err != nil {
+		owner, err := b.owner(r)
+		if err != nil {
+			return Result{}, err
+		}
+		if target, err = b.target(owner); err != nil {
 			return Result{}, err
 		}
 	}
@@ -316,19 +330,16 @@ func (b *Branches) hand(r *ledger.Record, waitingOn []string) (Result, error) {
 	if branch == "" {
 		return Result{}, refuse("%s records no branch, so there is nothing to bring current", bead)
 	}
-	owner := r
-	if a, _, _ := anchorKey.Get(r); strings.TrimSpace(a) != "" && strings.TrimSpace(a) != r.ID {
-		var err error
-		if owner, err = b.one(strings.TrimSpace(a)); err != nil {
-			return Result{}, err
-		}
+	owner, err := b.owner(r)
+	if err != nil {
+		return Result{}, err
 	}
 	rec, err := record.Read(owner)
 	if err != nil {
 		return Result{}, err
 	}
 	if record.OnRecord(rec.Result) {
-		return b.ask(owner, branch, rec.Target, waitingOn)
+		return b.ask(owner, branch, waitingOn)
 	}
 	refinery, other, err := b.holder(owner)
 	if err != nil {
@@ -339,6 +350,15 @@ func (b *Branches) hand(r *ledger.Record, waitingOn []string) (Result, error) {
 	}
 	return Result{}, refuse("%s owns no PR on the record and the rig's refinery does not hold it, so %s works %s: "+
 		"it brings the branch current where it works it, with --here", owner.ID, other, branch)
+}
+
+// owner is the bead that owns the work on r's branch: the anchor r names, whose
+// PR a rework child's work finishes, else r itself.
+func (b *Branches) owner(r *ledger.Record) (*ledger.Record, error) {
+	if a, _, _ := anchorKey.Get(r); strings.TrimSpace(a) != "" && strings.TrimSpace(a) != r.ID {
+		return b.one(strings.TrimSpace(a))
+	}
+	return r, nil
 }
 
 // holder reads who works owner's branch while owner owns no PR on the record.
@@ -365,12 +385,10 @@ func (b *Branches) holder(owner *ledger.Record) (refinery, other string, err err
 // landing order's conflict act files, and waits on exactly waitingOn, is found.
 // A new ask names the target's tip it was asked at, so a later call, once the
 // target has moved, files an ask of its own, and the beads it waits on.
-func (b *Branches) ask(owner *ledger.Record, branch, target string, waitingOn []string) (Result, error) {
-	if target == "" {
-		var err error
-		if target, err = b.target(owner); err != nil {
-			return Result{}, err
-		}
+func (b *Branches) ask(owner *ledger.Record, branch string, waitingOn []string) (Result, error) {
+	target, err := b.target(owner)
+	if err != nil {
+		return Result{}, err
 	}
 	if err := names(owner.ID, branch, target); err != nil {
 		return Result{}, err

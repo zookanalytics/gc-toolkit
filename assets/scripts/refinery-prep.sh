@@ -21,10 +21,11 @@
 # It then adds the tree for the bead (refinery-lib.sh) detached at the commit
 # it read on the branch, and records that commit in the tree's
 # refs/worktree/refinery/<branch>, the commit every later push onto the branch
-# leases on. In the tree it brings the branch current with `gctk branch
-# bring-current --here`, the one command that brings any branch current, which
-# leaves a branch that already holds its target as the prepared head, with its
-# merges kept, and otherwise merges the target in. The refinery resolves no
+# leases on. In the tree it brings the branch current with the target it read,
+# through `gctk branch bring-current --here --target`, the one command that
+# brings any branch current, which leaves a branch that already holds its
+# target as the prepared head, with its merges kept, and otherwise merges the
+# target in. The refinery resolves no
 # conflict, so a merge that conflicts is aborted and sent back to the pool
 # through refinery-requeue.sh with the reason "Conflicts with <target> at
 # <commit>", and the tree is removed. A branch is never rebased.
@@ -123,7 +124,7 @@ fi
 git -C "$TREE" update-ref "$REFINERY_READ_NS/$BRANCH" "$READ" || stop "the commit read on $BRANCH was not recorded in $TREE"
 
 BRC=0
-OUT=$(cd "$TREE" && "$GCTK" branch bring-current "$BEAD" --here 2>&1) || BRC=$?
+OUT=$(cd "$TREE" && "$GCTK" branch bring-current "$BEAD" --here --target "$TARGET" 2>&1) || BRC=$?
 case "$BRC" in
   0) echo "$PROG: prepared $BEAD: $(printf '%s' "$OUT" | tr -s '[:space:]' ' ')"
      exit 0 ;;
