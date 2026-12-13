@@ -139,13 +139,12 @@ payload holds:
            the bound did not read, and why, when one did not
 
 With --act, which the refinery-queue-report order passes when the look's event
-fires, it reads the same way, records no event, and files a human gate keyed
-witness-refinery-queue on each stuck handoff, through the pack's human-gate.sh
-in the directory GCTK_SCRIPTS_DIR names. An open gate holds the handoff, so
-the look passes over it until a person answers the gate, and the writer files
-no second gate while one is open, nor for a day after a person answers one
-moot: or benign:. A handoff it files no gate on for that day is not counted as
-filed, and its line says why.
+fires, it reads the same way, records no event, and files the patrol finding
+stuck-handoffs.<refinery> for each refinery whose queue holds a stuck handoff,
+in the refinery's rig, through the pack's patrol-finding.sh in the directory
+GCTK_SCRIPTS_DIR names. The finding names each of those handoffs and holds
+none of them. While a finding is open under the key, the writer files no
+second one, and a later run counts one more occurrence on it.
 
 ` + lookHelpEnd + "\n\n" + actHelpEnd
 
@@ -165,12 +164,11 @@ func newRefineryStuckCmd(stdout, stderr io.Writer) *cobra.Command {
 				if sig := release(); sig != 0 {
 					return exit(128 + int(sig))
 				}
-				outputs := make([]string, 0, len(acted.Gated)+len(acted.Quiet))
-				for _, g := range acted.Gated {
-					outputs = append(outputs, g.Output)
+				outputs := make([]string, len(acted.Filed))
+				for i, f := range acted.Filed {
+					outputs[i] = f.Output
 				}
-				outputs = append(outputs, acted.Quiet...)
-				return reportAct("refinery stuck", acted, len(acted.Gated), outputs, acted.Failures, stdout, stderr)
+				return reportAct("refinery stuck", acted, len(acted.Filed), outputs, acted.Failures, stdout, stderr)
 			}
 			out := q.Run(ctx)
 			if sig := release(); sig != 0 {
@@ -182,6 +180,6 @@ func newRefineryStuckCmd(stdout, stderr io.Writer) *cobra.Command {
 			return reportLook("refinery stuck", out.Record, out.Record.Summary(), len(out.Record.Stuck) > 0, out.Recorded, out.Failures, stdout, stderr)
 		},
 	}
-	cmd.Flags().BoolVar(&act, "act", false, "file a human gate on each stuck handoff, and record no event")
+	cmd.Flags().BoolVar(&act, "act", false, "file the stuck-handoffs finding for each refinery with a stuck handoff, and record no event")
 	return cmd
 }

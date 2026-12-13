@@ -385,52 +385,30 @@ func TestSessionProgressActFilesAndRecordsNoEvent(t *testing.T) {
 	}
 }
 
-// With --act, stuck reads the same queues, files a gate on the stuck handoff
-// through the pack's human-gate.sh, and records no event.
-func TestRefineryStuckActGatesAndRecordsNoEvent(t *testing.T) {
+// With --act, stuck reads the same queues, files one finding for the
+// refinery through the pack's patrol-finding.sh, and records no event.
+func TestRefineryStuckActFilesAndRecordsNoEvent(t *testing.T) {
 	calls := lookStub(t, lookCity{
 		hq:  "[]",
 		rig: `[{"id":"tk-1","title":"t","status":"open","issue_type":"task","assignee":"tools/gc-toolkit.refinery","updated_at":"` + agoStamp(6*time.Hour) + `","metadata":{"branch":"polecat/tk-1"}}]`,
 	})
-	gated := scriptStub(t, "human-gate.sh", "human-gate: filed gate tk-g1 on tk-1 [witness-refinery-queue]", "tk-g1")
+	filed := scriptStub(t, "patrol-finding.sh")
 	var out, errb bytes.Buffer
 	if code := Run([]string{"refinery", "stuck", "--act"}, "", &out, &errb); code != 0 {
 		t.Fatalf("exit %d, stderr %q", code, errb.String())
 	}
 	var acted refinery.Acted
-	if err := json.Unmarshal(out.Bytes(), &acted); err != nil || len(acted.Gated) != 1 || acted.Gated[0].Bead != "tk-1" {
+	if err := json.Unmarshal(out.Bytes(), &acted); err != nil || len(acted.Filed) != 1 || acted.Filed[0].Key != "stuck-handoffs.tools.gc-toolkit.refinery" ||
+		strings.Join(acted.Filed[0].Beads, ",") != "tk-1" {
 		t.Fatalf("stdout %q: %v", out.String(), err)
 	}
 	if strings.Contains(calls(), "event emit") {
 		t.Errorf("the act recorded an event:\n%s", calls())
 	}
-	if got := gated(); !strings.HasPrefix(got, "--subject\ntk-1\n--key\nwitness-refinery-queue\n") {
-		t.Errorf("human-gate.sh got:\n%s", got)
+	if got := filed(); !strings.HasPrefix(got, "--rig\ntools\n--scope\nwitness-findings\n--key\nstuck-handoffs.tools.gc-toolkit.refinery\n--title\n") {
+		t.Errorf("patrol-finding.sh got:\n%s", got)
 	}
-	if !strings.HasSuffix(errb.String(), "gctk refinery stuck --act: 1 filed\n") {
-		t.Errorf("stderr %q", errb.String())
-	}
-}
-
-// A stuck handoff human-gate.sh files no gate on, because a person answered
-// its gate moot: or benign: inside the quiet window, is not counted as filed,
-// and the writer's line says why.
-func TestRefineryStuckActCountsNoGateTheQuietWindowHoldsBack(t *testing.T) {
-	lookStub(t, lookCity{
-		hq:  "[]",
-		rig: `[{"id":"tk-1","title":"t","status":"open","issue_type":"task","assignee":"tools/gc-toolkit.refinery","updated_at":"` + agoStamp(6*time.Hour) + `","metadata":{"branch":"polecat/tk-1"}}]`,
-	})
-	held := "human-gate: tk-1 [witness-refinery-queue] was answered 18000s ago on gate tk-g0 (moot: drained by hand) — not filing another inside the declared 86400s quiet window. A situation that has CHANGED takes a new --key."
-	scriptStub(t, "human-gate.sh", held)
-	var out, errb bytes.Buffer
-	if code := Run([]string{"refinery", "stuck", "--act"}, "", &out, &errb); code != 0 {
-		t.Fatalf("exit %d, stderr %q", code, errb.String())
-	}
-	var acted refinery.Acted
-	if err := json.Unmarshal(out.Bytes(), &acted); err != nil || len(acted.Gated) != 0 {
-		t.Fatalf("stdout %q: %v", out.String(), err)
-	}
-	if !strings.Contains(errb.String(), held+"\n") || !strings.HasSuffix(errb.String(), "gctk refinery stuck --act: 0 filed\n") {
+	if !strings.Contains(errb.String(), "patrol-finding: filed\n") || !strings.HasSuffix(errb.String(), "gctk refinery stuck --act: 1 filed\n") {
 		t.Errorf("stderr %q", errb.String())
 	}
 }
@@ -486,7 +464,7 @@ func TestAnActStoppedDuringItsWriterEndsIt(t *testing.T) {
 			hq:       `[{"id":"hq-1","title":"s","status":"open","issue_type":"session","metadata":{"pool_managed":"true","last_woke_at":"` + agoStamp(5*time.Hour) + `"}}]`,
 			rig:      `[{"id":"tk-1","title":"t","status":"in_progress","issue_type":"task","assignee":"hq-1","metadata":{"gc.session_id":"hq-1"}}]`,
 		}},
-		{[]string{"refinery", "stuck", "--act"}, "human-gate.sh", lookCity{
+		{[]string{"refinery", "stuck", "--act"}, "patrol-finding.sh", lookCity{
 			hq:  "[]",
 			rig: `[{"id":"tk-1","title":"t","status":"open","issue_type":"task","assignee":"tools/gc-toolkit.refinery","updated_at":"` + agoStamp(6*time.Hour) + `","metadata":{"branch":"polecat/tk-1"}}]`,
 		}},
