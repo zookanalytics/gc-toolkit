@@ -547,7 +547,13 @@ BODY="## Rule
 <the rubric's stated judgment — the D3 reviewer must be able to judge from the PR alone>
 
 ## For the builder
-This bead is the distiller's draft, and the final words are yours. Fix what you find wrong in its words, such as a path, command or key that fails for its reader, a clash with text on main, a request to cite or record that names no place, or wording that catches the wrong cases, and list each change and why in the PR summary. When its premise or evidence is false, or a fix would change whom it binds or what it asks, build nothing: decline the work for the operator, as your prompt's Blocked work and human gates says."
+This is the distiller's draft; the final words are yours. Fix each fault you find in its words, such as a path, command or key that fails for its reader, a clash with text on main, a request to cite or record that names no place, or wording that catches wrong cases. List each change and why in the PR summary.
+
+Build nothing and decline for the operator's ruling, as your prompt's Blocked work and human gates says, in any of these cases:
+- its premise is false;
+- its evidence is false;
+- a fix would change whom it binds;
+- a fix would change what it asks."
 
 # >>> distiller-file-for-placement
 # The hold rides the create, so the bead is never in the store without it.
