@@ -101,8 +101,8 @@ skill), or leave it for the operator to place.
   `key --lint <linter>` keys a lint finding. When a bead already tracks the
   key, `file` files and sends nothing and prints that bead's id: add what you
   saw to it with `gc bd comment <that id> "<what you saw, and where>"`. For a
-  lint failure, name each file it flags. A warning that the sling failed names
-  the sling that sends the tracker: run it.
+  lint failure, name each file it flags by its repo-relative path. A warning
+  that the sling failed names the sling that sends the tracker: run it.
 
 ### File a Delivery
 

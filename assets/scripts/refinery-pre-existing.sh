@@ -24,7 +24,12 @@
 # none of them names is not shown red on the target, so it is a finding the
 # branch adds, even while that tracker is open: nothing is marked and nothing
 # lands, and the refinery sends the work back as a failure its branch caused.
-# A tracker this call files names the flagged file in its description.
+# A tracker this call files names the flagged file in its description. A
+# sighting names a file by its whole repo-relative path, alone, after ./ or
+# after the prepared tree's path, so a longer path that ends in it names
+# another file. A sighting spelled from another checkout's root does not
+# count either. That costs the branch one trip back, and the refusal names the
+# file.
 #
 # A tracker that is the bead itself, or the anchor it lands for, carries the
 # failure the bead was sent to fix. That failure being red on the target too
@@ -96,21 +101,22 @@ sightings() {
   printf '%s' "$comments" | jq -r '.[] | (.text // "")'
 }
 
-# names <text> <file> — 0 when <text> names <file> as a whole path. The
-# character before it is not one a path name holds, or it is a /, so ./<file>
-# and an absolute path ending in <file> count, and so does a longer path that
-# ends in <file>. The character after it cannot continue the path, or it is a
-# period that ends a sentence.
+# names <text> <file> <tree> — 0 when <text> names <file> by its whole
+# repo-relative path. The path characters right before it are none, one or
+# more ./, or <tree> and a /. The character after it cannot continue the path,
+# or it is a period that ends a sentence.
 names() {
-  printf '%s\n' "$1" | F="$2" awk '
-    BEGIN { f = ENVIRON["F"]; n = length(f); found = 0 }
+  printf '%s\n' "$1" | F="$2" TREE="$3" awk '
+    BEGIN { f = ENVIRON["F"]; n = length(f); tree = ENVIRON["TREE"]; found = 0 }
     {
       s = $0; off = 0
       while ((i = index(s, f)) > 0) {
         at = off + i
-        before = at > 1 ? substr($0, at - 1, 1) : ""
+        j = at - 1
+        while (j > 0 && substr($0, j, 1) ~ /[A-Za-z0-9_\/.-]/) j--
+        lead = substr($0, j + 1, at - j - 1)
         after = substr($0, at + n, 1); next_ = substr($0, at + n + 1, 1)
-        if (before !~ /[A-Za-z0-9_.-]/ && (after !~ /[A-Za-z0-9_\/.-]/ || (after == "." && next_ !~ /[A-Za-z0-9_]/))) { found = 1; exit }
+        if ((lead == "" || lead ~ /^(\.\/)+$/ || (tree != "" && lead == tree "/")) && (after !~ /[A-Za-z0-9_\/.-]/ || (after == "." && next_ !~ /[A-Za-z0-9_]/))) { found = 1; exit }
         s = substr(s, i + 1); off = at
       }
     }
@@ -164,7 +170,7 @@ fi
 
 if [ -n "$LINT_FILE" ]; then
   SEEN=$(sightings "$TRACKER") || stop "the sightings of $TRACKER did not read, which is not the same as none naming $LINT_FILE"
-  if ! names "$SEEN" "$LINT_FILE"; then
+  if ! names "$SEEN" "$LINT_FILE" "$PREP_TREE"; then
     echo "$PROG: $KEY is tracked by $TRACKER, and no sighting on it names $LINT_FILE, so nothing shows $TARGET flags that file: the finding is one $BEAD's branch adds. Nothing is marked, and $BEAD does not land: send it back as a failure its branch caused" >&2
     exit 1
   fi

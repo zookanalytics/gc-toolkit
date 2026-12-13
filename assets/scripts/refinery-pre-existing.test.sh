@@ -13,6 +13,8 @@
 #     tracker is open, and a sightings read that does not answer lands
 #     nothing; that holds for a tracker the filing prints because another gate
 #     filed it after the lookup, and a tracker this call files names the file;
+#     a sighting names the file by its whole repo-relative path, so a longer
+#     path that ends in it, or another checkout's absolute path, is none;
 #     a placeholder left for the flagged file is a usage error;
 #   - a rework child's mark goes on the anchor it names;
 #   - a failure whose tracker is the bead itself, or the anchor a rework child
@@ -126,6 +128,20 @@ PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck "<the repo-relative
 eq "$RC" 2 "a placeholder left for the flagged file is a usage error, not a file no sighting names"
 eq "$(logged scripts)$(logged gctk)" "" "…which looks nothing up and marks nothing"
 hasnt "$ERR" "send it back" "…and never says to send the work back"
+fresh
+lint_tracker "Observed on main: packages/demo/assets/scripts/new.sh line 3" "" \
+  "In $HOME_DIR/worktrees/a/assets/scripts/abs.sh line 2:" \
+  "In /elsewhere/wt/assets/scripts/far.sh line 5:"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/new.sh
+eq "$RC" 1 "a longer path that ends in the file names another file, so it is no sighting of it"
+hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
+has "$ERR" "no sighting on it names assets/scripts/new.sh" "…and names the file no sighting names"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/abs.sh
+eq "$RC/$OUT" "0/tk-lint" "a sighting spelled from the prepared tree's path names the file"
+reset_logs
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/far.sh
+eq "$RC" 1 "a sighting spelled from another checkout's root is no sighting of the file"
+hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
 
 echo "# a rework child's mark goes on its anchor"
 fresh
