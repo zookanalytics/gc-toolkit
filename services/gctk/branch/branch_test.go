@@ -490,6 +490,43 @@ func TestWorkClosesARequestNothingWaitsOnAndHandsOneWhosePRIsOnTheRecord(t *test
 	w.closedNoOp(req)
 }
 
+// A request whose bead the refinery no longer holds, because the bead went to
+// a polecat or to nobody after the request was filed, closes with nothing
+// pushed and names who works the branch now.
+func TestWorkClosesARequestWhoseBeadAnotherWorkerHoldsNow(t *testing.T) {
+	for name, tc := range map[string]struct{ status, assignee, names string }{
+		"a polecat holds it": {"in_progress", polecat, polecat},
+		"nobody holds it":    {"open", "", "the run that works tk-l"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			ours := w.commit("polecat/tk-l", "main", "b.txt", "two\n")
+			w.commit("main", "main", "c.txt", "three\n")
+			w.store.Put(fake.Bead{ID: "tk-l", Status: "open", IssueType: "task", Assignee: refinery,
+				Metadata: map[string]string{"branch": "polecat/tk-l", "target": "main"}})
+			asked, err := w.branches().Hand("tk-l")
+			if err != nil || asked.Outcome != branch.Requested {
+				t.Fatalf("Hand = %+v, %v, want a request", asked, err)
+			}
+			owner := w.row("tk-l")
+			owner.Status, owner.Assignee = tc.status, tc.assignee
+			w.store.Put(owner)
+			res, err := w.branches(refinery).Bring(asked.ID)
+			if err != nil || res.Outcome != branch.Closed || w.tip("polecat/tk-l") != ours {
+				t.Fatalf("Bring = %+v, %v, origin's branch at %s, want the request closed with %s left at %s",
+					res, err, w.tip("polecat/tk-l"), "polecat/tk-l", ours)
+			}
+			w.closedNoOp(asked.ID)
+			if note := w.row(asked.ID).Notes; !strings.Contains(note, tc.names) {
+				t.Fatalf("the request's note reads %q, want it to name %q", note, tc.names)
+			}
+			if len(w.rt.Slings()) != 0 {
+				t.Fatalf("slings = %+v, want none", w.rt.Slings())
+			}
+		})
+	}
+}
+
 // A request is the refinery's to work: another session's call refuses it, and
 // changes nothing.
 func TestBringRefusesARequestTheCallerDoesNotHold(t *testing.T) {

@@ -49,6 +49,10 @@ func conflictTitle(target, branch string) string {
 // A request whose bead has closed, records no branch, or whose branch origin
 // no longer carries, closes with nothing to bring current. One whose bead now
 // owns a PR on the record goes to the PR's review run as an ask, and closes.
+// One whose bead the refinery no longer holds, such as a bead sent back to a
+// polecat, closes with nothing pushed, because the worker that holds the bead
+// works its branch and brings it current there. A refusal would leave the
+// request with the refinery, whose next session would take it again.
 func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	if st := item.Status(); st != "open" && st != "in_progress" {
 		return Result{}, refuse("%s is %s, not open or in progress", item.ID, st)
@@ -106,6 +110,12 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 		return out, nil
 	} else if len(others) > 0 {
 		return Result{}, refuse("%s waits on %s, so it is not the refinery's to take yet", item.ID, strings.Join(others, ", "))
+	}
+	if _, other, err := b.holder(owner); err != nil {
+		return Result{}, err
+	} else if other != "" {
+		return b.close(item, out, fmt.Sprintf("the rig's refinery no longer holds %s, so %s works %s and brings it current where it works it",
+			ownerID, other, branch))
 	}
 	carried, err := git.RemoteHas(b.Dir, branch)
 	if err != nil {

@@ -325,19 +325,34 @@ func (b *Branches) hand(r *ledger.Record, waitingOn []string) (Result, error) {
 	if record.OnRecord(rec.Result) {
 		return b.ask(owner, branch, rec.Target, waitingOn)
 	}
-	refinery, err := b.rigAgent("refinery")
+	refinery, other, err := b.holder(owner)
 	if err != nil {
 		return Result{}, err
 	}
-	if owner.Assignee() == refinery {
+	if other == "" {
 		return b.request(owner, branch, refinery, waitingOn)
 	}
-	who := owner.Assignee()
-	if who == "" {
-		who = "the run that works " + owner.ID
-	}
 	return Result{}, refuse("%s owns no PR on the record and the rig's refinery does not hold it, so %s works %s: "+
-		"it brings the branch current where it works it, with --here", owner.ID, who, branch)
+		"it brings the branch current where it works it, with --here", owner.ID, other, branch)
+}
+
+// holder reads who works owner's branch while owner owns no PR on the record.
+// It returns the rig's refinery, and other, which is "" when the refinery holds
+// owner, and otherwise the agent owner is assigned to, or the run that works
+// owner when nobody is. Hand files a request only while the refinery holds
+// owner, and Work acts on one only while it still does.
+func (b *Branches) holder(owner *ledger.Record) (refinery, other string, err error) {
+	if refinery, err = b.rigAgent("refinery"); err != nil {
+		return "", "", err
+	}
+	switch who := owner.Assignee(); who {
+	case refinery:
+		return refinery, "", nil
+	case "":
+		return refinery, "the run that works " + owner.ID, nil
+	default:
+		return refinery, who, nil
+	}
 }
 
 // ask hands branch to the review run of the PR owner owns, as an ask. An open

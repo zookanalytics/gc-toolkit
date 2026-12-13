@@ -60,8 +60,9 @@ read, then closes the request. A merge that conflicts pushes nothing and files
 a task on the branch, which the request and the bead wait on, sent to the
 rig's polecat pool on mol-polecat-work with direct as its merge strategy, so
 the polecat's merge lands on the branch as a fast-forward and the request
-comes back to the refinery once it lands. A request whose bead has closed, or
-whose branch origin no longer carries, closes with nothing pushed.
+comes back to the refinery once it lands. A request whose bead has closed,
+whose bead another worker now holds, or whose branch origin no longer carries,
+closes with nothing pushed.
 
 exit: 0 the branch holds its upstream, or went to its worker
       1 usage
