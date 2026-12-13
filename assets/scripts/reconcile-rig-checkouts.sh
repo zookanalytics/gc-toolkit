@@ -103,11 +103,11 @@ gate_divergence() {
         --message "$message" >/dev/null
 }
 
-# The agent the reconcile bead <bead> is routed to, the gc.routed_to a route
-# writes on it, or nothing when it carries none or cannot be read.
-routed_to() {
+# bead_field <bead> <jq path> — the field of the reconcile bead <bead> at the
+# path, such as .assignee, or nothing when it carries none or cannot be read.
+bead_field() {
     gc bd --rig "$RECONCILE_RIG" show "$1" --json 2>/dev/null \
-        | jq -r '.[0].metadata["gc.routed_to"] // empty' 2>/dev/null || true
+        | jq -r ".[0] | $2 // empty" 2>/dev/null || true
 }
 
 # Route a held fast-forward's bead to the mechanik as Gas City's own route to
@@ -147,13 +147,20 @@ retract_gate() {
 # then close the subject. The close waits on retract_gate, so a failed
 # withdrawal leaves the subject open as the retry handle.
 resolve_subject() {
-    local name="$1" reading="$2" bead
+    local name="$1" reading="$2" bead holder
     bead=$(open_bead "$name")
     [ -n "$bead" ] || return 0
     if retract_gate "$bead" "reconcile-diverged-$name" "$reading; the stall this gate asked about is resolved."; then
         # Gas City's close gate asks the close of a plain task for its work
         # record, and a subject ships nothing.
         gc bd --rig "$RECONCILE_RIG" update "$bead" --set-metadata gc.work_outcome=no-op >/dev/null 2>&1 || true
+        # bd refuses to close a bead another actor holds, as the mechanik holds
+        # a held fast-forward's bead it took, and the stall is over whoever
+        # holds it. So the claim read here is released first, by bd's
+        # compare-and-swap, which leaves a claim taken since the read in place,
+        # and the next pass, which finds the subject still open, retries.
+        holder=$(bead_field "$bead" '.assignee')
+        [ -z "$holder" ] || gc bd --rig "$RECONCILE_RIG" unclaim "$bead" --if-assignee "$holder" --reason "$reading" >/dev/null 2>&1 || true
         gc bd --rig "$RECONCILE_RIG" close "$bead" --reason "$reading" >/dev/null 2>&1 || true
     fi
 }
@@ -327,7 +334,7 @@ while IFS=$'\t' read -r name path; do
             sent=""
             if [ -n "$filed" ]; then
                 sent="It could not be routed to $MECHANIK, whose edit this is, so it comes to you on the pass that found it."$'\n'
-            elif [ "$(routed_to "$bead")" = "$MECHANIK" ]; then
+            elif [ "$(bead_field "$bead" '.metadata["gc.routed_to"]')" = "$MECHANIK" ]; then
                 sent="It was routed to $MECHANIK, whose edit this is, on the pass that first found it, and it still stands."$'\n'
             fi
             msg=$(printf 'rigs/%s is held off %s: the config of the city does not load with the tree it brings, so its pack change is not live.\n%sgc config show --validate said: %s\nPath: %s\nSubject bead %s carries what gc said in full and the incoming commits, and clears when rigs/%s next fast-forwards cleanly.\nMake the config load with the incoming tree: take each city.toml entry that names an agent the incoming commits delete or rename out of the town repo, or revert the pack change.' \

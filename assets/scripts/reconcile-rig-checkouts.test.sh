@@ -38,10 +38,10 @@
 # once, saying so, a bead an earlier pass filed for another stall is put to a
 # person with no route, and a nudge that does not land leaves the question to
 # the next pass; the fast-forward goes once the config loads, and closes the
-# bead whether or not a person was asked, while a config that fails with both
-# trees holds nothing, a checkout no pack comes from fast-forwards on one check,
-# and one already at its remote runs no check; (m) no escalation tells a person
-# to run git reset --hard or --keep.
+# bead whether or not a person was asked and while the mechanik holds it, while
+# a config that fails with both trees holds nothing, a checkout no pack comes
+# from fast-forwards on one check, and one already at its remote runs no check;
+# (m) no escalation tells a person to run git reset --hard or --keep.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -158,11 +158,26 @@ case "$1" in
           shift
         done
         [ -n "$key" ] && sed -i.bak "s/^${id}|[^|]*|/${id}|${key}|/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
-      close) sed -i.bak "s/^\($1\)|\([^|]*\)|open/\1|\2|closed/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
+      close)
+        # bd refuses to close a bead another actor holds, in its own words.
+        a=$(cat "$FAKE_LEDGER.$1.assignee" 2>/dev/null)
+        if [ -n "$a" ]; then
+          echo "cannot close $1: assignee is \"$a\", actor is \"order:reconcile-rig-checkouts\"; reclaim or use --force to override" >&2
+          exit 1
+        fi
+        sed -i.bak "s/^\($1\)|\([^|]*\)|open/\1|\2|closed/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
+      unclaim)
+        # unclaim <id> --if-assignee <holder> releases the claim only while that
+        # holder still holds the bead.
+        id="$1"; want=""; while [ $# -gt 0 ]; do [ "$1" = "--if-assignee" ] && want="$2"; shift; done
+        [ -n "$want" ] && [ "$(cat "$FAKE_LEDGER.$id.assignee" 2>/dev/null)" = "$want" ] || exit 1
+        rm -f "$FAKE_LEDGER.$id.assignee" ;;
       show)
-        # A bead shows the gc.routed_to a route that landed wrote on it.
-        r=$(cat "$FAKE_LEDGER.$1.routed_to" 2>/dev/null)
-        jq -nc --arg id "$1" --arg r "$r" '[{id: $id, metadata: (if $r == "" then {} else {"gc.routed_to": $r} end)}]' ;;
+        # A bead shows its assignee, and the gc.routed_to a route that landed
+        # wrote on it.
+        r=$(cat "$FAKE_LEDGER.$1.routed_to" 2>/dev/null); a=$(cat "$FAKE_LEDGER.$1.assignee" 2>/dev/null)
+        jq -nc --arg id "$1" --arg r "$r" --arg a "$a" \
+          '[{id: $id, assignee: (if $a == "" then null else $a end), metadata: (if $r == "" then {} else {"gc.routed_to": $r} end)}]' ;;
     esac ;;
   config)
     # config show --validate --city <dir>: the load fails when a fragment
@@ -542,8 +557,9 @@ body_has pk '^  like one that should not have landed, write why in a note on thi
   || bad "…and to note why and leave the bead when the edit cannot be worked out"
 eq "$(calls)" "2" "a held fast-forward validates the incoming tree and the tree at HEAD"
 
-# A later pass that finds the hold standing puts it to a person, on the same
-# bead, and routes it no second time.
+# The mechanik takes the bead. A later pass that finds the hold standing puts
+# it to a person, on the same bead, and routes it no second time.
+printf 'gc-toolkit.mechanik\n' > "$TMP/ledger.$PK_BEAD.assignee"
 bash "$SCRIPT" >/dev/null
 eq "$(esc_count pk)" "1" "a later pass that finds the hold standing puts it to a person"
 eq "$(esc_subject pk)" "$PK_BEAD" "…on the bead the first pass filed and routed"
@@ -560,7 +576,7 @@ config_names rigs/pk
 : > "$TMP/config-calls"
 bash "$SCRIPT" >/dev/null
 eq "$(git -C "$CITY/rigs/pk" rev-parse HEAD)" "$(git -C "$TMP/pk.git" rev-parse main)" "the fast-forward goes once the config loads with the incoming tree"
-eq "$(open_count pk)" "0" "the held rig's bead closes once it fast-forwards"
+eq "$(open_count pk)" "0" "the held rig's bead closes once it fast-forwards, while the mechanik holds it"
 eq "$(retract_count pk)" "1" "the held rig's gate is withdrawn once it fast-forwards"
 eq "$(calls)" "1" "a fast-forward the config loads with validates the incoming tree alone"
 : > "$TMP/config-calls"
