@@ -48,8 +48,9 @@ type Outcome string
 
 // The outcomes. Current, FastForward and Merged say how the branch came to hold
 // its target, Conflict that the merge conflicts, Asked and Requested that the
-// branch went to its worker, and Closed that a request closed with nothing to
-// bring current.
+// branch went to its worker, Waiting that a request waits on its bead while
+// another worker holds the bead, and Closed that a request closed with nothing
+// to bring current.
 const (
 	Current     Outcome = "current"
 	FastForward Outcome = "fast-forward"
@@ -57,6 +58,7 @@ const (
 	Conflict    Outcome = "conflict"
 	Asked       Outcome = "asked"
 	Requested   Outcome = "requested"
+	Waiting     Outcome = "waiting"
 	Closed      Outcome = "closed"
 )
 
@@ -87,9 +89,12 @@ func refuse(format string, a ...any) error { return &Refusal{Why: fmt.Sprintf(fo
 // checkout the call runs in, whose clone fetches, merges and pushes. Rig names
 // the rig whose refinery and polecat pool the roster gives. Self is every name
 // the calling session goes by, which a request it works is assigned to.
+// Rehome runs the pack's disposition writer, bead-rehome.sh, with args, acting
+// as actor, because the writer closes an assigned bead only as its assignee.
 type Branches struct {
 	Ledger  *ledger.Ledger
 	Runtime gascity.Runtime
+	Rehome  func(actor string, args ...string) gascity.Result
 	Dir     string
 	Rig     string
 	Self    []string

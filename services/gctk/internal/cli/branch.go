@@ -60,9 +60,12 @@ read, then closes the request. A merge that conflicts pushes nothing and files
 a task on the branch, which the request and the bead wait on, sent to the
 rig's polecat pool on mol-polecat-work with direct as its merge strategy, so
 the polecat's merge lands on the branch as a fast-forward and the request
-comes back to the refinery once it lands. A request whose bead has closed,
-whose bead another worker now holds, or whose branch origin no longer carries,
-closes with nothing pushed.
+comes back to the refinery once it lands. A request whose bead has closed, or
+whose branch origin no longer carries, closes with nothing pushed. One whose
+bead now owns a PR on the record goes to the PR's review run as an ask, and
+closes onto that ask through bead-rehome.sh, so what waited on the request
+waits on the ask. One whose bead another worker now holds waits on that bead,
+with nothing pushed, and comes back to the refinery once the bead closes.
 
 exit: 0 the branch holds its upstream, or went to its worker
       1 usage
@@ -122,8 +125,12 @@ func bringCurrent(bead, target, db string, here bool, waits []string, stdout, st
 	if err != nil {
 		return fail(2, err)
 	}
-	b := &branch.Branches{Ledger: l, Runtime: gascity.New().In(dir), Dir: dir,
-		Rig: strings.TrimSpace(os.Getenv("GC_RIG")), Self: sessionNames()}
+	city := gascity.New().In(dir)
+	b := &branch.Branches{Ledger: l, Runtime: city, Dir: dir,
+		Rig: strings.TrimSpace(os.Getenv("GC_RIG")), Self: sessionNames(),
+		Rehome: func(actor string, args ...string) gascity.Result {
+			return city.As(actor).Script("bead-rehome.sh", args...)
+		}}
 	var res branch.Result
 	switch {
 	case here:
