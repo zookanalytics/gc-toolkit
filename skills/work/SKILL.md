@@ -98,9 +98,9 @@ skill), or leave it for the operator to place.
 
   `key --target <repo-relative path>` keys a failure with no test function,
   such as a suite file, a package or a build target, and
-  `key --lint <linter> <repo-relative path>` keys a lint finding, one key per
-  flagged file. When a bead already tracks the key, `file` files and sends
-  nothing and prints that bead's id: add what you saw to it with
+  `key --lint <linter>` keys a lint finding. When a bead already tracks the
+  key, `file` files and sends nothing and prints that bead's id: add what you
+  saw to it, naming each file a lint failure flags, with
   `gc bd comment <that id> "<what you saw, and where>"`. A warning that the
   sling failed names the sling that sends the tracker: run it.
 

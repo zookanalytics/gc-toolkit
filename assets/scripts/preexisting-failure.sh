@@ -4,7 +4,7 @@
 # confirms that bead instead of filing another.
 #   preexisting-failure.sh key --test <test function>
 #   preexisting-failure.sh key --target <repo-relative path>
-#   preexisting-failure.sh key --lint <linter> <repo-relative path>
+#   preexisting-failure.sh key --lint <linter> [<repo-relative path>]
 #   preexisting-failure.sh find <key> [--closed-after <YYYY-MM-DD>]
 #   preexisting-failure.sh file <key> --message <text> [--summary <text>]
 #
@@ -13,8 +13,16 @@
 # own key, cut at the first `/` because two gates often trip different Go
 # subtests of one function. A failure with no test function, such as a suite
 # file, a package or a build target, is its repo-relative path. A lint finding
-# is the linter and the repo-relative path of the file it flagged, so one file
-# is one tracker whatever lines and codes the linter reports in it.
+# is the linter's name alone, so a linter red on a base branch is one tracker,
+# whatever files, lines and codes it reports there, and one fix clears it. A
+# path given after the linter is checked and left out of the key.
+#
+# While a linter's tracker is open, a later failure of that linter joins it
+# instead of getting its own, so a tracker a person holds also holds every
+# later failure of that linter in its rig. Nothing alerts on that. The tracker
+# shows it from the next pre-flight or self-review that lints in the rig, which
+# confirms on the tracker naming the files it saw (mol-polecat-work's
+# preflight-tests), and its fix waits for the hold to lift.
 #
 # `file` writes the key as `failure_key` metadata in the create itself and reads
 # it back, and `find` matches that stamp exactly and nothing else, so a fixer
@@ -87,16 +95,17 @@ usage() {
   cat >&2 <<'U'
 usage: preexisting-failure.sh key --test <test function>
        preexisting-failure.sh key --target <repo-relative path>
-       preexisting-failure.sh key --lint <linter> <repo-relative path>
+       preexisting-failure.sh key --lint <linter> [<repo-relative path>]
        preexisting-failure.sh find <key> [--closed-after <YYYY-MM-DD>]
        preexisting-failure.sh file <key> --message <text> [--summary <text>]
 
   key     prints the failure's key. --test takes a test function, or a pasted
           `--- FAIL: TestFoo/case` line, and drops a Go subtest suffix.
           --target takes the repo-relative path of a failing suite file,
-          package or build target. --lint takes the linter or learned rule and
-          the repo-relative path of the file it flagged. A trailing
-          :<line>[:<col>] on a path is dropped.
+          package or build target. A trailing :<line>[:<col>] on a path is
+          dropped. --lint takes the linter or learned rule, whose name is the
+          key for every file it flags, and checks a flagged file's path when
+          one follows it.
   find    prints the id of the bead that tracks the key, or nothing when none
           does. That bead is the live tracker stamped with the key. When there
           is none, it is the live bead that the most recently closed tracker's
@@ -165,22 +174,16 @@ lint_name() {
 }
 
 # valid_key <key> — 0 when the key is one `key` could have printed: a test
-# function or a path, or a linter and a path. A hand-typed token such as a
-# prose summary or a shellcheck code list is refused, because the stamp match
-# is exact and a token derived any other way never meets the tracker.
+# function, or a path, which is also how lint_name spells a linter. A
+# hand-typed token such as a prose summary or a shellcheck code list is
+# refused, because the stamp match is exact and a token derived any other way
+# never meets the tracker.
 valid_key() {
-  local k="$1" first rest n
+  local k="$1" n
   [ -n "$k" ] || return 1
   [[ "$k" == *[[:cntrl:]]* ]] && return 1
-  case "$k" in
-    *' '*)
-      first="${k%% *}"; rest="${k#* }"
-      n=$(lint_name "$first") && [ "$n" = "$first" ] || return 1
-      n=$(norm_path "$rest") && [ "$n" = "$rest" ] ;;
-    *)
-      [[ "$k" =~ $TEST_FUNC_RE ]] && return 0
-      n=$(norm_path "$k") && [ "$n" = "$k" ] ;;
-  esac
+  [[ "$k" =~ $TEST_FUNC_RE ]] && return 0
+  n=$(norm_path "$k") && [ "$n" = "$k" ]
 }
 
 key_cmd() {
@@ -199,11 +202,11 @@ key_cmd() {
         exit 2
       } ;;
     --lint)
-      [ $# -eq 3 ] || { usage; exit 2; }
-      local l p
-      l=$(lint_name "$2") || { warn "--lint takes the linter or learned rule that reported the finding, such as shellcheck (got '$2')"; exit 2; }
-      p=$(norm_path "$3") || { warn "--lint takes the repo-relative path of the flagged file (got '$3')"; exit 2; }
-      k="$l $p" ;;
+      [ $# -eq 2 ] || [ $# -eq 3 ] || { usage; exit 2; }
+      k=$(lint_name "$2") || { warn "--lint takes the linter or learned rule that reported the finding, such as shellcheck (got '$2')"; exit 2; }
+      if [ $# -eq 3 ]; then
+        norm_path "$3" >/dev/null || { warn "a path after --lint's linter is the repo-relative path of a file it flagged (got '$3')"; exit 2; }
+      fi ;;
     *) usage; exit 2 ;;
   esac
   printf '%s\n' "$k"
