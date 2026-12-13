@@ -114,8 +114,10 @@ func byRefinery(stuck []Stuck) []queueStuck {
 
 // FindingArgs are the writer's arguments for one refinery's stuck handoffs:
 // the finding goes to the refinery's rig, keyed by the refinery and about no
-// one bead. The message holds nothing that moves while the same handoffs stay
-// stuck, because the writer notes each change of text on the finding.
+// one bead. The message asks its first reaction for a disposition. It holds
+// nothing that moves while the same handoffs stay stuck, because the writer
+// notes each change of text on the finding, and such a note carries only the
+// text's head, so the command that lists the queue comes first.
 func FindingArgs(rig, refinery string, stuck []Stuck) []string {
 	hours := int(Bound / time.Hour)
 	handoffs := "a handoff"
@@ -124,11 +126,19 @@ func FindingArgs(rig, refinery string, stuck []Stuck) []string {
 	}
 	title := fmt.Sprintf("%s has %s unprepared past %d hours, held by nothing", refinery, handoffs, hours)
 	var list strings.Builder
+	oldest := stuck[0]
 	for _, s := range stuck {
 		fmt.Fprintf(&list, "\n- %s, since %s", s.Bead, s.Since.UTC().Format(time.RFC3339))
+		if s.Since.Before(oldest.Since) {
+			oldest = s
+		}
 	}
-	message := fmt.Sprintf("These handoffs assigned to the refinery %s in %s have sat unprepared past the %d hours a handoff takes to turn over, and nothing holds them:\n%s",
-		refinery, rig, hours, list.String())
+	message := fmt.Sprintf("`gc bd --rig %s list --assignee %s` lists the queue of the refinery %s, where these handoffs have sat unprepared past the %d hours a handoff takes to turn over:\n%s\n\n"+
+		"Nothing holds them, this finding included, so each waits only until its refinery takes it. `gc session peek %s` shows what the refinery's session prints, which decides what settles this finding:\n\n"+
+		"- The refinery is working through its queue: nothing, since it takes each handoff in turn.\n"+
+		"- It is idle: a nudge. `gc session wake %s` starts its session when it is asleep, and `gc session nudge %s \"%s is assigned to you and ready\"` points it at the handoff that has waited longest.\n"+
+		"- It stays silent after a nudge: a decision for the operator. Neither the look nor its report ends a session, so restarting the refinery is a person's decision. `gc session reset %s` restarts its session fresh, and its handoffs stay assigned to it.",
+		rig, refinery, refinery, hours, list.String(), refinery, refinery, refinery, oldest.Bead, refinery)
 	return []string{"--rig", rig, "--scope", FindingScope, "--key", FindingKey + keyPart(refinery), "--title", title, "--message", message}
 }
 

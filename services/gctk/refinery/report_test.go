@@ -148,7 +148,7 @@ func TestTheActFilesOneFindingForARefinerysStuckHandoffsAndHoldsNone(t *testing.
 	if title != ref+" has 2 handoffs unprepared past 4 hours, held by nothing" {
 		t.Errorf("title %q", title)
 	}
-	for _, part := range []string{ref + " in tools", "- tk-1, since " + stamp(5*time.Hour), "- tk-2, since " + stamp(6*time.Hour)} {
+	for _, part := range []string{"the refinery " + ref + ",", "- tk-1, since " + stamp(5*time.Hour), "- tk-2, since " + stamp(6*time.Hour)} {
 		if !strings.Contains(message, part) {
 			t.Errorf("message lacks %q: %s", part, message)
 		}
@@ -238,6 +238,44 @@ func TestTheActFailsForAFindingNotFiled(t *testing.T) {
 	rt = &gcfake.Runtime{}
 	if out := c.report(t, rt); len(out.Failures) != 1 || len(rt.Scripts()) != 0 {
 		t.Errorf("failures %v, calls %v", out.Failures, rt.Scripts())
+	}
+}
+
+// The finding asks its first reaction to settle the stall, not a person to
+// inspect it. The note the writer makes of a changed text carries the text's
+// first 200 characters, with each run of whitespace one space, and the command
+// that lists the refinery's queue is among them. The text names what to read
+// next and what settles each case, and its nudge names the handoff that has
+// waited longest.
+func TestTheFindingAsksForADisposition(t *testing.T) {
+	const long = "growth-factor-rig/gc-toolkit.refinery"
+	args := FindingArgs("growth-factor-rig", long, []Stuck{
+		{Rig: "growth-factor-rig", Bead: "gf-1", Refinery: long, Since: t0.Add(-5 * time.Hour)},
+		{Rig: "growth-factor-rig", Bead: "gf-2", Refinery: long, Since: t0.Add(-9 * time.Hour)},
+	})
+	message := args[len(args)-1]
+	head := []rune(strings.Join(strings.Fields(message), " "))
+	if len(head) > 200 {
+		head = head[:200]
+	}
+	if list := "`gc bd --rig growth-factor-rig list --assignee " + long + "`"; !strings.Contains(string(head), list) {
+		t.Errorf("the first 200 characters lack %s: %s", list, string(head))
+	}
+	for _, part := range []string{
+		"Nothing holds them, this finding included",
+		"`gc session peek " + long + "`",
+		"working through its queue: nothing,",
+		"idle: a nudge. `gc session wake " + long + "`",
+		"`gc session nudge " + long + " \"gf-2 is assigned to you and ready\"`",
+		"silent after a nudge: a decision for the operator.",
+		"`gc session reset " + long + "`",
+	} {
+		if !strings.Contains(message, part) {
+			t.Errorf("message lacks %q: %s", part, message)
+		}
+	}
+	if strings.Contains(strings.ToLower(message), "inspect") {
+		t.Errorf("message asks for an inspection: %s", message)
 	}
 }
 
