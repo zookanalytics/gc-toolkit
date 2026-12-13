@@ -67,8 +67,8 @@ of its orders skips.
    message. A change that does not show it is a finding. So is a search Gas
    City's documentation refutes, and that finding names the primitive the
    change should compose instead.
-2. **A pack noun carries a warrant.** A pack noun is a kind of object or state
-   the pack defines for itself, such as a bead kind or a lifecycle state. Its
+2. **A pack noun carries a warrant.** A pack noun is a state or a mechanism the
+   pack keeps in the platform's place, such as a wait, a hold or a claim. Its
    warrant is a dated record of the Gas City primitive it stands in for, the
    evidence that Gas City lacks it, and the trigger that retires it. The warrant
    lands in [warrants.md](warrants.md) in the same change. A new pack noun
