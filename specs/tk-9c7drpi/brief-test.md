@@ -261,10 +261,14 @@ these measures.
   would change, concretely" each rest on one case. The section's own three
   sets on the repeat case gave 6, 5 and 4, so one cell can move by 2 between
   sets of the same wording.
-- **A cut-down sitting.** Each call is one turn with no tools, from notes in
-  the original sitting's words. On Claude the converse prompt is the whole
-  system prompt, as in the report, where a real sitting adds it to Claude
-  Code's own.
+- **A cut-down sitting.** Each call is one turn, from notes in the original
+  sitting's words. Claude has no tools, and its whole system prompt is the
+  converse prompt, as in the report, where a real sitting adds it to Claude
+  Code's own. Codex keeps its tools, under its read-only sandbox and from an
+  empty directory. No Codex run of this test called one. Each run's
+  `events.jsonl` holds only its message and notices of connection retries,
+  and a control call through `call.sh` that asked Codex to run `pwd` logged
+  the command there.
 - **A model grader.** The unfamiliar-words counts include words the operator
   sees on the board, such as "bead" and "sitting".
 - **Rules nothing measured.** No case measures the section's rules on courses
