@@ -591,8 +591,13 @@ for f in "$HOLD" "$SETTLE" "$STAY"; do
     have "$skill: …and one for work with no PR of its own once that work closes" \
         '| Work that opens no PR of its own | Once the work closes. |' "$f"
     tr -s '[:space:]' ' ' <"$f" >"$TMP/$skill-stay-table"
-    have "$skill: …where the city has finished with a PR once its review and its required checks have passed, each its own item" \
-        'The city has finished with a PR, leaving only the operator'"'"'s part, when both of these hold: - Its review has passed. - Its required checks have passed.' "$TMP/$skill-stay-table"
+    if [ "$f" = "$STAY" ]; then
+        have "$skill: …where the city has finished with a PR once only the operator's part is left, with the city's open work as examples and the gate's own status as its owner" \
+            'The city has finished with a PR when only the operator'"'"'s part is left on it. It has not finished while any work of its own is open there, such as a send-back, a review run, a check still running, or a head its review has not passed. The landing order resolves the stay'"'"'s gate at that moment, on the PR'"'"'s own status (`prstatus.Own`).' "$TMP/$skill-stay-table"
+    else
+        have "$skill: …where the city has finished with a PR once only the operator's part is left, as converse-stay defines it" \
+            'The city has finished with a PR when only the operator'"'"'s part is left on it, as `converse-stay`'"'"'s When a stay comes back defines.' "$TMP/$skill-stay-table"
+    fi
     have "$skill: …with the rule of the city's own store, where a stay comes back once its work closes" \
         'In the city'"'"'s own store a stay comes back only once its work closes' "$TMP/$skill-stay-table"
     have "$skill: …which for new work that opens its own PR is after the merge, so it recommends ending there" \

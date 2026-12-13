@@ -21,10 +21,8 @@ Whether a sitting that sends work ends here or stays is the operator's choice.
 Put it to them with your recommendation, and say when a stay would come back,
 in their terms (the prompt's End or stay). A stay comes back for one piece of
 work, to discuss the result with the operator whatever it finds. The city has
-finished with a PR, leaving only the operator's part, when both of these hold:
-
-- Its review has passed.
-- Its required checks have passed.
+finished with a PR when only the operator's part is left on it, as
+`converse-stay`'s When a stay comes back defines.
 
 | The stay is for | It comes back |
 |---|---|

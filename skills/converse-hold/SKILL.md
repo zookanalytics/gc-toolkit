@@ -174,11 +174,9 @@ that the sitting end at its hand-off or stay for the work's return, and why
 (the prompt's End or stay). It names the one piece of work a stay would be
 for, and says when the stay would come back, in the operator's terms, that it
 comes back to discuss the result whatever it finds, and that other work the
-ruling sends brings no return of its own. The city has finished with a PR,
-leaving only the operator's part, when both of these hold:
-
-- Its review has passed.
-- Its required checks have passed.
+ruling sends brings no return of its own. The city has finished with a PR
+when only the operator's part is left on it, as `converse-stay`'s When a stay
+comes back defines.
 
 | The stay is for | It comes back |
 |---|---|

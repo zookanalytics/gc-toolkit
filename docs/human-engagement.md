@@ -1507,9 +1507,9 @@ In a rig's store, a stay comes back as this table gives:
 | The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
 | Work that opens no PR of its own | Once the work closes. |
 
-The city has finished with a PR once the landing order has marked it ready,
-its review has passed at the head the refinery validated, its required checks
-have passed, and no send-back or review run is open on its bead. That is later
+The city has finished with a PR when only the operator's part is left on it,
+the moment the landing order resolves the stay's gate on the PR's own status
+(`prstatus.Own`). That is later
 than the ready transition, which does not wait for CI (`readyBar` in
 `services/gctk/pr/draft.go`), and a CI that skips a draft, as this
 repository's does, runs its checks only once the PR is ready. No bead's

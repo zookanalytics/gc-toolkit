@@ -12,11 +12,11 @@ literally, from the entry's output, at the top of every call below.
 
 A stay comes back for one piece of work, before the operator's next decision
 about it, and it always comes back to discuss the result with them, whatever it
-finds. The city has finished with a PR, leaving only the operator's part, when
-both of these hold:
-
-- Its review has passed.
-- Its required checks have passed.
+finds. The city has finished with a PR when only the operator's part is left
+on it. It has not finished while any work of its own is open there, such as a
+send-back, a review run, a check still running, or a head its review has not
+passed. The landing order resolves the stay's gate at that moment, on the PR's
+own status (`prstatus.Own`).
 
 | The stay is for | It comes back |
 |---|---|
