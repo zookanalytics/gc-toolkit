@@ -72,7 +72,10 @@ func (p Post) name() string {
 // reason holds nothing an edit of the post changes, and an approval stands for
 // as long as the inline comments it carries are feedback, so the take finds the
 // ask it filed for the post (review.FileAsk) however often it runs, and
-// PostNamed reads the URL back.
+// PostNamed reads the URL back. The take finds that ask by these words alone.
+// A build that changes them files a second ask for a post that the build before
+// it filed an ask for but did not mark, and the review run answers that post
+// once for each ask.
 func (p Post) reason(number int, approvals []Approval) string {
 	who := p.Author
 	if who == "" {
