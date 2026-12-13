@@ -17,7 +17,11 @@ would suggest.
 A bead's notes hold what the next agent to act on it must know first: what is
 decided, what it must do, and where the bead stands. Put each such note on the
 bead with `gctk bead note`. A decision says what was decided, who decided it
-and where, why, and the question or recommendation it answered.
+and where, why, and the question or recommendation it answered. Quote the
+operator's exact words only where the words themselves are the decision's
+content, such as a name or a number they set. Otherwise their words stay with
+the discussion: the account of it in the bead's comment thread says what was
+put to them and what they answered (Record an account of the work, below).
 
 ```bash
 # >>> gctk-bin
