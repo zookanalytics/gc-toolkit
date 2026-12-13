@@ -55,44 +55,21 @@ re-check. When this session did not run the re-check, read them first: the
 conversation with `gc bd show "$CONVERSATION"`, and each gate with
 `gc bd show <gate>`.
 
-Then read where the subject stands, whatever the ask: its core state with its
-headline, its description, its own human gates with their answers, its notes,
-and the conversations about it with their outcomes. The core state and the
-headline come from one call:
-
-```bash
-"$CONV/bead-context.sh" "$SUBJECT" --frontier --horizon
-```
-
-Its description, its human gates with their answers, and its notes whole come
-from one read. Take the newest `## Current state` block in the notes as the
-decisions in force, and a ruling recorded before it as still binding unless a
-later note replaces it:
-
-```bash
-gc bd show "$SUBJECT" --json | jq -er 'if type == "array" and length == 1 then .[0] else error("not one bead") end | (.description // ""), ([.dependencies[]? | select(.dependency_type == "blocks" and .issue_type == "gate" and .await_type == "human") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)"] | join("\n")), (.notes // "")'
-```
-
-The conversations about it, with their outcomes:
-
-```bash
-gc bd dep list "$SUBJECT" --direction=up --type tracks --json | jq -er 'map(select(.issue_type != "convoy") | "\(.id) [\(.status)] \(.title)\(.close_reason // "" | if . == "" then . else ": " + . end)") | join("\n")'
-```
-
-When one of these reads exits non-zero, run it again before you frame.
-
-**When the subject's PR is open**, which its record's `merge_result` shows as
-`pull_request_pending` or `pull_request_head_changed`, read where it stands:
-its checks, its approval, what its merge waits on, each post or review thread
-of a person's that the city has not answered, and a request for changes that
-stands:
+Then read where the subject stands, whatever the ask, in one call: its core
+state, its own human gates with their answers, the conversations about it with
+their outcomes, where its pull request stands while the PR is open, and its
+description and its notes whole. Take the
+newest `## Current state` block in the notes as the decisions in force, and a
+ruling recorded before it as still binding unless a later note replaces it:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" pr status "$SUBJECT"
+"$GCTK" bead read "$SUBJECT" --full
 ```
+
+When it exits non-zero, run it again before you frame.
 
 **A gate's message was written when the gate was filed.** Before you prepare,
 run the re-check the gate's filer left in its description or notes, if it left
@@ -115,9 +92,9 @@ Read the rest only where their question, and later their decision, is about
 it:
 
 - another conversation's record, with `gc bd show <conversation>`;
-- a PR's summary, which you read first for a question about the PR, with
-  `pr summary` in place of `pr status` in the PR's status block above, and its
-  diff, with `gh pr diff <PR>`;
+- a PR's summary, which for a question about the PR you read before its diff
+  and its comments, with `"$GCTK" pr summary "$SUBJECT"`, and its diff, with
+  `gh pr diff <PR>`;
 - every comment on the PR, the city's own among them, which you also read when
   the status names a person's post, a review thread, a request for changes or
   `github-unread`. Read them with

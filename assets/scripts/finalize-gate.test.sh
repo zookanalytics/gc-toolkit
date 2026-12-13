@@ -272,7 +272,7 @@ eq "$rc" 1 "a ruled epic under an open human gate is still held by the gate clau
 has "$out" "GE4" "the gate clause names the gate, first refusal stops the set"
 
 # 25. A `gc bd:` notice line leading the probe's stdout must not break it: the
-# gate strips it like bead-context.sh. This probe runs for EVERY finalize, so
+# gate strips it. This probe runs for EVERY finalize, so
 # without the strip one notice line would error jq and fail every merge/close in
 # the rig closed — epics and plain work beads alike.
 store "[$(epic_bead EN open '{"epic_hypothesis":"h","epic_ruling":"close","epic_ruling_reason":"held"}')]"; : > "$STUB_DEPS"
