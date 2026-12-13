@@ -76,7 +76,7 @@ of every commit pushed, as gc-toolkit's does.
 
 The effort hand-off this command replaces was a task assigned to the refinery,
 titled "Bring integration/<landing bead> current once ...". On 2026-12-13
-`gc bd list --status=open,in_progress,blocked` read in gc-toolkit, signal-loom
-and gascity found no bead whose title starts "Bring integration/". Nothing
+`gc bd --rig <rig> list --status=open,in_progress,blocked` read in every rig's
+store found no bead whose title starts "Bring integration/". Nothing
 waits on the hand-off's recipe, its script or the refinery's prompt section, so
 they go with no transitional path.
