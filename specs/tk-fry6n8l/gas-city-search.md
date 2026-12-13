@@ -90,11 +90,10 @@ Core's own polecat formula makes the same split for a refused push
 it cannot land fails the step "instead of handing the push back to the pool".
 So `work_drain` gives a step back only from a stop whose cause can clear by the
 next worker's turn: a store that does not answer, an origin that does not
-answer before or after the push, a bring-current guard that did not finish,
-and a store-only exit `store-only-exit.sh` refused, which the next worker takes
-again or, when the run has work to land, lands the normal way. A stop every
-worker would meet
-the same way does not reach it. A push origin answers and refuses exits 3, so
+answer before or after the push, and a store-only exit `store-only-exit.sh`
+refused, which the next worker takes again or, when the run has work to land,
+lands the normal way. A stop every worker would meet the same way does not
+reach it. A push origin answers and refuses exits 3, so
 the session merges origin's branch or fixes its commits and runs the hand-off
 again. A refinery address that names no agent ends the run on a gate for a
 person to correct the binding.
