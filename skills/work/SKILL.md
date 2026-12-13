@@ -327,12 +327,15 @@ sitting does not run it. A sitting sends the effort this way instead:
 
 ## Bring a branch current
 
-One command brings any branch work is on current with its upstream, a PR's
-branch or an integration effort's: it merges the upstream in, a fast-forward
-when the branch holds nothing the upstream lacks, and never a rebase. Name the
-bead whose branch it is, such as the bead that owns the PR or the effort's
-landing bead, and run it in a checkout of the rig, such as your worktree or
-your home:
+Bring a branch current only when something needs it current:
+
+- Work the branch builds on has landed upstream.
+- An approved PR conflicts with its target.
+
+One command brings any branch current with its upstream, a PR's branch or an
+integration effort's, by merging the upstream in. Name the bead whose branch it
+is, such as the bead that owns the PR or the effort's landing bead. Run the
+command in a checkout of the rig, such as your worktree or your home:
 
 ```bash
 # >>> gctk-bin
@@ -341,26 +344,26 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" branch bring-current <the bead> [--waiting-on <the work that must land first>]
 ```
 
-It hands the branch to the agent that works it and prints the ask or the
-request it filed or found: the PR's review run when the branch carries a PR on
-the record, else the rig's refinery when the refinery holds the bead. A merge
-that conflicts goes to an agent, never to you or the operator. `--waiting-on`
-holds the ask or the request until that work closes, such as a PR whose change
-the branch needs. Exit 4 refuses a branch another worker works, such as a
-polecat's, and names that worker.
+It hands the branch to the agent that works it, and prints the ask or the
+request it filed or found:
 
-To make a bead wait until the branch is current, make it wait on the ask or
-the request the call printed (the waits skill).
+- When the branch carries an open PR, the PR's review run brings it current,
+  through an ask.
+- When the rig's refinery holds the bead, the refinery brings it current,
+  through a request.
+
+`--waiting-on` holds the ask or the request until that work closes, such as a
+PR whose change the branch needs. Exit 4: another worker works the branch, such
+as a polecat, and brings it current where it works it. The line names that
+worker.
+
+To make a bead wait until the branch is current, make it wait on the ask or the
+request the call printed (the waits skill).
 
 When you work the branch yourself, in a checkout of it, add `--here`. It merges
-the upstream into your checkout and pushes nothing, since your own push carries
-the merge. A merge that conflicts stays in git's merge state (exit 3): resolve
+the upstream into your checkout and pushes nothing. Push the merge with your
+own push. A merge that conflicts stays in git's merge state (exit 3): resolve
 each file, and commit the merge with what collided and what you decided.
-
-Bring a waiting branch current only when something needs it current: work the
-branch waits on has landed upstream, or an approved PR conflicts with its
-target. Keeping every branch current would cost a merge and a run of the checks
-each time the upstream moves.
 
 ## Take a recommendation
 
