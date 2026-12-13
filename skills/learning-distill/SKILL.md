@@ -300,11 +300,9 @@ mechanik, is an operator correction. Find a quoted turn in that
 session's transcript (`gc session logs <session>`, or the codex rollout under
 `"$(perl -e 'print((getpwuid($<))[7])')/.codex/sessions"`), and rule out text
 the city sends as a user turn, whatever the capture calls it: a configured
-nudge, a reminder, hook output, or another agent's `gc session nudge`. The
-city's codex sessions run with HOME at the user account's home directory,
-which the path reads from the password database, while a Claude session's `~`
-is its account profile's home. A pool session has no one at its terminal by
-design, so count no quote from one as the operator's voice.
+nudge, a reminder, hook output, or another agent's `gc session nudge`. A pool
+session has no one at its terminal by design, so count no quote from one as
+the operator's voice.
 
 *Worked example.* Every observation `obs.source=self`, no endorsement →
 **blocked**, however many events it spans, so its proposal reaches the
