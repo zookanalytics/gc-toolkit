@@ -164,8 +164,7 @@ The stay's call refuses these stays, each before any write:
   operator's queue.
 - **A call from a session under another alias** than the sitting's.
 
-The call can stop short after its send has landed. What the ruling sends is
-then sent, and each gate it answers is answered. Only the promise of the work
+The call can stop short after its send has landed. Only the promise of the work
 it sent is missing. `gctk gate create` refused it, and the call prints why.
 Say so to the operator, and take that refusal's case from the list above. Once
 what the refusal names is settled, run the same call again. It promises the
@@ -246,8 +245,7 @@ Nothing needs registering again. Take the case that fits:
   brings no return of its own. For work on a PR this conversation holds, tell
   them too that it stays held until the sitting is back.
 - **The operator ends the stay.** Sign off without `--stay`
-  (`converse-settle`), which closes the conversation and releases what it
-  holds.
+  (`converse-settle`).
 
 ## A stay that stopped short
 
@@ -383,9 +381,7 @@ Then carry out what the operator rules:
   `--rework-waiting-on` the `--rework` carried too, since the sign-off takes
   them only beside it. The return's `--outcome` says where the work stands
   now, such as a PR that waits for the operator's approval, in place of the
-  stay's `staying —` headline, which would otherwise stay on the subject. This
-  sign-off answers nothing the stay already answered, leaves the subject's
-  closer as the stay armed it, and releases the PR's hold with the close.
+  stay's `staying —` headline, which would otherwise stay on the subject.
 - **They settle it. The sitting stays for another piece.** Lift the hold
   on the PR they settled (`converse-hold`), then promise the next piece and
   stay (Stay, above).
