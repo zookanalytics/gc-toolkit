@@ -147,14 +147,14 @@ not the pool, decides what the claim is: implementation work carries
   the bead that removes the path in the same change, blocked by what retires
   the case.
 
-<!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling) adopted:2026-10-31 -->
+<!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling), bead:tk-wy61wfa, bead:tk-zlot608.18 adopted:2026-10-31 updated:2026-12-13 -->
 - Before a change adds machinery, such as a script, a client for a
   service, a wrapper, a state or a sweep, find what the platform it builds
   on, the service's own SDK or an established library already provides for
-  the job, cite it, and write code only for the gap it leaves. A design that
-  needs the platform changed, or a state that only this repository can
-  interpret, is a sign it uses the platform wrongly, so look for the fitting
-  use before proposing either.
+  the job, cite it in the change's commit message or PR summary, and write
+  code only for the gap it leaves. A design that needs the platform changed,
+  or a state that only this repository can interpret, is a sign it uses the
+  platform wrongly, so look for the fitting use before proposing either.
 
 <!-- rule:tk-9t1wmrd src:pr:#259:comment:3742481090, pr:#1015:comment:4180705562, pr:#1269:comment:4286682920, pr:#1269:comment:4286636653, pr:#1269:comment:4290656675 (operator feedback) adopted:2026-10-31 -->
 - Put guidance an agent acts on in the prompt, skill or formula description
