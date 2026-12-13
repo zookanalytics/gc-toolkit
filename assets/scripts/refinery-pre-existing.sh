@@ -26,10 +26,11 @@
 # lands, and the refinery sends the work back as a failure its branch caused.
 # A tracker this call files names the flagged file in its description. A
 # sighting names a file by its whole repo-relative path, alone, after ./ or
-# after the prepared tree's path, so a longer path that ends in it names
-# another file. A sighting spelled from another checkout's root does not
-# count either. That costs the branch one trip back, and the refusal names the
-# file.
+# after the prepared tree's path, so a longer path that holds it names another
+# file. What sets the path off from the text around it is listed at names,
+# below. A sighting spelled from another checkout's root does not count, nor
+# does a path set off any other way, such as by a comma with no space after
+# it. Each costs the branch one trip back, and the refusal names the file.
 #
 # A tracker that is the bead itself, or the anchor it lands for, carries the
 # failure the bead was sent to fix. That failure being red on the target too
@@ -102,21 +103,29 @@ sightings() {
 }
 
 # names <text> <file> <tree> — 0 when <text> names <file> by its whole
-# repo-relative path. The path characters right before it are none, one or
-# more ./, or <tree> and a /. The character after it cannot continue the path,
-# or it is a period that ends a sentence.
+# repo-relative path, alone, after one or more ./ or after <tree> and a /.
+# What sets a path off is the line's start or end, white space, a quote, a
+# backtick or an asterisk, an opening bracket before it and a closing one after
+# it. After it may also come a colon and a line number, or a period, comma,
+# semicolon or colon followed by the line's end or by one of those. Any other
+# character beside the path can belong to a longer one, which names another
+# file.
 names() {
   printf '%s\n' "$1" | F="$2" TREE="$3" awk '
-    BEGIN { f = ENVIRON["F"]; n = length(f); tree = ENVIRON["TREE"]; found = 0 }
+    function edge(c, set) { return c == "" || index(set, c) > 0 }
+    BEGIN {
+      f = ENVIRON["F"]; n = length(f); tree = ENVIRON["TREE"] "/"; found = 0
+      apart = " \t\r`\"*" sprintf("%c", 39); opens = apart "([{<"; closes = apart ")]}>"
+    }
     {
       s = $0; off = 0
       while ((i = index(s, f)) > 0) {
         at = off + i
-        j = at - 1
-        while (j > 0 && substr($0, j, 1) ~ /[A-Za-z0-9_\/.-]/) j--
-        lead = substr($0, j + 1, at - j - 1)
-        after = substr($0, at + n, 1); next_ = substr($0, at + n + 1, 1)
-        if ((lead == "" || lead ~ /^(\.\/)+$/ || (tree != "" && lead == tree "/")) && (after !~ /[A-Za-z0-9_\/.-]/ || (after == "." && next_ !~ /[A-Za-z0-9_]/))) { found = 1; exit }
+        pre = substr($0, 1, at - 1)
+        if (tree != "/" && substr(pre, length(pre) - length(tree) + 1) == tree) pre = substr(pre, 1, length(pre) - length(tree))
+        else while (substr(pre, length(pre) - 1) == "./") pre = substr(pre, 1, length(pre) - 2)
+        a = substr($0, at + n, 1); b = substr($0, at + n + 1, 1)
+        if (edge(substr(pre, length(pre)), opens) && (edge(a, closes) || (a == ":" && b ~ /[0-9]/) || (index(".,;:", a) > 0 && edge(b, closes)))) { found = 1; exit }
         s = substr(s, i + 1); off = at
       }
     }

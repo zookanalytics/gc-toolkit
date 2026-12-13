@@ -14,7 +14,9 @@
 #     nothing; that holds for a tracker the filing prints because another gate
 #     filed it after the lookup, and a tracker this call files names the file;
 #     a sighting names the file by its whole repo-relative path, so a longer
-#     path that ends in it, or another checkout's absolute path, is none;
+#     path that holds it, whatever character joins them, or another
+#     checkout's absolute path, is none, and the path set off by backticks,
+#     a line number or the punctuation that ends a phrase is one;
 #     a placeholder left for the flagged file is a usage error;
 #   - a rework child's mark goes on the anchor it names;
 #   - a failure whose tracker is the bead itself, or the anchor a rework child
@@ -142,6 +144,20 @@ reset_logs
 PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/far.sh
 eq "$RC" 1 "a sighting spelled from another checkout's root is no sighting of the file"
 hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
+fresh
+lint_tracker "Observed on main: packages/demo+assets/scripts/new.sh line 4, assets/scripts/new.sh+old" \
+  "Fixing scope@assets/scripts/new.sh first." \
+  "In assets/scripts/new.sh./child line 2:" \
+  "Also observed on main while starting tk-y: \`assets/scripts/tick.sh\`, assets/scripts/line.sh:7:3 and assets/scripts/end.sh."
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/new.sh
+eq "$RC" 1 "a longer path that holds the file is no sighting of it, whatever character joins them"
+hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/tick.sh
+eq "$RC/$OUT" "0/tk-lint" "a sighting in backticks names the file"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/line.sh
+eq "$RC/$OUT" "0/tk-lint" "a sighting with a line number after a colon names the file"
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/end.sh
+eq "$RC/$OUT" "0/tk-lint" "a sighting that ends a sentence names the file"
 
 echo "# a rework child's mark goes on its anchor"
 fresh
