@@ -301,6 +301,7 @@ refinery, and the restarted session's search takes that claim first
 ## Manual escape hatch
 
 If a patrol agent needs to bail mid-task before the hook's turn-boundary
-check fires, `gc runtime request-restart` is the manual route (these
-sessions are `mode = "always"`, so the controller respawns them). The
-automatic state-capturing recycle is the hook's job, not the agent's.
+check fires, `gc runtime request-restart` is the manual route: the
+controller stops the session and starts it again fresh, a named or pinned
+session included. The automatic state-capturing recycle is the hook's job,
+not the agent's.
