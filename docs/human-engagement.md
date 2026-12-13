@@ -1561,20 +1561,15 @@ send-back, and `--stay` takes one line that sums them up, which the entry
 prints as `AGREED`.
 
 **The landing order resolves it.** Only the landing order resolves a stay's
-gate, where it decides an open PR at its head
-([gctk-architecture.md](gctk-architecture.md), `gctk pr reconcile`). bd's gate
-check and Gas City's sweep pass a type of the pack's own over. The gate
-resolves once the PR reads `needs-review` or `merging` in its own right, with
-what a person holds it by set aside (`prstatus.Own`): only the operator's
-approval is left, or an approval stands with nothing else left. As it resolves,
-the conversation's hold goes on the PR's merge, so the merge waits for the
-operator to settle the work with the sitting. No merge is requested while an
-open gate names the PR's bead. A gate whose work has closed resolves with no
-hold, and so does a gate that no open or in-progress conversation waits on, as
-after the operator ends the conversation. New work's PR takes the hold only as
-its gate resolves, because a `blocks` edge on work that is not built yet would
-stop the build, not only the merge. `services/gctk/pr/gates.go` makes the
-order's writes.
+gate, once the city has finished with the PR it awaits or once its work has
+closed ([gctk-architecture.md](gctk-architecture.md), `gctk pr reconcile`).
+bd's gate check and Gas City's sweep pass a type of the pack's own over. The
+landing order requests no merge of the PR while its gate is open, and once the
+gate resolves, the conversation's hold keeps the merge waiting until the
+operator settles the work with the sitting. New work's PR takes the hold only
+as its gate resolves, because a `blocks` edge on work that is not built yet
+would stop the build, not only the merge. `services/gctk/pr/gates.go` decides
+each resolve and makes the order's writes.
 
 **One hold, whose meaning moves with the stay.** The hold holds only the merge:
 the landing order keeps a review run off a PR only for an open human gate, and
@@ -1586,7 +1581,7 @@ review runs and its validation go on.
 | The operator and the sitting talk | in progress | the operator's move | `needs-attention` |
 | The sitting stays for this PR | open, waiting on its gate | the work's move comes first | `working` |
 | The sitting stays for new work | open, waiting on its gate | nothing yet: the new PR is not held | as any PR's does |
-| The PR's own status reaches `needs-review` or `merging` | its gate resolves, and the sitting wakes | the operator's move: settle with the sitting | `needs-attention` |
+| The city has finished with the PR | its gate resolves, and the sitting wakes | the operator's move: settle with the sitting | `needs-attention` |
 | The operator settles | lifts the hold, or closes | nothing | `needs-review`, or `merging` if approved |
 
 The sitting lifts the hold only on the operator's ruling that settles the
@@ -1701,12 +1696,12 @@ it brings one back.
 
 **Every round.** Each round the operator rules is a stay of its own, and each
 gate closes once, so each stay brings the sitting back once. A send-back after
-a return is an ask, and the ask comes before the gate, so the PR reads
-`working` in its own right when the gate is filed. The hold from the return
-stays on, so an approval given in an earlier round merges nothing. The gate
-resolves once the city has finished with the PR again, whether or not the
-review run pushes. A round the city starts by itself keeps the PR `working`
-until the head it leaves has passed its review and its checks.
+a return is an ask on the PR, so its gate waits for the round that ask starts.
+The hold from the return stays on, so an approval given in an earlier round
+merges nothing. The gate resolves once the city has finished with the PR
+again, whether or not the review run pushes. A round the city starts by
+itself, such as a repair after a failing check, is work of its own, so the
+gate waits for it too.
 
 **Settling and ending.** On the operator's ruling that settles the returned
 work, the sitting ends the conversation with its sign-off, which releases the
