@@ -310,6 +310,8 @@ def pct(a, p):
 
 
 def sizes(name, a):
+    if not a:
+        return f"{name:28s} no subjects"
     return (
         f"{name:28s} median {statistics.median(a):7.0f}  p75 {pct(a, 75):6d}  p90 {pct(a, 90):6d}"
         f"  largest {max(a):6d}  over 20k {sum(1 for x in a if x > 20000):3d}  over 40k {sum(1 for x in a if x > 40000):3d}"
