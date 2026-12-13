@@ -22,7 +22,7 @@
 # later failure of that linter in its rig. Nothing alerts on that. The tracker
 # shows it from the next pre-flight or self-review that lints in the rig, which
 # confirms on the tracker naming the files it saw (mol-polecat-work's
-# preflight-tests), and its fix waits for the hold to lift.
+# preflight-tests and self-review), and its fix waits for the hold to lift.
 #
 # `file` writes the key as `failure_key` metadata in the create itself and reads
 # it back, and `find` matches that stamp exactly and nothing else, so a fixer

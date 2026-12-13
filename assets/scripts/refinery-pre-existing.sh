@@ -73,12 +73,13 @@ stop() { echo "$PROG: $1; nothing is filed, and $BEAD does not land" >&2; exit 1
 # A lint finding is keyed by its linter alone, and the flagged file is what its
 # tracker's sightings are read for. It is spelled as a linter prints it, with a
 # trailing :<line>[:<col>] and a leading ./ dropped here, and the prepared
-# tree's path in front of it dropped once that tree is read.
+# tree's path in front of it dropped once that tree is read. An empty path, or
+# a placeholder left unfilled, is a usage error, never a file no sighting names.
 LINT_FILE=""
 if [ "${KEY_ARGS[0]}" = --lint ]; then
   LINT_FILE=${KEY_ARGS[2]%%:[0-9]*}
   while [ "${LINT_FILE#./}" != "$LINT_FILE" ]; do LINT_FILE=${LINT_FILE#./}; done
-  [ -n "$LINT_FILE" ] || usage
+  case "$LINT_FILE" in ''|*'<'*|*'>'*) usage ;; esac
   KEY_ARGS=(--lint "${KEY_ARGS[1]}")
 fi
 

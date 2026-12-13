@@ -435,8 +435,10 @@ check fails the same way only when the base shows every finding HEAD shows, so
 compare the two runs file by file: a finding in a file the base does not flag
 is your diff's to fix, even while the linter's tracker is open. Find or
 file its tracker with `preexisting-failure.sh`, as preflight-tests does for a
-failure on the base. Then mark its record at this HEAD on the work bead, running
-the call from the worktree:
+failure on the base. For a lint failure, the filing or your comment on the
+tracker that stands names each file it flags, since refinery-pre-existing.sh
+passes only a file a sighting names. Then mark its record at this HEAD on the
+work bead, running the call from the worktree:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"

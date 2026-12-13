@@ -11,7 +11,8 @@
 #     lookup finds passes only a flagged file one of its sightings names, so
 #     a finding the branch adds in a file the target does not flag lands
 #     nothing while that tracker is open, and a sightings read that does not
-#     answer lands nothing;
+#     answer lands nothing; a placeholder left for the flagged file is a usage
+#     error;
 #   - a rework child's mark goes on the anchor it names;
 #   - a failure whose tracker is the bead itself, or the anchor a rework child
 #     lands for, lands nothing, and nothing is marked;
@@ -104,6 +105,11 @@ PF_FOUND=tk-lint STUB_COMMENTS_FAIL=1 run --bead a --check lint --lint shellchec
 eq "$RC" 1 "a sightings read that does not answer exits 1"
 hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
 has "$ERR" "sightings of tk-lint did not read" "…and says the read did not answer"
+reset_logs
+PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck "<the repo-relative path>"
+eq "$RC" 2 "a placeholder left for the flagged file is a usage error, not a file no sighting names"
+eq "$(logged scripts)$(logged gctk)" "" "…which looks nothing up and marks nothing"
+hasnt "$ERR" "send it back" "…and never says to send the work back"
 
 echo "# a rework child's mark goes on its anchor"
 fresh
