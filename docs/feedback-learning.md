@@ -60,8 +60,7 @@ routed, never assigned, and never blocks anything.
 | key | values |
 |---|---|
 | `task_kind` | `observation` |
-| `obs.category` | free slug; the distiller owns the vocabulary and merges near-duplicates. Also the finding half of the dedup key, so two observations from one event need different slugs. `outside-review` is reserved for the miner's outside capture, one observation per review post |
-| `obs.correction` | on an `outside-review` observation whose post makes a standing correction: the correction's slug, a category slug reused when one fits. The recurrence metric's M1 counts the post under it |
+| `obs.category` | free slug naming the finding: the finding half of the dedup key, so two observations from one event need different slugs. The distiller groups observations into patterns and records each one's pattern in `obs.distilled`, the grouping the recurrence metric reads. `outside-review` is reserved for the miner's outside capture, one observation per review post |
 | `obs.scope` | `repo:<rig>` \| `agent:<role>` \| `global` — guess narrow |
 | `obs.source` | `self` \| `miner` \| `operator` |
 | `obs.directive` | `standing` \| `diff` — capture-time guess; the distiller re-judges |
@@ -94,16 +93,18 @@ Four producers file the same bead contract:
    city sends. It captures only from durable sources: a PR review or
    comment, a rework's rejection reason, and a bead's notes. A session the
    operator attends, mechanik or a converse sitting, also captures the
-   operator's own turns.
+   operator's own turns. Any agent also files one, from any session, for a
+   change to how agents work that it would suggest but should not make on
+   its own: the statement says what it saw that led there, and the proposed
+   norm carries the suggestion, which binds no agent unless the loop proposes
+   it and the operator approves it.
 2. **PR miner.** The `mol-feedback-miner` order sweeps each importing
    rig's merged/closed PRs' review and conversation comments, with
    `obs.source=miner`, in two captures:
    - **The outside capture.** Every review post from outside the city
      becomes one condensed observation, `obs.category=outside-review`,
-     whether or not it is about standing behavior. A post that makes a
-     standing correction also names the correction's slug in
-     `obs.correction`, so the recurrence metric counts its repeats. A post
-     is the city's when the city's login posted it with the city's mark
+     whether or not it is about standing behavior. A post is the city's
+     when the city's login posted it with the city's mark
      (`assets/scripts/pr-post.sh`). The mark counts under no other login. A
      post that is not for review
      ([not-for-review.md](not-for-review.md)) and a GitHub App's approval
@@ -181,17 +182,46 @@ once, as old as the day the pattern closed, and the judge reads why. No note
 leaves because of its age. `gctk memory` keeps, for each directory, the list of
 the notes the judge kept, with each one's hash and what it waits on, and the
 text of each note it removed, in the pack's state directory. It removes a note
-only while the note is unchanged since the judge read it, and takes out the
-lines of the index and of a collection note (`hub-*.md`) that link a note it
-removed. A note it removes, and the text each of its edits replaces, stay as
-files in the memory directory's hidden `.memory-intake` folder, since an agent
-that opened one before can still write to it.
+only while the note is unchanged since the judge read it.
+
+Each apply and settle then takes out of the index, and of each collection note,
+every pointer to a note `gctk memory` has removed while that note's name holds
+no file. A collection note is a note named `hub-*.md` or `index-*.md`, which
+gathers pointers and entries with text of their own. The judge reads it entry by
+entry, so a run also takes out of it the line that asks a note's users to record
+their uses. `gctk memory` learns which notes it removed from the text it kept of
+each, so a pointer one run leaves comes out on the next. A pointer sits in a
+list item of one line that begins with a link, `[text](note.md)` or `[[note]]`,
+after an optional label. A label is bold or italic text that ends in a colon,
+such as `**Verify:**`. Bold or italics can wrap the link, as in
+`**[text](note.md)**`. Each link in that line to a note in the directory begins
+a pointer. A pointer runs to the next such link at its own depth of
+parentheses, and a pointer inside parentheses ends at their close at the
+latest. So the text that describes a removed note goes with its link, along
+with any parentheses in that text and the links they hold. The label and the
+line's other pointers stay, and a line left with no pointer goes. A link in a
+code span is text.
+
+A link to a removed note that a run leaves in the index, or in a collection
+note outside an entry with text of its own, is a failure the run names by file
+and line, and each run names it again until someone edits that line. Settle
+files these links as the patrol finding `memory-intake.links`, which names each
+one, and clears it once a settle reads the links of every memory directory it
+learns and leaves none. `gctk memory links` names each such link by file and
+line as the files stand, writes nothing, and exits 0 once none is left. The
+finding's text begins with that command, because a recurrence of a patrol
+finding whose text changed keeps only the head of the new text. A link in a
+note's own text, or in an entry's, stays as written. A note `gctk memory` removes, and the text each of its edits replaces,
+stay as files in the memory directory's hidden `.memory-intake` folder, since an
+agent that opened one before can still write to it.
 
 Where what an agent learns goes is guidance every Claude role that keeps
-memory carries in its prompt (`template-fragments/memory-notes.template.md`),
-a list of three places: its memory holds what should change the next agent's
-behavior, an observation holds a correction to how agents work, and a bead's
-notes hold the state of its open work.
+memory carries in its prompt (`template-fragments/memory-notes.template.md`).
+Its memory holds what should change the next agent's behavior, an observation
+holds a correction to how agents work or a change to it the agent would
+suggest but should not make on its own, and a bead's notes hold the state of
+its open work. A suggestion stays out of memory, which would steer the next
+agent before the operator approves it.
 
 ## The promotion path
 
@@ -252,9 +282,11 @@ pays for. Three gates — defined in full in the `learning-distill` rubric,
   conventions-list mechanism: agreeing a behavior matters is not agreeing
   that a static bullet every agent pays for is how to secure it, so an
   endorsed cluster still faces the carrier choice and Gate 3. A blocked
-  pattern is *surfaced* to the operator (held with the block stated), never
-  adopted; it promotes later on corroboration or an explicit `learn this`
-  endorsement.
+  pattern is *surfaced* to the operator, never adopted on its own: once
+  nothing else holds it back, its proposal is filed held for placement like
+  any other, with the block stated, so their placing it is the endorsement
+  and their closing it turns the pattern down until evidence from an event it
+  had not seen reopens it.
   `obs.source` records who filed an observation, not whose words it carries,
   so an operator correction captured by the agent it corrected reads `self`.
   The distiller checks the voice behind each `self` observation before it
@@ -328,14 +360,7 @@ changing a repository lives in the polecats' fragment, and it reaches a converse
 sitting through the edit skill, `gc-toolkit.converse-edit`, which has the
 sitting read the polecat class's fragments before its first edit. The classes:
 polecats (polecat, polecat-codex), human (every converse-<model> sitting),
-system (deacon, mechanik, proactive, witness, refinery, keeper). The mechanik
-composes neither of its fragments, because its prime has to fit Claude Code's
-10,000-character session-start cap, which
-`assets/scripts/mechanik-prime-cap.test.sh` holds it to. Its prompt instead
-gives the command that reads both from their files, and has it read them
-before it writes anything that outlives the turn, so a promotion to either
-fragment reaches the mechanik the next time it reads them. The same suite runs
-that command against the tree, so a fragment renamed or moved fails it.
+system (deacon, mechanik, proactive, witness, refinery, keeper).
 The correctness method, `skills/review-correctness/SKILL.md`, holds the diff's
 output to every one of these fragments. It reads them from its own
 `references/` directory, where a relative link to each fragment keeps one
@@ -387,39 +412,35 @@ in the same PR, or the promotion does not file.
 ## Measuring the loop
 
 `assets/scripts/learning-recurrence.sh` is the loop's success metric.
-Repeat feedback is the honest one: if the loop works, the same correction
-stops coming back. The report reads observation beads across every store and
-collapses duplicate captures — one correction read by both self-report and
-the miner. Two observations are the same correction when they share a
-provenance key AND an `obs.category`: a provenance key can name a whole
-turn, and a turn carries several distinct corrections. An outside-review
-observation that names a correction counts under that slug as its category.
-It gives two numbers:
+Recurrence after adoption is the honest one: if the loop works, a correction
+the city adopted a rule for stops coming back. Per adopted entry, the report
+counts the events attributed to the entry's pattern bead since its adoption
+date. Attribution runs through `obs.distilled`, which only the distiller
+stamps. An anchor records a date, not a moment, and the distiller stamps
+consumed observations when it files the proposal — before merge. Counting
+therefore starts the day after the anchor date, so a rule cannot recur
+against its own evidence.
 
-- **M1, repeat feedback by category.** The share of events in the window
-  whose `obs.category` was already seen on an earlier event. `obs.category`
-  is stamped at capture, so this half survives the distiller being disabled.
-  The slug is free text minted per capture, so when nearly every event mints
-  its own, the repeat count is pinned to (categorised minus distinct) and the
-  share measures slug reuse rather than recurrence. The report withholds the
-  rate when the key does not discriminate, and reports the spread instead.
-  The outside capture's `outside-review` names where feedback came from, not a
-  correction. M1 counts an outside post that names a correction under its
-  `obs.correction`, and leaves the rest out, counting them on a line of their
-  own.
-- **M2, recurrence after adoption.** Per adopted entry, the observations
-  attributed to its pattern bead since its adoption date. Attribution runs
-  through `obs.distilled`, which only the distiller stamps. An anchor records
-  a date, not a moment, and the distiller stamps consumed observations when
-  it files the proposal — before merge. Counting therefore starts the day
-  after the anchor date, so a rule cannot recur against its own evidence.
+The report reads observation beads across every store and collapses
+duplicate captures of one event. Two observations are one event when they
+share a provenance key and the distiller attributed both to one pattern, such
+as the self-report and the miner's reading of one post, whatever category
+slug each capture minted. A provenance key can name a whole turn, and a
+turn's corrections in different patterns are an event in each. An event
+keeps its earliest capture's time, so a post captured before adoption and
+read again after it is not recurrence.
 
-Both can floor out for reasons that are not improvement, so the report
-states its own limits beside each number: near-unique category slugs stop
-M1's key discriminating so its rate is withheld, an unattributed window
-leaves M2 unmeasured, and an entry with no `rule:<pattern-bead>` anchor
-cannot be scored at all. An unreadable store
-exits non-zero rather than reporting a smaller city as a smaller problem.
+The count is keyed on the pattern, because equality on `obs.category`, a slug
+each capture mints, measures how capturing agents reuse slugs rather than
+whether a correction came back. Repeats of a pattern before adoption are no
+measure either: they are the evidence the distiller weighs before it
+generalizes, so they grow while the loop works.
+
+The count can floor out for reasons that are not improvement, so the report
+states its limits beside it: an unattributed window leaves it unmeasured, and
+an entry with no `rule:<pattern-bead>` anchor cannot be scored at all. An
+unreadable store exits non-zero rather than reporting a smaller city as a
+smaller problem.
 
 The script runs standalone and needs no distiller run. The distiller echoes
 it at the end of every run, and `--inventory` is the shared parser its

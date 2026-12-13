@@ -8,7 +8,7 @@ description: Use when you need to generate a demo:capture script from a closed G
 Generate a `demo:capture`-format markdown script from a completed Gas City
 work bead.
 This skill is the Gas City-native sibling of `demo:epic`: it reads the bead
-description, notes, parent molecule, sibling design-leg beads, and git/PR
+description, notes, parent epic, molecule, sibling design-leg beads, and git/PR
 diff, then produces a user-facing demo script that `demo:capture` can
 execute.
 It drafts against the rig's demo guide, the `docs/review-demo.md` the commit
@@ -64,7 +64,7 @@ demo toolchain.
 ## Phase A: Gather Context (sequential reads)
 
 Gas City sources are interconnected — the work bead references sibling
-design-leg beads, parent molecules, and commits.
+design-leg beads, its parent epic, its molecule, and commits.
 Read them in order; do NOT dispatch parallel subagents (the inputs are
 small enough for direct reads, and ordering matters for cross-references).
 
@@ -125,11 +125,11 @@ From the JSON, extract and keep in working memory:
 - `metadata.work_dir` — the polecat's worktree path (the gc-toolkit
   contract; older/other beads may record it as `metadata.worktree`, so
   prefer `work_dir` and fall back to `worktree`)
-- `parent` — the convoy/molecule wrapping this work
+- `parent` — the epic the work belongs to
 
-### Step A3: Read the parent molecule (if any)
+### Step A3: Read the parent and the molecule (if any)
 
-If the bead has a parent convoy or `metadata.molecule_id`, read it:
+If the bead has a parent or a `metadata.molecule_id`, read it:
 
 ```bash
 PARENT=$(bd show "$BEAD" --json | jq -r '.[0].parent // empty')
@@ -447,13 +447,17 @@ the caller can fix manually.
 
 ## Phase E: Save and Report
 
-### Step E1: Create output directory
+### Step E1: Choose the output directory
+
+The script is a working file and is never committed. Save it outside every
+checkout, where no rig's ignore rules have to keep it out of a commit. When
+your caller keeps its working files in a directory of its own, such as the
+review workspace of the demo check, use that directory. Otherwise make one, and
+use the absolute path it prints:
 
 ```bash
-mkdir -p .captures/demo-scripts
+mktemp -d "${TMPDIR:-/tmp}/demo-script.XXXXXX"
 ```
-
-Note: `.captures/` is gitignored; generated scripts are local artifacts.
 
 ### Step E2: Derive filename slug
 
@@ -468,7 +472,7 @@ Examples:
 
 ### Step E3: Write the file
 
-Save the validated script to `.captures/demo-scripts/<bead-id>-<slug>.md`
+Save the validated script as `<bead-id>-<slug>.md` in the output directory,
 using the `Write` tool.
 
 ### Step E4: Print summary to caller
@@ -479,7 +483,7 @@ after):
 ```text
 ## Demo Script Generated: <bead-id>
 
-Script: .captures/demo-scripts/<bead-id>-<slug>.md
+Script: <the script's absolute path>
 Bead:   <id> — <title>
 PR:     #<num> (or "none" if no PR)
 Guide:  docs/review-demo.md at <commit> (or "none: generic shape")

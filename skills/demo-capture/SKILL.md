@@ -149,6 +149,13 @@ reports it. So the command:
 - is up within ten minutes, as long as a start waits before it stops the copy,
   then runs until it is stopped, and ends within a minute of that, removing
   what it made outside the checkout, such as its simulator device;
+- keeps the app in the process group it starts in, because the copy is up only
+  while every process listening on `$PORT` is in that group, the one its stop
+  ends. `npm run` keeps the group, but `pnpm run` and `pnpm exec` start what
+  they run in a group of its own, and a start stops such a copy at once. So a
+  pnpm rig runs the app's program itself, as
+  `cd web && pnpm install --frozen-lockfile && node_modules/.bin/next dev --port $PORT`
+  does;
 - runs a program the repository keeps, so a run starts the app of the commit
   it runs from, as a rig's test command runs the tests of its commit. The rig
   declares one command for all its branches, so it names an entry point every
@@ -164,7 +171,7 @@ driver would silently ignore:
 demo_engine_cli lint demo.md          # --strict makes warnings non-zero
 ```
 
-## Capture — the engine drives (default)
+## Capture
 
 Point the engine at the app and let it drive the browser, check each step, and
 assemble the MP4:
@@ -209,14 +216,12 @@ Two capture modes come from one script:
 - **walkthrough** (default) — one continuous recorded take at a human pace with
   a synthetic cursor and live captions. The watchable cut.
 - **proof** (`--mode proof`) — one screenshot per step, each with its assertion
-  checked and its caption burned in. Deterministic and frame-exact; the shape
-  an agent produces when it drives the browser itself.
+  checked and its caption burned in. Deterministic and frame-exact.
 
 The MP4 lands at `demos/<script-name>.mp4` by default (`-o` to override). Other
 flags: `--no-narrate`, `--music <file>`, `--keep` (keep the `.captures/<run>/`
 working dir), `--headed`. Write the output to a path outside the pack's tracked
-tree — a demo MP4 is an artifact, not a committed file, and the engine warns
-when the output path is not covered by an LFS filter.
+tree — a demo MP4 is an artifact, not a committed file.
 
 ## One-call capture and the rig-demo mol
 
@@ -270,12 +275,7 @@ the clip are working files, and neither is committed.
    ```
 
    Do there what the guide's `## Bring the app up` says the app needs before
-   its command runs. This reports whether the session can narrate a clip,
-   assemble it and attach it:
-
-   ```bash
-   gc doctor --check <binding>:check-demo-toolchain
-   ```
+   its command runs.
 
 2. **Draft from the bead.** Follow `gc-toolkit.gc-demo-script` on the PR's bead,
    with `--pr <number>`, reading the guide in the worktree. It writes the
@@ -290,10 +290,9 @@ the clip are working files, and neither is committed.
    section for a page and its "Terminal demos" section for a terminal, and the
    guide's `## Worked examples` show it on this rig's app.
 4. **Lint it** as [Lint before you capture](#lint-before-you-capture) says, and
-   fix what it reports. Its warning that no LFS filter covers the MP4 does not
-   apply, because the clip is never committed. The linter cannot check a name
-   the app defines, such as the scenario a start path arms, so check each one
-   against the source the guide names.
+   fix what it reports. The linter cannot check a name the app defines, such as
+   the scenario a start path arms, so check each one against the source the
+   guide names.
 5. **Capture it** from the worktree's root, writing the clip outside the
    worktree. A page script takes the rig's
    [start command](#the-rigs-start-command), read into `SERVE` as that section
@@ -328,26 +327,6 @@ attached, remove the worktree:
 git -C <checkout> worktree remove <worktree>
 ```
 
-## Capture — you drive over Playwright MCP
-
-When the session is demo-gated and carries the `playwright` MCP server (the
-`demo` agent's `agents/demo/mcp/playwright.toml`), an agent can drive the
-browser itself: screenshot each
-step into a captures directory with a `manifest.json`, then hand the frames to
-the engine to assemble. This is the Gas City path, where the agent already
-holds the browser. That browser is the session's own, outside any sandbox the
-engine runs in, so it reaches whatever the session reaches, the live city
-included. Point it only at an app that serves fixture data.
-
-```bash
-demo_engine_cli assemble .captures/agent-run -o demos/board.mp4
-```
-
-`manifest.json` is the contract `assemble` reads. The engine's
-`examples/agent-mcp/` documents its shape and the MCP wiring, and
-`examples/seed-test/` shows the seed-test bootstrap for a demo that first needs
-a login or seeded data.
-
 ## Deliver to the PR
 
 When the demo is for a PR, producing the MP4 is not the end — a clip left in a
@@ -365,8 +344,8 @@ browser step. A user-attachments URL is the only inline-playable path — a
 committed file, a release asset, or an external URL renders as a link — so the
 clip stays out of the repo tree and still plays on the PR. It pins the write to
 the rig's own origin and fails closed: a missing or too-old gh (the floor is
-2.99.0, which `doctor/check-demo-toolchain` probes), a foreign PR, or a gh error
-all exit non-zero rather than leaving the clip undelivered.
+2.99.0), a foreign PR, or a gh error all exit non-zero rather than leaving the
+clip undelivered.
 
 ## Demo-script format
 
@@ -410,11 +389,6 @@ needs `OPENAI_API_KEY`. Each is fetched on demand rather than assumed:
   `gc supervisor install` writes that env, as it does any key with an
   AI-provider prefix. Sessions started after that carry the key.
 
-The `doctor/check-demo-toolchain` check reports which of the others are
-resolvable, so a session knows before it captures whether the clip will be
-narrated or silent, and whether ffmpeg is in place. It also reports whether
 `VERCEL_AUTOMATION_BYPASS_SECRET`, Vercel's Protection Bypass for Automation
-key, reaches the session. That key is neither a provider credential nor on
-gascity's short allowlist, so it reaches sessions from the secrets file only
-when `GC_SUPERVISOR_ENV` names it, and the check names that opt-in when the
-file holds the key and the session does not.
+key, is neither a provider credential nor on gascity's short allowlist, so it
+reaches sessions from the secrets file only when `GC_SUPERVISOR_ENV` names it.

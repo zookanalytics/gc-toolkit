@@ -70,8 +70,8 @@
 # edge puts the edge on.
 #
 # The close is gated on EVIDENCE the script re-establishes itself:
-#   (a) EVERY kind: the origin is not a review, step or workflow bead, and it is
-#       not in_progress under another actor.
+#   (a) EVERY kind: the origin is not a step or workflow bead, and it is not
+#       in_progress under another actor.
 #   (b) fixed-upstream and duplicate also: the origin did no work
 #       (gc.work_outcome=no-op, accepted even beside a work-product key a
 #       rebase or rework twin leaves behind, or no work_outcome and none of
@@ -97,8 +97,7 @@
 # waits end with the close. The successor itself, a waiter it blocks already,
 # and a waiter a ruling has recorded a PR-close disposition on (pr-dispose.sh)
 # need no edge. The ruled waiter closes under that ruling and waits for nothing
-# more, as an anchor does when scaffolding-sweep.sh carries one of its findings
-# forward just before the anchor's own close. A waiter that cannot take the edge
+# more. A waiter that cannot take the edge
 # refuses the close before anything is written: one joined to the successor by
 # another edge type, since bd keeps one edge per pair, and any waiter when the
 # successor is in another store, where the edge holds nothing. The edges go on
@@ -144,12 +143,6 @@
 # branch and the command that ends it. The bead's notes record the outcome.
 # The writer records no gc.outcome on the origin: a disposition's outcome word
 # is its closer's.
-# Callers: converse dispositions, operator re-homes, pr-facts.sh (a PR closed
-# with a pre-recorded disposition, and that branch's parked rework children),
-# the landing order, gctk pr reconcile (a PR on the pending record closed under
-# a pre-recorded disposition), stand-down.sh (a person's ruling that work a
-# human gate holds will not go on), scaffolding-sweep.sh (a finding a disposed
-# PR leaves unanswered, closed onto the bug that carries it).
 # Doctrine: docs/state-machine.md "Disposition". Test: bead-rehome.test.sh.
 set -euo pipefail
 
@@ -270,9 +263,12 @@ caller judged it (--if-status, --if-assignee, --if-ruled), or a write did not
 land: the origin changed since it was judged, or its own edge did not write
 or read back, or a write after the close did not land, a late waiter's edge
 onto the successor included, which leaves the close standing · 5 the close is
-held or refused, a waiter that cannot wait on the successor included · 6 the origin
-already names another successor, read before any write or beside this run's
-own edge · 7 the evidence refuses the close · 64 usage
+held, and a re-run closes it once what holds it is gone: a wait on the origin
+is still open, the store's record lock was not taken, a read the close needs
+did not answer, or bd refused the close or a write that makes way for it · 6
+the origin already names another successor, read before any write or beside
+this run's own edge · 7 the close is refused until a person acts: the evidence
+refuses it, or a waiter cannot come to wait on the successor · 64 usage
 U
     exit "${1:-1}"
 }
@@ -431,7 +427,7 @@ ORIGIN_JSON=$(bead_row "$ORIGIN_PATH" "$ORIGIN")
 # one edge per pair, so its type decides what the disposition does. PRIOR_SUCC
 # is other_successor's answer for the origin.
 ORIGIN_MARKER=""; ORIGIN_STATUS=""; JUDGED_STATUS=""; JUDGED_ASSIGNEE=""
-PAIR_TYPE=""; PRIOR_SUCC=""; ORIGIN_ASSIGNEE=""; ORIGIN_TASK_KIND=""
+PAIR_TYPE=""; PRIOR_SUCC=""; ORIGIN_ASSIGNEE=""
 ORIGIN_STEP_REF=""; ORIGIN_KIND_META=""; ORIGIN_OUTCOME=""; ORIGIN_WORKKEYS=1
 ORIGIN_BRANCH=""; RULED_KIND=""; RULED_SUCC=""; RULED_SUCC_STORE=""
 SUCC_STATUS=""; SUCC_OUTCOME=""
@@ -448,7 +444,6 @@ ROW_FIELDS=$(printf '%s\n%s\n' "$ORIGIN_JSON" "$SUCC_JSON" | jq -rs --arg s "$SU
       field("PAIR_TYPE"; $o | [.[0].dependencies[]? | select(((.depends_on_id // "") | tostring) == $s) | ((.type // "") | tostring)] | .[0] // ""),
       field("PRIOR_SUCC"; $o | [ .[0].dependencies[]? | select(disposition_edge) | edge_target | select(. != $s) ] | .[0] // ""),
       field("ORIGIN_ASSIGNEE"; $o | .[0].assignee // ""),
-      field("ORIGIN_TASK_KIND"; $o | .[0].metadata["task_kind"] // ""),
       field("ORIGIN_STEP_REF"; $o | .[0].metadata["gc.step_ref"] // .[0].metadata["gc.step_id"] // ""),
       field("ORIGIN_KIND_META"; $o | .[0].metadata["gc.kind"] // ""),
       field("ORIGIN_OUTCOME"; $o | .[0].metadata["gc.work_outcome"] // .[0].metadata["work_outcome"] // ""),
@@ -590,12 +585,10 @@ ruled_disposition() {
 GATE_REASON=""
 gates_pass() { # 0 eligible, 1 refused (reason in $GATE_REASON)
     GATE_REASON=""
-    local assignee="$ORIGIN_ASSIGNEE" task_kind="$ORIGIN_TASK_KIND" step_ref="$ORIGIN_STEP_REF" kind_meta="$ORIGIN_KIND_META"
+    local assignee="$ORIGIN_ASSIGNEE" step_ref="$ORIGIN_STEP_REF" kind_meta="$ORIGIN_KIND_META"
 
-    # (a) A review, step, or workflow bead is closed by its own machinery, never
-    # here: signoff.sh/review-sweep close reviews, and a step or workflow root is
-    # topology, not the work.
-    [ "$task_kind" != "review" ] || { GATE_REASON="$ORIGIN is a review bead (task_kind=review); signoff.sh and review-sweep close those"; return 1; }
+    # (a) A step or workflow bead is closed by its own machinery, never here: a
+    # step or workflow root is topology, not the work.
     if [ -n "$step_ref" ] || [ "$kind_meta" = "workflow" ]; then
         GATE_REASON="$ORIGIN is a step bead or workflow root, not a work bead"; return 1
     fi
@@ -819,8 +812,10 @@ carry_waits() {
     [ -n "$CARRY" ] || return 0
     local err
     if ! err=$(carry_edges "$CARRY" 2>&1 >/dev/null); then
-        printf '%s\n' "$err" >&2
-        die "$ORIGIN blocks $CARRY, and bd refused the blocks edges onto $SUCCESSOR, as printed above, so closing $ORIGIN would release them before $SUCCESSOR has delivered. Nothing is closed. Judge the refusal: a bead that does not need the work $SUCCESSOR carries ends its wait with gc bd --db $ORIGIN_PATH/.beads dep remove <bead> $ORIGIN; $RERUN" 5
+        # bd's words go in the refusal's own line, since a caller may keep only
+        # the last line this script prints.
+        err=$(printf '%s' "$err" | tr -s '\n' ' ')
+        die "$ORIGIN blocks $CARRY, and bd refused the blocks edges onto $SUCCESSOR (${err:-it gave no reason}), so closing $ORIGIN would release them before $SUCCESSOR has delivered. Nothing is closed. Judge the refusal: a bead that does not need the work $SUCCESSOR carries ends its wait with gc bd --db $ORIGIN_PATH/.beads dep remove <bead> $ORIGIN; $RERUN" 7
     fi
     CARRIED="$CARRY"
     return 0
@@ -1126,10 +1121,11 @@ else
     fi
 
     # The origin's waiters, read before the first write: one that cannot come to
-    # wait on the successor holds the close, and so does anything bd's close
-    # would refuse on, so no waiter gains an edge for a close that is refused.
+    # wait on the successor refuses the close, and anything bd's close would
+    # refuse on holds it, so no waiter gains an edge for a close that does not
+    # land.
     [ -z "$CARRY_UNREAD" ] || die "$CARRY_UNREAD; nothing written. Re-run this close." 5
-    [ -z "$CARRY_HELD" ] || die "$CARRY_HELD, then re-run this close. Nothing written" 5
+    [ -z "$CARRY_HELD" ] || die "$CARRY_HELD, then re-run this close. Nothing written" 7
     if [ -n "$CARRY" ] && [ -z "$EXCEPT_KEY" ]; then
         except_key_holds "$ORIGIN_JSON"
         [ -z "$HOLD_UNREAD" ] || die "$HOLD_UNREAD; nothing written. Re-run this close." 5
@@ -1219,10 +1215,9 @@ if [ -n "$RETIRED_BRANCH" ]; then
              echo "bead-rehome: WARN the close stands, but branch $RETIRED_BRANCH is still on the git remote (branch-end exit $END_RC); end it with: $END_CMD" >&2
              END_NOTE="Branch $RETIRED_BRANCH is still on the git remote (branch-end exit $END_RC: $(printf '%s' "$END_OUT" | tail -1)). End it with: $END_CMD" ;;
     esac
-    # The bead records what became of its branch. pr-facts.sh runs this
-    # script for its exit status and drops its output, so the note is what a
-    # later reader finds. A re-run that reaches the same outcome adds nothing,
-    # so the notes are read before the append.
+    # The bead records what became of its branch in its notes, since a caller
+    # may keep only this script's exit status. A re-run that reaches the same
+    # outcome adds nothing, so the notes are read before the append.
     if [ -n "$END_NOTE" ]; then
         case "$(bead_row "$ORIGIN_PATH" "$ORIGIN" | jq -r '.[0].notes // ""' 2>/dev/null || true)" in
             *"$END_NOTE"*) ;;
