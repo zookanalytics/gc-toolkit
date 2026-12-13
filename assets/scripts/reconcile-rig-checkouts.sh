@@ -164,9 +164,13 @@ resolve_subject() {
         gc bd --rig "$RECONCILE_RIG" update "$bead" --set-metadata gc.work_outcome=no-op >/dev/null 2>&1 || true
         # bd refuses to close a bead another actor holds, as the mechanik holds
         # a held fast-forward's bead it took, and the stall is over whoever
-        # holds it. So the claim read here is released first, by bd's
-        # compare-and-swap, which leaves a claim taken since the read in place,
-        # and the next pass, which finds the subject still open, retries.
+        # holds it. So the claim read here is released first, only while the
+        # holder read here still holds the bead: bd compares the holder's name
+        # in its own transaction. A claim another actor took since the read
+        # stays in place, and the next pass, which finds the subject still
+        # open, retries. A claim the same holder gave up and took again since
+        # the read carries the same name, so it is released as the one read
+        # would have been.
         holder=$(bead_field "$bead" '.assignee')
         [ -z "$holder" ] || gc bd --rig "$RECONCILE_RIG" unclaim "$bead" --if-assignee "$holder" --reason "$reading" >/dev/null 2>&1 || true
         gc bd --rig "$RECONCILE_RIG" close "$bead" --reason "$reading" >/dev/null 2>&1 || true
