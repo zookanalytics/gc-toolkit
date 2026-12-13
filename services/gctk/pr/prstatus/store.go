@@ -22,9 +22,7 @@ func (s ledgerStore) Beads(ids []string) (map[string]*Row, error) { return s.byI
 // ones alone unless statuses holds closed, and keeps the ones at one of
 // statuses that bd's listing shows unless asked for more
 // ([ledger.Record.ListedByDefault]), the beads `gc bd list --metadata-field
-// anchor_bead=<id> --status <statuses>` lists. It narrows the selection
-// itself, so a pass answers the pr evaluator's read of the same selection, in
-// pr.FromStore, from the rows this read kept.
+// anchor_bead=<id> --status <statuses>` lists.
 func (s ledgerStore) Anchored(ids []string, statuses []string) (map[string][]*Row, error) {
 	out := make(map[string][]*Row, len(ids))
 	for _, id := range ids {
