@@ -123,12 +123,13 @@ Then push as the step says, even when the round has no commits to push.
 ## A requirement the change promises
 
 The change promises each requirement stated in the PR's bead, as
-`gc bd show <pr-bead>` prints it, or in the part of a design or a plan that the
-bead points the change at. A requirement is stated for a point when a sentence
-there names what the change must do in the case the point is about, such as the
-path, the file or the behavior the point finds missing. Quote that sentence in
-the ruling's reason, and only that sentence, so the answer on the PR shows why
-the change owes the fix.
+`gc bd show <pr-bead>` prints it, in the part of a design or a plan that the
+bead points the change at, or in an approval's own posts (A person's comment,
+below). A requirement is stated for a point when a sentence there names what
+the change must do in the case the point is about, such as the path, the file
+or the behavior the point finds missing. Quote that sentence in the ruling's
+reason, and only that sentence, so the answer on the PR shows why the change
+owes the fix.
 
 A point that shows the change falls short of a stated requirement is must-fix,
 whatever grade its source gives it. Such a point is never deferred. The round
@@ -244,20 +245,60 @@ ask the third call filed.
 
 ## A person's comment
 
-A person's comment reaches the run as an ask. Grade it on the scale the
-correctness method gives a reviewer's finding, in its What blocks, and apply
-that scale's rule for the grade: a P0 or a P1 is fixed; a P2 is fixed when its
-fix is low-risk and net-positive and declined when it is risky or marginal;
-and a nit, a preference that no grade covers, is answered and not fixed. The
-reason names the grade.
+A person's post on the PR reaches the run as an ask of its own, whose reason
+names the post and ends with its URL. Read the post at that URL as it stands.
+The round's post answers it where it was made, with the ruling's reason as the
+answer, so write the reason to the person who made the post.
 
-Each comment is its own ask, whose reason names the post and ends with its URL.
-Read the post at that URL as it stands, and rule it by its grade, as above. The
-round's post answers it where it was made, with the ruling's reason as the
-answer, so write the reason to the person who made the comment.
+Where the post was made decides what it is to the round:
+
+- **An approval's own posts** are the message of a review that approves the PR
+  and the line comments submitted with that review. The ask's reason says when
+  a post is one of them. A change such a post asks for is a requirement the
+  change promises, which the approver set on the approval the PR merges on.
+- **Every other post** is a reviewer's comment, whoever made it, such as a
+  review or a comment posted apart from an approval, before it or after it.
+
+A post of either kind that asks for no change, such as thanks, a remark or a
+question, is answered in words. Rule its ask answered.
 
 An ask that carries a ruling the operator made, as a sitting's send-back does,
 is applied as ruled and not graded again.
+
+### A change an approval asks for
+
+Make the change as asked, with a commit of its own, and rule its ask must-fix.
+Put it to the approver as a question instead (A question only a person can
+answer, below), so the PR waits for their answer, in the cases A requirement
+the change promises names and in these:
+
+- It would break something, or the round judges it risky.
+- It reaches well past the change the approver reviewed.
+- The round cannot tell what is asked.
+
+The gate's message quotes what was asked, says why the round would not make it
+as asked, and says what each answer does.
+
+Its ask is never ruled declined or deferred, and is ruled answered only while
+the head carries what was asked. A lane's finding against the change is no
+reason to take it out, since the round never drops a stated requirement on its
+own (A requirement the change promises, above).
+
+When one post asks for several changes and the round would not make one of them
+as asked, its ask is one question. Make none of its changes yet. The question
+names each change the round would make and each it would not, with why, so one
+answer settles them all.
+
+A change an approval leaves to the round's choice, such as one it calls
+optional, is no requirement, so it is graded as a reviewer's comment is.
+
+### A reviewer's comment
+
+Grade it on the scale the correctness method gives a reviewer's finding, in
+its What blocks, and apply that scale's rule for the grade: a P0 or a P1 is
+must-fix; a P2 is must-fix when its fix is low-risk and net-positive and
+declined when it is risky or marginal; and a nit, a preference that no grade
+covers, is declined. The reason names the grade.
 
 ## A question only a person can answer
 
