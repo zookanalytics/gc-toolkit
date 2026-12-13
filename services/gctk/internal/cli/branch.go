@@ -79,7 +79,7 @@ exit: 0 the branch holds its upstream, or went to its worker
 
 func newBranchBringCurrentCmd(stdout, stderr io.Writer) *cobra.Command {
 	var here bool
-	var target, db string
+	var target string
 	var waits []string
 	cmd := &cobra.Command{
 		Use:         "bring-current <bead> [--here [--target <branch>] | --waiting-on <bead>...]",
@@ -104,17 +104,16 @@ func newBranchBringCurrentCmd(stdout, stderr io.Writer) *cobra.Command {
 			if here && len(waits) > 0 {
 				return errors.New("--waiting-on is for an ask or a request, and a merge here waits on nothing")
 			}
-			return exit(bringCurrent(bead, target, db, here, waits, stdout, stderr))
+			return exit(bringCurrent(bead, target, here, waits, stdout, stderr))
 		},
 	}
 	cmd.Flags().BoolVar(&here, "here", false, "merge into the checkout it runs in, for a caller that works the branch there")
 	cmd.Flags().StringVar(&target, "target", "", "with --here, the upstream to merge in, when it is not the bead's target")
 	cmd.Flags().StringArrayVar(&waits, "waiting-on", nil, "a bead the ask or request waits on, which must close before a worker takes it, once per bead")
-	cmd.Flags().StringVar(&db, "db", "", "the store's .beads directory, else the store gc routes the bead to")
 	return cmd
 }
 
-func bringCurrent(bead, target, db string, here bool, waits []string, stdout, stderr io.Writer) int {
+func bringCurrent(bead, target string, here bool, waits []string, stdout, stderr io.Writer) int {
 	fail := func(code int, err error) int {
 		fmt.Fprintf(stderr, "gctk branch bring-current: %v\n", err)
 		return code
@@ -123,7 +122,10 @@ func bringCurrent(bead, target, db string, here bool, waits []string, stdout, st
 	if err != nil {
 		return fail(2, fmt.Errorf("the checkout's directory did not read: %w", err))
 	}
-	_, l, err := storeOf(db, bead)
+	// The store is the one gc routes the bead to, and no --db names another:
+	// bead-rehome.sh, queue-priority.sh and gc sling each find a bead's store
+	// from its id, so they write only in the routed store.
+	_, l, err := storeOf("", bead)
 	if err != nil {
 		return fail(2, err)
 	}
