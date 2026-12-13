@@ -270,8 +270,6 @@ these measures.
 - **Rules nothing measured.** No case measures the section's rules on courses
   set aside, leaving things as they are, reassurances, agent work asked of the
   operator, a best-solution ask or a changed course.
-- **The stand-in reader.** It is its own change (tk-y4zhikw) and runs in no
-  arm here.
 
 ## Calls
 
