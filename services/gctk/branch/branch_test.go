@@ -527,6 +527,35 @@ func TestWorkClosesARequestWhoseBeadAnotherWorkerHoldsNow(t *testing.T) {
 	}
 }
 
+// A request that still waits on work whose bead gained a PR on the record is
+// refused, so no ask is filed that drops the wait and the request stays open.
+func TestWorkLeavesARequestThatStillWaitsWhoseBeadGainedAPR(t *testing.T) {
+	w := newWorld(t)
+	w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	w.store.Put(fake.Bead{ID: "tk-out", Status: "open", IssueType: "task"})
+	w.store.Put(fake.Bead{ID: "tk-l", Status: "open", IssueType: "task", Assignee: refinery,
+		Metadata: map[string]string{"branch": "integration/tk-l", "target": "main"}})
+	req, err := w.branches().Hand("tk-l", "tk-out")
+	if err != nil || !req.Filed {
+		t.Fatalf("Hand = %+v, %v, want a request that waits on tk-out", req, err)
+	}
+	w.store.List(req.ID, "tk-out")
+	w.store.Mark(req.ID)
+	l := w.row("tk-l")
+	l.Assignee = ""
+	l.Metadata["merge_result"] = "pull_request_pending"
+	l.Metadata["merged_target"] = "main"
+	w.store.Put(l)
+	creates := len(w.store.Creates())
+	var refused *branch.Refusal
+	if res, err := w.branches(refinery).Bring(req.ID); !errors.As(err, &refused) || !strings.Contains(err.Error(), "tk-out") {
+		t.Fatalf("Bring = %+v, %v, want a refusal naming tk-out", res, err)
+	}
+	if got := w.row(req.ID).Status; got != "open" || len(w.store.Creates()) != creates {
+		t.Fatalf("%s reads %s with %d creates, want it open and no ask filed", req.ID, got, len(w.store.Creates())-creates)
+	}
+}
+
 // A request is the refinery's to work: another session's call refuses it, and
 // changes nothing.
 func TestBringRefusesARequestTheCallerDoesNotHold(t *testing.T) {

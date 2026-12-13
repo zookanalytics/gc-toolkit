@@ -48,7 +48,9 @@ func conflictTitle(target, branch string) string {
 //
 // A request whose bead has closed, records no branch, or whose branch origin
 // no longer carries, closes with nothing to bring current. One whose bead now
-// owns a PR on the record goes to the PR's review run as an ask, and closes.
+// owns a PR on the record goes to the PR's review run as an ask once nothing
+// holds the request, so the ask drops no wait the request still has, and the
+// request closes.
 // One whose bead the refinery no longer holds, such as a bead sent back to a
 // polecat, closes with nothing pushed, because the worker that holds the bead
 // works its branch and brings it current there. A refusal would leave the
@@ -75,26 +77,8 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	case branch == "":
 		return b.close(item, Result{Bead: ownerID}, fmt.Sprintf("%s records no branch, so there is nothing to bring current", ownerID))
 	}
-	rec, err := record.Read(owner)
-	if err != nil {
-		return Result{}, err
-	}
-	if record.OnRecord(rec.Result) {
-		asked, err := b.ask(owner, branch, rec.Target, nil)
-		if err != nil {
-			return Result{}, err
-		}
-		if _, err := b.close(item, asked, "its PR is on the record, so "+asked.Why); err != nil {
-			return Result{}, err
-		}
-		asked.Why = fmt.Sprintf("%s owns a PR on the record now, so %s, and %s closed", ownerID, asked.Why, item.ID)
-		return asked, nil
-	}
 	target, err := b.target(owner)
 	if err != nil {
-		return Result{}, err
-	}
-	if err := names(ownerID, branch, target); err != nil {
 		return Result{}, err
 	}
 	out := Result{Bead: ownerID, Branch: branch, Target: target}
@@ -110,6 +94,24 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 		return out, nil
 	} else if len(others) > 0 {
 		return Result{}, refuse("%s waits on %s, so it is not the refinery's to take yet", item.ID, strings.Join(others, ", "))
+	}
+	rec, err := record.Read(owner)
+	if err != nil {
+		return Result{}, err
+	}
+	if record.OnRecord(rec.Result) {
+		asked, err := b.ask(owner, branch, rec.Target, nil)
+		if err != nil {
+			return Result{}, err
+		}
+		if _, err := b.close(item, asked, "its PR is on the record, so "+asked.Why); err != nil {
+			return Result{}, err
+		}
+		asked.Why = fmt.Sprintf("%s owns a PR on the record now, so %s, and %s closed", ownerID, asked.Why, item.ID)
+		return asked, nil
+	}
+	if err := names(ownerID, branch, target); err != nil {
+		return Result{}, err
 	}
 	if _, other, err := b.holder(owner); err != nil {
 		return Result{}, err
