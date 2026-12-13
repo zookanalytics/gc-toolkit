@@ -68,7 +68,7 @@ it.
   does not. A failing store can drop its rows unannounced.
 - A bead: `gc bd --rig gc-toolkit show <id>`.
 - The epics: `gc bd --rig gc-toolkit list --type epic --status open --json`, and for
-  each `"$(gc gc-toolkit scripts-dir)/bead-context.sh" <epic> --frontier --horizon`,
+  each `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read <epic>`,
   which names what holds it and its children.
 - For the operator's questions: `gc status`, `gc session list`, the board, open
   PRs, any bead. Raise what bears on the work, asked or not.

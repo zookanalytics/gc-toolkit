@@ -69,7 +69,7 @@ bash -n "$SUT" && ok "converse-entry.sh: valid bash" || bad "converse-entry.sh: 
 
 ALIAS="gc-toolkit/gc-toolkit.tk-c"
 
-fresh() { rm -f "$FIXDIR"/*; }
+fresh() { rm -f "${FIXDIR:?}"/*; }
 # hook work <reason> <bead> | hook drain [<reason> [<stderr>]] | hook raw <text> [<rc>]
 # A drain's reason defaults to no_work; <stderr> is what the hook writes there.
 hook() {
