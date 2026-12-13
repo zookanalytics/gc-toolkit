@@ -506,9 +506,11 @@ func TestBringRefusesARequestTheCallerDoesNotHold(t *testing.T) {
 }
 
 // An ask or a request filed --waiting-on a bead waits on it by its own blocks
-// edge, and an open one found again is made to wait on a bead it does not wait
-// on yet.
-func TestHandMakesTheAskOrRequestWaitOnTheBeadsNamed(t *testing.T) {
+// edge, written in its create. One that waits on exactly the beads a call names
+// is found again, and a call that names other beads files one of its own and
+// writes no wait onto the one that stands, which its worker may have taken. A
+// bead the store does not hold is refused, with nothing filed.
+func TestHandFilesEachWaitInTheCreateOfItsOwnAskOrRequest(t *testing.T) {
 	w := newWorld(t)
 	w.commit("main", "main", "c.txt", "three\n")
 	for _, id := range []string{"tk-out1", "tk-out2"} {
@@ -516,22 +518,92 @@ func TestHandMakesTheAskOrRequestWaitOnTheBeadsNamed(t *testing.T) {
 	}
 	w.store.Put(fake.Bead{ID: "tk-l", Status: "open", IssueType: "task", Assignee: refinery,
 		Metadata: map[string]string{"branch": "integration/tk-l", "target": "main"}})
-	waitsOn := func(id, far string) bool {
-		return slices.ContainsFunc(w.row(id).Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeBlocks && e.ID == far })
+	waits := func(id string) []string {
+		var far []string
+		for _, e := range w.row(id).Edges {
+			if e.Type == gcbd.EdgeBlocks {
+				far = append(far, e.ID)
+			}
+		}
+		return far
 	}
 	req, err := w.branches().Hand("tk-l", "tk-out1")
-	if err != nil || !req.Filed || !waitsOn(req.ID, "tk-out1") {
+	if err != nil || !req.Filed || !slices.Equal(waits(req.ID), []string{"tk-out1"}) {
 		t.Fatalf("Hand = %+v, %v, want a request that waits on tk-out1", req, err)
 	}
-	again, err := w.branches().Hand("tk-l", "tk-out2")
-	if err != nil || again.ID != req.ID || again.Filed || !waitsOn(req.ID, "tk-out2") {
-		t.Fatalf("Hand again = %+v, %v, want request %s found, now waiting on tk-out2", again, err, req.ID)
+	if again, err := w.branches().Hand("tk-l", "tk-out1"); err != nil || again.ID != req.ID || again.Filed {
+		t.Fatalf("Hand again = %+v, %v, want request %s found", again, err, req.ID)
+	}
+	other, err := w.branches().Hand("tk-l", "tk-out2")
+	if err != nil || !other.Filed || other.ID == req.ID || !slices.Equal(waits(other.ID), []string{"tk-out2"}) {
+		t.Fatalf("Hand with tk-out2 = %+v, %v, want a request of its own that waits on tk-out2", other, err)
+	}
+	if got := waits(req.ID); !slices.Equal(got, []string{"tk-out1"}) {
+		t.Fatalf("request %s waits on %v, want tk-out1 alone: a wait was written after its create", req.ID, got)
 	}
 
 	w.store.Put(fake.Bead{ID: "tk-pr", Status: "blocked", IssueType: "task", Metadata: map[string]string{
 		"merge_result": "pull_request_pending", "branch": "polecat/tk-pr", "merged_target": "main"}})
 	ask, err := w.branches().Hand("tk-pr", "tk-out1")
-	if err != nil || ask.Outcome != branch.Asked || !waitsOn(ask.ID, "tk-out1") {
-		t.Fatalf("Hand = %+v, %v, want an ask that waits on tk-out1", ask, err)
+	if err != nil || ask.Outcome != branch.Asked || !ask.Filed || !slices.Equal(waits(ask.ID), []string{"tk-out1"}) ||
+		!strings.HasSuffix(w.row(ask.ID).Description, " It waits on tk-out1, which close before a run takes it.") {
+		t.Fatalf("Hand = %+v, %v, want an ask that waits on tk-out1 and says so", ask, err)
+	}
+	now, err := w.branches().Hand("tk-pr")
+	if err != nil || !now.Filed || now.ID == ask.ID || len(waits(now.ID)) != 0 {
+		t.Fatalf("Hand with no wait = %+v, %v, want an ask of its own that waits on nothing", now, err)
+	}
+	if got := waits(ask.ID); !slices.Equal(got, []string{"tk-out1"}) {
+		t.Fatalf("ask %s waits on %v, want tk-out1 alone: a wait was written after its create", ask.ID, got)
+	}
+	if again, err := w.branches().Hand("tk-pr", "tk-out1"); err != nil || again.ID != ask.ID || again.Filed {
+		t.Fatalf("Hand again = %+v, %v, want ask %s found", again, err, ask.ID)
+	}
+	if edges := w.store.EdgeWrites(); len(edges) != 0 {
+		t.Fatalf("edge writes = %+v, want none: every wait rides a create", edges)
+	}
+
+	creates := len(w.store.Creates())
+	var refused *branch.Refusal
+	if _, err := w.branches().Hand("tk-l", "tk-gone"); !errors.As(err, &refused) || len(w.store.Creates()) != creates {
+		t.Fatalf("Hand waiting on a bead the store does not hold = %v, want a refusal with nothing filed", err)
+	}
+}
+
+// Two requests for one branch that both meet the same conflict send it to one
+// polecat: the second waits on the task the first filed, which the bead waits
+// on, and files none of its own.
+func TestWorkSendsAConflictAnotherRequestFiledToNoSecondPolecat(t *testing.T) {
+	w := newWorld(t)
+	w.commit("integration/tk-l", "main", "a.txt", "ours\n")
+	w.commit("main", "main", "a.txt", "theirs\n")
+	first := w.request()
+	w.store.Put(fake.Bead{ID: "tk-out", Status: "closed", IssueType: "task", ClosedAt: "2026-12-12T00:00:00Z"})
+	second, err := w.branches().Hand("tk-l", "tk-out")
+	if err != nil || !second.Filed || second.ID == first {
+		t.Fatalf("Hand = %+v, %v, want a second request", second, err)
+	}
+	res, err := w.branches(refinery).Bring(first)
+	if err != nil || res.Outcome != branch.Conflict || !res.Filed {
+		t.Fatalf("Bring = %+v, %v, want the conflict sent as a task", res, err)
+	}
+	task := res.ID
+	for _, id := range []string{first, "tk-l"} {
+		w.store.List(id, task)
+		w.store.Mark(id)
+	}
+	again, err := w.branches(refinery).Bring(second.ID)
+	if err != nil || again.Outcome != branch.Conflict || again.ID != task || again.Filed {
+		t.Fatalf("Bring the second = %+v, %v, want it to wait on %s, filing nothing", again, err, task)
+	}
+	if !slices.ContainsFunc(w.row(second.ID).Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeBlocks && e.ID == task }) {
+		t.Fatalf("%s does not wait on %s", second.ID, task)
+	}
+	if len(w.store.Creates()) != 3 {
+		t.Fatalf("creates %d, want the two requests and one task", len(w.store.Creates()))
+	}
+	slings := w.rt.Slings()
+	if len(slings) != 2 || slings[0].Bead != task || slings[1].Bead != task {
+		t.Fatalf("slings = %+v, want %s sent twice", slings, task)
 	}
 }

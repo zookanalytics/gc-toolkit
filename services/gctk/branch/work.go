@@ -42,7 +42,9 @@ func conflictTitle(target, branch string) string {
 // once it lands the request is the refinery's to take again, which brings the
 // branch current from where the task's merge left it. A call that finds the
 // request waiting on that task sends the task again, which sends nothing once
-// its workflow runs.
+// its workflow runs. When the bead already waits on an open task for the same
+// merge, which another request for the branch filed, the request waits on that
+// task too and nothing is filed, so one polecat resolves the merge.
 //
 // A request whose bead has closed, records no branch, or whose branch origin
 // no longer carries, closes with nothing to bring current. One whose bead now
@@ -145,11 +147,11 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 			return Result{}, err
 		}
 		if len(m.Conflicts) > 0 {
-			task, err := b.fileConflict(item, owner, branch, target, ours, theirs, m.Conflicts)
+			task, filed, err := b.conflict(item, owner, branch, target, ours, theirs, m.Conflicts)
 			if err != nil {
 				return Result{}, err
 			}
-			out.Outcome, out.ID, out.Filed, out.Conflicts = Conflict, task, true, m.Conflicts
+			out.Outcome, out.ID, out.Filed, out.Conflicts = Conflict, task, filed, m.Conflicts
 			out.Why = fmt.Sprintf("merging origin/%s into %s conflicts in %s, so %s sends the merge to a polecat, and %s comes back to the refinery once %s lands",
 				target, branch, strings.Join(m.Conflicts, ", "), task, item.ID, task)
 			return out, nil
@@ -218,6 +220,31 @@ func (b *Branches) waits(item *ledger.Record, title string) (task string, others
 		others = append(others, string(h.Status))
 	}
 	return task, others, nil
+}
+
+// conflict sends branch's conflict with target to a polecat, and says which
+// task carries it and whether this call filed it. An open task for the same
+// merge that owner already waits on, which another request for the branch
+// filed, is the one item waits on too, sent again; otherwise it files the task
+// (fileConflict).
+func (b *Branches) conflict(item, owner *ledger.Record, branch, target, ours, theirs string, files []string) (string, bool, error) {
+	task, _, err := b.waits(owner, conflictTitle(target, branch))
+	if err != nil {
+		return "", false, fmt.Errorf("merging origin/%s into %s conflicts, and what %s waits on did not read, so whether a task "+
+			"already carries the merge is unknown and none was filed: %w", target, branch, owner.ID, err)
+	}
+	if task == "" {
+		task, err := b.fileConflict(item, owner, branch, target, ours, theirs, files)
+		return task, err == nil, err
+	}
+	if err := b.Ledger.AddBlocker(item.ID, task); err != nil {
+		return "", false, fmt.Errorf("merging origin/%s into %s conflicts, %s carries that merge, and %s does not wait on it: %w",
+			target, branch, task, item.ID, err)
+	}
+	if err := b.send(task); err != nil {
+		return "", false, err
+	}
+	return task, false, nil
 }
 
 // fileConflict files the task that sends branch's conflict with target to a
