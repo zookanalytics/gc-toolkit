@@ -439,10 +439,9 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   with the operator. The write verbs are gctk commands, which skills,
   prompts and the board's write routes call. Accept, which the board and a
   sitting's sign-off both call, answers a question with the operator's yes to
-  its recorded recommendation and carries that recommendation out, under the
-  acceptance lock. The po's backlog refinement works the queue, every bead
-  `hold:mayor` holds in any spelling
-  ([steering.md](steering.md#the-queue-the-po-works)). Everything
+  its recorded recommendation and carries that recommendation out. The po's
+  backlog refinement works the queue, every bead `hold:mayor` holds in any
+  spelling ([steering.md](steering.md#the-queue-the-po-works)). Everything
   works without the board: it spends no state, so it can never be wrong for
   longer than one render.
 
