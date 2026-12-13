@@ -415,10 +415,12 @@ A park leaves work in flight running:
   its steps hang off the root by `tracks` edges, which bd does not cascade.
 - PR-finishing work carries `anchor_bead` and a `blocks` edge to its anchor,
   never a parent edge.
-- An anchor under a parked epic still merges and closes. The landing order's
-  evaluator reads the anchor's own waits and the beads that name it as their
-  `anchor_bead`, never its parent. bd refuses a close only for open children or
-  a live direct blocker.
+- An anchor under a parked epic still merges and closes. An anchor carries
+  `merge_result`, so it is in flight, and work in flight is held only by its own
+  waits ([gctk-architecture.md](gctk-architecture.md#the-bead-holds-contract)).
+  The landing order's evaluator therefore never holds the anchor's merge on an
+  ancestor's wait. bd refuses a close only for open children or a live direct
+  blocker.
 
 That is why `park` refuses a bead in flight. The bead's own edge would be a live
 direct blocker, so the evaluator would hold its merge and bd would refuse its
