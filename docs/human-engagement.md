@@ -1541,11 +1541,8 @@ would close a cycle through the hold.
 **The forms of a stay.** One promise files the gate, or finds the open one,
 bd's own `gate create` with the pack's checks in front:
 `gctk gate create --type gctk:needs-review --await-id <work-bead-id> --blocks <conversation-bead-id>`.
-It refuses, writing nothing, a conversation not held under the caller's
-alias, a second piece while a gate is open, work that has closed, work in
-another store or in the city's own store, and work that waits on the
-conversation through another bead, which could not move until something the
-conversation holds has landed.
+`gate.(*Promises).Create` makes those checks, and `gctk gate create --help`
+gives the promises they refuse.
 
 - **The stay's own call sends the work.** A ruling that sends the PR under
   discussion back goes out through `converse-signoff.sh --stay --rework`, as an
@@ -1755,15 +1752,7 @@ the city's own (`orders/pr-reconcile.toml`), so nothing there would resolve a
 gate. There the promise refuses, the sign-off files no gate, and a stay waits
 on its work itself, through the conversation's `blocks` edge onto that work
 (`converse-signoff.sh`, `--stay`). The sitting comes back once that work
-closes, which for new work that opens its own PR is after the merge. A member
-of the subject, as an epic's own decomposition is, is the conversation's wait
-alone, because bd refuses a `blocks` edge from a bead onto its own descendant
-(beads `CheckBlockingHierarchyInTx`). The sign-off refuses a stay on the
-subject itself, because the conversation tracks the subject and bd keeps one
-edge from a bead onto another. It refuses a stay for the PR whose merge the
-conversation holds, or for work that waits on that PR, until the sitting lifts
-that hold, because that PR's anchor already waits on the conversation and
-neither could close.
+closes, which for new work that opens its own PR is after the merge.
 
 ## A po sitting
 
