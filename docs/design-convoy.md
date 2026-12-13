@@ -26,10 +26,10 @@ formula choice reads. How any integration effort is stood up, and how its beads
 branch and land, is the `work` skill's effort recipe
 (`skills/work/integration-effort.md`). How a summary task writes its PR summary
 is the polecat doctrine's (`template-fragments/polecat-doctrine.template.md`).
-The merge rule the gates apply is the pack's approval contract, which
-[state-machine.md](state-machine.md#checks) states in its Approval paragraph and
-the evaluator in `gctk`'s pr domain decides for the landing order
-([refinery-merge-cadence.md](refinery-merge-cadence.md)); this page says how the
+The merge rule the gates apply is the pack's approval contract.
+[state-machine.md](state-machine.md#checks) states it in its Approval paragraph,
+and the evaluator in `gctk`'s pr domain applies it for the landing order
+([refinery-merge-cadence.md](refinery-merge-cadence.md)). This page says how the
 pattern meets that rule and does not define it.
 
 ## Why a molecule stands it up
