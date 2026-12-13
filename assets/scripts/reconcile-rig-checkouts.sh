@@ -103,6 +103,13 @@ gate_divergence() {
         --message "$message" >/dev/null
 }
 
+# The agent the reconcile bead <bead> is routed to, the gc.routed_to a route
+# writes on it, or nothing when it carries none or cannot be read.
+routed_to() {
+    gc bd --rig "$RECONCILE_RIG" show "$1" --json 2>/dev/null \
+        | jq -r '.[0].metadata["gc.routed_to"] // empty' 2>/dev/null || true
+}
+
 # Route a held fast-forward's bead to the mechanik as Gas City's own route to
 # it, a sling that pours nothing and files no convoy, which the mechanik's hook
 # offers (docs/authority-map.md, "Route work"). A route gives a running agent no
@@ -313,8 +320,18 @@ while IFS=$'\t' read -r name path; do
     # prevents.
     case "$stall" in
         config)
-            msg=$(printf 'rigs/%s is held off %s: the config of the city does not load with the tree it brings, so its pack change is not live.\ngc config show --validate said: %s\nPath: %s\nSubject bead %s carries what gc said in full and the incoming commits, and clears when rigs/%s next fast-forwards cleanly.\nMake the config load with the incoming tree: take each city.toml entry that names an agent the incoming commits delete or rename out of the town repo, or revert the pack change.' \
-                "$name" "$remote" "$(printf '%s\n' "$held" | head -1)" "$path" "$bead" "$name") ;;
+            # Which way the hold came to a person: the route this pass made did
+            # not land, or an earlier pass routed the bead to the mechanik and
+            # the hold still stands. A bead an earlier pass filed for another
+            # stall carries no route.
+            sent=""
+            if [ -n "$filed" ]; then
+                sent="It could not be routed to $MECHANIK, whose edit this is, so it comes to you on the pass that found it."$'\n'
+            elif [ "$(routed_to "$bead")" = "$MECHANIK" ]; then
+                sent="It was routed to $MECHANIK, whose edit this is, on the pass that first found it, and it still stands."$'\n'
+            fi
+            msg=$(printf 'rigs/%s is held off %s: the config of the city does not load with the tree it brings, so its pack change is not live.\n%sgc config show --validate said: %s\nPath: %s\nSubject bead %s carries what gc said in full and the incoming commits, and clears when rigs/%s next fast-forwards cleanly.\nMake the config load with the incoming tree: take each city.toml entry that names an agent the incoming commits delete or rename out of the town repo, or revert the pack change.' \
+                "$name" "$remote" "$sent" "$(printf '%s\n' "$held" | head -1)" "$path" "$bead" "$name") ;;
         parked)
             msg=$(printf 'rigs/%s is parked off its deploy branch %s — HEAD is on %s, so reconcile cannot advance it and its working tree serves an off-%s build to every directory-imported pack.\nPath: %s\nSubject bead %s carries the full git status and log, and clears when rigs/%s next fast-forwards cleanly.\nRestore it: save any local work elsewhere, then git -C %s checkout %s.' \
                 "$name" "$default_branch" "${local_branch:-<detached HEAD>}" "$default_branch" "$path" "$bead" "$name" "$path" "$default_branch") ;;

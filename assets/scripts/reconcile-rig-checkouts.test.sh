@@ -33,9 +33,11 @@
 # gc's error lines, the incoming commits and what the mechanik is to do, whether
 # the city imports the checkout's pack or only another pack does; the pass that
 # files the bead routes it to the mechanik with a nudge and asks no person, a
-# later pass that finds the hold standing puts it to a person, as does a pass
-# whose route does not land, and a nudge that does not land leaves the question
-# to the next pass; the fast-forward goes once the config loads, and closes the
+# later pass that finds the hold standing puts it to a person, saying the
+# mechanik was sent it, a pass whose route does not land puts it to a person at
+# once, saying so, a bead an earlier pass filed for another stall is put to a
+# person with no route, and a nudge that does not land leaves the question to
+# the next pass; the fast-forward goes once the config loads, and closes the
 # bead whether or not a person was asked, while a config that fails with both
 # trees holds nothing, a checkout no pack comes from fast-forwards on one check,
 # and one already at its remote runs no check; (m) no escalation tells a person
@@ -157,6 +159,10 @@ case "$1" in
         done
         [ -n "$key" ] && sed -i.bak "s/^${id}|[^|]*|/${id}|${key}|/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
       close) sed -i.bak "s/^\($1\)|\([^|]*\)|open/\1|\2|closed/" "$FAKE_LEDGER" && rm -f "$FAKE_LEDGER.bak" ;;
+      show)
+        # A bead shows the gc.routed_to a route that landed wrote on it.
+        r=$(cat "$FAKE_LEDGER.$1.routed_to" 2>/dev/null)
+        jq -nc --arg id "$1" --arg r "$r" '[{id: $id, metadata: (if $r == "" then {} else {"gc.routed_to": $r} end)}]' ;;
     esac ;;
   config)
     # config show --validate --city <dir>: the load fails when a fragment
@@ -191,7 +197,8 @@ case "$1" in
     # Record each route as `<args>`. It fails under FAKE_SLING_FAIL, as gc sling
     # does for a target the city defines no agent for.
     shift; printf '%s\n' "$*" >> "$FAKE_SLINGS"
-    [ -z "${FAKE_SLING_FAIL:-}" ] || exit 1 ;;
+    [ -z "${FAKE_SLING_FAIL:-}" ] || exit 1
+    printf '%s\n' "$1" > "$FAKE_LEDGER.$2.routed_to" ;;
   session)
     # Record each nudge as `<target>|<message>`. It fails under FAKE_NUDGE_FAIL.
     [ "${2:-}" = nudge ] && printf '%s|%s\n' "$3" "$4" >> "$FAKE_NUDGES"
@@ -543,6 +550,9 @@ eq "$(esc_subject pk)" "$PK_BEAD" "…on the bead the first pass filed and route
 eq "$(open_count pk)" "1" "…and files no second bead"
 eq "$(wc -l < "$TMP/slings" | tr -d ' ')" "1" "…and routes the bead no second time"
 grep -q 'agent "keeper" not found in pack' <<< "$(msg_for pk)" && ok "the held rig's gate says what gc said" || bad "the held rig's gate says what gc said"
+grep -qx "It was routed to gc-toolkit.mechanik, whose edit this is, on the pass that first found it, and it still stands." <<< "$(msg_for pk)" \
+  && ok "…and that the mechanik was sent the hold and it still stands" \
+  || bad "…and that the mechanik was sent the hold and it still stands (got '$(msg_for pk)')"
 
 # Once the town takes the entry out, the next pass fast-forwards, withdraws the
 # question and closes the bead.
@@ -585,6 +595,27 @@ eq "$(esc_subject pw)" "$(bead_for pw)" "…on that bead"
 eq "$(wc -l < "$TMP/nudges" | tr -d ' ')" "0" "…and nudges no one"
 grep -q "could not route rigs/pw's held fast-forward" "$TMP/pw.err" \
   && ok "…and says the route did not land" || bad "…and says the route did not land (got '$(cat "$TMP/pw.err")')"
+grep -qx "It could not be routed to gc-toolkit.mechanik, whose edit this is, so it comes to you on the pass that found it." <<< "$(msg_for pw)" \
+  && ok "…and its question says the route did not land" || bad "…and its question says the route did not land (got '$(msg_for pw)')"
+
+# A bead an earlier pass filed for another stall is not routed when its rig is
+# then held for the config, and its question claims no route. py's fast-forward
+# is first refused over a local change to a file the incoming commit deletes,
+# while the config names no agent, and then the town names keeper.
+pack_rig py
+echo local-edit > "$CITY/rigs/py/agents/keeper/agent.toml"
+config_names rigs/py
+city_rigs py
+: > "$TMP/escalations"; : > "$TMP/slings"
+bash "$SCRIPT" >/dev/null
+PY_BEAD="$(bead_for py)"
+grep -q 'though it is only behind it' <<< "$(msg_for py)" && ok "py's first pass is a refused fast-forward" || bad "py's first pass is a refused fast-forward (got '$(msg_for py)')"
+config_names rigs/py keeper
+bash "$SCRIPT" >/dev/null
+eq "$(bead_for py)" "$PY_BEAD" "a rig held for the config keeps the bead an earlier pass filed for another stall"
+grep -q 'is held off origin/main' <<< "$(msg_for py)" && ok "…and is put to a person as held" || bad "…and is put to a person as held (got '$(msg_for py)')"
+eq "$(route_for "$PY_BEAD")" "" "…with no route, since its pass did not file the bead"
+grep -q 'routed to gc-toolkit.mechanik' <<< "$(msg_for py)" && bad "…and its question claims no route" || ok "…and its question claims no route"
 
 # A nudge that does not land leaves the question to the next pass.
 pack_rig px
