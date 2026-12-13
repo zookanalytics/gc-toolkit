@@ -312,10 +312,10 @@ calls for one (`Converge` in `services/gctk/review/converge.go`), a fresh look
 round's ruler. The look sends the review on, or stops it with one question to a
 person. A stop ends the loop at that round with no result (`RecordLook` in
 `services/gctk/review/look.go`).
-The look's question is a review run's question: a person's post on the PR
-filed after it pours a run that rules the post and can settle it, and clearing
-it pours a fresh run. The landing order counts a run its look stopped as no
-failure of the re-offer.
+The look's question is a question a review run puts to a person
+(`review-question-<key>`). The first paragraph of this section says when a run
+is poured while such a question holds the bead. The landing order counts a run
+its look stopped as no failure of the re-offer.
 
 **Asks.** Work the PR's branch needs, or a check owed at its next head, is an
 ask: an open task with no assignee, neither of Gas City's routes
@@ -633,9 +633,9 @@ at one head both ended without a result since that gate last closed, and
 `review-loop-exhausted`, which a run files when its loop spent its attempts.
 All three are the machine's fault, so none carries a `held:` value, and nothing
 reads one as a person's hold or a ruling owed. Clearing either gate gets one
-more run. A run its fresh look stopped closed with no result as well, and while
-the look's question holds the bead the PR reads that ruling, a person's hold
-(`held:gate`), and no fault of the machine's.
+more run. A run stopped by its fresh look also closed with no result. While
+the look's question holds the bead, the PR's status reads it as a person's hold
+(`held:gate`), not as the machine's fault.
 
 ## The handoff
 
