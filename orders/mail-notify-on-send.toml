@@ -1,19 +1,21 @@
 # mail-notify-on-send — when mail is sent, request a turn for each converse
-# sitting and each witness that holds unread mail no notice has told it of. Gas
-# City requests a recipient's turn only when the sender passes --notify, and
-# mail sent from the dashboard cannot, so without this a sitting sees its mail
-# only when the operator next types in it, and a witness, which runs only for
-# its mail, sleeps through mail a sender sent without it. `gctk mail notify
+# sitting and each witness session that holds unread mail no notice has told it
+# of. Gas City requests a recipient's turn only when the sender passes --notify,
+# and mail sent from the dashboard cannot, so without this a sitting sees its
+# mail only when the operator next types in it, and a witness, which runs only
+# for its mail, sleeps through mail a sender sent without it. `gctk mail notify
 # --help` states the rule.
 #
 # The event starts the pass and decides nothing. The pass reads each sitting's
 # unread mail again, so a message already read, mail a sitting sends itself,
 # such as a handoff, and mail whose sender's --notify notice is still queued
 # request no turn. A sitting that has finished, or is suspended, keeps its mail
-# waiting. mail-notify-on-reply runs the same pass when mail is replied to,
-# since an order's event trigger names one event type, and
-# mail-notify-reconcile runs it every 15 minutes, for mail whose event's run
-# failed or never came.
+# waiting. So does a witness that has no session, as in a new rig or once its
+# session has closed. The next mail sent with --notify opens its session, and
+# that turn reads every unread mail. mail-notify-on-reply runs the same pass
+# when mail is replied to, since an order's event trigger names one event type,
+# and mail-notify-reconcile runs it every 15 minutes, for mail whose event's
+# run failed or never came.
 #
 # A running sitting's turn arrives on the orders lane's next pass after the
 # mail, about 30 seconds by default ([daemon] patrol_interval), and later when
@@ -40,7 +42,7 @@
 # (gastownhall/gascity#1966). Once the city runs a Gas City that does, the
 # mail-notify orders and the verb retire.
 [order]
-description = "When mail is sent, request a turn for each converse sitting and each witness that holds unread mail no notice has told it of"
+description = "When mail is sent, request a turn for each converse sitting and each witness session that holds unread mail no notice has told it of"
 trigger = "event"
 on = "mail.sent"
 timeout = "150s"

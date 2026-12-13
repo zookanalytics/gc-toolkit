@@ -17,7 +17,7 @@
 # for its turn. A city that changes GCTK_MAIL_NOTIFY_AGENTS changes it for
 # each mail-notify order.
 [order]
-description = "On a cadence, request a turn for each converse sitting and each witness that holds unread mail no notice has told it of, so mail an event's run missed still wakes it"
+description = "On a cadence, request a turn for each converse sitting and each witness session that holds unread mail no notice has told it of, so mail an event's run missed still wakes it"
 trigger = "cooldown"
 interval = "15m"
 timeout = "150s"
