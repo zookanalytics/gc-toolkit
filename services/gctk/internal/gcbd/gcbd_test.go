@@ -73,23 +73,31 @@ func decode(t *testing.T, payload string) *Bead {
 	return &rows[0]
 }
 
-func TestMetaMirrorsJqToString(t *testing.T) {
+// A row's metadata answers the store's own questions of it: whether the row has
+// a key, in any form, and the key's text as bd's listing compares it. Its whole
+// metadata prints as text the way jq's `(v // "") | tostring` renders each
+// value, a number in its literal spelling and a false, like a null, as empty.
+func TestTheRowsMetadataAnswersTheStoresQuestions(t *testing.T) {
 	b := decode(t, `[{"id":"b","metadata":{
-		"s":"text","n":12,"f":1.5,"t":true,"no":false,"null":null,"obj":{"k":"v"}}}]`)
-	for _, tc := range []struct{ key, want string }{
-		{"s", "text"},
-		// A number keeps its literal spelling; jq's `//` treats false, like
-		// null and an absent key, as the empty string.
-		{"n", "12"},
-		{"f", "1.5"},
-		{"t", "true"},
-		{"no", ""},
-		{"null", ""},
-		{"absent", ""},
-		{"obj", `{"k":"v"}`},
+		"s":"text","e":"","n":12,"f":1.50,"t":true,"no":false,"null":null,"obj":{"k":"v"}}}]`)
+	for _, tc := range []struct {
+		key, text, printed string
+		has                bool
+	}{
+		{"s", "text", "text", true},
+		{"e", "", "", true},
+		{"n", "12", "12", true},
+		{"f", "1.50", "1.50", true},
+		{"t", "true", "true", true},
+		{"no", "false", "", true},
+		{"null", "null", "", true},
+		{"obj", `{"k":"v"}`, `{"k":"v"}`, true},
+		{"absent", "", "", false},
 	} {
-		if got := b.Meta(tc.key); got != tc.want {
-			t.Errorf("Meta(%q) = %q, want %q", tc.key, got, tc.want)
+		printed, inMap := b.MetadataStrings()[tc.key]
+		if b.HasKey(tc.key) != tc.has || b.KeyText(tc.key) != tc.text || printed != tc.printed || inMap != tc.has {
+			t.Errorf("%s: HasKey %t, KeyText %q, printed %q (in the map %t); want %t, %q, %q",
+				tc.key, b.HasKey(tc.key), b.KeyText(tc.key), printed, inMap, tc.has, tc.text, tc.printed)
 		}
 	}
 }
@@ -107,10 +115,10 @@ func TestStatusLowerAndStringAccessors(t *testing.T) {
 	}
 }
 
-func TestMetaOnNilBeadIsEmpty(t *testing.T) {
+func TestTheMetadataOfNoRowIsEmpty(t *testing.T) {
 	var b *Bead
-	if got := b.Meta("anything"); got != "" {
-		t.Errorf("Meta on a nil bead = %q, want empty", got)
+	if b.HasKey("anything") || b.KeyText("anything") != "" || len(b.MetadataStrings()) != 0 {
+		t.Errorf("no row has a key %t, its text %q, its metadata %v; want none", b.HasKey("anything"), b.KeyText("anything"), b.MetadataStrings())
 	}
 }
 
@@ -159,13 +167,15 @@ func TestShowReadsThePayloadWhateverGcExitsWith(t *testing.T) {
 	if b == nil {
 		t.Fatal("Show = nil for a payload printed beside exit 1; the scripts' read would have read it")
 	}
-	if got := b.Meta("merge_result"); got != "pull_request" {
+	if got := b.KeyText("merge_result"); got != "pull_request" {
 		t.Errorf("merge_result = %q, want pull_request", got)
 	}
-	// A gc that cannot run at all is still unreadable.
+	// A gc that cannot run at all is still unreadable. The stub's dir is the
+	// whole PATH, so the lookup cannot pass over the stub to another gc.
 	if err := os.Chmod(filepath.Join(bin, "gc"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	t.Setenv("PATH", bin)
 	if New().Show("b-1") != nil {
 		t.Error("Show != nil when gc could not be started")
 	}

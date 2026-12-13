@@ -9,7 +9,7 @@ import (
 )
 
 // titleGCStub answers the gc calls `gctk session title` makes: `session rename`
-// prints $STUB_RENAME_OUT and exits $STUB_RENAME_RC, `bd show` prints
+// prints $STUB_RENAME_OUT and exits $STUB_RENAME_RC, `bd list` prints
 // $STUB_SESSION_BEAD, and `session submit` prints $STUB_SUBMIT_OUT and exits
 // $STUB_SUBMIT_RC. Every call's arguments go to $STUB_LOG, one call per line
 // with each argument followed by "|", so a title with spaces reads back whole.
@@ -20,7 +20,7 @@ case "$1 $2" in
     printf '%s\n' "$STUB_RENAME_OUT"
     [ -z "$STUB_RENAME_ERR" ] || printf '%s\n' "$STUB_RENAME_ERR" >&2
     exit "${STUB_RENAME_RC:-0}" ;;
-  "bd show") printf '%s\n' "$STUB_SESSION_BEAD" ;;
+  "bd list") printf '%s\n' "$STUB_SESSION_BEAD" ;;
   "session submit")
     printf '%s\n' "$STUB_SUBMIT_OUT"
     [ -z "$STUB_SUBMIT_ERR" ] || printf '%s\n' "$STUB_SUBMIT_ERR" >&2
@@ -152,7 +152,7 @@ func TestSessionTitle(t *testing.T) {
 			title := "tk-a8k8dpw — converse tab title from its topic"
 			want := []string{
 				"gc|session|rename|tk-s1|" + title + "|--json|",
-				"gc|bd|show|tk-s1|",
+				"gc|bd|list|--id|tk-s1|",
 				"gc|session|submit|tk-s1|--intent|follow_up|/rename " + title + "|--json|",
 			}
 			got := r.calls("")
@@ -241,7 +241,7 @@ func TestSessionTitle(t *testing.T) {
 		if got := r.calls("gc|session|rename|"); len(got) != 1 || !strings.HasPrefix(got[0], "gc|session|rename|gc-toolkit/gc-toolkit.tk-c1|") {
 			t.Fatalf("rename calls = %q", got)
 		}
-		if got := r.calls("gc|bd|show|tk-s9|"); len(got) != 1 {
+		if got := r.calls("gc|bd|list|--id|tk-s9|"); len(got) != 1 {
 			t.Fatalf("the session bead read = %q, want tk-s9", r.calls("gc|bd|"))
 		}
 		if got := r.calls("gc|session|submit|tk-s9|"); len(got) != 1 {

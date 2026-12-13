@@ -256,7 +256,7 @@ func (bt *built) row(id string) Row {
 			r.Waits = []Ref{}
 		}
 	}
-	r.PullRequest = pullRequestOf(b, ix.g.reading.PullRequest(id))
+	r.PullRequest = pullRequestOf(b, ix.g.reading.PullRequest(id), ix.beads)
 	if k == KindEpic {
 		r.Contract = contractOf(b)
 	}
@@ -311,29 +311,6 @@ func contractOf(b bead) *Contract {
 		RulingReason:     e.RulingReason,
 		RulingAt:         e.RulingAt,
 	}
-}
-
-// askID is the ask a bead stands in: a conversation that answers a gate stands
-// in the gate's ask, the first of its replies when it answers more than one,
-// then one that answers the decision it tracks stands in the decision's ask
-// while the decision is one, and any other ask stands in its own. It is empty
-// for a bead that is no ask.
-func (bt *built) askID(id string) string {
-	if bt.ix.kinds[id] == KindConversation {
-		subject, replies, _ := conversation.Shape(conversationEdges(bt.ix.beads[id]))
-		for _, g := range replies {
-			if bt.ix.answeredBy[g] == id {
-				return g
-			}
-		}
-		if _, ok := bt.asks[subject]; ok && bt.ix.kinds[subject] == KindDecision && bt.ix.answeredBy[subject] == id {
-			return subject
-		}
-	}
-	if _, ok := bt.asks[id]; ok {
-		return id
-	}
-	return ""
 }
 
 // isWork reports whether a row is work a Work queue lists: an open piece of
@@ -402,30 +379,21 @@ func (bt *built) linkWaits() {
 }
 
 // linkHolds fills the beads each need holds through any chain of waits, each
-// row whose Holding answer names the need. held takes every one of them,
-// whatever its kind and work held for the Product Owner included, since whether
-// a need counts reads every bead it holds. A need's Holds, the list the board
-// draws beneath it, takes each piece of work, epic and Delivery among them, in
-// the Work queue's order, less work held for the Product Owner.
+// row that stands beneath the need, as standing answers it (Reading.Beneath).
+// held takes every one of them, whatever its kind and work held for the Product
+// Owner included, since whether a need counts reads every bead it holds. A
+// need's Holds, the list the board draws beneath it, takes each piece of work,
+// epic and Delivery among them, in the Work queue's order, less work held for
+// the Product Owner.
 func (bt *built) linkHolds() {
 	ix := bt.ix
 	for _, id := range ix.rows {
-		hold, ok := ix.g.reading.Holding(id)
-		if !ok {
-			continue
-		}
 		k := ix.kinds[id]
 		listed := (k == KindWork || k == KindEpic || k == KindDelivery) && !bt.forProductOwner(id)
-		for _, x := range append(slices.Clone(hold.Gates), hold.Owed...) {
-			a := bt.askID(x.ID)
-			if a == "" || a == id {
-				continue
-			}
-			if !slices.Contains(bt.held[a], id) {
-				bt.held[a] = append(bt.held[a], id)
-			}
-			ar := bt.rows[a]
-			if listed && !slices.Contains(ar.Holds, id) {
+		for _, a := range ix.g.reading.Beneath(id) {
+			bt.held[a] = append(bt.held[a], id)
+			if listed {
+				ar := bt.rows[a]
 				ar.Holds = append(ar.Holds, id)
 				bt.rows[a] = ar
 			}
@@ -525,10 +493,9 @@ func (bt *built) live(id string) bool {
 }
 
 // parked reports whether a bead waits on a park, or an epic or a Delivery above
-// it does: a wait behind its status on a gate that is no human gate, as
-// standing reads the bead and each of those above it (Reading.Parked). Each is
-// read for its own waits, so work in flight under a parked epic, which the
-// epic's wait does not hold, is parked with it.
+// it does, as standing reads the bead and each of those above it
+// (Reading.Parked). Each is read for its own waits, so work in flight under a
+// parked epic, which the epic's wait does not hold, is parked with it.
 func (bt *built) parked(id string) bool {
 	for _, x := range append([]string{id}, bt.ix.ancestors(id)...) {
 		if _, ok := bt.ix.g.reading.Parked(x); ok {
@@ -671,15 +638,21 @@ func (bt *built) view(needs []Need, covers func(string) bool) NeedsYou {
 }
 
 // kindCounts is how many needs of each kind count, in the order a view reads
-// them: the five kinds every view shows, each one zero included, so a glance
-// tells which is empty, then Assigned to you when one counts.
+// them: the kinds every view shows, each one zero included, so a glance tells
+// which is empty, which are the pull requests that need review and those that
+// need attention, questions, conversations that wait for you, those in
+// conversation and rulings, then Human-needed and Assigned to you, each when
+// one counts.
 func kindCounts(by map[NeedKind]int) []KindCount {
 	out := []KindCount{}
-	for _, k := range []NeedKind{NeedKindPullRequest, NeedKindQuestion, NeedKindWaitsForYou, NeedKindInConversation, NeedKindRuling} {
+	for _, k := range []NeedKind{NeedKindPullRequestReview, NeedKindPullRequestAttention, NeedKindQuestion, NeedKindWaitsForYou,
+		NeedKindInConversation, NeedKindRuling} {
 		out = append(out, KindCount{Kind: k, Count: by[k]})
 	}
-	if n := by[NeedKindAssignedToYou]; n > 0 {
-		out = append(out, KindCount{Kind: NeedKindAssignedToYou, Count: n})
+	for _, k := range []NeedKind{NeedKindHumanNeeded, NeedKindAssignedToYou} {
+		if n := by[k]; n > 0 {
+			out = append(out, KindCount{Kind: k, Count: n})
+		}
 	}
 	return out
 }

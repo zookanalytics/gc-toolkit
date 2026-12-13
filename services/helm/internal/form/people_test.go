@@ -14,12 +14,14 @@ import (
 )
 
 // peopleCity is rigCity with the seats `conversations` lists for it: mechanik
-// with a terminal attached, gc-toolkit's po with no session, harbor's asleep,
-// the suspended rig's, and the po of docs, a rig with no converse template.
+// with a terminal attached, the mayor asleep, gc-toolkit's po with no
+// session, harbor's asleep, the suspended rig's, and the po of docs, a rig with
+// no converse template.
 func peopleCity() City {
 	c := rigCity()
 	c.Seats = []Seat{
 		{Name: "mechanik", Session: &Session{ID: "s-m", Name: "gc-toolkit__mechanik", State: "active", Attached: true}},
+		{Name: "mayor", Session: &Session{ID: "s-p", Name: "gc-toolkit__mayor", State: "asleep"}},
 		{Name: "po", Rig: "gc-toolkit"},
 		{Name: "po", Rig: "harbor", Session: &Session{ID: "s-h", Name: "harbor--gc-toolkit__po", State: "asleep"}},
 		{Name: "po", Rig: "paused"},
@@ -297,9 +299,9 @@ func cursorShows(m *Model, f field) bool {
 	return reverseVideo.MatchString(m.question.View())
 }
 
-// The People page lists mechanik and each rig's Product Owner by its rig's
-// name and prefix, each with its session's state as Gas City gives it, and
-// says what Enter opens for the seat picked.
+// The People page lists mechanik, the mayor and each rig's Product Owner
+// by its rig's name and prefix, each with its session's state as Gas City gives
+// it, and says what Enter opens for the seat picked.
 func TestThePeoplePageListsTheSeatsWithTheirState(t *testing.T) {
 	f := &fakeHelm{city: peopleCity()}
 	m := newForm(t, f, Options{})
@@ -312,6 +314,7 @@ func TestThePeoplePageListsTheSeatsWithTheirState(t *testing.T) {
 	v := sgr.ReplaceAllString(m.peopleView(), "")
 	for _, want := range []string{
 		fmt.Sprintf("› %-22s mechanik", "active, attached"),
+		fmt.Sprintf("  %-22s mayor", "asleep"),
 		fmt.Sprintf("  %-22s Product Owner  %-10s  tk", "no session", "gc-toolkit"),
 		fmt.Sprintf("  %-22s Product Owner  %-10s  hb", "asleep", "harbor"),
 		fmt.Sprintf("  %-22s Product Owner  %-10s  pz", "rig suspended", "paused"),
@@ -323,6 +326,10 @@ func TestThePeoplePageListsTheSeatsWithTheirState(t *testing.T) {
 		if !strings.Contains(v, want) {
 			t.Fatalf("the People page does not show %q:\n%s", want, v)
 		}
+	}
+	m.Update(key(tea.KeyDown))
+	if v := sgr.ReplaceAllString(m.peopleView(), ""); !strings.Contains(v, "Opens  ✓ the mayor, who goes through your mail and every rig's questions with you: Enter runs gc-helm mayor") {
+		t.Fatalf("the People page does not say what Enter opens for the mayor:\n%s", v)
 	}
 	m.Update(key(tea.KeyDown))
 	if v := sgr.ReplaceAllString(m.peopleView(), ""); !strings.Contains(v, "Opens  ✓ the Product Owner of rig gc-toolkit: Enter runs gc-helm po --rig gc-toolkit") {
@@ -358,18 +365,19 @@ func TestARosterThatDidNotReadListsNoSeat(t *testing.T) {
 }
 
 // Enter opens the seat picked by its own verb once the form has left the
-// terminal: mechanik by gc-helm mechanik and a rig's Product Owner by gc-helm
-// po --rig, whether or not the rig carries a converse template. Nothing is
-// looked up, saved or started.
+// terminal: mechanik by gc-helm mechanik, the mayor by gc-helm mayor
+// and a rig's Product Owner by gc-helm po --rig, whether or not the rig carries
+// a converse template. Nothing is looked up, saved or started.
 func TestEnterOpensTheSeatPicked(t *testing.T) {
 	for _, c := range []struct {
 		downs int
 		verb  string
 	}{
 		{0, "mechanik"},
-		{1, "po --rig gc-toolkit"},
-		{2, "po --rig harbor"},
-		{4, "po --rig docs"},
+		{1, "mayor"},
+		{2, "po --rig gc-toolkit"},
+		{3, "po --rig harbor"},
+		{5, "po --rig docs"},
 	} {
 		t.Run(c.verb, func(t *testing.T) {
 			f := &fakeHelm{city: peopleCity()}
@@ -404,7 +412,7 @@ func TestASuspendedRigsProductOwnerIsNotOpened(t *testing.T) {
 	m := newForm(t, f, Options{})
 	loadCity(m)
 	toPage(t, m, peopleScreen)
-	for range 3 {
+	for range 4 {
 		m.Update(key(tea.KeyDown))
 	}
 	why := "rig paused is suspended, so its Product Owner cannot start until the rig resumes (gc rig resume paused)"
@@ -437,8 +445,9 @@ func TestThePeoplePageKeepsItsPickOnASeat(t *testing.T) {
 	if !m.ticking {
 		t.Fatalf("the People page schedules no refresh")
 	}
-	m.Update(key(tea.KeyDown))
-	m.Update(key(tea.KeyDown))
+	for range 3 {
+		m.Update(key(tea.KeyDown))
+	}
 	if m.seatSel != "po harbor" {
 		t.Fatalf("picked %q, want harbor's po", m.seatSel)
 	}
@@ -451,12 +460,12 @@ func TestThePeoplePageKeepsItsPickOnASeat(t *testing.T) {
 		deliver(m, next)
 	}
 	all := peopleCity().Seats
-	f.city.Seats = []Seat{all[0], all[2], all[3], all[4]}
+	f.city.Seats = []Seat{all[0], all[1], all[3], all[4], all[5]}
 	read()
-	if m.seatSel != "po harbor" || m.seatAt != 1 {
+	if m.seatSel != "po harbor" || m.seatAt != 2 {
 		t.Fatalf("after gc-toolkit's seat left: picked %q at %d", m.seatSel, m.seatAt)
 	}
-	f.city.Seats = []Seat{all[0], all[3], all[4]}
+	f.city.Seats = []Seat{all[0], all[1], all[4], all[5]}
 	read()
 	v := sgr.ReplaceAllString(m.peopleView(), "")
 	if !strings.Contains(v, "The seat picked is no longer listed") || strings.Contains(v, "› ") || strings.Contains(v, "Opens") {
@@ -473,6 +482,68 @@ func TestThePeoplePageKeepsItsPickOnASeat(t *testing.T) {
 	m.Update(key(tea.KeyLeft))
 	if _, next := m.Update(cityTickMsg{}); next != nil || m.ticking {
 		t.Fatalf("the start page kept reading the city")
+	}
+}
+
+// The People page stops reading the city as the return list does once no key
+// has come for the form's limit. The operator's return to the form's terminal,
+// which a terminal that reports focus says, reads it again as a key does, and
+// so does a paste. Leaving the terminal reads nothing.
+func TestThePeoplePageReadsAgainWhenTheOperatorComesBack(t *testing.T) {
+	at := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	f := &fakeHelm{city: peopleCity()}
+	m := newForm(t, f, Options{Idle: time.Minute, Now: func() time.Time { return at }})
+	if !m.View().ReportFocus {
+		t.Fatalf("the form does not ask the terminal to report focus")
+	}
+	loadCity(m)
+	toPage(t, m, peopleScreen)
+	at = at.Add(time.Minute)
+	m.Update(cityTickMsg{})
+	if !m.idle || m.ticking {
+		t.Fatalf("a tick a minute after the last key: idle %v, ticking %v", m.idle, m.ticking)
+	}
+	if v := sgr.ReplaceAllString(m.peopleView(), ""); !strings.Contains(v, "Not refreshed since 20:00:00, so the list may be out of date: no key has come for a minute, and any key reads it again.") {
+		t.Fatalf("the People page that stopped reading the city does not say so:\n%s", v)
+	}
+
+	reads := f.cities
+	if _, cmd := m.Update(tea.BlurMsg{}); cmd != nil || m.ticking {
+		t.Fatalf("leaving the terminal read the city")
+	}
+	seats := append([]Seat(nil), f.city.Seats...)
+	seats[2].Session = &Session{ID: "s-t", Name: "gc-toolkit__po", State: "active"}
+	f.city.Seats = seats
+	_, cmd := m.Update(tea.FocusMsg{})
+	if v := sgr.ReplaceAllString(m.peopleView(), ""); !strings.Contains(v, "Not refreshed since 20:00:00, so the list may be out of date: the page is reading it again.") {
+		t.Fatalf("the People page does not say when its rows were read while it reads the city again:\n%s", v)
+	}
+	deliver(m, cmd)
+	if f.cities != reads+1 || !m.ticking || m.idle || m.seatState(m.city.Seats[2]) != "active" {
+		t.Fatalf("coming back to the terminal: reads %d (before %d), ticking %v, idle %v, gc-toolkit's po %q", f.cities, reads, m.ticking, m.idle, m.seatState(m.city.Seats[2]))
+	}
+
+	at = at.Add(time.Minute)
+	m.Update(cityTickMsg{})
+	_, cmd = m.Update(tea.PasteMsg{Content: "x"})
+	deliver(m, cmd)
+	if f.cities != reads+2 || !m.ticking || m.idle {
+		t.Fatalf("a paste on the page that stopped reading: reads %d, ticking %v, idle %v", f.cities, m.ticking, m.idle)
+	}
+}
+
+// The terminal's focus reaches no field, so the start page's cursor shows
+// while the operator is away from the terminal as it does while they are at it.
+func TestTheTerminalsFocusLeavesTheCursorAsItWas(t *testing.T) {
+	m := newForm(t, &fakeHelm{}, Options{})
+	if !cursorShows(m, subjectField) {
+		t.Fatalf("the subject's cursor does not show as the form opens")
+	}
+	m.Update(tea.BlurMsg{})
+	m.Update(tea.FocusMsg{})
+	m.Update(tea.BlurMsg{})
+	if !cursorShows(m, subjectField) {
+		t.Fatalf("the subject's cursor went dark when the terminal lost focus")
 	}
 }
 

@@ -1,535 +1,29 @@
 ---
-name: Refinery merge cadence
-description: The exec orders around a PR's merge — the merge cadence, with its driver and arms, the arm budgets, the single-flight guarantee and how to read what a pass did, the PR watch that saves GitHub's side of each PR the city owns, and the landing order that merges a PR on the pending record. Read it to know what drives merges, and why nothing else may.
+name: The orders around a PR's merge
+description: The exec orders around a PR's merge — the PR watch that saves GitHub's side of each PR the city owns, the landing order that merges a PR on the pending record, and the rig-checkout sync. Read it to know what drives merges, and why nothing else may.
 ---
 
-# Refinery merge cadence
+# The orders around a PR's merge
 
 The merge side of the anchor lifecycle is driven by orders, never by an agent.
-The landing order merges each PR on the pending record
-([The landing order](#the-landing-order)), and the merge cadence's arms read
-and route what happens on the PR. The cadence's liveness has its own doctor
-check (`check-cadence-live`).
+The PR watch saves GitHub's side of each PR the city owns
+([The PR watch](#the-pr-watch)), and the landing order merges each PR on the
+pending record and takes each person's post on it, its red checks and its
+conflicts as work ([The landing order](#the-landing-order)). Gas City's doctor
+check `order-firing-current` reports an order that stops firing.
 
 ## Scope
 
-**Mandate.** What drives the merge-side writers, what each arm of the merge
-cadence owns, what a pass of the PR watch reads and saves, what a run of the
-landing order does, and the runtime guarantees the arrangement depends on.
+**Mandate.** What drives the merge-side writers, what a pass of the PR watch
+reads and saves, what a run of the landing order does, and the runtime
+guarantees the arrangement depends on.
 
-**Boundaries.** The states the arms and the landing order move an anchor
-through are [state-machine.md](state-machine.md). The refinery *agent*'s steps,
+**Boundaries.** The states the landing order moves an anchor through are
+[state-machine.md](state-machine.md). The refinery *agent*'s steps,
 which land, publish, park or send work back, live in
 `formulas/mol-refinery-patrol.toml` and the scripts each step calls, and are not
 driven by either order. The witness patrol's `check-refinery` step watches
-that patrol's queue for a hand-off gone stuck.
-
-## Mechanism
-
-Every 60s, per rig: `orders/refinery-reconcile.toml` (`trigger = "cooldown"`,
-`scope = "rig"`) execs `assets/scripts/refinery-reconcile.sh`, the driver,
-which runs the arms in order and exits.
-
-| | |
-|---|---|
-| Cadence | `interval = "60s"`, tunable from city.toml `[[orders.overrides]]` |
-| Scope | `scope = "rig"` — one registration per importing rig |
-| Working directory | the rig's own root, so `git remote get-url origin` resolves |
-| Environment | controller-built: `GC_RIG`, `GC_RIG_ROOT`, `BEADS_DIR`, `GC_BEADS_PREFIX`, `PACK_DIR`, `GC_PACK_STATE_DIR`, the Dolt projection, the `gh` token |
-| Timeout | `timeout = "600s"`, tunable per rig from city.toml `[[orders.overrides]]` — it bounds how long a wedged pass holds the per-rig lock. It must cover a whole pass at the slow end of host load and stay under the driver's `REFINERY_RECONCILE_LOCK_STALL_SECS`, and it does *not* fit inside the controller watchdog's 2m tracking-sweep window |
-| Pass budget | `REFINERY_RECONCILE_PASS_BUDGET_SECS` (420, below the timeout; 0 = unpaced) is shared by the arms that walk a set growing with the queue, listed in `PACED_ARMS` in refinery-reconcile.sh: pr-feedback, gate-ensure and pr-facts. Each paced arm's deadline is an equal share of what the budget has left when it starts, split among it and the listed arms still to run, never under `REFINERY_RECONCILE_ARM_FLOOR_SECS` (20); an arm the pass does not run leaves the split. Each visits first the anchors it can act on and then resumes its rotation from its cursor in the pass state dir. Set both per rig through the override's `env` |
-
-Anything per-rig is derived inside the driver from `GC_RIG` / `GC_RIG_ROOT`;
-one `[order.env]` serves every registration. The refinery agent does not drive
-the cadence — the arms run whether or not any refinery session is awake.
-
-## The arms
-
-Each arm keeps the number the driver logs it under.
-
-- **(1) pr-facts.sh --posture-only** — the posture record, which the
-   PR-finishing rank and the board read. It runs first, and writes `pr_posture`
-   and `pr_merge_state` at the live head for every open non-draft anchor, then
-   stops: no dispatch, no watermark, and MERGED/CLOSED reconciliation stays with
-   arm 7. A held merge still gets one, because recording a fact is not a
-   dispatch. Its rc is reported and fails the order. Where this arm
-   changes an anchor's posture value, it also
-   re-derives that PR's `status:` and `held:` labels, so an approval moves them
-   in the pass that records it
-   ([state-machine.md](state-machine.md#the-status-label-github-projection)).
-
-   Its cost follows the PRs that moved, not the PR set. One paginated GraphQL
-   read lists every open PR with its head, base, draft flag, review decision,
-   merge state, `updatedAt`, and the count and newest id of its reviews and of
-   its Conversation comments. An inline comment arrives inside a review of its
-   own, so it moves the review count. GitHub computes the merge state per PR on
-   request and times out on about a hundred at once, so the read pages 25 PRs at
-   a time. The arm keeps, in `pr-posture.seen` in the pass state dir, the facts
-   each posture was last derived from: those PR facts with the anchor's
-   watermarks, its provenance cutover, its lift line (`bring_current_lifted_at`),
-   the acting login, and a checksum of the script and of the city's own-post
-   definition. An anchor whose facts all read the same, and whose bead still
-   carries that posture at that head, keeps it with no per-PR read, and its
-   merge state is recorded from the batched read.
-   Any other anchor is read whole, as every anchor is when the batched read
-   fails. A `commented` posture keeps no basis, because a routing or a cleared
-   human gate can release it with nothing on the PR moving, and neither does a posture an
-   unengaged-thread candidate decided, because that answer turns on bead state.
-   A derivation whose answered marks (`pr_comment_answered`,
-   `pr_review_answered`) did not record keeps none either. The marks let the
-   next derivation drop answered feedback without reading the review threads, so
-   until they land each derivation reads the threads again. The marks stay out of
-   the basis, because only a derivation writes them.
-   `updatedAt` cannot stand in for the counts: GitHub can leave it at the first
-   of several reviews submitted seconds apart. The batched read and the per-PR
-   reads are separate requests, and GitHub can answer one of them from a moment
-   ahead of the other, so a derivation's lists can be older than the facts the
-   batched read gave. A derivation therefore records its basis only as a
-   candidate, which keeps no posture. The next pass derives the posture again,
-   and a derivation that reads the same facts and derives the same posture
-   confirms the basis. A PR that moved is therefore read whole on two passes.
-- **(4) pr-facts.sh --route-comments-only** — the feedback routing of arm 7, run
-   ahead of the slow arms. Arm 7 runs behind gate-ensure, so a pass the timeout
-   kills before arm 7 would leave the operator's review stamped-as-seen by the
-   posture yet unrouted while the anchor reads as handled. This arm closes that
-   window: it re-reads each open anchor's feedback and dispatches the same
-   rework child or human gate and opens the same validation pass arm 7 would, or
-   on a PR on the pending record files the same ask, then
-   stops — no write-back sweep, no external-fact reconciliation, none of the
-   arms that belong at the tail. A batch it routes is live work on the anchor,
-   which the `status:` label reads, so it re-derives that PR's labels as it
-   routes. Arm 7 still runs the routing idempotently (a
-   landed batch's watermark and `pr_comment_disposition` make the re-run a
-   no-op) and still owns the write-back and the terminal-state records. Its rc
-   is reported but holds nothing: the full pass is the backstop. It runs ahead of
-   gate-ensure, so a validation pass it opens is in place for gate-ensure to
-   dispatch a validator onto. It walks the PRs under its share of the pass
-   budget, first the anchors whose recorded posture is `commented` (feedback no
-   routing has answered) and the `changes_requested` ones whose PR changed since
-   this arm last visited them (that posture alone cannot say whether its
-   feedback is routed), then the rest in a rotation. The observability half is
-   `doctor/check-feedback-routing-owed`, which flags an anchor whose posture still
-   says a human is waiting with no disposition past a window.
-- **(6) gate-ensure.sh** — check satisfiability, on the old review path, for an
-   anchor at `pre_open_gate` or `pull_request`, which no bead carries; a PR on
-   the pending record has a review run instead ([state-machine.md](state-machine.md#checks)). Every gating
-   anchor declares a non-empty `check_set` (the default is stamped when absent;
-   the `none` sentinel is respected), and every declared check is *raisable*: the lane
-   derives `green`, or a live routed review bead is in flight, else dispatch one
-   (stamp first, then attach `mol-review` via `gc sling --on`; read the pour
-   back). A lane that derives `green` ends the arm's interest however far the
-   branch has advanced since — no lane's green compares to a head. An
-   operator's own `merge_hold` also ends the arm with no dispatch: gate-ensure
-   raises no review under a hold.
-   A review whose only reach is the pour stamp is qualified before it counts
-   as in flight: if its workflow is spent — every step closed but
-   `workflow-finalize`, which belongs to the control-dispatcher — no verdict
-   can still be coming, and the arm puts it to a person through `human-gate.sh`
-   under the `review-wedge` key rather than holding the anchor in silence. It
-   files on the second consecutive sighting, because `mol-review`'s failure arm
-   closes its chain before it restores the bead's route. No dispatch goes out
-   while anything is acting on the anchor — a fix unit in flight (including the
-   one answering an open `must-fix` finding on any lane), a validation pass in
-   flight, or a full review already in flight on the lane — which is the
-   QUIESCENCE predicate one authority computes so it cannot disagree with itself
-   about whether a review was already out. The hold names the actor. A
-   `must-fix` finding no fix unit answers is a demand on the anchor, not an
-   actor: it holds the merge through its `blocks` edge and keeps the anchor
-   `progressing`, but it does not hold the dispatch, and the arm reports it as
-   unanswered. The same authority also releases a finding: on the first pass
-   after every fix unit answering a `must-fix` finding has closed, it closes the
-   finding, so a fix that has landed on the branch stops holding the publish
-   and the merge. A review that read a mid-change diff would raise
-   only the no-op rework the declination texts are full of. There is no dispatch
-   ceiling: quiescence forbids the redundant round a ceiling would have bounded,
-   and the runaway shapes left — a reviewer that dies after claim, a fix unit
-   filed with its edge reversed, a landed fix whose finding that release missed
-   — stop the PR moving rather than spin the dispatcher.
-   It visits every gating anchor, so its cost grows with the set. It runs under
-   its share of the pass budget. It first visits the
-   anchors it can act on: one with no `check_set` (it owes the stamp), one with
-   no machine verdict (never visited; a `check_set` of `none` or `off` never
-   gets one), and one whose mark moved since this arm last visited it. The mark
-   joins `merge_result`, the draft markers and `check_set`, which decide the
-   lanes a stage dispatches, `merge_hold`, which holds the anchor's review
-   dispatch while it is set, and the ids of the anchor's live children. A hold
-   lifting, or a review, validation pass, finding or fix unit opening or
-   closing, puts the anchor first; a review this arm opens joins the mark its
-   own visit records.
-   Then it visits the rest in id order starting after the last one a pass
-   finished (`gate-ensure.cursor` in the pass state dir), wrapping, and starts no
-   new anchor once its share is spent. The first group rotates on
-   `gate-ensure.cursor.first`, and `gate-ensure.cursor.seen` holds the marks. A
-   slow walk therefore delays review dispatch for the anchors it has not reached,
-   and nothing else, and every anchor is reached within a bounded number of
-   passes. Its rc=3 (an anchor whose `check_set` stamp did not persist, or an
-   enumeration it could not read) is reported without failing the order or
-   holding anything.
-
-- **(7) pr-facts.sh** — external facts only, no merge authority: PR merged
-   out-of-band (record), closed-unmerged (→ `abandoned` + a human gate), base
-   changed (→ `retargeted` + a human gate), CONFLICTING (one rework child per head, on an
-   approved PR only, by the approval rule `review-verdict.sh` states; the child's
-   handoff runs `bring-current-guard.sh`, which refuses it until the worker's
-   audit covers every conflict and, when the round conflicted, reopens triage
-   to rule on what it reopens and whether the approval stands, adding triage
-   to an anchor whose `check_set` declares no triage lane, or, on the `none`
-   or `off` opt-out, lifting the approval itself; a ruling that lifts the
-   approval draws `bring_current_lifted_at`, before which no approval counts,
-   and files no gate
-   ([state-machine.md](state-machine.md#bringing-a-branch-current)). When the
-   conflict is a landed change deleting code the branch edits,
-   the approved PR gets the operator's supersession decision instead of the
-   child), `BLOCKED` on an unresolved review thread or a
-   missing required approving review (→ no gate. The write-back below resolves
-   every thread the city rules on, whether it fixed, declined or deferred the
-   point, and a thread whose question only a person can answer waits on a gate
-   of its own, as a `needs-you` finding's does.
-   A missing approving review is the operator's own review queue, the state the
-   board's review section already surfaces from the recorded `pr_posture`.
-   Neither asks a person anything, so the cadence withdraws any open
-   `merge-blocked-threads` or `merge-blocked-approval` gate, resolving it
-   `moot:`, at the top of its run ahead of the no-anchors early-exit and in
-   every rig. It lists the store's gates and reaches the beads each one blocks
-   from the gate's end, and leaves a gate whose beads do not read for the next
-   pass), hold-resolved retraction, and the withdrawal of its own merge-path gates
-   once their situation is gone (an unengaged-threads gate once the head moves
-   past the one it counted, the retarget and abandoned gates once the base or
-   the PR is back, and a red-check park's gate once GitHub reads the PR
-   mergeable). A feedback gate
-   waits for its answer, and a gate a person is assigned is left to them. It re-reviews no moved head: a lane state is a
-   state of the lane, and only gate-ensure dispatches on it. It also records every open
-   non-draft anchor's **posture** — `pr_posture`, `pr_merge_state`, and the
-   comment watermarks ([state-machine.md](state-machine.md#posture)) — before
-   any of those arms run, and routes unanswered review feedback — under a
-   `commented` posture and equally under a human `changes_requested` — to a
-   rework child, or to a human gate when no fix pool is configured or the head
-   branch is unresolved. Feedback is every review, inline comment and
-   conversation comment that is neither the city's own post nor marked as not
-   for review ([state-machine.md](state-machine.md#operator-feedback)), whoever
-   wrote it.
-   The posture write is idempotent, so re-running it
-   here after arm 1 costs nothing when nothing changed. The routing runs in two
-   places by design: arm 4 picks the feedback up ahead of the slow arms, and this
-   arm re-runs the same routing idempotently — a landed batch's watermark and
-   `pr_comment_disposition` make the second run a no-op — while owning the
-   write-back sweep and the terminal-state records that only make sense after
-   merge. Arm 1 records the posture; arm 4 and this arm decide what answers it.
-   Each batch it
-   routes also opens one validation pass on the anchor — a
-   `task_kind=validation` bead, unrouted, blocking the anchor — from which
-   `gate-ensure.sh`'s quiescence holds a fresh whole-diff review while the
-   validator rules the batch.
-   The batch is watermarked only once that pass records the shape the validator
-   reads — `anchor_bead`, `check_name=human`, `reviewed_oid` — and its `blocks`
-   edge holds.
-   A write-back sweep then answers the operator in the PR itself, marking each
-   routed comment as looked at, awaiting a person, or resolved. On an anchor
-   carrying `pr_comment_disposition`, every comment at or below its space's
-   watermark gets an EYES reaction. The watermarks are cumulative and a
-   disposition holds one batch at a time, so each id space keeps a ledger of the
-   batches routed under it: `pr_comment_batch` for inline comments,
-   `pr_review_batch` for review bodies, and `pr_issue_comment_batch` for
-   Conversation comments. A ledger holds one `<disposition>|<floor>|<mark>`
-   record per batch, oldest first, written in the same transition that advances
-   the disposition, and a comment's batch names the bead that answers it. While
-   that bead is a human gate still open, the comment gets an answer that leads
-   with a question mark and names the gate. A rework child closes when it lands,
-   and a gate when a person clears it. Once the comment's bead has closed, and
-   its own finding has closed if it has one, the comment is resolved: an answer
-   leading with a check mark says what resolved it, and the comment trades its
-   EYES reaction for THUMBS_UP. An answer for a rework child names the commits
-   it made: the PR's non-merge commits whose message names the child, and of
-   those only the ones naming the comment when any do. It says Fixed when the
-   comment's must-fix finding closed with that rework. It never names the PR
-   head for being the head, since the head can be a merge of the base. A
-   finding ruled needs-you keeps its comment awaiting a person while it is
-   open, and its owed reply is the answer, leading with the question mark. A
-   declined or deferred finding's owed reply is its comment's answer too. That
-   reply leads with the ruling ("Declined" or "Deferred"), so a reader scanning
-   the PR tells a fix from a pushback. The comment trades EYES for THUMBS_UP
-   once the reply is on the PR. Whether an
-   owed reply is on the PR is read back off GitHub on every pass, by its own
-   text, so another reply in the thread never stands in for it. An inline
-   comment is answered in its thread.
-   The thread is answered once every routed comment in it is resolved: the
-   comments a batch resolved by one reply naming each bead, and a comment its
-   own finding answers by that finding's owed reply. It is resolved behind
-   those answers, whether the city fixed, declined or deferred the point, on
-   a pass whose own read of the PR shows each owed reply in it, never on a
-   stamp an earlier read left. A thread
-   holding a needs-you finding stays open until the person rules. A post in a
-   thread the city resolved is feedback like any other, so a reply of the
-   reviewer's there is ruled as a finding of its own, and the declined or
-   deferred finding stays closed. A needs-you finding closes once the human
-   gate holding its question, followed
-   through any re-home, has been cleared with a reason headed `ruled:` (or the
-   finding records the bead whose ruling released it, `finding.ruling_bead`),
-   and no fix unit on its lane, nor a ruling's rework child, is in flight, and
-   its comment then resolves through its batch's bead like any other. A gate
-   cleared `moot:` or `benign:` carries no ruling and releases nothing. A
-   Conversation comment has no thread, so a Conversation comment of the city's
-   links to the comments one bead answers and carries their answer. A review
-   body has no thread either, and its review round's living answer carries its
-   answer and the mark that trades its reaction. Each review round that raised
-   findings has one living answer. A round is the reviews one reviewer
-   submitted against one commit, however many GitHub reviews their client split
-   that pass into. The answer is a Conversation comment posted once the round's
-   pickup reactions land and edited in place whenever its rendering changes
-   (`assets/scripts/review-answer.sh` states what it shows): any human gate
-   waiting on the operator first, a count line, then one point per finding, sorted into
-   Needs you, Worth a look, In progress and Done, each a label linked to the
-   comment, a sentence in the words of whoever answered it, and the commit,
-   follow-up or gate carrying it. A declined or deferred point that owes its
-   raiser a reply is worth a look, since the city resolves its thread, and a
-   reply of the reviewer's in that thread is a point of its own. The count line
-   counts the points under Needs you, so it never reads all answered while one
-   waits, and it still says where the other points stand. It carries a digest of its own
-   rendering, so a pass that changes nothing writes nothing. When the city
-   holds more than one comment for a round, each keyed to one of its reviews,
-   the pass keeps one, moves every mark the others carry into it, and deletes
-   the others. It is rendered to fit the size GitHub takes in one comment: a
-   long review shortens its notes from the fix, then its quoted replies, then its
-   sentences, each cut naming the bead that holds the whole text, and past that
-   lists the points that fit and names the rest. Once every finding a human
-   CHANGES_REQUESTED review raised has closed and every answer one of them owes
-   is on the PR, the sweep re-requests the reviewer and dismisses that review
-   with a one-line note linking its round's living answer, which then says the
-   review was dismissed. A review whose body was ruled restates waits for every
-   finding of its round. A dismissal is not an approval. The routing arm leaves
-   out of a batch the feedback the review threads already answered: an inline
-   comment in a resolved thread with a later post of the city's, or a review
-   body whose every inline comment is one. Such feedback sits inside the
-   batch's range, but the batch's bead never saw it, so unless a finding names
-   it, it is acknowledged and never marked. A record is dropped once
-   every comment it covers carries its final mark and every inline comment the
-   batch answered sits in a resolved thread, unless the comment's own finding
-   answers it, which the plan reads from the finding until its thread is
-   resolved. The reactions are written
-   first and bounded per pass; when the cap or a failed write leaves one owing,
-   that pass posts no answer, so no comment is answered before it is
-   acknowledged. A thread with a post after the city's own reply that is not
-   itself the city's own is left open, and so is one holding a comment above
-   the mark: no batch covers that
-   comment, so nothing has answered it, and resolving would put the thread past
-   every later pass. A thread left open this way keeps its batch's record, so
-   every later pass still answers for it: the post that left it open routes as
-   feedback of its own, and the answer to that post resolves the thread. A
-   thread the city answered for a batch or for a ruled machine finding (below)
-   and cannot resolve under its identity (GitHub reports `viewerCanResolve`
-   false) stays owed. Each pass tries the resolve again and logs the thread,
-   and files the situation through `patrol-finding.sh` as one finding for the
-   repository, keyed `pr-thread-unresolvable.<owner>.<repo>`. The finding names
-   no anchor, so it holds no merge. Idempotence is read back off GitHub, so a
-   repeat pass writes nothing and a failed write is retried by the next one.
-   The per-anchor walk runs under the arm's share of the pass budget,
-   first the anchors that need action, then the rest in a rotation. Needing
-   action is a PR that left the open list (a merge or a close to record), an
-   approved PR the posture arm recorded `DIRTY` at its head with no rework child
-   in flight (it owes a merge-in), and a PR whose head, base, draft flag, review
-   decision, or review or comment count changed since this walk last visited
-   it. An approved conflicting PR under a `merge_hold`, a `rebase_hold` or an
-   armed re-dispatch owes no merge-in, because the conflict arm stands down on
-   each, so it rotates with the rest until the hold lifts. The marks live in
-   `pr-facts.cursor.seen`, and a walk with none records them and puts nothing
-   first for a change. The write-back sweep reads GitHub only for the anchors
-   carrying a disposition or owed a finding post or answer (below), at least
-   four calls each, so it runs under the same deadline in a rotation of its own
-   (`pr-facts.cursor.writeback`), with one anchor visited even on a pass whose
-   walk spent the deadline. It visits first an anchor whose disposition, a
-   watermark, or its live children changed since the sweep last visited it: a
-   batch routed, or the work answering one closing. An anchor with no
-   disposition, there only for the findings its PR is owed, rotates with the
-   rest.
-   The same sweep carries each machine-lane finding ruled worth fixing
-   (`must-fix` or `deferred`) to the PR. A finding whose locus begins with a
-   file the diff touches becomes a file-level review comment on that file, and
-   any other locus becomes a Conversation comment. Once the finding closes, the
-   comment is answered with how it closed: the fix units and the commits they
-   made, the deferral's follow-up, or the decline. Its thread is then
-   resolved, whether the finding was fixed, declined or deferred, unless a post
-   that is feedback has come after it. A thread the identity cannot resolve
-   leaves the finding owed its answer, as above. A declined or deferred
-   finding's answer is recorded `settled`. One recorded `1` can still have its
-   thread open, behind an answer carrying the `<!-- gc-finding:<id>:open -->`
-   line, so it is answered again, and its thread is resolved by the same rule.
-   A Conversation comment is edited to carry the answer. A finding that closed
-   before it was posted, as a pre-open round's findings have, is posted with its
-   answer already in place. A human finding is never posted, because it already
-   sits on the PR where its raiser wrote it and is answered there. One
-   store-wide read of the findings serves the pass, and `finding.pr_comment` and
-   `finding.pr_answered` record each write, so an anchor whose findings are
-   settled costs no GitHub call; at most `WB_FINDING_CAP` posts and answers go
-   out per pass. A posted finding holds nothing, since a `must-fix` holds the
-   merge through its own `blocks` edge. Its comments go through `pr-post.sh`, so
-   they carry the city's mark and no feedback reader routes them or reads their
-   thread as unengaged. Each also carries a `<!-- gc-finding:<id> -->` marker,
-   which is how a later pass finds the finding's comment.
-
-   On a PR on the pending record every arm of this script runs but the three
-   that record the PR merged, closed without merging or moved to another base,
-   which are the landing order's ([The landing order](#the-landing-order)). Its
-   posture, its feedback routing, its conflict merge-in and its red-check fix and
-   park reach that PR. The park files only its human gate. The merge-in, the
-   red-check fix and a feedback batch each go to the PR's review run as an ask
-   (`gctk review ask`), with no rework child and, for a batch, no validation
-   pass: each comment becomes a human finding the run rules. The pass lists such an
-   anchor at `pull_request_pending` on a blocked bead and at
-   `pull_request_head_changed` on an open one, beside `pull_request` on an open
-   one, which no bead carries. Each of its writes on such a bead is one plain
-   metadata write guarded on the status and assignee the pass read.
-- **(8) review-sweep.sh** — cleanup over closed anchors on the old review path, no
-   merge authority. A
-   dispatched review whose anchor is closed and whose `review_branch` is gone
-   from origin has no verdict left to give. Both `signoff.sh` verdicts bind a
-   marker to a commit and there is no commit, and `request-changes` would
-   additionally file a rework child against work that already landed. The arm
-   closes such a review with `gc.outcome=moot` and the reason recorded on the
-   bead, and writes nothing to the anchor. Both conditions are required, so a
-   branch that is merely unfetched and an anchor that still gates are each
-   left alone. Branch existence comes from one `git ls-remote --heads origin`
-   per pass, and a listing that could not be read sweeps nothing. The release
-   verb lives here rather than as a third `signoff.sh` verdict because the
-   residue is filed by two dispatchers, arm 6 and arm 7.
-- **(9) scaffolding-sweep.sh** — cleanup over DISPOSED anchors' old review
-   scaffolding, no merge authority.
-   An anchor withdrawn won't-do or closed not-planned carries a disposition —
-   the duplicates or supersedes edge `bead-rehome.sh` records onto its successor,
-   or `gc.pr_close_disposition_kind` (the intent `pr-dispose.sh` records) — but its
-   machine review scaffolding does not close with it: the validation pass, the
-   finding beads, and the rework/fix-unit beads stay open, each holding a
-   `blocks` edge on the anchor (a fix unit also blocks the must-fix findings it
-   answers), and each holding gate-ensure's quiescence, so the disposed anchor
-   stands stuck behind work that will never land. Nothing else retires them on a
-   disposal: `close-answered` keys on a fix LANDING, and `review-sweep` on an
-   anchor already closed. This arm closes each
-   `task_kind=validation|finding|rework` bead whose `anchor_bead` names a
-   disposed, non-merged anchor — `gc.outcome=moot`, the reason appended, read
-   back — reworks before the findings they block so a finding's close is not
-   refused the same pass. A finding is mooted only when it objects to the
-   disposed diff. A human review comment on a line the PR left unchanged can
-   cite code the target branch already carries, so its finding is carried
-   forward to a bug bead of its own through `bead-rehome.sh` instead; the PR's
-   inline comments are read once per anchor that carries such a candidate. It
-   leaves `task_kind=review` to review-sweep, a human gate or a conversation to
-   the human side, and a `rebase_hold` freeze to the operator, and never closes
-   the anchor itself: that is `bead-rehome.sh`'s (via arm 7), held by `finalize-gate.sh`
-   while a human gate on the anchor is open — which clearing the machine
-   scaffolding here lets land once none is. Arm 7 runs this same sweep with `--anchor` for
-   the one anchor whose PR-close disposition it is consummating, just before
-   that close, so the close lands in the pass that reads the closed PR. A
-   merged anchor is a landing, never a disposal, and is skipped.
-
-## Single-flight: the tracking gate and the pass lock
-
-Two passes writing the same anchors at once is the failure this
-arrangement exists to prevent. The controller's open-tracking gate is one half
-of the guarantee and a `flock` in the driver is the other, because the gate can
-be reopened underneath a pass that is still running.
-
-The gate:
-
-- The tracking bead for a run is created **synchronously before** the run
-  launches and closed in a `defer` **after** it returns.
-- The dispatcher's first gate skips any order with an open tracking bead.
-- That gate keys on `ScopedName()` — `refinery-reconcile:rig:<rig>` — so each
-  rig has its own single-flight and co-tenant rigs never serialise against
-  each other.
-
-Why that is not sufficient: the controller runs a tracking-sweep watchdog every
-30s which closes **any** order's tracking bead older than 2m
-(`orderTrackingSweepWatchdogStaleAfter`, gascity `cmd/gc/order_dispatch.go`) —
-a separate mechanism from the `order-tracking-sweep` order's own 10m
-`--stale-after`, and much shorter. A pass that runs past two minutes has its
-gate removed while it is still working, and the next tick dispatches a second
-one onto the same anchors. gc-toolkit is where this bites, because it is the
-rig whose pass routinely outruns two minutes.
-
-The lock:
-
-- The driver takes a non-blocking exclusive `flock` on
-  `<state-dir>/<rig>/pass.lock` before the first arm and records the holder's
-  pid and start time in `pass.holder` beside it. It depends on no bead
-  surviving. The lock is `bd-lib.sh`'s `take_pass_lock`.
-- `<rig>` is the rig name with each byte outside `A-Za-z0-9._-` read as `_`,
-  and `rig` for a name of `.` or `..`. Every version of the driver must derive
-  it the same way. A deploy can start a new driver while the one it replaces
-  is still running a pass, and the two passes stay apart only when both name
-  the same lock file. So the key is not `bd-lib.sh`'s `rig_state_key`, which
-  cuts a rig name past 64 bytes and adds a checksum to any name it rewrites.
-- The driver holds the descriptor, and each arm runs through `bd-lib.sh`'s
-  `pass_child`, from a subshell that holds it until the arm exits. So the lock
-  is held for exactly as long as a writer is live, and the kernel releases it
-  on any exit, `SIGKILL` included.
-- The arm itself runs with the descriptor closed, and so does the drop-tail
-  report. An arm's store read can bring up a Dolt server, and `gc` hands the
-  descriptors it was given to what it starts. A server that kept the descriptor
-  would outlive the pass and hold the lock against every later one.
-- A tick that finds it held logs one `SKIPPED` line and exits 0 — the cadence
-  is firing and the pass in flight is doing the work.
-- A holder older than `REFINERY_RECONCILE_LOCK_STALL_SECS` (900s default) is
-  not a slow pass, because the order's timeout stops the pass's whole process
-  group well before that: a driver run by hand, or an arm still running after
-  its driver was killed by itself, holds the lock. That tick exits 1, so
-  `order.failed` names the wedge rather than letting a stopped queue look like
-  a firing one.
-- A tick that cannot take the lock at all runs no arm and exits 1. That covers
-  `flock` missing from `PATH` and a lock file the driver cannot create or open.
-  Nothing else carries single-flight, so a pass that ran anyway would be the
-  second writer.
-
-Two settings must never change, because each would undo the guarantee:
-
-- **Never set `no_work_gate` on this order.** It opts the order out of both
-  open-work gates, and the first of them is the tracking gate above.
-- **`timeout` bounds how long a wedged pass can hold the lock.** It does not
-  keep the pass inside the watchdog window, because no budget that covers a real
-  pass fits there, so the lock is what carries single-flight.
-  `refinery-reconcile.test.sh` asserts the pair mechanically: a timeout above the
-  2m window passes only in a run that also demonstrates one pass running its
-  arms across two overlapping ticks. The suite holds the upper bound the same way,
-  reading both numbers from the files that set them: a timeout at or above the
-  driver's `REFINERY_RECONCILE_LOCK_STALL_SECS` would make a pass that is still
-  running read as a wedged one.
-
-Never run a cadence driver out-of-band (by hand, cron, or a daemon). Running
-this script by hand at least serialises against the lock; anything else is a
-second writer that neither the gate nor the lock can see.
-
-## Reading what a pass did
-
-The controller keeps an exec order's output only on non-zero exit, folding a
-bounded tail into the `order.failed` event. So: an unexpected arm failure makes
-the driver exit 1 (the failing arm names reach `order.failed`); gate-ensure's
-rc=3 is reported but does not fail the order. Every pass logs to
-`<GC_PACK_STATE_DIR>/refinery-reconcile/<rig>/pass.log`, trimmed to
-`REFINERY_RECONCILE_LOG_KEEP` lines (2000 default) and not subject to bead
-retention. Arms append as they run, so the shape of the log is what tells you
-how a pass ended:
-
-| Line | Meaning |
-|---|---|
-| `=== <ts> rig=<rig> refinery=<agent>` | a pass started |
-| `-- (<n>) <arm> (started <ts>)` | an arm started; its output follows |
-| `-- (<n>) <arm>: done in <s>s (rc=<rc>)` | that arm returned after `<s>` seconds. An arm with a start line and no done line is the one the pass was killed in |
-| `<arm>: visited <k> of <n> ...` | how much of its walk a paced arm covered; `the next pass resumes at <id>` follows when its share of the pass budget stopped it. gate-ensure's `<n>` is the size of the gating set every walking arm's cost grows with. gate-ensure and pr-facts add `(<f> needing action first)`, and `<m> needing action wait for the next pass` when the budget left some of that group |
-| `pr-facts: posture-only — ...; <k> unchanged since the basis they were derived from, <r> read per PR` | the posture arm's split between the anchors it kept from the batched read and the ones it read whole. `<r>` covers each PR that moved, on the pass that sees the move and on the pass after, which confirms its basis. It covers every PR on a pass whose batched read failed (a `WARN` line names it), and on the first two passes after the script changes or after `pr-posture.seen` is lost |
-| `END <ts> (<s>s)` | that pass finished after `<s>` seconds; a `FAILED:` line sits above it if any arm failed |
-| a `===` with no `END` under it | the pass was killed or hit its timeout — the arms logged above it are how far it got |
-| `--- <ts> rig=<rig> SKIPPED: ...` | the tick found a pass already in flight and did nothing |
-| `--- <ts> rig=<rig> STALLED: ...` | the lock has been held past the stall bound; the arms have stopped |
-
-**`gc order history` is store-complete only when the read is unbounded.** Any
-positive `--limit` — including the default 50, and a limit larger than the row
-count — returns runs from the city store alone, printed under a `RIG` column,
-so a single-rig answer looks city-wide. Always:
-
-```bash
-gc order history refinery-reconcile --since 30m --limit 0
-```
-
-Prefer `gc doctor` (`check-cadence-live`) over hand-rolled queries: it asserts
-per rig that the order is registered and firing within its interval.
+the refinery's queue for a hand-off gone stuck.
 
 ## The PR watch
 
@@ -544,21 +38,26 @@ reads each of those PRs in full every hour and saves each one that differs from
 the read saved on its bead, which catches within the hour the few changes no
 cheap sign shows, and clears the city's labels off the PRs no live bead owns
 (the net, below). The two are the first of the PR's two loops: they keep each
-PR's saved read current, and the landing order, the second, finds and does its
-work from that read and the store, reading GitHub first only for a merge,
-which has the one-PR update re-read the PR in full
+PR's saved read current, and the landing order, the second, finds its work
+from that read and the store, reading GitHub first for a merge, which has the
+one-PR update re-read the PR in full, and for the gate of an approved PR GitHub
+holds back, which reads the PR's base
 ([The landing order](#the-landing-order)).
 
 These two orders and the landing order run at their set intervals, `pr-poll`
 and `pr-reconcile` every minute and `pr-compare` every hour, only while the
 city's order budget lets each clock-driven order start at its own interval.
-Gas City's orders lane starts at most `[orders] max_dispatches_per_tick` of
-them a 30-second pass, 4 by default. The city's clock-driven orders, these
-three among them, need about 12 starts a pass at their set intervals, counted
-from the intervals `gc order list` gave on 2026-11-20, so the city's
-`city.toml` sets the budget to 16 and holds the old refinery pass,
-`refinery-reconcile`, at 5 minutes until the GitHub intake retires it. Under a
-smaller budget each order starts later than its interval.
+Gas City's orders lane runs about one pass each `[daemon] patrol_interval`, 30
+seconds by default, and a pass starts at most
+`[orders] max_dispatches_per_tick`, 4 by default, of the city's cooldown, cron
+and event orders that are due. A due order past the budget waits for a later
+pass. When all of those orders are due together, as after a stop longer than
+their intervals, the lane starts them a budget's worth at a time, one pass
+apart, and an order whose interval is shorter than the time those passes take
+starts later than its interval. `gc doctor`'s order-dispatch-floor check warns
+of each order whose interval is shorter than that time, and names the budget
+that fits. A budget at or above the number of those orders the city runs
+starts each of them on the pass that finds it due.
 
 A PR is owned when a live bead names it as its own and is no other bead's
 child: an anchor names it in `pr_url` beside a `merge_result`, and a bead the
@@ -586,7 +85,8 @@ what moved:
 | What moved | What it reads |
 |---|---|
 | the labels | nothing more, since the signs are the labels |
-| the base's tip, the state or the draft flag | the PR's own facts |
+| the base's tip or the state | the PR's own facts |
+| the draft flag | the PR's own facts with the required check runs at the head, in one request, since a ready transition starts workflows whose check suites no sign shows until they start a job |
 | when GitHub last changed the PR | the PR's own facts and its conversation |
 | the head, or the checks' rollup, total or counts | the PR's own facts with the required check runs at the head, in one request |
 | the comment, review or dismissed count | the conversation, in one request, and the PR's own facts, whose merge state reviews move |
@@ -612,6 +112,27 @@ again until a read finds the state, whether the PR's own signs or only its
 checks moved. GitHub reads a merged PR's merge state as `UNKNOWN` for good, so
 a PR that is not open is read again only when its signs move. A read that
 fails saves nothing. The update is the one writer of these three keys.
+
+The conversation part keeps each post that is feedback the city has not taken:
+a review whose message is not blank, an approval's included, an inline comment
+no dismissal retired, or a conversation comment, by the definition of feedback
+(`pr-post.sh feedback-def`), that carries neither of the city's marks, its
+`EYES` once the landing order has filed the post's ask and its `THUMBS_UP`
+once the post is owed nothing more. Each such post is kept with what its ask
+names it by and the node id the landing order marks it by
+([The landing order](#the-landing-order)). A mark is the reading account's own
+reaction, so the read takes the marks with the posts. A bead with no
+`pr_provenance_since` gets the instant of the conversation's read, to the
+second, in the write that saves the first conversation the update reads for
+it, and the definition is applied from that instant. A conversation read from
+another instant than the one the bead holds when the update writes, as when
+another writer stamped one meanwhile, is not saved, and the next pass reads it
+again.
+
+The checks part keeps each result of a check run the PR requires at the head,
+with the check suite that holds it and its log, and each check suite there:
+its status, when GitHub created it and how many check runs it holds. The
+landing order's red-check acts read them ([The landing order](#the-landing-order)).
 
 `gctk pr refresh --pr <url>` is the same update run alone for one PR, which
 reads the PR's signs itself first: the call a webhook's rule can make for the PR
@@ -659,16 +180,15 @@ pass.
 PRs the beads own ([The landing order](#the-landing-order)), and nothing holds
 a PR no live bead owns for it, such as one whose bead closed. So each pass of
 the net searches the rig's own repository, the one its clone's origin names,
-for the PRs that carry a `status:` or `held:` label the labels' writer names:
+for the PRs that carry a `status:` or `held:` label the city names:
 `search(type: ISSUE)` over `repo:<owner>/<name> is:pr label:"status:
 working",...`, 100 PRs a page for 1 point. It reads on a page at a time until
 it has found 20 PRs that no live bead owns or the results end, so a page that
-holds only owned PRs hides none behind it, and has the writer,
-`pr-status-label.sh clear`, take the city's labels off each. It takes them in a
-shuffled order, so a PR whose clear is slow or keeps failing holds no other
-back, and starts none past its 3 minutes. The writer reads each PR's labels
-itself first. A clear that does not land fails the pass, and the next pass's
-search finds the PR again. At 20 a pass and a pass an hour, the net clears
+holds only owned PRs hides none behind it, and takes the city's labels off
+each, reading the PR's labels first. It takes them in a shuffled order, so a
+PR whose clear is slow or keeps failing holds no other back, and starts none
+past its 3 minutes. A clear that does not land fails the pass, and the next
+pass's search finds the PR again. At 20 a pass and a pass an hour, the net clears
 about 20 such PRs an hour in a rig's repository, so the 586 PRs in gc-toolkit's
 that carried the city's labels with no live bead owning them on 2026-11-20 take
 about 30 hours to clear, each removal showing in that PR's timeline.
@@ -699,15 +219,15 @@ passes.
 
 **The cost, and the PRs it is sized for.** The PR watch and the landing order
 draw on the city login's GraphQL allowance, 5,000 points an hour, beside every
-other reader of GitHub in the city, such as the old intake `pr-facts.sh` until
-it retires and the agents' own `gh` calls. A pass of the cheap question costs 1
+other reader of GitHub in the city, such as the agents' own `gh` calls. A pass of the cheap question costs 1
 point for each 50 PRs a rig owns, and a rig that owns none asks nothing, so it
 costs 60 points an hour for each rig that owns a PR. A pass of the net costs 1
 or 2 points for each 10 owned PRs, more for a PR whose lists run past a page,
-and 1 point for each page of its label search, once an hour. The landing order
-reads GitHub to learn nothing: a run in which no record owes an act asks
-GitHub nothing, and a merge's re-read costs about 5 points
-([The landing order](#the-landing-order)). So a change to a PR costs about 2
+and 1 point for each page of its label search, once an hour. A run of the
+landing order in which no record owes an act asks GitHub nothing, a merge's
+re-read costs about 5 points, and the read of the base of a PR GitHub holds
+back, once for each gate it files, costs two REST requests and up to three
+points ([The landing order](#the-landing-order)). So a change to a PR costs about 2
 points, the one-PR update that saves it, and each merge about 5 more.
 
 On 2026-11-22 the city's account had 20 open PRs, in all 6 of its rigs. Before
@@ -750,7 +270,7 @@ from a fresh read of its bead, before the act. A record whose bead holds no
 saved read of its PR, as before the watch's first pass over it, waits for the
 watch's next pass, which reads such a PR whole.
 
-Only the merge checks GitHub before it acts. A merge made in error puts work on
+The merge checks GitHub before it acts. A merge made in error puts work on
 the target, which no run takes back, and GitHub refuses on its own what else
 could go wrong with it: a merge pinned to a head that moved, one an approval or
 a required check does not cover, and a write by an account without the access.
@@ -763,7 +283,9 @@ merge holds it,
 which the GitHub intake's design relies on, and a ruling that lands during the
 re-read is read by the decision under the lock. A re-read that finds the PR
 not ready leaves the saved read corrected, so the next run finds no merge to
-check. Every other act reads of GitHub only what it changes: a withdrawal
+check. The gate for an approved PR GitHub holds back reads what the PR's base
+asks of the merge before it files, since the saved read holds only the PR's
+own side (below). Every other act reads of GitHub only what it changes: a withdrawal
 reads the reviews it dismisses and their threads (below), a send-back and a
 landing fetch the branch they judge, and a label write leaves the PR's labels
 to their writer, which reads them itself. An exception, a ready transition, a
@@ -779,7 +301,7 @@ So a run reads the store six times whatever its records: the marked records,
 every live bead, the beads that carry a ruling's disposition, in one read the
 closed beads their blocks edges name, the store's blocked set, and the closed
 beads the waits name. It reads GitHub only for a merge's re-read, about 5
-points, and for what an act changes. Measured on 2026-11-22, read-only on the
+points, for the base of a PR whose gate it files, and for what an act changes. Measured on 2026-11-22, read-only on the
 gc-toolkit rig's store, with 10 records, 796 live beads and the saved reads in
 the shape the PR watch saves, a run in which no record owed an act took 2.1 to
 2.3 seconds, read the store six times and read GitHub not at all, and its
@@ -807,8 +329,8 @@ and a record that owes no act gets no write.
 
 | The PR | The run |
 |---|---|
-| open at the head the refinery validated | marks a draft ready, without waiting for CI, once a review result passed at that head and target, no review run is attached and no ask a run can take is open. Otherwise the evaluator decides on the saved read whether the PR is ready. A ready one is re-read in full by the one-PR update, and on what that read saved GitHub is asked to squash-merge it only while its head is the head the evaluator judged (`mergePullRequest` with `expectedHeadOid`), or to add it to its base's merge queue with that head where the base requires one. One that is not ready gets a review run when no review result passed at that head and target, or an ask nothing holds is open on the bead (below). After a request, a later run decides on the read the watch saves |
-| open at another head | records the bead open, as `pull_request_head_changed`, and hands the head to the refinery in the write that assigns it the bead, once no withdrawal and no review run holds the head. Whenever the refinery can take the bead, because nothing holds it or only conversations and asks do, it wakes the refinery after that write and clears the marker only once the wake lands (below). The refinery validates the new head and records it pending again. When it will not land the head as it stands, such as on a conflict with the target, it files the reason as an ask and then records the PR pending at the head its prep read (`refinery-requeue.sh`), so the ask holds the merge before the head is pending, a later run pours the review run that answers it, and its find-work leaves the ask alone. The saved read can lag a push, since the refinery pushes a head before it records it and the watch saves the push at its next pass, and the refinery validates whatever its prep fetched, a branch a person rewrote included, so the act fetches the PR's branch before it sends anything back. A tip at the head the saved read gives confirms it, and the bead goes back at it. When the tip contains the validated head, in the history the rig's clone holds, the saved read lags the branch: nothing is sent back, and a later run decides on the head the watch saves. Any other tip goes back as the head the branch holds, and a fetch or a read that fails sends nothing back until the next run. The refinery's prep takes the branch as it fetches it, so a reset head is the one it validates (`refinery-prep.sh`) |
+| open at the head the refinery validated | marks a draft ready, without waiting for CI, once a review result passed at that head and target, no review run is attached and no ask a run can take is open. Otherwise the evaluator decides on the saved read whether the PR is ready. A ready one is re-read in full by the one-PR update, and on what that read saved GitHub is asked to squash-merge it only while its head is the head the evaluator judged (`mergePullRequest` with `expectedHeadOid`), or to add it to its base's merge queue with that head where the base requires one. The squash lands under the PR title the bead composes to when the act last reads the bead, then the PR's number (`commitHeadline`), and not under the title the PR carries, which the refinery sets only when it publishes. An enqueue takes no subject. One that is not ready gets a review run when no review result passed at that head and target, or an ask nothing holds is open on the bead (below). After a request, a later run decides on the read the watch saves |
+| open at another head | records the bead open, as `pull_request_head_changed`, and once no withdrawal and no review run holds the head, hands it to the refinery (below). The refinery validates the new head and records it pending again. When it will not land the head as it stands, such as on a conflict with the target, it files the reason as an ask and then records the PR pending at the head its prep read (`refinery-requeue.sh`), so the ask holds the merge before the head is pending, a later run pours the review run that answers it, and its find-work leaves the ask alone. The saved read can lag a push, since the refinery pushes a head before it records it and the watch saves the push at its next pass, and the refinery validates whatever its prep fetched, a branch a person rewrote included, so the act fetches the PR's branch before it sends anything back. A tip at the head the saved read gives confirms it, and the bead goes back at it. When the tip contains the validated head, in the history the rig's clone holds, the saved read lags the branch: nothing is sent back, and a later run decides on the head the watch saves. Any other tip goes back as the head the branch holds, and a fetch or a read that fails sends nothing back until the next run. The refinery's prep takes the branch as it fetches it, so a reset head is the one it validates (`refinery-prep.sh`) |
 | merged at the validated head, with the merge commit on the freshly fetched target | records `mr_merged` and closes the bead; when bd refuses that close, for an open child or a live blocker, records the exception `pull_request_merged_close_refused` with the merge's evidence, and files its human gate |
 | closed unmerged, merged at another head, or no longer the PR the record names | records the exception, keeps the bead blocked and files a human gate keyed by its value |
 | retired by a ruling, whose bead carries the disposition `pr-dispose.sh` records under the record lock before it closes the PR | requests no merge, pours no review run and marks nothing ready while the PR is open. Once the saved read shows the PR closed and no review run is attached, an act closes the asks and the withdrawals still open on the bead, then, with the record lock free, closes the bead onto the ruling's successor through `bead-rehome.sh`, run as the refinery ([state-machine.md](state-machine.md#disposition)). The script closes it only while it still has the status and assignee the act read under the lock and still records the ruling the act read, so a bead reassigned or ruled again once the lock is free goes to the next run, which reads it again. A close the script holds, such as one the ruling's open conversation holds, waits for the next run, which hands it over again, and fails no run. A retired PR that merged all the same lands as any other |
@@ -817,8 +339,10 @@ and a record that owes no act gets no write.
 **Withdrawals come first.** While the saved read shows the PR open, a run first carries out each
 open withdrawal on the bead, which a review run's triage files when it rules a
 head material (`gctk pr withdraw`), on its own read of the PR's reviews. It
-waits while an approval it would dismiss carries an inline comment the intake
-has not routed, on its read of the PR's review threads. It dismisses each
+waits while an approval it would dismiss carries feedback the city has not
+taken, its own message or an inline comment, on its reads of the PR's reviews
+and review threads, since a dismissal retires both before the take files their
+asks. It dismisses each
 approval that stands on a commit that does not contain the withdrawal's head in
 the history the rig's clone holds, with the withdrawal's reason and the city's
 mark, reads the reviews again, and closes the withdrawal once none stands past
@@ -835,16 +359,122 @@ for the next run. A withdrawal holds the bead from the refinery until it is
 carried out, so a changed head stays assigned to nobody and keeps its marker
 while one is open, and the order still reads it.
 
+**A person's post.** Each post the saved read keeps untaken becomes an ask on
+the bead that owns the PR, which the PR's review run rules. For each PR whose
+bead owns it on the record, is open or blocked and is assigned to nobody or to
+the refinery, while the saved read shows the PR open and applied the definition
+of feedback from the bead's provenance instant, an act under the record lock files the post's ask
+(`gctk review ask`'s filing), then marks the post `EYES`.
+The ask's reason is one line naming the post: its kind, its author, the PR, an
+inline comment's file and the line it was made on, and its URL, where the run
+reads the post as it stands. The reason holds no text of the post, and a filing
+finds the ask filed before for the same reason, open or closed, so a post whose
+mark did not land is marked again with no second ask, and an edit files nothing
+new. A post's mark goes only after its ask stands. A reaction moves no sign the
+cheap question reads, so once a mark has landed and the lock is free, the act
+has the one-PR update read the PR's conversation again, and the saved read
+shows the marks before the next run decides. A take is an act like a record's,
+in the shuffled order, under the same 45 and 30 seconds, and its line's action
+is `taken`. Only that read saves the marks, so once a mark has landed the take
+starts no post with less than 10 of its 30 seconds left, and it leaves the
+posts it did not reach for the next run, which starts from them (`left`). One
+whose filing, mark or read of the conversation did not
+complete leaves its posts untaken in the saved read, where each holds the PR's
+merge, and the run exits 2. The merge's own re-read applies the same condition,
+so a post made seconds before a merge holds it though no saved read held it
+yet.
+
+**A red check or a conflict.** A red check or a conflict on a PR becomes an ask
+on its bead, which the PR's review run works as its branch's one writer, and a
+human gate only where the city cannot go on. For each PR whose bead owns it on
+the record, is open or blocked and is assigned to nobody or to the refinery,
+while the saved read shows the PR open with its checks read at its head, an act
+under the record lock decides from the saved read and the store. It reads each
+required check by its newest result at the head: the result in the check suite
+created last that holds one for it, a skip aside. The city re-runs no check and
+restarts none, so a check that failed for a cause no code change fixes, or that
+never starts, waits for a person.
+
+- Once GitHub reads the PR `CLEAN` or `UNSTABLE`, which leaves nothing the
+  base requires unmet, it withdraws each red-check gate open on the bead,
+  `pr-fix-unmoved.<n>`, `pr-fix-capped.<n>`, `pr-fix-noncode.<n>`,
+  `pr-check-unreported.<n>` and `pr-merge-blocked.<n>` for PR number `<n>`, as
+  moot (`human-gate.sh --retract`), whatever holds the bead, a `pr-fix` gate
+  only while no required check's newest result failed, since such a result
+  files it. A `pr-fix` gate is also withdrawn once the merge's rule for
+  required checks reads every required check passed at the head. A PR that
+  merges or closes has its red-check gates withdrawn by its record's act,
+  before the bead closes or its exception is recorded, since bd refuses to
+  close a bead a live gate holds.
+- Every other step waits for the record to be pending at the head the
+  refinery validated, and for nothing to hold the bead: a merge or rebase hold
+  set by hand, or an open human gate. A conversation on the PR holds only its
+  merge, so it holds none of them.
+- A PR GitHub reads `DIRTY` gets an ask to merge its target in once it is
+  approved and no open bead other than an ask names its branch, such as a
+  rework child. An
+  unapproved one gets nothing, and its label shows the conflict. Its checks
+  wait for that merge.
+- A required check that failed for a code cause, whose name is not a deploy's,
+  gets one ask for the head, naming the PR, the head, the failing checks with
+  their logs and the branch. An ask closed at the head while the PR is still
+  red there files `pr-fix-unmoved.<n>` in place of a second, unless another
+  ask is open on the bead, such as one a review run left waiting on the
+  tracker of a failure the target carries, which the run takes before a
+  person is asked. A red head after three earlier heads each drew an ask files
+  `pr-fix-capped.<n>` in place of a fourth. A deploy's failed check files
+  `pr-fix-noncode.<n>`.
+- A required check that timed out, was cancelled, failed to start, wants an
+  action or went stale files `pr-fix-noncode.<n>`, only on an approved PR. An
+  unapproved PR waits for its review.
+- An approved PR whose review passed at the head, which GitHub reads
+  `BLOCKED` with no required check failing, no ask open on its bead, no post
+  or thread on it waiting on the city, and nothing at its head still running,
+  gets the one step that reads GitHub first. A check suite that has held no
+  check run for ten minutes since GitHub created it counts as one that never
+  starts, and a commit status still pending as running. The act reads the
+  base's rules and its legacy protection, and, where the gate needs them, the
+  commit statuses at the head, the OAuth scopes of the city's token and the
+  workflow files the merge GitHub tested would write. A check the base
+  requires with no run at the head, where a skipped run counts as one, since
+  GitHub counts it as passing, files `pr-check-unreported.<n>`, which names a
+  check suite queued with no check runs only when its app is the one the base
+  names for that check. Otherwise
+  it files `pr-merge-blocked.<n>`, naming what else holds the merge: a
+  required commit status that failed, a review decision other than an
+  approval, review threads a rule requires resolved, or a merge that would
+  write a workflow file no branch holds with a token that lacks GitHub's
+  `workflow` scope, which GitHub refuses. When it finds none of them, the gate
+  says so, names what it checked, and asks for no restart of the checks.
+
+Each gate's message says what the person can do, and when the gate is
+withdrawn. The act takes its
+place in the shuffled order, under the same 45 and 30 seconds, and its line's
+action names its step: `asked`, `gated` or `withdrawn`. A step that does not
+complete, such as a gate that did not file, records nothing, the next run
+decides it again, and the run exits 2.
+
 **The review run.** A run pours a PR's review run, `mol-pr-review`, with
 `gc formula cook --attach` onto the bead under the record lock. Its vars are the
 record's PR bead, head, target and branch, and the pools and the binding the
 refinery's address names (`<rig>/<binding>refinery`): `review_target`
 `<rig>/<binding>polecat-codex`, `repair_target` `<rig>/<binding>polecat` and
-`binding_prefix` `<binding>`. It pours none while a run is attached to the bead,
-while another open bead names the PR's branch, such as a rework child, or while
-a human gate holds it. A conversation on the PR holds its merge and nothing
-else, so runs are poured while one is open, and the evaluator's wait holds the
-merge until it closes. A run that ended without a result is poured again.
+`binding_prefix` `<binding>`. The review run is the bead's PR-finishing work
+([steering.md](steering.md#pr-finishing-work)), which ranks one level sooner
+than the bead, and the pour gives every bead it makes the bead's own priority.
+So once the act has freed the record lock, the order settles the review run's
+root and its steps with `queue-priority.sh settle`, in what is left of the
+act's bound. A settle that fails or is stopped is said in the act's line and
+fails no act. It pours none while a run is attached to the bead, while another
+open bead names the PR's branch, such as a rework child, or while a human gate
+holds it, unless every gate that holds it is a question a review run put to a
+person (`review-question-<key>`) and an ask the run can take, filed after the
+newest of them, carries a person's post, whose run can settle the question.
+The ask's filing counts, not when the post was made, since the run that put
+the question never read a post taken after it. A conversation on the PR holds
+its merge and nothing else, so runs are poured while one is open, and the
+evaluator's wait holds the merge until it closes. A run that ended without a
+result is poured again.
 When the last two runs at the validated head both ended without one, counting
 only runs that ended after the bead's last `review-run-failed` gate closed, it
 files a human gate keyed `review-run-failed` instead, naming both runs and how
@@ -876,38 +506,14 @@ seconds after the run's root was created, about 10 on average, and none of the
 135 review runs poured from 2026-11-17 to 2026-11-19 lacks its edge. The pack
 carries no code for this gap, and nothing in it watches for such a run.
 
-**How the refinery hears of a changed head.** A changed head is the refinery's
-to take once no withdrawal is open on the bead and no review run is attached to
-it. Until then the bead stays assigned to nobody and keeps its marker, so a
-later run carries the withdrawal out or reads the run's end, and no run is ever
-attached to a bead the refinery is assigned, which Gas City's claim would read
-as handed off ([the search](../specs/tk-1tfzr71.209/gas-city-search.md)). An
-assignment alone gives a running refinery no turn: an open bead assigned to the
-refinery that the store reads as ready is demand that wakes a stopped refinery,
-and nothing tells a running, idle one
-([deferred-dispatch.md](deferred-dispatch.md#a-named-agent-hears-through-gas-citys-hand-off)).
-A conversation or an ask on the PR holds the bead too, and holds only its
-merge, so the refinery's find-work takes the bead past it. So whenever the
-refinery can take the bead, because nothing holds it or only conversations and
-asks do, the run hands the head over in two writes with the wake between them.
-It assigns the bead to the refinery, wakes the refinery and nudges it, with
-`gc session wake` and `gc session nudge` as a polecat's hand-off does, and only
-then clears the marker, so the find-work the wake starts lists the bead. While
-another wait holds the bead, such as a human gate, the refinery cannot take it
-yet: the run hands the head over in one write that assigns the bead to the
-refinery and clears the marker, and core's `cascade-nudge-on-blocker-close`
-order nudges the refinery once that blocker closes with no other still holding
-the bead. The wake comes in the run that requeues the head when no withdrawal
-or run holds it, and otherwise in the first run after the review run or the
-withdrawal ends, since its end changes what the record's decision reads of the
-store. A run that comes to the act more than 45 seconds in does
-not start it, and leaves the wake to a later run. A wake that does not land
-records nothing, as an act that does not complete records nothing: the marker
-stays, and the next run wakes the refinery again. A record a dead writer left
-half written, which the run sends back to the refinery for its full
-validation, is handed over the same way, and its wake says the record is
-incomplete. The search for a Gas City primitive that covers the wake is
-[specs/tk-1tfzr71.165/gas-city-search.md](../specs/tk-1tfzr71.165/gas-city-search.md).
+**How the refinery hears of a changed head.** An assignment alone gives a
+running refinery no turn, and Gas City gives it none for a bead a conversation
+or an ask holds, so the landing order wakes the refinery itself
+([handover.go](../services/gctk/pr/handover.go)). The searches for a Gas City
+primitive that covers the wake are
+[specs/tk-1tfzr71.165/gas-city-search.md](../specs/tk-1tfzr71.165/gas-city-search.md)
+and, for a wait that closes while a conversation or an ask stays open,
+[specs/tk-1tfzr71.202/gas-city-search.md](../specs/tk-1tfzr71.202/gas-city-search.md).
 
 A merge request binds only the head the evaluator judged on the merge's re-read,
 so a push that lands first makes GitHub refuse it, the record stays as it was,
@@ -936,10 +542,9 @@ a run the timeout stops, and the acts it did not reach wait for the
 next run. No webhook fires the order, because an order a webhook fires skips
 Gas City's gates and each event would start a run of its own.
 
-**What a run acts on.** A run acts only on a bead it reads under the lock as
-carrying the marker, or as an open or blocked bead on the record that carries a
-ruling's disposition, with or without the marker, and each write is guarded on
-the status and assignee it read. A bead's assignee says who works it now:
+**What a run acts on.** A run acts only on the beads that
+[authority-map.md](authority-map.md#powers-over-beads) lets the landing order
+act on. A bead's assignee says who works it now:
 nobody while its PR waits, and the refinery while it validates a head the PR
 moved to. A bead assigned to anyone else is that assignee's while they work
 it. A run does not take it, and a run that reads it assigned after taking it
@@ -954,13 +559,14 @@ run.
 what the store derives, for every PR the rig's live beads own
 ([state-machine.md](state-machine.md#the-status-label-github-projection)). For
 each owned PR whose bead holds the PR watch's read of it, it compares the labels
-of the writer's that the read saved with the ones the store derives, as `gctk
-pr status` derives them over the run's own listing: the PR's status and held
+the city names that the read saved with the ones the store derives, as `gctk
+pr status` derives them, over the run's own listing: the PR's status and held
 values while it is open, and none once it merged or closed. Where they differ,
-it has the labels' one writer, `pr-status-label.sh`, write them, reading
-nothing of the PR first, `reconcile` on a PR the saved read shows open and
-`clear` on one it shows merged or closed, handing it no labels, so the writer
-reads the PR's labels itself. A label is a view of the saved read and the
+it writes the labels it derived, and derives nothing again and reads nothing
+of the store to do it. It reads the PR's labels, adds each derived label the
+PR lacks, first having the repository hold every label the city names with
+its colour and description, and takes off each of the city's labels it did not
+derive, leaving every other label. A label is a view of the saved read and the
 store, so one a saved read out of date made wrong is put right once the watch
 saves the PR. A label write is an act among the others: it takes its
 place in the shuffled order, starts inside the 45 seconds, stops at 30, takes

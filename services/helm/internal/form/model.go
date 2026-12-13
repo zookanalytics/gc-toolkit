@@ -30,6 +30,7 @@ type Options struct {
 	DraftDir string   // where the question of a cancelled form is kept
 	Debounce time.Duration
 	Refresh  time.Duration // how often a list page, the return list or People, reads the city again
+	Idle     time.Duration // how long a list page goes on reading the city after the operator was last at the form (refreshCity)
 	Now      func() time.Time
 }
 
@@ -153,7 +154,9 @@ type Model struct {
 	cityAt   time.Time // when city was read
 	cityErr  string    // why the last read of the city failed; city stays the last one read
 	cityBusy bool
-	ticking  bool // a refresh of the list pages is scheduled
+	ticking  bool      // a refresh of the list pages is scheduled
+	activeAt time.Time // when the operator was last at the form (wake)
+	idle     bool      // a list page stopped reading the city, because the operator was last at the form opt.Idle or more ago, and no read has given it new rows since (refreshCity)
 
 	model  int  // index into opt.Models; -1 while it is opt.Model, which no variant carries
 	attach bool // the operator's choice to attach to the sitting once it starts; off, the form leaves then
@@ -203,6 +206,9 @@ func New(ctx context.Context, helm Helm, opt Options) *Model {
 	if opt.Refresh <= 0 {
 		opt.Refresh = 10 * time.Second
 	}
+	if opt.Idle <= 0 {
+		opt.Idle = 2 * time.Minute
+	}
 	if opt.Now == nil {
 		opt.Now = time.Now
 	}
@@ -214,7 +220,7 @@ func New(ctx context.Context, helm Helm, opt Options) *Model {
 			opt.Models = []string{opt.Model}
 		}
 	}
-	m := &Model{helm: helm, opt: opt, ctx: ctx, lookups: map[lookupKey]*lookup{}, attach: !opt.NoAttach}
+	m := &Model{helm: helm, opt: opt, ctx: ctx, lookups: map[lookupKey]*lookup{}, attach: !opt.NoAttach, activeAt: opt.Now()}
 	if opt.Subject != "" {
 		m.from = opt.From
 	}
@@ -267,7 +273,7 @@ func (m *Model) Note() string { return m.note }
 
 // Init starts the background reads: the city's conversations and rigs, and the
 // subject the command line named. The return list reads the city again while
-// it is on screen.
+// it is on screen, as refreshCity says.
 func (m *Model) Init() tea.Cmd {
 	cmds := []tea.Cmd{m.loadCity()}
 	if m.ref() != "" {
@@ -281,8 +287,15 @@ func (m *Model) Init() tea.Cmd {
 
 // refreshCity schedules the next read of the city for the list pages, so the
 // readiness the return list shows, and the seats' states the People page
-// shows, stay current. One refresh is scheduled at a time, and it schedules the
-// next only while a list page is on screen.
+// shows, stay current while the operator is at the form. One refresh is
+// scheduled at a time, and the tick it schedules reads the city and schedules
+// the next only while a list page is on screen and the operator was at the
+// form within opt.Idle. Past that the page stops reading and says when its
+// rows were read. Once the operator is at the form again (wake), the page
+// reads again, and goes on saying when its rows were read until a read gives
+// it new ones. So a form left open on a list page reads nothing while nobody
+// is at it. A terminal says nothing of a page watched without a key, so such a
+// page stops reading too.
 func (m *Model) refreshCity() tea.Cmd {
 	if m.ticking {
 		return nil
@@ -290,6 +303,21 @@ func (m *Model) refreshCity() tea.Cmd {
 	m.ticking = true
 	return tea.Tick(m.opt.Refresh, func(time.Time) tea.Msg { return cityTickMsg{} })
 }
+
+// wake notes that the operator is at the form: they pressed a key, pasted, or
+// came back to its terminal, which a terminal that reports focus says. A list
+// page that stopped reading the city reads it again at once, and goes on
+// reading (refreshCity). A form that has left reads nothing more.
+func (m *Model) wake() tea.Cmd {
+	m.activeAt = m.opt.Now()
+	if m.left || m.ticking || !m.listPage() {
+		return nil
+	}
+	return tea.Batch(m.loadCity(), m.refreshCity())
+}
+
+// listPage says whether a list page, the return list or People, is on screen.
+func (m *Model) listPage() bool { return m.scr == returnScreen || m.scr == peopleScreen }
 
 func (m *Model) ref() string { return strings.TrimSpace(m.subject.Value()) }
 
@@ -487,7 +515,7 @@ func (m *Model) selectNamed() {
 type contextRow struct {
 	kind  string // "new", "conversation", "hold", "candidate"
 	id    string
-	held  string // a hold's held: value
+	held  string // a hold's Held
 	label string
 }
 
@@ -516,7 +544,11 @@ func (m *Model) contextRows() []contextRow {
 		if h.ID == "" {
 			continue // no bead to choose: heldLines shows it
 		}
-		rows = append(rows, contextRow{kind: "hold", id: h.ID, held: h.Held, label: fmt.Sprintf("%s  held: %s — %s (becomes the subject)", h.ID, h.Held, h.Title)})
+		what := "held: " + h.Held
+		if h.Held == "waiting-on-pr" { // a status, so no held: value
+			what = "the PR it waits on"
+		}
+		rows = append(rows, contextRow{kind: "hold", id: h.ID, held: h.Held, label: fmt.Sprintf("%s  %s — %s (becomes the subject)", h.ID, what, h.Title)})
 	}
 	return rows
 }
@@ -532,9 +564,9 @@ func (m *Model) resolved() *lookup {
 	return l
 }
 
-// heldLines are what holds the subject with no bead behind it: the PR's own
-// review threads, which prstatus.RenderReasons gives with no ID. Engaging the
-// subject is how a person acts on them, so each is a line under the rows on the
+// heldLines are what holds the subject with no bead behind it, each a reason
+// prstatus.RenderReasons gives with no ID, such as the PR's own review threads.
+// Engaging the subject is how a person acts on them, so each is a line under the rows on the
 // subject, and no row: the cursor, Space and Ctrl+S never reach it. A gate or a
 // blocker is a row (contextRows).
 func (m *Model) heldLines() []string {
@@ -760,6 +792,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		c := msg.city
 		m.city, m.cityAt, m.cityErr = &c, m.opt.Now(), ""
+		// A page that reads the city again has new rows now. One that stopped
+		// reading while this read ran still waits for the operator.
+		if m.ticking {
+			m.idle = false
+		}
 		m.keepSelection()
 		m.keepSeat()
 		// A new topic has no conversations to choose among, so a choice a
@@ -805,14 +842,25 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.quit()
 	case cityTickMsg:
 		m.ticking = false
-		if m.scr == returnScreen || m.scr == peopleScreen {
-			return m, tea.Batch(m.loadCity(), m.refreshCity())
+		if !m.listPage() {
+			return m, nil
 		}
-		return m, nil
+		if m.opt.Now().Sub(m.activeAt) >= m.opt.Idle {
+			m.idle = true
+			return m, nil
+		}
+		return m, tea.Batch(m.loadCity(), m.refreshCity())
 	case tea.PasteMsg:
-		return m, m.typeInto(msg)
+		return m, tea.Batch(m.typeInto(msg), m.wake())
 	case tea.KeyPressMsg:
-		return m, m.key(msg)
+		return m, tea.Batch(m.key(msg), m.wake())
+	// A terminal that reports focus says when the operator comes back to it
+	// and when they leave it. Neither reaches the fields, so their cursors
+	// blink as they do on a terminal that reports no focus.
+	case tea.FocusMsg:
+		return m, m.wake()
+	case tea.BlurMsg:
+		return m, nil
 	}
 	return m, m.typeInto(msg)
 }
@@ -1381,6 +1429,7 @@ func (m *Model) showPage(p screen) tea.Cmd {
 const (
 	poSeat       = "po"
 	mechanikSeat = "mechanik"
+	mayorSeat    = "mayor"
 )
 
 // seats are the People page's rows: the seats the city's read lists, in its
@@ -1435,15 +1484,17 @@ func (m *Model) rigNamed(name string) (Rig, bool) {
 }
 
 // seatWhere is what Enter on s opens and what the People page says of it, and
-// whether Enter opens it: mechanik, and a rig's po while its rig is not
-// suspended, since Gas City starts no session in a suspended rig. Gas City's
-// attach carries no message, so the line says the sitting's purpose is given in
-// the sitting.
+// whether Enter opens it: mechanik, the mayor, and a rig's po while its
+// rig is not suspended, since Gas City starts no session in a suspended rig.
+// Gas City's attach carries no message, so the line says the sitting's purpose
+// is given in the sitting.
 func (m *Model) seatWhere(s Seat) (string, standing) {
 	const how = ", which attaches to its session, starting it first when it is not running. The attach carries no message, so give the sitting its purpose once you are in it."
 	switch s.Name {
 	case mechanikSeat:
 		return "mechanik, the city's standing conversation: Enter runs gc-helm mechanik" + how, settled
+	case mayorSeat:
+		return "the mayor, who goes through your mail and every rig's questions with you: Enter runs gc-helm mayor" + how, settled
 	case poSeat:
 		r, ok := m.rigNamed(s.Rig)
 		switch {
@@ -1768,6 +1819,9 @@ func (m *Model) View() tea.View {
 	}
 	v := tea.NewView(s)
 	v.AltScreen = true
+	// A terminal that reports focus says when the operator comes back to it,
+	// which reads a list page that stopped reading the city (wake).
+	v.ReportFocus = true
 	return v
 }
 
@@ -2124,16 +2178,13 @@ func (m *Model) returnView() string {
 	if m.city == nil {
 		if m.cityErr != "" {
 			b.WriteString(badStyle.Render("The conversations did not read: "+m.cityErr) + "\n")
+			b.WriteString(m.idleLine())
 		} else {
 			b.WriteString(waitStyle.Render("…") + " reading the open conversations\n")
 		}
 		return m.wrap(b.String())
 	}
-	if m.cityErr != "" {
-		// A read again that failed keeps the rows the last read gave, so the
-		// screen says so, and when that read was.
-		b.WriteString(badStyle.Render(fmt.Sprintf("Not refreshed since %s, so the list may be out of date: %s", m.cityAt.Format("15:04:05"), m.cityErr)) + "\n\n")
-	}
+	b.WriteString(m.staleLines())
 	rows := m.returnRows()
 	if len(rows) == 0 {
 		b.WriteString("No open conversation.\n")
@@ -2192,16 +2243,13 @@ func (m *Model) peopleView() string {
 	if m.city == nil {
 		if m.cityErr != "" {
 			b.WriteString(badStyle.Render("The seats did not read: "+m.cityErr) + "\n")
+			b.WriteString(m.idleLine())
 		} else {
 			b.WriteString(waitStyle.Render("…") + " reading the seats\n")
 		}
 		return m.wrap(b.String())
 	}
-	if m.cityErr != "" {
-		// A read again that failed keeps the rows the last read gave, as on the
-		// return list.
-		b.WriteString(badStyle.Render(fmt.Sprintf("Not refreshed since %s, so the list may be out of date: %s", m.cityAt.Format("15:04:05"), m.cityErr)) + "\n\n")
-	}
+	b.WriteString(m.staleLines())
 	rows := m.seats()
 	switch {
 	case m.city.RosterUnread:
@@ -2252,4 +2300,43 @@ func (m *Model) peopleView() string {
 	}
 	b.WriteString(under)
 	return b.String()
+}
+
+// staleLines are what a list page says above its rows when they may be out of
+// date, with a blank line after: that the last read of the city failed, so the
+// rows are the ones the read before it gave, or that the page stopped reading
+// the city (refreshCity), and whether it reads it again. Each says when the
+// rows were read. They are empty when none holds.
+func (m *Model) staleLines() string {
+	since := fmt.Sprintf("Not refreshed since %s, so the list may be out of date: ", m.cityAt.Format("15:04:05"))
+	switch {
+	case m.cityErr != "":
+		return badStyle.Render(since+m.cityErr) + "\n" + m.idleLine() + "\n"
+	case m.idle && m.ticking:
+		return waitStyle.Render(since+"the page is reading it again.") + "\n\n"
+	case m.idle:
+		return waitStyle.Render(since+fmt.Sprintf("no key has come for %s, and any key reads it again.", inWords(m.opt.Idle))) + "\n\n"
+	}
+	return ""
+}
+
+// idleLine is the line a list page that stopped reading the city shows
+// (refreshCity), and empty on a page that reads it.
+func (m *Model) idleLine() string {
+	if !m.idle || m.ticking {
+		return ""
+	}
+	return waitStyle.Render(fmt.Sprintf("No key has come for %s, so the page reads the city again at the next key.", inWords(m.opt.Idle))) + "\n"
+}
+
+// inWords says d as a page says how long it waited: a whole number of minutes
+// in words, and any other span as Go prints it.
+func inWords(d time.Duration) string {
+	switch {
+	case d < time.Minute || d%time.Minute != 0:
+		return d.String()
+	case d == time.Minute:
+		return "a minute"
+	}
+	return fmt.Sprintf("%d minutes", d/time.Minute)
 }

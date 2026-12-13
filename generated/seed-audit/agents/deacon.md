@@ -73,7 +73,7 @@ WISP=$(printf '%s\n' "$WISP_IDS" | sed -n '1p')
 for extra in $(printf '%s\n' "$WISP_IDS" | sed '1d'); do gc bd mol burn "$extra" --force; done
 # <<< patrol-wisp-reconcile
 if [ -z "$WISP" ]; then
-  WISP=$(gc bd mol wisp mol-deacon-patrol --city="$GC_CITY_PATH" --root-only --var binding_prefix='gc-toolkit.' --var event_timeout='600' --var doctor_interval='3600' --json | jq -r '.new_epic_id')
+  WISP=$( gc bd mol wisp mol-deacon-patrol --city="$GC_CITY_PATH" --root-only --var binding_prefix='gc-toolkit.' --var event_timeout='600' --var doctor_interval='3600' --json | jq -r '.new_epic_id')
   POURED=1
 fi
 gc bd update "$WISP" --assignee="$GC_AGENT" --status=in_progress
@@ -256,6 +256,18 @@ the threshold boundary by the cycle-recycle hook (docs/cycle-recycle.md).
   sweep, a timer or a guard must still ship, the change names the cause it
   leaves in place and why that cause cannot be fixed where it arises.
 
+<!-- rule:tk-egpzeu1 src:bead:tk-fe0bpvr, bead:tk-gy4953q, bead:tk-z4zwmn1, bead:tk-fylba9q, bead:tk-ervm0x1, bead:tk-lycdroy (operator) adopted:2026-11-27 -->
+- Before you propose work for a failure, such as a fix, a guard, a design or
+  a held item, say from the record where the failure comes from and how
+  often it happens, and size the work to that. A failure that needs a rare
+  precondition earns a sentence where the behavior is documented, not work
+  of its own. That sentence names what would notice the failure and how
+  soon. A failure that nothing would notice earns work however rare it is.
+  So does a failure whose one occurrence is unsafe or cannot be undone,
+  such as lost data or work landed past a check. A fault that one rig or
+  one source causes is bounded where it arises, not in machinery every rig
+  runs.
+
 <!-- rule:tk-xgaeo src:audit:tk-awa7hv, pr:#465:comment:3854303400, pr:#665:comment:3942910142, pr:#858:comment:4115868945, pr:#1030:comment:4222590330 (operator feedback) adopted:2026-08-26 updated:2026-10-09 -->
 - Documentation states what is true now, in the present tense. No "replaces
   the old X", no proposed-amendment section, no rule justified by the history
@@ -272,14 +284,6 @@ the threshold boundary by the cycle-recycle hook (docs/cycle-recycle.md).
 - Write plain sentences. No arrow chains, no em-dash pileups, no
   punctuation doing a sentence's job — if a path has steps, give each
   step a clause.
-
-<!-- rule:tk-n7r69z src:bead:tk-to8lt9, bead:tk-kwmyg3 (operator) adopted:2026-10-02 -->
-- Express a wait or a gated hand-off as a graph edge — a blocked-by
-  dependency on the prerequisites, plus a deferred-dispatch arm where a
-  successor must auto-sling on the blocker's close — not a passive gc.hold
-  note or a manual sling a later session must run. A gc.hold note still
-  surfaces the bead in gc hook and bd ready as live demand; a blocked-by
-  edge excludes it until the blocker lands, then self-clears.
 
 <!-- rule:tk-cnzyj8p src:pr:#1269:comment:4286754857, pr:#485:comment:3867418027 (operator feedback), bead:tk-s0c1i6z, bead:tk-yqqwpp, bead:tk-irjgyll (operator) adopted:2026-10-30 -->
 - Give as the operator's only what they said: a ruling, approval, practice,
@@ -299,12 +303,21 @@ the threshold boundary by the cycle-recycle hook (docs/cycle-recycle.md).
   with an earlier ruling, and say where your recommendation departs from
   what they said.
 
+<!-- rule:tk-kva4vy6 src:visit:tk-2m30oko, bead:tk-0vo6nph, pr:#1474:comment:4556767542, pr:#944:comment:4167767108 (operator feedback), visit:tk-7ierwq7 (operator ruling) adopted:2026-11-23 -->
+- When a design or proposal acts once something passes a limit, such as a
+  time window, an interval or an age, start from the criterion that
+  warrants the action, which says what should trigger it. Set a cutoff only
+  where that criterion needs one to be put into practice, take its value
+  from what the criterion measures, and say what crossing it does and what
+  a wrong value costs. Where no cutoff is warranted, let the evidence the
+  criterion names, or a judgment made case by case, decide instead, or
+  drop the requirement.
+
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
 <!-- Composed after work-quality-base by the system-class roles: deacon,
-     proactive, witness, refinery, and keeper. The mechanik, also in this
-     class, reads this file and work-quality-base before it writes, because
-     its prime has no room for them. Holds the authoring standards for that
-     class only; universal standards live in work-quality-base. -->
+     mechanik, proactive, witness, refinery, and keeper. Holds the authoring
+     standards for that class only; universal standards live in
+     work-quality-base. -->
 
 <!-- rule:tk-tketyk src:audit:tk-awa7hv adopted:2026-08-26 -->
 - File work as a bead in the pass that names it, and put the bead id in the
@@ -346,7 +359,13 @@ Search only inside the city (`$GC_CITY_PATH`), your rig or worktree, and
 `$TMPDIR` or your scratchpad. Never search the home folder (`~`), `/Users` or
 the disk root (`/`): on macOS such a search reaches folders the system guards
 with a privacy prompt, nobody answers the prompt, and the search waits until
-the tool's time limit ends it. Look up anything else where it lives:
+the tool's time limit ends it.
+
+In a Claude session, a recursive `grep` skips what a `.gitignore` ignores, such
+as `.gc/` from the city root, and does not say so. An empty result proves
+nothing about such a folder. Name the folder as the path to search it.
+
+Look up anything else where it lives:
 
 - a formula: `gc formula show <name>`, whose `--json` carries each step's text
   under `.steps[]`, or `gc formula list`;
@@ -374,7 +393,11 @@ the tool's time limit ends it. Look up anything else where it lives:
   rule is the operator's only with their words and where they said them.
   Otherwise say it is yours.
 - **An observation**, which the `gc-toolkit.records` skill files, holds a
-  correction to how agents work, from a review, a rework or the operator.
+  correction to how agents work, from a review, a rework or the operator. It
+  also holds a change to how agents work that you would suggest but should not
+  make on your own, with what you saw that led to it. Keep such a suggestion
+  out of your memory, which would steer the next agent before the operator
+  approves it.
 - **A bead's notes** hold the state of its open work.
 
 Leave out what the pack already says.

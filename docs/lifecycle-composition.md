@@ -65,30 +65,26 @@ mechanically identical rows if the only difference between them is prose. The
 board cannot tell them apart, so it shows both as wanting nothing, forever.
 
 The mechanism: `gctk bead takeaway <bead> "<text>" --waiting-on <work-bead>`,
-repeatable, writes a `blocks` edge beside the takeaway string
-(`services/gctk/takeaway`). The prose still gets written — it is
+repeatable, writes a `blocks` edge beside the takeaway it appends to the
+bead's notes (`services/gctk/takeaway`). The prose still gets written — it is
 the durable record of what the sitting concluded, and it is never cleared. The
 edge is what makes the wait *machine-answerable*.
 
-`doctor/check-wait-is-an-edge` holds this clause where it is decidable. A bead
-in any non-closed status that carries a hold marker must also carry a `blocks`
-edge to a bead still live in the same store. Closed is the one status that ends
-a hold, so every other one is in scope: a hold stated by a bead already
-claimed, blocked or parked is as unanswerable as an open bead's. Only that edge
-type is checked, because only that type holds the bead out of `bd ready`.
+A bead in any non-closed status that carries a hold marker must also carry a
+`blocks` edge to a bead still live in the same store. Closed is the one status
+that ends a hold, so every other one is in scope: a hold stated by a bead
+already claimed, blocked or parked is as unanswerable as an open bead's. Only
+that edge type holds the bead out of `bd ready`. No check reads this clause, so
+a marker with no edge sits until someone notices.
 
-The markers are a declared list, `[holds]` in `lifecycle/lifecycle.toml`, and
-the check never reads prose for a hold. That boundary is this section's rule
-pointed the other way. The sentence a sitting writes is a conclusion, stored
-once and never cleared, so a check that read sentences for holds would be
-treating prose as the hold carrier again. The surface is also unbounded: no
-list of wait verbs finishes, and every phrase one missed would report a clean
-pass. A finding is graded by what the graph carries. A bead with no `blocks`
-edge at all needs one filed. A bead whose every blocker has closed, or names
-another store, has outlived its edge and needs its disposition instead. The one
-bead exempt is the terminal end of the wait itself — a gate others block on, a
-human gate or a park, can hold no forward edge, so `[holds]` names its issue
-type (`terminal_wait_type`, `gate`) and the check skips a bead of that type.
+The markers are a declared list, `[holds]` in `lifecycle/lifecycle.toml`, never
+prose. That boundary is this section's rule pointed the other way. The sentence
+a sitting writes is a conclusion, stored once and never cleared, so reading
+sentences for holds would treat prose as the hold carrier again. The surface is
+also unbounded: no list of wait verbs finishes. The one bead exempt is the
+terminal end of the wait itself — a gate others block on, a human gate or a
+park, can hold no forward edge, so `[holds]` names its issue type
+(`terminal_wait_type`, `gate`).
 
 ### 2. The waiting side re-derives; it never trusts stored state
 
@@ -117,10 +113,11 @@ work (see [state-machine.md](state-machine.md), *The merge condition*). So
 `closed` is the one signal the waiting side keys on. The refinery's close means
 *landed and verified*. A disposition's close names the bead that carries the
 work now, or the evidence that it is not needed (state-machine.md,
-*Disposition*). A duplicate's waits move onto its canonical before it closes, so
-they end no earlier than the canonical delivers, and every other disposition
-ends the waits on its bead with its close. A waiting party that watched
-GitHub directly would be reading a different, earlier fact.
+*Disposition*). Under every kind but `not-needed`, the waits on the bead move onto
+its successor before it closes, so they end no earlier than the successor
+delivers, and a `not-needed` close ends them, since nothing carries its work. A
+waiting party that watched GitHub directly would be reading a different,
+earlier fact.
 
 **Fail quiet, in the direction of not acting.** A blocker counts as landed only
 on a positive `closed`. An id that cannot be answered for — a store in another
@@ -146,7 +143,7 @@ The intended shape is `tk-2cyxo` (in flight):
   idempotent; the actor cannot depend on anyone opening a board.
 - **Scoped to operator-origin subjects** — the set where a human has a standing
   expectation of an answer.
-- **Nothing left to un-mute.** A takeaway no longer suppresses the liveness
+- **Nothing left to un-mute.** A takeaway does not suppress the liveness
   sweep's stall reporting (`assets/scripts/liveness-sweep.sh`): the wait it names
   does, through the edge that records it, so a subject whose waiting set has
   fully closed already returns as an unnamed wait. What the push adds is where

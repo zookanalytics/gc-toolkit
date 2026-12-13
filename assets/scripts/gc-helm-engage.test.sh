@@ -220,18 +220,24 @@ conv_row() {
        then {dependencies:([ $tracked[] | {id:., dependency_type:"tracks"} ] + [ $r[] | {id:., dependency_type:"replies-to"} ])}
        else {dependencies:([ $tracked[] | {issue_id:$c, depends_on_id:., type:"tracks"} ] + [ $r[] | {issue_id:$c, depends_on_id:., type:"replies-to"} ])} end)'
 }
-# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper: a show
-# answers a row per id, its edges from $WALK_EDGES, a JSON object of each bead's
-# dependency rows, and the in-flight list answers $WALK_IN_FLIGHT, [] when unset.
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd list" ] && case " $* " in *" anchor_bead="*) true ;; *) false ;; esac; then
-  printf '%s\n' "${WALK_IN_FLIGHT:-[]}"
+# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper, through the
+# ledger's listing of the store `bd where` names: a list of the beads that name
+# the anchor answers none, and a list by id answers a row per id, its own edges
+# from $WALK_EDGES, a JSON object of each bead's dependency rows, and its fields
+# from the row an edge onto it carries there.
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd where" ]; then
+  printf '%s\n' '{"path":"/walk/.beads","prefix":"tk"}'
   exit 0
 fi
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd show" ]; then
-  shift 2
-  _ids=()
-  for a in "$@"; do case "$a" in --*) ;; *) _ids+=("$a") ;; esac; done
-  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --args '. as $e | [$ARGS.positional[] | {id: ., dependencies: ($e[.] // [])}]' "${_ids[@]}"
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd --db" ] && [ "${4:-}" = list ]; then
+  shift 4
+  case " $* " in *" anchor_bead="*) echo '[]'; exit 0 ;; esac
+  _ids=""
+  while [ $# -gt 0 ]; do [ "$1" = --id ] && _ids="${2:-}"; shift; done
+  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --arg ids "$_ids" '. as $e
+    | ([$e[][]] | map({key: .id, value: del(.dependency_type)}) | from_entries) as $row
+    | [$ids | split(",")[] | select(. != "") | . as $id
+        | ($row[$id] // {}) + {id: $id, dependencies: [($e[$id] // [])[] | {issue_id: $id, depends_on_id: .id, type: .dependency_type}]}]'
   exit 0
 fi
 case "$1 ${2:-}" in
@@ -324,10 +330,13 @@ case "$1 ${2:-}" in
     # The import-resolved roster rig_carries_converse reads. Default: gc-toolkit
     # carries converse (base + variants). $NO_CONVERSE drops the converse
     # entries; it keeps a proactive entry to prove the guard is converse-specific.
+    # $STUB_BINDING is the key the city imports the pack under (default gc-toolkit),
+    # which Gas City puts in each qualified name.
     if [ -n "${NO_CONVERSE:-}" ]; then
-      jq -n '{agents:[{qualified_name:"gc-toolkit/gc-toolkit.proactive"}]}'
+      jq -n --arg b "${STUB_BINDING:-gc-toolkit}" '{agents:[{qualified_name:("gc-toolkit/" + $b + ".proactive"), name:"proactive", dir:"gc-toolkit"}]}'
     else
-      jq -n '{agents:[ "gc-toolkit/gc-toolkit.converse","gc-toolkit/gc-toolkit.converse-claude-opus","gc-toolkit/gc-toolkit.converse-claude-fable","gc-toolkit/gc-toolkit.converse-codex-sol","gc-toolkit/gc-toolkit.converse-codex-astra" | {qualified_name:.} ]}'
+      jq -n --arg b "${STUB_BINDING:-gc-toolkit}" '{agents:[ "converse","converse-claude-opus","converse-claude-fable","converse-codex-sol","converse-codex-astra"
+               | {qualified_name:("gc-toolkit/" + $b + "." + .), name:., dir:"gc-toolkit"} ]}'
     fi ;;
   "bd show")
     id="$3"
@@ -2028,6 +2037,13 @@ has "$CALLED" "session new converse-claude-opus --alias tk-new" "(SKILL) …then
 hasnt "$CALLED" "session nudge" "(SKILL) …and the claude-opus sitting reads the lens from its ask, unkicked"
 has "$OUT" "✓ converse-claude-opus with review-arch on new conversation" "(SKILL) the summary names the skill the sitting was seeded with"
 
+# A city names the key it imports the pack under, so the sitting's agent is the
+# one the roster names under that key, and its roster is read there.
+STUB_BINDING=kit run_fresh tk-subj --skill review-arch --no-input --no-attach
+eq "$RC" 0 "(SKILL-BINDING) --skill in a city that imports the pack under another key exits 0"
+has "$CALLED" "skill list --agent gc-toolkit/kit.converse-claude-opus" "(SKILL-BINDING) …checking the name against that key's sitting"
+has "$CALLED" "look at tk-subj through the gc-toolkit.review-arch" "(SKILL-BINDING) …and resolving it against that sitting's roster"
+
 echo "# a full skill name resolves to exactly that skill"
 run_fresh tk-subj --skill gc-toolkit.review-pm --no-input --no-attach
 eq "$RC" 0 "(SKILL-FULL) a full --skill name exits 0"
@@ -2294,10 +2310,10 @@ if ( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMP/gctk" ./cmd/g
   export WALK_EDGES='{"tk-subj":['"$REWORK_EDGE"','"$DECISION_EDGE"'],"tk-rework":['"$GATE_EDGE"']}'
   run_fresh tk-subj --no-attach --no-input
   has "$OUT" 'tk-subj is held by tk-dec ("keep the old flag?"), which a person has to clear.' "(HOLD-REAL) a decision the anchor waits on is offered beside the gate"
-  OTHER_PR_EDGE='{"id":"tk-other","title":"the PR the rework builds on","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request_pending","pr_posture":"review_required@h@2026-10-27T00:00:00Z","pr.machine":"settled@h@2026-10-27T00:00:00Z"},"dependency_type":"blocks"}'
+  OTHER_PR_EDGE='{"id":"tk-other","title":"the PR the rework builds on","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request_pending","pr_head_sha":"h","pr_github_read":"{\"pr\":{\"head\":\"h\",\"state\":\"OPEN\",\"draft\":false},\"conversation\":{\"approvers\":[],\"requesters\":[]}}","pr.machine":"settled@h@2026-10-27T00:00:00Z"},"dependency_type":"blocks"}'
   export WALK_EDGES='{"tk-subj":['"$REWORK_EDGE"'],"tk-rework":['"$OTHER_PR_EDGE"']}'
   run_fresh tk-subj --no-attach --no-input
-  has "$OUT" 'tk-subj is held by tk-other ("the PR the rework builds on"), which a person has to clear. To engage it: gc-helm engage tk-other' "(HOLD-REAL) another PR waiting on a review, which the rework waits on, is offered"
+  has "$OUT" 'tk-subj waits on the PR of tk-other ("the PR the rework builds on"), which holds it until that PR merges. To engage it: gc-helm engage tk-other' "(HOLD-REAL) another open PR the rework waits on is offered as the PR it waits on"
   # The conversation form reads the subject through the conversations verb, and
   # lists each hold that has an id as a row whose choice makes it the subject.
   reset; set +e

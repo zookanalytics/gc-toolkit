@@ -182,13 +182,24 @@ type Reason struct {
 }
 
 // PullRequest is a bead's pull request in the pack's words: its number and
-// link, where it stands (working, merging, needs-review, needs-attention), and
-// what holds it.
+// link, where it stands (working, merging, needs-review, waiting-on-pr,
+// needs-attention), what holds it, and, while it reads waiting-on-pr, each open
+// pull request that holds it, nearest first, which the board names as what it
+// waits on.
 type PullRequest struct {
-	Number string   `json:"number"`
-	URL    string   `json:"url,omitempty"`
-	State  string   `json:"state,omitempty"`
-	Held   []string `json:"held,omitempty"`
+	Number    string           `json:"number"`
+	URL       string           `json:"url,omitempty"`
+	State     string           `json:"state,omitempty"`
+	Held      []string         `json:"held,omitempty"`
+	WaitingOn []PullRequestRef `json:"waiting_on,omitempty"`
+}
+
+// PullRequestRef names an open pull request another waits on: the bead that
+// owns it, and its number and link where that bead records them.
+type PullRequestRef struct {
+	ID     string `json:"id"`
+	Number string `json:"number,omitempty"`
+	URL    string `json:"url,omitempty"`
 }
 
 // Counts are what a container holds. Needs counts each need that holds or
@@ -256,17 +267,18 @@ type Need struct {
 //
 // A need does not count when what it is about is parked or waits for the
 // Product Owner. It is parked itself when it, or an epic or Delivery above it,
-// waits on a park, a gate that is no human gate. A gate, a decision or a
-// conversation does not count when every bead it holds or is about is parked,
-// is a need that does not count, or carries hold:mayor, the Unprioritized
-// page's work. A need that is about nothing else counts, and so does a pull
-// request or other work that is itself a need, unless it is parked itself.
+// waits on a park, a gate that is no human gate and carries no human label. A
+// gate, a decision or a conversation does not count when every bead it holds
+// or is about is parked, is a need that does not count, or carries hold:mayor,
+// the Unprioritized page's work. A need that is about nothing else counts, and
+// so does a pull request or other work that is itself a need, unless it is
+// parked itself.
 //
 // Count is the needs that count, and it reaches zero only when nothing that
 // counts needs you. Kinds is how many of them are of each kind: Pull request,
 // Question, Conversation waits for you, In conversation and Ruling, each one
-// zero included, then Assigned to you when one counts. Counted lists the needs
-// that count, and NotCounted the needs that do not.
+// zero included, then Human-needed and Assigned to you, each when one counts.
+// Counted lists the needs that count, and NotCounted the needs that do not.
 type NeedsYou struct {
 	Count      int         `json:"count"`
 	Kinds      []KindCount `json:"kinds"`

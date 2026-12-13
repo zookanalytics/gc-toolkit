@@ -58,7 +58,7 @@ On a repository the session does own, a post is held to one more rule, below.
 ## Posts carry the city's mark
 
 The city posts under the bot account that backs every agent's `gh` token, so
-`assets/scripts/pr-facts.sh` tells the city's own posts from feedback by the
+the definition of feedback tells the city's own posts from a person's by the
 mark `assets/scripts/pr-post.sh` appends, not by the author
 ([state-machine.md](state-machine.md#operator-feedback)). An unmarked post under
 the city's login reads back as feedback, and the reconcile routes it into a
@@ -277,14 +277,9 @@ directory is never read. Every Codex session also reads the hooks file in the Co
 (`$CODEX_HOME`, else `~/.codex`), whatever directory it runs in, so the guard is
 registered there.
 
-`assets/scripts/gh-origin-guard-codex.sh` makes that registration. It copies the
-`PreToolUse` group for `Bash` out of `overlays/gh-origin-guard/.claude/settings.json`
-verbatim, so Codex runs the command every Claude overlay runs. Every
+`assets/scripts/gh-origin-guard-codex.sh` makes that registration. Every
 codex-provider agent runs it as `pre_start`, so a Codex session starts only once
 the guard is registered, and a registration that cannot be made fails the start.
-It keeps everything else in the file, replaces a guard registration in an older
-form, and leaves a current one untouched. A file that is not a hooks document is
-refused rather than overwritten.
 
 Codex runs a hook from the Codex home only once the hook is trusted. A new or
 changed hook raises Codex's "Hooks need review" prompt when a session starts, and
@@ -343,7 +338,7 @@ take `overlays/gh-origin-guard`. A Codex agent reads no `.claude` overlay and ru
 |---|---|
 | `overlays/work-context` | polecat |
 | `overlays/cycle-recycle` | refinery, witness, deacon |
-| `overlays/gh-origin-guard` | converse-claude-opus, converse-claude-fable, converse-opus, converse-fable, mechanik, po, proactive, demo |
+| `overlays/gh-origin-guard` | converse-claude-opus, converse-claude-fable, converse-opus, converse-fable, mechanik, po, proactive |
 | the Codex home, by `pre_start` | polecat-codex, converse-codex-sol, converse-codex-astra, converse-codex |
 
 converse-opus, converse-fable and converse-codex are the converse templates

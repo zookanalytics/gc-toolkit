@@ -1,14 +1,16 @@
 package rigboard
 
 import (
+	"cmp"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus/fixture"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus/fixture"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
@@ -142,26 +144,31 @@ func (s storeOf) Worked(ids []string) (map[string]bool, error) {
 	return out, nil
 }
 
-// Beads is a row for each bead named whose pull request reads, whose one
-// metadata key is the bead's merge_result.
-func (s storeOf) Beads(ids []string) (map[string]prstatus.Row, error) {
+// awaitingReview is the read the one-PR update saves of a PR open at head h
+// with no approval, so a PR on the pending record at that head waits on a
+// person's review.
+const awaitingReview = `{"pr":{"head":"h","state":"OPEN","draft":false},"conversation":{"approvers":[],"requesters":[]}}`
+
+// Beads is a row for each bead named whose pull request reads, whose one key
+// is the bead's merge_result.
+func (s storeOf) Beads(ids []string) (map[string]*prstatus.Row, error) {
 	if s.r.prs != nil {
 		return s.r.prs.Beads(ids)
 	}
-	out := map[string]prstatus.Row{}
+	var rows []fixture.Bead
 	for _, b := range s.all() {
 		if slices.Contains(ids, b.ID) && !s.r.noFacts[b.ID] {
-			out[b.ID] = prstatus.Row{ID: b.ID, Metadata: map[string]string{"merge_result": b.MergeResult}}
+			rows = append(rows, fixture.Bead{ID: b.ID, Status: b.Status, Metadata: map[string]string{"merge_result": b.MergeResult}})
 		}
 	}
-	return out, nil
+	return fixture.NewStore(rows).Beads(ids)
 }
 
-func (s storeOf) Anchored(ids []string, statuses []string) (map[string][]prstatus.Row, error) {
+func (s storeOf) Anchored(ids []string, statuses []string) (map[string][]*prstatus.Row, error) {
 	if s.r.prs != nil {
 		return s.r.prs.Anchored(ids, statuses)
 	}
-	out := map[string][]prstatus.Row{}
+	out := map[string][]*prstatus.Row{}
 	for _, id := range ids {
 		out[id] = nil
 	}
@@ -177,7 +184,7 @@ func (s storeOf) Blockers(ids []string) (map[string][]person.Blocker, error) {
 	out := map[string][]person.Blocker{}
 	for _, id := range ids {
 		h := s.r.holding[id]
-		out[id] = append(slices.Clone(h.Gates), h.Owed...)
+		out[id] = slices.Concat(h.Gates, h.Owed, h.PRs)
 	}
 	return out, nil
 }
@@ -518,8 +525,8 @@ func TestNeedOrder(t *testing.T) {
 	gate := func(id string) person.Blocker {
 		return person.Blocker{ID: id, Status: "open", IssueType: "gate", AwaitType: "human"}
 	}
-	owed := person.Blocker{ID: "tk-pr", Status: "open", IssueType: "task",
-		Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_posture": "review_required@h@t"}}
+	owed := fixture.BlockerOf(fixture.Bead{ID: "tk-pr", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_head_sha": "h", "pr_github_read": awaitingReview}})
 	g := &testRead{rig: "gc-toolkit",
 		open: []bead{
 			{ID: "tk-e", Title: "Epic", Status: "open", Priority: 1, IssueType: "epic", Epic: listing.Epic{Hypothesis: "it works"}, CreatedAt: "2026-01-01"},
@@ -557,7 +564,7 @@ func TestNeedOrder(t *testing.T) {
 		t.Errorf("queue = %v, want the pull request first: its own rework puts nothing ahead of it", got)
 	}
 	want := []Need{
-		{ID: "tk-pr", Kind: NeedKindPullRequest, Holds: []string{"tk-w1"}},
+		{ID: "tk-pr", Kind: NeedKindPullRequestReview, Holds: []string{"tk-w1"}},
 		{ID: "tk-g2", Kind: NeedKindQuestion, Holds: []string{"tk-w3"}},
 		{ID: "tk-g1", Kind: NeedKindQuestion, Holds: []string{"tk-w2"}},
 		{ID: "tk-d", Kind: NeedKindQuestion, Holds: []string{}},
@@ -778,25 +785,25 @@ func TestAConversationThatStaysAndOneThatHolds(t *testing.T) {
 // TestAPullRequestThatWaitsOnAStay holds a pull request whose merge its
 // conversation holds to the stay that conversation keeps: the conversation
 // waits on the rework it sent, so neither it nor its pull request is the
-// operator's move until that rework closes, and then both are. The pull
-// request's facts and what holds each row come from prstatus over the same
-// beads, as gather reads them.
+// operator's move until that rework closes. Then the conversation is, and the
+// pull request, which nothing else holds, is listed beneath it and reads what
+// it waits on. The pull request's facts and what holds each row come from
+// prstatus over the same beads, as gather reads them.
 func TestAPullRequestThatWaitsOnAStay(t *testing.T) {
 	sitting := "gc-toolkit/gc-toolkit.tk-c"
 	for _, c := range []struct {
 		name, rework      string
-		counted           []string
+		counted, cHolds   []string
 		prGroup, cGroup   Group
 		prSignal, cSignal string
 	}{
 		{name: "while the rework is out", rework: "in_progress",
 			prGroup: GroupQueued, prSignal: "Pull request #7", cGroup: GroupQueued, cSignal: "Waits on tk-rw"},
-		{name: "once the rework has closed", rework: "closed", counted: []string{"tk-c", "tk-pr"},
-			prGroup: GroupWaitingOnYou, prSignal: "needs-attention", cGroup: GroupWaitingOnYou, cSignal: "In conversation"},
+		{name: "once the rework has closed", rework: "closed", counted: []string{"tk-c"}, cHolds: []string{"tk-pr"},
+			prGroup: GroupWaitingOnYou, prSignal: "In conversation", cGroup: GroupWaitingOnYou, cSignal: "In conversation"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			prMeta := map[string]string{"merge_result": "pull_request_pending",
-				"pr_posture": "review_required@abc@2026-10-27T00:00:00Z"}
+			prMeta := map[string]string{"merge_result": "pull_request_pending"}
 			store := fixture.NewStore([]fixture.Bead{
 				{ID: "tk-pr", Title: "the change", Status: "open", IssueType: "task", WaitsOn: []string{"tk-c", "tk-rw"}, Metadata: prMeta},
 				{ID: "tk-c", Title: "should this land as built?", Status: "open", IssueType: "task", Assignee: sitting,
@@ -844,6 +851,12 @@ func TestAPullRequestThatWaitsOnAStay(t *testing.T) {
 			}
 			if r := doc.Rows["tk-c"]; r.Group != c.cGroup || r.Signal != c.cSignal {
 				t.Errorf("tk-c reads %q in %q, want %q in %q", r.Signal, r.Group, c.cSignal, c.cGroup)
+			}
+			if r := doc.Rows["tk-pr"]; r.Ask != "" || len(r.Reasons) != 0 {
+				t.Errorf("tk-pr asks %q for %+v, want no ask of its own", r.Ask, r.Reasons)
+			}
+			if h := doc.Rows["tk-c"].Holds; !slices.Equal(h, c.cHolds) && (len(h) > 0 || len(c.cHolds) > 0) {
+				t.Errorf("tk-c lists %v beneath it, want %v", h, c.cHolds)
 			}
 		})
 	}
@@ -910,24 +923,24 @@ func TestADecisionThatWaitsOnItsWork(t *testing.T) {
 
 // TestAPullRequestThatWaitsOnARuledDecision holds a pull request whose merge a
 // decision holds to the work that decision's ruling sent: while that work is
-// out neither the decision nor the pull request is the operator's move, and
-// once it closes both are. The pull request's facts and what holds each row
-// come from prstatus over the same beads, as gather reads them.
+// out neither the decision nor the pull request is the operator's move. Once it
+// closes the decision is, and the pull request, which nothing else holds, is
+// listed beneath it and waits on its answer. The pull request's facts and what
+// holds each row come from prstatus over the same beads, as gather reads them.
 func TestAPullRequestThatWaitsOnARuledDecision(t *testing.T) {
 	for _, c := range []struct {
 		name, work        string
-		counted           []string
+		counted, dHolds   []string
 		prGroup, dGroup   Group
 		prSignal, dSignal string
 	}{
 		{name: "while the work is out", work: "open",
 			prGroup: GroupQueued, prSignal: "Pull request #7", dGroup: GroupQueued, dSignal: "Waits on tk-w"},
-		{name: "once the work has closed", work: "closed", counted: []string{"tk-d", "tk-pr"},
-			prGroup: GroupWaitingOnYou, prSignal: "needs-attention", dGroup: GroupWaitingOnYou, dSignal: "Question"},
+		{name: "once the work has closed", work: "closed", counted: []string{"tk-d"}, dHolds: []string{"tk-pr"},
+			prGroup: GroupWaitingOnYou, prSignal: "Waits on your answer", dGroup: GroupWaitingOnYou, dSignal: "Question"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			prMeta := map[string]string{"merge_result": "pull_request",
-				"pr_posture": "approved@abc@2026-10-27T00:00:00Z"}
+			prMeta := map[string]string{"merge_result": "pull_request_pending"}
 			store := fixture.NewStore([]fixture.Bead{
 				{ID: "tk-pr", Title: "the change", Status: "open", IssueType: "task", WaitsOn: []string{"tk-d"}, Metadata: prMeta},
 				{ID: "tk-d", Title: "keep the old flag?", Status: "open", IssueType: "decision", WaitsOn: []string{"tk-w"}},
@@ -968,6 +981,152 @@ func TestAPullRequestThatWaitsOnARuledDecision(t *testing.T) {
 			}
 			if r := doc.Rows["tk-d"]; r.Group != c.dGroup || r.Signal != c.dSignal {
 				t.Errorf("tk-d reads %q in %q, want %q in %q", r.Signal, r.Group, c.dSignal, c.dGroup)
+			}
+			if r := doc.Rows["tk-pr"]; r.Ask != "" || len(r.Reasons) != 0 {
+				t.Errorf("tk-pr asks %q for %+v, want no ask of its own", r.Ask, r.Reasons)
+			}
+			if h := doc.Rows["tk-d"].Holds; !slices.Equal(h, c.dHolds) && (len(h) > 0 || len(c.dHolds) > 0) {
+				t.Errorf("tk-d lists %v beneath it, want %v", h, c.dHolds)
+			}
+		})
+	}
+}
+
+// TestAPullRequestHeldOnlyByWhatItWaitsOn holds a pull request whose
+// needs-attention rests on the beads that hold it, or that another pull request
+// holds, which it reads waiting-on-pr for, to one entry on Needs you: it is
+// listed beneath the need of each, reads what it waits on, and counts nowhere
+// of its own. One that no need lists stays a need, so no pull request
+// leaves Needs you, and one with a reason of its own beside them is a need of
+// its own and is listed beneath theirs too. Standing asked about the pull
+// request alone, as `gctk bead stands` asks it, gives the answer the board's
+// row reads. The pull requests' facts and what holds each row come from
+// prstatus over the same beads, and each pull request on Gas Town's pending
+// record stands where the evaluator's answer says.
+func TestAPullRequestHeldOnlyByWhatItWaitsOn(t *testing.T) {
+	type pull struct {
+		waitsOn      []string
+		answer       pr.Answer
+		awaitsReview bool
+	}
+	wait := func(id string) pr.Condition { return pr.Condition{Kind: pr.KindWait, ID: id} }
+	q := bead{ID: "tk-q", Title: "which way?", Status: "open", Priority: 2, IssueType: "gate", AwaitType: "human", CreatedAt: "2026-01-02"}
+	x := bead{ID: "tk-x", Title: "a question on no row of the board", Status: "open", Priority: 2, IssueType: "gate", AwaitType: "human",
+		CreatedAt: "2026-01-02"}
+	for _, c := range []struct {
+		name     string
+		a, b     *pull
+		asks     map[string]Ask
+		counted  []string
+		qHolds   []string
+		bHolds   []string
+		aSignal  string
+		aReasons int
+		aState   string
+	}{
+		{name: "a pull request a question alone holds is listed beneath it",
+			a:    &pull{waitsOn: []string{"tk-q"}, answer: pr.Answer{Conditions: []pr.Condition{wait("tk-q")}}},
+			asks: map[string]Ask{"tk-q": AskQuestion}, counted: []string{"tk-q"}, qHolds: []string{"tk-a"}, aSignal: "Waits on your answer"},
+		{name: "one whose question no need on the board lists stays a need",
+			a:    &pull{waitsOn: []string{"tk-x"}, answer: pr.Answer{Conditions: []pr.Condition{wait("tk-x")}}},
+			asks: map[string]Ask{"tk-a": AskPullRequest, "tk-q": AskQuestion}, counted: []string{"tk-a", "tk-q"}, aSignal: "needs-attention", aReasons: 1},
+		{name: "one held by a question and by a reason of its own is a need, and listed beneath the question too",
+			a:    &pull{waitsOn: []string{"tk-q"}, answer: pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindHold}, wait("tk-q")}}},
+			asks: map[string]Ask{"tk-a": AskPullRequest, "tk-q": AskQuestion}, counted: []string{"tk-a", "tk-q"}, qHolds: []string{"tk-a"},
+			aSignal: "needs-attention", aReasons: 2},
+		{name: "one held by another pull request's review is listed beneath that pull request",
+			a:    &pull{waitsOn: []string{"tk-b"}, answer: pr.Answer{Conditions: []pr.Condition{wait("tk-b")}}},
+			b:    &pull{awaitsReview: true, answer: pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}}}},
+			asks: map[string]Ask{"tk-b": AskPullRequest, "tk-q": AskQuestion}, counted: []string{"tk-b", "tk-q"}, bHolds: []string{"tk-a"},
+			aSignal: "Waits on tk-b", aState: "waiting-on-pr"},
+		{name: "a chain through another pull request a question holds ends beneath the question, which holds both",
+			a:    &pull{waitsOn: []string{"tk-b"}, answer: pr.Answer{Conditions: []pr.Condition{wait("tk-b")}}},
+			b:    &pull{waitsOn: []string{"tk-q"}, answer: pr.Answer{Conditions: []pr.Condition{wait("tk-q")}}},
+			asks: map[string]Ask{"tk-q": AskQuestion}, counted: []string{"tk-q"}, qHolds: []string{"tk-a", "tk-b"}, aSignal: "Waits on tk-b",
+			aState: "waiting-on-pr"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			titles := map[string]string{"tk-a": "the change", "tk-b": "the other change", "tk-q": q.Title, "tk-x": x.Title}
+			fixed := []fixture.Bead{
+				{ID: "tk-q", Title: q.Title, Status: "open", IssueType: "gate", AwaitType: "human"},
+				{ID: "tk-x", Title: x.Title, Status: "open", IssueType: "gate", AwaitType: "human"},
+			}
+			g := &testRead{rig: "gc-toolkit", open: []bead{q},
+				holds:   map[string]waits.Holds{"tk-q": {ID: "tk-q", Status: waits.Clear}},
+				noFacts: map[string]bool{}, answers: map[string]pr.Answer{}}
+			for _, side := range []struct {
+				id, n string
+				p     *pull
+			}{{"tk-a", "7", c.a}, {"tk-b", "8", c.b}} {
+				if side.p == nil {
+					continue
+				}
+				meta := map[string]string{"merge_result": "pull_request_pending"}
+				if side.p.awaitsReview {
+					meta["pr_head_sha"], meta["pr_github_read"] = "h", awaitingReview
+				}
+				fixed = append(fixed, fixture.Bead{ID: side.id, Title: titles[side.id], Status: "blocked", IssueType: "task",
+					WaitsOn: side.p.waitsOn, Metadata: meta})
+				row := bead{ID: side.id, Title: titles[side.id], Status: "blocked", Priority: 1, IssueType: "task",
+					MergeResult: "pull_request_pending", PRNumber: side.n, Assignee: "gc-toolkit/refinery", CreatedAt: "2026-01-01"}
+				h := waits.Holds{ID: side.id, Status: waits.Clear, InFlight: "carries merge_result"}
+				for _, w := range side.p.waitsOn {
+					row.Edges = append(row.Edges, listing.Edge{ID: w, Type: "blocks"})
+					far := map[string]string{"tk-q": "gate", "tk-x": "gate"}[w]
+					wt := waits.Wait{ID: w, Type: "blocks", Title: titles[w], Status: "open", IssueType: "task"}
+					if far == "gate" {
+						wt.IssueType, wt.AwaitType = "gate", "human"
+					}
+					h.Status = waits.Blocked
+					h.Waits = append(h.Waits, wt)
+				}
+				g.open = append(g.open, row)
+				g.holds[side.id] = h
+				g.answers[side.id] = side.p.answer
+			}
+			g.prs = fixture.NewStore(fixed)
+			doc := boardOf(t, g)
+			for _, id := range []string{"tk-a", "tk-b", "tk-q"} {
+				if r, ok := doc.Rows[id]; ok && r.Ask != c.asks[id] {
+					t.Errorf("%s asks %q, want %q", id, r.Ask, c.asks[id])
+				}
+			}
+			var counted []string
+			for _, n := range doc.NeedsYou.Counted {
+				counted = append(counted, n.ID)
+			}
+			slices.Sort(counted)
+			if !slices.Equal(counted, c.counted) {
+				t.Errorf("Needs you counts %v, want %v", counted, c.counted)
+			}
+			for id, want := range map[string][]string{"tk-q": c.qHolds, "tk-b": c.bHolds} {
+				got := slices.Sorted(slices.Values(doc.Rows[id].Holds))
+				if !slices.Equal(got, want) && (len(got) > 0 || len(want) > 0) {
+					t.Errorf("%s lists %v beneath it, want %v", id, got, want)
+				}
+			}
+			r := doc.Rows["tk-a"]
+			if r.Signal != c.aSignal || r.Group != GroupWaitingOnYou || len(r.Reasons) != c.aReasons {
+				t.Errorf("tk-a reads %q in %q with %d reasons, want %q in %q with %d", r.Signal, r.Group, len(r.Reasons),
+					c.aSignal, GroupWaitingOnYou, c.aReasons)
+			}
+			state := cmp.Or(c.aState, "needs-attention")
+			if r.PullRequest == nil || r.PullRequest.Number != "7" || r.PullRequest.State != state {
+				t.Errorf("tk-a's pull request reads %+v, want #7 at %s, its label's state", r.PullRequest, state)
+			}
+			board, err := standing.Read(rowIDs(&gathered{open: g.open, closed: g.closed}), storeOf{g})
+			if err != nil {
+				t.Fatal(err)
+			}
+			alone, err := standing.Read([]string{"tk-a"}, storeOf{g})
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, _ := board.Answer("tk-a")
+			got, _ := alone.Answer("tk-a")
+			if !reflect.DeepEqual(got, want) || groupOf(got.Group) != r.Group || (got.Rule == standing.RuleAsk) != (r.Ask != "") {
+				t.Errorf("asked about tk-a alone, standing answers %+v, where the board's row reads %q in %q asking %q from %+v",
+					got, r.Signal, r.Group, r.Ask, want)
 			}
 		})
 	}
@@ -1192,8 +1351,8 @@ func TestNeedsThatCount(t *testing.T) {
 		},
 		holding: map[string]prstatus.Holds{
 			"tk-pe": {}, "tk-pf": {}, "tk-pq": {},
-			"tk-wb": {Owed: []person.Blocker{{ID: "tk-pr2", Status: "open", IssueType: "task",
-				Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_posture": "review_required@h@t"}}}},
+			"tk-wb": {PRs: []person.Blocker{fixture.BlockerOf(fixture.Bead{ID: "tk-pr2", Status: "open", IssueType: "task",
+				Metadata: map[string]string{"merge_result": "pull_request_pending", "pr_head_sha": "h", "pr_github_read": awaitingReview}})}},
 			"tk-wp":    {Gates: []person.Blocker{gate("tk-qp")}},
 			"tk-desk":  {Gates: []person.Blocker{gate("tk-qd")}},
 			"tk-wf":    {Gates: []person.Blocker{gate("tk-qf")}},
@@ -1253,16 +1412,17 @@ func TestNeedsThatCount(t *testing.T) {
 	})
 	t.Run("each need is of its kind, and the view counts each kind that counts", func(t *testing.T) {
 		for id, want := range map[string]NeedKind{
-			"tk-pr2": NeedKindPullRequest, "tk-qf": NeedKindQuestion, "tk-d": NeedKindQuestion, "tk-c1": NeedKindWaitsForYou,
+			"tk-pr2": NeedKindPullRequestReview, "tk-qf": NeedKindQuestion, "tk-d": NeedKindQuestion, "tk-c1": NeedKindWaitsForYou,
 			"tk-qs": NeedKindInConversation, "tk-c2": NeedKindInConversation, "tk-pe": NeedKindRuling,
 		} {
 			if got := kindOf(n, id); got != want {
 				t.Errorf("%s is of kind %q, want %q", id, got, want)
 			}
 		}
-		want := []KindCount{{NeedKindPullRequest, 1}, {NeedKindQuestion, 2}, {NeedKindWaitsForYou, 1}, {NeedKindInConversation, 1}, {NeedKindRuling, 0}}
+		want := []KindCount{{NeedKindPullRequestReview, 1}, {NeedKindPullRequestAttention, 0}, {NeedKindQuestion, 2},
+			{NeedKindWaitsForYou, 1}, {NeedKindInConversation, 1}, {NeedKindRuling, 0}}
 		if !slices.Equal(n.Kinds, want) {
-			t.Errorf("kinds = %+v, want %+v: the five kinds, a zero among them, and no Assigned to you", n.Kinds, want)
+			t.Errorf("kinds = %+v, want %+v: the kinds every view shows, zeros among them, and no Assigned to you", n.Kinds, want)
 		}
 	})
 	t.Run("an epic's view counts its own needs by the same rule", func(t *testing.T) {
@@ -1270,7 +1430,8 @@ func TestNeedsThatCount(t *testing.T) {
 		if got := ids(e.Counted); e.Count != 2 || !slices.Equal(got, []string{"tk-c1", "tk-qf"}) || len(e.NotCounted) != 0 {
 			t.Errorf("tk-e's Needs you counts %d: %v, folds %v", e.Count, got, ids(e.NotCounted))
 		}
-		if want := []KindCount{{NeedKindPullRequest, 0}, {NeedKindQuestion, 1}, {NeedKindWaitsForYou, 1}, {NeedKindInConversation, 0}, {NeedKindRuling, 0}}; !slices.Equal(e.Kinds, want) {
+		if want := []KindCount{{NeedKindPullRequestReview, 0}, {NeedKindPullRequestAttention, 0}, {NeedKindQuestion, 1},
+			{NeedKindWaitsForYou, 1}, {NeedKindInConversation, 0}, {NeedKindRuling, 0}}; !slices.Equal(e.Kinds, want) {
 			t.Errorf("tk-e's kinds = %+v, want %+v", e.Kinds, want)
 		}
 		f := entry("tk-pf").Needs
@@ -1294,11 +1455,135 @@ func TestNeedsThatCount(t *testing.T) {
 			return boardOf(t, g).NeedsYou
 		}
 		// tk-loose waits on a park, so it is listed apart and its kind is not counted.
-		if v := assigned("tk-loose"); len(v.Kinds) != 5 || !slices.Contains(ids(v.NotCounted), "tk-loose") {
+		if v := assigned("tk-loose"); len(v.Kinds) != len(kindCounts(nil)) || !slices.Contains(ids(v.NotCounted), "tk-loose") {
 			t.Errorf("a parked assigned need gives kinds %+v and folds %v", v.Kinds, ids(v.NotCounted))
 		}
-		if v := assigned("tk-b.1"); len(v.Kinds) != 6 || v.Kinds[5] != (KindCount{NeedKindAssignedToYou, 1}) {
+		if v := assigned("tk-b.1"); !kindLast(v.Kinds, KindCount{NeedKindAssignedToYou, 1}) {
 			t.Errorf("an assigned need that counts gives kinds %+v, want Assigned to you last", v.Kinds)
 		}
 	})
+	t.Run("a bead that carries bd's human label is human-needed, whatever its route or assignee", func(t *testing.T) {
+		// tk-b.1 is armed, and here routed to a pool too, beside the assignee each case gives it.
+		for _, assignee := range []string{"", "gc-toolkit.mechanik"} {
+			g := graph()
+			for i := range g.open {
+				if g.open[i].ID == "tk-b.1" {
+					g.open[i].Labels, g.open[i].RoutedTo, g.open[i].Assignee = []string{"human"}, "gc-toolkit/gc-toolkit.polecat", assignee
+				}
+			}
+			doc := boardOf(t, g)
+			if r := doc.Rows["tk-b.1"]; r.Group != GroupWaitingOnYou || r.Ask != AskHumanNeeded || r.Signal != string(AskHumanNeeded) {
+				t.Errorf("assigned to %q, tk-b.1 reads group %q, ask %q, signal %q; want it human-needed", assignee, r.Group, r.Ask, r.Signal)
+			}
+			if v := doc.NeedsYou; kindOf(v, "tk-b.1") != NeedKindHumanNeeded || !kindLast(v.Kinds, KindCount{NeedKindHumanNeeded, 1}) {
+				t.Errorf("assigned to %q, tk-b.1 is of kind %q and the kinds are %+v, want Human-needed last", assignee, kindOf(v, "tk-b.1"), v.Kinds)
+			}
+		}
+	})
+	t.Run("a park that carries bd's human label is a human-needed need that counts, and the work it holds waits on it", func(t *testing.T) {
+		g := graph()
+		for i := range g.open {
+			if g.open[i].ID == "tk-park" {
+				g.open[i].Labels = []string{"human"}
+			}
+		}
+		park := person.Blocker{ID: "tk-park", Title: "parked", Status: "open", IssueType: "gate", Labels: []string{"human"}}
+		g.holding["tk-loose"], g.holding["tk-loose2"] = prstatus.Holds{Owed: []person.Blocker{park}}, prstatus.Holds{Owed: []person.Blocker{park}}
+		doc := boardOf(t, g)
+		if r := doc.Rows["tk-park"]; r.Group != GroupWaitingOnYou || r.Ask != AskHumanNeeded {
+			t.Errorf("tk-park reads group %q, ask %q; want it human-needed", r.Group, r.Ask)
+		}
+		for _, id := range []string{"tk-loose", "tk-loose2"} {
+			if r := doc.Rows[id]; r.Group != GroupWaitingOnYou || r.Signal != "Waits on tk-park" {
+				t.Errorf("%s reads group %q, signal %q; want it waiting on tk-park", id, r.Group, r.Signal)
+			}
+		}
+		if v := doc.NeedsYou; !slices.Contains(ids(v.Counted), "tk-park") || kindOf(v, "tk-park") != NeedKindHumanNeeded ||
+			!kindLast(v.Kinds, KindCount{NeedKindHumanNeeded, 1}) {
+			t.Errorf("Needs you counts %v, folds %v and gives kinds %+v, with tk-park of kind %q; want tk-park counted and Human-needed last",
+				ids(v.Counted), ids(v.NotCounted), v.Kinds, kindOf(v, "tk-park"))
+		}
+	})
+}
+
+// kindLast reports whether a view's kinds are the kinds every view shows, then
+// last alone, as a kind shown only while one counts reads.
+func kindLast(kinds []KindCount, last KindCount) bool {
+	n := len(kindCounts(nil))
+	return len(kinds) == n+1 && kinds[n] == last
+}
+
+// TestAPullRequestAnotherHoldsReadsWaitingOnIt: a pull request that another open
+// pull request holds reads waiting-on-pr, names that pull request by its number
+// and link as what it waits on, and owes nothing itself, so it is no need. While
+// the other pull request needs your review, it lists in that need's holds and
+// waits on you. While the city moves the other, it is the city's, in the queue,
+// whose row says what it waits on.
+func TestAPullRequestAnotherHoldsReadsWaitingOnIt(t *testing.T) {
+	const url = "https://github.com/acme/widgets/pull/8"
+	for _, c := range []struct {
+		name   string
+		b      pr.Answer
+		group  Group
+		signal string
+		note   string
+		bNeed  NeedKind
+		bHolds []string
+	}{
+		{name: "while the other needs your review",
+			b:     pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}}},
+			group: GroupWaitingOnYou, signal: "Waits on tk-b", bNeed: NeedKindPullRequestReview, bHolds: []string{"tk-a"}},
+		{name: "while the city changes the other",
+			b:     pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-rw"}}},
+			group: GroupQueued, signal: "Pull request #7", note: "waiting on #8"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			pull := func(id, n, u string, waitsOn ...string) bead {
+				b := bead{ID: id, Title: "the change " + id, Status: "blocked", Priority: 1, IssueType: "task",
+					MergeResult: "pull_request_pending", PRNumber: n, PRURL: u, Assignee: "gc-toolkit/refinery", CreatedAt: "2026-01-01"}
+				for _, w := range waitsOn {
+					b.Edges = append(b.Edges, listing.Edge{ID: w, Type: "blocks"})
+				}
+				return b
+			}
+			a, b := pull("tk-a", "7", "", "tk-b"), pull("tk-b", "8", url)
+			g := &testRead{rig: "gc-toolkit", open: []bead{a, b},
+				holds: map[string]waits.Holds{
+					"tk-a": {ID: "tk-a", Status: waits.Blocked, InFlight: "carries merge_result",
+						Waits: []waits.Wait{{ID: "tk-b", Type: "blocks", Title: b.Title, Status: "blocked", IssueType: "task"}}},
+					"tk-b": {ID: "tk-b", Status: waits.Clear, InFlight: "carries merge_result"},
+				},
+				noFacts: map[string]bool{},
+				answers: map[string]pr.Answer{"tk-a": {Conditions: []pr.Condition{{Kind: pr.KindWait, ID: "tk-b"}}}, "tk-b": c.b},
+				prs: fixture.NewStore([]fixture.Bead{
+					{ID: "tk-a", Title: a.Title, Status: "blocked", IssueType: "task", WaitsOn: []string{"tk-b"},
+						Metadata: map[string]string{"merge_result": "pull_request_pending"}},
+					{ID: "tk-b", Title: b.Title, Status: "blocked", IssueType: "task",
+						Metadata: map[string]string{"merge_result": "pull_request_pending"}},
+				})}
+			doc := boardOf(t, g)
+			r := doc.Rows["tk-a"]
+			want := &PullRequest{Number: "7", State: "waiting-on-pr", WaitingOn: []PullRequestRef{{ID: "tk-b", Number: "8", URL: url}}}
+			if !reflect.DeepEqual(r.PullRequest, want) {
+				t.Errorf("tk-a's pull request reads %+v, want %+v", r.PullRequest, want)
+			}
+			if r.Ask != "" || r.Group != c.group || r.Signal != c.signal || r.Note != c.note {
+				t.Errorf("tk-a asks %q and reads %q %q in %q, want no ask and %q %q in %q",
+					r.Ask, r.Signal, r.Note, r.Group, c.signal, c.note, c.group)
+			}
+			var bNeed NeedKind
+			var bHolds []string
+			for _, n := range doc.NeedsYou.Counted {
+				switch n.ID {
+				case "tk-a":
+					t.Errorf("Needs you counts tk-a, want it listed beneath what holds it alone")
+				case "tk-b":
+					bNeed, bHolds = n.Kind, n.Holds
+				}
+			}
+			if bNeed != c.bNeed || !slices.Equal(bHolds, c.bHolds) {
+				t.Errorf("tk-b is a %q need holding %v, want a %q need holding %v", bNeed, bHolds, c.bNeed, c.bHolds)
+			}
+		})
+	}
 }

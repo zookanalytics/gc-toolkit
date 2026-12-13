@@ -19,8 +19,9 @@ import (
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/prstatus"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -138,8 +139,10 @@ type Reading struct {
 
 // Read answers where each bead named stands and how far the city carries it,
 // through one store. It answers too each bead the advance or the frontier of a
-// bead named reads ([Reading.Advance], [Reading.Frontier]), level by level
-// until a level reaches no bead it has not answered. Every read it makes goes
+// bead named reads ([Reading.Advance], [Reading.Frontier]), and each bead whose
+// answer tells whether a pull request it answers stands beneath another ask
+// ([Reading.Beneath]), level by level until a level reaches no bead it has not
+// answered. Every read it makes goes
 // through s, and a read that fails returns its error and no answer. A reader
 // that could not answer for one bead leaves that bead unread, and the rest are
 // answered.
@@ -232,6 +235,8 @@ func Read(ids []string, s Store) (*Reading, error) {
 			return nil, err
 		}
 	}
+	r.answerBeneath()
+	r.answerBehindPRs()
 	r.advanceAll()
 	return r, nil
 }
@@ -456,10 +461,10 @@ func (r *Reading) Holds(id string) (waits.Holds, bool) {
 	return h, ok
 }
 
-// Holding is prstatus's answer about the gates and the beads a person owes
-// along an open bead's waits, read at the bead whose waits hold it: the bead
-// itself, or the ancestor it is held through. It is false for a bead nothing
-// holds, and for one whose answer was not read.
+// Holding is prstatus's answer about the gates, the beads a person owes and the
+// open pull requests along an open bead's waits, read at the bead whose waits
+// hold it: the bead itself, or the ancestor it is held through. It is false for
+// a bead nothing holds, and for one whose answer was not read.
 func (r *Reading) Holding(id string) (prstatus.Holds, bool) {
 	h, ok := r.holds[id]
 	if !ok {
@@ -496,14 +501,14 @@ func (r *Reading) ForProductOwner(id string) bool {
 }
 
 // Parked is the gate that parks an open bead: the first wait behind its status,
-// its own or an ancestor's, on a gate that is no human gate. It is false for a
-// bead no such gate holds.
+// its own or an ancestor's, on a gate that is no human gate and carries no human
+// label. It is false for a bead no such gate holds.
 func (r *Reading) Parked(id string) (Ref, bool) {
 	h, ok := r.holds[id]
 	if !ok {
 		return Ref{}, false
 	}
-	if w := gateHold(h); w != nil {
+	if w := r.gateHold(h); w != nil {
 		return Ref{ID: w.ID, Title: w.Title}, true
 	}
 	return Ref{}, false
@@ -541,6 +546,21 @@ func (p *PR) Reasons() []prstatus.Reason {
 		return prstatus.RenderReasons(*p.answer, p.facts)
 	}
 	return prstatus.Reasons(p.facts)
+}
+
+// WaitingOn is each open pull request that holds the pull request, nearest
+// first, which it reads waiting-on-pr for while nothing a person acts on holds
+// it ([prstatus.Facts.PRs]).
+func (p *PR) WaitingOn() []person.Blocker { return p.facts.PRs }
+
+// ownAttention reports whether the pull request reads needs-attention for a
+// reason of its own, beside the human gates and the beads a person owes that
+// hold it.
+func (p *PR) ownAttention() bool {
+	if p.answer != nil {
+		return prstatus.RenderOwnAttention(*p.answer, p.facts)
+	}
+	return prstatus.OwnAttention(p.facts)
 }
 
 // holdingRoots are the beads prstatus.Holding is asked about: each bead its

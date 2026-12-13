@@ -163,9 +163,10 @@ PH_HOME="[[HOME]]"
 # script is rendered by its own copy. A tree that carries no copy is rendered by
 # this one.
 #
-# A render is bounded by `timeout` where the host has one. The merge gate runs
-# inside the refinery's merge cadence, where a `gc` that never returns would
-# stall the whole pass, and a bounded render holds a single merge instead.
+# A render is bounded by `timeout` where the host has one. The landing order
+# runs it inside its pass (`gctk pr reconcile`), where a `gc` that never
+# returns would stall the whole pass, and a bounded render holds a single merge
+# instead.
 RENDER_BOUND=180
 
 # The archive goes through a file, not a pipe. tar stops reading at the
@@ -497,7 +498,7 @@ source = "@@ROOT@@"
 source = "@@ROOT@@/packs/gascity-keeper"
 [[rigs.patches]]
 agent = "polecat"
-inject_fragments_append = ["rebase-conventions", "polecat-patterns"]
+inject_fragments_append = ["rebase-conventions"]
 EOF
     cat > "$CITY/.gc/site.toml" <<'EOF'
 [[rig]]
@@ -1229,7 +1230,7 @@ fi
 
 rm -rf "$OUT"
 mkdir -p "$(dirname "$OUT")"
-cp -r "$STAGE" "$OUT"
+cp -R "$STAGE" "$OUT"
 printf 'wrote %s (%s agents, %s formulas)\n' "${OUT#"$ROOT"/}" "${#AGENTS[@]}" "${#FORMULAS[@]}"
 report_totals "$OUT"
 if [ "${#KEPT[@]}" -gt 0 ]; then

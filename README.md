@@ -12,8 +12,8 @@ The pack is its workflows. Every component belongs to one of six:
 | Workflow | What it does | Entry points |
 |---|---|---|
 | **work** | a filed bead becomes a pushed branch | `mol-polecat-work`, `lifecycle/lifecycle.toml`, `assets/scripts/lifecycle.sh` |
-| **review** | a gate verdict lands on the anchor | polecat pools (cadence-routed via `REVIEW_POOL`), `formulas/mol-review.toml`, `assets/scripts/signoff.sh` |
-| **merge** | gates green at the live head become a landed PR | `orders/refinery-reconcile.toml` + 5 arms ([docs/refinery-merge-cadence.md](docs/refinery-merge-cadence.md)) |
+| **review** | a PR's head is judged by the checks it needs | `formulas/mol-pr-review.toml`, `formulas/mol-pr-review-lane.toml`, gctk's review domain |
+| **merge** | a validated, approved head becomes a landed PR | the refinery and the landing order, `orders/pr-reconcile.toml` ([docs/refinery-merge-cadence.md](docs/refinery-merge-cadence.md)) |
 | **engagement** | a human decision is asked for on the bead that waits for it, and settled in a sitting | `assets/scripts/human-gate.sh`, `gc-helm engage`, converse, the helm board |
 | **feedback** | corrective lessons become standing pack behavior | feedback miner/distiller orders ([docs/feedback-learning.md](docs/feedback-learning.md)) |
 | **patrol** | drift between recorded and true state is repaired | witness / deacon patrols, `orders/liveness-sweep.toml`, `doctor/` |
@@ -25,8 +25,8 @@ All agents are native to this pack — no gastown import.
 | Agent | Kind | Job |
 |---|---|---|
 | `polecat` | worker pool | claims routed work beads, implements, hands off |
-| `polecat-codex` | worker pool (codex provider) | a polecat; the merge cadence routes review beads — beads carrying `mol-review` — to this pool |
-| `refinery` | patrol | merge judgment: rejection, blocked/refused calls; the mechanical cadence runs as an order |
+| `polecat-codex` | worker pool (codex provider) | a polecat; a review run's triage and lanes run on this pool |
+| `refinery` | patrol | merge judgment: rejection, blocked/refused calls; the landing order runs as an order |
 | `witness` | patrol | rig recovery: orphaned beads, stalled workflows |
 | `deacon` | patrol | city infra health: dolt, doctor sweep |
 | `converse-claude-opus`, `converse-claude-fable`, `converse-codex-sol`, `converse-codex-astra` | conversation sitting | one per engaged conversation: `gc-helm engage` starts it on a conversation about a board row's bead, and it holds that conversation |
@@ -67,6 +67,16 @@ and `gc doctor` verification of the structural checks.
 
 ## Developing this pack
 
+The repository's commands, run from its root:
+
+- `make test` runs every test, and prints the Go tests' coverage.
+- `make test-affected` runs the tests the change since `origin/main` can affect.
+- `make build` compiles every Go package.
+- `make lint` runs the repository's lint over the change since `origin/main`.
+
+The [Makefile](Makefile) says what each one runs, and `BASE=<ref>` reads the
+change against another ref.
+
 Run `assets/scripts/render-seed-audit.sh --install-hook` once per clone. It
 wires `assets/hooks/pre-commit`, which regenerates `generated/seed-audit/` —
 the rendered standing prompt of every agent and compiled recipe of every
@@ -75,10 +85,9 @@ input (`agents/`, `template-fragments/`, `formulas/`, `packs/`, `pack.toml`,
 or the renderer itself). The commit carries only the renders its change moves:
 text the `gc` binary moved lands through the default branch's re-audit, a pull
 request of its own. Nothing under `generated/` is hand-edited.
-`render-seed-audit.sh --check` verifies the artifact by re-rendering it, the
-merge gate re-renders every merge before it lands, and
-`doctor/check-seed-audit-current` warns when the artifact is absent or the
-hook is not wired. `render-seed-audit.sh --sizes [<base-rev>]` prints each
+`render-seed-audit.sh --check` verifies the artifact by re-rendering it, and
+the merge gate re-renders every merge before it lands.
+`render-seed-audit.sh --sizes [<base-rev>]` prints each
 render's byte and token counts.
 
 ## Docs
