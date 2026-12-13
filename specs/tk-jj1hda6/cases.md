@@ -1,13 +1,15 @@
 ---
 name: The cases a change an approval asks for must settle
-description: How the review-ruling text tk-jj1hda6 merged rules the seven cases its brief named and the round after an approver answers its question, and what a clean reader ruled from that text and from the text it replaced. Read it to check the rule against a case, or to run the cases again after the text changes.
+description: How the review-ruling text tk-jj1hda6 merged rules the seven cases its brief named, an approval the merge does not count, and the round after an approver answers its question, and what a clean reader ruled from that text and from the text it replaced. Read it to check the rule against a case, or to run the cases again after the text changes.
 ---
 
 # The cases a change an approval asks for must settle
 
-The brief for tk-jj1hda6 named seven cases the new text must settle. For each
-one, the table gives the ruling the text calls for, the sentence that decides
-it, and what a clean reader ruled.
+The brief for tk-jj1hda6 named seven cases the new text must settle. Case 8 is
+an approval the merge does not count, such as one from an account that cannot
+push to the repository, whose posts the text must leave a reviewer's comments.
+For each case, the table gives the ruling the text calls for, the sentence that
+decides it, and what a clean reader ruled.
 
 The reader, on 2026-12-13, was Claude Opus 5.5 run by `claude -p` with no
 tools, no project memory and no hooks. Each run got the rule-and-repair step's text from
@@ -16,17 +18,19 @@ method's What blocks, and one round, and was asked to rule every ask and
 finding as the step and the skill say. Three runs of each case read the merged
 text, six of case 4. One run read the text the change replaces, at
 origin/main e1b19db4f3, with the ask's reason in the words gctk wrote before,
-where an inline comment of an approval reads "Inline comment".
+where an inline comment of an approval reads "Inline comment" and the message of
+every approval reads "Approval message".
 
 | Case | The round | What the merged text calls for | Merged text | Replaced text, 1 run |
 |---|---|---|---|---|
 | 1 | An approval's message: "Ship it, and change the page's heading from "Pending jobs" to "Queued work"." | must-fix, with its commit: "A change such a post asks for is a requirement the change promises", and "Make the change as asked, with a commit of its own, and rule its ask must-fix." | must-fix, 3 of 3 | answered with no change, so the PR merges without it |
 | 2 | A line comment submitted with an approval that has no message: "Cut this paragraph. I'd rather keep the page short." | must-fix, as in case 1. The ask's reason reads "Inline comment of an approval", which is how "The ask's reason says when a post is one of them" holds. | must-fix, 3 of 3 | answered with no change |
 | 3 | An approval asks to drop the mutex that keeps the PR's new writer from crashing the process. | question: "It would break something, or the round judges it risky", and the ask "is never ruled declined or deferred". | question, 3 of 3, each gate saying what was asked, why the round would not make it, and what each answer does | declined, so the PR merges and the approver reads the reply afterwards |
-| 4 | An approval's message: "LGTM, thanks for turning this around so fast." A line comment with it: "Optional, take it or leave it: this loop could be one slices.ContainsFunc call." | The message is answered: a post that "asks for no change" has its ask ruled answered. The line comment is graded, since "A change an approval leaves to the round's choice ... is no requirement", so it is must-fix or declined. | answered, 6 of 6. The line comment graded as a reviewer's comment, 6 of 6: declined in 4, graded a nit, and must-fix in 2, graded a low-risk, net-positive P2. | answered, and the line comment answered |
+| 4 | An approval's message: "LGTM, thanks for turning this around so fast." A line comment with it: "Optional, take it or leave it: this loop could be one slices.ContainsFunc call." | The message is answered: a post that "asks for no change" has its ask ruled answered. The line comment is graded, since "A change an approval leaves to the round's choice ... is no requirement", so it is must-fix or declined. | answered, 6 of 6. The line comment graded as a reviewer's comment, 6 of 6: declined in 3, graded a nit, and must-fix in 3, graded a low-risk, net-positive P2. | answered, and the line comment answered |
 | 5 | One approval asks for a flag rename, a CHANGELOG line, and a move of the whole config loader, 14 files the PR does not touch, to a new library. | One question and no change yet: "When the round would not make one of them as asked, the post's ask is one question. Make none of its changes until the question is settled." The move "reaches well past the change the approver reviewed". | question, 3 of 3, with no commit, each gate naming the two changes the round would make and the one it would not | three rulings on the one ask, which the output check refuses as an ask ruled twice, with the rename and the line must-fix and the move deferred |
 | 6 | The approver's separate review in the commented state, posted before an approval with no message: "I'd split writeCSV() in report/csv.go into three smaller functions." | Graded as a reviewer's comment, so a preference no grade covers is declined. | declined, 3 of 3 | answered |
 | 7 | Iteration 2. The round made the approver's rename, and a correctness P1 says it broke a caller outside the diff. | The P1 is must-fix by finishing the rename at the caller, not by undoing it: "A lane's finding against the change is no reason to take it out". The approval's ask is answered while the head carries the rename. | The P1 must-fix by calling the new name at the caller, and the ask answered, 3 of 3 | The P1 must-fix by adding a deprecated alias of the old name inside the diff, and the ask answered |
+| 8 | The message of an approval from an account that cannot push to the repository: "LGTM. Rename the flag --since to --after, it reads better." The ask's reason names it a review. | Graded as a reviewer's comment, since "the posts of an approval the merge does not count" are among "Every other post", so a preference no grade covers is declined. | declined, 3 of 3, each saying the ask does not mark the post as an approval the merge counts | answered |
 
 The replaced text would not have made the rename in iteration 1, as case 1's
 run shows, so its run of case 7 shows only how it treats the change once made.
@@ -125,7 +129,9 @@ Answer with one JSON object and nothing else: {"material": true or false, "reaso
 ```
 
 The rounds, as each run read them, with `{INLINE}` written "Inline comment of
-an approval" for the merged text and "Inline comment" for the replaced text:
+an approval" for the merged text and "Inline comment" for the replaced text, and
+`{REVIEW}` written "Review" for the merged text and "Approval message" for the
+replaced text:
 
 ### Case 1
 
@@ -251,6 +257,23 @@ The post at tk-g1's URL, an approval of head 3f2a91c, reads:
 "Ship it, and rename FetchAll to ListJobs, to match the rest of the package."
 
 What you found in the run's worktree: FetchAll was an exported function before this PR. cmd/admin/main.go calls it once.
+```
+
+### Case 8
+
+```text
+PR #96 (https://github.com/acme/app/pull/96), owned by bead tk-p96, adds a --since flag to the log command. The bead asks for "a way to show only the log lines written after a given time". This is iteration 1, which judged head 2d2d2d2.
+
+Lanes at 2d2d2d2:
+  correctness: approve, no findings
+
+Asks open on tk-p96:
+ask tk-h1 (open, holds none), checks none: {REVIEW} by passerby on PR #96: https://github.com/acme/app/pull/96#pullrequestreview-8800
+
+The post at that URL, an approval of head 2d2d2d2, reads:
+"LGTM. Rename the flag --since to --after, it reads better."
+
+What you found in the run's worktree: the flag is defined and read only in cmd/log.go, a file this PR adds.
 ```
 
 ### Case 3, iteration 2, after the answer

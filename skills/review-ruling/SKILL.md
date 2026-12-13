@@ -252,12 +252,14 @@ answer, so write the reason to the person who made the post.
 
 Where the post was made decides what it is to the round:
 
-- **An approval's own posts** are the message of a review that approves the PR
-  and the line comments submitted with that review. The ask's reason says when
-  a post is one of them. A change such a post asks for is a requirement the
-  change promises, which the approver set on the approval the PR merges on.
-- **Every other post** is a reviewer's comment, whoever made it, such as a
-  review or a comment posted apart from an approval, before it or after it.
+- **An approval's own posts** are the message of an approval the merge counts
+  and the line comments submitted with that approval. The ask's reason says
+  when a post is one of them. A change such a post asks for is a requirement
+  the change promises, which the approver set on the approval the PR merges on.
+- **Every other post** is a reviewer's comment, whoever made it. Such posts
+  include a review or a comment posted apart from an approval, before it or
+  after it, and the posts of an approval the merge does not count, such as one
+  from an account that cannot push to the repository.
 
 A post of either kind that asks for no change, such as thanks, a remark or a
 question, is answered in words. Rule its ask answered.

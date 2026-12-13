@@ -64,18 +64,20 @@ func (p Post) name() string {
 }
 
 // reason is the one line an ask names the post by, on PR number, where
-// approvals are the approvals that stand on it: its kind, its author, the PR, an
-// inline comment's file and the line it was made on, and its URL, where a run
-// reads the post as it stands. An inline comment one of those approvals carries
-// is named as the approval's, since a review run rules a change an approval's
-// own posts ask for apart from any other post (the review-ruling skill). The
-// reason holds nothing an edit of the post changes, and an approval stands for
-// as long as the inline comments it carries are feedback, so the take finds the
-// ask it filed for the post (review.FileAsk) however often it runs, and
-// PostNamed reads the URL back. The take finds that ask by these words alone.
-// A build that changes them files a second ask for a post that the build before
-// it filed an ask for but did not mark, and the review run answers that post
-// once for each ask.
+// approvals are the approvals the merge counts on it (countedApprovals): its
+// kind, its author, the PR, an inline comment's file and the line it was made
+// on, and its URL, where a run reads the post as it stands. The message of one
+// of those approvals, and an inline comment one of them carries, are named as
+// the approval's, since a review run rules a change an approval's own posts ask
+// for apart from any other post (the review-ruling skill). The message of an
+// approval the merge does not count is named a review. The reason holds nothing
+// an edit of the post changes, so the take finds the ask it filed for the post
+// (review.FileAsk) however often it runs, and PostNamed reads the URL back. The
+// take finds that ask by these words alone. A build that changes them files a
+// second ask for a post that the build before it filed an ask for but did not
+// mark, and so does an approval that starts or stops counting after a take
+// filed the post's ask and before one marks it. The review run answers such a
+// post once for each ask.
 func (p Post) reason(number int, approvals []Approval) string {
 	who := p.Author
 	if who == "" {
@@ -84,9 +86,12 @@ func (p Post) reason(number int, approvals []Approval) string {
 	what := "Conversation comment"
 	switch p.Kind {
 	case PostReview:
-		what = map[string]string{"APPROVED": "Approval message", "CHANGES_REQUESTED": "Request for changes"}[p.State]
-		if what == "" {
-			what = "Review"
+		what = "Review"
+		switch {
+		case slices.ContainsFunc(approvals, func(a Approval) bool { return a.ID == p.ID }):
+			what = "Approval message"
+		case p.State == "CHANGES_REQUESTED":
+			what = "Request for changes"
 		}
 	case PostInline:
 		what = "Inline comment"
@@ -219,6 +224,18 @@ func approvals(reviews []gh.Review) []Approval {
 		}
 	}
 	slices.SortFunc(out, func(a, b Approval) int { return cmp.Compare(a.ID, b.ID) })
+	return out
+}
+
+// countedApprovals is each of approvals given by an account among approvers,
+// the accounts whose approval the approval rule counts (approval).
+func countedApprovals(approvals []Approval, approvers []string) []Approval {
+	var out []Approval
+	for _, a := range approvals {
+		if slices.Contains(approvers, a.Author) {
+			out = append(out, a)
+		}
+	}
 	return out
 }
 
