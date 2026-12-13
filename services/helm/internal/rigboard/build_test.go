@@ -1534,7 +1534,7 @@ func TestAPullRequestAnotherHoldsReadsWaitingOnIt(t *testing.T) {
 			b:     pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}}},
 			group: GroupWaitingOnYou, signal: "Waits on tk-b", bNeed: NeedKindPullRequestReview, bHolds: []string{"tk-a"}},
 		{name: "while the city changes the other",
-			b:     pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindInFlight, ID: "tk-rw"}}},
+			b:     pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-rw"}}},
 			group: GroupQueued, signal: "Pull request #7", note: "waiting on #8"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

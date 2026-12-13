@@ -11,8 +11,7 @@ import (
 // review domain owns and the evaluator reads through review.Results, and the
 // saved read and the provenance instant, which this domain owns (read.go). No
 // domain owns any of these yet, so each is declared read-only here: shell
-// writes the holds and the anchor link, and their definitions stay in
-// lifecycle/lifecycle.toml.
+// writes the holds, and their definitions stay in lifecycle/lifecycle.toml.
 
 // reading is a key's read, through its own declaration or through the reading
 // face the key's owner exports.
@@ -53,8 +52,3 @@ func Holds(r *ledger.Record) (merge, rebase string, err error) {
 	}
 	return merge, rebase, nil
 }
-
-// The link from work on a PR's branch to the bead that owns the PR
-// (lifecycle/lifecycle.toml, [metadata.gates]).
-var anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
-	"The pr evaluator holds the PR of the bead an open bead names, until that work is filed with a blocks edge.")

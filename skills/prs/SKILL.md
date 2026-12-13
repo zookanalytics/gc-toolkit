@@ -123,6 +123,17 @@ its merge, whatever it was for. Never make an anchor wait on a follow-up that
 needs the PR on main to do its own work. Make the follow-up wait on the anchor
 instead (the waits skill), and never file it under the anchor (the work skill).
 
+Before the PR opens, its anchor is the work itself. A gate on the anchor then
+holds the PR's opening as well as its merge. Before the PR opens, put each thing
+a person must do or decide in its place:
+
+- A ruling that must come before anyone sees the PR, such as whether the change
+  may be published at all, is a gate on the anchor.
+- A check a person makes on the open PR, such as a look at its preview, goes in
+  the brief that opens the PR's summary (the commit-conventions skill).
+- An action the merge waits for, such as storing a secret the merge's own run
+  reads, goes in that brief too.
+
 ## Retire it
 
 The message is that the PR will not land because its work moved, is not needed,

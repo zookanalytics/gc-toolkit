@@ -330,7 +330,7 @@ func TestAPullRequestAnotherHoldsWaitsOnIt(t *testing.T) {
 		return b
 	}
 	review := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}}}
-	changing := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindInFlight, ID: "tk-rw"}}}
+	changing := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-rw"}}}
 	held := pr.Answer{Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-3"}}}
 	for _, c := range []struct {
 		name    string
@@ -392,8 +392,7 @@ func TestAPullRequestAnotherHoldsWaitsOnIt(t *testing.T) {
 
 // TestAFrontierBehindAPullRequestBeneathAnAsk: work that waits on a pull request
 // a question alone holds reads that pull request as stuck on the question,
-// whether Read is asked about the work alone, as bead-context.sh asks for its
-// frontier, or about every bead.
+// whether Read is asked about the work alone or about every bead.
 func TestAFrontierBehindAPullRequestBeneathAnAsk(t *testing.T) {
 	beads := []Bead{
 		{ID: "tk-w", Title: "the next change", Status: "open", IssueType: "task", Edges: []Edge{{ID: "tk-pr", Type: "blocks"}}},
