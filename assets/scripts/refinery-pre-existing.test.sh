@@ -7,12 +7,13 @@
 #   - a failure already tracked is confirmed, nothing is filed, and the tracker
 #     is marked on the bead at the prepared head and printed;
 #   - an untracked failure is filed with its key and its evidence, then marked;
-#   - a lint finding is keyed by its linter alone, and a linter's tracker the
-#     lookup finds passes only a flagged file one of its sightings names, so
-#     a finding the branch adds in a file the target does not flag lands
-#     nothing while that tracker is open, and a sightings read that does not
-#     answer lands nothing; a placeholder left for the flagged file is a usage
-#     error;
+#   - a lint finding is keyed by its linter alone, and a linter's tracker
+#     passes only a flagged file one of its sightings names, so a finding the
+#     branch adds in a file the target does not flag lands nothing while that
+#     tracker is open, and a sightings read that does not answer lands
+#     nothing; that holds for a tracker the filing prints because another gate
+#     filed it after the lookup, and a tracker this call files names the file;
+#     a placeholder left for the flagged file is a usage error;
 #   - a rework child's mark goes on the anchor it names;
 #   - a failure whose tracker is the bead itself, or the anchor a rework child
 #     lands for, lands nothing, and nothing is marked;
@@ -38,7 +39,16 @@ echo "preexisting-failure $*" >> "$LOGS/scripts.log"
 case "$1" in
   key) echo "$3" ;;
   find) [ -z "${PF_FIND_RC:-}" ] || exit "$PF_FIND_RC"; echo "${PF_FOUND:-}" ;;
-  file) [ -z "${PF_FILE_RC:-}" ] || exit "$PF_FILE_RC"; printf '%s\n' "$4" > "$LOGS/filed.txt"; echo "tk-filed" ;;
+  file)
+    [ -z "${PF_FILE_RC:-}" ] || exit "$PF_FILE_RC"
+    # PF_FILED is a tracker another gate filed after the lookup: the filing
+    # prints it and files nothing, as preexisting-failure.sh's file does.
+    [ -z "${PF_FILED:-}" ] || { echo "$PF_FILED"; exit 0; }
+    printf '%s\n' "$4" > "$LOGS/filed.txt"
+    jq --arg k "$2" --arg d "$4" '. + [{id: "tk-filed", status: "open", issue_type: "bug",
+      title: ("Pre-existing failure: " + $k), description: $d, notes: "", metadata: {failure_key: $k}}]' \
+      "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"
+    echo "tk-filed" ;;
 esac
 PF
   chmod +x "$SUT/preexisting-failure.sh"
@@ -64,6 +74,7 @@ run --bead a --check lint --lint shellcheck assets/scripts/x.sh
 eq "$RC" 0 "the path exits 0"
 eq "$OUT" "tk-filed" "it prints the new tracker"
 eq "$(grep '^preexisting-failure key' "$LOGS/scripts.log")" "preexisting-failure key --lint shellcheck" "the key comes from the script, from the linter alone"
+has "$(cat "$LOGS/filed.txt")" "Observed on main in assets/scripts/x.sh while the refinery merged a" "the filing names the flagged file"
 has "$(cat "$LOGS/filed.txt")" "FAIL: TestFoo (pkg/x)" "the filing carries the evidence"
 has "$(cat "$LOGS/filed.txt")" "while the refinery merged a" "…and where it was seen"
 has "$(logged gctk)" "--tracker tk-filed" "the new tracker is marked"
@@ -105,6 +116,11 @@ PF_FOUND=tk-lint STUB_COMMENTS_FAIL=1 run --bead a --check lint --lint shellchec
 eq "$RC" 1 "a sightings read that does not answer exits 1"
 hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
 has "$ERR" "sightings of tk-lint did not read" "…and says the read did not answer"
+reset_logs
+PF_FILED=tk-lint run --bead a --check lint --lint shellcheck assets/scripts/new.sh
+eq "$RC" 1 "a tracker the filing prints, filed by another gate after the lookup, passes only a file a sighting names"
+hasnt "$(logged gctk)" "rig pre-existing" "…marks nothing"
+has "$ERR" "no sighting on it names assets/scripts/new.sh" "…and names the file no sighting names"
 reset_logs
 PF_FOUND=tk-lint run --bead a --check lint --lint shellcheck "<the repo-relative path>"
 eq "$RC" 2 "a placeholder left for the flagged file is a usage error, not a file no sighting names"

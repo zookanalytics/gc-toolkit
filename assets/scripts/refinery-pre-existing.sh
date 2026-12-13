@@ -17,13 +17,14 @@
 # output. The filing sends it to the rig's polecat pool to be fixed
 # (preexisting-failure.sh).
 #
-# A linter's tracker the lookup finds covers the files its sightings name: its
-# description, its notes and the comments the gates that met the red left on
-# it. A flagged file none of them names is not shown red on the target, so it
-# is a finding the branch adds, even while that tracker is open: nothing is
-# marked and nothing lands, and the refinery sends the work back as a failure
-# its branch caused. A tracker this call files carries this call's own
-# evidence, and its sightings are not read.
+# A linter's tracker covers the files its sightings name: its description, its
+# notes and the comments the gates that met the red left on it. That holds for
+# the tracker the filing prints as well as the one the lookup finds, since the
+# filing prints a tracker another gate filed after the lookup. A flagged file
+# none of them names is not shown red on the target, so it is a finding the
+# branch adds, even while that tracker is open: nothing is marked and nothing
+# lands, and the refinery sends the work back as a failure its branch caused.
+# A tracker this call files names the flagged file in its description.
 #
 # A tracker that is the bead itself, or the anchor it lands for, carries the
 # failure the bead was sent to fix. That failure being red on the target too
@@ -135,17 +136,18 @@ fi
 PF="$HERE/preexisting-failure.sh"
 KEY=$("$PF" key "${KEY_ARGS[@]}") || stop "no failure key was derived"
 TRACKER=$("$PF" find "$KEY") || stop "the lookup of $KEY did not answer, which is not the same as no tracker"
-FOUND="$TRACKER"
+IN_FILE=""
+[ -z "$LINT_FILE" ] || IN_FILE=" in $LINT_FILE"
 if [ -n "$TRACKER" ]; then
   echo "$PROG: $KEY is already tracked as $TRACKER" >&2
 else
-  TRACKER=$("$PF" file "$KEY" --message "Observed on $TARGET while the refinery merged $BEAD, and classified as pre-existing on $TARGET rather than a regression from that branch.
+  TRACKER=$("$PF" file "$KEY" --message "Observed on $TARGET$IN_FILE while the refinery merged $BEAD, and classified as pre-existing on $TARGET rather than a regression from that branch.
 
 ## Failure
 
 $LOG") || stop "no tracker was filed for $KEY"
   [ -n "$TRACKER" ] || stop "the filing of $KEY named no tracker"
-  echo "$PROG: $KEY is tracked as $TRACKER, filed now" >&2
+  echo "$PROG: $KEY is tracked as $TRACKER, which the filing printed" >&2
 fi
 
 ANCHOR=$(bead_meta anchor_bead)
@@ -160,7 +162,7 @@ if [ -n "$OWN" ]; then
   exit 1
 fi
 
-if [ -n "$LINT_FILE" ] && [ -n "$FOUND" ]; then
+if [ -n "$LINT_FILE" ]; then
   SEEN=$(sightings "$TRACKER") || stop "the sightings of $TRACKER did not read, which is not the same as none naming $LINT_FILE"
   if ! names "$SEEN" "$LINT_FILE"; then
     echo "$PROG: $KEY is tracked by $TRACKER, and no sighting on it names $LINT_FILE, so nothing shows $TARGET flags that file: the finding is one $BEAD's branch adds. Nothing is marked, and $BEAD does not land: send it back as a failure its branch caused" >&2
