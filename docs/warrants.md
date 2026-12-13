@@ -86,9 +86,10 @@ no warrant.
     different sessions, so the tree outlives the session that cuts it, and Gas
     City can remove a closed pool session's home with everything under it. The tree
     is recorded as `work_dir`, which Gas City's closed-bead reaper reads, where
-    Gas Town's records `artifact_dir`, which no Gas City reader reads. It brings
-    a rejected branch current by merge, where Gas Town's rebases it under an open
-    PR, and waits behind a sibling.
+    Gas Town's records `artifact_dir`, which no Gas City reader reads. It waits
+    behind a sibling: when another bead on the branch is in flight in the tree
+    that holds it, the work waits on that bead through a blocks edge and a
+    re-sling armed for when it closes.
   - `preflight-tests` runs the checks through `gctk rig`, so every polecat starting
     from one base shares one recorded run, keys a tracker on a stamp, and has the
     tracker it files sent to the rig's polecat pool. Core's runs each command raw
@@ -140,20 +141,35 @@ no warrant.
     `internal/sling/sling_attachment.go`, `liveConvoyTrackedWorkflowRoots`: a second
     live root of one formula on one bead is refused, unless `--force` skips the
     lookup, under the lock `withGraphV2SourceWorkflowLock` takes.
+  - `gc worktree` binds a tree to one bead, with that bead's uniquely named
+    branch checked out
+    ([gc worktree](https://docs.gascity.com/reference/cli#gc-worktree)), and
+    `Ensure` in `internal/worktree/worktree.go` adds the tree with git and rolls
+    back when git refuses it. Nothing waits for another bead's tree that holds
+    the branch, or settles which bead's run owns it. The open design inventory
+    #5188 lists ownership and affinity, a task bound to one canonical worktree,
+    among the guarantees worktree enforcement gives, and asks how a setup
+    prevents task and branch ownership races, and #6442 proposes keying a
+    session's worktree to its bound work bead through native provisioning and
+    reaping.
   In `gastownhall/gascity-packs`, `gastown/formulas/mol-polecat-work.toml` overrides
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
-  `artifact_dir`, rebases a rejected branch, and at the handoff detaches the tree
-  and deletes its branch.
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2 and
-  `gastownhall/gascity-packs` main 44b9db7168f6.
+  `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
+  #5188 and #6442 open, and `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
-  parked and held work and ends a run by cancelling it. `workspace-setup`: no end
-  is planned for the merge resume, since the refinery brings every branch current
-  by merge and never rebases one
-  ([built-once-target.md](built-once-target.md#merge)). Its cut of the tree
-  retires once the build a city runs carries `gc hook --claim --worktree` and the
-  formula moves onto the tree the claim cuts.
+  parked and held work and ends a run by cancelling it. `workspace-setup` retires
+  in two parts:
+  - Its cut of the tree retires once the build a city runs carries
+    `gc hook --claim --worktree`. The formula then moves onto the tree the claim
+    cuts.
+  - Its sibling wait retires once both of these hold:
+    - Gas City binds a piece of work to one worktree (gastownhall/gascity#5188,
+      and the per-bead worktrees #6442 proposes).
+    - Gas City settles which run owns the work's branch
+      (gastownhall/gascity#5188).
+
   `preflight-tests` and `self-review`: Gas City ships a record of a check per
   commit. `submit-and-exit`: the merge and work nouns it holds retire.
 
@@ -722,50 +738,6 @@ no warrant.
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
   dispatch lock, the title token and the cap retire.
 
-## Feedback patterns
-
-- **Covers.** The `feedback-pattern` name, the `evidence_count`,
-  `distinct_sources`, `first_seen`, `last_seen`, `promotion_hold`,
-  `proposal_bead`, `proposal_carrier`, `proposal_action` and `remedy_note`
-  keys, in the `[metadata.learning]` table of `lifecycle/lifecycle.toml`. Their
-  writer: `formulas/mol-feedback-distiller.toml`. The pattern's lifecycle is in
-  [feedback-learning.md](feedback-learning.md).
-- **Stands in for.** A learning loop's decision about one recurring piece of
-  agent feedback, kept as work. The record gathers the observations that report
-  the feedback and keeps the evidence they add up to, such as how many distinct
-  events and sources report it. It carries the decision to adopt a standing
-  rule, to wait for more evidence or to dismiss the feedback, and it closes once
-  resolved and reopens when the feedback recurs.
-- **Evidence.**
-  - In `gastownhall/gascity`, no order or formula of the bundled `core` pack
-    reads agent feedback (its `orders/` and `formulas/` directories under
-    `internal/bootstrap/packs/core/`). `gc prompt synth`, which writes a role's
-    prompt, works from a meta-prompt and a baseline template and takes no
-    feedback (`docs/reference/cli.md`).
-  - In `gastownhall/beads`, what keeps knowledge holds no decision.
-    `bd remember` stores a text that `bd prime` injects into each session
-    (`rememberCmd` in `cmd/bd/memory.go`). The Memory Beads proposal (issue
-    #5877, open) would add a Memory Bead, which never becomes ready, blocked,
-    claimed, completed or closed (R1), keeps evidence and confidence as an
-    application's metadata (R3), and leaves judging whether its content is
-    true, duplicated or contradictory to tools outside bd (R30). Either could
-    hold an adopted rule but not the decision to adopt it, and no memory type
-    is in `internal/types/types.go`.
-  - In `gastownhall/gascity-packs`, the packs that capture learnings keep one
-    record per learning. compound-engineering's `ce-compound` skill writes or
-    updates a solution doc, and gstack's skills log each learning to a
-    per-project `learnings.jsonl`. Neither counts how often a piece of feedback
-    recurs or decides whether it becomes a standing rule.
-  - So a pattern is a task the distiller triages, and its lifecycle composes
-    bd's own work states: the `deferred` status with a date (`bd defer
-    --until`), a `blocks` edge onto its follow-up, `bd close`, and `bd reopen`.
-    The search is
-    [specs/tk-ltcv43q/gas-city-search.md](../specs/tk-ltcv43q/gas-city-search.md).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, `gastownhall/beads`
-  main 3b9e9716641a and `gastownhall/gascity-packs` main 44b9db7168f6.
-- **Retires when.** Gas City ships a loop that decides agents' recurring
-  feedback as work, with the evidence each decision rests on.
-
 ## Patrol findings
 
 - **Covers.** `assets/scripts/patrol-finding.sh`, the one writer of a patrol
@@ -889,7 +861,7 @@ no warrant.
     code implements it.
   - The search is
     [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md).
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main ffd9f6b0cb68.
+- **Verified.** 2026-11-24, at `gastownhall/gascity` main d6d5784f9cff.
 - **Retires when.** A Gas City release requests a session's turn for its unread
   mail whoever sent it, as #1966 rules. The orders and the verb then retire,
   and each agent they list is woken by Gas City. Before that, once the city

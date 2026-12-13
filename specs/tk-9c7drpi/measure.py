@@ -25,7 +25,7 @@ CALL = os.path.join(HERE, "call.sh")
 OPUS, FABLE, CODEX = "claude-opus-5-5", "claude-fable-5-2", "codex:gpt-6.1-sol"
 GRADER = OPUS
 TAG = {OPUS: "opus", FABLE: "fable", CODEX: "codex-sol"}
-RENDER = {OPUS: "converse-claude-opus.md", FABLE: "converse-claude-fable.md", CODEX: "converse-codex-sol.md"}
+RENDER = {OPUS: "converse-claude-opus", FABLE: "converse-claude-fable", CODEX: "converse-codex-sol"}
 SECTION, NEXT = "## The hand-back\n", "## How a sitting ends\n"
 # main's hand-back section before this change. A commit, not a branch, so main's arm outlives the merge.
 BASE = "06f88ec0f0b451b823c4dddf4738404b6e855ee3"
@@ -58,6 +58,11 @@ def loose(text):
     return r"\s+".join(re.escape(w) for w in text.split())
 
 
+def tree_page(name):
+    """A writer's converse render in this tree, which names it <name>.render.md where BASE names it <name>.md."""
+    return open(os.path.join(ROOT, "generated/seed-audit/agents", name + ".render.md")).read()
+
+
 def need_variant(page, keep):
     """The page with the need line in its hand-back section, or without it."""
     a, b = page.index(SECTION), page.index(NEXT)
@@ -76,8 +81,8 @@ def arms(quiet=False):
     out = {}
     os.makedirs(os.path.join(RUNS, "arms"), exist_ok=True)
     for w, f in RENDER.items():
-        head = open(os.path.join(ROOT, "generated/seed-audit/agents", f)).read()
-        old = section(git("show", f"{BASE}:generated/seed-audit/agents/{f}"))
+        head = tree_page(f)
+        old = section(git("show", f"{BASE}:generated/seed-audit/agents/{f}.md"))
         main = head[:head.index(SECTION)] + old + head[head.index(NEXT):]
         pages = {"main": main, "brief": need_variant(head, False), "brief-need": need_variant(head, True)}
         assert head in (pages["brief"], pages["brief-need"]), f"{f}: the head's render is neither brief arm"
@@ -97,7 +102,7 @@ def arms(quiet=False):
 
 
 def head_arm():
-    head = open(os.path.join(ROOT, "generated/seed-audit/agents", RENDER[OPUS])).read()
+    head = tree_page(RENDER[OPUS])
     return "brief-need" if re.search(loose(NEED), section(head)) else "brief"
 
 

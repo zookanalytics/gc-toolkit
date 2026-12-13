@@ -33,10 +33,10 @@ system prompt, so after a section edit only the runs it changes are made again.
 
 ## Arms, writers, cases and questions
 
-- **Arms.** The brief is `generated/seed-audit/agents/converse-<writer>.md` in
-  this tree, and brief-need is the brief with the need line added. main is the
-  brief with the hand-back section as it stood at `BASE` in measure.py, before
-  this change, so the arms differ only in the section.
+- **Arms.** The brief is each writer's converse render in this tree, the page
+  `RENDER` in measure.py names, and brief-need is the brief with the need line
+  added. main is the brief with the hand-back section as it stood at `BASE` in
+  measure.py, before this change, so the arms differ only in the section.
 - **Writers.** Opus 5.5 writes every stage. Fable 5.2 and the Codex model
   gpt-6.1-sol write form 2. Codex takes the prompt at the head of its one
   message, as Gas City starts a Codex agent.
