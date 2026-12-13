@@ -193,7 +193,8 @@ func (u *run) takeLocked(ctx context.Context, t takeOf) (RunOutcome, int) {
 			left = append(left, p.name())
 			continue
 		}
-		ask, filed, err := review.FileAsk(u.Ledger, review.AskRequest{Bead: o.id, Reason: p.reason(o.number)}, noChecks)
+		ask, filed, err := review.FileAsk(u.Ledger, review.AskRequest{Bead: o.id,
+			Reason: p.reason(o.number, o.saved.Conversation.Approvals)}, noChecks)
 		if err != nil {
 			failed = append(failed, fmt.Sprintf("%s: its ask did not file: %v", p.name(), err))
 			continue

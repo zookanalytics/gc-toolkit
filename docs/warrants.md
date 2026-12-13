@@ -483,9 +483,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-04, at `gastownhall/gascity` main 7d17f8fcd860,
-  `gastownhall/gascity-packs` main 44b9db7168f6, and `gastownhall/beads` main
-  c9d5848a9f84.
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0,
+  `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
+  3a6b78c257c0.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -548,9 +548,9 @@ no warrant.
     reviews.
   - The search is the draft cycle and the withdrawal in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 88ae6fd2f8d5, with
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
   the `gastown` pack it bundles at 66897e7132c9, and `gastownhall/gascity-packs`
-  main 44b9db7168f6.
+  main 003b0da0707a.
 - **Retires when.** Gas City dismisses a pull request's approvals given before
   a head, or keeps a write to GitHub that a later pass carries out. The
   withdrawal then moves onto that operation.
