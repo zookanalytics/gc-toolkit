@@ -102,9 +102,10 @@ once the gate took its own answer. It holds the lock today's Accept holds
 ([warrants.md](../../docs/warrants.md#accepts-lock)), and across the answer the
 pack's locks that the answer's releases act under
 ([design.md](design.md), section 3). A pool's claim takes none of those locks,
-and a lock ends with the run that holds it, so before it answers Accept also
-puts the dispatch hold on the bead, and for `retire` the PR's merge hold, which
-the landing order already honors, unless the bead carries that hold already.
+and a lock ends with the run that holds it, so for every act but `proceed`
+Accept also puts the dispatch hold on the bead before it answers, and for
+`retire` the PR's merge hold, which the landing order already honors, unless
+the bead carries that hold already.
 Once its act is done or another answer stands, it lifts the holds it put on,
 and never a merge hold that someone else set. It runs each act through steps
 the pack already has: `gc sling` with today's token for `sling`; for
