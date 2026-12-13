@@ -16,14 +16,14 @@ would suggest.
 
 A bead's notes hold what the next agent to act on it must know first: what is
 decided, what it must do, and where the bead stands. Put each such note on the
-bead with `gctk bead note`. A decision names who made it and where, and quotes
-the operator's own words when the operator made it.
+bead with `gctk bead note`. A decision says what was decided, who decided it
+and where, why, and the question or recommendation it answered.
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead note <bead> "<the decision, who made it and where, and why>"
+"$GCTK" bead note <bead> "<the decision, who made it and where, why, and what it answered>"
 ```
 
 Put `--notify` before the bead when your note changes what the work on the bead
