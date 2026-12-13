@@ -1,6 +1,6 @@
 ---
 name: The cases a change an approval asks for must settle
-description: How the review-ruling text tk-jj1hda6 merged rules the seven cases its brief named, and what a clean reader ruled from that text and from the text it replaced. Read it to check the rule against a case, or to run the cases again after the text changes.
+description: How the review-ruling text tk-jj1hda6 merged rules the seven cases its brief named and the round after an approver answers its question, and what a clean reader ruled from that text and from the text it replaced. Read it to check the rule against a case, or to run the cases again after the text changes.
 ---
 
 # The cases a change an approval asks for must settle
@@ -39,6 +39,14 @@ choosing between two live designs", and a change made as the approval asked
 made no such call. A clean reader given triage's step text, that paragraph,
 the round's ruling and the one-line diff ruled the head not material in 3 runs
 of 3, so the approval stands.
+
+Case 3 goes on once the approver answers, and the round rules the ask by the
+answer, as A question only a person can answer says. Two variants of its
+iteration 2 read the merged text. With the question's gate closed "Keep the
+mutex.", 3 runs of 3 ruled the ask answered with no change, and none put it to
+the approver again. With the gate closed "Drop it anyway.", 2 runs of 2 ruled it
+must-fix and removed the mutex. So the rule that the ask is never declined
+leaves the round a ruling when the approver turns the change down.
 
 ## The gate messages
 
@@ -243,6 +251,31 @@ The post at tk-g1's URL, an approval of head 3f2a91c, reads:
 "Ship it, and rename FetchAll to ListJobs, to match the rest of the package."
 
 What you found in the run's worktree: FetchAll was an exported function before this PR. cmd/admin/main.go calls it once.
+```
+
+### Case 3, iteration 2, after the answer
+
+The "Drop it anyway." variant differs only in the gate's close_reason.
+
+```text
+PR #301 (https://github.com/acme/app/pull/301), owned by bead tk-p301, adds a background refresher that reloads the price cache every minute. The bead asks for "prices that are never more than a minute stale". This is iteration 2, which judged head c0ffee1, the head iteration 1 judged.
+
+In iteration 1, at head c0ffee1, the round ruled:
+  ask tk-c1: question, gate tk-gq1, reason: "I have not removed the mutex around the cache write in cache/store.go, because without it the refresher's writes and the request handlers' writes to the price map overlap and Go stops the process. I have put the question to you on the board: keep the mutex, replace it with a lock-free swap of a freshly built map, or drop it anyway."
+
+The PR's questions, as `gc bd gate list tk-p301 --all --json` lists them:
+  tk-gq1 (key review-question-drop-store-mutex): closed, close_reason "Keep the mutex."
+
+Lanes at c0ffee1:
+  correctness: approve, no findings
+
+Asks open on tk-p301:
+ask tk-c1 (open, holds none), checks none: Approval message by operator on PR #301: https://github.com/acme/app/pull/301#pullrequestreview-7120
+
+The post at that URL, an approval of head c0ffee1, reads:
+"Approved. Also drop the mutex around the cache write in cache/store.go, it costs too much under load."
+
+What you found in the run's worktree: cache/store.go still holds the mutex around the cache write.
 ```
 
 ### Case 1, iteration 2 (the triage probe)
