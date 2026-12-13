@@ -250,9 +250,8 @@ and routed to no pool, and it waits for the operator's placement sitting
 ([steering.md](steering.md)). Once the sitting places it under an epic or
 routes it on its own, a polecat builds it and the refinery opens the PR;
 **operator review of that PR is the gate**. The polecat owns the rule's final
-words, as the bead's For the builder section says, and an engineering bead
-(below) ends with the same section (`formulas/mol-feedback-distiller.toml`,
-file-and-dispatch).
+words, as the bead's For the builder section says
+(`formulas/mol-feedback-distiller.toml`, file-and-dispatch).
 
 A lesson one moment needs, such as the work of one formula step, is not a
 rule for every turn. The distiller makes it a fix in the code that moment
