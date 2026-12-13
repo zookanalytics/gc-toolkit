@@ -74,10 +74,14 @@
 # takes it (admit, services/gctk/pr/admit.go). That run is its dispatch path,
 # so it owes no arm, and an arm would start a second worker on the PR's branch.
 # The test is refinery-lib.sh's refinery_ask, the definition gctk's isAsk is
-# tested against, read with the branch of a bead that carries a merge_result
-# and waits on the candidate. The open ask holds that bead, so it is in the
-# same listing. A task of that shape that holds no such bead is work like any
-# other, because no review run takes it.
+# tested against, read with the branch of a bead that owns a PR and waits on
+# the candidate. The open ask holds that bead, so it is in the same listing. A
+# bead owns its PR when it carries a merge_result and names no other bead as
+# its anchor_bead, the owner refinery-lib.sh's refinery_owner picks. A rework
+# child names its anchor there, and a park stamps a merge_result on it too, but
+# the review run takes only the asks the owner waits on (asksOf,
+# services/gctk/review/ask.go). A task of an ask's shape that no owner waits on
+# is work like any other, because no review run takes it.
 #
 # The remedy the finding names is arming — gctk bead arm, which is a safe
 # universal substitute for a hand-held sling (docs/deferred-dispatch.md).
@@ -264,6 +268,8 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             | $br != "" and refinery_ask($br)
               and any($prs[]; .branch == $br and any(.waits[]; . == $ask));
         [ .[]? | select(((.metadata // {}).merge_result // "") != "")
+          | select((((.metadata // {}).anchor_bead // "") | tostring) as $a
+              | $a == "" or $a == ((.id // "") | tostring))
           | { branch: (((.metadata // {}).branch // "") | tostring),
               waits: [ (.blocked_by // [])[] | tostring ] } ] as $prs
         | .[]? | . as $b

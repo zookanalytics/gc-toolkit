@@ -7,7 +7,8 @@
 # worked by a live run, merge anchor, an ask its PR's bead waits on, held by
 # either hold label in any case, held by a converse sitting's gate,
 # step/workflow metadata, every standing kind, decision/epic/infra
-# types), a task shaped like an ask that no PR bead on its branch waits on, a
+# types), a task shaped like an ask that no PR bead on its branch waits on or
+# that only a parked rework child waits on, a
 # bead carrying only the retired placement marker, the per-rig labelling, the
 # remedy string, the fail-closed probes (unreadable blocked listing, unreadable
 # runs, unreadable gate listing, unreadable rig list), a raw control byte in a
@@ -397,6 +398,28 @@ eq "$(run_check >/dev/null; echo $?)" "1" "a task naming another branch than the
 clear_stores
 blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-2 x-5)"
 eq "$(run_check >/dev/null; echo $?)" "1" "a task naming a PR bead's branch that the bead does not wait on is flagged"
+clear_stores
+# A rework child names the bead that owns the PR in anchor_bead, and a park
+# stamps a merge_result on it and leaves it with the refinery (refinery_park).
+# The PR's review run takes only the asks the owner waits on, so a task of an
+# ask's shape that only the child waits on is work like any other.
+# bkid <id> <branch> <anchor> <blocker>... — a parked rework child on <branch>
+# whose anchor is <anchor>, held by each <blocker>.
+bkid() { local id="$1" br="$2" an="$3" by; shift 3; by=$(printf '"%s",' "$@")
+    printf '{"id":"%s","status":"open","assignee":"alpha/pack.refinery","issue_type":"task","blocked_by":[%s],"metadata":{"task_kind":"rework","anchor_bead":"%s","branch":"%s","merge_result":"blocked","blocked_reason":"parked behind a gate"}}' \
+    "$id" "${by%,}" "$an" "$br"; }
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-2 x-5)" "$(bkid a-3 polecat/a-2 a-2 a-1 x-6)"
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a task shaped like an ask that only a parked rework child waits on is flagged"
+has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
+clear_stores
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-2 a-1)" "$(bkid a-3 polecat/a-2 a-2 a-1 x-6)"
+eq "$(run_check >/dev/null; echo $?)" "0" "an ask its PR's owner waits on is not flagged when a parked rework child waits on it too"
+clear_stores
+# An anchor_bead that names the bead itself names no other owner.
+blocked_store alpha "$(bask a-1 polecat/a-2)" \
+    '{"id":"a-2","status":"blocked","assignee":"","issue_type":"task","blocked_by":["a-1"],"metadata":{"merge_result":"pull_request_pending","branch":"polecat/a-2","anchor_bead":"a-2"}}'
+eq "$(run_check >/dev/null; echo $?)" "0" "an ask is not flagged when the PR bead it holds names itself as its anchor_bead"
 clear_stores
 blocked_store alpha "$(bask a-1 polecat/a-2 rework)" "$(bpr a-2 polecat/a-2 a-1)"
 OUT=$(run_check); RC=$?
