@@ -149,7 +149,7 @@ as its question, and the branch keeps the brief's text until they rule.
 
 > 2. **A pack noun needs a warrant.** A pack noun is a state or a mechanism
 > the pack keeps in the platform's place, such as a wait, a hold or a claim.
-> Its warrant is a dated record in [warrants.md](warrants.md) that names the
+> Its warrant is a dated record in [warrants.md](../../docs/warrants.md) that names the
 > platform primitive it stands in for and the trigger that retires it. When
 > Gas City ships that primitive, migrating onto it is scheduled work. A
 > converter between a pack noun and a platform noun is the sign that the
