@@ -15,7 +15,8 @@ grading the same outputs again moved one by up to 2.
 
 ## Running it
 
-From this directory, with `BRIEF_TEST_RUNS` naming a directory for the runs:
+From this directory, on this branch or on main once this change has landed,
+with `BRIEF_TEST_RUNS` naming a directory for the runs:
 
 ```bash
 python3 measure.py arms
@@ -32,10 +33,10 @@ system prompt, so after a section edit only the runs it changes are made again.
 
 ## Arms, writers, cases and questions
 
-- **Arms.** main is `generated/seed-audit/agents/converse-<writer>.md` at the
-  base, 06f88ec0f0. The brief is the same file in this tree. brief-need is the
-  brief with the need line added. `measure.py arms` checks that the head's
-  render is one of the brief arms and that the renders agree above the section.
+- **Arms.** The brief is `generated/seed-audit/agents/converse-<writer>.md` in
+  this tree, and brief-need is the brief with the need line added. main is the
+  brief with the hand-back section as it stood at `BASE` in measure.py, before
+  this change, so the arms differ only in the section.
 - **Writers.** Opus 5.5 writes every stage. Fable 5.2 and the Codex model
   gpt-6.1-sol write form 2. Codex takes the prompt at the head of its one
   message, as Gas City starts a Codex agent.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """measure.py: the test of the converse prompt's hand-back section (brief-test.md says what it measures and why).
 
-  measure.py arms [--base REV]                 write the arms and print their section sizes
+  measure.py arms                              write the arms and print their section sizes
   measure.py check [-P N]                      grade each question on its real corrected and accepted messages
   measure.py run STAGE [--writer W] [--arms A,B] [--case C] [-P N]   write, then grade, a stage's runs
   measure.py score [STAGE...] [--tsv FILE]     print the stage tables, and write one row per graded run
@@ -12,8 +12,8 @@ A run whose prompt or system prompt changed is made again whole, with its grades
 result only when its reply gives each of its question's measures one of the answers the question offers, so the
 next run or check makes an unreadable grade again. run, check and score exit 1 when any of their runs has no result,
 and score then prints no table.
-The arms come from git: main is the converse render at the base, and the brief arms are the render in this tree,
-with and without the need line.
+The arms are the converse render in this tree: brief and brief-need are it without and with the need line, and main
+is it with the hand-back section as it stood at BASE.
 """
 import argparse, concurrent.futures, hashlib, json, os, re, shutil, statistics, subprocess, sys
 
@@ -27,6 +27,8 @@ GRADER = OPUS
 TAG = {OPUS: "opus", FABLE: "fable", CODEX: "codex-sol"}
 RENDER = {OPUS: "converse-claude-opus.md", FABLE: "converse-claude-fable.md", CODEX: "converse-codex-sol.md"}
 SECTION, NEXT = "## The hand-back\n", "## How a sitting ends\n"
+# main's hand-back section before this change. A commit, not a branch, so main's arm outlives the merge.
+BASE = "06f88ec0f0b451b823c4dddf4738404b6e855ee3"
 NEED = ("For a decision, it opens with the need behind it, in the operator's own words, and what has already been "
         "tried for it.")
 NEED_AFTER = "and why it needs them now."
@@ -69,22 +71,17 @@ def need_variant(page, keep):
     return page[:a] + sec + page[b:]
 
 
-def base_rev(rev):
-    return rev or git("merge-base", "HEAD", "origin/main").strip()
-
-
-def arms(base=None, quiet=False):
+def arms(quiet=False):
     """Writes each writer's arms and returns {writer: {arm: path}}; the head's own render must be one brief arm."""
-    base = base_rev(base)
     out = {}
     os.makedirs(os.path.join(RUNS, "arms"), exist_ok=True)
     for w, f in RENDER.items():
-        main = git("show", f"{base}:generated/seed-audit/agents/{f}")
         head = open(os.path.join(ROOT, "generated/seed-audit/agents", f)).read()
+        old = section(git("show", f"{BASE}:generated/seed-audit/agents/{f}"))
+        main = head[:head.index(SECTION)] + old + head[head.index(NEXT):]
         pages = {"main": main, "brief": need_variant(head, False), "brief-need": need_variant(head, True)}
         assert head in (pages["brief"], pages["brief-need"]), f"{f}: the head's render is neither brief arm"
         assert section(main) != section(head), f"{f}: the head's hand-back section is main's"
-        assert main[:main.index(SECTION)] == head[:head.index(SECTION)], f"{f}: the render differs above the section"
         out[w] = {}
         for arm, page in pages.items():
             p = os.path.join(RUNS, "arms", f"{arm}-{TAG[w]}.md")
@@ -95,7 +92,7 @@ def arms(base=None, quiet=False):
                 print(f"{TAG[w]:9} {arm:10} section {len(section(page).split())} words, page {len(page.split())} words"
                       + ("  (the head)" if page == head else ""))
     if not quiet:
-        print(f"base {base}")
+        print(f"base {BASE}")
     return out
 
 
@@ -368,7 +365,7 @@ def score(stages, tsv):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("arms"); a.add_argument("--base")
+    sub.add_parser("arms")
     c = sub.add_parser("check"); c.add_argument("-P", type=int, default=10)
     r = sub.add_parser("run"); r.add_argument("stage", choices=sorted(STAGES))
     r.add_argument("--writer", action="append", choices=sorted(TAG.values()))
@@ -376,7 +373,7 @@ def main():
     s = sub.add_parser("score"); s.add_argument("stage", nargs="*"); s.add_argument("--tsv")
     o = ap.parse_args()
     if o.cmd == "arms":
-        arms(o.base)
+        arms()
     elif o.cmd == "check":
         check(o.P)
     elif o.cmd == "run":
