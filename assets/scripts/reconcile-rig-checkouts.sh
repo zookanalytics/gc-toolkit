@@ -46,15 +46,28 @@
 # (services/helm/README.md), so a fetch that keeps failing reaches a person and
 # a single failed pass does not.
 #
-# A stalled deploy has to reach someone, so a blocked rig is NOT handed to a
-# fixed agent address — an address no agent holds is a bead nobody works, and a
-# nudge into the void is worse than no safety net. The per-rig bead is the
-# durable, self-healing SUBJECT: it carries the diagnosis and auto-closes when
-# the rig next fast-forwards cleanly. human-gate.sh files a human gate that
-# blocks it, which the helm board shows to the operator. It files nothing and
-# exits 0 while that gate is open or while the quiet window below holds. It
-# exits non-zero when it could not read the bead's gates, or could not file the
-# gate.
+# A stalled deploy has to reach someone. The per-rig bead is the durable,
+# self-healing SUBJECT: it carries the diagnosis and auto-closes when the rig
+# next fast-forwards cleanly. human-gate.sh files a human gate that blocks it,
+# which the helm board shows to the operator. It files nothing and exits 0
+# while that gate is open or while the quiet window below holds. It exits
+# non-zero when it could not read the bead's gates, or could not file the gate.
+#
+# A parked HEAD and a refused fast-forward need a person's judgment of what is
+# in the checkout, so their bead is NOT handed to a fixed agent address: an
+# address no agent holds is a bead nobody works, and a nudge into the void is
+# worse than no safety net. Their gate is filed on the pass that finds them.
+#
+# A held fast-forward is the one stall handed to an agent first. Its remedy is
+# an edit of the town's city.toml, which is the mechanik's to make
+# (docs/authority-map.md, "Edit the town repo"), and its bead carries what gc
+# said, from which that edit can be worked out. So the pass that files the bead
+# routes it to the mechanik, nudges the mechanik, and files no gate. A later
+# pass that finds the hold still standing files the gate, as does a pass whose
+# route does not land. That gate is the safety net a fixed address lacks: an
+# address no session holds, a nudge that does not arrive, a task taken and
+# left, and an edit that does not clear the hold each leave the hold standing
+# at the next pass.
 #
 # Runs as an exec order (no LLM, no agent, no wisp).
 set -euo pipefail
@@ -66,6 +79,10 @@ HUMAN_GATE_SH="${GC_RECONCILE_HUMAN_GATE_TOOL:-$SELF_DIR/human-gate.sh}"
 
 # The store the per-rig subject bead lives in. Its gate lands beside it.
 RECONCILE_RIG="${RECONCILE_BEAD_RIG:-gc-toolkit}"
+# The agent a held fast-forward's bead goes to first. A city that imports the
+# pack under another name defines no agent by this name, so gc sling refuses
+# the route, and the pass asks a person on the pass that files the bead.
+MECHANIK=gc-toolkit.mechanik
 # A blocked rig stays blocked from one pass to the next, and each pass detects
 # it again on the same subject bead, so the gate's call declares a quiet window:
 # a person's moot or benign answer stands for a day. A rig that blocks again
@@ -84,6 +101,20 @@ gate_divergence() {
     local subject="$1" key="$2" message="$3"
     "$HUMAN_GATE_SH" --subject "$subject" --key "$key" --quiet-window "$QUIET_WINDOW" \
         --message "$message" >/dev/null
+}
+
+# Route a held fast-forward's bead to the mechanik as Gas City's own route to
+# it, a sling that pours nothing and files no convoy, which the mechanik's hook
+# offers (docs/authority-map.md, "Route work"). A route gives a running agent no
+# turn, so the mechanik is nudged too. It fails only when the route does not
+# land. A nudge that does not land is reported, and the next pass puts the hold
+# to a person if it still stands.
+route_to_mechanik() {
+    local bead="$1" name="$2"
+    gc sling "$MECHANIK" "$bead" --no-formula --no-convoy >/dev/null 2>&1 </dev/null || return 1
+    gc session nudge "$MECHANIK" "$bead is routed to you: rigs/$name is held off its remote, because the city's config does not load with the tree the remote brings. The bead says what gc said and what to edit in the town's city.toml." >/dev/null 2>&1 </dev/null \
+        || warn "rigs/$name's held fast-forward is routed to $MECHANIK as $bead, but the nudge did not land, so the next pass puts it to a person if it still stands"
+    return 0
 }
 
 # Withdraw the gate on a subject whose stall has resolved. The subject bead
@@ -229,7 +260,8 @@ while IFS=$'\t' read -r name path; do
 
     # Reached when the HEAD is parked off the default branch, the city's config
     # does not load with the incoming tree, or git refused the fast-forward.
-    # File the subject bead and its human gate.
+    # File the subject bead, and its human gate unless the bead goes to the
+    # mechanik first (see the header).
     blocked=$((blocked + 1))
     porcelain=$(git -C "$path" status --porcelain 2>/dev/null || true)
     local_log=$(git -C "$path" log --oneline "$remote"..HEAD 2>/dev/null || true)
@@ -260,6 +292,7 @@ while IFS=$'\t' read -r name path; do
     fi
 
     bead=$(open_bead "$name")
+    filed=""
     if [ -n "$bead" ]; then
         gc bd --rig "$RECONCILE_RIG" update "$bead" --title "$title" --description "$body" >/dev/null 2>&1 || true
     else
@@ -267,6 +300,12 @@ while IFS=$'\t' read -r name path; do
             -t task -d "$body" --json 2>/dev/null | jq -r '.id // empty' 2>/dev/null || true)
         [ -n "$bead" ] || { warn "could not file a reconcile bead for rigs/$name — its stalled deploy is UNTRACKED and nobody was asked"; continue; }
         gc bd --rig "$RECONCILE_RIG" update "$bead" --set-metadata reconcile_rig="$name" >/dev/null 2>&1 || true
+        filed=1
+    fi
+
+    if [ "$stall" = config ] && [ -n "$filed" ]; then
+        route_to_mechanik "$bead" "$name" && continue
+        warn "could not route rigs/$name's held fast-forward to $MECHANIK, so it is put to a person on this pass"
     fi
 
     # Make someone hear about it. A failure here is reported, never swallowed —
