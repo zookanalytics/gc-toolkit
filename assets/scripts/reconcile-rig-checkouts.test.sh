@@ -31,7 +31,9 @@
 # whose fetch works leaves FETCH_HEAD listing what it fetched; (l) a
 # fast-forward the city's config does not load with is held, its bead carrying
 # gc's error lines, the incoming commits and what the mechanik is to do, whether
-# the city imports the checkout's pack or only another pack does; the pass that
+# the city imports the checkout's pack or only another pack does, and whether
+# the rig map names the checkout through the root's path, through a link that
+# path does not take, or at a link into the city from outside it; the pass that
 # files the bead routes it to the mechanik, by the name the city's roster gives
 # it, with a nudge and asks no person, a later pass that finds the hold standing
 # puts it to a person, saying where the bead was routed, a pass whose route does
@@ -538,10 +540,10 @@ config_names() { # SOURCE AGENT... -> the city's rig app imports SOURCE and over
   { printf '[[rigs]]\nname = "app"\n\n[rigs.imports.pk]\nsource = "%s"\n' "$source"
     for agent in "$@"; do printf '\n[[rigs.overrides]]\nagent = "%s"\n' "$agent"; done; } > "$CITY/city.toml"
 }
-city_rigs() { # NAME [ROOT] -> the rig list holds the city's root, at ROOT or the city, and its checkout NAME
+city_rigs() { # NAME [ROOT [VIA]] -> the rig list holds the city's root, at ROOT or the city, and its checkout NAME, under VIA or ROOT
   local root="${2:-$CITY}"
   printf '{"rigs":[\n  {"name":"mycity","path":"%s","hq":true},\n  {"name":"%s","path":"%s"}\n]}\n' \
-    "$root" "$1" "$root/rigs/$1" > "$TMP/rigs.json"
+    "$root" "$1" "${3:-$root}/rigs/$1" > "$TMP/rigs.json"
 }
 # pack_rig NAME -> a checkout under the city whose remote's main is one commit
 # ahead and deletes agents/keeper.
@@ -735,6 +737,32 @@ bash "$SCRIPT" >/dev/null
 eq "$(git -C "$CITY/rigs/pe" rev-parse HEAD)" "$PE_HEAD" "a fast-forward is held when the city imports its pack by a source that starts with //"
 eq "$(open_count pe)" "1" "a fast-forward held under a // source files its reconcile bead"
 rm -f "$CITY/pack.toml"
+
+# A checkout added through a link the root's path does not take is named
+# through it, as gc 1.4.3 printed the rig map of a city reached through a link:
+# the root resolved, with macOS's /private dropped, and the checkout as it was
+# added. Its fast-forward is held as any other's, and so is that of a checkout
+# linked into the city from a folder outside it.
+GC_ROOT="$(cd "$CITY" && pwd -P)"
+case "$GC_ROOT" in /private/tmp/*|/private/var/*) GC_ROOT="${GC_ROOT#/private}" ;; esac
+pack_rig pl
+PL_HEAD="$(git -C "$CITY/rigs/pl" rev-parse HEAD)"
+config_names rigs/pl keeper
+city_rigs pl "$GC_ROOT" "$TMP/city-link"
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pl" rev-parse HEAD)" "$PL_HEAD" "a fast-forward is held when the rig map names the checkout through a link the root's path does not take"
+eq "$(open_count pl)" "1" "…and files its reconcile bead"
+eq "$(calls)" "2" "…once it has checked the incoming tree and the tree at HEAD"
+pack_rig po
+mv "$CITY/rigs/po" "$TMP/po-outside"
+ln -s "$TMP/po-outside" "$CITY/rigs/po"
+PO_HEAD="$(git -C "$TMP/po-outside" rev-parse HEAD)"
+config_names rigs/po keeper
+city_rigs po "$GC_ROOT"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$TMP/po-outside" rev-parse HEAD)" "$PO_HEAD" "a fast-forward is held in a checkout linked into the city from a folder outside it"
+eq "$(open_count po)" "1" "…and files its reconcile bead"
 
 # A pack the city reaches only through another pack's imports holds its
 # checkout the same way: the city imports a wrapper pack from a folder of its
