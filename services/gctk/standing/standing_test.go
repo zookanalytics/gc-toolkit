@@ -392,8 +392,7 @@ func TestAPullRequestAnotherHoldsWaitsOnIt(t *testing.T) {
 
 // TestAFrontierBehindAPullRequestBeneathAnAsk: work that waits on a pull request
 // a question alone holds reads that pull request as stuck on the question,
-// whether Read is asked about the work alone, as bead-context.sh asks for its
-// frontier, or about every bead.
+// whether Read is asked about the work alone or about every bead.
 func TestAFrontierBehindAPullRequestBeneathAnAsk(t *testing.T) {
 	beads := []Bead{
 		{ID: "tk-w", Title: "the next change", Status: "open", IssueType: "task", Edges: []Edge{{ID: "tk-pr", Type: "blocks"}}},

@@ -84,7 +84,7 @@ DRIVE
 SHELLS="sh bash-strict"
 command -v dash >/dev/null 2>&1 && SHELLS="$SHELLS dash"
 
-reset() { rm -f "$STORE_DIR"/*; : >"$STORE_LOG"; }
+reset() { rm -f "${STORE_DIR:?}"/*; : >"$STORE_LOG"; }
 # stamp <shell> <args to work_outcome_noop...>
 OUT=""
 stamp() {
