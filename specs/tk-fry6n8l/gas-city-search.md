@@ -49,21 +49,35 @@ which beads are in progress under each session, so each `session.stopped`
 event shows the claims the stopping seat kept, and the next `session.woke`
 event of the same session shows what the controller did next.
 
-**Result.** Polecat seats stopped 1,885 times. 13 of the stops left a step in
-progress on the seat, each a mol-polecat-work `workspace-setup` or
-`preflight-tests` step. All 13 seats were woken again under the same session,
-7 to 50 seconds after the stop (median 12), and each then closed its step. At
-one of them, the stop holding tk-sttmmjn at 2026-11-21 03:59Z, the controller
-also created two more polecat sessions within two seconds. Both found the step
-held, and drained with no work (`session.demand_claim_divergence`, with
-`trigger_status_at_drain` in progress).
+**Result.** Polecat seats stopped 1,885 times. Matched by session id alone, 13
+of the stops left a step in progress on the seat. Matched by every name the
+session carries, 14 did, the 14th a review step held under another of the
+session's names. Of the 14, five were mol-polecat-work `workspace-setup`
+steps, four `implement`, one `preflight-tests` and one `submit-and-exit`, two
+were review steps and one was a learning-distiller step. Every one of the 14
+sessions woke again 7 to 50 seconds after it stopped.
 
-**What it shows.** The reason holds here. A seat that stops with a started
-claim kept on it is woken again to that claim within seconds. A seat that
-stopped because it could not finish its step, such as one whose store did not
-answer, would be woken to the same step and stop again for as long as the
-cause lasted, which is the cycle the reason names. The refusal is therefore
-not a fault in this city, and no fix at the source is owed.
+**Where the figures come from.** This record first gave the count by session
+id alone, 13, and called each of those steps `workspace-setup` or
+`preflight-tests`. Two replays of the same window on 2026-11-24 corrected it.
+The arch lane of review run tk-9k0htw7 found the 14 and steps of other kinds
+(finding `drain-census-description`, on tk-6q9yi9a). The repair round's own
+replay confirmed the 14 and counted the step kinds above (its ruling on that
+finding, on tk-oyy7cmi). The window's events have since rotated out of the
+city's event log, whose oldest archive is from 2026-12-06, so neither the
+counts nor the step kinds can be replayed now, and those two records are the
+evidence for them.
+
+**What it shows.** Gas City's code gives the reason: an ack with a started
+claim kept would stop the seat, the assigned-work wake would restart it, and
+the cycle would repeat. The measurement tests the half of that reason that
+depends on this city's setup, the wake. Every stop that kept a started claim,
+whatever its step, was followed within a minute by a wake of the same session.
+The measurement does not test whether the cycle repeats. That half follows
+from the code: a seat woken to a step whose cause still holds, such as a store
+that does not answer, meets the same cause and stops again. The reason holds
+here, so the refusal is not a fault in this city, and no fix at the source is
+owed.
 
 ## The composition
 
