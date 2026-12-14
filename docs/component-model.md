@@ -231,10 +231,10 @@ rows no wisp reaches and reports nothing), and
 blocked, unassigned, plainly-work bead — an allowlisted work issue_type, not a
 step or workflow bead or a merge anchor — must carry a dispatch path,
 `gc.routed_to` or a `gc.dispatch_when_ready` arm, or it strands when its blocker
-closes and no pool is offered it; a bead a live molecule drives is exempt on a
-liveness check, a bead carrying a hold label is exempt because its dispatch
-is the placement sitting's, and a feedback pattern is exempt because the
-distiller decides it on every run once its wait clears, warn-only).
+closes and no pool is offered it; it exempts a bead a live molecule drives, a
+bead carrying a hold label, a bead a converse sitting's gate holds, a standing
+record, a feedback pattern and an ask on a PR, each for the reason
+[its `run.sh`](../doctor/check-blocked-work-armed/run.sh) gives, warn-only).
 That is the whole set: every check asserts a live structural property, and none
 greps the source for a past fix.
 

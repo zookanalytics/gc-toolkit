@@ -63,12 +63,22 @@ func (p Post) name() string {
 	return fmt.Sprintf("conversation comment %d", p.ID)
 }
 
-// reason is the one line an ask names the post by, on PR number: its kind, its
-// author, the PR, an inline comment's file and the line it was made on, and its
-// URL, where a run reads the post as it stands. It holds nothing an edit of the
-// post changes, so the take finds the ask it filed for the post (review.FileAsk)
-// however often it runs, and PostNamed reads the URL back.
-func (p Post) reason(number int) string {
+// reason is the one line an ask names the post by, on PR number, where
+// approvals are the approvals the merge counts on it (countedApprovals): its
+// kind, its author, the PR, an inline comment's file and the line it was made
+// on, and its URL, where a run reads the post as it stands. The message of one
+// of those approvals, and an inline comment one of them carries, are named as
+// the approval's, since a review run rules a change an approval's own posts ask
+// for apart from any other post (the review-ruling skill). The message of an
+// approval the merge does not count is named a review. The reason holds nothing
+// an edit of the post changes, so the take finds the ask it filed for the post
+// (review.FileAsk) however often it runs, and PostNamed reads the URL back. The
+// take finds that ask by these words alone. A build that changes them files a
+// second ask for a post that the build before it filed an ask for but did not
+// mark, and so does an approval that starts or stops counting after a take
+// filed the post's ask and before one marks it. The review run answers such a
+// post once for each ask.
+func (p Post) reason(number int, approvals []Approval) string {
 	who := p.Author
 	if who == "" {
 		who = "an account GitHub no longer names"
@@ -76,12 +86,18 @@ func (p Post) reason(number int) string {
 	what := "Conversation comment"
 	switch p.Kind {
 	case PostReview:
-		what = map[string]string{"APPROVED": "Approval message", "CHANGES_REQUESTED": "Request for changes"}[p.State]
-		if what == "" {
-			what = "Review"
+		what = "Review"
+		switch {
+		case slices.ContainsFunc(approvals, func(a Approval) bool { return a.ID == p.ID }):
+			what = "Approval message"
+		case p.State == "CHANGES_REQUESTED":
+			what = "Request for changes"
 		}
 	case PostInline:
 		what = "Inline comment"
+		if p.carriedBy(approvals) {
+			what = "Inline comment of an approval"
+		}
 	}
 	where := ""
 	if p.Kind == PostInline && p.Path != "" {
@@ -211,6 +227,18 @@ func approvals(reviews []gh.Review) []Approval {
 	return out
 }
 
+// countedApprovals is each of approvals given by an account among approvers,
+// the accounts whose approval the approval rule counts (approval).
+func countedApprovals(approvals []Approval, approvers []string) []Approval {
+	var out []Approval
+	for _, a := range approvals {
+		if slices.Contains(approvers, a.Author) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 // unhandled is one condition for each post among untaken, the posts of the PR
 // that are feedback the city has not taken, each of which waits for the take
 // to file its ask and mark it. Once the post is marked, its ask holds the PR as
@@ -234,11 +262,18 @@ func unrouted(targets []Approval, untaken []Post) []Post {
 	target := func(id int64) bool { return slices.ContainsFunc(targets, func(a Approval) bool { return a.ID == id }) }
 	var out []Post
 	for _, p := range untaken {
-		if (p.Kind == PostReview && target(p.ID)) || (p.Kind == PostInline && p.Review != 0 && target(p.Review)) {
+		if (p.Kind == PostReview && target(p.ID)) || p.carriedBy(targets) {
 			out = append(out, p)
 		}
 	}
 	return out
+}
+
+// carriedBy is whether p is an inline comment one of approvals carries, which
+// was submitted with that approval.
+func (p Post) carriedBy(approvals []Approval) bool {
+	return p.Kind == PostInline && p.Review != 0 &&
+		slices.ContainsFunc(approvals, func(a Approval) bool { return a.ID == p.Review })
 }
 
 // awaiting is the ids of the review threads that wait on the city's answer, by
