@@ -13,11 +13,10 @@ import (
 
 // The dispatch lock: one flock(2) per armed bead, held by gctk bead arm, gctk
 // bead disarm, each step the start takes on the bead, a hold for placement
-// (package hold, through Locked) and gctk bead wait while it writes a wait onto
-// a bead armed already (package wait, through Locked), so no arm, disarm, hold
-// or wait lands while a start sends the bead, and no two starts send it. The
-// bead's id
-// names its store by its prefix, so one file per id is one per store and bead.
+// (package hold, through Locked) and a wait on other work (package wait,
+// through Locked), so no arm, disarm, hold or wait lands while a start sends the
+// bead, and no two starts send it. The bead's id names its store by its prefix,
+// so one file per id is one per store and bead.
 // The file lives in Locks, the city's .gc/runtime/packs/gc-toolkit, as
 // dispatch-<bead>.lock, and while the lock is held it names its holder: the
 // process and when it took the lock. The kernel releases the lock when its

@@ -706,9 +706,9 @@ no warrant.
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
   `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
-  writes for a start or a validating closer, and writes a wait onto a bead
-  armed already under that bead's dispatch lock, the `gc.dispatch_when_ready`
-  keys, and [deferred-dispatch.md](deferred-dispatch.md).
+  writes for a start or a validating closer, and makes its whole wait under
+  that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
+  [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once

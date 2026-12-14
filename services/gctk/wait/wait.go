@@ -39,11 +39,10 @@
 // The pool a start or a closer goes to is named before the first write, so a
 // rig whose roster names none is refused with nothing written.
 //
-// A start reads what holds an armed bead once more under the bead's dispatch
-// lock, so the wait onto a bead armed already, for a start or for its closer,
-// is written under that lock after a read under it: a start that held the lock
-// first has sent the bead, which the read finds, and one that takes it after
-// the wait reads the wait.
+// The whole wait is made under the bead's dispatch lock, from its first read to
+// its last write. gctk bead arm, gctk bead disarm and each start take the same
+// lock, so none of them reads or writes the bead between the wait's read and
+// its writes, and a start that takes the lock after the wait reads the wait.
 //
 // It asks waits what holds the bead, whether its work is in flight and which
 // runs work it, reaction whether intake admits the bead, place for the rig's
@@ -115,7 +114,8 @@ var briefHeading = regexp.MustCompile(`^## Close brief \(held on ([^ ]+), [^ ]+\
 type Waits struct {
 	Ledger  *ledger.Ledger
 	Runtime gascity.Runtime
-	// Arm arms a bead, as gctk bead arm does.
+	// Arm arms a bead whose dispatch lock the wait holds, as gctk bead arm does
+	// once it holds the lock (arm.Arms.ArmLocked).
 	Arm func(arm.Request) (string, error)
 	// Locked runs an act while it holds a bead's dispatch lock, as gctk bead arm
 	// holds it.
@@ -241,16 +241,34 @@ func (w *Waits) say(format string, args ...any) {
 	}
 }
 
-// Wait makes the bead wait, and sets what happens once the wait lands.
+// Wait makes the bead wait, and sets what happens once the wait lands, under
+// the bead's dispatch lock.
 func (w *Waits) Wait(req Request) (Waited, error) {
-	var out Waited
 	if err := Validate(req); err != nil {
-		return out, err
+		return Waited{}, err
 	}
 	again := req.Command()
 	if w.DB != "" {
 		again += " --db " + w.DB
 	}
+	var out Waited
+	held := false
+	err := w.Locked(req.Bead, func() error {
+		held = true
+		var err error
+		out, err = w.wait(req, again)
+		return err
+	})
+	if err != nil && !held {
+		return Waited{}, fmt.Errorf("%v: %s", err, again)
+	}
+	return out, err
+}
+
+// wait reads the bead, refuses what it cannot do as asked, and makes the wait
+// and its outcome. It runs under the bead's dispatch lock.
+func (w *Waits) wait(req Request, again string) (Waited, error) {
+	var out Waited
 	st, err := w.read(req)
 	if err != nil {
 		return out, err
@@ -282,7 +300,7 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 		Close:     st.armed != nil && len(st.held) == 0 && briefed(st.row.Notes(), req.For, req.Brief),
 	}[req.Then]
 
-	on, gate, err := w.waitOn(req, st, b, again)
+	on, gate, err := w.write(req, st, b, again)
 	if err != nil {
 		return out, err
 	}
@@ -335,36 +353,10 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 	return out, nil
 }
 
-// waitOn writes the wait: an edge onto the bead in this store, or a human gate
-// that names a bead in another, which needs none once that bead has landed. A
-// bead armed already takes it under its dispatch lock, once a read under the
-// lock shows the bead as this wait judged it. It returns what the bead waits
-// on, and the gate when one stands in for the bead waited on.
-func (w *Waits) waitOn(req Request, st state, b blocker, again string) (string, string, error) {
-	if writes := b.rig != "" && !b.landed || b.rig == "" && st.edge != ledger.EdgeBlocks; !writes || st.armed == nil {
-		return w.write(req, st, b, again)
-	}
-	if w.Locked == nil {
-		return "", "", fmt.Errorf("%s is armed, and its wait is written under its dispatch lock, which this call cannot take. Nothing was written", req.Bead)
-	}
-	var on, gate string
-	held := false
-	err := w.Locked(req.Bead, func() error {
-		held = true
-		if err := w.unchanged(req, st, again); err != nil {
-			return err
-		}
-		var err error
-		on, gate, err = w.write(req, st, b, again)
-		return err
-	})
-	if err != nil && !held {
-		err = fmt.Errorf("%v: %s", err, again)
-	}
-	return on, gate, err
-}
-
-// write writes the wait waitOn names.
+// write writes the wait: an edge onto the bead in this store, or a human gate
+// that names a bead in another, which needs none once that bead has landed. It
+// returns what the bead waits on, and the gate when one stands in for the bead
+// waited on.
 func (w *Waits) write(req Request, st state, b blocker, again string) (string, string, error) {
 	switch {
 	case b.rig != "" && b.landed:
@@ -389,40 +381,6 @@ func (w *Waits) write(req Request, st state, b blocker, again string) (string, s
 		w.say("%s waits on %s", req.Bead, req.For)
 	}
 	return req.For, "", nil
-}
-
-// unchanged reads an armed bead again under its dispatch lock, and refuses it,
-// or says it changed, when that read does not show it as this wait judged it:
-// sent or armed otherwise since, for a run again to judge it as it is now.
-func (w *Waits) unchanged(req Request, st state, again string) error {
-	fresh, err := w.read(req)
-	if err != nil {
-		return err
-	}
-	if fresh.sent != st.sent || armOf(fresh) != armOf(st) {
-		return fmt.Errorf("%s changed while this wait was being made: it was %s, and is now %s. Nothing was written. Run again, which reads it as it is now: %s", req.Bead, course(st), course(fresh), again)
-	}
-	return nil
-}
-
-// armOf is the arm a read found, by its target, formula and time, empty for
-// none.
-func armOf(st state) string {
-	if st.armed == nil {
-		return ""
-	}
-	return st.armed.Target + " " + st.armed.Formula() + " " + st.armed.ArmedAt
-}
-
-// course says what a read found sends the bead, or the closer's arm it carries.
-func course(st state) string {
-	switch {
-	case st.sent != "":
-		return "sent already (" + st.sent + ")"
-	case st.armed != nil:
-		return "armed for " + st.armed.Target + onFormula(st.armed.Formula())
-	}
-	return "neither sent nor armed"
 }
 
 // read reads the bead and what shows its state, and refuses a bead this wait

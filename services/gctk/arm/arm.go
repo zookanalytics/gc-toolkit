@@ -2,7 +2,8 @@
 // holds it, on a formula, through a pool (docs/deferred-dispatch.md). It holds
 // the verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed`,
 // what arm refuses, the dispatch lock they hold on a bead, which a hold for
-// placement takes too, and the steps the start takes on each armed bead. It
+// placement and a wait on other work take too, and the steps the start takes
+// on each armed bead. It
 // asks waits what holds a bead, the
 // arm's record (arm/record) for its arm, and the PR's record (pr/record) whether
 // another path delivered a bead's work, and no domain asks it.
@@ -90,15 +91,39 @@ func Refused(err error) bool { return errors.Is(err, errRefused) }
 // success that writes nothing. It returns what it did, and a sentence on what
 // holds the bead now.
 func (a *Arms) Arm(req Request) (string, error) {
-	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
-	if req.Target == "" {
-		return "", refuse("an arm names the pool or agent a start slings the bead to, and none was named")
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
 	}
 	release, err := a.lockWaiting(req.ID)
 	if err != nil {
 		return "", err
 	}
 	defer release()
+	return a.arm(req)
+}
+
+// ArmLocked records the arm as Arm does, for a caller that holds the bead's
+// dispatch lock already, through Locked, so it takes no lock of its own.
+func (a *Arms) ArmLocked(req Request) (string, error) {
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
+	}
+	return a.arm(req)
+}
+
+// armRequest is req trimmed, and refused when it names no target.
+func armRequest(req Request) (Request, error) {
+	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
+	if req.Target == "" {
+		return req, refuse("an arm names the pool or agent a start slings the bead to, and none was named")
+	}
+	return req, nil
+}
+
+// arm records the arm while the caller holds the bead's dispatch lock.
+func (a *Arms) arm(req Request) (string, error) {
 	r, err := a.read(req.ID)
 	if err != nil {
 		return "", err
