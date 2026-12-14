@@ -4,18 +4,17 @@ deserves a look at the big picture before it is built. Two steps run before the
 build, each in one session that ends with it. research answers five questions
 about the work from sources and chooses nothing. decide writes the approach on
 one screen in the work bead's notes, then slings the bead to the pool this run
-executes on with no formula named, so the pool's default formula,
-mol-polecat-work, builds it, self-reviews it and hands it to the refinery. That
-build's PR summary opens with the approach. No step waits for a person.
+executes on with no formula named. The pool's default formula, mol-polecat-work,
+then builds it, self-reviews it and hands it to the refinery. That build's PR
+summary opens with the approach. No step waits for a person.
 
 Which work is sent on this formula, and which goes to the pool's default formula
 directly, is the work skill's "Choose the formula".
 
-load-context makes the check the build's own first step makes, so nothing is
-researched on a bead that still waits, is parked, is finished or is in another
-live run of this formula. A bead whose notes already carry a decided approach is
-not researched again: research closes at once, and decide only sends it to its
-build.
+load-context refuses a bead that still waits, is parked, is finished or is in
+another live run of this formula. A bead whose notes already carry a decided
+approach is not researched again: research closes at once, and decide only
+sends it to its build.
 
 The build is a run of mol-polecat-work rather than steps this formula inherits,
 because Gas City names each step after the formula that composes it, and

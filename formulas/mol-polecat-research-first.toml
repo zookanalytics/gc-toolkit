@@ -4,18 +4,17 @@ deserves a look at the big picture before it is built. Two steps run before the
 build, each in one session that ends with it. research answers five questions
 about the work from sources and chooses nothing. decide writes the approach on
 one screen in the work bead's notes, then slings the bead to the pool this run
-executes on with no formula named, so the pool's default formula,
-mol-polecat-work, builds it, self-reviews it and hands it to the refinery. That
-build's PR summary opens with the approach. No step waits for a person.
+executes on with no formula named. The pool's default formula, mol-polecat-work,
+then builds it, self-reviews it and hands it to the refinery. That build's PR
+summary opens with the approach. No step waits for a person.
 
 Which work is sent on this formula, and which goes to the pool's default formula
 directly, is the work skill's "Choose the formula".
 
-load-context makes the check the build's own first step makes, so nothing is
-researched on a bead that still waits, is parked, is finished or is in another
-live run of this formula. A bead whose notes already carry a decided approach is
-not researched again: research closes at once, and decide only sends it to its
-build.
+load-context refuses a bead that still waits, is parked, is finished or is in
+another live run of this formula. A bead whose notes already carry a decided
+approach is not researched again: research closes at once, and decide only
+sends it to its build.
 
 The build is a run of mol-polecat-work rather than steps this formula inherits,
 because Gas City names each step after the formula that composes it, and
@@ -65,17 +64,17 @@ title = "Research the work before its approach is chosen"
 needs = ["load-context"]
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
 description = """
-Answer five questions about the work from sources, and choose nothing. The
-decide step chooses the approach from what you write, in a session of its own,
-so the findings must stand without your context.
+Answer five questions about the work from sources, and choose nothing. Write
+the findings so that a session without your context can choose the approach
+from them.
 
 **1. A bead already decided.** When the work bead's notes carry a
 `## Decided approach` section, an earlier run researched and decided this work.
 Write nothing, and close this step (step 4).
 
-**2. Answer each question from sources.** Read the repository as the build will
-find it: fetch `origin/{{base_branch}}`, read it with `git grep` and `git show`,
-and change nothing. An approach the order names is one of the things the answers
+**2. Answer each question from sources.** Read the repository at
+`origin/{{base_branch}}`: fetch it, read it with `git grep` and `git show`, and
+change nothing. An approach the order names is one of the things the answers
 test, not their premise.
 
 1. How does the existing architecture support this being done?
@@ -91,8 +90,7 @@ the repository builds on, an established library, or published practice, by
 file and symbol, page or link. "Nothing found" is an answer when it says what
 was searched.
 
-**3. Write the findings on the work bead**, in one note, where the decide step
-and a reviewer read them:
+**3. Write the findings on the work bead**, in one note:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note <the work bead> "## Research ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 $(cat <<'FINDINGS'
@@ -130,12 +128,12 @@ findings.
 `## Decided approach` section, write nothing, and send the work (step 3).
 
 **2. Decide, and write the decision on the work bead.** Keep the order's
-approach unless the research found something specific against it: a part that
-already does the job, a platform primitive, a conflict with the architecture, or
-a lighter way that meets the same need. When you replace the order's approach,
-name that finding. A requirement the order gives as the operator's own, with
-their words or the place they said them, stays: the screen may say what the
-research found against it, and the build still meets it. Keep the note to one
+approach. Replace it only when the research found something specific against
+it: a part that already does the job, a platform primitive, a conflict with the
+architecture, or a lighter way that meets the same need. When you replace the
+order's approach, name that finding. Keep every requirement the order gives as
+the operator's own, with their words or the place they said them. The note may
+say what the research found against such a requirement. Keep the note to one
 screen:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note --notify <the work bead> "## Decided approach ($(date -u +%Y-%m-%dT%H:%M:%SZ))

@@ -370,8 +370,7 @@ Choose by what done looks like for the work:
 1. **Nothing to build.** A judgment or a decision the operator owns has nothing
    to send. Ask the operator (the waits skill).
 2. **A change to a repository that lands as one pull request.** Send it to a
-   polecat pool on one of two formulas. Each ends in the same build, which
-   self-reviews the change and hands it to the refinery:
+   polecat pool on one of two formulas:
    - `mol-polecat-research-first` researches the work and decides its approach
      before the build, and the PR's summary opens with that approach. Send work
      on it that adds or changes something people use, or something that must

@@ -73,12 +73,11 @@ option the branch takes, and what happens if they do not decide. Leave out what
 does not apply, so a small change's brief can be a sentence or two.
 
 **A decided approach comes before the brief.** When the work bead's notes carry
-a `## Decided approach` note, which `mol-polecat-research-first` writes before
-the build, the summary opens with it under the heading `### Decided approach`,
-and the brief follows. Under that heading, say first what the build changed from
-the approach and why, or that the branch builds it as decided, then give the
-approach as the note states it. The heading's words are the same on every such
-summary, so a search for them finds each PR built this way.
+a `## Decided approach` note, the summary opens with it under the heading
+`### Decided approach`, and the brief follows. Under that heading, say first
+what the build changed from the approach and why. When the build changed
+nothing, say that the branch builds the approach as decided. Then give the
+approach as the note states it.
 
 **The account of the diff follows the brief**: the behavior before, the behavior
 now, and the shape of the change, in a short paragraph or a few bullets of
