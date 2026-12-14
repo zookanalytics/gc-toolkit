@@ -850,15 +850,15 @@ keys = [
 # (mol-refinery-patrol.toml, handle-failures) and by a polecat's pre-flight
 # (mol-polecat-work.toml, preflight-tests).
 keys = ["failure_key"]
-# failure_key — the failure's dedup identity, as the script's `key` derives it:
-#   a test function, a repo-relative path, or a linter and a path. `file` writes
-#   it in the create and reads it back; `find` matches it exactly, over the live
-#   statuses for both gates' lookup, then over closed beads when no live tracker
-#   holds it, to follow the most recently closed tracker's chain of
-#   disposition edges to a live bead, and over closed beads for the pre-flight's landed-fix
-#   check. `find` reads no title, so a bug without it is no tracker. A first
-#   reaction's intake reads it to admit the tracker to a pool. Never cleared,
-#   so a retitle or a fold leaves it in place. A string.
+# failure_key — the failure's dedup identity, as the script's `key` derives it.
+#   `file` writes it in the create and reads it back; `find` matches it
+#   exactly, over the live statuses for both gates' lookup, then over closed
+#   beads when no live tracker holds it, to follow the most recently closed
+#   tracker's chain of disposition edges to a live bead, and over closed beads
+#   for the pre-flight's landed-fix check. `find` reads no title, so a bug
+#   without it is no tracker. A first reaction's intake reads it to admit the
+#   tracker to a pool. Never cleared, so a retitle or a fold leaves it in
+#   place. A string.
 
 [metadata.seed_audit_reaudit]
 # The seed audit's re-audit: the one bead that re-renders generated/seed-audit on

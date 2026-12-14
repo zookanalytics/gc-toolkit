@@ -215,7 +215,7 @@ The first call prints the failure's key. Name the failure with one of these:
 - `--test <the test function>` for a failing test;
 - `--target <the repo-relative path>` for a failing suite file, package or
   build target;
-- `--lint <the linter> <the repo-relative path>` for a lint finding.
+- `--lint <the linter>` for a lint finding.
 
 ```bash
 "$(gc <binding> scripts-dir)/preexisting-failure.sh" key --test "<the failing test function>"
