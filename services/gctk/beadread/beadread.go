@@ -32,8 +32,9 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
-// The keys the core reads that no domain owns, each declared read-only, its
-// definition in lifecycle/lifecycle.toml.
+// The keys the core reads that no domain owns, each declared read-only. A key
+// the pack still writes is defined in lifecycle/lifecycle.toml, and a retired
+// key's declaration is its definition.
 var (
 	taskKindKey = ledger.ReadOnly("task_kind", ledger.String,
 		"A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core.")

@@ -4,6 +4,3 @@
 # test. tools/measure.sh reads them at a PR's merge base, so the PR's size
 # section names the lines a change adds to each. A change that retires a file
 # removes its row.
-tools/lint-learned.d/bd-helper-in-scope.sh	tk-1tfzr71.25
-tools/lint-learned.d/inline-ctrl-scrub.sh	tk-1tfzr71.25
-tools/lint-learned.d/pr-post-bypass.sh	tk-1tfzr71.25

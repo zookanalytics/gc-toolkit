@@ -82,7 +82,9 @@ no warrant.
   - `workspace-setup` cuts the tree at `.gc/worktrees/<rig>/<bead>`, beside the
     agents' homes, where Gas City's claim cuts a bead's tree. Core's variants cut
     it in the agent's home, and Gas Town's under
-    `.gc/worktrees/<rig>/artifacts/worktrees/`. A run's steps are claimed by
+    `.gc/worktrees/<rig>/artifacts/worktrees/`. The claim's own tree is the
+    claimed bead's, and this formula's claims take its steps, which share one
+    tree. A run's steps are claimed by
     different sessions, so the tree outlives the session that cuts it, and Gas
     City can remove a closed pool session's home with everything under it. The tree
     is recorded as `work_dir`, which Gas City's closed-bead reaper reads, where
@@ -111,7 +113,10 @@ no warrant.
     variant overrides with a tree of its own. `mol-polecat-commit.toml` and
     `mol-scoped-work.toml` cut theirs with `git worktree add` at
     `$GC_DIR/worktrees/<bead>`, in the agent's home, and remove them with
-    `git worktree remove` once the work is pushed.
+    `git worktree remove` once the work is pushed. #9483, a maintainer's open
+    pull request, extends the closed-bead reaper to trees under
+    `<rig>/worktrees/` and "ships with the companion formula migration to
+    `gc worktree ensure` / `gc worktree cleanup`".
   - `cmd/gc/session_worktree_prune.go`, `pruneAgentHomeWorktreeIfSafe`: once a
     pool session's bead closes, it removes the session's home with
     `WorktreeRemove(workerDir, true)`, a forced removal, after gates that read the
@@ -121,6 +126,8 @@ no warrant.
   - `cmd/gc/cmd_hook_worktree.go`: `gc hook --claim --worktree` cuts the claimed
     bead's tree at `<city>/.gc/worktrees/<rig>/<bead>` through
     `gc worktree ensure` ([gc hook](https://docs.gascity.com/reference/cli#gc-hook)).
+    The search is
+    [specs/tk-1nio71o/gas-city-search.md](../specs/tk-1nio71o/gas-city-search.md).
   - `cmd/gc/bead_worktree_reaper.go`, `scanBorrowVetoReferences`: the reaper keeps
     a tree that a bead outside the terminal states names in `gc.work_dir` or
     `work_dir`.
@@ -156,14 +163,15 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
-  #5188 and #6442 open, and `gastownhall/gascity-packs` main 003b0da0707a.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, with
+  #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
+  003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup` retires
   in two parts:
-  - Its cut of the tree retires once the build a city runs carries
-    `gc hook --claim --worktree`. The formula then moves onto the tree the claim
-    cuts.
+  - Its cut of the tree retires once the work formulas Gas City ships, core's
+    `mol-polecat-commit` and `mol-scoped-work`, make and remove their trees
+    through `gc worktree`. The formula then does the same.
   - Its sibling wait retires once both of these hold:
     - Gas City binds a piece of work to one worktree (gastownhall/gascity#5188,
       and the per-bead worktrees #6442 proposes).
@@ -504,7 +512,7 @@ no warrant.
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
 - **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e,
   `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
-  fc380a5e35b4.
+  864ab625312b.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -738,7 +746,7 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
   `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
@@ -809,7 +817,7 @@ no warrant.
     each run as one event, whose newest is what doctor found last
     ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)).
     So this entry covers the patrol finding alone.
-- **Verified.** 2026-11-28, at `gastownhall/gascity` main 6dce31bbb68e.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e.
 - **Retires when.** Gas City ships a keyed problem record: one record per key,
   which a recurrence finds and updates and which stays until it is resolved.
 

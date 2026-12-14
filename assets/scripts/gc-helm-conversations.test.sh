@@ -550,7 +550,6 @@ eq "$RC" 0 "(NEWSUBJ) a new subject files, exit 0"
 eq "$(printf '%s\n' "$OUT" | tail -n 1)" '{"subject":"tk-newsubj","conversation":"tk-newconv","filed":true}' "(NEWSUBJ) --json's last answer names the subject and its conversation"
 eq "$(printf '%s\n' "$OUT" | head -n 1)" '{"subject":"tk-newsubj","conversation":"","filed":false}' "(NEWSUBJ) …after the subject's own answer"
 eq "$(cat "$STATE/subj.db")" "$TMP/rig/.beads" "(NEWSUBJ) the subject is filed in the --rig rig's store"
-hasnt "$(cat "$STATE/subj.metadata")" 'reaction_owned' "(NEWSUBJ) …with no reaction marker"
 has "$(cat "$STATE/subj.metadata")" '"gc.origin":"operator"' "(NEWSUBJ) …with the operator as its origin"
 eq "$(cat "$STATE/subj.assignee")" "human" "(NEWSUBJ-OWNED) …assigned to human in its create, so no first reaction starts on it before its conversation exists"
 subj_assignee() { jq -r 'first(.[] | select(.id == "tk-newsubj") | .assignee // "") // "absent"' "$STATE/tk.json"; }

@@ -930,6 +930,18 @@ func (c *Client) Update(id string, args ...string) (string, error) {
 	return strings.TrimRight(string(out), "\n"), err
 }
 
+// Comment runs one `gc bd comment <id> --stdin` with text as its input,
+// returning its combined output. gc bd hands bd its input and bd reads the
+// comment's text from it (cmd/gc/cmd_bd.go; cmd/bd/comment.go), so a text that
+// opens with a dash reaches bd as the comment, where bd would read an argument
+// that opens with one as a flag.
+func (c *Client) Comment(id, text string) (string, error) {
+	cmd := c.command("bd", "comment", id, "--stdin")
+	cmd.Stdin = strings.NewReader(text)
+	out, err := cmd.CombinedOutput()
+	return strings.TrimRight(string(out), "\n"), err
+}
+
 // AddEdge runs one `gc bd dep add <id> <target> --type=<typ>`, returning its
 // combined output. bd keeps one edge type per pair of beads, so it refuses an
 // edge onto a bead id already has an edge of another type onto.
