@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/gate"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
@@ -702,11 +703,12 @@ func holdingAnswer(h waits.Holds, hold prstatus.Holds) Answer {
 // type. A gate of a type bd closes by itself, such as a timer, reads as one
 // too. A gate asks a person when it is a human gate or carries bd's human
 // label, which the read takes from the gate's own bead, since a wait carries
-// no labels.
+// no labels. A gate the city closes ([gate.CityCloses]), a stay's, is none: a
+// conversation that waits on it stays.
 func (r *Reading) gateHold(h waits.Holds) *waits.Wait {
 	for i, w := range h.Waits {
 		if strings.EqualFold(w.IssueType, "gate") && !person.IsHumanGate(w.IssueType, w.AwaitType) &&
-			!gascity.HasHumanLabel(r.beads[w.ID].Labels) {
+			!gascity.HasHumanLabel(r.beads[w.ID].Labels) && !gate.CityCloses(w.IssueType, w.AwaitType) {
 			return &h.Waits[i]
 		}
 	}
