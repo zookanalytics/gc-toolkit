@@ -182,6 +182,7 @@ func (u *run) takeLocked(ctx context.Context, t takeOf) (RunOutcome, int) {
 	noChecks := func(string) (review.Index, error) {
 		return review.Index{}, errors.New("a post's ask sends back no check")
 	}
+	approvals := countedApprovals(o.saved.Conversation.Approvals, o.saved.Conversation.Approvers)
 	var took, failed, left []string
 	marked := 0
 	for _, p := range posts {
@@ -193,7 +194,8 @@ func (u *run) takeLocked(ctx context.Context, t takeOf) (RunOutcome, int) {
 			left = append(left, p.name())
 			continue
 		}
-		ask, filed, err := review.FileAsk(u.Ledger, review.AskRequest{Bead: o.id, Reason: p.reason(o.number)}, noChecks)
+		ask, filed, err := review.FileAsk(u.Ledger, review.AskRequest{Bead: o.id,
+			Reason: p.reason(o.number, approvals)}, noChecks)
 		if err != nil {
 			failed = append(failed, fmt.Sprintf("%s: its ask did not file: %v", p.name(), err))
 			continue
