@@ -26,16 +26,6 @@ releases, and settle the subject's dispatch path. Then run the sign-off with
 `--stay`, giving in one line what the operator agreed. The return compares the
 work with that line.
 
-The sign-off with `--stay` writes in this order:
-
-1. It appends `staying: <what was agreed>` to the conversation's notes, so a
-   restart anywhere in the call finds the stay.
-2. It writes everything an ending sign-off writes, so the subject's record
-   stands even if this sitting never comes back.
-3. In place of the close, it appends
-   `staying: <what was agreed> (waits on <the work>)`, makes the conversation
-   wait on that work, and leaves the conversation open under this sitting.
-
 Write the headline as what the conversation waits for. Give `--close-brief`
 only when the sign-off arms the subject's validating closer, as
 `converse-settle` says: leave it out for a subject it arms no closer for, such
