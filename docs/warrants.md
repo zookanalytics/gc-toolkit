@@ -83,9 +83,8 @@ no warrant.
     agents' homes, where Gas City's claim cuts a bead's tree. Core's variants cut
     it in the agent's home, and Gas Town's under
     `.gc/worktrees/<rig>/artifacts/worktrees/`. The claim's own tree is the
-    claimed bead's, on a branch Gas City names, made from the rig's
-    `default_branch`, but this formula's claims take its steps, and one tree on
-    the work bead's branch and base serves five of them. A run's steps are claimed by
+    claimed bead's, and this formula's claims take its steps, which share one
+    tree. A run's steps are claimed by
     different sessions, so the tree outlives the session that cuts it, and Gas
     City can remove a closed pool session's home with everything under it. The tree
     is recorded as `work_dir`, which Gas City's closed-bead reaper reads, where
@@ -127,11 +126,7 @@ no warrant.
   - `cmd/gc/cmd_hook_worktree.go`: `gc hook --claim --worktree` cuts the claimed
     bead's tree at `<city>/.gc/worktrees/<rig>/<bead>` through
     `gc worktree ensure` ([gc hook](https://docs.gascity.com/reference/cli#gc-hook)).
-    `newHookClaimWorktreeProvisioner` refuses a rig that sets no
-    `default_branch`. `hookClaimWorktreeProvisioner.provision` keys the tree, its
-    branch `gc/<rig>/<bead>` and its receipt on the claimed bead and makes the
-    branch from that `default_branch`, and `verifyGitState` in
-    `internal/worktree/worktree.go` wants HEAD on exactly that branch. The search is
+    The search is
     [specs/tk-1nio71o/gas-city-search.md](../specs/tk-1nio71o/gas-city-search.md).
   - `cmd/gc/bead_worktree_reaper.go`, `scanBorrowVetoReferences`: the reaper keeps
     a tree that a bead outside the terminal states names in `gc.work_dir` or
@@ -168,8 +163,8 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
-  #5188, #6442 and #8963 open, and `gastownhall/gascity-packs` main
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, with
+  #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
   003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup` retires
