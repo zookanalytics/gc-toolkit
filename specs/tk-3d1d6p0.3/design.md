@@ -304,81 +304,52 @@ PR #1699 and unit 1 lands second takes the lock from where the other left it.
 
 ## 7. What becomes of today's Accept
 
-It grows into the general one. `gctk reaction accept <bead>` becomes
-`gctk gate accept <gate>`, moving from the reaction domain to a gate domain by
-the rules a domain move follows (docs/gctk-architecture.md). It keeps what
-makes it safe:
+It grows into this one. A recommendation is any agent's and outlives the first
+reaction that may have recorded it, so its key, its write and Accept leave the
+reaction domain, which keeps the first reaction's own work. A recommendation
+domain in gctk declares `gc.recommendation` and takes over `gc.acceptance`
+from the reaction domain. It holds `gctk bead recommend`, the rule section 5
+shares, and Accept, which moves from the reaction domain with its acceptance
+lock by the rules a domain move follows (docs/gctk-architecture.md). The
+reaction domain's recommend exit calls the recommendation domain's write.
 
-- its lock, held from the live read to the last write (docs/warrants.md,
-  Accept's lock);
-- its token, which titles the pour and names the answer;
-- its record of what was accepted, `gc.acceptance` on the gate, which now holds
-  the accepted record's `rev` and its act, with any var a sitting's ruling
-  settled, and whether Accept put the dispatch hold on the bead;
-- the read that lets the first answer stand;
-- its refusal while another human gate blocks the bead, which it makes before
-  its answer and again before it runs the act, a run that finishes an earlier
-  acceptance included, and the reopen of its own gate when the second read
-  finds a gate filed since;
-- the reopen when a sling pours nothing, and the finishing of an acceptance an
-  earlier run left.
+The bead keys `gc.recommended_formula` and `gc.recommended_formula_dispatched`
+retire, with their lifecycle entries and their readers:
 
-It changes in these ways. It reads the recommendation from the question, not
-from the bead. It takes any question whose asker recorded one, and only the
-version of its record that the caller read. It carries out four acts where it
-carried out one. For every act but `proceed`, it puts Gas City's dispatch hold
-on the bead before it answers, where today it only lifts one after its sling,
-and it removes the bead's arm only once the gate took its own answer, holding
-the dispatch lock across the answer, where today its first write removes the
-arm. For `proceed` it takes no hold and no lock, and leaves the arm. It
-refuses while a conversation other than the caller's is open on the question,
-where today it only warns.
-
-So the first reaction's recommendation moves from `gc.recommended_formula` on
-the bead to its gate's record. The bead keys `gc.recommended_formula` and
-`gc.recommended_formula_dispatched` retire, with their lifecycle entries and
-their readers:
-
-- The sign-off's `--accept` names the gate its ruling answers and the `rev` its
-  sitting put to you, and leaves the refusals to Accept.
+- The sign-off's `--accept` takes the recommendation through the question the
+  subject's recommendation names, which its ruling must answer, under any
+  situation key. It runs `gctk bead accept`, and `take_recommendation` reads
+  Accept's new answer when Accept exits non-zero, to tell Accept's answer from
+  one that reached the question first.
 - `converse-invalidate-recommendation.sh` retires. It strips a recommendation
-  so that no Accept runs during the sitting, and under this design no Accept
-  runs while the sitting's conversation is open. The sitting answers the gate
-  when it rules, and a sitting that ends with no ruling leaves the
-  recommendation standing, which is right, since nothing was decided.
+  a sitting rejected, and under this design the sitting's ruling closes the
+  question, which ends the recommendation.
 
-The gate domain declares `gc.recommendation` and takes over `gc.acceptance`
-from the reaction domain, so each key's name appears once in gctk. Unit 1
-changes every other place that spells the two retiring keys or the old verb.
-A grep of their spellings outside `specs/` at e1b19db4f3 finds these:
+Unit 1 changes every other place that spells the two retiring keys or the old
+verb. A grep of their spellings outside `specs/` at c1dcffeefe finds these:
 
-- the scripts `converse-signoff.sh`, and `dispatch-path.sh` in a comment;
+- the scripts `converse-signoff.sh` and its test,
+  `converse-invalidate-recommendation.sh` and its test, and `dispatch-path.sh`
+  in a comment;
 - the skills `converse-settle` and `work`, and `skill-needs.test.sh`, which
   pins the work skill's calls;
-- gctk's `key-registry.json`, its README and its CLI wiring;
+- gctk's reaction domain and its tests, `key-registry.json`, its README, its
+  CLI wiring, and `lifecycle/lifecycle.toml`;
 - the rig board's test data;
 - the docs authority-map, component-model, deferred-dispatch, design-convoy,
   gctk-architecture, human-engagement, install, steering and warrants.
 
-Unit 1 also changes every reader of Accept's answer, whose form moves from
-`ruled: accepted <formula> accept:<token>` to section 2's. Accept's own check
-of the answer moves with the verb. When Accept exits non-zero, the sign-off's
-`take_recommendation` greps the gate's answer for the old form to tell
-Accept's answer from one that reached the gate first. Left as it is, it would
-read an acceptance Accept left unfinished as another answer, and close the
-conversation where it now stops for the run that finishes the acceptance.
-docs/human-engagement.md states the old form, and the sign-off's tests pin it.
+The data moves once, in unit 1. 36 beads carry `gc.recommended_formula`, 3 of
+them open, and 3 carry `gc.recommended_formula_dispatched` (read
+2026-12-14). tk-azudp1e's recommendation has an open `first-reaction` question
+(tk-lmd7cwy), so it moves onto `gc.recommendation` naming that question, with
+the question's title as its sentence. The other two open beads, tk-20rfkt and
+one in another rig's store, have no question asking theirs, and unit 1 clears
+both keys from every bead that carries them.
 
-Three open beads still carry `gc.recommended_formula`, two in gc-toolkit's
-store and one in gascity's (read on 2026-12-13). Two of them wait on no gate,
-so nothing reads them and nothing moves for them. The third, tk-azudp1e, waits
-on its open first-reaction gate. So unit 1, when it lands, moves each such
-recommendation whose gate is still open onto that gate, through
-`gctk gate recommend` with `sling` and the bead's formula, before the bead
-keys retire. The move takes
-over tk-ssm8qns.23, which would have moved the key's shell reads into the
-reaction domain. The implementation child has it wait on unit 1, armed to the
-validating closer, which closes it once unit 1 lands.
+tk-ssm8qns.23 would move the old key's shell reads into the reaction domain,
+and unit 1 retires those reads. The implementation child has it wait on unit
+1, armed to the validating closer, which closes it once unit 1 lands.
 
 ## 8. The epic's open questions
 

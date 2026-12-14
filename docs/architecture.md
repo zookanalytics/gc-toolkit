@@ -385,9 +385,9 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   `blocks` edges (`bd_human_gates` in `assets/scripts/bd-lib.sh`), and takes a
   cleared gate's answer from its resolve reason, so a gate holds what it blocks
   whoever filed it. The board folds each open gate onto the row of every bead
-  it blocks. An asker that recommends one course records it on its gate, with
-  what a yes to it does, and the board offers Accept from that record alone,
-  never from the question's words.
+  it blocks. An agent that recommends one course on a question records it on
+  the bead the question holds, with the formula a yes starts, and the board
+  offers Accept from that record alone, never from the question's words.
 - **A conversation is a task about one subject.** It tracks its subject,
   replies to each human gate it answers through bd's `replies-to` edge, and
   blocks nothing but an open PR's anchor, whose merge it holds until it closes,
@@ -439,7 +439,7 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   with the operator. The write verbs are gctk commands, which skills,
   prompts and the board's write routes call. Accept, which the board and a
   sitting's sign-off both call, answers a question with the operator's yes to
-  its recorded recommendation and carries that recommendation out. The po's
+  the recommendation its bead records and starts its formula. The po's
   backlog refinement works the queue, every bead `hold:mayor` holds in any
   spelling ([steering.md](steering.md#the-queue-the-po-works)). Everything
   works without the board: it spends no state, so it can never be wrong for
@@ -553,9 +553,9 @@ first. Either way the change is a decision on the record, not a drift.
   such as an iOS app, so the command keeps that app on fixture data. Any other
   rig's start command reaches what the rig's tests reach, the live city
   included.
-- **An act only a yes may start runs from Accept, never from the gate's
-  close.** Any answer closes a gate, so only a recommendation that the waiting
-  work go on is left to the wait that work already has.
+- **A formula only a yes may start runs from Accept, never from the gate's
+  close.** Any answer closes a gate, so a recommendation whose yes lets the
+  waiting work go on names no formula, and that work's own wait carries it on.
 
 ## Debt
 
@@ -573,5 +573,5 @@ why a reader must know it, and the work that retires it.
   The second landing of tk-1tfzr71.19 retires both.
 - **No question offers Accept on the board yet.** Accept takes only a first
   reaction's recommendation, through a sitting's sign-off, so every other
-  question with one recommendation costs a conversation. The units of
-  tk-3d1d6p0.4 retire it, and the last of them to land removes this entry.
+  question with one recommendation costs a conversation. The board's Accept,
+  a unit of tk-3d1d6p0.4, retires it and removes this entry.
