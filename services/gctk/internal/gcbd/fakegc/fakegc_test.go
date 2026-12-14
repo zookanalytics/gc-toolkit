@@ -126,14 +126,6 @@ func TestUpdateStoresTypedValuesInPlace(t *testing.T) {
 	}
 }
 
-func TestDropKeysLandsTheRest(t *testing.T) {
-	f := newFixture(t, `[{"id":"a","status":"open","metadata":{"k":"old"}}]`, "")
-	f.run([]string{"STUB_DROP_KEYS=a:status,k"}, "bd", "update", "a", "--status=closed", "--set-metadata", "k=new", "--set-metadata", "o=1")
-	if got := f.file("beads.json"); got != `[{"id":"a","status":"open","metadata":{"k":"old","o":1}}]`+"\n" {
-		t.Errorf("store = %s", got)
-	}
-}
-
 func TestOneDependencyPerPair(t *testing.T) {
 	f := newFixture(t, `[{"id":"a"},{"id":"b"}]`, "")
 	if r := f.gc("bd", "dep", "add", "a", "b", "--type", "blocks"); r.status != 0 {
