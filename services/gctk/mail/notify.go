@@ -5,7 +5,9 @@
 // its passes share, both in the city's .gc/runtime/packs/gc-toolkit. Its pass,
 // `gctk mail notify`, which the mail-notify orders run when mail is sent or
 // replied to and on a cadence, requests a turn for each listed agent's session
-// that holds unread mail no notice has told it of.
+// that holds unread mail no notice has told it of. A listed agent's configured
+// named session that has no session gets the same turn at its address, and the
+// nudge to that address opens its session.
 package mail
 
 import (
@@ -39,10 +41,13 @@ const (
 // is not woken until it is named here.
 var Wakeable = []string{"active", "awake", "asleep", "creating", "start-pending"}
 
-// City is Gas City as the pass reaches it: the session list, a session's
-// mail, the nudges still to be delivered to it, and the nudge.
+// City is Gas City as the pass reaches it: the session list, the named
+// sessions the city's config lists and the roster of agents they run, a
+// session's mail, the nudges still to be delivered to it, and the nudge.
 type City interface {
 	Sessions(ctx context.Context) ([]gascity.Session, error)
+	NamedSessions() ([]gascity.NamedSession, error)
+	Agents() ([]gascity.Agent, error)
 	MailInbox(ctx context.Context, session string) (gascity.Inbox, error)
 	NudgeQueue(ctx context.Context, session string) (gascity.NudgeQueue, error)
 	NudgeWaitIdle(ctx context.Context, session, message string) gascity.Bounded
@@ -52,8 +57,14 @@ type City interface {
 // it reads the session's unread mail, and when a message from another sender
 // is not in the ledger and no mail notice is still to be delivered to the
 // session, it requests the session's turn with one nudge naming each new
-// message's sender. It records each message it nudged for in the ledger,
-// which keeps a message only while it stays unread.
+// message's sender. It does the same for each configured named session of a
+// listed agent that has no row in the session list and whose agent is not
+// suspended, at the address its mailbox answers to before it has a session
+// (gascity.NamedSession.Address). Gas City opens a named session for a nudge to
+// its address, reopening its closed session or creating one
+// (resolveSessionIDMaterializingNamed in cmd/gc/session_resolve.go at
+// gastownhall/gascity 5568fd28150e). It records each message it nudged for in
+// the ledger, which keeps a message only while it stays unread.
 type Notify struct {
 	City City
 	// Agents names each agent whose sessions the pass reads, by the name its
@@ -65,8 +76,9 @@ type Notify struct {
 	Now   func() time.Time
 }
 
-// Woken is a session the pass requested a turn for: the messages it named and
-// their senders.
+// Woken is a session the pass requested a turn for: the name the nudge
+// addressed, the session's id or, for a named session the nudge opens, its
+// address, the messages it named and their senders.
 type Woken struct {
 	Session  string   `json:"session"`
 	Agent    string   `json:"agent,omitempty"`
@@ -81,8 +93,9 @@ type Told struct {
 	Messages []string `json:"messages"`
 }
 
-// Failed is a session the pass could not finish, and why. Its messages stay
-// out of the ledger, so the next pass tries them again.
+// Failed is a session the pass could not finish, by its id or a named
+// session's address, and why. Its messages stay out of the ledger, so the next
+// pass tries them again.
 type Failed struct {
 	Session string `json:"session"`
 	Why     string `json:"why"`
@@ -116,15 +129,36 @@ type Outcome struct {
 	Failures []string
 }
 
-// visit is what the pass found and did for one session: whether its inbox
+// target is what a pass visits: a listed agent's session in a wakeable state,
+// or a listed agent's configured named session that has no session. handle is
+// the name each gc command addresses it by, the session's id or the named
+// session's address, and own is every address its own mail comes from.
+type target struct {
+	handle string
+	agent  string
+	own    []string
+}
+
+// sessionTarget is the target a listed session is.
+func sessionTarget(s gascity.Session) target {
+	t := target{handle: s.ID, agent: s.AgentName}
+	for _, a := range []string{s.ID, s.Name, s.Alias, s.AgentName, s.SessionName} {
+		if a != "" {
+			t.own = append(t.own, a)
+		}
+	}
+	return t
+}
+
+// visit is what the pass found and did for one target: whether its inbox
 // read, every unread message it holds, and what became of its new mail.
 type visit struct {
-	session gascity.Session
-	read    bool
-	unread  []string
-	woken   *Woken
-	told    *Told
-	failed  string
+	target target
+	read   bool
+	unread []string
+	woken  *Woken
+	told   *Told
+	failed string
 }
 
 // Run makes one pass. Each session's reads and its nudge end when ctx does,
@@ -149,30 +183,40 @@ func (n *Notify) Run(ctx context.Context) Outcome {
 	if err != nil {
 		return Outcome{Failures: []string{"the session list did not read, so no session's mail was read: " + err.Error()}}
 	}
-	var sessions []gascity.Session
+	var targets []target
 	for _, s := range list {
 		if n.listed(s.Template) && slices.Contains(Wakeable, s.State) {
-			sessions = append(sessions, s)
+			targets = append(targets, sessionTarget(s))
 		}
 	}
-	visits := make([]visit, len(sessions))
+	named, unknown, namedErr := n.unopened(list)
+	targets = append(targets, named...)
+	visits := make([]visit, len(targets))
 	sem := make(chan struct{}, Parallel)
 	var wg sync.WaitGroup
-	for i, s := range sessions {
+	for i, t := range targets {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			visits[i] = n.visit(ctx, s, led)
+			visits[i] = n.visit(ctx, t, led)
 		}()
 	}
 	wg.Wait()
 
 	rec := &Record{Read: now, Woken: []Woken{}}
 	var failures []string
+	if namedErr != nil {
+		failures = append(failures, "no named session that has no session was visited: "+namedErr.Error())
+	}
+	failures = append(failures, unknown...)
 	next := ledger{}
+	visited := map[string]bool{}
 	for _, v := range visits {
+		for _, a := range v.target.own {
+			visited[a] = true
+		}
 		if v.read {
 			for _, id := range v.unread {
 				if e, ok := led[id]; ok {
@@ -181,7 +225,7 @@ func (n *Notify) Run(ctx context.Context) Outcome {
 			}
 		} else {
 			for id, e := range led {
-				if e.Session == v.session.ID {
+				if slices.Contains(v.target.own, e.Session) {
 					next[id] = e
 				}
 			}
@@ -190,13 +234,22 @@ func (n *Notify) Run(ctx context.Context) Outcome {
 		case v.woken != nil:
 			rec.Woken = append(rec.Woken, *v.woken)
 			for _, id := range v.woken.Messages {
-				next[id] = entry{Session: v.session.ID, At: now}
+				next[id] = entry{Session: v.target.handle, At: now}
 			}
 		case v.told != nil:
 			rec.Told = append(rec.Told, *v.told)
 		case v.failed != "":
-			rec.Failed = append(rec.Failed, Failed{Session: v.session.ID, Why: v.failed})
-			failures = append(failures, v.session.ID+": "+v.failed)
+			rec.Failed = append(rec.Failed, Failed{Session: v.target.handle, Why: v.failed})
+			failures = append(failures, v.target.handle+": "+v.failed)
+		}
+	}
+	if namedErr != nil {
+		// A named session this pass could not look for may hold a message the
+		// ledger holds, so the ledger keeps it until a pass reads that mail.
+		for id, e := range led {
+			if _, kept := next[id]; !kept && !visited[e.Session] {
+				next[id] = e
+			}
 		}
 	}
 	if err := writeLedger(n.State, next); err != nil {
@@ -205,18 +258,18 @@ func (n *Notify) Run(ctx context.Context) Outcome {
 	return Outcome{Record: rec, Failures: failures}
 }
 
-// visit reads one session's mail and nudges it when it holds new mail that no
+// visit reads one target's mail and nudges it when it holds new mail that no
 // notice has told it of.
-func (n *Notify) visit(ctx context.Context, s gascity.Session, led ledger) visit {
-	v := visit{session: s}
-	in, err := n.City.MailInbox(ctx, s.ID)
+func (n *Notify) visit(ctx context.Context, t target, led ledger) visit {
+	v := visit{target: t}
+	in, err := n.City.MailInbox(ctx, t.handle)
 	if err != nil {
 		v.failed = "its mail did not read: " + err.Error()
 		return v
 	}
 	v.read = true
 	own := map[string]bool{}
-	for _, a := range append([]string{s.ID, s.Name, s.Alias, s.AgentName, s.SessionName}, in.Addresses...) {
+	for _, a := range append(slices.Clone(t.own), in.Addresses...) {
 		if a != "" {
 			own[a] = true
 		}
@@ -240,25 +293,64 @@ func (n *Notify) visit(ctx context.Context, s gascity.Session, led ledger) visit
 			from = append(from, m.From)
 		}
 	}
-	q, err := n.City.NudgeQueue(ctx, s.ID)
+	q, err := n.City.NudgeQueue(ctx, t.handle)
 	if err != nil {
 		v.failed = "its nudges did not read, so whether a notice is still to tell it of its mail is unknown: " + err.Error()
 		return v
 	}
 	if mailNotice(q) {
-		v.told = &Told{Session: s.ID, Messages: ids}
+		v.told = &Told{Session: t.handle, Messages: ids}
 		return v
 	}
-	if b := n.City.NudgeWaitIdle(ctx, s.ID, "You have mail from "+strings.Join(from, ", ")); b.Failure() != "" {
+	if b := n.City.NudgeWaitIdle(ctx, t.handle, "You have mail from "+strings.Join(from, ", ")); b.Failure() != "" {
 		v.failed = "the nudge did not land: " + b.Failure()
 		return v
 	}
-	v.woken = &Woken{Session: s.ID, Agent: s.AgentName, Messages: ids, From: from}
+	v.woken = &Woken{Session: t.handle, Agent: t.agent, Messages: ids, From: from}
 	return v
 }
 
+// unopened is each listed agent's configured named session that has no row in
+// list and whose agent the roster does not mark suspended, by the address Gas
+// City gives it before it has a session, and why each named session of a
+// listed agent whose address is not known was left out. A named session with a
+// row in any state is the session list's to answer for. err is a read of the
+// named sessions or of the roster that failed.
+func (n *Notify) unopened(list []gascity.Session) (targets []target, unknown []string, err error) {
+	named, err := n.City.NamedSessions()
+	if err != nil {
+		return nil, nil, err
+	}
+	roster, err := n.City.Agents()
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, ns := range named {
+		agent, address, err := ns.Address(roster)
+		switch {
+		case err != nil:
+			if n.listed(ns.Template) {
+				unknown = append(unknown, err.Error())
+			}
+		case n.listed(agent.QualifiedName) && !agent.Suspended && !hasRow(list, address):
+			targets = append(targets, target{handle: address, agent: address, own: []string{address}})
+		}
+	}
+	return targets, unknown, nil
+}
+
+// hasRow reports whether list holds the session of the named session at
+// address, whose row carries the address as its alias, its name and its agent
+// name.
+func hasRow(list []gascity.Session, address string) bool {
+	return slices.ContainsFunc(list, func(s gascity.Session) bool {
+		return s.Alias == address || s.Name == address || s.AgentName == address
+	})
+}
+
 // listed reports whether template, as gc session list prints it,
-// <rig>/<binding>.<name> or <binding>.<name>, is an agent the pass reads.
+// <rig>/<binding>.<name> or <binding>.<name>, which is the form of an agent's
+// qualified name too, is an agent the pass reads.
 func (n *Notify) listed(template string) bool {
 	qualified := template[strings.LastIndex(template, "/")+1:]
 	_, name, _ := strings.Cut(qualified, ".")

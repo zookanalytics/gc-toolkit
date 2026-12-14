@@ -1,0 +1,21 @@
+{
+  "messages": [
+    {
+      "id": "lx-wisp-etlkll",
+      "from": "gc-toolkit.mechanik",
+      "to": "gc-toolkit.mayor",
+      "subject": "Re: a question for the mayor",
+      "body": "The answer, for when the mayor next runs.",
+      "created_at": "2026-11-29T22:39:44Z",
+      "read": false,
+      "thread_id": "thread-1825f0a3000f"
+    }
+  ],
+  "ok": true,
+  "recipient": "gc-toolkit.mayor",
+  "recipients": [
+    "gc-toolkit.mayor",
+    "lx-wisp-k2m8vd"
+  ],
+  "schema_version": "1"
+}
