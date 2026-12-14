@@ -42,7 +42,10 @@ input convoy, and the work bead's status, assignee, metadata, notes and
 description. A `step_reminder` in the result is the step's instructions, and a
 `claimed` result carries none. When the result carries one, add `--no-step`,
 so the read does not print the instructions again. Run it after your first
-claim of a bead or a workflow. A later claim in the same workflow, one with the
+claim of a bead or a workflow. When that first claim is a step after the
+workflow's first, another session began the run, and its plan and its account
+are in the work bead's comment thread: read them with
+`gc bd comments <work-bead>`. A later claim in the same workflow, one with the
 same `root_bead_id`, needs no read when its result carries a `step_reminder`,
 and step 2 as written when it carries none. Do not read the claimed bead, its
 workflow root or its work bead again to learn what the work is. A step's own

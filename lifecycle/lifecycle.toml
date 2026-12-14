@@ -1,12 +1,7 @@
-# lifecycle.toml — the pack's declared state: the gates and holds an anchor
-# carries, and every metadata key the pack writes.
+# lifecycle.toml — the pack's declared state: the holds an anchor carries, and
+# every metadata key the pack writes.
 # Every metadata key the pack writes is enumerated in [metadata]; a key not
 # listed here is not pack state (docs/component-model.md §2-§3).
-
-[gates]
-# The approval rule every PR merges under. The landing order's evaluator
-# (services/gctk/pr) applies it, and nothing reads approval_rule.
-approval_rule = "universal-nonself-standing"
 
 # The hold markers: the metadata a live bead carries to say it is not moving.
 # I1 holds that a hold is a wait edge to a live bead in the same store, so
@@ -846,15 +841,15 @@ keys = [
 # (mol-refinery-patrol.toml, handle-failures) and by a polecat's pre-flight
 # (mol-polecat-work.toml, preflight-tests).
 keys = ["failure_key"]
-# failure_key — the failure's dedup identity, as the script's `key` derives it:
-#   a test function, a repo-relative path, or a linter and a path. `file` writes
-#   it in the create and reads it back; `find` matches it exactly, over the live
-#   statuses for both gates' lookup, then over closed beads when no live tracker
-#   holds it, to follow the most recently closed tracker's chain of
-#   disposition edges to a live bead, and over closed beads for the pre-flight's landed-fix
-#   check. `find` reads no title, so a bug without it is no tracker. A first
-#   reaction's intake reads it to admit the tracker to a pool. Never cleared,
-#   so a retitle or a fold leaves it in place. A string.
+# failure_key — the failure's dedup identity, as the script's `key` derives it.
+#   `file` writes it in the create and reads it back; `find` matches it
+#   exactly, over the live statuses for both gates' lookup, then over closed
+#   beads when no live tracker holds it, to follow the most recently closed
+#   tracker's chain of disposition edges to a live bead, and over closed beads
+#   for the pre-flight's landed-fix check. `find` reads no title, so a bug
+#   without it is no tracker. A first reaction's intake reads it to admit the
+#   tracker to a pool. Never cleared, so a retitle or a fold leaves it in
+#   place. A string.
 
 [metadata.seed_audit_reaudit]
 # The seed audit's re-audit: the one bead that re-renders generated/seed-audit on
@@ -1058,8 +1053,12 @@ keys = [
   "gc.native_step_dependencies.v1", "gc.graphv2_*", "gc.var.*",
   "pin_awake",
   "gc.formula_contract", "gc.work_dir", "gc.work_commit", "gc.work_branch",
-  "gc.work_outcome", "work_outcome",
+  "gc.work_outcome", "work_outcome", "gc.failure_class", "gc.failure_reason",
 ]
+# gc.failure_class / gc.failure_reason — the runtime's record of a step that
+#   closes with gc.outcome fail: its class, hard or transient, and why. The
+#   pack writes both on the step of a review run's fresh look that stops the
+#   review (review.RecordLook).
 # gc.outcome — the terminal disposition a workflow step or bead records: a broad
 #   enum whose members include `pass` and `recorded` (a step or verdict that
 #   stood), `superseded`, `moot` and `dismissed`, written by the pack component
@@ -1136,7 +1135,8 @@ keys = [
 #   rebase, and `no-op` from these closes of beads that ship no commit of their
 #   own: bead-rehome.sh's close of a disposed bead, work-outcome.sh's on a
 #   conversation and on the work bead stand-down.sh stops, the refinery's
-#   hand-off close in effort-bring-current.sh, reconcile-rig-checkouts.sh's
+#   close of a request to bring a branch current (`gctk branch
+#   bring-current`), reconcile-rig-checkouts.sh's
 #   close of a rig's reconcile subject, mol-validate-close,
 #   mol-feedback-distiller's pattern close, mol-rig-demo's request close, the
 #   gascity-keeper sub-pack's drift-report and rework closes, the

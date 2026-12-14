@@ -145,14 +145,14 @@ worktree, pushed branch, refinery handoff).
   the bead that removes the path in the same change, blocked by what retires
   the case.
 
-<!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling) adopted:2026-10-31 -->
+<!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling), bead:tk-wy61wfa, bead:tk-zlot608.18 adopted:2026-10-31 updated:2026-12-13 -->
 - Before a change adds machinery, such as a script, a client for a
   service, a wrapper, a state or a sweep, find what the platform it builds
   on, the service's own SDK or an established library already provides for
-  the job, cite it, and write code only for the gap it leaves. A design that
-  needs the platform changed, or a state that only this repository can
-  interpret, is a sign it uses the platform wrongly, so look for the fitting
-  use before proposing either.
+  the job, cite it in the change's commit message or PR summary, and write
+  code only for the gap it leaves. A design that needs the platform changed,
+  or a state that only this repository can interpret, is a sign it uses the
+  platform wrongly, so look for the fitting use before proposing either.
 
 <!-- rule:tk-9t1wmrd src:pr:#259:comment:3742481090, pr:#1015:comment:4180705562, pr:#1269:comment:4286682920, pr:#1269:comment:4286636653, pr:#1269:comment:4290656675 (operator feedback) adopted:2026-10-31 -->
 - Put guidance an agent acts on in the prompt, skill or formula description
@@ -238,7 +238,10 @@ input convoy, and the work bead's status, assignee, metadata, notes and
 description. A `step_reminder` in the result is the step's instructions, and a
 `claimed` result carries none. When the result carries one, add `--no-step`,
 so the read does not print the instructions again. Run it after your first
-claim of a bead or a workflow. A later claim in the same workflow, one with the
+claim of a bead or a workflow. When that first claim is a step after the
+workflow's first, another session began the run, and its plan and its account
+are in the work bead's comment thread: read them with
+`gc bd comments <work-bead>`. A later claim in the same workflow, one with the
 same `root_bead_id`, needs no read when its result carries a `step_reminder`,
 and step 2 as written when it carries none. Do not read the claimed bead, its
 workflow root or its work bead again to learn what the work is. A step's own
@@ -625,8 +628,9 @@ one of these places:
   is removed soon after the session ends or once it sits a day untouched, and a
   returning session may need `mkdir -p` first.
 - A file a later session of the same bead needs, such as a build env file or a
-  harness, goes in `~/.cache/<bead-id>/`, and what a reader of the bead needs,
-  such as a plan, goes in its notes.
+  harness, goes in `~/.cache/<bead-id>/`. An account a later reader of the bead
+  needs, such as a plan, goes in its comment thread
+  (`gc bd comment <bead> --file <file>`).
 
 Keep build artifacts and whole-store bead dumps out of scratch: reference a
 binary at its build path, and ask for the narrow `gc bd list` rather than
@@ -761,7 +765,9 @@ operator's wording as `## Statement`, and `"obs.source": "operator"` plus
   make on your own, with what you saw that led to it. Keep such a suggestion
   out of your memory, which would steer the next agent before the operator
   approves it.
-- **A bead's notes** hold the state of its open work.
+- **A bead's notes** hold what is decided on it and where its work stands, and
+  **its comment thread** holds the account of the work, such as what was done,
+  found or measured (the `gc-toolkit.records` skill).
 
 Leave out what the pack already says.
 

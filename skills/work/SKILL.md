@@ -1,6 +1,6 @@
 ---
 name: work
-description: Use when you carry out a decision about work, such as filing it as a task or an epic in the right rig under the right parent, routing or slinging it to a pool on a formula, assigning it to a named agent, taking a recommended formula, stopping or redirecting it once dispatched, or closing a bead that needs no work or duplicates another. Not for doing the work yourself. To make work wait first, use waits; for work that is already a pull request, use prs.
+description: Use when you carry out a decision about work, such as filing it as a task or an epic in the right rig under the right parent, routing or slinging it to a pool on a formula, assigning it to a named agent, taking a recommended formula, stopping or redirecting it once dispatched, bringing a branch current with its upstream, or closing a bead that needs no work or duplicates another. Not for doing the work yourself. To make work wait first, use waits; for work that is already a pull request, use prs.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -98,11 +98,11 @@ skill), or leave it for the operator to place.
 
   `key --target <repo-relative path>` keys a failure with no test function,
   such as a suite file, a package or a build target, and
-  `key --lint <linter> <repo-relative path>` keys a lint finding, one key per
-  flagged file. When a bead already tracks the key, `file` files and sends
-  nothing and prints that bead's id: add what you saw to it with
-  `gc bd comment <that id> "<what you saw, and where>"`. A warning that the
-  sling failed names the sling that sends the tracker: run it.
+  `key --lint <linter>` keys a lint finding. When a bead already tracks the
+  key, `file` files and sends nothing and prints that bead's id: add what you
+  saw to it with `gc bd comment <that id> "<what you saw, and where>"`. For a
+  lint failure, name each file it flags by its repo-relative path. A warning
+  that the sling failed names the sling that sends the tracker: run it.
 
 ### File a Delivery
 
@@ -296,8 +296,8 @@ this answers:
 
   A bead that still waits takes the assignee alone, and Gas City nudges the
   agent when its blocker closes. The refinery takes an integration effort's
-  landing bead and its bring-current hand-off, which `integration-effort.md`
-  files.
+  landing bead, which `integration-effort.md` files, and a request to bring a
+  branch current (Bring a branch current, below).
 - **The witness** takes no bead. Send what it must act on as mail, with
   `--notify`:
 
@@ -311,8 +311,7 @@ Stand one up when several beads must reach the default branch as one PR the
 operator reviews. A lone bead needs none: slung to a pool, it opens its own PR.
 
 The procedure is the recipe in `integration-effort.md`, beside this file, which
-the mechanik runs. It also covers adding a bead to an existing effort, and the
-hand-off that has the rig's refinery bring the effort's branch current. The
+the mechanik runs. It also covers adding a bead to an existing effort. The
 recipe pushes the effort's branch, and a converse sitting pushes only the
 branch of a change the operator rules it make, through Work's hand-off, so a
 sitting does not run it. A sitting sends the effort this way instead:
@@ -324,6 +323,47 @@ sitting does not run it. A sitting sends the effort this way instead:
   description names the effort's beads and what the effort delivers:
   `gc bd --rig <rig> create "<title>" -t task -d "<description>" --json`. Then
   send it to the mechanik (Send a bead to a named agent, above).
+
+## Bring a branch current
+
+Bring a branch current only when something needs it current:
+
+- Work the branch builds on has landed upstream.
+- An approved PR conflicts with its target.
+
+One command brings any branch current with its upstream, a PR's branch or an
+integration effort's, by merging the upstream in. Name the bead whose branch it
+is, such as the bead that owns the PR or the effort's landing bead. Run the
+command in a checkout of the rig, such as your worktree or your home:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" branch bring-current <the bead> [--waiting-on <the work that must land first>]
+```
+
+It hands the branch to the agent that works it, and prints the ask or the
+request that carries it:
+
+- When the branch carries an open PR, the PR's review run brings it current,
+  through an ask.
+- When the rig's refinery holds the bead, the refinery brings it current,
+  through a request.
+
+`--waiting-on` holds the ask or the request until that work closes, such as a
+PR whose change the branch needs. Exit 4 refuses with nothing filed, and the
+line says why, such as another worker that works the branch, a polecat, which
+brings it current where it works it.
+
+To make a bead wait until the branch is current, make it wait on the ask or the
+request the call printed (the waits skill). A line that reads `current` says
+the branch already holds its upstream, so nothing needs to wait.
+
+When you work the branch yourself, in a checkout of it, add `--here`. It merges
+the upstream into your checkout and pushes nothing. Push the merge with your
+own push. A merge that conflicts stays in git's merge state (exit 3): resolve
+each file, and commit the merge with what collided and what you decided.
 
 ## Take a recommendation
 

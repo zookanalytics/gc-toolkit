@@ -60,8 +60,8 @@ assumptions:
   is a call to it, and the pack's version weighs nothing.
 - **Said once.** A fact, a rule or an idiom has one home, and a call site
   carries only its own facts. A comment states a reason the code cannot show,
-  which the estimate puts at about 15% of a runtime file. Runtime shell is 36%
-  comment today, and Go 29%.
+  which the estimate puts at about 15% of a runtime file. At the baseline,
+  runtime shell is 36% comment and Go 29%.
 - **Tests follow code.** The estimate puts a subsystem's tests at about the
   weight of its code and flow. A test pins the behavior of the one copy where it
   lives. No test extracts formula step text to run it, holds two copies equal,
@@ -278,10 +278,13 @@ and what ends it:
   job, where Gas Town runs each inline, because a tool call is cut off at ten
   minutes and a gate can run longer. This ends when the gate runs where no tool
   call bounds it.
-- **The integration-effort hand-off.** The refinery brings an integration
-  effort's branch current with its target (`effort-bring-current.sh`). Gas Town
-  has no integration efforts. This ends when every branch is brought current
-  through one command (tk-1tfzr71.243).
+- **A branch brought current on request.** An agent asks for a branch to be
+  brought current with its target through one command, `gctk branch
+  bring-current`, the same for a PR's branch and an integration effort's. The
+  refinery works the request for a branch whose bead it holds, such as an
+  effort's landing bead, and a PR's review run for the PR's branch. Gas Town
+  brings a branch current only as it lands it, and has no integration efforts.
+  No end is planned.
 - **One worker per branch.** While a review run is attached to the bead that
   owns a PR, the run is the one worker on the PR's branch, and the bead stays
   assigned to nobody until the run ends, so the refinery's find-work, which
@@ -443,18 +446,18 @@ Feedback is the miner and distiller formulas, the distiller's memory step, the
 learning-distill skill and their orders, and saying each fact once is the only
 cut its estimate takes.
 Config is `pack.toml`, the check index, the overlays, the pack command, and a
-key registry that declares only the keys of surviving warranted nouns, as data:
-1,494 of the registry's 1,854 lines are comments today. Doctrine is the shared
-fragments and skills, with each doctrine sentence in one home.
+key registry that declares the keys of surviving warranted nouns and the keys of
+the pack's own kinds of work, as data. Doctrine is the shared fragments and
+skills, with each doctrine sentence in one home.
 
 ### Keeper sub-pack
 
 The keeper maintains a fork of Gas City, and foundation answers a missing
 primitive by reshaping the feature, never by a fork. It retires by its own
 page's trigger, a fork with no diverging commit
-([fork-patching.md](fork-patching.md#when-this-doc-should-disappear)). The fork
-carries 77 today. The migration map keeps the keeper until then, and no bead
-carries its retirement.
+([fork-patching.md](fork-patching.md#when-this-doc-should-disappear)). At the
+baseline the fork carried 77 diverging commits. The migration map keeps the
+keeper until then, and no bead carries its retirement.
 
 ## What has no place in the built-once shape
 

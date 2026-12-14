@@ -660,8 +660,8 @@ func (m *Model) where() (string, standing) {
 	if len(a.Candidates) > 0 {
 		return fmt.Sprintf("%s is recorded by more than one live bead: choose the one you mean below", ref), refused
 	}
-	if a.Refusal != "" {
-		return a.Refusal, refused
+	if why := m.refusal(a); why != "" {
+		return why, refused
 	}
 	d := fmt.Sprintf("a conversation on %s — %s — in rig %s", a.Subject.ID, a.Subject.Title, a.Subject.Rig)
 	if a.Gate != "" {
@@ -674,6 +674,22 @@ func (m *Model) where() (string, standing) {
 		return fmt.Sprintf("%s, unless %s names a rig: checking the rigs…", d, ref), reading
 	}
 	return d, settled
+}
+
+// refusal is why a submit goes no further on the subject a describes, as the
+// choice stands, or "". a.Refusal is why no sitting can start there, which
+// stops a new conversation and an open one alike. A closed subject takes no new
+// conversation, so it refuses the new row alone: an open conversation chosen
+// on it is started, or its live sitting returned to, since cmd_engage in
+// gc-helm.sh takes one whatever its subject's status.
+func (m *Model) refusal(a About) string {
+	switch {
+	case a.Refusal != "":
+		return a.Refusal
+	case m.choice == newChoice && strings.EqualFold(a.Subject.Status, "closed"):
+		return fmt.Sprintf("%s is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work.", a.Subject.ID)
+	}
+	return ""
 }
 
 // topicWhere is where a new topic is filed: the rig the subject field names.
@@ -1050,17 +1066,17 @@ func (m *Model) choose(rows []contextRow) tea.Cmd {
 // submit files the question, or starts the conversation chosen, once the
 // destination is settled. Nothing is written before then.
 func (m *Model) submit() tea.Cmd {
+	what := "Not saved"
+	if m.choice != newChoice {
+		what = "Not started"
+	}
 	if m.model < 0 {
-		what := "Not saved"
-		if m.choice != newChoice {
-			what = "Not started"
-		}
 		m.status = fmt.Sprintf("%s: %s is not a configured model (%s). Tab to Model and choose one with ←/→.", what, m.opt.Model, strings.Join(modelLabels(m.opt.Models), ", "))
 		return nil
 	}
 	dest, ok := m.destination()
 	if !ok {
-		m.status = "Not saved: " + dest
+		m.status = what + ": " + dest
 		cmd := m.reread()
 		if cmd != nil {
 			m.status = strings.TrimSuffix(m.status, ".") + ". Reading it again."
@@ -1176,7 +1192,7 @@ func (m *Model) reread() tea.Cmd {
 		cmds = append(cmds, m.loadCity())
 	}
 	k := m.subjectKey()
-	if l := m.lookups[k]; l != nil && !l.pending && (l.err != nil || l.about.Refusal != "") {
+	if l := m.lookups[k]; l != nil && !l.pending && (l.err != nil || m.refusal(l.about) != "") {
 		delete(m.lookups, k)
 		cmds = append(cmds, m.lookup(k))
 	}

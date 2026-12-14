@@ -249,21 +249,25 @@ run key --target internal/api/genclient:14:2
 eq "$RC/$OUT" "0/internal/api/genclient" "a trailing :line:col is dropped from a target"
 run key --lint ShellCheck ./assets/scripts/gc-helm.sh:120:5
 A="$OUT"
-run key --lint shellcheck assets/scripts/gc-helm.sh:88
-eq "$A" "shellcheck assets/scripts/gc-helm.sh" "a lint key is the linter, lower-cased, and the flagged file's path"
-eq "$OUT" "$A" "two lint findings in one file, spelled two ways, meet at one key"
+run key --lint shellcheck assets/scripts/render-seed-audit.sh:1233
+eq "$A" "shellcheck" "a lint key is the linter alone, lower-cased"
+eq "$OUT" "$A" "two files one linter flags meet at one key"
+run key --lint shellcheck
+eq "$RC/$OUT" "0/shellcheck" "--lint with no path keys the linter"
 run key --lint "go vet" services/helm
-eq "$RC/$OUT" "0/go-vet services/helm" "a two-word linter is joined into one word"
+eq "$RC/$OUT" "0/go-vet" "a two-word linter is joined into one word"
 run key --lint doc-filing docs/design-convoy.md:1:
-eq "$RC/$OUT" "0/doc-filing docs/design-convoy.md" "a learned-rule finding keys on the rule and the file"
+eq "$RC/$OUT" "0/doc-filing" "a learned-rule finding keys on the rule"
+run key --lint shellcheck "<repo-relative path>"
+eq "$RC" "2" "a path after the linter is checked: a placeholder is refused"
+run key --lint shellcheck assets/scripts/a.sh assets/scripts/b.sh
+eq "$RC" "2" "--lint takes one path at most"
 run key --target "<repo-relative path>"
 eq "$RC" "2" "an unsubstituted placeholder is refused, never keyed"
 run key --target /etc/hosts
 eq "$RC" "2" "an absolute path outside the checkout is refused"
 run key --target ../elsewhere/x.sh
 eq "$RC" "2" "a path that climbs out of the checkout is refused"
-run key --lint shellcheck
-eq "$RC" "2" "--lint without a path is a usage error"
 mkdir -p "$TMP/repo/sub"
 git -C "$TMP/repo" init -q 2>/dev/null
 TOP=$(git -C "$TMP/repo" rev-parse --show-toplevel)
@@ -344,15 +348,15 @@ eq "$RC/$(creates)" "2/0" "file refuses a hand-typed key and files nothing"
 
 echo "# file: the stamp rides the create"
 store
-run file "shellcheck assets/scripts/gc-helm.sh" --message 'SC1087 at line 120: `$x[1]` reads as $x then [1]'
+run file "shellcheck" --message 'SC1087 at line 120: `$x[1]` reads as $x then [1]'
 eq "$RC/$OUT" "0/tk-new1" "file prints the new tracker's id"
 eq "$(creates)" "1" "exactly one bead is created"
-eq "$(field tk-new1 .title)" "Pre-existing failure: shellcheck assets/scripts/gc-helm.sh" "the title carries the key"
+eq "$(field tk-new1 .title)" "Pre-existing failure: shellcheck" "the title carries the key"
 eq "$(field tk-new1 .issue_type)/$(field tk-new1 .priority)" "bug/1" "it is a P1 bug"
-eq "$(field tk-new1 '.metadata.failure_key')" "shellcheck assets/scripts/gc-helm.sh" "the key is stamped as failure_key"
+eq "$(field tk-new1 '.metadata.failure_key')" "shellcheck" "the key is stamped as failure_key"
 hasnt "$(cat "$STUB_LOG")" "bd update" "the stamp rides the create, not a second write"
 has "$(field tk-new1 .description)" 'SC1087 at line 120: `$x[1]` reads as $x then [1]' "the evidence is the body, verbatim"
-has "$(field tk-new1 .description)" '`failure_key` metadata, `shellcheck assets/scripts/gc-helm.sh`' "the body names the key a gate finds it by"
+has "$(field tk-new1 .description)" '`failure_key` metadata, `shellcheck`' "the body names the key a gate finds it by"
 eq "$(field tk-new1 .design)" "" "nothing is filed in .design, which no reader reads"
 REGISTERED=$(sed -n '/^# The metadata-key registry/,$p' "$HERE/../../lifecycle/lifecycle.toml" \
   | sed 's/#.*//' | grep -oE '"[^"]+"' | tr -d '"' | sort -u)
@@ -370,10 +374,10 @@ hasnt "$(cat "$STUB_LOG")" "hold" "nothing holds it for placement"
 
 echo "# file: the retitled tracker is still the key's tracker"
 jq -c 'map(if .id == "tk-new1" then .title = "Quote the array reads in gc-helm.sh" else . end)' "$STUB_STORE" > "$STUB_STORE.n" && mv "$STUB_STORE.n" "$STUB_STORE"
-run find "shellcheck assets/scripts/gc-helm.sh"
+run find "shellcheck"
 eq "$OUT" "tk-new1" "after its fixer retitles it, the lookup still finds it"
 : > "$STUB_LOG"
-run file "shellcheck assets/scripts/gc-helm.sh" --message "seen again"
+run file "shellcheck" --message "seen again"
 eq "$RC/$OUT/$(creates)" "0/tk-new1/0" "a second filing files nothing and prints the live tracker"
 has "$ERR" "already tracked as tk-new1" "it says the key was already tracked"
 eq "$(slings)" "0" "a tracker the lookup finds is not slung again: it was sent when it was filed"
@@ -393,7 +397,7 @@ eq "$RC/$(creates)" "0/1" "a closed tracker with no successor does not suppress 
 eq "$(grep '^sling' "$STUB_LOG")" "sling tk-new1" "the red that outlives a fix is sent to be fixed again"
 
 echo "# find and file: a tracker a fold closed answers through the live bead its failure moved to"
-K="shellcheck assets/scripts/gc-helm.sh"
+K="shellcheck"
 store "$(closed tk-folded 2026-10-09T07:17:10Z "$(ptr "$K" tk-batch)" "$(reason "folded into" tk-batch)")" \
       "$(bead tk-batch open task 'batch: clear the pre-existing shellcheck tracker set')"
 run find "$K"
@@ -438,20 +442,20 @@ store "$(closed tk-up 2026-10-10T07:00:00Z "$(ptr "$K" tk-fixpr)" "$(reason "fix
 run find "$K"
 eq "$RC/$OUT" "0/tk-fixpr" "a fixed-upstream edge onto a fix still in flight answers with the fix"
 
-echo "# find and file: a mixed run files its new finding, one key per flagged file"
-KA="shellcheck assets/scripts/bd-lib.test.sh"
-KB="shellcheck assets/scripts/run-lib.test.sh"
+echo "# find and file: every file one linter flags meets that linter's one tracker"
+KA=$("$SUT" key --lint shellcheck assets/scripts/bd-lib.test.sh:12 2>/dev/null)
+KB=$("$SUT" key --lint shellcheck assets/scripts/run-lib.test.sh 2>/dev/null)
+eq "$KB" "$KA" "two files one linter flags derive one key"
+store
+run file "$KA" --message "SC2034 at assets/scripts/bd-lib.test.sh line 12: OUT appears unused"
+eq "$RC/$OUT/$(creates)" "0/tk-new1/1" "the first file's finding files the linter's tracker"
+run file "$KB" --message "SC2155 at assets/scripts/run-lib.test.sh line 40: declare and assign separately"
+eq "$RC/$OUT/$(creates)" "0/tk-new1/1" "the second file's finding files nothing and prints that tracker"
+eq "$(slings)" "1" "…and sends nothing more"
 store "$(closed tk-folded 2026-10-09T07:18:35Z "$(ptr "$KA" tk-batch)" "$(reason "folded into" tk-batch)")" \
       "$(bead tk-batch open task 'batch: clear the pre-existing shellcheck tracker set')"
-run find "$KA"
-eq "$OUT" "tk-batch" "the folded file's finding answers with the batch"
-run find "$KB"
-eq "$RC/$OUT" "0/" "the other file's finding is tracked by nothing"
-run file "$KB" --message "SC2034 at line 275: ERR appears unused"
-eq "$RC/$OUT/$(creates)" "0/tk-new1/1" "the new finding is filed"
-eq "$(field tk-new1 '.metadata.failure_key')" "$KB" "under its own file's key"
-run file "$KA" --message "SC2120 and SC2034, seen again"
-eq "$RC/$OUT/$(creates)" "0/tk-batch/1" "the folded finding in the same run files nothing"
+run file "$KB" --message "SC2155, in a file the batch has not seen"
+eq "$RC/$OUT/$(creates)" "0/tk-batch/0" "a linter's tracker folded into a batch answers with the batch for every file"
 
 echo "# find: the most recently closed tracker decides"
 store "$(closed tk-old 2026-10-09T09:01:03Z "$(ptr "$K" tk-batch)" "$(reason "folded into" tk-batch)")" \

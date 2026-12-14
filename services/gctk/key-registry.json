@@ -3,6 +3,7 @@
     "name": "anchor_bead",
     "type": "string",
     "readers": [
+      "branch",
       "hold",
       "listing",
       "place",
@@ -11,7 +12,7 @@
       "reaction",
       "refinery"
     ],
-    "doc": "A hold for placement refuses PR-finishing work, which follows its anchor and is not new work to place. A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. The PR watch reads a bead whose anchor_bead names another bead as that bead's child, which owns no PR. prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, in the PR's in-flight set. The refinery's search takes a rework child before the anchor it names, and the anchor is no writer of the child's branch. The merge anchor a child of a PR's anchor names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
+    "doc": "A hold for placement refuses PR-finishing work, which follows its anchor and is not new work to place. A placement refuses PR-finishing work, which follows its anchor and is never a member of an epic. gctk branch bring-current hands the branch of a bead that names its anchor to the worker of the anchor's PR. The PR watch reads a bead whose anchor_bead names another bead as that bead's child, which owns no PR. prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, in the PR's in-flight set. The refinery's search takes a rework child before the anchor it names, and the anchor is no writer of the child's branch. The merge anchor a child of a PR's anchor names (lifecycle/lifecycle.toml, [metadata.gates]). A listing names it on each bead. The bead whose PR a bead's work finishes. Intake admits such PR-finishing work to a pool."
   },
   {
     "name": "blocked_reason",
@@ -24,6 +25,12 @@
     "type": "string",
     "owner": "pr/record",
     "doc": "The source branch a work bead's change is on, which the work formula's workspace-setup writes, and the PR's branch on each ask gctk review ask files. A bead carrying it is in flight. The pr evaluator and the landing order hold a PR whose head branch is not this one, a PR's composition finds the beads whose work the branch carries by it, and a review run takes only an ask that names the branch of its PR."
+  },
+  {
+    "name": "bring_current",
+    "type": "string",
+    "owner": "branch",
+    "doc": "The bead whose branch a request to the rig's refinery brings current with its target. gctk branch bring-current files the request, a task assigned to the refinery, with it, and works the request once the refinery takes it. Absent, the bead is no such request."
   },
   {
     "name": "builtin_ancestor",
@@ -491,6 +498,12 @@
     "doc": "Where the work a bead carries stands on its way to its target. On Gas Town's pending record it reads pull_request_pending, pull_request_head_changed, mr_merged, pull_request_record_incomplete or one of the exceptions, pull_request_reconcile_invalid, pull_request_closed_unmerged, pull_request_merged_unvalidated_head, pull_request_merge_evidence_contradiction, pull_request_legacy_closed_unverified and pull_request_merged_close_refused, each of which keeps the bead blocked behind a human gate keyed by its value. Absent, the bead has not landed and owns no open PR. Outside the record it reads merged for a direct landing, and blocked or refused_false_completion for the refinery's park. A PR's composition reads a bead on its branch that carries one as the branch's anchor, and one that reads merged, or mr_merged, pull_request_merged_close_refused or pull_request_merged_unvalidated_head, as having landed its work on its merged_target."
   },
   {
+    "name": "merge_strategy",
+    "type": "string",
+    "owner": "pr/record",
+    "doc": "How the refinery lands a bead's branch, in Gas City's values: direct, mr or local, which gc sling stamps from its --merge or the rig's default. gctk branch bring-current names direct on the task that sends a conflict to a polecat, so the polecat's merge reaches the branch as a fast-forward."
+  },
+  {
     "name": "merged_sha",
     "type": "string",
     "owner": "pr/record",
@@ -696,6 +709,12 @@
       "internal/rig"
     ],
     "doc": "What setup and build did at the commit a self-review iteration ran them at, which assets/scripts/rig-checks.sh writes on the work bead: commit, setup and build, each pass, fail or none, and the commands they ran. A pre-existing mark of setup or build holds this note as the fail it judged."
+  },
+  {
+    "name": "target",
+    "type": "string",
+    "owner": "pr/record",
+    "doc": "The branch a bead's work lands on, which the work formula's submit records. gctk branch bring-current brings a bead's branch current with it, and the rig's default branch when the bead carries none, and names it on the task that sends a conflict to a polecat, the branch the polecat's merge lands on."
   },
   {
     "name": "task_kind",
