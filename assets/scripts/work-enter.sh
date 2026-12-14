@@ -2,7 +2,7 @@
 # work-enter — a step of mol-polecat-work that a session claims part way through
 # a run enters the run's worktree, recorded on the work bead.
 #
-#   work-enter.sh --convoy <id>|--bead <id> --step <ref>
+#   work-enter.sh --convoy <id> --step <ref>
 #
 # A session does not inherit the tree the last step ran in. A work bead closed
 # while its run was mid-flight was withdrawn by whoever closed it, and Gas City's
@@ -22,10 +22,9 @@ PROG="work-enter"
 
 usage() {
   cat >&2 <<'USAGE'
-usage: work-enter.sh --convoy <id>|--bead <id> --step <ref>
+usage: work-enter.sh --convoy <id> --step <ref>
 
   --convoy  the run's input convoy; its one tracked bead is the work
-  --bead    the work bead, for a claimant with no poured workflow
   --step    the step this session holds, e.g. self-review
 
 exit: 0 entered · 1 stopped · 2 usage
@@ -40,18 +39,17 @@ require_value() {
   fi
 }
 
-CONVOY=""; BEAD=""; STEP=""
+CONVOY=""; STEP=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --convoy) require_value "$@"; CONVOY="$2"; shift 2 ;;
-    --bead)   require_value "$@"; BEAD="$2";   shift 2 ;;
     --step)   require_value "$@"; STEP="$2";   shift 2 ;;
     -h|--help) usage; exit 2 ;;
     *)        echo "$PROG: unknown argument '$1'" >&2; usage; exit 2 ;;
   esac
 done
-if { [ -n "$CONVOY" ] && [ -n "$BEAD" ]; } || { [ -z "$CONVOY" ] && [ -z "$BEAD" ]; } || [ -z "$STEP" ]; then
-  echo "$PROG: name the work with --convoy or --bead, not both, and the step with --step" >&2
+if [ -z "$CONVOY" ] || [ -z "$STEP" ]; then
+  echo "$PROG: name the work with --convoy and the step with --step" >&2
   usage
   exit 2
 fi
@@ -62,7 +60,7 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
 # shellcheck source=work-lib.sh
 . "$SCRIPT_DIR/work-lib.sh"
 
-work_resolve "$CONVOY" "$BEAD"
+work_resolve "$CONVOY" ""
 case $? in
   0) ;;
   2) echo "$PROG: input convoy $CONVOY does not have exactly one tracked member" >&2; exit 1 ;;
