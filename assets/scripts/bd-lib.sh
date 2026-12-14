@@ -293,8 +293,7 @@ bd_gates_open_under_key() {
 # edge onto its anchor, child -> anchor, the side parent-child uses, so the
 # anchor's dependents include it. A pair with no edge is joined with a `related`
 # edge, and a pair already carrying another type is joined by that edge.
-# tools/anchor-edges-backfill.sh makes those joins through bd_anchor_backfill,
-# and its --mark sets ANCHOR_JOINED_KEY in `gc bd kv`.
+# tools/anchor-edges-backfill.sh makes those joins through bd_anchor_backfill.
 #
 # `related` holds nothing: it gates neither bd ready nor a close, and the
 # evaluator reads the anchor's waits through gctk's waits, which takes only the
