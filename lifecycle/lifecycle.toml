@@ -1,12 +1,7 @@
-# lifecycle.toml — the pack's declared state: the gates and holds an anchor
-# carries, and every metadata key the pack writes.
+# lifecycle.toml — the pack's declared state: the holds an anchor carries, and
+# every metadata key the pack writes.
 # Every metadata key the pack writes is enumerated in [metadata]; a key not
 # listed here is not pack state (docs/component-model.md §2-§3).
-
-[gates]
-# The approval rule every PR merges under. The landing order's evaluator
-# (services/gctk/pr) applies it, and nothing reads approval_rule.
-approval_rule = "universal-nonself-standing"
 
 # The hold markers: the metadata a live bead carries to say it is not moving.
 # I1 holds that a hold is a wait edge to a live bead in the same store, so
@@ -1060,8 +1055,12 @@ keys = [
   "gc.native_step_dependencies.v1", "gc.graphv2_*", "gc.var.*",
   "pin_awake",
   "gc.formula_contract", "gc.work_dir", "gc.work_commit", "gc.work_branch",
-  "gc.work_outcome", "work_outcome",
+  "gc.work_outcome", "work_outcome", "gc.failure_class", "gc.failure_reason",
 ]
+# gc.failure_class / gc.failure_reason — the runtime's record of a step that
+#   closes with gc.outcome fail: its class, hard or transient, and why. The
+#   pack writes both on the step of a review run's fresh look that stops the
+#   review (review.RecordLook).
 # gc.outcome — the terminal disposition a workflow step or bead records: a broad
 #   enum whose members include `pass` and `recorded` (a step or verdict that
 #   stood), `superseded`, `moot` and `dismissed`, written by the pack component
