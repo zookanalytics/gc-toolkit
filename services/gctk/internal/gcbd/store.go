@@ -38,6 +38,10 @@ type Store interface {
 	// Update makes one `gc bd update` of id with args, returning its output.
 	// An error is a write that did not land.
 	Update(id string, args ...string) (string, error)
+	// Comment makes one `gc bd comment` of id that adds text to the bead's
+	// comment thread, which bd stamps with the actor the call runs as and the
+	// time, returning its output. An error is a write that did not land.
+	Comment(id, text string) (string, error)
 	// AddEdge makes one `gc bd dep add` of an edge of type typ from id onto
 	// target, returning its output. An error is a write that did not land.
 	AddEdge(id, target, typ string) (string, error)

@@ -763,3 +763,32 @@ func TestABlockerOfAnotherPrefixIsRefused(t *testing.T) {
 		t.Fatalf("a refused edge was written: %+v", s.Writes())
 	}
 }
+
+// A comment is one write to the bead's comment thread, which leaves its row and
+// its notes as they were. A blank text is refused before any write, a comment
+// the store refused fails, and a pass, which takes no write, refuses one.
+func TestACommentIsOneWriteToTheThread(t *testing.T) {
+	s := fake.New()
+	s.Put(fake.Bead{ID: "b-1", Status: "open", Notes: "decided: x"})
+	l := New(s)
+	if err := l.Comment("b-1", "found y"); err != nil {
+		t.Fatal(err)
+	}
+	if c := s.Comments("b-1"); !slices.Equal(c, []string{"found y"}) {
+		t.Errorf("the comment thread holds %q", c)
+	}
+	if b, _ := s.Row("b-1"); b.Notes != "decided: x" || len(s.Writes()) != 0 {
+		t.Errorf("a comment wrote the row %+v with the updates %+v", b, s.Writes())
+	}
+	if err := l.Comment("b-1", " \n"); err == nil || !strings.Contains(err.Error(), "carries no text") {
+		t.Errorf("a blank comment = %v; want it refused before any write", err)
+	}
+	s.CommentErr = errors.New("dolt timeout")
+	if err := l.Comment("b-1", "again"); err == nil || !strings.Contains(err.Error(), "did not land") {
+		t.Errorf("a comment the store refused = %v", err)
+	}
+	s.CommentErr = nil
+	if err := l.Pass().Comment("b-1", "again"); err == nil || len(s.Comments("b-1")) != 1 {
+		t.Errorf("a comment through a pass = %v with the thread %q; want it refused", err, s.Comments("b-1"))
+	}
+}
