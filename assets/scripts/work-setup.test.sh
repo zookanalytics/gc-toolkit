@@ -294,7 +294,7 @@ setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS" '"anchor_bead":"tk-a"')" |
 TOOL_ENV="STUB_HOOK_CURRENT=tk-step AWAIT_RC=1" tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
 eq "$RC" "1" "(16b) a wait that does not land stops the stop"
 eq "$(grep -cE '^(cancel|runtime drain-ack)( |$)' "$CALLS")" "0" "(16b) and nothing cancels or drains"
-eq "$(grep -cE '^bd update tk-w .*(--status|--assignee)' "$CALLS")" "0" "(16b) the stop releases no claim itself, so it stays held"
+eq "$(grep -cE '^bd update tk-w .*(--status|--assignee)' "$CALLS")" "0" "(16b) and the stop itself writes no status or assignee to the bead"
 # A bead on a PR's branch with no anchor_bead of its own asks on the bead that
 # owns the branch's merge, the one there that carries a merge_result, and names
 # that bead's target when it records none.

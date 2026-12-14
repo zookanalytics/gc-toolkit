@@ -179,10 +179,9 @@ esac
 # here unclaimed and with no branch, and this run's own load-context step is
 # still open, so the answer reads it as not started and a parked ancestor holds
 # it. A rework child carries its branch, so it reads in flight. The store
-# already keeps the wait, so the
-# re-sling is armed with no new edge, and it fires once nothing holds the bead.
-# A read with no answer is no fact about the work, so the step goes back to the
-# pool.
+# already keeps the wait, so the re-sling is armed with no new edge, and it
+# fires once nothing holds the bead. A read with no answer is no fact about the
+# work, so the step goes back to the pool.
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin

@@ -204,10 +204,9 @@ Your call: answer the question here, and record the answer in the notes of $WORK
   "$SCRIPT_DIR/human-gate.sh" --subject "$ANCHOR" --key "bring-current-question.$WORK_ID" --message "$MSG" >/dev/null \
     || { echo "$PROG: the question reached no gate on $ANCHOR; NOT stopping, since nothing asks it yet. Re-run the ask." >&2; exit 1; }
   git merge --abort
-  # await-ruling.sh gives the work bead its own edge onto the gate, releases this
-  # session's claim on the bead, clears its route and arms the re-sling, so
-  # clearing the gate re-slings the work. A wait that does not land ends and
-  # drains nothing, and running this again converges.
+  # The work bead waits on the question's gate, armed to re-sling, so clearing
+  # the gate re-slings the work. A wait that does not land ends and drains
+  # nothing, and running this again converges.
   "$SCRIPT_DIR/await-ruling.sh" "$WORK_ID" --key "bring-current-question.$WORK_ID" --subject "$ANCHOR" --formula "$FORMULA" \
     || { echo "$PROG: the wait did not land on $WORK_ID; NOT cancelling or draining, so the next worker retries." >&2; exit 1; }
   "$SCRIPT_DIR/decline.sh" --step "$STEP" --reason "bringing the branch current needs a decision only a person can make; the bring-current-question gate on the anchor asks it"
