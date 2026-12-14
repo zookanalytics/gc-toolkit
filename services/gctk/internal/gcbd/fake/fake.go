@@ -723,6 +723,13 @@ func (s *Store) Create(title string, args ...string) (string, error) {
 			b.IssueType = value
 		case "-d", "--description":
 			b.Description = value
+		case "--assignee":
+			b.Assignee = value
+		case "--parent":
+			if _, held := s.rows[value]; !held {
+				return "", fmt.Errorf("fake store: --parent names %s, which the store does not hold", value)
+			}
+			b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeParentChild, ID: value, Title: s.rows[value].Title, Status: s.rows[value].Status})
 		case "--metadata":
 			var m map[string]string
 			if err := json.Unmarshal([]byte(value), &m); err != nil {

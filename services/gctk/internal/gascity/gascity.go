@@ -81,9 +81,12 @@ type Runtime interface {
 // no Formula it is a plain `gc sling <target> <bead>`, which pours the target's
 // default_sling_formula. A sling with NoFormula set pours nothing and files no
 // convoy (`gc sling <target> <bead> --no-formula --no-convoy`): it routes the
-// bead to the target's own name, which a named session's hook serves.
+// bead to the target's own name, which a named session's hook serves. Merge,
+// when set, is the merge strategy the sling stamps on the bead (--merge), which
+// otherwise takes the rig's default.
 type Sling struct {
 	Rig, Target, Bead, Formula, Title string
+	Merge                             string
 	Vars                              []string
 	NoFormula                         bool
 }
@@ -207,6 +210,9 @@ func (c *City) Sling(s Sling) SlingResult {
 		for _, v := range s.Vars {
 			args = append(args, "--var", v)
 		}
+	}
+	if s.Merge != "" {
+		args = append(args, "--merge", s.Merge)
 	}
 	r := c.run(c.bin, args...)
 	out := SlingResult{Result: r}

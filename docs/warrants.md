@@ -630,6 +630,44 @@ no warrant.
   such as a PR monitor that hands its repair to that run. The ask then moves
   onto that request.
 
+## Requests to bring a branch current
+
+- **Covers.** The `bring_current` key, declared in
+  `services/gctk/branch/branch.go`, on the task a request is. Its writer:
+  `Branches.request` in the same file, which the `bring-current` verb of
+  `services/gctk/internal/cli/branch.go` runs for a branch whose bead the rig's
+  refinery holds with no PR on the record. Its reader and its close:
+  `Branches.Work` in `services/gctk/branch/work.go`, which the same verb runs
+  for the refinery on a request assigned to it.
+- **Stands in for.** A request held for the worker of a branch that has no PR,
+  the rig's refinery, to bring the branch current with its target, which work
+  waits on by a blocks edge and which closes only once the branch holds the
+  target.
+- **Evidence.**
+  - In `gastownhall/gascity`, nothing brings a branch current. `gc convoy land`
+    closes a convoy whose children are closed and runs no git
+    (`doConvoyLandJSON` in `cmd/gc/cmd_convoy.go`). The merge strategy `local`
+    "leaves the work on its branch with no merge and no request"
+    (`MergeStrategyLocal` in `internal/beadmeta/keys.go`): it names how a work
+    bead lands, so a request that carried `branch` would read to the refinery
+    as work to land, and the request names its bead in a key of its own.
+  - In `gastownhall/gascity-packs`, Gas Town's refinery brings a branch current
+    only as its `rebase` step lands the branch, which it skips when the target
+    is already in the branch, and it stops on `local` with "Local-only merge
+    handoff is not implemented" (`gastown/formulas/mol-refinery-patrol.toml`).
+    It takes no request to bring a branch current.
+  - The rest of a request is native: a task assigned to the refinery, under
+    the parent of the bead whose branch it is, with a blocks edge of its own
+    onto each bead it waits on, filed in its create, and a conflict's task
+    slung with `gc sling --merge direct`. The search is
+    [specs/tk-1tfzr71.243/gas-city-search.md](../specs/tk-1tfzr71.243/gas-city-search.md).
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
+  `gastownhall/gascity-packs` main 003b0da0707a.
+- **Retires when.** Gas City ships a way to ask the worker of a branch to bring
+  it current with its target, which work can wait on and which closes once the
+  branch holds the target, such as a refinery step that merges the target into
+  an integration branch on request. The request then moves onto it.
+
 ## Agent home provisioning
 
 - **Covers.** `assets/scripts/worktree-setup.sh`.
