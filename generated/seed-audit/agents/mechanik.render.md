@@ -300,8 +300,9 @@ one of these places:
   is removed soon after the session ends or once it sits a day untouched, and a
   returning session may need `mkdir -p` first.
 - A file a later session of the same bead needs, such as a build env file or a
-  harness, goes in `~/.cache/<bead-id>/`, and what a reader of the bead needs,
-  such as a plan, goes in its notes.
+  harness, goes in `~/.cache/<bead-id>/`. An account a later reader of the bead
+  needs, such as a plan, goes in its comment thread
+  (`gc bd comment <bead> --file <file>`).
 
 Keep build artifacts and whole-store bead dumps out of scratch: reference a
 binary at its build path, and ask for the narrow `gc bd list` rather than
@@ -354,6 +355,8 @@ Look up anything else where it lives:
   make on your own, with what you saw that led to it. Keep such a suggestion
   out of your memory, which would steer the next agent before the operator
   approves it.
-- **A bead's notes** hold the state of its open work.
+- **A bead's notes** hold what is decided on it and where its work stands, and
+  **its comment thread** holds the account of the work, such as what was done,
+  found or measured (the `gc-toolkit.records` skill).
 
 Leave out what the pack already says.
