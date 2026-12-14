@@ -768,3 +768,39 @@ func TestHandFilesARequestOfItsOwnForACallerThatAsksLater(t *testing.T) {
 func (w *world) holds(branch, commit string) bool {
 	return exec.Command("git", "-C", w.origin, "merge-base", "--is-ancestor", commit, "refs/heads/"+branch).Run() == nil
 }
+
+// An ask found closed answers the call only when the branch holds the tip it
+// names. One that closed with the branch behind, such as one its run declined,
+// is refused, naming it, with nothing filed, and once the branch holds that tip
+// the call reads current.
+func TestHandRefusesAClosedAskWhoseTipTheBranchLacks(t *testing.T) {
+	w := newWorld(t)
+	w.commit("polecat/tk-pr", "main", "b.txt", "two\n")
+	tip := w.commit("main", "main", "c.txt", "three\n")
+	w.store.Put(fake.Bead{ID: "tk-pr", Status: "blocked", IssueType: "task", Metadata: map[string]string{
+		"merge_result": "pull_request_pending", "branch": "polecat/tk-pr", "merged_target": "main"}})
+	asked, err := w.branches().Hand("tk-pr")
+	if err != nil || !asked.Filed {
+		t.Fatalf("Hand = %+v, %v, want an ask filed", asked, err)
+	}
+	a := w.row(asked.ID)
+	a.Status, a.ClosedAt = "closed", "2026-12-13T00:00:00Z"
+	a.Metadata["gc.work_outcome"] = "no-op"
+	w.store.Put(a)
+	creates := len(w.store.Creates())
+	var refused *branch.Refusal
+	if res, err := w.branches().Hand("tk-pr"); !errors.As(err, &refused) || !strings.Contains(err.Error(), asked.ID) {
+		t.Fatalf("Hand with %s closed and the branch behind = %+v, %v, want a refusal naming it", asked.ID, res, err)
+	}
+	git(t, w.author, "fetch", "-q", "origin")
+	git(t, w.author, "checkout", "-q", "-B", "polecat/tk-pr", "origin/polecat/tk-pr")
+	git(t, w.author, "merge", "-q", "--no-edit", "origin/main")
+	git(t, w.author, "push", "-q", "origin", "polecat/tk-pr")
+	res, err := w.branches().Hand("tk-pr")
+	if err != nil || res.Outcome != branch.Current || res.ID != asked.ID || res.Filed || res.Tip != tip {
+		t.Fatalf("Hand once the branch holds %s = %+v, %v, want current on %s", tip, res, err, asked.ID)
+	}
+	if len(w.store.Creates()) != creates {
+		t.Fatalf("creates %+v, want none", w.store.Creates()[creates:])
+	}
+}

@@ -381,7 +381,8 @@ func (b *Branches) holder(owner *ledger.Record) (refinery, other string, err err
 // filing (review.FileAsk) finds an ask of that same reason, open or closed,
 // rather than file it again. So a caller is never handed an ask asked at an
 // earlier tip, whose run may have merged that tip already and would close the
-// ask before the branch holds the later one.
+// ask before the branch holds the later one. A closed ask it finds answers the
+// call only when the branch holds that tip (closedAsk).
 func (b *Branches) ask(owner *ledger.Record, branch string, waitingOn []string) (Result, error) {
 	target, err := b.target(owner)
 	if err != nil {
@@ -412,8 +413,41 @@ func (b *Branches) ask(owner *ledger.Record, branch string, waitingOn []string) 
 	out.ID, out.Filed = id, filed
 	out.Why = fmt.Sprintf("ask %s asks %s's review run to bring %s current with %s at %s", id, owner.ID, branch, target, short(tip))
 	if !filed {
+		found, err := b.one(id)
+		if err != nil {
+			return Result{}, err
+		}
+		if found.Status() == "closed" {
+			return b.closedAsk(out)
+		}
 		out.Why = fmt.Sprintf("ask %s already asked %s's review run to bring %s current with %s at %s", id, owner.ID, branch, target, short(tip))
 	}
+	return out, nil
+}
+
+// closedAsk answers a call that found out.ID, an ask for the target's tip
+// out.Tip, closed. A branch that holds that tip is current. Otherwise the ask
+// closed with the branch behind, such as one its run declined, and a bead made
+// to wait on it would not be held, so the call is refused.
+func (b *Branches) closedAsk(out Result) (Result, error) {
+	if err := git.FetchBranch(b.ctx(), b.Dir, out.Branch); err != nil {
+		return Result{}, fmt.Errorf("ask %s is closed, and origin/%s did not fetch: %w", out.ID, out.Branch, err)
+	}
+	head, err := git.Tip(b.Dir, out.Branch)
+	if err != nil {
+		return Result{}, err
+	}
+	held, err := git.Contains(b.Dir, head, out.Tip)
+	if err != nil {
+		return Result{}, err
+	}
+	if !held {
+		return Result{}, refuse("ask %s asked %s's review run to bring %s current with %s at %s, and it closed with %s at %s not holding "+
+			"that tip, so a bead made to wait on it would not be held: read why it closed (gc bd show %s); once %s moves, a call files a new ask",
+			out.ID, out.Bead, out.Branch, out.Target, short(out.Tip), out.Branch, short(head), out.ID, out.Target)
+	}
+	out.Outcome, out.Head = Current, head
+	out.Why = fmt.Sprintf("%s at %s holds %s at %s, which ask %s asked for before it closed", out.Branch, short(head), out.Target, short(out.Tip), out.ID)
 	return out, nil
 }
 
