@@ -11,11 +11,11 @@
 # ledger the event orders' passes take, so mail one of them already nudged for
 # requests no second turn.
 #
-# Each pass reads the unread mail of every listed agent's unfinished session,
-# and of each of its named sessions that has no session, so the interval stays
-# long beside the event orders' 30 seconds, and mail an event's run missed
-# waits at most one interval, plus the orders lane's wait, for its turn. A city
-# that changes GCTK_MAIL_NOTIFY_AGENTS changes it for each mail-notify order.
+# Each pass reads the unread mail of each recipient `gctk mail notify --help`
+# says it reaches, so the interval stays long beside the event orders' 30
+# seconds, and mail an event's run missed waits at most one interval, plus the
+# orders lane's wait, for its turn. A city that changes GCTK_MAIL_NOTIFY_AGENTS
+# changes it for each mail-notify order.
 [order]
 description = "On a cadence, request a turn for each converse sitting and each rig's witness, opening its session when it has none, that holds unread mail no notice has told it of, so mail an event's run missed still wakes it"
 trigger = "cooldown"

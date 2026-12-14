@@ -11,11 +11,10 @@
 # such as a handoff, and mail whose sender's --notify notice is still queued
 # request no turn. A sitting that has finished, or is suspended, keeps its mail
 # waiting. A witness that has no session, as in a new rig or once its session
-# has closed, is nudged at its address, and the nudge opens its session, whose
-# turn reads every unread mail. mail-notify-on-reply runs the same pass
-# when mail is replied to, since an order's event trigger names one event type,
-# and mail-notify-reconcile runs it every 15 minutes, for mail whose event's
-# run failed or never came.
+# has closed, still gets its turn. mail-notify-on-reply runs the same pass when
+# mail is replied to, since an order's event trigger names one event type, and
+# mail-notify-reconcile runs it every 15 minutes, for mail whose event's run
+# failed or never came.
 #
 # A running sitting's turn arrives on the orders lane's next pass after the
 # mail, about 30 seconds by default ([daemon] patrol_interval), and later when
