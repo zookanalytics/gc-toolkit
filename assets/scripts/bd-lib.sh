@@ -2,11 +2,10 @@
 # bd-lib.sh — the guarded reads of the bead store, shared by every script that
 # queries it, the read of a bead's human gates every reader of them makes and
 # the order its open gates under one key are read in, the read of the bead a
-# disposed bead names, whether two bead ids name one store, the read of an
-# anchor's children and the backfill that joins them to it, the per-rig key an
-# order's state lives under, the pass lock that lets an order run one pass at a
-# time, and warn and die, which a script reports through. Sourced, never
-# executed.
+# disposed bead names, whether two bead ids name one store, the backfill that
+# joins an anchor's children to it, the pass lock that lets an order run one
+# pass at a time, and warn and die, which a script reports through. Sourced,
+# never executed.
 #
 # A caller resolves this file beside itself and sources it:
 #   # shellcheck source=bd-lib.sh
@@ -294,24 +293,8 @@ bd_gates_open_under_key() {
 # edge onto its anchor, child -> anchor, the side parent-child uses, so the
 # anchor's dependents include it. A pair with no edge is joined with a `related`
 # edge, and a pair already carrying another type is joined by that edge.
-#
-# The live children are read by anchor_bead over the live statuses. That read
-# scans only the live beads, and it is complete whatever filed the child, the
-# edge or not. The closed children are read through the edge, one
-# `gc bd dep list <anchor> --direction=up`, because an anchor_bead query that
-# covers closed has no index to use and reads the whole closed ledger. A
-# dependent is a closed child when its anchor_bead names the anchor. bd keeps
-# one edge per ordered pair, so a child joined by another type (a `tracks`
-# edge) is one too, and a bead moved to another anchor leaves the old
-# one's set with its old edge still in place.
-#
-# The edge answers for the closed children only in a store marked joined:
-# `gc bd kv` carries ANCHOR_JOINED_KEY, which tools/anchor-edges-backfill.sh
-# --mark sets after a run that found no child missing its edge. An unmarked
-# store reads its closed children by anchor_bead too. No pack writer files a
-# child (lifecycle/lifecycle.toml, anchor_bead), so a marked store stays joined.
-# A child filed without the edge still reads while it is live, and
-# tools/anchor-edges-backfill.sh --check reports it.
+# tools/anchor-edges-backfill.sh makes those joins through bd_anchor_backfill,
+# and its --mark sets ANCHOR_JOINED_KEY in `gc bd kv`.
 #
 # `related` holds nothing: it gates neither bd ready nor a close, and the
 # evaluator reads the anchor's waits through gctk's waits, which takes only the
@@ -321,9 +304,7 @@ ANCHOR_JOINED_KEY=anchor_edges.joined
 _BD_ANCHOR_STATUSES="open,in_progress,blocked,deferred,hooked,pinned,closed"
 
 # _bd_store_joined — 0 when the store is marked joined (ANCHOR_JOINED_KEY in
-# `gc bd kv`). An unset key and a read that did not answer are both non-zero,
-# and either way the caller reads the closed children by anchor_bead, which is
-# right whether the store is joined or not.
+# `gc bd kv`). An unset key and a read that did not answer are both non-zero.
 _bd_store_joined() {
   local found
   # `kv get` exits 1 for an unset key and still prints {"found": false}, so the
@@ -346,39 +327,6 @@ _bd_anchor_up() {
   case "$raw" in *[[:cntrl:]]*) raw=$(printf '%s' "$raw" | scrub) ;; esac
   printf '%s' "$raw" | jq -e 'type == "array"' >/dev/null 2>&1 || return 1
   printf '%s' "$raw"
-}
-
-# bd_anchor_children <anchor> <status-csv> — the children of <anchor> in those
-# statuses, as one array of bead rows: the bd_list contract, so non-zero without
-# output means "could not tell", never "none". A row carries the bead's own
-# fields and metadata, but not its outgoing .dependencies. No read writes. The
-# live statuses are read by anchor_bead, and closed through the edge in a store
-# marked joined, else by anchor_bead with them. The live read goes first, so a
-# child that closes between the two reads is reported live rather than missed.
-bd_anchor_children() {
-  local anchor="${1:-}" statuses="${2:-}" s live="" closed="" rows='[]' up
-  [ -n "$anchor" ] && [ -n "$statuses" ] || return 1
-  for s in ${statuses//,/ }; do
-    if [ "$s" = closed ]; then closed=1; else live="${live:+$live,}$s"; fi
-  done
-  if [ -z "$closed" ]; then
-    bd_list --metadata-field anchor_bead="$anchor" --status="$live"; return
-  fi
-  if ! _bd_store_joined; then
-    bd_list --metadata-field anchor_bead="$anchor" --status="$statuses"; return
-  fi
-  if [ -n "$live" ]; then
-    rows=$(bd_list --metadata-field anchor_bead="$anchor" --status="$live") || return 1
-  fi
-  up=$(_bd_anchor_up "$anchor") || return 1
-  # Both arrays ride stdin: an anchor's rows can carry long descriptions, and
-  # one jq argument is bounded by the OS per-argument limit.
-  printf '%s\n%s' "$rows" "$up" | jq -sc --arg a "$anchor" '
-    .[0] as $live | ([ $live[] | (.id // "") | tostring ]) as $seen
-    | $live + [ .[1][]
-        | select(((.metadata.anchor_bead // "") | tostring) == $a)
-        | select(((.status // "") | tostring | ascii_downcase) == "closed")
-        | select(((.id // "") | tostring) as $i | any($seen[]; . == $i) | not) ]' 2>/dev/null
 }
 
 # _bd_on_pair <child> <anchor> — 0 when <child> has an edge onto <anchor>, of
@@ -441,43 +389,8 @@ bd_anchor_backfill() {
   _bd_anchor_stamp "$anchor" "$kids" "$up" "$check"
 }
 
-# Per-rig state and the pass lock. An order that runs once per rig keeps its
-# state in a directory named for the rig, and a pass that must never overlap
-# another over the same work holds a lock in that directory while it runs.
-
-# state_key <readable> <identity> — a directory name for <identity> that reads
-# as <readable>. A safe name that is its own identity is used as it is. Any
-# other name is the safe form of <readable>, cut to 64 bytes, then a checksum of
-# <identity>, so two identities never share a name and no name reaches outside
-# the directory it is joined to.
-state_key() {
-  local readable="$1" identity="$2" safe
-  safe="$(printf '%s' "$readable" | LC_ALL=C tr -c 'A-Za-z0-9._-' '_')"
-  case "$safe" in ''|.|..) safe=rig ;; esac
-  if [ "$safe" = "$readable" ] && [ "$readable" = "$identity" ] && [ "${#safe}" -le 64 ]; then
-    printf '%s' "$safe"
-  else
-    printf '%s-%s' "${safe:0:64}" "$(printf '%s' "$identity" | cksum | cut -d' ' -f1)"
-  fi
-}
-
-# rig_state_key — the state key of the rig this process runs for. The order
-# runner sets GC_RIG and GC_RIG_ROOT together for a rig-scoped order (gascity
-# cmd/gc/order_store.go), and the key is GC_RIG. With only GC_RIG_ROOT set, the
-# root the store resolves from, the key is the root's last path element and a
-# checksum of the whole root, so two roots that end in one name stay apart. With
-# neither it is _unscoped.
-rig_state_key() {
-  local root
-  if [ -n "${GC_RIG:-}" ]; then
-    state_key "$GC_RIG" "$GC_RIG"
-  elif [ -n "${GC_RIG_ROOT:-}" ]; then
-    root="${GC_RIG_ROOT%/}"
-    state_key "${root##*/}" "$GC_RIG_ROOT"
-  else
-    printf '_unscoped'
-  fi
-}
+# The pass lock. A pass that must never overlap another over the same work
+# holds a lock in a directory while it runs.
 
 # take_pass_lock <dir> <stall-secs> — take the pass lock kept in <dir>: a
 # non-blocking exclusive flock on <dir>/pass.lock, held on fd 9, with this

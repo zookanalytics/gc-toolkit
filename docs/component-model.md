@@ -130,26 +130,11 @@ edge. A conversation about the anchor carries no `anchor_bead`, so its `tracks`
 edge makes it no child, and neither are a review run's asks and withdrawals,
 each of which blocks the bead that owns the PR through an edge of its own.
 
-The live children are read by `anchor_bead` over the live statuses. That read
-scans only the live beads, and it sees a child whatever filed it, edge or not.
-The closed children are read through the edge, one
-`gc bd dep list <anchor> --direction=up`, because a
-`--metadata-field anchor_bead=<id>` query that covers closed has no index to use
-and reads the whole closed ledger. That read takes every dependent whatever its
-edge type, and a dependent is a closed child when its `anchor_bead` names the
-anchor. A convoy tracking the anchor is therefore not one, and a bead moved to another anchor leaves the old
-one's set with its old edge still in place.
-
-The edge answers for the closed children only in a store marked joined.
-`tools/anchor-edges-backfill.sh` joins each anchor's children to it, and
-`--mark` records the store joined (`anchor_edges.joined` in `gc bd kv`) after a
-run that found no child missing its edge. A store without the mark reads its
-closed children by `anchor_bead` too. `assets/scripts/bd-lib.sh` holds the read
-(`bd_anchor_children`) and the backfill's joins (`bd_anchor_backfill`). No pack
-writer files a child (the `anchor_bead` entry in `lifecycle/lifecycle.toml`),
-so a marked store stays joined. `related` holds nothing: it gates neither `bd ready` nor a
-close, and the merge hold stays on the `blocks` edges read down from the
-anchor.
+`tools/anchor-edges-backfill.sh` makes that join, through `bd_anchor_backfill`
+in `assets/scripts/bd-lib.sh`. No pack writer files a child (the `anchor_bead`
+entry in `lifecycle/lifecycle.toml`). `related` holds nothing: it gates neither
+`bd ready` nor a close, and the merge hold stays on the `blocks` edges read down
+from the anchor.
 
 ---
 
