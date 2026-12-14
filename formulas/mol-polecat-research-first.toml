@@ -56,17 +56,30 @@ title = "Research the work before its approach is chosen"
 needs = ["load-context"]
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
 description = """
-Answer five questions about the work from sources, and choose nothing. Write
-the findings so that a session without your context can choose the approach
-from them.
+Establish what the work is for, find the evidence that bears on how to do it,
+and choose nothing. Write the findings so that a session without your context
+can choose the approach from them.
 
 **1. A bead already decided.** When the work bead's notes carry a
-`## Decided approach` section, write nothing, and close this step (step 4).
+`## Decided approach` section, write nothing, and close this step (step 5).
 
-**2. Answer each question from sources.** Read the repository at
+**2. Separate what the work is for from how it is suggested.** Read the order
+and the record it cites, and sort what they say into three parts:
+
+- The outcome: who the work is for, and what must be true for them once it is
+  done. When the order names only a means, find the outcome that means serves
+  in the record the order cites, and say where you found it.
+- The constraints: each requirement the change must meet, with its source. A
+  constraint is a requirement the operator stated as one, in their words and
+  where they said them, a rule of the repository, or a limit of the platform.
+- The suggested means: each approach, mechanism or shape the order names, and
+  whose it is where the record says. An idea or a lean of the operator's is
+  one, and so is each detail an agent wrote into a direction the operator said
+  yes to. The research tests each suggested means, and none is its premise.
+
+**3. Answer each question from sources.** Read the repository at
 `origin/{{base_branch}}`: fetch it, read it with `git grep` and `git show`, and
-change nothing. An approach the order names is one of the things the answers
-test, not their premise.
+change nothing.
 
 1. How does the existing architecture support this being done?
 2. What existing code or libraries should be used or evaluated?
@@ -81,10 +94,13 @@ the repository builds on, an established library, or published practice, by
 file and symbol, page or link. "Nothing found" is an answer when it says what
 was searched.
 
-**3. Write the findings on the work bead**, in one note:
+**4. Write the findings on the work bead**, in one note:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note <the work bead> "## Research ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 $(cat <<'FINDINGS'
+The outcome: <who the work is for, what must be true for them once it is done, and where that was found>
+The constraints: <each requirement, and its source>
+The suggested means: <each, and whose it is where the record says, or none>
 1. Architecture: <the answer, and where it was read>
 2. Code and libraries: <the answer, and where it was read>
 3. Established practice: <the answer, and where it was read>
@@ -94,7 +110,7 @@ FINDINGS
 )"
 ```
 
-**4. Close this step, then end this session.** Close it with
+**5. Close this step, then end this session.** Close it with
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-polecat-research-first.research`,
 and once it is closed, drain:
 ```bash
@@ -109,30 +125,36 @@ id = "decide"
 title = "Decide the approach, then send the work to its build"
 needs = ["research"]
 description = """
-Choose the approach the build follows, write it on one screen, and send the
-work to its build. The order is the work bead's description. The work bead's
-notes hold the research findings.
+Choose the approach that best achieves the work's outcome within its
+constraints, write it on one screen, and send the work to its build. The order
+is the work bead's description. The work bead's notes hold the research
+findings.
 
 **1. A bead already decided.** When the notes already carry a
 `## Decided approach` section, write nothing, and send the work (step 3).
 
-**2. Decide, and write the decision on the work bead.** Keep the order's
-approach. Replace it only when the research found something specific against
-it: a part that already does the job, a platform primitive, a conflict with the
-architecture, or a lighter way that meets the same need. When you replace the
-order's approach, name that finding. Keep every requirement the order gives as
-the operator's own, with their words or the place they said them. The note may
-say what the research found against such a requirement. Keep the note to one
-screen:
+**2. Choose the approach, and write it on the work bead.** The candidates are
+the means the order suggests and each other approach the research's evidence
+shows is viable, such as doing less, reusing a part that already does the job,
+or changing existing behavior. Choose the one the evidence shows achieves the
+outcome best within the constraints, weighing what each costs to build and keep
+running against what it achieves. A candidate gains nothing from being the
+order's suggestion, and nothing from departing from it. Compare your choice
+with the strongest viable alternative. When the evidence makes no alternative
+viable, say so, and invent none. Whether you keep the suggested means or
+replace them, name the evidence that decided it. Meet every constraint. The
+note may say what the research found against one. Keep the note to one screen:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note --notify <the work bead> "## Decided approach ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 $(cat <<'APPROACH'
-What will be built: <the change>
+The outcome: <who the work is for, and what must be true for them once it is done>
+How the approach achieves it: <the change, and how it brings about the outcome>
+The evidence that decided it: <the findings that tell the approach apart from the alternative, and where their support stops>
+The alternative compared: <the strongest viable alternative and why it lost, or that the evidence made none viable>
+The suggested means: <kept, replaced or none named>, by <the evidence that decided it>
+What remains uncertain: <what could still prove the approach wrong, and where the build would see it>
 What it reuses: <the parts, platform primitives or libraries it builds on>
 What it adds that someone must keep running: <each script, service, state or key, or nothing>
-The lighter way set aside, and why: <the way, and the reason>
-Who uses it and what they need: <the users, and the need>
-The order: <keeps its approach, replaces it, or names none>; <the finding that decided it>
 The build follows this approach. Where building shows it wrong, build what is right, and open the PR summary with what changed from it and why.
 APPROACH
 )"
