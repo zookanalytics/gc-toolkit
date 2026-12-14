@@ -87,7 +87,6 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 | [`mol-upstream-gc-rebase`](formulas/mol-upstream-gc-rebase.render.md) | `gascity` |
 | [`mol-upstream-gc-rebase-finish`](formulas/mol-upstream-gc-rebase-finish.render.md) | `gascity` |
 | [`mol-upstream-gc-rebase-rework`](formulas/mol-upstream-gc-rebase-rework.render.md) | `gascity` |
-| [`mol-upstream-gc-sync`](formulas/mol-upstream-gc-sync.render.md) | `gascity` |
 | [`mol-validate-close`](formulas/mol-validate-close.render.md) | `city` |
 
 ## Resolved fragment composition
