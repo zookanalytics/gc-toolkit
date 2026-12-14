@@ -358,8 +358,9 @@ Start where the return stands:
    - the work departs from what was agreed in a way they have to rule on.
 
    The summary is advice in your own voice. It claims no more than you checked,
-   and it is not one of the PR's checks. Below the hand-back, offer the
-   close-out line a framing offers (`converse-hold`).
+   and it is not one of the PR's checks. Record it in the subject's comment
+   thread too (`gc bd comment "$SUBJECT" --file <its file>`). Below the
+   hand-back, offer the close-out line a framing offers (`converse-hold`).
 5. **Wait for the operator**, whichever line the summary closed with. The PR's
    merge stays held until they settle.
 
