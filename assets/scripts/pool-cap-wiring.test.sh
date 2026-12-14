@@ -8,10 +8,12 @@
 # needs a cap to bound it, and a shared work_dir needs a cap of 1 or 0.
 #
 # An agent that a [[named_session]] stanza names needs max_active_sessions = 1
-# and no namepool in its own agent.toml. Only then does Gas City put work routed
-# to the template on the named session instead of starting numbered sessions
-# beside it (docs/gascity/agent-types.md, "A cap of 1 puts routed work on the
-# named session").
+# and no namepool in its own agent.toml, whatever the stanza's mode. With them,
+# Gas City puts work routed to the template on the named session. Without them,
+# routed work starts a numbered session beside an on_demand named session, and
+# an always one stays clear of that only until its mode changes
+# (docs/gascity/agent-types.md, "A cap of 1 puts routed work on the named
+# session").
 #
 # The pairing needs a test because each half reads as reasonable alone, and the
 # damage lands somewhere else entirely. An uncapped per-instance agent whose
@@ -105,7 +107,7 @@ for TOML in "${TOMLS[@]}"; do
   fi
 
   if [ -n "$UNBOUNDED" ]; then
-    bad "$NAME: work_dir names one shared tree ($WORK_DIR) but $UNBOUNDED — routed work starts numbered sessions in that one tree; set max_active_sessions = 1"
+    bad "$NAME: work_dir names one shared tree ($WORK_DIR) but $UNBOUNDED — routed work can start numbered sessions in that one tree; set max_active_sessions = 1"
   elif [ "$CAP" -gt 1 ]; then
     bad "$NAME: max_active_sessions = $CAP but work_dir names one shared tree ($WORK_DIR) — give it {{.AgentBase}} or lower the cap"
   elif [ "$CAP" -eq 1 ]; then
@@ -131,10 +133,10 @@ for PACK in "$ROOT/pack.toml" "$ROOT"/packs/*/pack.toml; do
     CAP=$(toplevel "$TOML" max_active_sessions)
     NAMEPOOL=$(toplevel "$TOML" namepool)
     if [ -n "$NAMEPOOL" ]; then
-      bad "named session $TEMPLATE ($PACK_REL): its agent sets namepool = $NAMEPOOL, so routed work starts sessions under pool names beside the named one"
+      bad "named session $TEMPLATE ($PACK_REL): its agent sets namepool = $NAMEPOOL, so routed work can start sessions under pool names beside the named one"
     elif [ "$CAP" != 1 ]; then
       SETS="${CAP:+max_active_sessions = $CAP}"
-      bad "named session $TEMPLATE ($PACK_REL): its agent sets ${SETS:-no max_active_sessions}, so routed work starts numbered sessions beside the named one; set max_active_sessions = 1"
+      bad "named session $TEMPLATE ($PACK_REL): its agent sets ${SETS:-no max_active_sessions}, so routed work can start a numbered session beside the named one; set max_active_sessions = 1"
     else
       ok "named session $TEMPLATE ($PACK_REL): max_active_sessions = 1 and no namepool, so routed work goes to the named session"
     fi
