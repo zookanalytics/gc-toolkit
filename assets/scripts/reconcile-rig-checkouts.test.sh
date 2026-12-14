@@ -741,8 +741,9 @@ rm -f "$CITY/pack.toml"
 # A checkout added through a link the root's path does not take is named
 # through it, as gc 1.4.3 printed the rig map of a city reached through a link:
 # the root resolved, with macOS's /private dropped, and the checkout as it was
-# added. Its fast-forward is held as any other's, and so is that of a checkout
-# linked into the city from a folder outside it.
+# added. Its fast-forward is held as any other's, whether the link leads to the
+# root, to a folder below it or to the checkout itself, and so is that of a
+# checkout linked into the city from a folder outside it.
 GC_ROOT="$(cd "$CITY" && pwd -P)"
 case "$GC_ROOT" in /private/tmp/*|/private/var/*) GC_ROOT="${GC_ROOT#/private}" ;; esac
 pack_rig pl
@@ -751,8 +752,30 @@ config_names rigs/pl keeper
 city_rigs pl "$GC_ROOT" "$TMP/city-link"
 : > "$TMP/config-calls"
 bash "$SCRIPT" >/dev/null
-eq "$(git -C "$CITY/rigs/pl" rev-parse HEAD)" "$PL_HEAD" "a fast-forward is held when the rig map names the checkout through a link the root's path does not take"
+eq "$(git -C "$CITY/rigs/pl" rev-parse HEAD)" "$PL_HEAD" "a fast-forward is held when the rig map names the checkout through a link to the root that the root's path does not take"
 eq "$(open_count pl)" "1" "…and files its reconcile bead"
+eq "$(calls)" "2" "…once it has checked the incoming tree and the tree at HEAD"
+pack_rig pm
+PM_HEAD="$(git -C "$CITY/rigs/pm" rev-parse HEAD)"
+config_names rigs/pm keeper
+mkdir -p "$TMP/rigs-link"
+ln -s "$CITY/rigs" "$TMP/rigs-link/rigs"
+city_rigs pm "$GC_ROOT" "$TMP/rigs-link"
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pm" rev-parse HEAD)" "$PM_HEAD" "a fast-forward is held when the rig map names the checkout through a link to a folder below the root"
+eq "$(open_count pm)" "1" "…and files its reconcile bead"
+eq "$(calls)" "2" "…once it has checked the incoming tree and the tree at HEAD"
+pack_rig pj
+PJ_HEAD="$(git -C "$CITY/rigs/pj" rev-parse HEAD)"
+config_names rigs/pj keeper
+mkdir -p "$TMP/checkout-link/rigs"
+ln -s "$CITY/rigs/pj" "$TMP/checkout-link/rigs/pj"
+city_rigs pj "$GC_ROOT" "$TMP/checkout-link"
+: > "$TMP/config-calls"
+bash "$SCRIPT" >/dev/null
+eq "$(git -C "$CITY/rigs/pj" rev-parse HEAD)" "$PJ_HEAD" "a fast-forward is held when the rig map names the checkout at a link to it from a folder outside the city"
+eq "$(open_count pj)" "1" "…and files its reconcile bead"
 eq "$(calls)" "2" "…once it has checked the incoming tree and the tree at HEAD"
 pack_rig po
 mv "$CITY/rigs/po" "$TMP/po-outside"
