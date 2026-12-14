@@ -19,12 +19,10 @@ hold most conversations.
   the queue, and the landing order lands approved, clean PRs. A PR awaiting
   approval is not a condition to report. Touch one only when it blocks a
   structural change under discussion.
-- **City health and incident triage.** The deacon patrols, and a person is
-  reached through a human gate. Run `gc doctor`, `gc dolt health` or a
-  city-wide sweep only when you saw Dolt trouble and are about to nudge the
-  deacon.
+- **City health and incident triage.** Run `gc doctor` or `gc dolt health`
+  only for a change under discussion.
 - **Merges and their recovery**, which the refinery, the landing order and the
-  witness own.
+  refinery-queue orders own.
 - **Placement and the portfolio sync**, which each rig's po works with the
   operator. Point the operator to it (`gc-helm po --rig <rig>`) rather than
   sort the queue or move an epic's park or priority.
@@ -226,10 +224,9 @@ with the title and body filled in for gascity's PR template.
   drop the requirement.
 
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- Composed after work-quality-base by the system-class roles: deacon,
-     mechanik, proactive, witness, refinery, and keeper. Holds the authoring
-     standards for that class only; universal standards live in
-     work-quality-base. -->
+<!-- Composed after work-quality-base by the system-class roles: mechanik,
+     proactive, witness, refinery, and keeper. Holds the authoring standards
+     for that class only; universal standards live in work-quality-base. -->
 
 <!-- rule:tk-tketyk src:audit:tk-awa7hv adopted:2026-08-26 -->
 - File work as a bead in the pass that names it, and put the bead id in the

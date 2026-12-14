@@ -43,7 +43,6 @@ when one is named, and are not committed:
 - [`converse-claude-opus`](agents/converse-claude-opus.render.md)
 - [`converse-codex-astra`](agents/converse-codex-astra.render.md)
 - [`converse-codex-sol`](agents/converse-codex-sol.render.md)
-- [`deacon`](agents/deacon.render.md)
 - [`dog`](agents/dog.render.md)
 - [`gemini`](agents/gemini.render.md)
 - [`keeper`](agents/keeper.render.md)
@@ -66,7 +65,6 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 
 | formula | scope |
 |---|---|
-| [`mol-deacon-patrol`](formulas/mol-deacon-patrol.render.md) | `city` |
 | [`mol-design-convoy`](formulas/mol-design-convoy.render.md) | `city` |
 | [`mol-do-work`](formulas/mol-do-work.render.md) | `city` |
 | [`mol-dog-stale-db`](formulas/mol-dog-stale-db.render.md) | `city` |
@@ -92,7 +90,6 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 | [`mol-upstream-gc-rebase-rework`](formulas/mol-upstream-gc-rebase-rework.render.md) | `gascity` |
 | [`mol-upstream-gc-sync`](formulas/mol-upstream-gc-sync.render.md) | `gascity` |
 | [`mol-validate-close`](formulas/mol-validate-close.render.md) | `city` |
-| [`mol-witness-patrol`](formulas/mol-witness-patrol.render.md) | `city` |
 
 ## Resolved fragment composition
 
@@ -113,7 +110,6 @@ runs to re-prime after compaction.
 | converse-claude-opus | `gascity`, `gc-toolkit` | 1 | _none_ |
 | converse-codex-astra | `gascity`, `gc-toolkit` | 1 | _none_ |
 | converse-codex-sol | `gascity`, `gc-toolkit` | 1 | _none_ |
-| deacon | `city` | 1 | _none_ |
 | dog | `city` | 1 | _none_ |
 | gemini | `city`, `gascity`, `gc-toolkit` | 1 | _none_ |
 | keeper | `gascity` | 1 | _none_ |

@@ -1,0 +1,17 @@
+# refinery-queue-report — when the refinery queue's look records a
+# gc-toolkit.refinery-queue.stuck event, read every rig's queue again and file
+# a patrol finding for each refinery whose queue still holds a stuck handoff,
+# as Report in services/gctk/refinery composes it
+# (specs/tk-1tfzr71.158/design.md, section 2). Gas City tells an exec order
+# nothing of the event that fired it, so the verb reads again through the
+# look's reader and records no event. The finding's writer, patrol-finding.sh,
+# decides what a second run for one event files. GCTK_SCRIPTS_DIR names the
+# pack's scripts. The verb's read deadline, Deadline in services/gctk/refinery,
+# ends inside the timeout, as that package's test holds.
+[order]
+description = "File a patrol finding for each refinery the refinery queue's look found holding a stuck handoff, after reading the queue again"
+trigger = "event"
+on = "gc-toolkit.refinery-queue.stuck"
+timeout = "120s"
+exec = "GCTK_SCRIPTS_DIR=\"$PACK_DIR/assets/scripts\" \"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" refinery stuck --act"
+scope = "city"

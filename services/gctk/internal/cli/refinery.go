@@ -138,17 +138,38 @@ payload holds:
   unread   each rig whose queue, its address, or what holds a handoff past
            the bound did not read, and why, when one did not
 
-` + lookHelpEnd
+With --act, which the refinery-queue-report order passes when the look's event
+fires, it reads the same way, records no event, and files the patrol finding
+stuck-handoffs.<refinery> for each refinery whose queue holds a stuck handoff,
+in the refinery's rig, through the pack's patrol-finding.sh in the directory
+GCTK_SCRIPTS_DIR names. The finding names each of those handoffs and holds
+none of them. While a finding is open under the key, the writer files no
+second one, and a later run counts one more occurrence on it.
+
+` + lookHelpEnd + "\n\n" + actHelpEnd
 
 func newRefineryStuckCmd(stdout, stderr io.Writer) *cobra.Command {
-	return &cobra.Command{
+	var act bool
+	cmd := &cobra.Command{
 		Use:   "stuck",
 		Short: "find each refinery handoff that has sat unprepared past four hours, held by nothing, and record them as one gc-toolkit.refinery-queue.stuck event",
 		Long:  refineryStuckLong,
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
-			q := &refinery.Queue{City: gascity.New(), Open: ledger.OpenStore, Now: time.Now}
+			city := gascity.New()
+			q := &refinery.Queue{City: city, Open: ledger.OpenStore, Now: time.Now}
 			ctx, release := stopOnSignal()
+			if act {
+				acted := (&refinery.Report{Look: q, Scripts: city.Within(ctx)}).Run(ctx)
+				if sig := release(); sig != 0 {
+					return exit(128 + int(sig))
+				}
+				outputs := make([]string, len(acted.Filed))
+				for i, f := range acted.Filed {
+					outputs[i] = f.Output
+				}
+				return reportAct("refinery stuck", acted, len(acted.Filed), outputs, acted.Failures, stdout, stderr)
+			}
 			out := q.Run(ctx)
 			if sig := release(); sig != 0 {
 				return exit(128 + int(sig))
@@ -159,4 +180,6 @@ func newRefineryStuckCmd(stdout, stderr io.Writer) *cobra.Command {
 			return reportLook("refinery stuck", out.Record, out.Record.Summary(), len(out.Record.Stuck) > 0, out.Recorded, out.Failures, stdout, stderr)
 		},
 	}
+	cmd.Flags().BoolVar(&act, "act", false, "file the stuck-handoffs finding for each refinery with a stuck handoff, and record no event")
+	return cmd
 }
