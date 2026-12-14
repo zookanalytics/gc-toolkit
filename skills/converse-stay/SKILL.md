@@ -37,12 +37,11 @@ the city has finished with the PR. Other work the ruling
 sends brings no return of its own, and lands as any work does. Work on a PR the
 conversation already holds waits for the sitting's next return.
 
-A sitting whose conversation is in the city's own store never stays, because
-the landing order does not read that store, so nothing there resolves the
-stay's gate. It ends at the hand-off, with what was agreed written into the
-work's brief. The rig map tells the two stores apart: the conversation is in
-the city's own store when the rig whose `prefix` begins its id, before the
-first `-`, reads `"hq": true`.
+A sitting whose conversation is in the city's own store never stays. It ends
+at the hand-off, with what was agreed written into the work's brief. The rig
+map tells the two stores apart: the conversation is in the city's own store
+when the rig whose `prefix` begins its id, before the first `-`, reads
+`"hq": true`.
 
 ```bash
 "$CONV/rig-map.sh"

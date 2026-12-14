@@ -570,7 +570,7 @@ have "…recommends staying when the discussion helps judge the result" \
 have "…and ending when the brief and the ordinary checks suffice" \
     'Recommend ending when the brief and the work'"'"'s ordinary checks suffice.' "$TMP/prompt-stay"
 have "…and that a sitting in the city's own store ends at its hand-off and never stays, with where the read that tells the stores apart is" \
-    'A sitting in the city'"'"'s own store ends at its hand-off and never stays, because nothing there brings a stay back (`converse-stay` gives the read that tells the stores apart).' "$TMP/prompt-stay"
+    'A sitting in the city'"'"'s own store ends at its hand-off and never stays (`converse-stay` gives the read that tells the stores apart).' "$TMP/prompt-stay"
 have "…puts the choice to the operator, so they need not know to ask" \
     'Put the choice to the operator with your recommendation, so they need not know to ask, and never stay without their agreement.' "$TMP/prompt-stay"
 have "…says the return waits for the operator whatever it found, and the PR waits for them" \
@@ -1351,7 +1351,7 @@ have "the stay skill reads the rig map through the pack's script" '"$CONV/rig-ma
 have "…and says how its listing tells the city's own store from a rig's" \
     'the conversation is in the city'"'"'s own store when the rig whose `prefix` begins its id, before the first `-`, reads `"hq": true`.' "$TMP/stay-squeezed"
 have "…and says a sitting there never stays and ends at the hand-off" \
-    'A sitting whose conversation is in the city'"'"'s own store never stays, because the landing order does not read that store, so nothing there resolves the stay'"'"'s gate. It ends at the hand-off, with what was agreed written into the work'"'"'s brief.' "$TMP/stay-squeezed"
+    'A sitting whose conversation is in the city'"'"'s own store never stays. It ends at the hand-off, with what was agreed written into the work'"'"'s brief.' "$TMP/stay-squeezed"
 echo "── the stay's promise, and a visit's ask on another PR, pass gctk's own parser ──"
 # The sitting types the promise itself, so the stay skill's call runs through
 # gctk built from this checkout, its placeholders filled, under a gc that
