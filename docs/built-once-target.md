@@ -510,8 +510,8 @@ A restatement needs no trigger either, once the doctrine has its home.
   block of formula step text, to run it or to pin its text, and 9 script tests
   read one too. Trigger: the step's mechanics become one call to a script with
   its own test, as rule 2 requires (P4).
-- Tests that hold two copies equal, and tests that assert a retired name stays
-  retired. Trigger: the copy or the name is gone. Carried by tk-1tfzr71.25.
+- Tests that hold two copies equal. Trigger: the copy is gone. Each goes with
+  the change that gives its copied block one home.
 
 ## The deletion schedule
 
@@ -533,7 +533,6 @@ convoy lands only after the operator approves its design.
 | Lane | Member | What it removes | Size |
 |---|---|---|---|
 | B | tk-1tfzr71.24 | the board's second data plane and pack-stamped rows, verbs that only call Gas City | partial files |
-| B | tk-1tfzr71.25 | registry entries, wrapper lint rules, parity tests, the `board` stub verb | 588 |
 
 The whole files that the migration members name come to 55k of
 the 220k between the baseline and the built-once estimate. Their partial
