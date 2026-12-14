@@ -3496,7 +3496,10 @@ helm_form() {
 #                          and is empty otherwise. rig_suspended says the
 #                          subject's rig is suspended, which is no refusal:
 #                          no sitting starts there, and a conversation filed
-#                          waits in the queue until the rig resumes. holds is
+#                          waits in the queue until the rig resumes. A closed
+#                          subject, which subject.status says, is no refusal
+#                          either: it takes no new conversation, and its open
+#                          conversations can still be engaged. holds is
 #                          what holds the subject (holding_rows). --from names
 #                          the bead the reference was reached from, as the
 #                          form names the subject whose
@@ -3730,9 +3733,7 @@ conversations_about() {
     fi
     _cb_row="$VS_ROW"
     _cb_refusal=""; _cb_suspended=false
-    if [ "$(printf '%s' "$_cb_row" | jq -r '(.status // "") | tostring | ascii_downcase' 2>/dev/null || true)" = closed ]; then
-        _cb_refusal="$_cb_bead is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work."
-    elif ! sitting_refusal "$_cb_bead" "$rig" "$path"; then
+    if ! sitting_refusal "$_cb_bead" "$rig" "$path"; then
         # A suspended rig starts no sitting, and a conversation filed there
         # waits in the queue until the rig resumes, so the suspension is said
         # on its own and refuses nothing. A rig suspended with its controller
@@ -3771,9 +3772,11 @@ conversations_about() {
         return 0
     fi
     printf '%s' "$_cb_out" | jq -r '
-        "\(.subject.id) in rig \(.subject.rig) (\(.subject.issue_type) · \(.subject.status)) — \(.subject.title)",
+        ((.subject.status | ascii_downcase) == "closed") as $closed
+        | "\(.subject.id) in rig \(.subject.rig) (\(.subject.issue_type) · \(.subject.status)) — \(.subject.title)",
         (if .refusal != "" then "  no sitting can start: \(.refusal)" else empty end),
-        (if .rig_suspended then "  no sitting can start while rig \(.subject.rig) is suspended, and a conversation filed now waits in the queue until it resumes: gc rig resume \(.subject.rig)" else empty end),
+        (if $closed then "  \(.subject.id) is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work." else empty end),
+        (if .rig_suspended then "  no sitting can start while rig \(.subject.rig) is suspended\(if $closed then "" else ", and a conversation filed now waits in the queue until it resumes" end): gc rig resume \(.subject.rig)" else empty end),
         (if .closed != null then "  \(.closed.said)" else empty end),
         (if (.conversations | length) == 0 then "  no open conversation"
          else (.conversations[] | "  \(.readiness)\(if .session.attached == true then " (attached)" else "" end)\t\(.id)\t\(.title)") end),
