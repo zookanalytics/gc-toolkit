@@ -29,8 +29,8 @@ const branchBringCurrentLong = `Brings the branch of a bead current with its ups
 in, a fast-forward when the branch holds nothing the upstream lacks, and never
 a rebase. The upstream is the target of the PR the bead owns when the PR is on
 the record, the anchor's PR for a rework child, else the target the bead
-records, else the rig's default branch. A merge that conflicts goes to an agent, never to a person. Run it in a
-checkout of the rig, such as your worktree or your home.
+records, else the rig's default branch. A merge that conflicts goes to an
+agent, never to a person.
 
 With --here it merges into the checkout it runs in, for a caller that works the
 branch there: the refinery in the tree it prepares a bead in, a PR's review
@@ -41,21 +41,23 @@ you decided, and run it again. It pushes nothing, since the caller's own push
 carries the merge. --target names another upstream than the bead's, which only
 --here takes.
 
-Without --here it hands the branch to the agent that works it. A branch whose
-PR is on the record goes to the PR's review run, as an ask on the bead that
-owns the PR (gctk review ask), and a rework child's PR is its anchor's. Any
-other branch goes to the rig's refinery, as a request titled "Bring <branch>
-current with <target>", when the refinery holds the bead, such as an
-integration effort's landing bead. --waiting-on makes the ask or the request
-wait on a bead, such as work that must land upstream first, so no worker takes
-it before that bead closes. The wait is written as the ask or the request is
-filed. An ask for the branch at the upstream's tip the call reads, open or
-closed, that waits on exactly the beads named is found, not filed again, and
-one that waits on other beads is left as it stands while a new one is filed.
-A closed ask found this way reads current when the branch holds that tip, and
-is refused, naming the ask, when it does not. Each call files a request of its
-own. Another worker's branch, such as a polecat's, is refused: that worker
-brings it current with --here.
+Without --here, run it in a checkout of the bead's rig, such as your worktree
+or your home: the rig is the one whose prefix begins the bead's id, whatever
+GC_RIG names, and a checkout of another repository is refused. It hands the
+branch to the agent that works it. A branch whose PR is on the record goes to
+the PR's review run, as an ask on the bead that owns the PR (gctk review ask),
+and a rework child's PR is its anchor's. Any other branch goes to the rig's
+refinery, as a request titled "Bring <branch> current with <target>", when the
+refinery holds the bead, such as an integration effort's landing bead.
+--waiting-on makes the ask or the request wait on a bead, such as work that
+must land upstream first, so no worker takes it before that bead closes. The
+wait is written as the ask or the request is filed. An ask for the branch at
+the upstream's tip the call reads, open or closed, that waits on exactly the
+beads named is found, not filed again, and one that waits on other beads is
+left as it stands while a new one is filed. A closed ask found this way reads
+current when the branch holds that tip, and is refused, naming the ask, when it
+does not. Each call files a request of its own. Another worker's branch, such
+as a polecat's, is refused: that worker brings it current with --here.
 
 Run by the rig's refinery on a request assigned to it, it works the request.
 It merges with no checkout and pushes the branch through branch-push.sh, from
@@ -130,8 +132,7 @@ func bringCurrent(bead, target string, here bool, waits []string, stdout, stderr
 	if err != nil {
 		return fail(2, err)
 	}
-	b := &branch.Branches{Ledger: l, Runtime: gascity.New().In(dir), Dir: dir,
-		Rig: strings.TrimSpace(os.Getenv("GC_RIG")), Self: sessionNames()}
+	b := &branch.Branches{Ledger: l, Runtime: gascity.New().In(dir), Dir: dir, Self: sessionNames()}
 	var res branch.Result
 	switch {
 	case here:

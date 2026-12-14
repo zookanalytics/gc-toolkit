@@ -24,8 +24,9 @@ const (
 
 // world is a rig in miniature: origin, a bare repository; clone, the checkout
 // a call runs in; author, a clone that makes the commits each test needs on
-// origin; the store; and the runtime, whose roster names the rig's refinery and
-// polecat pool, and whose branch-push.sh is the pack's own.
+// origin; the store; and the runtime, whose rig list names the rig whose prefix
+// begins the store's ids with clone as its checkout, whose roster names that
+// rig's refinery and polecat pool, and whose branch-push.sh is the pack's own.
 type world struct {
 	t                     *testing.T
 	origin, clone, author string
@@ -77,7 +78,7 @@ func newWorld(t *testing.T) *world {
 		{QualifiedName: refinery, Name: "refinery", Dir: "rig"},
 		{QualifiedName: polecat, Name: "polecat", Dir: "rig"},
 		{QualifiedName: "other/gc-toolkit.refinery", Name: "refinery", Dir: "other"},
-	}}
+	}, RigList: []gascity.Rig{{Name: "rig", Prefix: "tk", Path: w.clone}}}
 	w.rt.OnScript = func(c gfake.Call) gascity.Result {
 		if c.Name != "branch-push.sh" {
 			return gascity.Result{}
@@ -129,7 +130,7 @@ func (w *world) checkout(branch string) {
 }
 
 func (w *world) branches(self ...string) *branch.Branches {
-	return &branch.Branches{Ledger: ledger.New(w.store), Runtime: w.rt, Dir: w.clone, Rig: "rig", Self: self}
+	return &branch.Branches{Ledger: ledger.New(w.store), Runtime: w.rt, Dir: w.clone, Self: self}
 }
 
 // blockedBy reports whether r waits on id by a blocks edge.
@@ -802,5 +803,63 @@ func TestHandRefusesAClosedAskWhoseTipTheBranchLacks(t *testing.T) {
 	}
 	if len(w.store.Creates()) != creates {
 		t.Fatalf("creates %+v, want none", w.store.Creates()[creates:])
+	}
+}
+
+// The rig a call acts in is the one whose prefix begins the bead's id, so a
+// caller with no GC_RIG, or one that names another rig, files the request to
+// the refinery of the bead's rig.
+func TestHandFilesARequestToTheRefineryOfTheBeadsRig(t *testing.T) {
+	w := newWorld(t)
+	other := filepath.Join(t.TempDir(), "other")
+	git(t, w.author, "clone", "-q", w.origin, other)
+	w.rt.RigList = append(w.rt.RigList, gascity.Rig{Name: "other", Prefix: "ot", Path: other})
+	w.store.Put(fake.Bead{ID: "ot-l", Status: "open", IssueType: "task", Assignee: "other/gc-toolkit.refinery",
+		Metadata: map[string]string{"branch": "integration/ot-l", "target": "main"}})
+	for _, rig := range []string{"", "rig"} {
+		t.Setenv("GC_RIG", rig)
+		b := w.branches()
+		b.Dir = other
+		res, err := b.Hand("ot-l")
+		if err != nil || res.Outcome != branch.Requested || w.row(res.ID).Assignee != "other/gc-toolkit.refinery" {
+			t.Fatalf("Hand with GC_RIG %q = %+v, %v, want a request to rig other's refinery", rig, res, err)
+		}
+	}
+}
+
+// A call that hands a branch or works a request reads the branch and its
+// target from the checkout's origin, so a checkout of another repository is
+// refused, with nothing filed or pushed, though its origin carries a branch of
+// the target's name.
+func TestBringRefusesACheckoutOfAnotherRepository(t *testing.T) {
+	w := newWorld(t)
+	ours := w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	w.commit("main", "main", "c.txt", "three\n")
+	w.store.Put(fake.Bead{ID: "tk-pr", Status: "blocked", IssueType: "task", Metadata: map[string]string{
+		"merge_result": "pull_request_pending", "branch": "polecat/tk-pr", "merged_target": "main"}})
+	req := w.request()
+	creates := len(w.store.Creates())
+	elsewhere := t.TempDir()
+	git(t, elsewhere, "init", "-q", "-b", "main")
+	if err := os.WriteFile(filepath.Join(elsewhere, "x.txt"), []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, elsewhere, "add", "-A")
+	git(t, elsewhere, "commit", "-q", "-m", "x")
+	git(t, elsewhere, "remote", "add", "origin", elsewhere)
+	var refused *branch.Refusal
+	for name, call := range map[string]func(*branch.Branches) (branch.Result, error){
+		"an ask":      func(b *branch.Branches) (branch.Result, error) { return b.Hand("tk-pr") },
+		"a request":   func(b *branch.Branches) (branch.Result, error) { return b.Hand("tk-l") },
+		"working one": func(b *branch.Branches) (branch.Result, error) { return b.Bring(req) },
+	} {
+		b := w.branches(refinery)
+		b.Dir = elsewhere
+		if res, err := call(b); !errors.As(err, &refused) || !strings.Contains(err.Error(), "no checkout of rig rig") {
+			t.Fatalf("%s from another repository = %+v, %v, want a refusal", name, res, err)
+		}
+	}
+	if len(w.store.Creates()) != creates || w.row(req).Status != "open" || w.tip("integration/tk-l") != ours {
+		t.Fatalf("a refused call filed %+v, left %s %s or moved integration/tk-l", w.store.Creates()[creates:], req, w.row(req).Status)
 	}
 }

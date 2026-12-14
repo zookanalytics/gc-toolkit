@@ -89,14 +89,14 @@ type Stop struct{ Why string }
 func (e *Stop) Error() string { return e.Why }
 
 // Branches brings branches current for the session that calls it. Dir is the
-// checkout the call runs in, whose clone fetches, merges and pushes. Rig names
-// the rig whose refinery and polecat pool the roster gives. Self is every name
-// the calling session goes by, which a request it works is assigned to.
+// checkout the call runs in, whose clone fetches, merges and pushes. Self is
+// every name the calling session goes by, which a request it works is assigned
+// to. The rig a call acts in is the bead's (rigOf), whose refinery and polecat
+// pool the roster gives.
 type Branches struct {
 	Ledger  *ledger.Ledger
 	Runtime gascity.Runtime
 	Dir     string
-	Rig     string
 	Self    []string
 	Ctx     context.Context
 }
@@ -284,7 +284,8 @@ func short(c string) string {
 // request of its own, which reads the target only once the refinery works it,
 // after the call that filed it asked.
 //
-// It refuses a closed bead, one that records no branch, and one whose branch
+// It refuses a call from a checkout that is no clone of the bead's rig
+// (clone), a closed bead, one that records no branch, and one whose branch
 // another worker works, such as a polecat's: that worker brings it current
 // where it works it.
 func (b *Branches) Hand(bead string, waitingOn ...string) (Result, error) {
@@ -319,6 +320,13 @@ func waitClause(waits []string, worker string) string {
 
 func (b *Branches) hand(r *ledger.Record, waitingOn []string) (Result, error) {
 	bead := r.ID
+	rig, err := b.rigOf(bead)
+	if err != nil {
+		return Result{}, err
+	}
+	if err := b.clone(rig); err != nil {
+		return Result{}, err
+	}
 	if r.Status() == "closed" {
 		return Result{}, refuse("%s is closed, so no work waits on its branch", bead)
 	}
@@ -337,7 +345,7 @@ func (b *Branches) hand(r *ledger.Record, waitingOn []string) (Result, error) {
 	if record.OnRecord(rec.Result) {
 		return b.ask(owner, branch, waitingOn)
 	}
-	refinery, other, err := b.holder(owner)
+	refinery, other, err := b.holder(owner, rig)
 	if err != nil {
 		return Result{}, err
 	}
@@ -358,12 +366,12 @@ func (b *Branches) owner(r *ledger.Record) (*ledger.Record, error) {
 }
 
 // holder reads who works owner's branch while owner owns no PR on the record.
-// It returns the rig's refinery, and other, which is "" when the refinery holds
+// It returns rig's refinery, and other, which is "" when the refinery holds
 // owner, and otherwise the agent owner is assigned to, or the run that works
 // owner when nobody is. Hand files a request only while the refinery holds
 // owner, and Work acts on one only while it still does.
-func (b *Branches) holder(owner *ledger.Record) (refinery, other string, err error) {
-	if refinery, err = b.rigAgent("refinery"); err != nil {
+func (b *Branches) holder(owner *ledger.Record, rig gascity.Rig) (refinery, other string, err error) {
+	if refinery, err = b.rigAgent(rig, "refinery"); err != nil {
 		return "", "", err
 	}
 	switch who := owner.Assignee(); who {
@@ -497,21 +505,18 @@ func (b *Branches) request(owner *ledger.Record, branch, refinery string, waitin
 	return out, nil
 }
 
-// rigAgent is the qualified name of the rig's agent named template, which the
+// rigAgent is the qualified name of rig's agent named template, which the
 // city's roster gives: the one agent of that name scoped to the city or to the
 // rig. A roster that does not read, and one that names none or several, name
 // no agent.
-func (b *Branches) rigAgent(template string) (string, error) {
-	if b.Rig == "" {
-		return "", fmt.Errorf("GC_RIG names no rig, so the rig's %s is not known", template)
-	}
+func (b *Branches) rigAgent(rig gascity.Rig, template string) (string, error) {
 	agents, err := b.Runtime.Agents()
 	if err != nil {
 		return "", fmt.Errorf("the city's roster did not read, so the rig's %s is not known: %w", template, err)
 	}
 	var found []string
 	for _, a := range agents {
-		if a.Name == template && (a.Scope == "city" || a.Dir == b.Rig) && !slices.Contains(found, a.QualifiedName) {
+		if a.Name == template && (a.Scope == "city" || a.Dir == rig.Name) && !slices.Contains(found, a.QualifiedName) {
 			found = append(found, a.QualifiedName)
 		}
 	}
@@ -519,9 +524,44 @@ func (b *Branches) rigAgent(template string) (string, error) {
 	case 1:
 		return found[0], nil
 	case 0:
-		return "", fmt.Errorf("the city's roster names no agent %s in rig %s", template, b.Rig)
+		return "", fmt.Errorf("the city's roster names no agent %s in rig %s", template, rig.Name)
 	}
-	return "", fmt.Errorf("the city's roster names %d agents %s in rig %s (%s)", len(found), template, b.Rig, strings.Join(found, ", "))
+	return "", fmt.Errorf("the city's roster names %d agents %s in rig %s (%s)", len(found), template, rig.Name, strings.Join(found, ", "))
+}
+
+// rigOf is the rig whose bead prefix begins id, the longest when several do,
+// among the rigs the city names with a path, as gctk bead place picks it. A
+// call acts in that rig whatever GC_RIG names.
+func (b *Branches) rigOf(id string) (gascity.Rig, error) {
+	rigs, err := b.Runtime.Rigs()
+	if err != nil {
+		return gascity.Rig{}, fmt.Errorf("the city's rigs did not read, so the rig that holds %s is not known: %w", id, err)
+	}
+	var best gascity.Rig
+	for _, r := range rigs {
+		if r.Prefix != "" && r.Path != "" && strings.HasPrefix(id, r.Prefix+"-") && len(r.Prefix) > len(best.Prefix) {
+			best = r
+		}
+	}
+	if best.Name == "" {
+		return gascity.Rig{}, refuse("no rig the city names holds %s: its prefix names none", id)
+	}
+	return best, nil
+}
+
+// clone refuses a checkout that is no clone of rig, by the git store they
+// share (git.Store), because the call reads the branch and its target from the
+// checkout's origin and pushes there.
+func (b *Branches) clone(rig gascity.Rig) error {
+	want, err := git.Store(rig.Path)
+	if err != nil {
+		return fmt.Errorf("rig %s's checkout at %s did not read: %w", rig.Name, rig.Path, err)
+	}
+	if have, err := git.Store(b.Dir); err != nil || have != want {
+		return refuse("%s is no checkout of rig %s, whose origin the branch is read from: run this in a checkout of %s, such as "+
+			"your worktree or your home", b.Dir, rig.Name, rig.Path)
+	}
+	return nil
 }
 
 // Bring brings the branch of bead current for a caller that does not merge in

@@ -25,9 +25,10 @@ func conflictTitle(target, branch string) string {
 // session, the rig's refinery, holds. It is no landing: it moves work the
 // target already carries into the branch, never the reverse, so no check or
 // review runs on it. It refuses, with nothing written, an item that is no open
-// request, and a request that is not assigned to the rig's refinery or not to
-// the calling session. Once the request is the calling session's to work, a
-// call ends in one of these ways and no other:
+// request, a call from a checkout that is no clone of the rig whose prefix
+// begins the request's id (clone), and a request that is not assigned to that
+// rig's refinery or not to the calling session. Once the request is the calling
+// session's to work, a call ends in one of these ways and no other:
 //
 //   - The branch already holds the target's tip, read in this call. The request
 //     closes, with nothing pushed.
@@ -71,7 +72,14 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	if ownerID == "" {
 		return Result{}, refuse("%s is no request to bring a branch current", item.ID)
 	}
-	refinery, err := b.rigAgent("refinery")
+	rig, err := b.rigOf(item.ID)
+	if err != nil {
+		return Result{}, err
+	}
+	if err := b.clone(rig); err != nil {
+		return Result{}, err
+	}
+	refinery, err := b.rigAgent(rig, "refinery")
 	if err != nil {
 		return Result{}, err
 	}
@@ -100,7 +108,7 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	if task, others, err := b.waits(item, conflictTitle(target, branch)); err != nil {
 		return Result{}, err
 	} else if task != "" {
-		if err := b.send(task); err != nil {
+		if err := b.send(rig, task); err != nil {
 			return Result{}, err
 		}
 		out.Outcome, out.ID = Conflict, task
@@ -120,7 +128,7 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	if err := names(ownerID, branch, target); err != nil {
 		return Result{}, err
 	}
-	if _, other, err := b.holder(owner); err != nil {
+	if _, other, err := b.holder(owner, rig); err != nil {
 		return Result{}, err
 	} else if other != "" {
 		return Result{}, stop(item, "the rig's refinery does not hold %s: %s works %s", ownerID, other, branch)
@@ -165,7 +173,7 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 			return Result{}, err
 		}
 		if len(m.Conflicts) > 0 {
-			task, filed, err := b.conflict(item, owner, branch, target, ours, theirs, m.Conflicts)
+			task, filed, err := b.conflict(item, owner, rig, branch, target, ours, theirs, m.Conflicts)
 			if err != nil {
 				return Result{}, err
 			}
@@ -248,21 +256,21 @@ func (b *Branches) waits(item *ledger.Record, title string) (task string, others
 // merge that owner already waits on, which another request for the branch
 // filed, is the one item waits on too, sent again; otherwise it files the task
 // (fileConflict).
-func (b *Branches) conflict(item, owner *ledger.Record, branch, target, ours, theirs string, files []string) (string, bool, error) {
+func (b *Branches) conflict(item, owner *ledger.Record, rig gascity.Rig, branch, target, ours, theirs string, files []string) (string, bool, error) {
 	task, _, err := b.waits(owner, conflictTitle(target, branch))
 	if err != nil {
 		return "", false, fmt.Errorf("merging origin/%s into %s conflicts, and what %s waits on did not read, so whether a task "+
 			"already carries the merge is unknown and none was filed: %w", target, branch, owner.ID, err)
 	}
 	if task == "" {
-		task, err := b.fileConflict(item, owner, branch, target, ours, theirs, files)
+		task, err := b.fileConflict(item, owner, rig, branch, target, ours, theirs, files)
 		return task, err == nil, err
 	}
 	if err := b.Ledger.AddBlocker(item.ID, task); err != nil {
 		return "", false, fmt.Errorf("merging origin/%s into %s conflicts, %s carries that merge, and %s does not wait on it: %w",
 			target, branch, task, item.ID, err)
 	}
-	if err := b.send(task); err != nil {
+	if err := b.send(rig, task); err != nil {
 		return "", false, err
 	}
 	return task, false, nil
@@ -271,8 +279,8 @@ func (b *Branches) conflict(item, owner *ledger.Record, branch, target, ours, th
 // fileConflict files the task that sends branch's conflict with target to a
 // polecat, and sends it. The task lands on branch by a fast-forward, and item
 // and owner wait on it. It goes under owner's parent when owner has one.
-func (b *Branches) fileConflict(item, owner *ledger.Record, branch, target, ours, theirs string, files []string) (string, error) {
-	pool, err := b.rigAgent("polecat")
+func (b *Branches) fileConflict(item, owner *ledger.Record, rig gascity.Rig, branch, target, ours, theirs string, files []string) (string, error) {
+	pool, err := b.rigAgent(rig, "polecat")
 	if err != nil {
 		return "", fmt.Errorf("merging origin/%s into %s conflicts in %s, and %v, so no task was filed for it", target, branch,
 			strings.Join(files, ", "), err)
@@ -289,31 +297,31 @@ func (b *Branches) fileConflict(item, owner *ledger.Record, branch, target, ours
 		return "", fmt.Errorf("merging origin/%s into %s conflicts, and its task's create did not answer, so whether it filed is "+
 			"unknown; run this again, which finds the task among what %s waits on: %w", target, branch, item.ID, err)
 	}
-	if err := b.sendTo(pool, task); err != nil {
+	if err := b.sendTo(rig, pool, task); err != nil {
 		return "", err
 	}
 	return task, nil
 }
 
-// send sends task, a conflict's task an earlier call filed, to the rig's
-// polecat pool.
-func (b *Branches) send(task string) error {
-	pool, err := b.rigAgent("polecat")
+// send sends task, a conflict's task an earlier call filed, to rig's polecat
+// pool.
+func (b *Branches) send(rig gascity.Rig, task string) error {
+	pool, err := b.rigAgent(rig, "polecat")
 	if err != nil {
 		return fmt.Errorf("%s is not sent: %w", task, err)
 	}
-	return b.sendTo(pool, task)
+	return b.sendTo(rig, pool, task)
 }
 
 // sendTo settles task's priority, since a pour copies it once, and slings it to
 // pool on mol-polecat-work with direct as its merge strategy, which a sling
 // would otherwise stamp with the rig's default. A sling that finds the task's
 // workflow already running has sent it.
-func (b *Branches) sendTo(pool, task string) error {
+func (b *Branches) sendTo(rig gascity.Rig, pool, task string) error {
 	if res := b.Runtime.Script("queue-priority.sh", "settle", task); res.Err != nil || res.Code != 0 {
 		return fmt.Errorf("%s was filed and not settled, so it is not sent; run this again, which sends it: %s", task, res.Failure())
 	}
-	res := b.Runtime.Sling(gascity.Sling{Rig: b.Rig, Target: pool, Bead: task, Formula: conflictFormula, Merge: "direct"})
+	res := b.Runtime.Sling(gascity.Sling{Rig: rig.Name, Target: pool, Bead: task, Formula: conflictFormula, Merge: "direct"})
 	switch {
 	case res.Err == nil && (res.Code == 0 || res.Code == 3):
 		return nil
