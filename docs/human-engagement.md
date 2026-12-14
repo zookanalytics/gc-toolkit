@@ -1070,9 +1070,9 @@ refinery.
 target in the create: the rig's default branch, or the integration branch of an
 effort the change belongs to. It carries no route and no `hold:mayor`, because
 the operator routed it in the sitting, and for an epic subject it is the epic's
-member. Its description records the ruling, the operator's words quoted with
-the date and the conversation, and the change's scope, so a reviewer sees where
-the change's decisions came from. The subject is never the change: a bead the
+member. Its description records the ruling and the change's scope, in the form
+the `gc-toolkit.converse-edit` skill gives, so a reviewer sees where the
+change's decisions came from. The subject is never the change: a bead the
 sitting did not file can carry a gate, a route, an arm, a hold label, an earlier
 branch and a description written before the ruling, which Work's writers would
 meet and reviewers would judge the change against. When a pool, a run or the
@@ -1130,8 +1130,8 @@ The sitting then removes its edge if it still stands, because the edge would
 hold the PR's merge, and a further edit goes to the PR's branch through
 `gctk pr push`. The change is then an anchor, as a polecat's fresh work is: one
 bound for the default branch reaches a PR, and one in an effort lands on the
-effort's branch. The sitting writes the PR's summary, quoting the ruling, to the
-standard in the `gc-toolkit.commit-conventions` skill.
+effort's branch. The sitting writes the PR's summary, as the
+`gc-toolkit.converse-edit` skill says.
 
 **Its checks** are the PR's checks: the refinery's gate, the review checks, CI
 and the operator's approval, so the sitting runs no self-review loop. Before the

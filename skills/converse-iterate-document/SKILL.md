@@ -70,7 +70,7 @@ the repo.
 When the operator rules that you make the change with them, load
 `converse-edit` and make it in this sitting: the items you settled are its
 steps, each committed once they agree to it. No scaffold is written, because
-the change carries the decisions and its summary quotes the rulings.
+the change carries the decisions.
 
 ## Write the scaffold
 

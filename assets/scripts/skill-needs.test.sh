@@ -1460,16 +1460,16 @@ have "the prompt makes the work a sitting sends its own to get right, with what 
 echo "── a sitting writes the order of the work it sends in its own voice ──"
 # The order, a task's description or a rework's brief, is one statement in the
 # sitting's own voice that carries each point the operator raised. A rework's
-# ruling line reaches the rework as the operator's ruling, so it carries their
-# words or names the brief.
+# ruling line reaches the rework as the operator's ruling, so it names the brief
+# or states their decision, and nothing they did not decide.
 have "the order is written in the sitting's own voice, with each point the operator raised carried into it" \
     'Write the order in your own voice: what needs doing, why, and what done looks like, with each point the operator raised carried into it.' "$TMP/settle-order"
 have "…quoting their words where they carry the point, and never the sitting's reading as their ruling" \
     'Quote their words where their words carry the point, and never write your reading as their ruling.' "$TMP/settle-order"
 have "…in a task's description, in this rig's store or another's, and in a rework's brief" \
     'The order is the description of a task you file, in this rig'"'"'s store or another'"'"'s, or the brief of a rework the sign-off files' "$TMP/settle-order"
-have "a rework's ruling line carries the operator's words or names a brief, never the sitting's reading" \
-    'which the sign-off hands the rework as the operator'"'"'s ruling (`--rework`, below), so the line carries their words or names a brief, never your reading. A line that quotes their words and adds nothing of yours is the whole order.' "$TMP/settle-order"
+have "a rework's ruling line names a brief or states the operator's decision as Record does, and nothing they did not decide" \
+    'which the sign-off hands the rework as the operator'"'"'s ruling (`--rework`, below). So the line names a brief, or states their decision as Record, above, does: what was decided, why, and the question or recommendation it answered, and nothing they did not decide.' "$TMP/settle-order"
 have "…and names the brief written on the PR's anchor" \
     '--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"' "$SETTLE"
 fenced_block "$SETTLE" 'gc sling <rig>/<pool> "$WORK"' | fill_block >"$CH/order-block"
