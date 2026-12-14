@@ -26,8 +26,8 @@
 #
 # Exec, not a formula: a pass reads lists and sends nudges, with no judgment
 # for an LLM. City scope, since mail and sessions are the city's: one run per
-# city. A pass ends at its two-minute deadline, inside this timeout, and runs
-# in about ten seconds.
+# city. This timeout sits above the pass's deadline, as services/gctk/mail's
+# TestTheOrders holds, and a pass runs in about ten seconds.
 #
 # GCTK_MAIL_NOTIFY_AGENTS names the agents whose sessions are woken, by the
 # name the pack gives each. A city wakes another agent's sessions the same way

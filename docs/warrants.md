@@ -914,7 +914,7 @@ no warrant.
     [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md)
     and, for a named session that has no session,
     [specs/tk-63he6lg/gas-city-search.md](../specs/tk-63he6lg/gas-city-search.md).
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main e660e7e8ef47.
 - **Retires when.** A Gas City release requests a session's turn for its unread
   mail whoever sent it, as #1966 rules. The orders and the verb then retire,
   and each agent they list is woken by Gas City. Before that, once the city

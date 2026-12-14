@@ -24,8 +24,14 @@ import (
 
 const (
 	// Deadline bounds a pass from its start: its wait for the lock, the
-	// session list, and every inbox read, queue read and nudge, so a run ends
-	// inside its order's timeout.
+	// session list, and every inbox read, queue read and nudge, and
+	// TestTheOrders holds it below each mail-notify order's timeout. The reads
+	// of the named sessions and the roster are bounded by gascity.RosterWait
+	// each instead. So a pass whose lock wait and session list take nearly all
+	// of Deadline can run up to two of those bounds past it, and its order's
+	// timeout can end it. Such a pass reads no mail after Deadline. Each
+	// mailbox it leaves unread fails the run, which Gas City records, and the
+	// next pass reads it.
 	Deadline = 120 * time.Second
 	// Parallel is how many sessions a pass reads and nudges at once.
 	Parallel = 4

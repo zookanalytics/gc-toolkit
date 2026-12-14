@@ -141,7 +141,9 @@ session list that does not read, or lists no session, reads no mail and leaves
 the ledger as it is. When the named sessions or the roster do not read, the
 pass visits the session list's sessions alone, and the ledger keeps what it
 holds for the addresses it did not visit. A pass ends its reads and nudges at
-its two-minute deadline.
+its two-minute deadline, except its reads of the named sessions and the
+roster. Each of those two has a bound of its own, so a pass can run past the
+deadline while one of them answers.
 
 The pass's record goes to standard output as JSON:
 
