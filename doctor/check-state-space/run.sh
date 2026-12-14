@@ -221,7 +221,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         if printf '%s\n' "$rrows" > "$ENUM_TMP/retired"; then
             while IFS=$'\037' read -r id st rk val; do
                 [ -n "$id" ] || continue
-                errors+=("$label bead $id (status=$st): carries the retired key $rk=\"$val\" — lifecycle/lifecycle.toml retired it with every reader: $(retired_consequence "$rk" "$val" "$id"): gc bd update $id --unset-metadata $rk")
+                errors+=("$label bead $id (status=$st): carries the retired key $rk=\"$val\" — the pack retired it with every reader: $(retired_consequence "$rk" "$val" "$id"): gc bd update $id --unset-metadata $rk")
             done < "$ENUM_TMP/retired"
         else
             warnings+=("$label: could not stage the retired-key enumeration (temp-file write failed — e.g. /tmp under disk pressure) — the retired-key check did NOT run for this store")
@@ -238,7 +238,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         case "$kind" in
             badmr)      errors+=("$label bead $id: merge_result=\"$val\" is not a value the pack writes ($enum_str) — an unknown value has no handler and every reader defaults differently on it; surface it with human-gate.sh, never invent a reading") ;;
             openclosed) errors+=("$label bead $id: OPEN with merge_result=$val — a closed-only state on an open bead means the close half of the transition was lost or a landed anchor was reopened") ;;
-            healer)     errors+=("$label bead $id: carries deleted healer-bookkeeping key \"$val\" — lifecycle/lifecycle.toml removed it with its writer, so something retired is still writing state") ;;
+            healer)     errors+=("$label bead $id: carries deleted healer-bookkeeping key \"$val\" — the pack removed it with its writer, so something retired is still writing state") ;;
         esac
     done < "$ENUM_TMP/rows"
 done < "$ENUM_TMP/scopes"

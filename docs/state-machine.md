@@ -486,11 +486,6 @@ landing order settles a review run's root once it pours the run, and the
 priority reconcile settles that work at the rank the function reads
 ([steering.md](steering.md#pr-finishing-work)).
 
-Keys nothing writes any more, the PR's posture (`pr_posture`, `pr_merge_state`,
-`pr_head_oid`), the receipts, `pr_finishing_settled` and `pr.conversation` among
-them, stay registered in `lifecycle/lifecycle.toml` as retired, so residue on a
-bead reads as known.
-
 ## The status label (GitHub projection)
 
 Where a PR stands is derived from what the city records on its bead, the read
