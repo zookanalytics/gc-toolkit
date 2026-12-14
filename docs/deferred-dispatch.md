@@ -46,8 +46,8 @@ for the waits bd cannot judge, and this doc says how the start applies them.
 ## Arm it instead of remembering it
 
 An agent makes work wait and then start by itself with one command,
-`gctk bead wait <bead> --for <blocker> --then start` (the waits skill), which
-writes the wait and then arms the bead. The arm and the disarm are gctk's verbs,
+`gctk bead wait <bead> --for <blocker> --then start` (the waits skill). The arm
+and the disarm are gctk's verbs,
 from the binary the city builds at `$GC_CITY_PATH/.gc/services/gctk/bin/gctk`,
 which a caller finds through the `gctk-bin` block, and which that command and
 the pack's own writers call:
@@ -379,9 +379,8 @@ A bead whose whole job ends once another bead lands, such as a problem in
 code another bead retires, still owes a check before it closes, because the
 bead it waits on can close without the fix it promised. So it waits on that
 bead through a `blocks` edge, and its arm sends it to the validating closer,
-`mol-validate-close`, instead of to a worker. One command writes the edge, the
-close brief, the closer's arm on the bead's rig's polecat pool, and then lifts
-every spelling of the bead's `hold:mayor`:
+`mol-validate-close`, instead of to a worker. One command makes that wait,
+and its `--help` says what it writes:
 
 ```bash
 GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then close \

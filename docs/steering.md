@@ -115,14 +115,11 @@ Each writer that files or disposes new work follows the rule.
   the bead. Like the first reaction's close exit, it keeps that closer because
   a close shrinks the queue.
 - **The wait** (`gctk bead wait`, the waits skill). A bead that waits on the
-  landing that ends its job (`--then close`) is armed to its validating closer
-  for when the bead it waits on closes, whether or not the rule admits it,
-  because a close shrinks the queue. A bead set to start by itself once its
-  wait lands (`--then start`) is armed only when the rule admits it: the verb
-  reads the parent, `anchor_bead` and `failure_key` from the bead, and takes
-  the operator's routing in a sitting from its caller's `--operator-routed`. It
-  refuses any other bead, and `--then placement` holds that one instead, with
-  `hold:mayor` and a note in one write.
+  landing that ends its job is armed to its validating closer for when the bead
+  it waits on closes, whether or not the rule admits it, because a close
+  shrinks the queue. A bead set to start by itself once its wait lands is armed
+  only when the rule admits it, and a bead the rule does not admit is held for
+  placement instead.
 - **The po**, in a sitting and only once the operator agrees, holds a bead with
   the Hold lever of its prompt (`agents/po/prompt.template.md`).
 
@@ -247,12 +244,10 @@ can apply one directly.
   operator names to run on its own.
 - **Make it wait on a bead**, when it cannot start until another bead lands. It
   also waits when that bead's landing may end its job. `gctk bead wait` (the
-  waits skill) writes the wait, a `blocks` edge onto that bead, or for a bead
-  in another rig's store a human gate in the bead's own store that names it.
-  Work that goes on once that bead lands waits for placement as well
-  (`--then placement`) and is then placed. `place` arms it while the wait holds
+  waits skill) makes the wait. Work that goes on once that bead lands waits for
+  placement as well and is then placed. `place` arms it while the wait holds
   it. Work whose job may end there is armed to its validating closer, and its
-  hold is lifted (`--then close`). The closer checks it once that bead closes.
+  hold is lifted. The closer checks it once that bead closes.
   A bead can also wait on the operator, when it cannot go until they answer or
   act. Such a bead was ruled on already. It waits on a human gate that says
   what they owe, which the waits skill files too. It is then placed as any
@@ -323,9 +318,9 @@ A hold also lifts these ways:
   `gctk reaction accept` lifts it in the write that sends the bead on, because
   sending a held bead on is a placement and Gas City serves no bead a hold
   label holds, assigned or not.
-- `gctk bead wait --then close` lifts it from the bead it arms to its validating
-  closer, every spelling in one write, after the arm, because deferred dispatch
-  fires a held bead's arm only once its hold lifts.
+- `gctk bead wait` lifts it from a bead it has checked and closed once other
+  work lands, because deferred dispatch fires the validating closer's arm only
+  once the hold lifts.
 - `converse-signoff.sh` lifts it from a subject the operator's ruling leaves
   waiting on work, once it has armed the subject's validating closer, because
   the ruling places the subject and deferred dispatch fires a held bead's arm

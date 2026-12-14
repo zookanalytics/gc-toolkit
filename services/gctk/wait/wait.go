@@ -14,30 +14,10 @@
 // through human-gate.sh, which a person clears once that bead lands. The
 // outcome then applies against the gate as it would against the bead.
 //
-// Each outcome makes its writes in one order, each taking its exit, so a run
-// again after a stop finishes the act:
-//
-//   - start writes the wait, then arms the bead (gctk bead arm), on its pool's
-//     default formula or the one named. A bead a route, an assignee, an arm or a
-//     live run of mol-polecat-work already sends takes the wait alone. A live
-//     run of another formula is refused until it is stopped, since its first
-//     step reads nothing of what holds the bead. Intake decides whether a bead
-//     may start by itself (docs/steering.md, "The intake rule"), which the row
-//     answers in every case but one, work the operator routed in a sitting, which
-//     the caller says.
-//   - placement writes the wait, then holds the bead with hold:mayor and a note,
-//     unless it carries the hold already. Work intake admits is never held for
-//     placement, so a placement that would hold it is refused.
-//   - close writes the wait, the close brief the validating closer checks, the
-//     closer's arm (mol-validate-close), then lifts every spelling of hold:mayor,
-//     since the hold would keep the arm from firing. The arm comes after the
-//     brief, so a closer that runs finds it. The closer checks the latest brief,
-//     so the brief is written unless the latest is already this one, as
-//     converse-signoff.sh writes a subject's, and a bead armed for the closer
-//     already takes no second arm.
-//
-// The pool a start or a closer goes to is named before the first write, so a
-// rig whose roster names none is refused with nothing written.
+// Wait makes each outcome's writes in one order, each taking its exit, so a run
+// again after a stop finishes the act, and the command's help says what each
+// outcome writes and refuses. Intake decides whether a bead may start by itself
+// (docs/steering.md, "The intake rule").
 //
 // The whole wait is made under the bead's dispatch lock, from its first read to
 // its last write. gctk bead arm, gctk bead disarm and each start take the same
