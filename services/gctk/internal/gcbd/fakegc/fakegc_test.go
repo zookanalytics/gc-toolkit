@@ -427,6 +427,17 @@ func TestCommentsAreKeptPerBead(t *testing.T) {
 	if r := f.gc("bd", "comments", "nope", "--json"); r.status != 1 || !strings.Contains(r.out, `"error":"issue nope not found"`) {
 		t.Errorf("the comments of a bead the store does not hold: %+v", r)
 	}
+	// A comment read from the call's input keeps its text less its trailing
+	// line ends, as bd's --stdin reads it.
+	var out bytes.Buffer
+	c := &Call{Name: "gc", Args: []string{"bd", "comment", "b", "--stdin"}, Env: f.env,
+		Stdin: strings.NewReader("- third\nline two\n"), Stdout: &out, Stderr: &out}
+	if status := Run(c); status != 0 {
+		t.Fatalf("a comment on the input = exit %d: %s", status, out.String())
+	}
+	if r := f.gc("bd", "comments", "b", "--json"); !strings.Contains(r.out, `"text":"- third\nline two"`) {
+		t.Errorf("comments of b after a comment on the input: %s", r.out)
+	}
 }
 
 func TestRigListAnswersTheSetting(t *testing.T) {

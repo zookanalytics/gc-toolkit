@@ -17,9 +17,9 @@ import (
 // the account of the rounds, the PR's earlier runs and how each ended, and the
 // review's rules that changed under the PR. It writes its verdict, and its
 // record files the question of a look that stops the review on the bead that
-// owns the PR, notes the reading there, and marks the look's own step failed
-// hard, so the loop ends at that round once the step closes failed
-// (formula-spec-v2.md, section 3.1).
+// owns the PR, adds the look's account to that bead's comment thread, and
+// marks the look's own step failed hard, so the loop ends at that round once
+// the step closes failed (formula-spec-v2.md, section 3.1).
 
 // LookRead is what a fresh look reads: its step, the account of the run's
 // rounds up to the look's, and the PR's earlier runs.
@@ -296,13 +296,14 @@ func (r *LookRead) Print(w io.Writer, rules []RuleChange, first string, since ti
 
 // LookRecord is what a look's record did: the look as its step keeps it, the
 // gate that puts its question to a person, "" for a look that sends the review
-// on, and whether it noted the look on the bead that owns the PR.
+// on, and whether the look's account reached the comment thread of the bead
+// that owns the PR.
 type LookRecord struct {
-	Look  Look
-	Step  string
-	Bead  string
-	Gate  string
-	Noted bool
+	Look      Look
+	Step      string
+	Bead      string
+	Gate      string
+	Commented bool
 }
 
 // LookUnrecorded is a look's record whose write did not land, with why. What
@@ -315,16 +316,17 @@ func (e *LookUnrecorded) Error() string { return e.Why }
 // question goes to a human gate on the bead that owns the PR under
 // LookQuestionKey, which filer files or finds open there; the look's step
 // takes the look as its output, and for a stop Gas City's hard failure record;
-// and the bead that owns the PR is noted with the look, stamped at. A record
-// run again writes the same output and notes the look once more. Its question
-// finds the first gate while that gate is open. A person who answered that
-// gate before the record ran again gets the question a second time, as a new
-// gate, which the rig board shows on the PR at its next refresh. Each rule the
-// look names is one of changed, the review's rules that changed under the PR,
-// as the look's read printed them (RulesChanged). An output that does not
-// stand returns its *Refused, a read that fails the store's error, and a write
-// that does not land a *LookUnrecorded, after the writes before it landed.
-func RecordLook(l *ledger.Ledger, req OutputRequest, changed []RuleChange, filer Gates, at time.Time) (*LookRecord, error) {
+// and the look's account goes to the comment thread of the bead that owns the
+// PR. A record run again writes the same output and adds the account once
+// more. Its question finds the first gate while that gate is open. A person
+// who answered that gate before the record ran again gets the question a
+// second time, as a new gate, which the rig board shows on the PR at its next
+// refresh. Each rule the look names is one of changed, the review's rules that
+// changed under the PR, as the look's read printed them (RulesChanged). An
+// output that does not stand returns its *Refused, a read that fails the
+// store's error, and a write that does not land a *LookUnrecorded, after the
+// writes before it landed.
+func RecordLook(l *ledger.Ledger, req OutputRequest, changed []RuleChange, filer Gates) (*LookRecord, error) {
 	raw, err := Output(l, req)
 	if err != nil {
 		return nil, err
@@ -374,12 +376,10 @@ func RecordLook(l *ledger.Ledger, req OutputRequest, changed []RuleChange, filer
 		return out, &LookUnrecorded{Why: fmt.Sprintf("the look's output did not land on %s: %v", st.ID, err)}
 	}
 	out.Look = lk
-	nw := l.Write(run.PRBead)
-	nw.Note(lookNote(st, acct, lk, at))
-	if err := l.Commit(nw); err != nil {
-		return out, &LookUnrecorded{Why: fmt.Sprintf("the look's output landed and its note on %s did not: %v", run.PRBead, err)}
+	if err := l.Comment(run.PRBead, lookAccount(st, acct, lk)); err != nil {
+		return out, &LookUnrecorded{Why: fmt.Sprintf("the look's output landed and its account on %s did not: %v", run.PRBead, err)}
 	}
-	out.Noted = true
+	out.Commented = true
 	return out, nil
 }
 
@@ -437,10 +437,12 @@ func lookMessage(st *Step, acct Account, lk Look) string {
 		Punctuated(lk.Reading), acct.Counts(), run.Root)
 }
 
-// lookNote is the look's entry in the notes of the bead that owns the PR.
-func lookNote(st *Step, acct Account, lk Look, at time.Time) string {
+// lookAccount is the look's account, for the comment thread of the bead that
+// owns the PR. Its heading names no time, because bd stamps each comment with
+// its own.
+func lookAccount(st *Step, acct Account, lk Look) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "## Fresh look at round %d of review run %s (%s)\n", st.Iteration, st.Run.Root, at.UTC().Format(time.RFC3339))
+	fmt.Fprintf(&b, "## Fresh look at round %d of review run %s\n", st.Iteration, st.Run.Root)
 	fmt.Fprintf(&b, "Must-fix findings by round: %s.\n", acct.Counts())
 	if lk.Verdict == LookStop {
 		fmt.Fprintf(&b, "Stopped for a person's answer%s: %s\nRecommendation: %s\n", through(lk.Gate), oneLine(lk.Question),

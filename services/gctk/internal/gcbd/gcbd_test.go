@@ -399,3 +399,29 @@ func TestACreateAnswersTheIDItsReplyNames(t *testing.T) {
 		t.Fatalf("a reply that named no bead read as %v", err)
 	}
 }
+
+// Comment hands its text to `gc bd comment <id> --stdin` on the call's input,
+// so a text that opens with a dash reaches bd as the comment and not as a
+// flag, and a comment gc refuses is an error that carries what gc said.
+func TestCommentHandsItsTextToBdOnItsInput(t *testing.T) {
+	bin := t.TempDir()
+	log := filepath.Join(bin, "calls")
+	stub := "#!/bin/sh\nprintf '%s\\n' \"$*\" > '" + log + "'\ncat >> '" + log + "'\n" +
+		"[ \"$STUB_EXIT\" = 0 ] || { echo 'Error: issue b-1 not found' >&2; exit \"$STUB_EXIT\"; }\n"
+	if err := os.WriteFile(filepath.Join(bin, "gc"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("STUB_EXIT", "0")
+	text := "- found x\n- measured y"
+	if _, err := New().Comment("b-1", text); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(log); string(raw) != "bd comment b-1 --stdin\n"+text {
+		t.Errorf("gc got %q; want the comment on its input", raw)
+	}
+	t.Setenv("STUB_EXIT", "1")
+	if out, err := New().Comment("b-1", text); err == nil || out != "Error: issue b-1 not found" {
+		t.Errorf("a comment gc refused = %q, %v; want an error with what gc said", out, err)
+	}
+}
