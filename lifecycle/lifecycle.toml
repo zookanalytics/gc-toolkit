@@ -213,13 +213,11 @@ keys = ["anchor_bead", "task_kind"]
 #   it a child. The child also has an edge onto the anchor, its membership edge,
 #   of any type. bd keeps one edge per ordered pair, so an edge the pair already
 #   carries is the membership edge. A pair with no edge is joined with
-#   `related`. A reader enumerates the live children by
-#   `--metadata-field anchor_bead=<id>`, and the closed ones through that edge
-#   (every dependent of the anchor, whatever the edge's type) once the store is
-#   marked joined (bd-lib.sh bd_anchor_children). No pack script files such a
-#   child: an ask names the PR's branch and blocks the anchor by its own edge. A
-#   human gate carries none: it names the bead it holds through its blocks
-#   edge. Never cleared. A bead id.
+#   `related`. A reader enumerates the children by
+#   `--metadata-field anchor_bead=<id>`. No pack script files such a child: an
+#   ask names the PR's branch and blocks the anchor by its own edge. A human
+#   gate carries none: it names the bead it holds through its blocks edge. Never
+#   cleared. A bead id.
 # task_kind — the bead's role, the one field a reader decides a kind from (I12);
 #   every writer of a kind also sets the matching label. Its vocabulary across
 #   the pack: `rework` (work on a PR's branch for its anchor), and
