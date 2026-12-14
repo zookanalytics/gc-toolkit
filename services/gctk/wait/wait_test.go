@@ -325,33 +325,44 @@ func TestStartOnALivePolecatRunWritesTheWaitAlone(t *testing.T) {
 
 // A live run of any other formula, such as mol-design-convoy, reads nothing of
 // what holds the bead at load-context and would go on before the wait lands,
-// so the wait refuses it with nothing written, and names the stop and the run
-// again, which starts the stopped run's formula.
+// so the wait refuses it with nothing written, whether or not the run has
+// passed load-context. The refusal names both courses: stop the run and run
+// again, which starts the stopped run's formula, or file the work again as a
+// new bead that waits.
 func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 	x := newWorld(t)
 	x.live("tk-member", "mol-design-convoy")
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
 		"tk-member has a live run, tk-root on mol-design-convoy, that would not wait for tk-blocker")
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
-		"Stop that run first (the work skill, Stop or redirect work already sent), then run again: gctk bead wait tk-member --for tk-blocker --then start --on mol-design-convoy --db /rig/.beads")
+		"To stop that run and have tk-member wait, run: gctk bead takeaway tk-member '<why it stops>' --release --no-wait --db /rig/.beads && gctk bead wait tk-member --for tk-blocker --then start --on mol-design-convoy --db /rig/.beads.")
+	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		"To leave that run be, file the work again as a new bead and make the new bead wait: gctk bead wait <the new bead> --for tk-blocker --then start --db /rig/.beads.")
 	for _, c := range []struct {
 		name, formula string
+		past          bool
 		req           Request
 		again         string
 	}{
-		{"a start on its own formula", "mol-design-convoy", Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Formula: "mol-x"},
+		{"a start on its own formula", "mol-design-convoy", false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Formula: "mol-x"},
 			"gctk bead wait tk-member --for tk-blocker --then start --on mol-x --db"},
-		{"a start over a closer's run", closer, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		{"a start over a closer's run", closer, false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
 			"gctk bead wait tk-member --for tk-blocker --then start --db"},
-		{"a placement", "mol-design-convoy", Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
+		{"a placement", "mol-design-convoy", false, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
 			"gctk bead wait tk-new --for tk-blocker --then placement --db"},
-		{"a close", "mol-design-convoy", Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"},
+		{"a close", "mol-design-convoy", false, Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"},
 			"gctk bead wait tk-new --for tk-blocker --then close --brief 'x' --db"},
+		{"a report run under way", "mol-polecat-report", true, Request{Bead: "tk-member", For: "tk-blocker", Then: Start, OperatorRouted: true, Formula: "mol-polecat-report"},
+			"gctk bead wait tk-member --for tk-blocker --then start --on mol-polecat-report --operator-routed --db"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			x := newWorld(t)
 			x.live(c.req.Bead, c.formula)
-			x.refused(c.req, "then run again: "+c.again)
+			if c.past {
+				x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
+			}
+			x.refused(c.req, "--release --no-wait --db /rig/.beads && "+c.again)
+			x.refused(c.req, "make the new bead wait: gctk bead wait <the new bead> --for tk-blocker --then "+c.req.Then)
 		})
 	}
 }
@@ -766,6 +777,144 @@ func TestCloseOnABlockerInAnotherStoreBriefsTheGate(t *testing.T) {
 	}
 }
 
+// Work that has begun keeps its course under start and close: the wait is
+// written alone, with no arm, brief, hold or lift, and the line says what the
+// wait holds of it and that its work goes on. A run again writes nothing.
+func TestWorkThatHasBegunTakesTheWaitAlone(t *testing.T) {
+	for name, c := range map[string]struct {
+		change func(*world)
+		why    string
+	}{
+		"claimed": {func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Status = "in_progress"; b.Assignee = "rig/polecat-1" })
+		}, "status in_progress"},
+		"hooked": {func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "hooked" }) }, "status hooked"},
+		"on a branch": {func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"branch": "polecat/tk-new"} })
+		}, "carries branch"},
+		"a PR's anchor": {func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) {
+				b.Status = "blocked"
+				b.Metadata = map[string]string{"merge_result": "pull_request_pending", "branch": "polecat/tk-new"}
+			})
+		}, "carries branch"},
+		"sent back": {func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"rejection_reason": "conflicts"} })
+		}, "carries rejection_reason"},
+		"a polecat's run past load-context": {func(x *world) {
+			x.live("tk-new", "mol-polecat-work")
+			x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
+		}, "workflow tk-root past load-context"},
+	} {
+		for _, req := range []Request{
+			{Bead: "tk-new", For: "tk-blocker", Then: Start},
+			{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+		} {
+			t.Run(name+", "+req.Then, func(t *testing.T) {
+				x := newWorld(t)
+				x.put("tk-new", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
+				c.change(x)
+				before := x.row("tk-new").Notes
+				out, err := x.wait(req)
+				if err != nil {
+					t.Fatalf("Wait: %v", err)
+				}
+				got := x.row("tk-new")
+				if !waitsOn(got, "tk-blocker") || len(x.arms) != 0 || got.Notes != before || !slices.Contains(got.Labels, "hold:mayor") {
+					t.Errorf("tk-new = %+v, arms %+v: want the wait alone", got, x.arms)
+				}
+				want := "its work has begun (" + c.why + "), and the wait does not stop it: until tk-blocker closes, the refinery does not take it up, its PR does not merge and bd refuses its close, though a landing the refinery has taken up already goes on"
+				if out.How != want || out.Already {
+					t.Errorf("out %+v, want it written and said %q", out, want)
+				}
+				if again, err := x.wait(req); err != nil || !again.Already {
+					t.Errorf("run again = %+v, %v, want it in place already", again, err)
+				}
+				if n := len(x.store.EdgeWrites()); n != 1 {
+					t.Errorf("%d edge writes, want the first run's alone", n)
+				}
+			})
+		}
+	}
+}
+
+// A bead at a status set on purpose, such as deferred, keeps it under start and
+// close: the wait is written alone, and the line says what it holds.
+func TestABeadAtAStatusSetOnPurposeTakesTheWaitAlone(t *testing.T) {
+	for _, req := range []Request{
+		{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"},
+	} {
+		t.Run(req.Then, func(t *testing.T) {
+			x := newWorld(t)
+			x.put("tk-member", func(b *fake.Bead) { b.Status = "deferred" })
+			out, err := x.wait(req)
+			if err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			if !waitsOn(x.row("tk-member"), "tk-blocker") || len(x.arms) != 0 || x.row("tk-member").Notes != "" {
+				t.Errorf("tk-member = %+v, arms %+v: want the wait alone", x.row("tk-member"), x.arms)
+			}
+			if want := "it is deferred, a status set on purpose, which it keeps, so nothing more is set on it: until tk-blocker closes, bd refuses its close, and the wait holds it once it is open again"; out.How != want {
+				t.Errorf("out %+v, want %q", out, want)
+			}
+		})
+	}
+}
+
+// A close on a bead a route, an assignee, an arm for work or a polecat's live
+// run sends already keeps that course: the wait is written alone, with no brief
+// and no validating closer, and the line names where it starts.
+func TestCloseOnABeadSentAlreadyWritesTheWaitAlone(t *testing.T) {
+	for name, c := range map[string]struct {
+		change func(*world)
+		sent   string
+	}{
+		"routed": {func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.refinery"} })
+		}, "routed to gc-toolkit/gc-toolkit.refinery"},
+		"assigned":   {func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Assignee = "gc-toolkit/gc-toolkit.mechanik" }) }, "assigned to gc-toolkit/gc-toolkit.mechanik"},
+		"armed":      {func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-polecat-work")) }, "armed for " + pool + " on mol-polecat-work"},
+		"a live run": {func(x *world) { x.live("tk-new", "mol-polecat-work") }, "live run tk-root"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			x := newWorld(t)
+			c.change(x)
+			req := Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"}
+			out, err := x.wait(req)
+			if err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			if !waitsOn(x.row("tk-new"), "tk-blocker") || len(x.arms) != 0 || strings.Contains(x.row("tk-new").Notes, "## Close brief") {
+				t.Errorf("tk-new = %+v, arms %+v: want the wait alone", x.row("tk-new"), x.arms)
+			}
+			if want := "it is sent already (" + c.sent + ") and keeps that course, so no validating closer is set for it: it starts there once tk-blocker closes"; out.How != want {
+				t.Errorf("out %+v, want %q", out, want)
+			}
+			if again, err := x.wait(req); err != nil || !again.Already {
+				t.Errorf("run again = %+v, %v, want it in place already", again, err)
+			}
+		})
+	}
+}
+
+// Work that has begun and waits on a bead in another store waits through the
+// human gate, and the line names the gate as what it waits for.
+func TestWorkThatHasBegunWaitsOnAnotherStoreThroughAHumanGate(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-new", func(b *fake.Bead) { b.Status = "in_progress" })
+	out, err := x.wait(Request{Bead: "tk-new", For: "ot-far", Then: Close, Brief: "x"})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if x.index("SCRIPT human-gate.sh --subject tk-new --key waits-for-ot-far") < 0 || len(x.arms) != 0 || x.row("tk-new").Notes != "" {
+		t.Errorf("writes %v, arms %+v: want the gate alone", x.lines(), x.arms)
+	}
+	if !strings.Contains(out.How, "until a person clears tk-gate1, which they do once ot-far closes in rig other, the refinery does not take it up") {
+		t.Errorf("out %+v", out)
+	}
+}
+
 func TestRefusals(t *testing.T) {
 	for _, c := range []struct {
 		name   string
@@ -781,13 +930,12 @@ func TestRefusals(t *testing.T) {
 		{"a bare route", nil, Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Route: "polecat"}, "not rig-qualified"},
 		{"closed", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "closed" }) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "is closed"},
-		{"in flight", func(x *world) { x.put("tk-member", func(b *fake.Bead) { b.Status = "in_progress" }) },
-			Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "work has started (status in_progress)"},
-		{"a branch", func(x *world) {
-			x.put("tk-member", func(b *fake.Bead) { b.Metadata = map[string]string{"branch": "polecat/tk-member"} })
-		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}, "work has started (carries branch)"},
-		{"deferred", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "deferred" }) },
-			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "is deferred, a status set on purpose"},
+		{"pinned", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "pinned" }) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Start}, "bd holds no pinned bead on a wait"},
+		{"deferred, then placement", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "deferred" }) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "tk-new is deferred, a status set on purpose, so it is not waiting for the operator's placement. Run --then start"},
+		{"begun, then placement", func(x *world) { x.put("tk-new", func(b *fake.Bead) { b.Status = "in_progress" }) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "tk-new's work has begun (status in_progress), so no placement is left for the operator. Run --then start to have it wait on tk-blocker while its work goes on, or stop that work first, then run again: gctk bead takeaway tk-new '<why it stops>' --release --no-wait --db /rig/.beads && gctk bead wait tk-new --for tk-blocker --then placement --db /rig/.beads"},
 		{"no such blocker", nil, Request{Bead: "tk-new", For: "tk-nothing", Then: Placement}, "holds no bead tk-nothing"},
 		{"its parent", nil, Request{Bead: "tk-member", For: "tk-epic", Then: Start}, "is tk-member's parent"},
 		{"its member", nil, Request{Bead: "tk-epic", For: "tk-member", Then: Placement}, "is a member of tk-epic"},
@@ -798,11 +946,11 @@ func TestRefusals(t *testing.T) {
 			Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "held for the operator's placement"},
 		{"armed for the closer, then start", func(x *world) { x.put("tk-member", armed("tk-member", pool, "mol-validate-close")) },
 			Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "gctk bead disarm tk-member --db /rig/.beads"},
+		{"armed for the closer, then placement", func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-validate-close")) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "disarm it, then run again: gctk bead disarm tk-new --db /rig/.beads --reason 'waits for the operator'\\''s placement instead' && gctk bead wait tk-new --for tk-blocker --then placement --db /rig/.beads"},
 		{"sent, then placement", func(x *world) {
 			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/x"} })
-		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "sent already (routed to gc-toolkit/x)"},
-		{"sent, then close", func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-polecat-work")) },
-			Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"}, "sent already (armed for " + pool + " on mol-polecat-work) as work"},
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "sent already (routed to gc-toolkit/x), so no placement is left for the operator. Run --then start to have it wait on tk-blocker there, or stop it first, then run again: gctk bead takeaway tk-new '<why it stops>' --release --no-wait --db /rig/.beads && gctk bead wait tk-new --for tk-blocker --then placement --db /rig/.beads"},
 		{"an arm that does not decode, then start", func(x *world) {
 			x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
 			x.put("tk-member", func(b *fake.Bead) { b.Metadata["gc.dispatch_when_ready_args"] = "not-json" })

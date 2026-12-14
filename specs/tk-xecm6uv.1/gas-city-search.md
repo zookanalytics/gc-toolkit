@@ -204,9 +204,9 @@ every store `gc rig list` names, counting each workflow root by its
   names an input convoy or an issue, so it works no bead.
 - Of the formulas `gc formula list` names, only `mol-polecat-work`'s
   load-context runs `work-gate.sh` or `gctk bead holds`, read from each
-  formula's step text with `gc formula show <name> --json`. A formula with no
-  load-context step reads as work that has started, which the verb refuses
-  already.
+  formula's step text with `gc formula show <name> --json`. A live run of a
+  formula with no load-context step is refused as any other live run that
+  would not wait.
 
 **The fix at the source** is those two upstream PRs, and the upstream finding
 tk-zhc0s0z carries them. Once Gas City holds a poured workflow's steps until its

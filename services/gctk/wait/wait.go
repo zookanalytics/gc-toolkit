@@ -260,8 +260,11 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 	if err := w.admissible(req, st); err != nil {
 		return out, err
 	}
+	kept := st.kept(req.Bead)
+	alone := kept != "" || req.Then == Close && st.sent != ""
 	pool := ""
 	switch {
+	case alone:
 	case req.Then == Start && st.sent == "":
 		if pool, err = w.pool(req.Route); err != nil {
 			return out, fmt.Errorf("%v, so %s cannot be set to start by itself. Nothing was written. Name its pool with --route <rig>/<pool> and run again: %s", err, req.Bead, again)
@@ -274,11 +277,11 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 
 	// Everything asked is in place when the wait's edge stands and the outcome's
 	// state shows, so this run writes nothing.
-	out.Already = b.rig == "" && st.edge == ledger.EdgeBlocks && map[string]bool{
+	out.Already = b.rig == "" && st.edge == ledger.EdgeBlocks && (alone || map[string]bool{
 		Start:     st.sent != "",
 		Placement: len(st.held) > 0,
 		Close:     st.armed != nil && len(st.held) == 0 && briefed(st.row.Notes(), req.For, req.Brief),
-	}[req.Then]
+	}[req.Then])
 
 	on, gate, err := w.write(req, st, b, again)
 	if err != nil {
@@ -286,6 +289,10 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 	}
 	out.Gate = gate
 	landing := landingOf(req, b, out.Gate)
+	if kept != "" {
+		out.How = keeps(req, st, b, out.Gate)
+		return out, nil
+	}
 
 	switch req.Then {
 	case Start:
@@ -309,6 +316,10 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 		}
 		out.How = "it waits for the operator's placement, and their placement arms it while " + req.For + " holds it, so it starts once they place it and " + landing
 	case Close:
+		if st.sent != "" {
+			out.How = "it is sent already (" + st.sent + ") and keeps that course, so no validating closer is set for it: it starts there once " + landing
+			break
+		}
 		body := strings.TrimSpace(req.Brief)
 		if out.Gate != "" {
 			body = out.Gate + " asks a person to clear it once " + req.For + " closes in " + b.rig + "'s store.\n" + body
@@ -392,11 +403,8 @@ func (w *Waits) read(req Request) (state, error) {
 		f := h.Foreign[0].ID
 		return st, refuse("%s carries a wait edge onto %s, which its store does not hold, so that edge holds nothing and would read as a wait while nothing holds it. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, f, req.Bead, f, w.dbFlag())
 	}
-	if st.inFlight != "" {
-		return st, refuse("%s's work has started (%s), so it cannot wait to start, and a wait on it now holds only its close and, for a PR, its merge. To hold a PR's merge, see the prs skill. To stop the work until %s lands, stop it first (the work skill, Stop or redirect work already sent). Nothing was written", req.Bead, st.inFlight, req.For)
-	}
-	if s := row.Status(); s != "open" {
-		return st, refuse("%s is %s, a status set on purpose, and only an open bead waits to start. Return it to open, then run again. Nothing was written", req.Bead, s)
+	if row.Status() == "pinned" {
+		return st, refuse("%s is pinned, a bead that stays open indefinitely, and bd holds no pinned bead on a wait, so a wait on it would hold nothing. Nothing was written", req.Bead)
 	}
 	runs, err := waits.RunsOf(w.Ledger, req.Bead)
 	if err != nil {
@@ -414,7 +422,10 @@ func (w *Waits) read(req Request) (state, error) {
 			continue
 		}
 		if r.Formula != gated {
-			return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits. Stop that run first (the work skill, Stop or redirect work already sent), then run again: %s. Nothing was written", req.Bead, r.Root, onFormula(r.Formula), req.For, gated, retry(req, r.Formula)+w.dbFlag())
+			fresh := req
+			fresh.Bead = "<the new bead>"
+			return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
+				req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), fresh.Command()+w.dbFlag())
 		}
 		sent = append(sent, "live run "+r.Root)
 	}
@@ -439,6 +450,42 @@ func (w *Waits) read(req Request) (state, error) {
 		}
 	}
 	return st, nil
+}
+
+// kept says why the bead keeps the course it has, whatever the outcome named:
+// its work has begun, or its status was set on purpose. It is empty for an open
+// bead whose work has not begun.
+func (st state) kept(bead string) string {
+	switch {
+	case st.inFlight != "":
+		return bead + "'s work has begun (" + st.inFlight + ")"
+	case st.row.Status() != "open":
+		return bead + " is " + st.row.Status() + ", a status set on purpose"
+	}
+	return ""
+}
+
+// keeps says what the wait holds of a bead that keeps its course. The wait
+// stops no work that has begun: the refinery takes up no bead its own wait
+// holds (refinery.Search.Next), the landing order merges no PR whose bead such
+// a wait holds (pr.KindWait), and bd refuses the close of a bead a wait holds,
+// though a landing the refinery took up before the wait goes on.
+func keeps(req Request, st state, b blocker, gate string) string {
+	why := "its work has begun (" + st.inFlight + "), and the wait does not stop it"
+	if st.inFlight == "" {
+		why = "it is " + st.row.Status() + ", a status set on purpose, which it keeps, so nothing more is set on it"
+	}
+	if b.landed {
+		return why + ", and " + req.For + " has closed already, so the wait holds nothing"
+	}
+	until := req.For + " closes"
+	if gate != "" {
+		until = "a person clears " + gate + ", which they do once " + req.For + " closes in rig " + b.rig
+	}
+	if st.inFlight == "" {
+		return why + ": until " + until + ", bd refuses its close, and the wait holds it once it is open again"
+	}
+	return why + ": until " + until + ", the refinery does not take it up, its PR does not merge and bd refuses its close, though a landing the refinery has taken up already goes on"
 }
 
 // blocker reads the bead waited on, in this store or in the one its id prefix
@@ -506,6 +553,16 @@ func (w *Waits) admissible(req Request, st state) error {
 		return refuse("%s is an epic, whose members are its work, so no pool works it and nothing would send it: it never starts by itself, no validating closer checks it, the operator steers it by a park rather than a placement (docs/steering.md, A park), and it closes only on their ruling at its review (docs/epics.md, How an epic closes). To have its work wait for %s, park it, which holds each of its members that has not started until %s lands: gctk bead park %s --waiting-on %s%s. Nothing was written",
 			req.Bead, req.For, req.For, req.Bead, req.For, w.dbFlag())
 	}
+	if kept := st.kept(req.Bead); kept != "" {
+		if req.Then != Placement {
+			return nil
+		}
+		if st.inFlight != "" {
+			return refuse("%s, so no placement is left for the operator. Run --then start to have it wait on %s while its work goes on, or stop that work first, then run again: %s && %s. Nothing was written",
+				kept, req.For, w.stop(req.Bead), req.Command()+w.dbFlag())
+		}
+		return refuse("%s, so it is not waiting for the operator's placement. Run --then start to have it wait on %s as it is. Nothing was written", kept, req.For)
+	}
 	closerArmed := st.armed != nil && st.armed.Formula() == closer
 	switch req.Then {
 	case Start:
@@ -529,9 +586,11 @@ func (w *Waits) admissible(req Request, st state) error {
 	case Placement:
 		switch {
 		case closerArmed:
-			return refuse("%s is armed for its validating closer (%s), so it is checked and closed once what it waits on lands, and no placement is left for the operator. Nothing was written", req.Bead, closer)
+			return refuse("%s is armed for its validating closer (%s), so it is checked and closed once what it waits on lands, and no placement is left for the operator. To leave it for their placement instead, disarm it, then run again: gctk bead disarm %s%s --reason %s && %s. Nothing was written",
+				req.Bead, closer, req.Bead, w.dbFlag(), shQuote("waits for the operator's placement instead"), req.Command()+w.dbFlag())
 		case st.sent != "":
-			return refuse("%s is sent already (%s), so no placement is left for the operator. Run --then start to have it wait on %s there, or stop it first (the work skill, Stop or redirect work already sent), then run again. Nothing was written", req.Bead, st.sent, req.For)
+			return refuse("%s is sent already (%s), so no placement is left for the operator. Run --then start to have it wait on %s there, or stop it first, then run again: %s && %s. Nothing was written",
+				req.Bead, st.sent, req.For, w.stop(req.Bead), req.Command()+w.dbFlag())
 		case len(st.held) > 0:
 			return nil
 		}
@@ -541,10 +600,6 @@ func (w *Waits) admissible(req Request, st state) error {
 		}
 		if why != "" {
 			return refuse("intake admits %s, %s, so it is not left for the operator to place, and no writer holds such work for placement. Run --then start to have it start by itself once %s lands. Nothing was written", req.Bead, why, req.For)
-		}
-	case Close:
-		if st.sent != "" {
-			return refuse("%s is sent already (%s) as work. To have it checked and closed instead, stop that first (the work skill, Stop or redirect work already sent), then run again. Nothing was written", req.Bead, st.sent)
 		}
 	}
 	return nil
@@ -670,6 +725,12 @@ func (w *Waits) dbFlag() string {
 		return ""
 	}
 	return " --db " + w.DB
+}
+
+// stop is the command that stops the work on bead, its runs and its claim,
+// and leaves it open and unrouted.
+func (w *Waits) stop(bead string) string {
+	return "gctk bead takeaway " + bead + " '<why it stops>' --release --no-wait" + w.dbFlag()
 }
 
 // retry is req as the command to run again once the live run on formula has
