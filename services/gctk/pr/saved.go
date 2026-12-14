@@ -81,12 +81,15 @@ type SavedChecks struct {
 }
 
 // SavedSuite is one check suite at the head: its id, its own status, when
-// GitHub created it, and how many check runs it holds, required or not.
+// GitHub created it, how many check runs it holds, required or not, and the id
+// and slug of the app that runs it, 0 and empty when GitHub names none.
 type SavedSuite struct {
 	ID        int64  `json:"id"`
 	Status    string `json:"status"`
 	CreatedAt string `json:"created_at"`
 	CheckRuns int    `json:"check_runs"`
+	AppID     int64  `json:"app_id,omitempty"`
+	App       string `json:"app,omitempty"`
 }
 
 // CheckSigns are the signs kept with the checks: the head, the rollup's state,

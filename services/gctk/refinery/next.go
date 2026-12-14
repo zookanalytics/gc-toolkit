@@ -83,13 +83,13 @@ var (
 // --claim` reads a work query's row. It carries no blocked_by, since the search
 // takes a bead past a conversation or an ask that holds only its PR's merge.
 type Item struct {
-	ID        string            `json:"id"`
-	Title     string            `json:"title"`
-	Status    string            `json:"status"`
-	Assignee  string            `json:"assignee"`
-	IssueType string            `json:"issue_type"`
-	Priority  int               `json:"priority"`
-	Metadata  map[string]string `json:"metadata,omitempty"`
+	ID        string          `json:"id"`
+	Title     string          `json:"title"`
+	Status    string          `json:"status"`
+	Assignee  string          `json:"assignee"`
+	IssueType string          `json:"issue_type"`
+	Priority  int             `json:"priority"`
+	Metadata  ledger.Metadata `json:"metadata,omitzero"`
 }
 
 // Left is a bead the search left: why, and what it wrote so the bead is no
@@ -530,5 +530,5 @@ func waitsText(h waits.Holds, other []string) string {
 // item is r as the search prints it.
 func item(r *ledger.Record) *Item {
 	return &Item{ID: r.ID, Title: r.Title(), Status: r.Status(), Assignee: r.Assignee(), IssueType: r.IssueType(),
-		Priority: r.Priority(), Metadata: r.Rendered()}
+		Priority: r.Priority(), Metadata: r.Metadata()}
 }

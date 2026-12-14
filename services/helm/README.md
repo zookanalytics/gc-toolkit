@@ -119,8 +119,7 @@ operator chose, and the form saves the question, starts no sitting and leaves.
 `--from`, which engage passes on too, names the bead a `--subject` gate was
 reached from. The People page lists the `seats` that `gc-helm.sh conversations
 --json` gives, mechanik, the mayor and each rig's po, each with its
-session's state as Gas City's session list gives it, and reads them again
-every ten seconds while it is on screen. Enter leaves the terminal to
+session's state as Gas City's session list gives it. Enter leaves the terminal to
 `gc-helm.sh mechanik`, `gc-helm.sh mayor` or `gc-helm.sh po --rig <rig>`,
 each of which hands it to the seat's session, and a seat takes no question. It
 writes nothing itself, so what it files is what the command line files.
@@ -208,7 +207,7 @@ So the two jobs are separate:
 | start | `assets/scripts/gc-helm-svc.sh` | the supervisor, on demand |
 
 `gc-build.sh` is the pack's one out-of-band builder. The `gctk-build` order runs
-it as `gc-build.sh gctk`, which builds the merge cadence's binary the same way,
+it as `gc-build.sh gctk`, which builds the binary the orders exec the same way,
 without the restart described below.
 
 Both orders are condition orders. On each pass the order dispatcher runs
@@ -283,22 +282,20 @@ rig's pull requests, as the read judged it, with the date when that was on
 another day than the read. The line is amber when it is stale or GitHub was not
 asked, and red when it could not be read.
 
-**How it draws.** Two views make up the pages. Needs you is one entry per need
-(a question, a decision, a conversation, a pull request waiting on the
-operator's review, work assigned to them, a ruling), with every bead the need
-holds beneath it in the Work queue's order. A pull request that needs
-attention only for the questions and the other beads a person owes that hold
-it is listed beneath each of their needs and reads what it waits on. It is a
-need of its own only for a reason of its own beside them, such as a failed
-check, or while it stands beneath no need on the board. `services/gctk/standing`
-answers both, so `gctk bead stands` reads such a pull request as waiting on the
-same question: its pull-request ask says when a pull request is a need, and
-`Reading.Beneath` names the needs a row is listed beneath. Each Needs you view
-leads with how many of its needs count, and beneath that how many of each kind
-count: pull requests, questions, conversations waiting for you, in conversation and
-rulings, a zero among them, then human-needed and assigned to you, each when
-one counts. A kind's count shows that kind alone, and a second click shows
-every kind again. The needs
+**How it draws.** Two views make up the pages. Needs you is one entry per
+need, of a kind `NeedKind` in `internal/rigboard/table.go` declares, with every
+bead the need holds beneath it in the Work queue's order. A pull request that
+needs attention only for the questions and the other beads a person owes that
+hold it is listed beneath each of their needs and reads what it waits on. It is
+a need of its own only for a reason of its own beside them, such as a failed
+check, or while it stands beneath no need on the board.
+`services/gctk/standing` answers both, so `gctk bead stands` reads such a pull
+request as waiting on the same need: its pull-request ask says when a pull
+request is a need, and `Reading.Beneath` names the needs a row is listed
+beneath. Each Needs you view leads with how many of its needs count, and
+beneath that how many of each kind count, as `kindCounts` in
+`internal/rigboard/build.go` lists them. A kind's count shows that kind alone,
+and a second click shows every kind again. The needs
 that do not count, those about parked work or work held for the Product Owner,
 fold beneath the rest under Parked or unprioritized, closed until opened. The
 Work queue is the work in the
@@ -319,7 +316,7 @@ reads the highest priority among it and the beads it holds, so a question in
 front of P1 work reads P1, while the order of a Needs you view stays the work's.
 A row that waits on another need names its pull request by number beside what
 it waits on, and its Details gives where the pull request stands and what holds
-it. A page
+it, in the words `pullRequestStatus` in `src/rigboard/rows.tsx` gives. A page
 decides only what nests under a row: a need on a Needs you view nests the beads
 it holds there, and nothing else nests. Details opens in place under a row: the
 bead's whole description, formatted, which the page reads from the supervisor

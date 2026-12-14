@@ -214,7 +214,7 @@ case "$1 ${2:-}" in
 esac
 STUB
 chmod +x "$TMP/bin/gc"
-printf '#!/bin/sh\necho "{\\"reasons\\":${GCTK_REASONS:-[]}}"\n' > "$TMP/bin/gctk"
+printf '#!/bin/sh\necho "{\\"reasons\\":${GCTK_REASONS:-[]},\\"waiting_on\\":${GCTK_WAITING_ON:-[]}}"\n' > "$TMP/bin/gctk"
 chmod +x "$TMP/bin/gctk"
 export PATH="$TMP/bin:$PATH" GCTK_BIN="$TMP/bin/gctk"
 
@@ -440,6 +440,10 @@ eq "$(printf '%s' "$OUT" | jq -c '[.conversations[].id] | sort')" '["tk-bound","
 eq "$(printf '%s' "$OUT" | jq -r '.holds_read')" "true" "(ABOUT) …and what holds it read"
 seed; GCTK_REASONS='[{"held":"gate","id":"tk-gate","title":"approve it"}]' run conversations tk-subj --json
 eq "$(printf '%s' "$OUT" | jq -c '.holds')" '[{"held":"gate","id":"tk-gate","title":"approve it"}]' "(ABOUT) a gate that holds it is named"
+seed; GCTK_WAITING_ON='[{"id":"tk-other","title":"the PR it builds on"}]' run conversations tk-subj --json
+eq "$(printf '%s' "$OUT" | jq -c '.holds')" '[{"held":"waiting-on-pr","id":"tk-other","title":"the PR it builds on"}]' "(ABOUT) an open PR it waits on is named"
+seed; GCTK_WAITING_ON='[{"id":"tk-other","title":"the PR it builds on"}]' run conversations tk-subj
+has "$OUT" "  waits on the PR of tk-other — the PR it builds on" "(ABOUT) …and reads as the PR it waits on, since waiting-on-pr is no held: value"
 seed; run conversations tk-ready --json
 eq "$(printf '%s' "$OUT" | jq -r '.subject.id + " " + .conversation')" "tk-subj tk-ready" "(ABOUT) a conversation id names its subject and itself"
 seed; run conversations tk-shutconv --json

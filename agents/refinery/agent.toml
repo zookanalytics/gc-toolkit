@@ -1,8 +1,7 @@
 # refinery — per-rig merge judgment (named singleton, on_demand; the
 # [[named_session]] stanza lives in pack.toml). A session takes one item
 # assigned to it through mol-refinery-patrol's steps and ends, and Gas City
-# starts one only when an item waits or a wake names one. The 60s merge cadence
-# is the refinery-reconcile ORDER, not this session.
+# starts one only when an item waits or a wake names one.
 scope = "rig"
 wake_mode = "fresh"
 # {{.AgentBase}} names the one session the cap below allows, so each rig has one

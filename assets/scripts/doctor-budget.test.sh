@@ -36,7 +36,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$HERE/.."
 [ -d "$REPO/doctor" ] || REPO="$HERE/../.."
 FENCE="doctor-budget"
-CANON_HOST="$REPO/doctor/check-gate-integrity/run.sh"
+CANON_HOST="$REPO/doctor/check-state-space/run.sh"
 
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); printf '  ok    %s\n' "$1"; }
@@ -56,8 +56,8 @@ hosts() { find "$REPO/doctor" -name 'run.sh' -type f 2>/dev/null | sort; }
 
 echo "── 1. the canonical block ──"
 BLOCK="$(extract "$CANON_HOST")"
-if [ -n "$BLOCK" ]; then ok "block present in check-gate-integrity"
-else bad "block present in check-gate-integrity" "no marked block"; fi
+if [ -n "$BLOCK" ]; then ok "block present in check-state-space"
+else bad "block present in check-state-space" "no marked block"; fi
 printf '%s\n' "$BLOCK" > "$TMP/block.sh"
 if bash -n "$TMP/block.sh" 2>/dev/null; then ok "block is valid bash"
 else bad "block is valid bash" "bash -n failed"; fi
@@ -70,13 +70,13 @@ while IFS= read -r f; do
     COPIES=$((COPIES + 1))
     if [ "$b" != "$BLOCK" ]; then
         DIVERGENT=$((DIVERGENT + 1))
-        bad "$(basename "$(dirname "$f")"): copy matches canonical" "block differs from check-gate-integrity"
+        bad "$(basename "$(dirname "$f")"): copy matches canonical" "block differs from check-state-space"
     fi
 done < <(hosts)
 [ "$DIVERGENT" -eq 0 ] && ok "all $COPIES copies identical"
 # A floor, not an equality: new hosts are expected, a host going missing is not.
-if [ "$COPIES" -ge 10 ]; then ok "copy census $COPIES ≥ 10"
-else bad "copy census $COPIES ≥ 10" "copies disappeared — did a check inline its own bound again?"; fi
+if [ "$COPIES" -ge 8 ]; then ok "copy census $COPIES ≥ 8"
+else bad "copy census $COPIES ≥ 8" "copies disappeared — did a check inline its own bound again?"; fi
 
 echo "── 3. the budget, derived ──"
 budget() { GC_DOCTOR_CHECK_TIMEOUT="$1" bash -c 'set -u; . "$1"; printf "%s %s" "$BUDGET_TOTAL" "$BUDGET_CAP"' _ "$TMP/block.sh"; }

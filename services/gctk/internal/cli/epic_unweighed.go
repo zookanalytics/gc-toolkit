@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/epic"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
 
@@ -96,7 +95,7 @@ func newEpicUnweighedCmd(stdout, stderr io.Writer) *cobra.Command {
 func epicUnweighedOpen(rig string, stderr io.Writer) (*ledger.Ledger, int) {
 	db := ""
 	if rig != "" {
-		path, ok, err := gcbd.New().RigStore(rig)
+		path, ok, err := ledger.RigStore(rig)
 		switch {
 		case err != nil:
 			fmt.Fprintf(stderr, "gctk epic unweighed: the rig's store did not resolve (%v), so what closed or shifted is unknown: run it again before you weigh any change\n", err)

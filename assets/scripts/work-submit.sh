@@ -353,9 +353,9 @@ if [ -z "$CURRENT_BRANCH" ] || [ "$CURRENT_BRANCH" != "$EXPECTED_BRANCH" ]; then
     "Branch shape gate on $WORK_ID: on ${CURRENT_BRANCH:-detached HEAD}, expected $EXPECTED_BRANCH ($GATE_SOURCE). The refinery merges metadata.branch, so the commits must be moved onto $EXPECTED_BRANCH before handoff. Its run is cancelled and nothing was pushed." \
     "branch shape gate: on ${CURRENT_BRANCH:-detached HEAD}, expected $EXPECTED_BRANCH ($GATE_SOURCE); the work waits on the commits moving onto $EXPECTED_BRANCH"
 fi
-# Recorded as soon as the gate has proved it, before the push: the bring-current
-# guard finds the anchor through metadata.branch, and a stop below that re-slings
-# the work resumes this branch rather than cutting a new one from the base.
+# Recorded as soon as the gate has proved it, before the push: a stop below that
+# re-slings the work resumes this branch rather than cutting a new one from the
+# base.
 if [ -z "$METADATA_BRANCH" ]; then
   gc bd update "$WORK_ID" --set-metadata "branch=$CURRENT_BRANCH" </dev/null >/dev/null \
     || work_outage "could not record branch=$CURRENT_BRANCH on $WORK_ID, so nothing is pushed"
@@ -396,8 +396,7 @@ fi
 
 # The commit origin's branch holds as this run reads it: the push goes under the
 # lease on it (branch-push.sh), so a push someone made after this read is never
-# overwritten, and it is where the bring-current guard starts reading when no
-# resume recorded a start. ls-remote --exit-code exits 2 for a branch origin
+# overwritten. ls-remote --exit-code exits 2 for a branch origin
 # does not carry, a branch that must not exist yet, as branch-push.sh's
 # --from-origin reads it. Any other exit is a read that did not answer, which
 # says nothing about the branch, so nothing is pushed.
@@ -410,30 +409,32 @@ case $? in
     work_drain
     exit 1 ;;
 esac
+# A push origin answers and refuses stays with this session, because the next
+# worker would meet the same refusal: a branch that moved under the run, or commits
+# a repository rule refuses. Only a push whose origin does not answer goes back to
+# the pool.
 if ! "$SCRIPT_DIR/branch-push.sh" --repo "$PWD" --branch "$CURRENT_BRANCH" --head HEAD "${LEASE[@]}"; then
-  echo "PUSH FAILED: $WORK_ID stays with this run. A branch that moved under you, or a head that does not hold it, means: re-fetch, MERGE origin in, and retry. Never force-push: branches are brought current by merge, never rebase." >&2
+  git ls-remote --exit-code --heads origin "refs/heads/$CURRENT_BRANCH" </dev/null >/dev/null 2>&1
+  case $? in
+    0|2)
+      echo "PUSH REFUSED: the push did not land while origin answers, so $WORK_ID is NOT handed off and the refusal is this session's to settle. Do not drain. When origin/$CURRENT_BRANCH holds commits HEAD lacks, fetch it and MERGE it in. When a repository rule refused the commits, as it refuses an unverified signature, fix them. Then re-run this call. Never rebase and never force-push." >&2
+      exit 3 ;;
+  esac
+  echo "PUSH FAILED: origin did not answer, so $WORK_ID is not handed off. The step goes back to the pool, and the next worker that takes it pushes again." >&2
   work_drain
   exit 1
 fi
 REMOTE_REF=$(git ls-remote origin "refs/heads/$CURRENT_BRANCH" 2>/dev/null | awk '{print $1}')
 LOCAL_HEAD=$(git rev-parse HEAD)
-if [ -z "$REMOTE_REF" ] || [ "$REMOTE_REF" != "$LOCAL_HEAD" ]; then
-  echo "PUSH VERIFICATION FAILED: origin/$CURRENT_BRANCH (${REMOTE_REF:-absent}) != local HEAD ($LOCAL_HEAD). Aborting handoff." >&2
+if [ -z "$REMOTE_REF" ]; then
+  echo "PUSH VERIFICATION FAILED: origin/$CURRENT_BRANCH did not read after the push, so whether it holds HEAD ($LOCAL_HEAD) is unknown and $WORK_ID is not handed off. The step goes back to the pool, and the next worker that takes it pushes again." >&2
   work_drain
   exit 1
 fi
-
-"$SCRIPT_DIR/bring-current-guard.sh" guard --bead "$WORK_ID" --to "$LOCAL_HEAD" --from "${PRE_PUSH_HEAD:-}"
-case $? in
-  0) ;;
-  3)
-    echo "BRING-CURRENT AUDIT INCOMPLETE: the push stands, but $WORK_ID is NOT handed off. Record the entries the guard names above (bring-current-audit.sh add), or, when it asks where the work began, stamp bring_current_from and bring_current_scope with the command it prints, then re-run this call. Do not drain: finishing the audit is yours." >&2
-    exit 3 ;;
-  *)
-    echo "BRING-CURRENT GUARD DID NOT FINISH: the push stands, but $WORK_ID is NOT handed off. It stays open, which holds any merge it gates, and the session that re-runs submit-and-exit retries the guard." >&2
-    work_drain
-    exit 1 ;;
-esac
+if [ "$REMOTE_REF" != "$LOCAL_HEAD" ]; then
+  echo "BRANCH MOVED: origin/$CURRENT_BRANCH is at $REMOTE_REF, not HEAD ($LOCAL_HEAD), so another writer pushed after this run and $WORK_ID is NOT handed off. Do not drain: fetch origin/$CURRENT_BRANCH, MERGE it in, then re-run this call. Never rebase and never force-push." >&2
+  exit 3
+fi
 
 [ "$ANCHOR_SET" = 1 ] || resolve_anchor
 if [ -n "$ANCHOR" ]; then
@@ -443,7 +444,8 @@ else
 fi
 
 # The refinery's find-work is exact-match on assignee, so a bead sent to an address
-# no agent holds is never read, and nothing reports the strand.
+# no agent holds is never read, and nothing reports the strand. Every worker would
+# stop here the same way, so the run ends on a gate for a person to correct it.
 ROSTER=$(gc agent list --json 2>/dev/null </dev/null | jq -r '.agents[]? | .qualified_name // empty | ., (split("/") | .[-1])' 2>/dev/null) || true
 if [ -z "$ROSTER" ]; then
   echo "roster unreadable: handing off to $REFINERY_TARGET unchecked"
@@ -452,8 +454,9 @@ elif ! grep -qxF "$REFINERY_TARGET" <<< "$ROSTER"; then
   echo "REFINERY ADDRESS NAMES NO AGENT: $REFINERY_TARGET" >&2
   echo "The refinery reads its queue by exact-match assignee, so a bead sent here is never seen and nothing reports it." >&2
   echo "Bound refineries: $BOUND" >&2
-  work_drain
-  exit 1
+  work_stop_with_gate polecat-refinery-address \
+    "Refinery address on $WORK_ID: $REFINERY_TARGET names no agent in the city's roster (bound refineries: ${BOUND:-none}). The branch is pushed, but a bead assigned there is never seen, and every worker this step went to would stop here the same way. Correct the binding prefix the run was poured with, or the refinery's binding. Its run is cancelled." \
+    "refinery address names no agent: $REFINERY_TARGET is not in the roster; the branch is pushed and the work waits on the address being corrected"
 fi
 
 # A summary file of whitespace alone writes no summary, and the retitle still goes.

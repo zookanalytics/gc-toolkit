@@ -27,14 +27,14 @@
   the bead that removes the path in the same change, blocked by what retires
   the case.
 
-<!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling) adopted:2026-10-31 -->
+<!-- rule:tk-clpl8jv src:pr:#1298:comment:4310526242, pr:#1298:comment:4310543583, pr:#1220:comment:4243955265, pr:#1262:comment:4286336787, pr:#1277:comment:4303601800 (operator feedback), visit:tk-ilmnzqh (operator ruling), bead:tk-wy61wfa, bead:tk-zlot608.18 adopted:2026-10-31 updated:2026-12-13 -->
 - Before a change adds machinery, such as a script, a client for a
   service, a wrapper, a state or a sweep, find what the platform it builds
   on, the service's own SDK or an established library already provides for
-  the job, cite it, and write code only for the gap it leaves. A design that
-  needs the platform changed, or a state that only this repository can
-  interpret, is a sign it uses the platform wrongly, so look for the fitting
-  use before proposing either.
+  the job, cite it in the change's commit message or PR summary, and write
+  code only for the gap it leaves. A design that needs the platform changed,
+  or a state that only this repository can interpret, is a sign it uses the
+  platform wrongly, so look for the fitting use before proposing either.
 
 <!-- rule:tk-9t1wmrd src:pr:#259:comment:3742481090, pr:#1015:comment:4180705562, pr:#1269:comment:4286682920, pr:#1269:comment:4286636653, pr:#1269:comment:4290656675 (operator feedback) adopted:2026-10-31 -->
 - Put guidance an agent acts on in the prompt, skill or formula description
@@ -51,16 +51,26 @@
   word. When the thing does not share that meaning, choose a word for what
   it is, and leave a general name to the thing built to fill it.
 
-<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling) adopted:2026-11-17 updated:2026-11-25 -->
+<!-- rule:tk-v32d2u src:pr:#1384:comment:4470390219, pr:#1384:comment:4470363445, pr:#1386:comment:4470476725, pr:#1386:comment:4470429133, pr:#1386:comment:4470452596, pr:#1400:comment:4476283616, pr:#1400:comment:4476263949 (operator feedback), bead:tk-owx02q1 (operator ruling), bead:tk-xzt00rm (operator ruling), bead:tk-8gzciy3 (operator ruling) adopted:2026-11-17 updated:2026-11-30 -->
 - Write each fact where it applies, and where a reader elsewhere needs
   it, name the file or symbol that owns it instead of retelling it, such
   as another script's cases, the callers a test lists or why a tool is
-  installed. A comment says what the code beside it cannot say for
-  itself, and a fact is stated a second time only where a reader with
-  just that name to follow would miss something they need.
+  installed. Prose outside a file does not state what that file's code
+  sets, prints or decides on its own, such as an interval, a limit, a
+  default, a key, a flag or a line on screen, even when no other prose
+  states it. Nor does it retell the steps that file's code takes, such
+  as which write it makes, in what order, on which condition and whom
+  it wakes. A docs page or a README names the symbol instead. A comment
+  says what the code beside it cannot say for itself, and a fact is
+  stated a second time only where a reader with just that name to
+  follow would miss something they need. A rule the code is held to,
+  such as who may do what or what a merge needs, is stated in the page
+  that owns the rule. An overview of how the parts work together may
+  state such a rule in one sentence. That sentence links the page that
+  owns the rule.
   When your change has to edit text that retells a fact another file
-  owns, such as text your change made false, fix the text instead of
-  updating the retelling. Rewrite it to state only its own file's facts,
+  owns, such as text your change made false, cut the retelling instead
+  of correcting it. Rewrite the text to state only its own file's facts,
   or remove the retelling. Where a reader needs a pointer, name the
   owner. Fix only the retellings your change has to edit. Keep a list a
   check requires, such as a registry a test compares with the code, and

@@ -389,3 +389,28 @@ func TestALookWhoseContextEndedRecordsNoEvent(t *testing.T) {
 		t.Fatalf("stalled %+v, recorded %v, emitted %+v", out.Record.Stalled, out.Recorded, c.Emitted())
 	}
 }
+
+// A session's provider family is the first of builtin_ancestor, provider_kind
+// and provider that holds a value, as Gas City resolves it, so a key Gas City
+// cleared with a blank text gives way to the next.
+func TestProviderFamilyReadsTheFirstProviderKeyThatHoldsAValue(t *testing.T) {
+	s := fake.New()
+	for id, meta := range map[string]map[string]string{
+		"hq-a": {"builtin_ancestor": "Claude", "provider": "codex"},
+		"hq-b": {"builtin_ancestor": "  ", "provider_kind": "sandboxed-codex", "provider": "claude"},
+		"hq-c": {"provider_kind": "", "provider": "gemini"},
+		"hq-d": {"session_name": "s-hq-d"},
+	} {
+		s.Put(fake.Bead{ID: id, Status: "open", IssueType: "session", Metadata: meta})
+	}
+	rows, err := ledger.New(s).Find(ledger.ByID("hq-a", "hq-b", "hq-c", "hq-d"))
+	if err != nil || len(rows) != 4 {
+		t.Fatalf("Find = %d rows, %v", len(rows), err)
+	}
+	want := map[string]string{"hq-a": "claude", "hq-b": "codex", "hq-c": "gemini", "hq-d": ""}
+	for _, r := range rows {
+		if got, err := ProviderFamily(r); err != nil || got != want[r.ID] {
+			t.Errorf("ProviderFamily(%s) = %q, %v; want %q", r.ID, got, err, want[r.ID])
+		}
+	}
+}

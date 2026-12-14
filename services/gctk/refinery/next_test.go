@@ -1,6 +1,7 @@
 package refinery
 
 import (
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -101,8 +102,12 @@ func TestNextTakesABeadAssignedToTheRefinery(t *testing.T) {
 	shut.Status = "closed"
 	q.s.Put(shut)
 	ans := q.next(t)
-	if took(ans) != "tk-a" || ans.Take.Assignee != ref || ans.Take.Status != "open" || ans.Take.Metadata["branch"] != "polecat/tk-a" {
+	if took(ans) != "tk-a" || ans.Take.Assignee != ref || ans.Take.Status != "open" {
 		t.Fatalf("took %+v", ans.Take)
+	}
+	if row, err := json.Marshal(ans.Take); err != nil || string(row) != `{"id":"tk-a","title":"tk-a","status":"open",`+
+		`"assignee":"`+ref+`","issue_type":"task","priority":2,"metadata":{"branch":"polecat/tk-a"}}` {
+		t.Fatalf("the row printed = %s, %v", row, err)
 	}
 	if got := newQueue().next(t); got.Take != nil || len(got.Left) != 0 {
 		t.Fatalf("an empty queue answered %+v", got)

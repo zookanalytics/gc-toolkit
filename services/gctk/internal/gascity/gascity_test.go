@@ -240,17 +240,17 @@ func TestScriptRunsFromThePacksScriptsDirectory(t *testing.T) {
 func TestWithinStopsACommandWhenItsContextEnds(t *testing.T) {
 	dir := t.TempDir()
 	stub := "#!/bin/sh\nsleep 6 &\nsleep 6\n"
-	if err := os.WriteFile(filepath.Join(dir, "pr-status-label.sh"), []byte(stub), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "slow.sh"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	r := (&City{scriptsDir: dir}).In(dir).Within(ctx).Script("pr-status-label.sh", "clear")
+	r := (&City{scriptsDir: dir}).In(dir).Within(ctx).Script("slow.sh")
 	if took := time.Since(start); took > 200*time.Millisecond+stopGrace+time.Second {
 		t.Fatalf("the stopped script held the call %s", took)
 	}
-	if r.Code != -1 || !errors.Is(r.Err, context.DeadlineExceeded) || !strings.Contains(r.Failure(), "pr-status-label.sh was stopped") {
+	if r.Code != -1 || !errors.Is(r.Err, context.DeadlineExceeded) || !strings.Contains(r.Failure(), "slow.sh was stopped") {
 		t.Fatalf("a stopped script answered %+v", r)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "quick.sh"), []byte("#!/bin/sh\necho done\n"), 0o755); err != nil {

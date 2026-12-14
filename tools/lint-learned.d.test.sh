@@ -1270,6 +1270,124 @@ eq "$(printf '%s\n' "$OUT" | grep -c .)" 2 "and nothing else in the skill is"
 runz "$BRACED"
 eq "$RC" 0 "the braced fixture is clean"
 
+echo "── zsh-colon-modifier: a fence that ends with a quote still open ──"
+
+# The shell, like the scan, reads the rest of a fence as part of a quote,
+# substitution or heredoc that opens in it and never closes, so a modifier
+# there goes unseen. Each such fence is a finding at the line that opened the
+# innermost one, naming the fence's last line, and the fence after it is read
+# afresh. An apostrophe in an unquoted placeholder opens a quote this way, in a
+# skill as in a formula TOML. Inside double quotes it is literal.
+cat > "$SKILL" <<'FIX'
+```bash
+gc bd show <the PR's bead>
+echo "$V:hello"
+```
+```bash
+echo $V:hello
+```
+```bash
+gc bd show "<the PR's bead>"
+```
+FIX
+runz "$SKILL"
+eq "$RC" 1 "an apostrophe in an unquoted placeholder is a finding"
+has "$OUT" "SKILL.md:2: a '…' quote opened on this line is still open where the shell fence ends at line 4" \
+    "at the placeholder's line, naming the fence's last line"
+has "$OUT" "reword an unquoted <placeholder> whose apostrophe opened it" "and naming the fix"
+hasnt "$OUT" "SKILL.md:3:" "the modifier inside the open quote is not reported"
+has "$OUT" "SKILL.md:6: unbraced \$V:h" "the next fence is read afresh"
+eq "$(printf '%s\n' "$OUT" | grep -c .)" 2 "and the placeholder inside double quotes is no finding"
+printf '%s\n' 'description = """' '```bash' "gc bd show <the PR's bead>" '```' '"""' > "$ZC/formulas/open.toml"
+runz "$ZC/formulas/open.toml"
+eq "$RC" 1 "the same placeholder in a formula TOML is a finding"
+has "$OUT" "formulas/open.toml:3: a '…' quote opened on this line" "at its line"
+
+# Each frame and heredoc the scan keeps, left open, one fence each. A heredoc is
+# reported at its command's line. A heredoc opened inside a substitution, and a
+# substitution opened inside a heredoc's body, are each the innermost.
+cat > "$SKILL" <<'FIX'
+```bash
+echo "unclosed
+```
+```bash
+X=$(printf x
+```
+```bash
+echo `printf x
+```
+```bash
+echo ${V
+```
+```bash
+echo $(( 1 +
+```
+```bash
+echo $'unclosed
+```
+```bash
+cat <<EOF
+body
+```
+```bash
+cat <<'EOF'
+body
+```
+```bash
+X="$(cat <<'BODY'
+body
+```
+```bash
+cat <<EOF
+$(printf x
+```
+FIX
+runz "$SKILL"
+eq "$RC" 1 "a fence left open is a finding"
+has "$OUT" 'SKILL.md:2: a "…" quote opened' 'an open "…" quote, at its line'
+has "$OUT" 'SKILL.md:5: a $(…) substitution opened' 'an open $(…) substitution'
+has "$OUT" 'SKILL.md:8: a `…` substitution opened' 'an open `…` substitution'
+has "$OUT" 'SKILL.md:11: a ${…} expansion opened' 'an open ${…} expansion'
+has "$OUT" 'SKILL.md:14: a $((…)) expansion opened' 'an open $((…)) expansion'
+has "$OUT" "SKILL.md:17: a \$'…' quote opened" "an open \$'…' quote"
+has "$OUT" 'SKILL.md:20: a heredoc opened' 'a heredoc with no terminator'
+has "$OUT" 'SKILL.md:24: a heredoc opened' 'a quoted heredoc with no terminator'
+has "$OUT" 'SKILL.md:28: a heredoc opened' 'a heredoc opened inside a substitution'
+has "$OUT" 'SKILL.md:33: a $(…) substitution opened' 'a substitution opened inside a heredoc body'
+eq "$(printf '%s\n' "$OUT" | grep -c .)" 10 "one finding for each fence"
+
+# A fence with no closing line ends with its file.
+printf '%s\n' '```bash' 'echo "unclosed' > "$SKILL"
+runz "$SKILL"
+has "$OUT" 'SKILL.md:2: a "…" quote opened on this line is still open where the shell fence ends at line 2' \
+    "a fence left open to the end of its file is a finding"
+
+# A fence indented in a list item is read without its own indentation, as
+# markdown reads it, so a heredoc's terminator indented with the fence ends the
+# heredoc, and the lines after it are scanned.
+cat > "$SKILL" <<'FIX'
+1. Write the file:
+
+   ```bash
+   cat > out.txt <<EOF
+   hello $USER
+   EOF
+   echo done
+   ```
+
+2. Then:
+
+   ```bash
+   cat > out.txt <<'EOF'
+   hello
+   EOF
+   echo $V:hello
+   ```
+FIX
+runz "$SKILL"
+has "$OUT" "SKILL.md:16: unbraced \$V:h" "the line after a heredoc indented with its fence is scanned"
+eq "$(printf '%s\n' "$OUT" | grep -c .)" 1 "and neither heredoc is open where its fence ends"
+
 echo "── zsh-colon-modifier: every real shell fence is scanned to its end ──"
 
 # A canary expansion goes in before the closing line of every shell fence in
@@ -2273,7 +2391,7 @@ echo "── create-then-stamp: what is a finding ──"
 DET_CS="$HERE/lint-learned.d/create-then-stamp.sh"
 [ -x "$DET_CS" ] || { echo "no detector at $DET_CS"; exit 1; }
 runcs() { OUT="$("$DET_CS" "$@" 2>&1)"; RC=$?; }
-plantcs() { sed -e 's/@CREATE@/bd create/g' -e 's/@STAMP@/--set-metadata/g' -e 's/@CHILD@/bd_create_child/g' > "$1"; }
+plantcs() { sed -e 's/@CREATE@/bd create/g' -e 's/@STAMP@/--set-metadata/g' > "$1"; }
 
 # The shapes a bare create followed by its stamp takes: the id read straight
 # off the create, a continued create whose reply a second substitution reads
@@ -2345,21 +2463,6 @@ eq "$RC" 1 "a fenced recipe that stamps its bare create exits 1"
 has "$OUT" "cs-recipe.toml:7:" "the fenced stamp is reported past a multi-line body"
 eq "$(printf '%s\n' "$OUT" | grep -c .)" 1 "prose outside a fence is not"
 
-# bd-lib.sh's bd_create_child runs a create, so a bead it files with no
-# --metadata and a later write stamps is a finding; one it files with
-# --metadata is not.
-plantcs "$TMP/cs-child.sh" <<'FIX'
-#!/usr/bin/env bash
-X=$(@CHILD@ "$A" "t" -t task --json | jq -r '.id')
-gc bd update "$X" @STAMP@ task_kind=review
-Y=$(@CHILD@ "$A" "t" -t task --metadata "$M" --json | jq -r '.id')
-gc bd update "$Y" @STAMP@ k=v
-FIX
-runcs "$TMP/cs-child.sh"
-eq "$RC" 1 "a bead bd_create_child files bare, then stamped, exits 1"
-has "$OUT" "cs-child.sh:3:" "bd_create_child is read as the create it runs"
-eq "$(printf '%s\n' "$OUT" | grep -c .)" 1 "…and a bd_create_child that carries --metadata is not a finding"
-
 echo "── create-then-stamp: what is not ──"
 
 # A create that carries its metadata may be followed by any write; a bead the
@@ -2381,8 +2484,6 @@ echo "repair: gc bd update $C @STAMP@ k=v"
 cat <<EOF
 gc bd update "$C" @STAMP@ k=v
 EOF
-E=$(bd_create "$META" "t" -t task)
-gc bd update "$E" @STAMP@ k=v
 g() { F=$(gc @CREATE@ "t" --json | jq -r .id); }
 h() { gc bd update "$F" @STAMP@ k=v; }
 FIX

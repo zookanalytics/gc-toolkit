@@ -307,6 +307,23 @@ earlier round of the run declined.
 An ask stays open until the run records its result, so it is ruled again at
 each head: answered once the head carries its fix, or once its check ran there.
 
+## A finding that came back after a fix
+
+An earlier round of this run can rule a finding must-fix and fix it. A lane in
+a later round can raise the same point again, as a finding under a new id. The
+later finding restates the earlier one when both of these hold:
+
+- It raises the same defect as the earlier finding, or the defect the earlier
+  fix was meant to remove.
+- It sits in the same place as the earlier finding, or in the code the earlier
+  fix wrote.
+
+The round's read lists each earlier must-fix finding of the run. Name the
+earlier finding from that list in the later finding's ruling, as
+`"restates": {"iteration", "check", "finding"}`. Rule the later finding by its
+lane's rule, as any other. A finding that only shares a file or a section with
+an earlier one restates nothing.
+
 ## Each answer says what the head carries
 
 The head's comment is rendered from your rulings, so write each reason as the

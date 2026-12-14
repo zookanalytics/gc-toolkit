@@ -175,8 +175,9 @@ func (s *typedStore) Ready(q gcbd.ReadyQuery) ([]gcbd.Bead, error) { return s.ty
 // that row by the key's presence, so Find and Ready leave out a row whose String
 // key holds a null, a false, an empty text or a text of spaces, and keep one
 // that holds the text "false". A current spelling that holds false gives way to
-// its alias, so a bead whose alias holds a value is kept, and a JSON flag holds
-// false, but not a blank text. A pass keeps the
+// its alias, so a bead whose alias holds a value is kept, while a bead that
+// holds the alias alone is left out, since the store selects by the current
+// spelling. A JSON flag holds false, but not a blank text. A pass keeps the
 // same beads, both when it reads the store for them and when it answers from
 // the rows it holds.
 func TestCarryingKeepsTheBeadsWhoseKeyHoldsAValue(t *testing.T) {
@@ -192,6 +193,7 @@ func TestCarryingKeepsTheBeadsWhoseKeyHoldsAValue(t *testing.T) {
 		{"s-closed", "closed", `{"test.ledger.shell":"x"}`},
 		{"s-closed-false", "closed", `{"test.ledger.shell":false}`},
 		{"t-alias", "open", `{"test.ledger.text":false,"test.ledger.old_text":"older"}`},
+		{"t-alias-only", "open", `{"test.ledger.old_text":"older"}`},
 		{"t-false", "open", `{"test.ledger.text":false}`},
 		{"f-false", "open", `{"test.ledger.flag":false}`},
 		{"f-null", "open", `{"test.ledger.flag":null}`},
@@ -228,8 +230,21 @@ func TestCarryingKeepsTheBeadsWhoseKeyHoldsAValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := len(s.Finds())
-	if got, err := p.Find(Carrying(testShell)); err != nil || !slices.Equal(sorted(got), held) || len(s.Finds()) != before {
-		t.Errorf("a pass that holds every live bead answered %v, %v after %d reads; want %v from its rows", sorted(got), err, len(s.Finds())-before, held)
+	for _, c := range []struct {
+		name string
+		sel  Selection
+		want []string
+	}{
+		{"a String key's beads", Carrying(testShell), held},
+		{"the beads of a key with an alias", Carrying(testText), []string{"t-alias"}},
+		{"a JSON flag's beads", Carrying(testFlag), []string{"f-false"}},
+	} {
+		if got, err := p.Find(c.sel); err != nil || !slices.Equal(sorted(got), c.want) {
+			t.Errorf("%s, answered by a pass from its rows = %v, %v; want %v", c.name, sorted(got), err, c.want)
+		}
+	}
+	if n := len(s.Finds()) - before; n != 0 {
+		t.Errorf("a pass that holds every live bead read the store %d more times", n)
 	}
 	if got, err := Ready(l, testShell, ServeRule{}); err != nil || !slices.Equal(sorted(got), held) {
 		t.Errorf("the ready beads that carry a String key = %v, %v; want %v", sorted(got), err, held)
@@ -240,10 +255,11 @@ func TestCarryingKeepsTheBeadsWhoseKeyHoldsAValue(t *testing.T) {
 // matched. bd compares a key's unquoted text, so it selects a String key's
 // JSON false for "false" and its null for "null", which Get reads as no value,
 // and Find leaves those rows out while it keeps the texts "false" and "null". A
-// JSON flag's false is a value, so it matches false. A value whose text is
-// blank selects nothing, since a key holds no value as a blank text. A pass
-// keeps the same beads, both when it reads the store for them and when it
-// answers from the rows it holds.
+// JSON flag's false is a value, so it matches false, and a flag stored as a
+// padded text decodes as true but is not the text the store compares, so it is
+// left out. A value whose text is blank selects nothing, since a key holds no
+// value as a blank text. A pass keeps the same beads, both when it reads the
+// store for them and when it answers from the rows it holds.
 func TestMatchingKeepsTheBeadsWhoseKeyReadsTheValue(t *testing.T) {
 	s := newTypedStore()
 	for _, b := range []struct{ id, metadata string }{
@@ -256,6 +272,7 @@ func TestMatchingKeepsTheBeadsWhoseKeyReadsTheValue(t *testing.T) {
 		{"s-blank", `{"test.ledger.shell":"  "}`},
 		{"f-false", `{"test.ledger.flag":false}`},
 		{"f-true", `{"test.ledger.flag":true}`},
+		{"f-true-padded", `{"test.ledger.flag":" true"}`},
 	} {
 		s.put(t, b.id, "open", b.metadata)
 	}

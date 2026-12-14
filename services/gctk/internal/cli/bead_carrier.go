@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/disposition"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
 
@@ -42,7 +41,7 @@ func newBeadCarrierCmd(stdout, stderr io.Writer) *cobra.Command {
 			if id == "" {
 				return errors.New("name the bead by its id")
 			}
-			c, err := disposition.Carrier(ledger.New(gcbd.New()), id)
+			c, err := disposition.Carrier(ledger.Unpinned(), id)
 			if err != nil {
 				fmt.Fprintf(stderr, "gctk bead carrier: %v\n", err)
 				return exit(1)

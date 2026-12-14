@@ -100,8 +100,8 @@ closed too takes no new conversation, and engage names none.
 Engaging a bead or a PR names everything that holds it, by the definition the
 PR's held: labels and the board's row read (gctk pr status): each open
 human gate reached through its open blocks edges, each bead a person owes the
-next move on that the same edges reach, such as another PR waiting on a review,
-and the PR's own review threads, and how to engage each.
+next move on that the same edges reach, the PR's own review threads, and each
+open PR it waits on, whatever that PR's state, and how to engage each.
 --model picks the converse variant by the name its template carries after
 converse- (claude-opus, the work tier, is the default), and refuses a name
 engage does not offer, listing the ones it does. --no-attach spawns without
@@ -248,8 +248,8 @@ command -v jq >/dev/null 2>&1 || { echo "$PROG: jq is required" >&2; exit 3; }
 command -v gc >/dev/null 2>&1 || { echo "$PROG: gc is required" >&2; exit 3; }
 
 # Portable timeout: GNU timeout, else gtimeout (macOS coreutils), else unbounded.
-if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN=timeout
-elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN=gtimeout
+if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN="gtimeout"
 else TIMEOUT_BIN=""
 fi
 with_timeout() {
@@ -321,11 +321,6 @@ SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
 # a hermetic test can point them at a fixture.
 STARTERS_TOOL="${GC_HELM_STARTERS_TOOL:-$SCRIPT_DIR/gc-helm-engage-starters.sh}"
 ENGAGE_AGENTS_DIR="${GC_HELM_AGENTS_DIR:-$SCRIPT_DIR/../../agents}"
-# The converse templates engage withdraws from its menu and its --model: each
-# stays configured only for the sittings already open on it, because Gas City's
-# reconciler wakes no session whose template is gone, and goes once none is
-# open.
-ENGAGE_WITHDRAWN_MODELS="opus fable codex"
 # Draws the comment that shows a visit on its subject's PR again from the
 # conversation, after a dismiss closes it or a hand-back is recorded on a closed
 # one. Best-effort and self-silencing when the subject has no PR or the visit no
@@ -2049,15 +2044,13 @@ city_root() {
 # engage_list_models — the converse-<model> tokens engage offers, one per line,
 # claude-opus (the work tier) first. Enumerated from the agent dirs the
 # templates live in, so the menu tracks what `gc session new converse-<model>`
-# can resolve, less the templates kept only for the sittings already open on
-# them (ENGAGE_WITHDRAWN_MODELS).
+# can resolve.
 engage_list_models() {
     _elm_all=""
     for _elm_d in "$ENGAGE_AGENTS_DIR"/converse-*; do
         [ -d "$_elm_d" ] || continue
         _elm_m=$(basename "$_elm_d"); _elm_m=${_elm_m#converse-}
         [ -n "$_elm_m" ] || continue
-        case " $ENGAGE_WITHDRAWN_MODELS " in *" $_elm_m "*) continue ;; esac
         _elm_all="$_elm_all $_elm_m"
     done
     # Two passes so claude-opus leads; `if` (not `&&`) keeps a false test from
@@ -2106,17 +2099,19 @@ helm_gctk() {
 }
 
 # holding_rows <bead> — what holds the bead, one "<held>\t<id>\t<title>" row
-# each, in the order of the reasons `gctk pr status --json` gives: the
-# definition the PR's held: labels and the board's row read, so what engage
-# offers cannot differ from what they say. <held> is the held: value the row
-# stands for. <id> is the bead to engage, an open human gate or a bead a person
-# owes the next move on, and is empty where the PR's own review threads hold it.
-# Returns 1 when gctk is not there or did not answer, which says nothing about
-# what holds the bead.
+# each, in the order of the reasons `gctk pr status --json` gives, then each open
+# PR it waits on: the definition the PR's labels and the board's row read, so
+# what engage offers cannot differ from what they say. <held> is the held: value
+# the row stands for, or waiting-on-pr for an open PR it waits on. <id> is the
+# bead to engage, an open human gate, a bead a person owes the next move on or
+# the bead of the PR it waits on, and is empty where a fault of the PR's own
+# holds it. Returns 1 when gctk is not there or did not answer, which says
+# nothing about what holds the bead.
 holding_rows() {
     _hr_bin=$(helm_gctk) || return 1
     _hr_json=$("$_hr_bin" pr status "$1" --json 2>/dev/null) || return 1
-    printf '%s' "$_hr_json" | jq -r '.reasons[] | [.held, (.id // ""), (.title // "")] | @tsv' 2>/dev/null
+    printf '%s' "$_hr_json" | jq -r '(.reasons[] | [.held, (.id // ""), (.title // "")]),
+        (.waiting_on[]? | ["waiting-on-pr", (.id // ""), (.title // "")]) | @tsv' 2>/dev/null
 }
 
 # engage_warn_holds_unread <bead> — say that what holds the bead did not read,
@@ -2144,6 +2139,8 @@ engage_say_holds() {
             echo "$PROG: engage: $1 is held (held: $_esh_held): $_esh_title"
         elif [ "$_esh_held" = gate ]; then
             echo "$PROG: engage: $1 is held by human gate $_esh_id (\"$_esh_title\"). To answer it: $PROG engage $_esh_id --from $1"
+        elif [ "$_esh_held" = waiting-on-pr ]; then
+            echo "$PROG: engage: $1 waits on the PR of $_esh_id (\"$_esh_title\"), which holds it until that PR merges. To engage it: $PROG engage $_esh_id"
         else
             echo "$PROG: engage: $1 is held by $_esh_id (\"$_esh_title\"), which a person has to clear. To engage it: $PROG engage $_esh_id"
         fi
@@ -3780,7 +3777,8 @@ conversations_about() {
         (if .closed != null then "  \(.closed.said)" else empty end),
         (if (.conversations | length) == 0 then "  no open conversation"
          else (.conversations[] | "  \(.readiness)\(if .session.attached == true then " (attached)" else "" end)\t\(.id)\t\(.title)") end),
-        (.holds[] | "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)"),
+        (.holds[] | if .held == "waiting-on-pr" then "  waits on the PR of \(.id) — \(.title)"
+            else "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)" end),
         (if .holds_read then empty else "  what holds it did not read" end)'
 }
 

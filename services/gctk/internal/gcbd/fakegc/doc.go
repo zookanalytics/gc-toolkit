@@ -148,10 +148,10 @@
 //   - STUB_FAIL_ON fails any call whose arguments, joined by blanks, carry
 //     that text, at exit 1 with nothing answered or written. STUB_UPDATE_FAIL_ON
 //     and STUB_DEP_ADD_FAIL_ON do the same to an update or a dep add alone.
-//   - STUB_DROP_KEYS, "<id>:<key>,<key> ...", lands a write to that id without
-//     the keys it names, as a write that reported success and half-landed.
-//     The keys are metadata keys or the fields status, assignee, priority,
-//     parent and description.
+//   - STUB_DROP_KEYS, "<id>:<key>,<key> ...", lands an update to that id
+//     without the keys it names, as an update that reported success and
+//     half-landed. The keys are metadata keys or the fields status, assignee,
+//     priority, parent and description.
 //   - STUB_ENFORCE_BLOCKS keeps bd's checked close, by close or by an update
 //     that sets the status closed: it refuses one while a bead that blocks the
 //     bead is neither closed nor pinned, or a child of it is not closed, once

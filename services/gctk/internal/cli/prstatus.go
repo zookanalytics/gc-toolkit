@@ -16,10 +16,8 @@ import (
 )
 
 // `gctk pr status <bead>` is how the shell asks what holds a PR and where it
-// stands: assets/scripts/pr-status-label.sh for the PR's labels, and gc-helm.sh
-// engage for what holds the bead it engages. It is the pr noun's status verb,
-// in the words the PR's status: label shows (docs/gctk-architecture.md, "The
-// rule that names a verb").
+// stands. It is the pr noun's status verb, in the words the PR's status: label
+// shows (docs/gctk-architecture.md, "The rule that names a verb").
 //
 // prstatus.Read gathers the facts through prstatus's Store over one pass of the
 // store gc routes the bead to (prstatus.Over), and nothing here decides: the
@@ -36,34 +34,29 @@ import (
 // headline from this status (converse-signoff.sh), which no later read
 // corrects.
 
-// prStatusProg is the name warnings carry: the script whose derivation this is,
-// because its callers grep those lines and the language behind the command is
-// invisible to them.
-const prStatusProg = "pr-status-label"
+const prStatusProg = "gctk pr status"
 
 const prStatusLong = `Prints where the PR the bead owns stands, in the words its status: label
-shows: working, merging, needs-review or needs-attention. The bead is the PR's
-anchor. With --json it prints one object instead:
+shows: working, merging, needs-review, waiting-on-pr or needs-attention. The
+bead is the PR's anchor. With --json it prints one object instead:
 {"status": <that value>, "held": [<gate, review, blocked>], "reasons":
 [{"held", "id", "title"}]}. held is what holds the PR, in the order the held:
 labels take, and reasons is each thing behind it. A reason's id is empty where
-the PR's own review threads hold it. Both lists are empty arrays when nothing
-holds the PR.
+a hold set by hand, the PR's own review threads or a fault of its own holds it.
+Both lists are empty arrays when nothing holds the PR. "waiting_on":
+[{"id", "title"}] follows them while the PR waits on another open PR: each one
+it waits on, nearest first.
 
 For a bead whose PR is on Gas Town's pending record, the status renders the pr
 domain's evaluator over the store as it stands, the read the one-PR update
 (gctk pr refresh) saved on the bead among it, so the command reads no GitHub,
 and each condition not met follows the status on a line of its own, as
 <kind>: <detail>. A saved read that is absent, or is not of the PR at the head
-the store holds, names one condition, github-unread, in place of GitHub's, and
-the PR reads working until the PR watch's next pass reads it, or
-needs-attention while something only a person clears holds it. For such a bead, held and
-reasons name the gates and the beads a person owes that hold it, and the
-review threads the saved read finds waiting on the city's answer while no
-work of the city's acts on them. Its --json object also carries "ready", the
-"head" and "target" the evaluator judged, the saved read's while it is
-current, and "conditions": [{"kind", "detail", "id", "value"}], an empty
-array when the PR is ready.
+the store holds, names one condition, github-unread, in place of GitHub's,
+until the PR watch's next pass reads it. Its --json
+object also carries "ready", the "head" and "target" the evaluator judged, the
+saved read's while it is current, and "conditions": [{"kind", "detail", "id",
+"value"}], an empty array when the PR is ready.
 
 exit: 0 printed
       1 usage
@@ -74,7 +67,7 @@ func newPRCmd(stdout, stderr io.Writer) *cobra.Command {
 	asJSON := false
 	status := &cobra.Command{
 		Use:         "status <bead>",
-		Short:       "where the PR stands: working, merging, needs-review or needs-attention",
+		Short:       "where the PR stands: working, merging, needs-review, waiting-on-pr or needs-attention",
 		Long:        prStatusLong,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
@@ -154,15 +147,24 @@ func prStatus(anchor string, asJSON bool, stdout, stderr io.Writer) int {
 	if reasons == nil {
 		reasons = []prstatus.Reason{}
 	}
+	type waitRef struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+	}
+	var waitingOn []waitRef
+	for _, b := range f.PRs {
+		waitingOn = append(waitingOn, waitRef{ID: b.ID, Title: b.Title})
+	}
 	out := struct {
 		Status     prstatus.State    `json:"status"`
 		Held       []prstatus.Hold   `json:"held"`
 		Reasons    []prstatus.Reason `json:"reasons"`
+		WaitingOn  []waitRef         `json:"waiting_on,omitempty"`
 		Ready      *bool             `json:"ready,omitempty"`
 		Head       string            `json:"head,omitempty"`
 		Target     string            `json:"target,omitempty"`
 		Conditions *[]pr.Condition   `json:"conditions,omitempty"`
-	}{Status: state, Held: held, Reasons: reasons}
+	}{Status: state, Held: held, Reasons: reasons, WaitingOn: waitingOn}
 	if ans != nil {
 		out.Ready, out.Head, out.Target, out.Conditions = &ans.Ready, ans.Head, ans.Target, &ans.Conditions
 	}

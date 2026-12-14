@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # doctor/check-blocked-work-armed — blocked work carries a dispatch path. A
-# LIVE, unassigned bead that is plainly work (not a review, step or workflow-
+# LIVE, unassigned bead that is plainly work (not a step or workflow-
 # topology bead, not a standing record or a feedback pattern, and not a merge
 # anchor) and
 # is held out of `bd ready` by an open `blocks` edge must ALSO carry a way to be
@@ -73,6 +73,10 @@
 # "  - detail" lines. Warn-only: a standing backlog of unarmed blocked work
 # exists, so this reports and never fails the sweep. An UNREADABLE probe warns
 # (1), never passes — an unread store is not a clean one.
+#
+# Each loop reads its input through a pipe, never a `<<<` here-string, because
+# a here-string bash cannot stage in a temp file reads as no rows
+# (docs/review-correctness.md, Loop input).
 
 set -u
 
@@ -226,7 +230,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         continue
     }
     # The predicate, entirely on the listing's own fields: plainly work
-    # (unassigned; not review/standing/feedback-pattern/step/workflow-topology;
+    # (unassigned; not standing/feedback-pattern/step/workflow-topology;
     # not a merge anchor; an allowlisted work issue_type, which a gate is not),
     # carrying no dispatch path (has_dispatch_path: no route and no arm), AND
     # not held (has_dispatch_hold: no hold label).
@@ -235,7 +239,6 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         | ((($b.id // "?") | tostring) | gsub("[[:cntrl:]]"; " ")) as $id
         | ($b.metadata // {}) as $m
         | select(($b.assignee // "") == "")
-        | select(($m["task_kind"] // "") != "review")
         | select(($b | is_standing_kind) | not)
         | select(($m["task_kind"] // "") != "feedback-pattern")
         | select(($m["gc.step_ref"] // "") == "")
@@ -265,7 +268,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     worked=" "; liveness_ok=1
     if runs=$(run_lib map rig_bd); then
         while IFS= read -r m; do [ -n "$m" ] && worked="$worked$m "; done \
-            <<< "$(printf '%s' "$runs" | jq -r '.[] | .bead | select(. != "")' 2>/dev/null)"
+            < <(printf '%s' "$runs" | jq -r '.[] | .bead | select(. != "")' 2>/dev/null)
     else
         liveness_ok=0           # the runs could not be read: cannot confirm any coverage
     fi
@@ -283,7 +286,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     if [ "$gates_rc" -eq 0 ] && printf '%s' "$gates" | jq -e 'type == "array"' >/dev/null 2>&1 \
         && sitting_ids=$(printf '%s' "$gates" | jq -r "$HUMAN_GATE_JQ"'.[]? | select(open_human_gate("")
                 and (((.await_id // "") | tostring) | startswith("conversation."))) | .id' 2>/dev/null); then
-        while IFS= read -r g; do [ -n "$g" ] && sittings="$sittings$g "; done <<< "$sitting_ids"
+        while IFS= read -r g; do [ -n "$g" ] && sittings="$sittings$g "; done < <(printf '%s\n' "$sitting_ids")
     else
         sitting_ok=0
     fi
@@ -299,7 +302,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             sat=""
             while IFS= read -r b; do
                 case "$sittings" in *" $b "*) sat=1 ;; esac
-            done <<< "$(printf '%s\n' "$blockers" | tr ',' '\n')"
+            done < <(printf '%s\n' "$blockers" | tr ',' '\n')
             [ -z "$sat" ] || continue                       # a sitting holds it; its ruling decides the dispatch
             if [ "$sitting_ok" != "1" ]; then
                 warnings+=("$label bead $id [$btype]: blocked, but whether a converse sitting's gate holds it could not be read in $rig_path/.beads — NOT flagged, because arming a bead a sitting holds would send it ahead of the operator's ruling")
@@ -307,8 +310,8 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             fi
         fi
         findings+=("$label bead $id [$btype]: blocked with no gc.routed_to and no gc.dispatch_when_ready — when its blocker closes it becomes ready and no pool is offered it. Arm it so it auto-resumes: gctk bead arm $id --target <rig>/<agent> --reason \"waits for <blocker>\" ($title)")
-    done <<< "$cand"
-done <<< "$scopes"
+    done < <(printf '%s\n' "$cand")
+done < <(printf '%s\n' "$scopes")
 
 if budget_spent; then
     warnings+=("this run reached its ${BUDGET_TOTAL}s doctor budget before every store was scanned — what follows is partial, and a store skipped for time is not a store that passed")

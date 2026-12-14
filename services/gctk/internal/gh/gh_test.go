@@ -366,19 +366,19 @@ func TestRefusedTellsARefusalFromNoAnswer(t *testing.T) {
 func TestCheckSuitesReadTheLatestResultOfEachRequiredRun(t *testing.T) {
 	c, r := client([2]string{"checkSuites(first:100", `{"data":{"repository":{"object":{"checkSuites":{
 		"pageInfo":{"hasNextPage":false,"endCursor":"c"},"nodes":[{"databaseId":116886735833,"status":"IN_PROGRESS",
-		"createdAt":"2026-11-16T07:00:00Z","checkRuns":{
+		"createdAt":"2026-11-16T07:00:00Z","app":{"databaseId":15368,"slug":"github-actions"},"checkRuns":{
 		"pageInfo":{"hasNextPage":false},"nodes":[
 		{"name":"test","status":"COMPLETED","conclusion":"SKIPPED","isRequired":true,
 			"detailsUrl":"https://github.com/acme/widgets/actions/runs/42114792210/job/1"},
 		{"name":"go","status":"IN_PROGRESS","conclusion":null,"detailsUrl":null,"isRequired":false}]}},
-		{"databaseId":7,"status":"COMPLETED","createdAt":"2026-11-16T07:00:01Z","checkRuns":{
+		{"databaseId":7,"status":"COMPLETED","createdAt":"2026-11-16T07:00:01Z","app":null,"checkRuns":{
 		"pageInfo":{"hasNextPage":false},"nodes":[]}}]}}}}}`})
 	got, err := c.CheckSuites("acme/widgets", "abc", 7)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []gh.CheckSuite{{ID: 116886735833, Status: "IN_PROGRESS", CreatedAt: "2026-11-16T07:00:00Z",
-		Runs: []gh.CheckRun{
+		AppID: 15368, App: "github-actions", Runs: []gh.CheckRun{
 			{Name: "test", Status: "COMPLETED", Conclusion: "SKIPPED", Required: true,
 				URL: "https://github.com/acme/widgets/actions/runs/42114792210/job/1"},
 			{Name: "go", Status: "IN_PROGRESS"},
@@ -388,7 +388,7 @@ func TestCheckSuitesReadTheLatestResultOfEachRequiredRun(t *testing.T) {
 	}
 	args := strings.Join(r.calls[0].args, " ")
 	for _, want := range []string{"filterBy:{checkType:LATEST}", "isRequired(pullRequestNumber:$number)", "object(oid:$oid)",
-		"-f oid=abc", "--paginate", "status createdAt", "detailsUrl"} {
+		"-f oid=abc", "--paginate", "status createdAt", "app{databaseId slug}", "detailsUrl"} {
 		if !strings.Contains(args, want) {
 			t.Errorf("the read %q does not ask %q", args, want)
 		}

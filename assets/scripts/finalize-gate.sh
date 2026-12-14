@@ -125,7 +125,7 @@ clause_epic_ruling_recorded() {
     _fgr_as_disposed="${2:-}"
     # This probe runs for EVERY finalize (every bead-rehome.sh close, epic or
     # not). bd_json carries the strip of the `gc bd:` rig-store notice and
-    # the C0 scrub a `gc bd --json` read needs (bead-context.sh); empty output is an
+    # the C0 scrub a `gc bd --json` read needs (control-char-scrub); empty output is an
     # unreadable read (bd_json cannot signal a non-zero rc through its scrub), read
     # here as fail-closed — the act this guards cannot be taken back.
     _fgr_raw=$(bd_json show "$_fgr_bead")
@@ -196,10 +196,7 @@ clause_epic_ruling_recorded() {
 finalize_gate_check() {
     [ -n "${1:-}" ] || { echo "$PROG: check requires a bead id" >&2; return 2; }
     # Every clause reads the store as it stands now, because the act this gate
-    # guards cannot be taken back. A refinery pass memoizes bd_list
-    # (GC_RECONCILE_BD_CACHE, bd-lib.sh), so the memo is off for every clause's
-    # reads.
-    local GC_RECONCILE_BD_CACHE=""
+    # guards cannot be taken back.
     clause_no_open_human_gate "$1" "${2:-}" || return 1
     clause_epic_ruling_recorded "$1" "${3:-}" || return 1
     # A further precondition is one more `clause_* "$1" || return 1` here.

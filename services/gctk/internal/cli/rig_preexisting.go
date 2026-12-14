@@ -10,7 +10,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/rig"
@@ -122,7 +121,7 @@ func rigAskPreExisting(bead, check string, fail json.RawMessage, stdout, stderr 
 		fmt.Fprintf(stderr, "gctk rig pre-existing: %v\n", err)
 		return rigExitMachine
 	}
-	j := rig.Judge(ledger.New(gcbd.New()), co, bead, check, fail)
+	j := rig.Judge(ledger.Unpinned(), co, bead, check, fail)
 	for _, w := range j.Warnings {
 		fmt.Fprintf(stderr, "gctk rig pre-existing: WARN %s\n", w)
 	}
@@ -146,7 +145,7 @@ func rigMarkPreExisting(bead, check, commit string, trackers []string, stdout, s
 		fmt.Fprintf(stderr, "gctk rig pre-existing: %v, so nothing was written\n", err)
 		return rigExitMachine
 	}
-	m, err := rig.MarkFail(ledger.New(gcbd.New()), co, bead, check, commit, trackers)
+	m, err := rig.MarkFail(ledger.Unpinned(), co, bead, check, commit, trackers)
 	var refused *rig.Refusal
 	switch {
 	case errors.As(err, &refused):
