@@ -55,6 +55,8 @@ What the design adds, each part with its reason:
 5. **A first reaction on the question the review run files when its rounds
    run out**, the one source that code files alone that gets one (decision 2).
 
+Each guard Accept keeps names the failure it prevents (section 4).
+
 These decisions are yours, and approving as written takes each
 recommendation:
 
@@ -124,6 +126,33 @@ retire a PR has no formula today, so its question stays a conversation. A
 formula is how such a yes would become acceptable, and the checkpoint counts
 those answers to tell whether one is worth building (section 9).
 
+## 2. What ends a recommendation
+
+A recommendation stands while the question it names is open. It ends in one of
+three ways:
+
+- **Your yes.** Accept clears the record once its own answer stands and its
+  formula is started (section 3).
+- **Another answer to its question.** A sitting's ruling, a person's resolve
+  and the filer's withdrawal each close the gate. Accept and the board act on
+  a recommendation only while its gate is open, or closed by Accept's own
+  answer, so the record is inert once another answer closes the gate, whoever
+  gave it, and nothing has to clear it.
+- **The bead moving on by another path.** A bead that closes leaves its
+  question holding no open bead, and Accept refuses such a question, as today
+  (`Subject` in `services/gctk/reaction/accept_subject.go`). A bead given a
+  route or an arm while its question is open takes no formula from Accept
+  (section 4). A new question on the bead takes a new recommendation, which
+  replaces the record.
+
+So a recommendation acts only through its own open question, and it never
+outlives the decision it was made for. A record whose question closed another
+way stays on the bead, inert, until the bead's next recommendation replaces
+it. The old key relied on each path that answers a question to clear it: 33
+closed beads in three rigs' stores still carry it, beside 3 beads that record
+Accept's dispatch, and of the 3 open beads that carry it, one has an open
+question (read 2026-12-14). Section 7 says what unit 1 does with them.
+
 ## 3. Accept
 
 Accept is today's `gctk reaction accept`, which moves with the recommendation
@@ -167,6 +196,40 @@ formula on a bead with a route or an arm, where today it removes the arm
 before it answers. It takes an assigned question, which today it refuses. It
 clears `gc.recommendation` and writes no record of its dispatch on the bead.
 A sitting's sign-off keeps taking a recommendation with `--accept`.
+
+## 4. Each guard and the failure it prevents
+
+| Guard | The failure it prevents | Why once is too many | What would notice it |
+|---|---|---|---|
+| The acceptance lock, from the live read to the last write ([warrants.md](../../docs/warrants.md#accepts-lock)) | Two Accepts on one bead, such as a second click or the board and a sitting at once, each start the formula. gc sling refuses the second only while the first run is live. | The second run repeats the work on one bead, a second branch and a second PR. | Nothing, until both runs reach review. |
+| The token, and the read of which answer the question took | bd's gate resolve exits 0 on a gate already closed and keeps its first answer, so Accept would start its formula after a sitting ruled the other way. | The work starts against your own ruling. | Nothing. The question reads your ruling while the run goes. |
+| No other open question on the bead, read before the answer and again before the sling | A sling reads no `blocks` edge, so the formula starts while another question on the bead waits for you. | The work goes ahead of a decision you have not made, which may be to stop it. | Nothing. That question's answer lands on work already running. |
+| No route or arm on a bead whose recommendation has a formula | The answer frees the bead to its route's pool or to its arm, and that dispatch and Accept's sling both start work on it. A polecat that declines arms its bead's re-sling behind its question (`await-ruling.sh`). | Two runs on one bead write over each other. | Nothing. Each run reads as the bead's dispatch. |
+
+Today's Accept removes the arm before it answers. This design refuses instead,
+because removing the arm leaves the work stopped when another answer reaches
+the question first, and because the arm is the wait that already carries the
+work on: the asker of an armed bead records the sentence alone, and your yes
+releases the arm.
+
+Accept takes no dispatch hold and holds no dispatch lock across its answer.
+Both would keep a route's pool and an arm off the bead between the answer and
+the sling, and a bead whose recommendation has a formula carries neither.
+
+Three guards are left out:
+
+- **Today's refusal of an assigned question.** The record is its asker's word
+  that a yes settles the question. One of the 192 questions was assigned, to
+  an agent, for a wait on another store.
+- **A version number on the record that the click must name.** The board
+  names the question its row showed, and Accept takes only a recommendation
+  recorded for that question. What is left is a recommendation recorded again
+  for the same question between the board's render and your click, which
+  needs an asker that records twice for one question. Accept's answer in the
+  side panel names the sentence it accepted, so you see such a case at once.
+- **A refusal while a conversation is open on the question.** Accept warns
+  when a live sitting holds one, as today, and that sitting finds the question
+  answered when it signs off. You are the one who clicks, in both places.
 
 ## 5. The board
 
