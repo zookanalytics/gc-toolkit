@@ -76,9 +76,8 @@ no warrant.
     `gctk bead holds` answers, or in another live run, and ends the run by
     cancelling it with what releases the work on the work bead. Upstream's has no
     such gate. `gc sling` keeps one live run of a formula on a bead, and the gate
-    reads the same record for what gets past it, a forced relaunch and a claimant
-    with no poured workflow, so it adds no key and writes nothing to let a run
-    through.
+    reads the same record for what gets past it, a forced relaunch, so it adds no
+    key and writes nothing to let a run through.
   - `workspace-setup` cuts the tree at `.gc/worktrees/<rig>/<bead>`, beside the
     agents' homes, where Gas City's claim cuts a bead's tree. Core's variants cut
     it in the agent's home, and Gas Town's under
@@ -156,7 +155,7 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, with
   #5188 and #6442 open, and `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup` retires
@@ -775,7 +774,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, with
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
