@@ -100,7 +100,7 @@ JSON object:
   input is the bead it runs on, with the brief in the bead's notes, so most
   recommendations carry none.
 - `gate` is the question the recommendation answers: an open human gate that
-  blocks the bead.
+  blocks the bead and no other open bead.
 
 Any agent records one with one command:
 
@@ -109,13 +109,13 @@ gctk bead recommend <bead> --gate <gate> --sentence "<what your yes does>" \
   [--formula <name> [--var <key>=<value>]...]
 ```
 
-It checks that the gate is an open human gate that blocks the bead, that the
-formula resolves (`gc formula show`), since Accept slings that exact name, and
-that every var the formula requires with no default is given. It refuses a
-formula on a bead that carries a route or an arm (section 4). It writes the
-record in one write, which replaces any record the bead carried. An asker
-files its question first, through `human-gate.sh` or the native gate create,
-and records against the gate that call prints.
+It checks that the gate is an open human gate that blocks the bead and no
+other open bead, that the formula resolves (`gc formula show`), since Accept
+slings that exact name, and that every var the formula requires with no
+default is given. It refuses a formula on a bead that carries a route or an
+arm (section 4). It writes the record in one write, which replaces any record
+the bead carried. An asker files its question first, through `human-gate.sh`
+or the native gate create, and records against the gate that call prints.
 
 The first reaction's recommend exit records through this command, with its
 takeaway as the sentence and its `first-reaction` gate as the question, so the
@@ -158,8 +158,11 @@ question (read 2026-12-14). Section 7 says what unit 1 does with them.
 Accept is today's `gctk reaction accept`, which moves with the recommendation
 into a domain of its own as `gctk bead accept` (section 7). Its caller names
 the question, or the bead: the board names the question its row showed, and a
-sitting's sign-off names its subject. Under the bead's acceptance lock, Accept
-does four things in order:
+sitting's sign-off names its subject. A question that holds more than one open
+bead is refused, as today (`Subject`), since its answer would free every bead
+it holds while the formula starts on one. No open question held more than one
+open bead in any rig's store on 2026-12-14. Under the bead's acceptance lock,
+Accept does four things in order:
 
 1. It reads the bead and its recommendation live. It goes on only while the
    recommendation names an open question that blocks the bead, or a question
