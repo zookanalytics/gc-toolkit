@@ -6,13 +6,14 @@ description: The derivations behind docs/built-once-target.md at its baseline, m
 # The re-measure at f65a4b1794
 
 Stage 3 of the deletion schedule, the two lanes of migrations, completed when
-tk-1tfzr71.25 landed on main as f65a4b1794 (#1838, 2026-12-14). Main had moved on when this was measured, and no commit after
-f65a4b1794 up to 372a410458 changes the doc, `tools/measure.sh` or
-`tools/deletion-plan.tsv`. The doc's rule is that a change completing a stage
-re-measures the baseline, and tk-1tfzr71.278 carried it. Every number here was
-taken at f65a4b1794 unless its row names another commit, and where a command
-names `$C`, it is f65a4b1794. `tools/measure.sh` produced the tables, and each
-other count comes from the command shown with it, run from the repository root.
+tk-1tfzr71.25 landed on main as f65a4b1794 (#1838, 2026-12-14). Main had moved
+on when this was measured, and no commit after f65a4b1794 up to 372a410458
+changes the doc, `tools/measure.sh` or `tools/deletion-plan.tsv`. The doc's
+rule is that a change completing a stage re-measures the baseline, and
+tk-1tfzr71.278 carried it. Every number here was taken at f65a4b1794 unless its
+row names another commit, and where a command names `$C`, it is f65a4b1794.
+`tools/measure.sh` produced the tables, and each other count comes from the
+command shown with it, run from the repository root.
 
 The measurements before this one are in
 [the stage-2 record](../tk-1tfzr71.95/measurement.md), at 25cda8ace, the
@@ -126,7 +127,8 @@ git diff --numstat "$(git hash-object -t tree /dev/null)" $C -- services/gctk/ |
   END { for (d in D) print d, R[d] + 0, T[d] + 0 }' | sort -k2,2nr
 ```
 
-Its rows sum to the gctk row's 64,562 and 63,713.
+The command prints every package, and its rows sum to the gctk row's 64,562
+and 63,713.
 
 ## What moved since 25cda8ace
 
@@ -206,10 +208,11 @@ tk-1tfzr71.16 to .25, .70, .122 and .174.
 | f65a4b1794 | tk-1tfzr71.25 | −728 | −276 | −1,004 |
 
 tk-1tfzr71.23 landed nothing of its own. Its design run found its Done already
-true, the operator ruled in conversation tk-xi7oemg on 2026-11-29 to close it,
-and tk-1tfzr71.264 carried its leftovers, landing as 4db0a703e7 (+3 lines). The
-stage 3 table never named tk-1tfzr71.264, so its commit counts below with the
-others.
+true. In conversation tk-xi7oemg on 2026-11-29, the operator approved retiring
+its design PR (#1748) and sending what was left as one ordinary task.
+tk-1tfzr71.23 closed with tk-1tfzr71.264 in its place, and tk-1tfzr71.264
+landed the leftovers as 4db0a703e7 (+3 lines). The stage 3 table never named
+tk-1tfzr71.264, so its commit counts below with the others.
 
 Together the twelve landings net −67,480: runtime −20,971 and tests −46,509.
 The other 269 first-parent commits since 25cda8ace net +63,921: runtime +32,777
@@ -289,7 +292,7 @@ git grep -c -E 'for c in "\$\{GC_(PACK_DIR|RIG_ROOT):-\}"' $C -- . ':!specs' ':!
 
 | Count | Result | Command |
 |---|---|---|
-| comment share, runtime shell scripts under `assets/scripts/` | 11,610 of 33,062 lines (35%), shebangs excluded | lines matching `^[[:space:]]*#`, over the code-kind paths there less `demo-screenshot.mjs` |
+| comment share, runtime shell scripts under `assets/scripts/` | 11,610 of 33,062 lines (35%), not counting a file's first-line shebang as a comment | lines matching `^[[:space:]]*#`, over the code-kind paths there less `demo-screenshot.mjs` |
 | comment share, Go outside tests | 14,176 of 71,822 (20%) | lines matching `^[[:space:]]*//`, over the tracked `*.go` files that are not `*_test.go` |
 | comment share, the key registry | 615 of 705 (87%) | lines matching `^[[:space:]]*#` in `lifecycle/lifecycle.toml` |
 | comment share, orders | 582 of 804 (72%) | lines matching `^[[:space:]]*#` in `orders/*.toml` |
@@ -301,7 +304,8 @@ git grep -c -E 'for c in "\$\{GC_(PACK_DIR|RIG_ROOT):-\}"' $C -- . ':!specs' ':!
 Run at 25cda8ace, the comment-share and fence commands give the results the
 stage-2 record gives, and so do the earlier records' step-text and "legacy"
 counts, which the two sections below take before they narrow them. The
-fork's command names no commit of this repository. The percentages round to
+fork's command runs in the city's root, where `rigs/gascity` is the fork's
+checkout, and names no commit of this repository. The percentages round to
 the nearest whole percent. Go's share fell from 29% to 20% because Go outside
 tests grew by 44,053 lines, 6,185 of them comments.
 
