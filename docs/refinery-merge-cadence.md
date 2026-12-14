@@ -397,13 +397,12 @@ never starts, waits for a person.
 
 - The act withdraws each red-check gate open on the bead,
   `pr-fix-unmoved.<n>`, `pr-fix-capped.<n>`, `pr-fix-noncode.<n>`,
-  `pr-check-unreported.<n>` and `pr-merge-blocked.<n>` for PR number `<n>`, as
-  moot (`human-gate.sh --retract`), whatever holds the bead, once the PR's
-  state leaves it moot, as `decideRed` in `services/gctk/pr/redchecks.go`
-  decides.
-  A PR that merges or closes has its red-check gates withdrawn by its record's
-  act, before the bead closes or its exception is recorded, since bd refuses
-  to close a bead a live gate holds.
+  `pr-check-unreported.<n>` and `pr-merge-blocked.<n>` for PR number `<n>`
+  (`human-gate.sh --retract`), whatever holds the bead, once the PR's state
+  leaves the gate moot, as `decideRed` in `services/gctk/pr/redchecks.go`
+  decides. A PR that merges or closes has its red-check gates withdrawn by its
+  record's act, before the bead closes or its exception is recorded, since bd
+  refuses to close a bead a live gate holds.
 - Every other step waits for the record to be pending at the head the
   refinery validated, and for nothing to hold the bead: a merge or rebase hold
   set by hand, or an open human gate. A conversation on the PR holds only its
