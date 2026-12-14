@@ -1,0 +1,175 @@
+description = """
+Research, decide, then build: the builder formula for work whose approach
+deserves a look at the big picture before it is built. Two steps run before the
+build, each in one session that ends with it. research answers five questions
+about the work from sources and chooses nothing. decide writes the approach on
+one screen in the work bead's notes, then slings the bead to the pool this run
+executes on with no formula named, so the pool's default formula,
+mol-polecat-work, builds it, self-reviews it and hands it to the refinery. That
+build's PR summary opens with the approach. No step waits for a person.
+
+Which work is sent on this formula, and which goes to the pool's default formula
+directly, is the work skill's "Choose the formula".
+
+load-context makes the check the build's own first step makes, so nothing is
+researched on a bead that still waits, is parked, is finished or is in another
+live run of this formula. A bead whose notes already carry a decided approach is
+not researched again: research closes at once, and decide only sends it to its
+build.
+
+The build is a run of mol-polecat-work rather than steps this formula inherits,
+because Gas City names each step after the formula that composes it, and
+mol-polecat-work's steps name their own.
+"""
+formula = "mol-polecat-research-first"
+
+[requires]
+formula_compiler = ">=2.0.0"
+
+[vars.binding_prefix]
+description = "The binding the city imports the pack under, with its trailing dot. A step drops the dot to call the pack's own scripts as gc <binding> scripts-dir prints them. Gas City's sling adds it to every pour it makes; a pour that names none takes this default."
+default = "gc-toolkit."
+
+[vars.base_branch]
+description = "The branch the build is poured from, which research reads the repository at. Resolved by gc sling: the bead's own metadata.target, else the rig's default branch."
+default = "main"
+
+[[steps]]
+id = "load-context"
+title = "Prove the work is this run's to research"
+metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
+description = """
+The read your claim contract names has printed the work bead's description,
+metadata and notes. The description is the order this run researches.
+
+**1. Prove the work is this run's (FAIL CLOSED).** It is the check the build's
+own first step makes:
+```bash
+"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/work-gate.sh" --convoy {{convoy_id}} --step mol-polecat-research-first.load-context --formula mol-polecat-research-first
+```
+Exit 0: this run researches the work. Any other exit: stop here and do not close
+this step. The script says why, and when the refusal is final it has already
+recorded what releases the work, cancelled the run and drained. A store that did
+not answer sends the step back to the pool with nothing asked.
+
+**2. Close this step.** The research step comes to this session next:
+```bash
+"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-polecat-research-first.load-context
+```
+
+**Exit criteria:** the check let this run through, and this step is closed."""
+
+[[steps]]
+id = "research"
+title = "Research the work before its approach is chosen"
+needs = ["load-context"]
+metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
+description = """
+Answer five questions about the work from sources, and choose nothing. The
+decide step chooses the approach from what you write, in a session of its own,
+so the findings must stand without your context.
+
+**1. A bead already decided.** When the work bead's notes carry a
+`## Decided approach` section, an earlier run researched and decided this work.
+Write nothing, and close this step (step 4).
+
+**2. Answer each question from sources.** Read the repository as the build will
+find it: fetch `origin/{{base_branch}}`, read it with `git grep` and `git show`,
+and change nothing. An approach the order names is one of the things the answers
+test, not their premise.
+
+1. How does the existing architecture support this being done?
+2. What existing code or libraries should be used or evaluated?
+3. What established practice applies?
+4. What do a product view and an engineering view each say: who uses this and
+   what they need, and what it costs to build and keep running?
+5. How does it fit the existing surfaces, such as the commands and names already
+   beside it?
+
+Each answer says where it was read: the repository's code or docs, the platform
+the repository builds on, an established library, or published practice, by
+file and symbol, page or link. "Nothing found" is an answer when it says what
+was searched.
+
+**3. Write the findings on the work bead**, in one note, where the decide step
+and a reviewer read them:
+```bash
+"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note <the work bead> "## Research ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+$(cat <<'FINDINGS'
+1. Architecture: <the answer, and where it was read>
+2. Code and libraries: <the answer, and where it was read>
+3. Established practice: <the answer, and where it was read>
+4. Product and engineering: <who uses it, what they need, what it costs to build and keep running, and where each was read>
+5. Existing surfaces: <the answer, and where it was read>
+FINDINGS
+)"
+```
+
+**4. Close this step, then end this session**, so the decide step starts in
+another. Close it with
+`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-polecat-research-first.research`,
+and once it is closed, drain:
+```bash
+gc runtime drain-ack
+```
+
+**Exit criteria:** the findings are on the work bead, or the bead was decided
+already. This step is closed and this session drained."""
+
+[[steps]]
+id = "decide"
+title = "Decide the approach, then send the work to its build"
+needs = ["research"]
+description = """
+Choose the approach the build follows, write it on one screen, and send the
+work to its build. The read your claim contract names has printed the order,
+which is the work bead's description, and its notes, which hold the research
+findings.
+
+**1. A bead already decided.** When the notes already carry a
+`## Decided approach` section, write nothing, and send the work (step 3).
+
+**2. Decide, and write the decision on the work bead.** Keep the order's
+approach unless the research found something specific against it: a part that
+already does the job, a platform primitive, a conflict with the architecture, or
+a lighter way that meets the same need. When you replace the order's approach,
+name that finding. A requirement the order gives as the operator's own, with
+their words or the place they said them, stays: the screen may say what the
+research found against it, and the build still meets it. Keep the note to one
+screen:
+```bash
+"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note --notify <the work bead> "## Decided approach ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+$(cat <<'APPROACH'
+What will be built: <the change>
+What it reuses: <the parts, platform primitives or libraries it builds on>
+What it adds that someone must keep running: <each script, service, state or key, or nothing>
+The lighter way set aside, and why: <the way, and the reason>
+Who uses it and what they need: <the users, and the need>
+The order: <keeps its approach, replaces it, or names none>; <the finding that decided it>
+The build follows this approach. Where building shows it wrong, build what is right, and open the PR summary with what changed from it and why.
+APPROACH
+)"
+```
+
+**3. Send the work to its build.** Sling the work bead to the pool this run
+executes on, the one its metadata's `gc.execution_routed_to` names, with no
+formula named, so the pool's default formula builds it from this run's base.
+When the work bead's metadata carries a `merge_strategy`, add
+`--merge <that strategy>`, so the build lands the way this run was sent:
+```bash
+gc sling <the pool gc.execution_routed_to names> <the work bead> --var base_branch={{base_branch}}
+```
+Exit 0: the build's run is poured. Exit 3: a live run of that formula already
+works the bead, so its build is under way. Any other exit sent nothing: clear
+the cause its message names and run it again, and close nothing until a build is
+under way.
+
+**4. Close this step, then end this session.** Close it with
+`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-polecat-research-first.decide`,
+and once it is closed, drain:
+```bash
+gc runtime drain-ack
+```
+
+**Exit criteria:** the decided approach is in the work bead's notes, a build is
+under way, this step is closed and this session drained."""
