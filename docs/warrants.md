@@ -738,7 +738,7 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
   `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
