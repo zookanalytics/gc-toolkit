@@ -601,6 +601,7 @@ keys = [
   "assignee", "gc.session_id", "gc.session_name", "gc.session_affinity",
   "gc.kind", "gc.synthetic", "gc.step_id", "gc.step_ref",
   "gc.root_bead_id", "gc.input_convoy_id", "gc.formula_name", "gc.var.*",
+  "pin_awake",
   "gc.formula_contract", "gc.work_dir", "gc.work_commit", "gc.work_branch",
   "gc.work_outcome", "gc.failure_class", "gc.failure_reason",
 ]
@@ -615,9 +616,11 @@ keys = [
 #   run cancel stamps on every member of a run it ends; read by the done gates
 #   and the review graph. gc.routed_to and gc.execution_routed_to are
 #   the route stamps (see the ROUTE rule in the preamble). The rest — assignee,
-#   the session stamps, the step and root linkage, the poured vars and
+#   the session stamps, the step and root linkage, the poured vars,
 #   gc.session_affinity (the continuation backstop acts only on a step marked
-#   `require`) — are written by the runtime. The pack writes some of
+#   `require`) and pin_awake (which `gc session pin` sets, and which
+#   tmux-keeper-toggle.sh reads as the keeper's pin) — are written by the
+#   runtime. The pack writes some of
 #   them where work changes hands. It sets assignee when it hands a bead to its
 #   next holder, such as a polecat's hand-off to the refinery, and clears it
 #   when it releases one. It never sets gc.session_id or gc.session_name, and
@@ -687,8 +690,7 @@ keys = [
 #   bring-current`), reconcile-rig-checkouts.sh's
 #   close of a rig's reconcile subject, mol-validate-close,
 #   mol-feedback-distiller's pattern close, mol-rig-demo's request close, the
-#   gascity-keeper sub-pack's drift-report and rework closes, the
-#   observation-filing recipes, the review loop's check closing any other ask
+#   gascity-keeper sub-pack's rework closes, the observation-filing recipes, the review loop's check closing any other ask
 #   the run answered, the landing order's close of a withdrawal it carried out
 #   and of a bead a retired PR leaves nothing to do for, and agents by hand.
 #   bead-rehome.sh reads it

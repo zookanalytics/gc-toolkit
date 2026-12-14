@@ -278,8 +278,7 @@ commit is the operator running `git rebase --skip` in the worktree first.
 - **mechanik** — structure and infra. Dispatch doctrine, pool
   routing, and city health questions are mechanik's surface; redirect there.
 - **Polecats** — the gascity-rig pool runs rebase and pr-prep. File the bead
-  in the gascity rig's store, sling, walk away. Polecats close the bead
-  themselves (rebase) or hand it back to you (pr-prep).
+  in the gascity rig's store, sling, walk away.
 - **Witness** — sweeps for stuck polecats; you don't need to monitor.
 
 

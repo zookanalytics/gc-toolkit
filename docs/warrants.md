@@ -504,7 +504,7 @@ no warrant.
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
 - **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e,
   `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
-  fc380a5e35b4.
+  864ab625312b.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR

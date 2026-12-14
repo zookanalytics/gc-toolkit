@@ -3,8 +3,8 @@
 # path, so the session's cwd never chooses the repository.
 #
 # A static guard scans formulas/ and packs/*/formulas/ and fails on any bare
-# `git worktree add`, so a new site cannot land without -C. Positive controls
-# show each detector flags the bare shapes, so a green guard is not a detector
+# `git worktree add`, so a new site cannot land without -C. A positive control
+# shows the detector flags the bare shapes, so a green guard is not a detector
 # that matches nothing. No live city, store, or network.
 #
 # run-tests-scope: tree
@@ -22,21 +22,6 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1${2:+ ($2)}"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got '$1' want '$2'"; fi; }
 
 [ -s "$REBASE_TOML" ] || { echo "formula not found: $REBASE_TOML" >&2; exit 1; }
-
-# bare_git <file>: the first argument of every git invocation that does not
-# start with -C, outside comment lines. Empty means each call names its repo.
-bare_git() {
-  awk '
-    /^[[:space:]]*#/ { next }
-    {
-      line = $0
-      while (match(line, "(^|[^-.A-Za-z0-9_/])git[[:space:]]+[^[:space:]]+")) {
-        n = split(substr(line, RSTART, RLENGTH), w, "[[:space:]]+")
-        if (w[n] != "-C") print w[n]
-        line = substr(line, RSTART + RLENGTH)
-      }
-    }' "$1" | tr '\n' ' '
-}
 
 # bare_adds <file>...: file:line of every `git worktree add` without -C,
 # outside comment lines.
@@ -57,10 +42,8 @@ git -C "$R" worktree add "$W" --detach main
 P="$(git -C "$R" rev-parse --git-common-dir)/x"
 # git fetch inside a comment is not a call
 SAMPLE
-# Positive controls: each detector flags the bare shapes and passes the -C ones,
+# A positive control: the detector flags the bare shapes and passes the -C ones,
 # so a green guard below is not a detector that matches nothing.
-eq "$(bare_git "$TMP/detector.sh")" "rev-parse worktree worktree " \
-  "detector: bare_git reports each bare call and skips -C calls, comments and --git-* flags"
 eq "$(bare_adds "$TMP/detector.sh" | sed 's|.*:||' | tr '\n' ' ')" "2 3 " \
   "detector: bare_adds flags a bare add in code and in prose, never the -C form"
 
