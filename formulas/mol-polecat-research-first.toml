@@ -34,17 +34,14 @@ id = "load-context"
 title = "Prove the work is this run's to research"
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
 description = """
-The read your claim contract names has printed the work bead's description,
-metadata and notes. The description is the order this run researches.
+The work bead's description is the order this run researches.
 
 **1. Prove the work is this run's (FAIL CLOSED):**
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/work-gate.sh" --convoy {{convoy_id}} --step mol-polecat-research-first.load-context --formula mol-polecat-research-first
 ```
 Exit 0: this run researches the work. Any other exit: stop here and do not close
-this step. The script says why, and when the refusal is final it has already
-recorded what releases the work, cancelled the run and drained. A store that did
-not answer sends the step back to the pool with nothing asked.
+this step.
 
 **2. Close this step.** The research step comes to this session next:
 ```bash
@@ -113,9 +110,8 @@ title = "Decide the approach, then send the work to its build"
 needs = ["research"]
 description = """
 Choose the approach the build follows, write it on one screen, and send the
-work to its build. The read your claim contract names has printed the order,
-which is the work bead's description, and its notes, which hold the research
-findings.
+work to its build. The order is the work bead's description. The work bead's
+notes hold the research findings.
 
 **1. A bead already decided.** When the notes already carry a
 `## Decided approach` section, write nothing, and send the work (step 3).
