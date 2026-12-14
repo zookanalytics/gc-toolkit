@@ -198,22 +198,72 @@ onto a blocked bead runs before its blockers close, whose fix is the open PR
 workflow at the launch, and its Limitations section says "a blocker added to B
 later holds only B", which is this case.
 
-**Measured here, 2026-11-30T02:22Z**, by `gc bd --db <store> list
---metadata-field gc.kind=workflow --all --include-ephemeral --limit 0` over
-every store `gc rig list` names, counting each workflow root by its
-`gc.formula_name`:
+**Which formulas read the wait**, read from each formula's step text with
+`gc formula show <name> --json`: of the formulas `gc formula list` names, only
+`mol-polecat-work`'s load-context runs `work-gate.sh` or `gctk bead holds`. A
+live run of a formula with no load-context step is refused as any other live
+run that would not wait.
 
-- 13,633 roots, live or closed. 3,648 ran `mol-polecat-work`, one of them live.
-  613 ran another formula whose load-context reads nothing of what holds its
-  bead: `mol-validate-close` 503, `mol-polecat-report` 65, `mol-design-convoy`
-  27, `mol-scoped-work` 17 and `mol-polecat-commit` 1. None of the 613 was live.
-  `mol-feedback-miner` has a load-context step too, and none of its 291 roots
-  names an input convoy or an issue, so it works no bead.
-- Of the formulas `gc formula list` names, only `mol-polecat-work`'s
-  load-context runs `work-gate.sh` or `gctk bead holds`, read from each
-  formula's step text with `gc formula show <name> --json`. A live run of a
-  formula with no load-context step is refused as any other live run that
-  would not wait.
+**How often the fault fires here**, measured on 2026-12-14 from 02:24Z to
+02:50Z over the six rig stores `gc rig list` names. The city's own store holds
+no workflow root. The census read three things:
+
+- Every workflow root, live or closed, with `gc bd --db <store> list
+  --metadata-field gc.kind=workflow --all --include-ephemeral --limit 0
+  --json`: 13,943 roots, poured from 2026-04-29 to 2026-12-14.
+- The bead each root works, named as `waits.RunsOf` names it: its input
+  convoy's one tracked member, else its `gc.var.issue`.
+- Every edge on those beads, with the edge's own creation time, from
+  `gc bd dep list <ids> --json`, and each blocker's status, close time, type
+  and creation time, from `gc bd show <ids> --json`.
+
+A wait is a `blocks`, `waits-for` or `conditional-blocks` edge onto a bead of
+the same store. A run was poured onto a held bead when such an edge is older
+than its root and its blocker was still open at the pour. A run met a late
+wait when such an edge was written while its root was live, onto a blocker
+open at that moment. A wait on other work is one whose blocker is none of
+these: a human gate, a convoy, the run's own root or one of its steps, or a
+bead created after the run began, such as the run's own review ask, child or
+finding.
+
+The refusal covers a live run of every formula but `mol-polecat-work` and
+`mol-first-reaction`: 9,128 of the roots, 8,002 of them with a bead the census
+could name. Among those 8,002:
+
+- **No run was poured onto a bead that a wait on other work held.** 322
+  review runs (`mol-pr-review`) were poured onto an anchor already held. Each
+  anchor was held by the PR's own review ask (316 runs), a review finding or a
+  conversation on the PR. A review run is poured to take up its asks, and a
+  conversation holds the PR's merge, not its review. One run of the retired
+  `mol-review`, on 2026-10-25, was poured onto a bead a visit record held.
+- **No run went on past a late wait on other work.** Such a wait was written
+  during 10 runs, 12 edges in all. On four validating-closer runs
+  (`mol-validate-close`), the run's own session wrote the wait, and the run
+  closed within two minutes. On a fifth, mechanik wrote it, and the run was
+  cancelled 94 seconds later. Each of those five beads closed only after its
+  blocker had, or is open still beside it. On five review runs, from
+  2026-11-20 to 11-22, the blocker was a review finding filed minutes before
+  the run, and it closed when the run did.
+
+So the fault has not fired on a run the refusal covers. It does fire on polecat
+work, the one formula whose first step reads the wait: 22 of 3,690 polecat runs
+with a named bead were poured onto a bead that a wait on earlier work held.
+
+A review run's input convoy tracks the PR's anchor, so a wait on an anchor
+meets the refusal while the anchor's review run is live. The agent that runs
+the command sees the refusal at once. The census found no wait on other work
+written onto an anchor during its review, apart from the review's own
+findings.
+
+The record cannot reconstruct three things:
+
+- An edge removed since it was written leaves no row, so a wait that was
+  written and then removed is not counted.
+- 1,126 of the covered roots name no bead. 853 are runs of formulas that work
+  none, such as the feedback miner's, and 149 name no formula. 119 review runs
+  carry neither an input convoy nor an issue, and the input convoy of 2 more
+  review runs and 3 design convoys tracks no bead.
+- A root a store purged is not counted.
 
 **The fix at the source** is those two upstream PRs, and the upstream finding
 tk-zhc0s0z carries them. Once Gas City holds a poured workflow's steps until its
