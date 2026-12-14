@@ -217,10 +217,13 @@ func (b *Branches) close(item *ledger.Record, out Result, why string) (Result, e
 	return out, nil
 }
 
-// stop is the Stop of a call on item that reads the state why names, in which
-// Work leaves the request as it stands.
+// stop is the Stop of a call on item that reads the state format names, in
+// which Work leaves the request as it stands. Its line reaches the agent that
+// takes the refinery's finding once the stop holds on a second run, so it says
+// what that agent settles.
 func stop(item *ledger.Record, format string, a ...any) error {
-	return &Stop{Why: item.ID + " stops: " + fmt.Sprintf(format, a...)}
+	return &Stop{Why: fmt.Sprintf("%s stops: %s. A request closes only once its branch holds its target, so %s stays "+
+		"open, and what waits on it stays held, until an agent settles both", item.ID, fmt.Sprintf(format, a...), item.ID)}
 }
 
 // waits reads what holds item (waits.Holds): the task titled title, a

@@ -580,8 +580,9 @@ func TestWorkStopsARequestWhoseBeadItDoesNotSettle(t *testing.T) {
 			creates, edges := len(w.store.Creates()), len(w.store.EdgeWrites())
 			res, err := w.branches(refinery).Bring(asked.ID)
 			var stopped *branch.Stop
-			if !errors.As(err, &stopped) || !strings.Contains(err.Error(), tc.reading) {
-				t.Fatalf("Bring = %+v, %v, want a stop naming %q", res, err, tc.reading)
+			if !errors.As(err, &stopped) || !strings.Contains(err.Error(), tc.reading) ||
+				!strings.HasSuffix(err.Error(), "until an agent settles both") {
+				t.Fatalf("Bring = %+v, %v, want a stop naming %q and what an agent settles", res, err, tc.reading)
 			}
 			after := w.row(asked.ID)
 			if after.Status != "in_progress" || !slices.Equal(after.Edges, req.Edges) || after.Metadata["gc.work_outcome"] != "" {
