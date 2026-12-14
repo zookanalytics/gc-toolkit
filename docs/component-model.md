@@ -130,26 +130,11 @@ edge. A conversation about the anchor carries no `anchor_bead`, so its `tracks`
 edge makes it no child, and neither are a review run's asks and withdrawals,
 each of which blocks the bead that owns the PR through an edge of its own.
 
-The live children are read by `anchor_bead` over the live statuses. That read
-scans only the live beads, and it sees a child whatever filed it, edge or not.
-The closed children are read through the edge, one
-`gc bd dep list <anchor> --direction=up`, because a
-`--metadata-field anchor_bead=<id>` query that covers closed has no index to use
-and reads the whole closed ledger. That read takes every dependent whatever its
-edge type, and a dependent is a closed child when its `anchor_bead` names the
-anchor. A convoy tracking the anchor is therefore not one, and a bead moved to another anchor leaves the old
-one's set with its old edge still in place.
-
-The edge answers for the closed children only in a store marked joined.
-`tools/anchor-edges-backfill.sh` joins each anchor's children to it, and
-`--mark` records the store joined (`anchor_edges.joined` in `gc bd kv`) after a
-run that found no child missing its edge. A store without the mark reads its
-closed children by `anchor_bead` too. `assets/scripts/bd-lib.sh` holds the read
-(`bd_anchor_children`) and the backfill's joins (`bd_anchor_backfill`). No pack
-writer files a child (the `anchor_bead` entry in `lifecycle/lifecycle.toml`),
-so a marked store stays joined. `related` holds nothing: it gates neither `bd ready` nor a
-close, and the merge hold stays on the `blocks` edges read down from the
-anchor.
+`tools/anchor-edges-backfill.sh` makes that join, through `bd_anchor_backfill`
+in `assets/scripts/bd-lib.sh`. No pack writer files a child (the `anchor_bead`
+entry in `lifecycle/lifecycle.toml`). `related` holds nothing: it gates neither
+`bd ready` nor a close, and the merge hold stays on the `blocks` edges read down
+from the anchor.
 
 ---
 
@@ -430,7 +415,6 @@ prerequisite, and the four exclusions above are what such a check encodes.
 | `assets/scripts/feedback-miner.sh` | feedback | The miner's mechanical half: reads a window's PR review conversations, tells the city's posts, outside ones and notices apart by `pr-post.sh`'s definitions, files the observations the miner's agent condenses, and flags a city post that lacks its mark through `patrol-finding.sh`. It keeps in `gc bd kv` the outside capture's day, from which the capture still owes a read of every PR updated since (`feedback_miner.outside_since.<owner>_<name>`), and each unmarked city post the flag has named, with the finding that names it (`feedback_miner.unmarked_post.<post>`). |
 | `formulas/mol-feedback-distiller.toml` | feedback | Turns pending observations and due agent memory notes into reviewed prompt-update proposals, and decides each note: kept on its pattern, on another rig's bead or until a date, or dropped. |
 | `services/gctk` (`gctk memory`) | feedback | The memory intake's mechanics, which the distiller's steps call: it asks Claude Code where the sessions of each rig and of the city's root keep memory, lists the due notes for the pending set, records each judged note, removes a note only while it is unchanged since the judge read it and keeps its text, ends a note's wait once its pattern's fix has landed, takes out the index and collection-note lines that link a note it removed, and files one finding through `patrol-finding.sh` for a place whose memory directory Claude Code does not name. It keeps each directory's list and removed text under `<city>/.gc/runtime/packs/gc-toolkit/memory-intake/<SHA-256 of the directory's real path>/` ([gctk-architecture.md](gctk-architecture.md)). |
-| `orders/liveness-sweep.toml` | patrol | Runs nothing and ships disabled. It stays while the city's config overrides `liveness-sweep`, because `gc order list` lists no orders while an override names an order no pack has. |
 | `orders/scratch-reap.toml` | patrol | Fires the scratch reaper hourly, city-wide. |
 | `orders/build-scratch-reap.toml` | patrol | Fires the build/test scratch reaper hourly, city-wide. |
 | `orders/review-workspace-reap.toml` | patrol | Fires the review-workspace reaper hourly, city-wide. |

@@ -575,6 +575,21 @@ func (l *Ledger) Commit(w *Write) error {
 	return nil
 }
 
+// Comment adds text to the comment thread of the bead id, as one `gc bd
+// comment`, whose exit decides whether it landed. bd stamps the comment with
+// its author and its time. A blank text fails before any write, as bd refuses
+// one. What a bead's comment thread holds, and what its notes hold, is
+// docs/architecture.md's, under "A bead's notes and its comment thread".
+func (l *Ledger) Comment(id, text string) error {
+	if strings.TrimSpace(text) == "" {
+		return fmt.Errorf("ledger: a comment on %s carries no text", id)
+	}
+	if out, err := l.store.Comment(id, text); err != nil {
+		return landed("the comment on "+id, out, err)
+	}
+	return nil
+}
+
 // Unrelate removes the relates-to link between id and other, in both
 // directions, as one `gc bd dep unrelate`. The write's exit decides whether it
 // landed.

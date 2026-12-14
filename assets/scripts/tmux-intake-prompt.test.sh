@@ -875,9 +875,6 @@ if command -v tmux >/dev/null 2>&1; then
     bound=$(tmux -L "$SOCKET" list-keys -T prefix 2>/dev/null | grep -E '^bind-key +-T prefix +a ' || true)
     has "$bound" "run-shell -b" "BIND: prefix+a backgrounds the handler (a modal popup must not hold the command queue)"
     has "$bound" "tmux-intake-prompt.sh" "BIND: run-shell invokes the intake handler"
-    hasnt "$bound" "command-prompt" "BIND: the single-line command-prompt is gone"
-    hasnt "$bound" "set-buffer" "BIND: and so is the shared paste buffer it needed"
-    hasnt "$bound" "tmux-spawn-thread.sh" "BIND: the retired thread spawner is gone from the binding"
 else
     skip "BIND: tmux not installed"
 fi

@@ -43,13 +43,6 @@ for role in witness refinery; do
   fi
 done
 
-# A prompt that still includes the fragment's old name renders nothing there,
-# so its role loses the instruction without an error.
-STALE=$(grep -lE '\{\{-? *template "visit-close"' "$ROOT"/agents/*/prompt.template.md "$ROOT"/template-fragments/*.template.md 2>/dev/null || true)
-[ -z "$STALE" ] \
-  && ok "no prompt or fragment includes the fragment by its old name" \
-  || bad "these still include \"visit-close\": $STALE"
-
 # What an agent runs is the fragment's fenced shell, not its prose, which names
 # the bare close only to rule it out.
 CODE=$(awk '/^```/ { inb = !inb; next } inb' "$FRAG")
@@ -81,12 +74,6 @@ else
     *--retract*) ok "the fragment's call is a withdrawal, not a filing" ;;
     *) bad "the fragment's human-gate.sh call does not pass --retract" ;;
   esac
-fi
-
-if grep -n 'visit-close\.sh' "$FRAG"; then
-  bad "the fragment names a retired writer"
-else
-  ok "the fragment names human-gate.sh alone"
 fi
 
 # What the fragment says the withdrawal does is what human-gate.sh's retract arm

@@ -426,21 +426,6 @@ func (c *Call) workflow(s string, args []string) error {
 	return c.fail(2, "gc stub: unsupported 'workflow "+verb+"'")
 }
 
-// dropsFor is the keys STUB_DROP_KEYS names for id: its pairs are
-// "<id>:<key>,<key>", split at blanks, and the last pair that names id wins.
-func (c *Call) dropsFor(id string) []string {
-	drops := ""
-	for _, pair := range strings.Fields(c.getenv("STUB_DROP_KEYS")) {
-		if strings.HasPrefix(pair, id+":") {
-			_, drops, _ = strings.Cut(pair, ":")
-		}
-	}
-	if drops == "" {
-		return nil
-	}
-	return strings.Split(drops, ",")
-}
-
 func contains(list []string, s string) bool {
 	for _, x := range list {
 		if x == s {

@@ -155,12 +155,13 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 **A rework's order is its ruling line**, which the sign-off hands the rework
-as the operator's ruling (`--rework`, below), so the line carries their words
-or names a brief, never your reading. A line that quotes their words and adds
-nothing of yours is the whole order. When the rework needs more than their
-words, write the order in the notes of the PR's anchor, the bead that carries
-its `merge_result`. A scaffold is such an order already, because the operator
-ruled each of its lines (`converse-iterate-document`):
+as the operator's ruling (`--rework`, below). So the line names a brief, or
+states their decision as Record, above, does: what was decided, why, and the
+question or recommendation it answered, and nothing they did not decide. When
+the rework needs more than their decision, write the order in the notes of the
+PR's anchor, the bead that carries its `merge_result`. A scaffold is such an
+order already, because the operator ruled each of its lines
+(`converse-iterate-document`):
 
 ```bash
 # >>> gctk-bin

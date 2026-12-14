@@ -126,14 +126,6 @@ func TestUpdateStoresTypedValuesInPlace(t *testing.T) {
 	}
 }
 
-func TestDropKeysLandsTheRest(t *testing.T) {
-	f := newFixture(t, `[{"id":"a","status":"open","metadata":{"k":"old"}}]`, "")
-	f.run([]string{"STUB_DROP_KEYS=a:status,k"}, "bd", "update", "a", "--status=closed", "--set-metadata", "k=new", "--set-metadata", "o=1")
-	if got := f.file("beads.json"); got != `[{"id":"a","status":"open","metadata":{"k":"old","o":1}}]`+"\n" {
-		t.Errorf("store = %s", got)
-	}
-}
-
 func TestOneDependencyPerPair(t *testing.T) {
 	f := newFixture(t, `[{"id":"a"},{"id":"b"}]`, "")
 	if r := f.gc("bd", "dep", "add", "a", "b", "--type", "blocks"); r.status != 0 {
@@ -434,6 +426,17 @@ func TestCommentsAreKeptPerBead(t *testing.T) {
 	}
 	if r := f.gc("bd", "comments", "nope", "--json"); r.status != 1 || !strings.Contains(r.out, `"error":"issue nope not found"`) {
 		t.Errorf("the comments of a bead the store does not hold: %+v", r)
+	}
+	// A comment read from the call's input keeps its text less its trailing
+	// line ends, as bd's --stdin reads it.
+	var out bytes.Buffer
+	c := &Call{Name: "gc", Args: []string{"bd", "comment", "b", "--stdin"}, Env: f.env,
+		Stdin: strings.NewReader("- third\nline two\n"), Stdout: &out, Stderr: &out}
+	if status := Run(c); status != 0 {
+		t.Fatalf("a comment on the input = exit %d: %s", status, out.String())
+	}
+	if r := f.gc("bd", "comments", "b", "--json"); !strings.Contains(r.out, `"text":"- third\nline two"`) {
+		t.Errorf("comments of b after a comment on the input: %s", r.out)
 	}
 }
 
@@ -985,6 +988,17 @@ func TestKvListAnswersEveryKeyByKey(t *testing.T) {
 	}
 	if r := f.run([]string{"STUB_KV_FAIL=1"}, "bd", "kv", "list", "--json"); r.status != 1 || r.out != "" {
 		t.Errorf("kv list under STUB_KV_FAIL: %+v", r)
+	}
+}
+
+func TestGateListAnswersAListEvenWhenNoGateIsOpen(t *testing.T) {
+	f := newFixture(t, `[{"id":"a","status":"open"},{"id":"g","issue_type":"gate","status":"closed"}]`, "")
+	// A listing that finds no gate is an empty list, as bd prints it.
+	if r := f.gc("bd", "gate", "list", "--json", "--limit", "0"); r.status != 0 || r.out != "[]\n" {
+		t.Errorf("gate list with no open gate: %d %q", r.status, r.out)
+	}
+	if got := ids(t, f.gc("bd", "gate", "list", "--all", "--json")); got != "g" {
+		t.Errorf("gate list --all = %s, want g", got)
 	}
 }
 
