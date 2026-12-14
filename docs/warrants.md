@@ -809,7 +809,7 @@ no warrant.
     each run as one event, whose newest is what doctor found last
     ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)).
     So this entry covers the patrol finding alone.
-- **Verified.** 2026-11-28, at `gastownhall/gascity` main 6dce31bbb68e.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e.
 - **Retires when.** Gas City ships a keyed problem record: one record per key,
   which a recurrence finds and updates and which stays until it is resolved.
 
@@ -993,11 +993,11 @@ no warrant.
     read and store no mark that it was handled: the dashboard's Needs you
     selector (`internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`),
     and `gc beads state`, the classifier that #3304 proposes (`Classify` in
-    `internal/beads/state/classify.go` at the PR's head 07502514cf6d), which
+    `internal/beads/state/classify.go` at the PR's head 736dce61f521), which
     is open.
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 7f092064ee5a, where
-  `cmd/gc/wisp_gc.go` reads as it does at 6dce31bbb68e, with #3304 at its head
-  07502514cf6d.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, where
+  `cmd/gc/wisp_gc.go` changes since 7f092064ee5a only in its cap on purging read
+  mail, with #3304 at its head 736dce61f521.
 - **Retires when.** Gas City keeps a lasting record of the runs a bead has had,
   such as a closed root its collector keeps or a run history on the bead, or
   the first reaction no longer needs a mark that a bead was handled. The sweep
