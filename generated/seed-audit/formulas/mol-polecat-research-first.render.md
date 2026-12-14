@@ -16,10 +16,6 @@ another live run of this formula. A bead whose notes already carry a decided
 approach is not researched again: research closes at once, and decide only
 sends it to its build.
 
-The build is a run of mol-polecat-work rather than steps this formula inherits,
-because Gas City names each step after the formula that composes it, and
-mol-polecat-work's steps name their own.
-
 
 Variables:
   {{base_branch}}: The branch the build is poured from, which research reads the repository at. Resolved by gc sling: the bead's own metadata.target, else the rig's default branch. (default=main)

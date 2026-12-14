@@ -15,10 +15,6 @@ load-context refuses a bead that still waits, is parked, is finished or is in
 another live run of this formula. A bead whose notes already carry a decided
 approach is not researched again: research closes at once, and decide only
 sends it to its build.
-
-The build is a run of mol-polecat-work rather than steps this formula inherits,
-because Gas City names each step after the formula that composes it, and
-mol-polecat-work's steps name their own.
 """
 formula = "mol-polecat-research-first"
 
@@ -41,8 +37,7 @@ description = """
 The read your claim contract names has printed the work bead's description,
 metadata and notes. The description is the order this run researches.
 
-**1. Prove the work is this run's (FAIL CLOSED).** It is the check the build's
-own first step makes:
+**1. Prove the work is this run's (FAIL CLOSED):**
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/work-gate.sh" --convoy {{convoy_id}} --step mol-polecat-research-first.load-context --formula mol-polecat-research-first
 ```
@@ -69,8 +64,7 @@ the findings so that a session without your context can choose the approach
 from them.
 
 **1. A bead already decided.** When the work bead's notes carry a
-`## Decided approach` section, an earlier run researched and decided this work.
-Write nothing, and close this step (step 4).
+`## Decided approach` section, write nothing, and close this step (step 4).
 
 **2. Answer each question from sources.** Read the repository at
 `origin/{{base_branch}}`: fetch it, read it with `git grep` and `git show`, and
@@ -103,8 +97,7 @@ FINDINGS
 )"
 ```
 
-**4. Close this step, then end this session**, so the decide step starts in
-another. Close it with
+**4. Close this step, then end this session.** Close it with
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-polecat-research-first.research`,
 and once it is closed, drain:
 ```bash
@@ -151,14 +144,13 @@ APPROACH
 
 **3. Send the work to its build.** Sling the work bead to the pool this run
 executes on, the one its metadata's `gc.execution_routed_to` names, with no
-formula named, so the pool's default formula builds it from this run's base.
-When the work bead's metadata carries a `merge_strategy`, add
-`--merge <that strategy>`, so the build lands the way this run was sent:
+formula named. When the work bead's metadata carries a `merge_strategy`, add
+`--merge <that strategy>`:
 ```bash
 gc sling <the pool gc.execution_routed_to names> <the work bead> --var base_branch={{base_branch}}
 ```
-Exit 0: the build's run is poured. Exit 3: a live run of that formula already
-works the bead, so its build is under way. Any other exit sent nothing: clear
+Exit 0: the build's run is poured. Exit 3: a live run of the pool's default
+formula already works the bead, so its build is under way. Any other exit sent nothing: clear
 the cause its message names and run it again, and close nothing until a build is
 under way.
 
