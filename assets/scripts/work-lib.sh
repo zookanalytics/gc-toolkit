@@ -5,8 +5,8 @@
 #
 # A step script reads its work bead once, through work_read, and passes the
 # fields along. Gas City leaves the bead a run works open and unassigned, and a
-# step reaches it only through the input convoy it was poured over, or through
-# the bead itself for a claimant with no poured workflow.
+# step reaches it through the input convoy it was poured over, or through the
+# bead itself where the caller names it.
 #
 #   work_resolve <convoy> <bead>  WORK_ID is the bead, 0; 1 the store did not
 #                                 answer; 2 the convoy tracks no single bead
@@ -141,13 +141,12 @@ work_stop_with_gate() {
 
 # Gas City acknowledges a session's own drain only while the session holds no
 # claim it started and has not finished, and it gives none of those back. So the
-# claim gc hook current names, a step of the run or the work bead a claimant with
-# no poured workflow holds, goes back first while it reads in_progress under one
-# of this session's names, through hand-back.sh. It keeps its route, so its pool
-# offers it to the next worker. A claim the call closed or released already, one
-# another holder has taken, or one no read answers, stays as it is. Gas City reads
-# only the claims under this session's names, so another holder's never stops
-# the drain.
+# claim gc hook current names, a step of the run, goes back first while it reads
+# in_progress under one of this session's names, through hand-back.sh. It keeps
+# its route, so its pool offers it to the next worker. A claim the call closed or
+# released already, one another holder has taken, or one no read answers, stays
+# as it is. Gas City reads only the claims under this session's names, so another
+# holder's never stops the drain.
 work_drain() {
   local held state
   [ -z "${WORK_HELD_BY:-}" ] || return 0

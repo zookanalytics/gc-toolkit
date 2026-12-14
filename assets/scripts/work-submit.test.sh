@@ -726,125 +726,6 @@ eq "$(field assignee)" "gc-toolkit/gc-toolkit.refinery" "(35) the handoff stands
 eq "$(grep -c '^runtime drain-ack$' "$LOG" | tr -d ' ')" 0 "(35) no drain: it would hand the step back"
 eq "$(g "$C" branch --show-current)" "polecat/tk-w" "(35) the branch stays, so a re-offered step reads the same shape"
 
-echo "# a claimant with no poured workflow holds the work bead itself"
-# hold <bead> <assignee> : the bead in_progress under <assignee>, with the session
-# pins a claim leaves, as `gc hook --claim` leaves a bead routed with no pour.
-hold() {
-  bset "$1" status=in_progress "assignee=$2" "metadata.gc.session_id=$2" metadata.gc.session_name=x metadata.gc.routed_to=pool
-}
-direct() { submit STUB_HOOK_CURRENT=tk-w -- --bead tk-w --base main --notes "Implemented: it"; }
-prepare polecat/tk-w "$FRESH"; hold tk-w sess-me
-direct
-eq "$RC" 0 "(36) a direct claim hands off and exits 0: $OUT"
-eq "$(ON_ORIGIN polecat/tk-w)" "$HEAD_SHA" "(36) the branch is on origin at HEAD"
-eq "$(field status) $(field assignee)" "open gc-toolkit/gc-toolkit.refinery" "(36) the bead is the refinery's, and open"
-eq "$(meta gc.routed_to)" "" "(36) unrouted"
-eq "$(meta gc.session_id)" "<absent>" "(36) with its pins removed"
-eq "$(meta branch)" "polecat/tk-w" "(36) and its branch recorded"
-hasnt "$OUT" "is not closed" "(36) it asks for no close"
-eq "$(closed_step)" "in_progress" "(36) no step is written: it closes nothing of any other run"
-eq "$(grep -c '^bd update st-submit ' "$LOG" | tr -d ' ')" 0 "(36) not even a stray stamp"
-[ ! -e "$C" ] && ok "(36) the tree is removed" || bad "(36) the tree is removed"
-eq "$(g "$R" branch --list polecat/tk-w)" "" "(36) and the local branch deleted"
-eq "$(meta work_dir)" "<absent>" "(36) and work_dir cleared"
-eq "$(tail -n 1 "$LOG")" "runtime drain-ack" "(36) and the drain is last"
-# A stop that leaves the work to the next worker gives back the claim itself.
-prepare polecat/tk-w "$FRESH"; hold tk-w sess-me
-submit STUB_HOOK_CURRENT=tk-w LS_REMOTE_DOWN=1 -- --bead tk-w --base main --notes "Implemented: it"
-eq "$RC" 1 "(36b) a direct claim whose origin read does not answer: stops"
-eq "$(field status) $(field assignee)" "open " "(36b) the work bead goes back to the pool, open and unassigned"
-eq "$(meta gc.session_id)" "<absent>" "(36b) with its pins removed"
-eq "$(meta gc.routed_to)" "pool" "(36b) and its route kept, so its pool offers it again"
-eq "$(closed_step)" "in_progress" "(36b) no step is written"
-eq "$(tail -n 1 "$LOG")" "runtime drain-ack" "(36b) and the drain is last"
-
-prepare polecat/tk-w '{"auto_push":"false"}'; hold tk-w sess-me
-direct
-eq "$RC" 0 "(37) a direct claim halts at branch-ready and exits 0: $OUT"
-eq "$(pushed)" 0 "(37) nothing is pushed"
-eq "$(meta halt_reason)" "auto_push_false" "(37) the halt is recorded"
-eq "$(field status) $(field assignee)" "open " "(37) the claim is released"
-eq "$(closed_step)" "in_progress" "(37) no step is written"
-eq "$(tail -n 1 "$LOG")" "runtime drain-ack" "(37) and the drain is last"
-# A call interrupted after the release leaves a bead with no holder, which is no
-# other session's claim.
-: > "$LOG"
-direct
-eq "$RC" 0 "(37b) the call again, with the claim already released: exits 0: $OUT"
-eq "$(field status) $(field assignee)" "open " "(37b) the bead stays released"
-eq "$(pushed)" 0 "(37b) still nothing is pushed"
-eq "$(tail -n 1 "$LOG")" "runtime drain-ack" "(37b) and the drain is last"
-
-prepare DETACHED "$FRESH"; hold tk-w sess-me
-submit STUB_HOOK_CURRENT=tk-w -- --store-only "tk-z" --notes "what closes this" --bead tk-w --base main
-eq "$RC" 0 "(38) a direct claim's store-only exit exits 0: $OUT"
-eq "$(meta halt_reason)" "store_only" "(38) the exit is recorded"
-eq "$(field status) $(field assignee)" "open " "(38) the claim is released"
-eq "$(meta gc.routed_to)" "" "(38) unrouted"
-eq "$(closed_step)" "in_progress" "(38) no step is written"
-eq "$(tail -n 1 "$LOG")" "runtime drain-ack" "(38) and the drain is last"
-
-# Its brief's closer is armed on the bead handed back, and no refusal drains.
-# STORE_ONLY_DONE_RC is the exit of the call that carries --done.
-mv "$PACK/store-only-exit.sh" "$TMP/store-only-exit.real"
-cat > "$PACK/store-only-exit.sh" <<'STUB'
-#!/usr/bin/env bash
-printf 'storeonly %s\n' "$*" >> "$LOG"
-case " $* " in *" --done "*) exit "${STORE_ONLY_DONE_RC:-0}" ;; esac
-exit "${STORE_ONLY_RC:-0}"
-STUB
-chmod +x "$PACK/store-only-exit.sh"
-direct_done() { submit STUB_HOOK_CURRENT=tk-w "$@" -- --store-only "tk-z" --notes "n" --done "the brief" --bead tk-w --base main; }
-prepare DETACHED "$FRESH"; hold tk-w sess-me
-direct_done
-eq "$RC" 0 "(38b) a direct claim's store-only exit with a brief exits 0: $OUT"
-eq "$(words)" "storeonly update update storeonly drain " "(38b) the check, the record, the hand-back, the closer, then the drain"
-eq "$(grep '^storeonly ' "$LOG" | tr '\n' '|')" "storeonly --bead tk-w --base main|storeonly --bead tk-w --base main --done the brief|" \
-  "(38b) the check carries no brief, and the closer's call no convoy"
-eq "$(meta halt_reason) $(field status) $(field assignee)" "store_only open " "(38b) the exit is recorded and the claim released"
-prepare DETACHED "$FRESH"; hold tk-w sess-me
-direct_done STORE_ONLY_RC=1
-eq "$RC|$(words)" "3|storeonly " "(38c) a direct claim's refused check: exits 3, and writes and drains nothing"
-eq "$(field status) $(field assignee)" "in_progress sess-me" "(38c) the claim stays this session's"
-has "$OUT" "tk-w stays this session's claim" "(38c) and says so"
-prepare DETACHED "$FRESH"; hold tk-w sess-me
-direct_done STORE_ONLY_DONE_RC=1
-eq "$RC|$(words)" "3|storeonly update update storeonly " "(38d) a closer refused after the hand-back: exits 3 and drains nothing"
-eq "$(field status) $(field assignee)" "open " "(38d) the bead stays handed back"
-has "$OUT" "tk-w is handed back, but its validating closer is not armed" "(38d) and says so"
-: > "$LOG"
-direct_done
-eq "$RC" 0 "(38e) the call again exits 0: $OUT"
-eq "$(grep -c -- '^storeonly .* --done the brief$' "$LOG" | tr -d ' ')" 1 "(38e) and arms the closer"
-eq "$(tail -n 1 "$LOG")" "runtime drain-ack" "(38e) and the drain is last"
-mv "$TMP/store-only-exit.real" "$PACK/store-only-exit.sh"
-
-prepare polecat/tk-w '{"merge_result":"merged"}'; hold tk-w sess-me
-bset tk-w status=closed
-direct
-eq "$RC" 0 "(39) a direct claim already landed exits 0: $OUT"
-eq "$(words)" "drain " "(39) and only drains"
-prepare polecat/tk-w "$FRESH"; hold tk-w sess-me
-bset tk-w status=closed
-direct
-eq "$RC" 1 "(39b) a direct claim closed unlanded: stops"
-has "$OUT" "was closed while this session held it" "(39b) says so"
-eq "$(words)" "drain " "(39b) with no run to cancel, it only drains"
-
-# A handoff whose tree could not go leaves it on its branch, and work_dir naming it.
-prepare polecat/tk-w "$FRESH"; hold tk-w sess-me
-submit STUB_HOOK_CURRENT=tk-w "STUB_HOOK_AT=session wake" "STUB_HOOK=$BIN/late" "LATE=$C/late.txt" -- --bead tk-w --base main --notes "Implemented: it"
-eq "$(g "$C" branch --show-current)" "polecat/tk-w" "(40) a tree that could not go keeps its branch"
-rm -f "$C/late.txt"
-: > "$LOG"
-direct
-eq "$RC" 0 "(40) the call again, with the bead already the refinery's: exits 0: $OUT"
-eq "$(field status) $(field assignee)" "open gc-toolkit/gc-toolkit.refinery" "(40) the handoff stands"
-[ ! -e "$C" ] && ok "(40) the tree goes" || bad "(40) the tree goes"
-eq "$(g "$R" branch --list polecat/tk-w)" "" "(40) with its local branch"
-eq "$(meta work_dir)" "<absent>" "(40) and work_dir is cleared"
-eq "$(tail -n 1 "$LOG")" "runtime drain-ack" "(40) and the drain is last"
-
 echo "# --bead validates the claim before anything is written"
 prepare polecat/tk-w "$FRESH"
 submit -- --bead tk-w --base main --notes "Implemented: it"
@@ -857,6 +738,11 @@ eq "$RC" 1 "(41b) that close refused: stops, as a step's close does"
 has "$OUT" "this step is not closed" "(41b) says so"
 eq "$(grep -c '^runtime drain-ack$' "$LOG" | tr -d ' ')" 0 "(41b) no drain"
 
+# hold <bead> <assignee> : the bead in_progress under <assignee>, with the session
+# pins a claim leaves.
+hold() {
+  bset "$1" status=in_progress "assignee=$2" "metadata.gc.session_id=$2" metadata.gc.session_name=x metadata.gc.routed_to=pool
+}
 refused() { # <label> : exit 3, with no write of any kind and no drain.
   eq "$RC" 3 "$1: exit 3"
   has "$OUT" "tk-w is NOT handed off" "$1: says so"
@@ -874,12 +760,8 @@ has "$OUT" "not mol-polecat-work.submit-and-exit" "(42b) and claim-close.sh name
 prepare polecat/tk-w "$FRESH"; hold tk-w sess-me
 submit STUB_HOOK_CURRENT= -- --bead tk-w --base main --notes "n"
 refused "(43) no current claim can be read"
-has "$OUT" "--bead tk-w cannot be shown to be this session's claim, because the claim did not read" "(43) names that"
+has "$OUT" "mol-polecat-work.submit-and-exit is not this session's claim" "(43) names that"
 has "$OUT" "gc hook current: session sess-me has no current claim" "(43) with gc's own words on its stderr"
-prepare polecat/tk-w "$FRESH"; hold tk-w sess-other
-direct
-refused "(44) the bead is another session's claim"
-has "$OUT" "held by sess-other" "(44) names the holder"
 prepare polecat/tk-w "$FRESH"
 submit STUB_HOOK_CURRENT=st-submit -- --bead st-submit --base main --notes "n"
 eq "$RC" 3 "(45) --bead names a step, even the one held: exit 3"
