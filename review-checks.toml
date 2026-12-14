@@ -15,9 +15,9 @@
 # (services/gctk/review/index.go), through `gctk review checks`, is the one
 # parser of that grammar and of the layering.
 #
-# `approval` is not a check here: it is a universal merge rule (the landing
-# order's evaluator) requiring a standing APPROVED review from an account that
-# can push to the repository.
+# `approval` is not a check here: it is a universal merge rule, which the
+# landing order's evaluator applies and docs/state-machine.md's Approval
+# paragraph states.
 #
 # The other review file a rig may keep is a check's guidance,
 # docs/review-<check>.md, which holds that one check's guidance. The review

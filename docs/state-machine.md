@@ -305,6 +305,18 @@ names it, because Gas City grades a check whose re-runs ran out as an ordinary
 failure, which closes the loop as a recorded `passed: false` does
 ([The machine axis](#the-machine-axis)).
 
+The run goes on while its must-fix findings fall, up to its bound, the
+`max_attempts` var of `formulas/mol-pr-review.toml`. When the run's account
+calls for one (`Converge` in `services/gctk/review/converge.go`), a fresh look
+(`mol-pr-review-look`) reads the whole review on a session that is never the
+round's ruler. The look sends the review on, or stops it with one question to a
+person. A stop ends the loop at that round with no result (`RecordLook` in
+`services/gctk/review/look.go`).
+The look's question is a question a review run puts to a person
+(`review-question-<key>`). The first paragraph of this section says when a run
+is poured while such a question holds the bead. The landing order counts a run
+its look stopped as no failure of the re-offer.
+
 **Asks.** Work the PR's branch needs, or a check owed at its next head, is an
 ask: an open task with no assignee, neither of Gas City's routes
 (`gc.routed_to`, `gc.execution_routed_to`) and no `task_kind`, that blocks the
@@ -351,12 +363,18 @@ Every check triage picks runs before the run records a result, and the landing
 order marks the PR ready only on a passed result.
 
 **Approval.** The evaluator applies the approval contract by GitHub's own
-eligibility. Each account's latest review that approves or requests changes
-counts when GitHub says the account can push to the repository, a later review
-that only comments leaves it standing, and a dismissed review counts for
-nothing. No account is excluded, the city's own included, though GitHub refuses
-an approval from the PR's author, which is the city's account, and no line of
-the city's own counts against an approval GitHub still shows. An approval stands
+eligibility, as `approval()` in `services/gctk/pr/rules.go` reads a PR's
+reviews. A PR merges only when an approval stands on it. A request for changes
+that stands holds the PR. Each account's latest review that approves, requests
+changes or was dismissed is its opinion. That opinion counts when GitHub says
+the account can push to the repository. A later review that only comments
+leaves that opinion standing. A dismissed review stands for neither an approval
+nor a request for changes. Dismissing an account's request for changes does not
+restore an approval that account gave before the request. Only an approval the
+account gives after the request counts. No account is
+excluded, the city's own included, though GitHub refuses an approval from the
+PR's author, which is the city's account, and no line of the city's own counts
+against an approval GitHub still shows. An approval stands
 across pushes until triage rules a head material, by changing what the PR does,
 inferring one side's intent or choosing between two live designs. Triage then
 files a withdrawal (`gctk pr withdraw`), a task that blocks the bead and names
@@ -621,7 +639,9 @@ at one head both ended without a result since that gate last closed, and
 `review-loop-exhausted`, which a run files when its loop spent its attempts.
 All three are the machine's fault, so none carries a `held:` value, and nothing
 reads one as a person's hold or a ruling owed. Clearing either gate gets one
-more run.
+more run. A run stopped by its fresh look also closed with no result. While
+the look's question holds the bead, the PR's status reads it as a person's hold
+(`held:gate`), not as the machine's fault.
 
 ## The handoff
 

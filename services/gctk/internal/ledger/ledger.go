@@ -85,6 +85,16 @@ func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
 // directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
 func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
 
+// InRig reports whether a rig's store holds id, and not the city's own
+// ([gcbd.Client.InRig]), with the client pinned to db when db is set.
+func InRig(db, id string) (rig, ok bool, err error) {
+	c := gcbd.New()
+	if db != "" {
+		c = c.In(db)
+	}
+	return c.InRig(id)
+}
+
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
 		routed, err := c.Route(ids...)
@@ -248,6 +258,26 @@ func (w *Write) Release() {
 	for _, pin := range []string{"gc.execution_routed_to", "gc.session_name", "gc.session_id"} {
 		w.unset(pin)
 	}
+}
+
+// StepOutput gives a workflow step its structured output in the same write,
+// one JSON object as text. The key is Gas City's (gc.output_json,
+// formula-spec-v2.md, section 3.4), which a step writes before it closes and
+// the runtime reads for the step's fan-out, so no domain declares it, and the
+// act that records a step's output sets it here.
+func (w *Write) StepOutput(raw string) { w.set("gc.output_json", raw) }
+
+// FailureRecord gives a workflow step Gas City's record of a failure in the
+// same write: its class, hard or transient, and its reason. The keys are Gas
+// City's (gc.failure_class and gc.failure_reason, lifecycle/lifecycle.toml,
+// [metadata.runtime_owned]), which the runtime reads once the step closes with
+// gc.outcome fail, so no domain declares them, and the act that ends a step
+// failed sets them before its close. A hard class on a member of a checked
+// step's iteration ends that loop there without running its check
+// (formula-spec-v2.md, section 3.1).
+func (w *Write) FailureRecord(class, reason string) {
+	w.set("gc.failure_class", class)
+	w.set("gc.failure_reason", reason)
 }
 
 // Guard makes the write land only while the bead still has status and assignee,
@@ -551,6 +581,19 @@ func (l *Ledger) ResolveGate(id, reason string) error {
 		return landed("the answer on "+id, out, err)
 	}
 	return nil
+}
+
+// CreateGate files a gate of type typ titled title, whose await id is awaitID
+// and which blocks the bead blocks, as one `gc bd gate create`, and returns the
+// gate's id. bd writes the gate and then the blocked bead's edge onto it, so a
+// create that stops between the two leaves a gate that nothing waits on, and an
+// error may still have filed the gate.
+func (l *Ledger) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	id, err := l.store.CreateGate(typ, awaitID, blocks, title)
+	if err != nil {
+		return "", fmt.Errorf("ledger: the %s gate on %s for %s did not file: %w", typ, awaitID, blocks, err)
+	}
+	return id, nil
 }
 
 // Reopen opens the closed bead id again with reason, as one `gc bd reopen`,
