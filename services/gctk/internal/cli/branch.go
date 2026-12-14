@@ -58,21 +58,20 @@ refused: that worker brings it current with --here.
 Run by the rig's refinery on a request assigned to it, it works the request.
 It merges with no checkout and pushes the branch through branch-push.sh, from
 the scripts directory GCTK_SCRIPTS_DIR names, under the lease on the commit it
-read, then closes the request. A merge that conflicts pushes nothing and files
-a task on the branch, which the request and the bead wait on, sent to the
-rig's polecat pool on mol-polecat-work with direct as its merge strategy, so
-the polecat's merge lands on the branch as a fast-forward and the request
-comes back to the refinery once it lands. A request whose bead has closed, or
-whose branch origin no longer carries, closes with nothing pushed. One whose
-bead now owns a PR on the record goes to the PR's review run as an ask, and
-closes onto that ask through bead-rehome.sh, so what waited on the request
-waits on the ask. One whose bead another worker now holds waits on that bead,
-with nothing pushed, and comes back to the refinery once the bead closes.
+read. The request closes only once the branch holds the upstream's tip, as the
+call found it or as it pushed it. A merge that conflicts pushes nothing and
+files a task on the branch, which the request and the bead wait on, sent to
+the rig's polecat pool on mol-polecat-work with direct as its merge strategy,
+so the polecat's merge lands on the branch as a fast-forward and the request
+comes back to the refinery once it lands. Any other reading stops the call
+with nothing written, and its line names the reading: the bead has closed,
+records no branch, owns a PR on the record or is not held by the rig's
+refinery, or origin carries no such branch.
 
 exit: 0 the branch holds its upstream, or went to its worker
       1 usage
-      2 a read, the merge, the push or a write did not answer or failed, and
-        nothing it changed is lost: run it again
+      2 a read, the merge, the push or a write did not answer or failed, or a
+        request stopped, and nothing it changed is lost: run it again
       3 the merge conflicts: with --here it stays in git's merge state for you;
         on a request a polecat's task resolves it
       4 refused, and nothing was changed`
@@ -123,18 +122,14 @@ func bringCurrent(bead, target string, here bool, waits []string, stdout, stderr
 		return fail(2, fmt.Errorf("the checkout's directory did not read: %w", err))
 	}
 	// The store is the one gc routes the bead to, and no --db names another:
-	// bead-rehome.sh, queue-priority.sh and gc sling each find a bead's store
-	// from its id, so they write only in the routed store.
+	// queue-priority.sh and gc sling each find a bead's store from its id, so
+	// they write only in the routed store.
 	_, l, err := storeOf("", bead)
 	if err != nil {
 		return fail(2, err)
 	}
-	city := gascity.New().In(dir)
-	b := &branch.Branches{Ledger: l, Runtime: city, Dir: dir,
-		Rig: strings.TrimSpace(os.Getenv("GC_RIG")), Self: sessionNames(),
-		Rehome: func(actor string, args ...string) gascity.Result {
-			return city.As(actor).Script("bead-rehome.sh", args...)
-		}}
+	b := &branch.Branches{Ledger: l, Runtime: gascity.New().In(dir), Dir: dir,
+		Rig: strings.TrimSpace(os.Getenv("GC_RIG")), Self: sessionNames()}
 	var res branch.Result
 	switch {
 	case here:
@@ -144,10 +139,11 @@ func bringCurrent(bead, target string, here bool, waits []string, stdout, stderr
 	}
 	var refused *branch.Refusal
 	var reviewRefused *review.Refusal
+	var stopped *branch.Stop
 	switch {
 	case errors.As(err, &refused), errors.As(err, &reviewRefused):
 		return fail(4, err)
-	case err != nil:
+	case errors.As(err, &stopped), err != nil:
 		return fail(2, err)
 	}
 	fmt.Fprintf(stdout, "%s: %s: %s\n", bead, res.Outcome, res.Why)

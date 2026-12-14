@@ -24,7 +24,26 @@ func conflictTitle(target, branch string) string {
 // Work works item, a request to bring a branch current that the calling
 // session, the rig's refinery, holds. It is no landing: it moves work the
 // target already carries into the branch, never the reverse, so no check or
-// review runs on it.
+// review runs on it. It refuses, with nothing written, an item that is no open
+// request, and a request that is not assigned to the rig's refinery or not to
+// the calling session. Once the request is the calling session's to work, a
+// call ends in one of these ways and no other:
+//
+//   - The branch already holds the target's tip, read in this call. The request
+//     closes, with nothing pushed.
+//   - The fast-forward or the merge is pushed under the lease on the commit
+//     read on the branch. The request closes.
+//   - The merge conflicts. The task that sends it to a polecat goes out, and
+//     the request waits on it (conflict).
+//   - The request waits on another open bead. It is refused, with nothing
+//     written.
+//   - Any other reading stops the call (Stop): the bead whose branch it is has
+//     closed, records no branch, owns a PR on the record or is not held by the
+//     rig's refinery, or origin carries no such branch. Nothing is pushed,
+//     closed, filed or waited on.
+//
+// Only a branch that holds its target closes a request, because a request is
+// what a caller makes work wait on until the branch is current.
 //
 // It merges with no checkout, in the clone the call runs in. The branch is
 // fast-forwarded to its target when it holds nothing the target lacks, and
@@ -32,8 +51,7 @@ func conflictTitle(target, branch string) string {
 // push goes through the pack's pusher, branch-push.sh, under the lease on the
 // commit read on the branch, so a push someone made after the read is never
 // overwritten, and the request closes once the push has landed, which releases
-// what waits on it. A branch that already holds its target closes the request
-// with nothing pushed.
+// what waits on it.
 //
 // A merge that conflicts is a polecat's to resolve. The call pushes nothing and
 // files the merge as a task on the branch, which the request and the bead whose
@@ -45,20 +63,6 @@ func conflictTitle(target, branch string) string {
 // its workflow runs. When the bead already waits on an open task for the same
 // merge, which another request for the branch filed, the request waits on that
 // task too and nothing is filed, so one polecat resolves the merge.
-//
-// A request whose bead has closed, records no branch, or whose branch origin
-// no longer carries, closes with nothing to bring current. A request is what a
-// caller makes work wait on until the branch is current, so no other arm
-// closes it before the branch holds its target. One whose bead now owns a PR on
-// the record goes to the PR's review run as an ask once nothing holds the
-// request, so the ask drops no wait the request still has, and the request
-// closes onto the ask through the disposition writer (rehome), which first
-// makes each bead that waits on the request wait on the ask.
-// One whose bead the refinery no longer holds, such as a bead sent back to a
-// polecat, waits on that bead with nothing pushed, because the worker that
-// holds the bead works its branch and brings it current there. No bead marks
-// the moment that worker hands the bead back, so the request comes back to the
-// refinery once the bead closes, and then closes with nothing to bring current.
 func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	if st := item.Status(); st != "open" && st != "in_progress" {
 		return Result{}, refuse("%s is %s, not open or in progress", item.ID, st)
@@ -84,9 +88,9 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	branch := text(record.Branch, owner)
 	switch {
 	case owner.Status() == "closed":
-		return b.close(item, Result{Bead: ownerID}, fmt.Sprintf("%s is closed, so no work waits on its branch", ownerID))
+		return Result{}, stop(item, "%s is closed", ownerID)
 	case branch == "":
-		return b.close(item, Result{Bead: ownerID}, fmt.Sprintf("%s records no branch, so there is nothing to bring current", ownerID))
+		return Result{}, stop(item, "%s records no branch", ownerID)
 	}
 	target, err := b.target(owner)
 	if err != nil {
@@ -111,16 +115,7 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 		return Result{}, err
 	}
 	if record.OnRecord(rec.Result) {
-		asked, err := b.ask(owner, branch, nil)
-		if err != nil {
-			return Result{}, err
-		}
-		if err := b.rehome(item, asked.ID, fmt.Sprintf("%s owns a PR on the record now, so %s", ownerID, asked.Why)); err != nil {
-			return Result{}, err
-		}
-		asked.Why = fmt.Sprintf("%s owns a PR on the record now, so %s, and %s closed onto it, so what waited on %s waits on %s",
-			ownerID, asked.Why, item.ID, item.ID, asked.ID)
-		return asked, nil
+		return Result{}, stop(item, "%s owns a PR on the record, whose review run brings its branch current", ownerID)
 	}
 	if err := names(ownerID, branch, target); err != nil {
 		return Result{}, err
@@ -128,21 +123,14 @@ func (b *Branches) Work(item *ledger.Record) (Result, error) {
 	if _, other, err := b.holder(owner); err != nil {
 		return Result{}, err
 	} else if other != "" {
-		if err := b.Ledger.AddBlocker(item.ID, ownerID); err != nil {
-			return Result{}, fmt.Errorf("the rig's refinery no longer holds %s, so %s works %s, and %s does not wait on %s: %w",
-				ownerID, other, branch, item.ID, ownerID, err)
-		}
-		out.Outcome, out.ID = Waiting, item.ID
-		out.Why = fmt.Sprintf("the rig's refinery no longer holds %s, so %s works %s and brings it current where it works it, "+
-			"and %s waits on %s and comes back to the refinery once %s closes", ownerID, other, branch, item.ID, ownerID, ownerID)
-		return out, nil
+		return Result{}, stop(item, "the rig's refinery does not hold %s: %s works %s", ownerID, other, branch)
 	}
 	carried, err := git.RemoteHas(b.Dir, branch)
 	if err != nil {
 		return Result{}, err
 	}
 	if !carried {
-		return b.close(item, out, fmt.Sprintf("origin carries no %s, so there is nothing to bring current", branch))
+		return Result{}, stop(item, "origin carries no %s, the branch of %s", branch, ownerID)
 	}
 	for _, br := range []string{branch, target} {
 		if err := git.FetchBranch(b.ctx(), b.Dir, br); err != nil {
@@ -216,30 +204,15 @@ func (b *Branches) close(item *ledger.Record, out Result, why string) (Result, e
 	if err := b.Ledger.Commit(w); err != nil {
 		return Result{}, fmt.Errorf("%s, and %s did not close: %w", why, item.ID, err)
 	}
-	if out.Outcome == "" {
-		out.Outcome = Closed
-	}
 	out.ID = item.ID
 	out.Why = why + ", and " + item.ID + " closed"
 	return out, nil
 }
 
-// rehome closes item onto successor, the bead that carries its work now,
-// through the pack's disposition writer under re-homed, acting as item's
-// assignee, guarded on the status and assignee item was read with. Before the
-// close the writer makes each open bead that waits on item wait on successor,
-// unless successor has closed or shipped, so the close releases none of them
-// before successor delivers.
-func (b *Branches) rehome(item *ledger.Record, successor, why string) error {
-	if b.Rehome == nil {
-		return fmt.Errorf("%s, and no disposition writer is given, so %s is not closed onto %s", why, item.ID, successor)
-	}
-	res := b.Rehome(item.Assignee(), "--origin", item.ID, "--successor", successor, "--kind", "re-homed", "--note", why,
-		"--if-status", item.Status(), "--if-assignee", item.Assignee())
-	if res.Err != nil || res.Code != 0 {
-		return fmt.Errorf("%s, and %s is not closed onto %s: bead-rehome.sh: %s", why, item.ID, successor, res.Failure())
-	}
-	return nil
+// stop is the Stop of a call on item that reads the state why names, in which
+// Work leaves the request as it stands.
+func stop(item *ledger.Record, format string, a ...any) error {
+	return &Stop{Why: item.ID + " stops: " + fmt.Sprintf(format, a...)}
 }
 
 // waits reads what holds item (waits.Holds): the task titled title, a

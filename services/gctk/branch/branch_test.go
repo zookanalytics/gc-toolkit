@@ -24,15 +24,13 @@ const (
 
 // world is a rig in miniature: origin, a bare repository; clone, the checkout
 // a call runs in; author, a clone that makes the commits each test needs on
-// origin; the store; the runtime, whose roster names the rig's refinery and
-// polecat pool, and whose branch-push.sh is the pack's own; and each call to
-// the disposition writer, the actor it ran as first (rehome).
+// origin; the store; and the runtime, whose roster names the rig's refinery and
+// polecat pool, and whose branch-push.sh is the pack's own.
 type world struct {
 	t                     *testing.T
 	origin, clone, author string
 	store                 *fake.Store
 	rt                    *gfake.Runtime
-	rehomes               [][]string
 }
 
 func git(t *testing.T, dir string, args ...string) string {
@@ -131,66 +129,7 @@ func (w *world) checkout(branch string) {
 }
 
 func (w *world) branches(self ...string) *branch.Branches {
-	return &branch.Branches{Ledger: ledger.New(w.store), Runtime: w.rt, Rehome: w.rehome, Dir: w.clone, Rig: "rig", Self: self}
-}
-
-// rehome stands in for the pack's disposition writer, bead-rehome.sh, on the
-// fake store, and changes what the script's close under re-homed changes, as
-// its header states: each open bead that waits on the origin gains a blocks
-// edge onto the successor, unless the successor has closed or shipped, then the
-// origin gains a supersedes edge onto the successor and closes, with a no-op
-// work record and a note. Like the script, it closes nothing when the origin's
-// status or assignee is not the one --if-status and --if-assignee name, or when
-// the origin is assigned to another than the actor.
-func (w *world) rehome(actor string, args ...string) gascity.Result {
-	w.rehomes = append(w.rehomes, append([]string{actor}, args...))
-	flag := func(name string) string {
-		for i := 0; i+1 < len(args); i++ {
-			if args[i] == name {
-				return args[i+1]
-			}
-		}
-		return ""
-	}
-	origin, successor := flag("--origin"), flag("--successor")
-	o, held := w.store.Row(origin)
-	s, sheld := w.store.Row(successor)
-	switch {
-	case !held || !sheld:
-		return gascity.Result{Code: 3, Output: "the origin or the successor does not exist"}
-	case o.Status != flag("--if-status") || o.Assignee != flag("--if-assignee"):
-		return gascity.Result{Code: 4, Output: origin + " is not as the caller judged it"}
-	case o.Assignee != "" && o.Assignee != actor:
-		return gascity.Result{Code: 5, Output: origin + " is assigned to " + o.Assignee + ", and the close runs as " + actor}
-	}
-	if s.Status != "closed" && s.Metadata["gc.work_outcome"] != "shipped" {
-		waiters, err := w.store.Dependents(origin, gcbd.EdgeBlocks)
-		if err != nil {
-			return gascity.Result{Code: 5, Output: err.Error()}
-		}
-		for _, d := range waiters {
-			r := w.row(d.ID)
-			if r.Status == "closed" || blockedBy(r, successor) {
-				continue
-			}
-			r.Edges = append(slices.Clone(r.Edges), gcbd.Edge{Type: gcbd.EdgeBlocks, ID: successor, Status: s.Status})
-			w.store.Put(r)
-		}
-	}
-	o = w.row(origin)
-	o.Edges = append(slices.Clone(o.Edges), gcbd.Edge{Type: "supersedes", ID: successor, Status: s.Status})
-	o.Status, o.ClosedAt = "closed", "2026-12-13T00:00:00Z"
-	md := map[string]string{}
-	for k, v := range o.Metadata {
-		md[k] = v
-	}
-	if md["gc.work_outcome"] == "" {
-		md["gc.work_outcome"] = "no-op"
-	}
-	o.Metadata = md
-	o.Notes = strings.TrimSpace(o.Notes + "\nDisposition: re-homed to " + successor + " — " + flag("--note"))
-	w.store.Put(o)
-	return gascity.Result{}
+	return &branch.Branches{Ledger: ledger.New(w.store), Runtime: w.rt, Dir: w.clone, Rig: "rig", Self: self}
 }
 
 // blockedBy reports whether r waits on id by a blocks edge.
@@ -566,124 +505,82 @@ func equalSling(a, b gascity.Sling) bool {
 	return a.Rig == b.Rig && a.Target == b.Target && a.Bead == b.Bead && a.Formula == b.Formula && a.Merge == b.Merge
 }
 
-// A request whose bead closed, or whose branch origin no longer carries,
-// closes with nothing pushed. One whose bead owns a PR on the record now goes
-// to the PR's review run as an ask, and closes.
-func TestWorkClosesARequestNothingWaitsOnAndHandsOneWhosePRIsOnTheRecord(t *testing.T) {
-	w := newWorld(t)
-	req := w.request()
-	res, err := w.branches(refinery).Bring(req)
-	if err != nil || res.Outcome != branch.Closed {
-		t.Fatalf("Bring with no branch on origin = %+v, %v, want closed", res, err)
-	}
-	w.closedNoOp(req)
-
-	w.commit("integration/tk-l", "main", "b.txt", "two\n")
-	req = w.request()
-	l := w.row("tk-l")
-	l.Status = "closed"
-	w.store.Put(l)
-	if res, err := w.branches(refinery).Bring(req); err != nil || res.Outcome != branch.Closed {
-		t.Fatalf("Bring with its bead closed = %+v, %v, want closed", res, err)
-	}
-	w.closedNoOp(req)
-
-	req = w.request()
-	l = w.row("tk-l")
-	l.Assignee = ""
-	l.Metadata["merge_result"] = "pull_request_pending"
-	l.Metadata["merged_target"] = "main"
-	w.store.Put(l)
-	res, err = w.branches(refinery).Bring(req)
-	if err != nil || res.Outcome != branch.Asked || !strings.HasPrefix(w.row(res.ID).Description, "Bring 'integration/tk-l' current") {
-		t.Fatalf("Bring with its PR on the record = %+v, %v, want an ask", res, err)
-	}
-	w.closedNoOp(req)
-}
-
-// A request whose bead the refinery no longer holds, because the bead went to
-// a polecat or to nobody after the request was filed, waits on the bead with
-// nothing pushed and names who works the branch now, so a bead that waits on
-// the request stays held. Once the bead closes, the request closes with
-// nothing to bring current.
-func TestWorkHoldsARequestWhoseBeadAnotherWorkerHoldsNow(t *testing.T) {
-	for name, tc := range map[string]struct{ status, assignee, names string }{
-		"a polecat holds it": {"in_progress", polecat, polecat},
-		"nobody holds it":    {"open", "", "the run that works tk-l"},
+// A request whose bead is in a state Work does not settle stops: nothing is
+// pushed, closed, filed or waited on, so the request keeps the status and the
+// waits it had, and what waits on it stays held until an agent settles it.
+func TestWorkStopsARequestWhoseBeadItDoesNotSettle(t *testing.T) {
+	for name, tc := range map[string]struct {
+		reading string
+		absent  bool
+		change  func(l *fake.Bead)
+	}{
+		"its bead closed": {reading: "tk-l is closed", change: func(l *fake.Bead) {
+			l.Status, l.ClosedAt = "closed", "2026-12-13T00:00:00Z"
+		}},
+		"its bead records no branch": {reading: "tk-l records no branch", change: func(l *fake.Bead) {
+			delete(l.Metadata, "branch")
+		}},
+		"its bead owns a PR on the record": {reading: "tk-l owns a PR on the record", change: func(l *fake.Bead) {
+			l.Assignee = ""
+			l.Metadata["merge_result"], l.Metadata["merged_target"] = "pull_request_pending", "main"
+		}},
+		"a polecat holds its bead": {reading: "the rig's refinery does not hold tk-l: " + polecat + " works", change: func(l *fake.Bead) {
+			l.Status, l.Assignee = "in_progress", polecat
+		}},
+		"nobody holds its bead": {reading: "the rig's refinery does not hold tk-l: the run that works tk-l works", change: func(l *fake.Bead) {
+			l.Assignee = ""
+		}},
+		"origin carries no branch": {reading: "origin carries no integration/tk-l", absent: true, change: func(*fake.Bead) {}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newWorld(t)
-			ours := w.commit("polecat/tk-l", "main", "b.txt", "two\n")
+			ours := ""
+			if !tc.absent {
+				ours = w.commit("integration/tk-l", "main", "b.txt", "two\n")
+			}
 			w.commit("main", "main", "c.txt", "three\n")
+			w.store.Put(fake.Bead{ID: "tk-out", Status: "closed", IssueType: "task", ClosedAt: "2026-12-12T00:00:00Z"})
 			w.store.Put(fake.Bead{ID: "tk-l", Status: "open", IssueType: "task", Assignee: refinery,
-				Metadata: map[string]string{"branch": "polecat/tk-l", "target": "main"}})
-			asked, err := w.branches().Hand("tk-l")
+				Metadata: map[string]string{"branch": "integration/tk-l", "target": "main"}})
+			asked, err := w.branches().Hand("tk-l", "tk-out")
 			if err != nil || asked.Outcome != branch.Requested {
 				t.Fatalf("Hand = %+v, %v, want a request", asked, err)
 			}
 			w.store.Put(fake.Bead{ID: "tk-dependent", Status: "open", IssueType: "task",
 				Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: asked.ID, Status: "open"}}})
-			owner := w.row("tk-l")
-			owner.Status, owner.Assignee = tc.status, tc.assignee
-			w.store.Put(owner)
+			req := w.row(asked.ID)
+			req.Status = "in_progress"
+			w.store.Put(req)
+			l := w.row("tk-l")
+			tc.change(&l)
+			w.store.Put(l)
+			creates, edges := len(w.store.Creates()), len(w.store.EdgeWrites())
 			res, err := w.branches(refinery).Bring(asked.ID)
-			if err != nil || res.Outcome != branch.Waiting || w.tip("polecat/tk-l") != ours || !strings.Contains(res.Why, tc.names) {
-				t.Fatalf("Bring = %+v, %v, origin's branch at %s, want the request waiting on tk-l, naming %q, with %s left at %s",
-					res, err, w.tip("polecat/tk-l"), tc.names, "polecat/tk-l", ours)
+			var stopped *branch.Stop
+			if !errors.As(err, &stopped) || !strings.Contains(err.Error(), tc.reading) {
+				t.Fatalf("Bring = %+v, %v, want a stop naming %q", res, err, tc.reading)
 			}
-			if r := w.row(asked.ID); r.Status == "closed" || !blockedBy(r, "tk-l") {
-				t.Fatalf("the request reads %+v, want it open and waiting on tk-l", r)
+			after := w.row(asked.ID)
+			if after.Status != "in_progress" || !slices.Equal(after.Edges, req.Edges) || after.Metadata["gc.work_outcome"] != "" {
+				t.Fatalf("the request reads %+v, want it as it was: %+v", after, req)
 			}
-			if !blockedBy(w.row("tk-dependent"), asked.ID) || len(w.rt.Slings()) != 0 || len(w.rehomes) != 0 {
-				t.Fatalf("the dependent reads %+v, slings %+v, closes %+v, want it waiting on %s and nothing sent or closed",
-					w.row("tk-dependent"), w.rt.Slings(), w.rehomes, asked.ID)
+			if len(w.store.Creates()) != creates || len(w.store.EdgeWrites()) != edges || len(w.rt.Slings()) != 0 {
+				t.Fatalf("creates %+v, edge writes %+v, slings %+v, want nothing filed, waited on or sent",
+					w.store.Creates()[creates:], w.store.EdgeWrites()[edges:], w.rt.Slings())
 			}
-			owner = w.row("tk-l")
-			owner.Status, owner.ClosedAt = "closed", "2026-12-13T00:00:00Z"
-			w.store.Put(owner)
-			if res, err := w.branches(refinery).Bring(asked.ID); err != nil || res.Outcome != branch.Closed || w.tip("polecat/tk-l") != ours {
-				t.Fatalf("Bring once tk-l closed = %+v, %v, want the request closed with nothing pushed", res, err)
+			if !tc.absent && w.tip("integration/tk-l") != ours {
+				t.Fatalf("origin's integration/tk-l moved from %s to %s", ours, w.tip("integration/tk-l"))
 			}
-			w.closedNoOp(asked.ID)
+			if !blockedBy(w.row("tk-dependent"), asked.ID) {
+				t.Fatalf("the dependent reads %+v, want it still waiting on %s", w.row("tk-dependent"), asked.ID)
+			}
 		})
 	}
 }
 
-// A request whose bead gained a PR on the record closes onto the ask that hands
-// the branch to the PR's review run, through the disposition writer acting as
-// the request's assignee, guarded on what Work read. A bead that waited on the
-// request waits on the ask, so nothing is released before the run brings the
-// branch current.
-func TestWorkClosesARequestOntoItsAskSoWhatWaitedOnItWaitsOnTheAsk(t *testing.T) {
-	w := newWorld(t)
-	ours := w.commit("integration/tk-l", "main", "b.txt", "two\n")
-	w.commit("main", "main", "c.txt", "three\n")
-	req := w.request()
-	w.store.Put(fake.Bead{ID: "tk-dependent", Status: "open", IssueType: "task",
-		Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: req, Status: "open"}}})
-	owner := w.row("tk-l")
-	owner.Assignee = ""
-	owner.Metadata["merge_result"] = "pull_request_pending"
-	owner.Metadata["merged_target"] = "main"
-	w.store.Put(owner)
-	res, err := w.branches(refinery).Bring(req)
-	if err != nil || res.Outcome != branch.Asked || w.tip("integration/tk-l") != ours {
-		t.Fatalf("Bring = %+v, %v, want an ask with nothing pushed", res, err)
-	}
-	want := []string{refinery, "--origin", req, "--successor", res.ID, "--kind", "re-homed"}
-	if len(w.rehomes) != 1 || !slices.Equal(w.rehomes[0][:len(want)], want) ||
-		!slices.Contains(w.rehomes[0], "--if-assignee") || !slices.Contains(w.rehomes[0], "--if-status") {
-		t.Fatalf("disposition writer calls = %+v, want one closing %s onto %s as %s, guarded", w.rehomes, req, res.ID, refinery)
-	}
-	if !blockedBy(w.row("tk-dependent"), res.ID) {
-		t.Fatalf("the dependent reads %+v, want it waiting on the ask %s", w.row("tk-dependent"), res.ID)
-	}
-	w.closedNoOp(req)
-}
-
-// A request that still waits on work whose bead gained a PR on the record is
-// refused, so no ask is filed that drops the wait and the request stays open.
-func TestWorkLeavesARequestThatStillWaitsWhoseBeadGainedAPR(t *testing.T) {
+// A request that still waits on an open bead other than a conflict's task is
+// refused, with nothing written, and stays open.
+func TestWorkRefusesARequestThatStillWaits(t *testing.T) {
 	w := newWorld(t)
 	w.commit("integration/tk-l", "main", "b.txt", "two\n")
 	w.store.Put(fake.Bead{ID: "tk-out", Status: "open", IssueType: "task"})
@@ -695,18 +592,13 @@ func TestWorkLeavesARequestThatStillWaitsWhoseBeadGainedAPR(t *testing.T) {
 	}
 	w.store.List(req.ID, "tk-out")
 	w.store.Mark(req.ID)
-	l := w.row("tk-l")
-	l.Assignee = ""
-	l.Metadata["merge_result"] = "pull_request_pending"
-	l.Metadata["merged_target"] = "main"
-	w.store.Put(l)
 	creates := len(w.store.Creates())
 	var refused *branch.Refusal
 	if res, err := w.branches(refinery).Bring(req.ID); !errors.As(err, &refused) || !strings.Contains(err.Error(), "tk-out") {
 		t.Fatalf("Bring = %+v, %v, want a refusal naming tk-out", res, err)
 	}
 	if got := w.row(req.ID).Status; got != "open" || len(w.store.Creates()) != creates {
-		t.Fatalf("%s reads %s with %d creates, want it open and no ask filed", req.ID, got, len(w.store.Creates())-creates)
+		t.Fatalf("%s reads %s with %d creates, want it as it was and nothing filed", req.ID, got, len(w.store.Creates())-creates)
 	}
 }
 
