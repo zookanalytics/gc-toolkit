@@ -114,7 +114,10 @@ no warrant.
     variant overrides with a tree of its own. `mol-polecat-commit.toml` and
     `mol-scoped-work.toml` cut theirs with `git worktree add` at
     `$GC_DIR/worktrees/<bead>`, in the agent's home, and remove them with
-    `git worktree remove` once the work is pushed.
+    `git worktree remove` once the work is pushed. #9483, a maintainer's open
+    pull request, extends the closed-bead reaper to trees under
+    `<rig>/worktrees/` and "ships with the companion formula migration to
+    `gc worktree ensure` / `gc worktree cleanup`".
   - `cmd/gc/session_worktree_prune.go`, `pruneAgentHomeWorktreeIfSafe`: once a
     pool session's bead closes, it removes the session's home with
     `WorktreeRemove(workerDir, true)`, a forced removal, after gates that read the
@@ -171,11 +174,9 @@ no warrant.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup` retires
   in two parts:
-  - Its cut of the tree retires once a claim's tree is keyed on the work a
-    workflow's steps share, on the branch and base that work names, as
-    gc-jfqa5v asks of Gas City. The formula then moves onto the tree the claim
-    cuts. Upstream, gastownhall/gascity#6442 proposes that key for a session's
-    tree, and #8963 a supported move of an owned tree onto another branch.
+  - Its cut of the tree retires once the work formulas Gas City ships, core's
+    `mol-polecat-commit` and `mol-scoped-work`, make and remove their trees
+    through `gc worktree`. The formula then does the same.
   - Its sibling wait retires once both of these hold:
     - Gas City binds a piece of work to one worktree (gastownhall/gascity#5188,
       and the per-bead worktrees #6442 proposes).
