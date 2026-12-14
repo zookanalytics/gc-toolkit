@@ -1051,3 +1051,68 @@ func TestABlockerInAnotherStoreClosedAlreadyTakesNoGate(t *testing.T) {
 		t.Errorf("arms %+v, out %+v", x.arms, out)
 	}
 }
+
+// fileGates has the runtime's human-gate.sh write what its create writes, `gc bd
+// gate create --type=human --blocks <subject> --await-id <key>`: an open human
+// gate under the key, and the subject's blocks edge onto it.
+func (x *world) fileGates() {
+	x.rt.OnScript = func(c rtfake.Call) gascity.Result {
+		x.add("SCRIPT " + c.Name + " " + strings.Join(c.Args, " "))
+		x.store.Put(fake.Bead{ID: x.gate, Title: "Clear once ot-far closes", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "waits-for-ot-far"})
+		if err := x.w.Ledger.AddBlocker(c.Args[1], x.gate); err != nil {
+			x.t.Fatalf("the gate's blocks edge: %v", err)
+		}
+		return gascity.Result{Output: "filed\n" + x.gate}
+	}
+}
+
+// A run again after the bead in another store closed finds the gate an earlier
+// run filed, which still holds the bead, and names it, so its line does not say
+// nothing holds the bead.
+func TestARunAgainAfterTheOtherStoresBeadClosedNamesTheGateFiledBefore(t *testing.T) {
+	x := newWorld(t)
+	x.bdBlocks()
+	x.fileGates()
+	req := Request{Bead: "tk-member", For: "ot-far", Then: Start}
+	x.armErr = errors.New("the arm did not land")
+	if _, err := x.wait(req); err == nil {
+		t.Fatal("the first run's arm landed, want its failure")
+	}
+	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "closed", IssueType: "task"})
+	x.armErr = nil
+	out, err := x.wait(req)
+	if err != nil {
+		t.Fatalf("Wait again: %v", err)
+	}
+	if out.Gate != x.gate || !strings.Contains(out.How, "once a person clears tk-gate1, which they can do now, since ot-far has closed in rig other") {
+		t.Errorf("out %+v, want the gate the first run filed, which a person can clear now", out)
+	}
+	if n := strings.Count(strings.Join(x.lines(), "\n"), "SCRIPT human-gate.sh"); n != 1 || len(x.arms) != 2 {
+		t.Errorf("gate filings %d, arms %+v, want one filing and an arm tried by each run", n, x.arms)
+	}
+}
+
+// A close run again after the bead in another store closed keeps the brief the
+// first run held on the gate, and writes no second one.
+func TestACloseRunAgainAfterTheOtherStoresBeadClosedKeepsItsBrief(t *testing.T) {
+	x := newWorld(t)
+	x.bdBlocks()
+	x.fileGates()
+	req := Request{Bead: "tk-new", For: "ot-far", Then: Close, Brief: "the far fix lands"}
+	x.armErr = errors.New("the arm did not land")
+	if _, err := x.wait(req); err == nil {
+		t.Fatal("the first run's arm landed, want its failure")
+	}
+	x.other.Put(fake.Bead{ID: "ot-far", Title: "far work", Status: "closed", IssueType: "task"})
+	x.armErr = nil
+	out, err := x.wait(req)
+	if err != nil {
+		t.Fatalf("Wait again: %v", err)
+	}
+	if n := strings.Count(x.row("tk-new").Notes, "## Close brief (held on tk-gate1, "); n != 1 || strings.Contains(x.row("tk-new").Notes, "held on ot-far") {
+		t.Errorf("notes %q, want the one brief held on the gate", x.row("tk-new").Notes)
+	}
+	if out.Gate != x.gate || len(x.arms) != 2 || x.arms[1].Formula != closer {
+		t.Errorf("out %+v, arms %+v, want the gate and the closer's arm tried by each run", out, x.arms)
+	}
+}

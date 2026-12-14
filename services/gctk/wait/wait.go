@@ -46,6 +46,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -348,6 +349,14 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 func (w *Waits) write(req Request, st state, b blocker, again string) (string, string, error) {
 	switch {
 	case b.rig != "" && b.landed:
+		gate, err := w.filed(req, st)
+		if err != nil {
+			return "", "", err
+		}
+		if gate != "" {
+			w.say("%s in rig %s is closed already, and %s still waits on %s, the human gate an earlier run filed for it", req.For, b.rig, req.Bead, gate)
+			return gate, gate, nil
+		}
 		w.say("%s in rig %s is closed already, so %s takes no wait on it", req.For, b.rig, req.Bead)
 	case b.rig != "":
 		gate, err := w.gate(req, b)
@@ -472,12 +481,12 @@ func keeps(req Request, st state, b blocker, gate string) string {
 	if st.inFlight == "" {
 		why = "it is " + st.row.Status() + ", a status set on purpose, which it keeps, so nothing more is set on it"
 	}
-	if b.landed {
+	if b.landed && gate == "" {
 		return why + ", and " + req.For + " has closed already, so the wait holds nothing"
 	}
 	until := req.For + " closes"
 	if gate != "" {
-		until = "a person clears " + gate + ", which they do once " + req.For + " closes in rig " + b.rig
+		until = landingOf(req, b, gate)
 	}
 	if st.inFlight == "" {
 		return why + ": until " + until + ", bd refuses its close, and the wait holds it once it is open again"
@@ -617,7 +626,7 @@ func (w *Waits) gate(req Request, b blocker) (string, error) {
 	body := req.Bead + " waits for " + req.For + " " + fmt.Sprintf("%q", b.row.Title()) + ", which rig " + b.rig + "'s store holds. " +
 		"bd keeps an edge between two stores as one that holds nothing, so this gate holds " + req.Bead + " instead. " +
 		"Clear it once " + req.For + " closes: gc bd --rig " + b.rig + " show " + req.For + "."
-	res := w.Runtime.Script("human-gate.sh", "--subject", req.Bead, "--key", "waits-for-"+req.For, "--message", title+"\n"+body)
+	res := w.Runtime.Script("human-gate.sh", "--subject", req.Bead, "--key", gateKey(req.For), "--message", title+"\n"+body)
 	if f := res.Failure(); f != "" {
 		return "", fmt.Errorf("%s is in rig %s's store, where a wait from %s holds nothing, and the human gate that stands in for it did not land (human-gate.sh: %s). Nothing else was written. Run again once the cause is fixed: %s", req.For, b.rig, req.Bead, f, req.Command()+w.dbFlag())
 	}
@@ -627,6 +636,39 @@ func (w *Waits) gate(req Request, b blocker) (string, error) {
 	}
 	w.say("%s waits on the human gate %s, which a person clears once %s closes in rig %s", req.Bead, gate, req.For, b.rig)
 	return gate, nil
+}
+
+// gateKey is the situation key of the human gate that stands in for a wait on
+// a bead in another store.
+func gateKey(on string) string { return "waits-for-" + on }
+
+// filed is the open human gate an earlier run filed on the bead for a wait on
+// a bead in another store, which holds the bead until a person clears it, or
+// "" when none stands.
+func (w *Waits) filed(req Request, st state) (string, error) {
+	edges, err := st.row.Edges()
+	if err != nil {
+		return "", fmt.Errorf("%s's edges did not decode (%v). Nothing was written", req.Bead, err)
+	}
+	var on []string
+	for _, e := range edges {
+		if e.Type == ledger.EdgeBlocks {
+			on = append(on, e.ID)
+		}
+	}
+	if len(on) == 0 {
+		return "", nil
+	}
+	rows, err := w.Ledger.Find(ledger.ByID(on...).WithClosed())
+	if err != nil {
+		return "", fmt.Errorf("could not read what %s waits on (%v), so whether a human gate filed for %s still holds it cannot be told. Nothing was written", req.Bead, err, req.For)
+	}
+	for _, g := range rows {
+		if person.IsHumanGate(g.IssueType(), g.AwaitType()) && g.Status() != "closed" && g.AwaitID() == gateKey(req.For) {
+			return g.ID, nil
+		}
+	}
+	return "", nil
 }
 
 // pool is the pool a start or a closer goes to: the one named, or the rig's
@@ -744,6 +786,8 @@ func retry(req Request, formula string) string {
 // landingOf says, for the bead's outcome, when what it waits on lands.
 func landingOf(req Request, b blocker, gate string) string {
 	switch {
+	case gate != "" && b.landed:
+		return "a person clears " + gate + ", which they can do now, since " + req.For + " has closed in rig " + b.rig
 	case gate != "":
 		return "a person clears " + gate + ", which they do once " + req.For + " closes in rig " + b.rig
 	case b.landed:
