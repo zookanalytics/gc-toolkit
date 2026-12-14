@@ -171,14 +171,14 @@ of that formula as a start that waits. It refuses a live run of any other
 formula with nothing written, and names the stop and the command to run again
 once the run has stopped, so this is an accommodation of a Gas City behavior.
 
-A run about to be poured meets the same behavior. The deferred-dispatch start
-sends an armed bead on the readiness its pass read, and a run it pours after a
-wait has landed is a run already poured. So the verb writes a wait onto a bead
-armed already under the bead's dispatch lock, after a read under it. A start
-that held the lock first has sent the bead, and the read finds its run. A start
-that finds the lock held leaves the bead for a pass that reads the wait
-(`docs/deferred-dispatch.md`, "The dispatch lock and the time bound"). The lock
-is the arm's own, and it retires with the arm.
+A run about to be poured does not meet it. The deferred-dispatch start reads
+what holds an armed bead once more under the bead's dispatch lock, and sends
+the bead only when nothing holds it then, so a wait written before the start
+takes the lock holds the bead. The verb writes a wait onto a bead armed already
+under that lock, after a read under it, so a start that held the lock first has
+sent the bead, and the read finds its run (`docs/deferred-dispatch.md`, "The
+dispatch lock and the time bound"). The lock is the arm's own, and it retires
+with the arm.
 
 **Gas City's reason.** It gives none. Upstream tracks the behavior as two open
 P1 bugs: gastownhall/gascity#8832, native execution admission loses current

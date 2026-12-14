@@ -248,8 +248,9 @@ action is retire, start, sent, hold, ask, leave, withdrawn or fail:
 The pass first retires each arm that is no longer owed (retire). It selects the
 beads to start by bd's ready read with the pool's own serve rule, then holds
 back what bd cannot judge and a hold label in any spelling. It starts each
-under the bead's dispatch lock: it reads the bead once more, pours the arm's
-formula with the title token arm:<bead>@<armed at>, after an earlier attempt
+under the bead's dispatch lock: it reads the bead and what holds it once
+more, pours the arm's formula with the title token arm:<bead>@<armed at>,
+after an earlier attempt
 first searching that token, counts the attempt in one write before the sling,
 and clears the arm once the sling exits 0. It starts no sling once less than
 one sling's allowance is left before its deadline. A summary line goes to

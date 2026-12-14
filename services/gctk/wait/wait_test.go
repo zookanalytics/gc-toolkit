@@ -166,6 +166,22 @@ func (x *world) live(bead, formula string) {
 
 func (x *world) wait(req Request) (Waited, error) { return x.w.Wait(req) }
 
+// bdBlocks has the store record a wait as bd records one: once a blocks edge
+// onto an open bead lands, bd lists and marks the waiting bead blocked by it.
+func (x *world) bdBlocks() {
+	logged := x.store.OnWrite
+	x.store.OnWrite = func(kind, id string, args []string) {
+		logged(kind, id, args)
+		if kind != "dep-add" || len(args) == 0 || !slices.Contains(args, gcbd.EdgeBlocks) {
+			return
+		}
+		if on, ok := x.store.Row(args[0]); ok && on.Status != "closed" {
+			x.store.List(id, args[0])
+			x.store.Mark(id)
+		}
+	}
+}
+
 // writes is the log's writes, scripts and arms, without the lock's lines.
 func (x *world) writes() []string {
 	return slices.DeleteFunc(x.lines(), func(l string) bool {
@@ -450,6 +466,43 @@ func TestAPassWhileTheWaitHoldsTheLockLeavesTheBead(t *testing.T) {
 	}
 	if !waitsOn(x.row("tk-member"), "tk-blocker") {
 		t.Errorf("tk-member = %+v, want its wait", x.row("tk-member"))
+	}
+}
+
+// A dispatch pass that judged an armed bead ready before the wait was written,
+// and takes the bead's lock after the wait has released it, reads what holds
+// the bead again under the lock, so it sends nothing and the arm stays.
+func TestAPassThatJudgedTheBeadReadyBeforeItsWaitSendsNothing(t *testing.T) {
+	x := newWorld(t)
+	x.bdBlocks()
+	x.put("tk-member", armed("tk-member", pool, "mol-design-convoy"))
+	x.store.MakeReady("tk-member")
+	a := &arm.Arms{Ledger: x.w.Ledger, Runtime: x.rt, Locks: t.TempDir(), Actor: "test", Wait: 50 * time.Millisecond}
+	x.w.Locked = a.Locked
+	// The pass reads the clock as it begins, then again before each start,
+	// once it has read what holds every armed bead, so the wait lands between
+	// that read and the start's lock.
+	reads := 0
+	a.Now = func() time.Time {
+		if reads++; reads == 2 {
+			if _, err := x.wait(Request{Bead: "tk-member", For: "tk-blocker", Then: Start}); err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+		}
+		return time.Now()
+	}
+	var act arm.Act
+	if _, err := a.StartArmed(arm.StartOptions{}, func(l arm.Line) { act = l.Start }); err != nil {
+		t.Fatalf("StartArmed: %v", err)
+	}
+	if !waitsOn(x.row("tk-member"), "tk-blocker") {
+		t.Fatalf("tk-member = %+v, want its wait", x.row("tk-member"))
+	}
+	if len(x.rt.Slings()) != 0 || act.Action != arm.ActHold || !strings.Contains(act.Why, "which a read after this pass listed it found") {
+		t.Errorf("the pass did %+v and slung %v, want the bead held by the read under its lock", act, x.rt.Slings())
+	}
+	if _, ok := x.row("tk-member").Metadata["gc.dispatch_when_ready"]; !ok {
+		t.Errorf("tk-member = %+v, want its arm kept", x.row("tk-member"))
 	}
 }
 

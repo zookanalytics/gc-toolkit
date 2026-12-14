@@ -295,10 +295,12 @@ func (a *Arms) judge(r *ledger.Record, arm *record.Arm, h waits.Holds, holdsErr,
 }
 
 // start sends one armed bead nothing holds, under its lock: it reads the bead
-// once more, resolves the formula, finds the pour an earlier attempt made by
-// the arm's token, asks a person at the cap, counts the attempt, slings, and
-// reads the sling's exit. A dry run says what it would do from the row the pass
-// listed, and takes no lock.
+// and what holds it once more, resolves the formula, finds the pour an earlier
+// attempt made by the arm's token, asks a person at the cap, counts the
+// attempt, slings, and reads the sling's exit. What holds the bead is read
+// under the lock because a wait can land between the pass's read and the lock,
+// and the start sends the bead only when nothing holds it then. A dry run says
+// what it would do from the row and the holds the pass read, and takes no lock.
 func (a *Arms) start(listed *ledger.Record, opts StartOptions) Act {
 	id, r := listed.ID, listed
 	if !opts.DryRun {
@@ -321,7 +323,11 @@ func (a *Arms) start(listed *ledger.Record, opts StartOptions) Act {
 	if act, retire := retireCase(r); retire {
 		return a.retireLocked(id, act, opts.DryRun)
 	}
-	if act, held := a.judge(r, arm, waits.Holds{Status: waits.Clear, Arm: arm}, nil, nil, true); held {
+	h, herr := waits.Holds{Status: waits.Clear, Arm: arm}, error(nil)
+	if !opts.DryRun {
+		h, herr = a.holdsNow(r)
+	}
+	if act, held := a.judge(r, arm, h, herr, nil, true); held {
 		if act.Action == ActHold {
 			act.Why += ", which a read after this pass listed it found"
 		}
@@ -376,6 +382,16 @@ func (a *Arms) start(listed *ledger.Record, opts StartOptions) Act {
 	}
 	return Act{Action: ActFail, Case: "sling", Formula: formula,
 		Why: fmt.Sprintf("gc sling failed (%s), so it stays armed with %d attempt(s) counted", res.Failure(), arm.Attempts()+1)}
+}
+
+// holdsNow is what holds the bead now, read from r, the row its start read
+// under the bead's lock.
+func (a *Arms) holdsNow(r *ledger.Record) (waits.Holds, error) {
+	snap, err := waits.ReadFrom(a.Ledger, []*ledger.Record{r}, r.ID)
+	if err != nil {
+		return waits.Holds{}, err
+	}
+	return snap.Holds(r.ID)
 }
 
 // retireLocked retires an arm a start found closed or delivered on its fresh

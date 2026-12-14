@@ -39,12 +39,11 @@
 // The pool a start or a closer goes to is named before the first write, so a
 // rig whose roster names none is refused with nothing written.
 //
-// A start that has judged an armed bead ready sends it on that judgment, under
-// the bead's dispatch lock, so the wait onto a bead armed already, for a start
-// or for its closer, is written under that lock after a read under it. Either
-// the start sent the bead first, which the read finds, or none sends it before
-// the wait lands, since a start that finds the lock held leaves the bead to a
-// pass that reads the wait.
+// A start reads what holds an armed bead once more under the bead's dispatch
+// lock, so the wait onto a bead armed already, for a start or for its closer,
+// is written under that lock after a read under it: a start that held the lock
+// first has sent the bead, which the read finds, and one that takes it after
+// the wait reads the wait.
 //
 // It asks waits what holds the bead, whether its work is in flight and which
 // runs work it, reaction whether intake admits the bead, place for the rig's

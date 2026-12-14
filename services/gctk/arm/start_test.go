@@ -353,6 +353,41 @@ func TestStartReadsTheArmAgainBeforeItsSling(t *testing.T) {
 	}
 }
 
+// A wait that lands after the pass read what holds the bead, and before its
+// start takes the bead's lock, holds the bead: the start reads what holds it
+// once more under the lock, keeps the arm with no attempt counted, and sends
+// nothing.
+func TestStartReadsWhatHoldsTheBeadAgainBeforeItsSling(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "blocker", Title: "the rewrite"})
+	w.put(fake.Bead{ID: "waits", Metadata: armedBead("mol-design-convoy", nil)})
+	w.store.MakeReady("waits")
+	// A read made while the lock file exists is the start's read before its
+	// sling. The wait lands just before it, as bd records one: the edge on the
+	// bead, and the bead listed and marked blocked by the bead it waits on.
+	w.store.OnFind = func(q gcbd.Query) {
+		if len(q.IDs) != 1 || q.IDs[0] != "waits" {
+			return
+		}
+		if _, err := os.Stat(filepath.Join(w.arms.Locks, "dispatch-waits.lock")); err != nil {
+			return
+		}
+		row, _ := w.store.Row("waits")
+		row.Edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "blocker", Status: "open", Title: "the rewrite"}}
+		w.store.Put(row)
+		w.store.List("waits", "blocker")
+		w.store.Mark("waits")
+	}
+	lines, sum := w.run(false)
+	act(t, lines, "waits", arm.ActHold, "blocked", `blocker "the rewrite" holds it, which a read after this pass listed it found`)
+	if s := w.rt.Slings(); len(s) != 0 || sum.Failed() != 0 {
+		t.Errorf("slung %v, summary %v", s, sum)
+	}
+	if !w.armed("waits") || w.attempts("waits") != "" {
+		t.Errorf("armed %v, attempts %q; want armed with none counted", w.armed("waits"), w.attempts("waits"))
+	}
+}
+
 // An arm removed between the pass's listing and its read of what holds the
 // bead, as a stop that lands mid-pass removes it, is reported withdrawn, held or
 // not, and nothing is sent.
