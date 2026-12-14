@@ -52,15 +52,15 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
   `--brief` in place of `--reason` (the next section).
 
 The command prints one line saying what holds the bead now and what happens
-once the other bead lands. With `start`, a bead already sent to a pool or an
-agent takes the wait and starts there once the other bead lands. When the run
-it was sent on would not wait, such as a design convoy's (`mol-design-convoy`),
-the command refuses: stop that run first (the work skill, "Stop or redirect
-work already sent"), then run the command again as its refusal prints it. When
-the command cannot do what you asked, it says why and what to run instead, and
-writes nothing. After a failure, fix what it names and run it again: it
-finishes what the first run started, and changes nothing once the wait is in
-place.
+once the other bead lands. A bead already sent to a pool or an agent takes the
+wait and starts there once the other bead lands. When the run it was sent on
+would not wait, such as a design convoy's (`mol-design-convoy`) or a report's
+(`mol-polecat-report`), the command refuses, and its refusal prints both ways
+on: the stop and the command to run again, or the work filed again as a new
+bead that waits. When the command cannot do what you asked, it says why and
+what to run instead, and writes nothing. After a failure, fix what it names
+and run it again: it finishes what the first run started, and changes nothing
+once the wait is in place.
 
 - **The bead it waits on is in another rig.** A wait cannot reach across two
   stores, so the bead waits instead on a human gate in its own store, which
@@ -79,9 +79,11 @@ place.
   lands, make its anchor wait with the same command and `--then start`: the
   PR merges once that work lands. When a follow-up needs the PR on main, make
   the follow-up wait on the anchor, never the anchor on the follow-up.
-- **Work that has started cannot wait to start,** and the command refuses it.
-  To hold a PR's merge, use the prs skill. To stop work until the other bead
-  lands, stop it first (the work skill, "Stop or redirect work already sent").
+- **Work that has started goes on.** The same command makes it wait, and the
+  wait holds what is left of it: its PR does not merge and it does not close
+  until the other bead lands. To stop that work until then instead, stop it
+  first (the work skill, "Stop or redirect work already sent"), then run the
+  command.
 - **What a bead waits on now** is what `"$GCTK" bead holds <bead>` prints, which
   names each wait that still holds it, a parent's among them. Read that, not
   the bead's own rows.
