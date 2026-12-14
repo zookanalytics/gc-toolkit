@@ -101,12 +101,12 @@
 # wakes the sitting nor sends it that notice, so the call ends by sending the
 # sitting to its entry, which reads it as returned.
 #
-# What the conversation waits on depends on its store. In a rig's store it waits
-# on one gate of the type gctk:needs-review (services/gctk/gate), which blocks
-# the conversation and awaits the one piece of work the stay comes back for.
-# The landing order, which reads every rig's store, resolves it once that work's
-# PR reads needs-review or merging in its own right, or once the work closes,
-# and puts the conversation's hold on the PR first. An open gate the sitting
+# The conversation waits on one gate of the type gctk:needs-review
+# (services/gctk/gate), which blocks the conversation and awaits the one piece
+# of work the stay comes back for. The landing order, which reads every rig's
+# store and never the city's own, resolves it once that work's PR reads
+# needs-review or merging in its own right, or once the work closes, and puts
+# the conversation's hold on the PR first. An open gate the sitting
 # filed for work it sent itself, through `gctk gate create` before it signed
 # off, is the stay's, and the call files none beside it. Otherwise the piece is
 # what the call itself sends: the PR its --rework sends back, or else the
@@ -118,21 +118,10 @@
 # A call that sends neither, on a conversation with no open gate, is refused
 # before any write, and so is one whose piece is in another store, which ends at
 # the hand-off. --waiting-on stays the subject's wait alone, as in a sign-off
-# that ends: the conversation waits on no --waiting-on bead and on no ask.
-#
-# In the city's own store, which the landing order does not read, the
-# conversation waits on its work through bd's blocks edge, one onto each
-# --waiting-on bead that is no gate and onto the rework --rework filed, and the
-# second line names that work. The entry reads such a stay as waiting or
-# returned only when each bead that line names has its edge or has closed. An
-# edge onto a bead in another store holds nothing, so a stay waits only on work
-# in the conversation's own store, and a sitting whose work is elsewhere ends at
-# the hand-off. A member of the subject, as an epic's own decomposition is, is work
-# the conversation waits on and the subject does not: bd refuses a blocks edge
-# from a bead onto its own descendant, and an epic's members carry its close.
-# So a stay's --waiting-on bead whose parent chain reaches the subject is the
-# conversation's wait alone. The headline leaves it out, and says --no-wait
-# when it is all the work, and no closer is armed on it.
+# that ends: the conversation waits on no --waiting-on bead and on no ask. In
+# the city's own store nothing would resolve the gate, so a conversation there
+# never stays: --stay is refused before any write, and the sitting ends at its
+# hand-off.
 #
 # A ruling given on a turn that does not sign off (--answer) runs steps 1 to 3
 # for the gates --answer names, and step 4 when it takes the recommendation,
@@ -294,9 +283,10 @@
 #     call's first write, and as `staying: <text> (waits on <ids>)` once all
 #     but the wait has landed, so a <text> that itself ends in
 #     "(waits on ...)" is refused. It is refused on a conversation no sitting
-#     holds, and from a call under another alias ($GC_ALIAS) than the
-#     sitting's that holds it, before any write.
-#     In a rig's store the stay waits on one gctk:needs-review gate on the
+#     holds, from a call under another alias ($GC_ALIAS) than the sitting's
+#     that holds it, and on a conversation in the city's own store, where the
+#     sitting ends at its hand-off, before any write.
+#     The stay waits on one gctk:needs-review gate on the
 #     conversation, which the second line names. It keeps an open one the
 #     sitting filed. Otherwise it files one, under the sitting's own alias,
 #     on the PR --rework sends back, or else on the subject --accept
@@ -311,20 +301,6 @@
 #     settled. Each
 #     --waiting-on bead is the subject's wait alone, and may be the PR whose
 #     merge the conversation holds.
-#     In the city's own store the stay waits on each --waiting-on bead that is
-#     no gate and on the rework --rework files, through an edge onto each, and
-#     the second line names that work. Each bead of that work must be in the
-#     conversation's own store, and none may wait on the conversation itself,
-#     as the anchor of an open PR whose merge the conversation holds does,
-#     since then neither could close. None may be the subject, which the
-#     conversation tracks: bd keeps one edge from a bead onto another, so the
-#     conversation cannot wait on the subject too, and a sitting whose work is
-#     the subject itself, sent on a formula or taking its recommendation, ends
-#     at the hand-off. A bead that is a member of the subject, at any depth,
-#     as an epic's own decomposition is, is the conversation's wait alone: the
-#     subject's headline leaves it out, with --no-wait when it is all the work,
-#     and arms no closer on it, since bd refuses the subject's blocks edge onto
-#     its own descendant. It is refused with nothing to wait on.
 #     The sitting signs off on its return with the same call less
 #     --stay, with --no-wait in place of its --waiting-on and --close-brief,
 #     and with --no-rework in place of a --rework, whose child has landed. The
@@ -443,58 +419,6 @@ rig_map() {
 rig_row() {
   printf '%s' "$RIG_MAP" | scrub | jq -c --arg p "$1" '[ .rigs[]? | objects | select(.prefix == $p) ] | if length == 1 then .[0] else empty end' 2>/dev/null
 }
-
-# walk_to <bead> <target> <type>... — the bead whose edge onto <target> ends a
-# path from <bead> to it over edges of the named types, each edge read from the
-# bead it starts from. The walk reads one level at a time through
-# `gc bd list --id`, which leaves out gates, templates, infrastructure beads and
-# wisps unless the call asks for them (workapi.applyTypeSuppressions at beads
-# 7ef2fd05e). So it passes the flags bd_exact_row (bd-lib.sh) passes, which
-# lift all four, and a gate on the path reads like any other bead. An edge onto
-# another store than <target>'s ends a path. Prints that bead and returns 0
-# when a path reaches <target>, 1 when none does, 2 when a level did not read
-# as the beads it asked for, and 3 when the walk went past 50 levels, the depth
-# bd's dep tree stops at.
-#
-# waits_on_conversation <bead> walks to the conversation, along a path bd would
-# close into a cycle with the conversation's edge onto <bead>, and refuse. bd's
-# cycle check walks every blocks, conditional-blocks and parent-child edge from
-# <bead>, whatever the status or the kind of the beads it passes (beads
-# 7ef2fd05e, issueops.cycleReachabilityQuery), and only its own store's edges.
-# member_of_subject <bead> walks the parent chain to the subject, which finds a
-# bead the subject cannot wait on, since bd refuses a blocks edge between a bead
-# and its own descendant (CheckBlockingHierarchyInTx at the same commit).
-walk_to() {
-  local frontier="$1" target="$2" seen=" $1 " level=0 json out types
-  shift 2
-  types=" $* "
-  while [ -n "$frontier" ]; do
-    level=$((level + 1))
-    [ "$level" -le 50 ] || return 3
-    json=$(gc bd list --id "$(printf '%s' "$frontier" | tr ' ' ',')" --all \
-        --include-gates --include-infra --include-templates --json --limit 0 2>/dev/null) || return 2
-    out=$(printf '%s\n' "$json" | grep -av '^gc bd:' | scrub | jq -r --arg want "$frontier" --arg seen "$seen" \
-        --arg c "$target" --arg p "${target%%-*}-" --arg types "$types" '
-      if type != "array" or ([ .[] | (.id // "") | tostring ] | sort) != ($want | split(" ") | sort)
-      then error("not the beads asked for") else . end
-      | [ .[] | (.id | tostring) as $from | .dependencies[]? | objects
-          | select(((.type // .dependency_type) // "") as $t | $types | contains(" " + $t + " "))
-          | {from: $from, on: ((.depends_on_id // "") | tostring)}
-          | select(.on | startswith($p)) ] as $edges
-      | ([ $edges[] | select(.on == $c) | .from ] | first) as $hit
-      | if $hit != null then "HIT " + $hit
-        else "NEXT " + ([ $edges[] | .on | select(. as $o | $seen | contains(" " + $o + " ") | not) ] | unique | join(" "))
-        end' 2>/dev/null) || return 2
-    case "$out" in
-      "HIT "*) printf '%s' "${out#HIT }"; return 0 ;;
-      "NEXT "*) frontier="${out#NEXT }"; seen="$seen$frontier " ;;
-      *) return 2 ;;
-    esac
-  done
-  return 1
-}
-waits_on_conversation() { walk_to "$1" "$CONVERSATION" blocks conditional-blocks parent-child; }
-member_of_subject() { walk_to "$1" "$SUBJECT" parent-child; }
 
 # record_action <text> — record an act this sign-off took on the conversation,
 # as a comment in plain words, which the comment that shows the visit on the
@@ -653,37 +577,29 @@ if [ -n "$SUBJECT" ] && [ "$SUBJECT" != "$TRACKED" ]; then
   die "--subject $SUBJECT is not the bead conversation $CONVERSATION tracks ($TRACKED), and its record goes on that bead alone; nothing was written"
 fi
 SUBJECT="$TRACKED"
-# A stay's store. The landing order, which resolves a stay's gate, reads every
-# rig's store and never the city's own, so a stay in a rig's store waits on that
-# gate, and one in the city's own store waits on its work through an edge. The
-# rig map tells the two apart by the conversation's prefix, read before any
-# write.
-STAY_CITY=""
+# A stay waits on a gate the landing order resolves, and the landing order reads
+# every rig's store and never the city's own, so a conversation in the city's
+# own store never stays. The rig map tells the two apart by the conversation's
+# prefix, read before any write.
 if [ -n "$STAY" ]; then
   rig_map \
-    || stopped "$RIG_MAP_ERR, so whether conversation $CONVERSATION is in the city's own store, which decides what its stay waits on, could not be told; nothing was written"
+    || stopped "$RIG_MAP_ERR, so whether conversation $CONVERSATION is in the city's own store, where a sitting never stays, could not be told; nothing was written"
   CONV_RIG=$(rig_row "${CONVERSATION%%-*}")
   [ -n "$CONV_RIG" ] \
-    || stopped "no one rig in the rig map carries the prefix ${CONVERSATION%%-*}, so whether conversation $CONVERSATION is in the city's own store, which decides what its stay waits on, could not be told; nothing was written"
+    || stopped "no one rig in the rig map carries the prefix ${CONVERSATION%%-*}, so whether conversation $CONVERSATION is in the city's own store, where a sitting never stays, could not be told; nothing was written"
   if printf '%s' "$CONV_RIG" | jq -e '.hq == true' >/dev/null 2>&1; then
-    STAY_CITY=yes
-    [ -n "$WAIT_IDS" ] || [ "$PR_ANSWER" = rework ] \
-      || die "--stay waits on the work this ruling sent, so it needs --waiting-on <the work> or --rework; nothing was written"
+    die "--stay keeps conversation $CONVERSATION open until its work is back, and $CONVERSATION is in the city's own store, which the landing order does not read, so nothing would bring the sitting back; nothing was written. A sitting there ends at its hand-off: sign off without --stay"
   fi
 fi
 # A --waiting-on never names the subject, which waits on nothing of its own. A
 # ruling whose work is the subject itself, sent on a formula or taking its
-# recommendation, signs off with --no-wait. In a rig's store a stay comes back
-# for the subject through its gate, whose await id names it with no edge. In the
-# city's own store the conversation, which tracks the subject, cannot wait on it
-# too: bd keeps one edge from a bead onto another, so a stay's blocks edge onto
-# the subject would be refused at the last write, after every gate is answered,
-# and a sitting that would stay for that work ends at the hand-off.
+# recommendation, signs off with --no-wait, and a stay comes back for the
+# subject through its gate, whose await id names it with no edge.
 case " $WAIT_IDS " in
   *" $SUBJECT "*)
-    [ -z "$STAY" ] || [ -n "$STAY_CITY" ] \
+    [ -z "$STAY" ] \
       || die "--waiting-on $SUBJECT names the subject itself, which waits on nothing of its own; nothing was written. A ruling that sends the subject itself as the work, or takes its recommendation, signs off with --no-wait, and the stay comes back for the subject through its gate: --accept files it once the dispatch lands, and a sitting that sends the subject itself files it first with gctk gate create --type $STAY_GATE_TYPE --await-id $SUBJECT --blocks $CONVERSATION"
-    die "--waiting-on $SUBJECT names the subject itself, which waits on nothing of its own${STAY:+, and conversation $CONVERSATION cannot wait on it, because it tracks $SUBJECT and bd keeps one edge from a bead onto another}; nothing was written. A ruling that sends the subject itself as the work, or takes its recommendation, signs off with --no-wait${STAY:+ and without --stay, so the sitting ends at the hand-off}" ;;
+    die "--waiting-on $SUBJECT names the subject itself, which waits on nothing of its own; nothing was written. A ruling that sends the subject itself as the work, or takes its recommendation, signs off with --no-wait" ;;
 esac
 for g in "${LEAVE[@]+"${LEAVE[@]}"}"; do
   printf '%s\n' "$REPLIES" | grep -qxF -- "$g" \
@@ -807,11 +723,10 @@ fi
 # answer, and the record does not bind it.
 #
 # A rework's record also names the rework it filed, the ask converse-rework.sh
-# reports, so a re-run and a stay read this ruling's rework from the record. A
-# recorded rework that has closed is this ruling's rework done: the re-run
-# files nothing, and a stay in the city's own store waits on the recorded
-# rework, which returns it at once. A stop after the ask is filed and before its
-# record lands leaves the record without it, and the re-run sends the ruling to
+# reports, so a re-run reads this ruling's rework from the record. A recorded
+# rework that has closed is this ruling's rework done: the re-run files
+# nothing. A stop after the ask is filed and before its record lands leaves the
+# record without it, and the re-run sends the ruling to
 # converse-rework.sh again, which finds that ask by its source and reason, open
 # or closed, and files nothing, so the re-run records it then.
 # rework_of($c): whether a `gc bd show` row is conversation $c's rework: the
@@ -854,9 +769,8 @@ case "$PR_ANSWER" in
         || stopped "$PR_TARGET, the PR an earlier attempt of this ruling recorded for its --$PR_ANSWER, could not be read to tell whether it is still open; nothing was written"
       [ "$(printf '%s' "$TROW" | jq -r '(.status // "") | ascii_downcase')" = closed ] && TARGET_CLOSED=yes
       # The recorded rework matters while its PR is open, which it would rework
-      # again, and to a stay in the city's own store, which waits on it
-      # whatever the PR's state.
-      if [ -n "$RECORDED_CHILD" ] && { [ -z "$TARGET_CLOSED" ] || [ -n "$STAY_CITY" ]; }; then
+      # again.
+      if [ -n "$RECORDED_CHILD" ] && [ -z "$TARGET_CLOSED" ]; then
         CHROW=$(show_row "$RECORDED_CHILD") \
           || stopped "$RECORDED_CHILD, the rework an earlier attempt of this ruling filed on $PR_TARGET, could not be read to tell whether it has closed; nothing was written"
         printf '%s' "$CHROW" | jq -e --arg c "$CONVERSATION" "$REWORK_OF_JQ"'rework_of($c)' >/dev/null 2>&1 \
@@ -867,13 +781,11 @@ case "$PR_ANSWER" in
         # blocks edge, since a run can take it, or may have, before that work
         # lands.
         LACKS=""
-        if [ -z "$TARGET_CLOSED" ]; then
-          for ((i = 1; i < ${#REWORK_WAITS[@]}; i += 2)); do
-            printf '%s' "$CHROW" | jq -e --arg w "${REWORK_WAITS[$i]}" 'any((.dependencies // [])[]?;
-                ((.id // .depends_on_id // "") == $w) and ((.dependency_type // .type // "") == "blocks"))' >/dev/null 2>&1 \
-              || LACKS="${LACKS:+$LACKS or }${REWORK_WAITS[$i]}"
-          done
-        fi
+        for ((i = 1; i < ${#REWORK_WAITS[@]}; i += 2)); do
+          printf '%s' "$CHROW" | jq -e --arg w "${REWORK_WAITS[$i]}" 'any((.dependencies // [])[]?;
+              ((.id // .depends_on_id // "") == $w) and ((.dependency_type // .type // "") == "blocks"))' >/dev/null 2>&1 \
+            || LACKS="${LACKS:+$LACKS or }${REWORK_WAITS[$i]}"
+        done
         if [ -n "$LACKS" ] && [ -n "$CHILD_CLOSED" ]; then
           stopped "$RECORDED_CHILD, the rework an earlier attempt of this ruling filed on $PR_TARGET, closed without waiting on $LACKS, so a run may have worked it before that work landed; nothing was written. Re-run without --rework-waiting-on to sign off on the rework as it ran, or raise it in the thread if it must run again once that work lands"
         elif [ -n "$LACKS" ]; then
@@ -956,28 +868,6 @@ if [ -n "$ACCEPT" ]; then
   [ -z "$OTHERS" ] \
     || die "$SUBJECT's recommendation is dispatched only once no other human gate holds it, and $OTHERS still holds it, which this ruling does not answer; nothing was written. Answer that gate in the same ruling once the operator rules on it, or sign off without --accept and with --leave on the recommendation's gate ($REC_GATES). The recommendation's gate then stays on the operator's page as a question, and once the other gate is cleared, the sitting that answers the question takes the recommendation with --accept"
 fi
-# In the city's own store a stay's work can be a member of the subject, as an
-# epic's own decomposition is, at any depth. The subject cannot wait on it,
-# since bd refuses a blocks edge from a bead onto its own descendant, so the
-# conversation alone waits on it: the headline leaves it out, and no closer is
-# armed on it, because the subject's members carry its close. Without --stay,
-# and in a stay in a rig's store, where the conversation waits on no
-# --waiting-on bead, such a wait reaches the headline, whose edge the store
-# refuses.
-MEMBER_WAITS=""
-if [ -n "$STAY_CITY" ]; then
-  for w in $WAIT_IDS; do
-    [ "${w%%-*}" = "${SUBJECT%%-*}" ] || continue
-    MEMBER_RC=0
-    member_of_subject "$w" >/dev/null || MEMBER_RC=$?
-    case "$MEMBER_RC" in
-      0) MEMBER_WAITS="${MEMBER_WAITS:+$MEMBER_WAITS }$w" ;;
-      1) ;;
-      3) stopped "the beads above $w lead more than 50 levels deep, so the sign-off could not tell whether $w is a member of $SUBJECT, which cannot wait on its own member; nothing was written" ;;
-      *) stopped "the beads above $w could not be read to tell whether it is a member of $SUBJECT, which cannot wait on its own member; nothing was written" ;;
-    esac
-  done
-fi
 # The subject's validating closer. A ruling that leaves the subject waiting on
 # work arms it, so the subject is checked and closed once that work lands.
 # Work is a wait in the subject's own store that is no gate: a gate is what a
@@ -1001,7 +891,6 @@ CLOSER_ARMED=""
 if [ "$RULED" = yes ]; then
   for w in $WAIT_IDS; do
     [ "$w" != "$SUBJECT" ] && [ "${w%%-*}" = "${SUBJECT%%-*}" ] || continue
-    case " $MEMBER_WAITS " in *" $w "*) continue ;; esac
     WROW=$(show_row "$w") \
       || stopped "$w, which this ruling leaves $SUBJECT waiting on, could not be read to tell whether it is work whose landing $SUBJECT's validating closer checks; nothing was written"
     printf '%s' "$WROW" | jq -e '(.issue_type // "") == "gate"' >/dev/null 2>&1 \
@@ -1180,8 +1069,8 @@ take_recommendation() {
 # holder, so a call under any other alias is refused before the first of them,
 # whether or not the stay files its own gate.
 #
-# In a rig's store it waits on one gctk:needs-review gate, read among the beads
-# the conversation waits on. An open one is the gate the sitting filed for work
+# It waits on one gctk:needs-review gate, read among the beads the
+# conversation waits on. An open one is the gate the sitting filed for work
 # it sent itself, and the stay keeps it. Otherwise the stay files one in step 5
 # on the piece its own call sends: the PR --rework sends back, or else the
 # subject --accept dispatches. gctk gate create refuses a piece in another store
@@ -1190,16 +1079,6 @@ take_recommendation() {
 # back for, and is refused with the command that files the gate, or, when a
 # gate the sitting filed has closed with no stay waiting on it, with word that
 # its work is back.
-#
-# In the city's own store it waits on each --waiting-on bead that is no gate,
-# read now, and on the rework step 1 files. An edge from the conversation onto a
-# bead in another store holds nothing, and a conversation that waited on
-# nothing would read as ready work at once and wake its sitting before the work
-# landed, so each bead carries the conversation's own prefix. A bead that waits
-# on the conversation already, itself or through the beads it waits on, as the
-# anchor of an open PR whose merge the conversation holds does, would close a
-# cycle that bd refuses, and neither bead could close, so it is refused here,
-# before any write.
 STAY_ON=""
 STAY_KEPT=""
 STAY_FOR=""
@@ -1211,8 +1090,6 @@ if [ -n "$STAY" ]; then
   fi
   [ "${GC_ALIAS:-}" = "$HOLDER" ] \
     || die "--stay keeps conversation $CONVERSATION open for the sitting that holds it ($HOLDER), and this call runs under ${GC_ALIAS:-no alias}; nothing was written. Run it from that sitting"
-fi
-if [ -n "$STAY" ] && [ -z "$STAY_CITY" ]; then
   CONV_WAITS=$(gc bd dep list "$CONVERSATION" --type blocks --json 2>/dev/null | grep -av '^gc bd:' | scrub \
     | jq -ce 'if type == "array" then [ .[] | objects ] else error("unread") end' 2>/dev/null) \
     || stopped "the beads conversation $CONVERSATION waits on could not be read, to tell whether a gate the sitting filed holds it for its return; nothing was written"
@@ -1251,33 +1128,6 @@ if [ -n "$STAY" ] && [ -z "$STAY_CITY" ]; then
       *) STAY_UNRETURNED="${STAY_UNRETURNED:+$STAY_UNRETURNED }$w" ;;
     esac
   done
-fi
-if [ -n "$STAY_CITY" ]; then
-  for w in $WAIT_IDS; do
-    [ "$w" != "$CONVERSATION" ] || die "--stay waits on the work this ruling sent, and $w is this conversation; nothing was written"
-    [ "${w%%-*}" = "${CONVERSATION%%-*}" ] \
-      || die "--stay would make conversation $CONVERSATION wait on $w, in another store, where its edge holds nothing; nothing was written. A sitting whose work is in another rig ends at the hand-off: sign off without --stay"
-    WROW=$(show_row "$w") \
-      || stopped "$w, which this sitting would stay for, could not be read to tell whether it is work or a gate; nothing was written"
-    printf '%s' "$WROW" | jq -e '(.issue_type // "") == "gate"' >/dev/null 2>&1 && continue
-    HOLDS_RC=0
-    HOLDS_IT=$(waits_on_conversation "$w") || HOLDS_RC=$?
-    case "$HOLDS_RC" in
-      0)
-        if [ "$HOLDS_IT" = "$w" ]; then
-          THROUGH="$w already waits on $CONVERSATION"
-        else
-          THROUGH="$w already waits on $CONVERSATION through $HOLDS_IT, which waits on it"
-        fi
-        die "--stay would make conversation $CONVERSATION wait on $w, and $THROUGH, as the anchor of an open PR whose merge the conversation holds does, so neither could close; nothing was written. When the operator wants that PR to land first, lift the hold (gc bd dep remove $HOLDS_IT $CONVERSATION, the converse-hold skill) and re-run; otherwise sign off without --stay" ;;
-      1) ;;
-      3) stopped "the beads $w waits on lead more than 50 levels deep, so the sign-off could not tell whether one of them waits on conversation $CONVERSATION, which would make bd refuse the stay's edge; nothing was written. Sign off without --stay" ;;
-      *) stopped "the beads $w waits on could not be read to tell whether one of them waits on conversation $CONVERSATION, which would make bd refuse the stay's edge; nothing was written" ;;
-    esac
-    STAY_ON="${STAY_ON:+$STAY_ON }$w"
-  done
-  [ -n "$STAY_ON" ] || [ "$PR_ANSWER" = rework ] \
-    || die "--stay waits on the work this ruling sent, and each --waiting-on is a gate; nothing was written"
 fi
 
 # A stay records itself before anything else is written, as `staying: <text>`,
@@ -1381,41 +1231,11 @@ EOF
 esac
 for p in "${STANDS[@]+"${STANDS[@]}"}"; do echo "the ruling leaves the branch of $p as it stands"; done
 
-# A stay in the city's own store waits on this ruling's rework, read back as
-# this conversation's rework in the conversation's own store: the child step 1
-# filed, or the one an earlier attempt filed that has closed, which returns the
-# stay at once. A stay in a rig's store waits on no ask: its gate names the PR.
-[ -z "$CHILD_CLOSED" ] || CHILD="$RECORDED_CHILD"
-if [ -n "$STAY_CITY" ] && { [ "$ACTING" = rework ] || [ -n "$CHILD_CLOSED" ]; }; then
-  CROW=""
-  if [ -n "$CHILD" ] && [ "${CHILD%%-*}" = "${CONVERSATION%%-*}" ]; then
-    CROW=$(show_row "$CHILD") || CROW=""
-  fi
-  printf '%s' "$CROW" | jq -e --arg c "$CONVERSATION" "$REWORK_OF_JQ"'rework_of($c)' >/dev/null 2>&1 \
-    || stopped "the rework is filed, but ${CHILD:-its child} could not be read as this conversation's rework in its own store, so the conversation has nothing to wait on and does not stay. Sign off without --stay to end at the hand-off; it adopts the same rework"
-  case " $STAY_ON " in *" $CHILD "*) ;; *) STAY_ON="${STAY_ON:+$STAY_ON }$CHILD" ;; esac
-fi
-[ -z "$STAY_CITY" ] || [ -n "$STAY_ON" ] \
-  || stopped "the PR this ruling's rework acts on reads closed and filed no rework, and no --waiting-on names other work, so the conversation has nothing to wait on and does not stay. Sign off without --stay"
-
 # 2. The headline. An ARRAY, not a string: this city runs zsh, which does not
-# word-split an unquoted parameter, so "${HEADLINE_WAIT[@]}" is what passes each
-# flag as its own argument, and nothing when it is empty. Its waits are the
-# call's own, less each member of the subject a stay waits on through the
-# conversation alone, and with none left it says --no-wait, as an epic's
-# sign-off on its own decomposition does. An explicit --no-wait stays, so the
-# takeaway still refuses it beside a wait. The resolves, the release and the
-# close below cannot be undone, so they wait on the takeaway's exit.
-HEADLINE_WAIT=("${WAIT[@]+"${WAIT[@]}"}")
-if [ -n "$MEMBER_WAITS" ]; then
-  HEADLINE_WAIT=()
-  for w in $WAIT_IDS; do
-    case " $MEMBER_WAITS " in *" $w "*) ;; *) HEADLINE_WAIT+=(--waiting-on "$w") ;; esac
-  done
-  case " ${WAIT[*]} " in *" --no-wait "*) HEADLINE_WAIT+=(--no-wait) ;; esac
-  [ "${#HEADLINE_WAIT[@]}" -gt 0 ] || HEADLINE_WAIT=(--no-wait)
-fi
-"$GCTK" bead takeaway "$SUBJECT" "$OUTCOME" --by converse "${HEADLINE_WAIT[@]+"${HEADLINE_WAIT[@]}"}" \
+# word-split an unquoted parameter, so "${WAIT[@]}" is what passes each flag as
+# its own argument, and nothing when it is empty. The resolves, the release and
+# the close below cannot be undone, so they wait on the takeaway's exit.
+"$GCTK" bead takeaway "$SUBJECT" "$OUTCOME" --by converse "${WAIT[@]+"${WAIT[@]}"}" \
   || stopped "gctk bead takeaway did not finish on $SUBJECT, and its message above says which write it could not make${APPROVE_CLAUSE:+. It carries \"; $APPROVE_CLAUSE\" after --outcome, which counts toward the cap, so a shorter --outcome makes room}; no gate was resolved and the conversation is not closed"
 # The subject's validating closer, once the headline's edges hold the subject
 # on the work: first the close brief the closer checks, then its arm, then the
@@ -1541,10 +1361,10 @@ if [ "$RULED" = yes ]; then
   [ -z "$ACCEPT" ] || take_recommendation
 
   if [ -n "$STAY" ]; then
-    # 5. Stay for the return. In a rig's store the conversation waits on its
-    # gate: the open one read before the first write, or the one filed now on
-    # the piece this call sent, through gctk gate create, which also writes
-    # the conversation's edge onto it. It is filed only here, once every other
+    # 5. Stay for the return. The conversation waits on its gate: the open one
+    # read before the first write, or the one filed now on the piece this call
+    # sent, through gctk gate create, which also writes the conversation's
+    # edge onto it. It is filed only here, once every other
     # write of the call has landed, because its stall check reads the waits
     # the call wrote: the rework's ask and what that waits on, and the
     # headline's edges. A piece that has closed by now needs no gate, and the
@@ -1553,11 +1373,7 @@ if [ "$RULED" = yes ]; then
     # call, run again once what stopped it is settled, files it.
     # The `staying:` line that names what the conversation waits on comes
     # next, so the sitting's entry finds it and tells a stay that stopped
-    # before it from one whose work is out or has returned. In the city's own
-    # store the edges onto the work come after that line and before the status
-    # write, so the conversation is never open and assigned with nothing
-    # holding it, which Gas City would read as ready work and wake the sitting
-    # for at once.
+    # before it from one whose work is out or has returned.
     # The guarded write last drops the claim and its lease and keeps the
     # assignee, so the sitting idle-sleeps once no tab is attached, and the
     # close of what the conversation waits on makes it the sitting's ready
@@ -1565,40 +1381,32 @@ if [ "$RULED" = yes ]; then
     # re-run or a second stay from a sitting woken early, the write changes
     # nothing, and its guard is what finds a dismiss that closed the
     # conversation while this call ran.
-    if [ -z "$STAY_CITY" ]; then
-      if [ -n "$STAY_KEPT" ]; then
-        STAY_ON="$STAY_KEPT"
+    if [ -n "$STAY_KEPT" ]; then
+      STAY_ON="$STAY_KEPT"
+    else
+      PROW=$(show_row "$STAY_PIECE") \
+        || stopped "$STAY_PIECE, the work this stay comes back for, could not be read to tell whether it has closed, which decides whether it needs a gate; every gate above is answered, the conversation is not yet left to wait, and a re-run files its gate"
+      if [ "$(printf '%s' "$PROW" | jq -r '(.status // "") | ascii_downcase')" = closed ]; then
+        STAY_ON="$STAY_PIECE"
+        echo "$STAY_PIECE, the work this stay comes back for, has closed already, so it needs no gate: the stay names it, and the entry reads it as back"
       else
-        PROW=$(show_row "$STAY_PIECE") \
-          || stopped "$STAY_PIECE, the work this stay comes back for, could not be read to tell whether it has closed, which decides whether it needs a gate; every gate above is answered, the conversation is not yet left to wait, and a re-run files its gate"
-        if [ "$(printf '%s' "$PROW" | jq -r '(.status // "") | ascii_downcase')" = closed ]; then
-          STAY_ON="$STAY_PIECE"
-          echo "$STAY_PIECE, the work this stay comes back for, has closed already, so it needs no gate: the stay names it, and the entry reads it as back"
-        else
-          GATE_RC=0
-          GATE_ID=$("$GCTK" gate create --type "$STAY_GATE_TYPE" --await-id "$STAY_PIECE" --blocks "$CONVERSATION" </dev/null) || GATE_RC=$?
-          case "$GATE_RC" in
-            0) ;;
-            2) stopped "gctk gate create refused the stay's gate on $STAY_PIECE, and its message above says why. Every gate above is answered and what this ruling sends is sent, but the conversation is not yet left to wait; once what that message names is settled, the same call files the gate and stays" ;;
-            *) stopped "the stay's gate on $STAY_PIECE was not filed (gctk gate create exited $GATE_RC), and its message above says which read or write did not land; every gate above is answered, the conversation is not yet left to wait, and a re-run files it" ;;
-          esac
-          GATE_ID=$(printf '%s\n' "$GATE_ID" | tail -n 1 | tr -d '[:space:]')
-          case "$GATE_ID" in
-            "${CONVERSATION%%-*}"-?*) STAY_ON="$GATE_ID" ;;
-            *) stopped "gctk gate create exited 0 and named no gate in conversation $CONVERSATION's store ('$GATE_ID'), so the line that names the stay's gate cannot be written; every gate above is answered, the conversation is not yet left to wait, and a re-run finds the gate the verb filed" ;;
-          esac
-        fi
+        GATE_RC=0
+        GATE_ID=$("$GCTK" gate create --type "$STAY_GATE_TYPE" --await-id "$STAY_PIECE" --blocks "$CONVERSATION" </dev/null) || GATE_RC=$?
+        case "$GATE_RC" in
+          0) ;;
+          2) stopped "gctk gate create refused the stay's gate on $STAY_PIECE, and its message above says why. Every gate above is answered and what this ruling sends is sent, but the conversation is not yet left to wait; once what that message names is settled, the same call files the gate and stays" ;;
+          *) stopped "the stay's gate on $STAY_PIECE was not filed (gctk gate create exited $GATE_RC), and its message above says which read or write did not land; every gate above is answered, the conversation is not yet left to wait, and a re-run files it" ;;
+        esac
+        GATE_ID=$(printf '%s\n' "$GATE_ID" | tail -n 1 | tr -d '[:space:]')
+        case "$GATE_ID" in
+          "${CONVERSATION%%-*}"-?*) STAY_ON="$GATE_ID" ;;
+          *) stopped "gctk gate create exited 0 and named no gate in conversation $CONVERSATION's store ('$GATE_ID'), so the line that names the stay's gate cannot be written; every gate above is answered, the conversation is not yet left to wait, and a re-run finds the gate the verb filed" ;;
+        esac
       fi
     fi
     STAY_LINE="staying: $STAY (waits on $(printf '%s' "$STAY_ON" | sed 's/ /, /g'))"
     gc bd update "$CONVERSATION" --append-notes "$STAY_LINE" >/dev/null 2>&1 \
       || stopped "the store refused the staying: line that names what conversation $CONVERSATION waits on, which the sitting's entry reads to tell a stay that stopped short from one whose work is out; every gate above is answered, the conversation is not yet left to wait, and a re-run writes it"
-    if [ -n "$STAY_CITY" ]; then
-      for w in $STAY_ON; do
-        gc bd dep add "$CONVERSATION" "$w" --type blocks >/dev/null 2>&1 \
-          || stopped "the store refused the edge that makes conversation $CONVERSATION wait on $w, so it would not wake its sitting when $w closes; every gate above is answered, its staying: line names the work, the conversation is not yet left to wait, and a re-run writes the edge"
-      done
-    fi
     STAY_RC=0
     gc bd update "$CONVERSATION" --if-assignee "$HOLDER" --if-status "$CONV_STATUS" --status open >/dev/null 2>&1 || STAY_RC=$?
     case "$STAY_RC" in
@@ -1620,19 +1428,14 @@ if [ "$RULED" = yes ]; then
     # sleep spares assigned work). So the sitting runs its entry now, which
     # reads the stay as waiting while that is open and as returned once it has
     # closed.
-    if [ -n "$STAY_CITY" ]; then
-      record_action "Kept this conversation open until the work it sent lands, to compare it then with what was agreed."
-      echo "STAYING conversation $CONVERSATION on $SUBJECT: it waits on $STAY_ON under $HOLDER. Run the entry now: it reads waiting while that work is out, and returned once it has closed, which the sitting then carries out at once"
+    record_action "Kept this conversation open, to come back once the work it stays for is ready for your review or has closed, and compare it then with what was agreed."
+    for w in $STAY_UNRETURNED; do
+      echo "$w, which this ruling sends, brings no return of its own: the stay comes back for $STAY_FOR alone. Say so in the hand-back"
+    done
+    if [ "$STAY_ON" = "$STAY_FOR" ]; then
+      echo "STAYING conversation $CONVERSATION on $SUBJECT under $HOLDER: it comes back for $STAY_FOR, which has closed. Run the entry now: it reads that work as returned, which the sitting then carries out at once"
     else
-      record_action "Kept this conversation open, to come back once the work it stays for is ready for your review or has closed, and compare it then with what was agreed."
-      for w in $STAY_UNRETURNED; do
-        echo "$w, which this ruling sends, brings no return of its own: the stay comes back for $STAY_FOR alone. Say so in the hand-back"
-      done
-      if [ "$STAY_ON" = "$STAY_FOR" ]; then
-        echo "STAYING conversation $CONVERSATION on $SUBJECT under $HOLDER: it comes back for $STAY_FOR, which has closed. Run the entry now: it reads that work as returned, which the sitting then carries out at once"
-      else
-        echo "STAYING conversation $CONVERSATION on $SUBJECT under $HOLDER: it waits on the gate $STAY_ON, which the landing order resolves once $STAY_FOR's PR reads needs-review or merging in its own right, or once $STAY_FOR closes. Run the entry now: it reads waiting while that gate is open, and returned once it has closed, which the sitting then carries out at once"
-      fi
+      echo "STAYING conversation $CONVERSATION on $SUBJECT under $HOLDER: it waits on the gate $STAY_ON, which the landing order resolves once $STAY_FOR's PR reads needs-review or merging in its own right, or once $STAY_FOR closes. Run the entry now: it reads waiting while that gate is open, and returned once it has closed, which the sitting then carries out at once"
     fi
     tell_approval
     exit 0
