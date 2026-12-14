@@ -1,12 +1,15 @@
 description = """
 Research, decide, then build: the builder formula for work whose approach
 deserves a look at the big picture before it is built. Two steps run before the
-build, each in one session that ends with it. research answers five questions
-about the work from sources and chooses nothing. decide writes the approach on
-one screen in the work bead's notes, then slings the bead to the pool this run
-executes on with no formula named. The pool's default formula, mol-polecat-work,
-then builds it, self-reviews it and hands it to the refinery. That build's PR
-summary opens with the approach. No step waits for a person.
+build, each in one session that ends with it. research establishes the outcome
+the work is for and the constraints it must meet, separates them from the means
+its order suggests, and finds the evidence that could change how the work is
+done. It chooses nothing. decide chooses the approach that best achieves the
+outcome within the constraints, writes it on one screen in the work bead's
+notes, then slings the bead to the pool this run executes on with no formula
+named. The pool's default formula, mol-polecat-work, then builds it,
+self-reviews it and hands it to the refinery. That build's PR summary opens with
+the approach. No step waits for a person.
 
 Which work is sent on this formula, and which goes to the pool's default formula
 directly, is the work skill's "Choose the formula".
@@ -77,9 +80,14 @@ and the record it cites, and sort what they say into three parts:
   one, and so is each detail an agent wrote into a direction the operator said
   yes to. The research tests each suggested means, and none is its premise.
 
-**3. Answer each question from sources.** Read the repository at
+**3. Find the evidence that could change the choice.** Read the repository at
 `origin/{{base_branch}}`: fetch it, read it with `git grep` and `git show`, and
-change nothing.
+change nothing. Read the platform it builds on, the libraries it could use and
+published practice at their primary sources, such as a project's own
+documentation or a paper, rather than a summary of them. Look hardest for what
+could make the choice come out differently, and settle each uncertainty that
+could. These questions say where to look. Write a finding where an answer bears
+on the choice, not an answer to each question:
 
 1. How does the existing architecture support this being done?
 2. What existing code or libraries should be used or evaluated?
@@ -89,10 +97,10 @@ change nothing.
 5. How does it fit the existing surfaces, such as the commands and names already
    beside it?
 
-Each answer says where it was read: the repository's code or docs, the platform
-the repository builds on, an established library, or published practice, by
-file and symbol, page or link. "Nothing found" is an answer when it says what
-was searched.
+For each finding, give where it was read, by file and symbol, page or link, the
+claim it supports, where that support stops, and what would tell against the
+claim. "Nothing found" is a finding when it says what was searched. A finding
+counts by whether it can change the choice, not by how many sources it cites.
 
 **4. Write the findings on the work bead**, in one note:
 ```bash
@@ -101,11 +109,8 @@ $(cat <<'FINDINGS'
 The outcome: <who the work is for, what must be true for them once it is done, and where that was found>
 The constraints: <each requirement, and its source>
 The suggested means: <each, and whose it is where the record says, or none>
-1. Architecture: <the answer, and where it was read>
-2. Code and libraries: <the answer, and where it was read>
-3. Established practice: <the answer, and where it was read>
-4. Product and engineering: <who uses it, what they need, what it costs to build and keep running, and where each was read>
-5. Existing surfaces: <the answer, and where it was read>
+Findings: <each finding that bears on the choice: where it was read, the claim it supports, where that support stops, and what would tell against the claim>
+Open: <each uncertainty that could still change the choice, and what was done to settle it>
 FINDINGS
 )"
 ```

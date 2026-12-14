@@ -1,12 +1,15 @@
 Formula: mol-polecat-research-first
 Description: Research, decide, then build: the builder formula for work whose approach
 deserves a look at the big picture before it is built. Two steps run before the
-build, each in one session that ends with it. research answers five questions
-about the work from sources and chooses nothing. decide writes the approach on
-one screen in the work bead's notes, then slings the bead to the pool this run
-executes on with no formula named. The pool's default formula, mol-polecat-work,
-then builds it, self-reviews it and hands it to the refinery. That build's PR
-summary opens with the approach. No step waits for a person.
+build, each in one session that ends with it. research establishes the outcome
+the work is for and the constraints it must meet, separates them from the means
+its order suggests, and finds the evidence that could change how the work is
+done. It chooses nothing. decide chooses the approach that best achieves the
+outcome within the constraints, writes it on one screen in the work bead's
+notes, then slings the bead to the pool this run executes on with no formula
+named. The pool's default formula, mol-polecat-work, then builds it,
+self-reviews it and hands it to the refinery. That build's PR summary opens with
+the approach. No step waits for a person.
 
 Which work is sent on this formula, and which goes to the pool's default formula
 directly, is the work skill's "Choose the formula".
