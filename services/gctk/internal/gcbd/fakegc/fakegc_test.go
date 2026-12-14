@@ -988,6 +988,17 @@ func TestKvListAnswersEveryKeyByKey(t *testing.T) {
 	}
 }
 
+func TestGateListAnswersAListEvenWhenNoGateIsOpen(t *testing.T) {
+	f := newFixture(t, `[{"id":"a","status":"open"},{"id":"g","issue_type":"gate","status":"closed"}]`, "")
+	// A listing that finds no gate is an empty list, as bd prints it.
+	if r := f.gc("bd", "gate", "list", "--json", "--limit", "0"); r.status != 0 || r.out != "[]\n" {
+		t.Errorf("gate list with no open gate: %d %q", r.status, r.out)
+	}
+	if got := ids(t, f.gc("bd", "gate", "list", "--all", "--json")); got != "g" {
+		t.Errorf("gate list --all = %s, want g", got)
+	}
+}
+
 func TestUpdateWritesTheTitleAndRefusesABlankOne(t *testing.T) {
 	f := newFixture(t, `[{"id":"a","title":"old","status":"open"},{"id":"b","title":"old","status":"open"}]`, "")
 	if r := f.gc("bd", "update", "a", "--title", "new a", "--set-metadata", "k=v"); r.status != 0 {
