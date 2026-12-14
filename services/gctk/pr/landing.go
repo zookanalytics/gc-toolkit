@@ -99,13 +99,14 @@ type Hub interface {
 	RequestReview(repo string, number int, login string) error
 }
 
-// Base is GitHub as the red-check act reads what a PR's base asks of its merge
-// and what the merge would write (redchecks.go): the rules GitHub applies to
-// the base, its legacy protection, the commit statuses at the head, the OAuth
-// scopes of the token the city acts with, the files of a directory in the
-// merge GitHub tested and in the base's tip, and the branches whose tips hold
-// a file.
+// Base is GitHub as the red-check act reads the checks at a PR's head, what
+// its base asks of its merge and what the merge would write (redchecks.go):
+// the check suites at the head, the rules GitHub applies to the base, its
+// legacy protection, the commit statuses at the head, the OAuth scopes of the
+// token the city acts with, the files of a directory in the merge GitHub
+// tested and in the base's tip, and the branches whose tips hold a file.
 type Base interface {
+	CheckSuites(repo, oid string, number int) ([]gh.CheckSuite, error)
 	BranchRules(repo, branch string) ([]gh.BranchRule, error)
 	BranchProtection(repo, branch string) (*gh.BranchProtection, error)
 	StatusContexts(repo, oid string) ([]gh.StatusContext, error)
@@ -444,9 +445,8 @@ const (
 	// approved PR back with nothing failing or still running at its head, and
 	// the run filed its human gate on the bead, or found it open.
 	ActGated = "gated"
-	// ActWithdrawn: GitHub reads the PR CLEAN or UNSTABLE, or every required
-	// check passes at the PR's head, and the run withdrew each red-check gate
-	// open on the bead that this leaves moot.
+	// ActWithdrawn: the run withdrew each red-check gate open on the bead that
+	// the PR's state leaves moot (decideRed).
 	ActWithdrawn = "withdrawn"
 	// ActBlocked: the publication's second write had landed on a bead still
 	// open, and the run moved it to blocked.
