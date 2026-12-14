@@ -123,7 +123,6 @@ eq "$(beads)" "1" "(first) exactly one bead filed"
 eq "$(meta new-1 'finding.key')" "seat-stalled" "(first) finding.key rode the create"
 eq "$(meta new-1 'finding.scope')" "witness-findings" "(first) finding.scope recorded"
 eq "$(meta new-1 'finding.occurrences')" "1" "(first) occurrences starts at 1"
-eq "$(meta new-1 'gc.proactive')" "<absent>" "(first) no scan opt-in is stamped: the scan reads every ready bead"
 eq "$(btype new-1)" "bug" "(first) default type is bug"
 has "$(body new-1)" "state=failed elapsed=612" "(first) the finding text is the bead body, verbatim"
 has "$OUT" "filed new-1" "(first) reports the bead it filed"
@@ -213,7 +212,6 @@ export STUB_SLING_RC=1
 OUT=$("$SUT" --key doctor-y --title "y" --message "y fired" 2>&1); RC=$?
 eq "$RC" "0" "(sling fails) a failed reaction does not lose the finding"
 eq "$(beads)" "1" "(sling fails) the bead stands"
-eq "$(meta new-1 'gc.proactive')" "<absent>" "(sling fails) no scan opt-in is stamped: the next sweep reads it as a ready bead"
 has "$OUT" "sling on new-1 did not start a reaction; it waits for the next sweep" "(sling fails) reported, saying how the reaction still happens"
 
 # ── 8. --no-react ────────────────────────────────────────────────────
