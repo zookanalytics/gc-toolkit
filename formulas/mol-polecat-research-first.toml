@@ -43,7 +43,7 @@ The work bead's description is the order this run researches.
 Exit 0: this run researches the work. Any other exit: stop here and do not close
 this step.
 
-**2. Close this step.** The research step comes to this session next:
+**2. Close this step:**
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-polecat-research-first.load-context
 ```
