@@ -120,9 +120,12 @@ a human gate on the bead. The bead goes nowhere until a person clears the gate.
 The operator sees the gate on the bead's row of the board and answers it there
 or in a sitting.
 
-Use the helper when one open gate per bead and situation matters, however often
-you meet the situation, or when a recurring detector keeps a quiet period after
-a `moot` or `benign` answer:
+Use the helper in either of these cases:
+
+- One open gate per bead and situation matters, however often you meet the
+  situation.
+- A recurring detector keeps a quiet period after a `moot` or `benign` answer.
+
 `"$(gc <binding> scripts-dir)/human-gate.sh" --subject <bead> --key <situation-key> --message "<what is owed, at most 140 characters>"`.
 The message's first line is the gate's title, and the whole message its
 description. `--quiet-window <seconds>` keeps that period, and only a call site
