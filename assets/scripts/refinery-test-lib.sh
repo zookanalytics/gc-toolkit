@@ -36,7 +36,10 @@
 #     a blocks edge a create writes is added there, `gc bd dep list` reads
 #     them, and `gctk bead holds` answers from the ones whose far bead the
 #     store does not hold closed. `gctk bead holds` asked about the
-#     bead $STUB_HOLDS_FAIL names exits 1 with no answer. `gc session list`
+#     bead $STUB_HOLDS_FAIL names exits 1 with no answer. `gc bd comments`
+#     answers a bead's "comments" member, a list of texts, as bd's comment
+#     rows, and exits 1 with no answer when $STUB_COMMENTS_FAIL is set.
+#     `gc session list`
 #     prints $STUB_SESSIONS_JSON, and nothing when it is unset, which is a list
 #     that cannot be read. `gctk review` is the real one's, the binary
 #     $RT_GCTK_REAL names, which a suite that reads the check index builds.
@@ -213,6 +216,9 @@ case "$verb" in
     row=$(jq -c --arg id "$id" '[ .[] | select(.id == $id) ]' "$STORE")
     [ "$row" != "[]" ] || { echo '{"error":"not found"}'; exit 1; }
     printf '%s\n' "$row" ;;
+  comments)
+    [ -z "${STUB_COMMENTS_FAIL:-}" ] || { echo "store unreachable" >&2; exit 1; }
+    jq -c --arg id "$1" '[ .[] | select(.id == $id) | (.comments // [])[] | {id: 1, issue_id: $id, author: "a", text: .} ]' "$STORE" ;;
   list)
     [ -z "${STUB_GC_LIST_FAIL:-}" ] || { echo "store unreachable" >&2; exit 1; }
     # STUB_GC_LIST_OUT, when set, is what every list prints in place of the

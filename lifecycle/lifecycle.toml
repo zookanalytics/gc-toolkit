@@ -1,12 +1,7 @@
-# lifecycle.toml — the pack's declared state: the gates and holds an anchor
-# carries, and every metadata key the pack writes.
+# lifecycle.toml — the pack's declared state: the holds an anchor carries, and
+# every metadata key the pack writes.
 # Every metadata key the pack writes is enumerated in [metadata]; a key not
 # listed here is not pack state (docs/component-model.md §2-§3).
-
-[gates]
-# The approval rule every PR merges under. The landing order's evaluator
-# (services/gctk/pr) applies it, and nothing reads approval_rule.
-approval_rule = "universal-nonself-standing"
 
 # The hold markers: the metadata a live bead carries to say it is not moving.
 # I1 holds that a hold is a wait edge to a live bead in the same store, so
@@ -855,15 +850,15 @@ keys = [
 # (mol-refinery-patrol.toml, handle-failures) and by a polecat's pre-flight
 # (mol-polecat-work.toml, preflight-tests).
 keys = ["failure_key"]
-# failure_key — the failure's dedup identity, as the script's `key` derives it:
-#   a test function, a repo-relative path, or a linter and a path. `file` writes
-#   it in the create and reads it back; `find` matches it exactly, over the live
-#   statuses for both gates' lookup, then over closed beads when no live tracker
-#   holds it, to follow the most recently closed tracker's chain of
-#   disposition edges to a live bead, and over closed beads for the pre-flight's landed-fix
-#   check. `find` reads no title, so a bug without it is no tracker. A first
-#   reaction's intake reads it to admit the tracker to a pool. Never cleared,
-#   so a retitle or a fold leaves it in place. A string.
+# failure_key — the failure's dedup identity, as the script's `key` derives it.
+#   `file` writes it in the create and reads it back; `find` matches it
+#   exactly, over the live statuses for both gates' lookup, then over closed
+#   beads when no live tracker holds it, to follow the most recently closed
+#   tracker's chain of disposition edges to a live bead, and over closed beads
+#   for the pre-flight's landed-fix check. `find` reads no title, so a bug
+#   without it is no tracker. A first reaction's intake reads it to admit the
+#   tracker to a pool. Never cleared, so a retitle or a fold leaves it in
+#   place. A string.
 
 [metadata.seed_audit_reaudit]
 # The seed audit's re-audit: the one bead that re-renders generated/seed-audit on
@@ -1046,10 +1041,11 @@ keys = [
 
 # Runtime-owned: documented here so readers know they exist; the claim, pour and
 # step semantics belong to the Gas City runtime, not to pack transitions. The
-# pack does write some of these as decisions — gc.routed_to is a routing stamp
-# (lifecycle.sh --route, stamp-don't-sling), gc.execution_routed_to is cleared by
-# mol-polecat-work's blocked-work guard and by await-ruling.sh, and gc.outcome
-# is stamped by many pack components — but their meaning is the runtime's.
+# pack does write some of these as decisions, but their meaning is the
+# runtime's. gc.routed_to is a routing stamp (lifecycle.sh --route,
+# stamp-don't-sling). The pack only ever clears gc.execution_routed_to, as
+# await-ruling.sh, refinery-requeue.sh and gctk's ledger Release do. The entries
+# below name its writes of the others.
 [metadata.runtime_owned]
 keys = [
   "gc.routed_to", "gc.execution_routed_to", "gc.run_target", "gc.outcome",
@@ -1059,8 +1055,12 @@ keys = [
   "gc.native_step_dependencies.v1", "gc.graphv2_*", "gc.var.*",
   "pin_awake",
   "gc.formula_contract", "gc.work_dir", "gc.work_commit", "gc.work_branch",
-  "gc.work_outcome", "work_outcome",
+  "gc.work_outcome", "work_outcome", "gc.failure_class", "gc.failure_reason",
 ]
+# gc.failure_class / gc.failure_reason — the runtime's record of a step that
+#   closes with gc.outcome fail: its class, hard or transient, and why. The
+#   pack writes both on the step of a review run's fresh look that stops the
+#   review (review.RecordLook).
 # gc.outcome — the terminal disposition a workflow step or bead records: a broad
 #   enum whose members include `pass` and `recorded` (a step or verdict that
 #   stood), `superseded`, `moot` and `dismissed`, written by the pack component
@@ -1068,11 +1068,19 @@ keys = [
 #   run cancel stamps on every member of a run it ends; read by the done gates
 #   and the review graph. gc.routed_to and gc.execution_routed_to are
 #   the route stamps (see the ROUTE rule in the preamble). The rest — assignee,
-#   the session and claim stamps, the step and root linkage, the poured vars and
-#   gc.formula_source, gc.session_affinity (the continuation backstop acts only
-#   on a step marked `require`) and pin_awake (settable only by
-#   `gc session pin`) — are written by the runtime; the pack reads them and does
-#   not write them.
+#   the session stamps and gc.claimed_at, the step and root linkage, the poured
+#   vars and gc.formula_source, gc.session_affinity (the continuation backstop
+#   acts only on a step marked `require`) and pin_awake (settable only by
+#   `gc session pin`) — are written by the runtime. The pack writes some of
+#   them where work changes hands. It sets assignee when it hands a bead to its
+#   next holder, such as a polecat's hand-off to the refinery, and clears it
+#   when it releases one. It never sets gc.session_id or gc.session_name, and
+#   removes both when it releases or hands on a bead a session claimed, since a
+#   pin left behind is the owner orphan recovery resolves the bead to
+#   (orphan-dispose.sh, pin_args). orphan-dispose.sh's release of a step also
+#   removes gc.session_affinity. work-enter.sh writes the poured var
+#   gc.var.issue on a mol-polecat-work root at self-review. The pack writes
+#   none of the others.
 # gc.run_target — a third route stamp beside gc.routed_to and
 #   gc.execution_routed_to, written by the runtime: gascity's
 #   ReleaseWorkBead re-stamps it as a fallback route on a drained session's work
