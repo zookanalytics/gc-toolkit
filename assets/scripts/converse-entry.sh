@@ -57,10 +57,11 @@
 #   `staying: <what was agreed>`, comes before every other write it makes, and
 #   says its sign-off has not finished. Its second, `staying: <what was agreed>
 #   (waits on <ids>)`, comes once everything but the wait has landed and names
-#   what the conversation waits on. A stay in a rig's store names its gate, of
-#   the type conversation.sh's $STAY_GATE_TYPE, whose await id is the work it
-#   comes back for. A stay in the city's own store, and one made before stays
-#   waited on a gate, names the work itself. So the entry reads a stay as
+#   what the conversation waits on. A stay names its gate, of the type
+#   conversation.sh's $STAY_GATE_TYPE, whose await id is the work it comes back
+#   for, or the work itself when that work had closed before the gate was
+#   filed. A stay made before stays waited on a gate names the work itself,
+#   which may still be open. So the entry reads a stay as
 #   waiting or returned only when the record agrees with that second line: the
 #   conversation waits through a `blocks` edge on each bead it names, or the
 #   bead has closed. Until then, the stay stopped short. An edge alone proves

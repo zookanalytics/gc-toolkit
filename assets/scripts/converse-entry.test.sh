@@ -240,11 +240,14 @@ has "…after listing this session's open and claimed beads by its alias" "$(cat
 
 echo "── a stay that stopped short: each window its writes leave, with the work open and closed ──"
 # converse-signoff.sh --stay writes `staying: <agreed>` before anything else,
-# then the sign-off's own writes, then `staying: <agreed> (waits on <the
-# work>)`, then an edge onto each bead that line names, then the status that
-# leaves the conversation open. A stop in any window, and a restart after it,
-# reads as a stay, never as a hold that stands or a sitting that held nothing,
-# and reads as a return only once each bead the newest line names has closed.
+# then the sign-off's own writes, then `staying: <agreed> (waits on <its
+# gate>)`, then the status that leaves the conversation open. A stay made
+# before stays waited on a gate wrote `staying: <agreed> (waits on <the
+# work>)`, then an edge onto each bead that line names, then the status, and
+# each case below whose line names work is a record it left. A stop in any
+# window, and a restart after it, reads as a stay, never as a hold that stands
+# or a sitting that held nothing, and reads as a return only once each bead the
+# newest line names has closed.
 #
 # After the first line, before the line that names the work. Nothing names the
 # work yet, so whether it is open or has closed, the record is the same, and so
@@ -370,7 +373,7 @@ is "a hold after a stay whose work is still out stands" "$(line ENTRY | cut -d: 
 is "…and goes on with the hold" "$(line NEXT=)" "NEXT=converse-continue"
 has "…printing the last hand-back" "$OUT" "tk-s — the follow-up"
 
-echo "── a stay in a rig's store waits on its gate, which names the work it is for ──"
+echo "── a stay waits on its gate, which names the work it is for ──"
 # The second staying: line names the stay's gate. The entry reads the stay as
 # waiting while the gate is open and as returned once it has closed, and hands
 # on the gate's await id as the work.
@@ -432,9 +435,8 @@ enter >/dev/null
 is "a stay that named its closed work, with no gate, is the return" "$(line ENTRY | cut -d: -f1)" "ENTRY returned"
 is "…for that work" "$(line WORK=)" "WORK=tk-w"
 # A stay made before stays waited on a gate names its work, and its
-# conversation waits on that work through an edge, as a stay in the city's own
-# store does. That record reads as it always has: waiting while the work is
-# out, and returned once it has closed.
+# conversation waits on that work through an edge. That record reads as it
+# always has: waiting while the work is out, and returned once it has closed.
 fresh; hook drain; conv tk-c open "staying: keep the API (waits on tk-old)" tracks:tk-s blocks:tk-old; holds tk-c tk-old; item tk-old open
 assigned "$FIXDIR/row-tk-c.json"
 enter >/dev/null

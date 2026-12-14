@@ -31,10 +31,6 @@ finished with a PR when only the operator's part is left on it, as
 | The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
 | Work that opens no PR of its own | Once the work closes. |
 
-In the city's own store a stay comes back only once its work closes. For new
-work that opens its own PR, that is after the merge, so recommend ending at the
-hand-off there. `converse-stay` gives the read that tells the stores apart.
-
 ## Record
 
 Put the outcome on the subject's notes (the `records` skill). Put `--notify`
@@ -129,10 +125,7 @@ work the ruling sends brings no return of its own.
   work goes under that Delivery's epic.
 - **An epic's own decomposition is its member**, created with `--parent "$SUBJECT"`,
   and it gets no `--waiting-on`, because bd refuses a `blocks` edge from a
-  parent to its own descendant. A sitting that stays for it promises it. In
-  the city's own store, where no promise is made, it names the member in the
-  stay's `--waiting-on`, where it is the conversation's wait alone
-  (`converse-stay`).
+  parent to its own descendant. A sitting that stays for it promises it.
 - **Another rig's pool**: run the create as `gc bd --rig <rig> create`.
 - **An epic the ruling files**: create it with the `work` skill's epic create,
   then append a note that says whose words each field is:
@@ -372,10 +365,7 @@ Take the case that fits the ruling:
   `--ruled yes --no-wait`, or with a `--waiting-on` for only the dependencies
   the sitting also sent. An epic takes no `--close-brief`, because its members
   carry the brief. A sitting that stays promises the member and signs off the
-  same way. In the city's own store, it names the member in the stay's
-  `--waiting-on`, in place of `--no-wait`: the sign-off makes it the
-  conversation's wait alone, and the epic's headline waits only on the
-  dependencies the sitting also sent, or on nothing (`converse-stay`).
+  same way.
 - **The subject needs no work.** Sign off first, because an open gate on the
   subject holds its close. Then close the subject through the disposition
   writer (the `work` skill), with this conversation as the evidence. The

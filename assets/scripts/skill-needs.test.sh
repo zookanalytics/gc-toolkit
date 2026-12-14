@@ -482,10 +482,8 @@ have "the settle step files an epic subject's decomposition as its member" \
 have "…and gives that member no --waiting-on" \
     'it gets no `--waiting-on`' "$SETTLE"
 tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-squeezed"
-have "…but a stay promises it, and in the city's own store names it in the stay's --waiting-on, as the conversation's wait alone" \
-    'A sitting that stays for it promises it. In the city'"'"'s own store, where no promise is made, it names the member in the stay'"'"'s `--waiting-on`, where it is the conversation'"'"'s wait alone' "$TMP/settle-squeezed"
-have "…in place of the decomposition's --no-wait there" \
-    'In the city'"'"'s own store, it names the member in the stay'"'"'s `--waiting-on`, in place of `--no-wait`' "$TMP/settle-squeezed"
+have "…but a sitting that stays promises it" \
+    'A sitting that stays for it promises it.' "$TMP/settle-squeezed"
 # The sign-off arms a subject's validating closer only when nothing else sends
 # the subject on, and refuses a --close-brief anywhere else, so the settle skill
 # gives the brief only where a closer is armed and names each case where none
@@ -554,11 +552,10 @@ have "the prs skill gives the PR post calls the return uses" 'pr-post.sh" reply 
 # result with them, so the sitting says which piece and when, in their terms,
 # and says that trouble on the work and other work it sent bring it no return.
 # Each skill that puts the choice carries the same table of when each stay comes
-# back (specs/tk-ai367om/design.md, section 3), with the rule of the city's own
-# store beside it, where a stay comes back only once its work closes. One that
-# stays sleeps with its conversation open, and the entry (converse-entry.sh, its
-# own suite) tells its return, and a wake while the work is out, from a fresh
-# sitting.
+# back (specs/tk-ai367om/design.md, section 3), and the prompt says a sitting
+# in the city's own store never stays. One that stays sleeps with its
+# conversation open, and the entry (converse-entry.sh, its own suite) tells its
+# return, and a wake while the work is out, from a fresh sitting.
 tr -s '[:space:]' ' ' <"$PROMPT" >"$TMP/prompt-stay"
 have "the prompt says a stay comes back for one piece of work, before the operator's next decision, to discuss the result whatever it finds" \
     'A stay comes back for one piece of work, before the operator'"'"'s next decision about it, and always to discuss the result with them, whatever it finds.' "$TMP/prompt-stay"
@@ -572,12 +569,12 @@ have "…recommends staying when the discussion helps judge the result" \
     'Recommend staying when the discussion will help judge the result' "$TMP/prompt-stay"
 have "…and ending when the brief and the ordinary checks suffice" \
     'Recommend ending when the brief and the work'"'"'s ordinary checks suffice.' "$TMP/prompt-stay"
-have "…and ending in the city's own store, where new work's stay comes back after the merge" \
-    'In the city'"'"'s own store a stay comes back only once its work closes. For new work that opens its own PR, that is after the merge, so recommend ending at the hand-off there.' "$TMP/prompt-stay"
+have "…and that a sitting in the city's own store ends at its hand-off and never stays, with where the read that tells the stores apart is" \
+    'A sitting in the city'"'"'s own store ends at its hand-off and never stays, because nothing there brings a stay back (`converse-stay` gives the read that tells the stores apart).' "$TMP/prompt-stay"
 have "…puts the choice to the operator, so they need not know to ask" \
     'Put the choice to the operator with your recommendation, so they need not know to ask, and never stay without their agreement.' "$TMP/prompt-stay"
-have "…says the return waits for the operator whatever it found, and in a rig's store the PR waits for them" \
-    'and waits for them whatever it found. In a rig'"'"'s store, the work'"'"'s PR does not merge until they settle it with you.' "$TMP/prompt-stay"
+have "…says the return waits for the operator whatever it found, and the PR waits for them" \
+    'and waits for them whatever it found. The work'"'"'s PR does not merge until they settle it with you.' "$TMP/prompt-stay"
 have "…and says a sitting that ends promises nothing it cannot keep" \
     'makes no promise of its own to confirm, check, watch or follow up' "$TMP/prompt-stay"
 for f in "$HOLD" "$SETTLE" "$STAY"; do
@@ -598,10 +595,6 @@ for f in "$HOLD" "$SETTLE" "$STAY"; do
         have "$skill: …where the city has finished with a PR once only the operator's part is left, as converse-stay defines it" \
             'The city has finished with a PR when only the operator'"'"'s part is left on it, as `converse-stay`'"'"'s When a stay comes back defines.' "$TMP/$skill-stay-table"
     fi
-    have "$skill: …with the rule of the city's own store, where a stay comes back once its work closes" \
-        'In the city'"'"'s own store a stay comes back only once its work closes' "$TMP/$skill-stay-table"
-    have "$skill: …which for new work that opens its own PR is after the merge, so it recommends ending there" \
-        'For new work that opens its own PR, that is after the merge, so recommend ending at the hand-off there' "$TMP/$skill-stay-table"
 done
 tr -s '[:space:]' ' ' <"$HOLD" >"$TMP/hold-stay"
 have "the framing's decision names the piece a stay is for and when it would come back" \
@@ -1147,18 +1140,14 @@ have "…and its accept form --no-wait --accept" \
     '# --no-wait --accept in place of --waiting-on and --close-brief when the ruling takes the subject'"'"'s recommendation' "$STAY"
 have "…and converse-settle's sign-off, whose other flags it takes, picks the PR a rework acts on with --pr-anchor" \
     '# --pr-anchor <bead> names the PR --rework or --retire acts on, when it reaches more than one' "$SETTLE"
-have "…and in the city's own store a stay on the subject itself is refused" \
-    'A stay on the subject itself**, as when the ruling sends the subject or takes its recommendation' "$TMP/stay-squeezed"
 have "the stay example says when it takes no brief" \
     '# no --close-brief for a subject the sign-off arms no closer for, such as an epic or a PR'"'"'s anchor' "$STAY"
 have "…which the sign-off refuses there, naming the case" \
     'such as an epic or the anchor of a PR, where it refuses the brief and names the case' "$TMP/stay-squeezed"
-have "…and there a member of the subject is the conversation's wait alone" \
-    'bd refuses the subject'"'"'s edge onto its own member, so the sign-off makes the member the conversation'"'"'s wait alone' "$TMP/stay-squeezed"
 have "…and a recovery takes a brief only when one is held on its work" \
     'The subject'"'"'s latest close brief is its `--close-brief` when the brief'"'"'s heading holds it on work that `WORK` names, and that work is then its `--waiting-on`.' "$TMP/stay-squeezed"
-have "…so that sitting ends at the hand-off" \
-    'After a refusal of work in another store or of the subject itself, end at the hand-off' "$TMP/stay-squeezed"
+have "…and a conversation in the city's own store is a stay the call refuses, so that sitting ends at the hand-off" \
+    '**A conversation in the city'"'"'s own store.** End at the hand-off, and tell the operator why the sitting does not stay.' "$TMP/stay-squeezed"
 SV="$TMP/stay-forms"
 mkdir -p "$SV/bin" "$SV/pack"
 printf '#!/bin/sh\nexit 1\n' >"$SV/bin/gc"
@@ -1355,14 +1344,14 @@ CASES
     done
 fi
 echo "── the stay skill reads the rig map to tell the city's own store from a rig's ──"
-# A stay in the city's own store comes back only once its work closes, so the
-# sitting reads which store its conversation is in before it says when a stay
-# would come back, through the pack's one read of the rig map.
+# A sitting in the city's own store never stays, so the sitting reads which
+# store its conversation is in before it offers a stay, through the pack's one
+# read of the rig map.
 have "the stay skill reads the rig map through the pack's script" '"$CONV/rig-map.sh"' "$STAY"
 have "…and says how its listing tells the city's own store from a rig's" \
     'the conversation is in the city'"'"'s own store when the rig whose `prefix` begins its id, before the first `-`, reads `"hq": true`.' "$TMP/stay-squeezed"
-have "…and says, in a sentence of its own, that a stay there on the conversation's own subject is refused" \
-    'A stay on the conversation'"'"'s own subject is refused there.' "$TMP/stay-squeezed"
+have "…and says a sitting there never stays and ends at the hand-off" \
+    'A sitting whose conversation is in the city'"'"'s own store never stays, because the landing order does not read that store, so nothing there resolves the stay'"'"'s gate. It ends at the hand-off, with what was agreed written into the work'"'"'s brief.' "$TMP/stay-squeezed"
 echo "── the stay's promise, and a visit's ask on another PR, pass gctk's own parser ──"
 # The sitting types the promise itself, so the stay skill's call runs through
 # gctk built from this checkout, its placeholders filled, under a gc that

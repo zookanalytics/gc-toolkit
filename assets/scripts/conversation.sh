@@ -27,8 +27,8 @@
 # conversation.test.sh runs both over one set of assignees, so they cannot
 # drift apart.
 #
-# A sitting that stays in a rig's store leaves its conversation waiting on one
-# gate of the type services/gctk/gate defines as NeedsReview. The gate blocks
+# A sitting that stays leaves its conversation waiting on one gate of the type
+# services/gctk/gate defines as NeedsReview. The gate blocks
 # the conversation, its await id names the one piece of work the stay comes
 # back for, and the landing order resolves it. The stay's sign-off names it in
 # the conversation's `staying:` line (converse-signoff.sh), and the sitting's
