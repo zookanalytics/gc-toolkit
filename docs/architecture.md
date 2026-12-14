@@ -582,9 +582,3 @@ why a reader must know it, and the work that retires it.
   change the work except through another PR, and a stay on the conversation's
   own subject is refused there. tk-ix11o44 retires it, by resolving the gate
   there too or by ending every sitting there at its hand-off.
-- **The witness still patrols, and the deacon still runs `gc doctor`.** Until
-  the patrols member's second landing, the witness's hourly loop salvages,
-  checks pool seats and the refinery's queue in its session, and returns a dead
-  session's work to the pool beside Gas City's release, and the deacon runs
-  `gc doctor` and files each failure as a patrol finding for a first reaction.
-  The second landing of tk-1tfzr71.19 retires both.
