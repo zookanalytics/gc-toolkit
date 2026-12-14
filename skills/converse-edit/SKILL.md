@@ -280,9 +280,9 @@ GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait "$SUBJECT" --for "$CHANGE" --then clo
 
 The command prints what the wait holds. A subject with a course of its own,
 such as a PR's anchor, a bead assigned to someone or one whose work has begun,
-keeps it and takes the wait alone, with no closer, and the line says so. Any
-other subject leaves the operator's placement queue, if it was there, since it
-now waits on the change.
+keeps that course. The command gives such a subject the wait alone, with no
+closer, and its line says so. Any other subject that was in the operator's
+placement queue leaves it.
 
 ## Resume a change a sitting filed
 

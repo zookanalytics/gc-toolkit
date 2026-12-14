@@ -37,17 +37,17 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
 
 - **`start`**: the bead starts by itself, on its rig's polecat pool and that
   pool's default formula. `--route <rig>/<pool>` and `--on <formula>` send it
-  elsewhere. Whether a bead may start by itself is the work skill's intake rule
-  ("Send it now only when it is one of these", in File new work), and the
-  command applies it. When the operator routed this work in a sitting, add
-  `--operator-routed`, since nothing on the bead shows that. The command
-  refuses a bead the rule leaves for the operator, and `placement` is the
-  outcome for it.
-- **`placement`**: the bead waits for the operator to place it as well. It
-  joins their placement queue, and once they place it, it starts when the bead
-  it waits on has landed. Work the rule lets start by itself, such as an epic's
-  member, is never held for placement, so the command refuses it, and `start`
-  is the outcome for it.
+  elsewhere. The work skill's intake rule ("Send it now only when it is one of
+  these", in File new work) decides whether a bead may start by itself. The
+  command applies that rule. When the operator routed this work in a sitting,
+  add `--operator-routed`. The command refuses a bead the rule leaves for the
+  operator. Use `placement` for such a bead.
+- **`placement`**: the bead joins the operator's placement queue as well. The
+  command refuses work the rule lets start by itself, such as an epic's member.
+  Use `start` for such work. A bead held for placement starts once both of
+  these hold:
+  - the operator has placed it;
+  - the bead it waits on has landed.
 - **`close`**: the bead's whole job ends once that bead lands. It takes
   `--brief` in place of `--reason` (the next section).
 
@@ -62,26 +62,23 @@ what to run instead, and writes nothing. After a failure, fix what it names
 and run it again: it finishes what the first run started, and changes nothing
 once the wait is in place.
 
-- **The bead it waits on is in another rig.** A wait cannot reach across two
-  stores, so the bead waits instead on a human gate in its own store, which
-  asks the operator to clear it once the other bead closes. The printed line
-  names the gate.
-- **Never make work wait on its own member or its parent.** An epic already
-  waits on its members, and the command refuses a wait between a parent and
-  its member. File work a bead depends on beside the bead, never under it (the
-  work skill).
-- **An epic's work waits by a park.** No pool works an epic, since its
-  members are its work, and it closes only on the operator's ruling, so the
-  command refuses an epic. It prints the park that holds each of its members
-  that has not started until the other bead lands:
+- **The bead it waits on is in another rig.** The bead then waits on a human
+  gate in its own store. The printed line names the gate. A person clears the
+  gate once the other bead closes.
+- **Never make work wait on its own member or its parent.** The command
+  refuses a wait between a parent and its member. File work a bead depends on
+  beside the bead, never under it (the work skill).
+- **An epic's work waits by a park.** The command refuses an epic. It prints
+  the park that holds each of its members that has not started until the
+  other bead lands:
   `"$GCTK" bead park <epic> --waiting-on <the bead it waits on>`.
 - **A pull request waits too.** When a PR must not merge until other work
   lands, make its anchor wait with the same command and `--then start`: the
   PR merges once that work lands. When a follow-up needs the PR on main, make
   the follow-up wait on the anchor, never the anchor on the follow-up.
-- **Work that has started goes on.** The same command makes it wait, and the
-  wait holds what is left of it: its PR does not merge and it does not close
-  until the other bead lands. To stop that work until then instead, stop it
+- **Work that has started goes on.** The same command makes it wait. The wait
+  holds what is left of it: its PR does not merge and it does not close until
+  the other bead lands. To stop that work until then instead, stop it
   first (the work skill, "Stop or redirect work already sent"), then run the
   command.
 - **What a bead waits on now** is what `"$GCTK" bead holds <bead>` prints, which
@@ -101,17 +98,19 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
 ```
 
 Once that bead lands, a validating closer checks your brief against what
-landed. It closes the bead when the landing did the job, and puts it to a
-person when it did not, so the bead never closes unchecked. Write the brief for
-that check: what the landing should fix here, and how to tell that it did. A
-bead held for the operator's placement leaves their queue, since it now waits
-on the landing instead. A bead with a course of its own, sent to a pool or an
-agent or with its work begun, keeps it: the command writes the wait alone,
-with no closer, and its line says so.
+landed. When the landing did the job, the closer closes the bead. When it did
+not, the closer puts the bead to a person. Write the brief for that check: what
+the landing should fix here, and how to tell that it did.
+
+A bead held for the operator's placement leaves their queue. A bead already
+sent to a pool or an agent keeps that course. So does a bead whose work has
+begun. For either, the command writes the wait alone, with no closer, and its
+line says so.
 
 - A first reaction makes this wait with its close exit's `--waiting-on <bead>`,
-  and a converse sign-off with `--waiting-on <work> --close-brief "<…>"` (the
-  converse-settle step), so neither runs this command.
+  in place of this command.
+- A converse sign-off makes it with `--waiting-on <work> --close-brief "<…>"`
+  (the converse-settle step), in place of this command.
 
 ## Wait on a person
 
@@ -172,16 +171,18 @@ the operator's answer needs.
 
 ## Ask the operator for a conversation
 
-When a bead needs a conversation with the operator, open one. It waits in their
-queue until they take it up in a sitting:
+When a bead needs a conversation with the operator, open one:
 `"$(gc <binding> scripts-dir)/gc-helm.sh" open <bead> --reason "<what this conversation is about>" --body "<the ask the sitting reads>"`.
-When one already waits for the bead, `open` adds your concern to it, where the
-sitting reads it, instead of opening a second, and adds the same concern only
-once however often you call it.
+The conversation waits in the operator's queue until they take it up in a
+sitting.
 
-A conversation holds back no work, except that a conversation on an open PR
-holds the PR's merge until the conversation closes. When work must wait for
-what the operator decides, file a human gate on that work as well (above).
+When a conversation already waits for the bead, `open` adds your concern to it
+and opens no second one. Calling `open` again with the same concern adds
+nothing.
+
+A conversation on an open PR holds the PR's merge until the conversation
+closes. Other work that must wait for what the operator decides needs a human
+gate of its own (above).
 
 ## Release a wait
 

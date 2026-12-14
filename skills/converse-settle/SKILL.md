@@ -172,8 +172,8 @@ GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait <follow-up> --for <blocker> --then st
 ```
 
 When the blocker is in another rig's store, the follow-up waits instead on a
-human gate in its own store, which asks the operator to clear it once the
-blocker closes, and the line the command prints names that gate.
+human gate in its own store. The line the command prints names that gate. A
+person clears the gate once the blocker closes.
 
 ## Answer the gates
 
