@@ -1227,6 +1227,95 @@ func TestARefusedSubjectIsShownAndNothingIsFiled(t *testing.T) {
 	}
 }
 
+// filesAsLine is the line of the compose screen that shows the destination,
+// with its colours taken out.
+func filesAsLine(m *Model) string {
+	return marked(strings.Split(sgr.ReplaceAllString(m.composeView(), ""), "\n"), "Files as")
+}
+
+// A closed subject takes no new conversation, and an open conversation on it
+// still starts: one waiting in the queue, and one a live sitting holds, which
+// the form returns to. The screen shows the closed subject as a refusal only
+// while the new row is the choice.
+func TestAnOpenConversationOnAClosedSubjectStartsAndANewOneIsRefused(t *testing.T) {
+	const closed = "tk-a is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work."
+	for _, c := range []Conversation{
+		{ID: "tk-c1", Readiness: Queued, State: "queue", Holder: "human", Title: "the report's decision"},
+		{ID: "tk-c1", Readiness: Ready, State: "live", Holder: "gc-toolkit/gc-toolkit.tk-c1", Title: "the report's decision", Session: &Session{ID: "gc-1", Name: "s-gc-1", State: "active"}},
+	} {
+		t.Run(c.Readiness, func(t *testing.T) {
+			a := subjectAbout("tk-a", "gc-toolkit")
+			a.Subject.Status = "closed"
+			a.Conversations = []Conversation{c}
+			f := &fakeHelm{about: map[string]About{"tk-a": a}}
+			m := newForm(t, f, Options{Subject: "tk-a"})
+			settle(m)
+			if l := filesAsLine(m); l != "Files as  ✗ "+closed {
+				t.Fatalf("with the new row chosen, the destination reads %q", l)
+			}
+			_, readAgain := m.Update(ctrl('s'))
+			if len(f.saves) != 0 || readAgain == nil || m.status != "Not saved: "+strings.TrimSuffix(closed, ".")+". Reading it again." {
+				t.Fatalf("Ctrl+S on the new row: saves %v, a read %v, status %q", f.saves, readAgain != nil, m.status)
+			}
+			deliver(m, readAgain)
+			chooseRow(t, m, "tk-c1")
+			if l := filesAsLine(m); l != "Files as  ✓ a conversation on tk-a — the subject tk-a — in rig gc-toolkit" {
+				t.Fatalf("with tk-c1 chosen, the destination reads %q", l)
+			}
+			_, cmd := m.Update(ctrl('s'))
+			deliver(m, cmd)
+			if len(f.saves) != 0 || len(f.starts) != 1 || f.starts[0] != "tk-c1 claude-opus" || len(f.attaches) != 1 || f.attaches[0] != "tk-c1" {
+				t.Fatalf("continuing tk-c1: saves %v, starts %v, attaches %v", f.saves, f.starts, f.attaches)
+			}
+		})
+	}
+}
+
+// A conversation id typed as the subject chooses that conversation, so on a
+// closed subject Ctrl+S starts it, as it does on an open one.
+func TestAConversationIdOnAClosedSubjectStartsIt(t *testing.T) {
+	a := subjectAbout("tk-a", "gc-toolkit")
+	a.Subject.Status = "closed"
+	a.Conversation = "tk-c1"
+	a.Conversations = []Conversation{{ID: "tk-c1", Readiness: Queued, State: "queue", Holder: "human", Title: "the report's decision"}}
+	f := &fakeHelm{about: map[string]About{"tk-c1": a}}
+	m := newForm(t, f, Options{Subject: "tk-c1"})
+	settle(m)
+	if dest, ok := m.destination(); m.choice != "tk-c1" || !ok {
+		t.Fatalf("choice %q, destination %q, %v", m.choice, dest, ok)
+	}
+	_, cmd := m.Update(ctrl('s'))
+	deliver(m, cmd)
+	if len(f.saves) != 0 || len(f.starts) != 1 || f.starts[0] != "tk-c1 claude-opus" {
+		t.Fatalf("saves %v, starts %v", f.saves, f.starts)
+	}
+}
+
+// A refusal that stops every sitting, such as a controller that does not
+// answer, stops an open conversation on a closed subject as well as a new one,
+// and the status says nothing was started when a conversation was chosen.
+func TestARefusalOnAClosedSubjectStopsBothChoices(t *testing.T) {
+	const down = "the city controller did not answer, so nothing would launch a spawned converse sitting."
+	a := subjectAbout("tk-a", "gc-toolkit")
+	a.Subject.Status = "closed"
+	a.Refusal = down
+	a.Conversations = []Conversation{{ID: "tk-c1", Readiness: Queued, State: "queue", Holder: "human", Title: "the report's decision"}}
+	f := &fakeHelm{about: map[string]About{"tk-a": a}}
+	m := newForm(t, f, Options{Subject: "tk-a"})
+	settle(m)
+	if dest, ok := m.destination(); ok || dest != down {
+		t.Fatalf("with the new row chosen: destination %q, %v", dest, ok)
+	}
+	chooseRow(t, m, "tk-c1")
+	if dest, ok := m.destination(); ok || dest != down {
+		t.Fatalf("with tk-c1 chosen: destination %q, %v", dest, ok)
+	}
+	_, readAgain := m.Update(ctrl('s'))
+	if len(f.starts) != 0 || readAgain == nil || m.status != "Not started: "+strings.TrimSuffix(down, ".")+". Reading it again." {
+		t.Fatalf("Ctrl+S with tk-c1 chosen: starts %v, a read %v, status %q", f.starts, readAgain != nil, m.status)
+	}
+}
+
 func TestCancellingKeepsTheQuestionInAFile(t *testing.T) {
 	dir := t.TempDir()
 	f := &fakeHelm{}

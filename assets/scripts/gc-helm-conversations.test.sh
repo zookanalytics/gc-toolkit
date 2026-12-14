@@ -65,9 +65,14 @@
 #   (ABOUT-SUSPENDED) a subject in a suspended rig reads with rig_suspended
 #                 and no refusal, and the text says it waits until the rig
 #                 resumes
-#   (ABOUT-REFUSE) a rig with no converse and a closed subject are said as the
-#                 refusal a sitting would meet; a bead that does not resolve
-#                 exits 4
+#   (ABOUT-REFUSE) a rig with no converse is said as the refusal a sitting
+#                 would meet, on a closed subject too; a bead that does not
+#                 resolve exits 4
+#   (ABOUT-CLOSED) a closed subject reads with its status and no refusal, its
+#                 open conversations listed, and the text says it takes no new
+#                 conversation and not that no sitting can start; in a
+#                 suspended rig the text names the resume and no conversation
+#                 filed there
 #   (ABOUT-PR)    a bare PR number two live anchors record answers both as
 #                 candidates, and one that one anchor records resolves to it
 #   (NEWSUBJ)     open --new-subject files the subject in the --rig rig, titled
@@ -507,11 +512,29 @@ has "$OUT" "is suspended, and a conversation filed now waits in the queue until 
 echo "# a subject no sitting can start on is said as its refusal"
 seed; run conversations dx-1 --json
 has "$(printf '%s' "$OUT" | jq -r '.refusal')" "carries no converse template" "(ABOUT-REFUSE) a rig with no converse is said"
-seed; run conversations tk-shut --json
-has "$(printf '%s' "$OUT" | jq -r '.refusal')" "tk-shut is closed" "(ABOUT-REFUSE) a closed subject is said"
+seed; jq '. + [{id:"dx-shut", issue_type:"task", status:"closed", title:"a closed docs bead"}]' "$STATE/dx.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/dx.json"
+run conversations dx-shut --json
+has "$(printf '%s' "$OUT" | jq -r '.refusal')" "carries no converse template" "(ABOUT-REFUSE) …for a closed subject too"
 seed; run conversations tk-nope --json
 eq "$RC" 4 "(ABOUT-REFUSE) a bead that does not resolve exits 4"
 has "$ERR" "bead not found: 'tk-nope'" "(ABOUT-REFUSE) …naming it"
+
+echo "# a closed subject is no refusal: it takes no new conversation, and its open conversations are listed"
+seed; jq '. + [{id:"tk-late", issue_type:"task", status:"open", assignee:"human", title:"the decision", dependencies:[{type:"tracks", depends_on_id:"tk-shut"}]}]' "$STATE/tk.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/tk.json"
+run conversations tk-shut --json
+eq "$RC" 0 "(ABOUT-CLOSED) a closed subject with an open conversation reads, exit 0"
+eq "$(printf '%s' "$OUT" | jq -c '[.subject.status, .refusal]')" '["closed",""]' "(ABOUT-CLOSED) …as closed, with no refusal"
+eq "$(printf '%s' "$OUT" | jq -c '[.conversations[] | [.id, .readiness]]')" '[["tk-late","queued"]]' "(ABOUT-CLOSED) …and its open conversation listed"
+run conversations tk-shut
+has "$OUT" "  tk-shut is closed — a settled item on the DONE band, which takes no new conversation." "(ABOUT-CLOSED) the text says it takes no new conversation"
+hasnt "$OUT" "no sitting can start" "(ABOUT-CLOSED) …and not that no sitting can start"
+has "$OUT" "$(printf 'queued\ttk-late\tthe decision')" "(ABOUT-CLOSED) …listing the conversation there is to engage"
+seed; jq '. + [{id:"gc-shut", issue_type:"task", status:"closed", title:"a closed bead in a suspended rig"}]' "$STATE/gc.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/gc.json"
+run conversations gc-shut --json
+eq "$(printf '%s' "$OUT" | jq -c '[.subject.status, .rig_suspended, .refusal]')" '["closed",true,""]' "(ABOUT-CLOSED) a closed subject in a suspended rig reads as both, with no refusal"
+run conversations gc-shut
+has "$OUT" "no sitting can start while rig gascity is suspended: gc rig resume gascity" "(ABOUT-CLOSED) …and the text names the resume"
+hasnt "$OUT" "a conversation filed now waits" "(ABOUT-CLOSED) …and no conversation filed there"
 
 echo "# a PR number two live anchors record is offered as both"
 seed; run conversations 77 --json
