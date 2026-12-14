@@ -363,12 +363,18 @@ Every check triage picks runs before the run records a result, and the landing
 order marks the PR ready only on a passed result.
 
 **Approval.** The evaluator applies the approval contract by GitHub's own
-eligibility. Each account's latest review that approves or requests changes
-counts when GitHub says the account can push to the repository, a later review
-that only comments leaves it standing, and a dismissed review counts for
-nothing. No account is excluded, the city's own included, though GitHub refuses
-an approval from the PR's author, which is the city's account, and no line of
-the city's own counts against an approval GitHub still shows. An approval stands
+eligibility, as `approval()` in `services/gctk/pr/rules.go` reads a PR's
+reviews. A PR merges only when an approval stands on it. A request for changes
+that stands holds the PR. Each account's latest review that approves, requests
+changes or was dismissed is its opinion. That opinion counts when GitHub says
+the account can push to the repository. A later review that only comments
+leaves that opinion standing. A dismissed review stands for neither an approval
+nor a request for changes. Dismissing an account's request for changes does not
+restore an approval that account gave before the request. Only an approval the
+account gives after the request counts. No account is
+excluded, the city's own included, though GitHub refuses an approval from the
+PR's author, which is the city's account, and no line of the city's own counts
+against an approval GitHub still shows. An approval stands
 across pushes until triage rules a head material, by changing what the PR does,
 inferring one side's intent or choosing between two live designs. Triage then
 files a withdrawal (`gctk pr withdraw`), a task that blocks the bead and names
