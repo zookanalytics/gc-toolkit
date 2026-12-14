@@ -365,9 +365,9 @@ bead owns it on the record, is open or blocked and is assigned to nobody or to
 the refinery, while the saved read shows the PR open and applied the definition
 of feedback from the bead's provenance instant, an act under the record lock files the post's ask
 (`gctk review ask`'s filing), then marks the post `EYES`.
-The ask's reason is one line naming the post: its kind, its author, the PR, an
-inline comment's file and the line it was made on, and its URL, where the run
-reads the post as it stands. The reason holds no text of the post, and a filing
+The ask's reason is one line naming the post (`Post.reason` in
+`services/gctk/pr/feedback.go`), which ends with its URL, where the run reads
+the post as it stands. The reason holds no text of the post, and a filing
 finds the ask filed before for the same reason, open or closed, so a post whose
 mark did not land is marked again with no second ask, and an edit files nothing
 new. A post's mark goes only after its ask stands. A reaction moves no sign the

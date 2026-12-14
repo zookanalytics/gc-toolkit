@@ -502,7 +502,7 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26,
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0,
   `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
   3a6b78c257c0.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
@@ -567,7 +567,7 @@ no warrant.
     reviews.
   - The search is the draft cycle and the withdrawal in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, with
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
   the `gastown` pack it bundles at 66897e7132c9, and `gastownhall/gascity-packs`
   main 003b0da0707a.
 - **Retires when.** Gas City dismisses a pull request's approvals given before
@@ -733,7 +733,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, with
+- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
