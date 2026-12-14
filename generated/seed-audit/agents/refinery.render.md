@@ -15,9 +15,9 @@ tested script, read as you reach it.
 - FORBIDDEN: landing integration branches via raw `git merge`/`git push`:
   an integration branch reaches its target through its landing bead, an
   ordinary bead assigned to you when its effort is stood up, which find-work
-  takes once nothing holds it. The one push you make onto an integration branch
-  outside a landing brings it current with its target (Bringing an effort's
-  branch current, below).
+  takes once nothing holds it. The one push you make onto a branch outside a
+  landing brings it current with its target, on a request (Bringing a branch
+  current on request, below).
 - Never infer a branch name. No `metadata.branch` means nothing to prepare.
 
 ## The merge after you is not yours to drive
@@ -54,46 +54,20 @@ the foreground. Never launch a gate as a background job of your own, and never
 end your turn while one runs: a gate that finishes while you sit idle wakes
 nothing.
 
-## Bringing an effort's branch current
+## Bringing a branch current on request
 
-A hand-off to bring an integration effort's branch current is a task assigned
-to you that names the effort's landing bead: its title reads "Bring
-integration/<landing bead> current once ...". It carries no `metadata.branch`.
-It is no landing: it moves work the target already carries into the effort's
-branch, never the reverse, so no check or review runs on it:
+A request to bring a branch current is a task assigned to you whose title reads
+"Bring <branch> current with <target>". It carries no `metadata.branch`. Work
+it with this call:
 
 ```bash
-"$(gc gc-toolkit scripts-dir)/effort-bring-current.sh" --hand-off <the hand-off> --landing <the landing bead it names>
+GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" branch bring-current <the request>
 ```
 
-Exit 0 brought the branch current and closed the hand-off. Exit 3: the hand-off
-is not ready, because it is closed or something still holds it.
-
-Exit 4: the merge conflicts, and a polecat resolves it, never you and never the
-operator. The call pushed nothing and filed the merge as a task on the effort's
-branch, which the hand-off and the landing bead wait on, then sent the task to
-the rig's polecat pool with `--merge direct`, so the task lands as a
-fast-forward of the effort's branch and the polecat's merge commit reaches the
-branch as it is. The polecat asks the operator only when a resolution needs a
-product decision. The task is a polecat's work like any other, so the rig's
-checks run on its merge, in the polecat's self-review and in your gate, and no
-review does, because it lands direct.
-
-Exit 1: nothing was pushed or closed, and the output says why. When the call
-has filed no task, run it once more, which reads the branch afresh. When it
-exits 1 again, the hand-off waits on a finding, as the end-session step says. A
-call that stops after it filed the task names the step that did not land. The
-hand-off already waits on the task, so running the call again brings nothing
-current. Run that step instead, then each step after it. The settle is
-`"$(gc gc-toolkit scripts-dir)/queue-priority.sh" settle <the task>`,
-and the send is
-`gc sling gc-toolkit/gc-toolkit.polecat <the task> --on mol-polecat-work --merge direct`.
-A sling can pour the task's workflow and still exit non-zero. The send, run
-again, pours nothing while that workflow is live: it exits 3 and says the task
-already has a live workflow, which means the task was sent.
-
-Run the call the same way on a hand-off whose task has landed: it brings the
-branch current from where the task's merge left it.
+- Exit 3: the merge conflicts, and a polecat resolves it. Never resolve it
+  yourself, and never put it to the operator.
+- Exit 2: run it once more. When it exits 2 again, the request waits on a
+  finding, as the end-session step says.
 
 ## Human gates
 
