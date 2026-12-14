@@ -45,10 +45,11 @@ terminal_wait_type = "gate"
 # owns, grouped and defined. It also defines keys the pack only reads, which
 # the runtime or the operator writes. A key a gctk domain owns is declared in
 # that domain's package and listed in services/gctk/key-registry.json, which is
-# generated from the declarations. Such a key is registered here too while
-# shell still writes or reads it (docs/gctk-architecture.md, "The ledger" and
-# "Debt"). A key absent from both is not pack state (docs/component-model.md
-# §2-§3). Residue that older beads still carry keeps no key in the registry.
+# generated from the declarations. Some such keys are registered here too,
+# each while shell still writes or reads it (docs/gctk-architecture.md,
+# "The ledger" and "Debt"). A key absent from both is not pack state
+# (docs/component-model.md §2-§3). Residue that older beads still carry keeps
+# no key in the registry.
 # doctor/check-state-space flags a live bead carrying a retired key
 # only where that key means something is wrong: its HEALER_RE list holds the
 # keys deleted with their healer writers, and its RETIRED_KEYS list the retired
