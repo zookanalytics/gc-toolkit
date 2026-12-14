@@ -6,10 +6,11 @@
 #
 # A bead that hangs off a PR anchor names it in anchor_bead and has an edge
 # onto it of any type (bd-lib.sh, "The anchor graph"). For each anchor this
-# reads the anchor_bead children once, every status, and joins each one the
-# edge read does not reach with a `related` edge, in one write per anchor. When
-# bd refuses that write, each pair is joined alone, and a pair bd refuses on its
-# own is printed with bd's reason. Idempotent: a second run joins nothing.
+# reads the anchor_bead children once, every status, and joins each child that
+# has no edge onto the anchor with a `related` edge, in one write per anchor.
+# When bd refuses that write, each pair is joined alone, and a pair bd refuses
+# on its own is printed with bd's reason. Idempotent: a second run joins
+# nothing.
 #
 # With no anchor named it visits every anchor a reader asks about: each
 # non-closed bead carrying merge_result, the key the anchor arms enumerate by,
@@ -43,7 +44,7 @@ while [ $# -gt 0 ]; do
     --check|--mark)
       [ -z "$MODE" ] || { echo "$PROG: --check and --mark do not combine" >&2; exit 2; }
       MODE="$1" ;;
-    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "$PROG: unknown option '$1'" >&2; exit 2 ;;
     *) ANCHORS+=("$1") ;;
   esac
