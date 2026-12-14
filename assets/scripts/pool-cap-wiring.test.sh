@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # An agent's work_dir and its max_active_sessions have to agree about how many
 # sessions of that agent run at once. Gas City runs an agent with no
-# max_active_sessions of its own, or a negative one, as an unbounded pool: work
-# routed to it starts numbered sessions, as many as the work asks for. A work_dir
-# templated on {{.AgentBase}} gives each session its own tree, and an
-# untemplated one names a single tree they all share. So a per-instance work_dir
-# needs a cap to bound it, and a shared work_dir needs a cap of 1 or 0.
+# max_active_sessions of its own, or a negative one, as a pool: work routed to
+# it starts numbered sessions, as many as the work asks for. Only a cap the city
+# sets on the agent's rig or on the whole city bounds them, and a pack cannot
+# count on one. A work_dir templated on {{.AgentBase}} gives each session its
+# own tree, and an untemplated one names a single tree they all share. So a
+# per-instance work_dir needs a cap to bound it, and a shared work_dir needs a
+# cap of 1 or 0.
 #
 # An agent that a [[named_session]] stanza names needs max_active_sessions = 1
 # and no namepool in its own agent.toml, whatever the stanza's mode. With them,
