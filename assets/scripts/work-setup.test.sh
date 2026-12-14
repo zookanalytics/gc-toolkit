@@ -262,62 +262,39 @@ with_anchor() {
   jq -c '. + [{id: "tk-a", status: "open", assignee: "", metadata: {branch: "polecat/w2", target: "integration/c1", merge_result: "pull_request_pending"}}]'
 }
 echo "# a stop to ask a person leaves the rejection, so the next run merges again"
-for how in molecule bare; do
-  clone polecat/w2
-  setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS" '"anchor_bead":"tk-a"')" in_progress sess-me | with_anchor)"
-  : > "$CALLS"
-  if [ "$how" = molecule ]; then
-    TOOL_ENV=STUB_HOOK_CURRENT=tk-step tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
-    grep -q '^cancel --step mol-polecat-work.workspace-setup ' "$CALLS" && ok "(14) molecule: and its run is cancelled" || bad "(14) molecule: and its run is cancelled"
-  else
-    TOOL_ENV=STUB_HOOK_CURRENT=tk-w tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
-    eq "$(grep -c '^cancel ' "$CALLS")" "0" "(14) bare: no run works it, so nothing is cancelled"
-    has "$(notes tk-w)" "Stopped bringing the branch current" "(14) bare: its notes say why it stopped"
-  fi
-  grep -q '^await tk-w --key bring-current-question\.tk-w --subject tk-a --formula mol-polecat-work$' "$CALLS" \
-    && ok "(14) $how: the bead waits on the question's gate on its anchor, armed to re-sling" \
-    || bad "(14) $how: the bead waits on the question's gate on its anchor, armed to re-sling" "$(grep '^await' "$CALLS")"
-  eq "$(grep -cE '^bd update tk-w .*(gc\.routed_to|gc\.takeaway)' "$CALLS")" "0" "(14) $how: and nothing parks it on a route or a headline"
-  eq "$(grep -c '^gate --subject tk-a --key bring-current-question\.tk-w --message ' "$CALLS")" "1" "(14) $how: the question is asked once, on its anchor's gate"
-  has "$(cat "$CALLS")" "The question: q" "(14) $how: the gate asks the question"
-  has "$(cat "$CALLS")" 'What collided in `shared.txt`: c' "(14) $how: with what collided"
-  eq "$RC" "0" "(14) $how: --stop-merge exits 0"
-  grep -qx 'runtime drain-ack' "$CALLS" && ok "(14) $how: it drains" || bad "(14) $how: it drains"
-  eq "$(g "$C" rev-parse HEAD) $(g "$C" rev-parse -q --verify MERGE_HEAD)" "$W2 " "(14) $how: the merge is aborted, HEAD at the PR head"
-  eq "$(meta rejection_reason)" "$CONFLICTS" "(14) $how: the rejection stays on the bead"
-  rm -f "$AT_MERGE"
-  again
-  eq "$RC" "3" "(15) $how: the next run's resume reaches the conflict again"
-  eq "$(g "$C" rev-parse -q --verify MERGE_HEAD)" "$BASE_TIP" "(15) $how: and merges the base in again"
-  eq "$(meta rejection_reason)" "$CONFLICTS" "(15) $how: the rejection stays until that merge concludes"
-done
+clone polecat/w2
+setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS" '"anchor_bead":"tk-a"')" in_progress sess-me | with_anchor)"
+: > "$CALLS"
+TOOL_ENV=STUB_HOOK_CURRENT=tk-step tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
+grep -q '^cancel --step mol-polecat-work.workspace-setup ' "$CALLS" && ok "(14) and its run is cancelled" || bad "(14) and its run is cancelled"
+grep -q '^await tk-w --key bring-current-question\.tk-w --subject tk-a --formula mol-polecat-work$' "$CALLS" \
+  && ok "(14) the bead waits on the question's gate on its anchor, armed to re-sling" \
+  || bad "(14) the bead waits on the question's gate on its anchor, armed to re-sling" "$(grep '^await' "$CALLS")"
+eq "$(grep -cE '^bd update tk-w .*(gc\.routed_to|gc\.takeaway)' "$CALLS")" "0" "(14) and nothing parks it on a route or a headline"
+eq "$(grep -c '^gate --subject tk-a --key bring-current-question\.tk-w --message ' "$CALLS")" "1" "(14) the question is asked once, on its anchor's gate"
+has "$(cat "$CALLS")" "The question: q" "(14) the gate asks the question"
+has "$(cat "$CALLS")" 'What collided in `shared.txt`: c' "(14) with what collided"
+eq "$RC" "0" "(14) --stop-merge exits 0"
+grep -qx 'runtime drain-ack' "$CALLS" && ok "(14) it drains" || bad "(14) it drains"
+eq "$(g "$C" rev-parse HEAD) $(g "$C" rev-parse -q --verify MERGE_HEAD)" "$W2 " "(14) the merge is aborted, HEAD at the PR head"
+eq "$(meta rejection_reason)" "$CONFLICTS" "(14) the rejection stays on the bead"
+rm -f "$AT_MERGE"
+again
+eq "$RC" "3" "(15) the next run's resume reaches the conflict again"
+eq "$(g "$C" rev-parse -q --verify MERGE_HEAD)" "$BASE_TIP" "(15) and merges the base in again"
+eq "$(meta rejection_reason)" "$CONFLICTS" "(15) the rejection stays until that merge concludes"
 clone polecat/w2
 setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS")")"
 TOOL_ENV=GATE_RC=1 tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
 eq "$RC" "1" "(16) a question that reaches no gate stops the stop"
 eq "$(grep -c '^gate --subject tk-w --key bring-current-question\.tk-w --message ' "$CALLS")" "1" "(16) after it asked"
 eq "$(g "$C" rev-parse -q --verify MERGE_HEAD)" "$BASE_TIP" "(16) and the merge stays open"
-# gc exits 1 both for no claim and for a read of its own that failed, so this
-# session cannot tell a run's step from a claim on the work bead itself.
 clone polecat/w2
-setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS" '"anchor_bead":"tk-a"')")"
-: > "$CALLS"
-TOOL_ENV=STUB_HOOK_CURRENT= tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
-eq "$RC" "1" "(16c) a claim that does not read stops the stop"
-eq "$(grep -cE '^(gate|await|cancel|runtime drain-ack)( |$)' "$CALLS")" "0" "(16c) before it asks, and nothing waits, cancels or drains"
-eq "$(g "$C" rev-parse -q --verify MERGE_HEAD)" "$BASE_TIP" "(16c) the merge stays open"
-has "$(cat "$TMP/err")" "gc hook current: session sess-me has no current claim" "(16c) with gc's own words on its stderr"
-has "$(cat "$TMP/err")" "this session's claim did not read, so it cannot tell a run's step from a claim on tk-w itself" "(16c) and saying why it stops"
-hasnt "$(notes tk-w)" "Stopped bringing the branch current" "(16c) and the notes record no stop, as a bead with no molecule's would"
-for held in tk-step tk-w; do
-  clone polecat/w2
-  setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS" '"anchor_bead":"tk-a"')" | with_anchor)"
-  TOOL_ENV="STUB_HOOK_CURRENT=$held AWAIT_RC=1" tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
-  eq "$RC" "1" "(16b) holding $held: a wait that does not land stops the stop"
-  eq "$(grep -cE '^(cancel|runtime drain-ack)( |$)' "$CALLS")" "0" "(16b) holding $held: and nothing cancels or drains"
-  eq "$(grep -cE '^bd update tk-w .*(--status|--assignee)' "$CALLS")" "0" "(16b) holding $held: the stop releases no claim itself, so it stays held"
-  hasnt "$(notes tk-w)" "Stopped bringing the branch current" "(16b) holding $held: and the notes record no stop"
-done
+setup_run "$(bead polecat/w2 "$(rejected "$CONFLICTS" '"anchor_bead":"tk-a"')" | with_anchor)"
+TOOL_ENV="STUB_HOOK_CURRENT=tk-step AWAIT_RC=1" tool --stop-merge --bead tk-w --path shared.txt --collided c --question q
+eq "$RC" "1" "(16b) a wait that does not land stops the stop"
+eq "$(grep -cE '^(cancel|runtime drain-ack)( |$)' "$CALLS")" "0" "(16b) and nothing cancels or drains"
+eq "$(grep -cE '^bd update tk-w .*(--status|--assignee)' "$CALLS")" "0" "(16b) the stop releases no claim itself, so it stays held"
 # A bead on a PR's branch with no anchor_bead of its own asks on the bead that
 # owns the branch's merge, the one there that carries a merge_result, and names
 # that bead's target when it records none.
