@@ -201,8 +201,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" bead arm <bead> --target <rig>/<pool> --reason "waits for <blocker>"
 ```
-Add `--on <formula>` to send it on a formula other than the default. The bead
-must be open and carry no route.
+Add `--on <formula>` to send it on a formula other than the default, such as
+the one the work skill's "Choose the formula" picks for new work. The bead must
+be open and carry no route.
 
 An arm sends work, so the work skill's intake rule decides whether a bead may
 take one, as it decides whether a bead may be routed. Arm a blocked bead that

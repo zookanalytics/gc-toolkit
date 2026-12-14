@@ -238,14 +238,14 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
   deferred-dispatch order sling it once nothing holds it. Send it one way, and
   disarm an armed bead before you send it another. Any two start two workers
   on one branch.
-- **Release its wait first.** On `mol-polecat-work`, a worker's first step
-  builds nothing that still waits. It re-arms a bead with an open blocker to be
-  sent again when the blocker closes, and it ends the run on a bead that
-  carries a `merge_result` as finished. Release the wait (the waits skill),
-  then send. `mol-design-convoy`'s first step does not check, so never sling it
-  onto a subject that still waits: arm the subject with
-  `--on mol-design-convoy` instead (the waits skill). The arm carries no var,
-  so the run it starts takes the formula's defaults.
+- **Release its wait first.** On `mol-polecat-work` and
+  `mol-polecat-research-first`, a worker's first step starts nothing that still
+  waits. It re-arms a bead with an open blocker to be sent again when the
+  blocker closes, and it ends the run on a bead that carries a `merge_result` as
+  finished. Release the wait (the waits skill), then send. `mol-design-convoy`'s
+  first step does not check, so never sling it onto a subject that still waits:
+  arm the subject with `--on mol-design-convoy` instead (the waits skill). The
+  arm carries no var, so the run it starts takes the formula's defaults.
 
 ### In a sitting, decide which bead is the work
 
@@ -370,7 +370,21 @@ Choose by what done looks like for the work:
 1. **Nothing to build.** A judgment or a decision the operator owns has nothing
    to send. Ask the operator (the waits skill).
 2. **A change to a repository that lands as one pull request.** Send it to a
-   polecat pool with no `--on`: the pool's default formula builds that.
+   polecat pool on one of two formulas. Each ends in the same build, which
+   self-reviews the change and hands it to the refinery:
+   - `mol-polecat-research-first` researches the work and decides its approach
+     before the build, and the PR's summary opens with that approach. Send work
+     on it that adds or changes something people use, or something that must
+     be kept running. An approach its order names does not exempt the work,
+     whoever said go to that approach. When you cannot tell which kind of work
+     it is, send it on this formula.
+   - The pool's default formula, which a sling with no `--on` runs, builds the
+     order as it stands. Send work on it that has one plain way to be done: a
+     correction to existing behavior that adds nothing, a mechanical change, or
+     a rework of an open PR.
+
+   Work whose design the operator wants to settle before it is built goes to
+   neither: it is case 3's.
 3. **Any other kind of done**, such as findings with no change, a design
    settled and reviewed before the build, or a demo. Read the descriptions of
    the formulas whose names fit, and send it on the one whose description says

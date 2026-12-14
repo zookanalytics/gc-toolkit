@@ -149,6 +149,9 @@ Check before you propose:
   - keep it, as "Close as not needed" says of a bead that nothing would file
     again;
   - ask, with the design or product question in the reason.
+- **Any placement:** name the formula the `work` skill's "Choose the formula"
+  picks for the bead. A placement takes it as `--on <formula>`, and only the
+  pool's default formula needs no `--on`.
 - **Wait on a bead:** propose it in one of these cases:
   - it cannot start until another bead lands;
   - another bead's landing may end its job;
