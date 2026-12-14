@@ -11,6 +11,12 @@ bead kind. Each need below names the primitive searched, at
 `gastownhall/gascity` main 796fdf1c36c0 (2026-12-13) and
 `gastownhall/gascity-packs` 003b0da0707a (2026-12-11).
 
+It adds no entry to [warrants.md](../../docs/warrants.md). A formula needs no
+warrant ([foundation.md](../../docs/foundation.md#boundaries), rule 1). This one
+keeps no state or mechanism in Gas City's place: its research and its decision
+are notes, and its gate is the pack's, under a warrant this change does not
+touch.
+
 ## Put two steps before mol-polecat-work's build without copying it
 
 **Not covered by `extends`, advice or expansion.** Gas City names every step of
@@ -68,7 +74,10 @@ readers have not met a drained run. The sling needs neither.
 of a formula on a bead and nothing more, so the pack's load-context gate,
 `assets/scripts/work-gate.sh`, refuses a bead that is finished, parked, held by
 a wait or in another live run ([warrants.md](../../docs/warrants.md#the-work-formulas-overrides)).
-This formula calls it with its own step and formula names. Its first step is
+This formula calls it with its own step and formula names. The warrant's
+trigger for the gate has not fired: core's load-context in
+`internal/bootstrap/packs/core/formulas/mol-polecat-base.toml` at 796fdf1c36c0
+still refuses nothing. The formula's first step is
 named `load-context` because gctk reads a run as not started only while an open
 step's ref ends in `.load-context` (`pastLoadContext`,
 services/gctk/waits/run.go), which is what lets a park on an ancestor hold the
