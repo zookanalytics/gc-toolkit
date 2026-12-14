@@ -150,8 +150,8 @@ Check before you propose:
     again;
   - ask, with the design or product question in the reason.
 - **Any placement:** name the formula the `work` skill's "Choose the formula"
-  picks for the bead. A placement takes it as `--on <formula>`, and only the
-  pool's default formula needs no `--on`.
+  picks for the bead. The placement passes it as `--on <formula>`, except the
+  pool's default formula, which needs no `--on`.
 - **Wait on a bead:** propose it in one of these cases:
   - it cannot start until another bead lands;
   - another bead's landing may end its job;
