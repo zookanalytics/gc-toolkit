@@ -17,11 +17,12 @@ var opinionStates = []string{"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
 // review that approves, requests changes or was dismissed is its opinion, which
 // counts when GitHub says the account can push to the repository, the approval
 // GitHub counts toward a required review. A later review that only comments
-// leaves it standing. A dismissed review stands for neither, so the account's
-// earlier approval stays superseded once its request for changes is dismissed,
-// and only an approval given after the dismissal counts. No account is excluded
-// for being a bot, an app or the city's own. It returns the accounts whose
-// approval stands and those whose request for changes stands, each sorted.
+// leaves it standing. A dismissed review stands for neither. It keeps the time
+// it was submitted, so the account's earlier approval stays superseded once its
+// request for changes is dismissed, and only an approval given after that
+// request counts. No account is excluded for being a bot, an app or the city's
+// own. It returns the accounts whose approval stands and those whose request
+// for changes stands, each sorted.
 func approval(reviews []gh.Review) (approvers, requesters []string) {
 	latest := map[string]gh.Review{}
 	for _, v := range reviews {
