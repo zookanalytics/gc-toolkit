@@ -267,13 +267,11 @@ record lock reads each required check by its newest result there, a skip
 aside. It withdraws each red-check gate open on the bead (pr-fix-unmoved,
 pr-fix-capped, pr-fix-noncode, pr-check-unreported and pr-merge-blocked, each
 keyed .<number>) through human-gate.sh --retract, whatever holds the bead,
-once GitHub reads the PR CLEAN or UNSTABLE, a pr-fix gate only while no
-required check's newest result failed, and a pr-fix gate also once the merge's
-rule reads every required check passed. A PR that merges or closes has them
-withdrawn by its record's act, before the bead closes or its exception is
-recorded. Its other steps wait for the record to be pending at the head the
-refinery validated, and for no hold set by hand and no human gate to hold the
-bead; a conversation holds only the merge:
+once the PR's state leaves it moot, as each gate's message says. A PR that
+merges or closes has them withdrawn by its record's act, before the bead
+closes or its exception is recorded. Its other steps wait for the record to be
+pending at the head the refinery validated, and for no hold set by hand and no
+human gate to hold the bead; a conversation holds only the merge:
 
   - an approved PR GitHub reads DIRTY, whose branch no open bead but its asks
     names: an ask to merge its target in, and nothing for its checks
@@ -288,14 +286,10 @@ bead; a conversation holds only the merge:
     required check failing, no ask open on its bead, no post or thread on it
     waiting on the city, and nothing at its head still running, where a check
     suite with no check runs ten minutes after GitHub created it counts as one
-    that never starts: the act reads what the base asks of the merge, its
-    rules and its legacy protection, then the commit statuses at the head, the
-    token's scopes and the workflow files the merge would write where the
-    gate needs them, and files pr-check-unreported for a check the base
-    requires that has no run there, a skipped run counting as one, naming a
-    stuck suite only of the app the base names for it, or pr-merge-blocked,
-    naming what else holds the merge, or what it checked when it found
-    nothing
+    that never starts: pr-check-unreported for a check the base requires
+    that has no run there, a skipped run counting as one, naming a stuck suite
+    only of the app the base names for it, or pr-merge-blocked, naming what
+    else holds the merge, or what it checked when it found nothing
 
 It takes its place among the acts in the shuffled order, under the same 45 and
 30 seconds, and its line's action is asked, gated or withdrawn. A step that does not complete records nothing, and the run exits 2.
