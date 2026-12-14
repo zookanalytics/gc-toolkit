@@ -75,9 +75,10 @@ place.
   command refuses an epic. It prints the park that holds each of its members
   that has not started until the other bead lands:
   `"$GCTK" bead park <epic> --waiting-on <the bead it waits on>`.
-- **A pull request waits too.** A PR's anchor that waits on an open bead cannot
-  merge until that bead closes. When a follow-up needs the PR on main, make the
-  follow-up wait on the anchor, never the anchor on the follow-up.
+- **A pull request waits too.** When a PR must not merge until other work
+  lands, make its anchor wait with the same command and `--then start`: the
+  PR merges once that work lands. When a follow-up needs the PR on main, make
+  the follow-up wait on the anchor, never the anchor on the follow-up.
 - **Work that has started cannot wait to start,** and the command refuses it.
   To hold a PR's merge, use the prs skill. To stop work until the other bead
   lands, stop it first (the work skill, "Stop or redirect work already sent").

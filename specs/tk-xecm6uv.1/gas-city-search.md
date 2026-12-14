@@ -99,12 +99,10 @@ command for that act: a park (`gctk bead park --waiting-on`), a headline
 (`gctk bead takeaway --waiting-on`), a first reaction's exit
 (`gctk reaction dispose --waiting-on`) and a sitting's sign-off
 (`converse-signoff.sh --waiting-on --close-brief`). The waits skill teaches
-`gctk bead wait` alone for this act, with `gc bd dep remove` as the release.
-Two teachings still make such a wait with the native call, each in a state the
-verb refuses or a guard it does not carry: converse-edit's subject that the
-validating closer does not take, and the integration-effort recipe's guarded
-wait on a summary task that is already armed. tk-xecm6uv.6 decides whether the
-verb carries them.
+`gctk bead wait` alone for this act, with `gc bd dep remove` as the release,
+and so do converse-edit for a sitting's subject, whatever its state, and the
+integration-effort recipe for a summary task that a bead joining late must
+hold.
 
 ## The name
 

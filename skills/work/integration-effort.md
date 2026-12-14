@@ -98,31 +98,25 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --fo
 ## Add a bead to an existing effort
 
 1. File it by step 4, and sling nothing yet.
-2. Make the effort's summary task wait on it, by the block below. The summary
-   task is the bead the landing bead waits on whose title begins `summary:`,
-   the newest when there are several. It waits on the bead, never the reverse,
-   because the summary must read the branch after the bead has landed. The
-   block adds the wait only while the summary task is armed and a wait of its
-   own is still pending, as `gctk bead holds` answers it, because then the
-   deferred-dispatch order cannot sling it first: the order clears an arm once
-   it has sent the bead.
-3. When the block refuses, file a fresh summary task by step 5 with the bead
-   among its waits, which makes the landing bead wait on it too, and set it to
-   start as in step 7. A summary task that has been dispatched may already
-   have read the branch, and one whose beads have all closed may still be
-   slung by a run of that order that read it as ready before the wait was
-   added.
+2. Make the effort's summary task wait on it, by the block below, which is
+   step 7's wait. The summary task is the bead the landing bead waits on whose
+   title begins `summary:`, the newest when there are several. It waits on the
+   bead, never the reverse, because the summary must read the branch after the
+   bead has landed.
+3. When the command refuses, because the summary task has closed or its run is
+   under way, file a fresh summary task by step 5 with the bead among its
+   waits, which makes the landing bead wait on it too, and set it to start as
+   in step 7. A summary task whose run is under way may already have read the
+   branch.
 4. Then sling the bead.
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-RIG_ROOT=$(gc rig list --json | jq -r --arg r <rig> '.rigs[] | select(.name == $r) | .path')
-# dep add's second id is the bead that is waited on.
-"$GCTK" bead holds --db "$RIG_ROOT/.beads" "$SUMMARY" | jq -e '.error == null and (.arm.target // "") != "" and (.pending | length) > 0' >/dev/null \
-  && gc bd --rig <rig> dep add "$SUMMARY" "$WORK" --type=blocks \
-  || { echo "$SUMMARY may already be dispatched, or the store refused its wait on $WORK; file a fresh summary task by step 5" >&2; exit 1; }
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start \
+  --operator-routed --on mol-polecat-report \
+  --reason "writes the PR summary of <the landing bead> once the effort's beads land"
 ```
 
 Once the refinery has taken the landing bead, send work for its branch to the
@@ -148,9 +142,9 @@ default branch's commits as its change.
    and waits on the outside work by a `blocks` edge. The block assigns it to
    the refinery, as the work skill sends the refinery a bead. It carries no
    `branch`.
-2. Make the bead that needs the branch current wait on the hand-off by a
-   `blocks` edge, and arm it to dispatch when the hand-off closes (the waits
-   skill).
+2. Make the bead that needs the branch current wait on the hand-off and start
+   once it closes, by the block's last command (the waits skill). Its wait
+   passes `--operator-routed`, as step 7 of the recipe says.
 3. Once the outside work has landed, a refinery session claims the hand-off
    and brings the branch current. It fast-forwards the branch to the default
    branch when the branch holds nothing the default branch lacks, and
@@ -175,6 +169,9 @@ default branch's commits as its change.
    and 4.
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 # The hand-off, under the effort's epic (drop --parent when it has none).
 LANDING=<the landing bead of the effort>
 OUTSIDE=<the bead of the outside work>
@@ -184,6 +181,9 @@ HANDOFF=$(gc bd --rig <rig> create "Bring integration/$LANDING current once <the
 [ -n "$HANDOFF" ] || { echo "no hand-off filed, with its wait on the outside work; stopping" >&2; exit 1; }
 gc bd --rig <rig> update "$HANDOFF" --assignee <rig>/<binding>.refinery \
   || { echo "$HANDOFF is not handed to the refinery; make nothing wait on it yet" >&2; exit 1; }
+# Step 2: the bead that needs the branch current starts once the hand-off closes.
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <the bead that needs the branch current> --for "$HANDOFF" --then start \
+  --operator-routed --reason "builds on the outside work once integration/$LANDING is current"
 ```
 
 ## Set an effort's priority or park it

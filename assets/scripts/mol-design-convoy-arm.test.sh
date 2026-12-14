@@ -46,13 +46,14 @@
 # placeholders filled in: it cuts from origin/HEAD's branch and records it as
 # the landing bead's target, files every bead and the summary task with their
 # waits before it hands the landing bead over, stops on a write that exits
-# non-zero, and dispatches only after that. Its block for a bead that joins later makes the undispatched
-# summary task wait on the bead, never the reverse, and refuses a summary task
-# that has been dispatched, or whose beads have all closed so that a pass may
-# already be slinging it. Its hand-off that brings the effort's branch current
-# goes to the rig's refinery by its assignee alone, waits on the outside work, names
-# the landing bead, and carries no branch, so the refinery's patrol never takes
-# it to land.
+# non-zero, and dispatches only after that. Its block for a bead that joins
+# later makes the summary task wait on the bead, never the reverse, with one
+# gctk bead wait, which decides whether the summary task can still take the
+# wait, and a refusal stops the block. Its hand-off that brings the effort's
+# branch current goes to the rig's refinery by its assignee alone, waits on the
+# outside work, names the landing bead, and carries no branch, so the
+# refinery's patrol never takes it to land, and the bead that needs the branch
+# current waits on it with one gctk bead wait once it is handed over.
 #
 # EXECUTES the real snippets extracted verbatim between the formula markers and
 # from the recipe's fenced blocks, so the test cannot drift from the shipped
@@ -402,7 +403,7 @@ fi
 if [ "${1:-} ${2:-}" = "bead wait" ]; then
   printf 'gctk %s\n' "$*" >> "$GC_LOG"
   printf 'gctk scripts %s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >> "$GC_LOG"
-  exit 0
+  exit "${WAIT_RC:-0}"
 fi
 exec "${GCTK_BUILT:?}" "$@"
 STUB
@@ -436,7 +437,7 @@ fixture() {
   rm -f "$STORE.creates"
   printf 'main\n' > "$ORIGIN_REFS"
   export ORIGIN_HEAD=main FETCH_RC=0 PUSH_FAIL="" REFUSE_EDGES="" UPDATE_FAIL="" SHOW_FAIL="" \
-    CREATE_FAIL="" NEXT_ID="" NEXT_IDS="" SLING_RC=0 ARM_RC=0 ROSTER_FAIL="" \
+    CREATE_FAIL="" NEXT_ID="" NEXT_IDS="" SLING_RC=0 ARM_RC=0 WAIT_RC=0 ROSTER_FAIL="" \
     DESIGN_ARMED="" IMPL_ARMED="" SUMMARY_ARMED=""
   export DESIGN_CHILD="dz-design" IMPL_CHILD="dz-impl" SUMMARY_TASK=""
 }
@@ -850,7 +851,7 @@ done
 # bead of the effort. NEXT_IDS gives the landing bead, the bead and the summary
 # task their ids in the order the recipe files them.
 RECIPE="$(fenced_block "$RECIPE_FILE" '# >>> effort-default-branch')"
-LATE="$(fenced_block "$RECIPE_FILE" "dep add's second id is the bead that is waited on")"
+LATE="$(fenced_block "$RECIPE_FILE" 'PR summary of <the landing bead>')"
 [ -n "$RECIPE" ] && ok "the work skill's recipe is found" || bad "the work skill's recipe is not found in $RECIPE_FILE"
 [ -n "$LATE" ] && ok "the work skill's block for a bead that joins later is found" || bad "the work skill's late-join block is not found in $RECIPE_FILE"
 fill() {
@@ -912,52 +913,32 @@ for sh in "${SHELLS[@]}"; do
   # --- a bead that joins later ---
   # The effort's beads and its summary task are filed and dispatched; work-2
   # joins with the writes that file an effort's bead (its target and the landing
-  # bead's wait on it). The summary task's own wait takes it while the
-  # task is undispatched, which its arm shows, since the deferred-dispatch order
-  # clears an arm once it has sent the bead, and still held, which the open
-  # work-1 shows.
+  # bead's wait on it). The block makes the summary task wait on it with one
+  # gctk bead wait, which reads whether the task can still take the wait.
   JOINED='map(if .id == "land-1" then ._deps += [{id: "work-2", dependency_type: "blocks"}] else . end)
     + [{id: "work-2", title: "x", issue_type: "task", status: "open", assignee: "", description: "", metadata: {target: "integration/land-1"}, _deps: []}]'
   recipe_store; run_recipe "$sh"
-  jq -c "$JOINED"' | map(if .id == "dz-sum" then .metadata += {"gc.dispatch_when_ready": "rig/gc-toolkit.polecat"} else . end)' "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
+  jq -c "$JOINED" "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
   export SUMMARY=dz-sum WORK=work-2
   run_late "$sh"
-  eq "$RC" "0" "[$sh] late join: an undispatched summary task takes the joining bead's wait"
-  eq "$(waits_on dz-sum work-2)" "1" "[$sh] late join: the summary task waits on the joining bead"
-  eq "$(open_blockers work-2)" "" "[$sh] late join: the joining bead waits on no summary task, so it is free to sling"
-  case " $(open_blockers dz-sum) " in *" work-2 "*) ok "[$sh] late join: the summary task is held until the joining bead lands" ;;
-    *) bad "[$sh] late join: the summary task is not held by the joining bead" ;; esac
+  eq "$RC" "0" "[$sh] late join: the block runs"
+  logged "gctk bead wait dz-sum --for work-2 --then start --operator-routed --on mol-polecat-report" \
+    && ok "[$sh] late join: the summary task waits on the joining bead, as step 7 sets it to start" \
+    || bad "[$sh] late join: the block made no wait of the summary task on the joining bead ($(grep -F 'gctk bead' "$GC_LOG" || echo 'no gctk call'))"
+  logged "gctk scripts $SCRIPTS" \
+    && ok "[$sh] late join: …and the wait is handed the pack's scripts" \
+    || bad "[$sh] late join: the wait was not handed the pack's scripts"
+  not_logged "dep add" && [ "$(open_blockers work-2)" = "" ] \
+    && ok "[$sh] late join: the joining bead waits on no summary task, so it is free to sling" \
+    || bad "[$sh] late join: the block wrote an edge of its own"
 
   recipe_store; run_recipe "$sh"
-  jq -c "$JOINED"' | map(if .id == "dz-sum" then .metadata = {} else . end)' "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
-  export SUMMARY=dz-sum WORK=work-2
-  run_late "$sh"
-  stopped && not_logged "dep add" && [ "$(waits_on dz-sum work-2)" = "0" ] && reported "file a fresh summary task" \
-    && ok "[$sh] late join: a summary task with no arm, dispatched already, takes no wait, and a fresh one is asked for" \
-    || bad "[$sh] late join: a summary task with no arm took the wait (rc=$RC)"
-
-  # Armed with no marker, every bead it waits on closed: a pass that read it as
-  # ready slings it whatever wait is added after, so it takes none either.
-  recipe_store; run_recipe "$sh"
-  jq -c "$JOINED"' | map(if .id == "dz-sum" then .metadata += {"gc.dispatch_when_ready": "rig/gc-toolkit.polecat"} elif .id == "work-1" then .status = "closed" else . end)' "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
-  export SUMMARY=dz-sum WORK=work-2
-  run_late "$sh"
-  stopped && not_logged "dep add" && [ "$(waits_on dz-sum work-2)" = "0" ] && reported "file a fresh summary task" \
-    && ok "[$sh] late join: a summary task whose beads have all closed takes no wait, and a fresh one is asked for" \
-    || bad "[$sh] late join: a summary task whose beads have all closed took the wait (rc=$RC)"
-
-  # Armed with no marker, every blocks wait closed, and a waits-for edge of its
-  # own onto a spawner whose child is open: the store cannot judge that edge yet,
-  # so the task reads unjudged, which a caller that acts counts as still waiting,
-  # and it takes the joining bead's wait.
-  recipe_store; run_recipe "$sh"
-  jq -c "$JOINED"' | map(if .id == "dz-sum" then .metadata += {"gc.dispatch_when_ready": "rig/gc-toolkit.polecat"} | ._deps += [{id: "sp-1", dependency_type: "waits-for"}] elif .id == "work-1" then .status = "closed" else . end)
-    + [{id: "sp-1", title: "spawner", issue_type: "task", status: "open", assignee: "", description: "", metadata: {}, _deps: []},
-       {id: "sp-1a", title: "spawned", issue_type: "task", status: "open", assignee: "", description: "", metadata: {}, _deps: [{id: "sp-1", dependency_type: "parent-child"}]}]' "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
-  export SUMMARY=dz-sum WORK=work-2
-  run_late "$sh"
-  eq "$RC" "0" "[$sh] late join: a summary task its own waits-for edge holds, unjudged, takes the joining bead's wait"
-  eq "$(waits_on dz-sum work-2)" "1" "[$sh] late join: ...and waits on the joining bead"
+  jq -c "$JOINED" "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
+  export SUMMARY=dz-sum WORK=work-2 WAIT_RC=2
+  printf '%s\n' "$LATE" | fill > "$TMP/block.sh"; run_file "$sh"
+  [ "$RC" = 2 ] && not_logged "dep add" \
+    && ok "[$sh] late join: a summary task the command refuses, closed or with its run under way, ends the block with the refusal, for step 3's fresh summary task" \
+    || bad "[$sh] late join: the block did not end with the command's refusal (rc=$RC)"
   unset SUMMARY WORK
 done
 
@@ -991,11 +972,16 @@ for sh in "${SHELLS[@]}"; do
   eq "$(waits_on land-1 ho-1) $(parents ho-1)" "0 ep-1" "[$sh] hand-off: it sits under the effort's epic, and the landing bead does not wait on it"
   says ho-1 "land-1, the effort's landing bead" && ok "[$sh] hand-off: it names the landing bead, whose branch and target the refinery reads" \
     || bad "[$sh] hand-off: its description does not name the landing bead"
+  logged "gctk bead wait x --for ho-1 --then start --operator-routed" && logged "gctk scripts $SCRIPTS" \
+    && before "update ho-1 --assignee" "gctk bead wait" \
+    && ok "[$sh] hand-off: the bead that needs the branch current waits on it and starts once it closes, once it is handed over" \
+    || bad "[$sh] hand-off: the bead that needs the branch current was not made to wait on it after the hand-over ($(grep -F 'gctk bead' "$GC_LOG" || echo 'no gctk call'))"
 
   for fail in "CREATE_FAIL=ho-1" "UPDATE_FAIL=ho-1:assignee"; do
     handoff_store; export "${fail?}"
     run_handoff "$sh"
-    stopped && ok "[$sh] hand-off: a refused write ($fail) stops the block" || bad "[$sh] hand-off: went ahead past a refused write ($fail) (rc=$RC)"
+    stopped && not_logged "gctk bead wait" && ok "[$sh] hand-off: a refused write ($fail) stops the block before any wait on it" \
+      || bad "[$sh] hand-off: went ahead past a refused write ($fail) (rc=$RC)"
   done
 done
 

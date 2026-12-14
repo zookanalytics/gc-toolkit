@@ -1111,7 +1111,7 @@ before the change is filed.
 **The subject waits on the change from its filing.** The sitting withdraws the
 subject's arm and pool route, and has the subject checked and closed once the
 change lands (`gctk bead wait --then close`, the waits skill). A subject the
-closer does not take, such as an anchor, waits on the change through the edge
+closer does not take, such as an anchor, keeps its course and takes the wait
 alone. So no pool takes the subject while the sitting edits, and a dismiss
 leaves the subject waiting on the change. The
 sitting also records the ruling and the change on the subject. At the sign-off
