@@ -11,7 +11,7 @@ the backend data + serving plane for the Attention Canvas operator dashboard
 > `helm-svc board --json` prints those documents for agents. `gc-helm.sh` renders
 > no board at all: it carries the write and read-only verbs that
 > `gc-helm --help` lists, and `gc-helm.sh --json` exits 2 with `unknown verb`.
-> Its own usage text points at `helm-svc board`. Retiring the remaining verbs
+> Retiring the remaining verbs
 > is a separate decision recorded under "One board, and its verbs in
 > gc-helm.sh" in `docs/human-engagement.md`, under Watch items.
 

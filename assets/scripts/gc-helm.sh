@@ -56,8 +56,7 @@ Usage:
   gc-helm handback <conversation-id> < hand-back  record the hand-back a converse sitting is posting, read from stdin, on its conversation, replacing the one before; engage prints the latest in the operator's tab once the sitting has ended
   gc-helm resolve <bead-id|pr-number|pr-url>  print the LIVE bead a reference resolves to (a PR ref to its anchor, a superseded id to its successor); a live id or an unrecognized reference prints unchanged, an unresolvable or ambiguous PR is refused. Read-only, files nothing — operator-intake.sh uses it to route a PR reference before it becomes a topic
 
-The board is `helm-svc board` (services/helm). This script renders no
-board. open and engage take the subject as a bead id, a PR number
+open and engage take the subject as a bead id, a PR number
 or URL, or a superseded bead id, and resolve it to the LIVE bead that owns the
 work by metadata and the graph — a PR number/URL to its anchor, a
 closed+superseded id along its supersedes edge to its successor — never an id
@@ -3988,7 +3987,6 @@ case "${1:-}" in
     po)            shift; cmd_seat po "$PO_TEMPLATE" "the Product Owner" "$@" ;;
     mechanik)      shift; cmd_seat mechanik "$MECHANIK_TEMPLATE" mechanik "$@" ;;
     mayor)         shift; cmd_seat mayor "$MAYOR_TEMPLATE" "the mayor" "$@" ;;
-    board)         echo "$PROG: the board moved to 'helm-svc board' (services/helm)" >&2; exit 2 ;;
     -h|--help|help) usage; exit 0 ;;
     # A bare gc-helm on a terminal is engage's form, the way in. Without a
     # terminal it names the verbs and exits 2, so no script blocks on a form.
@@ -3996,5 +3994,5 @@ case "${1:-}" in
                        cmd_engage
                    fi
                    echo "$PROG: name a verb (try: engage, attach, po, mechanik, mayor, conversations, open, dismiss, handback, resolve, help); on a terminal, a bare $PROG opens engage's form" >&2; usage; exit 2 ;;
-    *)             echo "$PROG: unknown verb '${1:-}' (try: po, mechanik, mayor, open, engage, attach, conversations, dismiss, handback, resolve, help; the board is 'helm-svc board')" >&2; usage; exit 2 ;;
+    *)             echo "$PROG: unknown verb '${1:-}' (try: po, mechanik, mayor, open, engage, attach, conversations, dismiss, handback, resolve, help)" >&2; usage; exit 2 ;;
 esac
