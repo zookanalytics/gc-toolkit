@@ -6,7 +6,7 @@
 # route or arm holds only whitespace), every exemption (routed, armed, assigned,
 # worked by a live run, merge anchor, an ask its PR's bead waits on, held by
 # either hold label in any case, held by a converse sitting's gate,
-# step/workflow metadata, a triage bucket, decision/epic/infra
+# step/workflow metadata, a feedback pattern, decision/epic/infra
 # types), a task shaped like an ask that no PR bead on its branch waits on or
 # that only a parked rework child waits on, a
 # bead carrying only the retired placement marker, the per-rig labelling, the
@@ -335,15 +335,6 @@ done
 # human gate itself is a gate, which the type loop below leaves out.
 blocked_store alpha "$(bmeta a-1 gc.demand_for a-9)"
 eq "$(run_check >/dev/null; echo $?)" "1" "a blocked task carrying a leftover gc.demand_for is plainly work — flagged"
-clear_stores
-
-# A triage bucket is a standing record nothing dispatches, so blocked and
-# unrouted is its resting state, and the arm remedy would sling it to a pool
-# when its blocker closed.
-blocked_store alpha "$(bmeta a-1 task_kind triage-subject)"
-OUT=$(run_check); RC=$?
-eq "$RC" "0" "a blocked triage bucket (task_kind=triage-subject) is not flagged"
-hasnt "$OUT" "gctk bead arm a-1" "…and draws no arm remedy (task_kind=triage-subject)"
 clear_stores
 
 # A feedback pattern waits on its follow-up, and the distiller decides it once

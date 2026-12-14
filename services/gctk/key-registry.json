@@ -726,7 +726,7 @@
       "refinery",
       "review"
     ],
-    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. A standing kind and a feedback pattern take no first reaction."
+    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. A feedback pattern takes no first reaction."
   },
   {
     "name": "withdraw_head",

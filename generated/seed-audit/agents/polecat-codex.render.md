@@ -255,14 +255,8 @@ again before you act on it.
 The poured formula's step descriptions are the plan. What the claim is —
 implementation, review, rebase — is decided by the formula on the bead, not
 by the pool you sit in. Implementation work normally carries
-`mol-polecat-work`. A bead with no poured workflow states its method in its
-metadata and dispatch note — a bead sent back to its branch, for example,
-resumes `metadata.branch` and fixes `metadata.rejection_reason` per
-`mol-polecat-work`'s steps — and `gc formula show <name>` reads any formula
-by name, whose scripts take `--bead <id>` where a step passes `--convoy`. That
-claim has no step bead, so leave out the steps' `claim-close.sh` calls, and
-`work-submit.sh --bead` finishes it without one. Do not use internal task-planning
-tools in place of the steps: the step descriptions are the plan.
+`mol-polecat-work`. Do not use internal task-planning tools in place of the
+steps: the step descriptions are the plan.
 
 ## A subagent for the search, not the work
 

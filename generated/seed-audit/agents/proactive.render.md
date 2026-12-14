@@ -47,16 +47,9 @@ exit
 
 ### Which claim you hold
 
-- **A react step** (`gc.step_ref` is `mol-first-reaction.react`). S is the work
-  bead the read names, and the run's root is the claim's `root_bead_id`. Go on
-  to the check.
-- **The bare subject** (not a react step). A sling of this pool that poured no
-  run routed the bead itself here, so no run reacts to it. Hand it back
-  unrouted and stand down. The decline hands back a claim with no run in one
-  write that clears its route, then drains:
-  ```bash
-  "$(gc gc-toolkit scripts-dir)/decline.sh" --step mol-first-reaction.react --reason "claimed as a bare bead, not the react step of a run, so no reaction runs on it"
-  ```
+Your claim is a react step (`gc.step_ref` is `mol-first-reaction.react`). S is
+the work bead the read names, and the run's root is the claim's `root_bead_id`.
+Go on to the check.
 
 ### The check, before you read S
 

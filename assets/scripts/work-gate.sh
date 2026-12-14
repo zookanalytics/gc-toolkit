@@ -2,13 +2,11 @@
 # work-gate — whether this run of mol-polecat-work may build its work bead.
 #
 #   work-gate.sh --convoy <id> [--step <ref>] [--formula <f>]
-#   work-gate.sh --bead <id>   [--step <ref>] [--formula <f>]
 #
-# Two dispatch surfaces can reach one work bead, this workflow and a direct pool
-# route left on the bead. When both fire, two workers set up the same branch and
-# one silently destroys the other's commits. So before the workspace is touched,
-# the bead must be readable, not parked, not in flight under another live owner
-# or in another live run, not held by a wait, and not finished.
+# When two workers set up the same branch, one silently destroys the other's
+# commits. So before the workspace is touched, the bead must be readable, not
+# parked, not in flight under another live owner or in another live run, not
+# held by a wait, and not finished.
 #
 # Every refusal ends the run through decline.sh, and they split by whether a
 # person has a decision to make:
@@ -32,11 +30,10 @@
 # flight. The run's root does (run-lib.sh), and `gc sling` judges the same record
 # when it refuses a second live run of one formula on a bead under its per-bead
 # launch lock. What can still reach this gate beside a live run is a forced
-# relaunch and a claimant with no poured workflow. Of the live runs of this formula
-# on the bead the oldest builds it and the others refuse, a rule both dispatches
-# reach alike from the same rows, with nothing written. A claimant with no run of
-# its own refuses any of them. Another formula's run is no duplicate, as it is none
-# to `gc sling`. A sibling on the branch is met at workspace-setup's checkout, which
+# relaunch. Of the live runs of this formula on the bead the oldest builds it and
+# the others refuse, a rule each run reaches alike from the same rows, with
+# nothing written. Another formula's run is no duplicate, as it is none to
+# `gc sling`. A sibling on the branch is met at workspace-setup's checkout, which
 # no two runs can race past. What holds the bead is read first, because a bead that
 # must wait has no business meeting another run.
 #
@@ -49,10 +46,8 @@ PROG="work-gate"
 usage() {
   cat >&2 <<'USAGE'
 usage: work-gate.sh --convoy <id> [--step <ref>] [--formula <f>]
-       work-gate.sh --bead <id>   [--step <ref>] [--formula <f>]
 
   --convoy   the run's input convoy; its one tracked bead is the work
-  --bead     the work bead, for a claimant with no poured workflow
   --step     the step this session holds; default mol-polecat-work.load-context
   --formula  the formula a re-sling pours; default mol-polecat-work
 
@@ -68,19 +63,18 @@ require_value() {
   fi
 }
 
-CONVOY=""; BEAD=""; STEP="mol-polecat-work.load-context"; FORMULA="mol-polecat-work"
+CONVOY=""; STEP="mol-polecat-work.load-context"; FORMULA="mol-polecat-work"
 while [ $# -gt 0 ]; do
   case "$1" in
     --convoy)  require_value "$@"; CONVOY="$2";  shift 2 ;;
-    --bead)    require_value "$@"; BEAD="$2";    shift 2 ;;
     --step)    require_value "$@"; STEP="$2";    shift 2 ;;
     --formula) require_value "$@"; FORMULA="$2"; shift 2 ;;
     -h|--help) usage; exit 2 ;;
     *)         echo "$PROG: unknown argument '$1'" >&2; usage; exit 2 ;;
   esac
 done
-if { [ -n "$CONVOY" ] && [ -n "$BEAD" ]; } || { [ -z "$CONVOY" ] && [ -z "$BEAD" ]; }; then
-  echo "$PROG: name the work with --convoy or --bead, not both" >&2
+if [ -z "$CONVOY" ]; then
+  echo "$PROG: name the work with --convoy" >&2
   usage
   exit 2
 fi
@@ -93,8 +87,7 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
 # shellcheck source=run-lib.sh
 . "${GC_RUN_LIB:-$SCRIPT_DIR/run-lib.sh}" || { echo "$PROG: cannot source run-lib.sh beside this script" >&2; exit 1; }
 
-DISPATCHED_BY="${CONVOY:+Convoy $CONVOY}"
-DISPATCHED_BY="${DISPATCHED_BY:-A direct route}"
+DISPATCHED_BY="Convoy $CONVOY"
 SELF="${GC_SESSION_NAME:-${GC_SESSION_ID:-this session}}"
 
 note() { # <label> <what was found>
@@ -102,7 +95,7 @@ note() { # <label> <what was found>
     || echo "$PROG: The refusal note did not land on $WORK_ID; the cancel reason on this step still records it." >&2
 }
 
-work_resolve "$CONVOY" "$BEAD"
+work_resolve "$CONVOY" ""
 case $? in
   0) ;;
   2)
@@ -156,7 +149,7 @@ case "$STATUS" in
     HOW=$(printf '%s' "$WORK_ROW" | jq -r "$DISPOSITION_JQ"'.[0] | [(disposed_to | select(length > 0) | "superseded by " + .), (.metadata["gc.outcome"] // "" | tostring | select(length > 0) | "outcome " + .), (.close_reason // "" | tostring | gsub("[[:space:]]+"; " ") | select(length > 0) | "close reason: " + .[0:200])] | join("; ")')
     refuse "Closed before claim; run cancelled with nothing asked" "closed before claim" "already closed${HOW:+ ($HOW)}; its work is done or was ruled unnecessary" ;;
   open|in_progress)
-    if [ -n "$OWNER" ] && ! work_is_self "$OWNER"; then
+    if [ -n "$OWNER" ]; then
       if [ "$STATUS" = open ]; then
         # The refinery's handoff leaves the bead open under the refinery, route
         # cleared. A fresh or rework dispatch reaches here with no assignee.
@@ -185,11 +178,10 @@ esac
 # ancestor, and work in flight only by its own waits. A fresh dispatch reaches
 # here unclaimed and with no branch, and this run's own load-context step is
 # still open, so the answer reads it as not started and a parked ancestor holds
-# it. A rework child carries its branch and a claimant with no poured workflow
-# its claim, so each reads in flight. The store already keeps the wait, so the
-# re-sling is armed with no new edge, and it fires once nothing holds the bead.
-# A read with no answer is no fact about the work, so the step goes back to the
-# pool.
+# it. A rework child carries its branch, so it reads in flight. The store
+# already keeps the wait, so the re-sling is armed with no new edge, and it
+# fires once nothing holds the bead. A read with no answer is no fact about the
+# work, so the step goes back to the pool.
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
@@ -224,16 +216,14 @@ fi
 store_read() { gc bd "$@"; }
 RUNS=$(run_lib runs store_read "$WORK_ID") || work_outage "could not read the runs that work $WORK_ID"
 LIVE=$(printf '%s' "$RUNS" | jq -c --arg f "$FORMULA" '[.[] | select(.live and .formula == $f)]')
-OTHERS=$(printf '%s' "$LIVE" | jq -r --arg mine "$CONVOY" '[.[] | select($mine == "" or .convoy != $mine) | .root] | join(", ")')
+OTHERS=$(printf '%s' "$LIVE" | jq -r --arg mine "$CONVOY" '[.[] | select(.convoy != $mine) | .root] | join(", ")')
 [ -n "$OTHERS" ] || exit 0
 
-if [ -n "$CONVOY" ]; then
-  # A root's created_at has one form and a second's resolution, so its id breaks a
-  # tie, and a root the store does not return cannot be the oldest.
-  OLDEST=$(bd_json list --id "$(printf '%s' "$LIVE" | jq -r 'map(.root) | join(",")')" --all --include-ephemeral --limit 0 \
-    | jq -r 'sort_by([.created_at, .id]) | .[0].id // empty' 2>/dev/null)
-  [ -n "$OLDEST" ] || work_outage "could not read the age of the runs that work $WORK_ID"
-  MINE=$(printf '%s' "$LIVE" | jq -r --arg mine "$CONVOY" '[.[] | select(.convoy == $mine) | .root] | .[0] // empty')
-  [ "$OLDEST" != "$MINE" ] || exit 0
-fi
+# A root's created_at has one form and a second's resolution, so its id breaks a
+# tie, and a root the store does not return cannot be the oldest.
+OLDEST=$(bd_json list --id "$(printf '%s' "$LIVE" | jq -r 'map(.root) | join(",")')" --all --include-ephemeral --limit 0 \
+  | jq -r 'sort_by([.created_at, .id]) | .[0].id // empty' 2>/dev/null)
+[ -n "$OLDEST" ] || work_outage "could not read the age of the runs that work $WORK_ID"
+MINE=$(printf '%s' "$LIVE" | jq -r --arg mine "$CONVOY" '[.[] | select(.convoy == $mine) | .root] | .[0] // empty')
+[ "$OLDEST" != "$MINE" ] || exit 0
 refuse "$DUPLICATE_NOTE" "duplicate dispatch" "in flight in live run $OTHERS"
