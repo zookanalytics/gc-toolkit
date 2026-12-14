@@ -551,6 +551,8 @@ Look up anything else where it lives:
   make on your own, with what you saw that led to it. Keep such a suggestion
   out of your memory, which would steer the next agent before the operator
   approves it.
-- **A bead's notes** hold the state of its open work.
+- **A bead's notes** hold what is decided on it and where its work stands, and
+  **its comment thread** holds the account of the work, such as what was done,
+  found or measured (the `gc-toolkit.records` skill).
 
 Leave out what the pack already says.

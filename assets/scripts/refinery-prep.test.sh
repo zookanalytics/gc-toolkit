@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Hermetic test for refinery-prep.sh, the refinery patrol's rebase step. Runs
-# the real script, with the real detached-job.sh and refinery-requeue.sh,
-# against real git repositories (refinery-test-lib.sh). Proves:
+# the real script, with the real detached-job.sh, refinery-requeue.sh and
+# gctk branch bring-current, against real git repositories
+# (refinery-test-lib.sh). Proves:
 #   - a branch behind its target takes a merge of the target in a tree of the
 #     refinery's own under its home, at worktrees/<bead>, which records the
 #     branch and the commit the prep read on it, and the home's own HEAD never
@@ -22,7 +23,21 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-refinery-prep-test.XXXXXX")"
 TMP="$(cd "$TMP" && pwd -P)"
-trap 'rm -rf "$TMP"' EXIT
+# The merge is the real gctk's, built from this checkout once, with the
+# compiled fake gc it reads the store through, beside the directory each case
+# empties.
+RT_GCTK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gctk-refinery-prep-bin.XXXXXX")"
+trap 'rm -rf "$TMP" "$RT_GCTK_DIR"' EXIT
+( cd "$HERE/../../services/gctk" && go build -buildvcs=false -o "$RT_GCTK_DIR/gctk" ./cmd/gctk ) >"$RT_GCTK_DIR/build.log" 2>&1 \
+  || { echo "gctk did not build: $(tail -3 "$RT_GCTK_DIR/build.log")" >&2; exit 1; }
+export RT_GCTK_REAL="$RT_GCTK_DIR/gctk"
+if [ -n "${RUN_TESTS_FAKE_GC:-}" ] && [ -x "$RUN_TESTS_FAKE_GC" ]; then
+  export RT_FAKE_GC="$RUN_TESTS_FAKE_GC"
+else
+  ( cd "$HERE/../../services/gctk" && go build -buildvcs=false -o "$RT_GCTK_DIR/fake-gc" ./internal/gcbd/fakegc ) >"$RT_GCTK_DIR/build.log" 2>&1 \
+    || { echo "the fake gc did not build: $(tail -3 "$RT_GCTK_DIR/build.log")" >&2; exit 1; }
+  export RT_FAKE_GC="$RT_GCTK_DIR/fake-gc"
+fi
 # shellcheck source=refinery-test-lib.sh
 . "$HERE/refinery-test-lib.sh"
 
@@ -55,7 +70,7 @@ work b polecat/b
 run --bead b
 eq "$RC" 0 "the prep exits 0"
 eq "$(git -C "$HOME_DIR/worktrees/b" rev-parse HEAD)" "$READ" "no merge commit is made"
-has "$OUT" "already carries main" "it says the branch already carries the target"
+has "$OUT" "already holds main" "it says the branch already holds the target"
 
 echo "# a merge that conflicts goes back to the pool with the conflict reason"
 fresh

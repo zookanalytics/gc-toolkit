@@ -22,24 +22,16 @@ The conversation's `holding:` line is the record the entry reads after a
 restart, so post no framing until the block below has written that line:
 
 ```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
 NEED="<the one decision or input needed, at most 130 characters>"
 gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
-  && "$GCTK" bead note "$SUBJECT" "Conversation $CONVERSATION holding: $NEED" \
   && echo "the hold is recorded"
 ```
 
-No closing line means the hold's record did not finish. Do NOT post the
-framing, and say in the thread what stopped it rather than describing the
-subject as held. The error the block printed tells which write stopped:
-
-- **The conversation's write.** It wrote nothing, so nothing is held. It exits
-  13 when its guard found the conversation no longer in progress under this
-  sitting, as when the operator ended it meanwhile.
-- **The subject's note** (`gctk bead note`). The conversation's `holding:`
-  line is written, so a restart reads the hold as standing.
+No closing line means the write did not land, so nothing is held. Do NOT post
+the framing, and say in the thread what stopped the write rather than
+describing the subject as held. It exits 13 when its guard found the
+conversation no longer in progress under this sitting, as when the operator
+ended it meanwhile.
 
 ## 2. Gate what must wait
 
