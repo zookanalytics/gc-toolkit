@@ -50,10 +50,10 @@ integration effort's landing bead. --waiting-on makes the ask or the request
 wait on a bead, such as work that must land upstream first, so no worker takes
 it before that bead closes. The wait is written as the ask or the request is
 filed. An ask for the branch at the upstream's tip the call reads, open or
-closed, or an open request for it, that waits on exactly the beads named is
-found, not filed again, and one that waits on other beads is left as it stands
-while a new one is filed. Another worker's branch, such as a polecat's, is
-refused: that worker brings it current with --here.
+closed, that waits on exactly the beads named is found, not filed again, and
+one that waits on other beads is left as it stands while a new one is filed.
+Each call files a request of its own. Another worker's branch, such as a
+polecat's, is refused: that worker brings it current with --here.
 
 Run by the rig's refinery on a request assigned to it, it works the request.
 It merges with no checkout and pushes the branch through branch-push.sh, from

@@ -277,11 +277,12 @@ func short(c string) string {
 // bead. The ask or request waits on each bead in waitingOn, by its own blocks
 // edge written in the create that files it, so no worker takes it before that
 // work lands. An ask for the branch at the target's tip the call reads, open or
-// closed, or an open request for it, that waits on exactly those beads is found
-// rather than filed again. One that waits on other beads is left as it stands,
-// and a new one is filed: a wait written onto an ask or request after its
-// create can come after its worker took it, and one more wait would hold back
-// the caller that filed it.
+// closed, that waits on exactly those beads is found rather than filed again.
+// One that waits on other beads is left as it stands, and a new one is filed: a
+// wait written onto an ask after its create can come after its run took it, and
+// one more wait would hold back the caller that filed it. Each call files a
+// request of its own, which reads the target only once the refinery works it,
+// after the call that filed it asked.
 //
 // It refuses a closed bead, one that records no branch, and one whose branch
 // another worker works, such as a polecat's: that worker brings it current
@@ -295,7 +296,7 @@ func (b *Branches) Hand(bead string, waitingOn ...string) (Result, error) {
 }
 
 // waitList is the beads a call names to wait on, trimmed, each once and in
-// order, as an ask's reason and a request's description name them.
+// order, as an ask's reason names them.
 func waitList(ids []string) []string {
 	var out []string
 	for _, id := range ids {
@@ -307,8 +308,8 @@ func waitList(ids []string) []string {
 	return slices.Compact(out)
 }
 
-// waitClause is the sentence an ask's reason or a request's description ends
-// with when it waits on beads, so two that wait on different beads read apart.
+// waitClause is the sentence an ask's reason ends with when it waits on beads,
+// so two that wait on different beads read apart.
 func waitClause(waits []string, worker string) string {
 	if len(waits) == 0 {
 		return ""
@@ -421,21 +422,17 @@ func requestTitle(branch, target string) string {
 	return fmt.Sprintf("Bring %s current with %s", branch, target)
 }
 
-// requestBrief is a request's description, which ends by naming the beads it
-// waits on, so an open request found by it waits on exactly those beads. The
-// task a conflict sends to a polecat adds a wait of the request's own, which
-// the description leaves out.
-func requestBrief(owner, branch, target string, waits []string) string {
+// requestBrief is a request's description.
+func requestBrief(owner, branch, target string) string {
 	return fmt.Sprintf("The rig's refinery brings %s, the branch of %s, current with %s: it merges origin/%s in, "+
 		"a fast-forward when the branch holds nothing %s lacks, and pushes the branch under the lease on the commit it "+
 		"read. It runs gctk branch bring-current on this request. A merge that conflicts goes to a polecat as a task "+
 		"this request then waits on, and once that task lands the refinery brings the branch current from there.",
-		branch, owner, target, target, target) + waitClause(waits, "the refinery")
+		branch, owner, target, target, target)
 }
 
 // request hands branch to the rig's refinery, as a request assigned to it, filed
-// under owner's parent when it has one. An open request for owner's branch
-// that waits on exactly waitingOn, which its description names, is found.
+// under owner's parent when it has one.
 func (b *Branches) request(owner *ledger.Record, branch, refinery string, waitingOn []string) (Result, error) {
 	target, err := b.target(owner)
 	if err != nil {
@@ -445,20 +442,8 @@ func (b *Branches) request(owner *ledger.Record, branch, refinery string, waitin
 		return Result{}, err
 	}
 	out := Result{Outcome: Requested, Bead: owner.ID, Branch: branch, Target: target}
-	brief := requestBrief(owner.ID, branch, target, waitingOn)
-	open, err := b.Ledger.Find(ledger.Matching(requestKey, owner.ID).InStatus("open", "in_progress", "blocked"))
-	if err != nil {
-		return Result{}, err
-	}
-	for _, r := range open {
-		if strings.TrimSpace(r.Description()) == brief {
-			out.ID = r.ID
-			out.Why = fmt.Sprintf("request %s, which asks the rig's refinery to bring %s current, is open", out.ID, branch)
-			return out, nil
-		}
-	}
 	f := b.Ledger.File(requestTitle(branch, target), "task")
-	f.Description(brief)
+	f.Description(requestBrief(owner.ID, branch, target))
 	f.Assignee(refinery)
 	requestKey.Set(f, owner.ID)
 	f.BlockedBy(waitingOn...)

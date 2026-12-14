@@ -354,9 +354,9 @@ func TestHandFilesAnAskOfItsOwnOnceTheTargetMoves(t *testing.T) {
 	}
 }
 
-// A branch the rig's refinery holds the bead of goes to the refinery as one
-// request, under the bead's parent, and a second call finds it. Another
-// worker's branch is refused.
+// A branch the rig's refinery holds the bead of goes to the refinery as a
+// request, under the bead's parent, and a second call files a request of its
+// own. Another worker's branch is refused.
 func TestHandRequestsTheRefineryForABranchItHolds(t *testing.T) {
 	w := newWorld(t)
 	w.store.Put(fake.Bead{ID: "tk-epic", Status: "open", IssueType: "epic"})
@@ -378,8 +378,8 @@ func TestHandRequestsTheRefineryForABranchItHolds(t *testing.T) {
 		t.Fatalf("the request reads %+v", req)
 	}
 	again, err := w.branches().Hand("tk-l")
-	if err != nil || again.ID != res.ID || again.Filed {
-		t.Fatalf("Hand again = %+v, %v, want request %s found", again, err, res.ID)
+	if err != nil || again.ID == res.ID || !again.Filed || w.row(again.ID).Metadata["bring_current"] != "tk-l" {
+		t.Fatalf("Hand again = %+v, %v, want a request of its own beside %s", again, err, res.ID)
 	}
 	var refused *branch.Refusal
 	if _, err := w.branches().Hand("tk-w"); !errors.As(err, &refused) {
@@ -626,9 +626,9 @@ func TestBringRefusesARequestTheCallerDoesNotHold(t *testing.T) {
 }
 
 // An ask or a request filed --waiting-on a bead waits on it by its own blocks
-// edge, written in its create. One that waits on exactly the beads a call names
-// is found again, and a call that names other beads files one of its own and
-// writes no wait onto the one that stands, which its worker may have taken. A
+// edge, written in its create. An ask that waits on exactly the beads a call
+// names is found again, and a call that names other beads files one of its own
+// and writes no wait onto the one that stands, which its run may have taken. A
 // bead the store does not hold is refused, with nothing filed.
 func TestHandFilesEachWaitInTheCreateOfItsOwnAskOrRequest(t *testing.T) {
 	w := newWorld(t)
@@ -650,9 +650,6 @@ func TestHandFilesEachWaitInTheCreateOfItsOwnAskOrRequest(t *testing.T) {
 	req, err := w.branches().Hand("tk-l", "tk-out1")
 	if err != nil || !req.Filed || !slices.Equal(waits(req.ID), []string{"tk-out1"}) {
 		t.Fatalf("Hand = %+v, %v, want a request that waits on tk-out1", req, err)
-	}
-	if again, err := w.branches().Hand("tk-l", "tk-out1"); err != nil || again.ID != req.ID || again.Filed {
-		t.Fatalf("Hand again = %+v, %v, want request %s found", again, err, req.ID)
 	}
 	other, err := w.branches().Hand("tk-l", "tk-out2")
 	if err != nil || !other.Filed || other.ID == req.ID || !slices.Equal(waits(other.ID), []string{"tk-out2"}) {
@@ -698,8 +695,7 @@ func TestWorkSendsAConflictAnotherRequestFiledToNoSecondPolecat(t *testing.T) {
 	w.commit("integration/tk-l", "main", "a.txt", "ours\n")
 	w.commit("main", "main", "a.txt", "theirs\n")
 	first := w.request()
-	w.store.Put(fake.Bead{ID: "tk-out", Status: "closed", IssueType: "task", ClosedAt: "2026-12-12T00:00:00Z"})
-	second, err := w.branches().Hand("tk-l", "tk-out")
+	second, err := w.branches().Hand("tk-l")
 	if err != nil || !second.Filed || second.ID == first {
 		t.Fatalf("Hand = %+v, %v, want a second request", second, err)
 	}
@@ -726,4 +722,49 @@ func TestWorkSendsAConflictAnotherRequestFiledToNoSecondPolecat(t *testing.T) {
 	if len(slings) != 2 || slings[0].Bead != task || slings[1].Bead != task {
 		t.Fatalf("slings = %+v, want %s sent twice", slings, task)
 	}
+}
+
+// A caller is never handed a request that read the target before it asked. A
+// second caller that asks while the first request is pushing an older tip gets
+// a request of its own, which stays open once the first closes, and closes
+// only once the branch holds the tip the second caller asked at.
+func TestHandFilesARequestOfItsOwnForACallerThatAsksLater(t *testing.T) {
+	w := newWorld(t)
+	w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	w.commit("main", "main", "c.txt", "three\n")
+	first := w.request()
+	push := w.rt.OnScript
+	var second branch.Result
+	latest := ""
+	w.rt.OnScript = func(c gfake.Call) gascity.Result {
+		if c.Name == "branch-push.sh" && latest == "" {
+			latest = w.commit("main", "main", "d.txt", "four\n")
+			var err error
+			if second, err = w.branches().Hand("tk-l"); err != nil {
+				t.Errorf("Hand while %s pushes = %v", first, err)
+			}
+		}
+		return push(c)
+	}
+	res, err := w.branches(refinery).Bring(first)
+	if err != nil || res.Outcome != branch.Merged {
+		t.Fatalf("Bring = %+v, %v, want the merge pushed", res, err)
+	}
+	w.closedNoOp(first)
+	if !second.Filed || second.ID == first || w.row(second.ID).Status == "closed" {
+		t.Fatalf("the second caller got %+v, want a request of its own, open while %s closed", second, first)
+	}
+	if w.holds("integration/tk-l", latest) {
+		t.Fatalf("integration/tk-l holds %s already, so the case shows nothing", latest)
+	}
+	again, err := w.branches(refinery).Bring(second.ID)
+	if err != nil || again.Outcome != branch.Merged || again.Tip != latest || !w.holds("integration/tk-l", latest) {
+		t.Fatalf("Bring the second = %+v, %v, want integration/tk-l to hold main at %s", again, err, latest)
+	}
+	w.closedNoOp(second.ID)
+}
+
+// holds reports whether origin's branch holds commit.
+func (w *world) holds(branch, commit string) bool {
+	return exec.Command("git", "-C", w.origin, "merge-base", "--is-ancestor", commit, "refs/heads/"+branch).Run() == nil
 }
