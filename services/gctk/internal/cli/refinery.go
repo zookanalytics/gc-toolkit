@@ -46,8 +46,6 @@ in progress, so the search leaves no such bead as that demand:
     bead, by a blocks edge, so it turns ready when that bead closes; when that
     bead waits on it, itself or through a bead it waits on, bd refuses the
     edge as a cycle, so it waits on the live runs that work that bead instead
-  - a patrol wisp left assigned to the refinery from before a session took one
-    item and ended is closed, since Gas City counts it as demand
 
 Among the rest it takes a rework child handed back before its anchor, then
 the highest priority, then the oldest. A write it cannot make is named on
