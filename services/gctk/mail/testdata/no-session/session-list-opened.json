@@ -11,7 +11,7 @@
   },
   "sessions": [
     {
-      "id": "lx-0kl2y",
+      "id": "hq-0kl2y",
       "name": "gc-toolkit.mechanik",
       "template": "gc-toolkit.mechanik",
       "provider": "claude-rc",
@@ -29,7 +29,7 @@
       "running": true
     },
     {
-      "id": "lx-wisp-3v6mq2",
+      "id": "hq-wisp-3v6mq2",
       "name": "gc-toolkit/gc-toolkit.witness",
       "template": "gc-toolkit/gc-toolkit.witness",
       "provider": "claude-watch",
@@ -48,7 +48,7 @@
       "running": true
     },
     {
-      "id": "lx-wisp-k2m8vd",
+      "id": "hq-wisp-k2m8vd",
       "name": "gc-toolkit.mayor",
       "template": "gc-toolkit.mayor",
       "provider": "claude-rc",

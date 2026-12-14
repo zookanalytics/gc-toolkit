@@ -127,11 +127,13 @@ A named agent's configured named session that has no session, as in a new rig
 or once its session has closed, gets the same reads and nudge at its address,
 the identity its mailbox answers to before it has a session. The pass finds it
 in gc config show --json and gc agent list --json: the address is the qualified
-name of the agent the named session runs, with the session's own name in place
-of the agent's when the config gives it one. A named session whose agent the
-roster marks suspended is left alone. The nudge to the address opens the
-session, and its turn reads the mail. A named session of a named agent whose
-agent the roster does not settle, naming none or several, fails the run.
+name of the agent the named session runs, or, when the config gives the session
+a name of its own, that qualified name with the name in place of the session's
+template. A named session whose agent the roster marks suspended is left alone.
+The nudge to the address opens the session, and its turn reads the mail. A
+named session of a named agent whose agent the roster does not settle, naming
+none or several, fails the run, and the ledger keeps what it holds for the
+addresses the pass did not visit.
 
 The ledger, mail-notify.json, and the lock every pass holds while it reads and
 writes it, mail-notify.lock, live in the city's .gc/runtime/packs/gc-toolkit. A
@@ -153,7 +155,8 @@ The pass's record goes to standard output as JSON:
 and a summary line to standard error.
 
 exit: 0 every read answered and every nudge landed
-      1 a read, a nudge or the ledger's write failed
+      1 a read, a nudge or the ledger's write failed, or a named session's
+        address was not known
       2 usage
       128+N stopped by signal N`
 

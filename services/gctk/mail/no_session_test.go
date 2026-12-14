@@ -46,8 +46,8 @@ case "$*" in
 "config show --json") cat "$d/config-show.json" ;;
 "agent list --json") cat "$d/agent-list.json" ;;
 "mail inbox gc-toolkit.mayor --json") cat "$d/inbox-mayor.json" ;;
-"mail inbox lx-wisp-k2m8vd --json") cat "$d/inbox-mayor-session.json" ;;
-"mail inbox lx-wisp-3v6mq2 --json") cat "$d/inbox-witness.json" ;;
+"mail inbox hq-wisp-k2m8vd --json") cat "$d/inbox-mayor-session.json" ;;
+"mail inbox hq-wisp-3v6mq2 --json") cat "$d/inbox-witness.json" ;;
 "nudge status gc-toolkit.mayor --json") cat "$d/nudge-status-mayor.json" ;;
 "session nudge --delivery wait-idle gc-toolkit.mayor "*) ` + open + ` ;;
 *) echo "gc: no recorded answer for: $*" >&2; exit 1 ;;
@@ -94,18 +94,18 @@ func TestANamedSessionWithNoSessionGetsATurnForItsMail(t *testing.T) {
 			t.Fatalf("opens %v: nudges %q, want %q", opens, got, want)
 		}
 		if len(out.Record.Woken) != 1 || out.Record.Woken[0].Session != "gc-toolkit.mayor" || out.Record.Woken[0].Agent != "gc-toolkit.mayor" ||
-			!slices.Equal(out.Record.Woken[0].Messages, []string{"lx-wisp-etlkll"}) || !slices.Equal(out.Record.Woken[0].From, []string{"gc-toolkit.mechanik"}) {
+			!slices.Equal(out.Record.Woken[0].Messages, []string{"hq-wisp-etlkll"}) || !slices.Equal(out.Record.Woken[0].From, []string{"gc-toolkit.mechanik"}) {
 			t.Errorf("opens %v: record %+v", opens, out.Record)
 		}
-		if e := notified(t, state)["lx-wisp-etlkll"]; e.Session != "gc-toolkit.mayor" || !e.At.Equal(t0) {
+		if e := notified(t, state)["hq-wisp-etlkll"]; e.Session != "gc-toolkit.mayor" || !e.At.Equal(t0) {
 			t.Errorf("opens %v: the ledger holds %+v for the message", opens, e)
 		}
-		for _, read := range []string{"mail inbox lx-wisp-3v6mq2 --json", "nudge status gc-toolkit.mayor --json"} {
+		for _, read := range []string{"mail inbox hq-wisp-3v6mq2 --json", "nudge status gc-toolkit.mayor --json"} {
 			if !slices.Contains(calls(), read) {
 				t.Errorf("opens %v: the pass did not run %q: %q", opens, read, calls())
 			}
 		}
-		if slices.Contains(calls(), "mail inbox lx-0kl2y --json") {
+		if slices.Contains(calls(), "mail inbox hq-0kl2y --json") {
 			t.Errorf("opens %v: the mechanik's mail was read", opens)
 		}
 
@@ -116,12 +116,12 @@ func TestANamedSessionWithNoSessionGetsATurnForItsMail(t *testing.T) {
 		}
 		read := "mail inbox gc-toolkit.mayor --json"
 		if opens {
-			read = "mail inbox lx-wisp-k2m8vd --json"
+			read = "mail inbox hq-wisp-k2m8vd --json"
 		}
 		if second := calls()[first:]; !slices.Contains(second, read) {
 			t.Errorf("opens %v: the second pass did not read the mayor's mail with %q: %q", opens, read, second)
 		}
-		if !notified(t, state).has("lx-wisp-etlkll") {
+		if !notified(t, state).has("hq-wisp-etlkll") {
 			t.Errorf("opens %v: the second pass let go of the unread message: %+v", opens, notified(t, state))
 		}
 	}

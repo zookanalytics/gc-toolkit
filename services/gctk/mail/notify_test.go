@@ -488,26 +488,33 @@ func TestANamedSessionWithNoAddressFailsTheRun(t *testing.T) {
 	}
 }
 
-// Named sessions or a roster that do not read fail the run, and the pass still
-// visits every session the list holds. What the ledger holds for a named
-// session's address stays, so the pass after them requests no second turn.
-func TestNamedSessionsThatDoNotReadKeepTheirLedger(t *testing.T) {
-	for _, fail := range []func(c *city, err error){
-		func(c *city, err error) { c.Roster.NamedErr = err },
-		func(c *city, err error) { c.Roster.AgentsErr = err },
+// Named sessions or a roster that do not read, or a roster that no longer
+// settles a named session's agent, fail the run, and the pass still visits
+// every session the list holds. What the ledger holds for a named session's
+// address stays, so the pass after them requests no second turn.
+func TestANamedSessionThePassCannotReachKeepsItsLedger(t *testing.T) {
+	for _, tc := range []struct {
+		name, why string
+		fault     func(c *city)
+	}{
+		{"named sessions that do not read", "no named session that has no session was visited", func(c *city) { c.Roster.NamedErr = errors.New("exit 1") }},
+		{"a roster that does not read", "no named session that has no session was visited", func(c *city) { c.Roster.AgentsErr = errors.New("exit 1") }},
+		{"a roster with a second agent for it", "address is not known", func(c *city) {
+			c.Roster.AgentList = append(c.Roster.AgentList, gascity.Agent{QualifiedName: "tools/other.witness", Name: "witness", Dir: "tools"})
+		}},
 	} {
 		c := witnessCity(polecatSession)
 		c.Inboxes[witnessAddress] = gascity.Inbox{Addresses: []string{witnessAddress}, Unread: []gascity.Message{msg("m-1", "human", time.Minute)}}
 		state := t.TempDir()
 		c.witnessPass(t, state)
-		fail(c, errors.New("exit 1"))
+		tc.fault(c)
 		out := c.witnessPass(t, state)
-		if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "no named session that has no session was visited") || !notified(t, state).has("m-1") {
-			t.Errorf("failures %q, ledger %+v", out.Failures, notified(t, state))
+		if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], tc.why) || !notified(t, state).has("m-1") {
+			t.Errorf("%s: failures %q, ledger %+v", tc.name, out.Failures, notified(t, state))
 		}
-		fail(c, nil)
+		c.Roster.NamedErr, c.Roster.AgentsErr, c.Roster.AgentList = nil, nil, []gascity.Agent{witnessAgent}
 		if out := c.witnessPass(t, state); len(out.Failures) != 0 || len(c.Nudges()) != 1 {
-			t.Errorf("once they read, nudges %q, failures %q", nudges(c), out.Failures)
+			t.Errorf("%s: once it settles, nudges %q, failures %q", tc.name, nudges(c), out.Failures)
 		}
 	}
 }

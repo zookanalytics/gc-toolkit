@@ -243,9 +243,10 @@ func (n *Notify) Run(ctx context.Context) Outcome {
 			failures = append(failures, v.target.handle+": "+v.failed)
 		}
 	}
-	if namedErr != nil {
-		// A named session this pass could not look for may hold a message the
-		// ledger holds, so the ledger keeps it until a pass reads that mail.
+	if namedErr != nil || len(unknown) > 0 {
+		// A named session this pass could not look for, or found with no
+		// address, may hold a message the ledger holds, so the ledger keeps it
+		// until a pass reads that mail.
 		for id, e := range led {
 			if _, kept := next[id]; !kept && !visited[e.Session] {
 				next[id] = e

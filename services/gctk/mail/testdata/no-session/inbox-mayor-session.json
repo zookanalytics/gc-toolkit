@@ -1,7 +1,7 @@
 {
   "messages": [
     {
-      "id": "lx-wisp-etlkll",
+      "id": "hq-wisp-etlkll",
       "from": "gc-toolkit.mechanik",
       "to": "gc-toolkit.mayor",
       "subject": "Re: a question for the mayor",
@@ -15,7 +15,7 @@
   "recipient": "gc-toolkit.mayor",
   "recipients": [
     "gc-toolkit.mayor",
-    "lx-wisp-k2m8vd"
+    "hq-wisp-k2m8vd"
   ],
   "schema_version": "1"
 }
