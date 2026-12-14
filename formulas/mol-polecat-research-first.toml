@@ -102,17 +102,22 @@ claim it supports, where that support stops, and what would tell against the
 claim. "Nothing found" is a finding when it says what was searched. A finding
 counts by whether it can change the choice, not by how many sources it cites.
 
-**4. Write the findings on the work bead**, in one note:
+**4. Add the findings to the work bead's comment thread.** Write them to a
+file that opens with the line `## Research` and then gives these parts:
+
+- The outcome: who the work is for, what must be true for them once it is
+  done, and where that was found.
+- The constraints: each requirement, and its source.
+- The suggested means: each, and whose it is where the record says, or none.
+- Findings: each finding that bears on the choice, with where it was read, the
+  claim it supports, where that support stops, and what would tell against the
+  claim.
+- Open: each uncertainty that could still change the choice, and what was done
+  to settle it.
+
+Add the file to the thread:
 ```bash
-"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note <the work bead> "## Research ($(date -u +%Y-%m-%dT%H:%M:%SZ))
-$(cat <<'FINDINGS'
-The outcome: <who the work is for, what must be true for them once it is done, and where that was found>
-The constraints: <each requirement, and its source>
-The suggested means: <each, and whose it is where the record says, or none>
-Findings: <each finding that bears on the choice: where it was read, the claim it supports, where that support stops, and what would tell against the claim>
-Open: <each uncertainty that could still change the choice, and what was done to settle it>
-FINDINGS
-)"
+gc bd comment <the work bead> --file <that file>
 ```
 
 **5. Close this step, then end this session.** Close it with
@@ -122,8 +127,8 @@ and once it is closed, drain:
 gc runtime drain-ack
 ```
 
-**Exit criteria:** the findings are on the work bead, or the bead was decided
-already. This step is closed and this session drained."""
+**Exit criteria:** the findings are in the work bead's comment thread, or the
+bead was decided already. This step is closed and this session drained."""
 
 [[steps]]
 id = "decide"
@@ -132,8 +137,9 @@ needs = ["research"]
 description = """
 Choose the approach that best achieves the work's outcome within its
 constraints, write it on one screen, and send the work to its build. The order
-is the work bead's description. The work bead's notes hold the research
-findings.
+is the work bead's description. The research findings are the comment in its
+thread that opens with `## Research`, which `gc bd comments <the work bead>`
+prints.
 
 **1. A bead already decided.** When the notes already carry a
 `## Decided approach` section, write nothing, and send the work (step 3).

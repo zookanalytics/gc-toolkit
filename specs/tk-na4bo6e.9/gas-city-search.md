@@ -13,9 +13,9 @@ bead kind. Each need below names the primitive searched, at
 
 It adds no entry to [warrants.md](../../docs/warrants.md). A formula needs no
 warrant ([foundation.md](../../docs/foundation.md#boundaries), rule 1). This one
-keeps no state or mechanism in Gas City's place: its research and its decision
-are notes, and its gate is the pack's, under a warrant this change does not
-touch.
+keeps no state or mechanism in Gas City's place: its research is a comment and
+its decision a note, and its gate is the pack's, under a warrant this change
+does not touch.
 
 ## Put two steps before mol-polecat-work's build without copying it
 
@@ -114,8 +114,7 @@ through the pool's own formula.
 
 ## Where the findings and the decision live
 
-**Covered: the work bead's notes.** Both are notes, written with
-`gctk bead note`, the records skill's writer for what was found and what was
-decided. The build reads them in the claim read every step prints, and the
-decided approach opens the PR summary, the commit-conventions skill's rule. No
-key or state is added.
+**Covered: bd's comments and notes.** The research findings are one comment on
+the work bead, and the decided approach is one note on it, where the
+[records skill](../../skills/records/SKILL.md) puts an account of the work and
+a decision. No key or state is added.
