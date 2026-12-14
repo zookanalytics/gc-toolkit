@@ -1342,7 +1342,7 @@ func (c *Call) gate(s string, args []string) error {
 		if err != nil {
 			return err
 		}
-		var gates []Value
+		gates := []Value{}
 		for _, r := range rows {
 			if !strEq(orDefault(get(r, "issue_type"), ""), "gate") {
 				continue
@@ -1352,11 +1352,7 @@ func (c *Call) gate(s string, args []string) error {
 			}
 			gates = append(gates, r)
 		}
-		if len(gates) == 0 {
-			c.out("null\n")
-		} else {
-			c.out(Compact(gates) + "\n")
-		}
+		c.out(Compact(gates) + "\n")
 		return nil
 	case "resolve":
 		gid, args := shift(args)
