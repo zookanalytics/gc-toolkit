@@ -220,6 +220,28 @@ func TestHereMergesTheTargetIntoADivergedCheckout(t *testing.T) {
 	}
 }
 
+// A branch whose mergeOptions ask for no commit or a squash still takes the
+// merge commit, so a checkout that reads merged holds its target.
+func TestHereCommitsTheMergeWhateverTheBranchsMergeOptionsSay(t *testing.T) {
+	for _, option := range []string{"--no-commit", "--squash"} {
+		t.Run(option, func(t *testing.T) {
+			w := newWorld(t)
+			ours := w.commit("integration/tk-l", "main", "b.txt", "two\n")
+			theirs := w.commit("main", "main", "c.txt", "three\n")
+			w.work("tk-l", "integration/tk-l", map[string]string{"target": "main"})
+			w.checkout("integration/tk-l")
+			git(t, w.clone, "config", "branch.integration/tk-l.mergeOptions", option)
+			res, err := w.branches().Here("tk-l", "")
+			if err != nil || res.Outcome != branch.Merged {
+				t.Fatalf("Here = %+v, %v, want merged", res, err)
+			}
+			if got := parents(t, w.clone, "HEAD"); !slices.Equal(got, []string{ours, theirs}) || res.Head != git(t, w.clone, "rev-parse", "HEAD") {
+				t.Fatalf("HEAD's parents are %v and Here read %s, want a merge commit of %s and %s", got, res.Head, ours, theirs)
+			}
+		})
+	}
+}
+
 // A merge that conflicts stays in git's merge state for the caller, with the
 // files listed, and a call while it is in progress reads as that conflict.
 func TestHereLeavesAConflictInTheCheckoutForItsWorker(t *testing.T) {

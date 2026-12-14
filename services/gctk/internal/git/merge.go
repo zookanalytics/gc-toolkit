@@ -11,8 +11,9 @@ import (
 // Merge merges commit into the checkout dir sits in with message: a
 // fast-forward when HEAD holds nothing commit lacks, a merge commit otherwise,
 // and never a rebase. --ff overrules a merge.ff the repository's config sets,
-// and the merge commit is signed when commit.gpgSign says so, as git merge
-// signs it. A merge that conflicts stays in progress, in git's merge state, for
+// and --no-squash and --commit overrule a branch's mergeOptions, which can ask
+// for a squash or no commit and leave HEAD where it was. The merge commit is
+// signed when commit.gpgSign says so, as git merge signs it. A merge that conflicts stays in progress, in git's merge state, for
 // whoever works the checkout to resolve, and Merge returns the files git could
 // not merge. Any other failure, such as a change in the worktree the merge
 // would overwrite, is an error, and git leaves no merge in progress.
@@ -20,7 +21,7 @@ func Merge(dir, commit, message string) (conflicts []string, err error) {
 	if !IsObjectID(commit) {
 		return nil, fmt.Errorf("git merge: %q is not a full object name", commit)
 	}
-	if _, err := Output(dir, "merge", "--ff", "--no-edit", "-m", message, commit); err != nil {
+	if _, err := Output(dir, "merge", "--ff", "--no-squash", "--commit", "--no-edit", "-m", message, commit); err != nil {
 		files, ferr := Unmerged(dir)
 		if ferr == nil && len(files) > 0 {
 			return files, nil
