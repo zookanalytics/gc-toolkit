@@ -298,10 +298,11 @@ operator (`gh api` on the provenance, `.user.login`), or the operator's own
 words in a session the operator attends, such as a converse sitting or
 mechanik, is an operator correction. Find a quoted turn in that
 session's transcript (`gc session logs <session>`, or the codex rollout under
-`~/.codex/sessions`), and rule out text the city sends as a user turn,
-whatever the capture calls it: a configured nudge, a reminder, hook output, or
-another agent's `gc session nudge`. A pool session has no one at its terminal
-by design, so count no quote from one as the operator's voice.
+`"$(perl -e 'print((getpwuid($<))[7])')/.codex/sessions"`), and rule out text
+the city sends as a user turn, whatever the capture calls it: a configured
+nudge, a reminder, hook output, or another agent's `gc session nudge`. A pool
+session has no one at its terminal by design, so count no quote from one as
+the operator's voice.
 
 *Worked example.* Every observation `obs.source=self`, no endorsement →
 **blocked**, however many events it spans, so its proposal reaches the
