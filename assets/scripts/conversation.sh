@@ -28,10 +28,10 @@
 # drift apart.
 #
 # A sitting that stays leaves its conversation waiting on one gate of the type
-# services/gctk/gate defines as NeedsReview. The gate blocks
-# the conversation, its await id names the one piece of work the stay comes
-# back for, and the landing order resolves it. The stay's sign-off names it in
-# the conversation's `staying:` line (converse-signoff.sh), and the sitting's
+# services/gctk/gate defines as NeedsReview. The gate blocks the conversation,
+# its await id names the one piece of work the stay comes back for, and the
+# landing order resolves it. The stay's sign-off names it in the
+# conversation's `staying:` line (converse-signoff.sh), and the sitting's
 # entry reads the stay by it (converse-entry.sh).
 #   $STAY_GATE_TYPE         the type, which `gctk gate create --type` takes
 #   $STAY_GATE_JQ           jq defs, the same convention:

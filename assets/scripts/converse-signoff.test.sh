@@ -2374,8 +2374,9 @@ has "$OUT" "the beads conversation tk-conv waits on could not be read" "(STAY-WA
 
 # A member of the subject is no wait of the subject's, and the conversation
 # waits on its gate alone, so a stay's --waiting-on on the epic's own member
-# reaches the headline as an ending sign-off's does, whose edge bd refuses. The stay names the member through the gate the sitting filed for
-# it, and the headline waits on nothing.
+# reaches the headline as an ending sign-off's does, whose edge bd refuses.
+# The stay names the member through the gate the sitting filed for it, and the
+# headline waits on nothing.
 member_case() {
     fresh; bead tk-epic epic; gate tk-g decomposition; edge tk-epic blocks tk-g
     conv tk-conv tk-epic; edge tk-conv replies-to tk-g
