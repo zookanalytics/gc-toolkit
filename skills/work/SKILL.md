@@ -345,7 +345,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 It hands the branch to the agent that works it, and prints the ask or the
-request it filed or found:
+request that carries it:
 
 - When the branch carries an open PR, the PR's review run brings it current,
   through an ask.
@@ -353,12 +353,13 @@ request it filed or found:
   through a request.
 
 `--waiting-on` holds the ask or the request until that work closes, such as a
-PR whose change the branch needs. Exit 4: another worker works the branch, such
-as a polecat, and brings it current where it works it. The line names that
-worker.
+PR whose change the branch needs. Exit 4 refuses with nothing filed, and the
+line says why, such as another worker that works the branch, a polecat, which
+brings it current where it works it.
 
 To make a bead wait until the branch is current, make it wait on the ask or the
-request the call printed (the waits skill).
+request the call printed (the waits skill). A line that reads `current` says
+the branch already holds its upstream, so nothing needs to wait.
 
 When you work the branch yourself, in a checkout of it, add `--here`. It merges
 the upstream into your checkout and pushes nothing. Push the merge with your

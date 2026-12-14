@@ -44,7 +44,12 @@ func conflictTitle(target, branch string) string {
 //     closed, filed or waited on.
 //
 // Only a branch that holds its target closes a request, because a request is
-// what a caller makes work wait on until the branch is current.
+// what a caller makes work wait on until the branch is current. Who holds the
+// bead is read seconds before the push, so a bead reassigned by hand between
+// the two is pushed onto, and the lease refuses the push when the branch moved
+// meanwhile. A request filed for a bead the refinery is about to publish,
+// between a polecat's submit and its PR, stops once the PR is on the record,
+// and the refinery's own prep brings that branch current.
 //
 // It merges with no checkout, in the clone the call runs in. The branch is
 // fast-forwarded to its target when it holds nothing the target lacks, and

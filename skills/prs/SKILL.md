@@ -88,8 +88,8 @@ source and reason that does not wait on every `--waiting-on` bead. Exit 2 is a
 read that did not answer, and the next call finds an ask that landed.
 
 To bring the PR's branch current with its target, run the work skill's "Bring
-a branch current" on the PR's anchor: it files the ask that the review run
-answers by merging the target in.
+a branch current" on the PR's anchor: it hands the branch to the PR's review
+run as an ask, which the run answers by merging the target in.
 
 Replace a PR only when its implementation is wrong, never because it is
 incomplete. Missing docs, a test a reviewer asked for or an edge case the diff
