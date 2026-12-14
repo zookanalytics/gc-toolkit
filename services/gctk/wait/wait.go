@@ -26,8 +26,9 @@
 //
 // It asks waits what holds the bead, whether its work is in flight and which
 // runs work it, reaction whether intake admits the bead, place for the rig's
-// polecat pool, the arm to arm it, the arm's record whether it is armed, and the
-// runtime for human-gate.sh and the city's rigs. No domain asks it.
+// polecat pool, the arm to arm it, the arm's record whether it is armed, hold
+// for the write that holds a bead for placement, and the runtime for
+// human-gate.sh and the city's rigs. No domain asks it.
 package wait
 
 import (
@@ -40,6 +41,7 @@ import (
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
@@ -58,10 +60,6 @@ const (
 	Placement = "placement"
 	Close     = "close"
 )
-
-// hold is Gas City's hold for a bead whose next actor is the coordinator, the
-// hold of a bead left for the operator's placement.
-const hold = "hold:mayor"
 
 // closer is the formula of the validating closer, which checks a bead once the
 // work it waits on lands and closes it or asks a person.
@@ -308,8 +306,7 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 	case Placement:
 		if len(st.held) == 0 {
 			wr := w.Ledger.Write(req.Bead)
-			wr.AddLabel(hold)
-			wr.Note("Held for placement at " + w.stamp() + ": waits for " + req.For + clause(req.Reason) + ".")
+			hold.Write(wr, "Held for placement at "+w.stamp()+": waits for "+req.For+clause(req.Reason)+".")
 			if err := w.Ledger.Commit(wr); err != nil {
 				return out, fmt.Errorf("%s waits on %s, but the hold:mayor that leaves it for the operator's placement did not land (%v). Run again once the cause is fixed: %s", req.Bead, on, err, again)
 			}
@@ -439,7 +436,7 @@ func (w *Waits) read(req Request) (state, error) {
 		sent = append(sent, "armed for "+st.armed.Target+onFormula(st.armed.Formula()))
 	}
 	st.sent = strings.Join(sent, ", ")
-	st.held = gascity.Spellings(row.Labels(), hold)
+	st.held = gascity.Spellings(row.Labels(), gascity.HoldMayor)
 	edges, err := row.Edges()
 	if err != nil {
 		return st, fmt.Errorf("%s's edges did not decode (%v). Nothing was written", req.Bead, err)
@@ -655,7 +652,7 @@ func (w *Waits) lift(bead string) error {
 	if row == nil {
 		return fmt.Errorf("%s does not resolve", bead)
 	}
-	spellings := gascity.Spellings(row.Labels(), hold)
+	spellings := gascity.Spellings(row.Labels(), gascity.HoldMayor)
 	if len(spellings) == 0 {
 		return nil
 	}

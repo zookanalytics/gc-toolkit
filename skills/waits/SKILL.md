@@ -105,7 +105,9 @@ landed. It closes the bead when the landing did the job, and puts it to a
 person when it did not, so the bead never closes unchecked. Write the brief for
 that check: what the landing should fix here, and how to tell that it did. A
 bead held for the operator's placement leaves their queue, since it now waits
-on the landing instead.
+on the landing instead. A bead with a course of its own, sent to a pool or an
+agent or with its work begun, keeps it: the command writes the wait alone,
+with no closer, and its line says so.
 
 - A first reaction makes this wait with its close exit's `--waiting-on <bead>`,
   and a converse sign-off with `--waiting-on <work> --close-brief "<…>"` (the

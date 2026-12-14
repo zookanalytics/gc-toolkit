@@ -1,6 +1,6 @@
 ---
 name: Gas City search — gctk bead wait
-description: The record, for tk-xecm6uv.1, of the Gas City and bd primitives searched before gctk bead wait was built, why none covers making a bead wait on other work with what happens once it lands, the verb's answers from its caller's seat, and the record for the one Gas City behavior the verb accommodates, bd's edge into another store that holds nothing, read at gastownhall/gascity upstream 3c50c8bcfa and beads v1.3.4. Read it when reviewing the verb's surface, or before moving a wait, its arm or its other-store gate onto a native primitive.
+description: The record, for tk-xecm6uv.1, of the Gas City and bd primitives searched before gctk bead wait was built, why none covers making a bead wait on other work with what happens once it lands, the verb's answers from its caller's seat, and the records for the Gas City behaviors the verb accommodates, bd's edge into another store that holds nothing and a run already poured that reads no wait, read at gastownhall/gascity upstream 3c50c8bcfa and beads v1.3.4. Read it when reviewing the verb's surface, or before moving a wait, its arm or its other-store gate onto a native primitive.
 ---
 
 # Gas City search: gctk bead wait
@@ -19,16 +19,23 @@ it depends on the bead, and each part is what an agent was taught to look up
 before it chose a command:
 
 - **start**: a bead a route, an assignee, an arm or a live run of
-  `mol-polecat-work` already sends needs nothing more, and the wait onto an
-  armed bead is written under its dispatch lock (the accommodation below). A
-  live run of another formula needs stopping first, since that run's first step does not hold a
-  bead that still waits. Any other bead needs a dispatch that waits for its
-  blockers, and only when intake admits it (`docs/steering.md`, "The intake
-  rule").
+  `mol-polecat-work` already sends needs nothing more, and the whole wait is
+  made under the bead's dispatch lock (the accommodation below). A live run of
+  another formula needs stopping first, since that run's first step does not
+  hold a bead that still waits. Any other bead needs a dispatch that waits for
+  its blockers, and only when intake admits it (`docs/steering.md`, "The
+  intake rule").
 - **placement**: the bead carries `hold:mayor`, with a note that says why.
-- **close**: the close brief the validating closer checks, the closer's
-  dispatch for once the wait lands, and the lift of every spelling of
-  `hold:mayor`, which would keep that dispatch from firing.
+- **close**: on a bead nothing else sends, the close brief the validating
+  closer checks, the closer's dispatch for once the wait lands, and the lift
+  of every spelling of `hold:mayor`, which would keep that dispatch from
+  firing.
+- **A bead whose work has begun**, or whose status was set on purpose: nothing
+  more under start or close, since the wait holds what is left of it. The
+  refinery takes up no bead its own wait holds (`refinery.Search.Next` in
+  gctk), the landing order merges no PR whose bead such a wait holds
+  (`pr.KindWait`), and bd refuses the close of a bead a wait holds. A landing
+  the refinery took up before the wait goes on.
 - **A bead in another store**: a wait that holds.
 
 ## The primitives searched
@@ -70,8 +77,9 @@ before it chose a command:
   `mol-validate-close`, is the pack's, and the verb arms it.
 
 None covers the act. The verb composes them in one order, each write taking its
-exit: the edge through the ledger, then the arm through `gctk bead arm`, the
-label through bd, the note through bd and the gate through `human-gate.sh`.
+exit: the edge through the ledger, then the arm through the arm's own write,
+the placement's label and note through the hold's write, the close brief and
+the lift through bd, and the gate through `human-gate.sh`.
 
 ## The caller's seat
 
@@ -166,8 +174,9 @@ where the run's own formula reads the wait. `mol-polecat-work` does: its
 load-context runs `work-gate.sh`, which ends the run on a bead a wait holds and
 arms the bead to be sent again once nothing holds it. The verb takes a live run
 of that formula as a start that waits. It refuses a live run of any other
-formula with nothing written, and names the stop and the command to run again
-once the run has stopped, so this is an accommodation of a Gas City behavior.
+formula with nothing written, and names both ways on: the stop and the command
+to run again, or the work filed again as a new bead that waits. So this is an
+accommodation of a Gas City behavior.
 
 A run about to be poured does not meet it. The deferred-dispatch start reads
 what holds an armed bead once more under the bead's dispatch lock, and sends
@@ -185,7 +194,7 @@ input readiness, whose fix is the open PR #8834, and #7163, a formula slung
 onto a blocked bead runs before its blockers close, whose fix is the open PR
 #9406. They are the gap the Deferred dispatch residual warrant in
 `docs/warrants.md` records, read open and unmerged at gastownhall/gascity main
-7f092064ee5a on 2026-11-30. PR #9406 copies the bead's blocking edges onto its
+796fdf1c36c0 on 2026-12-14. PR #9406 copies the bead's blocking edges onto its
 workflow at the launch, and its Limitations section says "a blocker added to B
 later holds only B", which is this case.
 
