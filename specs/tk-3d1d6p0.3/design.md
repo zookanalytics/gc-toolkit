@@ -65,199 +65,91 @@ only the conversation.
 Approving the design's PR as it stands takes each recommendation, lands the
 design on `integration/tk-3d1d6p0.2` and releases its build, tk-3d1d6p0.4.
 
-## 1. Which questions offer Accept
+## 1. The recommendation
 
-A question is an open human gate, which the board shows as a Question. It
-offers Accept when all of these hold:
+A recommendation is a record on the bead it is about, `gc.recommendation`, a
+JSON object:
 
-- the gate carries its asker's recommendation record, `gc.recommendation`;
-- no other open human gate blocks the bead it holds, since that bead's next
-  step waits for every gate that blocks it, and a sling reads no `blocks`
-  edge;
-- the gate is assigned to nobody, since an assigned gate asks for an action
-  only that person performs (the waits skill);
-- no open conversation replies to the gate or tracks the bead it holds. A
-  sitting may be ruling on it, and the sitting takes the recommendation
-  through its sign-off's `--accept`.
+- `sentence` is what your yes does, one line of at most 140 characters. The
+  board shows it beside Accept, and Accept's answer names it.
+- `formula` is the formula your yes starts on the bead, which Accept slings.
+  It is empty when the question already holds work that goes on once it is
+  answered, such as a review the landing order pours again or a run parked on
+  the question. Then your yes is the whole act.
+- `vars` holds each var of the formula that the recommender chose, as
+  `<key>=<value>`, such as `design_gated` for `mol-design-convoy`. A formula's
+  input is the bead it runs on, with the brief in the bead's notes, so most
+  recommendations carry none.
+- `gate` is the question the recommendation answers: an open human gate that
+  blocks the bead.
 
-The record is a JSON object on the gate. `course` is the one line the board
-shows beside Accept and the answer names. `act` is what a yes does (section
-3), with the fields that act needs, and `bead` is the bead the question is
-about, the one the act works on. `rev` names this version of the record, and
-each write of the record gives it a new one. The board reads the record, never
-the question's text, through gctk's listing, which decodes each key the board
-shows.
+Any agent records one with one command:
 
-A question with several options or none carries no record, so it shows only
-the conversation. That includes a question that lists its answers and marks
-one recommended, as the review run's question often does
-(`review-run.sh question`). The operator's words leave a choice among options
-to a conversation ("if the point is we're choosing multiple choices, it's
-probably a conversation", conversation tk-dnvb9pt), and since PR #1565 the
-waits skill asks every question to give one course and nothing else. A
-question written that way carries a record once its asker writes one.
-
-## 2. How Accept records your yes
-
-Your yes is the gate's own answer, the resolve reason bd keeps with the closed
-gate:
-
-```text
-ruled: accepted: <course> accept:<token>
+```bash
+gctk bead recommend <bead> --gate <gate> --sentence "<what your yes does>" \
+  [--formula <name> [--var <key>=<value>]...]
 ```
 
-Accept writes it through bd's gate resolve, which bd documents as the same act
-as closing the gate with that reason (bd v1.4.0, `gateResolveCmd` in
-`cmd/bd/gate.go`). Gas City answers a gate the same way. Its supervisor API has
-no route of its own for a gate, and its bead close route takes a reason and
-runs bd's close with it (gas-city-search.md, section 1). So the record is the
-platform's, and a reader takes your yes from the gate as it takes a sitting's
-answer.
+It checks that the gate is an open human gate that blocks the bead, that the
+formula resolves (`gc formula show`), since Accept slings that exact name, and
+that every var the formula requires with no default is given. It refuses a
+formula on a bead that carries a route or an arm (section 4). It writes the
+record in one write, which replaces any record the bead carried. An asker
+files its question first, through `human-gate.sh` or the native gate create,
+and records against the gate that call prints.
 
-- It opens with `ruled:`, because you decided.
-- It names the course you accepted, which whoever works the bead next inherits
-  from the gate.
-- It carries the acceptance's token, which tells Accept's own answer from one
-  that reached the gate first. bd's resolve exits 0 on a gate already closed
-  and keeps the first answer, so Accept reads the gate after it answers, and
-  the first answer stands, as it does today.
+The first reaction's recommend exit records through this command, with its
+takeaway as the sentence and its `first-reaction` gate as the question, so the
+reaction domain writes no recommendation of its own.
 
-Accept is one command, `gctk gate accept <gate> --rev <rev>`. Its caller names
-the version of the record you read: the board names the `rev` its row showed,
-and a sitting's sign-off names the `rev` its sitting put to you. Accept
-refuses, writing nothing, when the live record's `rev` differs. So your yes
-reaches only the recommendation you read, and a record written again after you
-read it waits for a new yes, whatever the write changed. A sitting's sign-off
-also names its own conversation, which the refusal of section 1 passes over.
+A recommendation names no kind of act. A yes that would stand work down or
+retire a PR has no formula today, so its question stays a conversation. A
+formula is how such a yes would become acceptable, and the checkpoint counts
+those answers to tell whether one is worth building (section 9).
 
-## 3. How the recommendation is carried out
+## 3. Accept
 
-The asker decides what its yes does when it asks, and records it. Most askers
-have ended by the time you answer: a polecat that declined has drained, and a
-first reaction's or a validating closer's run has finished. So Accept carries
-the recommendation out itself, from the record.
+Accept is today's `gctk reaction accept`, which moves with the recommendation
+into a domain of its own as `gctk bead accept` (section 7). Its caller names
+the question, or the bead: the board names the question its row showed, and a
+sitting's sign-off names its subject. Under the bead's acceptance lock, Accept
+does four things in order:
 
-Accept answers first and reads the gate back. It runs the act only when the
-gate took its own answer. When another answer reached the gate first, that
-answer stands: Accept runs no act, and the work goes as that answer leaves it.
+1. It reads the bead and its recommendation live. It goes on only while the
+   recommendation names an open question that blocks the bead, or a question
+   that its own earlier answer closed with the formula not yet started, which
+   it then finishes. With a formula, it also needs no other open question on
+   the bead and no route or arm on it.
+2. It records the acceptance on the question (`gc.acceptance`: its token, the
+   formula and each var) and answers the question through bd's gate resolve:
 
-An answer releases what the gate held, and three releases can act before
-Accept does. A pool's claim takes a routed bead once nothing blocks it,
-deferred dispatch sends an armed bead under the bead's dispatch lock, and the
-landing order requests a PR's merge under the record lock of the PR's store.
-A pool's claim takes no lock of the pack's, so no lock Accept holds keeps a
-pool off the bead. So before it answers, for every act but `proceed`, Accept
-puts Gas City's dispatch hold, `hold:mayor`, on the bead. No pool's claim and
-no arm's send serves a bead that carries a dispatch hold
-(`DispatchHoldLabels` in Gas City's `internal/beadmeta/hold_labels.go`, which
-`gc hook --claim` checks, and the serve rule of gctk's arm domain), so nothing
-starts the work while the hold is on. For `retire` it also sets the bead's
-merge hold, `merge_hold`, to `accept:<token>`, and the landing order requests
-no merge of a PR whose bead carries one (`mergeHoldKey` in
-`services/gctk/pr/ready_keys.go`, a hold condition of the pr evaluator's
-`decideOver`). When the bead already carries a merge hold, such as your
-freeze, Accept leaves that hold as it stands and sets none, since it keeps the
-merge off already. Accept takes the bead's dispatch lock, and for `retire` the
-record lock too, before it writes the holds, and holds them across its answer.
-It takes them in that order, after its acceptance lock, and takes no other
-lock while it holds the record lock, as no holder of that lock does. `proceed`
-takes no hold and no lock, since the release is what its yes asks for.
+   ```text
+   ruled: accepted: <sentence> accept:<token>
+   ```
 
-Accept's hold is not a hold for placement. A bead that waits for the po to
-place it carries no route and no arm, so that its placement alone decides how
-it is sent (docs/steering.md, and the waits skill). A bead Accept holds waits
-only for Accept's answer and act, and no placement follows. So Accept writes
-the label with `hold.Write`, which puts it on the bead in Accept's own write
-with a note that names the acceptance and the command that finishes it. It
-does not hold through `gctk bead hold-for-placement`, which also removes the
-arm, the route and the assignee, and refuses a bead with a landing state. The
-bead keeps its arm until Accept's own answer stands, since on another answer
-that arm is the wait the answer releases. `doctor/check-po-queue-only` reads
-every bead that carries the label as the po's queue, and reports one that an
-arm, an assignee or a live run sends, or that carries a landing state, as a
-`retire`'s bead does (I16 in docs/component-model.md). A sweep that reads such
-a bead while a run holds it reports a hold that the run lifts once it
-finishes.
+   Then it reads which answer the question took, so that an answer that
+   reached it first stands, and Accept does nothing more.
+3. With a formula, it reads again that no other open question blocks the
+   bead, and slings the formula titled `<formula> accept:<token>`, with the
+   recommendation's vars and any var its caller settled. It lifts the bead's
+   `hold:mayor`, since an Accept is a placement, and reopens the question when
+   the sling poured nothing.
+4. It clears the recommendation, once the formula is started, or once its
+   answer stands when there is no formula.
 
-Accept lifts only the holds it put on: the dispatch hold when the bead did not
-carry it before, as `gc.acceptance` records, and a merge hold that names its
-token. A hold the bead carried before stays for whoever set it to lift. The one
-exception is the dispatch hold after a `sling` has run, which Accept lifts
-whoever set it, since a sling is a placement. On another answer, Accept lifts
-its holds and lets the locks go, having written nothing else, so the work goes
-as that answer leaves it. On its own answer to any act but `proceed`, it
-first reads the bead's human gates again, as today's Accept does before its
-sling. When a gate filed since its live read blocks the bead, the act would
-start or stop the work ahead of that question, so Accept reopens its own gate
-from its answer, lifts its holds and lets the locks go, having run nothing,
-and both questions are on your board. Otherwise it removes any arm before it
-lets the locks go. Then it runs the rest of the act, which lifts its holds
-last: the dispatch hold once no arm is left to send the bead, and the merge
-hold once the PR's disposition is stamped. `proceed` takes no lock and leaves
-the arm, which is how the work goes on, and a gate filed since holds the bead
-by its own `blocks` edge.
+With no formula, Accept writes nothing after its answer but the clear, and the
+work the question held goes on by the wait it already has. A run that stopped
+after its answer leaves the acceptance unfinished, and the next Accept
+finishes it under the same token, as today.
 
-| `act` | What a yes does | The rest of the act |
-|---|---|---|
-| `proceed` | The work waiting on the question goes on by the wait it already has: an arm that re-slings it once the gate clears, a merge the gate holds, or the next run that reads the answer. | Nothing. |
-| `sling` | Starts `formula` on the bead, with `vars`. | It slings once under the token and lifts `hold:mayor`, since a sling is a placement. |
-| `stand-down` | The waiting work does not go on, and the bead closes as not needed. | It ends the run and clears the bead's route (`gctk bead takeaway --release`), then closes the bead with the gate as its evidence (`bead-rehome.sh`). The hold stays on until the bead closes, so no pool takes the bead before its route is cleared. |
-| `retire` | The bead's PR does not land, as `kind` says, with `successor` where the kind needs one. | It runs `pr-dispose.sh`, which stamps the PR's disposition, under which the landing order requests no merge, and closes the PR. Then it lifts its holds, and the landing order closes the bead under the disposition once it reads the PR closed, whatever merge hold the bead still carries, or asks a person when that close is refused. |
-
-Before it puts its holds on, Accept also makes the checks each act's writer
-makes before its first write, such as `stand-down.sh`'s refusal of an open PR
-and `pr-dispose.sh`'s refusal of a PR that is not on the pending record. A
-refused act leaves the question as it was.
-
-The two acts that stop work run their writers' steps only after Accept's own
-answer. `stand-down.sh` carries out a person's ruling: it ends the run and
-clears the bead's route before it answers, so no pool is offered the bead its
-answer frees, and it closes the bead whichever answer the gate took. Accept
-keeps the pools off with its hold instead, which it lifts when another answer
-stands, so it runs those steps itself, and only after its own answer.
-`pr-dispose.sh` stamps the disposition under the record lock, which it takes
-itself, then closes the PR, whichever answer the gate took. Accept runs it
-whole after its own answer, once it has let the record lock go, and the merge
-hold keeps the landing order from merging between the answer and the stamp.
-So both writers stay as they are.
-
-A `retire` is done, for Accept, once the PR has closed and Accept has lifted
-its holds. The bead's close is the landing order's, through `bead-rehome.sh`
-(`decideRetired` and `dispose` in `services/gctk/pr/landing.go`). Under every
-kind but `not-needed`, that close first gives each bead that waits on the bead
-a wait on the successor, and refuses when one cannot take it, such as a waiter
-already joined to the successor by another edge type, or a successor in
-another store. A refused close files a human gate under `pr-dispose-failed.<N>`
-on the bead, which asks a person to clear what refuses it, and the close
-withdraws that gate once it goes through. So such a retire comes back to you
-as a new question on the bead, which section 8's second indicator counts
-against its share. Accept does not check that close before it answers, as
-`pr-dispose.sh` does not today, and the landing order's gate shows a refusal
-at its first run after the PR reads closed.
-
-Accept runs the act, rather than leaving it to the gate's close, because a gate
-closes on any answer: a sitting's ruling the other way, or its filer's
-`moot:`. Nothing in bd or Gas City starts work on one answer and not another
-(gas-city-search.md, section 3). Work that starts when the gate clears suits
-`proceed` alone, where every answer releases the same wait, and that is how
-`await-ruling.sh` and the review run's next round already work.
-
-When an act does not land, Accept says what landed and what runs it again, as
-today, and leaves its holds on, so nothing the act stops is released. When the
-arm's removal does not land after its own answer, Accept reopens the gate from
-that answer, then lifts its holds, before it lets the locks go, so the question
-is back on your board. A sling that poured nothing reopens the gate the same
-way. A run that stopped anywhere after it put its holds on leaves them on, so
-no pool, arm or merge acts on the work before the next run under the same
-token finishes it, whoever runs it, and that holds for every act. A person
-sees such a run. A bead held that way stays in the po's queue, which the po's
-backlog refinement works, and `doctor/check-po-queue-only` reports it at its
-next sweep while it carries an arm, an assignee or a landing state. A PR held
-that way reads needs attention. The check's finding names a placement or a
-lift of the hold, while the note Accept wrote with the hold names the run that
-finishes the acceptance. Where the bead carried a merge
-hold before, that hold keeps the merge off instead, for as long as whoever set
-it leaves it on.
+It changes from today's Accept in these ways. It takes the question the
+recommendation names, under any situation key, where today it takes only the
+gate under `first-reaction`. It takes a recommendation with no formula. Its
+answer names the sentence. It slings the recommendation's vars. It refuses a
+formula on a bead with a route or an arm, where today it removes the arm
+before it answers. It takes an assigned question, which today it refuses. It
+clears `gc.recommendation` and writes no record of its dispatch on the bead.
+A sitting's sign-off keeps taking a recommendation with `--accept`.
 
 ## 4. The askers
 
@@ -382,15 +274,18 @@ validating closer, which closes it once unit 1 lands.
 
 ## 7. The epic's open questions
 
-A yes with one change (22 of 83) stays a conversation. Accept takes the
-recommendation as recorded, and a change alters the act, which an agent must
-rewrite and you must see, so Discuss opens the conversation where that
-happens. The checkpoint can count how many of those changes were small enough
-to have been an Accept with a note before anything is built for them.
+A yes with one change (22 of 83) stays a conversation. Accept starts the
+recommendation as recorded, and a change alters what it starts, which an agent
+must write and you must see, so Discuss opens the conversation where that
+happens. The checkpoint counts how many of those changes were small enough to
+have been an Accept with a note, before anything is built for them.
 
 The confirmations (10) are accepted. A confirmation asks you to confirm
-something you did, and its recommendation is that the work waiting on it goes
-on, so its asker records `proceed`, and Accept is your confirmation.
+something you did, and the work waiting on it goes on once you answer: a run
+parked on the question, a merge it holds, an arm behind it, or a bead its pool
+claims once it is ready. So its asker records the sentence alone, and Accept
+is your confirmation. No formula is involved, because the work's own wait
+already names what runs next.
 
 ## 8. How the indicators are read
 
@@ -458,6 +353,5 @@ with a Debt entry that the last unit to land removes.
 | Unit | What it builds | Waits on |
 |---|---|---|
 | 1 | The gate domain: the `gc.recommendation` record; `gctk gate recommend` with `proceed` and `sling`; `gctk gate accept`, moved from `gctk reaction accept`, with the same two acts, the refusal of a `rev` that is not the live one, the refusal while another human gate blocks the bead and the reopen when one was filed since its read, which today's tests pin, and the refusal while another conversation is open. For `sling`, Accept takes the bead's dispatch lock through the arm domain's `Arms.Locked` (`services/gctk/arm/lock.go`), puts the dispatch hold on with `hold.Write` (`services/gctk/hold/hold.go`), holds the lock across its answer, and removes the arm under it by clearing the arm's record in its own write (`record.Clear`), as a hold for placement does in that file. `proceed` takes no hold and no lock, and leaves the arm. The first reaction's recommend exit records on its gate, and a recommendation whose gate is still open when the unit lands moves onto that gate (section 6). `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, and the sign-off's `--accept` calls the gate verb. | nothing |
-| 2 | `stand-down` and `retire` in both verbs, in section 3's order and with their writers' checks. For `retire`, the pr domain, which declares `merge_hold`, gains the write that sets Accept's merge hold on a bead that carries none, and lifts only a merge hold that names Accept's token. | unit 1 |
 | 3 | The board's Accept: the course on a row that qualifies, the button, `POST /helm/accept`, the panel's answer, and the Question row of docs/bead-standing.md. | unit 1 |
-| 4 | The askers: the validating closer's step 2b records its course; the waits skill says how any asker records one, which a decliner and a wait on outside work follow; the polecat doctrine's paragraph on declining points there. | units 1 and 2 |
+| 4 | The askers: the validating closer's step 2b records its course; the waits skill says how any asker records one, which a decliner and a wait on outside work follow; the polecat doctrine's paragraph on declining points there. | unit 1 |
