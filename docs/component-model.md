@@ -66,12 +66,10 @@ Dropping these is as much the design as keeping the list above.
 ### What kind of bead this is
 
 A bead of one of the pack's own kinds names that kind in
-`metadata.task_kind`. Every reader that branches on such a kind reads that key
-and nothing else. `review`, `triage-subject`, `observation` and
-`feedback-pattern` are all resolved this way, in the gate scripts and the
-doctor checks. A feedback
-pattern is backlog work the feedback distiller triages, which closes once
-resolved and reopens when its feedback recurs
+`metadata.task_kind`, whose vocabulary `lifecycle/lifecycle.toml` registers.
+Every reader that branches on such a kind reads that key and nothing else. A
+feedback pattern is backlog work the feedback distiller triages, which closes
+once resolved and reopens when its feedback recurs
 (`formulas/mol-feedback-distiller.toml`).
 
 A human gate and a conversation carry no `task_kind`. Each is known by its
@@ -230,10 +228,9 @@ rows no wisp reaches and reports nothing), and
 blocked, unassigned, plainly-work bead — an allowlisted work issue_type, not a
 step or workflow bead or a merge anchor — must carry a dispatch path,
 `gc.routed_to` or a `gc.dispatch_when_ready` arm, or it strands when its blocker
-closes and no pool is offered it; it exempts a bead a live molecule drives, a
-bead carrying a hold label, a bead a converse sitting's gate holds, a standing
-record, a feedback pattern and an ask on a PR, each for the reason
-[its `run.sh`](../doctor/check-blocked-work-armed/run.sh) gives, warn-only).
+closes and no pool is offered it; it exempts the beads
+[its `run.sh`](../doctor/check-blocked-work-armed/run.sh) names, each for the
+reason given there, warn-only).
 That is the whole set: every check asserts a live structural property, and none
 greps the source for a past fix.
 
