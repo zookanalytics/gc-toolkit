@@ -285,8 +285,47 @@ func TestStartFollowsIntake(t *testing.T) {
 	})
 	t.Run("left for placement", func(t *testing.T) {
 		x := newWorld(t)
-		x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start}, "Run --then placement")
+		x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start},
+			"To hold it for their placement while it waits on tk-blocker, run: gctk bead wait tk-new --for tk-blocker --then placement --db /rig/.beads.")
 	})
+}
+
+// A start that intake leaves for placement, or that finds the bead held for
+// placement, prints the placement to run instead whole, without the flags only
+// a start takes, so the caller runs the call it prints, and that call holds the
+// bead for placement while it waits.
+func TestARefusedStartPrintsThePlacementToRun(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		setup func(*world)
+		req   Request
+		run   string
+	}{
+		{"left for placement", nil,
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Start, Route: "gc-toolkit/other", Formula: "mol-x", Reason: "same passages"},
+			"run: gctk bead wait tk-new --for tk-blocker --then placement --reason 'same passages' --db /rig/.beads. Nothing was written"},
+		{"held for placement", func(x *world) { x.put("tk-member", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} }) },
+			Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Route: "gc-toolkit/other", Formula: "mol-x", OperatorRouted: true, Reason: "same passages"},
+			"run: gctk bead wait tk-member --for tk-blocker --then placement --reason 'same passages' --db /rig/.beads. Their placement then arms it"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			x := newWorld(t)
+			if c.setup != nil {
+				c.setup(x)
+			}
+			x.refused(c.req, c.run)
+			printed := Request{Bead: c.req.Bead, For: c.req.For, Then: Placement, Reason: c.req.Reason}
+			if !strings.Contains(c.run, printed.Command()+" --db /rig/.beads") {
+				t.Fatalf("the printed call %q is not %q", c.run, printed.Command())
+			}
+			if _, err := x.wait(printed); err != nil {
+				t.Fatalf("the printed placement: %v", err)
+			}
+			if r := x.row(c.req.Bead); !waitsOn(r, "tk-blocker") || !gascity.HasHold(r.Labels, gascity.HoldMayor) || len(x.arms) != 0 {
+				t.Errorf("%s = %+v, arms %+v: want its wait and hold:mayor, and no arm", c.req.Bead, r, x.arms)
+			}
+		})
+	}
 }
 
 // A bead a route, an assignee or an arm already sends takes the wait alone,

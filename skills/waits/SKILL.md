@@ -41,7 +41,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
   these", in File new work) decides whether a bead may start by itself. The
   command applies that rule. When the operator routed this work in a sitting,
   add `--operator-routed`. The command refuses a bead the rule leaves for the
-  operator. Use `placement` for such a bead.
+  operator, and prints the `placement` call to run for it instead.
 - **`placement`**: the bead joins the operator's placement queue as well. The
   command refuses work the rule lets start by itself, such as an epic's member.
   Use `start` for such work. A bead held for placement starts once both of

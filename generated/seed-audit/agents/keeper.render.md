@@ -329,8 +329,9 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <b
 ```
 
 When the work skill's intake rule leaves the follow-up for the operator to
-place, the command says so. Run it again with `--then placement`, which has
-the follow-up wait for their placement instead.
+place, the command refuses and prints the call to run instead: the call above
+with `--then placement` in place of `--then start --route <rig>/<pool>`, which
+has the follow-up wait for their placement.
 
 A blocked follow-up never takes a watcher. A watch held in your context is a
 dispatch invisible to everyone else and gone when the session ends.

@@ -613,8 +613,8 @@ func (w *Waits) admissible(req Request, st state) error {
 			return refuse("%s is armed for its validating closer (%s), so it is checked and closed once what it waits on lands and does not start. To have it start instead, disarm it, then run again: gctk bead disarm %s%s --reason %s. Nothing was written",
 				req.Bead, closer, req.Bead, w.dbFlag(), shQuote("starts once "+req.For+" lands instead"))
 		case len(st.held) > 0 && st.sent == "":
-			return refuse("%s is held for the operator's placement (%s), so it starts when they place it, not by itself. Run --then placement to have it wait on %s as well: their placement arms it while %s holds it. Nothing was written",
-				req.Bead, strings.Join(st.held, ", "), req.For, req.For)
+			return refuse("%s is held for the operator's placement (%s), so it starts when they place it, not by itself. To have it wait on %s as well, run: %s. Their placement then arms it while %s holds it. Nothing was written",
+				req.Bead, strings.Join(st.held, ", "), req.For, placementOf(req)+w.dbFlag(), req.For)
 		case st.sent != "":
 			return nil
 		}
@@ -623,7 +623,7 @@ func (w *Waits) admissible(req Request, st state) error {
 			return fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
 		}
 		if why == "" && !req.OperatorRouted {
-			return refuse("intake leaves %s for the operator to place: it has no parent epic, no anchor_bead and no failure_key, and only a sitting where the operator routed it passes --operator-routed. Run --then placement, which holds it for their placement while it waits on %s. Nothing was written", req.Bead, req.For)
+			return refuse("intake leaves %s for the operator to place: it has no parent epic, no anchor_bead and no failure_key, and only a sitting where the operator routed it passes --operator-routed. To hold it for their placement while it waits on %s, run: %s. Nothing was written", req.Bead, req.For, placementOf(req)+w.dbFlag())
 		}
 	case Placement:
 		switch {
@@ -816,6 +816,13 @@ func retry(req Request, formula string) string {
 	if req.Then == Start && req.Formula == "" && formula != closer {
 		req.Formula = formula
 	}
+	return req.Command()
+}
+
+// placementOf is a refused start as the placement to run instead, without the
+// flags only a start takes, which Validate refuses on a placement.
+func placementOf(req Request) string {
+	req.Then, req.Route, req.Formula, req.OperatorRouted = Placement, "", "", false
 	return req.Command()
 }
 
