@@ -45,6 +45,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
+	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
@@ -195,7 +196,8 @@ func (req Request) Command() string {
 	return s
 }
 
-// state is what the wait read of the bead before its first write.
+// state is what the wait read of the bead before its first write. goesOn names
+// each live run the wait does not stop, by its root and formula.
 type state struct {
 	row      *ledger.Record
 	held     []string
@@ -203,6 +205,7 @@ type state struct {
 	sent     string
 	inFlight string
 	edge     string
+	goesOn   []string
 }
 
 // blocker is the bead waited on: its row, nil while the act's own human gate
@@ -423,17 +426,28 @@ func (w *Waits) read(req Request) (state, error) {
 	if a := row.Assignee(); a != "" {
 		sent = append(sent, "assigned to "+a)
 	}
+	result, _, err := prrecord.Result.Get(row)
+	if err != nil {
+		return st, fmt.Errorf("%s's merge_result did not decode (%v), so whether it owns an open PR cannot be told. Nothing was written", req.Bead, err)
+	}
+	// A live run of a formula other than gated goes on past the wait. The wait
+	// still holds what is left of the bead's course when that respects a wait: a
+	// PR open on the record, which the landing order does not merge while a wait
+	// of the bead's own stands (pr.KindWait).
+	openPR := prrecord.OnRecord(strings.TrimSpace(result))
 	for _, r := range runs {
-		if !r.Live || r.Formula == reactionFormula {
-			continue
-		}
-		if r.Formula != gated {
+		switch {
+		case !r.Live || r.Formula == reactionFormula:
+		case r.Formula == gated:
+			sent = append(sent, "live run "+r.Root)
+		case openPR:
+			st.goesOn = append(st.goesOn, r.Root+onFormula(r.Formula))
+		default:
 			fresh := req
 			fresh.Bead = "<the new bead>"
-			return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
-				req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), fresh.Command()+w.dbFlag())
+			return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
+				req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), fresh.Command()+w.dbFlag())
 		}
-		sent = append(sent, "live run "+r.Root)
 	}
 	if a := record.Of(row); a != nil && strings.TrimSpace(a.Target) != "" {
 		if bad := a.Malformed(); bad != "" {
@@ -472,12 +486,20 @@ func (st state) kept(bead string) string {
 }
 
 // keeps says what the wait holds of a bead that keeps its course. The wait
-// stops no work that has begun: the refinery takes up no bead its own wait
-// holds (refinery.Search.Next), the landing order merges no PR whose bead such
-// a wait holds (pr.KindWait), and bd refuses the close of a bead a wait holds,
+// stops no work that has begun, and no live run on the bead, such as the review
+// of the bead's PR: the refinery takes up no bead its own wait holds
+// (refinery.Search.Next), the landing order merges no PR whose bead such a
+// wait holds (pr.KindWait), and bd refuses the close of a bead a wait holds,
 // though a landing the refinery took up before the wait goes on.
 func keeps(req Request, st state, b blocker, gate string) string {
 	why := "its work has begun (" + st.inFlight + "), and the wait does not stop it"
+	switch len(st.goesOn) {
+	case 0:
+	case 1:
+		why += " or its live run " + st.goesOn[0] + ", which goes on"
+	default:
+		why += " or its live runs " + strings.Join(st.goesOn, ", ") + ", which go on"
+	}
 	if st.inFlight == "" {
 		why = "it is " + st.row.Status() + ", a status set on purpose, which it keeps, so nothing more is set on it"
 	}

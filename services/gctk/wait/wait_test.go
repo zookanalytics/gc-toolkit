@@ -367,6 +367,66 @@ func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 	}
 }
 
+// A PR's review reads no wait and goes on, but what is left of its bead's
+// course reads one: the landing order merges no PR whose bead a wait of its own
+// holds (pr.KindWait). So a bead that owns a PR open on the record takes the
+// wait alone under a live run of any formula, the review's among them, whether
+// the PR is at the head the refinery validated or at a changed one, and the
+// line says the run goes on.
+func TestAPRUnderReviewTakesTheWaitAlone(t *testing.T) {
+	for name, pr := range map[string]struct{ status, result string }{
+		"at the validated head": {"blocked", "pull_request_pending"},
+		"at a changed head":     {"open", "pull_request_head_changed"},
+	} {
+		for _, req := range []Request{
+			{Bead: "tk-new", For: "tk-blocker", Then: Start},
+			{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+		} {
+			t.Run(name+", "+req.Then, func(t *testing.T) {
+				x := newWorld(t)
+				x.put("tk-new", func(b *fake.Bead) {
+					b.Status = pr.status
+					b.Metadata = map[string]string{"merge_result": pr.result, "branch": "polecat/tk-new"}
+				})
+				x.live("tk-new", "mol-pr-review")
+				before := x.row("tk-new").Notes
+				out, err := x.wait(req)
+				if err != nil {
+					t.Fatalf("Wait: %v", err)
+				}
+				got := x.row("tk-new")
+				if !waitsOn(got, "tk-blocker") || len(x.arms) != 0 || got.Notes != before || got.Status != pr.status {
+					t.Errorf("tk-new = %+v, arms %+v: want the wait alone", got, x.arms)
+				}
+				if root, load := x.row("tk-root"), x.row("tk-load"); root.Status != "in_progress" || load.Status != "open" {
+					t.Errorf("the review's root is %s and its step %s, want the run left as it was", root.Status, load.Status)
+				}
+				want := "its work has begun (carries branch), and the wait does not stop it or its live run tk-root on mol-pr-review, which goes on: until tk-blocker closes, the refinery does not take it up, its PR does not merge and bd refuses its close, though a landing the refinery has taken up already goes on"
+				if out.How != want || out.Already {
+					t.Errorf("out %+v, want it written and said %q", out, want)
+				}
+				if again, err := x.wait(req); err != nil || !again.Already {
+					t.Errorf("run again = %+v, %v, want it in place already", again, err)
+				}
+			})
+		}
+	}
+}
+
+// A live run on a bead whose PR is no longer open on the record, such as one
+// that closed unmerged, is refused as on a bead with no PR: nothing left of the
+// bead's course would hold for the wait.
+func TestALiveRunOnABeadWithNoOpenPRIsRefused(t *testing.T) {
+	x := newWorld(t)
+	x.put("tk-new", func(b *fake.Bead) {
+		b.Status = "blocked"
+		b.Metadata = map[string]string{"merge_result": "pull_request_closed_unmerged", "branch": "polecat/tk-new"}
+	})
+	x.live("tk-new", "mol-pr-review")
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start},
+		"tk-new has a live run, tk-root on mol-pr-review, that would not wait for tk-blocker: only mol-polecat-work's first step holds a bead that still waits, and tk-new owns no PR open on the record, whose merge the wait would hold.")
+}
+
 // The whole wait is made under the bead's dispatch lock, armed or not: the lock
 // is taken before the first read and released after the last write.
 func TestTheWholeWaitIsMadeUnderTheBeadsLock(t *testing.T) {

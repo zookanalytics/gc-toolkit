@@ -73,9 +73,10 @@ once the wait is in place.
   other bead lands:
   `"$GCTK" bead park <epic> --waiting-on <the bead it waits on>`.
 - **A pull request waits too.** When a PR must not merge until other work
-  lands, make its anchor wait with the same command and `--then start`: the
-  PR merges once that work lands. When a follow-up needs the PR on main, make
-  the follow-up wait on the anchor, never the anchor on the follow-up.
+  lands, make its anchor wait with the same command and `--then start`: a
+  review running on it goes on, and the PR merges once that work lands. When a
+  follow-up needs the PR on main, make the follow-up wait on the anchor, never
+  the anchor on the follow-up.
 - **Work that has started goes on.** The same command makes it wait. The wait
   holds what is left of it: its PR does not merge and it does not close until
   the other bead lands. To stop that work until then instead, stop it

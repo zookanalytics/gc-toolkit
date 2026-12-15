@@ -22,9 +22,10 @@ before it chose a command:
   `mol-polecat-work` already sends needs nothing more, and the whole wait is
   made under the bead's dispatch lock (the accommodation below). A live run of
   another formula needs stopping first, since that run's first step does not
-  hold a bead that still waits. Any other bead needs a dispatch that waits for
-  its blockers, and only when intake admits it (`docs/steering.md`, "The
-  intake rule").
+  hold a bead that still waits, unless the bead owns a PR open on the record,
+  whose merge the wait holds while the run, such as the PR's review, goes on.
+  Any other bead needs a dispatch that waits for its blockers, and only when
+  intake admits it (`docs/steering.md`, "The intake rule").
 - **placement**: the bead carries `hold:mayor`, with a note that says why.
 - **close**: on a bead nothing else sends, the close brief the validating
   closer checks, the closer's dispatch for once the wait lands, and the lift
@@ -173,10 +174,15 @@ so a wait written onto a bead whose run is already poured holds that run only
 where the run's own formula reads the wait. `mol-polecat-work` does: its
 load-context runs `work-gate.sh`, which ends the run on a bead a wait holds and
 arms the bead to be sent again once nothing holds it. The verb takes a live run
-of that formula as a start that waits. It refuses a live run of any other
-formula with nothing written, and names both ways on: the stop and the command
-to run again, or the work filed again as a new bead that waits. So this is an
-accommodation of a Gas City behavior.
+of that formula as a start that waits. A live run of any other formula goes on
+past the wait, which then holds only what is left of the bead's course that
+reads a wait. On a bead that owns a PR open on the record, that is the PR's
+merge, which the landing order does not make while a wait of the bead's own
+stands (`ownWaits` in `services/gctk/pr/pr.go`), so the verb takes the wait
+alone there, and the run, such as the PR's review, goes on. On any other bead
+it refuses the run with nothing written, and names both ways on: the stop and
+the command to run again, or the work filed again as a new bead that waits. So
+this is an accommodation of a Gas City behavior.
 
 A run about to be poured does not meet it. The deferred-dispatch start reads
 what holds an armed bead once more under the bead's dispatch lock, and sends
@@ -226,9 +232,10 @@ these: a human gate, a convoy, the run's own root or one of its steps, or a
 bead created after the run began, such as the run's own review ask, child or
 finding.
 
-The refusal covers a live run of every formula but `mol-polecat-work` and
+The census read the runs of every formula but `mol-polecat-work` and
 `mol-first-reaction`: 9,128 of the roots, 8,002 of them with a bead the census
-could name. Among those 8,002:
+could name. The refusal covers the runs among them whose bead owns no PR open
+on the record. Among those 8,002:
 
 - **No run was poured onto a bead that a wait on other work held.** 322
   review runs (`mol-pr-review`) were poured onto an anchor already held. Each
@@ -249,11 +256,11 @@ So the fault has not fired on a run the refusal covers. It does fire on polecat
 work, the one formula whose first step reads the wait: 22 of 3,690 polecat runs
 with a named bead were poured onto a bead that a wait on earlier work held.
 
-A review run's input convoy tracks the PR's anchor, so a wait on an anchor
-meets the refusal while the anchor's review run is live. The agent that runs
-the command sees the refusal at once. The census found no wait on other work
-written onto an anchor during its review, apart from the review's own
-findings.
+A review run's input convoy tracks the PR's anchor, and the anchor owns a PR
+open on the record, so the verb takes a wait on the anchor alone while its
+review runs: the review goes on, and the PR does not merge until the work it
+waits on lands. The census found no wait on other work written onto an anchor
+during its review, apart from the review's own findings.
 
 The record cannot reconstruct three things:
 

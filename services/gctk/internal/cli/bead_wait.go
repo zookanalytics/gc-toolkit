@@ -48,8 +48,10 @@ mol-polecat-work already sends takes the wait alone, and no closer.
 
 A bead whose work has begun keeps its course: start and close write the wait
 alone. The wait holds that work's landing, its PR's merge and its close, and
-stops none of it. A bead whose status was set on purpose, such as deferred,
-keeps its course too. The line the command prints says what the wait holds.
+stops none of it. A bead that owns a PR open on the record takes the wait this
+way under a live run of any formula, such as the PR's review, which goes on. A
+bead whose status was set on purpose, such as deferred, keeps its course too.
+The line the command prints says what the wait holds.
 
 The wait is a blocks edge. bd keeps an edge onto a bead of another id prefix
 as one into another store, which holds nothing, so a bead that waits on a bead
@@ -63,11 +65,12 @@ work waits by a park (gctk bead park --waiting-on), an edge of another type
 between the two, a wait edge into another store the bead carries already, an
 arm the deferred-dispatch order cannot read, a live run of a formula other
 than mol-polecat-work, whose first step does not hold a bead that still waits,
-and an outcome its state rules out: start on a bead held for placement or
-armed for its closer, placement on work intake admits, and placement on a bead
-sent already, whose work has begun or whose status was set on purpose. Each
-refusal says what to run instead. Running it again after a stop at any write
-finishes the act, and once it is in place writes nothing.
+on a bead that owns no PR open on the record, and an outcome its state rules
+out: start on a bead held for placement or armed for its closer, placement on
+work intake admits, and placement on a bead sent already, whose work has begun
+or whose status was set on purpose. Each refusal says what to run instead.
+Running it again after a stop at any write finishes the act, and once it is in
+place writes nothing.
 
 --db names the store, a store's .beads directory. Without it the wait is made
 in the store of the rig whose prefix begins the bead's id. GCTK_SCRIPTS_DIR
