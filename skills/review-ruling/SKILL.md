@@ -57,12 +57,21 @@ cause, and fix them in the same round. Name them in the ruling's reason, so the
 next lane need not raise each one in turn.
 
 An ask to bring the branch current, such as a conflict with the target, is
-answered by merging the PR's target into the run's worktree. When git needs your
-help with that merge, its message carries the account the next round's triage
-reads beside `git show --remerge-diff`: commit it with `git commit -F <file>`,
-the file holding git's first line, then one paragraph for each file you resolved
-by hand, naming what collided, what you kept or wrote and why, and what a
-reviewer should check.
+answered by merging the PR's target into the run's worktree, where you run:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" branch bring-current <the bead that owns the PR> --here
+```
+
+Exit 0: the worktree holds the target. Exit 3: git needs your help with the
+merge, which stays in progress. Its message carries the account the next
+round's triage reads beside `git show --remerge-diff`: commit it with
+`git commit -F <file>`, the file holding git's first line, then one paragraph
+for each file you resolved by hand, naming what collided, what you kept or
+wrote and why, and what a reviewer should check.
 
 Put a conflict to a person in either of these cases:
 
@@ -215,7 +224,7 @@ The first call prints the failure's key. Name the failure with one of these:
 - `--test <the test function>` for a failing test;
 - `--target <the repo-relative path>` for a failing suite file, package or
   build target;
-- `--lint <the linter> <the repo-relative path>` for a lint finding.
+- `--lint <the linter>` for a lint finding.
 
 ```bash
 "$(gc <binding> scripts-dir)/preexisting-failure.sh" key --test "<the failing test function>"

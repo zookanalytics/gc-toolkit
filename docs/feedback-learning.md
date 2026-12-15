@@ -217,11 +217,6 @@ agent that opened one before can still write to it.
 
 Where what an agent learns goes is guidance every Claude role that keeps
 memory carries in its prompt (`template-fragments/memory-notes.template.md`).
-Its memory holds what should change the next agent's behavior, an observation
-holds a correction to how agents work or a change to it the agent would
-suggest but should not make on its own, and a bead's notes hold the state of
-its open work. A suggestion stays out of memory, which would steer the next
-agent before the operator approves it.
 
 ## The promotion path
 
@@ -362,7 +357,7 @@ changing a repository lives in the polecats' fragment, and it reaches a converse
 sitting through the edit skill, `gc-toolkit.converse-edit`, which has the
 sitting read the polecat class's fragments before its first edit. The classes:
 polecats (polecat, polecat-codex), human (every converse-<model> sitting),
-system (deacon, mechanik, proactive, witness, refinery, keeper).
+system (mechanik, proactive, witness, refinery, keeper).
 The correctness method, `skills/review-correctness/SKILL.md`, holds the diff's
 output to every one of these fragments. It reads them from its own
 `references/` directory, where a relative link to each fragment keeps one

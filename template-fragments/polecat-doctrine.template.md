@@ -42,7 +42,10 @@ input convoy, and the work bead's status, assignee, metadata, notes and
 description. A `step_reminder` in the result is the step's instructions, and a
 `claimed` result carries none. When the result carries one, add `--no-step`,
 so the read does not print the instructions again. Run it after your first
-claim of a bead or a workflow. A later claim in the same workflow, one with the
+claim of a bead or a workflow. When that first claim is a step after the
+workflow's first, another session began the run, and its plan and its account
+are in the work bead's comment thread: read them with
+`gc bd comments <work-bead>`. A later claim in the same workflow, one with the
 same `root_bead_id`, needs no read when its result carries a `step_reminder`,
 and step 2 as written when it carries none. Do not read the claimed bead, its
 workflow root or its work bead again to learn what the work is. A step's own
@@ -54,14 +57,8 @@ again before you act on it.
 The poured formula's step descriptions are the plan. What the claim is —
 implementation, review, rebase — is decided by the formula on the bead, not
 by the pool you sit in. Implementation work normally carries
-`mol-polecat-work`. A bead with no poured workflow states its method in its
-metadata and dispatch note — a bead sent back to its branch, for example,
-resumes `metadata.branch` and fixes `metadata.rejection_reason` per
-`mol-polecat-work`'s steps — and `gc formula show <name>` reads any formula
-by name, whose scripts take `--bead <id>` where a step passes `--convoy`. That
-claim has no step bead, so leave out the steps' `claim-close.sh` calls, and
-`work-submit.sh --bead` finishes it without one. Do not use internal task-planning
-tools in place of the steps: the step descriptions are the plan.
+`mol-polecat-work`. Do not use internal task-planning tools in place of the
+steps: the step descriptions are the plan.
 
 ## A subagent for the search, not the work
 
@@ -92,8 +89,7 @@ the bead to the refinery and clears your `gc.session_id` and `gc.session_name`.
 The refinery closes it as a rework hand-back landed-on-branch. Never improvise
 the hand-back with a bare `gc bd update --assignee=<refinery>`: it leaves your
 session identity stamped on the bead, which `doctor/executor-identity-residue`
-reports and the witness owner filter (which ranks `gc.session_id` ahead of the
-assignee) reads as a false orphan.
+reports.
 
 A session does not inherit the tree the last step ran in. When a claim hands you
 a step whose work bead records a `metadata.work_dir` you are not in, enter it:
@@ -293,14 +289,14 @@ such as a base branch with failing pre-flights or a broken dedupe lookup. Use
 `HELP:` when you need an answer and `NOTICE:` when you are reporting a fact.
 
 ```bash
-gc mail send "${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}witness" -s "HELP: <one line>" -m "Issue: <work-bead>
+gc mail send "${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}witness" --notify -s "HELP: <one line>" -m "Issue: <work-bead>
 Hit: <what you hit>. Tried: <what you tried>. Need: <what unblocks it>."
 ```
 
-The witness triages its inbox every patrol cycle. It unblocks what it can and
-files the rest as a finding, whose first reaction puts it to a person when one
-is needed, so mailing it is not a slower route to a human. It is the route that
-spends a human only when one is required.
+The witness unblocks what it can and files the rest as a finding, whose first
+reaction puts it to a person when one is needed, so mailing it is not a slower
+route to a human. It is the route that spends a human only when one is
+required.
 
 File a human gate yourself when no agent can answer: missing credentials,
 external access, or a decision that is the operator's to make. File it before

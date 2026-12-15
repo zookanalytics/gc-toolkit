@@ -1,6 +1,6 @@
 ---
 name: prs
-description: Use when something has to happen to an open pull request or its anchor bead, such as answering its review comments, replying in or resolving a thread, sending it back for rework on its branch, holding its merge until something is settled, or retiring it because the work moved, is not needed, or is wrong. For work that is not a pull request yet, use work; for a bead that must wait on another, use waits.
+description: Use when something has to happen to an open pull request or its anchor bead, such as answering its review comments, replying in or resolving a thread, sending it back for rework on its branch, bringing its branch current with its target, holding its merge until something is settled, or retiring it because the work moved, is not needed, or is wrong. For work that is not a pull request yet, use work; for a bead that must wait on another, use waits.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -86,6 +86,10 @@ the index does not declare, a `--waiting-on` bead of another id prefix or one
 the anchor's store does not hold, and a call that finds an ask of the same
 source and reason that does not wait on every `--waiting-on` bead. Exit 2 is a
 read that did not answer, and the next call finds an ask that landed.
+
+To bring the PR's branch current with its target, run the work skill's "Bring
+a branch current" on the PR's anchor: it hands the branch to the PR's review
+run as an ask, which the run answers by merging the target in.
 
 Replace a PR only when its implementation is wrong, never because it is
 incomplete. Missing docs, a test a reviewer asked for or an edge case the diff

@@ -102,8 +102,9 @@ them with `gc mail archive <id>` after absorbing the context.
 - What does "done" look like?
 - If rejected: what specifically needs fixing?
 
-If blocked or unclear, mail the witness first, as your prompt's "Blocked work
-and human gates" section says: it answers what another agent can. When no agent
+If blocked or unclear, mail the witness first, with `--notify`, as your
+prompt's "Blocked work and human gates" section says: it answers what another
+agent can. When no agent
 can answer, as with a decision that is the operator's to make, file a human gate
 as that section shows.
 
@@ -250,9 +251,10 @@ script derives can. `--test <function>` takes a failing test function and drops
 a Go subtest suffix, because two polecats often trip different subtests of one
 function; note the subtest in the description. `--target <path>` takes a failure
 with no test function, such as a suite file, a package or a build target, by its
-repo-relative path. `--lint <linter> <path>` takes a lint finding: the linter or
-learned rule, and the repo-relative path of the file it flagged, one key per
-file. Handle each distinct key on its own.
+repo-relative path. `--lint <linter>` takes a lint finding by the linter or
+learned rule alone, so every file one linter flags is one key. For a lint
+failure, name each file it flags by its repo-relative path in your comment or
+filing. Handle each distinct key on its own.
 ```bash
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/preexisting-failure.sh" key --test "<failing test function, e.g. TestFoo/some_subtest>"
 ```
@@ -269,7 +271,12 @@ It prints the tracker's id, or nothing when none stands.
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/preexisting-failure.sh" find "<the key>"
 ```
 When it prints your own work bead, the failure is the work you were sent to
-fix: comment nothing, close this step (step 4), and fix it in implement.
+fix: comment nothing, close this step (step 4), and fix it in implement. For a
+linter's key, fix the findings of that linter that the rig's lint check fails on:
+- each one at the head of {{base_branch}};
+- each one in a file your bead's description, notes or comments name.
+
+Leave the findings that check does not fail on.
 A lookup that exits non-zero is not an all-clear, and neither is a `key` that
 refused the failure. File nothing, tell `{{escalation_target}}` which of the two
 happened, and get on with your own work:
@@ -277,7 +284,7 @@ happened, and get on with your own work:
 gc mail send {{escalation_target}} -s "NOTICE: {{base_branch}} pre-flight failed, dedupe lookup broken" -m "Symptom: <the key or the raw failure>. <why nothing was looked up or filed>. Proceeding with <the work bead>."
 ```
 
-**3b2. If the exact key matched nothing, widen to the family.** Sibling
+**3b2. If a test's exact key matched nothing, widen to the family.** Sibling
 tests in one package usually fail for one reason: three different
 `TestDisableAndPurge*` functions were filed separately when a single
 environment leak broke all of them, and that package accumulated eight beads
@@ -292,7 +299,7 @@ for a different reason is not your bead; keep going to 3d.
 
 **3c. If a tracker stands, comment, do not file:**
 ```bash
-gc bd comment "<the tracker>" "Also observed on {{base_branch}} while starting <the work bead>."
+gc bd comment "<the tracker>" "Also observed on {{base_branch}} while starting <the work bead>. <for a lint failure, each file it flags, by its repo-relative path>"
 ```
 One bead, N confirmations. Then get on with your own work.
 
@@ -424,10 +431,14 @@ run the repo's own quality gate (CLAUDE.md or AGENTS.md) instead, run it through
 the gate the same way, with `--test '<its test command>'` on the call.
 
 **4. A failure your diff did not cause.** A red check that fails the same way on
-`origin/{{base_branch}}` is pre-existing and does not hold the loop. Find or
+`origin/{{base_branch}}` is pre-existing and does not hold the loop. For a lint
+check, compare the two runs file by file. A finding in a file the base does not
+flag is your diff's to fix. The linter's open tracker does not cover it. Find or
 file its tracker with `preexisting-failure.sh`, as preflight-tests does for a
-failure on the base. Then mark its record at this HEAD on the work bead, running
-the call from the worktree:
+failure on the base. For a lint failure, name each file it flags by its
+repo-relative path in your filing or in your comment on the tracker that stands.
+Then mark its record at this HEAD on the work bead, running the call from the
+worktree:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -544,7 +555,7 @@ the difference between a bead someone can dispose of and one that just sits:
   --kind re-homed`, plus `--successor-store rig:<name>` where the successor's
   id prefix is ambiguous. docs/authority-map.md gives that verb to converse
   dispositions and operator re-homes, so write the exact invocation into the
-  note and mail the witness a `NOTICE:` carrying it.
+  note and mail the witness a `NOTICE:` carrying it, with `--notify`.
 - The bead legitimately stays open pending something else — a ruling, a
   cadence, a person. Open and unrouted IS the resting state and no close verb
   is owed. Say in the note what would close it.

@@ -41,7 +41,6 @@ GC_WRITES='.beads/redirect
 /worktrees/
 .claude/settings.json
 .claude/hooks/cycle-recycle.sh
-.claude/hooks/patrol-continue.sh
 .claude/hooks/work-context.sh
 .codex/hooks.json
 .gc/
