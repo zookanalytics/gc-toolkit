@@ -34,8 +34,7 @@ Read your rig's open epics, with each one's hypothesis and what holds it, since
 the sort and most dispositions name one (your prompt's "Reads").
 
 Then list the beads filed with no mark, which sit in no queue and get no first
-reaction: the open beads in your rig's store that no hold, patrol finding,
-owner, route, arm, wait or run claims. The list starts no work:
+reaction. The list starts no work:
 
 ```bash
 # >>> gctk-bin
@@ -44,9 +43,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 "$GCTK" reaction unmarked --rig <rig>
 ```
 
-It prints one line a bead, its id, its priority and its title, or one line
-saying there are none. An exit other than 0 is a list that did not read, not an
-empty one.
+An exit other than 0 is a list that did not read, not an empty one.
 
 ### When the goals are missing or change
 
@@ -223,14 +220,10 @@ that does not settle it, propose `ask` or say that your confidence is low.
 - One bead, without its long notes:
   `gc bd --rig <rig> show <id> --json | jq -r '(if type == "array" then .[0] else . end) | .title, .status, .description, ((.notes // "") | .[0:1500])'`
 - A queued bead a first reaction has read carries its card in its notes,
-  headed `# First reaction · run <root>`, with its Understanding, Found,
-  Proposal, Decision needed and Disposition. Read it first and start from its
-  proposal, but check it, because it can be stale. A sweep reacts only to a
-  bead that carries no headline and that nothing blocks. So a bead with no
-  card, no headline and no open blocker gets its card on the next sweep. One
-  with an open blocker gets none until that blocker closes: read it yourself.
-  One that carries a headline and no card gets none, because the headline is
-  its read: start from the headline.
+  headed `# First reaction · run <root>`. Read it first and start from its
+  proposal, but check it, because it can be stale. One with an open blocker
+  gets none until that blocker closes: read it yourself. For a bead with a
+  headline and no card, start from the headline.
 - Code, on the rig's default branch only, in the rig's checkout:
   `git -C <checkout> show origin/<branch>:<path>`,
   `git -C <checkout> log origin/<branch> -- <path>` and
