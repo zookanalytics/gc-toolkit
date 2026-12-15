@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# bd-lib.test.sh — hermetic tests for bd_list, the anchor graph's read and
-# backfill (bd_anchor_children, bd_anchor_backfill), and the per-rig state key,
-# the pass lock and pass_child (state_key, rig_state_key, take_pass_lock,
+# bd-lib.test.sh — hermetic tests for bd_list, the anchor graph's backfill
+# (bd_anchor_backfill), and the pass lock and pass_child (take_pass_lock,
 # pass_child).
 #
 # Call counts come from STUB_GC_LOG, where the stub gc logs every invocation one
@@ -177,122 +176,9 @@ bd_list --status=open; rc=$?
 unset STUB_LIST_FAIL
 eq "$rc" 1 "a server error returns non-zero (could not tell)"
 
-# --- the anchor graph -----------------------------------------------------------
-dep_calls()  { grep -c '^bd dep list' "$STUB_GC_LOG" 2>/dev/null; }
-dep_adds()   { grep -c '^bd dep add' "$STUB_GC_LOG" 2>/dev/null; }
-kv_calls()   { grep -c '^bd kv' "$STUB_GC_LOG" 2>/dev/null; }
-edges()      { LC_ALL=C sort "$STUB_DEPS" | paste -sd' ' -; }
-ids_of()     { printf '%s' "$1" | jq -r '[ .[].id ] | sort | join(",")'; }
-mark_store() { printf '%s=%s\n' "$ANCHOR_JOINED_KEY" 2026-10-11T00:00:00Z > "$STUB_KV"; }
-ALL=open,in_progress,blocked,deferred,hooked,pinned,closed
-LIVE=open,in_progress,blocked,deferred,hooked,pinned
-
-# One anchor in every shape a child can take: closed children with the edge, a
-# validation pass joined by a tracks edge, an open review filed without the edge, a
-# closed review filed without it, a convoy tracking the anchor, and a bead moved
-# to another anchor that still carries its old edge.
-store '[
-  {"id":"tk-anc","status":"open","metadata":{"merge_result":"pull_request"}},
-  {"id":"tk-two","status":"open","metadata":{"merge_result":"pull_request"}},
-  {"id":"tk-r1","status":"closed","metadata":{"anchor_bead":"tk-anc","task_kind":"review"}},
-  {"id":"tk-r2","status":"open","metadata":{"anchor_bead":"tk-anc","task_kind":"review"}},
-  {"id":"tk-vis","status":"closed","metadata":{"anchor_bead":"tk-anc","task_kind":"validation"}},
-  {"id":"tk-bare","status":"open","metadata":{"anchor_bead":"tk-anc","task_kind":"review"}},
-  {"id":"tk-cbare","status":"closed","metadata":{"anchor_bead":"tk-anc","task_kind":"review"}},
-  {"id":"tk-cv","status":"open","metadata":{}},
-  {"id":"tk-mv","status":"closed","metadata":{"anchor_bead":"tk-two","task_kind":"rework"}}
-]'
-printf '%s\n' 'tk-r1|related|tk-anc' 'tk-r2|related|tk-anc' 'tk-vis|tracks|tk-anc' \
-  'tk-cv|tracks|tk-anc' 'tk-mv|related|tk-anc' 'tk-r2|blocks|tk-anc' > "$STUB_DEPS"
-
-# An unmarked store reads every child by anchor_bead, the read before the edge.
-: > "$STUB_KV"; reset_log
-kids=$(bd_anchor_children tk-anc "$ALL"); rc=$?
-eq "$rc" 0 "unmarked: bd_anchor_children reads the anchor"
-eq "$(ids_of "$kids")" "tk-bare,tk-cbare,tk-r1,tk-r2,tk-vis" \
-  "unmarked: every bead naming the anchor in anchor_bead, closed included, edge or not"
-eq "$(list_calls):$(dep_calls)" "1:0" "unmarked: …in one anchor_bead read, and no edge read"
-has "$(grep '^bd list' "$STUB_GC_LOG")" "--status=$ALL" "unmarked: …over the statuses asked for"
-reset_log
-live=$(bd_anchor_children tk-anc "$LIVE")
-eq "$(ids_of "$live")" "tk-bare,tk-r2" "a live read answers the live children, edge or not"
-eq "$(list_calls):$(dep_calls):$(kv_calls)" "1:0:0" "…from one anchor_bead read, without asking for the mark"
-
-# A marked store reads the live children by anchor_bead and the closed ones
-# through the edge.
-mark_store; reset_log
-kids=$(bd_anchor_children tk-anc "$ALL"); rc=$?
-eq "$rc" 0 "marked: bd_anchor_children reads the anchor"
-eq "$(ids_of "$kids")" "tk-bare,tk-r1,tk-r2,tk-vis" \
-  "marked: the live children whatever their edge, and the closed dependents naming the anchor (a tracks-joined validation pass is one; a convoy and a moved bead are not)"
-eq "$(printf '%s' "$kids" | jq -r '[ .[] | select(.id == "tk-bare") | .status ] | .[0]')" "open" \
-  "marked: an open review filed without the edge is read, so it holds its lane"
-eq "$(printf '%s' "$kids" | jq -r '[ .[] | select(.id == "tk-cbare") ] | length')" "0" \
-  "marked: a closed child without the edge is not read: the edge answers for the closed ledger"
-eq "$(printf '%s' "$kids" | jq -r '[ .[] | .id ] | length')" "$(printf '%s' "$kids" | jq -r '[ .[] | .id ] | unique | length')" \
-  "marked: …and no child is answered twice"
-eq "$(list_calls):$(dep_calls):$(kv_calls)" "1:1:1" "marked: …in one mark read, one live anchor_bead read and one edge read"
-has "$(grep '^bd list' "$STUB_GC_LOG")" "--status=$LIVE" "marked: …the anchor_bead read covering the live statuses only"
-eq "$(dep_adds)" 0 "marked: a read writes nothing"
-eq "$(printf '%s' "$kids" | jq -r '[ .[] | select(.id == "tk-r1") | .metadata.task_kind ] | .[0]')" "review" \
-  "marked: a closed row carries the child's metadata"
-reset_log
-closed=$(bd_anchor_children tk-anc closed)
-eq "$(ids_of "$closed")" "tk-r1,tk-vis" "marked: a closed-only read answers from the edge alone"
-eq "$(list_calls):$(dep_calls)" "0:1" "marked: …with no anchor_bead read"
-
-# A child that closes between the live read and the edge read is reported once,
-# as the live read saw it. _bd_call is the hook every read goes through, so the
-# test closes tk-r2 in the store right after the first of the two reads answers:
-# the edge read going first would miss it, and no de-duplication would answer
-# it twice.
-_bd_call() {
-  gc bd "$@"; local rc=$?
-  if [ "${1:-}" != kv ] && [ ! -e "$TMP/flipped" ]; then
-    : > "$TMP/flipped"
-    jq -c 'map(if .id == "tk-r2" then .status = "closed" else . end)' "$STUB_STORE" > "$STUB_STORE.n" && mv "$STUB_STORE.n" "$STUB_STORE"
-  fi
-  return "$rc"
-}
-rm -f "$TMP/flipped"
-kids=$(bd_anchor_children tk-anc "$ALL")
-_bd_call() { gc bd "$@"; }
-eq "$(printf '%s' "$kids" | jq -r '[ .[] | select(.id == "tk-r2") | .status ] | join(",")')" "open" \
-  "marked: a child that closes between the two reads is reported once, live"
-jq -c 'map(if .id == "tk-r2" then .status = "open" else . end)' "$STUB_STORE" > "$STUB_STORE.n" && mv "$STUB_STORE.n" "$STUB_STORE"
-
-# Every read goes through _bd_call, so a script that pins its reads redefines it
-# and the anchor reads follow (liveness-sweep.sh's --db pin).
-_bd_call() { printf '%s\n' "$*" >> "$TMP/hook.log"; gc bd "$@"; }
-: > "$TMP/hook.log"
-bd_anchor_children tk-anc "$ALL" >/dev/null
-_bd_call() { gc bd "$@"; }
-eq "$(cut -d' ' -f1-2 "$TMP/hook.log" | paste -sd, -)" "kv get,list --metadata-field,dep list" \
-  "the mark, the live read and the edge read all go through _bd_call"
-
-# "Could not tell" is never "no children".
-reset_log
-export STUB_DEP_PARTIAL=1
-kids=$(bd_anchor_children tk-anc "$ALL"); rc=$?
-unset STUB_DEP_PARTIAL
-[ "$rc" -ne 0 ] && ok "marked: a failed edge read is reported non-zero" || bad "a failed edge read read as no closed children"
-eq "$kids" "" "…with nothing printed"
-export STUB_LIST_FAIL=1
-kids=$(bd_anchor_children tk-anc "$ALL"); rc=$?
-unset STUB_LIST_FAIL
-[ "$rc" -ne 0 ] && ok "marked: a failed live read is reported non-zero" || bad "a failed live read read as no live children"
-kids=$(bd_anchor_children tk-gone "$ALL"); rc=$?
-[ "$rc" -ne 0 ] && ok "marked: an anchor that does not resolve is reported non-zero" || bad "a missing anchor read as no children"
-# A mark that does not read is an unmarked store: the read falls back to
-# anchor_bead, which answers every child.
-reset_log
-kids=$(STUB_KV_FAIL=1 bd_anchor_children tk-anc "$ALL"); rc=$?
-eq "$rc:$(ids_of "$kids")" "0:tk-bare,tk-cbare,tk-r1,tk-r2,tk-vis" \
-  "an unreadable mark reads every child by anchor_bead"
-eq "$(list_calls):$(dep_calls)" "1:0" "…in the one read an unmarked store makes"
-: > "$STUB_KV"
-
 # --- bd_anchor_backfill: join what the edge read does not reach -----------------
+dep_adds() { grep -c '^bd dep add' "$STUB_GC_LOG" 2>/dev/null; }
+edges()    { LC_ALL=C sort "$STUB_DEPS" | paste -sd' ' -; }
 store '[
   {"id":"tk-old","status":"open","metadata":{"merge_result":"pull_request"}},
   {"id":"tk-o1","status":"closed","metadata":{"anchor_bead":"tk-old","task_kind":"review"}},
@@ -331,25 +217,6 @@ export STUB_DEP_PARTIAL=1
 bd_anchor_backfill tk-old >/dev/null 2>&1; rc=$?
 unset STUB_DEP_PARTIAL
 eq "$rc" 2 "backfill exits 2 when a read does not answer"
-
-# --- state_key: one directory name per identity --------------------------------
-ck() { printf '%s' "$1" | cksum | cut -d' ' -f1; }
-eq "$(state_key gc-toolkit gc-toolkit)" "gc-toolkit" "state_key: a safe name that is its own identity is used as it is"
-eq "$(state_key 'a/b' 'a/b')" "a_b-$(ck 'a/b')" "…a name with a character outside the safe set is its safe form and a checksum"
-eq "$(state_key 'a_b' 'a_b')" "a_b" "…so it never lands on the name its safe form spells"
-eq "$(state_key '..' '..')" "rig-$(ck '..')" "…a name that would climb out of its directory reads as rig"
-eq "$(state_key '' '')" "rig-$(ck '')" "…and so does an empty one"
-LONG="$(printf '%070d' 0 | tr 0 x)"
-eq "$(state_key "$LONG" "$LONG")" "$(printf '%064d' 0 | tr 0 x)-$(ck "$LONG")" "…a name longer than 64 bytes is cut to 64, then the checksum"
-eq "$(state_key dup /one/dup)" "dup-$(ck /one/dup)" "…and a name that reads other than its identity carries the identity's checksum"
-
-# --- rig_state_key: GC_RIG, else the rig root, else _unscoped -----------------
-eq "$(GC_RIG=gc-toolkit GC_RIG_ROOT=/x/gc-toolkit rig_state_key)" "gc-toolkit" "rig_state_key: GC_RIG names the rig"
-eq "$(GC_RIG_ROOT=/one/dup rig_state_key)" "dup-$(ck /one/dup)" "…with only GC_RIG_ROOT, the root's last element and a checksum of the whole root"
-[ "$(GC_RIG_ROOT=/one/dup rig_state_key)" != "$(GC_RIG_ROOT=/two/dup rig_state_key)" ] \
-  && ok "…so two roots that end in one name keep apart" || bad "two roots that end in one name share a key"
-eq "$(GC_RIG_ROOT=/one/dup/ rig_state_key)" "dup-$(ck /one/dup/)" "…a trailing slash still reads the last element"
-eq "$(rig_state_key)" "_unscoped" "…and with neither the key is _unscoped"
 
 # --- take_pass_lock: one pass at a time ------------------------------------------
 lock_free() { ( exec 8>>"$1/pass.lock"; flock -n 8 ) 2>/dev/null; }

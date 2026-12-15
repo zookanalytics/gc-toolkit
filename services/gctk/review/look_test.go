@@ -206,16 +206,16 @@ func (g *gateFiler) File(subject, key, message string) error {
 }
 
 // A stop's record files its question on the PR's bead, gives its step the
-// look with the gate and Gas City's hard failure record, and notes the look on
-// the PR's bead. A continue files nothing and marks no failure.
+// look with the gate and Gas City's hard failure record, and adds the look's
+// account to the comment thread of the PR's bead, whose notes take nothing. A
+// continue files nothing and marks no failure.
 func TestALooksRecord(t *testing.T) {
-	at := time.Date(2026, 11, 27, 19, 0, 0, 0, time.UTC)
 	stop := review.Look{Review: review.OutputLook, Head: h1, Verdict: review.LookStop, Reading: "the design moved under the text",
 		Recommendation: "rewrite section 1", Question: "Rewrite section 1, or go on fixing it point by point?"}
 	w := newWorld(t)
 	st := w.looked(3, 3, 3)
 	g := &gateFiler{w: w}
-	got, err := review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, stop)}, nil, g, at)
+	got, err := review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, stop)}, nil, g)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,31 +237,57 @@ func TestALooksRecord(t *testing.T) {
 		t.Errorf("the step's failure record reads %q, %q; want hard, naming the gate", row.Metadata["gc.failure_class"],
 			row.Metadata["gc.failure_reason"])
 	}
-	pr, _ := w.store.Row(prBead)
-	if !strings.Contains(pr.Notes, "## Fresh look at round 3 of review run "+root+" (2026-11-27T19:00:00Z)") ||
-		!strings.Contains(pr.Notes, "Stopped for a person's answer through tk-gate") {
-		t.Errorf("the PR's bead is noted %q", pr.Notes)
+	account := "## Fresh look at round 3 of review run " + root + "\nMust-fix findings by round: 3, 3, 3.\n" +
+		"Stopped for a person's answer through tk-gate: " + stop.Question + "\nRecommendation: rewrite section 1\n" +
+		"Reading: the design moved under the text"
+	if c := w.store.Comments(prBead); !got.Commented || len(c) != 1 || c[0] != account {
+		t.Errorf("the PR's bead has the comments %q (commented %v); want the look's account:\n%s", c, got.Commented, account)
+	}
+	if pr, _ := w.store.Row(prBead); strings.Contains(pr.Notes, "Fresh look") {
+		t.Errorf("the PR's bead is noted %q; want the look's account in its comment thread alone", pr.Notes)
 	}
 
 	w = newWorld(t)
 	st = w.looked(5, 2, 1)
 	g = &gateFiler{w: w}
 	cont := review.Look{Review: review.OutputLook, Head: h1, Verdict: review.LookContinue, Reading: "each fix is narrower than the last"}
-	if got, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, cont)}, nil, g, at); err != nil {
+	if got, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, cont)}, nil, g); err != nil {
 		t.Fatal(err)
 	}
 	row, _ = w.store.Row(st)
 	if len(g.text) != 0 || got.Gate != "" || row.Metadata["gc.failure_class"] != "" {
 		t.Errorf("a continue filed %v and marked %q; want nothing filed and no failure", g.text, row.Metadata["gc.failure_class"])
 	}
+	if c := w.store.Comments(prBead); len(c) != 1 || !strings.Contains(c[0], "Goes on to the next round.\nReading: each fix is narrower than the last") {
+		t.Errorf("a continue's comments on the PR's bead are %q; want its account", c)
+	}
 
 	w = newWorld(t)
 	st = w.looked(3, 3, 3)
 	_, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, stop)}, nil,
-		&gateFiler{w: w, err: errors.New("down")}, at)
+		&gateFiler{w: w, err: errors.New("down")})
 	var unrecorded *review.LookUnrecorded
 	if !errors.As(err, &unrecorded) {
 		t.Errorf("a question that did not land returns %v; want a record to run again", err)
+	}
+
+	// An account the store refused leaves the output that landed before it,
+	// and the record run again adds the account.
+	w = newWorld(t)
+	st = w.looked(5, 2, 1)
+	w.store.CommentErr = errors.New("down")
+	got, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, cont)}, nil, &gateFiler{w: w})
+	if !errors.As(err, &unrecorded) || !strings.Contains(err.Error(), "its account on "+prBead+" did not") || got == nil || got.Commented {
+		t.Errorf("an account that did not land returns %+v, %v; want what landed and a record to run again", got, err)
+	}
+	if row, _ = w.store.Row(st); row.Metadata["gc.output_json"] == "" || len(w.store.Comments(prBead)) != 0 {
+		t.Errorf("the step keeps %q with the comments %q; want its output and no comment", row.Metadata["gc.output_json"],
+			w.store.Comments(prBead))
+	}
+	w.store.CommentErr = nil
+	if got, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, cont)}, nil, &gateFiler{w: w}); err != nil ||
+		!got.Commented || len(w.store.Comments(prBead)) != 1 {
+		t.Errorf("the record run again: %v, with the comments %q; want the account added", err, w.store.Comments(prBead))
 	}
 
 	// A continue the account forced a question at goes on by naming a rule the
@@ -270,12 +296,15 @@ func TestALooksRecord(t *testing.T) {
 	st = w.looked(3, 3, 3)
 	byRules := cont
 	byRules.Rules = []string{fix}
-	_, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, byRules)}, nil, &gateFiler{w: w}, at)
+	_, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, byRules)}, nil, &gateFiler{w: w})
 	mustRefuse(t, err, "none of the review's rules that changed")
 	changed := []review.RuleChange{{Commit: fix, Date: "2026-11-26", Subject: "docs(review): a new rule", Paths: []string{"AGENTS.md"}}}
 	if _, err = review.RecordLook(w.ledger(), review.OutputRequest{Step: st, Raw: jsonOf(t, byRules)}, changed,
-		&gateFiler{w: w}, at); err != nil {
+		&gateFiler{w: w}); err != nil {
 		t.Errorf("a continue that names a rule the read printed: %v", err)
+	}
+	if c := w.store.Comments(prBead); len(c) != 1 || !strings.HasSuffix(c[0], "\nRules that changed on the target, given as the cause: "+fix) {
+		t.Errorf("the comments on the PR's bead are %q; want the account naming the rule", c)
 	}
 }
 

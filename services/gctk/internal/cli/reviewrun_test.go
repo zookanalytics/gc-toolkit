@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
@@ -199,8 +198,8 @@ func (failingGates) File(string, string, string) error {
 
 // look reads what a fresh look judges from, and refuses a step that is no
 // look. Its record says what it did, exits 3 on an output that does not stand
-// and 1 on a question that did not land. The domain's tests hold what a look
-// reads and what its record writes.
+// and 1 on a question or an account that did not land. The domain's tests hold
+// what a look reads and what its record writes.
 func TestReviewLookExits(t *testing.T) {
 	var out, errb bytes.Buffer
 	if code := reviewLookRead(ledger.New(lookStore(1, 1, 1)), "tk-look", nil, "", &out, &errb); code != 0 {
@@ -218,23 +217,31 @@ func TestReviewLookExits(t *testing.T) {
 	cont := []byte(`{"review":"look","head":"` + runHead + `","verdict":"continue","reading":"r"}`)
 	out.Reset()
 	req := review.OutputRequest{Step: "tk-look", Raw: cont}
-	if code := reviewLookRecord(ledger.New(lookStore(2, 1, 1)), req, "", failingGates{}, time.Now(), &out, &errb); code != 0 ||
-		!strings.Contains(out.String(), "sends the review on") {
+	if code := reviewLookRecord(ledger.New(lookStore(2, 1, 1)), req, "", failingGates{}, &out, &errb); code != 0 ||
+		!strings.Contains(out.String(), "sends the review on") ||
+		!strings.Contains(out.String(), "tk-pr: added the look's account to its comment thread") {
 		t.Errorf("a continue's record = exit %d: %s%s", code, out.String(), errb.String())
+	}
+	refusing := lookStore(2, 1, 1)
+	refusing.CommentErr = errors.New("the store did not answer")
+	errb.Reset()
+	if code := reviewLookRecord(ledger.New(refusing), req, "", failingGates{}, &out, &errb); code != 1 ||
+		!strings.Contains(errb.String(), "its account on tk-pr did not") {
+		t.Errorf("a continue whose account did not land = exit %d: %s; want 1", code, errb.String())
 	}
 	stop := []byte(`{"review":"look","head":"` + runHead + `","verdict":"stop","reading":"r","recommendation":"x","question":"q?"}`)
 	if code := reviewLookRecord(ledger.New(lookStore(1, 1, 1)), review.OutputRequest{Step: "tk-look", Raw: stop}, "",
-		failingGates{}, time.Now(), &out, &errb); code != 1 {
+		failingGates{}, &out, &errb); code != 1 {
 		t.Errorf("a stop whose question did not land = exit %d; want 1", code)
 	}
 	if code := reviewLookRecord(ledger.New(lookStore(1, 1, 1)), review.OutputRequest{Step: "tk-look", Raw: cont}, "",
-		failingGates{}, time.Now(), &out, &errb); code != 3 {
+		failingGates{}, &out, &errb); code != 3 {
 		t.Errorf("a continue at a forced round with no rule = exit %d; want 3", code)
 	}
 	errb.Reset()
 	byRule := []byte(`{"review":"look","head":"` + runHead + `","verdict":"continue","reading":"r","rules":["` + runNext + `"]}`)
 	if code := reviewLookRecord(ledger.New(lookStore(1, 1, 1)), review.OutputRequest{Step: "tk-look", Raw: byRule}, "",
-		failingGates{}, time.Now(), &out, &errb); code != 3 || !strings.Contains(errb.String(), "none of the review's rules") {
+		failingGates{}, &out, &errb); code != 3 || !strings.Contains(errb.String(), "none of the review's rules") {
 		t.Errorf("a continue naming a rule the read did not print = exit %d: %s; want 3", code, errb.String())
 	}
 }
@@ -257,7 +264,7 @@ func TestReviewLookFilesItsQuestionThroughTheRuntime(t *testing.T) {
 	var out, errb bytes.Buffer
 	t.Setenv("GCTK_SCRIPTS_DIR", "")
 	if code := reviewLookRecord(ledger.New(s), review.OutputRequest{Step: "tk-look", Raw: stop}, "", gates{gascity.New()},
-		time.Now(), &out, &errb); code != 1 || !strings.Contains(errb.String(), "GCTK_SCRIPTS_DIR") {
+		&out, &errb); code != 1 || !strings.Contains(errb.String(), "GCTK_SCRIPTS_DIR") {
 		t.Errorf("a stop with no scripts directory = exit %d: %s; want 1", code, errb.String())
 	}
 	if row, _ := s.Row("tk-look"); row.Metadata["gc.output_json"] != "" || row.Metadata["gc.failure_class"] != "" {
@@ -265,7 +272,7 @@ func TestReviewLookFilesItsQuestionThroughTheRuntime(t *testing.T) {
 	}
 	t.Setenv("GCTK_SCRIPTS_DIR", scripts)
 	if code := reviewLookRecord(ledger.New(s), review.OutputRequest{Step: "tk-look", Raw: stop}, "", gates{gascity.New()},
-		time.Now(), &out, &errb); code != 0 {
+		&out, &errb); code != 0 {
 		t.Fatalf("a stop through the runtime = exit %d: %s", code, errb.String())
 	}
 	if raw, _ := os.ReadFile(log); !strings.HasPrefix(string(raw), "--subject\ntk-pr\n--key\n"+review.LookQuestionKey+"\n--message\n") {

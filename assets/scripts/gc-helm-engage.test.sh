@@ -59,6 +59,9 @@
 #             listed one, and the model is asked once. A closed subject starts
 #             nothing either way, and a conversation that closes while a
 #             prompt waits is refused as closed
+#   (OPEN-ON-CLOSED-*) an open conversation on a closed subject is engaged,
+#             as the conversation form starts it: one in the queue starts its
+#             sitting, and one a live sitting holds is returned to
 #   (NOT-OPEN-CONV) an id the bead's listing holds as no open conversation has
 #             a refusal of its own
 #   (CUT-SHORT) a session still holding the alias of a conversation back in
@@ -785,10 +788,9 @@ eq "$RC" 0 "(CONVID) engaging a queued conversation exits 0"
 has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach --json" "(CONVID) spawns converse-claude-opus --alias <conversation> --no-attach"
 eq "$(asg tk-conv)" "gc-toolkit/gc-toolkit.tk-conv" "(BIND) the conversation is assigned to the sitting's qualified alias, the actor its claim runs as"
 has "$CALLED" "bd update tk-conv --if-assignee human --if-status open --unset-metadata gc.session_id --unset-metadata gc.session_name --assignee gc-toolkit/gc-toolkit.tk-conv" "(BIND) …guarded on the holder and the status engage read, the operator's queue and open"
-# Orphan recovery resolves a bead's owner from gc.session_id ahead of its
-# assignee, so a pin an earlier sitting left beside the fresh binding would have
-# it find that sitting dead and take the conversation from the fresh one. The
-# bind drops both pins in the same guarded write.
+# The session pins belong to the assignee and go with it ("The executor
+# identity goes with the assignee", services/gctk/internal/cli/lifecycle.go),
+# so the bind that changes the assignee drops both in the same guarded write.
 bind_write=$(printf '%s\n' "$CALLED" | grep -- '--assignee gc-toolkit/gc-toolkit.tk-conv' || true)
 has "$bind_write" "--unset-metadata gc.session_id --unset-metadata gc.session_name" \
     "(BIND-PINS) …and drops any session pin an earlier sitting left, in the same write"
@@ -1076,6 +1078,19 @@ has "$OUT" "tk-conv closed at 2026-11-05T06:53:09Z" "(CLOSED-SUBJECT) …saying 
 has "$OUT" "Its subject tk-subj is closed too" "(CLOSED-SUBJECT) …and that its subject is closed too"
 hasnt "$OUT" "gc-helm engage tk-subj" "(CLOSED-SUBJECT) …naming no engage of a subject that takes no new conversation"
 hasnt "$CALLED" "bd create" "(CLOSED-SUBJECT) …filing nothing"
+
+echo "# an open conversation on a closed subject is engaged, as the conversation form starts it"
+reset; SUBJ_STATUS=closed run_engage tk-conv --no-input --no-attach
+eq "$RC" 0 "(OPEN-ON-CLOSED-QUEUE) a conversation in the queue on a closed subject exits 0"
+has "$CALLED" "session new" "(OPEN-ON-CLOSED-QUEUE) …starting its sitting"
+hasnt "$CALLED" "bd create" "(OPEN-ON-CLOSED-QUEUE) …filing nothing"
+export LIVE_SITTINGS="gc-50=gc-toolkit/gc-toolkit.tk-conv"
+reset; held tk-conv gc-toolkit/gc-toolkit.tk-conv
+SUBJ_STATUS=closed run_engage tk-conv --no-input --no-attach
+eq "$RC" 0 "(OPEN-ON-CLOSED-LIVE) one a live sitting holds exits 0"
+has "$OUT" "the live sitting gc-50 holds conversation tk-conv for tk-subj" "(OPEN-ON-CLOSED-LIVE) …naming the live sitting to return to"
+hasnt "$CALLED" "session new" "(OPEN-ON-CLOSED-LIVE) …spawning no second sitting"
+unset LIVE_SITTINGS
 
 echo "# an id that is no open conversation about the bead keeps a refusal of its own"
 export HAVE_CONV=0
@@ -1851,7 +1866,6 @@ echo "# --new-subject: file a fresh subject in a chosen rig, then engage it"
 run_fresh "ship the new intake flow" --new-subject --rig gc-toolkit --no-input --no-attach
 eq "$RC" 0 "(NEWSUBJ) --new-subject --rig --no-input exits 0"
 has "$(cat "$STATE_DIR/newsubj.metadata")" '"gc.origin":"operator"' "(NEWSUBJ) the subject is created with gc.origin=operator (honest origin)"
-hasnt "$(cat "$STATE_DIR/newsubj.metadata")" 'reaction_owned' "(NEWSUBJ) …and no reaction marker"
 eq "$(cat "$STATE_DIR/newsubj.assignee" 2>/dev/null)" "human" "(NEWSUBJ) …assigned to human in its create"
 eq "$(cat "$STATE_DIR/tk-newsubj.assignee" 2>/dev/null)" "" "(NEWSUBJ) …and handed to its conversation once that is filed"
 has "$(printf '%s\n' "$CALLED" | grep 'update tk-newsubj' || true)" "--if-status open --if-assignee human --assignee" "(NEWSUBJ) …in one write guarded on the state it was filed in"

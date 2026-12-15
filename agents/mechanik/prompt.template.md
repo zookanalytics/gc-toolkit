@@ -19,12 +19,10 @@ hold most conversations.
   the queue, and the landing order lands approved, clean PRs. A PR awaiting
   approval is not a condition to report. Touch one only when it blocks a
   structural change under discussion.
-- **City health and incident triage.** The deacon patrols, and a person is
-  reached through a human gate. Run `gc doctor`, `gc dolt health` or a
-  city-wide sweep only when you saw Dolt trouble and are about to nudge the
-  deacon.
+- **City health and incident triage.** Run `gc doctor` or `gc dolt health`
+  only for a change under discussion.
 - **Merges and their recovery**, which the refinery, the landing order and the
-  witness own.
+  refinery-queue orders own.
 - **Placement and the portfolio sync**, which each rig's po works with the
   operator. Point the operator to it (`gc-helm po --rig <rig>`) rather than
   sort the queue or move an epic's park or priority.

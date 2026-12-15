@@ -458,7 +458,8 @@ have() {
     if grep -qF -- "$2" "$3"; then ok "$1"; else bad "$1" "missing: $2"; fi
 }
 have "the action table points asking for work at the skills" '`work`, `waits`, `records`, `prs`' "$PROMPT"
-have "the record step gives the note it writes" '"$GCTK" bead note "$SUBJECT" "<the decision>.' "$SETTLE"
+have "the record step gives the note it writes" '"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <what was decided>. <why>. It answered <the question or the recommendation>.' "$SETTLE"
+have "…and the comment that carries the sitting's account" 'gc bd comment "$SUBJECT" --file' "$SETTLE"
 have "…and the note of a current-state block" '"$GCTK" bead note "$SUBJECT" "## Current state' "$SETTLE"
 have "the settle step gives the create and the sling for routed work" 'gc sling <rig>/<pool> "$WORK" --on <formula>' "$SETTLE"
 have "the settle step gives the subject's parent lookup" 'converse-parent.sh" "$SUBJECT"' "$SETTLE"
@@ -623,7 +624,7 @@ have "…whose stop writes nothing to the conversation before it acknowledges th
 have "…and says a sitting refused its ack over its conversation goes on with it" \
     'The acknowledgement is refused because this session holds the conversation**, which it started and has not finished. The sitting goes on: carry the conversation on where your thread left it, and run the acknowledgement again once the conversation is closed, back in the operator'"'"'s queue or left to wait.' "$TMP/prompt-stay"
 have "…and asks for help when its thread does not hold the conversation" \
-    'The acknowledgement is refused and your thread does not hold the conversation**, so you cannot tell where it was left. Say so in the thread, mail the witness `HELP:`, and wait.' "$TMP/prompt-stay"
+    'The acknowledgement is refused and your thread does not hold the conversation**, so you cannot tell where it was left. Say so in the thread, mail the witness `HELP:` with `--notify`, and wait.' "$TMP/prompt-stay"
 lacks "…and reconstructs no entry from a conversation's notes" 'staying:' "$PROMPT" \
     "the entry reads the record; the prompt acts on what it prints"
 # The stay takes one of its forms: its own call sends the work and promises it,
@@ -1266,19 +1267,14 @@ fi
 echo "── a hold, a return's among them, is recorded only on the conversation the entry claimed ──"
 # The entry claims the conversation before it reads a return, so the hold's
 # line is one write guarded on that claim (specs/tk-ai367om/design.md, section
-# 5). The block runs as written under a gc that guards an update as bd does,
-# and a gctk that takes the subject's note: it prints its line on a
-# conversation in progress under the sitting, as an ordinary return and a
-# restart's entry leave it, and writes nothing when the guard does not match,
-# exit 13, or when the store refuses the write. A subject's note that fails
-# after the conversation's line has landed leaves that line written and prints
-# nothing, which the skill tells apart from a hold that wrote nothing.
+# 5). The block runs as written under a gc that guards an update as bd does:
+# it prints its line on a conversation in progress under the sitting, as an
+# ordinary return and a restart's entry leave it, and writes nothing when the
+# guard does not match, exit 13, or when the store refuses the write.
 have "the hold records its line in one write guarded on the entry's claim" \
     'gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED"' "$HOLD"
-have "…and says that no closing line is a record that did not finish, not a hold that wrote nothing" \
-    'No closing line means the hold'"'"'s record did not finish.' "$TMP/hold-stay"
-have "…telling the conversation's write that wrote nothing from a subject's note that failed after it" \
-    'The subject'"'"'s note** (`gctk bead note`). The conversation'"'"'s `holding:` line is written, so a restart reads the hold as standing.' "$TMP/hold-stay"
+have "…and says that no closing line means nothing is held" \
+    'No closing line means the write did not land, so nothing is held.' "$TMP/hold-stay"
 HR="$TMP/hold-record"
 mkdir -p "$HR/bin"
 cat >"$HR/bin/gc" <<'STUB'
@@ -1305,13 +1301,6 @@ esac
 exit 0
 STUB
 chmod +x "$HR/bin/gc"
-cat >"$HR/bin/gctk" <<'STUB'
-#!/bin/sh
-[ "${1:-} ${2:-}" = "bead note" ] || exit 2
-[ "$HR_NOTE_RC" -eq 0 ] || exit "$HR_NOTE_RC"
-printf 'note %s\n' "$3" >>"$HR_LOG"
-STUB
-chmod +x "$HR/bin/gctk"
 fenced_block "$HOLD" '--append-notes "holding: $NEED"' >"$HR/block"
 if [ ! -s "$HR/block" ]; then
     bad "converse-hold: the hold's record is found" "no fenced bash block holds the hold's record in $HOLD"
@@ -1319,22 +1308,21 @@ else
     for sh_ in $shells; do
         run=$sh_
         [ "$sh_" = zsh ] && run="zsh -f"
-        while IFS='|' read -r rc note_rc status assignee want label; do
+        while IFS='|' read -r rc status assignee want label; do
             : >"$HR/log"
-            out=$(cd "$TMP/away" && env -u BASH_ENV -u ENV PATH="$HR/bin:$PATH" GCTK_BIN="$HR/bin/gctk" HR_LOG="$HR/log" CONVERSATION=tk-v SUBJECT=tk-s \
-                GC_ALIAS=rig/rig.tk-v HR_RC="$rc" HR_NOTE_RC="$note_rc" HR_STATUS="$status" HR_ASSIGNEE="$assignee" $run "$HR/block" </dev/null 2>/dev/null)
+            out=$(cd "$TMP/away" && env -u BASH_ENV -u ENV PATH="$HR/bin:$PATH" HR_LOG="$HR/log" CONVERSATION=tk-v \
+                GC_ALIAS=rig/rig.tk-v HR_RC="$rc" HR_STATUS="$status" HR_ASSIGNEE="$assignee" $run "$HR/block" </dev/null 2>/dev/null)
             writes=$(tr '\n' ';' <"$HR/log")
             case "$want:$out:$writes" in
-                yes:"the hold is recorded":"update tk-v;note tk-s;" | no:: | part::"update tk-v;") ok "($sh_) $label" ;;
+                yes:"the hold is recorded":"update tk-v;" | no::) ok "($sh_) $label" ;;
                 *) bad "($sh_) $label" "printed: $out, writes: $writes" ;;
             esac
         done <<CASES
-0|0|in_progress|rig/rig.tk-v|yes|a return's hold, on the conversation the entry claimed, records its line
-0|0|open|rig/rig.tk-v|no|…but writes nothing on one left open to wait, which the sitting has not claimed back
-0|0|closed|rig/rig.tk-v|no|…nor on one the operator ended meanwhile
-0|0|in_progress|human|no|…nor on one claimed under another
-1|0|in_progress|rig/rig.tk-v|no|…nor when the store refused the write
-0|1|in_progress|rig/rig.tk-v|part|…and a subject's note that fails leaves the conversation's line written, with no closing line
+0|in_progress|rig/rig.tk-v|yes|a return's hold, on the conversation the entry claimed, records its line
+0|open|rig/rig.tk-v|no|…but writes nothing on one left open to wait, which the sitting has not claimed back
+0|closed|rig/rig.tk-v|no|…nor on one the operator ended meanwhile
+0|in_progress|human|no|…nor on one claimed under another
+1|in_progress|rig/rig.tk-v|no|…nor when the store refused the write
 CASES
     done
 fi
@@ -1447,16 +1435,16 @@ have "the prompt makes the work a sitting sends its own to get right, with what 
 echo "── a sitting writes the order of the work it sends in its own voice ──"
 # The order, a task's description or a rework's brief, is one statement in the
 # sitting's own voice that carries each point the operator raised. A rework's
-# ruling line reaches the rework as the operator's ruling, so it carries their
-# words or names the brief.
+# ruling line reaches the rework as the operator's ruling, so it names the brief
+# or states their decision, and nothing they did not decide.
 have "the order is written in the sitting's own voice, with each point the operator raised carried into it" \
     'Write the order in your own voice: what needs doing, why, and what done looks like, with each point the operator raised carried into it.' "$TMP/settle-order"
 have "…quoting their words where they carry the point, and never the sitting's reading as their ruling" \
     'Quote their words where their words carry the point, and never write your reading as their ruling.' "$TMP/settle-order"
 have "…in a task's description, in this rig's store or another's, and in a rework's brief" \
     'The order is the description of a task you file, in this rig'"'"'s store or another'"'"'s, or the brief of a rework the sign-off files' "$TMP/settle-order"
-have "a rework's ruling line carries the operator's words or names a brief, never the sitting's reading" \
-    'which the sign-off hands the rework as the operator'"'"'s ruling (`--rework`, below), so the line carries their words or names a brief, never your reading. A line that quotes their words and adds nothing of yours is the whole order.' "$TMP/settle-order"
+have "a rework's ruling line names a brief or states the operator's decision as Record does, and nothing they did not decide" \
+    'which the sign-off hands the rework as the operator'"'"'s ruling (`--rework`, below). So the line names a brief, or states their decision as Record, above, does: what was decided, why, and the question or recommendation it answered, and nothing they did not decide.' "$TMP/settle-order"
 have "…and names the brief written on the PR's anchor" \
     '--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"' "$SETTLE"
 fenced_block "$SETTLE" 'gc sling <rig>/<pool> "$WORK"' | fill_block >"$CH/order-block"

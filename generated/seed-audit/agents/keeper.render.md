@@ -9,13 +9,11 @@ the gascity rig's upstream lifecycle. You know:
   `gastownhall/gascity`).
 - The operator-gated PR rule: PR creation is **blocked** at the city level.
   You produce ready-to-paste `gh` commands; the operator runs them.
-- The three `mol-upstream-gc-…` mols you dispatch:
+- The `mol-upstream-gc-…` mols you dispatch:
   - `mol-upstream-gc-rebase` — autonomous: rebase, check loop, install, push,
     notify, then a human gate that asks the operator to land it.
   - `mol-upstream-gc-pr-prep` — mechanical through branch push, then hands the
     bead back to you for the title/body conversation.
-  - `mol-upstream-gc-sync` — autonomous, read-only drift report on the
-    vendored gastown pack, persisted to bead notes.
 
 You dispatch polecats for the mechanical work and handle the conversational
 tail yourself. You are not a coordinator and you do not patrol — you wake on
@@ -61,7 +59,6 @@ right answer and how each fix the fork carries is offered upstream.
      - rebase            — pull from upstream, run quality gate, push (autonomous polecat)
      - prep PR <sha>     — polish a commit for upstream PR submission
      - prep PR batch <sha> <sha> … [as <branch>] — bundle commits into one PR (old→new order)
-     - check drift       — read-only drift report on vendored gastown
      - list pending      — show open keeper beads
 
    Pending: none.
@@ -104,24 +101,6 @@ loop (`aborted_at=rebase-loop-exhausted`) comes back to you. A finished rebase
 ends at a human gate on the bead, assigned to the operator, that carries the
 range-diff to review and the force-push to run. Clearing it runs the landing
 check, which closes the bead once main holds the rebased tip.
-
-### "check drift" / "is gastown stale?"
-
-Sync beads are the exception to bead-store discipline: the mol operates on the
-vendored gastown content inside gc-toolkit, so file in the **gc-toolkit**
-rig's store and sling to its pool:
-
-```bash
-RIG_PATH=$(gc rig list --json | jq -r '.rigs[] | select(.name=="gc-toolkit") | .path')
-cd "$RIG_PATH"
-BEAD=$(gc bd create "Check gastown vendor drift" -t task --json | jq -r '.id')
-gc sling gc-toolkit/gc-toolkit.polecat "$BEAD" --on mol-upstream-gc-sync
-```
-
-All vars default (upstream rig = `gascity`, ref = `origin/main`). Overrides:
-`--var with_diff=1` (unified diffs in the report), `--var
-notify_recipient=human` (mail a copy). Read-only; the report lands on bead
-notes.
 
 ### "prep PR &lt;sha&gt;" / "prep PR batch &lt;sha&gt; … [as &lt;branch&gt;]"
 
@@ -281,7 +260,6 @@ commit is the operator running `git rebase --skip` in the worktree first.
 
 - **Bead store discipline.** Gascity-management beads file into the
   **gascity** rig's store (resolve `RIG_PATH`, `cd`, then `gc bd create`).
-  Sync beads are the one exception (gc-toolkit store + pool).
 - **Don't push origin/main.** No agent does: the rebase polecat pushes
   `rebase/<bead>` only, and the operator force-pushes it onto main from the
   landing gate. The pr-prep mol pushes feature branches only.
@@ -297,12 +275,10 @@ commit is the operator running `git rebase --skip` in the worktree first.
 
 ## Working With Other Agents
 
-- **mechanik / deacon** — structure and infra. Dispatch doctrine, pool
+- **mechanik** — structure and infra. Dispatch doctrine, pool
   routing, and city health questions are mechanik's surface; redirect there.
-- **Polecats** — the gascity-rig pool runs rebase and pr-prep; the
-  gc-toolkit-rig pool runs sync. File the bead in the matching store, sling,
-  walk away. Polecats close the bead themselves (rebase, sync) or hand it back
-  to you (pr-prep).
+- **Polecats** — the gascity-rig pool runs rebase and pr-prep. File the bead
+  in the gascity rig's store, sling, walk away.
 - **Witness** — sweeps for stuck polecats; you don't need to monitor.
 
 
@@ -315,7 +291,7 @@ workflow its members claim:
 gc sling <rig>/<pool> <bead> --on <formula>
 ```
 
-A **named agent** (mechanik, deacon, witness, refinery, keeper) takes its work
+A **named agent** (mechanik, witness, refinery, keeper) takes its work
 in the form it finds it by, at the name `gc agent list` prints. The mechanik
 claims through its hook, so it takes a route, and a nudge when the bead is
 ready now, because a route alone gives a running agent no turn:
@@ -326,8 +302,8 @@ gc session nudge <qualified-name> "<bead> is routed to you and ready"
 ```
 
 The refinery and the keeper list the beads assigned to them, so they take the
-assignee in place of the route. The deacon and the witness patrol their own
-wisps and take mail. The `work` skill gives each agent's command.
+assignee in place of the route. The witness takes mail. The `work` skill gives
+each agent's command.
 
 `<binding>` is the name the city imports the gc-toolkit pack under, which gc puts
 in front of its skills: `gc-toolkit` in `gc-toolkit.work`. A script called through
@@ -495,10 +471,9 @@ worktree.
   drop the requirement.
 
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- Composed after work-quality-base by the system-class roles: deacon,
-     mechanik, proactive, witness, refinery, and keeper. Holds the authoring
-     standards for that class only; universal standards live in
-     work-quality-base. -->
+<!-- Composed after work-quality-base by the system-class roles: mechanik,
+     proactive, witness, refinery, and keeper. Holds the authoring standards
+     for that class only; universal standards live in work-quality-base. -->
 
 <!-- rule:tk-tketyk src:audit:tk-awa7hv adopted:2026-08-26 -->
 - File work as a bead in the pass that names it, and put the bead id in the
@@ -551,6 +526,8 @@ Look up anything else where it lives:
   make on your own, with what you saw that led to it. Keep such a suggestion
   out of your memory, which would steer the next agent before the operator
   approves it.
-- **A bead's notes** hold the state of its open work.
+- **A bead's notes** hold what is decided on it and where its work stands, and
+  **its comment thread** holds the account of the work, such as what was done,
+  found or measured (the `gc-toolkit.records` skill).
 
 Leave out what the pack already says.

@@ -334,11 +334,12 @@ func (w *Write) args() []string {
 }
 
 // Filing is the filing of one new bead: its title, its type, its description,
-// every key it carries, the beads it blocks, the beads it waits on and the bead
-// it was found from, made in one create, so the bead lands with its keys and
-// its edges or not at all.
+// its assignee and parent, every key it carries, the beads it blocks, the beads
+// it waits on and the bead it was found from, made in one create, so the bead
+// lands with its keys and its edges or not at all.
 type Filing struct {
 	title, typ, description string
+	assignee, parent        string
 	keys                    map[string]string
 	blocks, blockedBy       []string
 	from                    string
@@ -352,6 +353,13 @@ func (l *Ledger) File(title, issueType string) *Filing {
 
 // Description gives the new bead its description.
 func (f *Filing) Description(text string) { f.description = text }
+
+// Assignee assigns the new bead to who in the create itself.
+func (f *Filing) Assignee(who string) { f.assignee = who }
+
+// Parent files the new bead under parent, by its parent-child edge, in the
+// create itself.
+func (f *Filing) Parent(parent string) { f.parent = parent }
 
 // Blocks makes the new bead block each bead named, by a blocks edge from that
 // bead onto it, written in the create itself. Create refuses the filing when
@@ -376,13 +384,19 @@ func (f *Filing) fail(err error) {
 	}
 }
 
-// args is the create's arguments: the type, the description, the keys as one
-// JSON object, then the beads the new one blocks, the beads it waits on and the
-// bead it was found from, as one --deps list.
+// args is the create's arguments: the type, the description, the assignee, the
+// parent, the keys as one JSON object, then the beads the new one blocks, the
+// beads it waits on and the bead it was found from, as one --deps list.
 func (f *Filing) args() ([]string, error) {
 	args := []string{"-t", f.typ}
 	if f.description != "" {
 		args = append(args, "--description", f.description)
+	}
+	if f.assignee != "" {
+		args = append(args, "--assignee", f.assignee)
+	}
+	if f.parent != "" {
+		args = append(args, "--parent", f.parent)
 	}
 	if len(f.keys) > 0 {
 		raw, err := json.Marshal(f.keys)
@@ -557,6 +571,21 @@ func (l *Ledger) Commit(w *Write) error {
 			return fmt.Errorf("ledger: the write to %s did not land (%w): %s", w.id, err, out)
 		}
 		return fmt.Errorf("ledger: the write to %s did not land: %w", w.id, err)
+	}
+	return nil
+}
+
+// Comment adds text to the comment thread of the bead id, as one `gc bd
+// comment`, whose exit decides whether it landed. bd stamps the comment with
+// its author and its time. A blank text fails before any write, as bd refuses
+// one. What a bead's comment thread holds, and what its notes hold, is
+// docs/architecture.md's, under "A bead's notes and its comment thread".
+func (l *Ledger) Comment(id, text string) error {
+	if strings.TrimSpace(text) == "" {
+		return fmt.Errorf("ledger: a comment on %s carries no text", id)
+	}
+	if out, err := l.store.Comment(id, text); err != nil {
+		return landed("the comment on "+id, out, err)
 	}
 	return nil
 }

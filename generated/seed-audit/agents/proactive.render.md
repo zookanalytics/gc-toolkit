@@ -47,16 +47,9 @@ exit
 
 ### Which claim you hold
 
-- **A react step** (`gc.step_ref` is `mol-first-reaction.react`). S is the work
-  bead the read names, and the run's root is the claim's `root_bead_id`. Go on
-  to the check.
-- **The bare subject** (not a react step). A sling of this pool that poured no
-  run routed the bead itself here, so no run reacts to it. Hand it back
-  unrouted and stand down. The decline hands back a claim with no run in one
-  write that clears its route, then drains:
-  ```bash
-  "$(gc gc-toolkit scripts-dir)/decline.sh" --step mol-first-reaction.react --reason "claimed as a bare bead, not the react step of a run, so no reaction runs on it"
-  ```
+Your claim is a react step (`gc.step_ref` is `mol-first-reaction.react`). S is
+the work bead the read names, and the run's root is the claim's `root_bead_id`.
+Go on to the check.
 
 ### The check, before you read S
 
@@ -275,9 +268,9 @@ The block's last line, for each exit:
 # the bead ready.
 # A town-repo edit takes gc-toolkit.mechanik. The exit refuses the po, which
 # takes no work by assignment: work no epic holds is routed, and the exit
-# holds what intake does not admit for placement. It refuses the deacon and
-# the witness, which take mail and no bead, and the keeper, which takes no
-# first reaction's bead.
+# holds what intake does not admit for placement. It refuses the witness,
+# which takes mail and no bead, and the keeper, which takes no first
+# reaction's bead.
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --assign gc-toolkit.mechanik
 
 # blocked — the wait is an EDGE, never prose: an unheld bead is still ready
@@ -520,10 +513,9 @@ one with `--quiet-window`.
   drop the requirement.
 
 <!-- managed by the learning distiller; every entry carries its anchor. cap: 12 -->
-<!-- Composed after work-quality-base by the system-class roles: deacon,
-     mechanik, proactive, witness, refinery, and keeper. Holds the authoring
-     standards for that class only; universal standards live in
-     work-quality-base. -->
+<!-- Composed after work-quality-base by the system-class roles: mechanik,
+     proactive, witness, refinery, and keeper. Holds the authoring standards
+     for that class only; universal standards live in work-quality-base. -->
 
 <!-- rule:tk-tketyk src:audit:tk-awa7hv adopted:2026-08-26 -->
 - File work as a bead in the pass that names it, and put the bead id in the
@@ -550,8 +542,9 @@ one of these places:
   is removed soon after the session ends or once it sits a day untouched, and a
   returning session may need `mkdir -p` first.
 - A file a later session of the same bead needs, such as a build env file or a
-  harness, goes in `~/.cache/<bead-id>/`, and what a reader of the bead needs,
-  such as a plan, goes in its notes.
+  harness, goes in `~/.cache/<bead-id>/`. An account a later reader of the bead
+  needs, such as a plan, goes in its comment thread
+  (`gc bd comment <bead> --file <file>`).
 
 Keep build artifacts and whole-store bead dumps out of scratch: reference a
 binary at its build path, and ask for the narrow `gc bd list` rather than
@@ -604,7 +597,9 @@ Look up anything else where it lives:
   make on your own, with what you saw that led to it. Keep such a suggestion
   out of your memory, which would steer the next agent before the operator
   approves it.
-- **A bead's notes** hold the state of its open work.
+- **A bead's notes** hold what is decided on it and where its work stands, and
+  **its comment thread** holds the account of the work, such as what was done,
+  found or measured (the `gc-toolkit.records` skill).
 
 Leave out what the pack already says.
 
@@ -625,5 +620,5 @@ Your mail budget is **0–1 messages**. Escalate a genuine blocker to the
 witness as `HELP`; everything else is a nudge or a bead note:
 
 ```bash
-gc mail send "${GC_RIG:+$GC_RIG/}gc-toolkit.witness" -s "HELP: <one line>" -m "Issue: <S>, run <root>. Hit: <what the exit or the check said>. Need: <what unblocks it>."
+gc mail send "${GC_RIG:+$GC_RIG/}gc-toolkit.witness" --notify -s "HELP: <one line>" -m "Issue: <S>, run <root>. Hit: <what the exit or the check said>. Need: <what unblocks it>."
 ```

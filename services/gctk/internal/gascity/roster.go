@@ -37,11 +37,58 @@ type Agent struct {
 }
 
 // NamedSession is one named session the city's merged config lists
-// (`gc config show --json`, config.NamedSessions): the agent template it runs
-// and the rig directory it serves, empty for a city session.
+// (`gc config show --json`, config.NamedSessions): the name it is configured
+// under, empty when it goes by its template's, the agent template it runs, and
+// the rig directory it serves, empty for a city session.
 type NamedSession struct {
+	Name     string `json:"Name"`
 	Template string `json:"Template"`
 	Dir      string `json:"Dir"`
+}
+
+// Address is the roster agent the named session runs and the identity Gas City
+// addresses the session by, which its mailbox answers to whether or not it has
+// a session yet. The identity is [<dir>/][<binding>.]<name or template>, and
+// gc config show prints no binding. The agent the session runs has the
+// qualified name [<dir>/][<binding>.]<template>, so the identity is that
+// qualified name, with the template at its end swapped for the session's own
+// name when it has one (NamedSession.QualifiedName and TemplateQualifiedName in
+// internal/config/config.go, and FindNamedSessionSpec in
+// internal/session/named_config.go, at gastownhall/gascity 5568fd28150e). The
+// agent is the one in the session's directory that the template names, by its
+// name or, for a template that carries its binding, by its qualified name. A
+// roster that names no such agent, or more than one, is an error.
+func (n NamedSession) Address(roster []Agent) (Agent, string, error) {
+	qualified := n.Template
+	if n.Dir != "" {
+		qualified = n.Dir + "/" + n.Template
+	}
+	var found []Agent
+	for _, a := range roster {
+		if a.Dir == n.Dir && (a.Name == n.Template || a.QualifiedName == qualified) {
+			found = append(found, a)
+		}
+	}
+	where := "the city"
+	if n.Dir != "" {
+		where = "rig " + n.Dir
+	}
+	switch len(found) {
+	case 0:
+		return Agent{}, "", fmt.Errorf("the named session of %s in %s runs no agent the roster names, so its address is not known", n.Template, where)
+	case 1:
+	default:
+		names := make([]string, len(found))
+		for i, a := range found {
+			names[i] = a.QualifiedName
+		}
+		return Agent{}, "", fmt.Errorf("the named session of %s in %s could run any of the agents %s, so its address is not known", n.Template, where, strings.Join(names, ", "))
+	}
+	a := found[0]
+	if n.Name == "" {
+		return a, a.QualifiedName, nil
+	}
+	return a, strings.TrimSuffix(a.QualifiedName, n.Template) + n.Name, nil
 }
 
 // Rig is one rig `gc rig list --json` names, the city's HQ among them: its

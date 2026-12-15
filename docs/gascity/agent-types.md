@@ -149,13 +149,19 @@ create fails. Routed work on the template wakes the named session, through the
 routed-demand arm above, and the pool starts no session of its own while the
 identity is held.
 
-With no cap of its own, or with a cap above 1, the template is an ordinary pool.
-Routed work then starts numbered pool sessions, `<name>-1` and on, beside the
-named session, and they share its `work_dir` unless the path varies with
-`{{.AgentBase}}`. Config validation checks that a `work_dir` varies by instance
-only when the agent gives an explicit sign of several instances, such as a cap
-above 1, so a missing cap passes it. A named singleton that takes routed work
-needs the cap of 1 to stay one session.
+With no cap of its own, or with a cap above 1, the template is an ordinary
+pool, and the named session's mode decides what routed work does. For an
+`on_demand` named session, routed work on the template is demand for one pool
+session, which starts under a numbered identity (`<name>-1`) beside the named
+session, whether the named session runs or not. That session has no alias, so
+mail sent to the identity does not reach it, and it shares the named session's
+`work_dir` unless the path varies with `{{.AgentBase}}`. For an `always` named
+session, routed work on the template is no pool demand, so nothing starts
+beside it, and the named session's hook offers the work. Config validation
+checks that a `work_dir` varies by instance only when the agent gives an
+explicit sign of several instances, such as a cap above 1, so a missing cap
+passes it. An `on_demand` named singleton that takes routed work needs the cap
+of 1 to stay one session.
 
 *Evidence:* `EffectiveMaxActiveSessions`, `UsesCanonicalSingletonPoolIdentity`
 and `SupportsInstanceExpansion` (`internal/config/session_capacity.go`);
@@ -165,7 +171,12 @@ v2 allocator's plan also calls, and that plan's `name-occupied` refusal
 (`cmd/gc/allocator_plan.go`); `NamedSessionRoutedDemand`
 (`cmd/gc/build_desired_state.go`); `RequiresPoolWorkDirIsolationCheck`
 (`internal/workdir/pool_isolation.go`); read at upstream `97c0c9b3b1` and the
-fork `96179ad1f6` on 2026-11-23.
+fork `96179ad1f6` on 2026-11-23. The mode split is the branch of
+`buildDesiredState` for an agent that backs a named session, which adds the
+routed-work probe only when the mode is not `always` and clamps that demand to
+one session (`namedOnDemandTemplates`, `cmd/gc/build_desired_state.go`), read
+at upstream `e660e7e8ef` and the fork `4c5fb30a5f` on 2026-12-14 and measured
+the same day in a scratch city on the fork's gc 1.4.3.
 
 ### A named-session patch matches only qualified names, and a bad one fails the city
 

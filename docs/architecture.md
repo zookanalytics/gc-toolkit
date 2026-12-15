@@ -109,6 +109,11 @@ refinery included. The sub-pack's landing check then writes the landing on the
 rebase bead. [fork-patching.md](fork-patching.md#agent-driven-rebase) holds the
 procedure.
 
+**A bead's notes and its comment thread.** A bead's notes hold what is decided
+on it, what its work must do and where it stands, and its comment thread holds
+the account of the work, such as what an agent did, found or measured on it, as
+the [`gc-toolkit.records`](../skills/records/SKILL.md) skill sets out.
+
 **Beside the ledger.** The pack also keeps files of its own. Some hold a run's
 progress, such as a paced cadence arm's cursor or the job directory of the
 refinery's merge gate. `gctk rig`'s check records differ, because a later call
@@ -570,9 +575,3 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
-- **The witness still patrols, and the deacon still runs `gc doctor`.** Until
-  the patrols member's second landing, the witness's hourly loop salvages,
-  checks pool seats and the refinery's queue in its session, and returns a dead
-  session's work to the pool beside Gas City's release, and the deacon runs
-  `gc doctor` and files each failure as a patrol finding for a first reaction.
-  The second landing of tk-1tfzr71.19 retires both.

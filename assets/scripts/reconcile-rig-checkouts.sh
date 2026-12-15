@@ -40,8 +40,8 @@
 # touches the checkout: one idempotent bead per blocked rig records why, and a
 # human gate on it asks someone to act. A rig whose fetch fails is skipped until
 # a pass that can fetch. The failed fetch leaves the checkout's .git/FETCH_HEAD
-# empty, which doctor/check-pour-text-current reports as unfetched. The doctor
-# order (orders/doctor-run.toml) records that check every hour, and the helm
+# empty, which doctor/check-pour-text-current reports as unfetched. Each run of
+# the doctor order (orders/doctor-run.toml) records that check, and the helm
 # board's city page shows a check that two runs in a row found failing
 # (services/helm/README.md), so a fetch that keeps failing reaches a person and
 # a single failed pass does not. When the store cannot be read for a rig's
@@ -237,9 +237,28 @@ scratch_city() (
 # brings, but does with the tree at HEAD (see the header). It runs no check on
 # a checkout outside the city's root, or one the fast-forward would not move.
 config_refusal() {
-    local path="$1" remote="$2" rel head next scratch said=""
+    local path="$1" remote="$2" root up="" at rel head next scratch said=""
     [ -n "$CITY_DIR" ] && [ -f "$CITY_DIR/city.toml" ] || return 0
-    case "$path" in "$CITY_DIR"/*) rel="${path#"$CITY_DIR"/}" ;; *) return 0 ;; esac
+    # The rig map can name a checkout under the root through a link the root's
+    # own path does not take, to the root, to a folder below it or to the
+    # checkout itself. So the checkout's listed path is read from the top. The
+    # first folder on it that resolves to the root or below it gives the
+    # checkout's place in the copy: where that folder resolves below the root,
+    # followed by the rest of the listed path. The checkout's own path is
+    # resolved only when no folder above it resolves there, because one linked
+    # into the city from a folder outside it resolves outside the root, though
+    # the city's config can name it through the link.
+    root=$(cd "$CITY_DIR" 2>/dev/null && pwd -P) || return 0
+    rel="${path#/}"
+    while :; do
+        at=$(cd "${up:-/}" 2>/dev/null && pwd -P) || at=""
+        case "$at/" in "$root"/*) break ;; esac
+        [ -n "$rel" ] || return 0
+        up="$up/${rel%%/*}"
+        case "$rel" in */*) rel="${rel#*/}" ;; *) rel="" ;; esac
+    done
+    rel="${at#"$root"}${rel:+/$rel}" rel="${rel#/}"
+    [ -n "$rel" ] || return 0
     head=$(git -C "$path" rev-parse HEAD 2>/dev/null) && next=$(git -C "$path" rev-parse "$remote" 2>/dev/null) || return 0
     [ "$head" != "$next" ] && git -C "$path" merge-base --is-ancestor "$head" "$next" 2>/dev/null || return 0
     scratch=$(mktemp -d "${TMPDIR:-/tmp}/reconcile-config.XXXXXX") || return 0

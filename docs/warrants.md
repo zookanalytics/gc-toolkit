@@ -76,13 +76,14 @@ no warrant.
     `gctk bead holds` answers, or in another live run, and ends the run by
     cancelling it with what releases the work on the work bead. Upstream's has no
     such gate. `gc sling` keeps one live run of a formula on a bead, and the gate
-    reads the same record for what gets past it, a forced relaunch and a claimant
-    with no poured workflow, so it adds no key and writes nothing to let a run
-    through.
+    reads the same record for what gets past it, a forced relaunch, so it adds no
+    key and writes nothing to let a run through.
   - `workspace-setup` cuts the tree at `.gc/worktrees/<rig>/<bead>`, beside the
     agents' homes, where Gas City's claim cuts a bead's tree. Core's variants cut
     it in the agent's home, and Gas Town's under
-    `.gc/worktrees/<rig>/artifacts/worktrees/`. A run's steps are claimed by
+    `.gc/worktrees/<rig>/artifacts/worktrees/`. The claim's own tree is the
+    claimed bead's, and this formula's claims take its steps, which share one
+    tree. A run's steps are claimed by
     different sessions, so the tree outlives the session that cuts it, and Gas
     City can remove a closed pool session's home with everything under it. The tree
     is recorded as `work_dir`, which Gas City's closed-bead reaper reads, where
@@ -111,7 +112,10 @@ no warrant.
     variant overrides with a tree of its own. `mol-polecat-commit.toml` and
     `mol-scoped-work.toml` cut theirs with `git worktree add` at
     `$GC_DIR/worktrees/<bead>`, in the agent's home, and remove them with
-    `git worktree remove` once the work is pushed.
+    `git worktree remove` once the work is pushed. #9483, a maintainer's open
+    pull request, extends the closed-bead reaper to trees under
+    `<rig>/worktrees/` and "ships with the companion formula migration to
+    `gc worktree ensure` / `gc worktree cleanup`".
   - `cmd/gc/session_worktree_prune.go`, `pruneAgentHomeWorktreeIfSafe`: once a
     pool session's bead closes, it removes the session's home with
     `WorktreeRemove(workerDir, true)`, a forced removal, after gates that read the
@@ -121,6 +125,8 @@ no warrant.
   - `cmd/gc/cmd_hook_worktree.go`: `gc hook --claim --worktree` cuts the claimed
     bead's tree at `<city>/.gc/worktrees/<rig>/<bead>` through
     `gc worktree ensure` ([gc hook](https://docs.gascity.com/reference/cli#gc-hook)).
+    The search is
+    [specs/tk-1nio71o/gas-city-search.md](../specs/tk-1nio71o/gas-city-search.md).
   - `cmd/gc/bead_worktree_reaper.go`, `scanBorrowVetoReferences`: the reaper keeps
     a tree that a bead outside the terminal states names in `gc.work_dir` or
     `work_dir`.
@@ -156,14 +162,15 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0, with
-  #5188 and #6442 open, and `gastownhall/gascity-packs` main 003b0da0707a.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, with
+  #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
+  003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup` retires
   in two parts:
-  - Its cut of the tree retires once the build a city runs carries
-    `gc hook --claim --worktree`. The formula then moves onto the tree the claim
-    cuts.
+  - Its cut of the tree retires once the work formulas Gas City ships, core's
+    `mol-polecat-commit` and `mol-scoped-work`, make and remove their trees
+    through `gc worktree`. The formula then does the same.
   - Its sibling wait retires once both of these hold:
     - Gas City binds a piece of work to one worktree (gastownhall/gascity#5188,
       and the per-bead worktrees #6442 proposes).
@@ -191,7 +198,7 @@ no warrant.
     against the live server, which skips a store any session is connected to,
     or with the offline `dolt gc` procedure, which stops the city first
     (`docs/troubleshooting/dolt-bloat-recovery.md`).
-- **Verified.** 2026-11-26, at `gastownhall/gascity` main 44246e7f5.
+- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0.
 - **Retires when.** The supervisor wires `DOLT_GC`, and the maintenance doc
   drops its observe-only note.
 
@@ -502,9 +509,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0,
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e,
   `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
-  3a6b78c257c0.
+  864ab625312b.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -630,6 +637,44 @@ no warrant.
   such as a PR monitor that hands its repair to that run. The ask then moves
   onto that request.
 
+## Requests to bring a branch current
+
+- **Covers.** The `bring_current` key, declared in
+  `services/gctk/branch/branch.go`, on the task a request is. Its writer:
+  `Branches.request` in the same file, which the `bring-current` verb of
+  `services/gctk/internal/cli/branch.go` runs for a branch whose bead the rig's
+  refinery holds with no PR on the record. Its reader and its close:
+  `Branches.Work` in `services/gctk/branch/work.go`, which the same verb runs
+  for the refinery on a request assigned to it.
+- **Stands in for.** A request held for the worker of a branch that has no PR,
+  the rig's refinery, to bring the branch current with its target, which work
+  waits on by a blocks edge and which closes only once the branch holds the
+  target.
+- **Evidence.**
+  - In `gastownhall/gascity`, nothing brings a branch current. `gc convoy land`
+    closes a convoy whose children are closed and runs no git
+    (`doConvoyLandJSON` in `cmd/gc/cmd_convoy.go`). The merge strategy `local`
+    "leaves the work on its branch with no merge and no request"
+    (`MergeStrategyLocal` in `internal/beadmeta/keys.go`): it names how a work
+    bead lands, so a request that carried `branch` would read to the refinery
+    as work to land, and the request names its bead in a key of its own.
+  - In `gastownhall/gascity-packs`, Gas Town's refinery brings a branch current
+    only as its `rebase` step lands the branch, which it skips when the target
+    is already in the branch, and it stops on `local` with "Local-only merge
+    handoff is not implemented" (`gastown/formulas/mol-refinery-patrol.toml`).
+    It takes no request to bring a branch current.
+  - The rest of a request is native: a task assigned to the refinery, under
+    the parent of the bead whose branch it is, with a blocks edge of its own
+    onto each bead it waits on, filed in its create, and a conflict's task
+    slung with `gc sling --merge direct`. The search is
+    [specs/tk-1tfzr71.243/gas-city-search.md](../specs/tk-1tfzr71.243/gas-city-search.md).
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
+  `gastownhall/gascity-packs` main 003b0da0707a.
+- **Retires when.** Gas City ships a way to ask the worker of a branch to bring
+  it current with its target, which work can wait on and which closes once the
+  branch holds the target, such as a refinery step that merges the target into
+  an integration branch on request. The request then moves onto it.
+
 ## Agent home provisioning
 
 - **Covers.** `assets/scripts/worktree-setup.sh`.
@@ -670,6 +715,10 @@ no warrant.
     link. [gastownhall/gascity#6736](https://github.com/gastownhall/gascity/issues/6736),
     open, proposes a block of gc's own in the exclude file, for its `.beads`
     files and `.gc/`.
+  - Nothing in Gas City removes a file it staged into a work dir. Its overlay
+    staging copies an overlay in and deletes nothing
+    (`StageProviderOverlayDir` in `internal/runtime/staging.go`), so a file a
+    pack drops from an overlay stays in every home it was staged into.
   - Nothing in Gas City brings a failed `pre_start` to a person. The command's
     output goes into the start's error, which the controller and reconciler log
     ([Agent](https://docs.gascity.com/reference/config#agent), `pre_start`). Five
@@ -696,8 +745,8 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-11-23, at `gastownhall/gascity` main dfd5200c3ee3 and
-  `gastownhall/gascity-packs` main 44b9db7168f6.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
+  `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
   `pre_start`.
@@ -733,7 +782,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26, with
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
@@ -767,7 +816,7 @@ no warrant.
     each run as one event, whose newest is what doctor found last
     ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)).
     So this entry covers the patrol finding alone.
-- **Verified.** 2026-11-28, at `gastownhall/gascity` main 6dce31bbb68e.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e.
 - **Retires when.** Gas City ships a keyed problem record: one record per key,
   which a recurrence finds and updates and which stays until it is resolved.
 
@@ -862,9 +911,17 @@ no warrant.
   - Issue #1966, a design issue that is open, carries the maintainer ruling of
     2026-06-28 that coordinator sessions "wake on mail with a debounce", and no
     code implements it.
-  - The search is
-    [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md).
-- **Verified.** 2026-11-24, at `gastownhall/gascity` main d6d5784f9cff.
+  - A configured named session that has no session answers at its identity.
+    `gc mail inbox` reads its mailbox and `gc nudge status` its queue without
+    opening it (`configuredMailboxAddressWithConfig` in `cmd/gc/cmd_mail.go`,
+    `observedNamedNudgeTarget` in `cmd/gc/cmd_nudge.go`). `gc session nudge`
+    opens it, reopening its closed session or creating one
+    (`resolveSessionIDMaterializingNamed` in `cmd/gc/session_resolve.go`).
+  - The searches are
+    [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md)
+    and, for a named session that has no session,
+    [specs/tk-63he6lg/gas-city-search.md](../specs/tk-63he6lg/gas-city-search.md).
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main e660e7e8ef47.
 - **Retires when.** A Gas City release requests a session's turn for its unread
   mail whoever sent it, as #1966 rules. The orders and the verb then retire,
   and each agent they list is woken by Gas City. Before that, once the city
@@ -951,11 +1008,11 @@ no warrant.
     read and store no mark that it was handled: the dashboard's Needs you
     selector (`internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`),
     and `gc beads state`, the classifier that #3304 proposes (`Classify` in
-    `internal/beads/state/classify.go` at the PR's head 07502514cf6d), which
+    `internal/beads/state/classify.go` at the PR's head 736dce61f521), which
     is open.
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 7f092064ee5a, where
-  `cmd/gc/wisp_gc.go` reads as it does at 6dce31bbb68e, with #3304 at its head
-  07502514cf6d.
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, where
+  `cmd/gc/wisp_gc.go` changes since 7f092064ee5a only in its cap on purging read
+  mail, with #3304 at its head 736dce61f521.
 - **Retires when.** Gas City keeps a lasting record of the runs a bead has had,
   such as a closed root its collector keeps or a run history on the bead, or
   the first reaction no longer needs a mark that a bead was handled. The sweep

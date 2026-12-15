@@ -22,8 +22,9 @@ guarantees the arrangement depends on.
 [state-machine.md](state-machine.md). The refinery *agent*'s steps,
 which land, publish, park or send work back, live in
 `formulas/mol-refinery-patrol.toml` and the scripts each step calls, and are not
-driven by either order. The witness patrol's `check-refinery` step watches
-the refinery's queue for a hand-off gone stuck.
+driven by either order. The refinery-queue orders,
+`orders/refinery-queue-detect.toml` and `orders/refinery-queue-report.toml`,
+watch the refinery's queue for a hand-off gone stuck.
 
 ## The PR watch
 
@@ -395,17 +396,14 @@ created last that holds one for it, a skip aside. The city re-runs no check and
 restarts none, so a check that failed for a cause no code change fixes, or that
 never starts, waits for a person.
 
-- Once GitHub reads the PR `CLEAN` or `UNSTABLE`, which leaves nothing the
-  base requires unmet, it withdraws each red-check gate open on the bead,
+- The act withdraws each red-check gate open on the bead,
   `pr-fix-unmoved.<n>`, `pr-fix-capped.<n>`, `pr-fix-noncode.<n>`,
-  `pr-check-unreported.<n>` and `pr-merge-blocked.<n>` for PR number `<n>`, as
-  moot (`human-gate.sh --retract`), whatever holds the bead, a `pr-fix` gate
-  only while no required check's newest result failed, since such a result
-  files it. A `pr-fix` gate is also withdrawn once the merge's rule for
-  required checks reads every required check passed at the head. A PR that
-  merges or closes has its red-check gates withdrawn by its record's act,
-  before the bead closes or its exception is recorded, since bd refuses to
-  close a bead a live gate holds.
+  `pr-check-unreported.<n>` and `pr-merge-blocked.<n>` for PR number `<n>`
+  (`human-gate.sh --retract`), whatever holds the bead, once the PR's state
+  leaves the gate moot, as `decideRed` in `services/gctk/pr/redchecks.go`
+  decides. A PR that merges or closes has its red-check gates withdrawn by its
+  record's act, before the bead closes or its exception is recorded, since bd
+  refuses to close a bead a live gate holds.
 - Every other step waits for the record to be pending at the head the
   refinery validated, and for nothing to hold the bead: a merge or rebase hold
   set by hand, or an open human gate. A conversation on the PR holds only its
@@ -430,12 +428,10 @@ never starts, waits for a person.
 - An approved PR whose review passed at the head, which GitHub reads
   `BLOCKED` with no required check failing, no ask open on its bead, no post
   or thread on it waiting on the city, and nothing at its head still running,
-  gets the one step that reads GitHub first. A check suite that has held no
-  check run for ten minutes since GitHub created it counts as one that never
-  starts, and a commit status still pending as running. The act reads the
-  base's rules and its legacy protection, and, where the gate needs them, the
-  commit statuses at the head, the OAuth scopes of the city's token and the
-  workflow files the merge GitHub tested would write. A check the base
+  gets the one step that reads GitHub first (`readHead` and `readBase` in
+  `services/gctk/pr/redchecks.go`). A check suite that has held no check run
+  for ten minutes since GitHub created it counts as one that never starts, and
+  a commit status still pending as running. A check the base
   requires with no run at the head, where a skipped run counts as one, since
   GitHub counts it as passing, files `pr-check-unreported.<n>`, which names a
   check suite queued with no check runs only when its app is the one the base

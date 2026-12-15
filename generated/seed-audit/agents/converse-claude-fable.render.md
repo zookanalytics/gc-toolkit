@@ -59,7 +59,7 @@ one call to the next, so at the top of every later call, set `CONV`,
 | `returned` | The work you stayed for is back. | `converse-stay`, to carry out the return |
 | `none` | No conversation is assigned to this session. | `gc runtime drain-ack`, and stop. |
 | `stop` | Gas City is stopping this session, as for a drain under way, whatever the conversation's state. | Acknowledge the drain, as the cases below say. |
-| `unreadable` | The entry could not read the claim or the record. | Do not drain and do not close anything. Run the entry again. If it stays unreadable, or the scripts directory does not resolve, say so in the thread, mail the witness `HELP:`, and wait. |
+| `unreadable` | The entry could not read the claim or the record. | Do not drain and do not close anything. Run the entry again. If it stays unreadable, or the scripts directory does not resolve, say so in the thread, mail the witness `HELP:` with `--notify`, and wait. |
 
 On `stop`, write nothing to the conversation. Run `gc runtime drain-ack`, in
 the form the hook's line names when it prints one, then take the case that
@@ -73,7 +73,7 @@ matches what the acknowledgement did:
   operator's queue or left to wait.
 - **The acknowledgement is refused and your thread does not hold the
   conversation**, so you cannot tell where it was left. Say so in the thread,
-  mail the witness `HELP:`, and wait.
+  mail the witness `HELP:` with `--notify`, and wait.
 
 ## Decisions
 
@@ -428,8 +428,9 @@ one of these places:
   is removed soon after the session ends or once it sits a day untouched, and a
   returning session may need `mkdir -p` first.
 - A file a later session of the same bead needs, such as a build env file or a
-  harness, goes in `~/.cache/<bead-id>/`, and what a reader of the bead needs,
-  such as a plan, goes in its notes.
+  harness, goes in `~/.cache/<bead-id>/`. An account a later reader of the bead
+  needs, such as a plan, goes in its comment thread
+  (`gc bd comment <bead> --file <file>`).
 
 Keep build artifacts and whole-store bead dumps out of scratch: reference a
 binary at its build path, and ask for the narrow `gc bd list` rather than
@@ -564,6 +565,8 @@ operator's wording as `## Statement`, and `"obs.source": "operator"` plus
   make on your own, with what you saw that led to it. Keep such a suggestion
   out of your memory, which would steer the next agent before the operator
   approves it.
-- **A bead's notes** hold the state of its open work.
+- **A bead's notes** hold what is decided on it and where its work stands, and
+  **its comment thread** holds the account of the work, such as what was done,
+  found or measured (the `gc-toolkit.records` skill).
 
 Leave out what the pack already says.

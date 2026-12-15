@@ -33,15 +33,25 @@ finished with a PR when only the operator's part is left on it, as
 
 ## Record
 
-Put the outcome on the subject's notes (the `records` skill). Put `--notify`
-before `"$SUBJECT"` when the decision changes what the work on the subject
-should do:
+Record what the operator decided in the subject's notes, as a decision: what
+was decided, why, the question or recommendation it answered, the conversation
+it was made in, and what it changes. When they accepted a recommendation, what
+was decided is the recommendation as it was put to them. The `records` skill
+says when their exact words belong in the note. Put `--notify` before
+`"$SUBJECT"` when the decision changes what the work on the subject should do:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead note "$SUBJECT" "<the decision>. <why>. <what changed>."
+"$GCTK" bead note "$SUBJECT" "The operator ruled in conversation $CONVERSATION: <what was decided>. <why>. It answered <the question or the recommendation>. <what it changes>."
+```
+
+The sitting's account of its work, such as what it found, measured or
+proposed, goes in the subject's comment thread:
+
+```bash
+gc bd comment "$SUBJECT" --file <a file holding the account>
 ```
 
 When the notes have grown past a quick read, append a current-state block too.
@@ -138,12 +148,13 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 **A rework's order is its ruling line**, which the sign-off hands the rework
-as the operator's ruling (`--rework`, below), so the line carries their words
-or names a brief, never your reading. A line that quotes their words and adds
-nothing of yours is the whole order. When the rework needs more than their
-words, write the order in the notes of the PR's anchor, the bead that carries
-its `merge_result`. A scaffold is such an order already, because the operator
-ruled each of its lines (`converse-iterate-document`):
+as the operator's ruling (`--rework`, below). So the line names a brief, or
+states their decision as Record, above, does: what was decided, why, and the
+question or recommendation it answered, and nothing they did not decide. When
+the rework needs more than their decision, write the order in the notes of the
+PR's anchor, the bead that carries its `merge_result`. A scaffold is such an
+order already, because the operator ruled each of its lines
+(`converse-iterate-document`):
 
 ```bash
 # >>> gctk-bin
@@ -251,18 +262,10 @@ ROW=$(gc bd show "$SUBJECT" --json) \
 
 ## Sign off
 
-`converse-signoff.sh` writes in the same order every time:
-
-1. the ruling's rework, or the PR's retirement;
-2. the subject's headline;
-3. the answer on each gate the conversation replies to;
-4. the subject's recommendation, when the ruling takes it;
-5. the conversation's close, which frees an open PR's merge that the
-   conversation held;
-6. the comment that shows the visit on the subject's PR.
-
-That comment lists the ruling and each act recorded on the conversation, so
-keep other rigs and their beads out of both. When the sign-off exits non-zero,
+`converse-signoff.sh` writes the ruling's trace in the same order every time,
+and its header names each write. The comment it draws on the subject's PR
+lists the ruling and each act recorded on the conversation, so keep other rigs
+and their beads out of both. When the sign-off exits non-zero,
 it stopped short, and you must NOT post the sign-off. A re-run with the same
 `--ruling` is safe, because the writer keys what it recorded to that ruling.
 The writer refuses, with nothing written, the one re-run it cannot make safe: a

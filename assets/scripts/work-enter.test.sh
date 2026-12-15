@@ -119,7 +119,7 @@ row open '{}'
 OUT=$(cd "$TMP" && env WORK_READ_WAIT=0 GC_SESSION_ID=sess-me HOOK_CURRENT=iter-1 "$PACK/work-enter.sh" --convoy cv-1 --step mol-polecat-work.submit-and-exit 2>/dev/null)
 case "$(cat "$LOG")" in *"gc.var.issue"*) bad "another step does not stamp the root" ;; *) ok "another step does not stamp the root" ;; esac
 
-for a in "" "--convoy c" "--step s" "--convoy c --bead b --step s" "--nope"; do
+for a in "" "--convoy c" "--step s" "--nope"; do
   # shellcheck disable=SC2086  # each case's words are the arguments
   "$PACK/work-enter.sh" $a >/dev/null 2>&1; eq "$?" 2 "usage error for: ${a:-no arguments}"
 done

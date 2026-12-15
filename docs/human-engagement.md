@@ -645,14 +645,11 @@ The fallback path files a conversation in the operator's queue directly,
 through `gc-helm.sh open`, which is where filing a conversation lives. It runs
 on `--no-react`, and when the sling slings nothing: it fails, as it does when
 gc sling refuses a route that cannot work, such as to a proactive pool the city
-does not configure, or it refuses the subject because a first reaction already
-runs on it or an open conversation tracks it, a live workflow already drives
-it, it is already routed or armed, held, assigned or not open, an open human
-gate blocks it, or it is a standing record or a feedback pattern, whose kind
-takes no first reaction. The intake asks nothing about the pool before the
-sling: a reaction slung to a proactive pool that is suspended, or capped at no
-sessions, waits there until the pool runs, and no framing reaches the operator
-until then. `--no-react` files the conversation at once.
+does not configure, or it refuses the subject for one of the reasons
+`gctk reaction sling --help` lists. The intake asks nothing about the pool
+before the sling: a reaction slung to a proactive pool that is suspended, or
+capped at no sessions, waits there until the pool runs, and no framing reaches
+the operator until then. `--no-react` files the conversation at once.
 
 **The intake stamps `gc.origin=operator` on the subject**, on both paths and
 never over an origin already recorded. It is a fact the reaction weighs, not a
@@ -785,9 +782,9 @@ holder, so `gc hook --claim` returns the conversation as an existing
 assignment. A sitting whose session was closed cannot replay its transcript.
 Engage starts a new session under the same alias, which a closed session does
 not reserve, and the new session takes the in-progress task as its own. The
-record carries over in the task's and the subject's notes. Nothing in Gas City
-releases a sitting's claim on its own, and the pack's witness recovery skips a
-conversation too, so the alias is the way back in.
+record carries over in the task's and the subject's notes. Gas City leaves a
+sitting's claim in place while its session is open, so the alias is the way
+back in.
 
 **The entry says where the sitting stands.** Gas City records no reason for a
 start or a wake, delivers the same prompt to each, and its claim answers a
@@ -829,16 +826,14 @@ premise has died is resolved `moot:`, and one whose premise holds but needs
 nobody `benign:`, with the reading as the answer. When the conversation's own
 ask has died with it, the sitting appends the reading to the subject's notes
 and closes the conversation with it, posting nothing and stamping no headline.
-A gate's message is written when it is filed, so the sitting runs the re-check
-command a gate names, as the liveness sweep's gate names
-`liveness-recheck.sh`, through the pack's own copy, and its census supersedes
-the message's lists.
+A gate's message is written when it is filed, so the sitting checks its age
+before it prepares from it.
 
 **The hold** is the operator owing an answer later. The sitting keeps its task
 claimed and the session stays, because the converse templates keep
 `idle_timeout = "0"`. Before it posts its framing, the hold appends the
-`holding:` line to the conversation's notes and the same line to the subject's,
-and writes what the operator owes as the subject's headline,
+`holding:` line to the conversation's notes, and writes what the operator owes
+as the subject's headline,
 `holding — <the one decision needed>`. The headline names the gate that holds
 the subject with `--waiting-on`, or says `--no-wait` when nothing holds it but
 the conversation, so the headline is never a hold on prose. On an open PR's
@@ -893,29 +888,11 @@ line. That answer stands, and the resolver reports it instead of claiming its
 own.
 
 **The sign-off** is `assets/scripts/converse-signoff.sh`, which writes the
-durable trace in one order every time:
-
-1. what a ruling does to an open PR it reaches, the subject, the PR whose
-   merge the conversation holds or a PR that a gate it answers releases: its
-   rework, through `converse-rework.sh`, as an ask sourced by the
-   conversation, which holds the PR's merge until the review run that answers
-   it records its result, so a ruling that changes what the PR's branch must
-   contain becomes work on that branch; or its retirement, through
-   `pr-dispose.sh`, which records the disposition and closes the PR;
-2. the subject's headline;
-3. `ruled: <the ruling>` on each open gate the conversation replies to that the
-   ruling answers, each read back, with an earlier answer reported;
-4. the subject's recommendation, when the ruling takes it (`--accept`): the
-   recommendation's gate, which step 3 leaves, is answered by Accept's writer
-   (below), which sends the formula once;
-5. the conversation's close, whose reason is the headline the sitting settled
-   on;
-6. the comment that shows the visit on the subject's PR, drawn again from the
-   conversation.
-
-As it goes, it records the rework or the retirement, the ruling once the gates
-carry it, and the recommendation taken on the conversation, each a comment in
-plain words, which that comment lists as the visit's actions.
+durable trace in one order every time, and its header names each write. As it
+goes, it records the rework or the retirement, the ruling once the gates carry
+it, and the recommendation taken on the conversation, each a comment in plain
+words, which the comment it draws on the subject's PR lists as the visit's
+actions.
 
 A ruling that leaves the subject waiting on work the sitting sent also gets the
 subject checked once that work lands. Right after the headline, whose
@@ -1089,9 +1066,9 @@ refinery.
 target in the create: the rig's default branch, or the integration branch of an
 effort the change belongs to. It carries no route and no `hold:mayor`, because
 the operator routed it in the sitting, and for an epic subject it is the epic's
-member. Its description records the ruling, the operator's words quoted with
-the date and the conversation, and the change's scope, so a reviewer sees where
-the change's decisions came from. The subject is never the change: a bead the
+member. Its description records the ruling and the change's scope, in the form
+the `gc-toolkit.converse-edit` skill gives, so a reviewer sees where the
+change's decisions came from. The subject is never the change: a bead the
 sitting did not file can carry a gate, a route, an arm, a hold label, an earlier
 branch and a description written before the ruling, which Work's writers would
 meet and reviewers would judge the change against. When a pool, a run or the
@@ -1149,8 +1126,8 @@ The sitting then removes its edge if it still stands, because the edge would
 hold the PR's merge, and a further edit goes to the PR's branch through
 `gctk pr push`. The change is then an anchor, as a polecat's fresh work is: one
 bound for the default branch reaches a PR, and one in an effort lands on the
-effort's branch. The sitting writes the PR's summary, quoting the ruling, to the
-standard in the `gc-toolkit.commit-conventions` skill.
+effort's branch. The sitting writes the PR's summary, as the
+`gc-toolkit.converse-edit` skill says.
 
 **Its checks** are the PR's checks: the refinery's gate, the review checks, CI
 and the operator's approval, so the sitting runs no self-review loop. Before the
@@ -1288,18 +1265,16 @@ under the key, and each gate Accept would answer there.
 
 A sitting that reaches a conclusion leaves a takeaway in its subject's notes,
 a one-line headline of what was settled or what is being waited for. A
-takeaway exempts nothing anywhere in the liveness family —
-`liveness-sweep.sh`, its precheck and `liveness-recheck.sh`. The wait it names
-does, for as long as that wait is live, and every shape the wait takes is a
-rule those scripts already apply: a `blocks` blocker, which
-`takeaway --waiting-on` and a human gate both write, keeps the bead out of
-`bd ready`, the set the sweep classifies; a child reaches the parent-child arm;
-and a `tracks` target reaches its own. A parked subject whose routed work has
-all landed therefore returns as an ordinary unnamed wait in the sweep's batch
-gate on the rig's triage subject, and the takeaway is never cleared: it is the
-record of what the sitting concluded. A subject a sitting's ruling leaves
-waiting on work comes back through the validating closer the sign-off arms
-instead ([The sitting](#the-sitting)), which checks it once that work lands.
+takeaway holds nothing by itself. The wait it names holds the subject for as
+long as that wait is live, through the edge that records it: a `blocks`
+blocker, which `takeaway --waiting-on` and a human gate both write, keeps the
+bead out of `bd ready`. A parked subject whose routed work has all landed is
+ready again, and the board's Work queue lists it under Not scheduled
+([services/helm/README.md](../services/helm/README.md)). The takeaway is never
+cleared: it is the record of what the sitting concluded. A subject a sitting's
+ruling leaves waiting on work comes back through the validating closer the
+sign-off arms instead ([The sitting](#the-sitting)), which checks it once that
+work lands.
 
 **Routed work is wider than the subject's `blocks` edges.**
 `gctk bead takeaway --waiting-on` records a routed wait as a `blocks` edge.
@@ -1341,9 +1316,7 @@ so. The release's guards are `guardRelease` in
 Everywhere else a takeaway carries its wait as an edge: `--waiting-on` for
 work a pool owes, a human gate for what a person owes. A headline written with
 neither the edge nor the flag is a subject parked on a sentence, which sits
-until someone notices. No agent in the pack writes a
-`triage.hold`; the liveness sweep's disposition menu offers a human gate in its
-place.
+until someone notices. No agent in the pack writes a `triage.hold`.
 
 ## How a held sitting ends
 
