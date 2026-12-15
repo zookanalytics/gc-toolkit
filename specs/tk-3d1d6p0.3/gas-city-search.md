@@ -1,6 +1,6 @@
 ---
 name: Gas City search — accepting a question's one recommendation
-description: The search for the bd and Gas City primitives behind the surface the design for tk-3d1d6p0.3 adds (the gc.recommendation record on a bead, gctk bead recommend, gctk bead accept, and the board's POST /helm/accept), read at bd v1.4.0 and Gas City upstream main 796fdf1c36. Read it to check what the design composes and why each new element exists.
+description: The search for the bd and Gas City primitives behind the surface the design for tk-3d1d6p0.3 adds (the gc.recommendation record on a bead, gctk bead recommend, gctk bead accept, and the board's POST /helm/accept), read at bd v1.4.0 and Gas City upstream main 796fdf1c36, with the record of the Gas City fault that Accept's read of what holds a bead works around. Read it to check what the design composes, why each new element exists, and what retires that read.
 ---
 
 # Gas City search: accepting a question's one recommendation
@@ -15,9 +15,10 @@ The design ([design.md](design.md)) adds these elements:
 It retires the bead keys `gc.recommended_formula` and
 `gc.recommended_formula_dispatched`, and
 `converse-invalidate-recommendation.sh`. Each section below names a need, the
-primitives searched for it, and what they leave. bd is cited by symbol at
-v1.4.0, the version the city runs, and Gas City by symbol at upstream main
-796fdf1c36.
+primitives searched for it, and what they leave. Section 3 also holds the
+record of the fault in `gc sling` that Accept's read of what holds a bead works
+around. bd is cited by symbol at v1.4.0, the version the city runs, and Gas
+City by symbol at upstream main 796fdf1c36.
 
 ## 1. Recording the operator's yes
 
@@ -111,6 +112,86 @@ recommendation with no formula composes the wait the bead already has, a
 `blocks` edge and what it releases, and adds nothing. The line the board shows
 beside such a recommendation reads that wait from the bead, its arm, its route
 or the PR it anchors, and writes nothing.
+
+### The fault Accept's read works around
+
+Accept reads what holds the bead before it slings only because `gc sling`
+launches a formula on a bead that still waits. That is a fault in Gas City, so
+the read accommodates it, and this is its record.
+
+**The behavior.** `gc sling <target> <bead> --on <formula>` pours a graph.v2
+workflow at once and reads none of the bead's waits.
+`validateExistingBeadInQuerier` (`internal/sling/sling_core.go`) checks only
+that the bead exists, and `preflight` reads the bead's edges only for
+`DetectCycle`. So the workflow's first step is ready while the bead still
+waits. Upstream main at 576a36ba703e (2026-12-15) changes nothing in
+`internal/sling` since 796fdf1c36, and the city's gc build, 4c5fb30a5f, makes
+the same two checks.
+
+**Gas City's reason.** It gives none. Upstream tracks the behavior as an open
+P1 bug, gastownhall/gascity#7163, "a formula slung onto a blocked bead runs
+before its blockers close" (read 2026-12-15).
+
+**How often it would reach Accept here.** Today's Accept has started a formula
+on three beads, all in October 2026, and nothing but its question held any of
+them at the start: every other edge on those beads was written later. This
+design has more askers record a formula, so the count reads the questions the
+design's other counts read: the 192 human gates created from 2026-11-13 up to
+2026-12-13 in every rig's store and the city's, which make 194 gate-bead
+pairs, since two of the gates each hold two beads. For each gate and each bead
+it holds, the count takes what else held the bead when the gate was answered,
+or when the count ran for a gate still open, by the rule bd's blocked set
+applies (`shouldBeBlockedIDsUnionCoreSQL` in
+`internal/storage/issueops/blocked_consistency.go`, bd v1.4.0). That is a
+`blocks` edge written by then onto a bead not yet closed, and a parent held the
+same way. It reads each store's `issues` and `dependencies` tables through
+`gc bd sql`, on 2026-12-15 from 08:43Z to 09:00Z, and sorts each wait by who
+wrote its edge and when.
+
+- 62 gate-bead pairs were held at the answer only by what the conversation
+  that gave the answer wrote: the conversation itself, which holds an open
+  PR's merge through the anchor's `blocks` edge onto it, and the waits its
+  sign-off added. A yes given from the board meets none of them.
+- 30 pairs, on 29 questions, were held by a wait a yes from the board would
+  meet: an ask that holds a PR's merge, such as a review's (15), work the bead
+  waits on (7), a conversation already holding a PR's merge when the question
+  was filed (6), and another question (4). None was held through a parent.
+- A first reaction filed 11 of the questions and the validating closer 14, and
+  each records a formula when one course settles its question. One of the 25
+  was answered while work its bead waits on was still open (tk-v8giogw): the
+  closer had made the bead wait on that work before it asked, and the answer
+  kept the bead waiting.
+
+So the fault has not reached an Accept yet. Without the read, it would reach
+one wherever a formula is recorded on a bead that waits, which the window
+shows on one of those 25 questions, and on 30 of the 194 pairs across every
+asker.
+
+**The fix at the source.** Upstream's open PR #9406, "fix(sling): hold a graph
+workflow slung onto a blocked bead with --on", copies the bead's own blocking
+edges onto every bead the workflow creates, so the run waits, poured and with
+its vars, until the blockers close. At its head 4b44c124550f it changes 28
+files, +3,143 and -156 lines: +855 and -149 in 18 files of code and build
+rules, and +2,288 and -7 in 10 files of tests. By its own account it copies no
+hold the bead takes only from a blocked parent, and a blocker added after the
+launch holds only the bead. It was open and unmerged on 2026-12-15.
+
+**The bead that carries it.** tk-zhc0s0z, the upstream finding the
+`gc-toolkit.external-issue` skill files for a Gas City fault, deferred under
+the `upstream-finding` label. It records #7163, #9406 and the pack's other
+workarounds for the fault, and its notes record this design's.
+
+**Why the fork carries no patch.** docs/fork-patching.md admits a local patch
+only when the fix is small and surgical and does not diverge from a fix
+upstream already has in flight. #9406 is in flight and is not small, so the
+fault waits for upstream's fix to arrive through a sync.
+
+**When the fix lands.** A run Accept slings onto a bead that waits on work
+then waits with its vars, and its root still bears the token, so Accept could
+start such a recommendation at once instead of waiting for the work to land.
+A parent's wait would still hold the formula back, since #9406 copies no hold
+a parent gives, and so would another question, whose close frees what it holds
+whatever its answer.
 
 ## 4. The board's door for the write
 
