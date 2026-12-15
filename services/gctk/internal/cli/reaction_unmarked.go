@@ -32,8 +32,8 @@ agrees is new work. The next sweep reacts to a bead held that way unless it
 carries a headline, because the headline is its read, so the sitting brings
 that headline with the bead instead. The list starts no work.
 
-Its one read is the sweep's, bd's ready set of unassigned beads that are not
-epics, so a bead a wait holds is not listed. It leaves out a bead with a mark,
+Its one read is bd's ready set of unassigned beads that are not epics, so a
+bead a wait holds is not listed. It leaves out a bead with a mark,
 a route, an arm or a dispatch hold, a member of a parent, a bead a live run
 works, and machinery by the keys and kinds machinery carries: a type other than
 task, bug, feature, spike or chore, a topology root, a step, a feedback

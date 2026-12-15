@@ -272,11 +272,9 @@ it does.
 - The first piece is the beads filed with no mark (section 1), with what each is
   and whether you would hold it as new work, close it or send it where the rig
   says. Hold each one the operator agrees is new work, through your prompt's
-  Hold lever, `gctk bead hold-for-placement`.
-  A held bead with no headline and no open blocker gets a first reaction on the
-  next sweep, so it reaches a later sitting with a card. A bead that carries a
-  headline gets no first reaction once held, because that headline is its read:
-  bring the headline with the bead when you propose its placement.
+  Hold lever, `gctk bead hold-for-placement`. A held bead reaches a later
+  sitting with a first reaction's card, unless it carries a headline, which is
+  its read: bring that headline with the bead when you propose its placement.
 - Then the clear ones, as lists the operator can accept in a word or pull items
   from: the closes and the beads sent where the rig says, where your confidence
   is high.

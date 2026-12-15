@@ -130,6 +130,58 @@ func TestTheSweepTakesOnlyAMarkedBead(t *testing.T) {
 	}
 }
 
+// A held bead that waits on another bead takes its first reaction while it
+// waits. bd leaves it out of the ready set, so the sweep's read of the open
+// beads offers it, once, beside the ready candidates and in priority order. A
+// patrol finding is offered only once it is ready, and a waiting bead whose
+// headline shows it read, that is assigned or that is an epic is not offered.
+// The sling takes the waiting bead as it stands, so its wait stays (WAITING).
+func TestTheSweepTakesAHeldBeadThatWaits(t *testing.T) {
+	w := newWorld(t)
+	waits := func(b *fake.Bead) { b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-blk1"}) }
+	w.put(arrival("tk-waiting", func(b *fake.Bead) { waits(b); b.Priority = 1 }),
+		arrival("tk-waiting-read", func(b *fake.Bead) { waits(b); b.Metadata["gc.takeaway_at"] = "2026-11-20T06:00:00Z" }),
+		arrival("tk-waiting-assigned", func(b *fake.Bead) { waits(b); b.Assignee = "gc-toolkit/gc-toolkit.polecat-3" }),
+		arrival("tk-waiting-epic", func(b *fake.Bead) { waits(b); b.IssueType = "epic" }),
+		input("tk-finding-waiting", func(b *fake.Bead) {
+			waits(b)
+			meta("finding.key", "doctor-check-x", "finding.scope", "deacon-findings")(b)
+		}))
+	w.ready(arrival("tk-ready", func(b *fake.Bead) { b.Priority = 2 }))
+	if ready, err := w.store.ReadyIDs(); err != nil || slices.Contains(ready, "tk-waiting") {
+		t.Fatalf("the store reads %v ready (%v); want tk-waiting left out, as bd leaves out a bead that waits", ready, err)
+	}
+	lines, _, err := w.sweep(false, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(lines, Slung); !slices.Equal(got, []string{"tk-waiting", "tk-ready"}) {
+		t.Errorf("(WAITING) slung %v; want tk-waiting, then tk-ready, each once", got)
+	}
+	if got := w.slings(); !slices.Equal(got, []string{"tk-waiting", "tk-ready"}) {
+		t.Errorf("(WAITING) the slings were %v; want one at tk-waiting and one at tk-ready", got)
+	}
+	row, _ := w.store.Row("tk-waiting")
+	if !slices.ContainsFunc(row.Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeBlocks && e.ID == "tk-blk1" }) ||
+		!slices.Contains(row.Labels, "hold:mayor") {
+		t.Errorf("(WAITING) tk-waiting carries %v and %v; want its wait on tk-blk1 and its hold kept", row.Edges, row.Labels)
+	}
+}
+
+// A read of the open beads that fails is no empty queue: the sweep fails, and
+// slings nothing.
+func TestAnOpenReadThatFailsFailsTheSweep(t *testing.T) {
+	w := newWorld(t)
+	w.ready(arrival("tk-ready", nil))
+	w.store.FindErr = errors.New("gc bd list exited 1: database is locked")
+	summary, err := w.r.Sweep(false, time.Minute, func(Swept) {})
+	var se *SweepError
+	if !errors.As(err, &se) || !strings.Contains(err.Error(), "the read of the open beads failed (gc bd list exited 1: database is locked)") ||
+		summary != "" || len(w.slings()) > 0 {
+		t.Errorf("an open read that failed gave %q, %v, and slung %v; want a SweepError and no sling", summary, err, w.slings())
+	}
+}
+
 // A closed run is no mark that a bead was handled. Gas City closes a run it
 // skips with gc.outcome=skipped and runs nothing, and collects closed roots, so
 // a held bead whose only first reaction closed as skipped is still a candidate

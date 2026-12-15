@@ -173,17 +173,19 @@ func newReactionSlingCmd(stdout, stderr io.Writer) *cobra.Command {
 }
 
 const reactionSweepLong = `Slings a first reaction at each bead in the rig's store its filer marked for
-one, highest priority first. Its one read is bd's ready set, unassigned and not
-an epic. It keeps each bead that carries a mark, hold:mayor in any spelling Gas
-City reads as the hold or a patrol finding's finding.scope, carries no
-headline, which would show a first reaction or a sitting has concluded on it,
-and whose own row carries none of sling's refusals. A bead with no mark is
-never slung, whatever else it lacks: gctk reaction unmarked lists it. It drops
-every bead a live run works, and a run map that does not read drops nothing,
-which it says. Each reaction goes to the rig's proactive pool whether
-or not the pool runs, and each sling applies sling's refusals again. A sling gc
-sling refuses, as it refuses a pool the city does not configure, fails that
-candidate alone.
+one, highest priority first. It reads bd's ready set, unassigned and not an
+epic, and every open bead. It keeps each bead that carries a mark, hold:mayor in
+any spelling Gas City reads as the hold or a patrol finding's finding.scope,
+carries no headline, which would show a first reaction or a sitting has
+concluded on it, and whose own row carries none of sling's refusals. A held
+bead that is unassigned and not an epic is kept whether or not it waits on
+another bead, so it gets its card while it waits. A patrol finding is kept once
+bd reads it ready. A bead with no mark is never slung, whatever else it lacks:
+gctk reaction unmarked lists it. It drops every bead a live run works, and a
+run map that does not read drops nothing, which it says. Each reaction goes to
+the rig's proactive pool whether or not the pool runs, and each sling applies
+sling's refusals again. A sling gc sling refuses, as it refuses a pool the city
+does not configure, fails that candidate alone.
 
 A slung run waits for a pool slot at no cost, so the sweep has no cap. It
 starts no sling once less of its deadline is left than its slowest sling took,
@@ -201,8 +203,8 @@ would-sling: its sling reads the refusals again.
 one gc resolves here.
 
 exit: 0 swept
-      1 nothing slung: the ready read or the candidate rule failed, GC_RIG is
-        unset, or the deadline does not read
+      1 nothing slung: the ready read or the read of the open beads failed,
+        GC_RIG is unset, or the deadline does not read
       2 usage`
 
 func newReactionSweepCmd(stdout, stderr io.Writer) *cobra.Command {

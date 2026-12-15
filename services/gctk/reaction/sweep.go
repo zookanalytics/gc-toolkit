@@ -1,6 +1,7 @@
 package reaction
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -16,6 +17,11 @@ import (
 // unassigned beads, and no epic.
 var sweepRule = ledger.ServeRule{Unassigned: true, ExcludeTypes: []string{"epic"}}
 
+// queued is the sweep's read of the placement queue: every open bead the
+// store's listing shows, whether or not it waits on another bead, of which
+// candidates keeps the held ones.
+var queued = ledger.Every().InStatus("open").Listed()
+
 // stringKey is a String key, or its reading face, as the candidate rule reads
 // one.
 type stringKey interface {
@@ -30,6 +36,32 @@ type stringKey interface {
 // again, since a bead can change while the sweep runs.
 func isCandidate(r *ledger.Record) bool {
 	return marked(r) && !concluded(r) && rowRefusal(r, "") == nil
+}
+
+// candidates are the beads a sweep offers, highest priority first, each once:
+// each ready bead the candidate rule keeps, and each open bead held for
+// placement that the rule keeps, unassigned and no epic as the ready read takes
+// them, whether or not it waits on another bead. So an arrival gets its card
+// while it waits, and a patrol finding is offered only once it is ready.
+func candidates(ready, open []*ledger.Record) []*ledger.Record {
+	seen := map[string]bool{}
+	var out []*ledger.Record
+	for _, r := range ready {
+		if isCandidate(r) && !seen[r.ID] {
+			seen[r.ID] = true
+			out = append(out, r)
+		}
+	}
+	for _, r := range open {
+		if seen[r.ID] || r.Assignee() != "" || r.IssueType() == "epic" ||
+			!gascity.HasHold(r.Labels(), gascity.HoldMayor) || !isCandidate(r) {
+			continue
+		}
+		seen[r.ID] = true
+		out = append(out, r)
+	}
+	slices.SortStableFunc(out, func(a, b *ledger.Record) int { return cmp.Compare(a.Priority(), b.Priority()) })
+	return out
 }
 
 // marked reports whether the bead carries a mark its filer wrote for a first
@@ -90,24 +122,24 @@ type SweepError struct{ Msg string }
 func (e *SweepError) Error() string { return e.Msg }
 
 // Sweep slings a first reaction at each candidate in the rig's store, highest
-// priority first, and passes each candidate to emit with what it came to. Its
-// one ready read is unassigned beads that are not epics, by priority, and the
-// candidate rule keeps the beads among them marked for a first reaction
-// (isCandidate). It then drops every bead a live run works, by waits' run
-// link, and a run map that does not read drops nothing, which it says. Each
-// reaction goes to the rig's proactive pool whether or not the pool runs, by
-// the name the city's roster gives it, read once before the first sling, and a
-// sling gc sling refuses, such as to a pool the city does not configure, fails
-// that candidate alone. A slung run waits for a pool slot at no cost, so the
-// sweep has no cap. It has a deadline, since the order's timeout stops a pour
-// in progress: it starts no sling once less of the deadline is left than its
-// slowest sling took, each figure taken in whole seconds as its upper bound,
-// and leaves the rest for the next sweep.
+// priority first, and passes each candidate to emit with what it came to. It
+// reads the ready set of unassigned beads that are not epics, by priority, and
+// every open bead (queued), and offers the beads candidates keeps. It then
+// drops every bead a live run works, by waits' run link, and a run map that
+// does not read drops nothing, which it says. Each reaction goes to the rig's
+// proactive pool whether or not the pool runs, by the name the city's roster
+// gives it, read once before the first sling, and a sling gc sling refuses,
+// such as to a pool the city does not configure, fails that candidate alone. A
+// slung run waits for a pool slot at no cost, so the sweep has no cap. It has a
+// deadline, since the order's timeout stops a pour in progress: it starts no
+// sling once less of the deadline is left than its slowest sling took, each
+// figure taken in whole seconds as its upper bound, and leaves the rest for the
+// next sweep.
 // With dryRun it slings nothing and passes each candidate as one it would
 // sling, whose refusals its sling would read again. It returns the summary,
-// which counts each skip by its cause. A *SweepError is a ready read or the
-// roster's naming of the proactive pool that failed, with nothing slung, and
-// any other error a sweep in no rig.
+// which counts each skip by its cause. A *SweepError is a ready read, a read
+// of the open beads or the roster's naming of the proactive pool that failed,
+// with nothing slung, and any other error a sweep in no rig.
 func (r *Reactions) Sweep(dryRun bool, deadline time.Duration, emit func(Swept)) (string, error) {
 	start := r.now()
 	if r.Rig == "" {
@@ -117,8 +149,11 @@ func (r *Reactions) Sweep(dryRun bool, deadline time.Duration, emit func(Swept))
 	if err != nil {
 		return "", &SweepError{Msg: fmt.Sprintf("the ready read failed (%v). A failed read is not an empty ready set, so the sweep fails and slings nothing; it reads again once the store answers", err)}
 	}
-	cands := slices.DeleteFunc(ready, func(rec *ledger.Record) bool { return !isCandidate(rec) })
-	cands, dropped, err := r.dropInFlight(cands)
+	open, err := r.Ledger.Find(queued)
+	if err != nil {
+		return "", &SweepError{Msg: fmt.Sprintf("the read of the open beads failed (%v). A failed read is not an empty queue, so the sweep fails and slings nothing; it reads again once the store answers", err)}
+	}
+	cands, dropped, err := r.dropInFlight(candidates(ready, open))
 	switch {
 	case err != nil:
 		r.say("could not read the live runs (%v), so beads a live workflow drives are not filtered out of this sweep (the sling still refuses them)", err)
