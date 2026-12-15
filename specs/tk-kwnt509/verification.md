@@ -8,28 +8,34 @@ description: What Gas City resolves for every agent's context advisory on main a
 ## The context advisory each agent resolves
 
 Two scratch cities, never started, each import the pack into one rig, `probe`:
-one from an archive of `origin/main` at 3a8eab943, one from this change's
-worktree. Gas City's own resolver ran over each city's composed config: a test
-in Gas City's `internal/config` package, injected with `go test -overlay` so
-the checkout was untouched, loaded each city with `LoadWithIncludes` and called
+one from an archive of `origin/main` at 5d52359d2d, one from this change's
+worktree at its merge of that main, on 2026-12-15. The installed gc 1.4.3
+read each with `gc config show --json`:
+
+| Agents | `ContextAdvisory` on main | on this change |
+|---|---|---|
+| converse-claude-opus, converse-claude-fable, converse-codex-astra, converse-codex-sol | unset | `{"Enabled": false}` |
+| polecat, polecat-codex, proactive, refinery, witness, po, mechanik, mayor, and gc's implicit provider agents claude, codex and gemini | unset | unset |
+
+With the two pack paths left out, the composed agents differ between the two
+sides in these fields and nowhere else: `ContextAdvisory` on each converse
+agent, and `OverlayDir`, which moves from `overlays/gh-origin-guard` to
+`overlays/converse-compact` on converse-claude-opus and converse-claude-fable.
+The `validation` block is the same on both sides. The live city sets no
+advisory of its own (`.config.AgentDefaults.ContextAdvisory` is unset).
+
+An unset table resolves to the built-in default, enabled with tiers at 60 and
+80, and `{"Enabled": false}` resolves to disabled. Gas City's own resolver
+showed both on 2026-11-21, over the same kind of cities built from an archive
+of `origin/main` at 3a8eab943 and from this change: a test in Gas City's
+`internal/config` package, injected with `go test -overlay` so the checkout
+was untouched, loaded each city with `LoadWithIncludes` and called
 `ResolveContextAdvisory` with the built-in default, the city's
 `[agent_defaults]` and each agent's own table, the order
-`contextInjectLineForSample` uses. The city's installed gc read the same
-configs with `gc config show --json`.
-
-| Agents | main | this change |
-|---|---|---|
-| converse-claude-opus, converse-claude-fable, converse-opus, converse-fable, converse-codex, converse-codex-sol, converse-codex-astra | enabled, tiers 60 and 80 | disabled |
-| polecat, polecat-codex, proactive, refinery, witness, po, demo, deacon, mechanik, and gc's implicit provider agents claude, codex and gemini | enabled, tiers 60 and 80 | enabled, tiers 60 and 80 |
-
-`gc config show --json` agrees. The composed agents differ between the two
-sides in eleven fields and nowhere else: `ContextAdvisory` is
-`{"Enabled": false}` on the seven converse agents and stays unset on every
-other agent, and `OverlayDir` moves from `overlays/gh-origin-guard` to
-`overlays/converse-compact` on the four Claude converse agents. The
-`validation` block is the same on both sides. The live city sets no advisory
-of its own (`.config.AgentDefaults.ContextAdvisory` is unset), so every agent
-there resolves to the built-in default today.
+`contextInjectLineForSample` uses. It resolved disabled on each converse
+template the pack had then, and enabled at 60 and 80 on every other agent.
+`internal/config/context_advisory.go` and `cmd/gc/context_inject.go` hold the
+same blobs at `gastownhall/gascity` main bed0f70e2bc1 as at 781c975d7921.
 
 ## One real compaction with the steer
 
