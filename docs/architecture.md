@@ -556,6 +556,8 @@ first. Either way the change is a decision on the record, not a drift.
 - **A formula only a yes may start runs from Accept, never from the gate's
   close.** Any answer closes a gate, so a recommendation whose yes lets the
   waiting work go on names no formula, and that work's own wait carries it on.
+  Nothing reads a recommendation's sentence, so the board shows beside one
+  with no formula what its yes lets go on.
 
 ## Debt
 

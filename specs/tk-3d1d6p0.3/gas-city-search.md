@@ -99,7 +99,9 @@ record in one write.
 own answer, under the lock today's Accept holds
 ([warrants.md](../../docs/warrants.md#accepts-lock)). A recommendation with no
 formula composes the wait the bead already has, a `blocks` edge and what it
-releases, and adds nothing.
+releases, and adds nothing. The line the board shows beside such a
+recommendation reads that wait from the bead, its arm, its route or the PR it
+anchors, and writes nothing.
 
 ## 4. The board's door for the write
 

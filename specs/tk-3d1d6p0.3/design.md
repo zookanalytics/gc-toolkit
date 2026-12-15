@@ -48,7 +48,8 @@ What the design adds, each part with its reason:
 3. **Accept on the board:** a button and its route, `POST /helm/accept`. It
    runs today's Accept, which moves out of the first reaction's domain as
    `gctk bead accept` and takes the question that any bead's recommendation
-   names.
+   names. Beside a recommendation with no formula, the row also says what
+   your yes lets go on, because nothing reads the sentence (decision 3).
 4. **Guidance:** each agent that asks you something is told, in its own
    skill, prompt or step, when to record a recommendation and when to record
    none.
@@ -67,10 +68,23 @@ recommendation:
    epic counted). Recommended. A change alters what the yes starts, which
    someone must write and you must see. The other way is an Accept with a
    note, which the epic's checkpoint can size before anything is built for it.
-3. **A confirmation is accepted with its sentence alone** (10 more in the
-   epic's count). Recommended. Your yes answers it, and the work it holds goes
-   on by the wait it already has. The other way keeps a confirmation in a
-   conversation, as today.
+3. **A recommendation with no formula is accepted.** Its asker records the
+   sentence alone where the question already holds work that goes on once you
+   answer, such as a re-sling armed behind it, a merge it holds or a pool
+   that claims the bead, and your yes only answers the question. Two askers
+   record one (section 6): an agent that asks through the waits skill with
+   such work behind its question, and a review run's rule-and-repair, whose
+   run waits on its question. A confirmation (10 more in the epic's count) is
+   such a question, whoever asks it. Recommended: each of these questions then
+   costs a click. Neither the record's checks nor Accept read the sentence, so
+   a sentence that reads as stopping work, recorded against the rule that
+   such a question stays a conversation, would let the work go on instead. So
+   the board shows beside a recommendation with no formula what your yes lets
+   go on, and you see the two disagree before you click (sections 4 and 5). The other way accepts
+   only a recommendation with a formula. Then neither asker records one. Each
+   question the waits skill puts to you with work behind it, and each
+   confirmation, stays a conversation while its work waits, and so does each
+   question a review run puts to you, while the run waits on it, as today.
 
 Approving the design's PR lands it on `integration/tk-3d1d6p0.2` and releases
 its build, tk-3d1d6p0.4.
@@ -211,6 +225,7 @@ A sitting's sign-off keeps taking a recommendation with `--accept`.
 | The token, and the read of which answer the question took | bd's gate resolve exits 0 on a gate already closed and keeps its first answer, so Accept would start its formula after a sitting ruled the other way. | The work starts against your own ruling. | Nothing. The question reads your ruling while the run goes. |
 | No other open question on the bead, read before the answer and again before the sling | A sling reads no `blocks` edge, so the formula starts while another question on the bead waits for you. | The work goes ahead of a decision you have not made, which may be to stop it. | Nothing. That question's answer lands on work already running. |
 | No route or arm on a bead whose recommendation has a formula | The answer frees the bead to its route's pool or to its arm, and that dispatch and Accept's sling both start work on it. A polecat that declines arms its bead's re-sling behind its question (`await-ruling.sh`). | Two runs on one bead write over each other. | Nothing. Each run reads as the bead's dispatch. |
+| Beside a recommendation with no formula, the board's line on what your yes lets go on (section 5) | An asker records the sentence alone for a course that stops work, such as "retire this PR", which no formula carries, against section 1's rule that such a question stays a conversation. `gctk bead recommend` reads no sentence, so the record stands and Accept shows. Your yes then answers the question and starts nothing, and the question's close frees what it held: the arm re-slings the work, the pool claims the bead, or the PR's merge is no longer held by it. | The work you meant to stop goes on. An approved PR whose review has passed has its merge requested at the landing order's next pass, a minute later, and a merge is not undone. | Nothing before the work goes on. Accept's answer names the sentence and that nothing started. |
 
 Today's Accept removes the arm before it answers. This design refuses instead,
 because removing the arm leaves the work stopped when another answer reaches
@@ -254,16 +269,19 @@ Three guards are left out:
 
 On a question row whose bead's recommendation names that question, and which
 Accept would take by section 3's live read, Accept sits beside Start the
-conversation with the recommendation's sentence. The rule is one function in
-gctk's recommendation domain, which Accept's live read and the board's
-document both call. A click posts the question to a third write route,
+conversation with the recommendation's sentence. Beside a recommendation with
+no formula, the row also says what your yes lets go on, read from the bead:
+the formula its arm re-slings, the pool its route sends it to, or the PR whose
+merge the question holds, and otherwise that nothing starts. The rule is one
+function in gctk's recommendation domain, which Accept's live read and the
+board's document both call. A click posts the question to a third write route,
 `POST /helm/accept`, beside `/helm/open` and `/helm/engage`. The route runs
 `gctk bead accept <gate>` and drops the rig's cached document, as a write
 does. The side panel shows Accept's answer as it shows an engage's: what was
 accepted and what started, or why nothing did. The row then reads as the
 answer left it. Discuss opens a conversation as today. The board's design as
-a whole is the Board UI design epic's (tk-yhquh93), so this is one button and
-its answer.
+a whole is the Board UI design epic's (tk-yhquh93), so this is one button, the
+line beside a recommendation with no formula, and the button's answer.
 
 ## 6. Who records a recommendation
 
@@ -281,8 +299,8 @@ and why its questions stay conversations, as today.
 | A first reaction (`mol-first-reaction`, the proactive pool) | Its recommend exit (`gctk reaction dispose --disposition recommend`) | The recommend exit in the proactive prompt (`agents/proactive/prompt.template.md`) | It records the formula when it knows the action and judges that the action needs your trigger. A question with no one course is its ruling exit, which records none. |
 | The validating closer | Step 2b of `mol-validate-close`, when it cannot confirm a close | That step | It records the course when one stands out and a formula carries it, such as a fix sent to a polecat. A close as not needed has no formula, so that question records none. |
 | A polecat, or another pool worker, that declines its run or asks | `decline.sh`, which arms the work's re-sling behind the question, and `work-setup.sh`'s question on a conflict | None needed | None. A decline asks you to repair, choose or stand down first. Of the 7 questions a decline armed in the window, 6 were answered, none with a plain yes: 2 stood the work down, and 4 set another course or changed the one put to them. A conflict asks you to choose. |
-| An agent that asks through the waits skill, such as one carrying out the prs or work skill | `human-gate.sh` or `await-ruling.sh` | The waits skill's "Wait on a person" | It records the course when its message gives one and a yes settles it. It records none when no one course stands out, which already makes the question a conversation. |
-| A review run's rule-and-repair | `review-run.sh question` | The review-ruling skill's "A question only a person can answer" | It records the course when one answer settles the question, and none when the question offers answers to choose among. |
+| An agent that asks through the waits skill, such as one carrying out the prs or work skill | `human-gate.sh` or `await-ruling.sh` | The waits skill's "Wait on a person" | It records the course when its message gives one and a yes settles it, as the sentence alone when work behind the question goes on once you answer. It records none when no one course stands out, which already makes the question a conversation, or when the course stops work, which no formula carries. |
+| A review run's rule-and-repair | `review-run.sh question` | The review-ruling skill's "A question only a person can answer" | It records the sentence alone when one answer settles the question, since the run goes on once you answer. It records none when the question offers answers to choose among, or when its course stops work. |
 | A review run's fresh look | `review-question-not-converging`, filed by its record | The review-look skill | None. The look stops a review that should come to a person. |
 | The refinery | Its parks (`refinery_park` in `assets/scripts/refinery-lib.sh`), which its patrol's steps run | None needed | None. A park asks a person to repair a record or a branch the refinery cannot, and the 3 parks on an invalid PR in the window were each answered by ending the work, which no formula carries. |
 | A sitting | The hold step's gate for your answer, and a wait on another store | The converse-hold skill | None. A sitting asks you in its conversation, and its sign-off carries out your ruling. It takes a recommendation another agent recorded with `--accept`. |
@@ -391,7 +409,8 @@ something you did, and the work waiting on it goes on once you answer: a run
 parked on the question, a merge it holds, an arm behind it, or a bead its pool
 claims once it is ready. So its asker records the sentence alone, and Accept
 is your confirmation. No formula is involved, because the work's own wait
-already names what runs next.
+already names what runs next, as decision 3 puts it for every recommendation
+with no formula.
 
 ## 9. How the indicators are read
 
@@ -431,8 +450,8 @@ new guidance. Against the epic's boundaries:
 
 - **Whether a question reaches you, and what stands out (tk-99h9ijx).** No
   unit changes which questions reach you or their order.
-- **The board's design as a whole (tk-yhquh93).** Unit 2 adds one button and
-  its answer.
+- **The board's design as a whole (tk-yhquh93).** Unit 2 adds one button, the
+  line beside a recommendation with no formula, and the button's answer.
 - **The wording every question follows (tk-tem3f2a).** No unit changes how a
   question is worded. The guidance of unit 3 adds the record of the course
   that the wording already states.
@@ -461,6 +480,6 @@ with a Debt entry that unit 2 removes.
 
 | Unit | What it builds | Waits on |
 |---|---|---|
-| 1 | The recommendation domain: `gc.recommendation`, `gctk bead recommend` with its checks, the rule the board shares, and `gctk bead accept`, moved from `gctk reaction accept` with its lock, its token and the guards of section 4. It takes the question the recommendation names, a recommendation with no formula, and the recommendation's vars. The first reaction's recommend exit records through it. `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, the sign-off's `--accept` runs the new verb, and the data moves once (section 7). | nothing |
-| 2 | The board's Accept: the sentence on a row Accept would take, the button, `POST /helm/accept`, the panel's answer, and the Question row of docs/bead-standing.md. | unit 1 |
-| 3 | The guidance of section 6: the waits skill says when an agent records a recommendation and gives the command, and the validating closer's step 2b, the review-ruling skill's question, the proactive prompt's recommend exit and the converse-hold skill each say when theirs records one or none. | unit 1 |
+| 1 | The recommendation domain: `gc.recommendation`, `gctk bead recommend` with its checks, the rule the board shares, which also reads what a yes to a recommendation with no formula lets go on, and `gctk bead accept`, moved from `gctk reaction accept` with its lock, its token and the guards of section 4. It takes the question the recommendation names, a recommendation with no formula, and the recommendation's vars. The first reaction's recommend exit records through it. `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, the sign-off's `--accept` runs the new verb, and the data moves once (section 7). | nothing |
+| 2 | The board's Accept: the sentence on a row Accept would take, with what your yes lets go on beside a recommendation with no formula, the button, `POST /helm/accept`, the panel's answer, and the Question row of docs/bead-standing.md. | unit 1 |
+| 3 | The guidance of section 6: the waits skill says when an agent records a recommendation, that a course which stops work records none, and gives the command, and the validating closer's step 2b, the review-ruling skill's question, the proactive prompt's recommend exit and the converse-hold skill each say when theirs records one or none. | unit 1 |
