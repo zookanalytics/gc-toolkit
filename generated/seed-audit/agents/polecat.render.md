@@ -287,6 +287,23 @@ the hand-back with a bare `gc bd update --assignee=<refinery>`: it leaves your
 session identity stamped on the bead, which `doctor/executor-identity-residue`
 reports.
 
+`mol-polecat-report`'s `write-report` is core's step too, and its first block
+appends the whole report to the work bead's notes. A report is an account of the
+work, so it goes in the bead's comment thread, and the notes take one line that
+gives the verdict and says where the report is (the skill
+`gc-toolkit.records`). In place of the block's
+`gc bd update "$WORK_BEAD_ID" --append-notes "$REPORT"` line, run:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+printf '%s\n' "$REPORT" | gc bd comment "$WORK_BEAD_ID" --stdin \
+  && "$GCTK" bead note "$WORK_BEAD_ID" "Report ($(date -u +%Y-%m-%dT%H:%M:%SZ)): <the verdict, one line>. The full report is in this bead's comment thread."
+```
+
+Then close the bead as the step does, with the verdict as the reason.
+
 A session does not inherit the tree the last step ran in. When a claim hands you
 a step whose work bead records a `metadata.work_dir` you are not in, enter it:
 
