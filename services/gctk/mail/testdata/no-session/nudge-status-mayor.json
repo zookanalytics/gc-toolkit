@@ -1,0 +1,22 @@
+{
+  "agent": "gc-toolkit.mayor",
+  "city_path": "/srv/city",
+  "command": "nudge status",
+  "counts": {
+    "pending": 0,
+    "in_flight": 0,
+    "dead": 0
+  },
+  "dead": [],
+  "dispatch_skips": {
+    "not-delivered": 266188,
+    "not-delivered-error": 30,
+    "not-matched": 6311051,
+    "not-running": 7417
+  },
+  "in_flight": [],
+  "ok": true,
+  "pending": [],
+  "schema_version": "1",
+  "session": "gc-toolkit__mayor"
+}

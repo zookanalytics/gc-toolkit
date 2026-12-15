@@ -911,9 +911,17 @@ no warrant.
   - Issue #1966, a design issue that is open, carries the maintainer ruling of
     2026-06-28 that coordinator sessions "wake on mail with a debounce", and no
     code implements it.
-  - The search is
-    [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md).
-- **Verified.** 2026-12-13, at `gastownhall/gascity` main 796fdf1c36c0.
+  - A configured named session that has no session answers at its identity.
+    `gc mail inbox` reads its mailbox and `gc nudge status` its queue without
+    opening it (`configuredMailboxAddressWithConfig` in `cmd/gc/cmd_mail.go`,
+    `observedNamedNudgeTarget` in `cmd/gc/cmd_nudge.go`). `gc session nudge`
+    opens it, reopening its closed session or creating one
+    (`resolveSessionIDMaterializingNamed` in `cmd/gc/session_resolve.go`).
+  - The searches are
+    [specs/tk-qpnzxnj/gas-city-search.md](../specs/tk-qpnzxnj/gas-city-search.md)
+    and, for a named session that has no session,
+    [specs/tk-63he6lg/gas-city-search.md](../specs/tk-63he6lg/gas-city-search.md).
+- **Verified.** 2026-12-14, at `gastownhall/gascity` main e660e7e8ef47.
 - **Retires when.** A Gas City release requests a session's turn for its unread
   mail whoever sent it, as #1966 rules. The orders and the verb then retire,
   and each agent they list is woken by Gas City. Before that, once the city
