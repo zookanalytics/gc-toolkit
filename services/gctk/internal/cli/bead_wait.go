@@ -53,6 +53,10 @@ way under a live run of any formula, such as the PR's review, which goes on. A
 bead whose status was set on purpose, such as deferred, keeps its course too.
 The line the command prints says what the wait holds.
 
+A live first reaction (mol-first-reaction) triages the bead and works none of
+it, so the command passes over it, and the outcome applies as on a bead no run
+works.
+
 The wait is a blocks edge. bd keeps an edge onto a bead of another id prefix
 as one into another store, which holds nothing, so a bead that waits on a bead
 in another rig's store waits instead on a human gate in its own store

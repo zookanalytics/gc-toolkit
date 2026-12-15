@@ -164,6 +164,25 @@ func (x *world) live(bead, formula string) {
 		Metadata: map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": formula + ".load-context"}})
 }
 
+// reacting pours a first reaction on bead in the shape the store records one
+// in, sampled from a run of mol-first-reaction: an input convoy that tracks the
+// bead, the graph.v2 root poured over it, which names no issue, and its steps,
+// react and the runtime's workflow-finalize, with no load-context step. Its
+// root sorts before the one live pours.
+func (x *world) reacting(bead string) {
+	x.store.Put(fake.Bead{ID: "tk-rcv", Title: "input convoy for " + bead, Status: "open", IssueType: "convoy",
+		Metadata: map[string]string{"gc.synthetic": "true"},
+		Edges:    []gcbd.Edge{{Type: "tracks", ID: bead}}})
+	x.store.Put(fake.Bead{ID: "tk-react", Title: reactionFormula, Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": reactionFormula,
+			"gc.input_convoy_id": "tk-rcv", "gc.var.convoy_id": "tk-rcv"}})
+	x.store.Put(fake.Bead{ID: "tk-react1", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.root_bead_id": "tk-react", "gc.step_id": reactionFormula + ".react", "gc.step_ref": reactionFormula + ".react"}})
+	x.store.Put(fake.Bead{ID: "tk-react2", Title: "Finalize workflow", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": "tk-react",
+			"gc.step_id": reactionFormula + ".workflow-finalize", "gc.step_ref": reactionFormula + ".workflow-finalize"}})
+}
+
 func (x *world) wait(req Request) (Waited, error) { return x.w.Wait(req) }
 
 // bdBlocks has the store record a wait as bd records one: once a blocks edge
@@ -321,6 +340,64 @@ func TestStartOnALivePolecatRunWritesTheWaitAlone(t *testing.T) {
 	if again, err := x.wait(req); err != nil || !again.Already {
 		t.Errorf("run again = %+v, %v, want it in place already", again, err)
 	}
+}
+
+// A first reaction triages the bead and works none of it, so a bead under a
+// live one is neither sent nor begun, and each outcome applies as on a bead no
+// run works. Beside a polecat's run past load-context, the bead's work has
+// begun, and the line names that run.
+func TestAFirstReactionBeginsNoWork(t *testing.T) {
+	for _, c := range []struct {
+		req  Request
+		want string
+	}{
+		{Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+			"it starts by itself on " + pool + " once tk-blocker closes"},
+		{Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
+			"it waits for the operator's placement, and their placement arms it while tk-blocker holds it, so it starts once they place it and tk-blocker closes"},
+		{Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+			"the validating closer checks it once tk-blocker closes, and closes it or asks a person"},
+	} {
+		t.Run(c.req.Then, func(t *testing.T) {
+			x := newWorld(t)
+			x.reacting(c.req.Bead)
+			out, err := x.wait(c.req)
+			if err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			got := x.row(c.req.Bead)
+			if !waitsOn(got, "tk-blocker") || out.How != c.want {
+				t.Errorf("%s = %+v, out %+v: want the wait, said %q", c.req.Bead, got, out, c.want)
+			}
+			switch c.req.Then {
+			case Start:
+				if len(x.arms) != 1 || x.arms[0].Target != pool || x.arms[0].Formula != "" {
+					t.Errorf("arms %+v, want one on the pool's default formula", x.arms)
+				}
+			case Placement:
+				if len(x.arms) != 0 || !slices.Contains(got.Labels, "hold:mayor") {
+					t.Errorf("labels %v, arms %+v: want the hold and no arm", got.Labels, x.arms)
+				}
+			case Close:
+				if len(x.arms) != 1 || x.arms[0].Formula != closer || !strings.Contains(got.Notes, "## Close brief (held on tk-blocker, ") {
+					t.Errorf("notes %q, arms %+v: want the brief and the closer's arm", got.Notes, x.arms)
+				}
+			}
+		})
+	}
+	t.Run("beside a polecat's run past load-context", func(t *testing.T) {
+		x := newWorld(t)
+		x.reacting("tk-new")
+		x.live("tk-new", "mol-polecat-work")
+		x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
+		out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start})
+		if err != nil {
+			t.Fatalf("Wait: %v", err)
+		}
+		if want := "its work has begun (workflow tk-root past load-context), and the wait does not stop it: "; !strings.HasPrefix(out.How, want) || len(x.arms) != 0 {
+			t.Errorf("out %+v, arms %+v: want the wait alone, said to begin %q", out, x.arms, want)
+		}
+	})
 }
 
 // A live run of any other formula, such as mol-design-convoy, reads nothing of

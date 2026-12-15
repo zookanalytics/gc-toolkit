@@ -208,7 +208,8 @@ later holds only B", which is this case.
 `gc formula show <name> --json`: of the formulas `gc formula list` names, only
 `mol-polecat-work`'s load-context runs `work-gate.sh` or `gctk bead holds`. A
 live run of a formula with no load-context step is refused as any other live
-run that would not wait.
+run that would not wait, except a first reaction's (`mol-first-reaction`),
+which triages the bead and works none of it, so the verb passes over it.
 
 **How often the fault fires here**, measured on 2026-12-14 from 02:24Z to
 02:50Z over the six rig stores `gc rig list` names. The city's own store holds

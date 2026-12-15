@@ -24,11 +24,11 @@
 // lock, so none of them reads or writes the bead between the wait's read and
 // its writes, and a start that takes the lock after the wait reads the wait.
 //
-// It asks waits what holds the bead, whether its work is in flight and which
-// runs work it, reaction whether intake admits the bead, place for the rig's
-// polecat pool, the arm to arm it, the arm's record whether it is armed, hold
-// for the write that holds a bead for placement, and the runtime for
-// human-gate.sh and the city's rigs. No domain asks it.
+// It asks waits what holds the bead, which runs work it, and whether its row or
+// one of those runs shows its work begun, reaction whether intake admits the
+// bead, place for the rig's polecat pool, the arm to arm it, the arm's record
+// whether it is armed, hold for the write that holds a bead for placement, and
+// the runtime for human-gate.sh and the city's rigs. No domain asks it.
 package wait
 
 import (
@@ -400,10 +400,10 @@ func (w *Waits) read(req Request) (state, error) {
 	var h waits.Holds
 	snap, err := waits.Read(w.Ledger, req.Bead)
 	if err == nil {
-		st.inFlight, err = snap.InFlight(req.Bead)
+		h, err = snap.Holds(req.Bead)
 	}
 	if err == nil {
-		h, err = snap.Holds(req.Bead)
+		st.inFlight, err = waits.RowFlight(row)
 	}
 	if err != nil {
 		return st, fmt.Errorf("could not read what holds %s and whether its work has started (%v). Nothing was written", req.Bead, err)
@@ -436,8 +436,22 @@ func (w *Waits) read(req Request) (state, error) {
 	// of the bead's own stands (pr.KindWait).
 	openPR := prrecord.OnRecord(strings.TrimSpace(result))
 	for _, r := range runs {
+		// A first reaction triages the bead and works none of it, so its run
+		// neither sends the bead nor begins its work, and the outcome named
+		// applies as on a bead no run works.
+		if !r.Live || r.Formula == reactionFormula {
+			continue
+		}
+		if st.inFlight == "" {
+			past, err := waits.PastLoadContext(w.Ledger, r.Root)
+			if err != nil {
+				return st, fmt.Errorf("could not read whether %s's run %s has passed load-context (%v), so whether its work has begun cannot be told. Nothing was written", req.Bead, r.Root, err)
+			}
+			if past {
+				st.inFlight = "workflow " + r.Root + " past load-context"
+			}
+		}
 		switch {
-		case !r.Live || r.Formula == reactionFormula:
 		case r.Formula == gated:
 			sent = append(sent, "live run "+r.Root)
 		case openPR:
