@@ -2,6 +2,7 @@ package review_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,9 +37,9 @@ func TestTheHeadsComment(t *testing.T) {
 		"| correctness | approve | 1 P1 | 1 declined |",
 		"| arch | request-changes | 1 P1 | 1 must-fix |",
 		"correctness approved, arch requested changes",
-		"Declined, and the head carries no change for it: a nit",
-		"Fixed by `" + fix[:12] + "`, which `" + h2[:12] + "` carries: the boundary leaks",
-		"change it (tk-ask): Answered: the head already does it",
+		"  - Declined, and the head carries no change for it.\n    a nit\n",
+		"  - Fixed by `" + fix[:12] + "`, which `" + h2[:12] + "` carries.\n    the boundary leaks\n",
+		"- change it (tk-ask): Answered.\n  the head already does it\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the comment lacks %q:\n%s", want, got)
@@ -73,12 +74,71 @@ func TestTheHeadsComment(t *testing.T) {
 	}
 	got = review.Comment(run, 1, nil)
 	for _, want := range []string{
-		"Answered: it answers the question. The post settles the question at tk-q1.",
-		"Answered: the cap is gone. The post makes the question at tk-q2 moot.",
+		"Answered. The post settles the question at tk-q1.\n  it answers the question\n",
+		"Answered. The post makes the question at tk-q2 moot.\n  the cap is gone\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the comment lacks %q:\n%s", want, got)
 		}
+	}
+}
+
+// A ruling's reason that opens with the words the city states the ruling in,
+// such as "Answered, with no change at this head.", leaves those words once on
+// each line of the head's comment and of the run's account, for a finding and
+// for an ask alike: the city's statement and the agent's reason each take a
+// line of their own, whatever the reason says.
+func TestAReasonThatOpensWithItsOutcomeStandsApart(t *testing.T) {
+	for _, c := range []struct {
+		name, word string
+		ruling     review.Ruling
+	}{
+		{"a fix the push carries", "Fixed", review.Ruling{Ruling: review.RulingMustFix, Commit: fix,
+			Reason: "Fixed by cutting the sentence."}},
+		{"a fix in the summary", "Fixed", review.Ruling{Ruling: review.RulingMustFix, Summary: true,
+			Reason: "Fixed in the summary, which names it now."}},
+		{"a decline", "Declined", review.Ruling{Ruling: review.RulingDeclined,
+			Reason: "Declined, since the lane's own rule does not block it."}},
+		{"a deferral", "Deferred", review.Ruling{Ruling: review.RulingDeferred,
+			Reason: "Deferred to tk-later, which carries it."}},
+		{"an answer", "Answered", review.Ruling{Ruling: review.RulingAnswered,
+			Reason: "Answered, with no change at this head."}},
+		{"a question", "Put to you", review.Ruling{Ruling: review.RulingQuestion, Gate: "tk-q1",
+			Reason: "Put to you, since only you can rule on it."}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.ask("tk-ask", "")
+			w.output(triage(1, h1, "arch"))
+			w.output(lane(1, "arch", h1, review.VerdictRequestChanges, "A1"))
+			onFinding, onAsk := c.ruling, c.ruling
+			onFinding.Check, onFinding.Finding = "arch", "A1"
+			onAsk.Ask = "tk-ask"
+			w.output(repair(1, h1, h2, onFinding, onAsk))
+			run, err := review.ReadRun(w.ledger(), root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, place := range []struct {
+				name, text string
+				reasons    []string
+			}{
+				{"comment", review.Comment(run, 1, nil), []string{"    " + c.ruling.Reason, "  " + c.ruling.Reason}},
+				{"account", w.passed(1).Explain(), []string{"      " + c.ruling.Reason}},
+			} {
+				lines := strings.Split(place.text, "\n")
+				for _, l := range lines {
+					if n := strings.Count(strings.ToLower(l), strings.ToLower(c.word)); n > 1 {
+						t.Errorf("a line of the %s shows %q %d times: %q", place.name, c.word, n, l)
+					}
+				}
+				for _, want := range place.reasons {
+					if !slices.Contains(lines, want) {
+						t.Errorf("the %s does not give the reason a line of its own, %q:\n%s", place.name, want, place.text)
+					}
+				}
+			}
+		})
 	}
 }
 
@@ -148,8 +208,8 @@ func TestTheHeadsCommentOnAFixInThePRsSummary(t *testing.T) {
 	got := review.Comment(run, 1, nil)
 	for _, want := range []string{
 		"pm requested changes, arch requested changes. The round fixed 1 in `" + h2[:12] + "`, fixed 1 in the PR's summary.",
-		"Fixed in the PR's summary: it names the answered ask no more",
-		"Fixed by `" + fix[:12] + "`, which `" + h2[:12] + "` carries, and in the PR's summary: the seam and its account",
+		"  - Fixed in the PR's summary.\n    it names the answered ask no more\n",
+		"  - Fixed by `" + fix[:12] + "`, which `" + h2[:12] + "` carries, and in the PR's summary.\n    the seam and its account\n",
 		"| pm | request-changes | 1 P1 | 1 must-fix |",
 	} {
 		if !strings.Contains(got, want) {
