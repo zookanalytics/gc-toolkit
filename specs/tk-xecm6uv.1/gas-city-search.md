@@ -274,9 +274,25 @@ The record cannot reconstruct three things:
 - A root a store purged is not counted.
 
 **The fix at the source** is those two upstream PRs, and the upstream finding
-tk-zhc0s0z carries them. Once Gas City holds a poured workflow's steps until its
-input bead is ready, a wait holds any live run, and the verb takes the wait
-alone on a bead any live run sends, as the warrant's Retires when says. The
-pack-side gate that finding keeps as an idea, `work-gate.sh` in
-`mol-design-convoy`'s load-context, is not built, and the refusal leaves it
-unbuilt: the verb makes no wait that such a run would pass.
+tk-zhc0s0z carries them. Their sizes, read with `gh api` on 2026-12-15, with
+both PRs open and unmerged:
+
+- #8834, at 4bae2f222c0b, has a native workflow enforce its input bead's live
+  readiness each time a step is admitted to run, so it holds a run past a wait
+  written after the pour. It changes 56 files, 2,658 lines added and 276
+  removed. Of those, 700 added and 46 removed are Go in 19 files under
+  `internal/sourceworkflow`, `internal/readywork`, `internal/dispatch`,
+  `internal/storeref`, `internal/api` and `cmd/gc`. Tests add 1,870 lines in
+  28 files, docs add 74 lines in 4 files, and 5 files are Bazel build files.
+- #9406, at 4b44c124550f, holds a graph workflow slung onto a bead that is
+  already blocked. It changes 28 files, 3,143 lines added and 156 removed. Of
+  those, 840 added and 148 removed are Go in 13 files under `internal/sling`,
+  `internal/dispatch`, `internal/graphv2`, `internal/molecule` and `cmd/gc`.
+  Tests add 2,288 lines in 10 files, and 5 files are Bazel build files.
+
+Once Gas City holds a poured workflow's steps until its input bead is ready, a
+wait holds any live run, and the verb takes the wait alone on a bead any live
+run sends, as the warrant's Retires when says. The pack-side gate that finding
+keeps as an idea, `work-gate.sh` in `mol-design-convoy`'s load-context, is not
+built, and the refusal leaves it unbuilt: the verb makes no wait that such a
+run would pass.
