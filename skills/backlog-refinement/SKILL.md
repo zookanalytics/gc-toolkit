@@ -220,10 +220,10 @@ that does not settle it, propose `ask` or say that your confidence is low.
 - One bead, without its long notes:
   `gc bd --rig <rig> show <id> --json | jq -r '(if type == "array" then .[0] else . end) | .title, .status, .description, ((.notes // "") | .[0:1500])'`
 - A queued bead a first reaction has read carries its card in its notes,
-  headed `# First reaction · run <root>`. Read it first and start from its
-  proposal, but check it, because it can be stale. One with an open blocker
-  gets none until that blocker closes: read it yourself. For a bead with a
-  headline and no card, start from the headline.
+  headed `# First reaction · run <root>`, a bead that waits on another bead
+  among them. Read it first and start from its proposal, but check it, because
+  it can be stale. For a bead with a headline and no card, start from the
+  headline.
 - Code, on the rig's default branch only, in the rig's checkout:
   `git -C <checkout> show origin/<branch>:<path>`,
   `git -C <checkout> log origin/<branch> -- <path>` and

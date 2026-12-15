@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 )
 
@@ -108,6 +109,53 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 		"--emergency", "test-macos", "--run", root)
 	wantCode(t, code, 4, err, "(ARRIVALEMERGNO) a note the store refuses")
 	errHas(t, err, "intake's note saying why the emergency was not confirmed did not", "(ARRIVALEMERGNO) naming the note")
+}
+
+// A queued bead that waits on another bead takes its first reaction while it
+// waits, and the reaction keeps both: the wait stays an open edge and the hold
+// stays the filer's, and no exit sends the bead's work anywhere. The actionable
+// exit lands its headline and routes nothing, and the blocked exit, naming the
+// wait the bead already has, arms nothing (WAITINGARRIVAL).
+func TestAWaitingArrivalKeepsItsWait(t *testing.T) {
+	waiting := func() *world {
+		w := newWorld(t)
+		holdSubject(w)
+		w.subject(func(b *fake.Bead) { b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-blk1"}) })
+		return w
+	}
+	stillWaits := func(w *world, what string) {
+		t.Helper()
+		s, _ := w.store.Row("tk-sub")
+		blk, _ := w.store.Row("tk-blk1")
+		if !slices.ContainsFunc(s.Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeBlocks && e.ID == "tk-blk1" }) ||
+			strings.EqualFold(blk.Status, "closed") {
+			t.Errorf("%s: the subject's edges are %v and its blocker is %s; want it still waiting on tk-blk1", what, s.Edges, blk.Status)
+		}
+		stillHeld(w, what)
+		w.hasnt("SLING", what+": nothing is slung at it")
+		w.hasnt("ARM ", what+": no dispatch is armed")
+		w.hasnt("--route", what+": no pool is offered it")
+	}
+
+	w := waiting()
+	code, out, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition",
+		"--takeaway", "ready to build once tk-blk1 lands", "--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+	wantCode(t, code, 0, err, "(WAITINGARRIVAL) actionable")
+	w.has("TAKEAWAY tk-sub ready to build once tk-blk1 lands --by proactive --release --no-wait", "(WAITINGARRIVAL) actionable: its headline lands")
+	stillWaits(w, "(WAITINGARRIVAL) actionable")
+	if out != "tk-sub disposed as actionable (held for placement)" {
+		t.Errorf("(WAITINGARRIVAL) actionable: the exit reported %q", out)
+	}
+
+	w = waiting()
+	code, out, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "waits on tk-blk1", "--takeaway", "held: tk-blk1 first",
+		"--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+	wantCode(t, code, 0, err, "(WAITINGARRIVAL) blocked")
+	w.has("TAKEAWAY tk-sub held: tk-blk1 first --by proactive --release --waiting-on tk-blk1", "(WAITINGARRIVAL) blocked: its headline names the wait")
+	stillWaits(w, "(WAITINGARRIVAL) blocked")
+	if out != "tk-sub disposed as blocked (tk-blk1; held for placement)" {
+		t.Errorf("(WAITINGARRIVAL) blocked: the exit reported %q", out)
+	}
 }
 
 // A confirmed emergency is the one arrival a pool takes: the actionable exit
