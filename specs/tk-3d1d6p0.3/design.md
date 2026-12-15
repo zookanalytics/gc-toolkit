@@ -1,6 +1,6 @@
 ---
 name: Design — accept a question's one recommendation from the board
-description: The design record for tk-3d1d6p0.3, the design child of initiative tk-3d1d6p0.2 under the epic Easy approvals on the board (tk-3d1d6p0). It decides the recommendation any agent records on a bead (one sentence, and the formula a yes starts), what ends one, the Accept that answers its question and starts that formula from the board, the guidance that tells each agent that asks when to record one, which questions that code files alone get a first reaction, the failure each guard prevents, the epic's two open questions, how its indicators are read, and the units the implementation child (tk-3d1d6p0.4) builds. Read it to approve the design at its gate, or to build one of its units.
+description: The design record for tk-3d1d6p0.3, the design child of initiative tk-3d1d6p0.2 under the epic Easy approvals on the board (tk-3d1d6p0). It decides the recommendation any agent records on a bead (one sentence, and the formula a yes starts), what ends one, the Accept that answers its question and starts that formula from the board, the guidance that tells each agent that asks when to record one, why each question that code files alone stays a conversation, the failure each guard prevents, the epic's two open questions, how its indicators are read, and the units the implementation child (tk-3d1d6p0.4) builds. Read it to approve the design at its gate, or to build one of its units.
 ---
 
 # Design: accept a question's one recommendation from the board
@@ -29,9 +29,9 @@ answer, such as a review that runs again or a confirmation, the agent records
 the sentence alone. The board shows that sentence with an Accept button beside
 Start the conversation, and one click answers the question with your yes and
 starts the formula. A question with several options, or none, keeps only the
-conversation. When the review run's rounds run out, a first reaction, the run
-the proactive pool makes, reads the review and records "restart the review"
-where one more run would settle it.
+conversation. A first reaction, the run the proactive pool makes on arriving
+work, is one of the agents that record a recommendation, at its recommend
+exit, and no question that code files with no agent present gets one.
 
 What the design adds, each part with its reason:
 
@@ -52,8 +52,6 @@ What the design adds, each part with its reason:
 4. **Guidance:** each agent that asks you something is told, in its own
    skill, prompt or step, when to record a recommendation and when to record
    none.
-5. **A first reaction on the question the review run files when its rounds
-   run out**, the one source that code files alone that gets one (decision 2).
 
 Each guard Accept keeps names the failure it prevents (section 4).
 
@@ -65,18 +63,11 @@ recommendation:
    reach: a question whose asker records nothing stays a conversation. The
    other way reads the recommendation from the text, which changes no asker,
    and Accept could act on a misreading.
-2. **A first reaction runs on each question the review run files when its
-   rounds run out.** It records "restart the review" where the rounds show
-   that one more run would settle it, and nothing otherwise. Recommended. The
-   review run filed 39 such questions from 2026-11-13 to 2026-12-13, about 1.3
-   a day, and one first reaction costs about 2.8M tokens on Opus, 111K of them
-   not read from cache. Of the 32 you answered, 8 took a plain restart. The
-   other way keeps these questions conversations, as today.
-3. **A yes with one change stays a conversation** (22 of the 83 answers the
+2. **A yes with one change stays a conversation** (22 of the 83 answers the
    epic counted). Recommended. A change alters what the yes starts, which
    someone must write and you must see. The other way is an Accept with a
    note, which the epic's checkpoint can size before anything is built for it.
-4. **A confirmation is accepted with its sentence alone** (10 more in the
+3. **A confirmation is accepted with its sentence alone** (10 more in the
    epic's count). Recommended. Your yes answers it, and the work it holds goes
    on by the wait it already has. The other way keeps a confirmation in a
    conversation, as today.
@@ -256,8 +247,7 @@ the 192 questions in the window, code filed 74 with no agent present, named
 agents filed 81, and 37 came from agents' own situation keys or from filers
 that main has since removed. The first table names each agent that asks and
 where its guidance lives. The second names each source that code files alone,
-and chooses for it between a first reaction on the question and a conversation
-as today.
+and why its questions stay conversations, as today.
 
 ### The agents that ask
 
@@ -280,30 +270,39 @@ no new guidance.
 
 | Source | Filer | Questions | Choice | Reason |
 |---|---|---|---|---|
-| The review loop's check, at its last attempt (`review-loop-exhausted`) | `Record` in `services/gctk/review/result.go`, through the check Gas City runs on `mol-pr-review` | 39 | A first reaction | Of the 32 answered, 8 took a plain restart, 5 a restart with written instructions, 14 a rework to a brief and 4 a retirement. A restart needs no formula: once the question is answered, the landing order pours a fresh run, since no passed result stands at the head (`admit` in `services/gctk/pr/admit.go`). Whether one more run would settle the review takes a read of its rounds, which the review-look skill's criterion gives. |
+| The review loop's check, at its last attempt (`review-loop-exhausted`) | `Record` in `services/gctk/review/result.go`, through the check Gas City runs on `mol-pr-review` | 39, every one under the three-round limit | A conversation | A review now stops only at round 30 (`[vars.max_attempts]` in `formulas/mol-pr-review.toml`) and goes on while its must-fix findings fall, so this question comes only from a review still unfinished at round 30. The paragraph below gives the counts before and since. |
 | A review run that ended twice without a result (`review-run-failed`) | `admit` in `services/gctk/pr/admit.go`, run by `orders/pr-reconcile.toml` | 22 | A conversation | 21 of the 22 came from one fault, which PR #1568 fixed, and were answered together once it landed. A re-run before such a fault is fixed fails again, so no yes stands out. |
 | The red checks (`pr-fix-unmoved`, `pr-fix-capped`, `pr-fix-noncode`, `pr-check-unreported`, `pr-merge-blocked`) | `services/gctk/pr/redchecks.go`, run by `orders/pr-reconcile.toml` | 6 | A conversation | Few, and each answer needed a person: 3 were moot or answered by a merge made by hand, and 3 went back to take main in, with instructions a sitting wrote. |
 | The landing order's exceptions (`pr-dispose-failed.<N>`, and each landing exception under its record's state, such as `pull_request_merged_close_refused`) | `services/gctk/pr/landing.go`, run by `orders/pr-reconcile.toml` | 3 | A conversation | Each asks a person to clear what the order cannot. The 3 were answered after two merges made by hand and one stand-down, which no formula carries. |
 | A dismissal GitHub refused (`approval-withdraw-refused`), an arm at its cap (`deferred-dispatch-sling-failed.<N>`) and a stalled rig checkout (`reconcile-diverged-<rig>`) | `services/gctk/pr/withdraw.go`, `services/gctk/arm/start.go` and `assets/scripts/reconcile-rig-checkouts.sh`, each run by an order | 0 | A conversation | None was filed in the window. |
 | The liveness sweep (`liveness-sweep`, `landed-fix-wedge`, `triage-recurrence`) | `assets/scripts/liveness-sweep.sh`, run by `orders/liveness-sweep.toml` | 4 | A conversation | tk-1tfzr71.174 retires both files, which get no new work. |
 
-A first reaction on a question runs as follows. Today a first reaction is
-refused on a bead that waits on a person's answer, because that answer decides
-what happens to the bead (`refusal` in `services/gctk/reaction/refusal.go`),
-and the sweep passes over a bead with a PR or a branch (`workMarkers` in
-`services/gctk/reaction/sweep.go`). So the loop's check slings the reaction
-itself once it has filed the question, as `patrol-finding.sh` slings one on a
-finding, and names the question. The reaction's check passes over that one
-question. Its one exit records a recommendation for it, or records none and
-leaves the question as it stands. It disposes of nothing, so the refusal's
-reason holds: your answer still decides what happens to the bead.
+All 39 of the window's exhausted questions were filed while a review stopped
+after three rounds. PR #1751 (tk-vdyedm5), merged on 2026-12-14T00:08Z, raised
+the limit to 30 rounds. A run now goes on while its must-fix findings fall,
+and one that is not converging is stopped under
+`review-question-not-converging` (`services/gctk/internal/cli/reviewlook.go`),
+whose fresh look records none. Its design replays its rule on 14 of the old
+stops: the rule forces that question on 5 of the 6 found not converging and on
+none of the 8 found converging (`specs/tk-vdyedm5/design.md`, "The rule
+replayed on the record"). From the merge to 2026-12-15T06:50Z, 44 review runs
+started under the new limit, all in this rig's store. 39 ended, 5 were still
+running, and none filed either question. The one exhausted question filed
+since (tk-6xt61zx) came from a run started under the old limit. A day sizes
+nothing by itself, so section 9 names the count that would bring a first
+reaction on this question back. Of the 39, 35 were answered by 2026-12-15: 8
+with a plain restart, 5 with a restart and written instructions, 17 with a
+rework to a brief, 4 with a retirement, and 1 with a fresh review once a
+sitting had rewritten the design itself.
 
 tk-qy1fm8q (PR #1699, open) makes the sweep take every arrival in the
 placement queue. A bead with an open question is not ready, so the sweep never
-takes it, and a question's first reaction comes only from its filer. PR #1699
-also changes `refusal.go`, `sweep.go` and `accept_lock.go`, and has a placement
-and a first reaction's exit take the bead's acceptance lock. Whichever of
-PR #1699 and unit 1 lands second takes the lock from where the other left it.
+takes it, and since no filer starts one, no question gets a first reaction.
+PR #1699 also changes `dispose.go`, whose recommend exit unit 1 changes to
+record through the recommendation domain, and `accept_lock.go`, and has a
+placement and a first reaction's exit take the bead's acceptance lock.
+Whichever of PR #1699 and unit 1 lands second takes the lock from where the
+other left it.
 
 ## 7. What becomes of today's Accept
 
@@ -393,18 +392,20 @@ checkpoint, over a window that starts when the board's Accept lands.
 The checkpoint also counts two kinds of answer this design leaves to a
 conversation: the yeses with one change small enough for an Accept with a
 note, and the answers that stood work down or retired a PR, which a formula
-would make acceptable.
+would make acceptable. For each source that code files alone (section 6), it
+counts the questions that source filed once the board's Accept landed and how
+many of them a plain yes answered, which would bring a first reaction on that
+source's questions back.
 
 ## 10. The boundaries, read against every file the units change
 
 No unit changes a file `tools/deletion-plan.tsv` lists. The liveness sweep and
 the witness's and deacon's patrol formulas, which file some of the questions
 section 6 names, are files tk-1tfzr71.174 retires, so the design gives them no
-new guidance and no first reaction. Against the epic's boundaries:
+new guidance. Against the epic's boundaries:
 
 - **Whether a question reaches you, and what stands out (tk-99h9ijx).** No
-  unit changes which questions reach you or their order. The first reaction
-  of decision 2 records a recommendation and answers nothing.
+  unit changes which questions reach you or their order.
 - **The board's design as a whole (tk-yhquh93).** Unit 2 adds one button and
   its answer.
 - **The wording every question follows (tk-tem3f2a).** No unit changes how a
@@ -438,4 +439,3 @@ with a Debt entry that unit 2 removes.
 | 1 | The recommendation domain: `gc.recommendation`, `gctk bead recommend` with its checks, the rule the board shares, and `gctk bead accept`, moved from `gctk reaction accept` with its lock, its token and the guards of section 4. It takes the question the recommendation names, a recommendation with no formula, and the recommendation's vars. The first reaction's recommend exit records through it. `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, the sign-off's `--accept` runs the new verb, and the data moves once (section 7). | nothing |
 | 2 | The board's Accept: the sentence on a row Accept would take, the button, `POST /helm/accept`, the panel's answer, and the Question row of docs/bead-standing.md. | unit 1 |
 | 3 | The guidance of section 6: the waits skill says when an agent records a recommendation and gives the command, and the validating closer's step 2b, the polecat doctrine's paragraph on declining, the review-ruling skill's question, the proactive prompt's recommend exit and the converse-hold skill each say when theirs records one or none. | unit 1 |
-| 4 | The first reaction on the review loop's exhausted question, built only if you take decision 2: the reaction's question mode, whose check passes over the question it names and whose one exit records a recommendation or none, and the loop's check, which slings it once it files the question. | unit 1 |

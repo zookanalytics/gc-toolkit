@@ -1,6 +1,6 @@
 ---
 name: Gas City search — accepting a question's one recommendation
-description: The search for the bd and Gas City primitives behind the surface the design for tk-3d1d6p0.3 adds (the gc.recommendation record on a bead, gctk bead recommend, gctk bead accept, the board's POST /helm/accept, and the first reaction the review loop's check slings on its question), read at bd v1.4.0 and Gas City upstream main 796fdf1c36. Read it to check what the design composes and why each new element exists.
+description: The search for the bd and Gas City primitives behind the surface the design for tk-3d1d6p0.3 adds (the gc.recommendation record on a bead, gctk bead recommend, gctk bead accept, and the board's POST /helm/accept), read at bd v1.4.0 and Gas City upstream main 796fdf1c36. Read it to check what the design composes and why each new element exists.
 ---
 
 # Gas City search: accepting a question's one recommendation
@@ -10,9 +10,7 @@ The design ([design.md](design.md)) adds these elements:
 - `gc.recommendation`, a metadata key on a bead;
 - `gctk bead recommend`, which writes it;
 - `gctk bead accept`, which moves from `gctk reaction accept`;
-- `POST /helm/accept`, the board's route to it;
-- a first reaction's question mode, which the review loop's check slings once
-  it files its question.
+- `POST /helm/accept`, the board's route to it.
 
 It retires the bead keys `gc.recommended_formula` and
 `gc.recommended_formula_dispatched`, and
@@ -114,26 +112,3 @@ tell its own answer from another. So the board's Accept calls the one verb
 every caller uses, through a write route beside `/helm/open` and
 `/helm/engage`, which run their verbs the same way. The route is the board's
 own code, in its service.
-
-## 5. Starting a first reaction when code files a question
-
-**Searched.**
-
-- Gas City's event orders (`trigger = "event"`, with `on` naming an event
-  type). Such an order is due when events of its type appear past its cursor,
-  and it runs once for all of them (`checkEvent` in
-  `internal/orders/triggers.go`), so its run would have to search the store for
-  the questions that need a reaction.
-- `gc sling`, which slings a formula on a bead through a pool, and which
-  `patrol-finding.sh` already composes to start a first reaction on a finding
-  as it files it.
-
-**Covers.** `gc sling` starts the reaction. The loop's check holds the
-question's id when it files it, so it slings the reaction then, through the
-reaction domain's sling, which composes `gc sling`.
-
-**Leaves.** A first reaction's check refuses a bead that waits on a person's
-answer (`refusal` in `services/gctk/reaction/refusal.go`), and no Gas City
-setting touches that refusal, which is the pack's. So the question mode is the
-reaction's own: a var that names the question its check passes over, and one
-exit that records a recommendation for that question or none.
