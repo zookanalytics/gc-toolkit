@@ -150,10 +150,10 @@ Accept is today's `gctk reaction accept`, which moves with the recommendation
 into a domain of its own as `gctk bead accept` (section 7). Its caller names
 the question, or the bead: the board names the question its row showed, and a
 sitting's sign-off names its subject. A question that holds more than one open
-bead is refused, as today (`Subject`), since its answer would free every bead
-it holds while the formula starts on one. No open question held more than one
-open bead in any rig's store on 2026-12-14. Under the bead's acceptance lock,
-Accept does four things in order:
+bead is refused, whichever of the two the caller names, since its answer would
+free every bead it holds while the formula starts on one. No open question
+held more than one open bead in any rig's store on 2026-12-14. Under the
+bead's acceptance lock, Accept does four things in order:
 
 1. It reads the bead and its recommendation live. It goes on only while the
    recommendation names an open question that blocks the bead, or a question
@@ -188,7 +188,10 @@ gate under `first-reaction`. It takes a recommendation with no formula. Its
 answer names the sentence. It slings the recommendation's vars. It refuses a
 formula on a bead with a route or an arm, where today it removes the arm
 before it answers. It takes an assigned question, which today it refuses. It
-clears `gc.recommendation` and writes no record of its dispatch on the bead.
+refuses a question that holds more than one open bead when the call names the
+bead too, where today `Subject` refuses it only when the call names the
+question, and tells the caller to name the bead instead. It clears
+`gc.recommendation` and writes no record of its dispatch on the bead.
 A sitting's sign-off keeps taking a recommendation with `--accept`.
 
 ## 4. Each guard and the failure it prevents
@@ -203,12 +206,25 @@ A sitting's sign-off keeps taking a recommendation with `--accept`.
 Today's Accept removes the arm before it answers. This design refuses instead,
 because removing the arm leaves the work stopped when another answer reaches
 the question first, and because the arm is the wait that already carries the
-work on: the asker of an armed bead records the sentence alone, and your yes
-releases the arm.
+work on: an asker whose bead is armed records the sentence alone, when it
+records one, and your yes releases the arm.
 
 Accept takes no dispatch hold and holds no dispatch lock across its answer.
 Both would keep a route's pool and an arm off the bead between the answer and
 the sling, and a bead whose recommendation has a formula carries neither.
+
+The order of Accept's own writes is the order today's Accept runs in
+(`services/gctk/reaction/accept.go`), kept for starting a formula, and each
+rule in it prevents a failure of its own. Accept has started a formula on
+three beads (section 7), too few to show how often any of these happens, so
+each row says why one is too many.
+
+| Rule | The failure it prevents | Why once is too many | What would notice it |
+|---|---|---|---|
+| The acceptance, with its token, formula and vars, recorded on the question before the answer | An Accept that stops after its answer and before its sling leaves your yes on the question with nothing started. The Accept that finishes it, which may be one typed by hand with no var, would sling without the vars a sitting's `--var` settled, since only the question records them. | The work runs on inputs you did not accept, such as a design convoy without the gate a sitting's `design_gated` asked for. | Nothing. The run keeps the vars it was poured with. |
+| The question reopened when the sling poured nothing | Your yes stays on the question with nothing started, and the question leaves the board, which shows only an open question. | The work you accepted never starts, and the record waits for an Accept that no row offers. | Your click's answer names the failed sling, once. Nothing after it. |
+| The clear last, after the sling and the lift of `hold:mayor` | An Accept that stops after an early clear leaves its yes on the question and the sling or the lift undone, and no later Accept can finish them, since Accept finds an acceptance only through the record. | The work you accepted never starts, or runs while the placement queue still holds it. | Nothing for the sling. The po's queue still lists the held bead. |
+| An unfinished acceptance finished under its own token | The next Accept after one that stopped either refuses, since the question reads answered, or starts the formula again under a new token when the first pour landed. | The first leaves the work you accepted stopped. The second puts two runs on one bead, a second branch and a second PR. | Nothing for the stop. For two runs, nothing until both reach review. |
 
 Three guards are left out:
 
@@ -255,7 +271,7 @@ and why its questions stay conversations, as today.
 |---|---|---|---|
 | A first reaction (`mol-first-reaction`, the proactive pool) | Its recommend exit (`gctk reaction dispose --disposition recommend`) | The recommend exit in the proactive prompt (`agents/proactive/prompt.template.md`) | It records the formula when it knows the action and judges that the action needs your trigger. A question with no one course is its ruling exit, which records none. |
 | The validating closer | Step 2b of `mol-validate-close`, when it cannot confirm a close | That step | It records the course when one stands out and a formula carries it, such as a fix sent to a polecat. A close as not needed has no formula, so that question records none. |
-| A polecat, or another pool worker, that declines its run or asks | `decline.sh`, which arms the work's re-sling behind the question, and `work-setup.sh`'s question on a conflict | The polecat doctrine's "Blocked work and human gates" (`template-fragments/polecat-doctrine.template.md`) | It records the sentence alone when your yes is all the work needs to go on as armed. It records none when something must be repaired or chosen first, which is what each decline its formula files by itself asks. |
+| A polecat, or another pool worker, that declines its run or asks | `decline.sh`, which arms the work's re-sling behind the question, and `work-setup.sh`'s question on a conflict | None needed | None. A decline asks you to repair, choose or stand down first. Of the 7 questions a decline armed in the window, 6 were answered, none with a plain yes: 2 stood the work down, and 4 set another course or changed the one put to them. A conflict asks you to choose. |
 | An agent that asks through the waits skill, such as one carrying out the prs or work skill | `human-gate.sh` or `await-ruling.sh` | The waits skill's "Wait on a person" | It records the course when its message gives one and a yes settles it. It records none when no one course stands out, which already makes the question a conversation. |
 | A review run's rule-and-repair | `review-run.sh question` | The review-ruling skill's "A question only a person can answer" | It records the course when one answer settles the question, and none when the question offers answers to choose among. |
 | A review run's fresh look | `review-question-not-converging`, filed by its record | The review-look skill | None. The look stops a review that should come to a person. |
@@ -438,4 +454,4 @@ with a Debt entry that unit 2 removes.
 |---|---|---|
 | 1 | The recommendation domain: `gc.recommendation`, `gctk bead recommend` with its checks, the rule the board shares, and `gctk bead accept`, moved from `gctk reaction accept` with its lock, its token and the guards of section 4. It takes the question the recommendation names, a recommendation with no formula, and the recommendation's vars. The first reaction's recommend exit records through it. `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, the sign-off's `--accept` runs the new verb, and the data moves once (section 7). | nothing |
 | 2 | The board's Accept: the sentence on a row Accept would take, the button, `POST /helm/accept`, the panel's answer, and the Question row of docs/bead-standing.md. | unit 1 |
-| 3 | The guidance of section 6: the waits skill says when an agent records a recommendation and gives the command, and the validating closer's step 2b, the polecat doctrine's paragraph on declining, the review-ruling skill's question, the proactive prompt's recommend exit and the converse-hold skill each say when theirs records one or none. | unit 1 |
+| 3 | The guidance of section 6: the waits skill says when an agent records a recommendation and gives the command, and the validating closer's step 2b, the review-ruling skill's question, the proactive prompt's recommend exit and the converse-hold skill each say when theirs records one or none. | unit 1 |
