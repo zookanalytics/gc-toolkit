@@ -540,10 +540,7 @@ first. Either way the change is a decision on the record, not a drift.
   decides each record on that saved read and the store's record of what the
   city did, and never reads GitHub to learn whether a record has work. The
   evaluator's answer is computed at each read and stored nowhere.
-- **A check failing on a rig's default branch becomes work.** The
-  actions-track order reads from GitHub the runs that pushes to the branch
-  start, and files a workflow failing there as a failure's tracker, routed to
-  be fixed like any other.
+- **A check failing on a rig's default branch becomes work.**
 - **The merge checks GitHub before it acts,** since a merge made in error
   puts work on the target, which no run takes back. Every other act reads of
   GitHub only what it changes, but the gate of an approved PR GitHub holds
