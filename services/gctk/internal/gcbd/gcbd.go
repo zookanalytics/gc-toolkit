@@ -2,28 +2,29 @@
 // store (docs/gctk-architecture.md, "The adapters"). It uses `gc bd` for writes,
 // for reads and for the blocked set, and the supervisor API for the cached read
 // a caller names. The ledger reaches it through [Store], which gcbd/fake
-// implements in memory for the domains' tests. The commands that predate the
-// ledger, lifecycle and merge among them, still call [Client] directly.
+// implements in memory for the domains' tests. Above the ledger, only the
+// files services/gctk/layers_test.go names call [Client] directly.
 //
 // A bead READ is named for what it guarantees. Show forks `gc bd show`, so it
-// sees the latest write and carries the bead's notes, and a read that decides
-// a write or a merge takes it. ShowCached goes through the running
-// supervisor's pooled, process-lifetime Dolt connection over HTTP and falls
-// back to forking `gc bd show` only when that daemon is unreachable, so a read
-// on the healthy path neither forks nor opens its own Dolt connection. Its
-// answer can lag a fresh write, and its row, Gas City's, leaves out or recasts
-// some of what `gc bd show` carries ([Client.ShowCached] names what), so a
-// caller takes the cache by name, only where a read one pass stale decides
-// nothing that matters and needs none of what the row leaves out or recasts.
+// sees the latest write and carries the bead's notes, and every read takes it
+// unless [Client.ShowCached] lets the read take the cache. ShowCached goes
+// through the running supervisor's pooled, process-lifetime Dolt connection
+// over HTTP and falls back to forking `gc bd show` only when that daemon is
+// unreachable, so a read on the healthy path neither forks nor opens its own
+// Dolt connection. Its answer can lag a fresh write, and its row, Gas City's,
+// leaves out or recasts some of what `gc bd show` carries. Its doc comment
+// names what, and is the contract for when a read may take it.
 // Writes (Update) and every forked read shell out to `gc` exactly as the shell
 // scripts do, which keeps the observability, the stub surface and the
 // permissions surface of those paths identical across the port: the same
 // invocations appear in the same logs, and the same test stubs serve them.
 //
-// The accessors mirror the jq expressions the scripts used, including their
-// corners. `(.x // "") | tostring` treats BOTH null and false as absent, so a
-// metadata value of false reads as the empty string here too — matching the
-// scripts is the point, not improving on them.
+// The accessors of a row's own fields mirror the jq expressions the scripts
+// used, including their corners: `(.x // "") | tostring` treats BOTH null and
+// false as absent. A metadata key is the ledger's to read, through the key's
+// declaration, so a row answers here only the store's own questions of its
+// metadata: whether it has a key and the text bd's listing compares, and the
+// whole metadata as text for a reader outside gctk.
 package gcbd
 
 import (
@@ -128,12 +129,55 @@ func jqString(v any) string {
 	}
 }
 
-// Meta returns metadata[key] the way the scripts read it.
-func (b *Bead) Meta(key string) string {
-	if b == nil || b.Metadata == nil {
+// MetadataStrings is every metadata value the row holds, each as text, as
+// `(.metadata[k] // "") | tostring` renders it, for a reader outside gctk that
+// reads a bead's row as text.
+func (b *Bead) MetadataStrings() map[string]string {
+	if b == nil {
+		return map[string]string{}
+	}
+	out := make(map[string]string, len(b.Metadata))
+	for k, v := range b.Metadata {
+		out[k] = jqString(v)
+	}
+	return out
+}
+
+// HasKey reports whether the row has the key, in any form, a null, a false and
+// a blank text among them, as bd's `--has-metadata-key` selects a row.
+func (b *Bead) HasKey(key string) bool {
+	if b == nil {
+		return false
+	}
+	_, ok := b.Metadata[key]
+	return ok
+}
+
+// KeyText is the key's value as bd's `--metadata-field` compares it,
+// JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.<key>')): a string is itself, and any
+// other value is its JSON text, a false as "false" and a null as "null". It is
+// "" when the row lacks the key.
+func (b *Bead) KeyText(key string) string {
+	if b == nil {
 		return ""
 	}
-	return jqString(b.Metadata[key])
+	v, ok := b.Metadata[key]
+	if !ok {
+		return ""
+	}
+	switch t := v.(type) {
+	case nil:
+		return "null"
+	case string:
+		return t
+	case bool:
+		return strconv.FormatBool(t)
+	case json.Number:
+		return t.String()
+	default:
+		raw, _ := json.Marshal(t)
+		return string(raw)
+	}
 }
 
 // AssigneeString returns `.assignee // "" | tostring`.
@@ -479,16 +523,41 @@ func (c *Client) StoreOf(id string) (path string, ok bool, err error) {
 	if err != nil {
 		return "", false, err
 	}
-	best := ""
-	for _, r := range rigs {
+	i, ok := holder(rigs, id)
+	if !ok {
+		return "", false, nil
+	}
+	return filepath.Join(rigs[i].Path, ".beads"), true, nil
+}
+
+// InRig reports whether a rig's store holds id: whether the store whose bead
+// prefix begins id, the longest such prefix when several do ([Client.StoreOf]),
+// is a rig's and not the city's own, which the city's config names first
+// ([Client.rigs]). ok is false when no store's prefix begins id. A config that
+// does not read or decode returns a *ReadError.
+func (c *Client) InRig(id string) (rig, ok bool, err error) {
+	rigs, err := c.rigs(id)
+	if err != nil {
+		return false, false, err
+	}
+	i, ok := holder(rigs, id)
+	return ok && i > 0, ok, nil
+}
+
+// holder is the index among rigs of the store whose bead prefix begins id, the
+// longest such prefix when several do and the first of those when they tie. ok
+// is false when no store's prefix begins id.
+func holder(rigs []configuredRig, id string) (i int, ok bool) {
+	i = -1
+	for j, r := range rigs {
 		if r.Prefix == "" || r.Path == "" || !strings.HasPrefix(id, r.Prefix+"-") {
 			continue
 		}
-		if !ok || len(r.Prefix) > len(best) {
-			best, path, ok = r.Prefix, filepath.Join(r.Path, ".beads"), true
+		if i < 0 || len(r.Prefix) > len(rigs[i].Prefix) {
+			i = j
 		}
 	}
-	return path, ok, nil
+	return i, i >= 0
 }
 
 // RigStore names the store of the rig called name, from the stores the city's
@@ -589,8 +658,8 @@ func (c *Client) daemonConfigured() bool {
 
 // Show reads one bead straight from `gc bd`, never the supervisor API: the
 // authoritative read, which sees the latest write and carries the bead's
-// notes, so a read that decides a write or a merge from the bead's current
-// state takes it. A bead that cannot be read — no implementation could answer,
+// notes. It is the read every bead read takes, unless [Client.ShowCached]'s
+// contract lets the read take the cache. A bead that cannot be read — no implementation could answer,
 // the payload did not decode, or the id resolved to nothing — returns nil, and
 // every caller treats that as "refuse to act blind" rather than as an empty
 // bead.
@@ -600,15 +669,35 @@ func (c *Client) Show(id string) *Bead { return c.showViaExec(id) }
 // path is on: a GET against the daemon's pooled Dolt connection, which neither
 // forks nor opens a connection of its own. The daemon's cache can lag a fresh
 // write, and its bead payload is Gas City's row rather than bd's. It carries
-// no notes, no close time, and no await type or await id, the fields that
-// tell a human gate from another gate. Its status is open, in_progress or
-// closed, with every other bd status, such as blocked or deferred, read as
-// open. Each metadata value is a string, so a stored false reads "false"
-// (specs/tk-ivqez0f/gas-city-search.md). So its answer can differ from Show's,
-// and a caller takes it by name, only where a read one pass stale decides
-// nothing that matters and needs none of what the payload leaves out or
-// recasts. Only a 200 that decodes to a bead is trusted; a non-200 (including
-// a 404 miss), a transport failure, or an undecodable body falls through to
+// no notes, no close time, no update time, no template flag, and no await type
+// or await id, the fields that tell a human gate from another gate. Its status
+// is open, in_progress or closed, with every other bd status, such as blocked
+// or deferred, read as open. A bead at priority 2 has no priority, which
+// PriorityInt reads as 0. Each dependency names its far bead by id alone. Each
+// metadata value is a string, so a stored false reads "false" and a stored
+// null "null" (specs/tk-ivqez0f/gas-city-search.md,
+// specs/tk-kivj0my/gas-city-search.md). So its answer can differ from Show's.
+//
+// A read takes ShowCached only when each of these holds:
+//   - The row carries every field the read uses.
+//   - Nothing written, posted, dispatched or put to a person depends on the
+//     cached answer.
+//   - A fresh read from the store replaces the cached answer before anything
+//     acts on the bead.
+//
+// Whether anything depends on a cached answer is judged by what every caller
+// of the command or function that hands the answer on does with it, not by
+// the read's own code. A command that only prints still decides a write when
+// a caller writes a label from what it prints. This lists the callers to read:
+//
+//	git grep -n -F -e '<the command or function>'
+//
+// A call that takes ShowCached says why it may. A command or function that
+// hands a cached answer on says so in its name or in a flag, so each of its
+// callers takes the cache by name as well.
+//
+// Only a 200 that decodes to a bead is trusted; a non-200 (including a 404
+// miss), a transport failure, or an undecodable body falls through to
 // `gc bd show`, so whether a bead exists is always `gc bd`'s answer. When the
 // daemon read path is off the read is Show's. A bead that cannot be read
 // returns nil, as Show's does.
@@ -841,6 +930,18 @@ func (c *Client) Update(id string, args ...string) (string, error) {
 	return strings.TrimRight(string(out), "\n"), err
 }
 
+// Comment runs one `gc bd comment <id> --stdin` with text as its input,
+// returning its combined output. gc bd hands bd its input and bd reads the
+// comment's text from it (cmd/gc/cmd_bd.go; cmd/bd/comment.go), so a text that
+// opens with a dash reaches bd as the comment, where bd would read an argument
+// that opens with one as a flag.
+func (c *Client) Comment(id, text string) (string, error) {
+	cmd := c.command("bd", "comment", id, "--stdin")
+	cmd.Stdin = strings.NewReader(text)
+	out, err := cmd.CombinedOutput()
+	return strings.TrimRight(string(out), "\n"), err
+}
+
 // AddEdge runs one `gc bd dep add <id> <target> --type=<typ>`, returning its
 // combined output. bd keeps one edge type per pair of beads, so it refuses an
 // edge onto a bead id already has an edge of another type onto.
@@ -878,7 +979,21 @@ func (c *Client) Reopen(id, reason string) (string, error) {
 // bd exits 4, with bd's reply passed through, when bd fell back to a store
 // whose writes do not persist (cmd/bd/create.go; cmd/gc/cmd_bd.go).
 func (c *Client) Create(title string, args ...string) (string, error) {
-	full := append([]string{"bd", "create", "--title", title, "--json"}, args...)
+	return c.file("create", "bead", append([]string{"bd", "create", "--title", title, "--json"}, args...))
+}
+
+// CreateGate makes one `gc bd gate create --type <typ> --await-id <awaitID>
+// --blocks <blocks> --title <title> --json`, and returns the id of the gate
+// its reply names. An error says why, and may still have filed the gate, as
+// Create's may.
+func (c *Client) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	return c.file("gate create", "gate", []string{"bd", "gate", "create", "--type", typ, "--await-id", awaitID,
+		"--blocks", blocks, "--title", title, "--json"})
+}
+
+// file runs full, bd's verb that files one noun, and returns the id its reply
+// names, or an error that says why it names none.
+func (c *Client) file(verb, noun string, full []string) (string, error) {
 	cmd := c.command(full...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -889,13 +1004,13 @@ func (c *Client) Create(title string, args ...string) (string, error) {
 	}
 	switch {
 	case err != nil && said != "":
-		return "", fmt.Errorf("bd's create exited %d, so whether it filed the bead is unknown: %s", ExitCode(err), said)
+		return "", fmt.Errorf("bd's %s exited %d, so whether it filed the %s is unknown: %s", verb, ExitCode(err), noun, said)
 	case err != nil:
-		return "", fmt.Errorf("bd's create exited %d, so whether it filed the bead is unknown: %w", ExitCode(err), err)
+		return "", fmt.Errorf("bd's %s exited %d, so whether it filed the %s is unknown: %w", verb, ExitCode(err), noun, err)
 	case id == "" && said != "":
-		return "", fmt.Errorf("bd's create exited 0 and its reply named no bead, so whether it filed one is unknown: %s", said)
+		return "", fmt.Errorf("bd's %s exited 0 and its reply named no %s, so whether it filed one is unknown: %s", verb, noun, said)
 	case id == "":
-		return "", errors.New("bd's create exited 0 and its reply named no bead, so whether it filed one is unknown")
+		return "", fmt.Errorf("bd's %s exited 0 and its reply named no %s, so whether it filed one is unknown", verb, noun)
 	}
 	return id, nil
 }

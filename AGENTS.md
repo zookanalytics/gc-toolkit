@@ -27,7 +27,10 @@ may close a bead as folded (the Close-with-successor row of
 bead's notes, then close the bead as folded into it:
 
 ```bash
-gc bd update <retiring-bead> --append-notes "## Folded in: <bead> ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note --notify <retiring-bead> "## Folded in: <bead> ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 <the problem>. When this retirement lands, confirm it is gone with the code. If it survives into the replacement, it goes back to the queue as its own bead." \
   && "$(gc gc-toolkit scripts-dir)/bead-rehome.sh" --origin <bead> --successor <retiring-bead> --kind folded --note "it lives in <file>, which <retiring-bead> retires"
 ```
@@ -67,7 +70,11 @@ itself: in a commit message, in a spec such as
 `specs/<bead-id>/gas-city-search.md`, or in a warrant the change adds. Cite it
 by upstream page, or by symbol at a named upstream commit. A fork of Gas City
 and the pack's own pages about Gas City are not evidence, and a commit body that
-only explains the design shows no search.
+only explains the design shows no search. A change that adds a
+[pack noun](docs/review-arch.md#the-checks), a state or a mechanism the pack
+keeps in the platform's place, also lands the noun's warrant in
+[warrants.md](docs/warrants.md) in the same change, wherever its search is
+recorded.
 
 A change that accommodates a behavior of Gas City, such as avoiding one of its
 routes, mirroring one of its skips or working around one of its faults, shows

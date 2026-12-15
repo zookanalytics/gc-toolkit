@@ -60,6 +60,8 @@ func (p *pass) Rows(ids []string) ([]gcbd.Bead, error) {
 
 func (p *pass) Update(id string, args ...string) (string, error) { return "", errPassWrite }
 
+func (p *pass) Comment(id, text string) (string, error) { return "", errPassWrite }
+
 func (p *pass) AddEdge(id, target, typ string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Unrelate(id, other string) (string, error) { return "", errPassWrite }
@@ -69,6 +71,10 @@ func (p *pass) ResolveGate(id, reason string) (string, error) { return "", errPa
 func (p *pass) Reopen(id, reason string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Create(title string, args ...string) (string, error) { return "", errPassWrite }
+
+func (p *pass) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	return "", errPassWrite
+}
 
 // Ready reads the store's ready set afresh each time it is asked: readiness is
 // the store's answer at the moment it is read, and no row the pass keeps
@@ -210,10 +216,12 @@ func everyLive(q gcbd.Query) bool {
 }
 
 // selected reports whether q selects r: its status, the ids named, the key it
-// carries, the value that key holds, the text its title holds, its issue type,
+// carries, the text that key holds, the text its title holds, its issue type,
 // its assignee, and whether the listing shows it unless asked, as the store's
-// listing selects them. A key's value compares as the scripts render it,
-// `(.metadata[k] // "") | tostring`.
+// listing selects them. A key selects by its current spelling and its stored
+// text, the store's own terms ([gcbd.Bead.HasKey], [gcbd.Bead.KeyText]), so a
+// pass and the store select the same rows, and Find then keeps each row whose
+// key reads as the selection asks, through the key's declaration.
 func selected(q gcbd.Query, r *gcbd.Bead) bool {
 	if !q.Closed && !live(r) {
 		return false
@@ -236,15 +244,11 @@ func selected(q gcbd.Query, r *gcbd.Bead) bool {
 	if q.Type != "" && r.IssueTypeString() != q.Type {
 		return false
 	}
-	if q.HasKey != "" {
-		if _, held := r.Metadata[q.HasKey]; !held {
-			return false
-		}
+	if q.HasKey != "" && !r.HasKey(q.HasKey) {
+		return false
 	}
-	if q.Key != "" {
-		if _, held := r.Metadata[q.Key]; !held || r.Meta(q.Key) != q.Value {
-			return false
-		}
+	if q.Key != "" && (!r.HasKey(q.Key) || r.KeyText(q.Key) != q.Value) {
+		return false
 	}
 	return true
 }

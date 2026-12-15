@@ -88,8 +88,8 @@ type Store struct {
 	EdgeErr, DependentsErr                                                      error
 
 	// OnWrite, when set, runs after each write the store takes, outside the
-	// store's lock: its kind (update, create or dep-add), the bead
-	// it wrote, and its arguments. A test that asks which write came first
+	// store's lock: its kind, such as update, create, dep-add or comment, the
+	// bead it wrote, and its arguments. A test that asks which write came first
 	// across the store and the runtime logs both into one list.
 	OnWrite func(kind, id string, args []string)
 
@@ -111,18 +111,25 @@ type Store struct {
 	// update stamps nothing, and a test names a close time itself.
 	CloseTime string
 
-	// UnrelateErr fails every unrelate, ResolveErr every gate resolve and
-	// ReopenErr every reopen.
-	UnrelateErr, ResolveErr, ReopenErr error
+	// UnrelateErr fails every unrelate, ResolveErr every gate resolve,
+	// ReopenErr every reopen and CommentErr every comment.
+	UnrelateErr, ResolveErr, ReopenErr, CommentErr error
 
 	// BeforeResolve, when set, runs ahead of each gate resolve, outside the
 	// store's lock, so a test can land another answer on the gate first, or
 	// refuse the resolve with the error it returns.
 	BeforeResolve func(id, reason string) error
 
+	// GateErr fails every gate create before it writes. GateEdgeless has a gate
+	// create file its gate and write no edge onto it, then fail, as a create
+	// that stops after bd writes the gate and before it writes the edge does.
+	GateErr      error
+	GateEdgeless bool
+
 	unrelates []Edge
 	resolves  []Close
 	reopens   []Close
+	comments  []comment
 
 	// WorkRecordGate, when set, refuses an update that closes a plain task bead
 	// as Gas City's work-record gate refuses it under GC_WORK_RECORD_ENFORCE,
@@ -231,6 +238,14 @@ func (s *Store) Mark(ids ...string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.marked = append(s.marked, ids...)
+}
+
+// Unmark clears the store's blocked mark on each bead named, as bd clears a
+// bead's mark once nothing holds it.
+func (s *Store) Unmark(ids ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.marked = slices.DeleteFunc(s.marked, func(id string) bool { return slices.Contains(ids, id) })
 }
 
 // Writes returns every update the store took, in order.
@@ -709,6 +724,13 @@ func (s *Store) Create(title string, args ...string) (string, error) {
 			b.IssueType = value
 		case "-d", "--description":
 			b.Description = value
+		case "--assignee":
+			b.Assignee = value
+		case "--parent":
+			if _, held := s.rows[value]; !held {
+				return "", fmt.Errorf("fake store: --parent names %s, which the store does not hold", value)
+			}
+			b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeParentChild, ID: value, Title: s.rows[value].Title, Status: s.rows[value].Status})
 		case "--metadata":
 			var m map[string]string
 			if err := json.Unmarshal([]byte(value), &m); err != nil {
@@ -745,6 +767,40 @@ func (s *Store) Create(title string, args ...string) (string, error) {
 	s.rows[id] = b
 	s.creates = append(s.creates, Create{ID: id, Title: title, Args: slices.Clone(args)})
 	s.wrote("create", id, args)
+	return id, nil
+}
+
+// CreateGate files an open gate titled title of await type typ and await id
+// awaitID, and writes the blocks edge of the bead blocks onto it, as
+// `gc bd gate create` does. Its create is among [Store.Creates], with the
+// arguments "gate", --type, --await-id and --blocks.
+func (s *Store) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.GateErr != nil {
+		return "", s.GateErr
+	}
+	r, held := s.rows[blocks]
+	if !held {
+		return "", fmt.Errorf("fake store: issue not found: %s", blocks)
+	}
+	n := len(s.creates) + 1
+	id := fmt.Sprintf("%s-%d", s.prefix(), n)
+	for _, taken := s.rows[id]; taken; _, taken = s.rows[id] {
+		n++
+		id = fmt.Sprintf("%s-%d", s.prefix(), n)
+	}
+	s.rows[id] = Bead{ID: id, Title: title, Status: "open", IssueType: "gate", AwaitType: typ, AwaitID: awaitID,
+		Metadata: map[string]string{}}
+	args := []string{"gate", "--type", typ, "--await-id", awaitID, "--blocks", blocks}
+	s.creates = append(s.creates, Create{ID: id, Title: title, Args: args})
+	s.wrote("create", id, args)
+	if s.GateEdgeless {
+		return "", fmt.Errorf("fake store: adding blocking dependency: the create of %s stopped before its edge", id)
+	}
+	r.Edges = append(slices.Clone(r.Edges), gcbd.Edge{Type: gcbd.EdgeBlocks, ID: id, Title: title, Status: "open"})
+	s.rows[blocks] = r
+	s.added = append(s.added, Edge{ID: blocks, Far: id, Type: gcbd.EdgeBlocks})
 	return id, nil
 }
 

@@ -37,7 +37,7 @@ import (
 // runs the order with no agent, and the refinery's formula is unit 4's.
 //
 // A run decides every record on the read the one-PR update saved on its bead
-// and the store, and reads GitHub first only for a merge, through the update's
+// and the store, and reads GitHub first for a merge, through the update's
 // re-read of the PR in full. So a case that changes GitHub has the PR watch save
 // it first (once), as its next pass would, and asserts on what the run itself
 // read and wrote.
@@ -682,9 +682,10 @@ func TestAnOpenChangedHeadIsRequeuedForValidation(t *testing.T) {
 	d := newLand(t)
 	d.pr.Facts.HeadRefOid = other
 	is(t, d.once(t), pr.ActRequeued)
-	if ws := d.runWrites(); len(ws) != 3 || !slices.Contains(ws[1].Args, "--assignee="+refinery) ||
-		!slices.Contains(ws[2].Args, "pr_reconcile_pending") {
-		t.Fatalf("the requeue wrote %+v, want the requeue, the refinery's assignment and the settle that clears the marker", ws)
+	if ws := d.runWrites(); len(ws) != 2 || !slices.Contains(ws[0].Args, "--assignee="+refinery) ||
+		slices.Contains(ws[0].Args, "pr_reconcile_pending") || !slices.Contains(ws[1].Args, "pr_reconcile_pending") {
+		t.Fatalf("the requeue wrote %+v, want the requeue that assigns the bead to the refinery and keeps the "+
+			"marker, then the settle that clears the marker", ws)
 	}
 	if got := d.wakes.woken(); len(got) != 1 || !strings.HasPrefix(got[0], refinery+": ") || !strings.Contains(got[0], bead) {
 		t.Fatalf("the refinery was woken %q, want once for %s", got, bead)
@@ -1889,7 +1890,7 @@ func says(t *testing.T, o pr.RunOutcome, wants ...string) {
 // stale pages to the writer of the branch's re-render, once, and the bead
 // closes as it does in a rig with no audit.
 func TestALandingThatLeavesTheSeedAuditStaleAsksForItsReRenderOnce(t *testing.T) {
-	d, a := withAudit(t, "agents/claude.md", "formulas/mol-polecat-base.md")
+	d, a := withAudit(t, "agents/claude.render.md", "formulas/mol-polecat-base.render.md")
 	o := d.once(t)
 	is(t, o, pr.ActLanded)
 	b := d.row(t)
@@ -1901,7 +1902,7 @@ func TestALandingThatLeavesTheSeedAuditStaleAsksForItsReRenderOnce(t *testing.T)
 	if !slices.Equal(checks, []string{merged}) {
 		t.Fatalf("checked %v, want the merge on main", checks)
 	}
-	if !slices.Equal(reaudits, []string{"main agents/claude.md,formulas/mol-polecat-base.md"}) {
+	if !slices.Equal(reaudits, []string{"main agents/claude.render.md,formulas/mol-polecat-base.render.md"}) {
 		t.Fatalf("handed off %v, want main's two stale pages once", reaudits)
 	}
 	if want := "The landing order, checking main at " + merged + " after PR #7 landed,"; a.seenBy[0] != want {
@@ -1928,7 +1929,7 @@ func TestALandingThatLeavesTheSeedAuditCurrentAsksForNone(t *testing.T) {
 // carries every merge since this one, so a render a later commit made current
 // asks for nothing.
 func TestTheCheckReadsTheDefaultBranchAtTheTipTheActFetched(t *testing.T) {
-	d, a := withAudit(t, "agents/claude.md")
+	d, a := withAudit(t, "agents/claude.render.md")
 	d.co.tip = other
 	o := d.once(t)
 	checks, reaudits := a.calls()
@@ -1941,7 +1942,7 @@ func TestTheCheckReadsTheDefaultBranchAtTheTipTheActFetched(t *testing.T) {
 // Only the default branch is re-rendered, so a landing on any other, such as an
 // integration branch, checks nothing and says nothing of the audit.
 func TestALandingOnAnotherBranchChecksNoSeedAudit(t *testing.T) {
-	d, a := withAudit(t, "agents/claude.md")
+	d, a := withAudit(t, "agents/claude.render.md")
 	d.co.def = "trunk"
 	o := d.once(t)
 	is(t, o, pr.ActLanded)
@@ -1973,7 +1974,7 @@ func TestASeedAuditCheckThatDoesNotRunHoldsNothing(t *testing.T) {
 			"its re-render was not asked for, so a later landing asks again: seed-audit-reaudit.sh: exit 2", 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d, a := withAudit(t, "agents/claude.md")
+			d, a := withAudit(t, "agents/claude.render.md")
 			c.set(d, a)
 			o := d.once(t)
 			is(t, o, pr.ActLanded)
@@ -1994,7 +1995,7 @@ func TestASeedAuditCheckThatDoesNotRunHoldsNothing(t *testing.T) {
 // same run finds at the same tip, and a tip a check has answered is not checked
 // again in that run.
 func TestALaterLandingChecksAgainAndATipIsCheckedOnceARun(t *testing.T) {
-	d, a := withAudit(t, "agents/claude.md")
+	d, a := withAudit(t, "agents/claude.render.md")
 	a.failChecks = 1
 	d.refresh(t)
 	d.also(t, "tk-2", "blocked")
@@ -2007,7 +2008,7 @@ func TestALaterLandingChecksAgainAndATipIsCheckedOnceARun(t *testing.T) {
 		is(t, o, pr.ActLanded)
 	}
 	checks, reaudits := a.calls()
-	if !slices.Equal(checks, []string{merged, merged}) || !slices.Equal(reaudits, []string{"main agents/claude.md"}) {
+	if !slices.Equal(checks, []string{merged, merged}) || !slices.Equal(reaudits, []string{"main agents/claude.render.md"}) {
 		t.Fatalf("checked %v and handed off %v, want the failed check run again once, and one hand-off", checks, reaudits)
 	}
 	says(t, out[0], "was not checked, and a later landing checks it")
@@ -2018,7 +2019,7 @@ func TestALaterLandingChecksAgainAndATipIsCheckedOnceARun(t *testing.T) {
 // A landing that completes after the run's window leaves the check to a later
 // landing, so the check cannot carry a run past its time limit.
 func TestALandingPastTheRunsWindowLeavesTheCheckToALaterOne(t *testing.T) {
-	d, a := withAudit(t, "agents/claude.md")
+	d, a := withAudit(t, "agents/claude.render.md")
 	d.refresh(t)
 	c := d.timed()
 	window := 45 * time.Second
@@ -2123,8 +2124,8 @@ func TestARecordWriteWaitsWhileAnActHoldsTheLockAndLandsAfterItsLastWrite(t *tes
 		t.Fatal(err)
 	}
 	ws := d.store.Writes()[mark:]
-	if len(ws) != 5 || !slices.Contains(ws[0].Args, "merge_result="+record.HeadChanged) ||
-		!slices.Contains(ws[2].Args, "pr_reconcile_pending") || !slices.Contains(ws[4].Args, "pr_head_sha="+other) {
+	if len(ws) != 4 || !slices.Contains(ws[0].Args, "merge_result="+record.HeadChanged) ||
+		!slices.Contains(ws[1].Args, "pr_reconcile_pending") || !slices.Contains(ws[3].Args, "pr_head_sha="+other) {
 		t.Fatalf("the writes landed out of order: %+v", ws)
 	}
 	b := d.row(t)
@@ -2472,8 +2473,9 @@ func TestASecondRunActsOnARecordOnlyOnceTheFirstHasWrittenIt(t *testing.T) {
 	if len(secondOut) != 1 || secondOut[0].Action != pr.ActSkipped {
 		t.Fatalf("the second run did %+v, want it to read the record as the first left it, with no marker", secondOut)
 	}
-	if n := len(d.store.Writes()) - mark; n != 3 {
-		t.Fatalf("%d writes, want the first run's three: the requeue, the refinery's assignment and the settle", n)
+	if n := len(d.store.Writes()) - mark; n != 2 {
+		t.Fatalf("%d writes, want the first run's two: the requeue, which assigns the bead to the refinery, and "+
+			"the settle", n)
 	}
 }
 

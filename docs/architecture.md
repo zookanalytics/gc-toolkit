@@ -21,7 +21,7 @@ and the debt where what is built falls short of it.
 
 **Boundaries.** It works at altitude. The anchor lifecycle's states, writers,
 and check mechanics are owned by [state-machine.md](state-machine.md); the
-runtime semantics of the merge cadence and the landing order by
+runtime semantics of the PR watch and the landing order by
 [refinery-merge-cadence.md](refinery-merge-cadence.md); the primitive list and
 the invariant→check binding by [component-model.md](component-model.md); the
 filing conventions by [file-structure.md](file-structure.md); how work is
@@ -50,7 +50,6 @@ flowchart LR
     FORM[formulas +<br/>agent prompts]
     REF[refinery<br/>the landing writer]
     DISP[bead-rehome.sh<br/>the disposition writer]
-    CAD[merge cadence]
     RUN[review run<br/>the result writer]
     DOC[doctor/<br/>invariant checks]
     HELM[helm board<br/>render-only]
@@ -71,12 +70,10 @@ flowchart LR
   REF -->|opens as draft / edits| PR
   REF -->|pending record| LEDGER
   FORM -->|disposition| DISP
-  CAD -->|disposition| DISP
   DISP -->|successor edge, then checked close| LEDGER
   RUN -->|review result| LEDGER
   RUN -->|repair push| BR
   RUN -->|title + summary| PR
-  ORD -->|every 60s| CAD
   ORD -->|landing order: one run per head| RUN
   ORD -.->|landing order: a PR's re-read in full before its merge| PR
   ORD -->|landing order: ready, merge request| PR
@@ -85,8 +82,6 @@ flowchart LR
   ORD -.->|PR watch: reads each PR the city owns| PR
   ORD -->|PR watch: GitHub read of a PR that moved| LEDGER
   ORD -->|PR watch's net: clears labels no bead owns| PR
-  CAD -->|reads + writes| LEDGER
-  CAD -->|labels| PR
   BR --> PR
   PR -->|GitHub merges| BR
   HELM -.->|derives per render| LEDGER
@@ -114,6 +109,11 @@ refinery included. The sub-pack's landing check then writes the landing on the
 rebase bead. [fork-patching.md](fork-patching.md#agent-driven-rebase) holds the
 procedure.
 
+**A bead's notes and its comment thread.** A bead's notes hold what is decided
+on it, what its work must do and where it stands, and its comment thread holds
+the account of the work, such as what an agent did, found or measured on it, as
+the [`gc-toolkit.records`](../skills/records/SKILL.md) skill sets out.
+
 **Beside the ledger.** The pack also keeps files of its own. Some hold a run's
 progress, such as a paced cadence arm's cursor or the job directory of the
 refinery's merge gate. `gctk rig`'s check records differ, because a later call
@@ -134,9 +134,8 @@ are recorded and where the records live.
 - **What a record is not.** A record is evidence about a commit. It is neither
   workflow state nor a review's verdict or result, and each of those stays on
   beads, written by its own writer. Nor is it a judgment of whose failure a fail
-  is: a caller that finds a recorded fail red on the base too writes that on a
-  bead as `rig_check_pre_existing.<check>`, holding the record it judged, so a
-  run that replaces that record needs a judgment of its own.
+  is: a caller that finds a recorded fail red on the base too marks that
+  judgment on a bead, apart from the record.
   `--publish-bead` copies a record onto a bead's `rig_check.<check>` key for
   whoever reads that bead. The record, not the copy, answers `gctk rig`.
 
@@ -394,8 +393,9 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   it blocks.
 - **A conversation is a task about one subject.** It tracks its subject,
   replies to each human gate it answers through bd's `replies-to` edge, and
-  blocks nothing but an open PR's anchor, whose merge it holds until it closes,
-  and the change its sitting makes, which it holds until the hand-off.
+  blocks nothing but an open PR's anchor, whose merge it holds until it closes
+  or its sitting lifts the hold, and the change its sitting makes, which it
+  holds until the hand-off.
   It waits in the operator's queue, assigned to `human`, until
   the operator engages it. `gc-helm.sh open` files one, and so do the
   operator's intake, `operator-intake.sh`, and a caller asking about a bead with
@@ -408,15 +408,25 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   the sitting and the operator choose whether it ends at that hand-off or stays
   until the work returns
   ([human-engagement.md](human-engagement.md#a-sitting-that-stays-for-the-return)).
-  Gas City sleeps a sitting that stays, and when the work closes it wakes the
-  sitting with its thread, or sends a sitting still up a notice that the work
-  closed. The board shows a conversation its sitting stays in, and the pull
-  request whose merge it holds, as waiting on that work, not as asks of the
-  operator. On its return the sitting compares
-  what landed with what was agreed and tells the operator where it departs. It
-  passes and fails nothing: the work's own checks give the verdicts, and the
-  subject closes as it would after a hand-off, such as through the validating
-  closer the stay armed (`mol-validate-close`,
+  A stay comes back at the operator's next decision about its work, never
+  after it. For work with no PR, the return is due when the work closes. For
+  work on a PR, whether it opens one or reworks the PR under discussion, the
+  next decision is the approval. The sitting comes back through its own task:
+  its conversation waits while the work is out, and Gas City sleeps the sitting
+  and wakes it with its thread when the return is due. Once the city has
+  finished with the PR and only the operator's part is left, the landing order
+  puts the conversation's hold on the PR's merge and releases the
+  conversation. A sitting stays for one piece of work at a time, and its
+  return outlasts a visit to the sitting and a fresh context for it. On each
+  return the sitting discusses with the operator how the result compares with
+  what was agreed, and waits for them to settle it. The PR does not merge until
+  they do. Settling releases the hold, and leaving the terminal neither
+  approves the work nor cancels the return. The board shows a conversation its
+  sitting stays in, and the pull request whose merge it holds, as waiting on
+  that work, not as asks of the operator. The return passes and fails nothing:
+  the work's own checks give the verdicts, and the subject closes as it would
+  after a hand-off, such as through the validating closer the stay armed
+  (`mol-validate-close`,
   [component-model.md](component-model.md#4-where-each-component-sits)). A
   sitting cut short hands the conversation back to the queue, and the next
   engagement resumes it from the record.
@@ -522,16 +532,19 @@ first. Either way the change is a decision on the record, not a drift.
   `gctk pr status` derive a PR's status by the evaluator's one rule from the
   GitHub read the one-PR update saved on the PR's bead and the store as it is
   at the read. Every reader of GitHub draws on one API allowance.
-- **GitHub's data serves three uses in two loops: learning what changed, the
-  saved read the city shows and works from, and the merge's check.** The PR
+- **GitHub's data serves the city in two loops: learning what changed, the
+  saved read the city shows and works from, and what an act reads before it
+  acts.** The PR
   watch, the first loop, learns which PRs the city owns changed and keeps each
   one's GitHub read saved on its bead. The landing order, the second loop,
   decides each record on that saved read and the store's record of what the
   city did, and never reads GitHub to learn whether a record has work. The
   evaluator's answer is computed at each read and stored nowhere.
-- **Only the merge checks GitHub before it acts,** since a merge made in error
+- **The merge checks GitHub before it acts,** since a merge made in error
   puts work on the target, which no run takes back. Every other act reads of
-  GitHub only what it changes.
+  GitHub only what it changes, but the gate of an approved PR GitHub holds
+  back, which reads what the PR's base asks of the merge, since the saved read
+  holds only the PR's own side.
 - **A review, a hold or a change of base that arrives after the merge's re-read
   is not part of the landing order's decision to merge,** even when GitHub
   carries out the merge request after it.
@@ -562,14 +575,10 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
-- **The witness still patrols, and the deacon still runs `gc doctor`.** Until
-  the patrols member's second landing, the witness's hourly loop salvages,
-  checks pool seats and the refinery's queue in its session, and returns a dead
-  session's work to the pool beside Gas City's release, and the deacon runs
-  `gc doctor` and files each failure as a patrol finding for a first reaction.
-  The second landing of tk-1tfzr71.19 retires both.
-- **The old review path's code still runs.** The merge cadence still runs the
-  old review path beside the review run
-  ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-arms)), though no
-  PR is on it, so step 7 is not yet the one review path in the code. The
-  retirement bead (tk-1tfzr71.122) deletes the old path.
+- **In the city's own store, a stay comes back only when its work closes.** The
+  landing order reads only the rigs' stores, so nothing resolves a stay's gate
+  in the city's own store, and a stay there waits on its work through an edge.
+  For new work that opens its own PR, that is after the merge, too late to
+  change the work except through another PR, and a stay on the conversation's
+  own subject is refused there. tk-ix11o44 retires it, by resolving the gate
+  there too or by ending every sitting there at its hand-off.

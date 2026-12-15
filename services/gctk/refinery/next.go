@@ -23,9 +23,7 @@ import (
 // next would start for the same item.
 //
 // It reads the beads assigned to the refinery, open or in progress, that bd's
-// listing shows, and takes one. A patrol wisp assigned to the refinery, which
-// bd's listing hides, is one the refinery kept before it took one item per
-// session; Gas City counts it as demand, so the search closes it ([patrolTitle]).
+// listing shows, and takes one.
 //
 //   - A bead in progress is a claim a session left, which the hook adopts, so it
 //     is taken first, unless something holds it or another bead works its
@@ -56,13 +54,6 @@ import (
 // Among the beads it can take, the order is: in progress, then a rework child
 // handed back before its anchor, then the highest priority, then the oldest.
 
-// patrolTitle is the title of the patrol wisp a refinery kept assigned to
-// itself before it took one item per session. Gas City counts an open molecule
-// root assigned to a session as its demand, so a wisp left from then would
-// start sessions that take nothing, and the search closes it. Nothing pours one
-// now, so the clause goes once no store holds one open.
-const patrolTitle = "mol-refinery-patrol"
-
 // deferFor is how long the search defers a bead it leaves for its branch's
 // writers when no wait on them lands. bd leaves a deferred bead out of its
 // ready set, which Gas City reads for demand, and returns it to open on its
@@ -83,13 +74,13 @@ var (
 // --claim` reads a work query's row. It carries no blocked_by, since the search
 // takes a bead past a conversation or an ask that holds only its PR's merge.
 type Item struct {
-	ID        string            `json:"id"`
-	Title     string            `json:"title"`
-	Status    string            `json:"status"`
-	Assignee  string            `json:"assignee"`
-	IssueType string            `json:"issue_type"`
-	Priority  int               `json:"priority"`
-	Metadata  map[string]string `json:"metadata,omitempty"`
+	ID        string          `json:"id"`
+	Title     string          `json:"title"`
+	Status    string          `json:"status"`
+	Assignee  string          `json:"assignee"`
+	IssueType string          `json:"issue_type"`
+	Priority  int             `json:"priority"`
+	Metadata  ledger.Metadata `json:"metadata,omitzero"`
 }
 
 // Left is a bead the search left: why, and what it wrote so the bead is no
@@ -139,25 +130,18 @@ func (s *Search) Next() (Answer, error) {
 		return Answer{}, errors.New("the refinery's identity is empty, and an empty assignee is no filter")
 	}
 	l := s.Ledger
-	all, err := l.Find(ledger.Assigned(s.Refinery).InStatus("open", "in_progress"))
+	all, err := l.Find(ledger.Assigned(s.Refinery).InStatus("open", "in_progress").Listed())
 	if err != nil {
 		return Answer{}, fmt.Errorf("the beads assigned to %s did not list: %w", s.Refinery, err)
 	}
-	var ans Answer
 	var rows []*ledger.Record
 	for _, r := range all {
-		if st := r.Status(); r.Assignee() != s.Refinery || (st != "open" && st != "in_progress") {
-			continue
-		}
-		switch {
-		case r.ListedByDefault():
+		if st := r.Status(); r.Assignee() == s.Refinery && (st == "open" || st == "in_progress") && r.ListedByDefault() {
 			rows = append(rows, r)
-		case r.IssueType() == "molecule" && r.Title() == patrolTitle:
-			s.closeWisp(r, &ans)
 		}
 	}
 	if len(rows) == 0 {
-		return ans, nil
+		return Answer{}, nil
 	}
 	ids := make([]string, len(rows))
 	for i, r := range rows {
@@ -200,6 +184,7 @@ func (s *Search) Next() (Answer, error) {
 		return Answer{}, err
 	}
 
+	var ans Answer
 	var clear []*candidate
 	for _, c := range cands {
 		other := c.otherWaits(convs)
@@ -302,22 +287,6 @@ func (s *Search) deferBead(r *ledger.Record, ans *Answer) bool {
 		return false
 	}
 	return true
-}
-
-// closeWisp closes r, a patrol wisp assigned to the refinery, guarded on the
-// status and assignee the search read, and records it on ans as left. A close
-// that fails is recorded on ans, and the wisp stays demand for the next session.
-func (s *Search) closeWisp(r *ledger.Record, ans *Answer) {
-	left := Left{ID: r.ID, Why: "a patrol wisp, which the refinery keeps no more"}
-	w := s.Ledger.Write(r.ID)
-	w.Status("closed")
-	w.Guard(r.Status(), s.Refinery)
-	if err := s.Ledger.Commit(w); err != nil {
-		ans.Failures = append(ans.Failures, fmt.Sprintf("%s, a patrol wisp, did not close: %v", r.ID, err))
-	} else {
-		left.Wrote = "closed"
-	}
-	ans.Left = append(ans.Left, left)
 }
 
 // reopen puts r back to open when it is a claim a session left in progress,
@@ -530,5 +499,5 @@ func waitsText(h waits.Holds, other []string) string {
 // item is r as the search prints it.
 func item(r *ledger.Record) *Item {
 	return &Item{ID: r.ID, Title: r.Title(), Status: r.Status(), Assignee: r.Assignee(), IssueType: r.IssueType(),
-		Priority: r.Priority(), Metadata: r.Rendered()}
+		Priority: r.Priority(), Metadata: r.Metadata()}
 }

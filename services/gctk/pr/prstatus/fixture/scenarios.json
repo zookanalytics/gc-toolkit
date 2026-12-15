@@ -166,6 +166,16 @@
     ]
   },
   {
+    "name": "a PR whose conversation stays for work that is an open PR waits on that PR",
+    "anchor": "tk-a",
+    "want": {"status": "waiting-on-pr", "held": []},
+    "beads": [
+      {"id": "tk-a", "status": "open", "waits_on": ["tk-c"]},
+      {"id": "tk-c", "status": "open", "issue_type": "task", "assignee": "gc-toolkit/gc-toolkit.tk-c", "title": "should this land as built?", "tracks": ["tk-a"], "waits_on": ["tk-w"]},
+      {"id": "tk-w", "status": "open", "issue_type": "task", "title": "the docs it waits on", "metadata": {"merge_result": "pull_request_pending", "pr_head_sha": "def", "pr_github_read": "{\"pr\":{\"head\":\"def\",\"state\":\"OPEN\",\"draft\":false},\"conversation\":{\"approvers\":[],\"requesters\":[]}}"}}
+    ]
+  },
+  {
     "name": "a conversation its sitting stays in, once the work it sent has closed, is the operator's again",
     "anchor": "tk-a",
     "want": {"status": "needs-attention", "held": ["blocked"]},
@@ -208,7 +218,7 @@
   {
     "name": "a rework waiting on another PR whose conversation stays for work",
     "anchor": "tk-a",
-    "want": {"status": "working", "held": []},
+    "want": {"status": "waiting-on-pr", "held": []},
     "beads": [
       {"id": "tk-a", "status": "open", "waits_on": ["tk-a.rw"]},
       {"id": "tk-a.rw", "status": "open", "issue_type": "task", "waits_on": ["tk-b"], "metadata": {"task_kind": "rework", "anchor_bead": "tk-a"}},
@@ -313,7 +323,7 @@
   {
     "name": "a rework waiting on another PR that waits on a review",
     "anchor": "tk-a",
-    "want": {"status": "needs-attention", "held": ["blocked"]},
+    "want": {"status": "waiting-on-pr", "held": []},
     "beads": [
       {"id": "tk-a", "status": "open", "waits_on": ["tk-a.rw"]},
       {"id": "tk-a.rw", "status": "open", "issue_type": "task", "waits_on": ["tk-b"], "metadata": {"task_kind": "rework", "anchor_bead": "tk-a"}},
@@ -333,7 +343,7 @@
   {
     "name": "a rework waiting on another PR the city is changing",
     "anchor": "tk-a",
-    "want": {"status": "working", "held": []},
+    "want": {"status": "waiting-on-pr", "held": []},
     "beads": [
       {"id": "tk-a", "status": "open", "waits_on": ["tk-a.rw"]},
       {"id": "tk-a.rw", "status": "open", "issue_type": "task", "waits_on": ["tk-b"], "metadata": {"task_kind": "rework", "anchor_bead": "tk-a"}},
@@ -344,7 +354,7 @@
   {
     "name": "a rework waiting on another PR the city is landing",
     "anchor": "tk-a",
-    "want": {"status": "working", "held": []},
+    "want": {"status": "waiting-on-pr", "held": []},
     "beads": [
       {"id": "tk-a", "status": "open", "waits_on": ["tk-a.rw"]},
       {"id": "tk-a.rw", "status": "open", "issue_type": "task", "waits_on": ["tk-b"], "metadata": {"task_kind": "rework", "anchor_bead": "tk-a"}},
@@ -374,16 +384,16 @@
   {
     "name": "a PR stacked on another PR that waits on a review",
     "anchor": "tk-a",
-    "want": {"status": "needs-attention", "held": ["blocked"]},
+    "want": {"status": "waiting-on-pr", "held": []},
     "beads": [
       {"id": "tk-a", "status": "open", "waits_on": ["tk-b"]},
       {"id": "tk-b", "status": "open", "issue_type": "task", "title": "the PR this one is stacked on", "metadata": {"merge_result": "pull_request_pending", "pr_head_sha": "def", "pr_github_read": "{\"pr\":{\"head\":\"def\",\"state\":\"OPEN\",\"draft\":false},\"conversation\":{\"approvers\":[],\"requesters\":[]}}"}}
     ]
   },
   {
-    "name": "a gate on another PR behind a rework counts once, as a gate",
+    "name": "a gate on another PR behind a rework holds that PR, so this one waits on it",
     "anchor": "tk-a",
-    "want": {"status": "needs-attention", "held": ["gate"]},
+    "want": {"status": "waiting-on-pr", "held": []},
     "beads": [
       {"id": "tk-a", "status": "open", "waits_on": ["tk-a.rw"]},
       {"id": "tk-a.rw", "status": "open", "issue_type": "task", "waits_on": ["tk-b"], "metadata": {"task_kind": "rework", "anchor_bead": "tk-a"}},
@@ -392,9 +402,9 @@
     ]
   },
   {
-    "name": "a PR waiting on a review holds beside a rework the city could start",
+    "name": "another PR holds the PR beside a rework the city could start",
     "anchor": "tk-a",
-    "want": {"status": "needs-attention", "held": ["blocked"]},
+    "want": {"status": "waiting-on-pr", "held": []},
     "beads": [
       {"id": "tk-a", "status": "open", "waits_on": ["tk-a.rw", "tk-a.rw2"]},
       {"id": "tk-a.rw", "status": "open", "issue_type": "task", "metadata": {"task_kind": "rework", "anchor_bead": "tk-a"}},
@@ -403,9 +413,9 @@
     ]
   },
   {
-    "name": "the merge freeze holds with no held value",
+    "name": "the merge freeze holds as a blocker no automated actor clears",
     "anchor": "tk-a",
-    "want": {"status": "needs-attention", "held": []},
+    "want": {"status": "needs-attention", "held": ["blocked"]},
     "beads": [
       {"id": "tk-a", "status": "open", "metadata": {"merge_hold": "true"}}
     ]
@@ -418,6 +428,50 @@
       {"id": "tk-a", "status": "open", "waits_on": ["tk-g", "tk-d"]},
       {"id": "tk-g", "status": "open", "issue_type": "gate", "await_type": "human", "title": "sign off the release"},
       {"id": "tk-d", "status": "open", "issue_type": "decision", "title": "pick the release window"}
+    ]
+  },
+  {
+    "name": "a PR that waits on another PR waits on that one alone, which waits on a third",
+    "anchor": "tk-a",
+    "want": {"status": "waiting-on-pr", "held": []},
+    "beads": [
+      {"id": "tk-a", "status": "open", "waits_on": ["tk-b"]},
+      {"id": "tk-b", "status": "open", "issue_type": "task", "title": "the PR this one is stacked on", "waits_on": ["tk-c"], "metadata": {"merge_result": "pull_request_pending", "pr_head_sha": "def"}},
+      {"id": "tk-c", "status": "open", "issue_type": "task", "title": "the PR that one is stacked on", "waits_on": ["tk-g"], "metadata": {"merge_result": "pull_request_pending", "pr_head_sha": "def"}},
+      {"id": "tk-g", "status": "open", "issue_type": "gate", "await_type": "human", "title": "sign off the release"}
+    ]
+  },
+  {
+    "name": "a decision behind another PR holds that PR, so this one waits on it",
+    "anchor": "tk-a",
+    "want": {"status": "waiting-on-pr", "held": []},
+    "beads": [
+      {"id": "tk-a", "status": "open", "waits_on": ["tk-a.bc"]},
+      {"id": "tk-a.bc", "status": "open", "issue_type": "task", "title": "bring the branch current once main is fixed", "waits_on": ["tk-t"], "metadata": {"anchor_bead": "tk-a"}},
+      {"id": "tk-t", "status": "open", "issue_type": "bug", "title": "main fails its prompt-size test", "waits_on": ["tk-b"]},
+      {"id": "tk-b", "status": "open", "issue_type": "task", "title": "the PR that fixes main", "waits_on": ["tk-d"], "metadata": {"merge_result": "pull_request_pending", "pr_head_sha": "def"}},
+      {"id": "tk-d", "status": "open", "issue_type": "decision", "title": "approve the fix"}
+    ]
+  },
+  {
+    "name": "a gate on the anchor beside another PR it waits on needs attention for the gate",
+    "anchor": "tk-a",
+    "want": {"status": "needs-attention", "held": ["gate"]},
+    "beads": [
+      {"id": "tk-a", "status": "open", "waits_on": ["tk-g", "tk-b"]},
+      {"id": "tk-g", "status": "open", "issue_type": "gate", "await_type": "human", "title": "sign off the release"},
+      {"id": "tk-b", "status": "open", "issue_type": "task", "title": "the PR this one is stacked on", "metadata": {"merge_result": "pull_request_pending", "pr_head_sha": "def"}}
+    ]
+  },
+  {
+    "name": "another PR that closed unmerged holds through the question the city filed on it",
+    "anchor": "tk-a",
+    "want": {"status": "needs-attention", "held": ["gate"]},
+    "beads": [
+      {"id": "tk-a", "status": "open", "waits_on": ["tk-a.rw"]},
+      {"id": "tk-a.rw", "status": "open", "issue_type": "task", "waits_on": ["tk-b"], "metadata": {"task_kind": "rework", "anchor_bead": "tk-a"}},
+      {"id": "tk-b", "status": "blocked", "issue_type": "task", "title": "the PR the rework builds on", "waits_on": ["tk-g"], "metadata": {"merge_result": "pull_request_closed_unmerged"}},
+      {"id": "tk-g", "status": "open", "issue_type": "gate", "await_type": "human", "title": "reopen the PR or drop the work"}
     ]
   }
 ]

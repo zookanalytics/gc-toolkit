@@ -182,19 +182,41 @@ once, as old as the day the pattern closed, and the judge reads why. No note
 leaves because of its age. `gctk memory` keeps, for each directory, the list of
 the notes the judge kept, with each one's hash and what it waits on, and the
 text of each note it removed, in the pack's state directory. It removes a note
-only while the note is unchanged since the judge read it, and takes out the
-lines of the index and of a collection note (`hub-*.md`) that link a note it
-removed. A note it removes, and the text each of its edits replaces, stay as
-files in the memory directory's hidden `.memory-intake` folder, since an agent
-that opened one before can still write to it.
+only while the note is unchanged since the judge read it.
+
+Each apply and settle then takes out of the index, and of each collection note,
+every pointer to a note `gctk memory` has removed while that note's name holds
+no file. A collection note is a note named `hub-*.md` or `index-*.md`, which
+gathers pointers and entries with text of their own. The judge reads it entry by
+entry, so a run also takes out of it the line that asks a note's users to record
+their uses. `gctk memory` learns which notes it removed from the text it kept of
+each, so a pointer one run leaves comes out on the next. A pointer sits in a
+list item of one line that begins with a link, `[text](note.md)` or `[[note]]`,
+after an optional label. A label is bold or italic text that ends in a colon,
+such as `**Verify:**`. Bold or italics can wrap the link, as in
+`**[text](note.md)**`. Each link in that line to a note in the directory begins
+a pointer. A pointer runs to the next such link at its own depth of
+parentheses, and a pointer inside parentheses ends at their close at the
+latest. So the text that describes a removed note goes with its link, along
+with any parentheses in that text and the links they hold. The label and the
+line's other pointers stay, and a line left with no pointer goes. A link in a
+code span is text.
+
+A link to a removed note that a run leaves in the index, or in a collection
+note outside an entry with text of its own, is a failure the run names by file
+and line, and each run names it again until someone edits that line. Settle
+files these links as the patrol finding `memory-intake.links`, which names each
+one, and clears it once a settle reads the links of every memory directory it
+learns and leaves none. `gctk memory links` names each such link by file and
+line as the files stand, writes nothing, and exits 0 once none is left. The
+finding's text begins with that command, because a recurrence of a patrol
+finding whose text changed keeps only the head of the new text. A link in a
+note's own text, or in an entry's, stays as written. A note `gctk memory` removes, and the text each of its edits replaces,
+stay as files in the memory directory's hidden `.memory-intake` folder, since an
+agent that opened one before can still write to it.
 
 Where what an agent learns goes is guidance every Claude role that keeps
 memory carries in its prompt (`template-fragments/memory-notes.template.md`).
-Its memory holds what should change the next agent's behavior, an observation
-holds a correction to how agents work or a change to it the agent would
-suggest but should not make on its own, and a bead's notes hold the state of
-its open work. A suggestion stays out of memory, which would steer the next
-agent before the operator approves it.
 
 ## The promotion path
 
@@ -217,12 +239,14 @@ back to the distiller when its date passes, and a closed one reopens when its
 feedback recurs. `gc bd ready` lists a pattern only while it needs a decision,
 which the distiller makes on its next run.
 Each surviving proposal becomes one `prompt-update` bead carrying the
-exact rule text, the evidence list, and the reasoning. A proposal is new
-work, so the distiller files it held with Gas City's `hold:mayor` label and
-routed to no pool, and it waits for the operator's placement sitting
+distiller's draft of the rule, the evidence list, and the reasoning. A proposal
+is new work, so the distiller files it held with Gas City's `hold:mayor` label
+and routed to no pool, and it waits for the operator's placement sitting
 ([steering.md](steering.md)). Once the sitting places it under an epic or
 routes it on its own, a polecat builds it and the refinery opens the PR;
-**operator review of that PR is the gate**.
+**operator review of that PR is the gate**. The polecat owns the rule's final
+words, as the bead's For the builder section says
+(`formulas/mol-feedback-distiller.toml`, file-and-dispatch).
 
 A lesson one moment needs, such as the work of one formula step, is not a
 rule for every turn. The distiller makes it a fix in the code that moment
@@ -333,7 +357,7 @@ changing a repository lives in the polecats' fragment, and it reaches a converse
 sitting through the edit skill, `gc-toolkit.converse-edit`, which has the
 sitting read the polecat class's fragments before its first edit. The classes:
 polecats (polecat, polecat-codex), human (every converse-<model> sitting),
-system (deacon, mechanik, proactive, witness, refinery, keeper).
+system (mechanik, proactive, witness, refinery, keeper).
 The correctness method, `skills/review-correctness/SKILL.md`, holds the diff's
 output to every one of these fragments. It reads them from its own
 `references/` directory, where a relative link to each fragment keeps one

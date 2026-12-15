@@ -8,14 +8,16 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 )
 
-// Roster is the city's sessions, rigs and agents in memory, as gc lists them,
-// safe for concurrent use. Each Err field fails its read when set.
+// Roster is the city's sessions, rigs, agents and the named sessions its
+// config lists in memory, as gc lists them, safe for concurrent use. Each Err
+// field fails its read when set.
 type Roster struct {
 	SessionList []gascity.Session
 	RigList     []gascity.Rig
 	AgentList   []gascity.Agent
+	Named       []gascity.NamedSession
 
-	SessionsErr, RigsErr, AgentsErr error
+	SessionsErr, RigsErr, AgentsErr, NamedErr error
 
 	mu    sync.Mutex
 	reads []string
@@ -46,6 +48,15 @@ func (r *Roster) Agents() ([]gascity.Agent, error) {
 		return nil, r.AgentsErr
 	}
 	return slices.Clone(r.AgentList), nil
+}
+
+// NamedSessions records the read and answers the named sessions.
+func (r *Roster) NamedSessions() ([]gascity.NamedSession, error) {
+	r.read("named")
+	if r.NamedErr != nil {
+		return nil, r.NamedErr
+	}
+	return slices.Clone(r.Named), nil
 }
 
 func (r *Roster) read(what string) {

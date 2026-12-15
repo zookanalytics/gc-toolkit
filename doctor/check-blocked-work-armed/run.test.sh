@@ -4,13 +4,15 @@
 # (blocked plainly-work bead with neither route nor arm, including one carrying
 # only gc.execution_routed_to — provenance, not a dispatch path — and one whose
 # route or arm holds only whitespace), every exemption (routed, armed, assigned,
-# worked by a live run, merge anchor, held by either hold label in any case,
-# held by a converse sitting's gate, review/step/workflow metadata, every
-# standing kind, decision/epic/infra types), a bead carrying only the retired
-# placement marker, the per-rig labelling, the remedy string, the fail-closed
-# probes (unreadable blocked listing, unreadable runs, unreadable gate listing,
-# unreadable rig list), a raw control byte in a listing's row, and the quiet
-# paths (empty store, all-armed store).
+# worked by a live run, merge anchor, an ask its PR's bead waits on, held by
+# either hold label in any case, held by a converse sitting's gate,
+# step/workflow metadata, a feedback pattern, decision/epic/infra
+# types), a task shaped like an ask that no PR bead on its branch waits on or
+# that only a parked rework child waits on, a
+# bead carrying only the retired placement marker, the per-rig labelling, the
+# remedy string, the fail-closed probes (unreadable blocked listing, unreadable
+# runs, unreadable gate listing, unreadable rig list), a raw control byte in a
+# listing's row, and the quiet paths (empty store, all-armed store).
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CHECK="$HERE/run.sh"
@@ -86,6 +88,12 @@ export GC_RUN_LIB="$HERE/../../assets/scripts/run-lib.stub.sh" RUN_LIB_STUB_CMD=
 run_check() {
     RIGS_JSON="${RIGS_JSON:-$TMP/rigs.json}" GC_PACK_DIR="$TMP/pack" bash "$CHECK" 2>&1
 }
+# no_temp_files <cmd>... runs <cmd> where no regular file can take a byte: the
+# file size limit is 0, and SIGXFSZ is ignored so a write fails instead of
+# ending the writer. BASH_COMPAT=50 has bash stage every here-string in a temp
+# file, as it does unasked only for one longer than the pipe buffer, so a read
+# a here-string feeds gets nothing, whatever the fixture's size.
+no_temp_files() { ( trap '' XFSZ; ulimit -f 0; export BASH_COMPAT=50; "$@" ); }
 blocked_store() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.blocked.json"; }
 clear_stores() { rm -f "$TMP/stores/"*.json "$TMP/stores/gates.calls"; }
 gates_store() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.gates.json"; }
@@ -254,8 +262,9 @@ eq "$RC" "0" "a blocked bead already routed (gc.routed_to) is not flagged"
 has "$OUT" "OK:" "clean run prints the OK line"
 clear_stores
 
-# A merge anchor (merge_result set) is driven by the merge cadence and offered
-# by no pool queue (lifecycle.toml: anchor state = status x merge_result), so
+# A merge anchor (merge_result set) is driven by the refinery and the landing
+# order, and offered by no pool queue (lifecycle.toml: anchor state = status x
+# merge_result), so
 # blocked-and-unrouted is not the anti-pattern for it — not flagged.
 blocked_store alpha "$(bmeta a-1 merge_result pre_open_gate)"
 eq "$(run_check >/dev/null; echo $?)" "0" "a blocked merge anchor (merge_result) is not flagged"
@@ -315,7 +324,7 @@ blocked_store alpha "$(bassigned a-1)"
 eq "$(run_check >/dev/null; echo $?)" "0" "an assigned blocked bead is not flagged (not unrouted-and-remember)"
 clear_stores
 
-for pair in "task_kind=review" "gc.step_ref=mol-x.step" "gc.kind=workflow"; do
+for pair in "gc.step_ref=mol-x.step" "gc.kind=workflow"; do
     k="${pair%%=*}"; v="${pair#*=}"
     blocked_store alpha "$(bmeta a-1 "$k" "$v")"
     eq "$(run_check >/dev/null; echo $?)" "0" "a blocked bead carrying $k is not plainly work — not flagged"
@@ -328,23 +337,6 @@ blocked_store alpha "$(bmeta a-1 gc.demand_for a-9)"
 eq "$(run_check >/dev/null; echo $?)" "1" "a blocked task carrying a leftover gc.demand_for is plainly work — flagged"
 clear_stores
 
-# A standing record is never dispatched, so blocked-and-unrouted is its resting
-# state, and the arm remedy would sling it to a pool when its blocker closed.
-# The kinds come from the shared definition itself, so a kind added there is
-# exempted and covered here with no edit to this file.
-# shellcheck source=../../assets/scripts/standing-kinds.sh
-. "$HERE/../../assets/scripts/standing-kinds.sh"
-KINDS=$(jq -nr "$STANDING_KINDS_JQ"'standing_kinds[]')
-[ -n "$KINDS" ] && ok "the shared definition lists the standing kinds to exempt" \
-    || bad "the shared definition lists the standing kinds to exempt" "standing_kinds read back empty"
-for k in $KINDS; do
-    blocked_store alpha "$(bmeta a-1 task_kind "$k")"
-    OUT=$(run_check); RC=$?
-    eq "$RC" "0" "a blocked standing record (task_kind=$k) is not flagged"
-    hasnt "$OUT" "gctk bead arm a-1" "…and draws no arm remedy (task_kind=$k)"
-    clear_stores
-done
-
 # A feedback pattern waits on its follow-up, and the distiller decides it once
 # that closes, so the distiller is its dispatch path and an arm would sling it
 # to a pool with no formula for it.
@@ -352,6 +344,70 @@ blocked_store alpha "$(bmeta a-1 task_kind feedback-pattern)"
 OUT=$(run_check); RC=$?
 eq "$RC" "0" "a feedback pattern waiting on its follow-up is not flagged"
 hasnt "$OUT" "gctk bead arm a-1" "…and draws no arm remedy"
+clear_stores
+
+# An ask on a PR waits on other work through its own blocks edge and holds the
+# bead that owns the PR, which the open ask keeps in the same listing. The PR's
+# review run takes the ask once that work closes, so it owes no arm, and an arm
+# would start a second worker on the PR's branch. A task of the same shape that
+# no PR bead on its branch waits on is work like any other.
+# bask <id> <branch> [<task_kind>] — a task naming <branch>, unassigned and
+# unrouted, blocked by the work it waits on. bpr <id> <branch> <blocker>... —
+# the bead that owns a PR on <branch>, held by each <blocker>.
+bask() { printf '{"id":"%s","status":"open","assignee":"","issue_type":"task","title":"Review ask: bring the branch current","blocked_by":["x-0"],"metadata":{"branch":"%s"%s}}' \
+    "$1" "$2" "${3:+,\"task_kind\":\"$3\"}"; }
+bpr() { local id="$1" br="$2" by; shift 2; by=$(printf '"%s",' "$@")
+    printf '{"id":"%s","status":"blocked","assignee":"","issue_type":"task","blocked_by":[%s],"metadata":{"merge_result":"pull_request_pending","branch":"%s"}}' \
+    "$id" "${by%,}" "$br"; }
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-2 a-1)"
+OUT=$(run_check); RC=$?
+eq "$RC" "0" "an ask that waits on other work and holds its PR's bead is not flagged"
+hasnt "$OUT" "gctk bead arm a-1" "…and draws no arm remedy"
+eq "$(gate_reads)" "0" "…judged on the blocked listing alone"
+clear_stores
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bask a-3 polecat/a-2)" "$(bpr a-2 polecat/a-2 a-1 a-3)" "$(bwork a-4)"
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a store holding two asks on one PR beside stranded work warns"
+has "$OUT" "1 finding" "…with the stranded work its one finding"
+has "$OUT" "gctk bead arm a-4" "…naming the stranded work"
+hasnt "$OUT" "bead a-1 " "…and neither ask"
+hasnt "$OUT" "bead a-3 " "…of the two"
+clear_stores
+blocked_store alpha "$(bask a-1 polecat/a-2)"
+eq "$(run_check >/dev/null; echo $?)" "1" "a task shaped like an ask whose PR bead is not in the listing is flagged"
+clear_stores
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-9 a-1)"
+eq "$(run_check >/dev/null; echo $?)" "1" "a task naming another branch than the PR bead it holds is flagged"
+clear_stores
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-2 x-5)"
+eq "$(run_check >/dev/null; echo $?)" "1" "a task naming a PR bead's branch that the bead does not wait on is flagged"
+clear_stores
+# A rework child names the bead that owns the PR in anchor_bead, and a park
+# stamps a merge_result on it and leaves it with the refinery (refinery_park).
+# The PR's review run takes only the asks the owner waits on, so a task of an
+# ask's shape that only the child waits on is work like any other.
+# bkid <id> <branch> <anchor> <blocker>... — a parked rework child on <branch>
+# whose anchor is <anchor>, held by each <blocker>.
+bkid() { local id="$1" br="$2" an="$3" by; shift 3; by=$(printf '"%s",' "$@")
+    printf '{"id":"%s","status":"open","assignee":"alpha/pack.refinery","issue_type":"task","blocked_by":[%s],"metadata":{"task_kind":"rework","anchor_bead":"%s","branch":"%s","merge_result":"blocked","blocked_reason":"parked behind a gate"}}' \
+    "$id" "${by%,}" "$an" "$br"; }
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-2 x-5)" "$(bkid a-3 polecat/a-2 a-2 a-1 x-6)"
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a task shaped like an ask that only a parked rework child waits on is flagged"
+has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
+clear_stores
+blocked_store alpha "$(bask a-1 polecat/a-2)" "$(bpr a-2 polecat/a-2 a-1)" "$(bkid a-3 polecat/a-2 a-2 a-1 x-6)"
+eq "$(run_check >/dev/null; echo $?)" "0" "an ask its PR's owner waits on is not flagged when a parked rework child waits on it too"
+clear_stores
+# An anchor_bead that names the bead itself names no other owner.
+blocked_store alpha "$(bask a-1 polecat/a-2)" \
+    '{"id":"a-2","status":"blocked","assignee":"","issue_type":"task","blocked_by":["a-1"],"metadata":{"merge_result":"pull_request_pending","branch":"polecat/a-2","anchor_bead":"a-2"}}'
+eq "$(run_check >/dev/null; echo $?)" "0" "an ask is not flagged when the PR bead it holds names itself as its anchor_bead"
+clear_stores
+blocked_store alpha "$(bask a-1 polecat/a-2 rework)" "$(bpr a-2 polecat/a-2 a-1)"
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a task with a role that names the branch and holds the PR's bead is work of its own — flagged"
+has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
 clear_stores
 
 # A negative list would flag any type it forgot; the allowlist exempts every
@@ -426,6 +482,30 @@ clear_stores
 OUT=$(RIGS_RC=3 run_check); RC=$?
 eq "$RC" "1" "an unreadable rig list warns"
 has "$OUT" "cannot determine" "it says it could not determine the answer"
+
+# --- 8. a temp file bash cannot write changes no answer ----------------------
+# Each run below reads a fixture whose answer turns on a loop that a
+# here-string would leave empty under no_temp_files: the stores and their
+# candidates behind a finding, a sitting's gates and a candidate's blockers
+# behind one exemption, and the beads live runs work behind another.
+clear_stores
+blocked_store alpha "$(bwork a-1)"
+OUT=$(no_temp_files run_check); RC=$?
+eq "$RC" "1" "a blocked bead with no dispatch path is still reported when no temp file can be written"
+has "$OUT" "alpha bead a-1" "…naming the rig and bead"
+has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
+clear_stores
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 conversation.tk-c1)"
+OUT=$(no_temp_files run_check); RC=$?
+eq "$RC" "0" "a bead a converse sitting's gate holds is still not flagged when no temp file can be written"
+clear_stores
+blocked_store alpha "$(bexec a-1)"
+alive_store  alpha "$(broot root-1 convoy-1)"
+convoy_tracks convoy-1 a-1 alpha
+OUT=$(no_temp_files run_check); RC=$?
+eq "$RC" "0" "a bead a live molecule drives is still not flagged when no temp file can be written"
+hasnt "$OUT" "alpha bead a-1" "…and is not named as a finding"
+clear_stores
 
 echo "----"
 echo "PASS=$PASS FAIL=$FAIL"

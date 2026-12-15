@@ -426,21 +426,6 @@ func (c *Call) workflow(s string, args []string) error {
 	return c.fail(2, "gc stub: unsupported 'workflow "+verb+"'")
 }
 
-// dropsFor is the keys STUB_DROP_KEYS names for id: its pairs are
-// "<id>:<key>,<key>", split at blanks, and the last pair that names id wins.
-func (c *Call) dropsFor(id string) []string {
-	drops := ""
-	for _, pair := range strings.Fields(c.getenv("STUB_DROP_KEYS")) {
-		if strings.HasPrefix(pair, id+":") {
-			_, drops, _ = strings.Cut(pair, ":")
-		}
-	}
-	if drops == "" {
-		return nil
-	}
-	return strings.Split(drops, ",")
-}
-
 func contains(list []string, s string) bool {
 	for _, x := range list {
 		if x == s {
@@ -465,22 +450,16 @@ func (c *Call) sling(s string, args []string) error {
 		if bead == "" {
 			return nil
 		}
-		route := !contains(c.dropsFor(bead), "gc.routed_to")
 		return c.rewrite(s, func(rows []*Object) error {
 			for _, o := range rows {
 				if !idIs(o, bead) {
 					continue
 				}
-				m, err := metadataOf(o)
+				m, err := metadataFor(o)
 				if err != nil {
 					return err
 				}
-				if route {
-					if m, err = metadataFor(o); err != nil {
-						return err
-					}
-					m.Set("gc.routed_to", target)
-				}
+				m.Set("gc.routed_to", target)
 				exec, root := get(m, "gc.execution_routed_to"), get(m, "gc.root_bead_id")
 				if Truthy(exec) && notEmpty(exec) && !(Truthy(root) && notEmpty(root)) {
 					m.Set("gc.execution_routed_to", "")
@@ -505,7 +484,6 @@ func (c *Call) sling(s string, args []string) error {
 	if bead == "" {
 		return nil
 	}
-	stamp := !contains(c.dropsFor(bead), "gc.execution_routed_to")
 	return c.rewrite(s, func(rows []*Object) error {
 		for _, o := range rows {
 			if !idIs(o, bead) {
@@ -514,13 +492,11 @@ func (c *Call) sling(s string, args []string) error {
 			if err := delMetadata(o, "gc.routed_to"); err != nil {
 				return err
 			}
-			if stamp {
-				m, err := metadataFor(o)
-				if err != nil {
-					return err
-				}
-				m.Set("gc.execution_routed_to", target)
+			m, err := metadataFor(o)
+			if err != nil {
+				return err
 			}
+			m.Set("gc.execution_routed_to", target)
 			o.Set("poured_priority", orDefault(get(o, "priority"), Number("2")))
 		}
 		return nil

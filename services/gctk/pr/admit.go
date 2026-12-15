@@ -231,7 +231,8 @@ func (u *run) writers(s state) ([]string, error) {
 // failedRuns is the last two runs attached to the bead s read at its validated
 // head and target, when both ended without a result, counting only runs that
 // closed after the bead's last review-run-failed gate closed. It is empty
-// otherwise.
+// otherwise, and when either of the two is a run its fresh look stopped to put
+// the review to a person, which no machinery failed at (review.Ending.Asked).
 func (u *run) failedRuns(s state) ([]review.Ending, error) {
 	since := time.Time{}
 	for _, b := range s.blockers {
@@ -289,7 +290,7 @@ func (u *run) failedRuns(s state) ([]review.Ending, error) {
 		if err != nil {
 			return nil, err
 		}
-		if e.Result {
+		if e.Result || e.Asked {
 			return nil, nil
 		}
 		out = append(out, e)
@@ -330,8 +331,7 @@ func (u *run) runFailed(ctx context.Context, s state, failed []review.Ending, no
 
 // reviewVars are the vars a review run is poured with beyond the record's:
 // the pools its steps route to and the binding the pack is imported under, all
-// read off the refinery's address, <rig>/<binding>refinery, as
-// refinery-reconcile.sh reads the pools a review and a fix go to. A cooked
+// read off the refinery's address, <rig>/<binding>refinery. A cooked
 // formula takes only the vars it is given, so the binding is passed too, and an
 // address that names no binding pours nothing, since the run's steps name the
 // pack's scripts by it.

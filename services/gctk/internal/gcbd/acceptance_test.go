@@ -286,3 +286,24 @@ func TestStoreAcceptanceNarrowsTheListing(t *testing.T) {
 		}
 	}
 }
+
+// The adapter's comment lands in bd's comment thread whole, a text that opens
+// with a dash included.
+func TestStoreAcceptanceTheCommentLandsWhole(t *testing.T) {
+	if !gcbdtest.Asked() {
+		t.Skip("the store acceptance test runs the city's bd on a scratch store; GCTK_STORE_ACCEPTANCE=1 runs it")
+	}
+	s := gcbdtest.New(t, "pc")
+	id := s.Create("commented")
+	s.Enter(t, "")
+	text := "- found x\n- measured y"
+	if out, err := (&Client{bin: "gc"}).Comment(id, text); err != nil {
+		t.Fatalf("adapter: Comment = %v: %s", err, out)
+	}
+	var thread []struct {
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal([]byte(s.Run("comments", id, "--json")), &thread); err != nil || len(thread) != 1 || thread[0].Text != text {
+		t.Errorf("bd's thread holds %+v (%v); want the one comment %q", thread, err, text)
+	}
+}

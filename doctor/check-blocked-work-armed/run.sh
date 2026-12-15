@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # doctor/check-blocked-work-armed — blocked work carries a dispatch path. A
-# LIVE, unassigned bead that is plainly work (not a review, step or workflow-
-# topology bead, not a standing record or a feedback pattern, and not a merge
-# anchor) and
+# LIVE, unassigned bead that is plainly work (not a step or workflow-
+# topology bead, not a feedback pattern, and not a merge
+# anchor or an ask on its PR) and
 # is held out of `bd ready` by an open `blocks` edge must ALSO carry a way to be
 # dispatched once that edge clears: either `gc.routed_to` (a pool queue
 # consumes it, and bd's readiness gates the offer until the blocker closes) or
@@ -21,23 +21,16 @@
 # graph.v2 pour — open, unassigned, `gc.routed_to` retired by the pour, the exec
 # stamp set — so flagging on a missing route alone would flag in-flight work, and
 # the arm remedy would double-dispatch it. Liveness is consulted before a
-# candidate is flagged: a bead a live run works (assets/scripts/run-lib.sh's map,
-# which assets/scripts/liveness-sweep.sh reads too) is in-flight and exempt; only
-# a bead no live run works is the stranded shape this reports. When a candidate
-# carries the exec stamp and liveness cannot be confirmed, it is reported as
-# unverifiable and never flagged, so an unreadable run is never turned into a
-# double-dispatch.
+# candidate is flagged: a bead a live run works (assets/scripts/run-lib.sh's map)
+# is in-flight and exempt; only a bead no live run works is the stranded shape
+# this reports. When a candidate carries the exec stamp and liveness cannot be
+# confirmed, it is reported as unverifiable and never flagged, so an unreadable
+# run is never turned into a double-dispatch.
 #
 # The other workflow-driven state that legitimately rests unrouted-and-unassigned
 # is the merge anchor: a bead carrying a `merge_result` is driven by the merge
 # cadence and offered by no pool queue (lifecycle/lifecycle.toml — the anchor
 # state is status x merge_result), so it is exempt on that marker.
-#
-# A standing record (a task_kind assets/scripts/standing-kinds.sh lists) rests
-# unrouted and unassigned by design too: nothing ever dispatches it, so a wait
-# it sits behind owes it no dispatch path, and arming one would sling a
-# held-by-design record to a pool the moment its blocker closed. It is exempt on
-# its task_kind, read from that shared definition.
 #
 # So is a feedback pattern (task_kind=feedback-pattern), backlog work the
 # feedback distiller triages. It waits on the follow-up it spawned, or on the
@@ -67,16 +60,32 @@
 # reader of a gate shares, says which of them still hold. A candidate is
 # reported as unverifiable and never flagged when that listing cannot be read.
 #
+# So is an ask on a PR (`gctk review ask`). It is a task that names the branch
+# of the bead that owns the PR and holds that bead's merge through its own
+# blocks edge. An ask filed to wait on other work sits in `bd blocked` until
+# that work closes. The landing order then pours the PR's review run, which
+# takes it (admit, services/gctk/pr/admit.go). That run is its dispatch path,
+# so it owes no arm, and an arm would start a second worker on the PR's branch.
+# The test is refinery-lib.sh's refinery_ask, the definition gctk's isAsk is
+# tested against, read with the branch of a bead that owns a PR and waits on
+# the candidate. The open ask holds that bead, so it is in the same listing. A
+# bead owns its PR when it carries a merge_result and names no other bead as
+# its anchor_bead, the owner refinery-lib.sh's refinery_owner picks. A rework
+# child names its anchor there, and a park stamps a merge_result on it too, but
+# the review run takes only the asks the owner waits on (asksOf,
+# services/gctk/review/ask.go). A task of an ask's shape that no owner waits on
+# is work like any other, because no review run takes it.
+#
 # The remedy the finding names is arming — gctk bead arm, which is a safe
 # universal substitute for a hand-held sling (docs/deferred-dispatch.md).
-# The complement check is doctor/check-wait-is-an-edge (I1): that one asserts
-# the wait IS an edge rather than prose; this one asserts an edged wait has
-# somewhere to go. A bead can pass one and fail the other.
-#
 # Read-only. Exit 0=OK 1=Warning. stdout: first line = message, then
 # "  - detail" lines. Warn-only: a standing backlog of unarmed blocked work
 # exists, so this reports and never fails the sweep. An UNREADABLE probe warns
 # (1), never passes — an unread store is not a clean one.
+#
+# Each loop reads its input through a pipe, never a `<<<` here-string, because
+# a here-string bash cannot stage in a temp file reads as no rows
+# (docs/review-correctness.md, Loop input).
 
 set -u
 
@@ -102,17 +111,7 @@ set -u
 # doctor.toml names the same set.
 WORK_TYPES=" bug feature task chore spike story "
 
-# The standing kinds, from the one definition shared with the liveness sweep.
-# Exposes $STANDING_KINDS_JQ. An unsourceable one warns: without it a standing
-# record would read as stranded work and draw the arm remedy.
-# shellcheck source=../../assets/scripts/standing-kinds.sh
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/assets/scripts/standing-kinds.sh" || {
-    echo "cannot determine whether blocked work carries a dispatch path"
-    printf '  - %s\n' "assets/scripts/standing-kinds.sh could not be sourced from this pack, so a standing record cannot be told from stranded work."
-    exit 1
-}
-# What counts as a dispatch path and a dispatch hold, from the one definition
-# shared with check-step-terminal and gc-helm.sh.
+# What counts as a dispatch path and a dispatch hold, from the one definition.
 # Exposes $DISPATCH_PATH_JQ. An unsourceable one warns: without it no bead can be
 # told to have a dispatch path or a hold.
 # shellcheck source=../../assets/scripts/dispatch-path.sh
@@ -129,6 +128,15 @@ WORK_TYPES=" bug feature task chore spike story "
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/assets/scripts/bd-lib.sh" || {
     echo "cannot determine whether blocked work carries a dispatch path"
     printf '  - %s\n' "assets/scripts/bd-lib.sh could not be sourced from this pack, so a bead a converse sitting holds cannot be told from stranded work."
+    exit 1
+}
+# What an ask on a PR is. Exposes $REFINERY_ASK_JQ. An unsourceable one warns:
+# without it an ask a review run takes would read as stranded work and draw the
+# arm remedy.
+# shellcheck source=../../assets/scripts/refinery-lib.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/assets/scripts/refinery-lib.sh" || {
+    echo "cannot determine whether blocked work carries a dispatch path"
+    printf '  - %s\n' "assets/scripts/refinery-lib.sh could not be sourced from this pack, so an ask on a PR cannot be told from stranded work."
     exit 1
 }
 # The one reader of a run's link to the bead it works. An unsourceable one
@@ -231,21 +239,32 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         continue
     }
     # The predicate, entirely on the listing's own fields: plainly work
-    # (unassigned; not review/standing/feedback-pattern/step/workflow-topology;
-    # not a merge anchor; an allowlisted work issue_type, which a gate is not),
-    # carrying no dispatch path (has_dispatch_path: no route and no arm), AND
-    # not held (has_dispatch_hold: no hold label).
-    cand=$(printf '%s' "$raw" | jq -r --arg allow "$WORK_TYPES" "$STANDING_KINDS_JQ$DISPATCH_PATH_JQ"'
-        .[]? | . as $b
+    # (unassigned; not feedback-pattern/step/workflow-topology;
+    # not a merge anchor or an ask on its PR; an allowlisted work issue_type,
+    # which a gate is not), carrying no dispatch path (has_dispatch_path: no
+    # route and no arm), AND not held (has_dispatch_hold: no hold label). The
+    # bead that owns an ask's PR is a row of the same listing, which $prs reads
+    # by its branch and the beads it waits on.
+    cand=$(printf '%s' "$raw" | jq -r --arg allow "$WORK_TYPES" "$DISPATCH_PATH_JQ$REFINERY_ASK_JQ"'
+        def pr_ask($prs):
+            (((.metadata // {}).branch // "") | tostring) as $br
+            | ((.id // "") | tostring) as $ask
+            | $br != "" and refinery_ask($br)
+              and any($prs[]; .branch == $br and any(.waits[]; . == $ask));
+        [ .[]? | select(((.metadata // {}).merge_result // "") != "")
+          | select((((.metadata // {}).anchor_bead // "") | tostring) as $a
+              | $a == "" or $a == ((.id // "") | tostring))
+          | { branch: (((.metadata // {}).branch // "") | tostring),
+              waits: [ (.blocked_by // [])[] | tostring ] } ] as $prs
+        | .[]? | . as $b
         | ((($b.id // "?") | tostring) | gsub("[[:cntrl:]]"; " ")) as $id
         | ($b.metadata // {}) as $m
         | select(($b.assignee // "") == "")
-        | select(($m["task_kind"] // "") != "review")
-        | select(($b | is_standing_kind) | not)
         | select(($m["task_kind"] // "") != "feedback-pattern")
         | select(($m["gc.step_ref"] // "") == "")
         | select(($m["gc.kind"] // "") == "")
         | select(($m["merge_result"] // "") == "")
+        | select(($b | pr_ask($prs)) | not)
         | select($allow | contains(" " + (($b.issue_type // "") | tostring) + " "))
         | select(($b | has_dispatch_path) | not)
         | select(($b | has_dispatch_hold) | not)
@@ -263,14 +282,14 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
 
     # Candidates exist, so resolve which of them a LIVE run already works. A
     # slung work bead carries no worker stamp of its own; coverage is a live run
-    # that works the bead (run-lib.sh's map), the resolution liveness-sweep.sh
-    # uses. Computed only when there is something to filter, and left unconfirmed
-    # ($liveness_ok=0) when the runs cannot be read, so a candidate carrying the
-    # exec stamp is warned rather than flagged when coverage cannot be confirmed.
+    # that works the bead (run-lib.sh's map). Computed only when there is
+    # something to filter, and left unconfirmed ($liveness_ok=0) when the runs
+    # cannot be read, so a candidate carrying the exec stamp is warned rather
+    # than flagged when coverage cannot be confirmed.
     worked=" "; liveness_ok=1
     if runs=$(run_lib map rig_bd); then
         while IFS= read -r m; do [ -n "$m" ] && worked="$worked$m "; done \
-            <<< "$(printf '%s' "$runs" | jq -r '.[] | .bead | select(. != "")' 2>/dev/null)"
+            < <(printf '%s' "$runs" | jq -r '.[] | .bead | select(. != "")' 2>/dev/null)
     else
         liveness_ok=0           # the runs could not be read: cannot confirm any coverage
     fi
@@ -288,7 +307,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
     if [ "$gates_rc" -eq 0 ] && printf '%s' "$gates" | jq -e 'type == "array"' >/dev/null 2>&1 \
         && sitting_ids=$(printf '%s' "$gates" | jq -r "$HUMAN_GATE_JQ"'.[]? | select(open_human_gate("")
                 and (((.await_id // "") | tostring) | startswith("conversation."))) | .id' 2>/dev/null); then
-        while IFS= read -r g; do [ -n "$g" ] && sittings="$sittings$g "; done <<< "$sitting_ids"
+        while IFS= read -r g; do [ -n "$g" ] && sittings="$sittings$g "; done < <(printf '%s\n' "$sitting_ids")
     else
         sitting_ok=0
     fi
@@ -304,7 +323,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             sat=""
             while IFS= read -r b; do
                 case "$sittings" in *" $b "*) sat=1 ;; esac
-            done <<< "$(printf '%s\n' "$blockers" | tr ',' '\n')"
+            done < <(printf '%s\n' "$blockers" | tr ',' '\n')
             [ -z "$sat" ] || continue                       # a sitting holds it; its ruling decides the dispatch
             if [ "$sitting_ok" != "1" ]; then
                 warnings+=("$label bead $id [$btype]: blocked, but whether a converse sitting's gate holds it could not be read in $rig_path/.beads — NOT flagged, because arming a bead a sitting holds would send it ahead of the operator's ruling")
@@ -312,8 +331,8 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             fi
         fi
         findings+=("$label bead $id [$btype]: blocked with no gc.routed_to and no gc.dispatch_when_ready — when its blocker closes it becomes ready and no pool is offered it. Arm it so it auto-resumes: gctk bead arm $id --target <rig>/<agent> --reason \"waits for <blocker>\" ($title)")
-    done <<< "$cand"
-done <<< "$scopes"
+    done < <(printf '%s\n' "$cand")
+done < <(printf '%s\n' "$scopes")
 
 if budget_spent; then
     warnings+=("this run reached its ${BUDGET_TOTAL}s doctor budget before every store was scanned — what follows is partial, and a store skipped for time is not a store that passed")

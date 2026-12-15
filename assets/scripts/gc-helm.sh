@@ -56,8 +56,7 @@ Usage:
   gc-helm handback <conversation-id> < hand-back  record the hand-back a converse sitting is posting, read from stdin, on its conversation, replacing the one before; engage prints the latest in the operator's tab once the sitting has ended
   gc-helm resolve <bead-id|pr-number|pr-url>  print the LIVE bead a reference resolves to (a PR ref to its anchor, a superseded id to its successor); a live id or an unrecognized reference prints unchanged, an unresolvable or ambiguous PR is refused. Read-only, files nothing — operator-intake.sh uses it to route a PR reference before it becomes a topic
 
-The board is `helm-svc board` (services/helm). This script renders no
-board. open and engage take the subject as a bead id, a PR number
+open and engage take the subject as a bead id, a PR number
 or URL, or a superseded bead id, and resolve it to the LIVE bead that owns the
 work by metadata and the graph — a PR number/URL to its anchor, a
 closed+superseded id along its supersedes edge to its successor — never an id
@@ -100,8 +99,8 @@ closed too takes no new conversation, and engage names none.
 Engaging a bead or a PR names everything that holds it, by the definition the
 PR's held: labels and the board's row read (gctk pr status): each open
 human gate reached through its open blocks edges, each bead a person owes the
-next move on that the same edges reach, such as another PR waiting on a review,
-and the PR's own review threads, and how to engage each.
+next move on that the same edges reach, the PR's own review threads, and each
+open PR it waits on, whatever that PR's state, and how to engage each.
 --model picks the converse variant by the name its template carries after
 converse- (claude-opus, the work tier, is the default), and refuses a name
 engage does not offer, listing the ones it does. --no-attach spawns without
@@ -248,8 +247,8 @@ command -v jq >/dev/null 2>&1 || { echo "$PROG: jq is required" >&2; exit 3; }
 command -v gc >/dev/null 2>&1 || { echo "$PROG: gc is required" >&2; exit 3; }
 
 # Portable timeout: GNU timeout, else gtimeout (macOS coreutils), else unbounded.
-if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN=timeout
-elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN=gtimeout
+if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN="gtimeout"
 else TIMEOUT_BIN=""
 fi
 with_timeout() {
@@ -292,8 +291,8 @@ SCRIPT_PATH=$(readlink -f "$0" 2>/dev/null || echo "$0")
 SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
 # The one definition of a conversation's shape: a task that tracks one bead,
 # assigned to `human` or to the alias that names its own id. open, engage and
-# dismiss read conversations by it, as the board and the liveness classifier
-# do. Exposes $CONVERSATION_JQ.
+# dismiss read conversations by it, as the board does. Exposes
+# $CONVERSATION_JQ.
 # shellcheck source=conversation.sh
 . "${GC_CONVERSATION_LIB:-$SCRIPT_DIR/conversation.sh}" \
     || { echo "$PROG: cannot source conversation.sh from $SCRIPT_DIR" >&2; exit 3; }
@@ -321,11 +320,6 @@ SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
 # a hermetic test can point them at a fixture.
 STARTERS_TOOL="${GC_HELM_STARTERS_TOOL:-$SCRIPT_DIR/gc-helm-engage-starters.sh}"
 ENGAGE_AGENTS_DIR="${GC_HELM_AGENTS_DIR:-$SCRIPT_DIR/../../agents}"
-# The converse templates engage withdraws from its menu and its --model: each
-# stays configured only for the sittings already open on it, because Gas City's
-# reconciler wakes no session whose template is gone, and goes once none is
-# open.
-ENGAGE_WITHDRAWN_MODELS="opus fable codex"
 # Draws the comment that shows a visit on its subject's PR again from the
 # conversation, after a dismiss closes it or a hand-back is recorded on a closed
 # one. Best-effort and self-silencing when the subject has no PR or the visit no
@@ -2049,15 +2043,13 @@ city_root() {
 # engage_list_models — the converse-<model> tokens engage offers, one per line,
 # claude-opus (the work tier) first. Enumerated from the agent dirs the
 # templates live in, so the menu tracks what `gc session new converse-<model>`
-# can resolve, less the templates kept only for the sittings already open on
-# them (ENGAGE_WITHDRAWN_MODELS).
+# can resolve.
 engage_list_models() {
     _elm_all=""
     for _elm_d in "$ENGAGE_AGENTS_DIR"/converse-*; do
         [ -d "$_elm_d" ] || continue
         _elm_m=$(basename "$_elm_d"); _elm_m=${_elm_m#converse-}
         [ -n "$_elm_m" ] || continue
-        case " $ENGAGE_WITHDRAWN_MODELS " in *" $_elm_m "*) continue ;; esac
         _elm_all="$_elm_all $_elm_m"
     done
     # Two passes so claude-opus leads; `if` (not `&&`) keeps a false test from
@@ -2106,17 +2098,19 @@ helm_gctk() {
 }
 
 # holding_rows <bead> — what holds the bead, one "<held>\t<id>\t<title>" row
-# each, in the order of the reasons `gctk pr status --json` gives: the
-# definition the PR's held: labels and the board's row read, so what engage
-# offers cannot differ from what they say. <held> is the held: value the row
-# stands for. <id> is the bead to engage, an open human gate or a bead a person
-# owes the next move on, and is empty where the PR's own review threads hold it.
-# Returns 1 when gctk is not there or did not answer, which says nothing about
-# what holds the bead.
+# each, in the order of the reasons `gctk pr status --json` gives, then each open
+# PR it waits on: the definition the PR's labels and the board's row read, so
+# what engage offers cannot differ from what they say. <held> is the held: value
+# the row stands for, or waiting-on-pr for an open PR it waits on. <id> is the
+# bead to engage, an open human gate, a bead a person owes the next move on or
+# the bead of the PR it waits on, and is empty where a fault of the PR's own
+# holds it. Returns 1 when gctk is not there or did not answer, which says
+# nothing about what holds the bead.
 holding_rows() {
     _hr_bin=$(helm_gctk) || return 1
     _hr_json=$("$_hr_bin" pr status "$1" --json 2>/dev/null) || return 1
-    printf '%s' "$_hr_json" | jq -r '.reasons[] | [.held, (.id // ""), (.title // "")] | @tsv' 2>/dev/null
+    printf '%s' "$_hr_json" | jq -r '(.reasons[] | [.held, (.id // ""), (.title // "")]),
+        (.waiting_on[]? | ["waiting-on-pr", (.id // ""), (.title // "")]) | @tsv' 2>/dev/null
 }
 
 # engage_warn_holds_unread <bead> — say that what holds the bead did not read,
@@ -2144,6 +2138,8 @@ engage_say_holds() {
             echo "$PROG: engage: $1 is held (held: $_esh_held): $_esh_title"
         elif [ "$_esh_held" = gate ]; then
             echo "$PROG: engage: $1 is held by human gate $_esh_id (\"$_esh_title\"). To answer it: $PROG engage $_esh_id --from $1"
+        elif [ "$_esh_held" = waiting-on-pr ]; then
+            echo "$PROG: engage: $1 waits on the PR of $_esh_id (\"$_esh_title\"), which holds it until that PR merges. To engage it: $PROG engage $_esh_id"
         else
             echo "$PROG: engage: $1 is held by $_esh_id (\"$_esh_title\"), which a person has to clear. To engage it: $PROG engage $_esh_id"
         fi
@@ -3499,7 +3495,10 @@ helm_form() {
 #                          and is empty otherwise. rig_suspended says the
 #                          subject's rig is suspended, which is no refusal:
 #                          no sitting starts there, and a conversation filed
-#                          waits in the queue until the rig resumes. holds is
+#                          waits in the queue until the rig resumes. A closed
+#                          subject, which subject.status says, is no refusal
+#                          either: it takes no new conversation, and its open
+#                          conversations can still be engaged. holds is
 #                          what holds the subject (holding_rows). --from names
 #                          the bead the reference was reached from, as the
 #                          form names the subject whose
@@ -3733,9 +3732,7 @@ conversations_about() {
     fi
     _cb_row="$VS_ROW"
     _cb_refusal=""; _cb_suspended=false
-    if [ "$(printf '%s' "$_cb_row" | jq -r '(.status // "") | tostring | ascii_downcase' 2>/dev/null || true)" = closed ]; then
-        _cb_refusal="$_cb_bead is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work."
-    elif ! sitting_refusal "$_cb_bead" "$rig" "$path"; then
+    if ! sitting_refusal "$_cb_bead" "$rig" "$path"; then
         # A suspended rig starts no sitting, and a conversation filed there
         # waits in the queue until the rig resumes, so the suspension is said
         # on its own and refuses nothing. A rig suspended with its controller
@@ -3774,13 +3771,16 @@ conversations_about() {
         return 0
     fi
     printf '%s' "$_cb_out" | jq -r '
-        "\(.subject.id) in rig \(.subject.rig) (\(.subject.issue_type) · \(.subject.status)) — \(.subject.title)",
+        ((.subject.status | ascii_downcase) == "closed") as $closed
+        | "\(.subject.id) in rig \(.subject.rig) (\(.subject.issue_type) · \(.subject.status)) — \(.subject.title)",
         (if .refusal != "" then "  no sitting can start: \(.refusal)" else empty end),
-        (if .rig_suspended then "  no sitting can start while rig \(.subject.rig) is suspended, and a conversation filed now waits in the queue until it resumes: gc rig resume \(.subject.rig)" else empty end),
+        (if $closed then "  \(.subject.id) is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work." else empty end),
+        (if .rig_suspended then "  no sitting can start while rig \(.subject.rig) is suspended\(if $closed then "" else ", and a conversation filed now waits in the queue until it resumes" end): gc rig resume \(.subject.rig)" else empty end),
         (if .closed != null then "  \(.closed.said)" else empty end),
         (if (.conversations | length) == 0 then "  no open conversation"
          else (.conversations[] | "  \(.readiness)\(if .session.attached == true then " (attached)" else "" end)\t\(.id)\t\(.title)") end),
-        (.holds[] | "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)"),
+        (.holds[] | if .held == "waiting-on-pr" then "  waits on the PR of \(.id) — \(.title)"
+            else "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)" end),
         (if .holds_read then empty else "  what holds it did not read" end)'
 }
 
@@ -3987,7 +3987,6 @@ case "${1:-}" in
     po)            shift; cmd_seat po "$PO_TEMPLATE" "the Product Owner" "$@" ;;
     mechanik)      shift; cmd_seat mechanik "$MECHANIK_TEMPLATE" mechanik "$@" ;;
     mayor)         shift; cmd_seat mayor "$MAYOR_TEMPLATE" "the mayor" "$@" ;;
-    board)         echo "$PROG: the board moved to 'helm-svc board' (services/helm)" >&2; exit 2 ;;
     -h|--help|help) usage; exit 0 ;;
     # A bare gc-helm on a terminal is engage's form, the way in. Without a
     # terminal it names the verbs and exits 2, so no script blocks on a form.
@@ -3995,5 +3994,5 @@ case "${1:-}" in
                        cmd_engage
                    fi
                    echo "$PROG: name a verb (try: engage, attach, po, mechanik, mayor, conversations, open, dismiss, handback, resolve, help); on a terminal, a bare $PROG opens engage's form" >&2; usage; exit 2 ;;
-    *)             echo "$PROG: unknown verb '${1:-}' (try: po, mechanik, mayor, open, engage, attach, conversations, dismiss, handback, resolve, help; the board is 'helm-svc board')" >&2; usage; exit 2 ;;
+    *)             echo "$PROG: unknown verb '${1:-}' (try: po, mechanik, mayor, open, engage, attach, conversations, dismiss, handback, resolve, help)" >&2; usage; exit 2 ;;
 esac

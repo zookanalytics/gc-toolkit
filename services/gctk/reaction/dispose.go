@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
@@ -203,10 +204,9 @@ func Validate(rt gascity.Runtime, rig string, d *Dispose) error {
 
 // handoffForm is the form the named agent who takes a bead in, by the agent's
 // name, or the refusal of an agent no bead is handed to. The po takes no work by
-// assignment, since its queue is the new work intake holds. The deacon and the
-// witness patrol their own wisps and take what they must act on as mail. The
-// keeper is no target of a first reaction. Any other agent has no form this
-// exit knows.
+// assignment, since its queue is the new work intake holds. The witness runs
+// only for its mail, so it takes what it must act on as mail. The keeper is no
+// target of a first reaction. Any other agent has no form this exit knows.
 func handoffForm(who, flag, route, bead string) (string, error) {
 	name := who[strings.LastIndex(who, "/")+1:]
 	is := func(role string) bool { return name == role || strings.HasSuffix(name, "."+role) }
@@ -219,8 +219,8 @@ func handoffForm(who, flag, route, bead string) (string, error) {
 		return formAssignee, nil
 	case is("keeper"):
 		return "", usage("%s %s names the keeper, and a first reaction hands no bead to the keeper. Pass %s for the pool that would build %s, %s the mechanik or a refinery for work that is theirs, or put %s to the operator with --disposition ruling", flag, who, route, bead, flag, bead)
-	case is("deacon"), is("witness"):
-		return "", usage("%s %s names an agent that patrols its own wisps and takes no bead, so a bead handed to it is read by nobody. Send it what it must act on as mail (gc mail send %s -s \"<what it must do>\" -m \"<the bead, and what to do about it>\"), and dispose %s another way", flag, who, who, bead)
+	case is("witness"):
+		return "", usage("%s %s names an agent that takes no bead, so a bead handed to it is read by nobody. Send it what it must act on as mail (gc mail send %s --notify -s \"<what it must do>\" -m \"<the bead, and what to do about it>\"), and dispose %s another way", flag, who, who, bead)
 	}
 	return "", usage("%s %s names no agent this exit can hand a bead to. The mechanik takes a route and the refinery the assignee (docs/authority-map.md, Route work), so pass %s with one of their qualified names, or route the bead to a pool", flag, who, flag)
 }
@@ -516,14 +516,12 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	// Intake's hold is the exit's last write, because the check a re-offered
 	// reaction runs first refuses a held bead: a worker cut off before it
 	// lands meets a subject the check passes, and re-runs this exit to the end.
-	// It adds hold:mayor beside any other hold the subject carries, such as one
-	// another writer put on it since that check, which bd's set-state would
-	// swap out (findStateLabel in cmd/bd/state.go, gastownhall/beads), and its
-	// note says why in the same write.
+	// The takeaway's release removed the arm and the route first, and the
+	// hold's own write keeps any other hold another writer put on the subject
+	// since that check (hold.Write).
 	if poolTarget != "" && admit == "" {
 		w := r.Ledger.Write(d.Bead)
-		w.Note("## Intake (first reaction, " + intakeAt + ")\nHeld for placement instead of reaching " + poolTarget + ": " + holdWhy + ". The operator's placement sitting places it under an epic or routes it on its own; gc beads list --label hold:mayor lists it.")
-		w.AddLabel(gascity.HoldMayor)
+		hold.Write(w, "## Intake (first reaction, "+intakeAt+")\nHeld for placement instead of reaching "+poolTarget+": "+holdWhy+". The operator's placement sitting places it under an epic or routes it on its own; gc beads list --label hold:mayor lists it.")
 		if err := r.Ledger.Commit(w); err != nil {
 			return out, fmt.Errorf("the %s exit on %s did not land. The headline and the release stand, but its hold:mayor label and intake's note saying why did not (%v), so %s rests open and unrouted outside the placement sitting's queue. Clear the cause and re-run this command", d.Disposition, d.Bead, err, d.Bead)
 		}

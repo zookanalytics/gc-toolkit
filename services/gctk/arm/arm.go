@@ -1,8 +1,9 @@
 // Package arm is gctk's bead arm: a bead armed to start by itself once nothing
 // holds it, on a formula, through a pool (docs/deferred-dispatch.md). It holds
 // the verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed`,
-// what arm refuses, the dispatch lock all three hold on a bead, and the steps
-// the start takes on each armed bead. It asks waits what holds a bead, the
+// what arm refuses, the dispatch lock they hold on a bead, which a hold for
+// placement takes too, and the steps the start takes on each armed bead. It
+// asks waits what holds a bead, the
 // arm's record (arm/record) for its arm, and the PR's record (pr/record) whether
 // another path delivered a bead's work, and no domain asks it.
 //
@@ -174,7 +175,7 @@ func (a *Arms) formulaFor(id, target, named string) (string, error) {
 		return "", refuse("%s's default formula could not be read (%v), so name one with --on", target, err)
 	}
 	if f == "" {
-		return "", refuse("%s names no formula to pour, so an arm has nothing to start. A bead that waits for a pool to take it as it is needs no arm: route it with gc sling %s <bead> --no-formula --no-convoy, and the pool serves it once bd reports it ready", target, target)
+		return "", refuse("%s names no formula to pour, so an arm has nothing to start: name one with --on", target)
 	}
 	return f, nil
 }

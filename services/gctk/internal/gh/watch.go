@@ -439,6 +439,10 @@ type suiteNode struct {
 	ID        int64  `json:"databaseId"`
 	Status    string `json:"status"`
 	CreatedAt string `json:"createdAt"`
+	App       *struct {
+		ID   int64  `json:"databaseId"`
+		Slug string `json:"slug"`
+	} `json:"app"`
 	CheckRuns *struct {
 		PageInfo struct {
 			HasNextPage bool `json:"hasNextPage"`
@@ -464,6 +468,9 @@ func (n suiteNode) suite(oid string) (CheckSuite, error) {
 		return CheckSuite{}, fmt.Errorf("check suite %d at %s names no status or no creation time", n.ID, oid)
 	}
 	s := CheckSuite{ID: n.ID, Status: n.Status, CreatedAt: n.CreatedAt}
+	if n.App != nil {
+		s.AppID, s.App = n.App.ID, n.App.Slug
+	}
 	for _, r := range n.CheckRuns.Nodes {
 		run := CheckRun{Name: r.Name, Status: r.Status, Required: r.IsRequired}
 		if r.Conclusion != nil {
