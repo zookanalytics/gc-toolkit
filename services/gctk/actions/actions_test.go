@@ -450,11 +450,16 @@ func TestTheTrackerSaysWhatFailed(t *testing.T) {
 		"    gh run view 1007 --repo owner/repo-a --log-failed\n",
 		"    KEY=$(\"$(gc <binding> scripts-dir)/preexisting-failure.sh\" key --test \"<the failing test function>\")\n",
 		"    \"$(gc <binding> scripts-dir)/preexisting-failure.sh\" find \"$KEY\"\n",
+		"add what this run showed to that bead's comment thread:\n\n" +
+			"    gc bd comment <the bead find printed> --file <a file holding what this run showed>\n",
 		"close this bead as its duplicate",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the tracker's text does not say %q:\n%s", want, got)
 		}
+	}
+	if strings.Contains(got, "notes") {
+		t.Errorf("the tracker's text sends the run's account to a bead's notes, not its comment thread:\n%s", got)
 	}
 	if strings.Contains(got, "- the job lint") {
 		t.Errorf("the tracker's text names a job that passed:\n%s", got)
