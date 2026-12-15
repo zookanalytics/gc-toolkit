@@ -801,14 +801,14 @@ Claude Code takes as instructions for the summary
 [converse-compact.md](../overlays/converse-compact/.claude/hooks/converse-compact.md),
 asks the summary to keep what the operator said that the record does not hold
 yet, and to send the sitting back to its entry, as the prompt also does. The
-entry then reads the conversation as `interrupted` (the table below), and the
-sitting takes up first each turn of the operator's that it had not finished. It
-works from the summary and from what the entry printed, and reads again only
-the part of a bead, a file or a skill that a turn needs and neither holds
-(`converse-continue`). A compaction that comes after the sitting's sign-off and
-before the steps after it have landed leaves the entry no conversation, so the
-prompt's `none` entry and the steer have the sitting take those steps before it
-drains.
+`ENTRY` and `NEXT` lines that `converse-entry.sh` then prints say where the
+sitting stands and what it does next (the table below). The sitting works from
+the summary and from what the entry printed, and reads again only the part of a
+bead, a file or a skill that a turn needs and neither holds, as the steer and
+`converse-continue` say. A compaction can also come after a sign-off that
+closed the conversation or handed it back to the operator's queue, before the
+steps after that sign-off have landed. The prompt's `none` row and the steer
+then have the sitting take those steps before it drains.
 The city's own PreCompact hook still runs `gc handoff --auto`, which mails the
 session a note and requests no restart. Gas City's context advisory, which asks
 a session whose context fills to reset itself, is off for the sittings and for
