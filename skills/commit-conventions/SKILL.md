@@ -86,6 +86,9 @@ formula `gc.dispatch_when_ready_args` names. When that key names none, it runs
 the target's default formula. The brief names each armed dependent and what it
 does. A dependent with no arm starts nothing on its own.
 
+Each thing a person must do or decide before the merge goes where the prs
+skill's "Hold its merge" puts it.
+
 **The account of the diff follows the brief**: the behavior before, the behavior
 now, and the shape of the change, in a short paragraph or a few bullets of
 markdown. Anything that would take the open text past one screen goes in a
