@@ -1,6 +1,6 @@
 ---
 name: Gas City search for the first reaction's marks (tk-qy1fm8q)
-description: The primitives searched in Gas City and bd for the surface this build adds, the `gctk reaction unmarked` list and the acceptance lock `gctk bead place` shares with a first reaction's exit, with what each covers and why each gap is gctk's, and the search for a claim that would hold a reaction's subject while it reads it, with why that claim does not fit Gas City. Read it when reviewing that surface, as AGENTS.md asks of a change that adds a command or grows one, or when deciding how a first reaction holds the bead it reads.
+description: The primitives searched in Gas City and bd for the surface this build adds, the `gctk reaction unmarked` list and the acceptance lock `gctk bead place` shares with a first reaction's exit, with what each covers and why each gap is gctk's, the search for a claim that would hold a reaction's subject while it reads it, with why that claim does not fit Gas City, and the record of the Gas City fault that gives a queued bead its card while it waits on another, with the fix at the source and the bead that carries it. Read it when reviewing that surface, as AGENTS.md asks of a change that adds a command or grows one or accommodates Gas City, or when deciding how a first reaction holds the bead it reads.
 ---
 
 # Gas City search for the first reaction's marks
@@ -12,7 +12,9 @@ lock that `gctk bead place` and a first reaction's exit share. It adds no order,
 state: `finding.scope` is a key `patrol-finding.sh` already writes, which gctk
 now reads. Each need names the primitive searched, at `gastownhall/gascity`
 main 9285cfb3ed (2026-11-24) and bd v1.3.4, the `github.com/steveyegge/beads`
-version Gas City's go.mod requires.
+version Gas City's go.mod requires. A queued bead that waits on another gets
+its card during the wait only through a fault in Gas City, which the last
+section records.
 
 ## List the beads filed with no mark that nothing claims
 
@@ -137,3 +139,55 @@ no pool route when it releases a held bead, a change upstream, or pack code
 that clears the stamp after Gas City writes it. The rework brief sends such a
 finding to the operator with the add-only finish as the other way, and the
 round put it to them on gate tk-utejr4u.
+
+## Give a queued bead that waits on another its card
+
+The sweep offers a bead held for placement with no headline whether or not it
+waits on another bead, and slings its first reaction at once (`candidates` in
+`services/gctk/reaction/sweep.go`). The reaction reads a waiting bead during
+its wait only because of a fault in Gas City, so the change accommodates that
+fault, and this is its record.
+
+**The behavior.** `gc sling <target> <bead> --on <formula>` pours a graph.v2
+workflow at once and reads none of the bead's waits.
+`validateExistingBeadInQuerier` (`internal/sling/sling_core.go`) checks only
+that the bead exists, and nothing in the launch copies the bead's blockers
+onto the workflow's beads. So the workflow's first step is ready and routed
+while the bead's blockers are still open. That is `gastownhall/gascity` main
+bed0f70e2bc1. Upstream main at 576a36ba703e (2026-12-15) changes nothing in
+`internal/sling`, and the city's gc build, 4c5fb30a5f, copies no blockers
+either.
+
+**Gas City's reason.** It gives none. Upstream tracks the behavior as an open
+P1 bug, #7163, "a formula slung onto a blocked bead runs before its blockers
+close".
+
+**How often it applies here.** On 2026-12-15, 10 of the 198 beads held for
+placement with no headline waited on an open blocker. The count is the
+sitting's census, an SQL read of each rig's store from 04:20 to 04:39Z, in
+tk-qy1fm8q's comments. This record takes that count and makes none of its
+own.
+
+**The fix at the source.** Upstream's open PR #9406, "fix(sling): hold a
+graph workflow slung onto a blocked bead with --on", copies the bead's own
+blocking edges onto every bead the workflow creates, so the run waits until
+the blockers close. At its head 4b44c124550f it changes 28 files, +3,143 and
+-156 lines: +855 and -149 in 18 files of code and build rules across
+`internal/sling`, `internal/molecule`, `internal/graphv2`,
+`internal/dispatch` and `cmd/gc`, and +2,288 and -7 in 10 files of tests. It
+was open and unmerged on 2026-12-15.
+
+**The bead that carries it.** tk-zhc0s0z, the upstream finding the
+`gc-toolkit.external-issue` skill files for a Gas City fault, deferred under
+the `upstream-finding` label. It records #7163, #9406 and the pack's
+workarounds for the fault, and its notes record this change's reliance on it.
+
+**Why the fork carries no patch.** docs/fork-patching.md admits a local patch
+only when the fix is small and surgical and does not diverge from a fix
+upstream already has in flight. #9406 is in flight and is not small, so the
+fault waits for upstream's fix to arrive through a sync.
+
+**When the fix lands.** A reaction slung onto a waiting bead then waits with
+it, and the bead's card comes once its wait lifts, as a waiting bead's card
+did before this change. Nothing is slung twice, since the sweep drops a bead
+a live run works (`dropInFlight` in `services/gctk/reaction/sweep.go`).
