@@ -120,10 +120,8 @@ A change that needs more from a script grows it only where gctk cannot hold the
 growth or is inappropriate for it. Otherwise the change moves the intent it
 extends into gctk whole, by the
 [rules a domain move follows](docs/gctk-architecture.md#the-rules-a-domain-move-follows),
-or waits on a bead that already moves that intent. When gctk already holds part
-of the intent a fix corrects, such as a key it declares or a record it writes
-for that intent, the fix moves that intent into gctk whole in the same way.
-Code the deletion plan retires takes neither a fix nor growth, because it
+or waits on a bead that already moves that intent. Code the deletion plan
+retires takes neither a fix nor growth, because it
 [gets no new work](#code-the-deletion-plan-retires-gets-no-new-work).
 
 Logic gctk cannot hold includes the build that produces its own binary, and
