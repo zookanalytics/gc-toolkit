@@ -197,12 +197,14 @@ func (req Request) Command() string {
 }
 
 // state is what the wait read of the bead before its first write. goesOn names
-// each live run the wait does not stop, by its root and formula.
+// each live run the wait does not stop, by its root and formula, and armSends
+// says that an arm for its work is the one thing that sends it.
 type state struct {
 	row      *ledger.Record
 	held     []string
 	armed    *record.Arm
 	sent     string
+	armSends bool
 	inFlight string
 	edge     string
 	goesOn   []string
@@ -299,7 +301,7 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 	switch req.Then {
 	case Start:
 		if st.sent != "" {
-			out.How = "it is sent already (" + st.sent + "), so it starts there once " + landing
+			out.How = "it is sent already (" + st.sent + "), so it starts there once " + st.once(landing)
 			break
 		}
 		reason := "waits for " + req.For + clause(req.Reason)
@@ -318,7 +320,7 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 		out.How = "it waits for the operator's placement, and their placement arms it while " + req.For + " holds it, so it starts once they place it and " + landing
 	case Close:
 		if st.sent != "" {
-			out.How = "it is sent already (" + st.sent + ") and keeps that course, so no validating closer is set for it: it starts there once " + landing
+			out.How = "it is sent already (" + st.sent + ") and keeps that course, so no validating closer is set for it: it starts there once " + st.once(landing)
 			break
 		}
 		body := strings.TrimSpace(req.Brief)
@@ -470,6 +472,7 @@ func (w *Waits) read(req Request) (state, error) {
 		st.armed = a
 	}
 	if st.armed != nil && st.armed.Formula() != closer {
+		st.armSends = len(sent) == 0
 		sent = append(sent, "armed for "+st.armed.Target+onFormula(st.armed.Formula()))
 	}
 	st.sent = strings.Join(sent, ", ")
@@ -497,6 +500,19 @@ func (st state) kept(bead string) string {
 		return bead + " is " + st.row.Status() + ", a status set on purpose"
 	}
 	return ""
+}
+
+// once is what the start of a bead sent already waits for: landing, and, while
+// an arm for its work is the one thing that sends it and it still carries
+// hold:mayor, the operator's placement, which lifts that hold. A placement whose
+// lift did not land leaves a bead so (place.Place), and the deferred-dispatch
+// start holds an armed bead that carries a hold label (arm's judge). The wait
+// lifts no such hold, which is the placement's to lift.
+func (st state) once(landing string) string {
+	if st.armSends && len(st.held) > 0 {
+		return "the operator's placement lifts its " + strings.Join(st.held, ", ") + ", which holds that arm, and " + landing
+	}
+	return landing
 }
 
 // keeps says what the wait holds of a bead that keeps its course. The wait

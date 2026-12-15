@@ -360,6 +360,40 @@ func TestStartOnWorkSentAlreadyWritesTheWaitAlone(t *testing.T) {
 	}
 }
 
+// A placement whose lift did not land leaves a bead armed for its work and
+// still held for placement, and the deferred-dispatch start holds an armed bead
+// that carries a hold label. A start or a close takes the wait alone there and
+// leaves the arm and the hold as they are, and its line says that the
+// operator's placement lifts the hold before the bead starts.
+func TestAPlacementHoldOnAnArmedBeadWaitsForThePlacement(t *testing.T) {
+	sent := "it is sent already (armed for " + pool + " on mol-polecat-work)"
+	once := "it starts there once the operator's placement lifts its hold:mayor, which holds that arm, and tk-blocker closes"
+	for _, c := range []struct {
+		req Request
+		how string
+	}{
+		{Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, sent + ", so " + once},
+		{Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}, sent + " and keeps that course, so no validating closer is set for it: " + once},
+	} {
+		t.Run(c.req.Then, func(t *testing.T) {
+			x := newWorld(t)
+			x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
+			x.put("tk-member", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
+			out, err := x.wait(c.req)
+			if err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			if out.How != c.how {
+				t.Errorf("line %q, want %q", out.How, c.how)
+			}
+			r := x.row("tk-member")
+			if !waitsOn(r, "tk-blocker") || !slices.Equal(r.Labels, []string{"hold:mayor"}) || r.Metadata["gc.dispatch_when_ready"] != pool || r.Notes != "" || len(x.arms) != 0 {
+				t.Errorf("tk-member = %+v, arms %+v: want its wait, its hold and its arm as they were, and nothing more", r, x.arms)
+			}
+		})
+	}
+}
+
 // A live run of mol-polecat-work still at load-context holds a bead that still
 // waits, so a start takes the wait alone and a run again writes nothing.
 func TestStartOnALivePolecatRunWritesTheWaitAlone(t *testing.T) {
