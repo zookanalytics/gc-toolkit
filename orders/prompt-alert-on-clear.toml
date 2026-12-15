@@ -1,0 +1,14 @@
+# prompt-alert-on-clear — when a session's prompt clears, run the pass
+# prompt-alert-on-escalation runs, so the escalation recipient, once alerted to
+# a prompt, gets one note saying how it cleared, as Gas City records it:
+# answered or withdrawn, replaced by another prompt, or gone with its session.
+# The escalation order's header states what the pass does.
+#
+# Most prompts clear without an escalation, and their pass mails nothing.
+[order]
+description = "When a session's prompt clears, tell the escalation recipient, if it was alerted to the prompt, that it cleared, and how"
+trigger = "event"
+on = "session.pending_cleared"
+timeout = "150s"
+exec = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" session prompt-alert"
+scope = "city"

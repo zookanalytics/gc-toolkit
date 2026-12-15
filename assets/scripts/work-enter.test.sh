@@ -40,7 +40,9 @@ case "$1 $2" in
   "convoy status")
     ONE='{"children":[{"id":"tk-w"}]}'
     printf '%s\n' "${CONVOY:-$ONE}"; exit 0 ;;
-  "hook current") [ -n "${HOOK_CURRENT:-}" ] || exit 1; printf '%s\n' "$HOOK_CURRENT"; exit 0 ;;
+  "hook current")
+    [ -n "${HOOK_CURRENT:-}" ] || { echo "gc hook current: session ${GC_SESSION_ID:-} has no current claim (nothing claimed through gc hook --claim)" >&2; exit 1; }
+    printf '%s\n' "$HOOK_CURRENT"; exit 0 ;;
   "bd show")
     [ -z "${SHOW_DOWN:-}" ] || exit 1
     out=$(jq -c --arg id "$3" '[.[] | select(.id == $id)]' "$STORE")
@@ -78,6 +80,13 @@ eq "$(git -C "$T" branch --show-current)" "polecat/tk-w" "the recorded branch is
 case "$(cat "$LOG")" in *"update tk-w"*) bad "entering the tree writes nothing on the work bead" ;; *) ok "entering the tree writes nothing on the work bead" ;; esac
 has "$(cat "$LOG")" "update root-1 --set-metadata gc.var.issue=tk-w" "a self-review iteration stamps the root's issue"
 
+row open '{}'
+run HOOK_CURRENT=
+eq "$RC|$(printf '%s\n' "$OUT" | tail -n 1)" "0|$T" "a claim that does not read: the tree is still entered"
+case "$(cat "$LOG")" in *"gc.var.issue"*) bad "…and no root is stamped" ;; *) ok "…and no root is stamped" ;; esac
+has "$(cat "$TMP/err")" "gc hook current: session sess-me has no current claim" "…with gc's own words on its stderr"
+has "$(cat "$TMP/err")" "NOTE: this session's claim did not read, so no run root records gc.var.issue=tk-w" "…and a note of why"
+
 row closed '{}'
 run
 eq "$RC" 1 "a closed bead: stops"
@@ -110,7 +119,7 @@ row open '{}'
 OUT=$(cd "$TMP" && env WORK_READ_WAIT=0 GC_SESSION_ID=sess-me HOOK_CURRENT=iter-1 "$PACK/work-enter.sh" --convoy cv-1 --step mol-polecat-work.submit-and-exit 2>/dev/null)
 case "$(cat "$LOG")" in *"gc.var.issue"*) bad "another step does not stamp the root" ;; *) ok "another step does not stamp the root" ;; esac
 
-for a in "" "--convoy c" "--step s" "--convoy c --bead b --step s" "--nope"; do
+for a in "" "--convoy c" "--step s" "--nope"; do
   # shellcheck disable=SC2086  # each case's words are the arguments
   "$PACK/work-enter.sh" $a >/dev/null 2>&1; eq "$?" 2 "usage error for: ${a:-no arguments}"
 done

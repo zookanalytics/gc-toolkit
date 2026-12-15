@@ -102,6 +102,12 @@ run_check() {
     SESSIONS_JSON="${SESSIONS_JSON:-$TMP/sessions.json}" RIGS_JSON="${RIGS_JSON:-$TMP/rigs.json}" \
     bash "$CHECK" 2>&1
 }
+# no_temp_files <cmd>... runs <cmd> where no regular file can take a byte: the
+# file size limit is 0, and SIGXFSZ is ignored so a write fails instead of
+# ending the writer. BASH_COMPAT=50 has bash stage every here-string in a temp
+# file, as it does unasked only for one longer than the pipe buffer, so a read
+# a here-string feeds gets nothing, whatever the fixture's size.
+no_temp_files() { ( trap '' XFSZ; ulimit -f 0; export BASH_COMPAT=50; "$@" ); }
 store() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.json"; }
 ready() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.ready.json"; }
 clear_stores() { rm -f "$TMP/stores/"*.json; }
@@ -283,7 +289,7 @@ eq "$RC" "0" "a descriptor-only frontier is not an executable frontier"
 
 echo "== 12. held on purpose is a NOTE, not a finding =="
 clear_stores
-store alpha "$(root R1 CV1 dead-slot "$OLD" '"gc.takeaway":"operator parked this"')" \
+store alpha "$(root R1 CV1 dead-slot "$OLD" '"hold_reason":"operator parked this"')" \
             "$(step done1 R1 closed "$OLD" hq-dead hq-dead)" \
             "$(step front1 R1 open "$OLD")" \
             "$(convoy CV1 open)"
@@ -346,6 +352,43 @@ OUT="$(run_check)"; RC=$?
 eq "$RC" "2" "the strand in beta errors"
 has "$OUT" "root B1" "names beta's stranded root"
 hasnt "$OUT" "root A1" "does not name the clean alpha root"
+
+echo "== 18. a temp file bash cannot write changes no answer =="
+# Each run below reads a fixture whose answer turns on a loop or split that a
+# here-string would leave empty under no_temp_files: the stores, roots, steps,
+# ready ids, work-bead statuses and closed count behind a strand, the live
+# roster behind an exemption, and the labels behind a held note.
+clear_stores
+store alpha "$(root R1 CV1 dead-slot "$OLD")" \
+            "$(step done1 R1 closed "$OLD" hq-dead hq-dead gc-toolkit/gc-toolkit.polecat)" \
+            "$(step front1 R1 open "$OLD")" \
+            "$(convoy CV1 open)"
+ready alpha "$(step front1 R1 open "$OLD")"
+OUT="$(no_temp_files run_check)"; RC=$?
+eq "$RC" "2" "a strand is still an error when no temp file can be written"
+has "$OUT" "root R1" "…naming the stranded root"
+has "$OUT" "STRANDED" "…labelled stranded"
+has "$OUT" "1 step(s) closed, its work bead W-CV1 not landed (open)" "…with its closed count and its unlanded work bead"
+clear_stores
+sessions "$(live hq-new gc-toolkit__polecat-7-pool)"
+store alpha "$(root R1 CV1 gc-toolkit__polecat-7-pool "$OLD")" \
+            "$(step done1 R1 closed "$OLD" hq-dead hq-dead)" \
+            "$(step front1 R1 open "$OLD")" \
+            "$(convoy CV1 open)"
+ready alpha "$(step front1 R1 open "$OLD")"
+OUT="$(no_temp_files run_check)"; RC=$?
+eq "$RC" "0" "a live affinity slot on the root still exempts it when no temp file can be written"
+hasnt "$OUT" "STRANDED" "…and no strand is reported"
+sessions "$(live hq-live gc-toolkit__other)"
+clear_stores
+store alpha "$(root R1 CV1 dead-slot "$OLD" '"hold_reason":"operator parked this"')" \
+            "$(step done1 R1 closed "$OLD" hq-dead hq-dead)" \
+            "$(step front1 R1 open "$OLD")" \
+            "$(convoy CV1 open)"
+ready alpha "$(step front1 R1 open "$OLD")"
+OUT="$(no_temp_files run_check)"; RC=$?
+eq "$RC" "0" "a parked molecule still does not error when no temp file can be written"
+has "$OUT" "alpha: 1 started, session-less molecule(s) held on purpose" "…and its held note is still reported"
 
 echo
 echo "── $PASS passed, $FAIL failed ──"

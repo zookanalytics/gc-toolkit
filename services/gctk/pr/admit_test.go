@@ -343,6 +343,30 @@ func TestARunThatRecordedItsResultIsNoFailureOfTheReOffer(t *testing.T) {
 	}
 }
 
+// A run its fresh look stopped put the review to a person, and no machinery
+// failed at it, so it counts as no failure: once the person's answer clears its
+// question, the run after it ending without a result is poured again.
+func TestARunItsLookStoppedIsNoFailureOfTheReOffer(t *testing.T) {
+	d := newAdmit(t)
+	is(t, d.once(t), pr.ActPoured)
+	judged(t, d, "tk-run1")
+	d.store.Put(fake.Bead{ID: "tk-run1-loop", Title: "loop", Status: "closed", Metadata: map[string]string{
+		"gc.root_bead_id": "tk-run1", "gc.kind": "ralph", "gc.step_ref": "mol-pr-review.review-loop",
+		"gc.outcome": "fail", "gc.final_disposition": "hard_fail"}})
+	d.store.Put(fake.Bead{ID: "tk-run1-look", Title: "look", Status: "closed", Metadata: map[string]string{
+		"gc.root_bead_id": "tk-run1", "gc.outcome": "fail", "gc.failure_class": "hard",
+		"gc.step_ref": "mol-pr-review-look.review-loop.iteration.1.rule-and-repair.item.1.look",
+		"gc.output_json": `{"review":"look","iteration":1,"head":"` + head + `","verdict":"stop","reading":"r",` +
+			`"recommendation":"x","question":"q?","gate":"tk-gate"}`}})
+	d.end(t, "tk-run1", "fail", "2026-11-12T09:10:00Z")
+	is(t, d.once(t), pr.ActPoured)
+	d.end(t, "tk-run2", "canceled", "2026-11-12T09:20:00Z")
+	is(t, d.once(t), pr.ActPoured)
+	if gated(d, "review-run-failed") {
+		t.Fatal("a run its look stopped was counted as one that ended without a result")
+	}
+}
+
 // recorded writes what a run whose loop's check recorded its result leaves:
 // the steps of a run that judged the head and exhausted its loop (judged), and
 // the entry the check wrote for that head and target, naming the run.
@@ -466,6 +490,63 @@ func TestAGateOrAnotherWriterKeepsTheRunOffTheBranch(t *testing.T) {
 	is(t, o, pr.ActChecked)
 	if g.runs.count() != 0 || !strings.Contains(o.Detail, "tk-fix works") {
 		t.Fatalf("a fix unit whose workflow the sling started let the order pour: %d runs (%s)", g.runs.count(), o.Detail)
+	}
+}
+
+// filedAt makes the bead id read as filed at the instant given, as bd's listing
+// gives a bead's creation time.
+func filedAt(d *admitting, id, at string) {
+	b, _ := d.store.Row(id)
+	b.CreatedAt = at
+	d.store.Put(b)
+}
+
+// A question a review run put to a person holds no run back from a person's
+// post made after it: while every gate that holds the bead is such a question
+// and an ask a run can take carries a person's post filed after the newest of
+// them, the order pours the run that rules the post. A post filed before the
+// question, an ask that carries no post, a question filed after the post, and
+// any other gate beside the question pour none.
+func TestARunIsPouredBehindAQuestionOnlyForAPostMadeAfterIt(t *testing.T) {
+	const post = "Conversation comment by operator on PR #7: " + prURL + "#issuecomment-5"
+	asked := func(t *testing.T) *admitting {
+		d := newAdmit(t)
+		d.gate(t, "tk-q1", review.QuestionKey+"scope")
+		filedAt(d, "tk-q1", "2026-11-12T03:00:00Z")
+		return d
+	}
+	d := asked(t)
+	filedAt(d, d.ask(t, post), "2026-11-12T04:00:00Z")
+	if o := d.once(t); o.Action != pr.ActPoured || d.runs.count() != 1 {
+		t.Fatalf("a post made after the question poured %d runs: %+v", d.runs.count(), o)
+	}
+	for name, setup := range map[string]func(t *testing.T, d *admitting){
+		"a post filed before the question": func(t *testing.T, d *admitting) {
+			filedAt(d, d.ask(t, post), "2026-11-12T02:00:00Z")
+		},
+		"an ask that carries no person's post": func(t *testing.T, d *admitting) {
+			filedAt(d, d.ask(t, "Run the demo check at the next head."), "2026-11-12T04:00:00Z")
+		},
+		"a question filed after the post": func(t *testing.T, d *admitting) {
+			filedAt(d, d.ask(t, post), "2026-11-12T04:00:00Z")
+			d.gate(t, "tk-q2", review.QuestionKey+"naming")
+			filedAt(d, "tk-q2", "2026-11-12T05:00:00Z")
+		},
+		"another gate beside the question": func(t *testing.T, d *admitting) {
+			filedAt(d, d.ask(t, post), "2026-11-12T04:00:00Z")
+			d.gate(t, "tk-g9", "review-run-failed")
+			filedAt(d, "tk-g9", "2026-11-12T02:00:00Z")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := asked(t)
+			setup(t, d)
+			o := d.once(t)
+			is(t, o, pr.ActChecked)
+			if d.runs.count() != 0 || !strings.Contains(o.Detail, "holds the bead") {
+				t.Fatalf("%s poured %d runs: %s", name, d.runs.count(), o.Detail)
+			}
+		})
 	}
 }
 

@@ -126,14 +126,6 @@ func TestUpdateStoresTypedValuesInPlace(t *testing.T) {
 	}
 }
 
-func TestDropKeysLandsTheRest(t *testing.T) {
-	f := newFixture(t, `[{"id":"a","status":"open","metadata":{"k":"old"}}]`, "")
-	f.run([]string{"STUB_DROP_KEYS=a:status,k"}, "bd", "update", "a", "--status=closed", "--set-metadata", "k=new", "--set-metadata", "o=1")
-	if got := f.file("beads.json"); got != `[{"id":"a","status":"open","metadata":{"k":"old","o":1}}]`+"\n" {
-		t.Errorf("store = %s", got)
-	}
-}
-
 func TestOneDependencyPerPair(t *testing.T) {
 	f := newFixture(t, `[{"id":"a"},{"id":"b"}]`, "")
 	if r := f.gc("bd", "dep", "add", "a", "b", "--type", "blocks"); r.status != 0 {
@@ -434,6 +426,17 @@ func TestCommentsAreKeptPerBead(t *testing.T) {
 	}
 	if r := f.gc("bd", "comments", "nope", "--json"); r.status != 1 || !strings.Contains(r.out, `"error":"issue nope not found"`) {
 		t.Errorf("the comments of a bead the store does not hold: %+v", r)
+	}
+	// A comment read from the call's input keeps its text less its trailing
+	// line ends, as bd's --stdin reads it.
+	var out bytes.Buffer
+	c := &Call{Name: "gc", Args: []string{"bd", "comment", "b", "--stdin"}, Env: f.env,
+		Stdin: strings.NewReader("- third\nline two\n"), Stdout: &out, Stderr: &out}
+	if status := Run(c); status != 0 {
+		t.Fatalf("a comment on the input = exit %d: %s", status, out.String())
+	}
+	if r := f.gc("bd", "comments", "b", "--json"); !strings.Contains(r.out, `"text":"- third\nline two"`) {
+		t.Errorf("comments of b after a comment on the input: %s", r.out)
 	}
 }
 
@@ -988,6 +991,17 @@ func TestKvListAnswersEveryKeyByKey(t *testing.T) {
 	}
 }
 
+func TestGateListAnswersAListEvenWhenNoGateIsOpen(t *testing.T) {
+	f := newFixture(t, `[{"id":"a","status":"open"},{"id":"g","issue_type":"gate","status":"closed"}]`, "")
+	// A listing that finds no gate is an empty list, as bd prints it.
+	if r := f.gc("bd", "gate", "list", "--json", "--limit", "0"); r.status != 0 || r.out != "[]\n" {
+		t.Errorf("gate list with no open gate: %d %q", r.status, r.out)
+	}
+	if got := ids(t, f.gc("bd", "gate", "list", "--all", "--json")); got != "g" {
+		t.Errorf("gate list --all = %s, want g", got)
+	}
+}
+
 func TestUpdateWritesTheTitleAndRefusesABlankOne(t *testing.T) {
 	f := newFixture(t, `[{"id":"a","title":"old","status":"open"},{"id":"b","title":"old","status":"open"}]`, "")
 	if r := f.gc("bd", "update", "a", "--title", "new a", "--set-metadata", "k=v"); r.status != 0 {
@@ -1085,10 +1099,30 @@ func TestADefaultListingLeavesOutClosedAndPinnedBeads(t *testing.T) {
 		{[]string{"--parent", "p"}, "o,own,h"},
 		{[]string{"--parent", "p", "--all"}, "o,c,pin,own,h"},
 		{[]string{"--parent", "p", "--status", "open,pinned"}, "o,pin"},
+		{[]string{"--parent", "p", "--status", "all"}, "o,c,pin,own,h"},
 		{nil, "p,o,own,h"},
 	} {
 		if got := ids(t, f.gc(append(append([]string{"bd", "list"}, c.args...), "--json")...)); got != c.want {
 			t.Errorf("list %v = %s, want %s", c.args, got, c.want)
+		}
+	}
+}
+
+func TestChildrenIsTheListingOfEveryChild(t *testing.T) {
+	f := newFixture(t, `[{"id":"p","status":"open"},{"id":"o","status":"open","parent":"p"},{"id":"c","status":"closed","parent":"p"},`+
+		`{"id":"pin","status":"pinned","parent":"p"},{"id":"n","status":"open"}]`, "")
+	if got := ids(t, f.gc("bd", "children", "p", "--json")); got != "o,c,pin" {
+		t.Errorf("children p = %s, want o,c,pin", got)
+	}
+	if r := f.gc("bd", "children", "n", "--json"); r.status != 0 || r.out != "[]\n" {
+		t.Errorf("a bead with no children: %+v", r)
+	}
+	if r := f.run([]string{"STUB_LIST_PARTIAL=--parent p --status all"}, "bd", "children", "p", "--json"); r.status != 1 || r.out != "[]\n" {
+		t.Errorf("a list fault reads the listing's arguments: %+v", r)
+	}
+	for _, args := range [][]string{{"--json"}, {"p", "n", "--json"}} {
+		if r := f.gc(append([]string{"bd", "children"}, args...)...); r.status != 1 || !strings.Contains(r.err, "accepts 1 arg(s)") {
+			t.Errorf("children %v takes exactly one id, as bd does: %+v", args, r)
 		}
 	}
 }

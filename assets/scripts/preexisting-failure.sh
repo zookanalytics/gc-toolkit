@@ -4,21 +4,25 @@
 # confirms that bead instead of filing another.
 #   preexisting-failure.sh key --test <test function>
 #   preexisting-failure.sh key --target <repo-relative path>
-#   preexisting-failure.sh key --lint <linter> <repo-relative path>
+#   preexisting-failure.sh key --lint <linter> [<repo-relative path>]
 #   preexisting-failure.sh find <key> [--closed-after <YYYY-MM-DD>]
 #   preexisting-failure.sh file <key> --message <text> [--summary <text>]
-# Callers: the refinery's merge gate (formulas/mol-refinery-patrol.toml,
-# handle-failures, through refinery-pre-existing.sh), a polecat's pre-flight
-# and self-review (formulas/mol-polecat-work.toml), and an agent that finds a
-# failure on a default branch some other way (skills/work/SKILL.md).
 #
 # The key names the failure, never its wording, and `key` is what derives it,
 # so two gates that meet one red reach one key. A failing test function is its
 # own key, cut at the first `/` because two gates often trip different Go
 # subtests of one function. A failure with no test function, such as a suite
 # file, a package or a build target, is its repo-relative path. A lint finding
-# is the linter and the repo-relative path of the file it flagged, so one file
-# is one tracker whatever lines and codes the linter reports in it.
+# is the linter's name alone, so a linter red on a base branch is one tracker,
+# whatever files, lines and codes it reports there, and one fix clears it. A
+# path given after the linter is checked and left out of the key.
+#
+# While a linter's tracker is open, a later failure of that linter joins it
+# instead of getting its own, so a tracker a person holds also holds every
+# later failure of that linter in its rig. Nothing alerts on that. The tracker
+# shows it from the next pre-flight or self-review that lints in the rig, which
+# confirms on the tracker naming the files it saw (mol-polecat-work's
+# preflight-tests and self-review), and its fix waits for the hold to lift.
 #
 # `file` writes the key as `failure_key` metadata in the create itself and reads
 # it back, and `find` matches that stamp exactly and nothing else, so a fixer
@@ -66,11 +70,6 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # that outlives a landed fix is new information.
 LIVE_STATUSES="open,in_progress,blocked,deferred,hooked,pinned"
 
-# The most edges a chain of dispositions is followed through. A real chain
-# is a fold or two long, so a longer one is a fault in the edges, and it is
-# read as naming no bead that carries the failure rather than walked further.
-CHAIN_MAX=20
-
 # `bd create` refuses a title over 500 bytes. The key is never cut; a summary
 # is cut at a word boundary so the whole title stays within this many
 # characters.
@@ -86,6 +85,9 @@ scrub() { tr -d '\000-\037'; }
 
 # shellcheck source=bd-lib.sh
 . "${GC_BD_LIB:-$HERE/bd-lib.sh}" || { echo "$PROG: cannot source bd-lib.sh beside this script" >&2; exit 1; }
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 
 warn() { printf '%s: %s\n' "$PROG" "$*" >&2; }
 
@@ -93,16 +95,17 @@ usage() {
   cat >&2 <<'U'
 usage: preexisting-failure.sh key --test <test function>
        preexisting-failure.sh key --target <repo-relative path>
-       preexisting-failure.sh key --lint <linter> <repo-relative path>
+       preexisting-failure.sh key --lint <linter> [<repo-relative path>]
        preexisting-failure.sh find <key> [--closed-after <YYYY-MM-DD>]
        preexisting-failure.sh file <key> --message <text> [--summary <text>]
 
   key     prints the failure's key. --test takes a test function, or a pasted
           `--- FAIL: TestFoo/case` line, and drops a Go subtest suffix.
           --target takes the repo-relative path of a failing suite file,
-          package or build target. --lint takes the linter or learned rule and
-          the repo-relative path of the file it flagged. A trailing
-          :<line>[:<col>] on a path is dropped.
+          package or build target. A trailing :<line>[:<col>] on a path is
+          dropped. --lint takes the linter or learned rule, whose name is the
+          key for every file it flags, and checks a flagged file's path when
+          one follows it.
   find    prints the id of the bead that tracks the key, or nothing when none
           does. That bead is the live tracker stamped with the key. When there
           is none, it is the live bead that the most recently closed tracker's
@@ -171,22 +174,16 @@ lint_name() {
 }
 
 # valid_key <key> — 0 when the key is one `key` could have printed: a test
-# function or a path, or a linter and a path. A hand-typed token such as a
-# prose summary or a shellcheck code list is refused, because the stamp match
-# is exact and a token derived any other way never meets the tracker.
+# function, or a path, which is also how lint_name spells a linter. A
+# hand-typed token such as a prose summary or a shellcheck code list is
+# refused, because the stamp match is exact and a token derived any other way
+# never meets the tracker.
 valid_key() {
-  local k="$1" first rest n
+  local k="$1" n
   [ -n "$k" ] || return 1
   [[ "$k" == *[[:cntrl:]]* ]] && return 1
-  case "$k" in
-    *' '*)
-      first="${k%% *}"; rest="${k#* }"
-      n=$(lint_name "$first") && [ "$n" = "$first" ] || return 1
-      n=$(norm_path "$rest") && [ "$n" = "$rest" ] ;;
-    *)
-      [[ "$k" =~ $TEST_FUNC_RE ]] && return 0
-      n=$(norm_path "$k") && [ "$n" = "$k" ] ;;
-  esac
+  [[ "$k" =~ $TEST_FUNC_RE ]] && return 0
+  n=$(norm_path "$k") && [ "$n" = "$k" ]
 }
 
 key_cmd() {
@@ -205,11 +202,11 @@ key_cmd() {
         exit 2
       } ;;
     --lint)
-      [ $# -eq 3 ] || { usage; exit 2; }
-      local l p
-      l=$(lint_name "$2") || { warn "--lint takes the linter or learned rule that reported the finding, such as shellcheck (got '$2')"; exit 2; }
-      p=$(norm_path "$3") || { warn "--lint takes the repo-relative path of the flagged file (got '$3')"; exit 2; }
-      k="$l $p" ;;
+      [ $# -eq 2 ] || [ $# -eq 3 ] || { usage; exit 2; }
+      k=$(lint_name "$2") || { warn "--lint takes the linter or learned rule that reported the finding, such as shellcheck (got '$2')"; exit 2; }
+      if [ $# -eq 3 ]; then
+        norm_path "$3" >/dev/null || { warn "a path after --lint's linter is the repo-relative path of a file it flagged (got '$3')"; exit 2; }
+      fi ;;
     *) usage; exit 2 ;;
   esac
   printf '%s\n' "$k"
@@ -250,17 +247,11 @@ read_stamp() {
 # tracks the key, and FILING_VIA is the closed tracker whose chain of
 # disposition edges reached FILING, or empty when FILING is the key's own live tracker.
 # Non-zero when the store could not be read, which the caller must treat as
-# "unknown", never as "untracked".
-#
-# The chain is read as bead-rehome.sh writes it: each closed bead's duplicates
-# or supersedes edge names the next. A not-needed close carries the note
-# `Disposition <time>: not needed, per <successor> in <store>`, or, when the edge
-# was added after an earlier close, `Disposition recorded <time>: ...`; a close
-# made before the edges carries the same words as its close reason. An edge onto
-# a bead the store does not hold ends the chain the way a fixed tracker does,
-# because no bead carries the failure.
+# "unknown", never as "untracked". `gctk bead carrier` follows the chain from
+# the most recently closed tracker, and says on stderr why a chain that names a
+# further bead reached none.
 tracked_by() {
-  local key="$1" rows tracker id prev="" out step hops=0 seen=" "
+  local key="$1" rows tracker
   FILING=""; FILING_VIA=""
   FILING=$(find_tracker "$key" "$LIVE_STATUSES") || return 1
   [ -z "$FILING" ] || return 0
@@ -270,46 +261,9 @@ tracked_by() {
                      and ((.status // "") | tostring) == "closed") ]
       | sort_by([((.closed_at // "") | tostring), ((.id // "") | tostring)])
       | (last // {}) | .id // empty' 2>/dev/null) || return 1
-  id="$tracker"
-  while [ -n "$id" ]; do
-    case "$seen" in
-      *" $id "*)
-        warn "the chain of disposition edges from $tracker loops back to $id, so it names no bead that carries '$key'"
-        return 0 ;;
-    esac
-    if [ "$hops" -gt "$CHAIN_MAX" ]; then
-      warn "the chain of disposition edges from $tracker runs past $CHAIN_MAX edges without reaching a live bead, so it is read as naming none that carries '$key'"
-      return 0
-    fi
-    seen="$seen$id "
-    # The bead's list row, the one that carries an edge onto a bead in another
-    # rig's store. No row is a store that holds no such bead, and a read that
-    # fails is unknown.
-    out=$(bd_exact_row "$id") || return 1
-    step=$(printf '%s' "$out" | jq -r --arg live "$LIVE_STATUSES" "$DISPOSITION_JQ"'
-        if length > 0 then
-          .[0] as $b
-          | ($b | disposed_to) as $p
-          | if ($live | split(",") | any(. == (($b.status // "") | tostring))) then "live"
-            elif $p == "" then "fixed"
-            elif ((($b.close_reason // "") | tostring) | startswith("not needed, per " + $p + " "))
-              or ((($b.notes // "") | tostring) | contains(": not needed, per " + $p + " in "))
-            then "ruled"
-            else "next " + $p end
-        else "missing" end' 2>/dev/null) || return 1
-    case "$step" in
-      live)
-        FILING="$id"
-        [ "$id" = "$tracker" ] || FILING_VIA="$tracker"
-        return 0 ;;
-      fixed|ruled) return 0 ;;
-      missing)
-        [ -z "$prev" ] || warn "$prev names $id as its successor, but the store holds no such bead, so the chain from $tracker names no bead that carries '$key'"
-        return 0 ;;
-      "next "*) prev="$id"; id="${step#next }"; hops=$((hops + 1)) ;;
-      *) return 1 ;;
-    esac
-  done
+  [ -n "$tracker" ] || return 0
+  FILING=$("$GCTK" bead carrier "$tracker" </dev/null) || { FILING=""; return 1; }
+  [ -z "$FILING" ] || [ "$FILING" = "$tracker" ] || FILING_VIA="$tracker"
   return 0
 }
 

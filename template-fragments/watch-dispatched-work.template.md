@@ -8,7 +8,7 @@ workflow its members claim:
 gc sling <rig>/<pool> <bead> --on <formula>
 ```
 
-A **named agent** (mechanik, deacon, witness, refinery, keeper) takes its work
+A **named agent** (mechanik, witness, refinery, keeper) takes its work
 in the form it finds it by, at the name `gc agent list` prints. The mechanik
 claims through its hook, so it takes a route, and a nudge when the bead is
 ready now, because a route alone gives a running agent no turn:
@@ -19,8 +19,8 @@ gc session nudge <qualified-name> "<bead> is routed to you and ready"
 ```
 
 The refinery and the keeper list the beads assigned to them, so they take the
-assignee in place of the route. The deacon and the witness patrol their own
-wisps and take mail. The `work` skill gives each agent's command.
+assignee in place of the route. The witness takes mail. The `work` skill gives
+each agent's command.
 
 `<binding>` is the name the city imports the gc-toolkit pack under, which gc puts
 in front of its skills: `gc-toolkit` in `gc-toolkit.work`. A script called through
@@ -36,7 +36,8 @@ sending work.
 
 The default after `gc sling` is file-and-forget: the bead is the contract, and
 nothing here reads it again. A follow-up that is BLOCKED on another bead takes an
-edge and an arm, never a watcher (the `waits` skill):
+edge (the `waits` skill). It takes an arm as well when the work skill's intake
+rule lets you send it now:
 
 ```
 # >>> gctk-bin
@@ -46,8 +47,8 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
     --target <rig>/<agent> --reason "waits for <blocker>"
 ```
 
-A watch held in your context is a dispatch invisible to everyone else and gone
-when the session ends.
+A blocked follow-up never takes a watcher. A watch held in your context is a
+dispatch invisible to everyone else and gone when the session ends.
 
 The one sanctioned watch: a human is in THIS conversation right now, waiting on
 the outcome. Then spawn exactly one bounded terminal-status watch — it reports

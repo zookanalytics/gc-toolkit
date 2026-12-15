@@ -43,8 +43,7 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-has()   { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
-hasnt() { case "$1" in *"$2"*) bad "$3 (found '$2' in: $1)" ;; *) ok "$3" ;; esac; }
+has() { case "$1" in *"$2"*) ok "$3" ;; *) bad "$3 (missing '$2' in: $1)" ;; esac; }
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit 1; }
 [ -x "$SCRIPT" ] || { echo "not executable: $SCRIPT" >&2; exit 1; }
@@ -315,7 +314,8 @@ reset; set_work '.metadata["gc.execution_routed_to"] = "gc-toolkit.polecat"'
 run "${DONE_ARGS[@]}"; refused "a pool that is not rig-qualified" "gave 'gc-toolkit.polecat'"
 reset
 OUT=$(FAKE_HOOK_FAIL=1 "$SCRIPT" "${DONE_ARGS[@]}" 2>&1); RC=$?
-refused "no step this session claimed" "gc hook current names no step this session claimed"
+refused "a claim that does not read" "this session's claim did not read, so no run root can hold its validating closer"
+has "$OUT" "gc hook current: session has no claimed bead (stub)" "a claim that does not read: gc's own words reach stderr"
 reset
 OUT=$(FAKE_HOOK_CURRENT=tk-unknown "$SCRIPT" "${DONE_ARGS[@]}" 2>&1); RC=$?
 refused "a claimed step the store does not return" "tk-unknown, the step this session claimed, names no run root"
@@ -379,8 +379,8 @@ usage_case() { # <label> <args...>
 }
 usage_case "no --bead" --base main
 usage_case "no --base" --bead tk-work
-usage_case "--done without --convoy" --bead tk-work --base main --done "$BRIEF"
 usage_case "an unsubstituted convoy" --bead tk-work --base main --convoy '{{convoy_id}}' --done "$BRIEF"
+usage_case "--done with no --convoy" --bead tk-work --base main --done "$BRIEF"
 usage_case "an unsubstituted base" --bead tk-work --base '{{base_branch}}'
 usage_case "a bead outside the id charset" --bead 'tk work' --base main
 usage_case "a base outside the branch charset" --bead tk-work --base 'main;rm'

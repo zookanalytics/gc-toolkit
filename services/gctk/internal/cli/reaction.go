@@ -40,7 +40,7 @@ leaves.`,
 const reactionRefusals = `A first reaction triages a bead nobody has decided on, so a bead whose next
 move is someone's already is refused, by the first of these that holds:
 
-  6  its kind takes none: a standing record or a feedback pattern
+  6  its kind takes none: it is a feedback pattern
   5  its status is not open, it is assigned, it is routed or armed, or it
      carries hold:mayor or hold:external
   3  an open conversation tracks it
@@ -169,9 +169,9 @@ func newReactionSlingCmd(stdout, stderr io.Writer) *cobra.Command {
 const reactionSweepLong = `Slings a first reaction at each bead in the rig's store that nobody has
 decided on, highest priority first. Its one read is bd's ready set, unassigned
 and not an epic. It keeps the raw input among it: a task, bug, feature or spike
-with a description that is no workflow root, scope, spec or step, no standing
-record, feedback pattern or review lane, carries no headline, no work marker
-and no parent, has no route or arm, and carries no hold:mayor or hold:external.
+with a description that is no workflow root, scope, spec, step or feedback
+pattern, carries no headline's time, no work marker and no parent, has no
+route or arm, and carries no hold:mayor or hold:external.
 It drops every bead a live run works, and a run map that does not read drops
 nothing, which it says. Each reaction goes to the rig's proactive pool whether
 or not the pool runs, and each sling applies sling's refusals again. A sling gc
@@ -287,7 +287,7 @@ other bead is held with hold:mayor for the operator's placement sitting
 (docs/steering.md). A route goes to its pool whether or not the pool runs, and
 a route gc sling refuses, as it refuses a pool the city does not configure,
 stops the exit at that sling. A hand-off nothing would offer the bead to is
-refused, and so is a hand-off to the po, the deacon, the witness or the keeper.
+refused, and so is a hand-off to the po, the witness or the keeper.
 
 Each exit's writes keep their order, so the write that dispatches, holds or
 gates the subject comes last, and a re-run of the same call after an exit

@@ -120,6 +120,45 @@ func (s *Store) Reopens() []Close {
 	return slices.Clone(s.reopens)
 }
 
+// comment is one comment the store took: the bead and its text.
+type comment struct {
+	id, text string
+}
+
+// Comment adds text to the bead's comment thread, as bd's comment does, and
+// records it. A bead the store does not hold refuses it, and so does a blank
+// text, which bd refuses as empty. A comment leaves the bead's row as it was.
+func (s *Store) Comment(id, text string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.CommentErr != nil {
+		return "", s.CommentErr
+	}
+	if _, ok := s.rows[id]; !ok {
+		return "", fmt.Errorf("fake store: no bead %s", id)
+	}
+	if strings.TrimSpace(text) == "" {
+		return "", fmt.Errorf("fake store: the comment on %s is empty", id)
+	}
+	s.comments = append(s.comments, comment{id: id, text: text})
+	s.wrote("comment", id, []string{text})
+	return "", nil
+}
+
+// Comments returns the text of each comment the store took on the bead, in
+// the order it took them.
+func (s *Store) Comments(id string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	for _, c := range s.comments {
+		if c.id == id {
+			out = append(out, c.text)
+		}
+	}
+	return out
+}
+
 // restate gives each edge onto id the far bead's new status and close time.
 // Its caller holds the lock.
 func (s *Store) restate(id, status, closedAt string) {

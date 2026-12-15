@@ -14,6 +14,11 @@ a fresh shell, so set `CONV`, `CONVERSATION` and `SUBJECT` literally, from the
 entry's output, at the top of every call below, and `CHANGE` and `TREE`, with
 `PR` and `BRANCH` for an open PR, too once the calls below have printed them.
 
+A write below that records the operator's ruling states it as a decision, in
+the parts its template gives, and the `records` skill says when their exact
+words belong in it. When they accepted a recommendation, what was decided is
+the recommendation as it was put to them.
+
 ## The line
 
 You change a repository only when the operator rules, in this sitting, that you
@@ -81,7 +86,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 gc bd dep add "$PR" "$CONVERSATION" --type=blocks \
   && "$GCTK" pr push "$PR" --held-by "$CONVERSATION" --check \
-  && gc bd update "$PR" --append-notes "$(date -u +%Y-%m-%d): the operator ruled that conversation $CONVERSATION edit this PR's branch with them: \"<their words>\""
+  && "$GCTK" bead note --notify "$PR" "$(date -u +%Y-%m-%d): the operator ruled that conversation $CONVERSATION edit this PR's branch with them: <what was decided>. <why>. It answered <the question or the recommendation>."
 ```
 
 Exit 3 from the check names each reason it refused, such as a PR that is no
@@ -144,10 +149,11 @@ rig's checks says, commit, and run the checks again.
 refinery composes the PR's body from it when it validates your head. Read the
 one it records with `"$GCTK" pr summary "$PR"`, then write the whole summary
 again to the standard the `gc-toolkit.commit-conventions` skill holds for a
-PR's summary, so it also says what your edit changes, quotes the ruling and
-says the edit was made with the operator in a sitting. Write it to a file
-outside the tree and outside your home, and record it. Add
-`--title "<the subject line>"` only when the ruling changes what the PR does:
+PR's summary, so it also says what your edit changes, gives the ruling as your
+note on the PR's bead records it, and says the edit was made with the operator
+in a sitting. Write it to a file outside the tree and outside your home, and
+record it. Add `--title "<the subject line>"` only when the ruling changes what
+the PR does:
 
 ```bash
 # >>> gctk-bin
@@ -200,8 +206,9 @@ back into this sitting.
 ## File the change and hold it, before the first edit
 
 First read who holds the subject: its assignee, its route and a run in flight,
-which the prime showed (`converse-prep`) and `"$CONV/bead-context.sh" "$SUBJECT"` shows
-again. When a pool, a run or the refinery already holds it, tell the operator,
+which the prime showed (`converse-prep`) and
+`"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead read "$SUBJECT"`
+shows again. When a pool, a run or the refinery already holds it, tell the operator,
 and their ruling decides whether that work stops (the `work` skill, stopping
 work already sent) before you file anything. That reading informs the operator
 and never picks the bead.
@@ -211,24 +218,26 @@ pool (the `work` skill, filing new work): beside the subject, or as its member
 when the subject is an epic. Its target goes in the create: the rig's default
 branch, or the integration branch of an effort the change belongs to. It
 carries no route and no `hold:mayor`, because the operator routed it here. Its
-description records the ruling: the operator's words, quoted, with the date and
-this conversation, and the scope of the change, so a reviewer sees where its
-decisions came from. A bead you file carries only what you wrote. The subject
-can carry a gate, a route, an arm, a hold, an earlier branch and a description
-written before the ruling, which Work's writers would meet and reviewers would
-judge the change against.
+description records the ruling, with the date and this conversation, and the
+scope of the change, so a reviewer sees where its decisions came from. A bead
+you file carries only what you wrote. The subject can carry a gate, a route, an
+arm, a hold, an earlier branch and a description written before the ruling,
+which Work's writers would meet and reviewers would judge the change against.
 
 The create, the hold and the record on the subject run in one call, each only
 once the one before it has landed. Add `--parent "$SUBJECT"` to the create when
 the subject is an epic:
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 CHANGE=$(gc bd create "<what the change does>" -t task --metadata '{"target":"<the target>"}' \
-    -d "Made with the operator in conversation $CONVERSATION, on their ruling of $(date -u +%Y-%m-%d): \"<their words>\"
+    -d "Made with the operator in conversation $CONVERSATION, on their ruling of $(date -u +%Y-%m-%d): <what was decided>. <why>. It answered <the question or the recommendation>.
 Scope: <what the change covers>" --json | jq -er '.id') \
   && echo "CHANGE=$CHANGE" \
   && gc bd dep add "$CHANGE" "$CONVERSATION" --type=blocks \
-  && gc bd update "$SUBJECT" --append-notes "$(date -u +%Y-%m-%d): the operator ruled that this sitting make a change with them: \"<their words>\". $CHANGE carries it." \
+  && "$GCTK" bead note --notify "$SUBJECT" "$(date -u +%Y-%m-%d): the operator ruled that conversation $CONVERSATION make a change with them: <what was decided>. <why>. It answered <the question or the recommendation>. $CHANGE carries it." \
   && echo "filed and held"
 ```
 
@@ -277,7 +286,7 @@ names it again:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-gc bd update "$SUBJECT" --append-notes "## Close brief (held on $CHANGE, $(date -u +%Y-%m-%dT%H:%M:%SZ))
+"$GCTK" bead note "$SUBJECT" "## Close brief (held on $CHANGE, $(date -u +%Y-%m-%dT%H:%M:%SZ))
 <what the change's landing settles on the subject, and what to check once it has>" \
   && gc bd dep add "$SUBJECT" "$CHANGE" --type=blocks \
   && "$GCTK" bead arm "$SUBJECT" --target "$GC_RIG/<binding>.polecat" --on mol-validate-close --reason "waits for $CHANGE, the change conversation $CONVERSATION makes; the validating closer checks it once that lands" \
@@ -304,8 +313,11 @@ hold, and append this sitting's ruling to the change, which as the subject also
 takes your outcome record:
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 gc bd dep add "$SUBJECT" "$CONVERSATION" --type=blocks \
-  && gc bd update "$SUBJECT" --append-notes "$(date -u +%Y-%m-%d): resumed in conversation $CONVERSATION on the operator's ruling: \"<their words>\". <what is left to do>" \
+  && "$GCTK" bead note "$SUBJECT" "$(date -u +%Y-%m-%d): resumed in conversation $CONVERSATION on the operator's ruling: <what was decided>. <why>. It answered <the question or the recommendation>. <what is left to do>" \
   && echo "held and recorded"
 ```
 
@@ -317,8 +329,7 @@ sign-off.
 
 Your prompt carries the standards for what a sitting writes. The standards for
 changing a repository are the polecat class's, in their fragments, so read them
-before the first edit, as the mechanik reads its own, when they are not in your
-context:
+before the first edit, when they are not in your context:
 
 ```bash
 cat "$CONV"/../../template-fragments/work-quality-polecats.template.md "$CONV"/../../template-fragments/learned-conventions-polecat.template.md
@@ -454,12 +465,13 @@ why.
 ## Write the summary and the title
 
 You hold the rulings, so you write the PR's summary, to the standard the
-`gc-toolkit.commit-conventions` skill holds for a PR's summary. It quotes the
-ruling and says that the change was made with the operator in a sitting. Write
-it to a file outside the tree and outside your home, such as the one
-`mktemp "${TMPDIR:-/tmp}/summary.XXXXXX"` prints, and the hand-off removes the
-file once it has used it. The title is the change's subject line, by the same
-skill, with its type and scope and no bead id.
+`gc-toolkit.commit-conventions` skill holds for a PR's summary. It gives the
+ruling as the change's description records it, and says that the change was
+made with the operator in a sitting. Write it to a file outside the tree and
+outside your home, such as the one `mktemp "${TMPDIR:-/tmp}/summary.XXXXXX"`
+prints, and the hand-off removes the file once it has used it. The title is the
+change's subject line, by the same skill, with its type and scope and no bead
+id.
 
 ## Hand it off on the operator's go
 
@@ -511,7 +523,7 @@ answer it:
   gc bd dep list "$CHANGE" --direction=down --type blocks --json \
       | jq -e --arg c "$CONVERSATION" 'any(.[]; .id == $c)' >/dev/null \
     && gc bd dep remove "$CHANGE" "$CONVERSATION"
-  gc session wake <the refinery>; gc session nudge <the refinery> "Run 'gc prime' to check merge queue and begin processing."
+  gc session wake <the refinery>; gc session nudge <the refinery> "Check the merge queue and begin processing."
   ```
 
   Gas City's reaper removes the tree once the change closes.
@@ -604,9 +616,12 @@ own.
   held, and the next sitting resumes it from the record. A sitting on another
   model has another home, and it enters the tree where the change records it:
 
-  ```bash
-  gc bd update "$CONVERSATION" --append-notes "change in flight: $CHANGE at $(git -C "$TREE" rev-parse --short HEAD), its tree at $TREE. In: <the steps agreed and committed>. Left: <what is still to do>."
-  ```
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "$CONVERSATION" "change in flight: $CHANGE at $(git -C "$TREE" rev-parse --short HEAD), its tree at $TREE. In: <the steps agreed and committed>. Left: <what is still to do>."
+```
 
 - **A dismiss** closes the conversation and so ends the hold. The change stays
   open and unrouted with its tree, its subject keeps waiting on it, and the

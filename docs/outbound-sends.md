@@ -21,8 +21,9 @@ not own: how it is recorded, how it waits, and how the operator takes it up.
 speak for our own repository — a send to the rig's origin is ordinary work,
 and PRs on it go through the refinery's publication
 ([`refinery-publish.sh`](../assets/scripts/refinery-publish.sh)). A
-problem in software another rig of this city owns is work for that rig. The
-commands an agent runs are the
+problem in software another rig of this city owns is work for that rig. A
+problem in a project that rig forks can be an upstream finding instead, as the
+skill below says. The commands an agent runs are the
 [`gc-toolkit.external-issue`](../skills/external-issue/SKILL.md) skill, how the
 guard refuses an agent's own write is [gh-origin-guard.md](gh-origin-guard.md),
 and who may act on what is [authority-map.md](authority-map.md).
@@ -56,8 +57,8 @@ anything:
   City's `gc ready` serves a deferred bead, so no pool claims a finding.
 - **Off the list of what the operator owes.** No human gate is filed, and no
   reader that offers work or asks the operator takes a finding for demand. The
-  liveness sweep and the proactive scan read only ready work, and the helm
-  board and the doctor checks admit a bead on a mark a finding does not carry,
+  proactive scan reads only ready work, and the helm board and the doctor
+  checks admit a bead on a mark a finding does not carry,
   such as a human gate, a route to the operator, an arm or a merge state.
 - **The agent's own work carries on.** A workaround in our code is that work's
   business, built and reviewed the usual way, and nothing waits on the
