@@ -61,18 +61,9 @@
 # repository from where the tree was, so a tree the reaper took first costs only
 # the local branch's delete.
 #
-# A claimant with no poured workflow holds the work bead itself: `gc hook current`
-# names it and it carries no gc.step_ref, so there is no step to close and no other
-# bead to write. Any other --bead caller must hold this step, as claim-close.sh judges
-# it. Both are read before anything is pushed or written, because a close refused
+# A --bead caller with no --held-by must hold this step, as claim-close.sh judges
+# it. That is read before anything is pushed or written, because a close refused
 # after the handoff can only be reported.
-#
-# Such a claimant's store-only exit runs in another order. The validating closer's
-# arm refuses a claimed bead, and no run root can hold the closer, so the check
-# runs first, then the record and the hand-back, and a brief's closer is armed
-# last, on the bead handed back. No refusal drains. Before the hand-back the claim
-# is still this session's, which a drained session would leave held. After it, the
-# call run again takes the exit again and arms the closer.
 #
 # A converse sitting hands its change off with --held-by <conversation> beside
 # --bead. Its claim is the conversation, so in place of that check the bead must
@@ -94,10 +85,9 @@
 # does, and writes nothing.
 #
 # exit: 0 handed off, or halted as asked, and drained · 3 the caller owes something
-# first, and nothing drains: nothing is handed off, or the store-only exit of a
-# claimant with no poured run handed the bead back and its closer is not armed yet
-# · 1 stopped, and what follows was taken care of · 2 usage. Under --held-by
-# nothing drains, and 1 is a stop that asked and ended nothing.
+# first: nothing is handed off, and nothing drains · 1 stopped, and what follows
+# was taken care of · 2 usage. Under --held-by nothing drains, and 1 is a stop
+# that asked and ended nothing.
 set -uo pipefail
 
 PROG="work-submit"
@@ -113,9 +103,8 @@ usage: work-submit.sh --convoy <id>|--bead <id> --base <branch> --notes "<text>"
                       --convoy <id>|--bead <id> --base <branch>
 
   --convoy         the run's input convoy; its one tracked bead is the work
-  --bead           the work bead, for a claimant with no poured workflow, which
-                   this session must hold; exit 3 when it holds neither that bead
-                   nor this step
+  --bead           the work bead, named directly; with no --held-by this session
+                   must hold this step, and exit 3 when it does not
   --held-by        the conversation a converse sitting holds, whose blocks edge
                    holds the --bead; the bead's target is the base, and no stop
                    gates, cancels or drains
@@ -227,17 +216,10 @@ if [ -n "$WORK_HELD_BY" ]; then
   [ -n "$BASE" ] || work_held_stop "$WORK_ID records no target, the branch its change lands on, so nothing is pushed"
   DIRECT_CLAIM=1
 elif [ -n "$BEAD" ] && [ "$ANCHOR_ONLY" = 0 ]; then
-  CLAIMED=$(gc hook current --id-only </dev/null 2>/dev/null) || CLAIMED=""
-  OWNER=$(work_field .assignee)
   if [ -n "$(work_meta gc.step_ref)" ]; then
     refuse_claim "$WORK_ID is the step $(work_meta gc.step_ref), and --bead names the work bead."
-  elif [ "$CLAIMED" != "$WORK_ID" ]; then
-    "$SCRIPT_DIR/claim-close.sh" --step "$STEP" --dry-run >/dev/null \
-      || refuse_claim "--bead $WORK_ID is not this session's claim, and neither is $STEP."
-  elif [ -n "$OWNER" ] && [ "$OWNER" != "$REFINERY_TARGET" ] && ! work_is_self "$OWNER"; then
-    refuse_claim "$WORK_ID is held by $OWNER, not this session."
-  else
-    DIRECT_CLAIM=1
+  elif ! "$SCRIPT_DIR/claim-close.sh" --step "$STEP" --dry-run >/dev/null; then
+    refuse_claim "$STEP is not this session's claim."
   fi
 fi
 
@@ -269,19 +251,10 @@ fi
 
 if [ -n "$STORE_ONLY" ]; then
   # store-only-exit.sh refuses a run with work to land, and writes nothing then.
-  if [ "$DIRECT_CLAIM" = 1 ]; then
-    "$SCRIPT_DIR/store-only-exit.sh" --bead "$WORK_ID" --base "$BASE" \
-      || { echo "$PROG: the store-only exit refused, so nothing is recorded and $WORK_ID stays this session's claim." >&2; exit 3; }
-  else
-    "$SCRIPT_DIR/store-only-exit.sh" --bead "$WORK_ID" --base "$BASE" ${CONVOY:+--convoy "$CONVOY"} --done "$DONE_BRIEF" \
-      || { work_drain; exit 1; }
-  fi
+  "$SCRIPT_DIR/store-only-exit.sh" --bead "$WORK_ID" --base "$BASE" ${CONVOY:+--convoy "$CONVOY"} --done "$DONE_BRIEF" \
+    || { work_drain; exit 1; }
   gc bd update "$WORK_ID" --set-metadata halt_reason=store_only --append-notes "Store-only exit: filed $STORE_ONLY. $NOTES" </dev/null >/dev/null || exit 1
   "$SCRIPT_DIR/hand-back.sh" "$WORK_ID" --set-metadata gc.routed_to="" || exit 1
-  if [ "$DIRECT_CLAIM" = 1 ] && [ -n "$DONE_BRIEF" ]; then
-    "$SCRIPT_DIR/store-only-exit.sh" --bead "$WORK_ID" --base "$BASE" --done "$DONE_BRIEF" \
-      || { echo "$PROG: $WORK_ID is handed back, but its validating closer is not armed. Run this call again: it takes the exit again and arms the closer." >&2; exit 3; }
-  fi
   close_step
   work_drain
   exit 0
@@ -352,9 +325,9 @@ if [ -z "$CURRENT_BRANCH" ] || [ "$CURRENT_BRANCH" != "$EXPECTED_BRANCH" ]; then
     "Branch shape gate on $WORK_ID: on ${CURRENT_BRANCH:-detached HEAD}, expected $EXPECTED_BRANCH ($GATE_SOURCE). The refinery merges metadata.branch, so the commits must be moved onto $EXPECTED_BRANCH before handoff. Its run is cancelled and nothing was pushed." \
     "branch shape gate: on ${CURRENT_BRANCH:-detached HEAD}, expected $EXPECTED_BRANCH ($GATE_SOURCE); the work waits on the commits moving onto $EXPECTED_BRANCH"
 fi
-# Recorded as soon as the gate has proved it, before the push: the bring-current
-# guard finds the anchor through metadata.branch, and a stop below that re-slings
-# the work resumes this branch rather than cutting a new one from the base.
+# Recorded as soon as the gate has proved it, before the push: a stop below that
+# re-slings the work resumes this branch rather than cutting a new one from the
+# base.
 if [ -z "$METADATA_BRANCH" ]; then
   gc bd update "$WORK_ID" --set-metadata "branch=$CURRENT_BRANCH" </dev/null >/dev/null \
     || work_outage "could not record branch=$CURRENT_BRANCH on $WORK_ID, so nothing is pushed"
@@ -395,8 +368,7 @@ fi
 
 # The commit origin's branch holds as this run reads it: the push goes under the
 # lease on it (branch-push.sh), so a push someone made after this read is never
-# overwritten, and it is where the bring-current guard starts reading when no
-# resume recorded a start. ls-remote --exit-code exits 2 for a branch origin
+# overwritten. ls-remote --exit-code exits 2 for a branch origin
 # does not carry, a branch that must not exist yet, as branch-push.sh's
 # --from-origin reads it. Any other exit is a read that did not answer, which
 # says nothing about the branch, so nothing is pushed.
@@ -409,30 +381,32 @@ case $? in
     work_drain
     exit 1 ;;
 esac
+# A push origin answers and refuses stays with this session, because the next
+# worker would meet the same refusal: a branch that moved under the run, or commits
+# a repository rule refuses. Only a push whose origin does not answer goes back to
+# the pool.
 if ! "$SCRIPT_DIR/branch-push.sh" --repo "$PWD" --branch "$CURRENT_BRANCH" --head HEAD "${LEASE[@]}"; then
-  echo "PUSH FAILED: $WORK_ID stays with this run. A branch that moved under you, or a head that does not hold it, means: re-fetch, MERGE origin in, and retry. Never force-push: branches are brought current by merge, never rebase." >&2
+  git ls-remote --exit-code --heads origin "refs/heads/$CURRENT_BRANCH" </dev/null >/dev/null 2>&1
+  case $? in
+    0|2)
+      echo "PUSH REFUSED: the push did not land while origin answers, so $WORK_ID is NOT handed off and the refusal is this session's to settle. Do not drain. When origin/$CURRENT_BRANCH holds commits HEAD lacks, fetch it and MERGE it in. When a repository rule refused the commits, as it refuses an unverified signature, fix them. Then re-run this call. Never rebase and never force-push." >&2
+      exit 3 ;;
+  esac
+  echo "PUSH FAILED: origin did not answer, so $WORK_ID is not handed off. The step goes back to the pool, and the next worker that takes it pushes again." >&2
   work_drain
   exit 1
 fi
 REMOTE_REF=$(git ls-remote origin "refs/heads/$CURRENT_BRANCH" 2>/dev/null | awk '{print $1}')
 LOCAL_HEAD=$(git rev-parse HEAD)
-if [ -z "$REMOTE_REF" ] || [ "$REMOTE_REF" != "$LOCAL_HEAD" ]; then
-  echo "PUSH VERIFICATION FAILED: origin/$CURRENT_BRANCH (${REMOTE_REF:-absent}) != local HEAD ($LOCAL_HEAD). Aborting handoff." >&2
+if [ -z "$REMOTE_REF" ]; then
+  echo "PUSH VERIFICATION FAILED: origin/$CURRENT_BRANCH did not read after the push, so whether it holds HEAD ($LOCAL_HEAD) is unknown and $WORK_ID is not handed off. The step goes back to the pool, and the next worker that takes it pushes again." >&2
   work_drain
   exit 1
 fi
-
-"$SCRIPT_DIR/bring-current-guard.sh" guard --bead "$WORK_ID" --to "$LOCAL_HEAD" --from "${PRE_PUSH_HEAD:-}"
-case $? in
-  0) ;;
-  3)
-    echo "BRING-CURRENT AUDIT INCOMPLETE: the push stands, but $WORK_ID is NOT handed off. Record the entries the guard names above (bring-current-audit.sh add), or, when it asks where the work began, stamp bring_current_from and bring_current_scope with the command it prints, then re-run this call. Do not drain: finishing the audit is yours." >&2
-    exit 3 ;;
-  *)
-    echo "BRING-CURRENT GUARD DID NOT FINISH: the push stands, but $WORK_ID is NOT handed off. It stays open, which holds any merge it gates, and the session that re-runs submit-and-exit retries the guard." >&2
-    work_drain
-    exit 1 ;;
-esac
+if [ "$REMOTE_REF" != "$LOCAL_HEAD" ]; then
+  echo "BRANCH MOVED: origin/$CURRENT_BRANCH is at $REMOTE_REF, not HEAD ($LOCAL_HEAD), so another writer pushed after this run and $WORK_ID is NOT handed off. Do not drain: fetch origin/$CURRENT_BRANCH, MERGE it in, then re-run this call. Never rebase and never force-push." >&2
+  exit 3
+fi
 
 [ "$ANCHOR_SET" = 1 ] || resolve_anchor
 if [ -n "$ANCHOR" ]; then
@@ -442,7 +416,8 @@ else
 fi
 
 # The refinery's find-work is exact-match on assignee, so a bead sent to an address
-# no agent holds is never read, and nothing reports the strand.
+# no agent holds is never read, and nothing reports the strand. Every worker would
+# stop here the same way, so the run ends on a gate for a person to correct it.
 ROSTER=$(gc agent list --json 2>/dev/null </dev/null | jq -r '.agents[]? | .qualified_name // empty | ., (split("/") | .[-1])' 2>/dev/null) || true
 if [ -z "$ROSTER" ]; then
   echo "roster unreadable: handing off to $REFINERY_TARGET unchecked"
@@ -451,8 +426,9 @@ elif ! grep -qxF "$REFINERY_TARGET" <<< "$ROSTER"; then
   echo "REFINERY ADDRESS NAMES NO AGENT: $REFINERY_TARGET" >&2
   echo "The refinery reads its queue by exact-match assignee, so a bead sent here is never seen and nothing reports it." >&2
   echo "Bound refineries: $BOUND" >&2
-  work_drain
-  exit 1
+  work_stop_with_gate polecat-refinery-address \
+    "Refinery address on $WORK_ID: $REFINERY_TARGET names no agent in the city's roster (bound refineries: ${BOUND:-none}). The branch is pushed, but a bead assigned there is never seen, and every worker this step went to would stop here the same way. Correct the binding prefix the run was poured with, or the refinery's binding. Its run is cancelled." \
+    "refinery address names no agent: $REFINERY_TARGET is not in the roster; the branch is pushed and the work waits on the address being corrected"
 fi
 
 # A summary file of whitespace alone writes no summary, and the retitle still goes.
@@ -483,7 +459,7 @@ fi
 [ ! -f "${SUMMARY_FILE:-/nonexistent}" ] || rm -f "$SUMMARY_FILE"
 
 gc session wake "$REFINERY_TARGET" </dev/null >/dev/null 2>&1 || true
-gc session nudge "$REFINERY_TARGET" "Run 'gc prime' to check merge queue and begin processing." </dev/null >/dev/null 2>&1 || true
+gc session nudge "$REFINERY_TARGET" "Check the merge queue and begin processing." </dev/null >/dev/null 2>&1 || true
 
 close_step
 

@@ -551,7 +551,7 @@ func message(repo, branch string, v Verdict, jobs []gh.Job) string {
 		"and look its tracker up by the key the tracker's writer derives:\n\n" +
 		"    KEY=$(\"$(gc <binding> scripts-dir)/" + Script + "\" key --test \"<the failing test function>\")\n" +
 		"    \"$(gc <binding> scripts-dir)/" + Script + "\" find \"$KEY\"\n\n" +
-		"A failing file, package or build target takes key --target <path>, and a lint finding key --lint <linter> <path>. " +
+		"A failing file, package or build target takes key --target <path>, and a lint finding key --lint <linter>. " +
 		"When find prints a bead, add what this run showed to its notes, and close this bead as its duplicate, " +
 		"as your prompt closes a work bead that duplicates another. Later failures of this workflow then find that bead.")
 	return b.String()

@@ -143,7 +143,6 @@ description = """
 ## 1. Prime
 
 ```bash
-gc prime
 gc bd prime
 REPO="$(git rev-parse --show-toplevel)"
 # Load-bearing: judge-and-cluster reads the rubric and the adopted-rule
@@ -404,10 +403,10 @@ Count over distinct `obs.provenance`, as the rubric counts.
 One outcome per cluster: **promote** (ADD/UPDATE/SUPERSEDE, reasoning
 written down — the D3 reviewer judges from the PR alone), **hold** (say
 what recurrence would change the call), **contest** (becomes a human gate in
-file-and-dispatch), **discard with reason**, **surface** (Gate 1 block — hold
-awaiting corroboration or operator endorsement), or **route-to-engineering**
-(the rubric's Fixes in code: file-and-dispatch files its bead). §7 turns each
-outcome into the pattern's state.
+file-and-dispatch), **discard with reason**, **surface** (Gate 1 block — its
+proposal is filed held for placement with the block stated), or
+**route-to-engineering** (the rubric's Fixes in code: file-and-dispatch files
+its bead). §7 turns each outcome into the pattern's state.
 
 ## 5. Retirement pass over adopted rules — EVERY run (gated runs included)
 
@@ -465,7 +464,7 @@ gc bd dep add "$PATTERN" "<the open follow-up>" --type=blocks
 ```
 **Deferred.** For {{pattern_defer_days}} days, with the block it is held on:
 ```bash
-gc bd update "$PATTERN" --set-metadata "promotion_hold=<the block, such as gate1-single-source-self>"
+gc bd update "$PATTERN" --set-metadata "promotion_hold=<the block, such as gate1-single-event-operator>"
 ```
 ```bash
 gc bd defer "$PATTERN" --until "+{{pattern_defer_days}}d" --reason "<the recurrence that would change the call>"
@@ -529,7 +528,7 @@ is filed held with Gas City's `hold:mayor` label and routed to no pool
 BODY="## Rule
 - Carrier: <convention | profile | work-quality | review-rubric | exemplar>
 - Action: <ADD | UPDATE | SUPERSEDE | RETIRE | HARDEN>
-- Exact text: <the bullet, entry, dimension, or before/after pair>
+- Draft text: <the bullet, entry, dimension, or before/after pair>
 
 ## Target
 - convention    -> template-fragments/learned-conventions-<role>.template.md (cap {{fragment_bullet_cap}})
@@ -545,13 +544,21 @@ BODY="## Rule
 - Provenance (full list): <every obs.provenance key behind this proposal>
 
 ## Reasoning
-<the rubric's stated judgment — the D3 reviewer must be able to judge from the PR alone>"
+<the rubric's stated judgment — the D3 reviewer must be able to judge from the PR alone>
+
+## For the builder
+This is the distiller's draft; the final words are yours. Fix each fault you find in its words, such as a path, command or key that fails for its reader, a clash with text on main, a request to cite or record that names no place, or wording that catches wrong cases. List each change and why in the PR summary.
+
+Build nothing and decline for the operator's ruling, as your prompt's Blocked work and human gates says, in any of these cases:
+- its premise is false;
+- its evidence is false;
+- a fix would change whom it binds;
+- a fix would change what it asks."
 
 # >>> distiller-file-for-placement
-# The hold rides the create, so the bead is never in the store without the label
-# that puts it in the sitting's queue. target=main and merge_strategy=mr are for
-# the polecat that builds it once it is placed: they send its branch through the
-# refinery to the operator's review.
+# The hold rides the create, so the bead is never in the store without it.
+# target and merge_strategy send its builder's branch through the refinery to
+# the operator's review.
 PROPOSAL_META='{"task_kind":"prompt-update","target":"main","merge_strategy":"mr"}'
 BEAD_JSON=$(gc bd create "prompt-update: <add|retire|harden> — <rule summary>" -t task -l learning -l prompt-update -l hold:mayor -d "$BODY" --metadata "$PROPOSAL_META" --json)
 BEAD=$(printf '%s' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)
@@ -571,7 +578,8 @@ gc bd update "$PATTERN" --set-metadata "proposal_bead=$BEAD" --set-metadata "pro
 ## 1b. Engineering beads (fixes in code)
 
 A route-to-engineering cluster gets ONE ordinary work bead, briefed and filed
-as the rubric's Fixes in code says. It waits for placement the same way:
+as the rubric's Fixes in code says, its body ending with section 1's For the
+builder. It waits for placement the same way:
 `-l hold:mayor` on its create, and no route. It carries no
 task_kind=prompt-update and no bullet-cap accounting. Dedup on the pattern
 bead's `eng_bead` first (skip while it or its PR is live).
@@ -633,7 +641,7 @@ gc bd ready --metadata-field task_kind=feedback-pattern --brief --json --limit 0
 
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
-echo "distiller complete (DISTILL_RUN=${DISTILL_RUN:-open}): filed F prompt-update(s), E engineering bead(s), held/surfaced H, G human gate(s), discarded D, stamped S observation(s)."
+echo "distiller complete (DISTILL_RUN=${DISTILL_RUN:-open}): filed F prompt-update(s), E engineering bead(s), held H, G human gate(s), discarded D, stamped S observation(s)."
 # The loop's success metric, in the log of the run that moved it.
 REPO="${REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}"
 RECUR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/learning-recurrence.sh" && [ -x "$RECUR" ] || RECUR=""

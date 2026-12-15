@@ -5,12 +5,11 @@ description: Use when you run the correctness check on a gc-toolkit change, when
 
 # The correctness check on gc-toolkit
 
-gc-toolkit ships the prose its agents act on, bash and jq scripts, shell blocks
-that agents run from its formulas and skills, the Go services `services/gctk`
-and `services/helm`, and the helm web app in `services/helm/web`. Each
-surface's section opens with what the gates run on it, then names the defects
-that have bitten there and the guard for each, so the review looks hardest
-where no guard reaches.
+gc-toolkit ships bash and jq scripts, shell blocks that agents run from its
+formulas and skills, the Go services `services/gctk` and `services/helm`, and
+the helm web app in `services/helm/web`. Each surface's section opens with what
+the gates run on it, then names the defects that have bitten there and the
+guard for each, so the review looks hardest where no guard reaches.
 
 ## Scope
 
@@ -113,34 +112,6 @@ because such a rule can be worded for any repository and name none.
   rig's copy, so that is no fix. The pack file keeps text that holds for every
   rig, and the finding names where the rule goes.
 
-## Prose an agent acts on
-
-Agents read and act on skills, agent prompts and the template fragments they
-compose, formula step text, and the docs that bind agents, such as `AGENTS.md`
-and this page. No gate reads whether an agent can act on that text.
-
-- **A sentence that fails a first read blocks.** Read each sentence the change
-  adds or alters as the agent that uses it reads it: once, at that point in its
-  task, knowing what that agent knows, and knowing nothing of the change or its
-  anchor. A sentence in one of the shapes below fails that read. Raise a P1 on
-  each passage that holds such a sentence. This P1 joins the method's list of
-  prose findings that block.
-- **The finding quotes each failing sentence and names its shape.** Its failure
-  scenario names the passage, the agent that reads it, and the action that
-  agent gets wrong or cannot find. Its check reads the quoted sentences, and
-  confirms the finding when each takes the shape the finding names.
-- **These shapes fail a first read.** Each comes with its fix:
-  - One sentence carries more than one condition, an exception or a second
-    actor. The fix gives each its own sentence or list item.
-  - A word is coined where the agent has a word of its own. The fix uses the
-    agent's word.
-  - A term is used before the text says what it is. The fix says what the term
-    is where it first appears.
-  - A sentence changes nothing the agent does, such as one that explains what
-    a message means or why a step exists. The fix cuts it.
-- **Other prose keeps the method's grades.** A clarity problem in a spec, a
-  comment or a page a person reads is graded as the method grades it.
-
 ## Bash and jq scripts
 
 `tools/lint.sh` shellchecks every tracked `.sh` and shell-shebang file, at
@@ -157,24 +128,29 @@ defect only on a line some test executes.
   `if !` or `|| exit`. The repository keeps a status with `x=$(cmd) || rc=$?`.
   shellcheck reports `local x=$(cmd)` (SC2155), and not
   `if ! x=$(cmd); then rc=$?` or an `rc=$?` after `x=$(cmd) || true`, which
-  lose the status the same way. Suites source some blocks under `bash -eu`, as
-  `crash-loop-window.test.sh` does, so a block or function that ends on a false
-  `[ … ] && x=1` fails there.
+  lose the status the same way. Suites run some blocks under `set -e`, as
+  `conversation-merge-hold.test.sh` runs its own, so a block or function that
+  ends on a false `[ … ] && x=1` fails there.
 - **Unreadable is not empty.** A read whose emptiness decides anything checks
-  its exit status, and an unreadable answer holds or fails closed
-  (`doctor/check-armed-dispatch-owed/run.sh`, `bd_list` in `assets/scripts/bd-lib.sh`).
+  its exit status. An unreadable answer holds or fails closed
+  (`doctor/check-blocked-work-armed/run.sh`, `bd_list` in `assets/scripts/bd-lib.sh`).
   A `gc bd list … | jq …` without pipefail reads a store that did not answer as
   an empty list. `gc bd … --json` can carry a raw control byte inside a note,
   which makes jq refuse the whole payload, so store text goes through the
   shared `scrub` helper first, and `inline-ctrl-scrub.sh` flags a scrub written
   inline.
-- **Loop input.** A loop that can report an all-clear reads an explicit,
-  checked temp file, as `assets/scripts/notification-wisp-reap.sh` does, never
-  a `<<<` here-string. Under disk pressure bash cannot write the temp file
-  behind a large here-string, so the loop runs zero times and the caller
-  reports nothing found, and no detector flags the shape. A helper whose side effects the caller needs answers in a
-  variable instead of on stdout, as `mktemp_tracked` in
-  `assets/scripts/queue-priority.sh` answers in `REPLY`.
+- **Loop input.** A loop that can report an all-clear reads its input from a
+  process substitution, as `done < <(printf '%s\n' "$step_rows")` does in
+  `doctor/check-root-advancing/run.sh`, or from an explicit, checked temp file,
+  as `assets/scripts/notification-wisp-reap.sh` does, never from a `<<<`
+  here-string. Under disk pressure bash cannot write the temp file behind a
+  large here-string, so the loop runs zero times and the caller reports nothing
+  found, and no detector flags the shape. A suite reproduces that failure by
+  running the script under test with `BASH_COMPAT=50` exported, SIGXFSZ ignored
+  and `ulimit -f 0`, as `no_temp_files` in
+  `doctor/check-root-advancing/run.test.sh` does. A helper whose side effects
+  the caller needs answers in a variable instead of on stdout, as
+  `mktemp_tracked` in `assets/scripts/queue-priority.sh` answers in `REPLY`.
 - **bd metadata in jq.** bd infers a scalar's type at `--set-metadata`, so
   `k=1` stores a number and `k=true` a boolean, and a comparison with a string
   takes `tostring` first. `id-read-unguarded.sh` flags `.id // .[0].id` on a bd
@@ -182,8 +158,9 @@ defect only on a line some test executes.
 - **BSD and GNU userland.** The host is macOS: `sed`, `grep`, `awk`, `date`,
   `stat` and `find` are BSD, `/bin/bash` is 3.2, and `#!/usr/bin/env bash`
   finds bash 5. Where the userlands disagree, the repository tries both
-  spellings, as `epoch_of` in `assets/scripts/gc-deacon-ledger.sh` does for
-  `date` and `mtime_of` in `formulas/mol-deacon-patrol.toml` does for `stat`,
+  spellings, as `day_start` in `assets/scripts/feedback-miner.sh` does for
+  `date` and `mtime_of` in `doctor/check-recycle-capable/run.sh` does for
+  `stat`,
   or writes the one form both accept, such as `sed -i.bak … && rm -f ….bak` for
   an in-place edit. CI's macOS job fails by name when one of those tools
   resolves outside `/usr/bin` and `/bin`.
@@ -205,9 +182,7 @@ or to a skill, by the rule in
   `cmd $FILES` is the review's. An unbraced name before a colon can take a zsh
   modifier, so `"$REV:review-checks.toml"` reaches git as
   `<rev>eview-checks.toml`, and `zsh-colon-modifier.sh` flags it. JSON reaches
-  jq through `printf '%s'`, since zsh's `echo` expands its escapes, and
-  `candidate-pipeline.test.sh` runs its block under `bash -O xpg_echo` and
-  `zsh -f` to catch an `echo`.
+  jq through `printf '%s'`, since zsh's `echo` expands its escapes.
 - **No variable survives a tool call.** Each call runs in a fresh shell, so a
   block sets every variable it reads, the claimed step's id included, and
   resolves each script path itself, as the formulas' candidate loop does.
@@ -277,24 +252,25 @@ helm-svc, so its Go tests are all that test helm's Go code.
   record, and every direct landing's record is a `gctk lifecycle` write, which
   `lifecycle.sh` execs with no shell fallback. So a gctk defect reaches every
   landing in the city.
-- **One meaning, several lists.** `lifecycle/lifecycle.toml` declares the
-  postures. prstatus carries them as its `knownPosture` switch, and
-  `lifecycle.test.sh` holds it to the TOML. `prstatus.Derive` reads a recorded
-  posture it does not know as needs-attention.
-- **A port reads what its script read.** gctk reads bead fields the way jq
-  does. `Bead.Meta` in `internal/gcbd/gcbd.go` stringifies a scalar as
-  `(v // "") | tostring` would, so a metadata number reads as its digits, and
-  `Scrub` strips the control bytes the shell `scrub` strips. A Go type
-  assertion where jq would raise an error fails open, so the unreadable case is
-  fixtured. `Scrub`'s match with the shell helper is
+- **One meaning, several lists.** `services/gctk/pr/record` declares the
+  pending record's values. `doctor/check-state-space` carries them as
+  `RECORD_STATES`, and its `run.test.sh` holds that copy to the Go file.
+- **A port reads what its script read.** gctk reads a bead's own fields the
+  way jq does, through the accessors in `internal/gcbd/gcbd.go`, and `Scrub`
+  strips the control bytes the shell `scrub` strips. It reads a metadata key
+  only through the key's declaration, whose reading of no value the ledger
+  section of `docs/gctk-architecture.md` states, and that reading can differ
+  from the script's: jq's `(v // "") | tostring` reads a blank text as a
+  value. A Go type assertion where jq would raise an error fails open, so the
+  unreadable case is fixtured. `Scrub`'s match with the shell helper is
   pinned only by `gcbd_test.go`.
-- **Reads through the supervisor API.** `gcbd.ShowCached` reads through the
-  supervisor API, whose bead payload carries no notes and whose cached answer
-  can lag a write just made, so only a read that a stale answer cannot mislead
-  takes it, and says why where it does. A read that decides a write or a merge,
-  or needs notes, uses `gcbd.Show`, which forks `gc bd`. A bead that cannot be
-  read comes back nil, and the caller refuses to act rather than read it as
-  empty.
+- **Reads through the supervisor API.** The doc comment on `ShowCached` in
+  `internal/gcbd/gcbd.go` is the contract for a read that takes the
+  supervisor's cached copy of a bead. A change that adds a cached read, or a
+  caller of a command or function that hands a cached answer on, is checked
+  against that contract, its callers included. A bead that cannot be read
+  comes back nil from every read, and the caller refuses to act rather than
+  read it as empty.
 - **Child process groups.** `Run` in `internal/rig/run.go` runs the rig's
   check commands in a process group of its own, out of reach of the order
   runner's group stop. A SIGTERM or SIGINT that reaches gctk during the call

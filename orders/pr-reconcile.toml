@@ -1,13 +1,13 @@
 # pr-reconcile — the landing order (specs/tk-1tfzr71.66/design.md, section 4,
 # and specs/tk-1tfzr71.149/design.md, sections 5 and 6). The refinery records
 # each PR it publishes as pending on the bead that owns it (gctk pr record), and
-# this order is the second of the PR's two loops: it finds and does its work
-# from the read the PR watch (orders/pr-poll.toml and orders/pr-compare.toml)
-# saved on each bead and the store alone, and reads GitHub to learn nothing. A
+# this order is the second of the PR's two loops: it finds its work from the
+# read the PR watch (orders/pr-poll.toml and orders/pr-compare.toml) saved on
+# each bead and the store alone. A
 # run decides every record each minute: a merge pinned to the head the
 # evaluator judged, or added to its base's merge queue with it, an exception, a
-# draft's ready transition, and a withdrawal's dismissals and close. Only the
-# merge checks GitHub first: the run has the one-PR update re-read the PR in
+# draft's ready transition, and a withdrawal's dismissals and close. A merge
+# checks GitHub first: the run has the one-PR update re-read the PR in
 # full and decides again on what that read saved before it requests the merge.
 # Its bead closes once the merge commit is on the freshly fetched target. A PR
 # open at another head goes back to the refinery, which a run wakes and nudges
@@ -27,11 +27,12 @@
 # Each run also keeps the status: and held: labels of every PR the rig's live
 # beads own, on the pending record or not, equal to what the store derives
 # (specs/tk-1tfzr71.149/design.md, section 9): it compares the labels the
-# one-PR update saved on the PR's bead with the ones gctk pr status derives,
-# none once the saved read shows the PR merged or closed, and where they differ
-# it has pr-status-label.sh, which reads the PR's labels itself, write them,
-# reading nothing of the PR first. A label write is an act like the others, and
-# one that does not land records nothing, so the next run writes it again.
+# one-PR update saved on the PR's bead with the ones gctk pr status derives
+# over the run's listing, none once the saved read shows the PR merged or
+# closed, and where they differ it writes the labels it derived, reading the
+# PR's labels first and changing only those that differ. A label write is an
+# act like the others, and one that does not land records nothing, so the next
+# run writes it again.
 #
 # Exec, not a formula: a run reads records and writes guarded updates, with no
 # judgment for an LLM. Rig-scoped, each run against its own rig's store, with

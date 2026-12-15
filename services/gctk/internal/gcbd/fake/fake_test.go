@@ -26,7 +26,7 @@ func TestFakeRowsAnswerAsTheStoreDoes(t *testing.T) {
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("Rows = %v, %v; want b-1 alone", rows, err)
 	}
-	if got := rows[0].Meta("branch"); got != "polecat/b-1" {
+	if got := rows[0].KeyText("branch"); got != "polecat/b-1" {
 		t.Errorf("branch = %q", got)
 	}
 	set, err := s.Blocked()
@@ -172,7 +172,7 @@ func TestFakeDependentsAnswerAsTheDependentsReadDoes(t *testing.T) {
 			t.Errorf("%s's dependents row carries edges %+v", r.ID, e)
 		}
 	}
-	if err != nil || !slices.Equal(got, []string{"cv-1/tracks", "cv-2/tracks"}) || rows[0].Meta("gc.synthetic") != "true" {
+	if err != nil || !slices.Equal(got, []string{"cv-1/tracks", "cv-2/tracks"}) || rows[0].KeyText("gc.synthetic") != "true" {
 		t.Errorf("Dependents(b-1, tracks) = %v, %v; want both convoys, with their keys", got, err)
 	}
 	if rows, err := s.Dependents("gone", "tracks"); err == nil {
@@ -248,5 +248,40 @@ func TestFakeUpdateWritesEachBeadNamedAndAddsAnEdge(t *testing.T) {
 	s.EdgeErr = errors.New("down")
 	if _, err := s.AddEdge("b-1", "b-2", gcbd.EdgeBlocks); err == nil {
 		t.Error("EdgeErr did not fail the edge")
+	}
+}
+
+// A comment goes to its bead's thread, in the order the store takes it, and
+// leaves the bead's row as it was. A bead the store does not hold refuses it,
+// as bd does, and so do a blank text and CommentErr.
+func TestFakeCommentKeepsEachBeadsThread(t *testing.T) {
+	s := New()
+	s.Put(Bead{ID: "b-1", Status: "open"})
+	s.Put(Bead{ID: "b-2", Status: "open"})
+	var wrote []string
+	s.OnWrite = func(kind, id string, _ []string) { wrote = append(wrote, kind+" "+id) }
+	for _, c := range [][2]string{{"b-1", "first"}, {"b-2", "other"}, {"b-1", "second"}} {
+		if _, err := s.Comment(c[0], c[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := s.Comments("b-1"); !slices.Equal(got, []string{"first", "second"}) {
+		t.Errorf("b-1's thread = %q", got)
+	}
+	if b, _ := s.Row("b-1"); b.Notes != "" || len(s.Writes()) != 0 {
+		t.Errorf("a comment wrote the row %+v with the updates %+v", b, s.Writes())
+	}
+	if !slices.Equal(wrote, []string{"comment b-1", "comment b-2", "comment b-1"}) {
+		t.Errorf("OnWrite saw %q", wrote)
+	}
+	if _, err := s.Comment("b-missing", "x"); err == nil {
+		t.Error("a comment on a bead the store does not hold landed")
+	}
+	if _, err := s.Comment("b-1", " \n"); err == nil {
+		t.Error("a blank comment landed")
+	}
+	s.CommentErr = errors.New("down")
+	if _, err := s.Comment("b-1", "third"); err == nil || len(s.Comments("b-1")) != 2 {
+		t.Errorf("CommentErr = %v with the thread %q; want the comment refused", err, s.Comments("b-1"))
 	}
 }

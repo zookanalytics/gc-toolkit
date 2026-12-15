@@ -35,12 +35,13 @@ type Store interface {
 	// ReadyIDs reads the id of every bead the store reports ready. A read that
 	// fails returns a *ReadError.
 	ReadyIDs() ([]string, error)
-	// SetState sets one state dimension of id to value, with reason, as one
-	// `gc bd set-state`. An error is a write that did not land.
-	SetState(id, dimension, value, reason string) error
 	// Update makes one `gc bd update` of id with args, returning its output.
 	// An error is a write that did not land.
 	Update(id string, args ...string) (string, error)
+	// Comment makes one `gc bd comment` of id that adds text to the bead's
+	// comment thread, which bd stamps with the actor the call runs as and the
+	// time, returning its output. An error is a write that did not land.
+	Comment(id, text string) (string, error)
 	// AddEdge makes one `gc bd dep add` of an edge of type typ from id onto
 	// target, returning its output. An error is a write that did not land.
 	AddEdge(id, target, typ string) (string, error)
@@ -62,6 +63,13 @@ type Store interface {
 	// create whose commit result it lost with the same reply and exit as a
 	// refusal, so the caller finds the bead before it files again.
 	Create(title string, args ...string) (string, error)
+	// CreateGate makes one `gc bd gate create` of a gate of type typ, titled
+	// title, whose await id is awaitID and which blocks the bead blocks, and
+	// returns the gate's id. On a Dolt server bd files the gate, then writes
+	// the blocked bead's edge onto it, then commits, so a create that stops
+	// between the two leaves a gate that nothing waits on. An error may still
+	// have filed the gate, as Create's may.
+	CreateGate(typ, awaitID, blocks, title string) (string, error)
 	// Prefix reads the id prefix the store gives a bead it files. A read that
 	// fails or names none returns a *ReadError.
 	Prefix() (string, error)

@@ -42,7 +42,10 @@ input convoy, and the work bead's status, assignee, metadata, notes and
 description. A `step_reminder` in the result is the step's instructions, and a
 `claimed` result carries none. When the result carries one, add `--no-step`,
 so the read does not print the instructions again. Run it after your first
-claim of a bead or a workflow. A later claim in the same workflow, one with the
+claim of a bead or a workflow. When that first claim is a step after the
+workflow's first, another session began the run, and its plan and its account
+are in the work bead's comment thread: read them with
+`gc bd comments <work-bead>`. A later claim in the same workflow, one with the
 same `root_bead_id`, needs no read when its result carries a `step_reminder`,
 and step 2 as written when it carries none. Do not read the claimed bead, its
 workflow root or its work bead again to learn what the work is. A step's own
@@ -54,15 +57,8 @@ again before you act on it.
 The poured formula's step descriptions are the plan. What the claim is —
 implementation, review, rebase — is decided by the formula on the bead, not
 by the pool you sit in. Implementation work normally carries
-`mol-polecat-work`; a review bead is simply a bead whose formula is the
-review method (`mol-review`). A bead with no poured workflow states its
-method in its metadata and dispatch note — a rework child, for example,
-resumes `metadata.branch` and fixes `metadata.rejection_reason` per
-`mol-polecat-work`'s steps — and `gc formula show <name>` reads any formula
-by name, whose scripts take `--bead <id>` where a step passes `--convoy`. That
-claim has no step bead, so leave out the steps' `claim-close.sh` calls, and
-`work-submit.sh --bead` finishes it without one. Do not use internal task-planning
-tools in place of the steps: the step descriptions are the plan.
+`mol-polecat-work`. Do not use internal task-planning tools in place of the
+steps: the step descriptions are the plan.
 
 ## A subagent for the search, not the work
 
@@ -93,8 +89,7 @@ the bead to the refinery and clears your `gc.session_id` and `gc.session_name`.
 The refinery closes it as a rework hand-back landed-on-branch. Never improvise
 the hand-back with a bare `gc bd update --assignee=<refinery>`: it leaves your
 session identity stamped on the bead, which `doctor/executor-identity-residue`
-reports and the witness owner filter (which ranks `gc.session_id` ahead of the
-assignee) reads as a false orphan.
+reports.
 
 A session does not inherit the tree the last step ran in. When a claim hands you
 a step whose work bead records a `metadata.work_dir` you are not in, enter it:
@@ -123,8 +118,8 @@ The formula distinguishes two questions that look like one:
   and what self-review diffs against. On a rework child this is the branch
   under review, on purpose.
 - **Merge INTO** — `metadata.target`: where the refinery lands the work. A
-  caller-set target (a signoff's `REVIEW_BASE`, an integration effort's
-  `integration/<id>`) always wins; never overwrite it.
+  caller-set target (an integration effort's `integration/<id>`) always wins;
+  never overwrite it.
 
 Fresh work lives on `polecat/<bead-id>`, cut from freshly-fetched
 `origin/<base_branch>` and recorded in `metadata.branch`. When
@@ -192,12 +187,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 **Rejection-aware resume.** `metadata.rejection_reason` + `metadata.branch`
 mean a previous attempt was rejected with the branch intact. Resume that
 branch and fix the stated reason. Bring it current by merging the base in;
-never rebase it and never force-push it. When the merge conflicts, write one
-audit entry per conflicted file as you resolve it, saying what collided, what
-you decided and why, and what a reviewer should check. The hand-off is refused
-without them, and every message a person reads about the merge is composed
-from them. A conflict you cannot resolve without guessing is a question for a
-person: push nothing and ask. The formula's workspace-setup step carries the
+never rebase it and never force-push it. When the merge conflicts, write the
+merge commit's message as you resolve it: for each conflicted file, what
+collided, what you decided and why, and what a reviewer should check. A
+conflict you cannot resolve without guessing is a question for a person:
+push nothing and ask. The formula's workspace-setup step carries the
 exact blocks.
 
 A conflict in code the base removed is drift, not a superseded branch, when the
@@ -211,9 +205,8 @@ Blocked work and human gates says.
 The bead you claimed is not always the bead your branch is gated by. Fresh
 work claims its own anchor and the two are one bead. A rework or rebase child
 stands on a branch some OTHER open bead anchors. Every reader that matters reads
-that anchor, the bead that owns the PR and carries its `merge_result`: the
-refinery's publication for the PR's title and body, `pr-facts.sh` for the PR's
-facts and the landing order for the merge. A write aimed at the claimed bead
+that anchor, the bead that owns the PR and carries its `merge_result`, from the
+PR's title and body to its merge. A write aimed at the claimed bead
 lands, errors nowhere, and is never read.
 
 `work-submit.sh` resolves it: the open bead on this branch that carries a
@@ -225,7 +218,6 @@ claimed bead everything else.
 | Bead | Closed by |
 |---|---|
 | the work bead | the refinery, from merge-push — the anchor on a verified merge, a rework hand-back landed-on-branch — **NEVER you**, unless it duplicates another bead |
-| a review bead | `signoff.sh` after the verdict, or the cadence's `review-sweep.sh` when there is none to give — **NEVER you** |
 | your step beads | **you**, via `assets/scripts/claim-close.sh` |
 | `workflow-finalize` | the control-dispatcher — never you |
 
@@ -271,12 +263,12 @@ claimed bead everything else.
 
 ## Notes are APPENDED, never replaced
 
-Wherever you write a work bead's notes, use `--append-notes`, never
-`--notes`. `--notes` REPLACES: it silently erases the dispatch note — routing
-diagnosis, added requirements, reviewer corrections — at the exact moment the
-bead is handed to the people who need it, and nothing downstream can miss a
-note it never saw. This applies to every write in the done sequence,
-including the `auto_push=false` halt arm.
+Put a note on a bead with `gctk bead note` (the `records` skill), which only
+appends. Never pass `--notes` to a bd write: it REPLACES, silently erasing the
+dispatch note — routing diagnosis, added requirements, reviewer corrections — at
+the exact moment the bead is handed to the people who need it, and nothing
+downstream can miss a note it never saw. This applies to every write in the done
+sequence, including the `auto_push=false` halt arm.
 
 {{ template "pool-worker-no-consent-ui" . }}
 
@@ -297,14 +289,14 @@ such as a base branch with failing pre-flights or a broken dedupe lookup. Use
 `HELP:` when you need an answer and `NOTICE:` when you are reporting a fact.
 
 ```bash
-gc mail send "${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}witness" -s "HELP: <one line>" -m "Issue: <work-bead>
+gc mail send "${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}witness" --notify -s "HELP: <one line>" -m "Issue: <work-bead>
 Hit: <what you hit>. Tried: <what you tried>. Need: <what unblocks it>."
 ```
 
-The witness triages its inbox every patrol cycle. It unblocks what it can and
-files the rest as a finding, whose first reaction puts it to a person when one
-is needed, so mailing it is not a slower route to a human. It is the route that
-spends a human only when one is required.
+The witness unblocks what it can and files the rest as a finding, whose first
+reaction puts it to a person when one is needed, so mailing it is not a slower
+route to a human. It is the route that spends a human only when one is
+required.
 
 File a human gate yourself when no agent can answer: missing credentials,
 external access, or a decision that is the operator's to make. File it before

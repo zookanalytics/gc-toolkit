@@ -140,6 +140,7 @@ func TestParkAdoptsOnlyAGateInItsOwnShape(t *testing.T) {
 		{"a human gate", fake.Bead{AwaitType: "human"}},
 		{"a timer gate", fake.Bead{AwaitType: "timer"}},
 		{"a stamped gate", fake.Bead{Metadata: map[string]string{"gc.kind": "x"}}},
+		{"a gate stamped with a cleared key", fake.Bead{Metadata: map[string]string{"gc.kind": ""}}},
 		{"a closed gate", fake.Bead{Status: "closed"}},
 		{"a task", fake.Bead{IssueType: "task"}},
 	} {
@@ -279,6 +280,30 @@ func TestParkSaysWhatItHoldsAndWhatItLeavesRunning(t *testing.T) {
 		"poured before the park, waiting at load-context: tk-g1 (workflow tk-r1)"} {
 		if !strings.Contains(lines, want) {
 			t.Errorf("lines %q lack %q", lines, want)
+		}
+	}
+}
+
+// A member whose dispatch target is blank carries no arm, so a park that finds
+// its run at load-context names it poured, as it names any member with no arm,
+// rather than held.
+func TestParkCountsNoArmOnABlankTarget(t *testing.T) {
+	s := newStore()
+	for id, target := range map[string]string{"tk-b1": "", "tk-b2": "  "} {
+		s.Put(fake.Bead{ID: id, Status: "open", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")},
+			Metadata: map[string]string{"gc.dispatch_when_ready": target}})
+		run(s, id, id+"-root", id+"-convoy", true)
+	}
+	out, err := parks(s).Park(Request{Bead: "tk-epic", Text: "hold it"})
+	if err != nil {
+		t.Fatalf("Park: %v", err)
+	}
+	for _, id := range []string{"tk-b1", "tk-b2"} {
+		if slices.Contains(out.Held, id) {
+			t.Errorf("held = %v, which names %s, whose target is blank", out.Held, id)
+		}
+		if !slices.Contains(out.Poured, Poured{ID: id, Root: id + "-root"}) {
+			t.Errorf("poured = %+v, want %s under %s-root", out.Poured, id, id)
 		}
 	}
 }

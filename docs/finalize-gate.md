@@ -90,9 +90,8 @@ excepts a human gate, so it never releases an epic this clause holds.
 it, so it never reaches an undisposed epic. A review of an epic
 ([`converse-epic-review`](../skills/converse-epic-review/SKILL.md)) runs the
 gate on each Delivery it closes and, once it has recorded the close ruling, on
-the epic. A bare `gc bd close` runs no gate, and the doctor invariant I15
-(`doctor/check-epic-closed-implies-ruled`) reports an epic closed that way
-without its ruling.
+the epic. A bare `gc bd close` runs no gate, and nothing reports an epic
+closed that way without its ruling.
 
 `--as-disposed` reads the bead as carrying that disposition. `bead-rehome.sh`
 asks with it before it writes anything, on its close and on its read-only
@@ -122,9 +121,9 @@ below exists to see a gate filed after the first check.
   else would hold the close, writing nothing, which is how `stand-down.sh` learns
   before it answers any gate whether the close can follow. Before it asks, it
   takes each gate under its key that its ruling answers back from a person
-  assigned it. `pr-facts.sh` names its own `pr-dispose-failed.<num>` key when
-  it retries a pre-recorded PR-close disposition. The retry then closes in three
-  steps:
+  assigned it. A caller that reports its own refusals of the close as human
+  gates names their key when it retries the close, and the retry then closes in
+  three steps:
   1. It reads what would hold the close: the gate, and the bead's live blockers
      and open children, which an unforced `bd close` refuses on. Anything but
      the bead's own gates under the key that no person is assigned holds the
@@ -134,7 +133,7 @@ below exists to see a gate filed after the first check.
   3. It closes the bead, unforced.
 
   Only a blocker or an open child that appeared after step 1 can refuse step 3.
-  The bead then stays open with its gate withdrawn, and `pr-facts.sh` files its
+  The bead then stays open with its gate withdrawn, and the caller files its
   report again under the same key. A run that stops between steps leaves a
   state the next run completes, because a resolved gate stays resolved.
 
