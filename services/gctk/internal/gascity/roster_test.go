@@ -144,12 +144,12 @@ func TestABoundedReadActsAsItsActorInItsDirectory(t *testing.T) {
 // asks, and a list the answer does not carry is an error.
 func TestTheNamedSessionsAndTheRigsAreReadOnce(t *testing.T) {
 	c, log := rosterCity(t, map[string]string{
-		"config-show": `{"config":{"NamedSessions":[{"Name":"","Template":"mechanik","Scope":"city","Dir":""},{"Template":"refinery","Dir":"rig"}]}}`,
+		"config-show": `{"config":{"NamedSessions":[{"Name":"","Template":"mechanik","Scope":"city","Dir":""},{"Name":"night","Template":"refinery","Dir":"rig"}]}}`,
 		"rig-list":    `{"rigs":[{"name":"town","path":"/town","prefix":"hq","hq":true},{"name":"rig","path":"/town/rigs/rig","prefix":"tk"}]}`,
 	})
 	for range 3 {
 		named, err := c.NamedSessions()
-		if err != nil || len(named) != 2 || named[1].Template != "refinery" || named[1].Dir != "rig" {
+		if err != nil || len(named) != 2 || named[0].Name != "" || named[1].Name != "night" || named[1].Template != "refinery" || named[1].Dir != "rig" {
 			t.Fatalf("NamedSessions = %+v, %v", named, err)
 		}
 		rigs, err := c.Rigs()
@@ -352,5 +352,42 @@ func TestListReadsEndAtTheDeadline(t *testing.T) {
 	}
 	if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		t.Errorf("the context did not end: %v", ctx.Err())
+	}
+}
+
+// A named session's address is the qualified name of the agent it runs, with
+// the template at its end swapped for the session's own name when it has one.
+// The agent is the one in the session's directory that the template names, by
+// its name or, for a template that carries its binding, by its qualified name.
+// A roster with no such agent, or more than one, gives no address.
+func TestANamedSessionsAddress(t *testing.T) {
+	roster := []Agent{
+		{QualifiedName: "gc-toolkit.mayor", Name: "mayor", Scope: "city"},
+		{QualifiedName: "rig/gc-toolkit.witness", Name: "witness", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "other/gc-toolkit.witness", Name: "witness", Dir: "other", Scope: "rig"},
+		{QualifiedName: "rig/keeper", Name: "keeper", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "rig/a.po", Name: "po", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "rig/b.po", Name: "po", Dir: "rig", Scope: "rig"},
+	}
+	for _, tc := range []struct {
+		named          NamedSession
+		agent, address string
+	}{
+		{NamedSession{Template: "mayor"}, "gc-toolkit.mayor", "gc-toolkit.mayor"},
+		{NamedSession{Template: "witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/gc-toolkit.witness"},
+		{NamedSession{Name: "boot", Template: "witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/gc-toolkit.boot"},
+		{NamedSession{Template: "gc-toolkit.witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/gc-toolkit.witness"},
+		{NamedSession{Name: "boot", Template: "gc-toolkit.witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/boot"},
+		{NamedSession{Name: "night", Template: "keeper", Dir: "rig"}, "rig/keeper", "rig/night"},
+	} {
+		agent, address, err := tc.named.Address(roster)
+		if err != nil || agent.QualifiedName != tc.agent || address != tc.address {
+			t.Errorf("%+v: agent %q, address %q, %v; want %q, %q", tc.named, agent.QualifiedName, address, err, tc.agent, tc.address)
+		}
+	}
+	for _, named := range []NamedSession{{Template: "witness"}, {Template: "deacon", Dir: "rig"}, {Template: "po", Dir: "rig"}} {
+		if agent, address, err := named.Address(roster); err == nil || address != "" {
+			t.Errorf("%+v: agent %q, address %q and no error", named, agent.QualifiedName, address)
+		}
 	}
 }

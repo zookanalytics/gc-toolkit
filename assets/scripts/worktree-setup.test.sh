@@ -209,7 +209,6 @@ BLOCK_HEAD='# Gas City worktree infrastructure (local excludes)
 .claude/settings.json
 .claude/hooks/converse-compact.md
 .claude/hooks/cycle-recycle.sh
-.claude/hooks/patrol-continue.sh
 .claude/hooks/work-context.sh
 .codex/hooks.json
 .gc/

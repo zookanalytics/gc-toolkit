@@ -303,7 +303,8 @@ func TestInStartsEveryCommandInItsDirectory(t *testing.T) {
 }
 
 // A sling names its formula with --on, pours the target's default when it names
-// none, and pours nothing only when NoFormula asks for the route alone.
+// none, and pours nothing only when NoFormula asks for the route alone. A merge
+// strategy it names rides as --merge.
 func TestSlingPoursItsFormulaOrTheTargetsDefault(t *testing.T) {
 	base := t.TempDir()
 	log := filepath.Join(base, "argv")
@@ -315,10 +316,12 @@ func TestSlingPoursItsFormulaOrTheTargetsDefault(t *testing.T) {
 	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-1", Formula: "mol-polecat-work"})
 	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-1"})
 	c.Sling(Sling{Target: "rig/rig.mechanik", Bead: "tk-1", NoFormula: true})
+	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-2", Formula: "mol-polecat-work", Merge: "direct"})
 	raw, _ := os.ReadFile(log)
 	want := "sling rig/rig.polecat tk-1 --on mol-polecat-work\n" +
 		"sling rig/rig.polecat tk-1\n" +
-		"sling rig/rig.mechanik tk-1 --no-formula --no-convoy\n"
+		"sling rig/rig.mechanik tk-1 --no-formula --no-convoy\n" +
+		"sling rig/rig.polecat tk-2 --on mol-polecat-work --merge direct\n"
 	if string(raw) != want {
 		t.Fatalf("the slings ran %q, want %q", raw, want)
 	}

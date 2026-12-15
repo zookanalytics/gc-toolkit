@@ -1,12 +1,5 @@
-# lifecycle.toml — the pack's declared state: the gates and holds an anchor
-# carries, and every metadata key the pack writes.
-# Every metadata key the pack writes is enumerated in [metadata]; a key not
-# listed here is not pack state (docs/component-model.md §2-§3).
-
-[gates]
-# The approval rule every PR merges under. The landing order's evaluator
-# (services/gctk/pr) applies it, and nothing reads approval_rule.
-approval_rule = "universal-nonself-standing"
+# lifecycle.toml — the pack's declared state: the holds an anchor carries,
+# and the metadata-key registry.
 
 # The hold markers: the metadata a live bead carries to say it is not moving.
 # I1 holds that a hold is a wait edge to a live bead in the same store, so
@@ -49,17 +42,18 @@ settled_keys = ["blocked_reason=open,blocked:pr_reconcile_pending=true"]
 terminal_wait_type = "gate"
 
 # The metadata-key registry: every key the pack writes that no gctk domain
-# declares, grouped and defined. A key a gctk domain owns is declared in that
-# domain's package and listed in services/gctk/key-registry.json, which is
-# generated from the declarations (docs/gctk-architecture.md, "The ledger"). A
-# key absent from both is not pack state (docs/component-model.md §2-§3). A
-# retired key whose residue leaves nothing undone stays registered, with a
-# definition that opens RETIRED, so that residue on a pre-retirement bead reads
-# as known, not as a stray. doctor/check-state-space flags a live bead carrying
-# a retired key only where that key means something is wrong: its HEALER_RE
-# list holds the keys deleted with their healer writers, and its RETIRED_KEYS
-# list the retired keys whose carrier leaves work undone or shows a retired
-# writer still stamping, each with its remedy. Each key's definition names five
+# owns, grouped and defined. It also defines keys the pack only reads. A key a
+# gctk domain owns is declared in that domain's package and listed in
+# services/gctk/key-registry.json, which is generated from the declarations.
+# Some such keys are registered here too, each while shell still writes or
+# reads it (docs/gctk-architecture.md, "The ledger" and "Debt"). A key absent
+# from both is not pack state (docs/component-model.md §2-§3). Residue that
+# older beads still carry keeps no key in the registry.
+# doctor/check-state-space flags a live bead carrying a retired key
+# only where that key means something is wrong: its HEALER_RE list holds the
+# keys deleted with their healer writers, and its RETIRED_KEYS list the retired
+# keys whose carrier leaves work undone or shows a retired writer still
+# stamping, each with its remedy. Each key's definition names five
 # things a reader needs and only two of which the value shows: what WRITES it,
 # what READS it, what its ABSENCE means, how it is CLEARED, and its value TYPE.
 # Prose is spent where a reader cannot recover those from the group and the
@@ -80,9 +74,9 @@ terminal_wait_type = "gate"
 # outside that state machine — a bead with no --to edge for --route to carry —
 # are written by whichever script or formula owns that bead's dispatch. The
 # pool offer is exact byte equality (gascity hookClaimMatchesRoute), so a bare,
-# unqualified or padded value matches no pool and doctor/check-routed-work-
-# claimable reports it. Absent and empty mean the same thing — unrouted — and
-# every reader treats them alike; clearing a route writes "" or unsets the key.
+# unqualified or padded value matches no pool. Absent and empty mean the same
+# thing — unrouted — and every reader treats them alike; clearing a route writes
+# "" or unsets the key.
 #
 # ASSIGNED vs ROUTED. Both may be set, and on a claimed pool bead both are: a
 # claim writes the assignee and leaves the route as the record of which queue
@@ -104,19 +98,14 @@ terminal_wait_type = "gate"
 
 [metadata.merge_identity]
 keys = [
-  "branch", "target", "merged_target", "merged_sha", "pr_url", "pr_number",
-  "existing_pr", "merge_strategy", "merge_result", "prepare_mode",
-  "rejection_reason", "graduation", "blocked_reason", "work_dir",
-  "false_completion_suspected", "branch_ready", "halt_reason", "auto_push",
-  "merge_record_failures", "zero_diff_check_failures", "fold_target", "artifact_url",
-  "opened_as_draft", "draft_readied",
-  "bring_current_from", "bring_current_scope", "conflict_audit", "conflict_question",
-  "bring_current_record", "bring_current_reopened", "bring_current_round_at",
-  "bring_current_lifted_at",
-  "direct_landing_sha",
+  "branch", "target", "merged_target", "merged_sha", "merge_strategy",
+  "merge_result", "rejection_reason", "blocked_reason", "work_dir",
+  "branch_ready", "halt_reason", "auto_push", "fold_target", "direct_landing_sha",
 ]
-# A bead's PR summary, the account of what its change does, is the pr domain's
-# key, declared in services/gctk/pr and listed in services/gctk/key-registry.json.
+# A bead's PR summary, the account of what its change does, and the PR's
+# pr_url, pr_number, existing_pr and pr_provenance_since are the pr domain's
+# keys, declared in services/gctk/pr and services/gctk/pr/record and listed in
+# services/gctk/key-registry.json.
 # merge_result is the anchor state itself, declared in services/gctk/pr/record
 # with the pending record's values, which gctk pr record and the landing order
 # write. lifecycle.sh writes the values outside the record (unset on
@@ -151,20 +140,6 @@ keys = [
 #   direct-merge-push.sh. I5 forbids an empty one, so a
 #   record that cannot read the oid writes the sentinel `unverified:PR#<n>`
 #   rather than nothing. Not read back; never cleared.
-# pr_url / pr_number — the open PR, written by the refinery's pending record
-#   (gctk pr record); a human gate carries neither, since it names its anchor through its blocks
-#   edge. The landing order reads them to bind a bead to its live PR; a
-#   non-numeric pr_number is skipped, and an unparseable pr_url resolves to the
-#   fail-closed repo `?`. Never cleared.
-#   pr_number is an integer; pr_url is the canonical `scheme://host/owner/repo/pull/<n>`.
-# existing_pr — a PR the refinery should reuse rather than open. The
-#   refinery's requeue keeps it on a bead it sends back,
-#   and the pending record writes it (gctk pr record's first write, and the
-#   landing order's requeue of a changed head). Read by
-#   refinery-land.sh, which lands a bead that names one through its PR, by
-#   refinery-publish.sh as the PR to take. Absent means no PR to reuse.
-#   Cleared only by the pending record's publication (gctk pr record), which
-#   names the PR in the record's own keys. Value is a PR URL.
 # merge_strategy — how the refinery lands the branch, in Gas City's values.
 #   refinery-land.sh, the refinery's merge-push step, resolves it once: `mr`
 #   publishes a PR, `direct` fast-forwards and pushes straight to the target,
@@ -178,10 +153,6 @@ keys = [
 #   whose direct push was refused for branch protection into the PR path. Read
 #   by refinery-land.sh. Never cleared. Enum
 #   `mr | pr | direct | local`.
-# prepare_mode — RETIRED. A rework child's stamp, `merge`, for how the refinery
-#   brings its branch current. Nothing writes it, and the prepare and resume
-#   paths merge origin/<target> in whatever it says, never rebasing, so no
-#   branch is rewritten or force-pushed.
 # rejection_reason — why the last attempt bounced, embedding `head <oid>` so a
 #   later pass can tell which head it spoke for. Written by the refinery's
 #   requeue (refinery-requeue.sh), the landing order's hand-over of a bead to
@@ -191,11 +162,6 @@ keys = [
 #   (gctk pr record), and by the polecat once the merge its resume runs
 #   concludes. A stop before then, such as a question for a person, leaves it,
 #   so the bead's next run resumes again. Freeform instruction text.
-# graduation — RETIRED. `true`, set on a convoy bead when convoy graduation
-#   carried its integration branch to the default branch. Nothing writes or
-#   reads it now: a landing bead carries an integration effort to the default
-#   branch. Registered so that residue on a pre-retirement bead reads as known,
-#   not as a stray.
 # blocked_reason — the human-readable reason an anchor sits in a human state
 #   (a refinery park, a PR closed or retargeted out of band), and on the pending
 #   record why the bead is blocked: the merge it awaits, or the exception that
@@ -206,18 +172,8 @@ keys = [
 #   pr_reconcile_pending is true, a record the landing order's next run reads
 #   ([holds] settled_keys). Freeform.
 # work_dir — the polecat's per-bead git worktree, an absolute path, written by
-#   workspace-setup so a restart or witness recovery can find the work in flight.
-#   Absent means no worktree is recorded yet. Never cleared. Absolute path.
-# false_completion_suspected — RETIRED. The reason the refinery refused to close
-#   a branch as merged when it carried no verified change against its target.
-#   Nothing writes or reads it now: refinery-land.sh's park puts that reason in
-#   blocked_reason and in its human gate. Registered so that residue on a
-#   pre-retirement bead reads as known, not as a stray.
-# zero_diff_check_failures — RETIRED. Consecutive patrols whose zero-diff check
-#   could not run on a bead. Nothing writes or reads it now: refinery-land.sh
-#   stops on a check that cannot run and leaves the work with the refinery, and
-#   the next patrol tries again. Registered so that residue on a pre-retirement
-#   bead reads as known, not as a stray.
+#   workspace-setup so a later session can find the work in flight. Absent
+#   means no worktree is recorded yet. Never cleared. Absolute path.
 # branch_ready / halt_reason / auto_push — the auto_push=false halt. auto_push is
 #   a caller input the submit step reads; when it is false the polecat records
 #   branch_ready=true and halt_reason=auto_push_false and stops without pushing or
@@ -225,29 +181,12 @@ keys = [
 #   product was store work. Absent auto_push means the normal push-and-hand-off
 #   path. Not cleared — the halt is terminal for that run. auto_push and
 #   branch_ready are boolean-ish; halt_reason is `auto_push_false | store_only`.
-# merge_record_failures — RETIRED. Consecutive failures to record a merged PR on
-#   an anchor, an integer. Nothing writes or reads it: the landing order writes
-#   a bead's end and files its exceptions.
 # fold_target — the branch a bead's work was folded directly onto, stamped by
 #   the polecat that folds one bead's fix onto another's branch instead of
 #   opening its own PR. `gctk pr compose` reads it to count that bead in the
 #   branch's PR-body ledger as work already on the branch.
 #   No pack script writes it. Absent means nothing was folded. Never cleared. A
 #   branch name.
-# artifact_url — RETIRED. The demo comment's URL a fix unit of the old review
-#   path recorded when a delivered demo was its landing. Nothing writes or reads
-#   it.
-# opened_as_draft / draft_readied — RETIRED. The heads at which a PR of the old
-#   review path opened as a draft and was read ready, which told its lane
-#   dispatch the PR's stage. Nothing writes or reads them.
-# bring_current_from / bring_current_scope / conflict_audit / conflict_question /
-#   bring_current_record / bring_current_reopened / bring_current_round_at /
-#   bring_current_lifted_at — RETIRED. The old review path's record of a round
-#   that brought a branch current: where it started, the worker's audit of each
-#   conflict, the guard's record and ruling, the lanes it reopened and the line
-#   its lifted approval drew. A worker's account of a merge resolved by hand is
-#   its merge commit's message, which a review run's triage reads. Nothing writes
-#   or reads them.
 # direct_landing_sha — the commit a direct landing pushes, stamped by
 #   direct-merge-push.sh before the push, which waits on the stamp's exit, so a
 #   landing whose record fails stays provable to a later patrol. Read by
@@ -265,20 +204,7 @@ keys = [
 # A review run's result on the bead that owns a PR, review_results, and the
 # checks an ask sends back, review_checks, are the review domain's keys,
 # declared in services/gctk/review and listed in services/gctk/key-registry.json.
-keys = [
-  "check_set", "signoff_dismissed", "approval_dismissed",
-  "signoff_verdict", "visual", "visual_fallback_from",
-  "check_name", "anchor_bead", "review_branch", "review_base", "reviewed_oid",
-  "review_pr_url", "review_pr_number", "review_context", "review_formula",
-  "review_pool", "source_review_bead", "source_ruling_bead", "source_review", "task_kind",
-  "fix_target_pool", "wedge_seen_root",
-]
-# check_set — RETIRED. The comma list of checks an anchor of the old review
-#   path declared, each a review lane its PR owed before it merged. That path
-#   stamped a default on an anchor that carried no list, and `none` or `off`
-#   opted an anchor out of every lane. Nothing writes or reads it: a review
-#   run's triage picks the checks each head needs.
-#
+keys = ["anchor_bead", "task_kind"]
 # withdraw_head — the head a withdrawal of a PR's approvals names, on a PR the
 #   pending record holds, is the pr domain's key, declared in services/gctk/pr
 #   and listed in services/gctk/key-registry.json: gctk pr withdraw writes it on
@@ -287,66 +213,16 @@ keys = [
 #   it a child. The child also has an edge onto the anchor, its membership edge,
 #   of any type. bd keeps one edge per ordered pair, so an edge the pair already
 #   carries is the membership edge. A pair with no edge is joined with
-#   `related`. A reader enumerates the live children by
-#   `--metadata-field anchor_bead=<id>`, and the closed ones through that edge
-#   (every dependent of the anchor, whatever the edge's type) once the store is
-#   marked joined (bd-lib.sh bd_anchor_children). No pack script files such a
-#   child: an ask names the PR's branch and blocks the anchor by its own edge. A
-#   human gate carries none: it names the bead it holds through its blocks
-#   edge. Never cleared. A bead id.
+#   `related`. A reader enumerates the children by
+#   `--metadata-field anchor_bead=<id>`. No pack script files such a child: an
+#   ask names the PR's branch and blocks the anchor by its own edge. A human
+#   gate carries none: it names the bead it holds through its blocks edge. Never
+#   cleared. A bead id.
 # task_kind — the bead's role, the one field a reader decides a kind from (I12);
 #   every writer of a kind also sets the matching label. Its vocabulary across
-#   the pack: `rework` (work on a PR's branch for its anchor), `triage-subject`
-#   (an ephemeral-findings bucket), and `observation`/`feedback-pattern`/
-#   `prompt-update` (the learning loop). `review`, `finding` and `validation`
-#   are the old review path's, which nothing files. Set once at creation; not
-#   cleared.
-# signoff_dismissed / approval_dismissed / signoff_verdict / visual /
-#   visual_fallback_from / check_name / review_branch / review_base /
-#   review_pr_url / review_pr_number / review_context / review_formula /
-#   reviewed_oid / review_pool / source_review_bead / source_review /
-#   source_ruling_bead / fix_target_pool / wedge_seen_root — RETIRED. The old
-#   review path's keys on a review bead, a validation pass and a rework child: a
-#   review's dispatch record, its lane and the head it pinned, its verdict and a
-#   demo verdict's visual, the approvals a sign-off or a pass dismissed, and the
-#   review or ruling a rework child answered. A review run keeps its lanes'
-#   verdicts and visuals in its own output, and its result in review_results.
-#   Nothing writes them. liveness-sweep.sh, whose deletion
-#   tools/deletion-plan.tsv schedules, still reads source_review_bead and
-#   source_ruling_bead in its landed-fix wedge check (wedged_fix_gates), and
-#   nothing reads the rest.
-
-[metadata.review_findings]
-# RETIRED, every key in this group. A finding was the old review path's review
-# objection, a bead of task_kind=finding beside its anchor, which finding.sh
-# filed and the validation pass ruled; fix_notes sat on the rework child that
-# answered it, and source_finding on a deferred finding's follow-up. A review
-# run keeps each finding in its lanes' output and rules it in its own step.
-# Nothing writes these keys. liveness-sweep.sh, whose deletion
-# tools/deletion-plan.tsv schedules, still reads finding.disposition and
-# finding.lane in its landed-fix wedge check (wedged_fix_gates), and nothing
-# reads the rest. finding.key, which the patrol findings share, is registered
-# with them in [metadata.patrol_findings].
-keys = [
-  "finding.lane", "finding.disposition", "finding.source",
-  "finding.severity", "finding.category", "finding.failure_scenario", "finding.verification",
-  "finding.comment_id", "finding.reply", "finding.reply_posted", "finding.pr_comment",
-  "finding.pr_answered", "finding.follow_up", "finding.gate", "finding.ruling_bead",
-  "finding.visit", "finding.ruling_visit", "finding.review_id", "finding.review_round",
-  "finding.fix_unit", "finding.label", "finding.answer", "finding.fix_answer", "finding.fix_flag",
-  "fix_notes", "source_finding",
-]
-
-[metadata.review_quorum]
-# RETIRED, every key in this group. The step metadata of the old two-lane review
-# quorum, a formula the old review path poured. Nothing writes or reads these
-# keys. gc.output_json, the step-output key a review run's steps write, is the
-# review domain's, declared in services/gctk/review and listed in
-# services/gctk/key-registry.json.
-keys = [
-  "gc.review_quorum_lane", "gc.provider", "gc.output_json_schema", "gc.review_quorum_role",
-]
-
+#   the pack: `rework` (work on a PR's branch for its anchor), and
+#   `observation`/`feedback-pattern`/`prompt-update` (the learning loop). Set
+#   once at creation; not cleared.
 [metadata.self_review]
 # The self-review check loop in formulas/mol-polecat-work.toml. Each iteration
 # runs the rig's declared checks in its own session through `gctk rig`, which
@@ -359,15 +235,7 @@ keys = [
 # rig_check.<check>, and the pre-existing mark that excuses a recorded fail,
 # rig_check_pre_existing.<check>, are rig's keys, declared in
 # services/gctk/internal/rig and listed in services/gctk/key-registry.json.
-keys = [
-  "self_review_passed_sha", "self_review_setup_build", "aborted_at",
-  "self_review_loop_attempts",
-]
-# self_review_passed_sha — RETIRED. The full commit sha an iteration verified,
-#   which the self-review step stamped when an agent's word stood for the
-#   checks' result. Nothing writes or reads it: self-review-check.sh converges
-#   on the records `gctk rig` keeps and on self_review_setup_build. Registered
-#   so that residue on a pre-retirement bead reads as known, not as a stray.
+keys = ["self_review_setup_build"]
 # self_review_setup_build — what setup and build, the declared checks `gctk
 #   rig` records nothing for, did at the commit an iteration ran them at. One
 #   JSON object stored as a string: commit, the full sha; setup and build, each
@@ -380,98 +248,6 @@ keys = [
 #   neither one failed, or with a fail whose pre-existing mark holds this very
 #   note, as `gctk rig pre-existing` judges it. Each run of the step rewrites it.
 #   Absent means no run noted them. Never cleared.
-# aborted_at — RETIRED for the self-review loop. `self-review-exhausted`,
-#   which self-review-check.sh stamped on the budget's last failing attempt.
-#   No core pack path writes or reads it. The opt-in packs/gascity-keeper
-#   sub-pack stamps the same key with its own step names. Registered so that
-#   residue on a pre-retirement bead reads as known, not as a stray.
-# self_review_loop_attempts — RETIRED. The attempt number that exhausted the
-#   budget, which self-review-check.sh wrote beside aborted_at. No pack path
-#   writes or reads it. Registered so that residue on a pre-retirement bead
-#   reads as known, not as a stray.
-
-[metadata.pr_posture]
-# The keys the old merge path's GitHub intake kept on a bead that owns a PR.
-# Nothing writes them. The one-PR update writes pr_provenance_since, and
-# nothing writes or reads any other key of this group.
-keys = [
-  # RETIRED. The PR's review posture at a head, `<posture>@<oid>@<since>`.
-  # Nothing writes or reads it: the saved read (pr_github_read) holds the
-  # approvers and requesters, which the PR-finishing rank reads.
-  "pr_posture",
-  # RETIRED. GitHub's mergeStateStatus at a head, `<value>@<oid>`. Nothing
-  # writes or reads it: the saved read holds the merge state.
-  "pr_merge_state",
-  # RETIRED. The old receipts' watermark for the inline comments: the highest id
-  # the old intake routed among them. Nothing writes or reads it.
-  "pr_comment_watermark",
-  # RETIRED. The old receipts' watermarks for the counted reviews' messages and
-  # for the conversation comments, each the highest id the old intake routed in
-  # its id space. Nothing writes or reads them.
-  "pr_review_watermark", "pr_issue_comment_watermark",
-  # RETIRED. What the old intake routed a PR's last batch of posts to:
-  # `rework:<bead-id>` or `human:<gate-id>`. Nothing writes or reads it.
-  "pr_comment_disposition",
-  # RETIRED. The old intake's batch ledgers, one per id space: one
-  # `<disposition>|<exclusive floor>|<inclusive mark>` record per batch, oldest
-  # first, joined by ";". Nothing writes or reads them.
-  "pr_comment_batch", "pr_review_batch", "pr_issue_comment_batch",
-  # RETIRED. The head oid the old intake last filed its gate for unmarked review
-  # threads against. Nothing writes or reads it.
-  "pr_unengaged_threads",
-  # RETIRED. The head oid at which the old intake last re-ran failed required
-  # checks. Nothing writes or reads it.
-  "pr_check_rerun",
-  # The provenance cutover, UTC, YYYY-MM-DDTHH:MM:SSZ: an unmarked post under
-  # the city's login from before it is the city's own (gc_city_own in
-  # pr-post.sh). The one-PR update (gctk pr refresh) stamps it in the write that
-  # saves the first conversation it reads for a bead that lacks it. Absent or
-  # malformed, every post under the city's login is the city's own. Never
-  # cleared.
-  "pr_provenance_since",
-  # RETIRED. How far past its watermark the old intake had read the inline
-  # comments' review threads as answered. Nothing writes or reads it.
-  "pr_comment_answered",
-  # RETIRED. How far past its watermark the old intake had read the counted
-  # reviews' messages as answered. Nothing writes or reads it.
-  "pr_review_answered",
-  # RETIRED. The rank the anchor's PR-finishing work was last settled at.
-  # Nothing writes or reads it: the priority reconcile settles that work at the
-  # rank the priority function reads (docs/steering.md#pr-finishing-work).
-  "pr_finishing_settled",
-  # RETIRED. The head of the anchor's PR the old intake last read. Nothing
-  # writes or reads it: the saved read holds the head, and the record holds the
-  # validated one.
-  "pr_head_oid",
-]
-
-[metadata.pr_round_trip]
-# pr.machine / pr.machine_cause / pr.machine_reason — RETIRED. The old review
-#   path's verdict on what its merge cadence could do with an anchor next, a
-#   dated `<verdict>@<oid>@<since>`, with the cause and reason of a blocked one.
-#   Nothing writes or reads them: the landing order's evaluator reads the
-#   review run's result and the PR's state.
-# pr.unanswered_threads is how many of the PR's review threads wait on the
-# city's answer, `<count>@<head oid>`: unresolved, with no answer of the city's
-# after their newest feedback, where a post not for review, one the city marked
-# handled with its THUMBS_UP, or one a dismissal retired is neither
-# (gc_thread_awaits_answer in pr-post.sh). Nothing writes it or reads it: the PR
-# watch saves the threads that wait in the GitHub read it keeps on the bead,
-# which the landing order's evaluator reads. It is plain, not dated, and never
-# cleared.
-# pr.conversation — RETIRED. Where the exchange with the operator stood at a
-#   head, `<quiet|outstanding|answered>@<oid>@<since>`. Nothing writes or reads
-#   it: a post the city has not taken, or an open ask, is the conversation's
-#   state, which the landing order's evaluator reads.
-keys = ["pr.machine", "pr.machine_cause", "pr.machine_reason", "pr.conversation", "pr.unanswered_threads"]
-
-[metadata.pr_status_label]
-# status_label_clear_owed — RETIRED. A status: label clear that did not land,
-#   valued with the PR number. Nothing writes or reads it: the landing order
-#   compares each owned PR's labels with the ones the store derives each run,
-#   and the comparison is the retry.
-keys = ["status_label_clear_owed"]
-
 [metadata.pr_close_disposition]
 # The disposition a deliberate supersede/not-planned PR close records on the
 # anchor that still owns the open PR before the PR closes, so the PR's closer
@@ -486,17 +262,14 @@ keys = [
 ]
 
 [metadata.holds]
-keys = ["merge_hold", "rebase_hold", "tracking_only", "hold_reason"]
-# merge_hold, rebase_hold and tracking_only are boolean-ish: empty, `false`, `0`
-# or `null` is not held, anything else is. merge_hold is the merge freeze an
-# operator or converse writes as a plain truthy value; the landing order's
-# evaluator honours it. It is not itself a [holds] marker_key, so a bare
-# merge_hold owes no blocks edge; a hold that must show as an edge asserts it
-# through blocked_reason beside it. rebase_hold and tracking_only are OPERATOR freezes
-# the pack only reads. The landing order's evaluator holds a PR's merge on its
-# anchor's own rebase_hold, as on merge_hold, and files no conflict ask while a
-# hold set by hand holds the bead. Nothing reads tracking_only. The pack never
-# writes or clears either.
+keys = ["merge_hold", "rebase_hold", "hold_reason"]
+# merge_hold and rebase_hold are OPERATOR freezes, written by hand and never by
+# the pack, which only reads them. Each is boolean-ish: empty, `false`, `0` or
+# `null` is not held, anything else is. The landing order's evaluator holds a
+# PR's merge on its anchor's merge_hold or rebase_hold, and files no conflict
+# ask while a hold set by hand holds the bead. Neither is a [holds] marker_key,
+# so a bare freeze owes no blocks edge; a hold that must show as an edge asserts
+# it through blocked_reason beside it. The pack never clears either.
 # hold_reason is a freeform sentence recording why a bead or step was parked in
 # place. It is not one of the [holds] marker_keys, so unlike blocked_reason it
 # owes no blocks edge; it is read only as a "held on purpose" signal.
@@ -512,17 +285,8 @@ keys = ["merge_hold", "rebase_hold", "tracking_only", "hold_reason"]
 # and after that the gc.takeaway_at every exit's headline stamps, keep S out of
 # the scan (specs/tk-1tfzr71.105/design.md, section 2), so no key of this group
 # records that S had one. The group holds the recommendation a recommend exit
-# leaves for the operator's Accept, and the retired keys of the reaction bead
-# and of the attempt record before it.
-keys = [
-  "gc.recommended_formula", "gc.recommended_formula_dispatched",
-  "gc.proactive",
-  "gc.reaction_kind", "gc.reaction_subject", "gc.reaction_subject_store",
-  "gc.reacted_by", "gc.proactive_reaction", "gc.reaction_owned",
-  "gc.blocker_key",
-  "gc.first_reaction", "gc.first_reaction_reason", "gc.first_reaction_target",
-  "gc.first_reaction_at",
-]
+# leaves for the operator's Accept.
+keys = ["gc.recommended_formula", "gc.recommended_formula_dispatched"]
 # gc.recommended_formula — the execution mol a recommend exit names, which
 #   gctk reaction accept dispatches once the operator takes it, as a sitting's
 #   sign-off does with --accept. The reaction domain owns it
@@ -542,52 +306,12 @@ keys = [
 #   converse-signoff.sh reads it in shell, to tell a recommendation an Accept
 #   already took. Accept slings before it writes this key, so absent means no
 #   Accept has recorded a dispatch. Never cleared. A formula name.
-# gc.proactive — RETIRED. `1`, the scan opt-in patrol-finding.sh stamped on
-#   each finding it filed. Nothing writes or reads it: the scan reads every
-#   ready, unassigned bead in its rig that is not an epic, so a finding needs no
-#   opt-in to be read. Registered so that residue on a pre-retirement bead reads
-#   as known, not as a stray.
-# gc.reaction_kind — RETIRED. The sub-type a reaction bead carried,
-#   `first-reaction`. Nothing writes or reads it, because no pack code files a
-#   reaction bead. Registered so that residue on a pre-retirement bead reads as
-#   known, not as a stray.
-# gc.reaction_subject / _store — RETIRED. On a reaction bead, the subject it
-#   tracked and, where the id prefix was ambiguous, that subject's store.
-#   Nothing writes or reads them. Registered so that residue on a
-#   pre-retirement bead reads as known, not as a stray. Bead id / store.
-# gc.reacted_by — RETIRED. On a subject, the reaction bead whose exit landed.
-#   Nothing writes or reads it. Registered so that residue on a pre-retirement
-#   bead reads as known, not as a stray. A bead id.
-# gc.proactive_reaction — RETIRED. `1`, on a subject, the proof an older first
-#   reaction stamped once its exit had landed. Nothing writes or reads it.
-#   Registered so that residue on a pre-retirement bead reads as known, not as
-#   a stray.
-# gc.reaction_owned — RETIRED. `1`, the marker that gc-helm.sh
-#   `engage --new-subject` wrote on the subject it filed, so that no scan
-#   reacted to a subject a sitting owned. Nothing writes or reads it: the
-#   subject's open conversation keeps a first reaction off it, because
-#   gctk reaction sling refuses a bead an open conversation tracks.
-#   Registered so that residue on a pre-retirement bead reads as known, not as
-#   a stray.
-# gc.blocker_key — RETIRED. The dedup handle a blocked first reaction stamped
-#   on the wait bead it filed. Nothing writes or reads it: the blocked exit's
-#   --blocker reuses a pending wait of the subject's under the same title, as
-#   gctk bead holds lists it, before it files one. Registered so that residue
-#   on a pre-retirement bead reads as known, not as a stray.
-# gc.first_reaction / _reason / _target / _at — RETIRED. The attempt record a
-#   reaction wrote on its subject before the act, with the reason, the target it
-#   named and the time. Nothing writes them: the card a first reaction writes in
-#   its subject's notes is the record of what it chose and why. Registered so
-#   that residue on a pre-retirement bead reads as known, not as a stray.
-#   bead-context.sh still shows them on such a bead, and a validating closer
-#   reads _reason as the close brief of an older reaction that left its brief
-#   there.
-
 [metadata.priority]
 # The priority flow (docs/steering.md): a bead's priority is the priority of the
 # bead it follows plus its own shift, computed by assets/scripts/priority-lib.sh,
 # and the bd priority field holds the result, because a claim reads that field
-# and a pour copies it once.
+# and a pour copies it once. The shift is a pack noun, warranted in
+# docs/warrants.md (Priority following).
 keys = ["priority_shift"]
 # priority_shift — the bead's shift from the bead it follows: +1 is one level
 #   later and -1 one level sooner, and each level stops at P0 and P4. Written by
@@ -602,29 +326,6 @@ keys = ["priority_shift"]
 #   the bead unreadable, and every bead that follows it, so no priority is
 #   computed from it. No pack writer clears it. A signed integer, stored as a
 #   number.
-
-[metadata.supersede]
-# RETIRED. The successor keys a disposition carried before bd's own edges
-# carried it. A disposed bead names its successor through a `duplicates` or
-# `supersedes` edge, which bead-rehome.sh records and bd-lib.sh's
-# $DISPOSITION_JQ reads, so nothing writes or reads any key here. Registered so
-# that residue on a bead disposed before the edges reads as known, not as a
-# stray.
-keys = [
-  "gc.superseded_by", "gc.superseded_by_store",
-  "superseded_by", "superseded_by_store",
-  "gc.supersedes", "gc.supersedes_store", "duplicate_of", "duplicate_of_store",
-]
-# gc.superseded_by / _store, and the bare superseded_by / _store — RETIRED. On
-#   the origin, the successor it retired into and that successor's store. A
-#   live bead carrying one is a disposition whose close never landed, so
-#   doctor/check-state-space lists them in RETIRED_KEYS.
-# gc.supersedes / _store — RETIRED. On the successor, the origin it replaced.
-#   Inert on every bead, live or closed, so it is not in RETIRED_KEYS.
-# duplicate_of / _store — RETIRED. The canonical a parked duplicate named, for
-#   a sweep that closed it later. A duplicate closes at once now, so a live bead
-#   carrying one is a close nothing will make, and doctor/check-state-space
-#   lists them in RETIRED_KEYS.
 
 [metadata.epic_stewardship]
 # An epic's contract and the ruling on its hypothesis, recorded on the epic bead
@@ -681,118 +382,25 @@ keys = [
 #   lists at the next sync. Absent means no sync has weighed the epic.
 
 [metadata.human_surface]
+# A bead's headline time, gc.takeaway_at, is the takeaway domain's key,
+# declared in services/gctk/takeaway and listed in
+# services/gctk/key-registry.json.
 keys = [
-  # gc.demand_for — RETIRED. It named the bead a demand gated. Nothing writes or
-  # reads it: a human gate names the bead it gates through its blocks edge, and
-  # an open human gate there is what tells a person still deciding from a
-  # sitting that ended, never the headline the sitting left in its notes.
-  # doctor/check-state-space lists it in RETIRED_KEYS.
-  "gc.takeaway", "gc.takeaway_at", "gc.takeaway_by", "gc.takeaway_settled",
-  "gc.demand_for", "gc.hold_demand", "gc.gate_visit",
-  "gc.continuation_group", "gc.origin", "gc.outcome_reason",
-  "escalation_key", "escalation_raised_by", "visit_topic",
-  "escalation.recurrences", "escalation.recurrence_last",
-  "stale_escalated_at", "stale_escalated_to",
-  "visit.recheck", "sweep.*", "triage.*",
-  "gc.pr_visit_summary", "gc.pr_visit_actions",
-  "gc.ruling", "gc.folded_into", "gc.handback", "gc.handback_at",
-  "gc.ruling_consequence",
+  "gc.continuation_group", "gc.origin",
+  "gc.handback", "gc.handback_at", "gc.ruling_consequence",
 ]
-# gc.takeaway / _by — RETIRED. A bead's headline and who wrote it. gctk bead
-#   takeaway, and gctk reaction dispose through it, append the headline to the
-#   bead's notes under a heading that names its writer and its time, so nothing
-#   writes the keys. liveness-recheck.sh, which the deletion plan retires,
-#   still reads gc.takeaway into its recorded bucket. Registered so that
-#   residue on a pre-retirement bead reads as known, not as a stray.
-# gc.takeaway_at — when the bead's headline was written. The takeaway package
-#   declares it and stamps it in each headline's update, and the first
-#   reaction's sweep passes over a bead that carries it (docs/warrants.md,
-#   Handled mark). liveness-recheck.sh reads it too.
-# gc.takeaway_settled — RETIRED. `1` where the headline's writer said nothing
-#   waited on the bead. Nothing writes or reads it. Registered so that residue
-#   on a pre-retirement bead reads as known, not as a stray.
-# gc.hold_demand — RETIRED. On a converse hold's VISIT, it named the demand the
-#   hold filed. A hold now files a human gate, and its conversation's replies-to
-#   edge names the gate, so nothing writes or reads the key, and
-#   doctor/check-state-space lists it in RETIRED_KEYS.
-# gc.gate_visit — RETIRED. On a demand, the visit the retired gate-visit sweep
-#   filed for it (a bead id, or `filed`). Nothing writes or reads it, and
-#   doctor/check-state-space lists it in RETIRED_KEYS.
 # gc.continuation_group — Gas City's continuation group: the hook claim
 #   preassigns a claimed bead's open, unassigned siblings in the same group to
 #   the claiming session. The pack's formulas stamp `main` on their step beads,
 #   beside gc.session_affinity, so one session runs a molecule's inline steps
-#   in turn. A visit filed before the cutover carries its subject here, which
-#   nothing reads. A conversation carries none. Never cleared.
+#   in turn. A conversation carries none. Never cleared.
 # gc.origin — `operator` marks a topic a human commissioned. operator-intake.sh
 #   stamps it on its subject when the key is absent, and gc-helm.sh `engage
 #   --new-subject` writes it in the create payload of the subject it files.
-#   bead-context.sh returns it with a subject's context. It decides no
-#   first-reaction exit. The rubric in agents/proactive/prompt.template.md has
-#   the reacting agent triage an operator capture on its merits like any other
-#   bead, and
-#   gctk reaction dispose gates nothing on it. Absent is an ordinary bead.
-#   Not cleared.
-# gc.outcome_reason — RETIRED. On a closed visit, the one-line sentence naming
-#   why it closed, stamped beside the gc.outcome word a reader groups by.
-#   Nothing writes or reads it: a conversation's close reason carries that
-#   sentence. Registered so that residue on a pre-retirement bead reads as
-#   known, not as a stray; doctor/check-state-space reports a live bead that
-#   still carries it.
-# escalation_key — RETIRED. On a visit, the situation key it was filed under.
-#   Nothing writes or reads it: a human gate carries its situation key as its
-#   await id (human-gate.sh), and the pack's readers look a gate up by that.
-#   doctor/check-state-space lists it in RETIRED_KEYS.
-# escalation_raised_by — RETIRED. It named the patrol wisp that raised a visit
-#   redirected onto a standing triage bucket. human-gate.sh refuses a wisp
-#   rather than redirecting it, and nothing ever read this key. Registered so
-#   that residue on a pre-retirement bead reads as known, not as a stray.
-# visit_topic — RETIRED. `own` on a visit filed for a distinct concern beside a
-#   live sitting on its subject, written by gc-helm.sh open before the cutover.
-#   A conversation is a concern of its own and keeps a sitting of its own, so
-#   nothing writes or reads the key. Registered so that residue on a
-#   pre-retirement bead reads as known, not as a stray.
-# escalation.recurrences / escalation.recurrence_last — RETIRED. They were the
-#   recurrence tally kept on a closed visit inside its verdict window.
-#   human-gate.sh keeps no tally: a quiet window a call declares files nothing
-#   and counts nothing. Registered so that residue on a pre-retirement bead
-#   reads as known, not as a stray.
-# stale_escalated_at / stale_escalated_to — RETIRED. Nothing writes or reads
-#   these: an anchor whose PR is open is a named wait however long the PR sits,
-#   so no pass escalates it for its age. Registered so that residue on a
-#   pre-retirement bead reads as known, not as a stray.
-# visit.recheck — RETIRED. The recheck command liveness-sweep.sh stamped on a
-#   batch visit, a shell snippet. Nothing writes or reads it: the sweep's gate
-#   carries the command in its message (`liveness-recheck.sh --ids <new>
-#   --carried <carried> --pass-at <time>`), and doctor/check-state-space lists
-#   it in RETIRED_KEYS.
-# sweep.* — RETIRED. The census liveness-sweep.sh stamped on a batch visit:
-#   sweep.new_ids and sweep.carried_ids (comma-joined id lists, this pass and
-#   carried) and sweep.pass_at (the pass timestamp). Nothing writes or reads
-#   them: the census rides the re-check command in the gate's message, and
-#   doctor/check-state-space lists each in RETIRED_KEYS.
-# triage.* — the standing triage subjects liveness-sweep.sh keeps: triage.scope
-#   names what a subject covers (`unnamed-waits` on the sweep's bucket, or the
-#   scope tokens its recurrence pass evaluates: p<=N, label:X, kind:X,
-#   unrouted), triage.last_seen the comma-joined ids in scope when the last
-#   recurrence was filed (absent until the subject is first evaluated, empty
-#   for an empty scope), and triage.hold a held-by-design marker ([holds]
-#   marker_keys).
-# gc.pr_visit_summary / gc.pr_visit_actions — RETIRED. They were the closing
-#   text of a visit's PR reminder, stashed on the visit before it closed. The
-#   comment pr-sitting-comment.sh draws reads a visit's conclusion and actions
-#   from the conversation itself, its gc.handback and its comments, so nothing
-#   writes or reads them, and doctor/check-state-space lists them in
-#   RETIRED_KEYS.
-# gc.ruling — RETIRED. On a VISIT closed before the cutover, the operator's
-#   ruling in its sitting, freeform text. Nothing writes or reads it: a ruling
-#   is the resolve reason of each gate a sitting answers, headed `ruled:`.
-#   doctor/check-state-space
-#   lists it in RETIRED_KEYS.
-# gc.folded_into — RETIRED. On a VISIT closed `folded` before the cutover, the
-#   visit it folded into, a bead id in the folded visit's own store. Nothing
-#   writes or reads it, because gates do not fold, and doctor/check-state-space
-#   lists it in RETIRED_KEYS.
+#   It decides no first-reaction exit. The rubric in
+#   agents/proactive/prompt.template.md has the reacting agent triage an
+#   operator capture on its merits like any other bead, and gctk reaction
+#   dispose gates nothing on it. Absent is an ordinary bead. Not cleared.
 # gc.handback / gc.handback_at — on a conversation, the latest hand-back its
 #   converse sitting posted, whole (a framing or the sign-off), and when it was
 #   recorded (RFC-3339 UTC). gc-helm.sh `handback` writes both in one update,
@@ -821,8 +429,10 @@ keys = [
 
 [metadata.patrol_findings]
 # One durable bead per distinct patrol finding, written by
-# assets/scripts/patrol-finding.sh (the deacon and witness patrols file through
-# it). finding.key and finding.about together are the dedup identity. A report
+# assets/scripts/patrol-finding.sh for each caller that files through it. A
+# patrol finding is a pack noun, warranted in docs/warrants.md (Patrol
+# findings).
+# finding.key and finding.about together are the dedup identity. A report
 # whose key and subject both match a live bead records a recurrence on that
 # bead, unless that bead is held at blocked with nothing open left to wait on.
 # A report that names no subject matches only a bead with no finding.about. An
@@ -847,26 +457,21 @@ keys = [
   "finding.first_seen", "finding.last_seen", "finding.occurrences",
   "finding.about", "finding.recurrence_of",
 ]
-# finding.key here is the same prefix the review findings use
-# ([metadata.review_findings]); the two families share the name and are told
-# apart by task_kind, and only these patrol keys (scope, digest, the seen
-# timestamps, occurrences, about, recurrence_of) belong to this one.
-
 [metadata.preexisting_failure]
 # One tracker per failure already red on a base branch, filed through
 # assets/scripts/preexisting-failure.sh by the refinery's merge gate
 # (mol-refinery-patrol.toml, handle-failures) and by a polecat's pre-flight
 # (mol-polecat-work.toml, preflight-tests).
 keys = ["failure_key"]
-# failure_key — the failure's dedup identity, as the script's `key` derives it:
-#   a test function, a repo-relative path, or a linter and a path. `file` writes
-#   it in the create and reads it back; `find` matches it exactly, over the live
-#   statuses for both gates' lookup, then over closed beads when no live tracker
-#   holds it, to follow the most recently closed tracker's chain of
-#   disposition edges to a live bead, and over closed beads for the pre-flight's landed-fix
-#   check. `find` reads no title, so a bug without it is no tracker. A first
-#   reaction's intake reads it to admit the tracker to a pool. Never cleared,
-#   so a retitle or a fold leaves it in place. A string.
+# failure_key — the failure's dedup identity, as the script's `key` derives it.
+#   `file` writes it in the create and reads it back; `find` matches it
+#   exactly, over the live statuses for both gates' lookup, then over closed
+#   beads when no live tracker holds it, to follow the most recently closed
+#   tracker's chain of disposition edges to a live bead, and over closed beads
+#   for the pre-flight's landed-fix check. `find` reads no title, so a bug
+#   without it is no tracker. A first reaction's intake reads it to admit the
+#   tracker to a pool. Never cleared, so a retitle or a fold leaves it in
+#   place. A string.
 
 [metadata.seed_audit_reaudit]
 # The seed audit's re-audit: the one bead that re-renders generated/seed-audit on
@@ -880,38 +485,12 @@ keys = ["seed_audit_reaudit"]
 #   statuses, so a branch owns at most one live re-audit. Never cleared. A branch
 #   name.
 
-# Warrant beads (label=warrant): the kill request a patrol filed against a live
-# session, for the dog pool's shutdown dance. The pack has neither now, since
-# Gas City's work ladder recovers a stuck pool seat.
-[metadata.warrant]
-keys = ["warrant.target", "warrant.reason", "warrant.requester"]
-# warrant.target / warrant.reason / warrant.requester — RETIRED. The session a
-#   warrant named, why the patrol filed it, and the patrol the dance answered
-#   when it finished. Nothing writes or reads them now. Registered so that
-#   residue on a pre-retirement bead reads as known, not as a stray.
-
 [metadata.deferred_dispatch]
 # The arm itself, gc.dispatch_when_ready and its _args, _armed_by, _armed_at,
 # _reason and _fail_count, is gctk's: services/gctk/arm/record declares each key
 # and is its one writer, and services/gctk/key-registry.json lists them. What
-# stays here is the pool a ruling's wait re-slings to, the arm's retired crash
-# marker and the retired notice.
-keys = [
-  "gc.dispatch_when_ready_slung", "gc.notify_when_ready", "resling_target",
-]
-# gc.dispatch_when_ready_slung — RETIRED. The crash marker the reconcile pass
-#   wrote around its sling, `slinging@<ts>` while an attempt was in flight and
-#   `slung@<ts>` once proven. gctk bead start-armed finds an earlier attempt's
-#   pour by the token on its root's title and reads gc sling's exit 3 instead,
-#   and nothing writes or reads the marker. Registered so that residue on a
-#   pre-retirement bead reads as known, not as a stray.
-# gc.notify_when_ready — RETIRED. The notice owed to the named agent a bead was
-#   assigned to, whose value named the agent. A named agent hears about ready
-#   work through Gas City's hand-off, its nudges and its controller's wake
-#   (docs/deferred-dispatch.md), and nothing writes or reads the key. A bead
-#   that still carries it stays assigned to the agent it names, which hears
-#   through those paths. Registered so that residue on a pre-retirement bead
-#   reads as known, not as a stray.
+# stays here is the pool a ruling's wait re-slings to.
+keys = ["resling_target"]
 # resling_target — the pool a declined run's work re-slings to. await-ruling.sh
 #   writes it in the update that clears the work bead's route keys before the
 #   arm, because from that clear until the arm lands nothing else on the bead
@@ -979,9 +558,6 @@ keys = [
   "obs.*", "remedy_class", "eng_bead",
   "evidence_count", "distinct_sources", "first_seen", "last_seen",
   "promotion_hold", "proposal_bead", "proposal_carrier", "proposal_action",
-  "remedy_note",
-  "promotion_disposition", "disposition", "remedy_outcome", "remedy_veto_ref",
-  "origin",
 ]
 # remedy_class — `structural` on a promoted feedback pattern the distiller judged
 #   belongs in code rather than a prompt rule; written with eng_bead by
@@ -1006,64 +582,32 @@ keys = [
 #   spawned. Absent on a pattern that never promoted. Not cleared; a later
 #   proposal overwrites them. A bead id and two words from the proposal's Rule
 #   section.
-# remedy_note — a sentence the distiller's judgment leaves on a pattern about its
-#   remedy, read by the run that judges the pattern next. Freeform; not cleared.
-# promotion_disposition / disposition / remedy_outcome / remedy_veto_ref /
-#   origin — RETIRED. Nothing writes them now. Earlier runs recorded a pattern's
-#   outcome in the first four, which its status and its close or defer reason
-#   now carry, and origin named the audit that seeded a pattern
-#   (`audit:<bead>`). Registered so that residue on a pattern reads as known,
-#   not as a stray. Strings; never cleared.
-
-[metadata.upstream_send]
-# An upstream finding (docs/outbound-sends.md) is known by its upstream-finding
-# label, and keeps what it records in its description and its edges. The
-# external-issue skill files it with no metadata key, task_kind included. These
-# keys are the ones some upstream findings carry with a command drafted for the
-# other project.
-keys = ["upstream_send_key", "gh_command", "gh_verb", "gh_target_repo"]
-# upstream_send_key / gh_command / gh_verb / gh_target_repo — RETIRED. Nothing
-#   writes them now. On an upstream finding that carries them, gh_command is a
-#   drafted command, gh_target_repo and gh_verb its target and action, and
-#   upstream_send_key a situation key nothing reads. The conversation that picks
-#   the finding up may start from the draft, after it has read the project's
-#   security policy. Registered so that they read as known, not as strays.
-#   Strings; never cleared.
-
 [metadata.patrol_bookkeeping]
-# Rig-stamps and recovery bookkeeping the patrols write on beads they touch.
-keys = [
-  "gc.rig", "reconcile_rig",
-  "recovered", "recovered_at", "recovered_count",
-]
-# gc.rig — the rig a patrol stamps on a bead just before assigning it, so an
-#   interrupted pour leaves a rig-scoped orphan; written by mol-witness-patrol.toml
-#   and mol-refinery-patrol.toml. The rig name.
+# The rig stamp a checkout reconcile writes.
+keys = ["reconcile_rig"]
 # reconcile_rig — the rig a checkout-reconcile bead pertains to, the field
 #   reconcile-rig-checkouts.sh enumerates the mayor's beads by. A rig name.
-# recovered / recovered_at / recovered_count — witness orphan-recovery
-#   bookkeeping (mol-witness-patrol.toml). recovered_at and recovered_count feed a
-#   crash-loop RATE, which is what a reader must judge a repeat recovery by;
-#   recovered is a flag nothing clears, so its mere presence is not that signal.
-#   Two timestamps and a count; not cleared.
-
-# Runtime-owned: documented here so readers know they exist; the claim, pour and
-# step semantics belong to the Gas City runtime, not to pack transitions. The
-# pack does write some of these as decisions — gc.routed_to is a routing stamp
-# (lifecycle.sh --route, stamp-don't-sling), gc.execution_routed_to is cleared by
-# mol-polecat-work's blocked-work guard and by await-ruling.sh, and gc.outcome
-# is stamped by many pack components — but their meaning is the runtime's.
+# Runtime-owned: the runtime's keys the pack reads or writes. The claim, pour
+# and step semantics belong to the Gas City runtime, not to pack transitions.
+# The pack does write some of these as decisions, but their meaning is the
+# runtime's. gc.routed_to is a routing stamp (lifecycle.sh --route,
+# stamp-don't-sling). The pack only ever clears gc.execution_routed_to, as
+# await-ruling.sh, refinery-requeue.sh and gctk's ledger Release do. The entries
+# below name its writes of the others.
 [metadata.runtime_owned]
 keys = [
   "gc.routed_to", "gc.execution_routed_to", "gc.run_target", "gc.outcome",
   "assignee", "gc.session_id", "gc.session_name", "gc.session_affinity",
-  "gc.claimed_at", "gc.kind", "gc.synthetic", "gc.step_id", "gc.step_ref",
-  "gc.root_bead_id", "gc.root_store_ref", "gc.input_convoy_id", "gc.formula_source", "gc.formula_name",
-  "gc.native_step_dependencies.v1", "gc.graphv2_*", "gc.var.*",
+  "gc.kind", "gc.synthetic", "gc.step_id", "gc.step_ref",
+  "gc.root_bead_id", "gc.input_convoy_id", "gc.formula_name", "gc.var.*",
   "pin_awake",
   "gc.formula_contract", "gc.work_dir", "gc.work_commit", "gc.work_branch",
-  "gc.work_outcome", "work_outcome",
+  "gc.work_outcome", "gc.failure_class", "gc.failure_reason",
 ]
+# gc.failure_class / gc.failure_reason — the runtime's record of a step that
+#   closes with gc.outcome fail: its class, hard or transient, and why. The
+#   pack writes both on the step of a review run's fresh look that stops the
+#   review (review.RecordLook).
 # gc.outcome — the terminal disposition a workflow step or bead records: a broad
 #   enum whose members include `pass` and `recorded` (a step or verdict that
 #   stood), `superseded`, `moot` and `dismissed`, written by the pack component
@@ -1071,11 +615,17 @@ keys = [
 #   run cancel stamps on every member of a run it ends; read by the done gates
 #   and the review graph. gc.routed_to and gc.execution_routed_to are
 #   the route stamps (see the ROUTE rule in the preamble). The rest — assignee,
-#   the session and claim stamps, the step and root linkage, the poured vars and
-#   gc.formula_source, gc.session_affinity (the continuation backstop acts only
-#   on a step marked `require`) and pin_awake (settable only by
-#   `gc session pin`) — are written by the runtime; the pack reads them and does
-#   not write them.
+#   the session stamps, the step and root linkage, the poured vars,
+#   gc.session_affinity (the continuation backstop acts only on a step marked
+#   `require`) and pin_awake (which `gc session pin` sets, and which
+#   tmux-keeper-toggle.sh reads as the keeper's pin) — are written by the
+#   runtime. The pack writes some of
+#   them where work changes hands. It sets assignee when it hands a bead to its
+#   next holder, such as a polecat's hand-off to the refinery, and clears it
+#   when it releases one. It never sets gc.session_id or gc.session_name, and
+#   removes both when it releases or hands on a bead a session claimed.
+#   work-enter.sh writes the poured var gc.var.issue on a mol-polecat-work root
+#   at self-review. The pack writes none of the others.
 # gc.run_target — a third route stamp beside gc.routed_to and
 #   gc.execution_routed_to, written by the runtime: gascity's
 #   ReleaseWorkBead re-stamps it as a fallback route on a drained session's work
@@ -1088,9 +638,9 @@ keys = [
 #   pour beside gc.kind=workflow. The landing order reads it to tell a review
 #   run, a live root of mol-pr-review, attached to a PR's bead by a blocks edge.
 # gc.formula_contract — `graph.v2` on a workflow root, stamped by the formula
-#   pour beside gc.kind=workflow. orphan-dispose.sh, run-cancel.sh and
-#   mol-witness-patrol.toml read it, or gc.kind=workflow, to classify a bead as a
-#   workflow root — the runtime's own IsWorkflowRoot test, mirrored in the pack.
+#   pour beside gc.kind=workflow. run-cancel.sh, run-lib.sh and gctk's waits
+#   domain read it, or gc.kind=workflow, to classify a bead as a workflow root —
+#   the runtime's own IsWorkflowRoot test, mirrored in the pack.
 # gc.work_dir / gc.work_commit / gc.work_branch — the runtime's work-record
 #   keys on a work bead: the worker's checkout, the commit that satisfied the
 #   bead, and the branch that commit is on. The gascity binary writes gc.work_dir
@@ -1135,11 +685,11 @@ keys = [
 #   rebase, and `no-op` from these closes of beads that ship no commit of their
 #   own: bead-rehome.sh's close of a disposed bead, work-outcome.sh's on a
 #   conversation and on the work bead stand-down.sh stops, the refinery's
-#   hand-off close in effort-bring-current.sh, reconcile-rig-checkouts.sh's
+#   close of a request to bring a branch current (`gctk branch
+#   bring-current`), reconcile-rig-checkouts.sh's
 #   close of a rig's reconcile subject, mol-validate-close,
 #   mol-feedback-distiller's pattern close, mol-rig-demo's request close, the
-#   gascity-keeper sub-pack's drift-report and rework closes, the
-#   observation-filing recipes, the review loop's check closing any other ask
+#   gascity-keeper sub-pack's rework closes, the observation-filing recipes, the review loop's check closing any other ask
 #   the run answered, the landing order's close of a withdrawal it carried out
 #   and of a bead a retired PR leaves nothing to do for, and agents by hand.
 #   bead-rehome.sh reads it
@@ -1148,7 +698,6 @@ keys = [
 #   alias. Absent leaves the
 #   disposition unstated. Never cleared.
 # gc.synthetic — "true" on a machine-minted convoy, written by the runtime that
-#   mints it. liveness-sweep.sh's machine_convoy test reads it, with the sling-
-#   and input-convoy title prefixes, as a signal that a convoy is machine-owned
-#   rather than a person's. The pack does not write it. Absent means the convoy
-#   is not marked synthetic. A boolean-valued string.
+#   mints it. priority-lib.sh reads it to tell a run's input convoy, which it
+#   follows to the one bead the convoy tracks. The pack does not write it.
+#   Absent means the convoy is not marked synthetic. A boolean-valued string.

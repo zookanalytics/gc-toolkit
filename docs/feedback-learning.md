@@ -217,11 +217,6 @@ agent that opened one before can still write to it.
 
 Where what an agent learns goes is guidance every Claude role that keeps
 memory carries in its prompt (`template-fragments/memory-notes.template.md`).
-Its memory holds what should change the next agent's behavior, an observation
-holds a correction to how agents work or a change to it the agent would
-suggest but should not make on its own, and a bead's notes hold the state of
-its open work. A suggestion stays out of memory, which would steer the next
-agent before the operator approves it.
 
 ## The promotion path
 
@@ -244,12 +239,14 @@ back to the distiller when its date passes, and a closed one reopens when its
 feedback recurs. `gc bd ready` lists a pattern only while it needs a decision,
 which the distiller makes on its next run.
 Each surviving proposal becomes one `prompt-update` bead carrying the
-exact rule text, the evidence list, and the reasoning. A proposal is new
-work, so the distiller files it held with Gas City's `hold:mayor` label and
-routed to no pool, and it waits for the operator's placement sitting
+distiller's draft of the rule, the evidence list, and the reasoning. A proposal
+is new work, so the distiller files it held with Gas City's `hold:mayor` label
+and routed to no pool, and it waits for the operator's placement sitting
 ([steering.md](steering.md)). Once the sitting places it under an epic or
 routes it on its own, a polecat builds it and the refinery opens the PR;
-**operator review of that PR is the gate**.
+**operator review of that PR is the gate**. The polecat owns the rule's final
+words, as the bead's For the builder section says
+(`formulas/mol-feedback-distiller.toml`, file-and-dispatch).
 
 A lesson one moment needs, such as the work of one formula step, is not a
 rule for every turn. The distiller makes it a fix in the code that moment
@@ -360,7 +357,7 @@ changing a repository lives in the polecats' fragment, and it reaches a converse
 sitting through the edit skill, `gc-toolkit.converse-edit`, which has the
 sitting read the polecat class's fragments before its first edit. The classes:
 polecats (polecat, polecat-codex), human (every converse-<model> sitting),
-system (deacon, mechanik, proactive, witness, refinery, keeper).
+system (mechanik, proactive, witness, refinery, keeper).
 The correctness method, `skills/review-correctness/SKILL.md`, holds the diff's
 output to every one of these fragments. It reads them from its own
 `references/` directory, where a relative link to each fragment keeps one

@@ -44,7 +44,7 @@ reading a pull request is [pull-request-states.md](pull-request-states.md).
 No transition here is performed by a repair pass. Writers complete their own
 transitions in one atomic write; the only reactive edges respond to facts the
 pack does not write — GitHub closing or retargeting a PR (the landing order),
-a session dying (witness orphan recovery).
+a session dying (Gas City's release of its claim).
 
 ```mermaid
 stateDiagram-v2
@@ -54,7 +54,7 @@ stateDiagram-v2
     [*] --> filed
     filed --> routed: gc sling / gctk bead start-armed
     routed --> claimed: gc hook --claim (runtime)
-    claimed --> routed: witness patrol — dead session
+    claimed --> routed: Gas City's release — dead session
     state "poured (gc.execution_routed_to)" as poured
   }
 
@@ -120,7 +120,7 @@ same way until its hand-off to the refinery removes the edge
 |---|---|---|
 | filed → routed | `gc sling` (runtime); the deferred-dispatch order's `gctk bead start-armed`, for a bead `gctk bead arm` armed, when blockers must close first | dispatch |
 | routed → claimed | `gc hook --claim` (runtime) | pool demand spawns a session |
-| claimed → routed | witness patrol (`mol-witness-patrol`) | session died with the claim held |
+| claimed → routed | Gas City's release: the controller's, and core's orphan sweep (`gc bd release-if-current`) (runtime) | session died with the claim held |
 | claimed → handed_off | `mol-polecat-work` submit step (ONE atomic `gc bd update`) | push verified on the remote |
 | handed_off → merged | `direct-merge-push.sh`, which the refinery's merge-push step runs for the `direct` strategy, via `lifecycle.sh` | FF merge pushed and verified on the target, or found there by a later patrol through the bead's `direct_landing_sha` stamp; record + close in one call |
 | handed_off → pull_request_pending | `refinery-publish.sh`, the refinery's merge-push step for the `mr` strategy, through `gctk pr record` | the PR is published at the prepared head ([The pending record](#the-pending-record)) |
@@ -305,6 +305,18 @@ names it, because Gas City grades a check whose re-runs ran out as an ordinary
 failure, which closes the loop as a recorded `passed: false` does
 ([The machine axis](#the-machine-axis)).
 
+The run goes on while its must-fix findings fall, up to its bound, the
+`max_attempts` var of `formulas/mol-pr-review.toml`. When the run's account
+calls for one (`Converge` in `services/gctk/review/converge.go`), a fresh look
+(`mol-pr-review-look`) reads the whole review on a session that is never the
+round's ruler. The look sends the review on, or stops it with one question to a
+person. A stop ends the loop at that round with no result (`RecordLook` in
+`services/gctk/review/look.go`).
+The look's question is a question a review run puts to a person
+(`review-question-<key>`). The first paragraph of this section says when a run
+is poured while such a question holds the bead. The landing order counts a run
+its look stopped as no failure of the re-offer.
+
 **Asks.** Work the PR's branch needs, or a check owed at its next head, is an
 ask: an open task with no assignee, neither of Gas City's routes
 (`gc.routed_to`, `gc.execution_routed_to`) and no `task_kind`, that blocks the
@@ -351,12 +363,18 @@ Every check triage picks runs before the run records a result, and the landing
 order marks the PR ready only on a passed result.
 
 **Approval.** The evaluator applies the approval contract by GitHub's own
-eligibility. Each account's latest review that approves or requests changes
-counts when GitHub says the account can push to the repository, a later review
-that only comments leaves it standing, and a dismissed review counts for
-nothing. No account is excluded, the city's own included, though GitHub refuses
-an approval from the PR's author, which is the city's account, and no line of
-the city's own counts against an approval GitHub still shows. An approval stands
+eligibility, as `approval()` in `services/gctk/pr/rules.go` reads a PR's
+reviews. A PR merges only when an approval stands on it. A request for changes
+that stands holds the PR. Each account's latest review that approves, requests
+changes or was dismissed is its opinion. That opinion counts when GitHub says
+the account can push to the repository. A later review that only comments
+leaves that opinion standing. A dismissed review stands for neither an approval
+nor a request for changes. Dismissing an account's request for changes does not
+restore an approval that account gave before the request. Only an approval the
+account gives after the request counts. No account is
+excluded, the city's own included, though GitHub refuses an approval from the
+PR's author, which is the city's account, and no line of the city's own counts
+against an approval GitHub still shows. An approval stands
 across pushes until triage rules a head material, by changing what the PR does,
 inferring one side's intent or choosing between two live designs. Triage then
 files a withdrawal (`gctk pr withdraw`), a task that blocks the bead and names
@@ -467,11 +485,6 @@ the head the store holds, names an approver and no request for changes. The
 landing order settles a review run's root once it pours the run, and the
 priority reconcile settles that work at the rank the function reads
 ([steering.md](steering.md#pr-finishing-work)).
-
-Keys nothing writes any more, the PR's posture (`pr_posture`, `pr_merge_state`,
-`pr_head_oid`), the receipts, `pr_finishing_settled` and `pr.conversation` among
-them, stay registered in `lifecycle/lifecycle.toml` as retired, so residue on a
-bead reads as known.
 
 ## The status label (GitHub projection)
 
@@ -621,14 +634,17 @@ at one head both ended without a result since that gate last closed, and
 `review-loop-exhausted`, which a run files when its loop spent its attempts.
 All three are the machine's fault, so none carries a `held:` value, and nothing
 reads one as a person's hold or a ruling owed. Clearing either gate gets one
-more run.
+more run. A run stopped by its fresh look also closed with no result. While
+the look's question holds the bead, the PR's status reads it as a person's hold
+(`held:gate`), not as the machine's fault.
 
 ## The handoff
 
 The one boundary crossing between the work and merge workflows is a single
 atomic write. There is nothing to reconstruct afterward: a session that dies
-before the write leaves a claimed bead the witness patrol re-routes; one that
-dies after it leaves a complete handoff the refinery picks up.
+before the write leaves a claimed bead that Gas City's release puts back in its
+pool, and one that dies after it leaves a complete handoff the refinery picks
+up.
 
 ```mermaid
 sequenceDiagram

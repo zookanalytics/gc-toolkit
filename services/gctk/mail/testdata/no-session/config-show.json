@@ -1,0 +1,44 @@
+{
+  "schema_version": "1",
+  "ok": true,
+  "city_path": "/srv/city",
+  "config": {
+    "NamedSessions": [
+      {
+        "Name": "",
+        "Template": "mechanik",
+        "Scope": "city",
+        "Dir": "",
+        "Mode": "always"
+      },
+      {
+        "Name": "",
+        "Template": "mayor",
+        "Scope": "city",
+        "Dir": "",
+        "Mode": "on_demand"
+      },
+      {
+        "Name": "",
+        "Template": "po",
+        "Scope": "rig",
+        "Dir": "gc-toolkit",
+        "Mode": "on_demand"
+      },
+      {
+        "Name": "",
+        "Template": "refinery",
+        "Scope": "rig",
+        "Dir": "gc-toolkit",
+        "Mode": "on_demand"
+      },
+      {
+        "Name": "",
+        "Template": "witness",
+        "Scope": "rig",
+        "Dir": "gc-toolkit",
+        "Mode": "on_demand"
+      }
+    ]
+  }
+}
