@@ -55,8 +55,8 @@ dir when the session starts, overwriting a plain file and merging
 in `internal/config/config.go`), and the four
 Claude sittings shared `overlays/gh-origin-guard` with the mechanik, the po,
 the proactive pool and demo. A hook added there would reach those roles too,
-so the sittings take their own overlay, which carries the gh guard's
-registration as well.
+so the sittings take their own overlay, which carries the gh guard's and the
+kill guard's registrations as well.
 
 **Not taken: a SessionStart hook on `compact`.** Claude Code runs a SessionStart
 hook whose matcher is `compact` after a compaction and adds its output to the
