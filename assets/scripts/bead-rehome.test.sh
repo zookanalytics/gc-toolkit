@@ -31,8 +31,9 @@
 #       the ruling's own close, and it comes back when the close does not land;
 #   (o) any OTHER blocker is left alone and its refusal still stands;
 #   (q) the successor is required under EVERY kind, `not-needed` included;
-#   (s) a re-home writes no outcome of its own: neither gc.outcome nor
-#       gc.work_outcome;
+#   (s) the close records gc.work_outcome=no-op, the work record of a close
+#       that ships nothing, and no gc.outcome; a work outcome the origin
+#       records already stays, and the dry run names the record it would write;
 #   (x) an open human gate on the origin holds the close at the finalize gate,
 #       which is asked before anything is written;
 #   (y) --except-key reaches that gate, and nothing is excepted without it, and
@@ -77,10 +78,11 @@
 #       none goes ready before the canonical delivers. A closed waiter, the
 #       canonical, a waiter it already blocks, a delivered canonical, a
 #       not-needed close and the repair path move none. A waiter that cannot
-#       take the edge (another edge type, a canonical in another store, a read
-#       that fails) and a blocker of the duplicate refuse the close before
-#       anything is written, and a write bd refuses refuses it with no edge
-#       written;
+#       take the edge (another edge type, a canonical in another store) refuses
+#       the close until a person acts (exit 7), and a waiter read that fails
+#       and a blocker of the duplicate hold it (exit 5), each before anything
+#       is written, and a write bd refuses refuses it with no edge written
+#       (exit 7);
 #   (as) the edge goes on before the close and is read back, so two callers
 #       cannot both leave a successor: a caller that finds a first one's edge,
 #       with the first paused before or after its close or the bead reopened
@@ -104,11 +106,11 @@
 #       fix landed move the waits on the origin onto the successor as a
 #       duplicate's close does, in one bulk write, and a successor that has
 #       shipped moves none. A waiter a ruling has recorded a PR-close
-#       disposition on closes under that ruling and gains no edge, so the anchor
-#       whose finding scaffolding-sweep.sh carries forward stays free to close.
+#       disposition on closes under that ruling and gains no edge, so it stays
+#       free to close.
 #       A successor in another store, where no edge from here holds, refuses the
-#       close while a bead waits on the origin, and names the gate that holds a
-#       waiter and the wait to end;
+#       close while a bead waits on the origin (exit 7), and names the gate that
+#       holds a waiter and the wait to end;
 #   (ax) the close takes the store's record lock, the flock on pr-record.lock in
 #       the origin store's .beads directory that gctk's two writers of a PR's
 #       pending record take: it waits while another writer holds it, reads the
@@ -133,7 +135,7 @@
 #       nothing (exit 4), the close that lands is held to the judged status and
 #       assignee, and --check refuses the same judgment with exit 1.
 # The evidence gates this writer enforces for every caller:
-#   (gate-a) EVERY kind — no close over a review, step, or workflow bead;
+#   (gate-a) EVERY kind — no close over a step or workflow bead;
 #   (gate-held) EVERY kind — no close over a bead another session holds
 #       in_progress, while a bead this session holds is fine;
 #   (gate-b) fixed-upstream|duplicate — the successor is in the same store and
@@ -222,6 +224,8 @@ notes_with() {
 }
 # nometa <id> — the bead carries no metadata key.
 nometa() { case "$(bfield "$1" metadata)" in ""|"{}") return 0 ;; esac; return 1; }
+# nometa_but <id> <key> — the bead carries no metadata key but <key>.
+nometa_but() { case "$(bfield "$1" metadata | jq -c --arg k "$2" 'del(.[$k])' 2>/dev/null)" in ""|"{}") return 0 ;; esac; return 1; }
 # A bead's whole record, its row and the dep rows naming it, to prove a refused
 # run wrote nothing.
 snap() { brecord "$2"; }
@@ -376,7 +380,8 @@ eq "$(edge alpha al-origin1 al-succ1)" supersedes "the origin's supersedes edge 
 NOTE=$(field alpha notes al-origin1)
 has "$NOTE" "re-homed to al-succ1 in rig:alpha" "the close's note names kind, successor and store"
 has "$NOTE" "operator ruling rb-a3ny" "the close's note carries the note"
-if nometa al-origin1; then ok "no metadata key records the successor"; else bad "no metadata key records the successor ($(bfield al-origin1 metadata))"; fi
+# The close's one key is its work record, case (s).
+if nometa_but al-origin1 gc.work_outcome; then ok "no metadata key records the successor"; else bad "no metadata key records the successor ($(bfield al-origin1 metadata))"; fi
 if nometa al-succ1; then ok "and the successor gains no back-pointer key"; else bad "and the successor gains no back-pointer key ($(bfield al-succ1 metadata))"; fi
 has "$(cat "$TMP/out")" "events" "output points at the events table for attribution"
 has "$(cat "$STUB_GC_LOG")" "--actor test__rehome-hq-0000 " "the actor is passed through for the audit trail"
@@ -593,6 +598,7 @@ eq "$rc" 0 "--dry-run succeeds"
 eq "$(snap alpha al-origin9)" "$BEFORE" "--dry-run writes nothing"
 has "$(cat "$TMP/out")" "dry run" "--dry-run says so"
 has "$(cat "$TMP/out")" "al-origin9 supersedes bt-succ9, in rig:alpha" "--dry-run names the edge it would record"
+has "$(cat "$TMP/out")" "recording gc.work_outcome=no-op in the same write" "--dry-run names the work record the close would carry"
 mkbead alpha open al-origin15
 mkbead alpha open al-succ15
 dep al-origin15 al-succ15 blocks
@@ -601,13 +607,20 @@ eq "$rc" 0 "--dry-run succeeds over a wait edge"
 has "$(cat "$TMP/out")" "drop the 'blocked by al-succ15' wait edge" "--dry-run names the edge it would drop"
 eq "$(edge alpha al-origin15 al-succ15)" blocks "--dry-run does not drop it"
 
-# --- (s) a re-home writes no outcome of its own ---------------------------
+# --- (s) the close records the work record and no outcome word ------------
 mkbead alpha open al-task1
 mkbead beta open bt-tsucc1
 rc=0; run --origin al-task1 --successor bt-tsucc1 --kind re-homed || rc=$?
 eq "$rc" 0 "a re-home succeeds"
 eq "$(field alpha m.gc.outcome al-task1)" "" "the origin gets no gc.outcome"
-eq "$(field alpha m.gc.work_outcome al-task1)" "" "…and no gc.work_outcome"
+eq "$(field alpha m.gc.work_outcome al-task1)" "no-op" "…and gc.work_outcome=no-op, since it ships nothing under its own id"
+mkbead alpha open al-task2; bset al-task2 metadata.gc.work_outcome=shipped
+mkbead beta open bt-tsucc2
+rc=0; run --origin al-task2 --successor bt-tsucc2 --kind re-homed --dry-run || rc=$?
+hasnt "$(cat "$TMP/out")" "gc.work_outcome" "--dry-run plans no work record over one the origin records"
+rc=0; run --origin al-task2 --successor bt-tsucc2 --kind re-homed || rc=$?
+eq "$rc" 0 "a re-home of an origin that records a work outcome succeeds"
+eq "$(field alpha m.gc.work_outcome al-task2)" "shipped" "…and that work outcome stays as it was"
 
 # --- (gate-b) unlanded work: refused under an evidence kind ---------------
 mkbead alpha open al-unlanded
@@ -642,17 +655,12 @@ rc=0; run --origin al-ruledx --successor al-rxsucc --kind duplicate || rc=$?
 eq "$rc" 7 "a disposition record naming another successor is no ruling for this one"
 eq "$(field alpha status al-ruledx)" open "…and the anchor is left open"
 
-# --- (gate-a) not a review/step/workflow bead ------------------------------
+# --- (gate-a) not a step/workflow bead -------------------------------------
 mkbead alpha open al-merged
 mkbead beta  open bt-msucc
 bset al-merged metadata.merge_result=merged
 rc=0; run --origin al-merged --successor bt-msucc --kind re-homed || rc=$?
 eq "$rc" 0 "merge_result=merged is landed work and may be disposed"
-mkbead alpha open al-review
-mkbead beta  open bt-rsucc
-bset al-review metadata.task_kind=review
-rc=0; run --origin al-review --successor bt-rsucc --kind re-homed || rc=$?
-eq "$rc" 7 "a review bead is refused: its own machinery closes it"
 mkbead alpha open al-step
 mkbead beta  open bt-ssucc
 bset al-step metadata.gc.step_ref=mol-x.load
@@ -765,7 +773,7 @@ dep al-waiter5 al-wdup5 blocks
 dep al-waiter6 al-wdup5 blocks; dep al-waiter6 al-wcanon5 related
 BD=$(snap alpha al-wdup5); B5=$(snap alpha al-waiter5); B6=$(snap alpha al-waiter6)
 rc=0; run --origin al-wdup5 --successor al-wcanon5 --kind duplicate || rc=$?
-eq "$rc" 5 "a waiter joined to the canonical by another edge type refuses the close"
+eq "$rc" 7 "a waiter joined to the canonical by another edge type refuses the close until a person acts (exit 7)"
 eq "$(snap alpha al-wdup5)|$(snap alpha al-waiter5)|$(snap alpha al-waiter6)" "$BD|$B5|$B6" "…before anything is written"
 has "$(cat "$TMP/err")" "al-waiter6 by a 'related' edge" "…and the refusal names the waiter and its edge"
 rc=0; run --origin al-wdup5 --successor al-wcanon5 --kind duplicate --check || rc=$?
@@ -777,7 +785,7 @@ bset al-wdup6 metadata.merge_result=pull_request metadata.gc.pr_close_dispositio
 dep al-waiter7 al-wdup6 blocks
 BD=$(snap alpha al-wdup6); B7=$(snap alpha al-waiter7)
 rc=0; run --origin al-wdup6 --successor bt-wcanon6 --kind duplicate || rc=$?
-eq "$rc" 5 "a ruled duplicate onto another store's canonical refuses while a bead waits on it"
+eq "$rc" 7 "a ruled duplicate onto another store's canonical refuses while a bead waits on it (exit 7)"
 eq "$(snap alpha al-wdup6)|$(snap alpha al-waiter7)" "$BD|$B7" "…and writes nothing"
 has "$(cat "$TMP/err")" "holds nothing" "…because an edge across stores holds nothing"
 has "$(cat "$TMP/err")" "dep remove <bead> al-wdup6, then re-run" "…and it names the wait to end before a re-run"
@@ -820,10 +828,10 @@ mkbead alpha open al-waiterB
 dep al-waiterA al-wdup9 blocks
 dep al-waiterB al-wdup9 blocks
 rc=0; STUB_DEP_ADD_FAIL=al-waiterB run --origin al-wdup9 --successor al-wcanon9 --kind duplicate || rc=$?
-eq "$rc" 5 "a waiter bd refuses the edge refuses the close"
+eq "$rc" 7 "a waiter bd refuses the edge refuses the close until a person acts (exit 7)"
 eq "$(field alpha status al-wdup9)/$(edge alpha al-wdup9 al-wcanon9)" "open/" "…the duplicate stays open with no edge"
 eq "$(edge alpha al-waiterA al-wcanon9)/$(edge alpha al-waiterB al-wcanon9)" "/" "…and neither waiter gains an edge"
-has "$(cat "$TMP/err")" "simulated refusal for al-waiterB" "…bd's refusal is printed"
+has "$(tail -n 1 "$TMP/err")" "simulated refusal for al-waiterB" "…bd's refusal is in the refusal's own line"
 has "$(cat "$TMP/err")" "dep remove <bead> al-wdup9; re-run this call" "…and the refusal names the wait to end before a re-run"
 # --check and the dry run name the waits that would move, and write nothing.
 mkbead alpha open al-wdup11
@@ -1437,8 +1445,7 @@ rc=0; run --origin al-zfu --successor al-zfu-s --kind fixed-upstream || rc=$?
 eq "$rc/$(field alpha status al-zfu)/$(edge alpha al-zfu-w al-zfu-s)" "0/closed/blocks" \
    "(az) a fixed-upstream close a ruling made before its fix landed moves the wait onto the fix"
 # A waiter a ruling has recorded a PR-close disposition on closes under that
-# ruling and waits for nothing more: the anchor whose finding scaffolding-sweep.sh
-# carries forward to a bug just before the anchor's own close.
+# ruling and waits for nothing more.
 mkbead alpha open al-zan; mkbead alpha open al-zan-f; mkbead alpha open al-zan-b; mkbead alpha open al-zan-c; mkbead alpha open al-zan-w
 bset al-zan metadata.merge_result=pull_request metadata.gc.pr_close_disposition_kind=not-needed metadata.gc.pr_close_disposition_successor=al-zan-c
 dep al-zan al-zan-f blocks; dep al-zan-w al-zan-f blocks
@@ -1455,7 +1462,7 @@ mkbead alpha open al-zx; mkbead beta open bt-zx-s; mkbead alpha open al-zx-w
 dep al-zx-w al-zx blocks
 BO=$(snap alpha al-zx); BW=$(snap alpha al-zx-w)
 rc=0; run --origin al-zx --successor bt-zx-s --kind re-homed || rc=$?
-eq "$rc" 5 "(az) a re-home into another store refuses while a bead waits on it"
+eq "$rc" 7 "(az) a re-home into another store refuses while a bead waits on it (exit 7)"
 eq "$(snap alpha al-zx)|$(snap alpha al-zx-w)" "$BO|$BW" "…and writes nothing"
 has "$(cat "$TMP/err")" "holds nothing" "…because an edge across stores holds nothing"
 has "$(cat "$TMP/err")" "human-gate.sh --subject <bead> --key waits-on.bt-zx-s" "…it names the gate that holds a waiter that needs the work"

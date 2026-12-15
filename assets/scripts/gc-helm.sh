@@ -8,11 +8,11 @@
 # renders nothing.
 # Verbs (full grammar and per-verb notes in usage(), `gc-helm --help`): the
 # write verbs open, engage, attach, dismiss and handback, the read-only resolve
-# and conversations, and po
-# and mechanik, which attach to the seats the operator sits with: a rig's po,
-# and the city's mechanik. engage, which a bare gc-helm on a terminal runs, and
-# attach hand a terminal to the conversation form (helm_form), whose People
-# page opens a seat. open and engage take a
+# and conversations, and po, mechanik and mayor, which attach to the seats the
+# operator sits with: a rig's po, and the city's mechanik and mayor. engage,
+# which a bare gc-helm on a terminal runs, and attach hand a terminal to the
+# conversation form (helm_form), whose People page opens a seat. open and
+# engage take a
 # <subject> (a bead id, a PR number or URL, or a superseded id) and resolve it to
 # the live bead that owns the work by metadata and the graph, never a title; an
 # unresolvable or ambiguous reference is refused and nothing is filed.
@@ -20,7 +20,8 @@
 # via GC_HELM_OPEN_TOOL (open, engage — open's stderr/stdout
 # sentences are parsed by services/helm/internal/server, guarded by
 # open_parity_test.go), converse (handback), and helm-svc's conversation form
-# on the operator's terminal (conversations, open, engage, po and mechanik).
+# on the operator's terminal (conversations, open, engage, po, mechanik and
+# mayor).
 # Exit codes: 0 ok, 2 usage, 3 environment (jq/gc missing, rigs
 # unenumerable — each failure names its own operator move),
 # 4 verb runtime failure (bead not found / unverifiable / filing failed).
@@ -42,9 +43,10 @@ FIXTURE="${GC_HELM_FIXTURE:-}"              # test hook: <dir>/rigs.json replace
 usage() {
     cat >&2 <<'EOF'
 Usage:
-  gc-helm  on a terminal, engage's form, the way in, whose tabs start a conversation, return to one, or open mechanik or a rig's Product Owner from the People page; without a terminal, this usage and exit 2
+  gc-helm  on a terminal, engage's form, the way in, whose tabs start a conversation, return to one, or open mechanik, the mayor or a rig's Product Owner from the People page; without a terminal, this usage and exit 2
   gc-helm po --rig <name>  attach to the rig's Product Owner: a live sitting as it stands, and any other through the controller's start, which opens a new sitting with its prompt
   gc-helm mechanik  attach to mechanik, the city's one, waiting while the controller starts it
+  gc-helm mayor  attach to the mayor, the city's one, which goes through your mail and every rig's open questions with you and moves each matter you pick to its home: a live sitting as it stands, and any other through the controller's start, which opens a new sitting with its prompt
   gc-helm open  <bead-id> [--reason "..."] [--body "..."] [--allow-duplicate] [--if-subject <id>] [--conversation <id>] [--from <bead-id>] [--json]  file a conversation about the bead in the operator's queue, for the operator to engage; a second concern joins the bead's conversation already in the queue unless --allow-duplicate files a fresh one, which lands instead on a conversation in the queue whose whole ask is that concern; a conversation about an open PR, or a bead of one, holds the PR's merge until it closes; --if-subject files only while the reference still names that subject, and a reference that names another now, through a successor, a PR's anchor or a gate's waiter, files nothing (exit 4); --conversation completes the conversation an earlier open filed for the concern, by its id, wherever it stands, adding the reply onto the gate that did not land, and the hold on an open PR's merge only while the conversation waits in the queue, since a sitting that has taken it keeps or lifts that hold; one no longer open on the bead or holding another ask files nothing (exit 4); a gate several open beads wait on files the conversation about the one whose wait on it is oldest, with a note naming the others; --from names the bead a gate was reached from, and such a gate files the conversation about that bead while it is one of them, while a gate that no longer holds that bead files nothing (exit 4); --json prints {subject,conversation,filed}, and names the conversation on every exit once it is filed
   gc-helm open  --new-subject --rig <name> [<question> | --reason "<question>"] [--json]  file a FRESH subject in the named rig for a topic that has no bead yet, the question unchanged in its description and its title derived from the question's opening, then its conversation in the queue; --json answers the subject, filed:false, the moment it is filed, and open's last answer is the one that counts, so a subject filed whose conversation is not is named for a re-run onto it
   gc-helm engage [<subject>] [--subject <id>] [--from <bead-id>] [--new-subject [--rig <name>]] [--model <variant>] [--skill <name>] [--reason "..." | --template <key>] [--no-input] [--no-attach]  hold a conversation about the bead in a converse sitting and attach: attach to its live sitting, or take its conversation from the queue, or file one, then spawn a sitting named for it. Pointed at a human gate it takes the one bead still waiting on the gate, or of several waiting the --from bead when it is one of them and otherwise the one whose wait on it is oldest, and the conversation replies to the gate. On a terminal, with no --reason, --template or --skill, it opens the conversation form instead: subject (a bead or a PR, or a rig's name or prefix typed there for a new topic in that rig), question, model and whether to attach on one screen, filled in from the command line, where --rig fills in the subject and --no-attach turns attaching off; --no-input keeps the flag-driven one-shot path. --skill seeds the sitting with any skill it carries as its lens on the subject (--skill review-arch is a conversation with the Architect). --new-subject files a FRESH subject bead in the --rig rig (the positional text, or --reason, is the question; its title is derived from the question's opening) and engages it in one gesture
@@ -54,8 +56,7 @@ Usage:
   gc-helm handback <conversation-id> < hand-back  record the hand-back a converse sitting is posting, read from stdin, on its conversation, replacing the one before; engage prints the latest in the operator's tab once the sitting has ended
   gc-helm resolve <bead-id|pr-number|pr-url>  print the LIVE bead a reference resolves to (a PR ref to its anchor, a superseded id to its successor); a live id or an unrecognized reference prints unchanged, an unresolvable or ambiguous PR is refused. Read-only, files nothing — operator-intake.sh uses it to route a PR reference before it becomes a topic
 
-The board is `helm-svc board` (services/helm). This script renders no
-board. open and engage take the subject as a bead id, a PR number
+open and engage take the subject as a bead id, a PR number
 or URL, or a superseded bead id, and resolve it to the LIVE bead that owns the
 work by metadata and the graph — a PR number/URL to its anchor, a
 closed+superseded id along its supersedes edge to its successor — never an id
@@ -98,8 +99,8 @@ closed too takes no new conversation, and engage names none.
 Engaging a bead or a PR names everything that holds it, by the definition the
 PR's held: labels and the board's row read (gctk pr status): each open
 human gate reached through its open blocks edges, each bead a person owes the
-next move on that the same edges reach, such as another PR waiting on a review,
-and the PR's own review threads, and how to engage each.
+next move on that the same edges reach, the PR's own review threads, and each
+open PR it waits on, whatever that PR's state, and how to engage each.
 --model picks the converse variant by the name its template carries after
 converse- (claude-opus, the work tier, is the default), and refuses a name
 engage does not offer, listing the ones it does. --no-attach spawns without
@@ -177,24 +178,25 @@ the operator a second time.
 
 A bare gc-helm on a terminal opens engage's form on starting a conversation.
 The form's pages are tabs at its top: starting a conversation (Ctrl+N),
-returning to one (Ctrl+R), and People (Ctrl+P), which lists mechanik and each
-rig's Product Owner with the state of its session. A page's key goes to it
-from any page and field. ↑ from the subject reaches the tabs, and ←/→ move along
-them. Enter on a person leaves the form and then runs `gc-helm po --rig <name>`
-or `gc-helm mechanik`, so what the verb prints stays on the terminal and its
-exit status is the form's. A seat takes no question, because Gas City's attach
-carries no message, so the sitting's purpose is given in the sitting. Each rig
-has its own Product Owner, which works that rig's queue and epics, and none
-runs in the city's HQ; mechanik is one for the city. Each verb is `gc session
-attach` on the seat's session, by the name `gc agent list` gives it:
-<rig>/<binding>.po for a rig's Product Owner and <binding>.mechanik for
-mechanik, where <binding> is the name the city imports this pack under. It
+returning to one (Ctrl+R), and People (Ctrl+P), which lists mechanik, the mayor
+and each rig's Product Owner with the state of its session. A page's key goes
+to it from any page and field. ↑ from the subject reaches the tabs, and ←/→
+move along them. Enter on a person leaves the form and then runs
+`gc-helm po --rig <name>`, `gc-helm mechanik` or `gc-helm mayor`, so what the
+verb prints stays on the terminal and its exit status is the form's. A seat
+takes no question, because Gas City's attach carries no message, so the
+sitting's purpose is given in the sitting. Each rig has its own Product Owner,
+which works that rig's queue and epics, and none runs in the city's HQ; mechanik
+and the mayor are each one for the city. Each verb is `gc session attach` on
+the seat's session, by the name `gc agent list` gives it: <rig>/<binding>.po
+for a rig's Product Owner, and <binding>.mechanik and <binding>.mayor for the
+city's two, where <binding> is the name the city imports this pack under. It
 joins a running session as it stands. For a seat that is not running, it asks
 the city's controller to start the session, waits for it to run and then
 attaches, and the controller's start gives the agent its prompt as its first
-message. The Product Owner starts fresh, so a sitting of it that slept or
-ended comes back as a new sitting. A failed attach exits 4 once gc has said
-why.
+message. The Product Owner and the mayor start fresh, so a sitting of either
+that slept or ended comes back as a new sitting. A failed attach exits 4 once
+gc has said why.
 
 dismiss is the operator's explicit "end this sitting". It closes the
 conversation a live sitting holds on the subject, with a reason naming the
@@ -245,8 +247,8 @@ command -v jq >/dev/null 2>&1 || { echo "$PROG: jq is required" >&2; exit 3; }
 command -v gc >/dev/null 2>&1 || { echo "$PROG: gc is required" >&2; exit 3; }
 
 # Portable timeout: GNU timeout, else gtimeout (macOS coreutils), else unbounded.
-if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN=timeout
-elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN=gtimeout
+if command -v timeout >/dev/null 2>&1; then TIMEOUT_BIN="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT_BIN="gtimeout"
 else TIMEOUT_BIN=""
 fi
 with_timeout() {
@@ -289,8 +291,8 @@ SCRIPT_PATH=$(readlink -f "$0" 2>/dev/null || echo "$0")
 SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
 # The one definition of a conversation's shape: a task that tracks one bead,
 # assigned to `human` or to the alias that names its own id. open, engage and
-# dismiss read conversations by it, as the board and the liveness classifier
-# do. Exposes $CONVERSATION_JQ.
+# dismiss read conversations by it, as the board does. Exposes
+# $CONVERSATION_JQ.
 # shellcheck source=conversation.sh
 . "${GC_CONVERSATION_LIB:-$SCRIPT_DIR/conversation.sh}" \
     || { echo "$PROG: cannot source conversation.sh from $SCRIPT_DIR" >&2; exit 3; }
@@ -318,11 +320,6 @@ SCRIPT_DIR=$(dirname "$SCRIPT_PATH")
 # a hermetic test can point them at a fixture.
 STARTERS_TOOL="${GC_HELM_STARTERS_TOOL:-$SCRIPT_DIR/gc-helm-engage-starters.sh}"
 ENGAGE_AGENTS_DIR="${GC_HELM_AGENTS_DIR:-$SCRIPT_DIR/../../agents}"
-# The converse templates engage withdraws from its menu and its --model: each
-# stays configured only for the sittings already open on it, because Gas City's
-# reconciler wakes no session whose template is gone, and goes once none is
-# open.
-ENGAGE_WITHDRAWN_MODELS="opus fable codex"
 # Draws the comment that shows a visit on its subject's PR again from the
 # conversation, after a dismiss closes it or a hand-back is recorded on a closed
 # one. Best-effort and self-silencing when the subject has no PR or the visit no
@@ -689,17 +686,17 @@ resolve_live_subject() {
 
 # _resolve_pr_reference <number> <url-or-empty> — set RESOLVED_SUBJECT to the
 # LIVE anchor that owns this PR, or exit 4 fail-closed. pr_number / pr_url are
-# bare metadata keys (signoff.sh, pr-facts.sh). Filtered CLIENT-SIDE: bd list's
-# --metadata-field mangles a numeric value into non-JSON here. A URL additionally
-# pins the repo, so a bare number several repos share is disambiguated by it.
+# bare metadata keys. Filtered CLIENT-SIDE: bd list's --metadata-field mangles a
+# numeric value into non-JSON here. A URL additionally pins the repo, so a bare
+# number several repos share is disambiguated by it.
 # The anchor records its own PR, and so does a bead that works on the PR, such
 # as a rework child, which names the anchor in anchor_bead. So each bead that
 # records the PR stands for its anchor_bead, or for itself when it names none,
 # and the PR is ambiguous only when those are two different anchors. An
 # anchor_bead must name a bead live in a store the search read, so a live
 # rework of a closed anchor refuses, naming both.
-# The status set is the pack's live-PR set (LIVE_STATUSES in pr-facts.sh): an
-# anchor is live in deferred/hooked/pinned
+# The status set is the pack's live set (_BD_ANCHOR_STATUSES in bd-lib.sh, less
+# closed): an anchor is live in deferred/hooked/pinned
 # too, so a narrower query would fail to resolve a PR whose bead sits in one of
 # those states. The number's uniqueness holds only across EVERY live store, so
 # any rig the search cannot fully read refuses the whole resolution (exit 4)
@@ -2046,15 +2043,13 @@ city_root() {
 # engage_list_models — the converse-<model> tokens engage offers, one per line,
 # claude-opus (the work tier) first. Enumerated from the agent dirs the
 # templates live in, so the menu tracks what `gc session new converse-<model>`
-# can resolve, less the templates kept only for the sittings already open on
-# them (ENGAGE_WITHDRAWN_MODELS).
+# can resolve.
 engage_list_models() {
     _elm_all=""
     for _elm_d in "$ENGAGE_AGENTS_DIR"/converse-*; do
         [ -d "$_elm_d" ] || continue
         _elm_m=$(basename "$_elm_d"); _elm_m=${_elm_m#converse-}
         [ -n "$_elm_m" ] || continue
-        case " $ENGAGE_WITHDRAWN_MODELS " in *" $_elm_m "*) continue ;; esac
         _elm_all="$_elm_all $_elm_m"
     done
     # Two passes so claude-opus leads; `if` (not `&&`) keeps a false test from
@@ -2103,17 +2098,19 @@ helm_gctk() {
 }
 
 # holding_rows <bead> — what holds the bead, one "<held>\t<id>\t<title>" row
-# each, in the order of the reasons `gctk pr status --json` gives: the
-# definition the PR's held: labels and the board's row read, so what engage
-# offers cannot differ from what they say. <held> is the held: value the row
-# stands for. <id> is the bead to engage, an open human gate or a bead a person
-# owes the next move on, and is empty where the PR's own review threads hold it.
-# Returns 1 when gctk is not there or did not answer, which says nothing about
-# what holds the bead.
+# each, in the order of the reasons `gctk pr status --json` gives, then each open
+# PR it waits on: the definition the PR's labels and the board's row read, so
+# what engage offers cannot differ from what they say. <held> is the held: value
+# the row stands for, or waiting-on-pr for an open PR it waits on. <id> is the
+# bead to engage, an open human gate, a bead a person owes the next move on or
+# the bead of the PR it waits on, and is empty where a fault of the PR's own
+# holds it. Returns 1 when gctk is not there or did not answer, which says
+# nothing about what holds the bead.
 holding_rows() {
     _hr_bin=$(helm_gctk) || return 1
     _hr_json=$("$_hr_bin" pr status "$1" --json 2>/dev/null) || return 1
-    printf '%s' "$_hr_json" | jq -r '.reasons[] | [.held, (.id // ""), (.title // "")] | @tsv' 2>/dev/null
+    printf '%s' "$_hr_json" | jq -r '(.reasons[] | [.held, (.id // ""), (.title // "")]),
+        (.waiting_on[]? | ["waiting-on-pr", (.id // ""), (.title // "")]) | @tsv' 2>/dev/null
 }
 
 # engage_warn_holds_unread <bead> — say that what holds the bead did not read,
@@ -2141,6 +2138,8 @@ engage_say_holds() {
             echo "$PROG: engage: $1 is held (held: $_esh_held): $_esh_title"
         elif [ "$_esh_held" = gate ]; then
             echo "$PROG: engage: $1 is held by human gate $_esh_id (\"$_esh_title\"). To answer it: $PROG engage $_esh_id --from $1"
+        elif [ "$_esh_held" = waiting-on-pr ]; then
+            echo "$PROG: engage: $1 waits on the PR of $_esh_id (\"$_esh_title\"), which holds it until that PR merges. To engage it: $PROG engage $_esh_id"
         else
             echo "$PROG: engage: $1 is held by $_esh_id (\"$_esh_title\"), which a person has to clear. To engage it: $PROG engage $_esh_id"
         fi
@@ -3457,7 +3456,7 @@ helm_form() {
         [ -z "$_hf_root" ] || _hf_bin="$_hf_root/.gc/services/helm/bin/helm-svc"
     fi
     if [ -z "$_hf_bin" ] || [ ! -x "$_hf_bin" ]; then
-        echo "$PROG: $_hf_verb: the conversation form is helm-svc's, and no helm-svc binary is built${_hf_bin:+ at $_hf_bin}. Build it with \"\$(gc gc-toolkit scripts-dir)/gc-build.sh\" helm, or name everything on the command line: $PROG engage <subject> --reason \"<question>\" --no-input to start, $PROG attach <conversation> to return, $PROG po --rig <name> to open a rig's Product Owner, $PROG mechanik to attach to mechanik." >&2
+        echo "$PROG: $_hf_verb: the conversation form is helm-svc's, and no helm-svc binary is built${_hf_bin:+ at $_hf_bin}. Build it with \"\$(gc gc-toolkit scripts-dir)/gc-build.sh\" helm, or name everything on the command line: $PROG engage <subject> --reason \"<question>\" --no-input to start, $PROG attach <conversation> to return, $PROG po --rig <name> to open a rig's Product Owner, $PROG mechanik to attach to mechanik, $PROG mayor to open the mayor." >&2
         exit 3
     fi
     exec "$_hf_bin" form --helm "$SCRIPT_PATH" --models "$(engage_list_models | paste -s -d, - 2>/dev/null || true)" "$@"
@@ -3496,7 +3495,10 @@ helm_form() {
 #                          and is empty otherwise. rig_suspended says the
 #                          subject's rig is suspended, which is no refusal:
 #                          no sitting starts there, and a conversation filed
-#                          waits in the queue until the rig resumes. holds is
+#                          waits in the queue until the rig resumes. A closed
+#                          subject, which subject.status says, is no refusal
+#                          either: it takes no new conversation, and its open
+#                          conversations can still be engaged. holds is
 #                          what holds the subject (holding_rows). --from names
 #                          the bead the reference was reached from, as the
 #                          form names the subject whose
@@ -3658,7 +3660,7 @@ conversations_all() {
         if [ -z "$_ca_roster" ]; then
             _ca_roster_unread=true
             echo "$PROG: conversations: could not read 'gc agent list', which gives each seat's session its name, so no seat is listed." >&2
-        elif ! _ca_seats=$(printf '%s' "$_ca_list" | scrub | jq -c --argjson rigs "$_ca_rigs" --argjson roster "$_ca_roster" --arg mechanik "$MECHANIK_TEMPLATE" --arg po "$PO_TEMPLATE" "$SEAT_NAMES_JQ$SEATS_JQ" 2>/dev/null); then
+        elif ! _ca_seats=$(printf '%s' "$_ca_list" | scrub | jq -c --argjson rigs "$_ca_rigs" --argjson roster "$_ca_roster" --arg mechanik "$MECHANIK_TEMPLATE" --arg mayor "$MAYOR_TEMPLATE" --arg po "$PO_TEMPLATE" "$SEAT_NAMES_JQ$SEATS_JQ" 2>/dev/null); then
             echo "$PROG: conversations: the seats could not be read from 'gc session list'. Nothing listed." >&2
             exit 4
         fi
@@ -3730,9 +3732,7 @@ conversations_about() {
     fi
     _cb_row="$VS_ROW"
     _cb_refusal=""; _cb_suspended=false
-    if [ "$(printf '%s' "$_cb_row" | jq -r '(.status // "") | tostring | ascii_downcase' 2>/dev/null || true)" = closed ]; then
-        _cb_refusal="$_cb_bead is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work."
-    elif ! sitting_refusal "$_cb_bead" "$rig" "$path"; then
+    if ! sitting_refusal "$_cb_bead" "$rig" "$path"; then
         # A suspended rig starts no sitting, and a conversation filed there
         # waits in the queue until the rig resumes, so the suspension is said
         # on its own and refuses nothing. A rig suspended with its controller
@@ -3771,13 +3771,16 @@ conversations_about() {
         return 0
     fi
     printf '%s' "$_cb_out" | jq -r '
-        "\(.subject.id) in rig \(.subject.rig) (\(.subject.issue_type) · \(.subject.status)) — \(.subject.title)",
+        ((.subject.status | ascii_downcase) == "closed") as $closed
+        | "\(.subject.id) in rig \(.subject.rig) (\(.subject.issue_type) · \(.subject.status)) — \(.subject.title)",
         (if .refusal != "" then "  no sitting can start: \(.refusal)" else empty end),
-        (if .rig_suspended then "  no sitting can start while rig \(.subject.rig) is suspended, and a conversation filed now waits in the queue until it resumes: gc rig resume \(.subject.rig)" else empty end),
+        (if $closed then "  \(.subject.id) is closed — a settled item on the DONE band, which takes no new conversation. To act on it, re-open it or file fresh work." else empty end),
+        (if .rig_suspended then "  no sitting can start while rig \(.subject.rig) is suspended\(if $closed then "" else ", and a conversation filed now waits in the queue until it resumes" end): gc rig resume \(.subject.rig)" else empty end),
         (if .closed != null then "  \(.closed.said)" else empty end),
         (if (.conversations | length) == 0 then "  no open conversation"
          else (.conversations[] | "  \(.readiness)\(if .session.attached == true then " (attached)" else "" end)\t\(.id)\t\(.title)") end),
-        (.holds[] | "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)"),
+        (.holds[] | if .held == "waiting-on-pr" then "  waits on the PR of \(.id) — \(.title)"
+            else "  held: \(.held)\(if .id != "" then " by \(.id)" else "" end) — \(.title)" end),
         (if .holds_read then empty else "  what holds it did not read" end)'
 }
 
@@ -3825,27 +3828,31 @@ cmd_attach() {
     exit 2
 }
 
-# ── The seats: a rig's po, and mechanik ──────────────────────────────
+# ── The seats: a rig's po, mechanik and the mayor ────────────────────
 # The seats the operator sits with, each opened in one step, each a row of the
 # People page in engage's form and each a command of its own. A rig's po, the
 # operator's prioritization partner for that rig's work, is the rig's
 # on-demand named session, which a sitting opens and a drain-ack ends.
 # Mechanik, the operator's standing conversation, is one named session for the
-# city, which the controller keeps running. Each verb is Gas City's attach on
-# the seat's session, which owns the seat's start and the wait for it: it
-# attaches to a running session, and asks the city's controller to start one
-# that is not running, so the agent takes its prompt as its first message, then
-# attaches once the session runs (docs/gascity/human-engagement.md, "What an
-# attach does to a session that is not running").
+# city, which the controller keeps running. The mayor, which goes through the
+# operator's mail and every rig's open questions with them, is one on-demand
+# named session for the city, which a sitting opens and a drain-ack ends, as a
+# po's does. Each verb is Gas City's attach on the seat's session, which owns
+# the seat's start and the wait for it: it attaches to a running session, and
+# asks the city's controller to start one that is not running, so the agent
+# takes its prompt as its first message, then attaches once the session runs
+# (docs/gascity/human-engagement.md, "What an attach does to a session that is
+# not running").
 #
 # Gas City names a seat's session as it names the agent that runs it, after
 # the binding the city imports the pack under, and a rig's po after its rig as
-# well: <binding>.mechanik and <rig>/<binding>.po. The binding is the city's to
-# choose, so the verbs and the People page take a seat's name from the city's
-# agent roster (SEAT_NAMES_JQ), and know a seat only by its template, the agent
-# pack.toml's [[named_session]] stanza names.
+# well: <binding>.mechanik, <binding>.mayor and <rig>/<binding>.po. The binding
+# is the city's to choose, so the verbs and the People page take a seat's name
+# from the city's agent roster (SEAT_NAMES_JQ), and know a seat only by its
+# template, the agent pack.toml's [[named_session]] stanza names.
 PO_TEMPLATE="po"
 MECHANIK_TEMPLATE="mechanik"
+MAYOR_TEMPLATE="mayor"
 
 # $SEAT_NAMES_JQ — defines seat_names($template; $rig): from the agent roster
 # given as input (`gc agent list --json`), the qualified name of each agent
@@ -3864,10 +3871,11 @@ SEAT_NAMES_JQ='
 # $SEATS_JQ — the seats, as `conversations --json` lists them for the People
 # page, from a `gc session list --json` given as input, with the rigs a new
 # topic can be filed in as $rigs, which leave out the city's HQ, the agent
-# roster as $roster and the seats' templates as $mechanik and $po. It runs after
-# $SEAT_NAMES_JQ. Mechanik comes first, then each rig's po in the order the
-# rigs are listed, each as {seat, rig, session}: seat is the verb that opens
-# it, rig is the po's rig by its name and empty for mechanik, and session is
+# roster as $roster and the seats' templates as $mechanik, $mayor and $po.
+# It runs after $SEAT_NAMES_JQ. Mechanik comes first, then the mayor, then
+# each rig's po in the order the rigs are listed, each as {seat, rig, session}:
+# seat is the verb that opens it, rig is the po's rig by its name and empty for
+# the city's two, and session is
 # the open session the list holds under the seat's name, {id, name, state,
 # attached, created_at} with Gas City's own state, or null when it holds none,
 # as for a po that has never run. A seat the roster gives no name, or several,
@@ -3885,6 +3893,7 @@ SEATS_JQ='
                         created_at: ((.created_at // "") | tostring)}) // null)} ]
       else [] end;
   seat("mechanik"; ""; $roster | seat_names($mechanik; ""))
+  + seat("mayor"; ""; $roster | seat_names($mayor; ""))
   + [ $rigs[] | .name as $r | seat("po"; $r; $roster | seat_names($po; $r))[] ]
 '
 
@@ -3894,9 +3903,10 @@ SEATS_JQ='
 # takes --rig <name>, the rig whose po it is, named exactly, as open
 # --new-subject --rig takes it, and refuses (exit 4) a rig the city has not,
 # the city's HQ, where Gas City stamps no rig's named session, or a suspended
-# rig, where it starts no session. mechanik takes no argument. A roster that
-# cannot be read, or that names no session for the seat or several, exits 4
-# attaching nothing, and so does a failed attach, after gc has said why.
+# rig, where it starts no session. mechanik and the mayor take no
+# argument. A roster that cannot be read, or that names no session for the
+# seat or several, exits 4 attaching nothing, and so does a failed attach,
+# after gc has said why.
 cmd_seat() {
     _seat_verb="$1"; _seat_tmpl="$2"; _seat_name="$3"; shift 3
     _seat_rig=""; _seat_rig_set=0
@@ -3904,7 +3914,7 @@ cmd_seat() {
         case "$1" in
             -h|--help) usage; exit 0 ;;
             --rig=*|--rig)
-                [ "$_seat_verb" = po ] || { echo "$PROG: $_seat_verb: unknown flag '$1': mechanik is one for the city" >&2; exit 2; }
+                [ "$_seat_verb" = po ] || { echo "$PROG: $_seat_verb: unknown flag '$1': $_seat_name is one for the city" >&2; exit 2; }
                 case "$1" in
                     --rig=*) _seat_rig="${1#--rig=}"; shift ;;
                     *) shift; [ $# -gt 0 ] || { echo "$PROG: po: --rig requires a value" >&2; exit 2; }
@@ -3976,13 +3986,13 @@ case "${1:-}" in
     attach)        shift; cmd_attach "$@" ;;
     po)            shift; cmd_seat po "$PO_TEMPLATE" "the Product Owner" "$@" ;;
     mechanik)      shift; cmd_seat mechanik "$MECHANIK_TEMPLATE" mechanik "$@" ;;
-    board)         echo "$PROG: the board moved to 'helm-svc board' (services/helm)" >&2; exit 2 ;;
+    mayor)         shift; cmd_seat mayor "$MAYOR_TEMPLATE" "the mayor" "$@" ;;
     -h|--help|help) usage; exit 0 ;;
     # A bare gc-helm on a terminal is engage's form, the way in. Without a
     # terminal it names the verbs and exits 2, so no script blocks on a form.
     "")            if [ -t 0 ] || [ -n "${GC_HELM_ASSUME_TTY:-}" ]; then
                        cmd_engage
                    fi
-                   echo "$PROG: name a verb (try: engage, attach, po, mechanik, conversations, open, dismiss, handback, resolve, help); on a terminal, a bare $PROG opens engage's form" >&2; usage; exit 2 ;;
-    *)             echo "$PROG: unknown verb '${1:-}' (try: po, mechanik, open, engage, attach, conversations, dismiss, handback, resolve, help; the board is 'helm-svc board')" >&2; usage; exit 2 ;;
+                   echo "$PROG: name a verb (try: engage, attach, po, mechanik, mayor, conversations, open, dismiss, handback, resolve, help); on a terminal, a bare $PROG opens engage's form" >&2; usage; exit 2 ;;
+    *)             echo "$PROG: unknown verb '${1:-}' (try: po, mechanik, mayor, open, engage, attach, conversations, dismiss, handback, resolve, help)" >&2; usage; exit 2 ;;
 esac

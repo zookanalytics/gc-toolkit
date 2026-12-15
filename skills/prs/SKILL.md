@@ -1,6 +1,6 @@
 ---
 name: prs
-description: Use when something has to happen to an open pull request or its anchor bead, such as answering its review comments, replying in or resolving a thread, sending it back for rework on its branch, holding its merge until something is settled, or retiring it because the work moved, is not needed, or is wrong. For work that is not a pull request yet, use work; for a bead that must wait on another, use waits.
+description: Use when something has to happen to an open pull request or its anchor bead, such as answering its review comments, replying in or resolving a thread, sending it back for rework on its branch, bringing its branch current with its target, holding its merge until something is settled, or retiring it because the work moved, is not needed, or is wrong. For work that is not a pull request yet, use work; for a bead that must wait on another, use waits.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -24,8 +24,8 @@ puts in front of this skill's name: `gc-toolkit` in `gc-toolkit.prs`.
 ## Answer its review comments
 
 The message is the city's answer to a reviewer: a fix that landed, an answer to
-a question, or a decision. The reviewer reads it, and the reconcile reads it as
-the city's own post rather than new feedback.
+a question, or a decision. The reviewer reads it, and the city reads it as its
+own post rather than new feedback.
 
 Writer: `pr-post.sh`, the only way the pack posts on a pull request.
 
@@ -34,23 +34,21 @@ Writer: `pr-post.sh`, the only way the pack posts on a pull request.
 - A conversation comment:
   `"$(gc <binding> scripts-dir)/pr-post.sh" comment --repo github.com/<owner>/<name> --pr <number> --body-file <file>`.
 
-It appends the city's mark. The reconcile reads a post without that mark as new
-feedback and routes it into rework, so never post with `gh` directly.
+It appends the city's mark. A post without that mark reads as new feedback
+(`pr-post.sh feedback-def`), so never post with `gh` directly.
 
-A rework that answers a review's findings posts no answer of its own. It records
-each answer with `finding.sh answer`, as its work order says, and the city's one
-living comment per review shows the reviewer how each point was answered. A
-reply through `pr-post.sh` only adds detail that answer leaves out.
+The PR's review run answers each person's post where it was made, in the round
+that rules it. A reply through `pr-post.sh` only adds detail that answer leaves
+out.
 
-Resolve a thread only once its answer has landed. The write-back resolves a
-thread whose fix a rework landed, and one whose declined or deferred point its
-answer is on. A thread you answered yourself, a decline or a deferral included,
-with nothing left to land, you resolve with GitHub's `resolveReviewThread`
-mutation on the thread's `PRRT_` id:
+Resolve a thread only once its answer has landed. A thread you answered
+yourself, a decline or a deferral included, with nothing left to land, you
+resolve with GitHub's `resolveReviewThread` mutation on the thread's `PRRT_`
+id:
 `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -f t=<PRRT_ id>`.
 Leave a thread open when a person replied in it after you, or when it holds a
-needs-you point, because that person's ruling closes it. A reply in a thread
-the city resolved is still feedback, which the reconcile reads and routes.
+question a person must answer, because that person's answer closes it. A reply
+in a thread the city resolved is still feedback.
 
 ## Send it back for rework
 
@@ -89,6 +87,10 @@ the anchor's store does not hold, and a call that finds an ask of the same
 source and reason that does not wait on every `--waiting-on` bead. Exit 2 is a
 read that did not answer, and the next call finds an ask that landed.
 
+To bring the PR's branch current with its target, run the work skill's "Bring
+a branch current" on the PR's anchor: it hands the branch to the PR's review
+run as an ask, which the run answers by merging the target in.
+
 Replace a PR only when its implementation is wrong, never because it is
 incomplete. Missing docs, a test a reviewer asked for or an edge case the diff
 exposed is an ask on the PR.
@@ -124,6 +126,17 @@ Every open bead the anchor waits on, and every open bead filed under it, holds
 its merge, whatever it was for. Never make an anchor wait on a follow-up that
 needs the PR on main to do its own work. Make the follow-up wait on the anchor
 instead (the waits skill), and never file it under the anchor (the work skill).
+
+Before the PR opens, its anchor is the work itself. A gate on the anchor then
+holds the PR's opening as well as its merge. Before the PR opens, put each thing
+a person must do or decide in its place:
+
+- A ruling that must come before anyone sees the PR, such as whether the change
+  may be published at all, is a gate on the anchor.
+- A check a person makes on the open PR, such as a look at its preview, goes in
+  the brief that opens the PR's summary (the commit-conventions skill).
+- An action the merge waits for, such as storing a secret the merge's own run
+  reads, goes in that brief too.
 
 ## Retire it
 

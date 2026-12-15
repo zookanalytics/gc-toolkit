@@ -212,7 +212,7 @@ case "$1" in
   blocked) cat "$STUB_DIR/blocked.json" ;;
   sql) printf '[]' ;;
   where) printf '{"path":"%s/.beads","prefix":"tk"}' "$STUB_RIG" ;;
-  update|set-state) ;;
+  update) ;;
   *) echo "unexpected call: gc bd $*" >&2; exit 1 ;;
 esac
 `
@@ -423,10 +423,8 @@ func TestReactionDisposeReadsAFalseAnchorAsNone(t *testing.T) {
 			t.Errorf("an anchor of %s: the dispose exited %d: %s", anchor, code, errb.String())
 			continue
 		}
-		routed := slices.ContainsFunc(calls(t, log, "sling "), func(l string) bool {
-			return strings.Contains(l, "sling gc-toolkit/gc-toolkit.polecat tk-sub --no-formula --no-convoy")
-		})
-		held := slices.ContainsFunc(calls(t, log, "bd "), func(l string) bool { return strings.Contains(l, " set-state tk-sub hold=mayor ") })
+		routed := slices.Contains(calls(t, log, "sling "), "sling gc-toolkit/gc-toolkit.polecat tk-sub")
+		held := slices.ContainsFunc(calls(t, log, "bd "), func(l string) bool { return strings.Contains(l, " update tk-sub --add-label hold:mayor ") })
 		if routed != admitted || held == admitted {
 			t.Errorf("an anchor of %s was routed %t and held %t, want routed %t: %v", anchor, routed, held, admitted, calls(t, log, ""))
 		}
@@ -481,9 +479,9 @@ func TestReactionSweepReadsTypedKeysAsTheScriptsDo(t *testing.T) {
 		return "{" + strings.Join(fields, ",") + "}"
 	}
 	held := `["hold:mayor"]`
-	sweepKeys := []string{"gc.routed_to", "gc.takeaway", "gc.takeaway_by"}
+	sweepKeys := []string{"gc.routed_to", "gc.takeaway_at"}
 	listKeys := []string{"gc.routed_to", "finding.scope", "gc.step_ref", "gc.step_id", "gc.root_bead_id",
-		"branch", "merge_result", "work_dir", "pr_url", "pr_number", "check_name", "anchor_bead"}
+		"branch", "merge_result", "work_dir", "pr_url", "pr_number", "anchor_bead"}
 	for _, unset := range []string{"false", "null"} {
 		if !swept(held, typed(sweepKeys, unset)) {
 			t.Errorf("a held bead whose keys all hold %s was passed over by the sweep", unset)

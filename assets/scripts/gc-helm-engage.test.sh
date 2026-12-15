@@ -59,6 +59,9 @@
 #             listed one, and the model is asked once. A closed subject starts
 #             nothing either way, and a conversation that closes while a
 #             prompt waits is refused as closed
+#   (OPEN-ON-CLOSED-*) an open conversation on a closed subject is engaged,
+#             as the conversation form starts it: one in the queue starts its
+#             sitting, and one a live sitting holds is returned to
 #   (NOT-OPEN-CONV) an id the bead's listing holds as no open conversation has
 #             a refusal of its own
 #   (CUT-SHORT) a session still holding the alias of a conversation back in
@@ -220,18 +223,24 @@ conv_row() {
        then {dependencies:([ $tracked[] | {id:., dependency_type:"tracks"} ] + [ $r[] | {id:., dependency_type:"replies-to"} ])}
        else {dependencies:([ $tracked[] | {issue_id:$c, depends_on_id:., type:"tracks"} ] + [ $r[] | {issue_id:$c, depends_on_id:., type:"replies-to"} ])} end)'
 }
-# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper: a show
-# answers a row per id, its edges from $WALK_EDGES, a JSON object of each bead's
-# dependency rows, and the in-flight list answers $WALK_IN_FLIGHT, [] when unset.
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd list" ] && case " $* " in *" anchor_bead="*) true ;; *) false ;; esac; then
-  printf '%s\n' "${WALK_IN_FLIGHT:-[]}"
+# The reads `gctk pr status` makes, under the (HOLD-REAL) wrapper, through the
+# ledger's listing of the store `bd where` names: a list of the beads that name
+# the anchor answers none, and a list by id answers a row per id, its own edges
+# from $WALK_EDGES, a JSON object of each bead's dependency rows, and its fields
+# from the row an edge onto it carries there.
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd where" ]; then
+  printf '%s\n' '{"path":"/walk/.beads","prefix":"tk"}'
   exit 0
 fi
-if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd show" ]; then
-  shift 2
-  _ids=()
-  for a in "$@"; do case "$a" in --*) ;; *) _ids+=("$a") ;; esac; done
-  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --args '. as $e | [$ARGS.positional[] | {id: ., dependencies: ($e[.] // [])}]' "${_ids[@]}"
+if [ -n "${STUB_WALK:-}" ] && [ "$1 ${2:-}" = "bd --db" ] && [ "${4:-}" = list ]; then
+  shift 4
+  case " $* " in *" anchor_bead="*) echo '[]'; exit 0 ;; esac
+  _ids=""
+  while [ $# -gt 0 ]; do [ "$1" = --id ] && _ids="${2:-}"; shift; done
+  printf '%s' "${WALK_EDGES:-{\}}" | jq -c --arg ids "$_ids" '. as $e
+    | ([$e[][]] | map({key: .id, value: del(.dependency_type)}) | from_entries) as $row
+    | [$ids | split(",")[] | select(. != "") | . as $id
+        | ($row[$id] // {}) + {id: $id, dependencies: [($e[$id] // [])[] | {issue_id: $id, depends_on_id: .id, type: .dependency_type}]}]'
   exit 0
 fi
 case "$1 ${2:-}" in
@@ -657,12 +666,10 @@ export TMPDIR="$TMP"
 
 # A fixture agents dir, so the converse-<model> list engage globs is hermetic —
 # independent of the repo's live agents/. A bare `converse` is present to prove
-# it is EXCLUDED from the model list, and so are the templates engage withdraws
-# (converse-opus, converse-fable and converse-codex), to prove it offers none.
+# it is EXCLUDED from the model list.
 mkdir -p "$TMP/agents/converse-claude-opus" "$TMP/agents/converse-claude-fable" \
          "$TMP/agents/converse-codex-sol" "$TMP/agents/converse-codex-astra" \
-         "$TMP/agents/converse" "$TMP/agents/converse-opus" \
-         "$TMP/agents/converse-fable" "$TMP/agents/converse-codex"
+         "$TMP/agents/converse"
 export GC_HELM_AGENTS_DIR="$TMP/agents"
 
 # The subject rig's checkout. Converse CAPABILITY comes from the resolved roster
@@ -781,10 +788,9 @@ eq "$RC" 0 "(CONVID) engaging a queued conversation exits 0"
 has "$CALLED" "session new converse-claude-opus --alias tk-conv --no-attach --json" "(CONVID) spawns converse-claude-opus --alias <conversation> --no-attach"
 eq "$(asg tk-conv)" "gc-toolkit/gc-toolkit.tk-conv" "(BIND) the conversation is assigned to the sitting's qualified alias, the actor its claim runs as"
 has "$CALLED" "bd update tk-conv --if-assignee human --if-status open --unset-metadata gc.session_id --unset-metadata gc.session_name --assignee gc-toolkit/gc-toolkit.tk-conv" "(BIND) …guarded on the holder and the status engage read, the operator's queue and open"
-# Orphan recovery resolves a bead's owner from gc.session_id ahead of its
-# assignee, so a pin an earlier sitting left beside the fresh binding would have
-# it find that sitting dead and take the conversation from the fresh one. The
-# bind drops both pins in the same guarded write.
+# The session pins belong to the assignee and go with it ("The executor
+# identity goes with the assignee", services/gctk/internal/cli/lifecycle.go),
+# so the bind that changes the assignee drops both in the same guarded write.
 bind_write=$(printf '%s\n' "$CALLED" | grep -- '--assignee gc-toolkit/gc-toolkit.tk-conv' || true)
 has "$bind_write" "--unset-metadata gc.session_id --unset-metadata gc.session_name" \
     "(BIND-PINS) …and drops any session pin an earlier sitting left, in the same write"
@@ -802,14 +808,6 @@ reset; run_engage tk-conv --model codex-astra --no-attach
 has "$CALLED" "session new converse-codex-astra --alias tk-conv" "(MODELFLAG) --model codex-astra spawns converse-codex-astra"
 reset; run_engage tk-conv --model claude-fable --no-attach
 has "$CALLED" "session new converse-claude-fable --alias tk-conv" "(MODELFLAG) --model claude-fable spawns converse-claude-fable"
-
-echo "# a template engage withdraws is still configured, and engage spawns no sitting on it"
-for withdrawn in opus fable codex; do
-  reset; run_engage tk-conv --model "$withdrawn" --no-attach
-  eq "$RC" 2 "(MODEL-WITHDRAWN) --model $withdrawn exits 2 though agents/converse-$withdrawn exists"
-  hasnt "$CALLED" "session new" "(MODEL-WITHDRAWN) …and spawns nothing on converse-$withdrawn"
-  has "$OUT" "must be one of: claude-opus claude-fable codex-astra codex-sol (got '$withdrawn')" "(MODEL-WITHDRAWN) …naming the variants engage offers"
-done
 
 echo "# engage supplies the subject's rig context so a bare template resolves"
 reset
@@ -905,8 +903,8 @@ reset; SUBJ_META='{"merge_result":"pull_request_pending"}' run_engage tk-conv --
 eq "$RC" 0 "(PR-HOLD) engaging a queued conversation on an open PR's anchor exits 0"
 has "$CALLED" "bd dep bd dep add tk-subj tk-conv --type blocks" \
     "(PR-HOLD) …holding the PR's merge through the anchor's blocks edge onto the conversation"
-HOLD_AT=$(printf '%s\n' "$CALLED" | grep -n '^bd dep bd dep add tk-subj tk-conv --type blocks' | head -1 | cut -d: -f1)
-SPAWN_AT=$(printf '%s\n' "$CALLED" | grep -n '^session new ' | head -1 | cut -d: -f1)
+HOLD_AT=$(printf '%s\n' "$CALLED" | grep -n '^bd dep bd dep add tk-subj tk-conv --type blocks' | head -1 | cut -d: -f1 || true)
+SPAWN_AT=$(printf '%s\n' "$CALLED" | grep -n '^session new ' | head -1 | cut -d: -f1 || true)
 [ -n "$HOLD_AT" ] && [ -n "$SPAWN_AT" ] && [ "$HOLD_AT" -lt "$SPAWN_AT" ] \
     && ok "(PR-HOLD) …before the sitting starts" \
     || bad "(PR-HOLD) …before the sitting starts (hold at ${HOLD_AT:-none}, spawn at ${SPAWN_AT:-none})"
@@ -1080,6 +1078,19 @@ has "$OUT" "tk-conv closed at 2026-11-05T06:53:09Z" "(CLOSED-SUBJECT) …saying 
 has "$OUT" "Its subject tk-subj is closed too" "(CLOSED-SUBJECT) …and that its subject is closed too"
 hasnt "$OUT" "gc-helm engage tk-subj" "(CLOSED-SUBJECT) …naming no engage of a subject that takes no new conversation"
 hasnt "$CALLED" "bd create" "(CLOSED-SUBJECT) …filing nothing"
+
+echo "# an open conversation on a closed subject is engaged, as the conversation form starts it"
+reset; SUBJ_STATUS=closed run_engage tk-conv --no-input --no-attach
+eq "$RC" 0 "(OPEN-ON-CLOSED-QUEUE) a conversation in the queue on a closed subject exits 0"
+has "$CALLED" "session new" "(OPEN-ON-CLOSED-QUEUE) …starting its sitting"
+hasnt "$CALLED" "bd create" "(OPEN-ON-CLOSED-QUEUE) …filing nothing"
+export LIVE_SITTINGS="gc-50=gc-toolkit/gc-toolkit.tk-conv"
+reset; held tk-conv gc-toolkit/gc-toolkit.tk-conv
+SUBJ_STATUS=closed run_engage tk-conv --no-input --no-attach
+eq "$RC" 0 "(OPEN-ON-CLOSED-LIVE) one a live sitting holds exits 0"
+has "$OUT" "the live sitting gc-50 holds conversation tk-conv for tk-subj" "(OPEN-ON-CLOSED-LIVE) …naming the live sitting to return to"
+hasnt "$CALLED" "session new" "(OPEN-ON-CLOSED-LIVE) …spawning no second sitting"
+unset LIVE_SITTINGS
 
 echo "# an id that is no open conversation about the bead keeps a refusal of its own"
 export HAVE_CONV=0
@@ -1806,8 +1817,7 @@ echo
 echo "# the model set is the configured converse-* variants; bare 'converse' is excluded"
 # --model validates against the globbed variants (claude-opus, claude-fable,
 # codex-astra and codex-sol from the fixture agents dir, claude-opus first);
-# the bare 'converse' pool template is not an engage variant, and the templates
-# engage withdraws are not offered.
+# the bare 'converse' pool template is not an engage variant.
 run_fresh tk-conv --model converse --no-attach
 eq "$RC" 2 "(IA-MODEL-SET) --model converse (the bare pool template) is not a variant, exit 2"
 hasnt "$CALLED" "session new" "(IA-MODEL-SET) …and nothing spawned"
@@ -1856,7 +1866,6 @@ echo "# --new-subject: file a fresh subject in a chosen rig, then engage it"
 run_fresh "ship the new intake flow" --new-subject --rig gc-toolkit --no-input --no-attach
 eq "$RC" 0 "(NEWSUBJ) --new-subject --rig --no-input exits 0"
 has "$(cat "$STATE_DIR/newsubj.metadata")" '"gc.origin":"operator"' "(NEWSUBJ) the subject is created with gc.origin=operator (honest origin)"
-hasnt "$(cat "$STATE_DIR/newsubj.metadata")" 'reaction_owned' "(NEWSUBJ) …and no reaction marker"
 eq "$(cat "$STATE_DIR/newsubj.assignee" 2>/dev/null)" "human" "(NEWSUBJ) …assigned to human in its create"
 eq "$(cat "$STATE_DIR/tk-newsubj.assignee" 2>/dev/null)" "" "(NEWSUBJ) …and handed to its conversation once that is filed"
 has "$(printf '%s\n' "$CALLED" | grep 'update tk-newsubj' || true)" "--if-status open --if-assignee human --assignee" "(NEWSUBJ) …in one write guarded on the state it was filed in"
@@ -1924,7 +1933,7 @@ echo "# --new-subject whose post-create gate aborts still files the subject's on
 run_fresh "topic after a bad model" --new-subject --rig gc-toolkit --model bogus --no-input --no-attach
 eq "$RC" 2 "(NEWSUBJ-ABORT) a post-create --model abort exits 2"
 has "$(cat "$STATE_DIR/newsubj.metadata")" '"gc.origin":"operator"' "(NEWSUBJ-ABORT) the subject was already created (the abort is post-create)"
-CONV_CREATE="$(printf '%s\n' "$CALLED" | grep '^bd create' | grep -- '--deps tracks:' | head -n1)"
+CONV_CREATE="$(printf '%s\n' "$CALLED" | grep '^bd create' | grep -- '--deps tracks:' | head -n1 || true)"
 has "$CONV_CREATE" "topic after a bad model" "(NEWSUBJ-ABORT) …so the backstop files the subject's one conversation, carrying its opener"
 eq "$(cat "$STATE_DIR/tk-newsubj.assignee" 2>/dev/null)" "" "(NEWSUBJ-ABORT) …and hands the subject to it"
 has "$OUT" "waiting in the operator's queue" "(NEWSUBJ-ABORT) …and tells the operator it waits in their queue to engage"
@@ -1942,7 +1951,7 @@ case "$(cat "$STATE_DIR/newsubj.description")" in
   *) bad "(NEWSUBJ-LONG) the subject's description should open with the question unchanged (got: $(head -c 120 "$STATE_DIR/newsubj.description"))" ;;
 esac
 eq "$(cat "$STATE_DIR/tk-new.description")" "$LONG_Q" "(NEWSUBJ-LONG) …and the conversation's ask is the question, unchanged"
-NS_TITLE="$(cat "$STATE_DIR/newsubj.title")"
+NS_TITLE="$(cat "$STATE_DIR/newsubj.title" 2>/dev/null || true)"
 case "$NS_TITLE" in
   "Why does the refinery hold siblings for a full pass when only one changed? Context: - the merge queue"*"…") ok "(NEWSUBJ-LONG) the title is the question's opening on one line, cut with an ellipsis" ;;
   *) bad "(NEWSUBJ-LONG) the title should be the opening on one line (got: $NS_TITLE)" ;;
@@ -2304,10 +2313,10 @@ if ( cd "$ROOT/services/gctk" && go build -buildvcs=false -o "$TMP/gctk" ./cmd/g
   export WALK_EDGES='{"tk-subj":['"$REWORK_EDGE"','"$DECISION_EDGE"'],"tk-rework":['"$GATE_EDGE"']}'
   run_fresh tk-subj --no-attach --no-input
   has "$OUT" 'tk-subj is held by tk-dec ("keep the old flag?"), which a person has to clear.' "(HOLD-REAL) a decision the anchor waits on is offered beside the gate"
-  OTHER_PR_EDGE='{"id":"tk-other","title":"the PR the rework builds on","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request_pending","pr_posture":"review_required@h@2026-10-27T00:00:00Z","pr.machine":"settled@h@2026-10-27T00:00:00Z"},"dependency_type":"blocks"}'
+  OTHER_PR_EDGE='{"id":"tk-other","title":"the PR the rework builds on","status":"open","issue_type":"task","metadata":{"merge_result":"pull_request_pending","pr_head_sha":"h","pr_github_read":"{\"pr\":{\"head\":\"h\",\"state\":\"OPEN\",\"draft\":false},\"conversation\":{\"approvers\":[],\"requesters\":[]}}","pr.machine":"settled@h@2026-10-27T00:00:00Z"},"dependency_type":"blocks"}'
   export WALK_EDGES='{"tk-subj":['"$REWORK_EDGE"'],"tk-rework":['"$OTHER_PR_EDGE"']}'
   run_fresh tk-subj --no-attach --no-input
-  has "$OUT" 'tk-subj is held by tk-other ("the PR the rework builds on"), which a person has to clear. To engage it: gc-helm engage tk-other' "(HOLD-REAL) another PR waiting on a review, which the rework waits on, is offered"
+  has "$OUT" 'tk-subj waits on the PR of tk-other ("the PR the rework builds on"), which holds it until that PR merges. To engage it: gc-helm engage tk-other' "(HOLD-REAL) another open PR the rework waits on is offered as the PR it waits on"
   # The conversation form reads the subject through the conversations verb, and
   # lists each hold that has an id as a row whose choice makes it the subject.
   reset; set +e

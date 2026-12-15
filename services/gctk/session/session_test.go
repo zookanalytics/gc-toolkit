@@ -102,7 +102,7 @@ func TestASeatSilentSinceItWokeIsStalled(t *testing.T) {
 	if len(out.Failures) > 0 || !out.Recorded {
 		t.Fatalf("failures %v, recorded %v", out.Failures, out.Recorded)
 	}
-	want := []Stalled{{Rig: "tools", Bead: "tk-1", Session: "hq-1", Identity: "hq-1", Agent: "tools/gc-toolkit.polecat-1", Since: ago(4 * time.Hour)}}
+	want := []Stalled{{Rig: "tools", Bead: "tk-1", Session: "hq-1", Identity: "hq-1", Agent: "tools/gc-toolkit.polecat-1", Since: ago(4 * time.Hour), From: FromWake}}
 	if !reflect.DeepEqual(out.Record.Stalled, want) {
 		t.Fatalf("stalled %+v", out.Record.Stalled)
 	}
@@ -141,7 +141,7 @@ func TestTheSilenceRunsFromTheNewestWriteSinceTheWake(t *testing.T) {
 	if got := stalledIDs(out.Record); !reflect.DeepEqual(got, []string{"hq-old@tk-old", "hq-stale@tk-stale"}) {
 		t.Fatalf("stalled %v", got)
 	}
-	if s := out.Record.Stalled[0]; !s.Wrote || !s.Since.Equal(ago(4*time.Hour)) {
+	if s := out.Record.Stalled[0]; s.From != FromWrite || !s.Since.Equal(ago(4*time.Hour)) {
 		t.Errorf("hq-old %+v", s)
 	}
 }
@@ -319,7 +319,7 @@ func TestOwnerOf(t *testing.T) {
 // The payload's keys are the ones a reader of the event names, so a change to
 // one is a change to its contract.
 func TestThePayloadsKeys(t *testing.T) {
-	raw, err := json.Marshal(Record{Read: t0, Stalled: []Stalled{{Rig: "r", Bead: "b", Session: "s", Identity: "i", Agent: "a", Since: t0, Wrote: true}},
+	raw, err := json.Marshal(Record{Read: t0, Stalled: []Stalled{{Rig: "r", Bead: "b", Session: "s", Identity: "i", Agent: "a", Since: t0, From: FromWrite}},
 		Unread: []Unread{{Rig: "r", Bead: "b", Why: "w"}}})
 	if err != nil {
 		t.Fatal(err)
@@ -341,7 +341,7 @@ func TestThePayloadsKeys(t *testing.T) {
 		want []string
 	}{
 		{shape, []string{"read", "stalled", "unread"}},
-		{shape["stalled"].([]any)[0], []string{"agent", "bead", "identity", "rig", "session", "since", "wrote"}},
+		{shape["stalled"].([]any)[0], []string{"agent", "bead", "from", "identity", "rig", "session", "since"}},
 		{shape["unread"].([]any)[0], []string{"bead", "rig", "why"}},
 	} {
 		if got := keys(tc.at); !reflect.DeepEqual(got, tc.want) {
@@ -387,5 +387,30 @@ func TestALookWhoseContextEndedRecordsNoEvent(t *testing.T) {
 	out := (&Progress{City: emitUnderContext{c}, Open: c.open, Now: func() time.Time { return t0 }}).Run(ctx)
 	if len(out.Record.Stalled) != 1 || out.Recorded || len(c.Emitted()) != 0 {
 		t.Fatalf("stalled %+v, recorded %v, emitted %+v", out.Record.Stalled, out.Recorded, c.Emitted())
+	}
+}
+
+// A session's provider family is the first of builtin_ancestor, provider_kind
+// and provider that holds a value, as Gas City resolves it, so a key Gas City
+// cleared with a blank text gives way to the next.
+func TestProviderFamilyReadsTheFirstProviderKeyThatHoldsAValue(t *testing.T) {
+	s := fake.New()
+	for id, meta := range map[string]map[string]string{
+		"hq-a": {"builtin_ancestor": "Claude", "provider": "codex"},
+		"hq-b": {"builtin_ancestor": "  ", "provider_kind": "sandboxed-codex", "provider": "claude"},
+		"hq-c": {"provider_kind": "", "provider": "gemini"},
+		"hq-d": {"session_name": "s-hq-d"},
+	} {
+		s.Put(fake.Bead{ID: id, Status: "open", IssueType: "session", Metadata: meta})
+	}
+	rows, err := ledger.New(s).Find(ledger.ByID("hq-a", "hq-b", "hq-c", "hq-d"))
+	if err != nil || len(rows) != 4 {
+		t.Fatalf("Find = %d rows, %v", len(rows), err)
+	}
+	want := map[string]string{"hq-a": "claude", "hq-b": "codex", "hq-c": "gemini", "hq-d": ""}
+	for _, r := range rows {
+		if got, err := ProviderFamily(r); err != nil || got != want[r.ID] {
+			t.Errorf("ProviderFamily(%s) = %q, %v; want %q", r.ID, got, err, want[r.ID])
+		}
 	}
 }

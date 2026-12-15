@@ -19,7 +19,17 @@ finding, never by finding another way to send.
 
 When a rig of this city owns the software, the problem is work for that rig
 rather than an upstream finding: `gc rig list` names the rigs, and the
-`gc-toolkit.work` skill files the bead there.
+`gc-toolkit.work` skill files the bead there. When that rig carries a fork of
+an upstream project, a problem in that project goes by the first of these that
+fits it:
+
+- A bug the city's own configuration fixes, in `city.toml` or a pack the city
+  runs, takes that change as its fix, and the fork carries no patch for it.
+- A bug whose fix is clear and consistent with the upstream project is the
+  rig's work. For Gas City, the pack's `docs/fork-patching.md` gives the test.
+  The operator offers each fix the fork carries upstream.
+- Any other problem, such as a missing feature, is an upstream finding
+  (below).
 
 The pack's `docs/outbound-sends.md` holds the reasons and where the line sits.
 
@@ -36,7 +46,10 @@ When an open one covers your problem, add what you know to its notes and file
 nothing:
 
 ```bash
-gc bd update <finding> --append-notes "<what you found, where you hit it, and any new evidence>"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <finding> "<what you found, where you hit it, and any new evidence>"
 ```
 
 For a closed one, `gc bd show <finding>` gives the close reason, which says
@@ -86,7 +99,10 @@ whether the first create landed is unknown. Note the title on your work bead
 instead:
 
 ```bash
-gc bd update <your work bead> --append-notes "Upstream finding '<its title>' may not be recorded: its create printed no id, and the lookup that would find it failed."
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note <your work bead> "Upstream finding '<its title>' may not be recorded: its create printed no id, and the lookup that would find it failed."
 ```
 
 Whether a report goes out is the operator's call when they pick the finding

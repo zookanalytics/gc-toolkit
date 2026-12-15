@@ -231,14 +231,10 @@ eq "$(bstatus new-2)" "open" "a create with no --status is open"
 eq "$(jq -c '.[] | select(.id == "new-2") | .metadata' "$STUB_STORE")" '{}' "…and carries no metadata"
 if gc bd create "bad" --metadata 'not json' --json >/dev/null 2>&1; then bad "an unparseable --metadata was accepted"; else ok "an unparseable --metadata is refused"; fi
 eq "$(jq 'length' "$STUB_STORE")" "2" "…and creates nothing"
-STUB_DROP_KEYS="new-3:status,oid" gc bd create "partial" --metadata '{"task_kind":"review","oid":"x"}' --status=closed --json >/dev/null
-eq "$(bstatus new-3)" "open" "STUB_DROP_KEYS naming the minted id drops the create's status"
-eq "$(meta new-3 oid)" "<absent>" "…and the named metadata keys"
-eq "$(meta new-3 task_kind)" "review" "…and lands the rest"
 if STUB_CREATE_FAIL=1 gc bd create "refused" --json >/dev/null 2>&1; then bad "STUB_CREATE_FAIL did not refuse the create"; else ok "STUB_CREATE_FAIL refuses the create"; fi
-eq "$(jq 'length' "$STUB_STORE")" "3" "…and creates nothing"
+eq "$(jq 'length' "$STUB_STORE")" "2" "…and creates nothing"
 if STUB_CREATE_GARBAGE=1 gc bd create "lost" --json | jq -e . >/dev/null 2>&1; then bad "STUB_CREATE_GARBAGE answered parseable JSON"; else ok "STUB_CREATE_GARBAGE answers a reply no JSON reader parses"; fi
-eq "$(jq -r '.[] | select(.id == "new-4") | .title' "$STUB_STORE")" "lost" "…while the create still lands"
+eq "$(jq -r '.[] | select(.id == "new-3") | .title' "$STUB_STORE")" "lost" "…while the create still lands"
 
 # --deps lands its edges with the bead, oriented the way real bd orients each
 # spelling (probed against bd 1.3.1): blocks:<id> makes <id> depend on the new
@@ -269,9 +265,7 @@ eq "$(bstatus new-9)|$(gc bd dep list tk-anc --direction=down -t blocks --json |
 # the sets in order (a later value for a key wins), the unsets, the assignee,
 # the status, the appended note and the description. A value that parses as a
 # JSON number, boolean or null is stored typed and anything else as raw text,
-# as real bd stores them; a key or field STUB_DROP_KEYS names is left as it was
-# while the rest of the same call still lands, and the bead itself is never
-# lost, whichever fields the knob drops.
+# as real bd stores them.
 store '[{"id":"tk-u","status":"open","assignee":"","title":"u","notes":"first","description":"","metadata":{"keep":"k","gone":"g","typed":"old"}},{"id":"tk-v","status":"open","assignee":"","title":"v","notes":"","metadata":{}}]'
 gc bd update tk-u --set-metadata typed=1 --set-metadata "eq=a=b" --set-metadata flag=true \
   --set-metadata typed=2.5 --set-metadata nul=null --set-metadata txt=" 007 " --unset-metadata gone \
@@ -287,13 +281,6 @@ eq "$(jq -c '.[] | select(.id == "tk-v")' "$STUB_STORE")" '{"id":"tk-v","status"
   "update: the other beads are untouched"
 gc bd update tk-v --append-notes "only" >/dev/null
 eq "$(notes tk-v)" "only" "update: the first note takes no leading newline"
-STUB_DROP_KEYS="tk-u:status,typed,assignee" gc bd update tk-u --status=closed --set-metadata typed=9 --set-metadata other=o --assignee hq-two --unset-metadata keep >/dev/null
-eq "$(bstatus tk-u)" "in_progress" "update: a dropped status leaves the bead as it was"
-eq "$(meta tk-u typed)" "2.5" "update: …and a dropped metadata key keeps its old value"
-eq "$(bassignee tk-u)" "hq-one" "update: …and a dropped assignee is not written"
-eq "$(meta tk-u other)" "o" "update: …while the keys the knob does not name still land"
-eq "$(meta tk-u keep)" "<absent>" "update: …including an unset"
-eq "$(jq 'length' "$STUB_STORE")" "2" "update: no bead is lost to a dropped field"
 gc bd update tk-missing --status=closed >/dev/null
 eq "$(jq 'length' "$STUB_STORE")" "2" "update: an id the store does not hold changes nothing"
 
@@ -314,15 +301,11 @@ eq "$(gc bd list --metadata-field=k=v --metadata-field n=3 --json | ids)" "" "li
 eq "$(gc bd list --metadata-field k --json | ids)" "" "list: a field without = selects nothing"
 
 # The fake gc's sling pours in one pass: the route key is retired and the
-# execution route stamped, unless STUB_DROP_KEYS drops the stamp.
+# execution route stamped.
 store '[{"id":"tk-s","status":"open","assignee":"","title":"s","notes":"","metadata":{"gc.routed_to":"pool"}}]'
 gc sling pool tk-s --on mol-x >/dev/null
 eq "$(meta tk-s gc.routed_to)" "<absent>" "sling: the route is retired"
 eq "$(meta tk-s gc.execution_routed_to)" "pool" "sling: …and the execution route stamped"
-store '[{"id":"tk-s","status":"open","assignee":"","title":"s","notes":"","metadata":{"gc.routed_to":"pool"}}]'
-STUB_DROP_KEYS="tk-s:gc.execution_routed_to" gc sling pool tk-s --on mol-x >/dev/null
-eq "$(meta tk-s gc.routed_to)" "<absent>" "sling: a dropped stamp still retires the route"
-eq "$(meta tk-s gc.execution_routed_to)" "<absent>" "sling: …and leaves the stamp unwritten"
 
 # A raw route pours nothing: it writes the route, and empties the execution
 # route a pour left on a bead that is no workflow's member. A member keeps its
@@ -338,9 +321,6 @@ out=$(gc sling "" tk-r --no-formula --no-convoy 2>&1); rc=$?
 eq "$rc|$out|$(meta tk-r gc.routed_to)" '1|gc sling: agent "" not found in city.toml|rig/pool' "sling --no-formula: an empty target is refused, writing nothing"
 out=$(STUB_SLING_FAIL=1 gc sling rig/other tk-r --no-formula --no-convoy 2>&1); rc=$?
 eq "$rc|$(meta tk-r gc.routed_to)" "1|rig/pool" "sling --no-formula: …and so is every sling under STUB_SLING_FAIL"
-store '[{"id":"tk-d","status":"open","assignee":"","title":"d","notes":"","metadata":{}}]'
-STUB_DROP_KEYS="tk-d:gc.routed_to" gc sling rig/pool tk-d --no-formula --no-convoy >/dev/null; rc=$?
-eq "$rc|$(meta tk-d gc.routed_to)" "0|<absent>" "sling --no-formula: a dropped route exits 0 and leaves it unwritten"
 
 # STUB_ENFORCE_CLOSE_OWNER mirrors real bd's close-ownership check: `bd close`
 # refuses a bead assigned to another actor unless --force is passed, an
@@ -394,13 +374,9 @@ mk_sut_dir "$TMP/sut-dp" "$HERE/gc-helm.sh"
 out="$(bash -c '. "$1/dispatch-path.sh" && printf "%s" "$DISPATCH_PATH_JQ"' _ "$TMP/sut-dp" 2>&1)"; rc=$?
 eq "$rc" "0" "the copied dispatch-path.sh sources from the SUT's private dir"
 [ -n "$out" ] && ok "…and sets the dispatch path's program" || bad "…and sets the dispatch path's program (it set none)"
-# pr-facts.sh sources the priority function's reading of a PR's approval.
-mk_sut_dir "$TMP/sut-pf" "$HERE/pr-facts.sh"
+# queue-priority.sh sources the priority function.
+mk_sut_dir "$TMP/sut-pf" "$HERE/queue-priority.sh"
 [ -f "$TMP/sut-pf/priority-lib.sh" ] && ok "mk_sut_dir copies priority-lib.sh beside the SUT" || bad "mk_sut_dir left priority-lib.sh out"
-# A copy of gate-ensure.sh without git-lib.sh beside it exits before it reads a
-# head.
-mk_sut_dir "$TMP/sut-ge" "$HERE/gate-ensure.sh"
-[ -f "$TMP/sut-ge/git-lib.sh" ] && ok "mk_sut_dir copies git-lib.sh beside the SUT" || bad "mk_sut_dir left git-lib.sh out"
 
 # The partial-read knobs model a store error that still printed an array: a
 # matching list, or any dep probe, prints [] and exits 1.

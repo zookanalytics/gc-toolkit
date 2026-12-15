@@ -19,7 +19,9 @@ import (
 // lifecycle/lifecycle.toml's [metadata.merge_identity], until the merge
 // member's retirement removes them. So does branch, the merge identity's
 // source branch, which the work formula's workspace-setup writes, and which a
-// review ask names through NameBranch.
+// review ask names through NameBranch, and so do target and merge_strategy,
+// which the work formula's submit and gc sling write, and which the task that
+// sends a branch's conflict to a polecat names through NameLanding.
 var (
 	branchKey = ledger.Declare("branch", ledger.String,
 		"The source branch a work bead's change is on, which the work formula's workspace-setup writes, and "+
@@ -27,6 +29,15 @@ var (
 			"evaluator and the landing order hold a PR whose head branch is not this one, a PR's composition "+
 			"finds the beads whose work the branch carries by it, and a review run takes only an ask that names "+
 			"the branch of its PR.")
+	targetKey = ledger.Declare("target", ledger.String,
+		"The branch a bead's work lands on, which the work formula's submit records. gctk branch "+
+			"bring-current brings a bead's branch current with it, and the rig's default branch when the bead "+
+			"carries none, and names it on the task that sends a conflict to a polecat, the branch the "+
+			"polecat's merge lands on.")
+	strategyKey = ledger.Declare("merge_strategy", ledger.String,
+		"How the refinery lands a bead's branch, in Gas City's values: direct, mr or local, which gc sling "+
+			"stamps from its --merge or the rig's default. gctk branch bring-current names direct on the task "+
+			"that sends a conflict to a polecat, so the polecat's merge reaches the branch as a fast-forward.")
 	mergeResultKey = ledger.Declare("merge_result", ledger.String,
 		"Where the work a bead carries stands on its way to its target. On Gas Town's pending record it reads "+
 			Pending+", "+HeadChanged+", "+Merged+", "+Incomplete+" or one of the exceptions, "+Invalid+", "+
@@ -90,6 +101,7 @@ var (
 	PRNumber  = prNumberKey.View()
 	Rejection = rejectionReasonKey.View()
 	Branch    = branchKey.View()
+	Target    = targetKey.View()
 )
 
 // OnBranch selects the beads whose branch is branch: the ones whose work the
@@ -99,6 +111,14 @@ func OnBranch(branch string) ledger.Selection { return ledger.Matching(branchKey
 // NameBranch names, in a, the branch the bead's work is on, as an ask's filing
 // names the branch of the PR it asks a change of.
 func NameBranch(a ledger.Act, branch string) { branchKey.Set(a, branch) }
+
+// NameLanding names, in a, the branch the bead's work lands on and the strategy
+// it lands by, as the task that sends a branch's conflict to a polecat names
+// the branch and direct.
+func NameLanding(a ledger.Act, target, strategy string) {
+	targetKey.Set(a, target)
+	strategyKey.Set(a, strategy)
+}
 
 // OnTarget selects the beads whose merged_target is branch: the ones whose PR
 // is to merge into it, and the ones whose work landed on it.

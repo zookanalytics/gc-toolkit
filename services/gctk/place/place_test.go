@@ -276,7 +276,7 @@ func TestPlaceRefusesWhatItDoesNotPlace(t *testing.T) {
 		}, "PR-finishing work of tk-anc"},
 		{"no hold and no dispatch", Request{Bead: "tk-new", Standalone: true}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task"})
-		}, "gc bd set-state tk-new hold=mayor"},
+		}, "gctk bead hold-for-placement tk-new --db /rig/.beads --reason"},
 		{"hold:external beside", Request{Bead: "tk-new", Standalone: true}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor", " Hold:External"}})
 		}, "also carries Hold:External"},
@@ -612,9 +612,9 @@ func TestAReactionExitLeavesAPlacementThatRacedIt(t *testing.T) {
 		}
 	}
 	row := w.row("tk-new")
-	if slices.Contains(row.Labels, "hold:mayor") || row.Metadata["gc.takeaway"] != "ready for placement" {
-		t.Errorf("after the exit: labels %v, headline %q; want the placement's lift kept and the headline landed",
-			row.Labels, row.Metadata["gc.takeaway"])
+	if slices.Contains(row.Labels, "hold:mayor") || row.Metadata["gc.takeaway_at"] == "" || !strings.Contains(row.Notes, "ready for placement") {
+		t.Errorf("after the exit: labels %v, headline's time %q, notes %q; want the placement's lift kept and the headline landed",
+			row.Labels, row.Metadata["gc.takeaway_at"], row.Notes)
 	}
 }
 
@@ -671,7 +671,7 @@ func TestAReactionExitLeavesAPlacedCloser(t *testing.T) {
 				t.Errorf("slings %+v; want the placement's closer alone", s)
 			}
 			row := w.row("tk-new")
-			if row.Metadata["gc.takeaway"] != "reaction exit" || slices.Contains(row.Labels, "hold:mayor") ||
+			if row.Metadata["gc.takeaway_at"] == "" || !strings.Contains(row.Notes, "reaction exit") || slices.Contains(row.Labels, "hold:mayor") ||
 				len(row.Edges) != 0 || strings.Contains(row.Notes, "Close brief") {
 				t.Errorf("after the %s exit: %+v; want its headline alone beside the placement", exit.Disposition, row)
 			}

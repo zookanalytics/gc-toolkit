@@ -38,13 +38,13 @@ func TestTheUnmarkedListTakesWhatNothingClaims(t *testing.T) {
 		input("tk-raw-spike", func(b *fake.Bead) { b.IssueType = "spike" }),
 		input("tk-raw-chore", func(b *fake.Bead) { b.IssueType = "chore" }),
 		input("tk-silent", func(b *fake.Bead) { b.Description = "" }),
-		input("tk-read", meta("gc.takeaway", "blocked on tk-blocker, which has closed", "gc.takeaway_by", "proactive")),
+		input("tk-read", meta("gc.takeaway_at", "2026-11-20T06:00:00Z")),
 		input("tk-blank", meta("gc.routed_to", " ", "gc.dispatch_when_ready", " ", "finding.scope", " ")),
 		input("tk-exec-only", meta("gc.execution_routed_to", "gc-toolkit/gc-toolkit.polecat")),
 	}
 	drop := []fake.Bead{
 		arrival("tk-held", nil),
-		arrival("tk-held-read", meta("gc.takeaway", "ready to build once placed")),
+		arrival("tk-held-read", meta("gc.takeaway_at", "2026-11-20T06:00:00Z")),
 		input("tk-external", func(b *fake.Bead) { b.Labels = []string{"Hold:External"} }),
 		input("tk-finding", meta("finding.key", "doctor-x", "finding.scope", "deacon-findings")),
 		input("tk-routed", meta("gc.routed_to", "gc-toolkit/gc-toolkit.polecat")),
@@ -59,18 +59,13 @@ func TestTheUnmarkedListTakesWhatNothingClaims(t *testing.T) {
 		input("tk-step-id", meta("gc.step_id", "react")),
 		input("tk-step-root", meta("gc.root_bead_id", "tk-root-work")),
 		input("tk-pattern", meta("task_kind", feedbackPattern)),
-		input("tk-lane", meta("task_kind", "review")),
 		input("tk-branch", meta("branch", "polecat/tk-branch")),
 		input("tk-merge", meta("merge_result", "pending")),
 		input("tk-workdir", meta("work_dir", "/tmp/tree")),
 		input("tk-pr-url", meta("pr_url", "https://github.com/zook/repo/pull/1")),
 		input("tk-pr-number", meta("pr_number", "1")),
-		input("tk-check", meta("check_name", "correctness")),
 		input("tk-anchored", meta("anchor_bead", "tk-anchor")),
 		input("tk-building", nil),
-	}
-	for _, k := range standingKinds {
-		drop = append(drop, input("tk-standing-"+k, meta("task_kind", k)))
 	}
 	w := newWorld(t)
 	w.ready(keep...)

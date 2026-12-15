@@ -9,9 +9,9 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 )
 
-// held makes the subject a bead its filer held for placement, with each label
-// given, hold:mayor when none is.
-func held(w *world, labels ...string) {
+// holdSubject makes the subject a bead its filer held for placement, with each
+// label given, hold:mayor when none is.
+func holdSubject(w *world, labels ...string) {
 	if len(labels) == 0 {
 		labels = []string{"hold:mayor"}
 	}
@@ -19,14 +19,14 @@ func held(w *world, labels ...string) {
 }
 
 // stillHeld fails the test unless the subject still carries its hold, with no
-// set-state written and no hold lifted.
+// hold written over it and none lifted.
 func stillHeld(w *world, what string) {
 	w.t.Helper()
 	s, _ := w.store.Row("tk-sub")
 	if !slices.Contains(s.Labels, "hold:mayor") {
 		w.t.Errorf("%s: the subject's labels are %v; want it still held", what, s.Labels)
 	}
-	w.hasnt("SET-STATE", what+": no hold is written over the filer's")
+	w.hasnt("--add-label hold:mayor", what+": no hold is written over the filer's")
 	w.hasnt("--remove-label", what+": the hold is not lifted")
 }
 
@@ -43,7 +43,7 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 		"a failure's tracker": func(b *fake.Bead) { b.Edges = nil; b.Metadata = map[string]string{"failure_key": "TestReconcile"} },
 	} {
 		w := newWorld(t)
-		held(w)
+		holdSubject(w)
 		if edit != nil {
 			w.subject(edit)
 		}
@@ -61,19 +61,19 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 	}
 
 	w := newWorld(t)
-	held(w, "learning", " Hold:Mayor")
+	holdSubject(w, "learning", " Hold:Mayor")
 	code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "waits on the migration", "--takeaway", "held: migration first",
 		"--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALBLK) a blocked arrival")
 	w.has("TAKEAWAY tk-sub held: migration first --by proactive --release --waiting-on tk-blk1", "(ARRIVALBLK) its wait an edge")
 	w.hasnt("ARM ", "(ARRIVALBLK) no dispatch armed")
-	w.hasnt("SET-STATE", "(ARRIVALBLK) no hold written")
+	w.hasnt("--add-label hold:mayor", "(ARRIVALBLK) no hold written")
 	w.hasnt("--remove-label", "(ARRIVALBLK) its hold, in any spelling, not lifted")
 	if out != "tk-sub disposed as blocked (tk-blk1; held for placement)" {
 		t.Errorf("(ARRIVALBLK) the exit reported %q", out)
 	}
 	w = newWorld(t)
-	held(w)
+	holdSubject(w)
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALBLK) a blocked arrival with no --then-route")
 	stillHeld(w, "(ARRIVALBLK) with no --then-route")
@@ -82,7 +82,7 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 	// An emergency its check does not confirm leaves the arrival held, with
 	// intake's note saying what the check found, which nothing else records.
 	w = newWorld(t)
-	held(w)
+	holdSubject(w)
 	w.red()
 	w.gh.Repos["zook/repo"].Checks["main"].Runs[1].Conclusion = "success"
 	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.polecat",
@@ -95,7 +95,7 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 	stillHeld(w, "(ARRIVALEMERGNO)")
 
 	w = newWorld(t)
-	held(w)
+	holdSubject(w)
 	w.red()
 	w.gh.Repos["zook/repo"].Checks["main"].Runs[1].Conclusion = "success"
 	w.store.BeforeUpdate = func(id string, args []string) error {
@@ -116,20 +116,20 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 // deferred-dispatch pass fires no arm on a held bead.
 func TestAnArrivalsEmergencyLeavesTheQueue(t *testing.T) {
 	w := newWorld(t)
-	held(w)
+	holdSubject(w)
 	w.red()
 	code, out, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "test-macos fails on main", "--takeaway", "fix red main",
 		"--route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALEMERG) a confirmed emergency on an arrival")
 	w.has("--priority 0", "(ARRIVALEMERG) written P0")
 	w.has("--release --route gc-toolkit/gc-toolkit.polecat --no-wait", "(ARRIVALEMERG) routed by the takeaway, whose release lifts the hold")
-	w.hasnt("SET-STATE", "(ARRIVALEMERG) no hold written")
+	w.hasnt("--add-label hold:mayor", "(ARRIVALEMERG) no hold written")
 	if out != "tk-sub disposed as actionable (gc-toolkit/gc-toolkit.polecat at P0)" {
 		t.Errorf("(ARRIVALEMERG) the exit reported %q", out)
 	}
 
 	w = newWorld(t)
-	held(w, "hold:mayor", "HOLD:MAYOR ")
+	holdSubject(w, "hold:mayor", "HOLD:MAYOR ")
 	w.red()
 	code, out, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
 		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos", "--run", root)
@@ -152,7 +152,7 @@ func TestAnArrivalsEmergencyLeavesTheQueue(t *testing.T) {
 // it. A lift the store refuses stops the exit before the hand-off.
 func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 	w := newWorld(t)
-	held(w)
+	holdSubject(w)
 	code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "a city.toml edit", "--takeaway", "city.toml edit for mechanik",
 		"--assign", "gc-toolkit.mechanik", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALHANDOFF) an arrival handed to the mechanik")
@@ -162,21 +162,21 @@ func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 	w.saidHas("lifted hold:mayor from tk-sub for the hand-off to gc-toolkit.mechanik", "(ARRIVALHANDOFF) saying so")
 
 	w = newWorld(t)
-	held(w)
+	holdSubject(w)
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
 		"--then-assign", "gc-toolkit.mechanik", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALHANDOFF) a blocked arrival handed to the mechanik")
 	w.before("--remove-label", "SLING gc-toolkit.mechanik tk-sub --no-formula", "(ARRIVALHANDOFF) blocked: lifted before the hand-off")
 
 	w = newWorld(t)
-	held(w)
+	holdSubject(w)
 	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit/gc-toolkit.refinery", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALHANDOFF) an arrival handed to the refinery")
 	w.has("--release --assign gc-toolkit/gc-toolkit.refinery", "(ARRIVALHANDOFF) the takeaway assigns it, lifting the hold")
 	w.hasnt("--remove-label", "(ARRIVALHANDOFF) the exit lifts nothing itself")
 
 	w = newWorld(t)
-	held(w)
+	holdSubject(w)
 	w.store.BeforeUpdate = func(id string, args []string) error {
 		if slices.Contains(args, "--remove-label") {
 			return errors.New("the store refused it")
@@ -209,14 +209,14 @@ func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 // since the deferred-dispatch pass fires no arm on a held bead.
 func TestAnArrivalsCloseLiftsItsHold(t *testing.T) {
 	w := newWorld(t)
-	held(w)
+	holdSubject(w)
 	code, _, err := w.dispose("tk-sub", "--disposition", "close", "--reason", "already fixed", "--takeaway", "close: fixed in #123", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALCLOSE) an arrival's close")
 	w.before("TAKEAWAY", "--remove-label hold:mayor", "(ARRIVALCLOSE) after the headline")
 	w.before("--remove-label hold:mayor", "SLING gc-toolkit/gc-toolkit.polecat tk-sub --on mol-validate-close", "(ARRIVALCLOSE) before the closer")
 
 	w = newWorld(t)
-	held(w)
+	holdSubject(w)
 	code, _, err = w.dispose("tk-sub", "--disposition", "close", "--reason", "its code retires", "--takeaway", "close once tk-blk1 lands",
 		"--waiting-on", "tk-blk1", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALCLOSEWAIT) an arrival's close that waits")
@@ -260,7 +260,7 @@ func TestAnExitLeavesADispatchMadeWhileItRan(t *testing.T) {
 		}, "assigned to gc-toolkit.mechanik"},
 	} {
 		w := newWorld(t)
-		held(w)
+		holdSubject(w)
 		w.run(root, Formula, "tk-sub", "in_progress")
 		c.sendOn(w)
 		code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition", "--takeaway", "ready to build",
@@ -269,7 +269,7 @@ func TestAnExitLeavesADispatchMadeWhileItRan(t *testing.T) {
 		w.has("TAKEAWAY tk-sub ready to build --by proactive", "(SENT-ON) "+name+": the headline lands")
 		w.hasnt("--release", "(SENT-ON) "+name+": nothing is released")
 		w.hasnt("ARM ", "(SENT-ON) "+name+": nothing is armed")
-		w.hasnt("SET-STATE", "(SENT-ON) "+name+": no hold is written")
+		w.hasnt("--add-label hold:mayor", "(SENT-ON) "+name+": no hold is written")
 		w.hasnt("SLING", "(SENT-ON) "+name+": nothing is routed")
 		w.saidHas("tk-sub was sent on while this reaction ran ("+c.sent+"): its headline landed alone", "(SENT-ON) "+name+": saying what sent it")
 	}
@@ -298,7 +298,7 @@ func TestAReRunLeavesADispatchMadeAfterItsHeadline(t *testing.T) {
 			"assigned to gc-toolkit/gc-toolkit.refinery"},
 	} {
 		w := newWorld(t)
-		held(w)
+		holdSubject(w)
 		w.store.BeforeUpdate = func(id string, args []string) error {
 			if slices.Contains(args, "--remove-label") {
 				return errors.New("the store refused it")
@@ -311,7 +311,7 @@ func TestAReRunLeavesADispatchMadeAfterItsHeadline(t *testing.T) {
 		wantCode(t, code, 4, err, "(RERUN) "+name+": a lift the store refuses")
 		// The world's takeaway logs the headline the real one writes.
 		w.subject(func(b *fake.Bead) {
-			b.Metadata = map[string]string{"gc.takeaway": "city.toml edit for mechanik", "gc.takeaway_by": "proactive"}
+			b.Metadata = map[string]string{"gc.takeaway_at": "2026-11-16T12:00:00Z"}
 		})
 		w.store.BeforeUpdate = nil
 		w.subject(c.sendOn)
@@ -345,7 +345,7 @@ func TestAReRunFinishesItsOwnHandOff(t *testing.T) {
 		w.nudgeFails = true
 		code, _, err := w.dispose(args...)
 		wantCode(t, code, 4, err, "(OWNHANDOFF) "+name+": a nudge that did not land")
-		w.subject(func(b *fake.Bead) { b.Metadata = map[string]string{"gc.takeaway": "t", "gc.takeaway_by": "proactive"} })
+		w.subject(func(b *fake.Bead) { b.Metadata = map[string]string{"gc.takeaway_at": "2026-11-16T12:00:00Z"} })
 		w.subject(c.own)
 		w.nudgeFails = false
 		w.reset()
@@ -369,7 +369,7 @@ func TestAReRunFinishesItsOwnHandOff(t *testing.T) {
 // holds it.
 func TestAnExitWaitsForTheAcceptanceLock(t *testing.T) {
 	w := newWorld(t)
-	held(w)
+	holdSubject(w)
 	unlock, holder, err := LockBead(w.rt, "tk-sub")
 	if err != nil || unlock == nil {
 		t.Fatalf("LockBead = %v, %q; want the lock", err, holder)

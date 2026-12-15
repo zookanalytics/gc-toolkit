@@ -43,7 +43,7 @@ nothing else claims.`,
 const reactionRefusals = `A first reaction triages a bead nobody has decided on, so a bead whose next
 move is someone's already is refused, by the first of these that holds:
 
-  6  its kind takes none: a standing record or a feedback pattern
+  6  its kind takes none: it is a feedback pattern
   5  its status is not open, it is assigned, it is routed or armed, it
      carries hold:external, or it carries hold:mayor and a headline, which
      shows a first reaction or a sitting has concluded on it
@@ -298,7 +298,7 @@ they send it on, since Gas City serves a held bead to no hook and fires no arm
 on one. A route goes to its pool whether or not the pool runs, and
 a route gc sling refuses, as it refuses a pool the city does not configure,
 stops the exit at that sling. A hand-off nothing would offer the bead to is
-refused, and so is a hand-off to the po, the deacon, the witness or the keeper.
+refused, and so is a hand-off to the po, the witness or the keeper.
 
 Each exit's writes keep their order, so the write that dispatches, holds or
 gates the subject comes last, and a re-run of the same call after an exit

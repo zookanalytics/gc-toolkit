@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
 )
@@ -37,9 +36,8 @@ Its one read is the sweep's, bd's ready set of unassigned beads that are not
 epics, so a bead a wait holds is not listed. It leaves out a bead with a mark,
 a route, an arm or a dispatch hold, a member of a parent, a bead a live run
 works, and machinery by the keys and kinds machinery carries: a type other than
-task, bug, feature, spike or chore, a topology root, a step, a standing record,
-a feedback pattern, a review lane, and a bead whose work markers put it in
-motion. A bead that carries a headline is listed, since a headline claims
+task, bug, feature, spike or chore, a topology root, a step, a feedback
+pattern, and a bead whose work markers put it in motion. A bead that carries a headline is listed, since a headline claims
 nothing. A run map that does not read drops nothing, which it says on stderr.
 
 With nothing to list it prints one line that says so. When the store does not
@@ -76,7 +74,7 @@ func newReactionUnmarkedCmd(stdout, stderr io.Writer) *cobra.Command {
 			rig = strings.TrimSpace(rig)
 			db := ""
 			if rig != "" {
-				path, ok, err := gcbd.New().RigStore(rig)
+				path, ok, err := ledger.RigStore(rig)
 				switch {
 				case err != nil:
 					fmt.Fprintf(stderr, "%s: the rig's store did not resolve (%v), so what is unmarked is unknown: run it again\n", prog, err)

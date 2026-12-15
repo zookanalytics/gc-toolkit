@@ -59,6 +59,8 @@ func (c *Call) bd(s, d string, args []string) (err error) {
 		return c.show(s, d, args)
 	case "list":
 		return c.list(s, d, args)
+	case "children":
+		return c.children(s, d, args)
 	case "update":
 		return c.update(s, d, args)
 	case "create":
@@ -461,6 +463,11 @@ func (c *Call) list(s, d string, args []string) error {
 	if err != nil {
 		return err
 	}
+	// bd reads --status all as every status: no status filter, and none of the
+	// default scope's exclusions.
+	if statuses == "all" {
+		statuses, listAll = "", true
+	}
 	var statusList []string
 	if statuses != "" {
 		statusList = strings.Split(statuses, ",")
@@ -548,6 +555,24 @@ func (c *Call) list(s, d string, args []string) error {
 		c.out("gc: simulated trailing output\n")
 	}
 	return nil
+}
+
+// children is bd's `children <id>`, which bd runs as the listing
+// `list --parent <id> --status all`, so it answers every child of the bead
+// whatever its status, and a list fault applies to it. bd takes exactly one id.
+func (c *Call) children(s, d string, args []string) error {
+	var ids, flags []string
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
+			flags = append(flags, a)
+		} else {
+			ids = append(ids, a)
+		}
+	}
+	if len(ids) != 1 {
+		return c.fail(1, fmt.Sprintf("Error: accepts 1 arg(s), received %d", len(ids)))
+	}
+	return c.list(s, d, append([]string{"--parent", ids[0], "--status", "all"}, flags...))
 }
 
 // hidden reports whether a listing leaves the row out unless it asks for its
@@ -759,9 +784,7 @@ func (c *Call) update(s, d string, args []string) error {
 			return err
 		}
 	}
-	drops := c.dropsFor(id)
-	kept := func(k string) bool { return !contains(drops, k) }
-	if parent != "" && kept("parent") {
+	if parent != "" {
 		if err := c.depPut(d, id, "parent-child", parent); err != nil {
 			return err
 		}
@@ -776,9 +799,7 @@ func (c *Call) update(s, d string, args []string) error {
 		if err != nil {
 			return err
 		}
-		if kept(f.k) {
-			stored = append(stored, set{f.k, typed(f.v)})
-		}
+		stored = append(stored, set{f.k, typed(f.v)})
 	}
 	for _, o := range rows {
 		if !idIs(o, id) {
@@ -792,29 +813,27 @@ func (c *Call) update(s, d string, args []string) error {
 			m.Set(x.k, x.v)
 		}
 		for _, k := range unsets {
-			if kept(k) {
-				if err := delMetadata(o, k); err != nil {
-					return err
-				}
+			if err := delMetadata(o, k); err != nil {
+				return err
 			}
 		}
-		if asgSet && kept("assignee") {
+		if asgSet {
 			o.Set("assignee", asg)
 		}
-		if newstatus != "" && kept("status") {
+		if newstatus != "" {
 			o.Set("status", newstatus)
 			if newstatus == "closed" {
 				stampClosed(o)
 			}
 		}
-		if prio != "" && kept("priority") {
+		if prio != "" {
 			p, err := priority(prio)
 			if err != nil {
 				return err
 			}
 			o.Set("priority", p)
 		}
-		if parent != "" && kept("parent") {
+		if parent != "" {
 			o.Set("parent", parent)
 		}
 		if noteSet {
@@ -827,7 +846,7 @@ func (c *Call) update(s, d string, args []string) error {
 			}
 			o.Set("notes", old+note)
 		}
-		if descSet && kept("description") {
+		if descSet {
 			o.Set("description", desc)
 		}
 		if titleSet {
@@ -1014,27 +1033,6 @@ func (c *Call) create(s, d string, args []string) error {
 		return err
 	}
 	id := fmt.Sprintf("new-%d", len(rows)+1)
-	var drop []string
-	for _, pair := range regexp.MustCompile(`[ \t\n]+`).Split(c.getenv("STUB_DROP_KEYS"), -1) {
-		if strings.HasPrefix(pair, id+":") {
-			drop = strings.Split(pair[len(id)+1:], ",")
-			if pair[len(id)+1:] == "" {
-				drop = nil
-			}
-		}
-	}
-	if mo, ok := m.(*Object); ok {
-		kept := NewObject()
-		for _, k := range mo.Keys() {
-			if !contains(drop, k) {
-				kept.Set(k, get(mo, k))
-			}
-		}
-		m = kept
-	}
-	if contains(drop, "status") {
-		status = "open"
-	}
 	for _, spec := range specs {
 		_, target, _ := strings.Cut(spec, ":")
 		if !strings.Contains(spec, ":") {
@@ -1338,7 +1336,7 @@ func (c *Call) gate(s string, args []string) error {
 		if err != nil {
 			return err
 		}
-		var gates []Value
+		gates := []Value{}
 		for _, r := range rows {
 			if !strEq(orDefault(get(r, "issue_type"), ""), "gate") {
 				continue
@@ -1348,11 +1346,7 @@ func (c *Call) gate(s string, args []string) error {
 			}
 			gates = append(gates, r)
 		}
-		if len(gates) == 0 {
-			c.out("null\n")
-		} else {
-			c.out(Compact(gates) + "\n")
-		}
+		c.out(Compact(gates) + "\n")
 		return nil
 	case "resolve":
 		gid, args := shift(args)

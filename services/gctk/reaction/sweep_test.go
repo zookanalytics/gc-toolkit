@@ -9,8 +9,11 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
 // ready puts each bead in the store as one bd reports ready.
@@ -69,8 +72,7 @@ func meta(kv ...string) func(*fake.Bead) {
 // candidate, however raw it looks, a withdrawal the landing order files and
 // carries out itself among them, and neither is a marked bead whose headline
 // shows a first reaction or a sitting concluded on it, or whose row the sling
-// refuses: hold:external, a route, an arm, a standing kind or a feedback
-// pattern.
+// refuses: hold:external, a route, an arm or a feedback pattern.
 func TestTheSweepTakesOnlyAMarkedBead(t *testing.T) {
 	finding := meta("finding.key", "doctor-check-x", "finding.scope", "deacon-findings")
 	keep := map[string]fake.Bead{
@@ -81,7 +83,8 @@ func TestTheSweepTakesOnlyAMarkedBead(t *testing.T) {
 		"tk-held-silent":      arrival("tk-held-silent", func(b *fake.Bead) { b.Description = "" }),
 		"tk-held-member":      arrival("tk-held-member", func(b *fake.Bead) { b.Edges = []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic"}} }),
 		"tk-held-branch":      arrival("tk-held-branch", meta("branch", "polecat/tk-held-branch")),
-		"tk-held-blank":       arrival("tk-held-blank", meta("gc.takeaway", " ", "gc.routed_to", " ")),
+		"tk-held-blank":       arrival("tk-held-blank", meta("gc.takeaway_at", " ", "gc.routed_to", " ")),
+		"tk-held-text-only":   arrival("tk-held-text-only", meta("gc.takeaway", "an old headline with no time")),
 		"tk-finding":          input("tk-finding", finding),
 		"tk-finding-unscoped": input("tk-finding-unscoped", meta("finding.key", "doctor-check-y", "finding.scope", "unscoped")),
 	}
@@ -90,18 +93,15 @@ func TestTheSweepTakesOnlyAMarkedBead(t *testing.T) {
 		"tk-raw-bug":        input("tk-raw-bug", func(b *fake.Bead) { b.IssueType = "bug" }),
 		"tk-review-finding": input("tk-review-finding", meta("finding.key", "correctness:x", "task_kind", "finding", "anchor_bead", "tk-anchor")),
 		"tk-withdrawal":     input("tk-withdrawal", func(b *fake.Bead) { b.Title = "Withdraw the approvals of PR #1600 at its new head" }),
-		"tk-held-read":      arrival("tk-held-read", meta("gc.takeaway", "ready to build once placed", "gc.takeaway_by", "proactive")),
-		"tk-held-read-by":   arrival("tk-held-read-by", meta("gc.takeaway_by", "converse")),
-		"tk-finding-read":   input("tk-finding-read", func(b *fake.Bead) { finding(b); b.Metadata["gc.takeaway"] = "blocked on tk-blocker" }),
+		"tk-held-read":      arrival("tk-held-read", meta("gc.takeaway_at", "2026-11-20T06:00:00Z")),
+		"tk-finding-read":   input("tk-finding-read", func(b *fake.Bead) { finding(b); b.Metadata["gc.takeaway_at"] = "2026-11-20T06:00:00Z" }),
 		"tk-held-external":  arrival("tk-held-external", func(b *fake.Bead) { b.Labels = append(b.Labels, "Hold:External") }),
 		"tk-external":       input("tk-external", func(b *fake.Bead) { b.Labels = []string{"hold:external"} }),
 		"tk-held-routed":    arrival("tk-held-routed", meta("gc.routed_to", "gc-toolkit/gc-toolkit.polecat")),
 		"tk-held-armed":     arrival("tk-held-armed", meta("gc.dispatch_when_ready", "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_args", "[]")),
+		"tk-held-capped":    arrival("tk-held-capped", meta("gc.dispatch_when_ready", "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_fail_count", "3")),
 		"tk-finding-routed": input("tk-finding-routed", func(b *fake.Bead) { finding(b); b.Metadata["gc.routed_to"] = "gc-toolkit/gc-toolkit.polecat" }),
 		"tk-held-pattern":   arrival("tk-held-pattern", meta("task_kind", feedbackPattern)),
-	}
-	for _, k := range standingKinds {
-		drop["tk-held-standing-"+k] = arrival("tk-held-standing-"+k, meta("task_kind", k))
 	}
 	w := newWorld(t)
 	for _, b := range keep {
@@ -130,21 +130,66 @@ func TestTheSweepTakesOnlyAMarkedBead(t *testing.T) {
 	}
 }
 
-// A headline, gc.takeaway or gc.takeaway_by, shows that a first reaction or a
-// sitting concluded on a bead, since each of their exits writes one, so no
-// later sweep offers it, held or a finding. Each key drops a bead alone.
-func TestTheCandidateRuleDropsAHeadline(t *testing.T) {
+// A closed run is no mark that a bead was handled. Gas City closes a run it
+// skips with gc.outcome=skipped and runs nothing, and collects closed roots, so
+// a held bead whose only first reaction closed as skipped is still a candidate
+// (SKIPPED).
+func TestASkippedRunLeavesItsBeadACandidate(t *testing.T) {
 	w := newWorld(t)
-	w.ready(arrival("tk-fresh", nil),
-		arrival("tk-headline", meta("gc.takeaway", "blocked on tk-blocker")),
-		arrival("tk-headline-by", meta("gc.takeaway_by", "proactive")),
-		input("tk-finding-read", meta("finding.scope", "witness-findings", "gc.takeaway", "close: fixed upstream")))
+	w.ready(arrival("tk-skipped", nil))
+	w.run("tk-skipped-root", Formula, "tk-skipped", "closed")
+	root, _ := w.store.Row("tk-skipped-root")
+	root.Metadata["gc.outcome"] = "skipped"
+	w.put(root)
 	lines, _, err := w.sweep(true, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ids(lines, WouldSling); !slices.Equal(got, []string{"tk-fresh"}) {
-		t.Errorf("(HEADLINE) the candidates are %v; want tk-fresh alone", got)
+	if !slices.Contains(ids(lines, WouldSling), "tk-skipped") {
+		t.Errorf("(SKIPPED) the candidates are %v; want tk-skipped among them", ids(lines, WouldSling))
+	}
+}
+
+// A bead that carries the time a headline was written has been handled, held
+// or a finding, and no sweep offers it. Every exit of a first reaction, a
+// sitting's sign-off and a stop leave one. A headline written before the time
+// became the mark, which carries gc.takeaway alone, marks nothing (HEADLINE).
+func TestTheCandidateRuleDropsAHeadlinesTime(t *testing.T) {
+	w := newWorld(t)
+	w.ready(arrival("tk-fresh", nil),
+		arrival("tk-headline", meta("gc.takeaway_at", "2026-11-20T06:00:00Z")),
+		arrival("tk-text-only", meta("gc.takeaway", "blocked on tk-blocker")),
+		input("tk-finding-read", meta("finding.scope", "witness-findings", "gc.takeaway_at", "2026-11-20T06:00:00Z")))
+	lines, _, err := w.sweep(true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(lines, WouldSling); !slices.Contains(got, "tk-fresh") || !slices.Contains(got, "tk-text-only") || slices.Contains(got, "tk-headline") || slices.Contains(got, "tk-finding-read") {
+		t.Errorf("(HEADLINE) the candidates are %v; want tk-fresh and tk-text-only, and not tk-headline or tk-finding-read", got)
+	}
+}
+
+// A held bead stopped by its takeaway, released with nothing waiting on it as
+// the work skill's stop does, stays stopped: the real writer's headline marks
+// it, and the sweep does not offer it again once bd reads it ready (STOPPED).
+func TestAStoppedBeadStaysOutOfTheSweep(t *testing.T) {
+	w := newWorld(t)
+	w.ready(arrival("tk-stopped", nil))
+	takes := takeaway.Takeaways{Ledger: ledger.New(w.store), City: struct {
+		*rtfake.Runtime
+		*rtfake.Roster
+	}{w.rt, &rtfake.Roster{}}, Scripts: "/pack/scripts", Now: time.Now,
+		Disarm: func(string, string) (string, error) { return "nothing armed", nil }}
+	if _, err := takes.Take(takeaway.Request{Bead: "tk-stopped", Text: "stopped deliberately", Release: true, NoWait: true}); err != nil {
+		t.Fatal(err)
+	}
+	w.store.MakeReady("tk-stopped")
+	lines, _, err := w.sweep(true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(ids(lines, WouldSling), "tk-stopped") {
+		t.Errorf("(STOPPED) the stopped bead is offered again: %v", ids(lines, WouldSling))
 	}
 }
 
@@ -166,7 +211,7 @@ func TestTheSweepSlingsEveryCandidateWithNoCap(t *testing.T) {
 			routed.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.polecat"}
 			w.store.Put(routed)
 			read, _ := w.store.Row("tk-late-read")
-			read.Metadata = map[string]string{"gc.takeaway": "leave held: an epic for it is coming", "gc.takeaway_by": "converse"}
+			read.Metadata = map[string]string{"gc.takeaway_at": "2026-11-20T06:00:00Z"}
 			w.store.Put(read)
 		})
 		return sling(s)

@@ -1,0 +1,10 @@
+{
+  "messages": null,
+  "ok": true,
+  "recipient": "gc-toolkit/gc-toolkit.witness",
+  "recipients": [
+    "gc-toolkit/gc-toolkit.witness",
+    "hq-wisp-3v6mq2"
+  ],
+  "schema_version": "1"
+}

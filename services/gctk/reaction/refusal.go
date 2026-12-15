@@ -63,26 +63,15 @@ var (
 		"The id of the formula step a step bead carries out, which Gas City writes at the pour. The unmarked list "+
 			"passes over a step.")
 	taskKindKey = ledger.ReadOnly("task_kind", ledger.String,
-		"A standing kind and a feedback pattern take no first reaction, and the unmarked list passes over them "+
-			"and over a review lane.")
+		"A feedback pattern takes no first reaction, and the unmarked list passes over it.")
 	workDirKey = ledger.ReadOnly("work_dir", ledger.String,
 		"The worktree a bead's work is built in, which work-setup.sh writes. The unmarked list passes over a bead "+
 			"that carries one, as work in flight.")
-	checkNameKey = ledger.ReadOnly("check_name", ledger.String,
-		"The check a review lane of the old review path runs. The unmarked list passes over a bead that carries "+
-			"one, as work in flight.")
 	findingScopeKey = ledger.ReadOnly("finding.scope", ledger.String,
 		"Which patrol filed a patrol finding, which patrol-finding.sh writes in the create that files it. It is a "+
 			"mark the first reaction's sweep reads: a finding that carries one and no headline takes a reaction, so "+
 			"a finding whose first sling failed gets one on the next sweep.")
 )
-
-// standingKinds are the task kinds of a standing record, open by design and
-// never closed, on which a first reaction has no disposition to make. They copy
-// the kinds assets/scripts/standing-kinds.sh defines for the scripts, which
-// TestTheStandingKindsAreTheOnesTheScriptsDefine holds them to, and they leave
-// with those kinds.
-var standingKinds = []string{"triage-subject"}
 
 // feedbackPattern is the task kind of a feedback pattern, which the feedback
 // distiller dispatches.
@@ -243,9 +232,9 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
 }
 
 // rowRefusal is the refusal bead's own row carries, nil when it carries none:
-// its kind first, since a standing record and a feedback pattern take no first
-// reaction in any state, then its status, its assignee, its dispatch path and
-// its dispatch hold. A dispatch path is a route a pool queue serves or an arm
+// its kind first, since a feedback pattern takes no first reaction in any
+// state, then its status, its assignee, its dispatch path and its dispatch
+// hold. A dispatch path is a route a pool queue serves or an arm
 // (assets/scripts/dispatch-path.sh), either one not blank, and each is named
 // on its own. hold:external refuses a bead, since its next actor is outside
 // the store. hold:mayor files a bead into the placement queue, which a first
@@ -254,11 +243,7 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
 // reaction's run, and the headline on a bead that carries that run's card is
 // the run's own, written by its exit before the run was re-offered.
 func rowRefusal(row *ledger.Record, run string) *Refusal {
-	kind := raw(taskKindKey, row)
-	switch {
-	case slices.Contains(standingKinds, kind):
-		return &Refusal{Code: Excluded, Why: fmt.Sprintf("it is a standing record (%s=%s), open by design, so a first reaction has no disposition to make on it", taskKindKey.Name(), kind)}
-	case kind == feedbackPattern:
+	if raw(taskKindKey, row) == feedbackPattern {
 		return &Refusal{Code: Excluded, Why: "it is a feedback pattern, which the feedback distiller dispatches"}
 	}
 	if st := row.Status(); st != "" && st != "open" {
@@ -279,11 +264,11 @@ func rowRefusal(row *ledger.Record, run string) *Refusal {
 	return nil
 }
 
-// concluded reports whether the bead carries a headline, gc.takeaway or
-// gc.takeaway_by, which every exit of a first reaction and every sitting's
-// ruling writes. A blank one concludes nothing.
+// concluded reports whether the bead carries a headline, by the time its
+// headline was written (takeaway.At), which every exit of a first reaction and
+// every sitting's sign-off leaves. A blank one concludes nothing.
 func concluded(row *ledger.Record) bool {
-	return strings.TrimSpace(raw(takeaway.Text, row)) != "" || strings.TrimSpace(raw(takeaway.By, row)) != ""
+	return strings.TrimSpace(raw(takeaway.At, row)) != ""
 }
 
 // cardHeading opens the card a first reaction writes in its subject's notes,

@@ -5,13 +5,12 @@
 #   anchor-edges-backfill.sh [--check | --mark] [<anchor>...]
 #
 # A bead that hangs off a PR anchor names it in anchor_bead and has an edge
-# onto it of any type (bd-lib.sh, "The anchor graph"). In a store marked
-# joined, an anchor's closed children are read through that edge, so a closed
-# child without it goes unread. For each anchor this reads the anchor_bead
-# children once, every status, and joins each one the edge read does not reach
-# with a `related` edge, in one write per anchor. When bd refuses that write,
-# each pair is joined alone, and a pair bd refuses on its own is printed with
-# bd's reason. Idempotent: a second run joins nothing.
+# onto it of any type (bd-lib.sh, "The anchor graph"). For each anchor this
+# reads the anchor_bead children once, every status, and joins each child that
+# has no edge onto the anchor with a `related` edge, in one write per anchor.
+# When bd refuses that write, each pair is joined alone, and a pair bd refuses
+# on its own is printed with bd's reason. Idempotent: a second run joins
+# nothing.
 #
 # With no anchor named it visits every anchor a reader asks about: each
 # non-closed bead carrying merge_result, the key the anchor arms enumerate by,
@@ -25,9 +24,8 @@
 #
 # --mark runs as a plain run over every anchor. When it found no child missing
 # its edge, it marks the store joined (bd-lib.sh's ANCHOR_JOINED_KEY in
-# `gc bd kv`), the mark bd-lib.sh reads before it reads closed children through
-# the edge. A run that joined children marks nothing, so a writer still filing
-# children without the edge keeps the store unmarked; run it again later.
+# `gc bd kv`). A run that joined children marks nothing, so a writer still
+# filing children without the edge keeps the store unmarked; run it again later.
 #
 # Exits: 0 every visited anchor's children are joined (with --check, none is
 # missing an edge; with --mark, the store is marked) · 1 a join or the mark did
@@ -46,7 +44,7 @@ while [ $# -gt 0 ]; do
     --check|--mark)
       [ -z "$MODE" ] || { echo "$PROG: --check and --mark do not combine" >&2; exit 2; }
       MODE="$1" ;;
-    -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "$PROG: unknown option '$1'" >&2; exit 2 ;;
     *) ANCHORS+=("$1") ;;
   esac
@@ -131,7 +129,7 @@ if [ "$joined" -gt 0 ]; then
 fi
 stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 if ! gc bd kv set "$ANCHOR_JOINED_KEY" "$stamp" </dev/null >/dev/null 2>&1; then
-  echo "$PROG: the store refused the mark ($ANCHOR_JOINED_KEY), so it still reads closed children by anchor_bead" >&2
+  echo "$PROG: the store refused the mark ($ANCHOR_JOINED_KEY)" >&2
   exit 1
 fi
 echo "$PROG: marked the store joined ($ANCHOR_JOINED_KEY=$stamp)"

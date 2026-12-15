@@ -15,12 +15,12 @@
 #                 task that is not a conversation is left out; the rigs a new
 #                 topic can be filed in, each with its prefix, whether it
 #                 carries converse and whether it is suspended
-#   (CITY-SEATS)  the seats the form's People page lists: mechanik, then the po
-#                 of each rig a new topic can go to, each with the open session
-#                 the session list holds under the name the agent roster gives
-#                 its session, or null, read from the one session list the
-#                 conversations were read from and the one roster the rigs'
-#                 converse was read from
+#   (CITY-SEATS)  the seats the form's People page lists: mechanik, then the
+#                 mayor, then the po of each rig a new topic can go to,
+#                 each with the open session the session list holds under the
+#                 name the agent roster gives its session, or null, read from
+#                 the one session list the conversations were read from and the
+#                 one roster the rigs' converse was read from
 #   (CITY-SEATS-KIT) under a city that imports the pack as kit, each seat's
 #                 session is the one under kit's name, and a session under
 #                 gc-toolkit's name is no seat's
@@ -65,9 +65,14 @@
 #   (ABOUT-SUSPENDED) a subject in a suspended rig reads with rig_suspended
 #                 and no refusal, and the text says it waits until the rig
 #                 resumes
-#   (ABOUT-REFUSE) a rig with no converse and a closed subject are said as the
-#                 refusal a sitting would meet; a bead that does not resolve
-#                 exits 4
+#   (ABOUT-REFUSE) a rig with no converse is said as the refusal a sitting
+#                 would meet, on a closed subject too; a bead that does not
+#                 resolve exits 4
+#   (ABOUT-CLOSED) a closed subject reads with its status and no refusal, its
+#                 open conversations listed, and the text says it takes no new
+#                 conversation and not that no sitting can start; in a
+#                 suspended rig the text names the resume and no conversation
+#                 filed there
 #   (ABOUT-PR)    a bare PR number two live anchors record answers both as
 #                 candidates, and one that one anchor records resolves to it
 #   (NEWSUBJ)     open --new-subject files the subject in the --rig rig, titled
@@ -214,7 +219,7 @@ case "$1 ${2:-}" in
 esac
 STUB
 chmod +x "$TMP/bin/gc"
-printf '#!/bin/sh\necho "{\\"reasons\\":${GCTK_REASONS:-[]}}"\n' > "$TMP/bin/gctk"
+printf '#!/bin/sh\necho "{\\"reasons\\":${GCTK_REASONS:-[]},\\"waiting_on\\":${GCTK_WAITING_ON:-[]}}"\n' > "$TMP/bin/gctk"
 chmod +x "$TMP/bin/gctk"
 export PATH="$TMP/bin:$PATH" GCTK_BIN="$TMP/bin/gctk"
 
@@ -231,6 +236,7 @@ seed() {
     {name:"converse-claude-opus", dir:"gc-toolkit", qualified_name:"gc-toolkit/gc-toolkit.converse-claude-opus"},
     {name:"converse-claude-opus", dir:"gascity", qualified_name:"gascity/gc-toolkit.converse-claude-opus"},
     {name:"mechanik", qualified_name:"gc-toolkit.mechanik", scope:"city"},
+    {name:"mayor", qualified_name:"gc-toolkit.mayor", scope:"city"},
     {name:"po", dir:"gc-toolkit", qualified_name:"gc-toolkit/gc-toolkit.po", scope:"rig"},
     {name:"po", dir:"gascity", qualified_name:"gascity/gc-toolkit.po", scope:"rig"},
     {name:"po", dir:"docs", qualified_name:"docs/gc-toolkit.po", scope:"rig"}]}' > "$STATE/agents.json"
@@ -242,7 +248,8 @@ seed() {
     {id:"s5", alias:"gc-toolkit.mechanik", session_name:"gc-toolkit__mechanik", state:"active", attached:true, created_at:"2026-08-31T04:11:47Z", template:"gc-toolkit.mechanik"},
     {id:"s6", alias:"gascity/gc-toolkit.po", session_name:"gascity--gc-toolkit__po", state:"asleep", attached:false, created_at:"2026-11-08T08:00:00Z", template:"gascity/gc-toolkit.po"},
     {id:"s7", alias:"docs/gc-toolkit.po", session_name:"docs--gc-toolkit__po", state:"closed", attached:false, created_at:"2026-11-07T08:00:00Z", template:"docs/gc-toolkit.po"},
-    {id:"s8", alias:"gc-toolkit/gc-toolkit.po", session_name:"gc-toolkit--gc-toolkit__po", state:"asleep", closed:true, attached:false, created_at:"2026-11-07T09:00:00Z", template:"gc-toolkit/gc-toolkit.po"}]}' > "$STATE/sessions.json"
+    {id:"s8", alias:"gc-toolkit/gc-toolkit.po", session_name:"gc-toolkit--gc-toolkit__po", state:"asleep", closed:true, attached:false, created_at:"2026-11-07T09:00:00Z", template:"gc-toolkit/gc-toolkit.po"},
+    {id:"s10", alias:"gc-toolkit.mayor", session_name:"gc-toolkit__mayor", state:"asleep", attached:false, created_at:"2026-11-08T07:00:00Z", template:"gc-toolkit.mayor"}]}' > "$STATE/sessions.json"
   jq -n '[
     {id:"tk-subj", issue_type:"task", status:"open", title:"the subject"},
     {id:"tk-shut", issue_type:"task", status:"closed", title:"a closed subject"},
@@ -286,8 +293,8 @@ eq "$(printf '%s' "$OUT" | jq -c '[.rigs[] | [.name, .converse, .suspended]]')" 
 eq "$(printf '%s' "$OUT" | jq -c '[.rigs[] | .prefix]')" '["tk","gc","dx"]' "(CITY) …each with its prefix, so the form can match one typed by it"
 eq "$(printf '%s' "$OUT" | jq -c '.unread')" '[]' "(CITY) …and no store unread"
 eq "$(printf '%s' "$OUT" | jq -c '[.seats[] | [.seat, .rig, (.session | if . == null then null else [.id, .state, .attached] end)]]')" \
-  '[["mechanik","",["s5","active",true]],["po","gc-toolkit",null],["po","gascity",["s6","asleep",false]],["po","docs",null]]' \
-  "(CITY-SEATS) mechanik, then each rig's po but the city's own store's, each with its open session or none, a closed one by its flag or its state counting as none"
+  '[["mechanik","",["s5","active",true]],["mayor","",["s10","asleep",false]],["po","gc-toolkit",null],["po","gascity",["s6","asleep",false]],["po","docs",null]]' \
+  "(CITY-SEATS) mechanik, then the mayor, then each rig's po but the city's own store's, each with its open session or none, a closed one by its flag or its state counting as none"
 eq "$(printf '%s' "$OUT" | jq -c '.seats[0].session | {name, created_at}')" '{"name":"gc-toolkit__mechanik","created_at":"2026-08-31T04:11:47Z"}' "(CITY-SEATS) …a session with its name and when it was created"
 eq "$(grep -c '^session list' "$CALLS")" 1 "(CITY-SEATS) …from the one session list the conversations were read from"
 eq "$(grep -c '^agent list' "$CALLS")" 1 "(CITY-SEATS) …and their names from the one agent roster the rigs' converse was read from"
@@ -295,23 +302,23 @@ eq "$(printf '%s' "$OUT" | jq -c '.roster_unread')" false "(CITY-SEATS) …which
 
 echo "# a city that imports the pack under another name lists the same seats, under the names it gives them"
 seed
-jq '.agents |= map(.qualified_name |= sub("gc-toolkit\\.(?<t>mechanik|po)$"; "kit.\(.t)"))' "$STATE/agents.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/agents.json"
-jq '.sessions |= map(if .id == "s5" or .id == "s6" then .alias |= sub("gc-toolkit\\."; "kit.") else . end)
+jq '.agents |= map(.qualified_name |= sub("gc-toolkit\\.(?<t>mechanik|mayor|po)$"; "kit.\(.t)"))' "$STATE/agents.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/agents.json"
+jq '.sessions |= map(if .id == "s5" or .id == "s6" or .id == "s10" then .alias |= sub("gc-toolkit\\."; "kit.") else . end)
     | .sessions += [{id:"s9", alias:"docs/gc-toolkit.po", session_name:"docs--gc-toolkit__po", state:"active", attached:false, created_at:"2026-11-09T08:00:00Z", template:"docs/gc-toolkit.po"}]' \
   "$STATE/sessions.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/sessions.json"
 run conversations --json
 eq "$RC" 0 "(CITY-SEATS-KIT) the list exits 0 under a city that imports the pack as kit"
 eq "$(printf '%s' "$OUT" | jq -c '[.seats[] | [.seat, .rig, (.session | if . == null then null else [.id, .state, .attached] end)]]')" \
-  '[["mechanik","",["s5","active",true]],["po","gc-toolkit",null],["po","gascity",["s6","asleep",false]],["po","docs",null]]' \
+  '[["mechanik","",["s5","active",true]],["mayor","",["s10","asleep",false]],["po","gc-toolkit",null],["po","gascity",["s6","asleep",false]],["po","docs",null]]' \
   "(CITY-SEATS-KIT) …each seat with its session under kit's name, docs' open session under gc-toolkit's name being no seat's"
 
 echo "# a seat the roster gives no one name is left out"
 seed
-jq '.agents |= (map(select(.name != "mechanik" and .dir != "docs")) + [{name:"po", dir:"gascity", qualified_name:"gascity/kit.po", scope:"rig"}])' "$STATE/agents.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/agents.json"
+jq '.agents |= (map(select(.name != "mechanik" and .name != "mayor" and .dir != "docs")) + [{name:"po", dir:"gascity", qualified_name:"gascity/kit.po", scope:"rig"}])' "$STATE/agents.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/agents.json"
 run conversations --json
 eq "$RC" 0 "(CITY-SEATS-NAME) the list exits 0"
 eq "$(printf '%s' "$OUT" | jq -c '[.seats[] | [.seat, .rig]]')" '[["po","gc-toolkit"]]' \
-  "(CITY-SEATS-NAME) mechanik and docs' po, which the roster names no agent for, and gascity's po, which it names two for, are left out"
+  "(CITY-SEATS-NAME) mechanik, the mayor and docs' po, which the roster names no agent for, and gascity's po, which it names two for, are left out"
 
 echo "# a roster that cannot be read lists no seat, and the rest as it otherwise would"
 seed; run conversations --json; READ_OUT="$OUT"
@@ -438,6 +445,10 @@ eq "$(printf '%s' "$OUT" | jq -c '[.conversations[].id] | sort')" '["tk-bound","
 eq "$(printf '%s' "$OUT" | jq -r '.holds_read')" "true" "(ABOUT) …and what holds it read"
 seed; GCTK_REASONS='[{"held":"gate","id":"tk-gate","title":"approve it"}]' run conversations tk-subj --json
 eq "$(printf '%s' "$OUT" | jq -c '.holds')" '[{"held":"gate","id":"tk-gate","title":"approve it"}]' "(ABOUT) a gate that holds it is named"
+seed; GCTK_WAITING_ON='[{"id":"tk-other","title":"the PR it builds on"}]' run conversations tk-subj --json
+eq "$(printf '%s' "$OUT" | jq -c '.holds')" '[{"held":"waiting-on-pr","id":"tk-other","title":"the PR it builds on"}]' "(ABOUT) an open PR it waits on is named"
+seed; GCTK_WAITING_ON='[{"id":"tk-other","title":"the PR it builds on"}]' run conversations tk-subj
+has "$OUT" "  waits on the PR of tk-other — the PR it builds on" "(ABOUT) …and reads as the PR it waits on, since waiting-on-pr is no held: value"
 seed; run conversations tk-ready --json
 eq "$(printf '%s' "$OUT" | jq -r '.subject.id + " " + .conversation')" "tk-subj tk-ready" "(ABOUT) a conversation id names its subject and itself"
 seed; run conversations tk-shutconv --json
@@ -501,11 +512,29 @@ has "$OUT" "is suspended, and a conversation filed now waits in the queue until 
 echo "# a subject no sitting can start on is said as its refusal"
 seed; run conversations dx-1 --json
 has "$(printf '%s' "$OUT" | jq -r '.refusal')" "carries no converse template" "(ABOUT-REFUSE) a rig with no converse is said"
-seed; run conversations tk-shut --json
-has "$(printf '%s' "$OUT" | jq -r '.refusal')" "tk-shut is closed" "(ABOUT-REFUSE) a closed subject is said"
+seed; jq '. + [{id:"dx-shut", issue_type:"task", status:"closed", title:"a closed docs bead"}]' "$STATE/dx.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/dx.json"
+run conversations dx-shut --json
+has "$(printf '%s' "$OUT" | jq -r '.refusal')" "carries no converse template" "(ABOUT-REFUSE) …for a closed subject too"
 seed; run conversations tk-nope --json
 eq "$RC" 4 "(ABOUT-REFUSE) a bead that does not resolve exits 4"
 has "$ERR" "bead not found: 'tk-nope'" "(ABOUT-REFUSE) …naming it"
+
+echo "# a closed subject is no refusal: it takes no new conversation, and its open conversations are listed"
+seed; jq '. + [{id:"tk-late", issue_type:"task", status:"open", assignee:"human", title:"the decision", dependencies:[{type:"tracks", depends_on_id:"tk-shut"}]}]' "$STATE/tk.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/tk.json"
+run conversations tk-shut --json
+eq "$RC" 0 "(ABOUT-CLOSED) a closed subject with an open conversation reads, exit 0"
+eq "$(printf '%s' "$OUT" | jq -c '[.subject.status, .refusal]')" '["closed",""]' "(ABOUT-CLOSED) …as closed, with no refusal"
+eq "$(printf '%s' "$OUT" | jq -c '[.conversations[] | [.id, .readiness]]')" '[["tk-late","queued"]]' "(ABOUT-CLOSED) …and its open conversation listed"
+run conversations tk-shut
+has "$OUT" "  tk-shut is closed — a settled item on the DONE band, which takes no new conversation." "(ABOUT-CLOSED) the text says it takes no new conversation"
+hasnt "$OUT" "no sitting can start" "(ABOUT-CLOSED) …and not that no sitting can start"
+has "$OUT" "$(printf 'queued\ttk-late\tthe decision')" "(ABOUT-CLOSED) …listing the conversation there is to engage"
+seed; jq '. + [{id:"gc-shut", issue_type:"task", status:"closed", title:"a closed bead in a suspended rig"}]' "$STATE/gc.json" > "$STATE/tmp.json" && mv "$STATE/tmp.json" "$STATE/gc.json"
+run conversations gc-shut --json
+eq "$(printf '%s' "$OUT" | jq -c '[.subject.status, .rig_suspended, .refusal]')" '["closed",true,""]' "(ABOUT-CLOSED) a closed subject in a suspended rig reads as both, with no refusal"
+run conversations gc-shut
+has "$OUT" "no sitting can start while rig gascity is suspended: gc rig resume gascity" "(ABOUT-CLOSED) …and the text names the resume"
+hasnt "$OUT" "a conversation filed now waits" "(ABOUT-CLOSED) …and no conversation filed there"
 
 echo "# a PR number two live anchors record is offered as both"
 seed; run conversations 77 --json
@@ -521,7 +550,6 @@ eq "$RC" 0 "(NEWSUBJ) a new subject files, exit 0"
 eq "$(printf '%s\n' "$OUT" | tail -n 1)" '{"subject":"tk-newsubj","conversation":"tk-newconv","filed":true}' "(NEWSUBJ) --json's last answer names the subject and its conversation"
 eq "$(printf '%s\n' "$OUT" | head -n 1)" '{"subject":"tk-newsubj","conversation":"","filed":false}' "(NEWSUBJ) …after the subject's own answer"
 eq "$(cat "$STATE/subj.db")" "$TMP/rig/.beads" "(NEWSUBJ) the subject is filed in the --rig rig's store"
-hasnt "$(cat "$STATE/subj.metadata")" 'reaction_owned' "(NEWSUBJ) …with no reaction marker"
 has "$(cat "$STATE/subj.metadata")" '"gc.origin":"operator"' "(NEWSUBJ) …with the operator as its origin"
 eq "$(cat "$STATE/subj.assignee")" "human" "(NEWSUBJ-OWNED) …assigned to human in its create, so no first reaction starts on it before its conversation exists"
 subj_assignee() { jq -r 'first(.[] | select(.id == "tk-newsubj") | .assignee // "") // "absent"' "$STATE/tk.json"; }

@@ -5,7 +5,7 @@
 # the bead's validating closer.
 #
 #   store-only-exit.sh --bead <work-bead> --base <branch>
-#                      [--convoy <input-convoy> --done "<close brief>"]
+#                      [--convoy <input-convoy>] [--done "<close brief>"]
 #
 # A run whose whole product is store work, such as a bead filed in another
 # rig's store or a record written into this one, has no branch for the refinery
@@ -29,31 +29,31 @@
 #     `## Close brief (store-only exit, <time>)` section, the claim the closer
 #     tests, before the closer is armed;
 #   * a `blocks` edge holds the bead on the root of the run this session
-#     executes, so the closer pours once this run ends and never beside it as
-#     a second live run on the bead. Gas City records the step a session
-#     claimed, `gc hook current` reads it back, and the step names its run's
-#     root in gc.root_bead_id; run-lib.sh confirms that run is live and works
-#     the bead over --convoy;
+#     executes, which --convoy names, so the closer pours once this run ends and
+#     never beside it as a second live run on the bead. Gas City records the step
+#     a session claimed, `gc hook current` reads it back, and the step names its
+#     run's root in gc.root_bead_id; run-lib.sh confirms that run is live and
+#     works the bead over --convoy;
 #   * `gctk bead arm` arms mol-validate-close on the pool this run executes on
-#     (gc.execution_routed_to, else gc.routed_to), and the deferred-dispatch
-#     order slings it once nothing holds the bead.
+#     (gc.execution_routed_to), and the deferred-dispatch order slings it once
+#     nothing holds the bead.
 # The arm refuses a claimed or routed bead, and the start never slings over an
 # assignee, so --done needs the bead open, unassigned and unrouted, the shape
-# Gas City leaves the bead a graph.v2 run works.
+# Gas City leaves the bead a graph.v2 run works in.
 #
 # Everything is read and checked before anything is written, the run's root
 # being in the bead's store among it, since bd stores an edge onto another
 # store's bead without finding it and the edge holds nothing. Each write takes
-# its exit. The first one refused exits 1, and the step drains without
-# recording the exit or handing the bead back, so the step stays claimed and
-# the worker that takes it next re-takes the exit. A re-run converges: bd takes
-# an edge already in place as a no-op, a second arm rewrites the first, and the
+# its exit. The first one refused exits 1. A poured run's step then goes back
+# to the pool with the exit unrecorded and the bead not handed back, so the
+# worker that takes it next re-takes the exit. A re-run converges: bd takes an
+# edge already in place as a no-op, a second arm rewrites the first, and the
 # notes gain a second copy of the brief.
 #
 # Callers: work-submit.sh --store-only, which mol-polecat-work's
 # submit-and-exit step runs.
-# exit: 0 nothing to land, and with --done the closer is held and armed ·
-#       1 refused, or a write did not land · 2 usage
+# exit: 0 nothing to land, and with --done the closer is armed, held on the
+#       run's root with --convoy · 1 refused, or a write did not land · 2 usage
 set -uo pipefail
 
 PROG="store-only-exit"
@@ -70,20 +70,20 @@ scrub() { tr -d '\000-\037'; }
 usage() {
   cat >&2 <<'USAGE'
 usage: store-only-exit.sh --bead <work-bead> --base <branch>
-                          [--convoy <input-convoy> --done "<close brief>"]
+                          [--convoy <input-convoy>] [--done "<close brief>"]
 
   --bead     the work bead the run was poured for
   --base     the branch the run's worktree was cut from
   --convoy   the run's input convoy; the run this session executes, whose
              root holds the validating closer until the run ends, must be
-             poured over it. Required with --done
+             poured over it. --done needs it
   --done     the close brief, when the record the run wrote finishes the bead:
              what the record shows, why that meets what the bead asks for, and
              anything that argues for keeping it open. Empty means the record
              does not finish the bead, and nothing is handed off.
 
-exit: 0 nothing to land, and with --done the closer is held and armed ·
-      1 refused, or a write did not land · 2 usage
+exit: 0 nothing to land, and with --done the closer is armed, held on the
+      run's root with --convoy · 1 refused, or a write did not land · 2 usage
 USAGE
 }
 
@@ -116,7 +116,7 @@ if [ -z "$BEAD" ] || [ -z "$BASE" ]; then
   echo "$PROG: --bead and --base are required" >&2; usage; exit 2
 fi
 if [ -n "$DONE" ] && [ -z "$CONVOY" ]; then
-  echo "$PROG: --done needs --convoy, the input convoy of the run whose root holds the closer" >&2; usage; exit 2
+  echo "$PROG: --done needs --convoy, whose run's root holds the validating closer" >&2; usage; exit 2
 fi
 case "$BEAD$BASE$CONVOY" in
   *'{{'*|*'}}'*)
@@ -153,7 +153,7 @@ row_field() { printf '%s' "$ROW" | jq -r "$1" 2>/dev/null; }
 STATUS=$(row_field '.[0].status // ""')
 ASSIGNEE=$(row_field '.[0].assignee // ""')
 ROUTED=$(row_field '.[0].metadata["gc.routed_to"] // ""')
-POOL=$(row_field '.[0].metadata as $m | [ $m["gc.execution_routed_to"], $m["gc.routed_to"] ] | map(select(. != null and . != "")) | .[0] // ""')
+POOL=$(row_field '.[0].metadata["gc.execution_routed_to"] // ""')
 WORK_DIR=$(row_field '.[0].metadata.work_dir // ""')
 
 # ── Nothing to land ──────────────────────────────────────────────────────────
@@ -169,7 +169,7 @@ if [ "${AHEAD:-0}" != "0" ] || [ -n "$DIRTY" ] || [ -n "$PUSHED" ]; then
   echo "  uncommitted changes: ${DIRTY:+yes}"
   echo "  branch already on origin: ${PUSHED:+polecat/$BEAD}"
   echo "Land it the normal way: branch gate, target resolve, refinery handoff."
-  echo "If none of it is yours, that tree is not this run's own worktree: mail the witness that fact instead of releasing the bead."
+  echo "If none of it is yours, that tree is not this run's own worktree: mail the witness that fact, with --notify, instead of releasing the bead."
   exit 1
 fi
 
@@ -186,14 +186,17 @@ fi
 case "$POOL" in
   */*) ;;
   *)
-    echo "$PROG: $BEAD names no rig-qualified pool its run executes on (gc.execution_routed_to and gc.routed_to gave '$POOL'), so there is no pool to arm its validating closer on; nothing was written" >&2
+    echo "$PROG: $BEAD names no rig-qualified pool its run executes on (gc.execution_routed_to gave '$POOL'), so there is no pool to arm its validating closer on; nothing was written" >&2
     exit 1 ;;
 esac
 [ -x "$GCTK" ] || { echo "$PROG: no gctk binary at '$GCTK' to arm the validating closer with (GCTK_BIN names one, or GC_CITY_PATH the city whose build it is); nothing was written" >&2; exit 1; }
-STEP=$(gc hook current --id-only </dev/null 2>/dev/null) || STEP=""
+if ! STEP=$(gc hook current --id-only </dev/null) || [ -z "$STEP" ]; then
+  echo "$PROG: this session's claim did not read, so no run root can hold its validating closer; nothing was written" >&2
+  exit 1
+fi
 case "$STEP" in
-  ''|*[!A-Za-z0-9._-]*)
-    echo "$PROG: gc hook current names no step this session claimed, so no run root can hold its validating closer; nothing was written" >&2
+  *[!A-Za-z0-9._-]*)
+    echo "$PROG: gc hook current names '$STEP', which is not a bead id, so no run root can hold its validating closer; nothing was written" >&2
     exit 1 ;;
 esac
 ROOT=$(row_meta "$(bd_json show "$STEP")" gc.root_bead_id)

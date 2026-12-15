@@ -351,8 +351,6 @@ grep -q "operator's queue" <<< "$OUT" \
   && ok "(EXISTS) …and says it waits in the operator's queue" || bad "(EXISTS) queue named (out: $OUT)"
 grep -q 'engage tk-real1' <<< "$OUT" \
   && ok "(EXISTS) …and the engage action needed next" || bad "(EXISTS) success points at engage (out: $OUT)"
-grep -qi 'visit' <<< "$OUT$ERR" \
-  && bad "(EXISTS) open's words name no visit (out: $OUT err: $ERR)" || ok "(EXISTS) no retired word in open's output"
 
 # --- (QUEUED) a conversation waiting in the queue is joined -------------------
 export FAKE_CONV=tk-conv0
@@ -1536,9 +1534,9 @@ grep -q 'tk-rework' <<< "$ERR" && grep -q 'tk-gone' <<< "$ERR" \
   || bad "(RESOLVE-PR-REWORK-ORPHAN) message (err: $ERR)"
 
 # (RESOLVE-PR-DEFERRED) a PR whose anchor sits in a NON-OPEN live state (deferred)
-# resolves too. The resolver's status set must be the pack's live-PR set
-# (open,in_progress,blocked,deferred,hooked,pinned), which pr-facts.sh defines
-# as LIVE_STATUSES. FAKE_DEFERRED_ROWS is
+# resolves too. The resolver's status set must be the pack's live set
+# (open,in_progress,blocked,deferred,hooked,pinned), bd-lib.sh's
+# _BD_ANCHOR_STATUSES less closed. FAKE_DEFERRED_ROWS is
 # visible only to a query carrying `deferred`, so a resolver searching
 # open,in_progress,blocked alone finds nothing here and exits 4.
 FAKE_PR_ROWS='[]'

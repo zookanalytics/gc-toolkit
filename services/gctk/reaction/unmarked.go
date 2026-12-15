@@ -19,23 +19,18 @@ var unmarkedTypes = []string{"task", "bug", "feature", "spike", "chore"}
 // topologyKinds are the gc.kind values of a topology root.
 var topologyKinds = []string{"workflow", "scope", "spec"}
 
-// reviewKind is the task kind of a review lane on the old review path, a
-// dispatched sign-off and so work in flight. The list passes over such a lane
-// while such beads exist, and the old path's retirement removes the clause.
-const reviewKind = "review"
-
-// workMarkers are the keys that put a bead's work in motion: a review lane's
-// check_name and anchor_bead, and an implementation anchor's branch,
-// merge_result, work_dir, pr_url and pr_number. An anchor is a task or a bug
-// with no task_kind, so its markers alone set it apart from new work.
+// workMarkers are the keys that put a bead's work in motion: the anchor_bead
+// of work that carries a PR to its merge, and an implementation anchor's
+// branch, merge_result, work_dir, pr_url and pr_number. An anchor is a task or
+// a bug with no task_kind, so its markers alone set it apart from new work.
 var workMarkers = []stringKey{prrecord.Branch, prrecord.Result, workDirKey, prrecord.PRURL, prrecord.PRNumber,
-	checkNameKey, anchorKey}
+	anchorKey}
 
 // isUnmarked reports whether a ready bead is one the unmarked list takes: open,
 // with no mark (marked), no dispatch path and no dispatch hold, no parent, whose
 // parent-child edge is its own, and no sign of machinery: a type the allowlist
 // leaves out, a topology root, a step, a reaction's own root and step among
-// them, a standing record, a feedback pattern, a review lane, or a work marker.
+// them, a feedback pattern, or a work marker.
 // A wrong row costs the po a line and starts no session, so the machinery
 // clauses stay loose.
 func isUnmarked(r *ledger.Record) (bool, error) {
@@ -53,7 +48,7 @@ func isUnmarked(r *ledger.Record) (bool, error) {
 			return false, nil
 		}
 	}
-	if kind := raw(taskKindKey, r); slices.Contains(standingKinds, kind) || kind == feedbackPattern || kind == reviewKind {
+	if raw(taskKindKey, r) == feedbackPattern {
 		return false, nil
 	}
 	for _, k := range workMarkers {

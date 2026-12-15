@@ -73,13 +73,9 @@ SUMMARY=$(gc bd --rig <rig> create "summary: the PR for <what the effort deliver
   --parent <epic> --deps "<each bead of the effort, comma-separated>,blocks:$LANDING" --json | jq -r '.id // empty')
 [ -n "$SUMMARY" ] || { echo "no summary task filed; stopping" >&2; exit 1; }
 
-# 6. Assign the landing bead to the refinery. Its patrol finds its work by the
-# beads assigned to it, and the landing bead waits on the effort's beads, so
-# the assignee alone hands it over: Gas City nudges the refinery when the last
-# of them closes. The refinery takes it once nothing it waits on is open, so
-# assign it only after every wait above is written: then it cannot reach the
-# default branch before every bead of the effort and the summary task has
-# closed.
+# 6. Assign the landing bead to the refinery only after every wait above is
+# written, so it cannot reach the default branch before every bead of the
+# effort and the summary task has closed.
 gc bd --rig <rig> update "$LANDING" --assignee <rig>/<binding>.refinery \
   || { echo "$LANDING is not handed to the refinery; dispatching nothing" >&2; exit 1; }
 
@@ -137,53 +133,11 @@ and arm those beads in step 7 rather than sling them.
 ## Bring the effort's branch current
 
 A bead of the effort that builds on work reaching the default branch after the
-branch was cut needs the branch brought current first. That is a task for the
-rig's refinery, the hand-off below, and not a bead of the effort. A merge that
-is clean needs no polecat, so no self-review and no review check reads the
-default branch's commits as its change.
-
-1. File the hand-off by the block below. It names the effort's landing bead
-   and waits on the outside work by a `blocks` edge. The block assigns it to
-   the refinery, as the work skill sends the refinery a bead. It carries no
-   `branch`, because the refinery's patrol takes a bead that carries one as a
-   branch to land.
-2. Make the bead that needs the branch current wait on the hand-off by a
-   `blocks` edge, and arm it to dispatch when the hand-off closes (the waits
-   skill).
-3. Once the outside work has landed, Gas City nudges the refinery with the
-   hand-off's id, and the refinery brings the branch current. It fast-forwards the branch to the
-   default branch when the branch holds nothing the default branch lacks, and
-   otherwise merges the default branch into it. It pushes the result and
-   closes the hand-off, which releases the bead.
-4. A merge that conflicts goes to a polecat, never to the operator. The
-   refinery pushes nothing and files the merge as a bead of the effort, a task
-   on its branch that the hand-off and the landing bead wait on. The summary
-   task already waits on it, through the bead that waits on the hand-off. The
-   refinery sends the task to the rig's polecat pool, and the polecat resolves
-   each conflict, asking the operator only when a resolution needs a product
-   decision. Unlike a clean merge, the task's merge goes through checks, and
-   that is accepted because its resolution is written by hand. The checks of the
-   polecat's self-review and of the refinery's gate run on the merged tree,
-   and a check that reads a diff reads the default branch's gains as part of
-   the task's change. A check that fails the same way at the default branch's
-   head is the default branch's own failure, which the task's brief has the
-   polecat treat as pre-existing. No review check reads the task, because it
-   lands on the effort's branch directly. Once the task lands, the hand-off
-   comes back to the refinery, which brings the branch current from where the
-   task's merge left it. The refinery's prompt holds the method of steps 3
-   and 4.
-
-```bash
-# The hand-off, under the effort's epic (drop --parent when it has none).
-LANDING=<the landing bead of the effort>
-OUTSIDE=<the bead of the outside work>
-HANDOFF=$(gc bd --rig <rig> create "Bring integration/$LANDING current once <the outside work, such as its PR> lands" -t task \
-  -d "Once $OUTSIDE has landed, bring the branch of $LANDING, the effort's landing bead, current with the target it records. A merge that conflicts goes to a polecat, which resolves it and asks the operator only when a resolution needs a product decision. <What the outside work changes that the bead waiting on this builds on.>" \
-  --parent <epic> --deps "$OUTSIDE" --json | jq -r '.id // empty')
-[ -n "$HANDOFF" ] || { echo "no hand-off filed, with its wait on the outside work; stopping" >&2; exit 1; }
-gc bd --rig <rig> update "$HANDOFF" --assignee <rig>/<binding>.refinery \
-  || { echo "$HANDOFF is not handed to the refinery; make nothing wait on it yet" >&2; exit 1; }
-```
+branch was cut needs the branch brought current first. Bring it current as any
+branch is, by the work skill's "Bring a branch current", naming the effort's
+landing bead and, with `--waiting-on`, the outside work it needs. Then make
+that bead wait on the request the call printed. The merge onto the branch is
+no bead of the effort.
 
 ## Set an effort's priority or park it
 
@@ -194,7 +148,7 @@ beads only reports their status, so do neither on the convoy.
 ## Start a workflow from another branch
 
 `gc sling` starts a `mol-polecat-work` workflow from the bead's `target`, else
-the `target` of a convoy among its parents, else the rig's default branch. To
+the rig's default branch. To
 start one workflow from another branch on origin, name it as `base_branch`:
 `gc sling <rig>/<pool> <bead> --var base_branch=<branch>`. A tag or a commit id
 fails at worktree setup, which starts from `origin/<branch>`.
