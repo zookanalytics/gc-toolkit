@@ -171,15 +171,19 @@ bead's acceptance lock, Accept does four things in order:
 
 1. It reads the bead and its recommendation live. It starts an acceptance
    only while the recommendation names an open question that blocks the bead,
-   and with a formula, only while no other open question is on the bead and
-   no route or arm is on it. A question that Accept's own earlier answer
-   closed is an acceptance left unfinished, which Accept finishes under the
-   token that answer names. When a root titled with the token landed, the
-   formula was started: Accept lifts the bead's `hold:mayor` and clears the
-   record, with no second sling and none of the checks above, which guard a
-   start and not its finish. When none landed, the formula was not started:
-   the checks above apply as to any start, and step 3 slings the vars the
-   question records under the token.
+   and with a formula, only while nothing but that question holds the bead
+   and no route or arm is on it. What holds a bead is the store's answer, its
+   blocked set, which gctk's waits domain reads (`gctk bead holds`): the
+   bead's own waits, and a wait it inherits through a parent. So another
+   question on the bead, work the bead waits on and a parent's wait each keep
+   the formula from starting until they clear. A question that Accept's own
+   earlier answer closed is an acceptance left unfinished, which Accept
+   finishes under the token that answer names. When a root titled with the
+   token landed, the formula was started: Accept lifts the bead's
+   `hold:mayor` and clears the record, with no second sling and none of the
+   checks above, which guard a start and not its finish. When none landed,
+   the formula was not started: the checks above apply as to any start, and
+   step 3 slings the vars the question records under the token.
 2. It records the acceptance on the question (`gc.acceptance`: its token, the
    formula and each var) and answers the question through bd's gate resolve:
 
@@ -189,11 +193,12 @@ bead's acceptance lock, Accept does four things in order:
 
    Then it reads which answer the question took, so that an answer that
    reached it first stands, and Accept does nothing more.
-3. With a formula, it reads again that no other open question blocks the
+3. With a formula, it reads again that nothing but its question holds the
    bead, and slings the formula titled `<formula> accept:<token>`, with the
    recommendation's vars and any var its caller settled. It lifts the bead's
-   `hold:mayor`, since an Accept is a placement, and reopens the question when
-   the sling poured nothing.
+   `hold:mayor`, since an Accept is a placement. It reopens the question when
+   that read finds something else holding the bead, as today's Accept does
+   for a question filed in the meantime, or when the sling poured nothing.
 4. It clears the recommendation, once the formula is started, or once its
    answer stands when there is no formula.
 
@@ -208,13 +213,14 @@ recommendation names, under any situation key, where today it takes only the
 gate under `first-reaction`. It takes a recommendation with no formula. Its
 answer names the sentence. It slings the recommendation's vars. It refuses a
 formula on a bead with a route or an arm, where today it removes the arm
-before it answers. It takes an assigned question, which today it refuses. It
-refuses a question that holds more than one open bead when the call names the
-bead too, where today `Subject` refuses it only when the call names the
-question, and tells the caller to name the bead instead. It finishes a start
-its token proves whatever else is open on the bead, where today another open
-question holds even that finish. It clears `gc.recommendation` and writes no
-record of its dispatch on the bead.
+before it answers. It refuses a formula while anything but its question holds
+the bead, where today it reads only the other questions on the bead. It takes
+an assigned question, which today it refuses. It refuses a question that holds
+more than one open bead when the call names the bead too, where today
+`Subject` refuses it only when the call names the question, and tells the
+caller to name the bead instead. It finishes a start its token proves whatever
+else holds the bead, where today another open question holds even that finish.
+It clears `gc.recommendation` and writes no record of its dispatch on the bead.
 A sitting's sign-off keeps taking a recommendation with `--accept`.
 
 ## 4. Each guard and the failure it prevents
@@ -223,9 +229,16 @@ A sitting's sign-off keeps taking a recommendation with `--accept`.
 |---|---|---|---|
 | The acceptance lock, from the live read to the last write ([warrants.md](../../docs/warrants.md#accepts-lock)) | Two Accepts on one bead, such as a second click or the board and a sitting at once, each start the formula. gc sling refuses the second only while the first run is live. | The second run repeats the work on one bead, a second branch and a second PR. | Nothing, until both runs reach review. |
 | The token, and the read of which answer the question took | bd's gate resolve exits 0 on a gate already closed and keeps its first answer, so Accept would start its formula after a sitting ruled the other way. | The work starts against your own ruling. | Nothing. The question reads your ruling while the run goes. |
-| No other open question on the bead, read before the answer and again before the sling | A sling reads no `blocks` edge, so the formula starts while another question on the bead waits for you. | The work goes ahead of a decision you have not made, which may be to stop it. | Nothing. That question's answer lands on work already running. |
+| Nothing but its question holding the bead, read before the answer and again before the sling | gc sling checks a bead's edges only for a cycle ([the search](gas-city-search.md#3-starting-work-on-one-answer-and-not-another)), so the formula would start while another question on the bead waits for you, or before the work the bead or a parent waits on lands. A design convoy's first step does not check, so it would cut its branch and file its children ahead of their input (the work skill's "Release its wait first"). | The work goes ahead of a decision you have not made, which may be to stop it, or runs without the input it waits on. | Nothing. That question's answer, or the work the bead waited on, lands on work already running. |
 | No route or arm on a bead whose recommendation has a formula | The answer frees the bead to its route's pool or to its arm, and that dispatch and Accept's sling both start work on it. A polecat that declines arms its bead's re-sling behind its question (`await-ruling.sh`). | Two runs on one bead write over each other. | Nothing. Each run reads as the bead's dispatch. |
 | Beside a recommendation with no formula, the board's line on what your yes lets go on (section 5) | An asker records the sentence alone for a course that stops work, such as "retire this PR", which no formula carries, against section 1's rule that such a question stays a conversation. `gctk bead recommend` reads no sentence, so the record stands and Accept shows. Your yes then answers the question and starts nothing, and the question's close frees what it held: the arm re-slings the work, the pool claims the bead, or the PR's merge is no longer held by it. | The work you meant to stop goes on. An approved PR whose review has passed has its merge requested at the landing order's next pass, a minute later, and a merge is not undone. | Nothing before the work goes on. Accept's answer names the sentence and that nothing started. |
+
+A recommendation with a formula stands while something else holds the bead,
+and Accept takes it once nothing else does, so the board offers its Accept
+from then on. Accept does not arm the formula behind those waits instead. An
+arm carries no var (`Request` in `services/gctk/arm/arm.go`) and titles its
+root with its own token, so the vars you accepted would be lost, and no later
+Accept could find the start its token proves.
 
 Today's Accept removes the arm before it answers. This design refuses instead,
 because removing the arm leaves the work stopped when another answer reaches
@@ -246,7 +259,7 @@ each row says why one is too many.
 | Rule | The failure it prevents | Why once is too many | What would notice it |
 |---|---|---|---|
 | The acceptance, with its token, formula and vars, recorded on the question before the answer | An Accept that stops after its answer and before its sling leaves your yes on the question with nothing started. The Accept that finishes it, which may be one typed by hand with no var, would sling without the vars a sitting's `--var` settled, since only the question records them. | The work runs on inputs you did not accept, such as a design convoy without the gate a sitting's `design_gated` asked for. | Nothing. The run keeps the vars it was poured with. |
-| The question reopened when the sling poured nothing | Your yes stays on the question with nothing started, and the question leaves the board, which shows only an open question. | The work you accepted never starts, and the record waits for an Accept that no row offers. | Your click's answer names the failed sling, once. Nothing after it. |
+| The question reopened when the read before the sling finds something else holding the bead, or when the sling poured nothing | Your yes stays on the question with nothing started, and the question leaves the board, which shows only an open question. | The work you accepted never starts, and the record waits for an Accept that no row offers. | Your click's answer names the hold or the failed sling, once. Nothing after it. |
 | The clear last, after the sling and the lift of `hold:mayor` | An Accept that stops after an early clear leaves its yes on the question and the sling or the lift undone, and no later Accept can finish them, since Accept finds an acceptance only through the record. | The work you accepted never starts, or runs while the placement queue still holds it. | Nothing for the sling. The po's queue still lists the held bead. |
 | An unfinished acceptance finished under its own token | The next Accept after one that stopped either refuses, since the question reads answered, or starts the formula again under a new token when the first pour landed. | The first leaves the work you accepted stopped. The second puts two runs on one bead, a second branch and a second PR. | Nothing for the stop. For two runs, nothing until both reach review. |
 
@@ -480,6 +493,6 @@ with a Debt entry that unit 2 removes.
 
 | Unit | What it builds | Waits on |
 |---|---|---|
-| 1 | The recommendation domain: `gc.recommendation`, `gctk bead recommend` with its checks, the rule the board shares, which also reads what a yes to a recommendation with no formula lets go on, and `gctk bead accept`, moved from `gctk reaction accept` with its lock, its token and the guards of section 4. It takes the question the recommendation names, a recommendation with no formula, and the recommendation's vars. The first reaction's recommend exit records through it. `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, the sign-off's `--accept` runs the new verb, and the data moves once (section 7). | nothing |
+| 1 | The recommendation domain: `gc.recommendation`, `gctk bead recommend` with its checks, the rule the board shares, which also reads what a yes to a recommendation with no formula lets go on, and `gctk bead accept`, moved from `gctk reaction accept` with its lock, its token and the guards of section 4, whose read of what holds the bead comes from the waits domain. It takes the question the recommendation names, a recommendation with no formula, and the recommendation's vars. The first reaction's recommend exit records through it. `gc.recommended_formula`, `gc.recommended_formula_dispatched` and `converse-invalidate-recommendation.sh` retire, the sign-off's `--accept` runs the new verb, and the data moves once (section 7). | nothing |
 | 2 | The board's Accept: the sentence on a row Accept would take, with what your yes lets go on beside a recommendation with no formula, the button, `POST /helm/accept`, the panel's answer, and the Question row of docs/bead-standing.md. | unit 1 |
 | 3 | The guidance of section 6: the waits skill says when an agent records a recommendation, that a course which stops work records none, and gives the command, and the validating closer's step 2b, the review-ruling skill's question, the proactive prompt's recommend exit and the converse-hold skill each say when theirs records one or none. | unit 1 |

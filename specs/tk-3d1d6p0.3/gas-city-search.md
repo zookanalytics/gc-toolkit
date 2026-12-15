@@ -93,15 +93,24 @@ record in one write.
 - `gc sling` refuses a second launch of a formula at a bead only while the
   first root is live, and no flag checks an earlier root by a caller's key
   ([the search for today's Accept](../tk-1tfzr71.226/gas-city-search.md#accept-gc-slings-launch-lock)).
+- `gc sling` reads a bead's dependencies before it launches only to refuse a
+  cycle (`DetectCycle`, which `preflight` in `internal/sling/sling_core.go`
+  calls), and launches on a bead that still waits.
+- bd's blocked set says what holds a bead out of `bd ready`, its own waits
+  and a wait it inherits through a parent alike, and bd's `blocked` lists it
+  (`blockedCmd`, `cmd/bd/ready.go`). gctk's waits domain reads that listing
+  through `gc bd blocked` and computes no wait itself (`gctk bead holds`).
 
 **Leaves.** Nothing starts work on one answer of a gate and not on another. So
 `gctk bead accept` slings the formula itself, and only once the gate took its
 own answer, under the lock today's Accept holds
-([warrants.md](../../docs/warrants.md#accepts-lock)). A recommendation with no
-formula composes the wait the bead already has, a `blocks` edge and what it
-releases, and adds nothing. The line the board shows beside such a
-recommendation reads that wait from the bead, its arm, its route or the PR it
-anchors, and writes nothing.
+([warrants.md](../../docs/warrants.md#accepts-lock)). Because the sling
+launches on a bead that waits, Accept slings only while nothing but its
+question holds the bead, by bd's blocked set as the waits domain reads it. A
+recommendation with no formula composes the wait the bead already has, a
+`blocks` edge and what it releases, and adds nothing. The line the board shows
+beside such a recommendation reads that wait from the bead, its arm, its route
+or the PR it anchors, and writes nothing.
 
 ## 4. The board's door for the write
 
