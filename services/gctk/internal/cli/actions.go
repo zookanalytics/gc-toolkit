@@ -94,7 +94,7 @@ func newActionsTrackCmd(stdout, stderr io.Writer) *cobra.Command {
 	var dryRun bool
 	c := &cobra.Command{
 		Use:   "track --rig <rig>",
-		Short: "file the tracker of each workflow whose newest finished push run on a rig's default branch failed, which sends it to be fixed",
+		Short: "file a tracker for each workflow failing on a rig's default branch, which sends it to be fixed",
 		Long:  actionsTrackLong,
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
