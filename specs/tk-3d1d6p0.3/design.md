@@ -155,11 +155,17 @@ free every bead it holds while the formula starts on one. No open question
 held more than one open bead in any rig's store on 2026-12-14. Under the
 bead's acceptance lock, Accept does four things in order:
 
-1. It reads the bead and its recommendation live. It goes on only while the
-   recommendation names an open question that blocks the bead, or a question
-   that its own earlier answer closed with the formula not yet started, which
-   it then finishes. With a formula, it also needs no other open question on
-   the bead and no route or arm on it.
+1. It reads the bead and its recommendation live. It starts an acceptance
+   only while the recommendation names an open question that blocks the bead,
+   and with a formula, only while no other open question is on the bead and
+   no route or arm is on it. A question that Accept's own earlier answer
+   closed is an acceptance left unfinished, which Accept finishes under the
+   token that answer names. When a root titled with the token landed, the
+   formula was started: Accept lifts the bead's `hold:mayor` and clears the
+   record, with no second sling and none of the checks above, which guard a
+   start and not its finish. When none landed, the formula was not started:
+   the checks above apply as to any start, and step 3 slings the vars the
+   question records under the token.
 2. It records the acceptance on the question (`gc.acceptance`: its token, the
    formula and each var) and answers the question through bd's gate resolve:
 
@@ -180,7 +186,8 @@ bead's acceptance lock, Accept does four things in order:
 With no formula, Accept writes nothing after its answer but the clear, and the
 work the question held goes on by the wait it already has. A run that stopped
 after its answer leaves the acceptance unfinished, and the next Accept
-finishes it under the same token, as today.
+finishes it as step 1 says, as today (`tokenRoot` and the `Finished` branch in
+`services/gctk/reaction/accept.go`).
 
 It changes from today's Accept in these ways. It takes the question the
 recommendation names, under any situation key, where today it takes only the
@@ -190,8 +197,10 @@ formula on a bead with a route or an arm, where today it removes the arm
 before it answers. It takes an assigned question, which today it refuses. It
 refuses a question that holds more than one open bead when the call names the
 bead too, where today `Subject` refuses it only when the call names the
-question, and tells the caller to name the bead instead. It clears
-`gc.recommendation` and writes no record of its dispatch on the bead.
+question, and tells the caller to name the bead instead. It finishes a start
+its token proves whatever else is open on the bead, where today another open
+question holds even that finish. It clears `gc.recommendation` and writes no
+record of its dispatch on the bead.
 A sitting's sign-off keeps taking a recommendation with `--accept`.
 
 ## 4. Each guard and the failure it prevents
