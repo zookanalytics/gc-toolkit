@@ -132,9 +132,7 @@ such as the tmux key bindings each agent session installs. A change that adds a
 script, or grows one past a fix, says in a sentence of its design or its PR
 summary why gctk cannot hold that logic or is inappropriate for it. A review
 sends the change back when the sentence is missing or gives only a preference,
-such as bash being quicker to write, and asks for nothing more. It sends back a
-fix made in place to an intent gctk already holds part of, and asks for the
-move, or for a wait on a bead that already carries it.
+such as bash being quicker to write, and asks for nothing more.
 
 ## A change to the pack's behavior names the foundation belief or goal it serves
 
