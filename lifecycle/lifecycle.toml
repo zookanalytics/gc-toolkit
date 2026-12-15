@@ -1,7 +1,5 @@
-# lifecycle.toml — the pack's declared state: the holds an anchor carries, and
-# every metadata key the pack writes.
-# Every metadata key the pack writes is enumerated in [metadata]; a key not
-# listed here is not pack state (docs/component-model.md §2-§3).
+# lifecycle.toml — the pack's declared state: the holds an anchor carries,
+# and the metadata-key registry.
 
 # The hold markers: the metadata a live bead carries to say it is not moving.
 # I1 holds that a hold is a wait edge to a live bead in the same store, so
@@ -44,12 +42,14 @@ settled_keys = ["blocked_reason=open,blocked:pr_reconcile_pending=true"]
 terminal_wait_type = "gate"
 
 # The metadata-key registry: every key the pack writes that no gctk domain
-# declares, grouped and defined. A key a gctk domain owns is declared in that
-# domain's package and listed in services/gctk/key-registry.json, which is
-# generated from the declarations (docs/gctk-architecture.md, "The ledger"). A
-# key absent from both is not pack state (docs/component-model.md §2-§3). A
-# key leaves the registry with its last writer, whatever residue older beads
-# still carry. doctor/check-state-space flags a live bead carrying a retired key
+# owns, grouped and defined. It also defines keys the pack only reads. A key a
+# gctk domain owns is declared in that domain's package and listed in
+# services/gctk/key-registry.json, which is generated from the declarations.
+# Some such keys are registered here too, each while shell still writes or
+# reads it (docs/gctk-architecture.md, "The ledger" and "Debt"). A key absent
+# from both is not pack state (docs/component-model.md §2-§3). Residue that
+# older beads still carry keeps no key in the registry.
+# doctor/check-state-space flags a live bead carrying a retired key
 # only where that key means something is wrong: its HEALER_RE list holds the
 # keys deleted with their healer writers, and its RETIRED_KEYS list the retired
 # keys whose carrier leaves work undone or shows a retired writer still
