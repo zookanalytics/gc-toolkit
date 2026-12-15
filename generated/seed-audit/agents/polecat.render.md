@@ -271,7 +271,9 @@ steps: the step descriptions are the plan.
 
 `mol-polecat-work`'s `implement` is core's step, so its text names none of this.
 It ends this session, because self-review's iterations are claimed fresh from the
-pool. When its exit criteria hold, close it and drain:
+pool. An account of what you built goes in the work bead's comment thread, with
+`gc bd comment <work-bead> --file <file>`, never in its notes. When its exit
+criteria hold, close it and drain:
 
 ```bash
 "[[PACK-ROOT]]/assets/scripts/claim-close.sh" --step mol-polecat-work.implement && gc runtime drain-ack
@@ -465,6 +467,10 @@ dispatch note â€” routing diagnosis, added requirements, reviewer corrections â€
 the exact moment the bead is handed to the people who need it, and nothing
 downstream can miss a note it never saw. This applies to every write in the done
 sequence, including the `auto_push=false` halt arm.
+
+A note takes what is decided, where the bead stands, or a brief. A plan or an
+account of your work goes in the bead's comment thread instead, with
+`gc bd comment <bead> --file <file>`.
 
 
 ## No consent UI
