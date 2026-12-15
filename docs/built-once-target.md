@@ -7,12 +7,12 @@ description: What gc-toolkit would be if built once on Gas City as shipped, with
 
 Built once, on Gas City as shipped and with every fact said in one place,
 gc-toolkit would weigh an estimated 64k lines: 35.0k of runtime and 28.5k of
-tests. At the baseline it weighs 283.9k: 122.2k of runtime and 161.7k of tests.
+tests. At the baseline it weighs 280.3k: 134.0k of runtime and 146.4k of tests.
 The estimates show where the weight is. They set no limit, since useful code
 grows. [The rules](#the-rules) aim at code written without value to the
 operator: no new work in code the deletion plan retires, no procedures in step
-text or skills, and a computed size change on every PR. The migration epic's members
-(tk-1tfzr71) carry most of the removals below.
+text or skills, and a computed size change on every PR. The beads that carry
+the removals below are members of the migration epic (tk-1tfzr71).
 
 ## Scope
 
@@ -37,19 +37,21 @@ bead carries it, and the operator funds each one.
   is agent prompts, fragments and skills. Test is tests and their fixtures.
   Runtime is code, flow and text.
 - **Beside the pack** are docs (18.9k), the tooling under `tools/` and
-  `.github/` (16.0k), the record under `specs/` (87.3k) and generated files
-  (6.9k). They are reported beside pack weight and are not part of it.
+  `.github/` (17.1k), the record under `specs/` (118.3k) and generated files
+  (5.4k). They are reported beside pack weight and are not part of it.
 - **A path's subsystem** is its row in
   [component-model.md](component-model.md#4-where-each-component-sits) §4, and
-  a test takes its script's row. §4 has a row for 114 of the 140 runtime
+  a test takes its script's row. §4 has a row for 79 of the 98 runtime
   scripts under `assets/scripts/`, and the measuring script's rules place the
-  other 26 (6.4k lines).
+  other 19 (3.9k lines). Three paths, 155 lines, have no subsystem: the root's
+  `Makefile` and `go.mod`, and `formulas/mol-first-reaction.toml`. They count
+  in the totals and in no row.
 
 `tools/measure.sh [REF]` prints a commit's table, `measure.sh BASE HEAD`
 prints what a change adds net of what it removes, and `measure.sh --pr BASE
 HEAD` prints a PR's size section ([rule 3](#the-rules)). The baseline is main
-at 25cda8ace (2026-11-12). Every number on this page is derived in
-[the measurement record](../specs/tk-1tfzr71.95/measurement.md).
+at f65a4b1794 (2026-12-14). Every number this page measures is derived in
+[the measurement record](../specs/tk-1tfzr71.278/measurement.md).
 
 ## The built-once shape, subsystem by subsystem
 
@@ -61,7 +63,7 @@ assumptions:
 - **Said once.** A fact, a rule or an idiom has one home, and a call site
   carries only its own facts. A comment states a reason the code cannot show,
   which the estimate puts at about 15% of a runtime file. At the baseline,
-  runtime shell is 36% comment and Go 29%.
+  runtime shell is 35% comment and Go 20%.
 - **Tests follow code.** The estimate puts a subsystem's tests at about the
   weight of its code and flow. A test pins the behavior of the one copy where it
   lives. No test extracts formula step text to run it, holds two copies equal,
@@ -69,22 +71,25 @@ assumptions:
 
 | Subsystem | Built once, it is | Baseline runtime / tests | Built once, estimated runtime / tests |
 |---|---|---|---|
-| work | one formula extending core's polecat base | 6.4k / 10.4k | 2.5k / 2.5k |
-| review | the declared checks as lanes of one check loop | 11.7k / 11.8k | 4.0k / 2.0k |
-| merge | the pack's own refinery on Gas Town's flow and record, with the pack's approval contract | 15.4k / 25.2k | 2.0k / 2.0k |
-| human engagement | native human gates and conversation tasks | 16.8k / 25.0k | 5.5k / 4.0k |
-| board | a ranked render of platform objects | 21.0k / 26.4k | 5.0k / 5.0k |
-| patrol | Gas City's orders, the pack's orders that look and act, and a witness woken by mail | 9.5k / 16.1k | 2.5k / 2.0k |
-| doctor | one check per surviving invariant | 7.5k / 9.3k | 3.0k / 3.0k |
-| shared glue | one call per series of native steps | 10.6k / 24.0k | 5.0k / 5.0k |
-| gctk | the rig's actions: its check runner and records, and a copy of its UI | 11.5k / 10.6k | 1.5k / 1.5k |
-| feedback | the learning loop | 2.4k / 1.9k | 2.0k / 1.5k |
-| config | the pack, its check index and its key registry | 2.9k / 0 | 0.7k / 0 |
-| doctrine | shared fragments and skills | 2.6k / 0 | 1.3k / 0 |
-| keeper sub-pack | nothing: the built-once shape has no fork | 3.8k / 1.1k | 0 / 0 |
-| **total** | | **122.2k / 161.7k** | **35.0k / 28.5k** |
+| work | one formula extending core's polecat base | 4.2k / 6.1k | 2.5k / 2.5k |
+| review | the declared checks as lanes of one check loop | 7.2k / 6.3k | 4.0k / 2.0k |
+| merge | the pack's own refinery on Gas Town's flow and record, with the pack's approval contract | 3.8k / 4.0k | 2.0k / 2.0k |
+| human engagement | native human gates and conversation tasks | 15.7k / 19.3k | 5.5k / 4.0k |
+| board | a ranked render of platform objects | 12.5k / 15.3k | 5.0k / 5.0k |
+| patrol | Gas City's orders, the pack's orders that look and act, and a witness woken by mail | 1.9k / 2.7k | 2.5k / 2.0k |
+| doctor | one check per surviving invariant | 2.6k / 2.8k | 3.0k / 3.0k |
+| shared glue | one call per series of native steps | 10.6k / 22.5k | 5.0k / 5.0k |
+| gctk | the rig's actions: its check runner and records, and a copy of its UI | 64.6k / 63.7k | 1.5k / 1.5k |
+| feedback | the learning loop | 2.7k / 1.9k | 2.0k / 1.5k |
+| config | the pack, its check index and its key registry | 1.6k / 0 | 0.7k / 0 |
+| doctrine | shared fragments and skills | 3.0k / 0 | 1.3k / 0 |
+| keeper sub-pack | nothing: the built-once shape has no fork | 3.4k / 1.6k | 0 / 0 |
+| **total** | | **134.0k / 146.4k** | **35.0k / 28.5k** |
 
-The keeper is the opt-in `packs/gascity-keeper/`.
+The keeper is the opt-in `packs/gascity-keeper/`. The gctk row's baseline is
+all of `services/gctk/`, so each gctk verb weighs there, even where §4 places
+the verb in the workflow it serves, such as `gctk pr` in merge or `gctk
+reaction` in human engagement.
 
 ### Work
 
@@ -432,8 +437,8 @@ The wrapper that provisions an agent's home stays under its warrant, because
 `gctk rig` runs a rig's declared checks and records each result against the
 commit it ran at, and runs a copy of the rig's UI from a checkout, which a demo
 capture records and a sitting shows the operator. `gctk memory` keeps the
-learning loop's memory intake. The copy and the intake came after the baseline,
-so the estimate above weighs neither.
+learning loop's memory intake. The copy and the intake came after the
+estimates were cut, so the estimate above weighs neither.
 
 The trade: a domain moves into gctk only when it survives the migration map,
 and it moves whole: the change
@@ -456,23 +461,13 @@ The keeper maintains a fork of Gas City, and foundation answers a missing
 primitive by reshaping the feature, never by a fork. It retires by its own
 page's trigger, a fork with no diverging commit
 ([fork-patching.md](fork-patching.md#when-this-doc-should-disappear)). At the
-baseline the fork carried 77 diverging commits. The migration map keeps the
+baseline the fork carried 69 diverging commits. The migration map keeps the
 keeper until then, and no bead carries its retirement.
 
 ## What has no place in the built-once shape
 
 Each piece names its extent at the baseline, the trigger that retires it, and
 the bead that carries it.
-
-### Shadow machinery
-
-Gas City ships each primitive below, so its trigger has fired. Each was verified
-present on 2026-10-26, at Gas City upstream main f78779e41 or in the installed
-bd 1.3.2.
-
-| Pack machinery | Gas City's primitive | Carried by |
-|---|---|---|
-| the hand-stamped routes in code other members retire, and the rescues that repair them | `gc sling --no-formula`, assignment | the member that retires each, tk-1tfzr71.19 to .22 |
 
 ### Copied boilerplate
 
@@ -489,66 +484,37 @@ home.
 A compatibility piece carries a dated debt and the trigger that retires it,
 and the change that fires the trigger deletes it.
 
-- Readers of legacy shapes, which "legacy" names 23 times across 12 runtime
-  files: PR bodies older than the managed region, among others. Trigger: no
-  store or open PR holds the shape. Each goes with the member that rewrites its
-  reader.
+- Readers of the pack's own legacy shapes, which "legacy" names 8 times across
+  4 runtime files: a run root that records an issue in place of an input
+  convoy, among others. Trigger: no store or open PR holds the shape. Each goes
+  with the member that rewrites its reader.
 
 ### Doctrine restated per call site
 
 A restatement needs no trigger either, once the doctrine has its home.
 
-- Comments: runtime shell is 36% comment (20.7k of 58.2k lines), Go 29%, the
-  key registry 81% and the orders 65%.
-- Formula step text: 2.8k of the formulas' 7.4k lines are shell inside code
+- Comments: runtime shell is 35% comment (11.6k of 33.1k lines), Go 20%, the
+  key registry 87% and the orders 72%.
+- Formula step text: 0.8k of the formulas' 3.5k lines are shell inside code
   fences, and step prose restates doctrine the fragments hold. Rule 2 keeps new
   procedures out of step text.
 
 ### Tests that pin what should not exist
 
-- 41 test files, 13.1k lines, have no script of their own. Each reads a marked
-  block of formula step text, to run it or to pin its text, and 9 script tests
-  read one too. Trigger: the step's mechanics become one call to a script with
-  its own test, as rule 2 requires (P4).
+- Seven test files, 2.5k lines, have no script of their own. Each reads a
+  marked block of formula step text, to run it or to pin its text, and no
+  script test reads one. Trigger: the step's mechanics become one call to a
+  script with its own test, as rule 2 requires. No bead carries them.
 - Tests that hold two copies equal. Trigger: the copy is gone. Each goes with
   the change that gives its copied block one home.
 
 ## The deletion schedule
 
 Stage 1, the native-gates convoy (tk-iirrmiw) and its cutover (tk-o6pd01i),
-has landed, and so has stage 2, the removals its landing released. The baseline
-is main at the commit that landed the last of them. Stage 3 runs in the order
-below, and each of the page's own items starts when what it waits on lands. An
-armed bead is blocked by what it waits on and slings itself when that lands. A
-size is the lines of the whole files a bead's contract retires, with their
-tests, at the baseline, so a bead that also rewrites part of a file retires
-more than its size. A branch already in flight shows its measured net instead.
-
-### 3. The lanes
-
-Each member is armed behind the one before it, and at most two migrations are
-in flight at once, on disjoint subsystems. A member whose method is a design
-convoy lands only after the operator approves its design.
-
-| Lane | Member | What it removes | Size |
-|---|---|---|---|
-| B | tk-1tfzr71.24 | the board's second data plane and pack-stamped rows, verbs that only call Gas City | partial files |
-
-The whole files that the migration members name come to 55k of
-the 220k between the baseline and the built-once estimate. Their partial
-rewrites carry more, chiefly the board, `gc-helm.sh`, the work and patrol
-formulas and the sign-off. The page's own items below carry
-the step-text tests.
-Most of the comment and test weight of the code that survives has no bead.
-
-### 4. The page's own items
-
-Each item is carried by the bead it names.
-
-| # | Item | Extent | Carried by | Waits on |
-|---|---|---|---|---|
-| P4 | Rule 2: step text calls tested scripts, and the block-extraction tests go with the blocks they extract | 2.8k lines of shell in step text, 41 tests of 13.1k lines | tk-1tfzr71.19, applying it to the formulas it rewrites | its place in its lane |
-| P5 | Each Go port (tk-ssm8qns) carries only the migration map's surviving intents and deletes the shell it replaces in the same change, and rule 3's size line shows its net | the port's contract | a note on tk-ssm8qns | the port's blockers |
+has landed, and so have stage 2, the removals its landing released, and stage
+3, the two lanes of migrations. The baseline is main at the commit that landed
+the last of them. No stage is scheduled now, so the plan retires no code and
+rule 1 holds back no work.
 
 ## The rules
 
