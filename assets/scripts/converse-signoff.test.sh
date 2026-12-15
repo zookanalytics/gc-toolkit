@@ -140,12 +140,8 @@
 #             the headline as an ending sign-off's does; the return closes the
 #             conversation; and the refusals of a stay beside --answer, with
 #             no ruling, of more than one line, ending as the line that names
-#             what it waits on, and in the operator's queue, and a store or
-#             waits that do not read, write nothing
-#   (CITY-STAY*) in the city's own store, which the landing order does not
-#             read, a stay is refused before any write, whether the sitting
-#             sent its work or the call sends it, and the same call less
-#             --stay signs off (CITY-HAND-OFF)
+#             what it waits on, and in the operator's queue, and waits that
+#             do not read, write nothing
 #   (APPROVE*) a PR a ruling leaves standing whose status (gctk pr status)
 #             reads needs-review with no approval standing, or does not read, is
 #             named in the headline, the close reason and the reminder, and
@@ -1915,7 +1911,7 @@ eq "$RC" 0 "(APPROVE-ANSWER) an answer that leaves the PR standing exits 0"
 said "(APPROVE-ANSWER)" owed
 eq "$(field tk-conv status)" "in_progress" "(APPROVE-ANSWER) …and the conversation stays open"
 
-echo "# a sitting the operator asked to stay, in a rig's store, waits on one gate"
+echo "# a sitting the operator asked to stay waits on one gate"
 # The sitting runs its sign-off under the alias its conversation is assigned
 # to, which gctk gate create files the stay's gate under.
 export GC_ALIAS=gc-toolkit/gc-toolkit.tk-conv
@@ -2361,12 +2357,7 @@ run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the f
 eq "$RC" 2 "(STAY-QUEUED) a conversation in the operator's queue has no sitting to stay"
 has "$OUT" "open for the sitting that holds it, and it reads open under human" "(STAY-QUEUED) …saying it has no sitting to stay"
 eq "$(writes)" 0 "(STAY-QUEUED) …and nothing is written"
-# What tells a rig's store from the city's own, and what the conversation waits
-# on, are read before any write.
-closer_case; promised tk-promise tk-work
-STUB_RIGS="" run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
-eq "$RC/$(writes)" "1/0" "(STAY-MAP-UNREAD) a stay whose conversation's store the rig map does not name stops, writing nothing"
-has "$OUT" "where a sitting never stays, could not be told" "(STAY-MAP-UNREAD) …saying so"
+# What the conversation waits on is read before any write.
 closer_case; promised tk-promise tk-work
 STUB_DEP_GARBAGE="tk-conv --type blocks" run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "1/0" "(STAY-WAITS-UNREAD) a stay whose conversation's waits do not list stops, writing nothing"
@@ -2395,34 +2386,8 @@ has "$(calls)" "gctk bead takeaway tk-epic staying — waits on the first unit -
 has "$(field tk-conv notes)" "staying: the first unit lands the parser (waits on tk-promise)" "(STAY-MEMBER) …naming the gate"
 eq "$(meta tk-epic gc.dispatch_when_ready)" "" "(STAY-MEMBER) …arming no closer, since the epic's members carry its close"
 
-echo "# in the city's own store a sitting never stays: it ends at its hand-off"
-# The landing order reads no store but a rig's, so nothing there would resolve
-# a stay's gate. The city's own store carries the prefix hq, and its subject
-# here is assigned, so its assignee sends it on once its wait clears and no
-# validating closer is armed, which no pool there would run. Its sitting runs
-# the sign-off under the alias its conversation is assigned to.
-export GC_ALIAS=gc-toolkit/gc-toolkit.hq-conv
-fresh; bead hq-sub task open gc-toolkit.mechanik; gate hq-g first-reaction; edge hq-sub blocks hq-g
-conv hq-conv hq-sub; edge hq-conv replies-to hq-g
-bead hq-work
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" --ruled yes --ruling "build the fix" --waiting-on hq-work --stay "the dialog keeps what is typed"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY) a stay in the city's own store exits 2, writing nothing"
-has "$OUT" "is in the city's own store, which the landing order does not read, so nothing would bring the sitting back" "(CITY-STAY) …saying nothing there would bring the sitting back"
-has "$OUT" "A sitting there ends at its hand-off: sign off without --stay" "(CITY-STAY) …and that the sitting ends at its hand-off"
-eq "$(field hq-g status)/$(field hq-conv status)" "open/in_progress" "(CITY-STAY) …so the gate stays owed and the conversation stays claimed by its sitting"
-run_signoff --conversation hq-conv --outcome "sent — waits on hq-work" --ruled yes --ruling "build the fix" --waiting-on hq-work
-eq "$RC/$(field hq-g status)/$(field hq-conv status)" "0/closed/closed" "(CITY-HAND-OFF) the same call less --stay signs off, answering the gate and closing the conversation"
-# A stay whose call sends the work is refused the same way, before the send.
-fresh; bead hq-anc; setm hq-anc merge_result pull_request_pending
-gate hq-rev conversation; edge hq-anc blocks hq-rev
-conv hq-conv hq-anc; edge hq-conv replies-to hq-rev
-REWORK_CHILD=hq-child run_signoff --conversation hq-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-REWORK) a rework stay in the city's own store exits 2, writing nothing"
-hasnt "$(calls)" "converse-rework" "(CITY-STAY-REWORK) …sending no rework"
-
 # An ending sign-off's wait on the epic's own member reaches the headline, whose
 # edge bd refuses, and it stops there.
-export GC_ALIAS=gc-toolkit/gc-toolkit.tk-conv
 member_case
 run_signoff --conversation tk-conv --outcome "decomposed — the first unit is building" --ruled yes --ruling "file the parser as the first unit" --waiting-on tk-mem
 eq "$RC" 1 "(MEMBER-ENDING) an ending sign-off that waits on the epic's own member stops"

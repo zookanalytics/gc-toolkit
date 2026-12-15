@@ -103,14 +103,13 @@
 #
 # The conversation waits on one gate of the type gctk:needs-review
 # (services/gctk/gate), which blocks the conversation and awaits the one piece
-# of work the stay comes back for. The landing order, which reads every rig's
-# store and never the city's own, resolves it once that work's PR reads
-# needs-review or merging in its own right, or once the work closes, and puts
-# the conversation's hold on the PR first. An open gate the sitting
-# filed for work it sent itself, through `gctk gate create` before it signed
-# off, is the stay's, and the call files none beside it. Otherwise the piece is
-# what the call itself sends: the PR its --rework sends back, or else the
-# subject its --accept dispatches. The call files that piece's gate through
+# of work the stay comes back for. The landing order resolves it once that
+# work's PR reads needs-review or merging in its own right, or once the work
+# closes, and puts the conversation's hold on the PR first. An open gate the
+# sitting filed for work it sent itself, through `gctk gate create` before it
+# signed off, is the stay's, and the call files none beside it. Otherwise the
+# piece is what the call itself sends: the PR its --rework sends back, or else
+# the subject its --accept dispatches. The call files that piece's gate through
 # `gctk gate create` once the send and the waits it writes have landed, since
 # the verb's stall check reads the rework's ask and the headline's edges. A
 # piece that has closed by then needs no gate, and the second line names the
@@ -118,10 +117,7 @@
 # A call that sends neither, on a conversation with no open gate, is refused
 # before any write, and so is one whose piece is in another store, which ends at
 # the hand-off. --waiting-on stays the subject's wait alone, as in a sign-off
-# that ends: the conversation waits on no --waiting-on bead and on no ask. In
-# the city's own store nothing would resolve the gate, so a conversation there
-# never stays: --stay is refused before any write, and the sitting ends at its
-# hand-off.
+# that ends: the conversation waits on no --waiting-on bead and on no ask.
 #
 # A ruling given on a turn that does not sign off (--answer) runs steps 1 to 3
 # for the gates --answer names, and step 4 when it takes the recommendation,
@@ -283,9 +279,8 @@
 #     call's first write, and as `staying: <text> (waits on <ids>)` once all
 #     but the wait has landed, so a <text> that itself ends in
 #     "(waits on ...)" is refused. It is refused on a conversation no sitting
-#     holds, from a call under another alias ($GC_ALIAS) than the sitting's
-#     that holds it, and on a conversation in the city's own store, where the
-#     sitting ends at its hand-off, before any write.
+#     holds, and from a call under another alias ($GC_ALIAS) than the sitting's
+#     that holds it, before any write.
 #     The stay waits on one gctk:needs-review gate on the
 #     conversation, which the second line names. It keeps an open one the
 #     sitting filed. Otherwise it files one, under the sitting's own alias,
@@ -577,20 +572,6 @@ if [ -n "$SUBJECT" ] && [ "$SUBJECT" != "$TRACKED" ]; then
   die "--subject $SUBJECT is not the bead conversation $CONVERSATION tracks ($TRACKED), and its record goes on that bead alone; nothing was written"
 fi
 SUBJECT="$TRACKED"
-# A stay waits on a gate the landing order resolves, and the landing order reads
-# every rig's store and never the city's own, so a conversation in the city's
-# own store never stays. The rig map tells the two apart by the conversation's
-# prefix, read before any write.
-if [ -n "$STAY" ]; then
-  rig_map \
-    || stopped "$RIG_MAP_ERR, so whether conversation $CONVERSATION is in the city's own store, where a sitting never stays, could not be told; nothing was written"
-  CONV_RIG=$(rig_row "${CONVERSATION%%-*}")
-  [ -n "$CONV_RIG" ] \
-    || stopped "no one rig in the rig map carries the prefix ${CONVERSATION%%-*}, so whether conversation $CONVERSATION is in the city's own store, where a sitting never stays, could not be told; nothing was written"
-  if printf '%s' "$CONV_RIG" | jq -e '.hq == true' >/dev/null 2>&1; then
-    die "--stay keeps conversation $CONVERSATION open until its work is back, and $CONVERSATION is in the city's own store, which the landing order does not read, so nothing would bring the sitting back; nothing was written. A sitting there ends at its hand-off: sign off without --stay"
-  fi
-fi
 # A --waiting-on never names the subject, which waits on nothing of its own. A
 # ruling whose work is the subject itself, sent on a formula or taking its
 # recommendation, signs off with --no-wait, and a stay comes back for the

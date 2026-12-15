@@ -116,10 +116,8 @@ that action.
    return of its own, so say so. Recommend staying when the discussion will
    help judge the result, because what was agreed holds more than the work's
    brief carries. Recommend ending when the brief and the work's ordinary
-   checks suffice. A sitting in the city's own store ends at its hand-off and
-   never stays (`converse-stay` gives the read that tells the stores apart).
-   Put the choice to the operator with your recommendation, so they need not
-   know to ask, and never stay without their agreement.
+   checks suffice. Put the choice to the operator with your recommendation, so
+   they need not know to ask, and never stay without their agreement.
    - **End**: the sign-off closes the conversation (`converse-settle`). The
      sign-off's last words say what the record does next: what the subject
      waits on, and what closes the subject once that work lands. A sitting that

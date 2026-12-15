@@ -37,16 +37,6 @@ the city has finished with the PR. Other work the ruling
 sends brings no return of its own, and lands as any work does. Work on a PR the
 conversation already holds waits for the sitting's next return.
 
-A sitting whose conversation is in the city's own store never stays. It ends
-at the hand-off, with what was agreed written into the work's brief. The rig
-map tells the two stores apart: the conversation is in the city's own store
-when the rig whose `prefix` begins its id, before the first `-`, reads
-`"hq": true`.
-
-```bash
-"$CONV/rig-map.sh"
-```
-
 ## Stay
 
 Before you stay, tell the operator, in their terms:
@@ -101,8 +91,6 @@ write that did not land: run it again. Exit 2 writes nothing and says why:
   piece at a time, so this work brings no return of its own. Tell the operator.
 - **The work has closed.** There is nothing to wait for: tell the operator how
   it closed, and end or hold as they rule.
-- **The work is in the city's own store**, where a sitting never stays (When
-  a stay comes back, above). End at the hand-off.
 - **The work is in another store** than the conversation's, where a gate holds
   nothing. End at the hand-off.
 - **The work cannot move until something the conversation holds has landed.**
@@ -157,8 +145,6 @@ The stay's call refuses these stays, each before any write:
   (below) in place of the stay.
 - **A stay whose piece is in another store** than the conversation's. End at
   the hand-off, and tell the operator why the sitting does not stay.
-- **A conversation in the city's own store.** End at the hand-off, and tell
-  the operator why the sitting does not stay.
 - **A conversation this sitting does not hold**, such as one back in the
   operator's queue.
 - **A call from a session under another alias** than the sitting's.

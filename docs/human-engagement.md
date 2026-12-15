@@ -1739,12 +1739,6 @@ files another, and the stray one resolves at its condition with no hold.
 so a sitting stays only for work in its conversation's own store, and ends at
 the hand-off otherwise.
 
-**The city's own store.** The landing order reads the rigs' stores and never
-the city's own (`orders/pr-reconcile.toml`), so nothing there would resolve a
-stay's gate. A sitting whose conversation is in the city's own store ends at
-its hand-off and never stays: the promise and the stay's call both refuse there
-(`gctk gate create`, `converse-signoff.sh --stay`).
-
 ## A po sitting
 
 Each rig has its own po, the operator's prioritization partner for that rig's

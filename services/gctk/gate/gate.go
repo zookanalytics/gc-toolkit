@@ -157,8 +157,7 @@ func (p *Promises) Create(req Request) (Filed, error) {
 	case !ok:
 		return Filed{}, refuse("no store the city's config names holds %s", work)
 	case !rig:
-		return Filed{}, refuse("%s is in the city's own store, which the landing order does not read, so nothing would resolve its gate; "+
-			"a sitting there ends at its hand-off", work)
+		return Filed{}, refuse("%s is in the city's own store, which the landing order does not read, so nothing would resolve its gate", work)
 	}
 	open, err := p.waitsOn(c)
 	if err != nil {
