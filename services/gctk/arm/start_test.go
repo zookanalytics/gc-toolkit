@@ -282,6 +282,7 @@ func TestStartHoldsWhatHoldsTheBead(t *testing.T) {
 	act(t, lines, "assigned", arm.ActHold, "assigned", "rig/mechanik")
 	act(t, lines, "deferred", arm.ActHold, "status", "status deferred")
 	act(t, lines, "pending", arm.ActHold, "status", "leave its status to the record")
+	act(t, lines, "pending", arm.ActHold, "status", "hold its merge on a human gate")
 	if why := lines["pending"].Start.Why; strings.Contains(why, "to open") {
 		t.Errorf("pending: why = %q; a PR's anchor keeps the status its record gives it", why)
 	}
