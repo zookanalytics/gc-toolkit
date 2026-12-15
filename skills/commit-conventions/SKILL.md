@@ -79,12 +79,10 @@ restamp as much as the first. Work that waits for the PR depends on its anchor:
 gc bd dep list <anchor> --direction=up --type blocks --json
 ```
 
-A dependent that carries `gc.dispatch_when_ready` is armed. Once nothing holds
-it, it is slung to the pool or agent that key names. So the anchor's landing
-starts it only when the anchor is the last thing it waits on. It runs the
-formula `gc.dispatch_when_ready_args` names. When that key names none, it runs
-the target's default formula. The brief names each armed dependent and what it
-does. A dependent with no arm starts nothing on its own.
+A dependent that is armed can start once the anchor lands, and so can one with
+a run already poured on it. `gctk bead holds <dependent>` names its arm and the
+waits that still hold it (the waits skill, "Have work start by itself when its
+wait clears"). The brief names each dependent that starts and what it does.
 
 Each thing a person must do or decide before the merge goes where the prs
 skill's "Hold its merge" puts it.
