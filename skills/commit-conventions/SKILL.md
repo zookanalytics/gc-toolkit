@@ -86,10 +86,6 @@ formula `gc.dispatch_when_ready_args` names. When that key names none, it runs
 the target's default formula. The brief names each armed dependent and what it
 does. A dependent with no arm starts nothing on its own.
 
-An action only the operator can take before the merge, such as setting a value
-in a service the branch deploys to, is a human gate on the anchor (the prs
-skill, "Hold its merge"). The brief names that gate.
-
 **The account of the diff follows the brief**: the behavior before, the behavior
 now, and the shape of the change, in a short paragraph or a few bullets of
 markdown. Anything that would take the open text past one screen goes in a
