@@ -86,23 +86,22 @@ skill), or leave it for the operator to place.
   operator decides where it goes. `gc beads list --label hold:mayor` lists each
   bead filed so that still waits, in every rig.
 - **A failure on the default branch is filed as its tracker, and never held.**
-  The tracker writer files one tracker per failure, with no hold, and sends the
-  tracker it files to its rig's polecat pool, so the failure goes to be fixed.
+  `gctk failure file` files one tracker per failure, with no hold, armed in its
+  create to go to its rig's polecat pool, so the failure goes to be fixed.
   Derive the failure's key, then file it, in a checkout of the rig or with
   `GC_RIG=<rig>` in front of each call:
 
   ```bash
-  KEY=$("$(gc <binding> scripts-dir)/preexisting-failure.sh" key --test "<the failing test function>")
-  "$(gc <binding> scripts-dir)/preexisting-failure.sh" file "$KEY" --summary "<a few words>" --message "<where it failed: the branch and commit, the check or the command that ran, and its raw output>"
+  KEY=$("${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" failure key --test "<the failing test function>")
+  "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" failure file "$KEY" --summary "<a few words>" --message "<where it failed: the branch and commit, the check or the command that ran, and its raw output>"
   ```
 
   `key --target <repo-relative path>` keys a failure with no test function,
   such as a suite file, a package or a build target, and
   `key --lint <linter>` keys a lint finding. When a bead already tracks the
-  key, `file` files and sends nothing and prints that bead's id: add what you
-  saw to it with `gc bd comment <that id> "<what you saw, and where>"`. For a
-  lint failure, name each file it flags by its repo-relative path. A warning
-  that the sling failed names the sling that sends the tracker: run it.
+  key, `file` files nothing and prints that bead's id: add what you saw to it
+  with `gc bd comment <that id> "<what you saw, and where>"`. For a lint
+  failure, name each file it flags by its repo-relative path.
 
 ### File a Delivery
 
