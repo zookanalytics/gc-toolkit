@@ -52,7 +52,7 @@
 #
 # So is a bead an open question holds when the answer to that question decides
 # what the bead does next, because an arm would send the bead whatever the
-# answer is. The key a question is filed under names three such questions:
+# answer is. The key a question is filed under names it as one of these:
 #   - a converse sitting's gate, `conversation.<conversation id>`, whose
 #     sign-off decides the bead's dispatch once the operator rules;
 #   - a first reaction's question, `first-reaction`, which a ruling exit puts

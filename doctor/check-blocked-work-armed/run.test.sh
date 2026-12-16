@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Hermetic test for doctor/check-blocked-work-armed. Stubs gc/bd and
+# Hermetic test for doctor/check-blocked-work-armed. Stubs gc, bd, gctk and
 # run-lib.sh's verbs only; no live city, Dolt, or network. Covers: the finding
 # (blocked plainly-work bead with neither route nor arm, including one carrying
 # only gc.execution_routed_to — provenance, not a dispatch path — and one whose
 # route or arm holds only whitespace), every exemption (routed, armed, assigned,
 # worked by a live run, merge anchor, an ask its PR's bead waits on, held by
-# either hold label in any case, held by a converse sitting's gate,
-# step/workflow metadata, a feedback pattern, decision/epic/infra
-# types), a task shaped like an ask that no PR bead on its branch waits on or
-# that only a parked rework child waits on, a
+# either hold label in any case, held by a converse sitting's gate, a first
+# reaction's question or the validating closer's, or the question its
+# recommendation names with a formula, step/workflow metadata, a feedback
+# pattern, decision/epic/infra types), a bead whose recommendation names no
+# formula or a question answered or gone, a task shaped like an ask that no PR
+# bead on its branch waits on or that only a parked rework child waits on, a
 # bead carrying only the retired placement marker, the per-rig labelling, the
 # remedy string, the fail-closed probes (unreadable blocked listing, unreadable
-# runs, unreadable gate listing, unreadable rig list), a raw control byte in a
-# listing's row, and the quiet paths (empty store, all-armed store).
+# runs, unreadable gate listing, unreadable recommendation, unreadable rig
+# list), a raw control byte in a listing's row, and the quiet paths (empty
+# store, all-armed store).
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CHECK="$HERE/run.sh"
