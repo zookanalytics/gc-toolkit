@@ -64,7 +64,10 @@ type Snapshot struct {
 
 // Read reads one snapshot of what Accept does with each bead's recommendation.
 // A bead whose read fails gets its error from Offer, and a store that does not
-// answer fails the snapshot.
+// answer fails the snapshot. Over a pass that holds every live bead, such as a
+// listing's, it reads the open beads each question holds from those rows
+// (ledger.LiveDependents), so a board that asks it of every question costs no
+// read for each.
 func Read(l *ledger.Ledger, ids ...string) (*Snapshot, error) {
 	ids = slices.Compact(slices.Sorted(slices.Values(ids)))
 	s := &Snapshot{rows: map[string]*ledger.Record{}, waiting: map[string][]string{}, parents: map[string][]string{}, failed: map[string]error{}}
@@ -93,14 +96,12 @@ func Read(l *ledger.Ledger, ids ...string) (*Snapshot, error) {
 		if row := s.rows[g]; row == nil || row.Status() == "closed" {
 			continue
 		}
-		on, err := l.Dependents(g, ledger.EdgeBlocks)
+		on, err := l.LiveDependents(g, ledger.EdgeBlocks)
 		if err != nil {
 			return nil, err
 		}
 		for _, b := range on {
-			if b.Status() != "closed" {
-				s.waiting[g] = append(s.waiting[g], b.ID)
-			}
+			s.waiting[g] = append(s.waiting[g], b.ID)
 		}
 	}
 	// What holds each bead, and each of its parents: while its question holds

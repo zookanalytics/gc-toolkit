@@ -176,6 +176,24 @@ func (l *Ledger) Dependents(id, typ string) ([]*Record, error) {
 	return records(rows), nil
 }
 
+// LiveDependents reads the live beads that have an edge of type typ onto id:
+// Dependents's beads, less the closed ones. Through a pass that holds every
+// live bead's row it answers from those rows, whose edges name every edge a
+// bead has, and reads nothing, so a reader that asks it of many beads in one
+// pass costs no read for each.
+func (l *Ledger) LiveDependents(id, typ string) ([]*Record, error) {
+	if p, ok := l.store.(*pass); ok {
+		if rows, held := p.liveDependents(id, typ); held {
+			return records(rows), nil
+		}
+	}
+	rows, err := l.store.Dependents(id, typ)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(records(rows), func(r *Record) bool { return r.Status() == "closed" }), nil
+}
+
 func records(rows []gcbd.Bead) []*Record {
 	out := make([]*Record, len(rows))
 	for i := range rows {

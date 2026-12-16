@@ -601,7 +601,8 @@ the record's metadata whole, which reads no key.
   by the key's declaration, so it never spells the key.
 - **A pass reads a store once.** A pass is a ledger whose every read of a bead
   answers with the row it kept when it first read that bead. Once it has read
-  every live bead, it answers a selection of live beads from those rows. It
+  every live bead, it answers a selection of live beads, and the live beads
+  with an edge onto a bead, from those rows. It
   answers a selection it has read from the store before from its rows too, so
   two domains that ask one selection through it read the store for it once.
   It reads the store again only for a bead it has not read, such as a closed

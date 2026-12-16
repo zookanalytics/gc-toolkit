@@ -72,6 +72,41 @@ func TestPassAnswersLiveSelectionsFromItsListing(t *testing.T) {
 	}
 }
 
+// The live beads with an edge of one type onto a bead are the store's
+// dependents less the closed ones. A pass that holds every live bead answers
+// them from its rows and reads nothing, and a pass that does not yet hold them
+// reads the store's dependents.
+func TestLiveDependentsAnswerFromAListedPass(t *testing.T) {
+	s := passStore()
+	onQ := []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "q"}}
+	s.Put(fake.Bead{ID: "q", Status: "open", IssueType: "gate"})
+	s.Put(fake.Bead{ID: "w1", Status: "open", IssueType: "task", Edges: onQ})
+	s.Put(fake.Bead{ID: "w2", Status: "blocked", IssueType: "task", Edges: onQ})
+	s.Put(fake.Bead{ID: "w3", Status: "closed", IssueType: "task", Edges: onQ})
+	s.Put(fake.Bead{ID: "t", Status: "open", IssueType: "task", Edges: []gcbd.Edge{{Type: "tracks", ID: "q"}}})
+	want := []string{"w1", "w2"}
+
+	l := New(s)
+	got, err := l.LiveDependents("q", gcbd.EdgeBlocks)
+	if err != nil || !slices.Equal(recordIDs(got), want) {
+		t.Errorf("a ledger's live dependents = %v, %v; want %v", recordIDs(got), err, want)
+	}
+
+	p := New(s).Pass()
+	got, err = p.LiveDependents("q", gcbd.EdgeBlocks)
+	if err != nil || !slices.Equal(recordIDs(got), want) {
+		t.Errorf("an unlisted pass's live dependents = %v, %v; want %v", recordIDs(got), err, want)
+	}
+	if _, err := p.Find(Every()); err != nil {
+		t.Fatal(err)
+	}
+	s.DependentsErr = &gcbd.ReadError{Reason: "a dependents read the listed pass should not make"}
+	got, err = p.LiveDependents("q", gcbd.EdgeBlocks)
+	if err != nil || !slices.Equal(recordIDs(got), want) {
+		t.Errorf("a listed pass's live dependents = %v, %v; want %v from its rows", recordIDs(got), err, want)
+	}
+}
+
 // A narrowed read asks the store for its own selection, so it never stands in
 // for a read of every live bead, and once the pass holds every live bead it
 // answers an assignee's, a status's and the listing's beads from those rows.
