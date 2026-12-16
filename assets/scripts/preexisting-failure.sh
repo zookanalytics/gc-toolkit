@@ -4,7 +4,7 @@
 # confirms that bead instead of filing another.
 #   preexisting-failure.sh key --test <test function>
 #   preexisting-failure.sh key --target <repo-relative path>
-#   preexisting-failure.sh key --lint <linter> <repo-relative path>
+#   preexisting-failure.sh key --lint <linter> [<repo-relative path>]
 #   preexisting-failure.sh find <key> [--closed-after <YYYY-MM-DD>]
 #   preexisting-failure.sh file <key> --message <text> [--summary <text>]
 #
@@ -13,8 +13,16 @@
 # own key, cut at the first `/` because two gates often trip different Go
 # subtests of one function. A failure with no test function, such as a suite
 # file, a package or a build target, is its repo-relative path. A lint finding
-# is the linter and the repo-relative path of the file it flagged, so one file
-# is one tracker whatever lines and codes the linter reports in it.
+# is the linter's name alone, so a linter red on a base branch is one tracker,
+# whatever files, lines and codes it reports there, and one fix clears it. A
+# path given after the linter is checked and left out of the key.
+#
+# While a linter's tracker is open, a later failure of that linter joins it
+# instead of getting its own, so a tracker a person holds also holds every
+# later failure of that linter in its rig. Nothing alerts on that. The tracker
+# shows it from the next pre-flight or self-review that lints in the rig, which
+# confirms on the tracker naming the files it saw (mol-polecat-work's
+# preflight-tests and self-review), and its fix waits for the hold to lift.
 #
 # `file` writes the key as `failure_key` metadata in the create itself and reads
 # it back, and `find` matches that stamp exactly and nothing else, so a fixer
@@ -44,12 +52,20 @@
 # was filed, or someone holds it, works it or has it wait, and a second sling
 # would step past them.
 #
+# Two filers can meet one red at once, such as two gates, or a gate and the
+# actions-track order. So `file` holds the store's filing lock from its lookup
+# until its create has answered: a flock on preexisting-failure.lock in the
+# store's own .beads directory, the one path `gc bd where` names for every
+# caller of that store. The filer that comes second waits for the lock, then
+# finds the tracker the first one filed and sends nothing. The send runs after
+# the lock is let go, so a slow sling holds no other filer.
+#
 # Exit: 0 the store answered: `find` prints the id of the bead that tracks the
 # key, or nothing when none does, and `file` prints the id of the tracker it
 # filed or the bead it found, with a warning when the new tracker could not be
 # read back to confirm its stamp, or could not be sent · 1 the store could not
-# be read or written, or the new tracker read back with its stamp missing or
-# wrong, which is never "none" · 2 usage
+# be read or written, its filing lock could not be taken, or the new tracker
+# read back with its stamp missing or wrong, which is never "none" · 2 usage
 set -uo pipefail
 
 PROG="preexisting-failure"
@@ -67,6 +83,10 @@ LIVE_STATUSES="open,in_progress,blocked,deferred,hooked,pinned"
 # characters.
 TITLE_MAX=200
 
+# How long `file` waits for the store's filing lock. A filer holds it for one
+# lookup and one create, which take seconds.
+LOCK_WAIT_SECS=60
+
 # >>> control-char-scrub
 # A raw C0 byte inside a JSON string aborts jq on the whole payload, so every
 # C0 byte (U+0000-U+001F) is scrubbed before jq, LF included. DEL and bytes
@@ -83,20 +103,27 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 
 warn() { printf '%s: %s\n' "$PROG" "$*" >&2; }
 
+# Every gc call runs with fd 9 closed, and so does each gctk call, which makes gc
+# calls of its own. `file` holds the filing lock on fd 9, and a process a gc
+# call starts, such as a Dolt server, can outlive this script and would hold the
+# lock against every later filer.
+gc() { command gc "$@" 9>&-; }
+
 usage() {
   cat >&2 <<'U'
 usage: preexisting-failure.sh key --test <test function>
        preexisting-failure.sh key --target <repo-relative path>
-       preexisting-failure.sh key --lint <linter> <repo-relative path>
+       preexisting-failure.sh key --lint <linter> [<repo-relative path>]
        preexisting-failure.sh find <key> [--closed-after <YYYY-MM-DD>]
        preexisting-failure.sh file <key> --message <text> [--summary <text>]
 
   key     prints the failure's key. --test takes a test function, or a pasted
           `--- FAIL: TestFoo/case` line, and drops a Go subtest suffix.
           --target takes the repo-relative path of a failing suite file,
-          package or build target. --lint takes the linter or learned rule and
-          the repo-relative path of the file it flagged. A trailing
-          :<line>[:<col>] on a path is dropped.
+          package or build target. A trailing :<line>[:<col>] on a path is
+          dropped. --lint takes the linter or learned rule, whose name is the
+          key for every file it flags, and checks a flagged file's path when
+          one follows it.
   find    prints the id of the bead that tracks the key, or nothing when none
           does. That bead is the live tracker stamped with the key. When there
           is none, it is the live bead that the most recently closed tracker's
@@ -165,22 +192,16 @@ lint_name() {
 }
 
 # valid_key <key> — 0 when the key is one `key` could have printed: a test
-# function or a path, or a linter and a path. A hand-typed token such as a
-# prose summary or a shellcheck code list is refused, because the stamp match
-# is exact and a token derived any other way never meets the tracker.
+# function, or a path, which is also how lint_name spells a linter. A
+# hand-typed token such as a prose summary or a shellcheck code list is
+# refused, because the stamp match is exact and a token derived any other way
+# never meets the tracker.
 valid_key() {
-  local k="$1" first rest n
+  local k="$1" n
   [ -n "$k" ] || return 1
   [[ "$k" == *[[:cntrl:]]* ]] && return 1
-  case "$k" in
-    *' '*)
-      first="${k%% *}"; rest="${k#* }"
-      n=$(lint_name "$first") && [ "$n" = "$first" ] || return 1
-      n=$(norm_path "$rest") && [ "$n" = "$rest" ] ;;
-    *)
-      [[ "$k" =~ $TEST_FUNC_RE ]] && return 0
-      n=$(norm_path "$k") && [ "$n" = "$k" ] ;;
-  esac
+  [[ "$k" =~ $TEST_FUNC_RE ]] && return 0
+  n=$(norm_path "$k") && [ "$n" = "$k" ]
 }
 
 key_cmd() {
@@ -199,11 +220,11 @@ key_cmd() {
         exit 2
       } ;;
     --lint)
-      [ $# -eq 3 ] || { usage; exit 2; }
-      local l p
-      l=$(lint_name "$2") || { warn "--lint takes the linter or learned rule that reported the finding, such as shellcheck (got '$2')"; exit 2; }
-      p=$(norm_path "$3") || { warn "--lint takes the repo-relative path of the flagged file (got '$3')"; exit 2; }
-      k="$l $p" ;;
+      [ $# -eq 2 ] || [ $# -eq 3 ] || { usage; exit 2; }
+      k=$(lint_name "$2") || { warn "--lint takes the linter or learned rule that reported the finding, such as shellcheck (got '$2')"; exit 2; }
+      if [ $# -eq 3 ]; then
+        norm_path "$3" >/dev/null || { warn "a path after --lint's linter is the repo-relative path of a file it flagged (got '$3')"; exit 2; }
+      fi ;;
     *) usage; exit 2 ;;
   esac
   printf '%s\n' "$k"
@@ -259,7 +280,7 @@ tracked_by() {
       | sort_by([((.closed_at // "") | tostring), ((.id // "") | tostring)])
       | (last // {}) | .id // empty' 2>/dev/null) || return 1
   [ -n "$tracker" ] || return 0
-  FILING=$("$GCTK" bead carrier "$tracker" </dev/null) || { FILING=""; return 1; }
+  FILING=$("$GCTK" bead carrier "$tracker" </dev/null 9>&-) || { FILING=""; return 1; }
   [ -z "$FILING" ] || [ "$FILING" = "$tracker" ] || FILING_VIA="$tracker"
   return 0
 }
@@ -304,6 +325,25 @@ send() {
   fi
 }
 
+# take_filing_lock — take the filing lock of the store gc bd files into, on fd
+# 9, waiting up to LOCK_WAIT_SECS for a filer that holds it. Non-zero when it is
+# not taken, with the cause in LOCK_NOTE. The lock is let go when fd 9 closes,
+# and at the latest when this script exits, however it exits.
+take_filing_lock() {
+  local dir lock
+  LOCK_NOTE=""
+  command -v flock >/dev/null 2>&1 || { LOCK_NOTE="flock is not on PATH"; return 1; }
+  dir=$(bd_json where | jq -r 'if type == "object" then .path // empty else empty end' 2>/dev/null)
+  [ -n "$dir" ] && [ -d "$dir" ] || { LOCK_NOTE="gc bd where named no store directory"; return 1; }
+  lock="$dir/preexisting-failure.lock"
+  ( : >> "$lock" ) 2>/dev/null || { LOCK_NOTE="cannot create $lock"; return 1; }
+  exec 9>>"$lock" || { LOCK_NOTE="cannot open $lock"; return 1; }
+  flock -w "$LOCK_WAIT_SECS" 9 2>/dev/null && return 0
+  exec 9>&-
+  LOCK_NOTE="another filer held $lock for ${LOCK_WAIT_SECS}s"
+  return 1
+}
+
 file_cmd() {
   local key="${1:-}" message="" summary="" id title room body meta out got
   [ $# -gt 0 ] && shift
@@ -328,7 +368,12 @@ file_cmd() {
   # The caller's lookup and this create are not one transaction, so a gate that
   # filed the key in between is found here rather than filed beside. The lookup
   # is the one find makes, so the live bead a fold moved the tracker to is found
-  # here too.
+  # here too. It and the create run under the filing lock, so a filer that met
+  # the same red at the same moment is found here as well.
+  take_filing_lock || {
+    warn "could not take the store's filing lock ($LOCK_NOTE); filing nothing, so the next filer to meet the red files it"
+    exit 1
+  }
   tracked_by "$key" || {
     warn "the lookup for '$key' could not read the store; filing nothing, since an unread store is not proof the tracker is missing"
     exit 1
@@ -372,6 +417,9 @@ file_cmd() {
     [ -z "$id" ] || warn "bd create returned no id, but the tracker exists as $id"
   fi
   [ -n "$id" ] || { warn "bd create filed nothing for '$key'"; exit 1; }
+  # The create carried the stamp, so the next filer's lookup finds this tracker,
+  # and the lock is let go before the read-back and the send.
+  exec 9>&-
 
   # A read that fails says nothing about the stamp, and the tracker exists, so
   # it is retried once and then reported as filed, and sent. Only a read that

@@ -51,7 +51,9 @@ direction.
   Either way, a claim about another system is checked at a named commit.
 - **Record each ruling on the subject when it lands (`converse-settle`, Record),** opening with
   `$(date -u +%Y-%m-%d)`: the direction it sets and why. A quote of the operator
-  there is the evidence of what they ruled, not text for the document.
+  there is the evidence of what they ruled, not text for the document. What a
+  check found goes in the subject's comment thread, as an account of the work
+  (the `records` skill), and not in its notes.
 
 ## Where the big picture lives between sittings
 
@@ -68,7 +70,7 @@ the repo.
 When the operator rules that you make the change with them, load
 `converse-edit` and make it in this sitting: the items you settled are its
 steps, each committed once they agree to it. No scaffold is written, because
-the change carries the decisions and its summary quotes the rulings.
+the change carries the decisions.
 
 ## Write the scaffold
 

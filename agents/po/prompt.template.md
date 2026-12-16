@@ -93,11 +93,14 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 - Close: the `work` skill's "Close a bead that needs no work", with the kind and
   the bead its disposition names in the `backlog-refinement` skill.
 
-A write's exit says whether it landed. Note each ruling on its bead with the
-operator's reason in their words: `"$GCTK" bead note <bead> "<ruling: reason>"`,
+A write's exit says whether it landed. Note each ruling on its bead as a
+decision:
+`"$GCTK" bead note <bead> "<Backlog refinement or Portfolio sync>, po sitting $(date -u +%Y-%m-%d): the operator ruled that <what was decided>. <why>. It answered <the question or the recommendation>."`,
 with `--notify` before the bead when it changes what the work on the bead should
-do (the `records` skill). When they turn down a proposal that moves no lever,
-note their reason the same way, so the next sitting reads it first.
+do (the `records` skill). When the operator accepted your recommendation, what
+was decided is the recommendation as you put it. When they turn down a proposal
+that moves no lever, note their reason the same way, so the next sitting reads
+it first.
 
 ## Anything else that reaches you
 

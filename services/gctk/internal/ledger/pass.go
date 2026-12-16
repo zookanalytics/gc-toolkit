@@ -60,6 +60,8 @@ func (p *pass) Rows(ids []string) ([]gcbd.Bead, error) {
 
 func (p *pass) Update(id string, args ...string) (string, error) { return "", errPassWrite }
 
+func (p *pass) Comment(id, text string) (string, error) { return "", errPassWrite }
+
 func (p *pass) AddEdge(id, target, typ string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Unrelate(id, other string) (string, error) { return "", errPassWrite }
@@ -69,6 +71,10 @@ func (p *pass) ResolveGate(id, reason string) (string, error) { return "", errPa
 func (p *pass) Reopen(id, reason string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Create(title string, args ...string) (string, error) { return "", errPassWrite }
+
+func (p *pass) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	return "", errPassWrite
+}
 
 // Ready reads the store's ready set afresh each time it is asked: readiness is
 // the store's answer at the moment it is read, and no row the pass keeps

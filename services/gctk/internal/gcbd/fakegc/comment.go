@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -33,16 +34,19 @@ func (c *Call) comments(s string, args []string) error {
 	return nil
 }
 
-// comment answers `bd comment <id> <text>`: it adds the comment to
-// STUB_COMMENTS, as the actor the call runs as, and refuses a bead the store
-// does not hold, as bd does.
+// comment answers `bd comment <id> <text>`, and `bd comment <id> --stdin` with
+// the text on the call's input less its trailing line ends, as bd reads it: it
+// adds the comment to STUB_COMMENTS, as the actor the call runs as, and refuses
+// a bead the store does not hold, as bd does.
 func (c *Call) comment(s string, args []string) error {
 	var pos []string
-	asJSON := false
+	asJSON, stdin := false, false
 	for _, a := range args {
 		switch {
 		case a == "--json":
 			asJSON = true
+		case a == "--stdin":
+			stdin = true
 		case strings.HasPrefix(a, "--"):
 		default:
 			pos = append(pos, a)
@@ -51,6 +55,13 @@ func (c *Call) comment(s string, args []string) error {
 	id, text := first(pos), ""
 	if len(pos) > 1 {
 		text = pos[1]
+	}
+	if stdin {
+		data, err := io.ReadAll(c.Stdin)
+		if err != nil {
+			return err
+		}
+		text = strings.TrimRight(string(data), "\r\n")
 	}
 	path, err := c.required("STUB_COMMENTS")
 	if err != nil {

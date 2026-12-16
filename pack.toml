@@ -1,15 +1,13 @@
 # gc-toolkit — primary pack for a Gas City city. Native roster, no pack imports.
 #
 # Every agent this pack runs ships under agents/<name>/ (polecat, refinery,
-# witness, deacon, mechanik, po, mayor, polecat-codex, proactive, the
+# witness, mechanik, po, mayor, polecat-codex, proactive, and the
 # converse-claude-opus, converse-claude-fable, converse-codex-sol and
-# converse-codex-astra sittings, and the converse-opus, converse-fable and
-# converse-codex templates kept for the sittings already open on them). There is
-# no gastown import and there are no cross-pack prompt patches: each agent's
-# prompt.template.md is purpose-written and injects shared doctrine from
-# template-fragments/ directly. The converse sittings share one prompt in
-# agents/_converse/, a directory the loader skips because its name starts
-# with `_`.
+# converse-codex-astra sittings). There is no gastown import and there are no
+# cross-pack prompt patches: each agent's prompt.template.md is purpose-written
+# and injects shared doctrine from template-fragments/ directly. The converse
+# sittings share one prompt in agents/_converse/, a directory the loader skips
+# because its name starts with `_`.
 #
 # "No imports" scopes to PACK imports: this file declares no [imports.*] and
 # no [rigs.imports.*]. Formula inheritance is a separate mechanism and is
@@ -18,18 +16,18 @@
 # path to the core pack (specs/2026-08-rewrite/plan.md:62).
 #
 # OVERLAY WIRING. Claude-hook overlays (overlays/cycle-recycle,
-# overlays/work-context, overlays/gh-origin-guard) are staged into an agent's
-# work dir via `overlay_dir`, which the pack format carries only on
-# [[patches.agent]] — agent.toml has no overlay key. A patch modifies an
-# EXISTING agent, and a pack may patch its own, so each stanza below targets one
-# of our native agents and carries nothing but the overlay.
+# overlays/work-context, overlays/converse-compact, overlays/gh-origin-guard)
+# are staged into an agent's work dir via `overlay_dir`, which this pack sets on
+# [[patches.agent]] stanzas. A patch modifies an EXISTING agent, and a pack may
+# patch its own, so each stanza below targets one of our native agents and
+# carries nothing but the overlay.
 #
 # An agent takes exactly ONE overlay_dir, so an agent that needs both its own
 # hook and the shared gh guard gets the guard registered inside its own
 # overlay's settings.json rather than a second stanza. Every agent must end up
 # with the guard: assets/scripts/gh-origin-guard-wiring.test.sh enumerates
 # agents/ and fails when one is left uncovered. The codex agents
-# (polecat-codex, converse-codex-sol, converse-codex-astra, converse-codex) read
+# (polecat-codex, converse-codex-sol, converse-codex-astra) read
 # no .claude/settings.json and take no overlay; each registers the guard in the
 # Codex home through its pre_start (docs/gh-origin-guard.md, "Codex").
 #
@@ -58,9 +56,7 @@ overlay_dir = "overlays/work-context"
 
 # Deterministic context recycle for the long-running patrol roles: a Claude
 # Stop hook recycles the session past a 200K input-token threshold
-# (docs/cycle-recycle.md). Gates itself to witness | deacon | refinery. The
-# same overlay carries the deacon's patrol-continue Stop hook, which hands back
-# a turn that ends between patrol cycles (docs/patrol-continue.md).
+# (docs/cycle-recycle.md). The hook's own self-gate names the roles it serves.
 [[patches.agent]]
 name = "refinery"
 overlay_dir = "overlays/cycle-recycle"
@@ -69,31 +65,24 @@ overlay_dir = "overlays/cycle-recycle"
 name = "witness"
 overlay_dir = "overlays/cycle-recycle"
 
+# A Claude converse sitting's context is compacted when it nears its limit, or
+# when a long one sits idle, and the sitting goes on from the summary. A
+# PreCompact hook steers that summary to keep what the sitting's record does
+# not hold yet (docs/human-engagement.md, "The sitting"). The steer is for the
+# Claude sittings alone.
 [[patches.agent]]
-name = "deacon"
-overlay_dir = "overlays/cycle-recycle"
+name = "converse-claude-fable"
+overlay_dir = "overlays/converse-compact"
+
+[[patches.agent]]
+name = "converse-claude-opus"
+overlay_dir = "overlays/converse-compact"
 
 # One bot account backs every agent's gh token, so an agent can write to any
 # repository that token reaches. A PreToolUse hook refuses the gh write verbs
 # aimed outside the origin of a rig we own (docs/gh-origin-guard.md). The agents
 # listed here carry no hook of their own; for the rest the same hook rides their
 # overlay.
-[[patches.agent]]
-name = "converse-claude-fable"
-overlay_dir = "overlays/gh-origin-guard"
-
-[[patches.agent]]
-name = "converse-claude-opus"
-overlay_dir = "overlays/gh-origin-guard"
-
-[[patches.agent]]
-name = "converse-fable"
-overlay_dir = "overlays/gh-origin-guard"
-
-[[patches.agent]]
-name = "converse-opus"
-overlay_dir = "overlays/gh-origin-guard"
-
 [[patches.agent]]
 name = "mechanik"
 overlay_dir = "overlays/gh-origin-guard"
@@ -141,9 +130,4 @@ mode = "on_demand"
 [[named_session]]
 template = "witness"
 scope = "rig"
-mode = "always"
-
-[[named_session]]
-template = "deacon"
-scope = "city"
-mode = "always"
+mode = "on_demand"

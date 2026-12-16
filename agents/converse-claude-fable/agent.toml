@@ -19,6 +19,7 @@ session_live = [
 ]
 nudge = "Run the entry, converse-entry.sh, before anything else, and act on its ENTRY and NEXT lines."
 idle_timeout = "0"
+context_advisory = { enabled = false }
 sleep_after_idle = "10m"
 min_active_sessions = 0
 max_active_sessions = 8
