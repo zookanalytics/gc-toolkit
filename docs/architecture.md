@@ -589,7 +589,7 @@ why a reader must know it, and the work that retires it.
   change the work except through another PR, and a stay on the conversation's
   own subject is refused there. tk-ix11o44 retires it, by resolving the gate
   there too or by ending every sitting there at its hand-off.
-- **No question offers Accept on the board yet.** Accept takes only a first
-  reaction's recommendation, through a sitting's sign-off, so every other
-  question with one recommendation costs a conversation. The board's Accept,
-  a unit of tk-3d1d6p0.4, retires it and removes this entry.
+- **No question offers Accept on the board yet.** Accept runs only through a
+  sitting's sign-off or a command typed by hand, so every question with one
+  recommendation costs a conversation. The board's Accept, tk-3d1d6p0.7,
+  retires it and removes this entry.

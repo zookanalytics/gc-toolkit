@@ -214,9 +214,9 @@ implementation.
 ## How converse reaches it
 
 The recommend-to-Accept-to-sling path carries the pattern with no special
-handling. The recommendation is `gc.recommended_formula = mol-design-convoy` on
-the subject, and Accept (`gctk reaction accept`, which a sitting's sign-off
-runs with `--accept`) takes it only while that key is non-empty. Accept runs
+handling. The subject's recommendation names `mol-design-convoy` as its
+formula, and Accept (`gctk bead accept`, which a sitting's sign-off runs with
+`--accept`) takes it. Accept runs
 `gc sling --rig <the subject's rig> <subject> --on mol-design-convoy`. The
 `--rig` pin resolves the subject in its own rig's store, whatever directory the
 sling runs from. The sling carries no `issue` var, because graph.v2 reserves
