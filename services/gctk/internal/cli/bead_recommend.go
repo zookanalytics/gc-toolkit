@@ -44,8 +44,9 @@ takes it. One write records it, replacing any recommendation <bead> carried.
 It refuses a question that is not an open human gate holding <bead> and no
 other open bead, a sentence that is empty, more than one line or longer than
 140 characters, a formula the city does not resolve or one given without a var
-it requires that has no default, and a formula on a bead with a route or an
-arm, which the question's answer would free beside Accept's own start. File
+it requires that has no default, a var given twice, and a formula on a bead
+with a route or an arm, which the question's answer would free beside Accept's
+own start. File
 the question first, with human-gate.sh or the native gate create, and record
 against the gate it prints.
 

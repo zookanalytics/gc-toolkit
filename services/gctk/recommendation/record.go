@@ -82,8 +82,9 @@ func (r *Recommendations) Record(req RecordRequest) (Recommendation, error) {
 
 // Check refuses, with exit 2 and before anything is read, a request that names
 // no bead or no question, a sentence that is not one line of at most
-// SentenceLimit characters, and a var that is not <key>=<value> or names no
-// formula, and returns the recommendation it asks for.
+// SentenceLimit characters, and a var that is not <key>=<value>, names no
+// formula or gives a key a second time, and returns the recommendation it asks
+// for.
 func (req RecordRequest) Check() (Recommendation, error) {
 	rec := Recommendation{Sentence: strings.TrimSpace(req.Sentence), Formula: strings.TrimSpace(req.Formula),
 		Vars: req.Vars, Gate: strings.TrimSpace(req.Gate)}
@@ -98,7 +99,26 @@ func (req RecordRequest) Check() (Recommendation, error) {
 	if err := checkSentence(rec.Sentence); err != nil {
 		return rec, err
 	}
-	return rec, CheckVars(rec.Vars)
+	if err := CheckVars(rec.Vars); err != nil {
+		return rec, err
+	}
+	return rec, onceEach(rec.Vars)
+}
+
+// onceEach refuses, with exit 2, a key that vars gives twice. Accept puts a
+// var its caller settles in the place of the recommendation's var of that key,
+// and a run takes the last value given for a var, so a second value of the key
+// would run in the settled one's place.
+func onceEach(vars []string) error {
+	seen := make(map[string]string, len(vars))
+	for _, v := range vars {
+		key, _, _ := strings.Cut(v, "=")
+		if first, ok := seen[key]; ok {
+			return stop(2, "--var gives %s twice, as %q and %q, and a recommendation holds one value for each var", key, first, v)
+		}
+		seen[key] = v
+	}
+	return nil
 }
 
 // checkFormula refuses a formula the city does not resolve, since Accept slings

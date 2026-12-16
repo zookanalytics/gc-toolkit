@@ -56,6 +56,8 @@ func TestRecordRefusals(t *testing.T) {
 		{"a sentence past the limit", nil, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: long}, 2, "--sentence is at most 140 characters"},
 		{"a var with no formula", nil, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s", Vars: []string{"a=1"}}, 2, "no --formula is given"},
 		{"a var with no key", nil, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s", Formula: "mol-fix", Vars: []string{"=1"}}, 2, "--var takes <key>=<value>"},
+		{"a key given twice", nil, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s", Formula: "mol-fix", Vars: []string{"x=old1", "k=v", "x=old2"}}, 2,
+			`--var gives x twice, as "x=old1" and "x=old2", and a recommendation holds one value for each var`},
 		{"a bead the store does not hold", nil, RecordRequest{Bead: "tk-gone", Gate: "tk-g1", Sentence: "s"}, 4, "bead not found: tk-gone"},
 		{"a closed bead", func(w *world) { w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed" }) },
 			RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s"}, 4, "tk-anc is closed"},
