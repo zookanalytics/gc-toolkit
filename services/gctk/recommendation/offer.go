@@ -273,7 +273,10 @@ func (s *Snapshot) holding(id, gate string, answering []string) ([]string, error
 	if h.Status != waits.Held && h.InFlight == "" {
 		for _, p := range s.parents[id] {
 			hp, err := s.holds.Holds(p)
-			if err != nil {
+			switch {
+			case waits.NotHeld(err):
+				continue // a parent in another store, whose waits hold nothing here
+			case err != nil:
 				return nil, err
 			}
 			all = append(all, hp.Waits...)

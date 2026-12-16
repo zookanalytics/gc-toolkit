@@ -178,6 +178,21 @@ func TestAcceptBesideAParentsWait(t *testing.T) {
 	}
 }
 
+// A parent in another store holds nothing here, as an edge into another store
+// holds nothing, so its read is passed over and Accept starts the formula.
+func TestAcceptBesideAParentInAnotherStore(t *testing.T) {
+	w := newWorld(t)
+	w.put("tk-anc", func(b *fake.Bead) {
+		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeParentChild, ID: "hq-epic", Status: "open"})
+	})
+	if _, err := w.accept(AcceptRequest{}); err != nil {
+		t.Fatalf("Accept beside a parent in another store: %v", err)
+	}
+	if len(w.rt.Slings()) != 1 {
+		t.Errorf("slings %v, want one", w.rt.Slings())
+	}
+}
+
 // A question its asker assigned to someone is still the operator's to accept:
 // the record is its asker's word that a yes settles it.
 func TestAcceptTakesAnAssignedQuestion(t *testing.T) {
