@@ -634,8 +634,8 @@ its dispositions. On the two that put the subject to the operator, a ruling or
 a recommend, it files a human gate on the subject under the key
 `first-reaction`, which reaches the operator on the board. A ruling is
 Discuss-only. A recommend also records its recommendation on the subject,
-which the sitting the operator starts on the gate takes when they rule to
-([Accept](#accept)). When the
+which the operator takes with Accept on the gate's row, or which the sitting
+they start on the gate takes when they rule to ([Accept](#accept)). When the
 reaction judges the action clear and reversible, it routes the subject, holds
 it, or hands it to a validating closer, and puts nothing to the operator. A
 capture that is not a member of an epic is not routed: it waits, held, for the
@@ -1250,17 +1250,24 @@ other answer to that question ends it, and an answer that reached the question
 first stands. `gctk bead accept --help` says what the command does, and
 [authority-map.md](authority-map.md) what it guarantees.
 
-The operator takes a recommendation in a sitting: the board shows the question,
-Start the conversation opens a sitting on it, and when the operator rules to
-take the recommendation, the sitting's sign-off runs Accept with `--accept`
-once the ruling's other writes have landed. An agent carrying out the
-operator's approval runs the same command (the `work` skill). A var the ruling
-settles for the formula, such as a design convoy's `design_gated`
-([design-convoy.md](design-convoy.md)), rides the sign-off's `--var` to
-Accept's sling. The `--accept` entry in `converse-signoff.sh`'s header says
-when the sign-off refuses it. A live sitting does not stop Accept: Accept warns
-when one tracks the bead or replies to the recommendation's question, and that
-sitting's sign-off later reports the question already answered.
+The operator takes a recommendation from the board or in a sitting. A question
+whose bead's recommendation Accept takes now shows its sentence on the
+question's row, with Accept beside Start the conversation, and one click runs
+Accept on the question. Beside a recommendation that names no formula, the row
+also says what the yes lets go on, such as the pool the bead's route sends it
+to, so the operator sees before the click when that disagrees with the sentence.
+The side panel shows Accept's answer: what it accepted and what it started, or
+why nothing started. In a sitting, Start the conversation opens one on the
+question, and when the operator rules to take the recommendation, the sitting's
+sign-off runs Accept with `--accept` once the ruling's other writes have landed.
+An agent carrying out the operator's approval runs the same command (the `work`
+skill). A var the ruling settles for the formula, such as a design convoy's
+`design_gated` ([design-convoy.md](design-convoy.md)), rides the sign-off's
+`--var` to Accept's sling. The `--accept` entry in `converse-signoff.sh`'s
+header says when the sign-off refuses it. A live sitting does not stop Accept:
+Accept warns when one tracks the bead or replies to the recommendation's
+question, and that sitting's sign-off later reports the question already
+answered.
 
 ## How a parked subject comes back
 

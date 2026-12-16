@@ -358,8 +358,8 @@ Take the case that fits the ruling:
   then stays on the operator's page as a question, and once nothing else holds
   the subject, the sitting that answers it takes the recommendation with
   `--accept`. Tell the operator that this is their next step: once the other
-  gate clears, Start the conversation on that question and rule there to take
-  the recommendation. A recommendation an epic's member records is the
+  gate clears, Accept on that question's row takes the recommendation, or they
+  Start the conversation on it and rule there. A recommendation an epic's member records is the
   member's, which this case does not take. A sitting that stays makes this
   sign-off its stay, which promises the subject once Accept has started its
   work (`converse-stay`).
