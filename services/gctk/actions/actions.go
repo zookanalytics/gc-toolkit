@@ -3,11 +3,10 @@
 // tracker that sends a workflow failing there to be fixed. Its verb, `gctk
 // actions track`, reads the branch's newest push runs in one GitHub read and,
 // for each workflow whose newest decided run failed, files the failure's
-// tracker through the runtime adapter's preexisting-failure.sh, the pack's
-// writer of one tracker per failure on a base branch, which sends each tracker
-// it files to be fixed. It owns no key on a bead and keeps no state of its own:
-// each pass reads GitHub again, and the tracker's writer keeps the one bead per
-// failure.
+// tracker through package failure, the pack's one tracker per failure on a base
+// branch, which files each tracker armed to be sent to be fixed. It owns no key
+// on a bead and keeps no state of its own: each pass reads GitHub again, and
+// the failure domain keeps the one bead per failure.
 package actions
 
 import (
@@ -17,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/failure"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
@@ -31,10 +31,6 @@ const (
 	Listed = 10
 	// ReadBound bounds each GitHub read.
 	ReadBound = 30 * time.Second
-	// Script is the tracker's writer, in the pack's scripts directory.
-	Script = "preexisting-failure.sh"
-	// said opens each line the writer says of its own, its warn prefix.
-	said = "preexisting-failure: "
 	// chainMax is the most disposition edges a pass follows from a closed
 	// tracker. A real chain is a fold or two long, so a longer one is a fault
 	// in the edges.
@@ -60,22 +56,16 @@ const (
 	// filed after the run was made, or a newer run of the workflow, made before
 	// the tracking ended, has not decided.
 	HeldBack = "held back"
-	// Filed is a key the writer answered with its tracker: the one it filed,
+	// Filed is a key the filing answered with its tracker: the one it filed,
 	// or one another caller filed since the pass looked, as Said tells.
 	Filed = "filed"
-	// WouldFile is a key a dry run would have the writer file.
+	// WouldFile is a key a dry run would file.
 	WouldFile = "would file"
 )
 
-// failureKey is the key the writer stamps on each tracker it files.
-var failureKey = ledger.ReadOnly("failure_key", ledger.String,
-	"gctk actions track reads the closed trackers of a workflow's key, and files nothing for a failed run that "+
-		"the failure's tracking covered before it ended.")
-
-// City is Gas City as a pass reaches it: its rigs, and the pack's scripts.
+// City is Gas City as a pass reaches it: its rigs.
 type City interface {
 	Rigs() ([]gascity.Rig, error)
-	Script(name string, args ...string) gascity.Result
 }
 
 // GitHub is GitHub as a pass reaches it.
@@ -88,14 +78,19 @@ type GitHub interface {
 // tracker of each workflow failing there. Host is the host the GitHub client
 // reads, which the rig's origin must be on. Origin and DefaultBranch read a
 // checkout: the URL of its remote named origin, and the branch origin's HEAD
-// names. Store opens the ledger over the store whose .beads directory is db.
+// names. Store opens the ledger over the store whose .beads directory is db,
+// and Walk reads each bead on a closed tracker's chain from the store that
+// holds it. Actor and Now name who arms a tracker the pass files, and when.
 type Pass struct {
 	City          City
 	GitHub        GitHub
 	Store         func(db string) (*ledger.Ledger, error)
+	Walk          *ledger.Ledger
 	Host          string
 	Origin        func(dir string) (string, error)
 	DefaultBranch func(dir string) (string, error)
+	Actor         string
+	Now           func() time.Time
 }
 
 // Verdict is how one workflow stands on the branch: its file, the newest run
@@ -183,9 +178,10 @@ type Outcome struct {
 // Verdict's and Run its deciding run. For a failing workflow, Key is its
 // failure's key, Did what the pass did, Tracker the bead that tracks the key,
 // Settled when the key's tracking last ended and the bead whose close ended it,
-// for a run held back, Said what the writer said, and Would the writer's
-// arguments on a dry run, which calls no writer. Failure says why this
-// workflow's pass did not complete, and is empty when it did.
+// for a run held back, Said what the filing said, and Would the arguments of
+// the gctk failure file call a dry run would make, which files nothing.
+// Failure says why this workflow's pass did not complete, and is empty when it
+// did.
 type Workflow struct {
 	Path      string     `json:"path"`
 	State     string     `json:"state"`
@@ -251,7 +247,7 @@ func (p *Pass) Run(rig string, dryRun bool) Outcome {
 	}
 	runs := branchRuns(read, repo, branch)
 	out.Runs = len(runs)
-	t := &tracking{pass: p, repo: repo, branch: branch, store: rigs[i].Store(), dryRun: dryRun}
+	t := &tracking{pass: p, repo: repo, branch: branch, rig: rigs[i], dryRun: dryRun}
 	var unfinished []string
 	for _, v := range Judge(runs) {
 		w := Workflow{Path: v.Path, State: v.State}
@@ -272,12 +268,12 @@ func (p *Pass) Run(rig string, dryRun bool) Outcome {
 }
 
 // tracking is one pass's filing of trackers in one rig: the repository and
-// branch it read, the rig's store, and the ledger over it once a guard opens
-// it.
+// branch it read, the rig, and the ledger over the rig's store once a failing
+// workflow opens it.
 type tracking struct {
 	pass         *Pass
 	repo, branch string
-	store        string
+	rig          gascity.Rig
 	dryRun       bool
 	ledger       *ledger.Ledger
 }
@@ -287,19 +283,23 @@ type tracking struct {
 // last ended. The failed run's jobs are read only once a tracker is to be
 // filed.
 func (t *tracking) track(w *Workflow, v Verdict) {
-	key, err := t.answer("key", "--target", v.Path)
+	key, err := failure.Keys{}.Target(v.Path)
 	if err != nil {
-		w.Failure = fmt.Sprintf("%s derived no key for %s: %v", Script, v.Path, err)
+		w.Failure = fmt.Sprintf("no failure key derives from %s: %v", v.Path, err)
 		return
 	}
 	w.Key = key
-	id, err := t.answer("find", key)
-	if err != nil {
-		w.Failure = fmt.Sprintf("%s could not look up the tracker of %s: %v", Script, key, err)
+	if err := t.open(); err != nil {
+		w.Failure = fmt.Sprintf("the store of %s did not open: %v", t.rig.Name, err)
 		return
 	}
-	if id != "" {
-		w.Did, w.Tracker = Tracked, id
+	found, err := failure.Find(t.ledger, t.pass.Walk, key)
+	if err != nil {
+		w.Failure = fmt.Sprintf("the lookup of %s's tracker did not read: %v", key, err)
+		return
+	}
+	if found.By != "" {
+		w.Did, w.Tracker = Tracked, found.By
 		return
 	}
 	end, err := t.settled(key)
@@ -316,60 +316,37 @@ func (t *tracking) track(w *Workflow, v Verdict) {
 		w.Failure = fmt.Sprintf("GitHub did not answer for the jobs of run %d of %s: %v", v.Newest.ID, t.repo, err)
 		return
 	}
-	args := []string{"file", key, "--summary", summary(v, t.branch), "--message", message(t.repo, t.branch, v, jobs)}
+	about, text := summary(v, t.branch), message(t.repo, t.branch, v, jobs)
 	if t.dryRun {
-		w.Did, w.Would = WouldFile, args
+		w.Did, w.Would = WouldFile, []string{"file", key, "--summary", about, "--message", text}
 		return
 	}
-	res := t.pass.City.Script(Script, args...)
-	w.Said = saidOf(res)
-	if f := res.Failure(); f != "" {
-		w.Failure = fmt.Sprintf("%s did not file the tracker of %s: %s", Script, key, f)
+	f := &failure.Filer{Ledger: t.ledger, Walk: t.pass.Walk, Store: t.rig.Store(), Target: t.target, Actor: t.pass.Actor,
+		Now: t.pass.Now}
+	filed, err := f.File(key, about, text)
+	w.Said = strings.Join(filed.Said, "; ")
+	if err != nil {
+		w.Failure = fmt.Sprintf("the tracker of %s was not filed: %v", key, err)
 		return
 	}
-	if id = answerOf(res); id == "" {
-		w.Failure = fmt.Sprintf("%s answered no tracker of %s: %s", Script, key, res.Tail())
-		return
-	}
-	w.Did, w.Tracker = Filed, id
+	w.Did, w.Tracker = Filed, filed.ID
 }
 
-// answer runs the writer with args and reads its answer: the line it prints on
-// standard output, empty when it prints none. A run that does not exit 0 is an
-// error.
-func (t *tracking) answer(args ...string) (string, error) {
-	res := t.pass.City.Script(Script, args...)
-	if f := res.Failure(); f != "" {
-		return "", fmt.Errorf("%s", f)
+// open opens the ledger over the rig's store, once.
+func (t *tracking) open() (err error) {
+	if t.ledger == nil {
+		t.ledger, err = t.pass.Store(t.rig.Store())
 	}
-	return answerOf(res), nil
+	return err
 }
 
-// answerOf is the writer's answer in a result whose output holds its standard
-// output and standard error together: the last line that is not blank, unless
-// that line is one the writer says of its own, which opens with its name, or
-// one that holds a blank, which no key the pass derives or bead id holds. The
-// writer prints its answer after everything else, the lines the sling it runs
-// prints among them.
-func answerOf(res gascity.Result) string {
-	lines := strings.Split(strings.TrimSpace(res.Output), "\n")
-	last := strings.TrimSpace(lines[len(lines)-1])
-	if strings.HasPrefix(last, said) || strings.ContainsAny(last, " \t") {
-		return ""
+// target is the pool or agent a tracker the pass files is armed for: the rig's
+// default sling target.
+func (t *tracking) target() (string, error) {
+	if t.rig.DefaultSlingTarget == "" {
+		return "", fmt.Errorf("rig %s names no default_sling_target", t.rig.Name)
 	}
-	return last
-}
-
-// saidOf is what the writer said of its own, its lines joined, the name they
-// open with dropped.
-func saidOf(res gascity.Result) string {
-	var lines []string
-	for _, l := range strings.Split(res.Output, "\n") {
-		if l = strings.TrimSpace(l); strings.HasPrefix(l, said) {
-			lines = append(lines, strings.TrimPrefix(l, said))
-		}
-	}
-	return strings.Join(lines, "; ")
+	return t.rig.DefaultSlingTarget, nil
 }
 
 // ended is how the tracking of a key last ended: when, the bead whose close
@@ -397,31 +374,21 @@ func (e ended) covered(v Verdict) bool {
 // settled is how the tracking of key last ended: the latest close among the
 // key's most recently closed tracker and the closed beads its chain of
 // duplicates and supersedes edges reaches, the bead whose close that is, and
-// when that tracker was filed. The writer's lookup follows those edges to the
-// bead that carries the failure now (tracked_by in
-// assets/scripts/preexisting-failure.sh), so a tracker closed as the duplicate
-// of the failing test's tracker ends when that tracker's fix closes it. The
-// chain stops at a bead that is not closed, at one it reached before, and at
-// one the rig's store does not hold, which the writer's lookup reads from the
-// store its prefix names, so a fix closed in another rig's store ends no
-// tracking. It goes on past a not-needed close, where the writer's lookup
-// stops, to the evidence its edge names, so the tracking ends when that
+// when that tracker was filed. The failure domain's lookup follows those edges
+// to the bead that carries the failure now (failure.Find), so a tracker closed
+// as the duplicate of the failing test's tracker ends when that tracker's fix
+// closes it. The chain stops at a bead that is not closed, at one it reached
+// before, and at one the rig's store does not hold, so a fix closed in another
+// rig's store ends no tracking. It goes on past a not-needed close, where the
+// lookup stops, to the evidence its edge names, so the tracking ends when that
 // evidence closed.
 func (t *tracking) settled(key string) (end ended, err error) {
-	if t.ledger == nil {
-		if t.ledger, err = t.pass.Store(t.store); err != nil {
-			return end, err
-		}
-	}
-	rows, err := t.ledger.Find(ledger.Matching(failureKey, key).WithClosed().InStatus("closed"))
+	rows, err := failure.Closed(t.ledger, key)
 	if err != nil {
 		return end, err
 	}
 	var last *ledger.Record
 	for _, rec := range rows {
-		if k, ok, err := failureKey.Get(rec); err != nil || !ok || k != key || rec.Status() != "closed" {
-			continue
-		}
 		closed, err := closedAt(rec)
 		if err != nil {
 			return end, err
@@ -548,9 +515,10 @@ func message(repo, branch string, v Verdict, jobs []gh.Job) string {
 	}
 	fmt.Fprintf(&b, "\nIts failed steps' log prints with:\n\n    gh run view %d --repo %s --log-failed\n\n", n.ID, repo)
 	b.WriteString("The failure may have a tracker of its own already. Find the failing test or target in that log, " +
-		"and look its tracker up by the key the tracker's writer derives:\n\n" +
-		"    KEY=$(\"$(gc <binding> scripts-dir)/" + Script + "\" key --test \"<the failing test function>\")\n" +
-		"    \"$(gc <binding> scripts-dir)/" + Script + "\" find \"$KEY\"\n\n" +
+		"and look its tracker up by the key gctk derives:\n\n" +
+		"    GCTK=\"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}\"\n" +
+		"    KEY=$(\"$GCTK\" failure key --test \"<the failing test function>\")\n" +
+		"    \"$GCTK\" failure find \"$KEY\"\n\n" +
 		"A failing file, package or build target takes key --target <path>, and a lint finding key --lint <linter>. " +
 		"When find prints a bead, add what this run showed to that bead's comment thread:\n\n" +
 		"    gc bd comment <the bead find printed> --file <a file holding what this run showed>\n\n" +

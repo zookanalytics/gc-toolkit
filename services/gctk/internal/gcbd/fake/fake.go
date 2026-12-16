@@ -689,7 +689,7 @@ func (s *Store) prefix() string {
 
 // Create files a bead titled title, open, as <prefix>-<n> for the nth create,
 // or the first n after it whose id the store does not hold, as bd mints no id
-// a store holds. It takes the create's -t, -d, --metadata, a JSON object of
+// a store holds. It takes the create's -t, -p, -d, --metadata, a JSON object of
 // strings, and --deps, read as bd's --deps reads it: an entry blocks:<id> gives
 // bead id a blocks edge onto the new bead, a bare id, depends-on:<id> and
 // blocked-by:<id> name a bead the new one waits on by a blocks edge, and any
@@ -722,6 +722,12 @@ func (s *Store) Create(title string, args ...string) (string, error) {
 		switch name {
 		case "-t", "--type":
 			b.IssueType = value
+		case "-p", "--priority":
+			p, err := strconv.Atoi(value)
+			if err != nil {
+				return "", fmt.Errorf("fake store: --priority %q is not a number", value)
+			}
+			b.Priority = p
 		case "-d", "--description":
 			b.Description = value
 		case "--assignee":
