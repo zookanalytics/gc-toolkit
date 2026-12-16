@@ -492,7 +492,7 @@ have "…in place of the decomposition's --no-wait there" \
 # gives the brief only where a closer is armed and names each case where none
 # is, as the sign-off's own cases do.
 have "the settle skill names each subject the sign-off arms no closer for" \
-    'It arms none for an epic, whose members carry it, for the anchor of a PR (the subject carries a `merge_result`), which the refinery closes on its merge, for a subject that is assigned, at a status other than open, or still routed or armed for another dispatch, or when the ruling takes the subject'"'"'s recommendation.' "$TMP/settle-squeezed"
+    'It arms none for an epic, whose members carry it, for the anchor of a PR (the subject carries a `merge_result`), which the refinery closes on its merge, and for a subject that is assigned, at a status other than open, or still routed or armed for another dispatch.' "$TMP/settle-squeezed"
 have "…and leaves the brief out there, since the sign-off refuses it" \
     'There, leave the brief out: the sign-off refuses it with nothing written, and says why it arms no closer.' "$TMP/settle-squeezed"
 have "…and its sign-off block gives the brief on that condition" \

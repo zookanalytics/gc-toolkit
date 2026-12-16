@@ -182,10 +182,9 @@
 # ruling made while its run works the subject arms it again, and Gas City
 # refuses that second launch while the run is live. No closer is armed for a
 # subject that something else sends on once its wait clears: an arm of another
-# dispatch, a route or an assignee, the recommendation the ruling takes, or its
-# own merge or members, when it is an anchor or an epic. Nor for one in the
-# city's own store, whose closer no pool runs: a person closes that one, on a
-# human gate that names the work.
+# dispatch, a route or an assignee, or its own merge or members, when it is an
+# anchor or an epic. Nor for one in the city's own store, whose closer no pool
+# runs: a person closes that one, on a human gate that names the work.
 #
 # Usage:
 #   converse-signoff.sh --conversation <task> --outcome "<headline, ≤140 chars>" \
@@ -1000,16 +999,18 @@ fi
 # person owes, and a wait in another store is no edge, which the headline
 # refuses. Each wait is read here, with the other reads, because one that does
 # not read could be work. Something else sends the subject on once its wait
-# clears when the ruling takes its recommendation, when it is an epic, whose
-# members carry it, or an anchor (a merge_result), which the refinery closes
-# on its merge, and when it is assigned, has a dispatch path (a route, or an
-# arm of another dispatch, as dispatch-path.sh defines one), or is at a status
-# other than open, which is set deliberately. Then no closer is armed. The
-# closer's own arm is no other dispatch path. A closer an earlier attempt armed
-# is this one, so a re-run arms it no second time. Once the arm has sent the
-# closer, the arm is gone, so a ruling made while the closer's run works the
-# subject arms it again. Gas City refuses that second launch while the run is
-# live.
+# clears when it is an epic, whose members carry it, or an anchor (a
+# merge_result), which the refinery closes on its merge, and when it is
+# assigned, has a dispatch path (a route, or an arm of another dispatch, as
+# dispatch-path.sh defines one), or is at a status other than open, which is
+# set deliberately. Then no closer is armed. Taking the subject's
+# recommendation is not one of them: the sign-off refuses a recommendation with
+# a formula above when the ruling leaves the subject waiting on work, and Accept
+# only answers the question of a recommendation with none. The closer's own arm
+# is no other dispatch path. A closer an earlier attempt armed is this one, so a
+# re-run arms it no second time. Once the arm has sent the closer, the arm is
+# gone, so a ruling made while the closer's run works the subject arms it
+# again. Gas City refuses that second launch while the run is live.
 CLOSER_WAITS=""
 CLOSER_RIG=""
 CLOSER_PATH=""
@@ -1025,13 +1026,12 @@ if [ "$RULED" = yes ]; then
   done
 fi
 if [ -n "$CLOSER_WAITS" ]; then
-  ELSEWHERE=$(printf '%s' "$SUBJECT_ROW" | jq -r --arg accept "$ACCEPT" "$DISPATCH_PATH_JQ"'(.metadata // {}) as $m
+  ELSEWHERE=$(printf '%s' "$SUBJECT_ROW" | jq -r "$DISPATCH_PATH_JQ"'(.metadata // {}) as $m
     | def v($k): ($m[$k] // "") | tostring;
     (if v("gc.dispatch_when_ready_args") | contains("mol-validate-close")
        then .metadata |= del(.["gc.dispatch_when_ready"]) else . end) as $other
     | ($other.metadata // {}) as $o
-    | if $accept != "" then "takes its recommendation, which carries it on"
-    elif (.issue_type // "") == "epic" then "is an epic, whose members carry it"
+    | if (.issue_type // "") == "epic" then "is an epic, whose members carry it"
     elif v("merge_result") != "" then "is an anchor (merge_result=\(v("merge_result"))), which the refinery closes on its merge"
     elif ((.assignee // "") | tostring) != "" then "is assigned to \(.assignee), whose hook offers it once its wait clears"
     elif ($other | has_dispatch_path)

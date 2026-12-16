@@ -69,10 +69,12 @@
 #             reading no run, and writes no second brief; no closer is armed
 #             for a wait on a gate or in another store, for a subject that
 #             something else sends on (an arm of another dispatch, a route, an
-#             assignee, an epic, an open PR, the recommendation the ruling
-#             takes), or for one at a status other than open, which arm
-#             refuses, where a brief is refused; a subject in the city's own
-#             store is refused, since no pool runs its closer
+#             assignee, an epic, an open PR), or for one at a status other than
+#             open, which arm refuses, where a brief is refused; a ruling that
+#             takes a recommendation with no formula is asked for the brief
+#             and arms the closer as any other ruling does, and arms none
+#             beside an assignee; a subject in the city's own store is
+#             refused, since no pool runs its closer
 #   (OPEN-PR, REWORK*, RETIRE*) a ruling on an open PR answers --rework,
 #             --no-rework or --retire; the rework or the retirement runs first,
 #             and one that fails writes nothing else, so the gate keeps holding
@@ -1264,10 +1266,25 @@ has "$OUT" "no validating closer is armed for tk-sub: it is deferred" "(CLOSER-S
 open_pr; bead tk-work
 run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "land it once the fix is in" --waiting-on tk-work --no-rework
 eq "$RC/$(meta tk-anc gc.dispatch_when_ready)" "0/" "(CLOSER-PR) an open PR, which the refinery closes on its merge, gets no closer"
+# Accept only answers the question of a recommendation with no formula, so a
+# ruling that takes one beside a wait on work leaves the subject to whatever
+# else sends it on, and to its closer where nothing does.
 closer_case; setm tk-sub gc.recommendation '{"sentence":"let the fix run once you answer","gate":"tk-g"}'
 run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
-eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-ACCEPT) a ruling that takes the subject's recommendation arms no closer"
-has "$OUT" "it takes its recommendation" "(CLOSER-ACCEPT) …saying so"
+eq "$RC/$(writes)" "2/0" "(CLOSER-ACCEPT) a ruling that takes a recommendation with no formula and leaves the subject waiting on work, with nothing else to send it on, exits 2, writing nothing"
+has "$OUT" "Re-run with --close-brief" "(CLOSER-ACCEPT) …asking for the brief its closer checks"
+run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept --close-brief "$BRIEF"
+eq "$RC/$(meta tk-sub gc.dispatch_when_ready_args)" "0/$CLOSER_ARGS" "(CLOSER-ACCEPT) …and with the brief signs off, arming the subject's validating closer"
+eq "$(briefs tk-sub)/$(meta tk-sub gc.recommendation)" "1/" "(CLOSER-ACCEPT) …writing the brief, and taking the recommendation"
+case "$(calls)" in
+  *"gctk bead arm tk-sub"*"gctk bead accept tk-g"*"bd close tk-conv"*) ok "(CLOSER-ACCEPT) …the arm before Accept answers the question" ;;
+  *) bad "(CLOSER-ACCEPT) the arm and Accept ran out of order: $(calls)" ;;
+esac
+closer_case; setm tk-sub gc.recommendation '{"sentence":"let the fix run once you answer","gate":"tk-g"}'; setf tk-sub assignee gc-toolkit.mechanik
+run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
+eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-ACCEPT-ASSIGNED) a ruling that takes it on an assigned subject, whose hook offers it, arms no closer"
+has "$OUT" "no validating closer is armed for tk-sub: it is assigned to gc-toolkit.mechanik" "(CLOSER-ACCEPT-ASSIGNED) …saying why"
+eq "$(meta tk-sub gc.recommendation)/$(field tk-conv status)" "/closed" "(CLOSER-ACCEPT-ASSIGNED) …taking the recommendation and closing the conversation"
 closer_case; setm tk-sub gc.recommendation '{"sentence":"build the fix","formula":"mol-fix","gate":"tk-g"}'
 run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
 eq "$RC/$(writes)" "2/0" "(ACCEPT-WAITING) a ruling that takes a formula's recommendation and leaves the subject waiting on work exits 2, writing nothing"

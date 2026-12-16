@@ -246,14 +246,15 @@ ROW=$(gc bd show "$SUBJECT" --json) \
 Then take the case that fits the ruling:
 
 - **The ruling sends the subject where its arm or route already sends it, by
-  the same method.** Keep the arm and the route, and send nothing yourself:
-  once the gate is answered, the arm or the route sends the subject.
-- **Any other ruling**, with or without `--accept`. Withdraw the arm and the
-  route before the answer. The block below disarms the subject and clears a
-  pool route. The disarm runs whatever the read shows: it exits 0 once no arm
-  remains, so an arm written after the read is removed too. The block prints
-  its `carries no arm and no pool route` line only once each write has exited
-  0. Without that line, answer nothing:
+  the same method**, as a ruling that takes a recommendation with no formula
+  does. Keep the arm and the route, and send nothing yourself: once the gate
+  is answered, the arm or the route sends the subject.
+- **Any other ruling**, including one that takes a recommendation with a
+  formula. Withdraw the arm and the route before the answer. The block below
+  disarms the subject and clears a pool route. The disarm runs whatever the
+  read shows: it exits 0 once no arm remains, so an arm written after the read
+  is removed too. The block prints its `carries no arm and no pool route` line
+  only once each write has exited 0. Without that line, answer nothing:
 
 ```bash
 WHY="<the ruling, one line>"
@@ -315,17 +316,16 @@ fi
   sign-off arms that closer only when nothing else sends the subject on once
   its wait clears. It arms none for an epic, whose members carry it, for the
   anchor of a PR (the subject carries a `merge_result`), which the refinery
-  closes on its merge, for a subject that is assigned, at a status other than
-  open, or still routed or armed for another dispatch, or when the ruling takes
-  the subject's recommendation. The subject's row shows which
-  (`gc bd show "$SUBJECT"`). There, leave the brief out: the sign-off refuses
-  it with nothing written, and says why it arms no closer. A subject in the
-  city's own store has no pool to run its closer, so the sign-off refuses a
-  wait on work for that subject: wait on a human gate that names the work
-  instead (the `waits` skill). A wait the store refuses stops the sign-off
-  before any gate is answered, and the message gives the command that wires
-  the wait: run it, or leave that wait out when the store refuses it again,
-  then run the sign-off again.
+  closes on its merge, and for a subject that is assigned, at a status other
+  than open, or still routed or armed for another dispatch. The subject's row
+  shows which (`gc bd show "$SUBJECT"`). There, leave the brief out: the
+  sign-off refuses it with nothing written, and says why it arms no closer. A
+  subject in the city's own store has no pool to run its closer, so the
+  sign-off refuses a wait on work for that subject: wait on a human gate that
+  names the work instead (the `waits` skill). A wait the store refuses stops
+  the sign-off before any gate is answered, and the message gives the command
+  that wires the wait: run it, or leave that wait out when the store refuses
+  it again, then run the sign-off again.
 - **The first answer wins.** A gate that another answer closed first, such as
   a withdrawal, an Accept or another sitting's ruling, keeps that answer, and
   the sign-off prints it. Tell the operator which gate it was and what that
