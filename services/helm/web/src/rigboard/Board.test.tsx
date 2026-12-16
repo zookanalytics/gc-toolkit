@@ -28,6 +28,7 @@ let calls: Call[];
 /** The answers the rig read gives, in turn; the last one repeats. */
 let rigReads: (() => Response)[];
 let engageReply: () => Response;
+let acceptReply: () => Response;
 let openReply: () => Response;
 let beadReply: (id: string) => Response;
 /** Each scrollIntoView call, in turn. jsdom lays nothing out and has no
@@ -63,6 +64,14 @@ beforeEach(() => {
       verb: 'engage',
       message: '✓ discuss on new conversation tk-c0nv1 for tk-q4dd6mk\n  attach: gc session attach tk-s1tt1ng',
     });
+  acceptReply = () =>
+    json({
+      bead: 'tk-q4dd6mk',
+      verb: 'accept',
+      message:
+        "answered tk-q4dd6mk with the operator's yes to tk-0pkzxqu's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. Started mol-polecat-work\n" +
+        "warning: a live sitting holds conversation tk-c4nv0 on tk-0pkzxqu or replying to the recommendation's question. Accept answers the question anyway, and that sitting learns it at its sign-off",
+    });
   openReply = () =>
     json({
       bead: 'tk-q4dd6mk',
@@ -82,6 +91,7 @@ beforeEach(() => {
       return next!();
     }
     if (url === 'helm/engage') return engageReply();
+    if (url === 'helm/accept') return acceptReply();
     if (url === 'helm/open') return openReply();
     const bead = /\/v0\/city\/test-city\/bead\/([^/?]+)$/.exec(url);
     if (bead !== null) return beadReply(decodeURIComponent(bead[1]));
@@ -500,6 +510,89 @@ describe('the Needs you page', () => {
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
     const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
     expect(bodies).toEqual(['tk-c4nv0', 'tk-q4dd6mk']);
+  });
+
+  // The cut holds no recommendation, so these documents give a question the
+  // offer the read puts on its row (internal/rigboard/accept.go): the bead the
+  // question holds, the sentence, and the formula or what a yes lets go on.
+  function offered(accept: NonNullable<Document['rows'][string]['accept']>): Document {
+    const doc: Document = structuredClone(board);
+    doc.rows['tk-q4dd6mk'] = { ...doc.rows['tk-q4dd6mk'], accept };
+    return doc;
+  }
+  const rigReadCount = () => calls.filter((c) => c.url === 'helm/rigs/gc-toolkit').length;
+
+  it('offers no Accept on a question whose row the document gives no offer', async () => {
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    expect(within(rowOf('tk-q4dd6mk')).queryByRole('button', { name: 'Accept' })).toBeNull();
+    expect(text(rowOf('tk-q4dd6mk'))).not.toContain('Recommended:');
+  });
+
+  it('accepts a question’s recommendation beside its conversation, and shows Accept’s answer', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const row = rowOf('tk-q4dd6mk');
+    expect(text(row)).toContain('Recommended: send the fix to a polecat');
+    expect(text(row)).not.toContain('After your yes');
+    expect(within(row).getByRole('button', { name: 'Start the conversation' })).toBeTruthy();
+    const reads = rigReadCount();
+    fireEvent.click(within(row).getByRole('button', { name: 'Accept' }));
+    const panel = await screen.findByRole('complementary', { name: 'Accept' });
+    await within(panel).findByText(/Started mol-polecat-work$/);
+    expect(text(panel)).toContain('warning: a live sitting holds conversation tk-c4nv0');
+    const sent = calls.filter((c) => c.url === 'helm/accept');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].method).toBe('POST');
+    expect(JSON.parse(sent[0].body!)).toEqual({ bead: 'tk-q4dd6mk' });
+    expect(sent[0].headers['x-gc-request']).toBe('true');
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+  });
+
+  it('says what a yes lets go on beside a recommendation with no formula', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [
+      () =>
+        json({
+          read_at: READ_AT,
+          asked: ASKED,
+          board: offered({ bead, sentence: 'let the review run again', lets_go_on: 'its route sends it to gc-toolkit/gc-toolkit.polecat' }),
+        }),
+    ];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const row = rowOf('tk-q4dd6mk');
+    expect(text(row)).toContain('Recommended: let the review run again');
+    expect(text(row)).toContain('After your yes: its route sends it to gc-toolkit/gc-toolkit.polecat');
+    expect(within(row).getByRole('button', { name: 'Accept' })).toBeTruthy();
+  });
+
+  it('shows why Accept started nothing, in its words, and reads the board again', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    acceptReply = () =>
+      json(
+        {
+          error: `${bead} still waits on tk-dep, so mol-polecat-work does not start ahead of it. The question tk-q4dd6mk is open again, back on the board. Discuss it: gc-helm engage ${bead}`,
+          reason: 'verb_failed',
+        },
+        422,
+      );
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const reads = rigReadCount();
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Accept' }));
+    const panel = await screen.findByRole('complementary', { name: 'Accept' });
+    const alert = await within(panel).findByRole('alert');
+    expect(text(alert)).toContain('still waits on tk-dep, so mol-polecat-work does not start ahead of it');
+    expect(text(alert)).toContain('Start the conversation on its row');
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
   });
 
   it('shows why an engage failed, in the tool’s words', async () => {
