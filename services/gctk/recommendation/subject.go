@@ -1,4 +1,4 @@
-package reaction
+package recommendation
 
 import (
 	"fmt"
@@ -13,6 +13,9 @@ import (
 
 // prReference is a reference to a pull request: its number, or its URL.
 var prReference = regexp.MustCompile(`^([0-9]+|https?://.*/pull/[0-9]+.*)$`)
+
+// beadID is the shape of a bead id gc-helm.sh resolve prints.
+var beadID = regexp.MustCompile(`^[A-Za-z0-9]+-[A-Za-z0-9._-]+$`)
 
 // IsPRReference reports whether ref names a pull request, by its number or its
 // URL, rather than a bead.
@@ -37,22 +40,23 @@ func Resolve(rt gascity.Runtime, ref string) (string, error) {
 
 // Subject is the bead an acceptance named by ref is about. A human gate names
 // the one open bead that waits on it, and one that several wait on is refused,
-// since an acceptance is about one bead. A conversation names the bead it
-// tracks. A closed bead that is neither names the live successor its
-// disposition names (Resolve). Any other bead names itself. The bead it names
-// may sit in another store, which the caller then reads.
-func (r *Reactions) Subject(ref string) (string, error) {
+// since its answer would free each of them while a recommendation is one
+// bead's. A conversation names the bead it tracks. A closed bead that is
+// neither names the live successor its disposition names (Resolve). Any other
+// bead names itself. The bead it names may sit in another store, which the
+// caller then reads.
+func (r *Recommendations) Subject(ref string) (string, error) {
 	row, err := r.readBead(ref)
 	switch {
 	case err != nil:
-		return "", stop(4, "could not verify %s: the store did not answer (%v). Nothing dispatched", ref, err)
+		return "", stop(4, "could not verify %s: the store did not answer (%v). Nothing started", ref, err)
 	case row == nil:
-		return "", stop(4, "bead not found: %s, which its store does not hold. Nothing dispatched", ref)
+		return "", stop(4, "bead not found: %s, which its store does not hold. Nothing started", ref)
 	}
 	if row.IssueType() == "gate" {
 		waiting, err := r.Ledger.Dependents(ref, ledger.EdgeBlocks)
 		if err != nil {
-			return "", stop(4, "could not read the beads that wait on gate %s (%v). Nothing dispatched", ref, err)
+			return "", stop(4, "could not read the beads that wait on gate %s (%v). Nothing started", ref, err)
 		}
 		var open, closed []string
 		for _, w := range waiting {
@@ -70,14 +74,14 @@ func (r *Reactions) Subject(ref string) (string, error) {
 			if len(closed) > 0 {
 				was = " (it was about " + strings.Join(closed, " ") + ", now closed)"
 			}
-			return "", stop(4, "nothing waits on gate %s%s, so there is no bead to accept a recommendation on. Clear the gate instead: gc bd gate resolve %s --reason \"moot: <why nothing waits on it>\". Nothing dispatched", ref, was, ref)
+			return "", stop(4, "nothing waits on gate %s%s, so there is no bead to accept a recommendation on. Clear the gate instead: gc bd gate resolve %s --reason \"moot: <why nothing waits on it>\". Nothing started", ref, was, ref)
 		}
-		return "", stop(4, "gate %s is about %d beads still waiting on it (%s), and an acceptance is about one bead. Name the one you mean: gctk reaction accept <bead>. Nothing dispatched", ref, len(open), strings.Join(open, " "))
+		return "", stop(4, "gate %s holds %d open beads (%s), so a yes would free each of them, and a recommendation is one bead's. Discuss it: gc-helm engage %s. Nothing started", ref, len(open), strings.Join(open, " "), ref)
 	}
 	if conversation.IsCandidate(row.IssueType(), row.Assignee(), row.ID) {
 		edges, err := row.Edges()
 		if err != nil {
-			return "", stop(4, "%s's edges did not decode (%v). Nothing dispatched", ref, err)
+			return "", stop(4, "%s's edges did not decode (%v). Nothing started", ref, err)
 		}
 		if subject, _, ok := conversation.Shape(convEdges(edges)); ok {
 			return subject, nil
@@ -86,7 +90,7 @@ func (r *Reactions) Subject(ref string) (string, error) {
 	if row.Status() == "closed" {
 		id, err := Resolve(r.Runtime, ref)
 		if err != nil {
-			return "", stop(4, "%s is closed, and the live bead its disposition names could not be read (%v). Pass the live bead's id. Nothing dispatched", ref, err)
+			return "", stop(4, "%s is closed, and the live bead its disposition names could not be read (%v). Pass the live bead's id. Nothing started", ref, err)
 		}
 		return id, nil
 	}
@@ -94,11 +98,11 @@ func (r *Reactions) Subject(ref string) (string, error) {
 }
 
 // warnLive says, when a live sitting holds a conversation on the bead or one
-// replying to the recommendation's gate, that Accept clears the gate anyway
-// and that sitting learns it at its sign-off. The conversation the call names
+// replying to the recommendation's question, that Accept answers the question
+// anyway and that sitting learns it at its sign-off. The conversation the call names
 // is the caller's own, whose sign-off runs this Accept, so it is not warned
 // of. It writes nothing, and a read that does not answer is named and passed.
-func (r *Reactions) warnLive(bead, own string, gates []string) {
+func (r *Recommendations) warnLive(bead, own string, gates []string) {
 	if r.Sessions == nil {
 		return
 	}
@@ -145,7 +149,7 @@ func (r *Reactions) warnLive(bead, own string, gates []string) {
 	}
 	slices.Sort(held)
 	if len(held) > 0 {
-		r.say("warning: a live sitting holds conversation %s on %s or replying to the recommendation's gate. Accept clears the gate anyway, and that sitting learns it at its sign-off", strings.Join(held, " "), bead)
+		r.say("warning: a live sitting holds conversation %s on %s or replying to the recommendation's question. Accept answers the question anyway, and that sitting learns it at its sign-off", strings.Join(held, " "), bead)
 	}
 }
 

@@ -236,12 +236,14 @@ GH
 # logged to $GCTK_CALLS with how many writes came before it, and GCTK_DOWN fails
 # every status read.
 #
-# `reaction accept` leaves the store as Accept's writer would, per ACCEPT_DOES:
-# take (the default) answers each open first-reaction gate on the subject with
-# an Accept's answer and records the dispatch; refuse writes nothing, as a run
-# refused at the lock does; other finds the gate answered first; dispatched
-# finds the recommendation already dispatched. It logs its call to $CALLS, with
-# the scripts directory it was given, which the sign-off names as its own.
+# `bead accept --dry-run` reads the subject's recommendation as the verb does
+# and logs no write. `bead accept` leaves the store as Accept's writer would,
+# per ACCEPT_DOES: take (the default) answers the question the recommendation
+# names with an Accept's answer and clears the recommendation; refuse writes
+# nothing, as a run refused at the lock does; other finds the question answered
+# first; taken finds that the board's Accept took it first. It logs its call to
+# $CALLS. Both record the scripts directory they were given, which the sign-off
+# names as its own.
 #
 # The sign-off never disarms. A sitting's own block does, through gctk bead
 # disarm, before an answer that sends the subject elsewhere, and (ANSWER-ROUTE)
@@ -309,24 +311,65 @@ $4" >/dev/null \
       --set-metadata "gc.dispatch_when_ready_args=$_j" \
       --append-notes "deferred-dispatch: dispatch armed by test at 2026-11-09T12:00:00Z, for $_t on $_f, because $_r. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context." >/dev/null
     echo "armed $3 for $_t on $_f" ;;
-  "reaction accept")
-    printf 'gctk %s\n' "$*" >> "$CALLS"
+  "bead accept")
+    # As the verb does. --dry-run reads, logging no write: the subject's
+    # recommendation, whether Accept takes it, and what else holds the subject,
+    # an open gate beside the question that no --answering names, as one JSON
+    # object; DRY_FAIL fails the read. Accept itself takes it as ACCEPT_DOES
+    # says: by default it closes the question with its answer and clears the
+    # recommendation; refuse refuses on its lock; other has another answer reach
+    # the question first; taken has the board's Accept take it first, so this
+    # one finds no recommendation.
     printf '%s\n' "${GCTK_SCRIPTS_DIR:-unset}" >> "$ST/accept-scripts-dir"
-    _s="$3"; _f=$(gc --harness-read meta "$_s" gc.recommended_formula); [ "$_f" != "<absent>" ] || _f=""
-    _rec=""
-    for g in $(gc --harness-read edges "$_s" blocks); do
-      [ "$(gc --harness-read field "$g" await_id)" = first-reaction ] && [ "$(gc --harness-read status "$g")" != closed ] && _rec="$_rec $g"
+    _s="$3"; _dry=""; _ans=" "; _p=""
+    for x in "$@"; do
+      [ "$x" = --dry-run ] && _dry=1
+      [ "$_p" = --answering ] && _ans="$_ans$x "
+      _p="$x"
     done
-    close_rec() { for g in $_rec; do gc --harness-write set "$g" status=closed "close_reason=$1"; done; }
+    _rec=$(gc --harness-read meta "$_s" gc.recommendation); [ "$_rec" != "<absent>" ] || _rec=""
+    _g=$(printf '%s' "$_rec" | jq -r '.gate // ""' 2>/dev/null)
+    _f=$(printf '%s' "$_rec" | jq -r '.formula // ""' 2>/dev/null)
+    _sen=$(printf '%s' "$_rec" | jq -r '.sentence // ""' 2>/dev/null)
+    if [ -n "$_dry" ]; then
+      printf 'read %s\n' "$*" >> "$ST/accept-reads"
+      [ -z "${DRY_FAIL:-}" ] || { echo "gctk bead accept: could not read $_s: the store did not answer" >&2; exit 4; }
+      if [ -z "$_rec" ]; then
+        jq -nc --arg b "$_s" '{bead: $b, recommendation: null, holding: [], takes: false, refused: ($b + " carries no recommendation")}'
+        exit 0
+      fi
+      _hold=()
+      for g in $(gc --harness-read edges "$_s" blocks); do
+        [ "$g" != "$_g" ] || continue
+        case "$_ans" in *" $g "*) continue ;; esac
+        [ "$(gc --harness-read status "$g")" = closed ] || _hold+=("$g")
+      done
+      _takes=true; _why=""
+      if [ "$(gc --harness-read status "$_g")" = closed ]; then
+        case "$(gc --harness-read field "$_g" close_reason)" in
+          "ruled: accepted: "*) ;;
+          *) _takes=false; _why="its question $_g was answered" ;;
+        esac
+      elif [ -n "$_f" ] && [ "${#_hold[@]}" -gt 0 ]; then
+        _takes=false; _why="$_s still waits on ${_hold[*]}, and $_f starts only once nothing but its question holds it"
+      fi
+      jq -nc --arg b "$_s" --argjson r "$_rec" --argjson t "$_takes" --arg w "$_why" --arg h "${_hold[*]:-}" \
+        '{bead: $b, recommendation: $r, holding: ($h | split(" ") | map(select(. != ""))), takes: $t} + (if $w == "" then {} else {refused: $w} end)'
+      exit 0
+    fi
+    printf 'gctk %s\n' "$*" >> "$CALLS"
+    _answer="ruled: accepted: $_sen accept:0123456789abcdef"
     case "${ACCEPT_DOES:-take}" in
-      refuse) echo "gctk reaction accept: another Accept on $_s holds its acceptance lock (pid 7), so this one refuses and writes nothing." >&2; exit 4 ;;
-      other)  close_rec "moot: the reaction withdrew its recommendation"
-              echo "gctk reaction accept: another answer reached $_s's recommendation gate first" >&2; exit 4 ;;
-      dispatched) echo "gctk reaction accept: $_s carries no gc.recommended_formula: its recommendation was dispatched. Nothing to accept; nothing dispatched." >&2; exit 2 ;;
-      *) close_rec "ruled: accepted $_f accept:0123456789abcdef"
-         gc --harness-write set "$_s" "metadata.gc.recommended_formula_dispatched=$_f"
-         gc --harness-write unset "$_s" metadata.gc.recommended_formula
-         echo "gctk reaction accept: dispatched $_f at $_s (acceptance 0123456789abcdef)" ;;
+      refuse) echo "gctk bead accept: another Accept on $_s holds its acceptance lock (pid 7), so this one refuses and writes nothing." >&2; exit 4 ;;
+      other)  gc --harness-write set "$_g" status=closed "close_reason=moot: the asker withdrew its question"
+              echo "gctk bead accept: another answer reached $_s's question $_g first" >&2; exit 4 ;;
+      taken)  gc --harness-write set "$_g" status=closed "close_reason=$_answer"
+              gc --harness-write unset "$_s" metadata.gc.recommendation
+              echo "gctk bead accept: $_s carries no recommendation, so it is a question to discuss. Nothing started." >&2; exit 2 ;;
+      *) [ -n "$_rec" ] || { echo "gctk bead accept: $_s carries no recommendation, so it is a question to discuss. Nothing started." >&2; exit 2; }
+         gc --harness-write set "$_g" status=closed "close_reason=$_answer"
+         gc --harness-write unset "$_s" metadata.gc.recommendation
+         echo "gctk bead accept: answered $_g with the operator's yes to $_s's recommendation (acceptance 0123456789abcdef): $_sen.${_f:+ Started $_f}" ;;
     esac ;;
   "gate create")
     # As the verb does: finds the open gate of the type that the --blocks bead
@@ -634,7 +677,7 @@ eq "$RC" 0 "(RULED-NOTE-RERUN) a re-run of the same ruling exits 0"
 eq "$(ruled_blocks tk-anc)" 1 "(RULED-NOTE-RERUN) …writing the ruling's note no second time"
 has "$OUT" "tk-anc's notes already carry this ruling under conversation tk-conv" "(RULED-NOTE-RERUN) …and saying so"
 setf tk-anc notes "$(field tk-anc notes)
-Accept dispatched mol-fix (acceptance 0123456789abcdef); gc.recommended_formula withdrawn."
+Accept started mol-fix (acceptance 0123456789abcdef); the recommendation is cleared."
 run_signoff --conversation tk-conv --outcome "review settled: fix the retry first" "${RULED[@]}"
 eq "$(ruled_blocks tk-anc)" 1 "(RULED-NOTE-LATER) a note appended after the ruling's block, such as an Accept's, leaves a re-run writing the ruling no second time"
 acceptance
@@ -1196,10 +1239,14 @@ has "$OUT" "no validating closer is armed for tk-sub: it is deferred" "(CLOSER-S
 open_pr; bead tk-work
 run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "land it once the fix is in" --waiting-on tk-work --no-rework
 eq "$RC/$(meta tk-anc gc.dispatch_when_ready)" "0/" "(CLOSER-PR) an open PR, which the refinery closes on its merge, gets no closer"
-closer_case; setm tk-sub gc.recommended_formula mol-fix
+closer_case; setm tk-sub gc.recommendation '{"sentence":"let the fix run once you answer","gate":"tk-g"}'
 run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
 eq "$RC/$(meta tk-sub gc.dispatch_when_ready)" "0/" "(CLOSER-ACCEPT) a ruling that takes the subject's recommendation arms no closer"
 has "$OUT" "it takes its recommendation" "(CLOSER-ACCEPT) …saying so"
+closer_case; setm tk-sub gc.recommendation '{"sentence":"build the fix","formula":"mol-fix","gate":"tk-g"}'
+run_signoff --conversation tk-conv --outcome "x" "${SENT[@]}" --accept
+eq "$RC/$(writes)" "2/0" "(ACCEPT-WAITING) a ruling that takes a formula's recommendation and leaves the subject waiting on work exits 2, writing nothing"
+has "$OUT" "this ruling leaves tk-sub waiting on tk-work" "(ACCEPT-WAITING) …saying the formula would start ahead of that work"
 
 fresh; bead hq-sub; gate hq-g first-reaction; edge hq-sub blocks hq-g
 conv hq-conv hq-sub; edge hq-conv replies-to hq-g; bead hq-work
@@ -1584,12 +1631,12 @@ hasnt "$(calls)" "bd update tk-conv" "(CUT-SHORT-CLOSED) …with no hand-back wr
 hasnt "$(calls)" "pr-sitting-comment" "(CUT-SHORT-CLOSED) …leaving the comment its closer drew"
 eq "$(field tk-rev status)" "open" "(CUT-SHORT-CLOSED) the gate stays open and owed"
 
-# recommend — tk-anc recommends mol-fix through tk-rec, the gate a first
-# reaction filed under the key first-reaction, and the conversation took that
-# gate up.
+# recommend — tk-anc recommends mol-fix through its question tk-rec, which its
+# asker filed under a key of its own, and the conversation took that question
+# up.
 recommend() {
-    fresh; bead tk-anc; setm tk-anc gc.recommended_formula mol-fix
-    gate tk-rec first-reaction; edge tk-anc blocks tk-rec
+    fresh; bead tk-anc; setm tk-anc gc.recommendation '{"sentence":"start the fix","formula":"mol-fix","gate":"tk-rec"}'
+    gate tk-rec validate-close; edge tk-anc blocks tk-rec
     conv tk-conv tk-anc; edge tk-conv replies-to tk-rec
 }
 TAKE=(--ruled yes --ruling "take the reaction's mol-fix" --no-wait --accept)
@@ -1597,21 +1644,22 @@ TAKE=(--ruled yes --ruling "take the reaction's mol-fix" --no-wait --accept)
 echo "# a ruling that takes the recommendation hands its gate to Accept's writer"
 recommend; run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
 eq "$RC" 0 "(ACCEPT) a sign-off that takes the recommendation exits 0"
-has "$(calls)" "gctk reaction accept tk-anc --conversation tk-conv --reason take the reaction's mol-fix" "(ACCEPT) …running Accept's writer on the subject, naming its own conversation"
-eq "$(cat "$ST/accept-scripts-dir" 2>/dev/null)" "$(dirname "$SCRIPT")" "(ACCEPT) …with the sign-off's own scripts directory, where gctk finds the pack's scripts"
-hasnt "$(calls)" "gate resolve tk-rec" "(ACCEPT) …and never resolving the recommendation's gate itself"
-eq "$(field tk-rec close_reason)" "ruled: accepted mol-fix accept:0123456789abcdef" "(ACCEPT) the gate carries Accept's answer"
-eq "$(meta tk-anc gc.recommended_formula_dispatched)" "mol-fix" "(ACCEPT) …and the dispatch is recorded"
+has "$(calls)" "gctk bead accept tk-anc --conversation tk-conv --reason take the reaction's mol-fix" "(ACCEPT) …running Accept's writer on the subject, naming its own conversation"
+has "$(cat "$ST/accept-reads" 2>/dev/null)" "read bead accept tk-anc --dry-run --answering tk-rec" "(ACCEPT) …after a read of what Accept would do once the ruling's answers land"
+eq "$(sort -u "$ST/accept-scripts-dir" 2>/dev/null)" "$(dirname "$SCRIPT")" "(ACCEPT) …each with the sign-off's own scripts directory, where gctk finds the pack's scripts"
+hasnt "$(calls)" "gate resolve tk-rec" "(ACCEPT) …and never resolving the recommendation's question itself"
+eq "$(field tk-rec close_reason)" "ruled: accepted: start the fix accept:0123456789abcdef" "(ACCEPT) the question carries Accept's answer"
+eq "$(meta tk-anc gc.recommendation)" "" "(ACCEPT) …and the recommendation is cleared"
 eq "$(field tk-conv status)" "closed" "(ACCEPT) the conversation closes"
 eq "$(bedges tk-conv replies-to)" "tk-rec" "(ACCEPT) …keeping its reply onto the gate it took up"
-has "$OUT" "took the recommendation: mol-fix at tk-anc, through Accept" "(ACCEPT) the take is reported"
+has "$OUT" "took the recommendation: started mol-fix at tk-anc, through Accept" "(ACCEPT) the take is reported"
 eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix|Took the recommendation and started its work." "(ACCEPT) …and the conversation records the ruling, then the recommendation taken"
 case "$(calls)" in
-  *"gctk bead takeaway"*"gctk reaction accept"*"bd close tk-conv"*) ok "(ACCEPT-ORDER) headline, then the acceptance, then the close" ;;
+  *"gctk bead takeaway"*"gctk bead accept"*"bd close tk-conv"*) ok "(ACCEPT-ORDER) headline, then the acceptance, then the close" ;;
   *) bad "(ACCEPT-ORDER) the writes ran out of order: $(calls)" ;;
 esac
 TAKEN="$(calls)"
-ACCEPT_DOES=dispatched run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
+run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
 eq "$RC" 0 "(ACCEPT-RERUN) a re-run of a sign-off that took the recommendation exits 0"
 has "$OUT" "the recommendation was already taken" "(ACCEPT-RERUN) …finding it already taken"
 eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix|Took the recommendation and started its work." "(ACCEPT-RERUN) …recording nothing again, so the conversation lists the take once"
@@ -1623,23 +1671,23 @@ run_signoff --conversation tk-conv --outcome "fix the retry; mol-fix is taken" "
 eq "$RC" 0 "(ACCEPT-BESIDE) a ruling on both gates that takes the recommendation exits 0"
 eq "$(field tk-rev close_reason)" "ruled: take the reaction's mol-fix" "(ACCEPT-BESIDE) the review gate is answered with the ruling"
 case "$(calls)" in
-  *"gate resolve tk-rev"*"gctk reaction accept tk-anc"*) ok "(ACCEPT-BESIDE) …before Accept's writer runs, so no other gate holds the bead when it dispatches" ;;
+  *"gate resolve tk-rev"*"gctk bead accept tk-anc"*) ok "(ACCEPT-BESIDE) …before Accept's writer runs, so no other gate holds the bead when it starts the formula" ;;
   *) bad "(ACCEPT-BESIDE) Accept ran before the review gate was answered: $(calls)" ;;
 esac
-eq "$(field tk-rec close_reason)" "ruled: accepted mol-fix accept:0123456789abcdef" "(ACCEPT-BESIDE) the recommendation's gate carries Accept's answer"
+eq "$(field tk-rec close_reason)" "ruled: accepted: start the fix accept:0123456789abcdef" "(ACCEPT-BESIDE) the recommendation's question carries Accept's answer"
 
 echo "# --accept refusals before any write"
 recommend; run_signoff --conversation tk-conv --outcome x --ruled no --accept
 eq "$RC" 2 "(ACCEPT-USAGE) --accept without a ruling exits 2"
 recommend; run_signoff --conversation tk-conv --outcome x "${TAKE[@]}" --leave tk-rec
-eq "$RC" 2 "(ACCEPT-LEFT) --accept on a ruling that leaves the recommendation's gate owed exits 2"
+eq "$RC" 2 "(ACCEPT-LEFT) --accept on a ruling that leaves the recommendation's question owed exits 2"
 eq "$(writes)" 0 "(ACCEPT-LEFT) …writing nothing"
-acceptance; setm tk-anc gc.recommended_formula mol-fix
+acceptance; setm tk-anc gc.recommendation '{"sentence":"start the fix","formula":"mol-fix","gate":"tk-rec"}'
 run_signoff --conversation tk-conv --outcome x "${TAKE[@]}"
-eq "$RC" 2 "(ACCEPT-NO-REPLY) --accept from a conversation that does not reply to the recommendation's gate exits 2"
-has "$OUT" "first-reaction" "(ACCEPT-NO-REPLY) …naming the gate it must reply to"
+eq "$RC" 2 "(ACCEPT-NO-REPLY) --accept from a conversation that does not reply to the recommendation's question exits 2"
+has "$OUT" "its question tk-rec, which this ruling does not answer" "(ACCEPT-NO-REPLY) …naming the question it must reply to"
 eq "$(writes)" 0 "(ACCEPT-NO-REPLY) …writing nothing"
-recommend; bunset tk-anc metadata.gc.recommended_formula
+recommend; bunset tk-anc metadata.gc.recommendation
 run_signoff --conversation tk-conv --outcome x "${TAKE[@]}"
 eq "$RC" 2 "(ACCEPT-NONE) --accept on a subject that carries no recommendation exits 2"
 eq "$(writes)" 0 "(ACCEPT-NONE) …writing nothing"
@@ -1648,46 +1696,33 @@ run_signoff --conversation tk-conv --outcome x "${TAKE[@]}"
 eq "$RC" 2 "(ACCEPT-WITHHELD) --accept while another human gate the ruling does not answer holds the subject exits 2"
 has "$OUT" "tk-rev" "(ACCEPT-WITHHELD) …naming that gate"
 eq "$(writes)" 0 "(ACCEPT-WITHHELD) …writing nothing"
-eq "$(field tk-rec status)" "open" "(ACCEPT-WITHHELD) …so the recommendation's gate stays open"
-# epic_rec — an epic and its member each recommend a formula through a gate of
-# their own under the key first-reaction, and the epic's conversation took up
-# the member's gate alone. Accept on the epic answers the epic's gate, never
-# the member's.
+eq "$(field tk-rec status)" "open" "(ACCEPT-WITHHELD) …so the recommendation's question stays open"
+# epic_rec — an epic and its member each recommend a formula through a
+# question of their own, and the epic's conversation took up the member's
+# question alone. Accept on the epic answers the epic's question, never the
+# member's.
 epic_rec() {
-    fresh; bead tk-epic epic; setm tk-epic gc.recommended_formula mol-fix
+    fresh; bead tk-epic epic; setm tk-epic gc.recommendation '{"sentence":"start the fix","formula":"mol-fix","gate":"tk-eg"}'
     gate tk-eg first-reaction; edge tk-epic blocks tk-eg
-    bead tk-mem; edge tk-mem parent-child tk-epic; setm tk-mem gc.recommended_formula mol-polish
+    bead tk-mem; edge tk-mem parent-child tk-epic; setm tk-mem gc.recommendation '{"sentence":"polish it","formula":"mol-polish","gate":"tk-mg"}'
     gate tk-mg first-reaction; edge tk-mem blocks tk-mg
     conv tk-conv tk-epic; edge tk-conv replies-to tk-mg
 }
 epic_rec; run_signoff --conversation tk-conv --answer tk-mg --ruling "take the member's mol-polish" --outcome x --no-wait --accept
-eq "$RC" 2 "(ACCEPT-MEMBER) --accept on an answer to a member's first-reaction gate alone exits 2"
-has "$OUT" "blocks another bead" "(ACCEPT-MEMBER) …saying that gate asks another bead's recommendation"
+eq "$RC" 2 "(ACCEPT-MEMBER) --accept on an answer to a member's question alone exits 2"
+has "$OUT" "its question tk-eg, which this ruling does not answer" "(ACCEPT-MEMBER) …naming the epic's own question"
 eq "$(writes)" 0 "(ACCEPT-MEMBER) …writing nothing"
 eq "$(field tk-eg status)/$(field tk-mg status)" "open/open" "(ACCEPT-MEMBER) …so the epic's gate and the member's both stay open"
-eq "$(meta tk-epic gc.recommended_formula_dispatched)" "" "(ACCEPT-MEMBER) …and the epic's recommendation is not dispatched"
+has "$(meta tk-epic gc.recommendation)" "tk-eg" "(ACCEPT-MEMBER) …and the epic's recommendation stands"
 hasnt "$OUT" "ANSWERED" "(ACCEPT-MEMBER) …nor is the member's gate reported answered"
 epic_rec; run_signoff --conversation tk-conv --outcome x "${TAKE[@]}"
 eq "$RC" 2 "(ACCEPT-MEMBER) a sign-off that takes the recommendation from a member's gate alone exits 2"
 eq "$(writes)" 0 "(ACCEPT-MEMBER) …writing nothing"
 eq "$(field tk-eg status)" "open" "(ACCEPT-MEMBER) …and the epic's gate stays open"
-# Accept answers each open gate under the key on the subject, so the ruling
-# answers each of them, a twin a race filed beside the first included.
-recommend; gate tk-rec2 first-reaction; edge tk-anc blocks tk-rec2
-run_signoff --conversation tk-conv --outcome x "${TAKE[@]}"
-eq "$RC" 2 "(ACCEPT-UNANSWERED) --accept while Accept would also answer a gate the ruling does not exits 2"
-has "$OUT" "by answering tk-rec2" "(ACCEPT-UNANSWERED) …naming that gate"
-eq "$(writes)" 0 "(ACCEPT-UNANSWERED) …writing nothing"
-edge tk-conv replies-to tk-rec2
-run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
-eq "$RC" 0 "(ACCEPT-TWINS) a ruling that answers both gates under the key takes the recommendation"
-eq "$(field tk-rec status)/$(field tk-rec2 status)" "closed/closed" "(ACCEPT-TWINS) …through Accept, which answers both"
-hasnt "$(calls)" "gate resolve tk-rec" "(ACCEPT-TWINS) …and the sign-off resolves neither itself"
-
 echo "# --accept on a turn that does not sign off"
 recommend; run_signoff --conversation tk-conv --answer tk-rec --ruling "take the reaction's mol-fix" --outcome "mol-fix is taken; the rollout is still open" --no-wait --accept
 eq "$RC" 0 "(ACCEPT-ANSWER) an --answer that takes the recommendation exits 0"
-eq "$(meta tk-anc gc.recommended_formula_dispatched)" "mol-fix" "(ACCEPT-ANSWER) …dispatching it through Accept"
+eq "$(meta tk-anc gc.recommendation)" "" "(ACCEPT-ANSWER) …taking it through Accept"
 eq "$(field tk-conv status)" "in_progress" "(ACCEPT-ANSWER) …and the conversation stays open under its sitting"
 has "$OUT" "ANSWERED tk-rec" "(ACCEPT-ANSWER) …saying which gate it answered"
 echo "# a take Accept does not complete stops the sign-off, and an answer that reached the gate first stands"
@@ -1699,15 +1734,28 @@ has "$OUT" "NOT SIGNED OFF" "(ACCEPT-REFUSED) …saying not to post the sign-off
 eq "$(field tk-conv status)" "in_progress" "(ACCEPT-REFUSED) …and the conversation is not closed"
 recommend; ACCEPT_DOES=other run_signoff --conversation tk-conv --outcome "the reaction withdrew mol-fix" "${TAKE[@]}"
 eq "$RC" 0 "(ACCEPT-FIRST) a take another answer beat to the gate exits 0"
-has "$OUT" "another answer reached the recommendation's gate first — tk-rec: \"moot: the reaction withdrew its recommendation\"" "(ACCEPT-FIRST) …reporting the answer that stands"
+has "$OUT" "another answer reached the recommendation's question first — tk-rec: \"moot: the asker withdrew its question\"" "(ACCEPT-FIRST) …reporting the answer that stands"
 eq "$(field tk-conv status)" "closed" "(ACCEPT-FIRST) …and the conversation closes"
 eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix" "(ACCEPT-FIRST) …and records the ruling alone, since the recommendation was not taken"
+recommend; ACCEPT_DOES=taken run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
+eq "$RC" 0 "(ACCEPT-TAKEN-MEANWHILE) a take the board's Accept made first exits 0"
+has "$OUT" "the recommendation was already taken: an Accept answered tk-rec and cleared it" "(ACCEPT-TAKEN-MEANWHILE) …reading Accept's answer on the question"
+eq "$(field tk-conv status)" "closed" "(ACCEPT-TAKEN-MEANWHILE) …and the conversation closes"
+recommend; setm tk-anc gc.recommendation '{"sentence":"let the re-sling run once you answer","gate":"tk-rec"}'
+run_signoff --conversation tk-conv --outcome "took the recommendation" "${TAKE[@]}"
+eq "$RC" 0 "(ACCEPT-NO-FORMULA) a take of a recommendation that names no formula exits 0"
+has "$OUT" "took the recommendation, through Accept" "(ACCEPT-NO-FORMULA) …reporting the take with nothing started"
+eq "$(field tk-rec close_reason)" "ruled: accepted: let the re-sling run once you answer accept:0123456789abcdef" "(ACCEPT-NO-FORMULA) …and the question carries Accept's answer"
+eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix|Took the recommendation." "(ACCEPT-NO-FORMULA) …and the conversation records the take"
+recommend; DRY_FAIL=1 run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
+eq "$RC/$(writes)" "1/0" "(ACCEPT-UNREAD) a recommendation that could not be read stops the sign-off before any write"
+has "$OUT" "tk-anc's recommendation could not be read" "(ACCEPT-UNREAD) …saying so"
 
 echo "# --var hands Accept's writer a var the ruling settled for the dispatch"
 recommend; run_signoff --conversation tk-conv --outcome "mol-fix is taken all-in-one" "${TAKE[@]}" --var design_gated=false
 eq "$RC" 0 "(ACCEPT-VAR) a take that settles a var for the dispatch exits 0"
-has "$(calls)" "gctk reaction accept tk-anc --conversation tk-conv --reason take the reaction's mol-fix --var design_gated=false" "(ACCEPT-VAR) …passing it to Accept's writer"
-ACCEPT_DOES=dispatched run_signoff --conversation tk-conv --outcome "mol-fix is taken all-in-one" "${TAKE[@]}" --var design_gated=false
+has "$(calls)" "gctk bead accept tk-anc --conversation tk-conv --reason take the reaction's mol-fix --var design_gated=false" "(ACCEPT-VAR) …passing it to Accept's writer"
+run_signoff --conversation tk-conv --outcome "mol-fix is taken all-in-one" "${TAKE[@]}" --var design_gated=false
 eq "$RC" 0 "(ACCEPT-VAR) a re-run once the dispatch is made exits 0"
 has "$OUT" "keeps the vars it was made with, so the --var given here does not reach it" "(ACCEPT-VAR) …saying the dispatch already made keeps its own vars"
 recommend; run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it" --no-wait --var design_gated=false
@@ -2303,10 +2351,10 @@ eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(STAY-ALIA
 recommend
 run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}" --stay "the fix keeps the dialog's values"
 eq "$RC" 0 "(STAY-ACCEPT) a stay that takes the subject's recommendation exits 0"
-eq "$(meta tk-anc gc.recommended_formula_dispatched)" "mol-fix" "(STAY-ACCEPT) …dispatching the recommendation"
+eq "$(meta tk-anc gc.recommendation)" "" "(STAY-ACCEPT) …taking the recommendation"
 has "$(calls)" "gctk gate create --type gctk:needs-review --await-id tk-anc --blocks tk-conv" "(STAY-ACCEPT) …filing its gate on the subject"
 case "$(calls)" in
-  *"gctk reaction accept tk-anc"*"gctk gate create --type gctk:needs-review --await-id tk-anc"*"(waits on tk-gate1)"*) ok "(STAY-ACCEPT) …after Accept's dispatch, then naming that gate" ;;
+  *"gctk bead accept tk-anc"*"gctk gate create --type gctk:needs-review --await-id tk-anc"*"(waits on tk-gate1)"*) ok "(STAY-ACCEPT) …after Accept's dispatch, then naming that gate" ;;
   *) bad "(STAY-ACCEPT) the gate came before the dispatch, or no line named it: $(calls)" ;;
 esac
 eq "$(field tk-conv status)" "open" "(STAY-ACCEPT) …with the conversation open"
@@ -2324,10 +2372,10 @@ run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it on t
 eq "$RC/$(writes)" "2/0" "(STAY-SUBJECT) a stay whose --waiting-on names the subject itself exits 2, writing nothing"
 has "$OUT" "the stay comes back for the subject through its gate" "(STAY-SUBJECT) …saying the gate brings the sitting back for it"
 has "$OUT" "gctk gate create --type gctk:needs-review --await-id tk-sub --blocks tk-conv" "(STAY-SUBJECT) …naming the command that files it"
-closer_case; setm tk-sub gc.recommended_formula mol-fix
+closer_case; setm tk-sub gc.recommendation '{"sentence":"build the fix","formula":"mol-fix","gate":"tk-g"}'
 run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "take the recommended fix" --waiting-on tk-sub --accept --stay "the dialog keeps what is typed"
 eq "$RC" 2 "(STAY-SUBJECT-ACCEPT) a stay that takes the subject's recommendation, waiting on the subject, exits 2"
-eq "$(meta tk-sub gc.recommended_formula_dispatched)" "" "(STAY-SUBJECT-ACCEPT) …dispatching nothing"
+has "$(meta tk-sub gc.recommendation)" "tk-g" "(STAY-SUBJECT-ACCEPT) …taking nothing"
 eq "$(writes)" 0 "(STAY-SUBJECT-ACCEPT) …and writes nothing"
 closer_case
 run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "fix it on the report once tk-work lands" --waiting-on tk-sub --waiting-on tk-work --close-brief "$BRIEF" --stay "the dialog keeps what is typed"
@@ -2604,10 +2652,10 @@ city_case
 run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "build the fix" --no-wait --stay "x"
 eq "$RC/$(writes)" "2/0" "(CITY-STAY-NOTHING) a stay with no work to wait on exits 2, writing nothing"
 has "$OUT" "so it needs --waiting-on <the work> or --rework" "(CITY-STAY-NOTHING) …saying it needs the work to wait on"
-city_case; setm hq-sub gc.recommended_formula mol-fix
+city_case; setm hq-sub gc.recommendation '{"sentence":"build the fix","formula":"mol-fix","gate":"hq-g"}'
 run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "take the recommended fix" --no-wait --accept --stay "x"
 eq "$RC/$(writes)" "2/0" "(CITY-STAY-ACCEPT) a stay that takes the recommendation with no work to wait on exits 2, writing nothing"
-eq "$(meta hq-sub gc.recommended_formula_dispatched)" "" "(CITY-STAY-ACCEPT) …dispatching nothing"
+has "$(meta hq-sub gc.recommendation)" "hq-g" "(CITY-STAY-ACCEPT) …taking nothing"
 city_case
 run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "fix it on the report itself" --waiting-on hq-sub --stay "x"
 eq "$RC/$(writes)" "2/0" "(CITY-STAY-SUBJECT) a stay whose work is the subject itself exits 2, writing nothing"

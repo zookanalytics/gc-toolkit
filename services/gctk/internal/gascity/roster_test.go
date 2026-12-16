@@ -391,3 +391,31 @@ func TestANamedSessionsAddress(t *testing.T) {
 		}
 	}
 }
+
+// RequiredVars names each var the formula marks required that has neither a
+// default nor a rig's default, from gc formula show's JSON as Gas City prints
+// it: the binding_prefix row is mol-validate-close's as the city printed it,
+// and the rows marked required follow formulaVarJSON's fields
+// (cmd/gc/cmd_formula.go at gastownhall/gascity 4c5fb30a5f). A formula the
+// city does not resolve, and an answer that does not read, are errors.
+func TestRequiredVarsNamesTheVarsAPourMustBeGiven(t *testing.T) {
+	c, log := stubGC(t, `case "$3" in
+mol-gated) printf '%s\n' '{"schema_version":"1","ok":true,"name":"mol-gated","vars":[{"name":"binding_prefix","default":"gc-toolkit."},{"name":"design_gated","description":"d","required":true},{"name":"pool","required":true,"rig_default":"polecat"},{"name":"mode","required":true,"default":"x"},{"name":"note"}]}' ;;
+mol-garbled) echo 'not json' ;;
+*) echo "formula $3 not found" >&2; exit 1 ;;
+esac
+`)
+	need, err := c.RequiredVars("mol-gated")
+	if err != nil || strings.Join(need, ",") != "design_gated" {
+		t.Fatalf("mol-gated needs %q, %v; want design_gated", need, err)
+	}
+	if got := strings.Join(log(), " "); got != "formula show mol-gated --json" {
+		t.Errorf("gc ran with %q", got)
+	}
+	if _, err := c.RequiredVars("mol-none"); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Errorf("a formula the city does not resolve read as %v", err)
+	}
+	if _, err := c.RequiredVars("mol-garbled"); err == nil || !strings.Contains(err.Error(), "no vars that read") {
+		t.Errorf("an answer that does not read read as %v", err)
+	}
+}

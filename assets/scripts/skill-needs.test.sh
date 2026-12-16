@@ -538,14 +538,12 @@ lacks "…and never through a bare gate resolve" 'gc bd gate resolve <gate>' "$C
 have "…and first settles the dispatch path by the settle skill's block" "settle the subject's dispatch path, as \`converse-settle\` gives it" "$CONTINUE"
 have "the settle skill withdraws an arm the ruling does not keep" '"$GCTK" bead disarm "$SUBJECT" --reason "$WHY"' "$SETTLE"
 have "…and a pool route" 'gc bd update "$SUBJECT" --unset-metadata gc.routed_to' "$SETTLE"
-have "the hold sends a recommendation it judges stale to the work skill's withdrawal" 'withdraw it (the `work` skill' "$HOLD"
-have "…which gives the call" 'converse-invalidate-recommendation.sh" "<why' "$WORK_SKILL"
-# One writer dispatches a recommendation, under the bead's acceptance lock and a
-# token that finds a dispatch an Accept that stopped part way already poured. A
+# One writer starts a recommendation, under the bead's acceptance lock and a
+# token that finds a start an Accept that stopped part way already poured. A
 # sling of the agent's own pours the formula again once that run has finished.
-have "the work skill takes a recommendation through Accept's writer" '"$GCTK" reaction accept <bead>' "$WORK_SKILL"
-lacks "…and gives no sling of its own that records the dispatch" 'gc.recommended_formula_dispatched=' "$WORK_SKILL" \
-    "a sling and record of its own bypasses Accept's lock and token, and dispatches the recommendation twice"
+have "the work skill takes a recommendation through Accept's writer" '"$GCTK" bead accept <bead>' "$WORK_SKILL"
+lacks "…and writes no recommendation record of its own" 'gc.recommendation' "$WORK_SKILL" \
+    "a write of the record of its own bypasses Accept's lock and token, and starts the recommendation twice"
 have "the settle step takes a subject's recommendation through the sign-off" '--ruled yes --no-wait --accept' "$SETTLE"
 have "the continue skill gives the call that opens a conversation" 'gc-helm.sh" open <bead>' "$CONTINUE"
 have "the prs skill gives the PR post calls the return uses" 'pr-post.sh" reply --host github.com' "$PRS_SKILL"

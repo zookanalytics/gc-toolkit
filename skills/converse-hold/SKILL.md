@@ -128,10 +128,11 @@ writer names, and run it again. Never park a live conversation: the writer's
 ## 4. Post the framing
 
 When you judge that a recommendation the subject carries is no longer the
-right course, but the subject still needs discussion, withdraw it (the `work` skill, stopping or redirecting work).
-Never edit a recommendation in place, because Accept sends whatever formula
-the subject names. The recommendation's gate is then answered like any gate
-the operator rules on.
+right course, say so in the framing. The operator's ruling answers the
+recommendation's question like any gate they rule on, and an answer that is not
+Accept's ends the recommendation, which Accept then refuses. Never edit a
+recommendation, because Accept starts whatever formula the subject's record
+names.
 
 **On an open PR, say where each of its open review points lands.** Before you
 recommend a ruling on an open PR, list each point its reviews raised that is
