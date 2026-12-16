@@ -294,26 +294,29 @@ func (c *City) ShowFormula(name string) Result {
 // RequiredVars reads the formula from one `gc formula show <name> --json`
 // and names each var a pour must be given: one the formula marks required that
 // has neither a default nor a rig's default. A formula the city does not
-// resolve, or an answer that does not read, is an error. The read is bounded by
-// RosterWait.
+// resolve, or an answer that does not read as a formula, is an error. A formula
+// whose answer carries no vars declares none, since Gas City leaves an empty
+// list out (formulaShowJSON's vars,omitempty, in cmd/gc/cmd_formula.go at
+// gastownhall/gascity 4c5fb30a5f). The read is bounded by RosterWait.
 func (c *City) RequiredVars(name string) ([]string, error) {
 	out, err := c.readBounded(RosterWait, c.bin, "formula", "show", name, "--json")
 	if err != nil {
 		return nil, err
 	}
 	var shown struct {
-		Vars *[]struct {
+		OK   bool `json:"ok"`
+		Vars []struct {
 			Name       string  `json:"name"`
 			Default    *string `json:"default"`
 			RigDefault *string `json:"rig_default"`
 			Required   bool    `json:"required"`
 		} `json:"vars"`
 	}
-	if err := json.Unmarshal(out, &shown); err != nil || shown.Vars == nil {
-		return nil, fmt.Errorf("gc formula show %s printed no vars that read: %s", name, clipLine(string(out)))
+	if err := json.Unmarshal(out, &shown); err != nil || !shown.OK {
+		return nil, fmt.Errorf("gc formula show %s printed no formula that reads: %s", name, clipLine(string(out)))
 	}
 	var need []string
-	for _, v := range *shown.Vars {
+	for _, v := range shown.Vars {
 		if v.Required && v.Default == nil && v.RigDefault == nil {
 			need = append(need, v.Name)
 		}
