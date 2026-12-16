@@ -359,10 +359,10 @@ Take the case that fits the ruling:
   the subject, the sitting that answers it takes the recommendation with
   `--accept`. Tell the operator that this is their next step: once the other
   gate clears, Accept on that question's row takes the recommendation, or they
-  Start the conversation on it and rule there. A recommendation an epic's member records is the
-  member's, which this case does not take. A sitting that stays makes this
-  sign-off its stay, which promises the subject once Accept has started its
-  work (`converse-stay`).
+  Start the conversation on it and rule there. A recommendation an epic's
+  member records is the member's, which this case does not take. A sitting
+  that stays makes this sign-off its stay, which promises the subject once
+  Accept has started its work (`converse-stay`).
 - **The work will not go on, and a human gate holds the subject.** Stand the
   subject down first, with the gate's `await_id` as the key:
   `"$CONV/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"`.

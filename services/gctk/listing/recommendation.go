@@ -7,7 +7,11 @@ import "github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 // the rule `gctk bead accept` reads live and prints with --dry-run, in one read
 // over the listing's rows. A bead whose recommendation could not be read gets no
 // offer, as Accept would refuse it. A read of the store that fails returns its
-// error.
+// error. The listing's rows leave out what the store's listing leaves out, such
+// as a pinned bead. So where a recommendation's question also holds a pinned
+// bead, the offer here takes, while Accept's live read, which reads the
+// question's dependents from the store, refuses it at the click and names that
+// bead.
 func (ls *Listing) Offers() (map[string]recommendation.Offer, error) {
 	var carrying []string
 	for _, r := range ls.live {
