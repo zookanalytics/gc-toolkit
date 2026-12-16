@@ -27,8 +27,8 @@ interface Call {
 let calls: Call[];
 /** The answers the rig read gives, in turn; the last one repeats. */
 let rigReads: (() => Response)[];
-let engageReply: () => Response;
-let acceptReply: () => Response;
+let engageReply: () => Response | Promise<Response>;
+let acceptReply: () => Response | Promise<Response>;
 let openReply: () => Response;
 let beadReply: (id: string) => Response;
 /** Each scrollIntoView call, in turn. jsdom lays nothing out and has no
@@ -521,6 +521,14 @@ describe('the Needs you page', () => {
     return doc;
   }
   const rigReadCount = () => calls.filter((c) => c.url === 'helm/rigs/gc-toolkit').length;
+  /** reply, held until release is called, as a slow write answers. */
+  function held(reply: () => Response | Promise<Response>): { reply: () => Promise<Response>; release: () => void } {
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { reply: () => pending.then(reply), release };
+  }
 
   it('offers no Accept on a question whose row the document gives no offer', async () => {
     render(<Page />);
@@ -593,6 +601,40 @@ describe('the Needs you page', () => {
     expect(text(alert)).toContain('still waits on tk-dep, so mol-polecat-work does not start ahead of it');
     expect(text(alert)).toContain('Start the conversation on its row');
     await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+  });
+
+  it('reads the board again once Accept answers, though its panel closed before the answer', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    const slow = held(acceptReply);
+    acceptReply = slow.reply;
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Accept' }));
+    const panel = await screen.findByRole('complementary', { name: 'Accept' });
+    await waitFor(() => expect(calls.filter((c) => c.url === 'helm/accept')).toHaveLength(1));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    const reads = rigReadCount();
+    slow.release();
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+    expect(screen.queryByRole('complementary', { name: 'Accept' })).toBeNull();
+  });
+
+  it('reads the board again once an engage answers, though its panel closed before the answer', async () => {
+    const slow = held(engageReply);
+    engageReply = slow.reply;
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
+    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
+    await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(1));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    const reads = rigReadCount();
+    slow.release();
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+    expect(screen.queryByRole('complementary', { name: 'Conversation' })).toBeNull();
   });
 
   it('shows why an engage failed, in the tool’s words', async () => {

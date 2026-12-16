@@ -124,10 +124,11 @@ function RigBoard({ rig }: { rig: string }) {
 
   const doc = state.last?.board;
 
-  // A write's answer goes in the side panel unless a later click replaced it.
-  // An engage that succeeded changed the board, so the page reads it again. An
-  // accept reads it again whatever it answered, since Accept can refuse after
-  // its own writes, such as an answer it took back by reopening the question.
+  // A write's answer goes in the side panel unless a later click replaced it,
+  // or the panel closed. The page reads the board again either way: an engage
+  // that succeeded changed it, and an accept may have changed it whatever it
+  // answered, since Accept can refuse after its own writes, such as an answer
+  // it took back by reopening the question.
   const startWrite = useCallback(
     (kind: 'engage' | 'accept', bead: string, title: string) => {
       const token = ++engaging.current;
@@ -135,18 +136,18 @@ function RigBoard({ rig }: { rig: string }) {
       setPanel({ kind, bead, title, answer: { phase: 'running' } });
       run(bead)
         .then((result) => {
+          refresh();
           if (engaging.current !== token) return;
           setPanel({ kind, bead, title, answer: { phase: 'done', result } });
-          refresh();
         })
         .catch((cause: unknown) => {
+          if (kind === 'accept') refresh();
           if (engaging.current !== token) return;
           const error =
             cause instanceof ActuateError
               ? cause
               : new ActuateError(0, 'internal', cause instanceof Error ? cause.message : String(cause));
           setPanel({ kind, bead, title, answer: { phase: 'failed', error } });
-          if (kind === 'accept') refresh();
         });
     },
     [refresh],
