@@ -358,7 +358,7 @@
       "review",
       "waits"
     ],
-    "doc": "The workflow root a step was poured under. The workflow root a step bead belongs to. Accept's search for the root its token titled passes over a step, whose title can repeat its root's. A review run's outputs are on the beads that name its root. A first reaction takes no bead that names a root, which is a step."
+    "doc": "The workflow root a step was poured under. Accept's search for the root its token titled passes over a step, whose title can repeat its root's. A review run's outputs are on the beads that name its root. A first reaction takes no bead that names a root, which is a step."
   },
   {
     "name": "gc.routed_to",

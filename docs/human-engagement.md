@@ -1257,11 +1257,10 @@ once the ruling's other writes have landed. An agent carrying out the
 operator's approval runs the same command (the `work` skill). A var the ruling
 settles for the formula, such as a design convoy's `design_gated`
 ([design-convoy.md](design-convoy.md)), rides the sign-off's `--var` to
-Accept's sling. The sign-off refuses `--accept`, writing nothing, when Accept
-would not take the recommendation once the ruling's other answers land. A live
-sitting does not stop Accept: Accept warns when one tracks the bead or replies
-to the recommendation's question, and that sitting's sign-off later reports
-the question already answered.
+Accept's sling. The `--accept` entry in `converse-signoff.sh`'s header says
+when the sign-off refuses it. A live sitting does not stop Accept: Accept warns
+when one tracks the bead or replies to the recommendation's question, and that
+sitting's sign-off later reports the question already answered.
 
 ## How a parked subject comes back
 

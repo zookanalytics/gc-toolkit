@@ -277,6 +277,8 @@
 #     Accept took and cleared is read as taken. Refused before any write when
 #     Accept would not take the recommendation once the ruling's other answers
 #     land, such as while a hold the ruling does not answer holds the subject.
+#     A question another answer closed first is not refused: that answer
+#     stands, and step 4 reports it.
 #   --var <key>=<value> (with --accept, repeatable) is a var the ruling settled
 #     for the recommendation's formula, such as mol-design-convoy's
 #     design_gated=false, which takes the place of the recommendation's var of
@@ -350,7 +352,8 @@
 #   ruling that reaches more than one open PR without a --pr-anchor naming one
 #   of them, or an --accept whose recommendation's question the ruling does
 #   not answer, no recommendation on the subject, or one Accept would not take
-#   once the ruling's other answers land, or a --var without --accept or not of the
+#   once the ruling's other answers land, unless another answer closed its
+#   question first, or a --var without --accept or not of the
 #   form <key>=<value>, or a ruling that leaves the subject waiting on work its
 #   closer would check with no --close-brief, a --close-brief where no closer
 #   is armed, a subject waiting on work in the city's own store, or a
@@ -915,9 +918,12 @@ in_target_rig() { ( cd "$TARGET_PATH" && GC_RIG="$TARGET_RIG" GC_RIG_ROOT="$TARG
 # reads the recommendation through Accept's dry run, which answers what Accept
 # would do once the ruling's other answers land, so a hold the ruling does not
 # answer refuses the take here, before any write, rather than after step 3 has
-# answered the others. A recommendation an earlier attempt's Accept took is
-# gone from the subject, and its question carries Accept's answer, so a re-run
-# that finds that answer on a question the ruling answers goes on.
+# answered the others. A question another answer closed first is step 4's to
+# report, as the answer that stands, whether it closed before this read or
+# while the sign-off runs. A recommendation an earlier attempt's Accept took is
+# gone from the subject, and its question, a gate that holds the subject,
+# carries Accept's answer, so a re-run that finds that answer on such a
+# question the ruling answers goes on.
 REC_GATE=""
 REC_FORMULA=""
 REC_TAKEN=""
@@ -938,11 +944,13 @@ if [ -n "$ACCEPT" ]; then
   REC_FORMULA=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).formula // ""')
   if [ -z "$REC_GATE" ]; then
     for g in $ANSWERED_GATES; do
-      WHY=$(show_row "$g" | jq -r '.close_reason // ""' 2>/dev/null)
-      if accept_answer "$WHY"; then
-        REC_TAKEN="$g"
-        break
-      fi
+      WHY=$(printf '%s' "$GATES_JSON" | jq -r --arg g "$g" 'map(select(.id == $g)) | .[0].close_reason // ""')
+      accept_answer "$WHY" || continue
+      printf '%s' "$SUBJECT_ROW" | jq -e --arg g "$g" 'any((.dependencies // [])[]?;
+          ((.id // .depends_on_id // "") == $g) and ((.dependency_type // .type // "") == "blocks"))' >/dev/null 2>&1 \
+        || continue
+      REC_TAKEN="$g"
+      break
     done
     [ -n "$REC_TAKEN" ] \
       || die "--accept takes $SUBJECT's recommendation, and $SUBJECT carries none; nothing was written. Answer its question without --accept"
@@ -951,13 +959,15 @@ if [ -n "$ACCEPT" ]; then
       *" $REC_GATE "*) ;;
       *) die "--accept takes $SUBJECT's recommendation by answering its question $REC_GATE, which this ruling does not answer, and the sign-off answers no gate its conversation does not reply to; nothing was written. Reply to it${ANSWERING:+ and name it with --answer}, then re-run" ;;
     esac
-    # The ruling's own wait holds the subject once its headline lands, which
-    # the read above cannot see yet, and a formula starts only once nothing
-    # but its question holds the subject.
-    [ -z "$REC_FORMULA" ] || [ -z "$WAIT_IDS" ] \
-      || die "Accept starts $REC_FORMULA only once nothing but its question holds $SUBJECT, and this ruling leaves $SUBJECT waiting on $WAIT_IDS; nothing was written. Leave the question owed with --leave $REC_GATE and without --accept, and its Accept is offered once that work lands"
-    printf '%s' "$OFFER" | jq -e '.takes == true' >/dev/null 2>&1 \
-      || die "Accept would not take $SUBJECT's recommendation: $(printf '%s' "$OFFER" | jq -r '.refused // "it gave no reason"'); nothing was written. Answer each gate that holds $SUBJECT in the same ruling once the operator rules on it, or sign off without --accept and with --leave $REC_GATE. The question then stays on the operator's page, and once nothing else holds $SUBJECT, the board's Accept or the sitting that answers it takes the recommendation"
+    if [ "$(printf '%s' "$OFFER" | jq -r '.question // ""')" != answered ]; then
+      # The ruling's own wait holds the subject once its headline lands, which
+      # the read above cannot see yet, and a formula starts only once nothing
+      # but its question holds the subject.
+      [ -z "$REC_FORMULA" ] || [ -z "$WAIT_IDS" ] \
+        || die "Accept starts $REC_FORMULA only once nothing but its question holds $SUBJECT, and this ruling leaves $SUBJECT waiting on $WAIT_IDS; nothing was written. Leave the question owed with --leave $REC_GATE and without --accept, and its Accept is offered once that work lands"
+      printf '%s' "$OFFER" | jq -e '.takes == true' >/dev/null 2>&1 \
+        || die "Accept would not take $SUBJECT's recommendation: $(printf '%s' "$OFFER" | jq -r '.refused // "it gave no reason"'); nothing was written. Answer each gate that holds $SUBJECT in the same ruling once the operator rules on it, or sign off without --accept and with --leave $REC_GATE. The question then stays on the operator's page, and once nothing else holds $SUBJECT, the board's Accept or the sitting that answers it takes the recommendation"
+    fi
   fi
 fi
 # In the city's own store a stay's work can be a member of the subject, as an
@@ -1192,8 +1202,10 @@ take_recommendation() {
     return 0
   fi
   if [ "$st" = closed ]; then
-    left=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run 2>/dev/null | scrub | jq -r '(.recommendation // {}).gate // ""' 2>/dev/null)
-    if [ "$left" != "$REC_GATE" ]; then
+    left=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run 2>/dev/null | scrub)
+    printf '%s' "$left" | jq -e 'type == "object"' >/dev/null 2>&1 \
+      || stopped "gctk bead accept exited $rc after answering $REC_GATE, and $SUBJECT's recommendation could not be read back to tell whether that acceptance finished; the conversation is not closed. Re-run once the store answers, which finishes an acceptance Accept left unfinished without starting it twice"
+    if [ "$(printf '%s' "$left" | jq -r '(.recommendation // {}).gate // ""')" != "$REC_GATE" ]; then
       echo "the recommendation was already taken: an Accept answered $REC_GATE and cleared it${ACCEPT_VARS[*]:+. Its start keeps the vars it was made with, so the --var given here does not reach it}"
       return 0
     fi

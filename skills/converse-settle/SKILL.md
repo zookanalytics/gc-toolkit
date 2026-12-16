@@ -348,20 +348,21 @@ Take the case that fits the ruling:
   starts a recommendation, which starts its formula once under the subject's
   acceptance lock. A recommendation that names no formula is the operator's
   yes alone, and the work its question held goes on by its own wait. A var the
-  operator settles rides beside `--accept` as `--var <key>=<value>`. The
-  sign-off refuses `--accept`, writing nothing, while anything the ruling does
-  not answer still holds the subject, such as another gate or work it waits
-  on, and when the ruling itself leaves the subject waiting on work. Then
-  either answer that gate in the same ruling once the operator rules on it, or
-  sign off without `--accept` and with `--leave <the recommendation's
-  question>`. That question then stays on the operator's page as a question,
-  and once nothing else holds the subject, the sitting that answers it takes
-  the recommendation with `--accept`. Tell the operator that this is their
-  next step: once the other gate clears, Start the conversation on that
-  question and rule there to take the recommendation. A recommendation an
-  epic's member records is the member's, which this case does not take. A
-  sitting that stays makes this sign-off its stay, which promises the subject
-  once Accept has started its work (`converse-stay`).
+  operator settles rides beside `--accept` as `--var <key>=<value>`. On a
+  recommendation that names a formula, the sign-off refuses `--accept`,
+  writing nothing, while anything the ruling does not answer still holds the
+  subject, such as another gate or work it waits on, and when the ruling
+  itself leaves the subject waiting on work. Then either answer that gate in
+  the same ruling once the operator rules on it, or sign off without
+  `--accept` and with `--leave <the recommendation's question>`. That question
+  then stays on the operator's page as a question, and once nothing else holds
+  the subject, the sitting that answers it takes the recommendation with
+  `--accept`. Tell the operator that this is their next step: once the other
+  gate clears, Start the conversation on that question and rule there to take
+  the recommendation. A recommendation an epic's member records is the
+  member's, which this case does not take. A sitting that stays makes this
+  sign-off its stay, which promises the subject once Accept has started its
+  work (`converse-stay`).
 - **The work will not go on, and a human gate holds the subject.** Stand the
   subject down first, with the gate's `await_id` as the key:
   `"$CONV/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"`.

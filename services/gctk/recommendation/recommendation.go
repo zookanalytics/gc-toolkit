@@ -61,8 +61,7 @@ var (
 		"The pool queue a bead is routed to. A recommendation with a formula is refused on a routed bead, "+
 			"because the answer would free it to that pool beside Accept's own sling.")
 	rootBeadKey = ledger.ReadOnly("gc.root_bead_id", ledger.String,
-		"The workflow root a step bead belongs to. Accept's search for the root its token titled passes over "+
-			"a step, whose title can repeat its root's.")
+		"Accept's search for the root its token titled passes over a step, whose title can repeat its root's.")
 )
 
 // Recommendation is the one course recommended on a question, as the bead

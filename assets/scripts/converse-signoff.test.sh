@@ -241,9 +241,9 @@ GH
 # per ACCEPT_DOES: take (the default) answers the question the recommendation
 # names with an Accept's answer and clears the recommendation; refuse writes
 # nothing, as a run refused at the lock does; other finds the question answered
-# first; taken finds that the board's Accept took it first. It logs its call to
-# $CALLS. Both record the scripts directory they were given, which the sign-off
-# names as its own.
+# first; taken finds that the board's Accept took it first; stuck answers the
+# question and stops before its clear. It logs its call to $CALLS. Both record
+# the scripts directory they were given, which the sign-off names as its own.
 #
 # The sign-off never disarms. A sitting's own block does, through gctk bead
 # disarm, before an answer that sends the subject elsewhere, and (ANSWER-ROUTE)
@@ -313,13 +313,16 @@ $4" >/dev/null \
     echo "armed $3 for $_t on $_f" ;;
   "bead accept")
     # As the verb does. --dry-run reads, logging no write: the subject's
-    # recommendation, whether Accept takes it, and what else holds the subject,
-    # an open gate beside the question that no --answering names, as one JSON
-    # object; DRY_FAIL fails the read. Accept itself takes it as ACCEPT_DOES
-    # says: by default it closes the question with its answer and clears the
-    # recommendation; refuse refuses on its lock; other has another answer reach
-    # the question first; taken has the board's Accept take it first, so this
-    # one finds no recommendation.
+    # recommendation, where its question stands, whether Accept takes it, and
+    # what else holds the subject, an open gate beside the question that no
+    # --answering names, as one JSON object; DRY_FAIL fails the read, and
+    # DRY_FAIL_LATER fails it once Accept itself has run. Accept itself takes
+    # it as ACCEPT_DOES says: by default it closes the question with its answer
+    # and clears the recommendation, and refuses a question another answer
+    # closed; refuse refuses on its lock; other has another answer reach the
+    # question first; taken has the board's Accept take it first, so this one
+    # finds no recommendation; stuck answers the question and stops before its
+    # clear, leaving the recommendation.
     printf '%s\n' "${GCTK_SCRIPTS_DIR:-unset}" >> "$ST/accept-scripts-dir"
     _s="$3"; _dry=""; _ans=" "; _p=""
     for x in "$@"; do
@@ -334,6 +337,8 @@ $4" >/dev/null \
     if [ -n "$_dry" ]; then
       printf 'read %s\n' "$*" >> "$ST/accept-reads"
       [ -z "${DRY_FAIL:-}" ] || { echo "gctk bead accept: could not read $_s: the store did not answer" >&2; exit 4; }
+      [ -z "${DRY_FAIL_LATER:-}" ] || ! grep -q '^gctk bead accept' "$CALLS" 2>/dev/null \
+        || { echo "gctk bead accept: could not read $_s: the store did not answer" >&2; exit 4; }
       if [ -z "$_rec" ]; then
         jq -nc --arg b "$_s" '{bead: $b, recommendation: null, holding: [], takes: false, refused: ($b + " carries no recommendation")}'
         exit 0
@@ -344,21 +349,27 @@ $4" >/dev/null \
         case "$_ans" in *" $g "*) continue ;; esac
         [ "$(gc --harness-read status "$g")" = closed ] || _hold+=("$g")
       done
-      _takes=true; _why=""
+      _takes=true; _why=""; _q=open
       if [ "$(gc --harness-read status "$_g")" = closed ]; then
         case "$(gc --harness-read field "$_g" close_reason)" in
-          "ruled: accepted: "*) ;;
-          *) _takes=false; _why="its question $_g was answered" ;;
+          "ruled: accepted: "*) _q=accepted ;;
+          *) _q=answered; _takes=false; _why="its question $_g was answered" ;;
         esac
       elif [ -n "$_f" ] && [ "${#_hold[@]}" -gt 0 ]; then
         _takes=false; _why="$_s still waits on ${_hold[*]}, and $_f starts only once nothing but its question holds it"
       fi
-      jq -nc --arg b "$_s" --argjson r "$_rec" --argjson t "$_takes" --arg w "$_why" --arg h "${_hold[*]:-}" \
-        '{bead: $b, recommendation: $r, holding: ($h | split(" ") | map(select(. != ""))), takes: $t} + (if $w == "" then {} else {refused: $w} end)'
+      jq -nc --arg b "$_s" --argjson r "$_rec" --arg q "$_q" --argjson t "$_takes" --arg w "$_why" --arg h "${_hold[*]:-}" \
+        '{bead: $b, recommendation: $r, question: $q, holding: ($h | split(" ") | map(select(. != ""))), takes: $t} + (if $w == "" then {} else {refused: $w} end)'
       exit 0
     fi
     printf 'gctk %s\n' "$*" >> "$CALLS"
     _answer="ruled: accepted: $_sen accept:0123456789abcdef"
+    if [ -n "$_g" ] && [ "$(gc --harness-read status "$_g")" = closed ]; then
+      case "$(gc --harness-read field "$_g" close_reason)" in
+        "ruled: accepted: "*) ;;
+        *) echo "gctk bead accept: its question $_g was answered, and that answer stands, so Accept does not take $_s's recommendation. Nothing started" >&2; exit 4 ;;
+      esac
+    fi
     case "${ACCEPT_DOES:-take}" in
       refuse) echo "gctk bead accept: another Accept on $_s holds its acceptance lock (pid 7), so this one refuses and writes nothing." >&2; exit 4 ;;
       other)  gc --harness-write set "$_g" status=closed "close_reason=moot: the asker withdrew its question"
@@ -366,6 +377,8 @@ $4" >/dev/null \
       taken)  gc --harness-write set "$_g" status=closed "close_reason=$_answer"
               gc --harness-write unset "$_s" metadata.gc.recommendation
               echo "gctk bead accept: $_s carries no recommendation, so it is a question to discuss. Nothing started." >&2; exit 2 ;;
+      stuck)  gc --harness-write set "$_g" status=closed "close_reason=$_answer"
+              echo "gctk bead accept: started $_f at $_s (acceptance 0123456789abcdef), but the write that lifts its hold:mayor did not land. The next Accept finishes the lift and the clear without a second start: gctk bead accept $_s" >&2; exit 4 ;;
       *) [ -n "$_rec" ] || { echo "gctk bead accept: $_s carries no recommendation, so it is a question to discuss. Nothing started." >&2; exit 2; }
          gc --harness-write set "$_g" status=closed "close_reason=$_answer"
          gc --harness-write unset "$_s" metadata.gc.recommendation
@@ -1719,6 +1732,14 @@ epic_rec; run_signoff --conversation tk-conv --outcome x "${TAKE[@]}"
 eq "$RC" 2 "(ACCEPT-MEMBER) a sign-off that takes the recommendation from a member's gate alone exits 2"
 eq "$(writes)" 0 "(ACCEPT-MEMBER) …writing nothing"
 eq "$(field tk-eg status)" "open" "(ACCEPT-MEMBER) …and the epic's gate stays open"
+# An Accept's answer on the member's question is the member's take, so a re-run's
+# read of a take already made counts only a question that holds the subject.
+epic_rec; bunset tk-epic metadata.gc.recommendation
+setf tk-mg status closed; setf tk-mg close_reason "ruled: accepted: polish it accept:0123456789abcdef"
+run_signoff --conversation tk-conv --answer tk-mg --ruling "take the member's mol-polish" --outcome x --no-wait --accept
+eq "$RC/$(writes)" "2/0" "(ACCEPT-MEMBER-TAKEN) --accept on a subject with no recommendation, beside a member's question an Accept answered, exits 2, writing nothing"
+has "$OUT" "tk-epic carries none" "(ACCEPT-MEMBER-TAKEN) …saying the subject carries no recommendation"
+hasnt "$OUT" "already taken" "(ACCEPT-MEMBER-TAKEN) …and never reading the member's take as the subject's"
 echo "# --accept on a turn that does not sign off"
 recommend; run_signoff --conversation tk-conv --answer tk-rec --ruling "take the reaction's mol-fix" --outcome "mol-fix is taken; the rollout is still open" --no-wait --accept
 eq "$RC" 0 "(ACCEPT-ANSWER) an --answer that takes the recommendation exits 0"
@@ -1750,6 +1771,22 @@ eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix|Took the recommendation
 recommend; DRY_FAIL=1 run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
 eq "$RC/$(writes)" "1/0" "(ACCEPT-UNREAD) a recommendation that could not be read stops the sign-off before any write"
 has "$OUT" "tk-anc's recommendation could not be read" "(ACCEPT-UNREAD) …saying so"
+recommend; setf tk-rec status closed; setf tk-rec close_reason "moot: the asker withdrew its question"
+run_signoff --conversation tk-conv --outcome "the asker withdrew mol-fix" "${TAKE[@]}"
+eq "$RC" 0 "(ACCEPT-ANSWERED-BEFORE) a take whose question another answer closed before the sign-off exits 0"
+has "$OUT" "another answer reached the recommendation's question first — tk-rec: \"moot: the asker withdrew its question\"" "(ACCEPT-ANSWERED-BEFORE) …reporting the answer that stands, as for one that reaches it while the sign-off runs"
+eq "$(field tk-rec close_reason)" "moot: the asker withdrew its question" "(ACCEPT-ANSWERED-BEFORE) …leaving that answer as it was"
+eq "$(field tk-conv status)" "closed" "(ACCEPT-ANSWERED-BEFORE) …and the conversation closes"
+eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix" "(ACCEPT-ANSWERED-BEFORE) …recording the ruling alone"
+recommend; ACCEPT_DOES=stuck run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
+eq "$RC" 1 "(ACCEPT-UNFINISHED) a take Accept answered and left unfinished stops the sign-off"
+has "$OUT" "its question tk-rec is closed" "(ACCEPT-UNFINISHED) …naming the question its answer closed"
+eq "$(field tk-conv status)" "in_progress" "(ACCEPT-UNFINISHED) …and the conversation is not closed"
+recommend; ACCEPT_DOES=stuck DRY_FAIL_LATER=1 run_signoff --conversation tk-conv --outcome "took the reaction's mol-fix" "${TAKE[@]}"
+eq "$RC" 1 "(ACCEPT-UNFINISHED-UNREAD) a take Accept left unfinished whose recommendation does not read back stops the sign-off"
+has "$OUT" "could not be read back to tell whether that acceptance finished" "(ACCEPT-UNFINISHED-UNREAD) …saying so, rather than reading the take as made"
+hasnt "$OUT" "already taken" "(ACCEPT-UNFINISHED-UNREAD) …and never reporting the recommendation taken"
+eq "$(field tk-conv status)" "in_progress" "(ACCEPT-UNFINISHED-UNREAD) …and the conversation is not closed"
 
 echo "# --var hands Accept's writer a var the ruling settled for the dispatch"
 recommend; run_signoff --conversation tk-conv --outcome "mol-fix is taken all-in-one" "${TAKE[@]}" --var design_gated=false
