@@ -102,6 +102,10 @@ them with `gc mail archive <id>` after absorbing the context.
 - What does "done" look like?
 - If rejected: what specifically needs fixing?
 
+A plan you write on the work bead goes in its comment thread, with
+`gc bd comment <bead> --file <file>`. Its notes take what is decided, where the
+bead stands, and briefs.
+
 If blocked or unclear, mail the witness first, with `--notify`, as your
 prompt's "Blocked work and human gates" section says: it answers what another
 agent can. When no agent
@@ -371,7 +375,9 @@ cd "<the path it printed>"
 A shell that does not keep its directory between calls needs that `cd` at the
 head of each call below that reads the tree. A requirement in the notes that the
 branch does not answer is a defect for this step: fix it, commit, and run the
-checks again.
+checks again. The notes take what is decided, where the bead stands, and briefs.
+An account of this iteration goes in the work bead's comment thread instead,
+with `gc bd comment <bead> --file <file>`.
 
 **2. Review the diff:**
 ```bash
