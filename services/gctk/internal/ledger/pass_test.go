@@ -74,8 +74,8 @@ func TestPassAnswersLiveSelectionsFromItsListing(t *testing.T) {
 
 // The live beads with an edge of one type onto a bead are the store's
 // dependents less the closed ones. A pass that holds every live bead answers
-// them from its rows and reads nothing, and a pass that does not yet hold them
-// reads the store's dependents.
+// them from its rows and reads nothing, leaving out a closed row it read by its
+// id, and a pass that does not yet hold them reads the store's dependents.
 func TestLiveDependentsAnswerFromAListedPass(t *testing.T) {
 	s := passStore()
 	onQ := []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "q"}}
@@ -98,6 +98,9 @@ func TestLiveDependentsAnswerFromAListedPass(t *testing.T) {
 		t.Errorf("an unlisted pass's live dependents = %v, %v; want %v", recordIDs(got), err, want)
 	}
 	if _, err := p.Find(Every()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Find(ByID("w3").WithClosed()); err != nil {
 		t.Fatal(err)
 	}
 	s.DependentsErr = &gcbd.ReadError{Reason: "a dependents read the listed pass should not make"}

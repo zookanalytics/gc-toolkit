@@ -83,7 +83,8 @@ func TestRunPassesVerbAndBeadAsSeparateArgs(t *testing.T) {
 
 // accept runs gctk, not gc-helm.sh: `gctk bead accept <bead>`, each its own
 // argv element, with the gctk $GCTK_BIN names, else the one built under the
-// city root, as the pack's gctk-bin block finds it.
+// city root, as the pack's gctk-bin block finds it. Each stub prints its own
+// path, so the run says which gctk it ran.
 func TestRunAcceptsThroughGctk(t *testing.T) {
 	writeScript(t, "echo GC-HELM-RAN; exit 0\n")
 	stub := func(path string) {
@@ -92,20 +93,21 @@ func TestRunAcceptsThroughGctk(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(path, []byte(`#!/bin/sh
-printf 'argc=%s a1=%s a2=%s a3=%s city=%s\n' "$#" "$1" "$2" "$3" "$GC_CITY_PATH"
+printf 'bin=%s argc=%s a1=%s a2=%s a3=%s city=%s\n' "$0" "$#" "$1" "$2" "$3" "$GC_CITY_PATH"
 `), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
 	city := t.TempDir()
-	stub(filepath.Join(city, ".gc", "services", "gctk", "bin", "gctk"))
+	built := filepath.Join(city, ".gc", "services", "gctk", "bin", "gctk")
+	stub(built)
 	named := filepath.Join(t.TempDir(), "gctk")
 	stub(named)
 	for _, tc := range []struct {
-		name, gctkBin string
+		name, gctkBin, ran string
 	}{
-		{"under the city root", ""},
-		{"named by GCTK_BIN", named},
+		{"under the city root", "", built},
+		{"named by GCTK_BIN", named, named},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("GCTK_BIN", tc.gctkBin)
@@ -117,7 +119,7 @@ printf 'argc=%s a1=%s a2=%s a3=%s city=%s\n' "$#" "$1" "$2" "$3" "$GC_CITY_PATH"
 			if err != nil {
 				t.Fatalf("Run(accept): %v", err)
 			}
-			if want := "argc=3 a1=bead a2=accept a3=tk-g1 city=" + city; !strings.Contains(res.Stdout, want) {
+			if want := "bin=" + tc.ran + " argc=3 a1=bead a2=accept a3=tk-g1 city=" + city; !strings.Contains(res.Stdout, want) {
 				t.Errorf("stdout = %q, want it to contain %q", res.Stdout, want)
 			}
 		})
