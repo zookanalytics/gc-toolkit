@@ -719,8 +719,11 @@ bubble's clock, and no rule's test needs a tool on the machine.
   pass that lists the store once, decodes each key the page shows through the
   listing's declarations, and asks `standing` over those rows where each row's
   bead stands and whose move it is, which `standing` answers from `waits`,
-  `prstatus` and `queue`. The page lists work in the order `queue` gives for
-  the open work the page names, the order the work is expected to land in.
+  `prstatus` and `queue`. It asks `recommendation` over the same rows what
+  Accept does now with the recommendation each question's bead records, the
+  answer Accept's own live read gives. The page lists work in the order
+  `queue` gives for the open work the page names, the order the work is
+  expected to land in.
   Beside those rows it shows when GitHub was last asked about the rig's pull
   requests: the start of the newest run of the rig's `pr-poll` order that
   exited 0, read from Gas City's run history through the supervisor's API,
