@@ -16,11 +16,9 @@ import (
 // GET /helm/rigs/{rig} answers one rig's document, with the line saying when
 // GitHub was last asked beside it, judged at the read. Each answer is cached
 // whole for a time to live, with one gather of a key at a time, and every key
-// is dropped when a write route succeeds, since a write changes what the
-// store answers, and when an accept ran at all, since Accept can refuse after
-// its own writes (refusesAfterWriting). The drop also lets the next request
-// gather beside a gather that began before the write, whose answer stays out
-// of the cache.
+// is dropped by the write routes (Server.invalidate). The drop also lets the
+// next request gather beside a gather that began before the write, whose
+// answer stays out of the cache.
 
 // RigBoardTTL is how long one rig's document is served before the next read
 // gathers again. One read of the gc-toolkit rig, the city's largest store,

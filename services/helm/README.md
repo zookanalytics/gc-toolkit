@@ -490,14 +490,13 @@ is cached whole per rig, the work's order with it, since the order is a function
 of the rig's one read. The cache keeps the board's rule: a minute's time to
 live (`server.RigBoardTTL`, from a measured 2.9 s read of gc-toolkit), one
 gather of a rig at a time however many requests wait on it, and every rig
-dropped when a write route succeeds, or when an accept ran at all
-(`refusesAfterWriting`). The drop also lets the next request gather
-at once, beside a gather that began before the write, and that gather's answer
-stays out of the cache. A gather has thirty seconds. When they run out, the read
-stops every store call it made, with the processes each call started, `bd`
-among them, and only then does the request answer its failure, so polls that
-come while the store hangs do not pile up reads on it. A failed read answers
-502 with the failure, never a document, so the page keeps its last good
+dropped by the write routes (`Server.invalidate`). The drop also lets the next
+request gather at once, beside a gather that began before the write, and that
+gather's answer stays out of the cache. A gather has thirty seconds. When they
+run out, the read stops every store call it made, with the processes each call
+started, `bd` among them, and only then does the request answer its failure, so
+polls that come while the store hangs do not pile up reads on it. A failed read
+answers 502 with the failure, never a document, so the page keeps its last good
 document and says the read failed.
 
 **When GitHub was last asked.** The rig's `pr-poll` order asks GitHub, once a
@@ -688,9 +687,8 @@ Refused before the subprocess runs: `invalid_bead` (400), `forbidden` (403),
 `busy` (409 — one in-flight run per bead).
 
 accept's exit codes are `gctk bead accept`'s contract (`gctk bead accept
---help`), which `mapExit` maps. Accept says what it did as it goes and why it
-stopped last, so its `error` is the line `refusalLine` picks, and its `message`
-the lines `acceptMessage` joins.
+--help`), which `mapExit` maps. Its `error` is the line `refusalLine` picks
+from what Accept wrote, and its `message` the lines `acceptMessage` joins.
 
 **Exit 3 is knowingly coarse, and deliberately not papered over here.** In the
 script it still collapses a rig-enumeration timeout, a jq parse failure and a

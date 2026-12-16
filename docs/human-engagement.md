@@ -1259,15 +1259,12 @@ to, so the operator sees before the click when that disagrees with the sentence.
 The side panel shows Accept's answer: what it accepted and what it started, or
 why nothing started. In a sitting, Start the conversation opens one on the
 question, and when the operator rules to take the recommendation, the sitting's
-sign-off runs Accept with `--accept` once the ruling's other writes have landed.
+sign-off runs Accept with `--accept`.
 An agent carrying out the operator's approval runs the same command (the `work`
 skill). A var the ruling settles for the formula, such as a design convoy's
 `design_gated` ([design-convoy.md](design-convoy.md)), rides the sign-off's
 `--var` to Accept's sling. The `--accept` entry in `converse-signoff.sh`'s
-header says when the sign-off refuses it. A live sitting does not stop Accept:
-Accept warns when one tracks the bead or replies to the recommendation's
-question, and that sitting's sign-off later reports the question already
-answered.
+header says when the sign-off refuses it. A live sitting does not stop Accept.
 
 ## How a parked subject comes back
 
