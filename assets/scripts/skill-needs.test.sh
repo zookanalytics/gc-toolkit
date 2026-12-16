@@ -541,7 +541,7 @@ have "…and a pool route" 'gc bd update "$SUBJECT" --unset-metadata gc.routed_t
 # One writer starts a recommendation, under the bead's acceptance lock and a
 # token that finds a start an Accept that stopped part way already poured. A
 # sling of the agent's own pours the formula again once that run has finished.
-have "the work skill takes a recommendation through Accept's writer" '"$GCTK" bead accept <bead>' "$WORK_SKILL"
+have "the work skill takes a recommendation through Accept's writer, on the question the operator approved" '"$GCTK" bead accept <question>' "$WORK_SKILL"
 lacks "…and writes no recommendation record of its own" 'gc.recommendation' "$WORK_SKILL" \
     "a write of the record of its own bypasses Accept's lock and token, and starts the recommendation twice"
 have "the settle step takes a subject's recommendation through the sign-off" '--ruled yes --no-wait --accept' "$SETTLE"

@@ -33,10 +33,12 @@
 #      person at the command line. The first answer wins, and the sign-off
 #      reports it;
 #   4. takes the subject's recommendation when the ruling takes it (--accept),
-#      through gctk bead accept, the one writer that starts a recommendation:
-#      under the subject's acceptance lock it answers the recommendation's
-#      question, which step 3 leaves to it, starts the recommended formula at
-#      the subject and clears the recommendation, or finishes an acceptance an
+#      through gctk bead accept, the one writer that starts a recommendation,
+#      named with the question the sign-off read, so a recommendation recorded
+#      since for another question is refused rather than taken: under the
+#      subject's acceptance lock it answers the recommendation's question,
+#      which step 3 leaves to it, starts the recommended formula at the
+#      subject and clears the recommendation, or finishes an acceptance an
 #      earlier Accept left unfinished without starting it again;
 #   5. closes the conversation, or, when the operator agreed that the sitting
 #      stays (--stay), leaves it open, waiting for the work the stay comes
@@ -1185,7 +1187,7 @@ take_recommendation() {
     echo "the recommendation was already taken: an Accept answered $REC_TAKEN${ACCEPT_VARS[*]:+. Its start keeps the vars it was made with, so the --var given here does not reach it}"
     return 0
   fi
-  out=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --conversation "$CONVERSATION" --reason "$RULING" \
+  out=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$REC_GATE" --conversation "$CONVERSATION" --reason "$RULING" \
     "${ACCEPT_VARS[@]+"${ACCEPT_VARS[@]}"}" 2>&1); rc=$?
   [ -z "$out" ] || printf '%s\n' "$out"
   if [ "$rc" -eq 0 ]; then

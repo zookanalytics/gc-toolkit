@@ -23,7 +23,10 @@ import (
 // live read to its last write. The live read is Read's: Accept starts an
 // acceptance only while the recommendation names an open question that holds
 // the bead and no other open bead, and, with a formula, only while nothing but
-// that question holds the bead and no route or arm is on it. It records the
+// that question holds the bead and no route or arm is on it. When the caller
+// names the question, as the board's Accept names the question its row showed,
+// Accept takes the recommendation only while it answers that question
+// (Offer.For), since a yes to one question is no yes to another. It records the
 // acceptance's input on the question (gc.acceptance: its token, the formula and
 // each var), answers it `ruled: accepted: <sentence> accept:<token>`, then reads
 // which answer the question took. bd's resolve exits 0 on a gate already closed
@@ -45,12 +48,13 @@ import (
 // of the checks that guard a start, and otherwise the start's checks apply and
 // it slings the vars the question records, whoever runs it.
 
-// AcceptRequest is one acceptance: the bead, why, the conversation whose
-// sitting's sign-off runs it, which it does not warn of, and each var the
-// caller settled for the formula, as <key>=<value>.
+// AcceptRequest is one acceptance: the bead, the question the caller named,
+// empty when it named the bead, why, the conversation whose sitting's sign-off
+// runs it, which it does not warn of, and each var the caller settled for the
+// formula, as <key>=<value>.
 type AcceptRequest struct {
-	Bead, Reason, Conversation string
-	Vars                       []string
+	Bead, Question, Reason, Conversation string
+	Vars                                 []string
 }
 
 // Accepted is what an acceptance did: the recommendation it took, its token,
@@ -95,6 +99,9 @@ func (r *Recommendations) Accept(req AcceptRequest) (Accepted, error) {
 	}
 	rec := *o.Recommendation
 	out.Recommendation = rec
+	if why := otherQuestion(&rec, req.Question); why != "" {
+		return out, stop(4, "%s, so Accept does not take %s's recommendation, since a yes to one question is no yes to another. Nothing started", why, bead)
+	}
 	if rec.Formula == "" && len(req.Vars) > 0 {
 		return out, stop(2, "%s's recommendation names no formula, so a --var has nothing to reach. Nothing started", bead)
 	}
@@ -120,7 +127,7 @@ func (r *Recommendations) Accept(req AcceptRequest) (Accepted, error) {
 		root, err := r.tokenRoot(out.Token)
 		switch {
 		case err != nil:
-			return out, stop(4, "could not search for a root of acceptance %s on %s (%v), which proves nothing, so nothing is started or written. Run it again once the store answers: gctk bead accept %s", out.Token, bead, err, bead)
+			return out, stop(4, "could not search for a root of acceptance %s on %s (%v), which proves nothing, so nothing is started or written. Run it again once the store answers: gctk bead accept %s", out.Token, bead, err, rec.Gate)
 		case root != "":
 			out.Root = root
 			if len(req.Vars) > 0 {
@@ -151,7 +158,7 @@ func (r *Recommendations) Accept(req AcceptRequest) (Accepted, error) {
 	again, err := r.offer(bead)
 	switch {
 	case err != nil:
-		return out, stop(4, "could not read what holds %s again after its acceptance %s (%v), so nothing is started yet. The next Accept finishes it once the store answers: gctk bead accept %s", bead, out.Token, err, bead)
+		return out, stop(4, "could not read what holds %s again after its acceptance %s (%v), so nothing is started yet. The next Accept finishes it once the store answers: gctk bead accept %s", bead, out.Token, err, rec.Gate)
 	case again.Dispatch != "" || len(again.Holding) > 0:
 		why := fmt.Sprintf("%s still waits on %s", bead, strings.Join(again.Holding, " "))
 		if again.Dispatch != "" {
@@ -172,7 +179,7 @@ func (r *Recommendations) Accept(req AcceptRequest) (Accepted, error) {
 		root, err := r.tokenRoot(out.Token)
 		switch {
 		case err != nil:
-			return out, stop(4, "gc sling of %s exited %d for %s, and whether it poured could not be read (%v), so nothing more is written. The next Accept finishes acceptance %s once the store answers: gctk bead accept %s", rec.Formula, res.Code, bead, err, out.Token, bead)
+			return out, stop(4, "gc sling of %s exited %d for %s, and whether it poured could not be read (%v), so nothing more is written. The next Accept finishes acceptance %s once the store answers: gctk bead accept %s", rec.Formula, res.Code, bead, err, out.Token, rec.Gate)
 		case root != "":
 			r.say("gc sling of %s exited %d for %s, but root %s carries acceptance %s, so the start landed", rec.Formula, res.Code, bead, root, out.Token)
 		default:
@@ -203,14 +210,14 @@ func (r *Recommendations) offer(bead string) (Offer, error) {
 func (r *Recommendations) recorded(rec Recommendation, token string, given []string, bead string) (acceptance, error) {
 	gate, err := r.readBead(rec.Gate)
 	if err != nil || gate == nil {
-		return acceptance{}, stop(4, "could not read the question %s on %s again (%v), so the vars acceptance %s was made with cannot be told, and nothing is started or written. Run it again once the store answers: gctk bead accept %s", rec.Gate, bead, err, token, bead)
+		return acceptance{}, stop(4, "could not read the question %s on %s again (%v), so the vars acceptance %s was made with cannot be told, and nothing is started or written. Run it again once the store answers: gctk bead accept %s", rec.Gate, bead, err, token, rec.Gate)
 	}
 	in, ok, _ := acceptanceKey.Get(gate)
 	if !ok || in.Token != token || in.Formula != rec.Formula {
-		return in, stop(4, "the question %s on %s records no input for acceptance %s, so the vars it was accepted with cannot be told, and nothing is started or written. Reopen the question and Accept again: gc bd reopen %s && gctk bead accept %s", rec.Gate, bead, token, rec.Gate, bead)
+		return in, stop(4, "the question %s on %s records no input for acceptance %s, so the vars it was accepted with cannot be told, and nothing is started or written. Reopen the question and Accept again: gc bd reopen %s && gctk bead accept %s", rec.Gate, bead, token, rec.Gate, rec.Gate)
 	}
 	if len(given) > 0 && !slices.Equal(merged(in.Vars, given), in.Vars) {
-		return in, stop(4, "acceptance %s on %s was accepted with %s, and this run was given %s. An acceptance starts the input it was accepted with, so nothing is started or written. Finish it as accepted, with those vars or none: gctk bead accept %s. To start other vars, reopen the question first: gc bd reopen %s", token, bead, varsSaid(in.Vars), varsSaid(given), bead, rec.Gate)
+		return in, stop(4, "acceptance %s on %s was accepted with %s, and this run was given %s. An acceptance starts the input it was accepted with, so nothing is started or written. Finish it as accepted, with those vars or none: gctk bead accept %s. To start other vars, reopen the question first: gc bd reopen %s", token, bead, varsSaid(in.Vars), varsSaid(given), rec.Gate, rec.Gate)
 	}
 	return in, nil
 }
@@ -230,7 +237,7 @@ func (r *Recommendations) answer(bead string, rec Recommendation, vars []string,
 	w := r.Ledger.Write(rec.Gate)
 	acceptanceKey.Set(w, acceptance{Token: token, Formula: rec.Formula, Vars: append([]string{}, vars...)})
 	if err := r.Ledger.Commit(w); err != nil {
-		return stop(4, "could not record acceptance %s's input (%s) on %s's question %s (%v), so nothing is answered or started. Run it again once the store answers: gctk bead accept %s", token, varsSaid(vars), bead, rec.Gate, err, bead)
+		return stop(4, "could not record acceptance %s's input (%s) on %s's question %s (%v), so nothing is answered or started. Run it again once the store answers: gctk bead accept %s", token, varsSaid(vars), bead, rec.Gate, err, rec.Gate)
 	}
 	if err := r.Ledger.ResolveGate(rec.Gate, said); err != nil {
 		r.say("the answer on %s did not land (%v); the read that follows says where the question stands", rec.Gate, err)
@@ -240,7 +247,7 @@ func (r *Recommendations) answer(bead string, rec Recommendation, vars []string,
 	row, err := r.readBead(rec.Gate)
 	switch {
 	case err != nil:
-		return stop(4, "answered %s's question %s, but which answer it took could not be read (%v), so nothing is started yet. The next Accept finishes this acceptance (%s) once the store answers: gctk bead accept %s", bead, rec.Gate, err, token, bead)
+		return stop(4, "answered %s's question %s, but which answer it took could not be read (%v), so nothing is started yet. The next Accept finishes this acceptance (%s) once the store answers: gctk bead accept %s", bead, rec.Gate, err, token, rec.Gate)
 	case row == nil || row.Status() != "closed":
 		return stop(4, "the question %s on %s did not close on its answer, so Accept starts nothing. Run it again, or resolve it by hand", rec.Gate, bead)
 	case row.CloseReason() != said:
@@ -255,11 +262,11 @@ func (r *Recommendations) answer(bead string, rec Recommendation, vars []string,
 // Accept finishes, lift included.
 func (r *Recommendations) finish(bead string, rec Recommendation, token, reason string) error {
 	if err := r.liftHold(bead); err != nil {
-		return stop(4, "started %s at %s (acceptance %s), but the write that lifts its hold:mayor did not land (%v), so the bead still waits in the placement queue. The next Accept finishes the lift and the clear without a second start: gctk bead accept %s", rec.Formula, bead, token, err, bead)
+		return stop(4, "started %s at %s (acceptance %s), but the write that lifts its hold:mayor did not land (%v), so the bead still waits in the placement queue. The next Accept finishes the lift and the clear without a second start: gctk bead accept %s", rec.Formula, bead, token, err, rec.Gate)
 	}
 	note := fmt.Sprintf("Accept started %s (acceptance %s)%s; the recommendation is cleared.", rec.Formula, token, reasonOf(reason))
 	if err := r.clear(bead, note); err != nil {
-		return stop(4, "started %s at %s (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear without a second start: gctk bead accept %s", rec.Formula, bead, token, err, bead)
+		return stop(4, "started %s at %s (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear without a second start: gctk bead accept %s", rec.Formula, bead, token, err, rec.Gate)
 	}
 	return nil
 }
@@ -269,7 +276,7 @@ func (r *Recommendations) finish(bead string, rec Recommendation, token, reason 
 func (r *Recommendations) clearAfter(bead string, rec Recommendation, token, reason string) error {
 	note := fmt.Sprintf("Accept answered %s with the operator's yes (acceptance %s)%s: %s. The recommendation is cleared.", rec.Gate, token, reasonOf(reason), rec.Sentence)
 	if err := r.clear(bead, note); err != nil {
-		return stop(4, "answered %s's question %s with the operator's yes (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear: gctk bead accept %s", bead, rec.Gate, token, err, bead)
+		return stop(4, "answered %s's question %s with the operator's yes (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear: gctk bead accept %s", bead, rec.Gate, token, err, rec.Gate)
 	}
 	return nil
 }

@@ -102,11 +102,11 @@ func newBeadRecommendCmd(stdout, stderr io.Writer) *cobra.Command {
 
 const beadAcceptLong = `Answers the question <bead>'s recommendation names with the operator's yes,
 and starts the recommendation's formula on <bead>, once. The board's Accept
-runs it naming the question, and a sitting's sign-off runs it naming its
-subject, with --conversation naming the sitting's own conversation, which it
-then does not warn of as a live sitting on the bead, and a --var for each var
-the ruling settled, which takes the place of the recommendation's var of that
-key.
+runs it naming the question its row showed, and a sitting's sign-off runs it
+naming the question its ruling answers, with --conversation naming the
+sitting's own conversation, which it then does not warn of as a live sitting
+on the bead, and a --var for each var the ruling settled, which takes the
+place of the recommendation's var of that key.
 
 It takes the recommendation while its question is an open human gate that
 holds <bead> and no other open bead, and, with a formula, while nothing but
@@ -136,11 +136,13 @@ on, and whether Accept takes it and why not. --answering names a question the
 caller answers before it runs Accept, which the dry run does not count as
 holding <bead>.
 
-<bead> may name the recommendation's question, which names the one bead
-waiting on it, or a conversation, which names the bead it tracks. A pull
-request's number or URL, and a closed bead, name the live bead gc-helm.sh
-resolve names, which needs GCTK_SCRIPTS_DIR. --db names the store, a store's
-.beads directory. Without it the store is the one gc routes the bead to.
+<bead> may name a question, which names the one bead waiting on it. Accept,
+and its dry run, then take that bead's recommendation only while it answers
+that question, since a yes to one question is no yes to another. <bead> may
+name a conversation, which names the bead it tracks. A pull request's number
+or URL, and a closed bead, name the live bead gc-helm.sh resolve names, which
+needs GCTK_SCRIPTS_DIR. --db names the store, a store's .beads directory.
+Without it the store is the one gc routes the bead to.
 
 exit: 0 accepted, or an acceptance an earlier Accept left was finished; with
         --dry-run, the answer was read
@@ -185,7 +187,7 @@ func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: %v. Nothing started\n", prog, err)
 				return exit(4)
 			}
-			subject, err := r.Subject(ref)
+			subject, question, err := r.Subject(ref)
 			if err != nil {
 				return refusedExit(err, stderr, prog)
 			}
@@ -196,9 +198,9 @@ func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 				}
 			}
 			if dryRun {
-				return acceptDryRun(r, subject, answering, stdout, stderr, prog)
+				return acceptDryRun(r, subject, question, answering, stdout, stderr, prog)
 			}
-			req.Bead = subject
+			req.Bead, req.Question = subject, question
 			out, err := r.Accept(req)
 			if err != nil {
 				return refusedExit(err, stderr, prog)
@@ -225,8 +227,9 @@ func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 	return cmd
 }
 
-// acceptDryRun prints the offer Accept reads for subject, as one JSON object.
-func acceptDryRun(r *recommendation.Recommendations, subject string, answering []string, stdout, stderr io.Writer, prog string) error {
+// acceptDryRun prints the offer Accept reads for subject, to a call that named
+// question or, when it is empty, the bead, as one JSON object.
+func acceptDryRun(r *recommendation.Recommendations, subject, question string, answering []string, stdout, stderr io.Writer, prog string) error {
 	s, err := recommendation.Read(r.Ledger, subject)
 	if err != nil {
 		fmt.Fprintf(stderr, "%s: could not read %s: the store did not answer (%v)\n", prog, subject, err)
@@ -237,7 +240,7 @@ func acceptDryRun(r *recommendation.Recommendations, subject string, answering [
 		fmt.Fprintf(stderr, "%s: could not read %s's recommendation (%v)\n", prog, subject, err)
 		return exit(4)
 	}
-	raw, err := json.Marshal(o)
+	raw, err := json.Marshal(o.For(question))
 	if err != nil {
 		fmt.Fprintf(stderr, "%s: %v\n", prog, err)
 		return exit(4)

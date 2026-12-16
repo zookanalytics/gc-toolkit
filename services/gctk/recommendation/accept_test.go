@@ -613,24 +613,26 @@ func TestAcceptWarnsOfALiveSitting(t *testing.T) {
 	}
 }
 
+// Subject names the bead an acceptance is about, and the question the call
+// names when it names one.
 func TestAcceptSubject(t *testing.T) {
 	for _, tc := range []struct {
-		name, ref, want, stop string
-		prep                  func(*world)
+		name, ref, want, question, stop string
+		prep                            func(*world)
 	}{
-		{"a bead", "tk-anc", "tk-anc", "", nil},
-		{"the recommendation's question", "tk-g1", "tk-anc", "", nil},
-		{"a question several beads wait on", "tk-g1", "", "gate tk-g1 holds 2 open beads (tk-anc tk-two), so a yes would free each of them", func(w *world) {
+		{"a bead", "tk-anc", "tk-anc", "", "", nil},
+		{"the recommendation's question", "tk-g1", "tk-anc", "tk-g1", "", nil},
+		{"a question several beads wait on", "tk-g1", "", "", "gate tk-g1 holds 2 open beads (tk-anc tk-two), so a yes would free each of them", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-two", Status: "open", IssueType: "task", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-g1"}}})
 		}},
-		{"a question nothing waits on", "tk-g1", "", "nothing waits on gate tk-g1", func(w *world) {
+		{"a question nothing waits on", "tk-g1", "", "", "nothing waits on gate tk-g1", func(w *world) {
 			w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed" })
 		}},
-		{"a conversation", "tk-conv", "tk-anc", "", func(w *world) {
+		{"a conversation", "tk-conv", "tk-anc", "", "", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-conv", Status: "open", IssueType: "task", Assignee: "human",
 				Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-anc", Status: "open"}}})
 		}},
-		{"a closed bead", "tk-old", "tk-new", "", func(w *world) {
+		{"a closed bead", "tk-old", "tk-new", "", "", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-old", Status: "closed", IssueType: "task"})
 			w.rt.OnScript = func(c rtfake.Call) gascity.Result {
 				if c.Name == "gc-helm.sh" && slices.Equal(c.Args, []string{"resolve", "tk-old"}) {
@@ -639,22 +641,63 @@ func TestAcceptSubject(t *testing.T) {
 				return gascity.Result{Code: 2}
 			}
 		}},
-		{"a bead the store does not hold", "tk-gone", "", "bead not found: tk-gone", nil},
+		{"a bead the store does not hold", "tk-gone", "", "", "bead not found: tk-gone", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
 			if tc.prep != nil {
 				tc.prep(w)
 			}
-			got, err := w.r.Subject(tc.ref)
+			got, question, err := w.r.Subject(tc.ref)
 			if tc.stop != "" {
 				wantStop(t, err, 4, tc.stop)
 				return
 			}
-			if err != nil || got != tc.want {
-				t.Fatalf("Subject(%s) = %q, %v; want %q", tc.ref, got, err, tc.want)
+			if err != nil || got != tc.want || question != tc.question {
+				t.Fatalf("Subject(%s) = %q, %q, %v; want %q, %q", tc.ref, got, question, err, tc.want, tc.question)
 			}
 		})
+	}
+}
+
+// An Accept that names a question takes only a recommendation recorded for
+// that question. One recorded for another question on the bead between the
+// board's read and the click, here a sentence alone, which Accept would
+// otherwise take while the question the click named is still open, is refused
+// before any write: neither question is answered and nothing starts. The dry
+// run says the same.
+func TestAcceptTakesOnlyTheRecommendationOfTheQuestionItNames(t *testing.T) {
+	w := newWorld(t)
+	w.store.Put(fake.Bead{ID: "tk-g2", Title: "another question", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "another-key"})
+	w.block("tk-anc", "tk-g2")
+	if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Gate: "tk-g2", Sentence: "answer the second question"}); err != nil {
+		t.Fatalf("Record: %v", err)
+	}
+	recorded := len(w.store.Writes())
+	bead, question, err := w.r.Subject("tk-g1")
+	if err != nil || bead != "tk-anc" || question != "tk-g1" {
+		t.Fatalf("Subject(tk-g1) = %q, %q, %v", bead, question, err)
+	}
+	s, err := Read(w.r.Ledger, bead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o, _ := s.Offer(bead); !o.Takes || o.Recommendation.Gate != "tk-g2" {
+		t.Fatalf("Offer = %+v, want tk-g2's recommendation taken by a call that names the bead", o)
+	}
+	if o, _ := s.Offer(bead); o.For(question).Takes || !strings.Contains(o.For(question).Refused, "answers the question tk-g2, not tk-g1") {
+		t.Errorf("Offer.For(tk-g1) = %+v, want it refused for answering tk-g2", o.For(question))
+	}
+	_, err = w.accept(AcceptRequest{Bead: bead, Question: question})
+	wantStop(t, err, 4, "its recommendation answers the question tk-g2, not tk-g1")
+	if len(w.store.Writes()) != recorded || len(w.store.Resolves()) != 0 || len(w.rt.Slings()) != 0 {
+		t.Errorf("the refusal acted: %v", w.lines())
+	}
+	if w.row("tk-g1").Status != "open" || w.row("tk-g2").Status != "open" || w.recOn("tk-anc").Gate != "tk-g2" {
+		t.Errorf("tk-g1 %s, tk-g2 %s, recommendation %+v; want both open and tk-g2's recommendation kept", w.row("tk-g1").Status, w.row("tk-g2").Status, w.recOn("tk-anc"))
+	}
+	if _, err := w.accept(AcceptRequest{Bead: bead, Question: "tk-g2"}); err != nil || w.row("tk-g2").Status != "closed" || w.row("tk-g1").Status != "open" {
+		t.Errorf("Accept naming tk-g2 = %v; tk-g2 %s, tk-g1 %s, want tk-g2 answered alone", err, w.row("tk-g2").Status, w.row("tk-g1").Status)
 	}
 }
 

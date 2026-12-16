@@ -374,12 +374,15 @@ question already holds work that goes on once it is answered. Take a
 recommendation only once the operator approves it, and only through
 `gctk bead accept`, the one writer that starts a recommendation:
 
-- **Outside a sitting:**
+- **Outside a sitting:** name the question whose recommendation the operator
+  approved, the `gate` that `gctk bead accept <bead> --dry-run` prints. Accept
+  then takes nothing when the bead records another question's recommendation
+  by the time it runs.
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead accept <bead>
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead accept <question>
 ```
 - **In a sitting:** pass `--accept` on the sign-off, or on the `--answer` call
   of a turn that does not sign off. It answers the recommendation's question

@@ -246,6 +246,28 @@ func (s *Snapshot) Offer(id string, answering ...string) (Offer, error) {
 	return o, nil
 }
 
+// For is the offer to an acceptance that names question, as the board's Accept
+// names the question its row showed: a recommendation that answers another
+// question is not taken, since a yes to one question is no yes to another. An
+// empty question is a call that names the bead, and leaves the offer as read.
+func (o Offer) For(question string) Offer {
+	if why := otherQuestion(o.Recommendation, question); why != "" {
+		o.Takes, o.Refused = false, why
+	}
+	return o
+}
+
+// otherQuestion says that rec answers another question than the one an
+// acceptance names, and is empty when rec answers that one, when there is no
+// rec, or when the acceptance names no question.
+func otherQuestion(rec *Recommendation, question string) string {
+	question = strings.TrimSpace(question)
+	if question == "" || rec == nil || rec.Gate == question {
+		return ""
+	}
+	return fmt.Sprintf("its recommendation answers the question %s, not %s, which the call names", rec.Gate, question)
+}
+
 // guards reads what guards the start of the recommendation's formula on the
 // bead: its route or arm, and what holds it besides its question.
 func (s *Snapshot) guards(o *Offer, row *ledger.Record, rec *Recommendation, answering []string) error {

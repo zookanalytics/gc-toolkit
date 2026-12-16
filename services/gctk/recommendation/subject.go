@@ -38,25 +38,26 @@ func Resolve(rt gascity.Runtime, ref string) (string, error) {
 	return id, nil
 }
 
-// Subject is the bead an acceptance named by ref is about. A human gate names
-// the one open bead that waits on it, and one that several wait on is refused,
-// since its answer would free each of them while a recommendation is one
-// bead's. A conversation names the bead it tracks. A closed bead that is
-// neither names the live successor its disposition names (Resolve). Any other
-// bead names itself. The bead it names may sit in another store, which the
-// caller then reads.
-func (r *Recommendations) Subject(ref string) (string, error) {
+// Subject is the bead an acceptance named by ref is about, and, when ref names
+// a question, that question, the only one whose recommendation the acceptance
+// takes (Offer.For). A human gate names the one open bead that waits on it,
+// and one that several wait on is refused, since its answer would free each of
+// them while a recommendation is one bead's. A conversation names the bead it
+// tracks. A closed bead that is neither names the live successor its
+// disposition names (Resolve). Any other bead names itself. The bead it names
+// may sit in another store, which the caller then reads.
+func (r *Recommendations) Subject(ref string) (bead, question string, err error) {
 	row, err := r.readBead(ref)
 	switch {
 	case err != nil:
-		return "", stop(4, "could not verify %s: the store did not answer (%v). Nothing started", ref, err)
+		return "", "", stop(4, "could not verify %s: the store did not answer (%v). Nothing started", ref, err)
 	case row == nil:
-		return "", stop(4, "bead not found: %s, which its store does not hold. Nothing started", ref)
+		return "", "", stop(4, "bead not found: %s, which its store does not hold. Nothing started", ref)
 	}
 	if row.IssueType() == "gate" {
 		waiting, err := r.Ledger.Dependents(ref, ledger.EdgeBlocks)
 		if err != nil {
-			return "", stop(4, "could not read the beads that wait on gate %s (%v). Nothing started", ref, err)
+			return "", "", stop(4, "could not read the beads that wait on gate %s (%v). Nothing started", ref, err)
 		}
 		var open, closed []string
 		for _, w := range waiting {
@@ -68,33 +69,33 @@ func (r *Recommendations) Subject(ref string) (string, error) {
 		}
 		switch len(open) {
 		case 1:
-			return open[0], nil
+			return open[0], ref, nil
 		case 0:
 			was := ""
 			if len(closed) > 0 {
 				was = " (it was about " + strings.Join(closed, " ") + ", now closed)"
 			}
-			return "", stop(4, "nothing waits on gate %s%s, so there is no bead to accept a recommendation on. Clear the gate instead: gc bd gate resolve %s --reason \"moot: <why nothing waits on it>\". Nothing started", ref, was, ref)
+			return "", "", stop(4, "nothing waits on gate %s%s, so there is no bead to accept a recommendation on. Clear the gate instead: gc bd gate resolve %s --reason \"moot: <why nothing waits on it>\". Nothing started", ref, was, ref)
 		}
-		return "", stop(4, "gate %s holds %d open beads (%s), so a yes would free each of them, and a recommendation is one bead's. Discuss it: gc-helm engage %s. Nothing started", ref, len(open), strings.Join(open, " "), ref)
+		return "", "", stop(4, "gate %s holds %d open beads (%s), so a yes would free each of them, and a recommendation is one bead's. Discuss it: gc-helm engage %s. Nothing started", ref, len(open), strings.Join(open, " "), ref)
 	}
 	if conversation.IsCandidate(row.IssueType(), row.Assignee(), row.ID) {
 		edges, err := row.Edges()
 		if err != nil {
-			return "", stop(4, "%s's edges did not decode (%v). Nothing started", ref, err)
+			return "", "", stop(4, "%s's edges did not decode (%v). Nothing started", ref, err)
 		}
 		if subject, _, ok := conversation.Shape(convEdges(edges)); ok {
-			return subject, nil
+			return subject, "", nil
 		}
 	}
 	if row.Status() == "closed" {
 		id, err := Resolve(r.Runtime, ref)
 		if err != nil {
-			return "", stop(4, "%s is closed, and the live bead its disposition names could not be read (%v). Pass the live bead's id. Nothing started", ref, err)
+			return "", "", stop(4, "%s is closed, and the live bead its disposition names could not be read (%v). Pass the live bead's id. Nothing started", ref, err)
 		}
-		return id, nil
+		return id, "", nil
 	}
-	return ref, nil
+	return ref, "", nil
 }
 
 // warnLive says, when a live sitting holds a conversation on the bead or one
