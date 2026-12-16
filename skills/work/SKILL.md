@@ -80,7 +80,7 @@ skill), or leave it for the operator to place.
   branch, or work the operator routed in a sitting (a converse session with the
   operator), by hand or by Accept. A failure on the default branch is one you
   saw fail at its head, whether a check there shows it or you ran it there
-  yourself, and its tracker is filed and sent in one call (below). Other
+  yourself, and one call files its tracker armed to be sent (below). Other
   critical work runs now only when the operator routes it. File any other bead
   with Gas City's `hold:mayor` label in its create and no route or arm: the
   operator decides where it goes. `gc beads list --label hold:mayor` lists each
