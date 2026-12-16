@@ -124,17 +124,6 @@ func (r *Recommendations) checkFormula(rec Recommendation) error {
 	return nil
 }
 
-// clear removes the bead's recommendation in one write, with note when one is
-// given.
-func (r *Recommendations) clear(bead, note string) error {
-	w := r.Ledger.Write(bead)
-	recommendationKey.Clear(w)
-	if note != "" {
-		w.Note(note)
-	}
-	return r.Ledger.Commit(w)
-}
-
 // reasonOf is the reason a call gives, as a note's tail.
 func reasonOf(reason string) string {
 	if strings.TrimSpace(reason) == "" {

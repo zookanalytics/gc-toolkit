@@ -312,6 +312,64 @@ func TestAcceptBesideAHoldThatCameAfterItsRead(t *testing.T) {
 	}
 }
 
+// askLate files the question tk-late on tk-anc and records a recommendation
+// for it with no formula, as an asker that files and recommends while an
+// Accept runs does.
+func (w *world) askLate() {
+	w.store.Put(fake.Bead{ID: "tk-late", Title: "a late question", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "late"})
+	w.block("tk-anc", "tk-late")
+	if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Gate: "tk-late", Sentence: "answer the late question"}); err != nil {
+		w.t.Errorf("Record: %v", err)
+	}
+}
+
+// A question filed between the live read and the sling holds the bead even
+// when its asker records a recommendation for it: the read before the sling
+// asks what holds the bead besides the question this Accept answered, not the
+// question the bead's record names by then. So the formula does not start,
+// the question goes back on the board, and the later recommendation stays for
+// its own question.
+func TestAcceptBesideAQuestionRecommendedAfterItsRead(t *testing.T) {
+	w := newWorld(t)
+	w.store.BeforeResolve = func(id, reason string) error {
+		w.askLate()
+		return nil
+	}
+	_, err := w.accept(AcceptRequest{})
+	wantStop(t, err, 4, "tk-anc still waits on tk-late, so mol-fix does not start ahead of it. The question tk-g1 is open again")
+	if len(w.rt.Slings()) != 0 || w.row("tk-g1").Status != "open" || !slices.Contains(w.row("tk-anc").Labels, "hold:mayor") {
+		t.Errorf("slings %v, tk-g1 %s, labels %v; want nothing started, tk-g1 open again and the hold kept", w.rt.Slings(), w.row("tk-g1").Status, w.row("tk-anc").Labels)
+	}
+	if rec := w.recOn("tk-anc"); rec == nil || rec.Gate != "tk-late" {
+		t.Errorf("tk-anc records %+v, want tk-late's recommendation kept", rec)
+	}
+}
+
+// A recommendation recorded for another question while an Accept runs is that
+// question's: the clear removes only the recommendation this Accept took, so
+// the later one stays, and the note says so.
+func TestAcceptLeavesARecommendationRecordedAfterItsRead(t *testing.T) {
+	w := newWorld(t)
+	w.recommend(Recommendation{Sentence: "answer it", Gate: "tk-g1"})
+	w.store.BeforeResolve = func(id, reason string) error {
+		w.askLate()
+		return nil
+	}
+	out, err := w.accept(AcceptRequest{})
+	if err != nil {
+		t.Fatalf("Accept: %v", err)
+	}
+	if g := w.row("tk-g1"); g.Status != "closed" || g.CloseReason != acceptAnswer("answer it", out.Token) {
+		t.Errorf("tk-g1 = %+v, want it answered with the operator's yes", g)
+	}
+	if rec := w.recOn("tk-anc"); rec == nil || rec.Gate != "tk-late" {
+		t.Errorf("tk-anc records %+v, want tk-late's recommendation kept", rec)
+	}
+	if notes := w.row("tk-anc").Notes; !strings.Contains(notes, "the recommendation recorded since, for the question tk-late, stays.") {
+		t.Errorf("notes %q, want them to say tk-late's recommendation stays", notes)
+	}
+}
+
 // The sling carries the recommendation's vars, each var the caller settled in
 // the place of the recommendation's var of that key, and the question records
 // what the sling carried.

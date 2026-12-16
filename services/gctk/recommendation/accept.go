@@ -35,12 +35,14 @@ import (
 // person's resolve, beside which Accept starts nothing and reopens nothing.
 //
 // With no formula the answer is the whole act: the work the question held goes
-// on by the wait it already has, and Accept clears the recommendation. With a
-// formula it reads again that nothing but its question holds the bead, slings
-// the formula titled `<formula> accept:<token>` with the acceptance's vars,
-// lifts the bead's hold:mayor, since an Accept is a placement, and clears the
-// recommendation last. Something else holding the bead by then, or a sling that
-// landed no pour under the token, reopens the question from Accept's own answer.
+// on by the wait it already has, and Accept clears the recommendation it took.
+// With a formula it reads again that nothing but the question it answered holds
+// the bead, slings the formula titled `<formula> accept:<token>` with the
+// acceptance's vars, lifts the bead's hold:mayor, since an Accept is a
+// placement, and clears the recommendation it took last. A recommendation
+// recorded meanwhile for another question is that question's, and stays.
+// Something else holding the bead by then, or a sling that landed no pour under
+// the token, reopens the question from Accept's own answer.
 //
 // A run that stopped after its answer leaves the acceptance unfinished, and the
 // next run finishes it under the same token: when a root under the token
@@ -155,7 +157,7 @@ func (r *Recommendations) Accept(req AcceptRequest) (Accepted, error) {
 	// be on it. Something that came to hold it since the live read shows here,
 	// and the question goes back on the board rather than the work starting
 	// ahead of it.
-	again, err := r.offer(bead)
+	again, err := r.guardsOf(bead, rec)
 	switch {
 	case err != nil:
 		return out, stop(4, "could not read what holds %s again after its acceptance %s (%v), so nothing is started yet. The next Accept finishes it once the store answers: gctk bead accept %s", bead, out.Token, err, rec.Gate)
@@ -201,6 +203,27 @@ func (r *Recommendations) offer(bead string) (Offer, error) {
 		return Offer{}, fmt.Errorf("the store did not answer (%v)", err)
 	}
 	return s.Offer(bead)
+}
+
+// guardsOf reads live what guards the start of rec's formula on the bead: its
+// route or arm, and what holds it besides rec's question. rec is the
+// recommendation this Accept took, whatever the bead records by then, so a
+// question filed since holds the bead even when its asker recorded a
+// recommendation for it.
+func (r *Recommendations) guardsOf(bead string, rec Recommendation) (Offer, error) {
+	o := Offer{Bead: bead, Holding: []string{}}
+	s, err := Read(r.Ledger, bead)
+	if err != nil {
+		return o, fmt.Errorf("the store did not answer (%v)", err)
+	}
+	row := s.rows[bead]
+	switch {
+	case row == nil:
+		return o, fmt.Errorf("bead not found: %s, which its store does not hold", bead)
+	case s.failed[bead] != nil:
+		return o, s.failed[bead]
+	}
+	return o, s.guards(&o, row, &rec, nil)
 }
 
 // recorded is the input the question records for the acceptance under token,
@@ -264,8 +287,8 @@ func (r *Recommendations) finish(bead string, rec Recommendation, token, reason 
 	if err := r.liftHold(bead); err != nil {
 		return stop(4, "started %s at %s (acceptance %s), but the write that lifts its hold:mayor did not land (%v), so the bead still waits in the placement queue. The next Accept finishes the lift and the clear without a second start: gctk bead accept %s", rec.Formula, bead, token, err, rec.Gate)
 	}
-	note := fmt.Sprintf("Accept started %s (acceptance %s)%s; the recommendation is cleared.", rec.Formula, token, reasonOf(reason))
-	if err := r.clear(bead, note); err != nil {
+	did := fmt.Sprintf("Accept started %s (acceptance %s)%s", rec.Formula, token, reasonOf(reason))
+	if err := r.spend(bead, rec, did); err != nil {
 		return stop(4, "started %s at %s (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear without a second start: gctk bead accept %s", rec.Formula, bead, token, err, rec.Gate)
 	}
 	return nil
@@ -274,11 +297,39 @@ func (r *Recommendations) finish(bead string, rec Recommendation, token, reason 
 // clearAfter clears a recommendation with no formula once Accept's answer
 // stands: the work its question held goes on by the wait it already has.
 func (r *Recommendations) clearAfter(bead string, rec Recommendation, token, reason string) error {
-	note := fmt.Sprintf("Accept answered %s with the operator's yes (acceptance %s)%s: %s. The recommendation is cleared.", rec.Gate, token, reasonOf(reason), rec.Sentence)
-	if err := r.clear(bead, note); err != nil {
+	did := fmt.Sprintf("Accept answered %s with the operator's yes (acceptance %s)%s: %s", rec.Gate, token, reasonOf(reason), rec.Sentence)
+	if err := r.spend(bead, rec, did); err != nil {
 		return stop(4, "answered %s's question %s with the operator's yes (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear: gctk bead accept %s", bead, rec.Gate, token, err, rec.Gate)
 	}
 	return nil
+}
+
+// spend clears rec, the recommendation this Accept took, in one write with a
+// note that says what the acceptance did. A recommendation the bead records by
+// then for another question is that question's, which this Accept did not
+// answer, so it stays, and the note says so. Record does not take the
+// acceptance lock, so a recommendation recorded between this read and the
+// write is still cleared.
+func (r *Recommendations) spend(bead string, rec Recommendation, did string) error {
+	row, err := r.readBead(bead)
+	if err != nil {
+		return err
+	}
+	if row == nil {
+		return fmt.Errorf("%s does not resolve", bead)
+	}
+	now, err := Of(row)
+	if err != nil {
+		return err
+	}
+	w := r.Ledger.Write(bead)
+	if now != nil && now.Gate != rec.Gate {
+		w.Note(did + "; the recommendation recorded since, for the question " + now.Gate + ", stays.")
+		return r.Ledger.Commit(w)
+	}
+	recommendationKey.Clear(w)
+	w.Note(did + "; the recommendation is cleared.")
+	return r.Ledger.Commit(w)
 }
 
 // merged is vars with each of over in its place: a var over names replaces the
