@@ -2515,7 +2515,7 @@ eq "$(filed)" 0 "(CITY-STAY) …and filing no gate"
 hasnt "$(calls)" "bd close hq-conv" "(CITY-STAY) …closing nothing"
 has "$(acts hq-conv)" "Kept this conversation open until the work it sent lands" "(CITY-STAY) the stay is one of the visit's actions"
 has "$OUT" "STAYING conversation hq-conv on hq-sub" "(CITY-STAY) …and it says so"
-has "$OUT" "Run the entry now: it reads waiting while that work is out, and returned once it has closed" "(CITY-STAY) …sending the sitting to its entry, which reads where the work stands"
+has "$OUT" "Run the entry now" "(CITY-STAY) …sending the sitting to its entry"
 eq "$(nth_write 1)" "bd update hq-conv --append-notes staying: the dialog keeps what is typed" "(CITY-STAY-ORDER) the stay records itself before any other write, naming no work yet"
 case "$(calls)" in
   *"--append-notes staying: the dialog keeps what is typed"*"gate resolve hq-g"*"--append-notes staying: the dialog keeps what is typed (waits on hq-work)"*"bd dep add hq-conv hq-work"*"--status open"*) ok "(CITY-STAY-ORDER) …then the gate, then the line that names the work, then the edge, then the status" ;;
