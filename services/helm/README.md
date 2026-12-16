@@ -49,6 +49,8 @@ POST /helm/open     -> { bead, outcome, conversation?, message }   file a conver
                        about a bead in the operator's queue
 POST /helm/engage   -> { bead, verb, message }   spawn a Discuss sitting on the bead's
                        conversation
+POST /helm/accept   -> { bead, verb, message }   answer a question with the operator's
+                       yes to its bead's recommendation, and start its formula
                     — the write routes; see *Actuating from the board*
 ```
 
@@ -328,8 +330,10 @@ click, and a referenced id's "show" fills search with it.
 **What it writes.** Start the conversation and Rejoin the conversation call the
 engage route, and the side panel, where the export draws its terminal, shows the
 route's answer and the command that attaches to the sitting, with a control
-that copies it. Discuss, in every row's Details, opens the open route's form
-(`src/open/`). See *Actuating from the board*.
+that copies it. Accept, on a question whose row the document gives an offer,
+calls the accept route, and the side panel shows what Accept answered. Discuss,
+in every row's Details, opens the open route's form (`src/open/`). See
+*Actuating from the board*.
 
 **Its fonts are bundled.** IBM Plex Sans and IBM Plex Mono come from the
 `@fontsource` packages (`src/fonts.css`) and are served from the page's own
@@ -427,6 +431,7 @@ document never mixes two reads of a bead:
 | `services/gctk/pr/prstatus` (`Read` over the listing, `Derive`, `Held`, `Reasons`, `OwnAttention`) | each open pull request's facts, and where one on the old record stands, what holds it and whether it needs attention for a reason of its own |
 | `services/gctk/pr` (`FromStore` through `Listing.PRAnswers`), rendered by `prstatus` (`Render`, `RenderHeld`, `RenderReasons`, `RenderOwnAttention`) | where a pull request on Gas Town's pending record stands, what holds it and whether it needs attention for a reason of its own: the evaluator's answer over the listing's rows and the read the one-PR update saved on the PR's bead, as `gctk pr status` gives it, so the board reads no GitHub. A pull request whose answer did not read, because a read of the store failed, reads unread |
 | `services/gctk/conversation` | what a conversation is, what it tracks and replies to, so a decision it tracks and a gate it replies to read its state |
+| `services/gctk/recommendation` (`Read` and `Snapshot.Offer`, through `Listing.Offers`) | what Accept does now with each live bead's recommendation, the answer `gctk bead accept` reads live, which `rigboard`'s `offerAccept` puts on the row of the question the recommendation names |
 | `services/gctk/queue` (`Order` over the listing) | the order the rig's open work is expected to land in, which `queue` reads from the listing's rows, waits' answers, the store's ready set and the live runs, and which of it is the ready work nothing sends anywhere |
 
 The listing reads the store's ephemeral plane and its templates because waits
@@ -485,7 +490,8 @@ is cached whole per rig, the work's order with it, since the order is a function
 of the rig's one read. The cache keeps the board's rule: a minute's time to
 live (`server.RigBoardTTL`, from a measured 2.9 s read of gc-toolkit), one
 gather of a rig at a time however many requests wait on it, and every rig
-dropped when a write route succeeds. The drop also lets the next request gather
+dropped when a write route succeeds, or when an accept ran at all
+(`refusesAfterWriting`). The drop also lets the next request gather
 at once, beside a gather that began before the write, and that gather's answer
 stays out of the cache. A gather has thirty seconds. When they run out, the read
 stops every store call it made, with the processes each call started, `bd`
@@ -616,29 +622,37 @@ cd services/helm
 go test ./internal/cityboard -run 'TestPageTypesAreCurrent|TestTheLiveRunsPage' -update   # writes both again
 ```
 
-## Actuating from the board (`POST <mount>/helm/{open,engage}`)
+## Actuating from the board (`POST <mount>/helm/{open,engage,accept}`)
 
 The board's write routes — the only writes this service serves; everything else
-is a read. Each shells out to the matching `gc-helm.sh` verb:
+is a read. open and engage shell out to the matching `gc-helm.sh` verb, and
+accept to `gctk bead accept`:
 
 - **open** files a conversation about a bead in the operator's queue, where it
   waits on the board until the operator engages it (tk-yc00g).
 - **engage** spawns a Discuss sitting bound to the bead's conversation
   (`--no-input --no-attach`). Its message also names each open human gate that
   holds the bead and how to engage it, since that sitting answers none of them.
+- **accept** answers the question the row shows with the operator's yes to the
+  recommendation of the bead it holds, and starts the recommendation's formula
+  on that bead, once ([human-engagement.md](../../docs/human-engagement.md#accept)).
 
 Where they surface: **Start the conversation** and **Rejoin the conversation**
-call engage, on a question and on a conversation, and **Discuss**, in every
-row's Details, opens open's form for the bead. Each verb is also a
-`gc-helm.sh <verb>` a person or an agent can run by hand.
+call engage, on a question and on a conversation, **Accept** calls accept, on a
+question whose row the document gives an offer (`Row.Accept`), and
+**Discuss**, in every row's Details, opens open's form for the bead. Each verb
+is also a command a person or an agent can run by hand: `gc-helm.sh <verb>`,
+and `gctk bead accept <question>`.
 
-**They own no verb logic.** Each verb lives once, in `gc-helm.sh`, and these
-routes *shell out to it* exactly as `assets/scripts/operator-intake.sh` does —
-so subject resolution, open's join of a conversation already in the queue and
-rig resolution are inherited, not reimplemented. `gc-helm-open.test.sh` and
-`gc-helm-engage.test.sh` guard those single copies; a Go reimplementation would
-be an unguarded second one. A successful write drops the rig board's cached
-answers, so the next read shows what it changed.
+**They own no verb logic.** open and engage live once, in `gc-helm.sh`, and
+accept lives once, in `gctk bead accept`, the writer a sitting's sign-off runs
+too. These routes *shell out to them* exactly as
+`assets/scripts/operator-intake.sh` does — so subject resolution, open's join of
+a conversation already in the queue, rig resolution and Accept's checks are
+inherited, not reimplemented. `gc-helm-open.test.sh` and
+`gc-helm-engage.test.sh` guard the script's single copies; a Go
+reimplementation would be an unguarded second one. A successful write drops the
+rig board's cached answers, so the next read shows what it changed.
 
 ```bash
 curl -X POST http://127.0.0.1:8372/v0/city/<city>/svc/helm/helm/open \
@@ -672,6 +686,11 @@ script's knowledge.
 
 Refused before the subprocess runs: `invalid_bead` (400), `forbidden` (403),
 `busy` (409 — one in-flight run per bead).
+
+accept's exit codes are `gctk bead accept`'s contract (`gctk bead accept
+--help`), which `mapExit` maps. Accept says what it did as it goes and why it
+stopped last, so its `error` is the line `refusalLine` picks, and its `message`
+the lines `acceptMessage` joins.
 
 **Exit 3 is knowingly coarse, and deliberately not papered over here.** In the
 script it still collapses a rig-enumeration timeout, a jq parse failure and a
@@ -711,6 +730,7 @@ open and an engage on one row. Two different beads never contend.
 |---|---|---|
 | `GC_HELM_OPEN_TOOL` | set by `gc-helm-svc.sh` to its sibling `gc-helm.sh` | path to the write tool (name is historical; it serves every verb) |
 | `GC_HELM_OPEN_TIMEOUT` | `120s` | bounds one write-verb run (Go duration or bare seconds) |
+| `GCTK_BIN` | the city's `.gc/services/gctk/bin/gctk` | the gctk accept runs (`resolveGctk` in `internal/verbs`) |
 
 The launcher resolves the tool as its own sibling rather than the binary
 guessing `rigs/<rig>/…`: gc-toolkit is rig-imported by four rigs, so there is no
