@@ -88,20 +88,23 @@ skill), or leave it for the operator to place.
 - **A failure on the default branch is filed as its tracker, and never held.**
   `gctk failure file` files one tracker per failure, with no hold, armed in its
   create to go to its rig's polecat pool, so the failure goes to be fixed.
-  Derive the failure's key, then file it, in a checkout of the rig or with
-  `GC_RIG=<rig>` in front of each call:
+  Derive the failure's key, then file it, with the block below, in a checkout
+  of the rig or with `GC_RIG=<rig>` in front of each call.
 
-  ```bash
-  KEY=$("${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" failure key --test "<the failing test function>")
-  "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" failure file "$KEY" --summary "<a few words>" --message "<where it failed: the branch and commit, the check or the command that ran, and its raw output>"
-  ```
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+KEY=$("$GCTK" failure key --test "<the failing test function>")
+"$GCTK" failure file "$KEY" --summary "<a few words>" --message "<where it failed: the branch and commit, the check or the command that ran, and its raw output>"
+```
 
-  `key --target <repo-relative path>` keys a failure with no test function,
-  such as a suite file, a package or a build target, and
-  `key --lint <linter>` keys a lint finding. When a bead already tracks the
-  key, `file` files nothing and prints that bead's id: add what you saw to it
-  with `gc bd comment <that id> "<what you saw, and where>"`. For a lint
-  failure, name each file it flags by its repo-relative path.
+`key --target <repo-relative path>` keys a failure with no test function, such
+as a suite file, a package or a build target, and `key --lint <linter>` keys a
+lint finding. When a bead already tracks the key, `file` files nothing and
+prints that bead's id: add what you saw to it with
+`gc bd comment <that id> "<what you saw, and where>"`. For a lint failure, name
+each file it flags by its repo-relative path.
 
 ### File a Delivery
 
