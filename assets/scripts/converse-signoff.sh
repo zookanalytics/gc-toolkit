@@ -126,11 +126,10 @@
 # In the city's own store, which the landing order does not read, the
 # conversation waits on its work through bd's blocks edge, one onto each
 # --waiting-on bead that is no gate and onto the rework --rework filed, and the
-# second line names that work. The entry reads such a stay as waiting or
-# returned only when each bead that line names has its edge or has closed. An
-# edge onto a bead in another store holds nothing, so a stay waits only on work
-# in the conversation's own store, and a sitting whose work is elsewhere ends at
-# the hand-off. A member of the subject, as an epic's own decomposition is, is work
+# second line names that work. An edge onto a bead in another store holds
+# nothing, so a stay waits only on work in the conversation's own store, and a
+# sitting whose work is elsewhere ends at the hand-off. A member of the
+# subject, as an epic's own decomposition is, is work
 # the conversation waits on and the subject does not: bd refuses a blocks edge
 # from a bead onto its own descendant, and an epic's members carry its close.
 # So a stay's --waiting-on bead whose parent chain reaches the subject is the
@@ -1655,12 +1654,10 @@ if [ "$RULED" = yes ]; then
     # sitting nor sends it Gas City's notice that a blocker closed. Gas City
     # keeps a sitting that is up awake for a ready conversation, and gives it no
     # turn for it (gascity 6589a7df4, cmd/gc/compute_awake_set.go: the idle
-    # sleep spares assigned work). So the sitting runs its entry now, which
-    # reads the stay as waiting while that is open and as returned once it has
-    # closed.
+    # sleep spares assigned work). So the sitting runs its entry now.
     if [ -n "$STAY_CITY" ]; then
       record_action "Kept this conversation open until the work it sent lands, to compare it then with what was agreed."
-      echo "STAYING conversation $CONVERSATION on $SUBJECT: it waits on $STAY_ON under $HOLDER. Run the entry now: it reads waiting while that work is out, and returned once it has closed, which the sitting then carries out at once"
+      echo "STAYING conversation $CONVERSATION on $SUBJECT: it waits on $STAY_ON under $HOLDER. Run the entry now"
     else
       record_action "Kept this conversation open, to come back once the work it stays for is ready for your review or has closed, and compare it then with what was agreed."
       for w in $STAY_UNRETURNED; do
