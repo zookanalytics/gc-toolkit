@@ -127,6 +127,12 @@ writer names, and run it again. Never park a live conversation: the writer's
 
 ## 4. Post the framing
 
+A sitting records no recommendation, on its own gate or any other: the
+operator answers in this conversation, and the sign-off carries out the
+ruling. A recommendation another agent recorded on the subject is one the
+operator can take here, and the sign-off's `--accept` takes it when they rule
+to, as `converse-settle` says.
+
 When you judge that a recommendation the subject carries is no longer the
 right course, say so in the framing. The operator's ruling answers the
 recommendation's question like any gate they rule on, and an answer that is not
