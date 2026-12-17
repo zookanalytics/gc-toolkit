@@ -90,14 +90,10 @@ gate, below).
   arm needs the bead open with no route. A first reaction writes the brief, the
   edge and the arm in one exit, its close exit with `--waiting-on <blocker>`.
 - A pull request's bead, one that carries a `merge_result`, takes no arm at any
-  status, and its status and assignee stay as its PR's record keeps them. Hold
-  the PR's merge on a human gate instead, under a key that names the blocker,
-  with a message that says what to check in the PR once the blocker lands (the
-  prs skill, "Hold its merge"):
-
-  ```bash
-  "$(gc <binding> scripts-dir)/human-gate.sh" --subject <bead> --key "moot-once-<blocker>" --message "Once <blocker> lands, check <what its landing may make moot in the PR>: retire the PR if it is moot, or clear this gate to let it merge"
-  ```
+  status, and its status and assignee stay as its PR's record keeps them. Make
+  it wait on the blocker as "Make a bead wait on other work" writes it, which
+  holds the PR's merge until the blocker closes, and no check is scheduled for
+  whether that landing made the PR unnecessary.
 - A bead that Gas City's `hold:mayor` label holds, new work in the po's queue,
   keeps its arm until the hold lifts. Once the arm lands, lift the hold, and the
   bead waits on its blocker instead of in the queue. Gas City reads the label in

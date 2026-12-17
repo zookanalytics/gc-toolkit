@@ -781,11 +781,11 @@ no warrant.
   - Upstream tracks the gap as open P1 bugs: #7163, a formula slung onto a
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
-    readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b, with
-  #7163, #8832, PR #8834 and PR #9406 open and unmerged.
+    readiness, whose fix is the open PR #9666.
+- **Verified.** 2026-12-17, at `gastownhall/gascity` main a0bed95d03da, with
+  #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
-  bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
+  bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
   dispatch lock, the title token and the cap retire.

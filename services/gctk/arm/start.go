@@ -253,7 +253,7 @@ func (a *Arms) judge(r *ledger.Record, arm *record.Arm, h waits.Holds, holdsErr,
 	case status != "open" && mergeResultOf(r) != "":
 		return Act{Action: ActHold, Case: "status",
 			Why: fmt.Sprintf("it owns a pull request (merge_result=%s), whose record keeps it at status %s, and the start sends an open bead alone: "+
-				"leave its status to the record, and disarm it. %s", mergeResultOf(r), status, checkPRPath)}, true
+				"leave its status to the record, and disarm it. %s", mergeResultOf(r), status, prWaitPath)}, true
 	case status != "open":
 		return Act{Action: ActHold, Case: "status",
 			Why: fmt.Sprintf("it is at status %s, and the start sends an open bead alone: return it to open, or disarm it", status)}, true
