@@ -307,7 +307,7 @@ A hold also lifts these ways:
 
 - `gctk bead takeaway --release` with `--route` or `--assign` lifts it in
   the release write, ahead of the sling or beside the assignee, and
-  `gctk reaction accept` lifts it in the write that sends the bead on, because
+  `gctk bead accept` lifts it from a bead it starts a formula on, because
   sending a held bead on is a placement and Gas City serves no bead a hold
   label holds, assigned or not.
 - `converse-signoff.sh` lifts it from a subject the operator's ruling leaves

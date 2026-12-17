@@ -6,14 +6,13 @@
 // `gctk reaction dispose`, each exit's writes in their order and the rules that
 // decide them: intake's (docs/steering.md), an emergency's confirmation on the
 // default branch, the form each named agent takes its work in, and whether a
-// hand-off reaches the named agent. It also holds `gctk reaction accept`, the
-// operator's acceptance of the recommendation a recommend exit leaves, under
-// the acceptance lock it runs in (accept.go). It asks waits what holds a bead
-// and which runs work it, the arm to arm one, remove its arm and read whether
-// a pour finished, the takeaway to write each exit's headline with its release
-// and whether a bead carries one, the arm's record and the PR record what a
-// bead carries, conversation which tasks are conversations, and prstatus which
-// beads are human gates, and no domain asks it.
+// hand-off reaches the named agent. A recommend exit records its
+// recommendation through the recommendation domain, whose Accept takes it. It
+// asks waits what holds a bead and which runs work it, the arm to arm one, the
+// takeaway to write each exit's headline with its release and whether a bead
+// carries one, the arm's record and the PR record what a bead carries,
+// recommendation whether a bead's dispatch refuses a recommendation, and
+// prstatus which beads are human gates, and no domain asks it.
 //
 // A reaction disposes its subject and never closes it. Each exit orders its
 // writes so that the write which dispatches, holds or gates the subject comes
@@ -30,19 +29,9 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
-
-// recommendedFormulaKey is the action a recommend exit leaves for the
-// operator's Accept, which that exit alone sets.
-var recommendedFormulaKey = ledger.Declare("gc.recommended_formula", ledger.String,
-	"The execution formula a first reaction's recommend exit puts to the operator beside the exit's human gate: "+
-		"gctk reaction accept, which a sitting's sign-off runs with --accept, slings that formula at the bead. "+
-		"gctk reaction dispose sets it once the gate is filed and clears it before any exit acts, so no "+
-		"recommendation is older than the newest "+
-		"first-reaction gate. gctk reaction accept clears it in the write that records its dispatch. "+
-		"converse-invalidate-recommendation.sh clears it and converse-signoff.sh reads it, in shell "+
-		"(docs/gctk-architecture.md, Debt). Absent or empty, the bead carries no recommendation.")
 
 // anchorKey is a key the dispose reads and does not write. No domain owns it
 // yet. Intake reads the failure a tracker tracks through package failure, which
@@ -88,17 +77,15 @@ type Reactions struct {
 	Ledger  *ledger.Ledger
 	Runtime gascity.Runtime
 	GitHub  GitHub
-	// Arm arms a bead, as `gctk bead arm` does, and Disarm removes its arm, as
-	// `gctk bead disarm` does.
-	Arm    func(arm.Request) (string, error)
-	Disarm func(id, reason string) (string, error)
+	// Arm arms a bead, as `gctk bead arm` does.
+	Arm func(arm.Request) (string, error)
+	// Recommend records a recommend exit's recommendation on its subject, as
+	// `gctk bead recommend` does.
+	Recommend func(recommendation.RecordRequest) (recommendation.Recommendation, error)
 	// Takeaway writes a bead's headline, and with a release takes the bead out
 	// of play or sends it on, as `gctk bead takeaway` does, and says what
 	// landed.
 	Takeaway func(takeaway.Request) (string, error)
-	// Sessions reads the city's live sessions, which an acceptance warns of
-	// when one holds a conversation on its bead, nil to warn of none.
-	Sessions func() ([]gascity.Session, error)
 	// Rig is the rig the caller runs in, GC_RIG, empty when it names none.
 	Rig string
 	// DB is the store the caller named, a store's .beads directory, which a

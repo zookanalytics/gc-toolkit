@@ -340,8 +340,8 @@ no warrant.
 
 ## Accept's lock
 
-- **Covers.** The acceptance lock of `gctk reaction accept`,
-  `services/gctk/reaction/accept_lock.go`: one `flock` file per bead,
+- **Covers.** The acceptance lock of `gctk bead accept`,
+  `services/gctk/recommendation/lock.go`: one `flock` file per bead,
   `accept-<bead>.lock`, under the city's `.gc/runtime/packs/gc-toolkit`, held
   from Accept's live read to its last write.
 - **Stands in for.** A launch that pours once per acceptance across a finished
@@ -357,7 +357,7 @@ no warrant.
   launch pours again. No `gc sling` flag checks an earlier root by its title or
   by a key, and `--scope-kind` with `--scope-ref` names a logical workflow
   scope, not a caller's key (`cmd/gc/cmd_sling.go`).
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e.
+- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
   key whatever the first root's status.
 
@@ -784,17 +784,17 @@ no warrant.
   - Upstream tracks the gap as open P1 bugs: #7163, a formula slung onto a
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
-    readiness, whose fix is the open PR #8834.
+    readiness, whose fix is the open PR #9666.
   - Nothing makes a sling that failed again. `gc sling` reports the failure
     through its exit and leaves what is left to do to its caller
     (`SlingResult.PartialFailure` in `internal/sling/sling_child_outcome.go`),
     and the `retry-eval` and `retry-run` kinds in `cmd/gc/cmd_sling.go` are the
     steps of a poured formula's retry loop. The search is
     [specs/tk-m6nnuoq/gas-city-search.md](../specs/tk-m6nnuoq/gas-city-search.md).
-- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b, with
-  #7163, #8832, PR #8834 and PR #9406 open and unmerged.
+- **Verified.** 2026-12-17, at `gastownhall/gascity` main a0bed95d03da, with
+  #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
-  bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
+  bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
   dispatch lock, the title token and the cap retire. A failure tracker's arm
@@ -1021,7 +1021,7 @@ no warrant.
     and `gc beads state`, the classifier that #3304 proposes (`Classify` in
     `internal/beads/state/classify.go` at the PR's head 736dce61f521), which
     is open.
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, where
+- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b, where
   `cmd/gc/wisp_gc.go` changes since 7f092064ee5a only in its cap on purging read
   mail, with #3304 at its head 736dce61f521.
 - **Retires when.** Gas City keeps a lasting record of the runs a bead has had,
