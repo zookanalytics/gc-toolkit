@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -25,9 +26,12 @@ var newActionsTrack = func() *actions.Pass {
 		City:          gascity.New(),
 		GitHub:        gh.NewBounded("github.com", actions.ReadBound),
 		Store:         func(db string) (*ledger.Ledger, error) { return ledger.Open(db) },
+		Walk:          ledger.Unpinned(),
 		Host:          "github.com",
 		Origin:        git.OriginURL,
 		DefaultBranch: git.DefaultBranch,
+		Actor:         actor(),
+		Now:           time.Now,
 	}
 }
 
@@ -50,12 +54,11 @@ one a newer push cancelled, decides nothing, and nor does one that has not
 finished.
 
 A workflow whose deciding run failed is a failure on the default branch, and
-the pack's writer of a tracker of such a failure, %s in the scripts directory
-GCTK_SCRIPTS_DIR names, keeps one bead for it under the key that its key
---target derives from the workflow's file. When its find names a bead for the
-key, the pass files nothing. When none does, a failed run that the key's
-tracking covered before it last ended files nothing either, since a fix may
-have ended the failure it shows. The tracking ended at the latest close among
+the pack keeps one tracker for it, the bead gctk failure file files under the
+key gctk failure key --target derives from the workflow's file. When gctk
+failure find names a bead for the key, the pass files nothing. When none does,
+a failed run that the key's tracking covered before it last ended files
+nothing either, since a fix may have ended the failure it shows. The tracking ended at the latest close among
 the key's most recently closed tracker and the closed beads that tracker's chain
 of duplicates and supersedes edges reaches, read from the rig's store. A run
 that started before then is covered when that tracker was filed after the run
@@ -64,30 +67,31 @@ decided. The newest run made between the filing and the end, such as the run of
 the commit that landed the fix, is not covered, so its failure is filed.
 
 For a failure it files, the pass reads the failed run's jobs in one more GitHub
-read and has the writer file the tracker: a bug naming the workflow, the run
-and its link, its commit, the last success before it, its failed jobs and
-steps, the command that prints their log, and how to find a tracker the failure
-already has. The writer files into the store gc resolves for this process,
-which the order's environment makes the rig's, and sends each tracker it files
-to be fixed.
+read and files the tracker as gctk failure file does, into the rig's store: a
+bug naming the workflow, the run and its link, its commit, the last success
+before it, its failed jobs and steps, the command that prints their log, and
+how to find a tracker the failure already has. The tracker is armed in its
+create for the rig's default sling target, so the deferred-dispatch order
+sends it to be fixed.
 
 Each GitHub read ends after %s.
 
-With --dry-run it reads all that a pass reads, the writer's key and find among
-it, and prints the file call it would make for each workflow, writing nothing.
+With --dry-run it reads all that a pass reads, the tracker's lookup among it,
+and prints the arguments of the gctk failure file call it would make for each
+workflow, writing nothing.
 
 It prints one JSON object: the rig, its repository and default branch, how many
 of the read's runs count and when the oldest run of the read was made, and for
 each workflow, in the order of its file's path, its state (failing, succeeded
 or none) and deciding run, and for a failing one its key, what the pass did
 (tracked, held back, filed or would file), its tracker, the close that held its
-run back, what the writer said, the file call a dry run would make, or why that
+run back, what the filing said, the file call a dry run would make, or why that
 workflow's pass did not complete. The object's failure joins each such reason
 with any read of the rig's own that failed.
 
-exit: 0 every read answered and the writer filed each tracker the pass found due
+exit: 0 every read answered and each tracker the pass found due was filed
       1 a read failed or a tracker was not filed, as failure says
-      2 usage`, actions.Window, actions.Script, actions.ReadBound)
+      2 usage`, actions.Window, actions.ReadBound)
 
 func newActionsTrackCmd(stdout, stderr io.Writer) *cobra.Command {
 	var rig string

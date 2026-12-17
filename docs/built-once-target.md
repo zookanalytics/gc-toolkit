@@ -178,13 +178,13 @@ and what ends it:
   the branch caused. Dispatch goes only through `gc sling`, and deleting a PR's
   branch closes the PR. This ends when Gas Town requeues through `gc sling` and
   keeps the PR of a bead it sends back.
-- **A pre-existing failure is tracked by its key.** `preexisting-failure.sh`
-  keys a failure already on the target by its symptom, where Gas Town searches
-  open bugs by title. Two agents title one failure two ways, and the key finds
+- **A pre-existing failure is tracked by its key.** `gctk failure` keys a
+  failure already on the target by its symptom, where Gas Town searches open
+  bugs by title. Two agents title one failure two ways, and the key finds
   the tracker after a retitle. This ends when Gas Town keys its tracker.
 - **A pre-existing failure goes to be fixed when it is filed.**
-  `preexisting-failure.sh` slings each tracker it files to its rig's polecat
-  pool, where Gas Town files the bug unrouted and moves on. Here new work waits
+  `gctk failure file` files each tracker armed for its rig's polecat pool,
+  where Gas Town files the bug unrouted and moves on. Here new work waits
   for the operator's placement, and a failure on the target is work to fix
   rather than new work to place. No end is planned.
 - **Human gates in place of mayor mail.** Where a person must act, such as the

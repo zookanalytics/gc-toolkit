@@ -137,7 +137,7 @@ for f in "$ROOT"/formulas/*.toml "$ROOT"/packs/gascity-keeper/formulas/*.toml; d
     esac
   done < <(grep -E 'gc [^ ]+ scripts-dir|scripts-dir\)' "$f" | grep -v -E '^description[[:space:]]*=' || true)
 done
-[ "$calls" -ge 100 ] && ok "the formulas call scripts-dir ($calls lines)" \
+[ "$calls" -ge 98 ] && ok "the formulas call scripts-dir ($calls lines)" \
   || bad "the formulas call scripts-dir on only $calls lines; the scan is not reading them"
 [ -z "$wrong" ] && ok "every formula call drops the dot from {{binding_prefix}}, or an expansion's from {binding_prefix}: $FORMULA_FORM" \
   || bad "every formula call drops the dot from {{binding_prefix}}" "$(printf '%s' "$wrong" | head -10)"

@@ -141,11 +141,8 @@
   {
     "name": "failure_key",
     "type": "string",
-    "readers": [
-      "actions",
-      "reaction"
-    ],
-    "doc": "gctk actions track reads the closed trackers of a workflow's key, and files nothing for a failed run that the failure's tracking covered before it ended. The failure a tracker tracks, which assets/scripts/preexisting-failure.sh stamps in the create that files the tracker. Intake admits a tracker to a pool, because a failure on a base branch is work to fix."
+    "owner": "failure",
+    "doc": "The failure a tracker tracks, its key as gctk failure key derives it. gctk failure file writes it in the create that files the tracker, and gctk failure find matches it exactly, over the live statuses and then over closed beads, never a title, so a retitle or a fold leaves the tracker found. Never cleared. A first reaction's intake admits a bead that carries it to a pool, because a failure on a base branch is work to fix, and gctk actions track reads the closed trackers of a workflow's key. A bead without it is no tracker."
   },
   {
     "name": "fold_target",
@@ -174,7 +171,7 @@
     "type": "string",
     "owner": "arm/record",
     "warrant": "deferred-dispatch-residual",
-    "doc": "The pool or agent an armed bead is slung to once nothing holds it. Its presence is the arm. gctk bead arm writes it with the rest of the arm, and gctk bead disarm and the start clear them together."
+    "doc": "The pool or agent an armed bead is slung to once nothing holds it. Its presence is the arm. gctk bead arm writes it with the rest of the arm, and so does gctk failure file in the create of each tracker it files. gctk bead disarm and the start clear them together."
   },
   {
     "name": "gc.dispatch_when_ready_args",

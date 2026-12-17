@@ -51,10 +51,9 @@ A bead may be routed or armed to a work pool only when one of these holds:
 - it is the tracker of a failure already red on a base branch, which means it
   carries `failure_key`. A gate files one when it reproduces a failure on the
   base, the `actions-track` order files one when a workflow that a push to a
-  rig's default branch started fails there, and `preexisting-failure.sh` sends
-  each tracker it files to its rig's polecat pool in the same call, so a
-  failure on main goes to be fixed with no placement, a route the operator
-  directed
+  rig's default branch started fails there, and `gctk failure file` arms each
+  tracker it files for its rig's polecat pool in the create, so a failure on
+  main goes to be fixed with no placement, a route the operator directed
   ([gas-city-search.md](../specs/tk-jmxx0vm/gas-city-search.md#the-need));
 - it is an emergency, a red main or a broken gate, checked rather than asserted;
 - the operator routed it, through a sitting, a hand sling or an Accept;
@@ -99,11 +98,11 @@ Each writer that files or disposes new work follows the rule.
   bead that ends its job lands (`--waiting-on`). Work that is a named agent's
   own (`--assign`, `--then-assign`) is not pool work, so the rule does not read
   it. Neither flag may name the po, which takes no work by assignment.
-- **The tracker writer** (`assets/scripts/preexisting-failure.sh file`) files
-  each failure's tracker with no hold and sends it with a `gc sling` that names
-  no target, which Gas City routes to the `default_sling_target` of the rig the
-  bead's prefix names, on that agent's default formula. A bead it finds already
-  tracking the failure it sends nowhere, so a failure is sent once.
+- **The tracker writer** (`gctk failure file`) files each failure's tracker
+  with no hold and armed in its create for the `default_sling_target` of its
+  rig, so the deferred-dispatch order sends it on that agent's default formula.
+  A bead it finds already tracking the failure it neither files nor arms, so a
+  failure is sent once.
 - **The witness** files mail about a pack defect as a bug carrying `hold:mayor`
   from its create and routed to no pool (`agents/witness/prompt.template.md`).
 - **The feedback distiller** files each prompt-update and engineering bead

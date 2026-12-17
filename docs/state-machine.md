@@ -820,9 +820,9 @@ searches every store before concluding a close was false. Consumers: the
 close paths of the `work` skill and the converse-settle skill, the mechanik's prompt,
 which searches every store before it reopens a closed bead, `stand-down.sh` (a
 person's ruling that work a human gate holds will not go on),
-`preexisting-failure.sh` (a pre-existing-failure gate follows a closed
-tracker's edge to the live bead that carries its failure, and a `not-needed`
-close ends that chain), the doctor's I5, the board's subject resolver,
+`gctk failure` (a pre-existing-failure gate follows a closed tracker's edge
+to the live bead that carries its failure, and a `not-needed` close ends that
+chain), the doctor's I5, the board's subject resolver,
 and any patrol judging a closed bead.
 
 `bead-rehome.sh` proves the evidence kinds itself. Under `fixed-upstream` and

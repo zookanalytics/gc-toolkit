@@ -3,6 +3,8 @@ package actions
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -37,74 +39,52 @@ func run(path string, n int, c byte, h int, conclusion string) gh.WorkflowRun {
 		URL: fmt.Sprintf("https://github.com/%s/actions/runs/%d", repo, 1000+n)}
 }
 
-// city is one rig and what a pass over it reaches: GitHub, the rig's store,
-// and the tracker's writer, which answers as preexisting-failure.sh does: key
-// prints the path it is given, find prints the live tracker of a key, and file
-// files one, sends it and prints its id last.
+// city is one rig and what a pass over it reaches: GitHub, and the rig's
+// store, whose .beads directory is a real one, where a filing takes the
+// store's filing lock. The rig sends a bead slung with no target to
+// rig-a/polecat.
 type city struct {
 	rt     *gcfake.Runtime
 	hub    *ghfake.GitHub
 	store  *fake.Store
-	live   map[string]string
-	filed  int
+	ledger store
+	rigDir string
 	opened []string
 }
 
-func newCity(runs ...gh.WorkflowRun) *city {
-	c := &city{rt: &gcfake.Runtime{}, hub: ghfake.New("bot"), store: fake.New(), live: map[string]string{}}
-	c.rt.RigList = []gascity.Rig{{Name: "rig-a", Path: "/city/rigs/rig-a", Prefix: "ra"}}
-	c.hub.Repos = map[string]*ghfake.Repo{repo: {Runs: runs, Jobs: map[int64][]gh.Job{}}}
-	c.rt.OnScript = c.writer
-	return c
-}
+// store is the store a pass's ledger reads: the fake, or a test's wrapper of
+// it.
+type store interface{ gcbd.Store }
 
-func (c *city) writer(call gcfake.Call) gascity.Result {
-	switch a := call.Args; a[0] {
-	case "key":
-		return gascity.Result{Output: a[2] + "\n"}
-	case "find":
-		if id := c.live[a[1]]; id != "" {
-			return gascity.Result{Output: id + "\n"}
-		}
-		return gascity.Result{}
-	case "file":
-		id := fmt.Sprintf("ra-%d", 100+c.filed)
-		c.filed++
-		c.live[a[1]] = id
-		return gascity.Result{Output: "Slung " + id + " to rig-a/polecat\npreexisting-failure: sent " + id + " to be fixed\n" + id + "\n"}
+func newCity(t *testing.T, runs ...gh.WorkflowRun) *city {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".beads"), 0o755); err != nil {
+		t.Fatal(err)
 	}
-	return gascity.Result{Code: 2, Output: "usage"}
+	c := &city{rt: &gcfake.Runtime{}, hub: ghfake.New("bot"), store: fake.New(), rigDir: dir}
+	c.store.IDPrefix = "ra"
+	c.ledger = c.store
+	c.rt.RigList = []gascity.Rig{{Name: "rig-a", Path: dir, Prefix: "ra", DefaultSlingTarget: "rig-a/polecat"}}
+	c.hub.Repos = map[string]*ghfake.Repo{repo: {Runs: runs, Jobs: map[int64][]gh.Job{}}}
+	return c
 }
 
 func (c *city) pass() *Pass {
 	return &Pass{City: c.rt, GitHub: c.hub, Host: "github.com",
 		Store: func(db string) (*ledger.Ledger, error) {
 			c.opened = append(c.opened, db)
-			return ledger.New(c.store), nil
+			return ledger.New(c.ledger), nil
 		},
+		Walk:          ledger.New(c.ledger),
 		Origin:        func(string) (string, error) { return "https://github.com/owner/repo-a.git", nil },
-		DefaultBranch: func(string) (string, error) { return "main", nil }}
+		DefaultBranch: func(string) (string, error) { return "main", nil },
+		Actor:         "tester",
+		Now:           func() time.Time { return t0 }}
 }
 
-// files is every file call the writer took.
-func (c *city) files() []gcfake.Call {
-	var out []gcfake.Call
-	for _, s := range c.rt.Scripts() {
-		if s.Name == Script && s.Args[0] == "file" {
-			out = append(out, s)
-		}
-	}
-	return out
-}
-
-// verbs is the writer's verb of each call the pass made, in order.
-func (c *city) verbs() []string {
-	var out []string
-	for _, s := range c.rt.Scripts() {
-		out = append(out, s.Args[0])
-	}
-	return out
-}
+// files is every tracker the passes filed, in order.
+func (c *city) files() []fake.Create { return c.store.Creates() }
 
 // tracker is a closed tracker of key, filed f hours and closed h hours after
 // t0, with edges.
@@ -177,7 +157,7 @@ func TestOnlyThePushRunsOfTheBranchCount(t *testing.T) {
 // with the failed run's jobs, which are read only then. A second pass finds
 // that tracker and files nothing, and reads GitHub once.
 func TestAFailingCheckFilesOneTracker(t *testing.T) {
-	c := newCity(run(tests, 7, 'b', 7, "failure"), run(lint, 6, 'z', 6, "success"), run(tests, 5, 'a', 5, "success"))
+	c := newCity(t, run(tests, 7, 'b', 7, "failure"), run(lint, 6, 'z', 6, "success"), run(tests, 5, 'a', 5, "success"))
 	c.hub.Repos[repo].Jobs[1007] = []gh.Job{
 		{Name: "go", Conclusion: "failure", URL: "https://github.com/owner/repo-a/actions/runs/1007/job/1",
 			Steps: []gh.Step{{Number: 1, Name: "Set up job", Conclusion: "success"}, {Number: 4, Name: "Run the tests", Conclusion: "failure"}}},
@@ -188,30 +168,29 @@ func TestAFailingCheckFilesOneTracker(t *testing.T) {
 		t.Fatalf("the pass = %+v", out)
 	}
 	w := out.Workflows[1]
-	if w.Path != tests || w.State != Failing || w.Key != tests || w.Did != Filed || w.Tracker != "ra-100" ||
-		w.Said != "sent ra-100 to be fixed" || w.Run == nil || w.Run.Number != 7 {
+	if w.Path != tests || w.State != Failing || w.Key != tests || w.Did != Filed || w.Tracker != "ra-1" ||
+		w.Said != "filed ra-1 armed for rig-a/polecat, so the deferred-dispatch order sends it to be fixed" ||
+		w.Run == nil || w.Run.Number != 7 {
 		t.Errorf("the failing workflow = %+v", w)
 	}
 	if lintW := out.Workflows[0]; lintW.State != Succeeded || lintW.Did != "" || lintW.Key != "" {
 		t.Errorf("the passing workflow = %+v", lintW)
 	}
-	if got := c.verbs(); !slices.Equal(got, []string{"key", "find", "file"}) {
-		t.Errorf("the writer ran %q", got)
-	}
 	if got := c.hub.Reads(); !slices.Equal(got, []string{"BranchRuns", "RunJobs"}) {
 		t.Errorf("the pass read GitHub %q", got)
 	}
-	if !slices.Equal(c.opened, []string{"/city/rigs/rig-a/.beads"}) {
+	if !slices.Equal(c.opened, []string{filepath.Join(c.rigDir, ".beads")}) {
 		t.Errorf("the pass opened %q, want the rig's store", c.opened)
 	}
-	file := c.files()[0].Args
-	if len(file) != 6 || file[1] != tests || file[2] != "--summary" || file[3] != "Tests (tests.yml) failed on main" ||
-		file[4] != "--message" || !strings.Contains(file[5], "run #7") {
-		t.Errorf("the file call = %q", file)
+	row, _ := c.store.Row("ra-1")
+	if row.Title != "Pre-existing failure: "+tests+" — Tests (tests.yml) failed on main" || row.IssueType != "bug" ||
+		row.Priority != 1 || row.Metadata["failure_key"] != tests || row.Metadata["gc.dispatch_when_ready"] != "rig-a/polecat" ||
+		!strings.Contains(row.Description, "run #7") {
+		t.Errorf("the tracker filed = %+v", row)
 	}
 
 	again := c.pass().Run("rig-a", false)
-	if w := again.Workflows[1]; again.Failure != "" || w.Did != Tracked || w.Tracker != "ra-100" {
+	if w := again.Workflows[1]; again.Failure != "" || w.Did != Tracked || w.Tracker != "ra-1" {
 		t.Errorf("the second pass = %+v", again)
 	}
 	if len(c.files()) != 1 {
@@ -251,7 +230,7 @@ func TestTheTrackingHoldsBackTheRunsItCovered(t *testing.T) {
 		"a run that started after the close":      {runs: []gh.WorkflowRun{run(tests, 10, 'd', 10, "failure")}, filed: 1, did: Filed},
 		"an attempt that started after the close": {runs: []gh.WorkflowRun{rerun}, filed: 6, did: Filed},
 	} {
-		c := newCity(tc.runs...)
+		c := newCity(t, tc.runs...)
 		c.store.Put(tracker("ra-1", tests, tc.filed, 9))
 		c.store.Put(tracker("ra-2", tests, 1, 4))
 		c.store.Put(tracker("ra-3", lint, 8, 10))
@@ -263,7 +242,7 @@ func TestTheTrackingHoldsBackTheRunsItCovered(t *testing.T) {
 		}
 		if tc.did == Filed {
 			if len(c.files()) != 1 {
-				t.Errorf("%s: the writer took %d file calls, want 1", name, len(c.files()))
+				t.Errorf("%s: the pass filed %d trackers, want 1", name, len(c.files()))
 			}
 			continue
 		}
@@ -279,8 +258,9 @@ func TestTheTrackingHoldsBackTheRunsItCovered(t *testing.T) {
 // A tracker closed as the duplicate of another bead, or superseded by one,
 // ended when that bead closed: the failure moved there, and that bead's fix
 // is what ends it, so a run from before that fix, with the fix's run in
-// progress, is held back. The chain stops at a bead that is not closed, at one
-// the store does not hold, and at one it reached before.
+// progress, is held back. The chain stops at a bead that is not closed, which
+// the lookup reads as the key's filing, at one the store does not hold, and
+// at one it reached before.
 func TestTheTrackingEndsWhereItsChainCloses(t *testing.T) {
 	dup := func(to string) gcbd.Edge { return gcbd.Edge{Type: "duplicates", ID: to} }
 	sup := func(to string) gcbd.Edge { return gcbd.Edge{Type: "supersedes", ID: to} }
@@ -298,7 +278,7 @@ func TestTheTrackingEndsWhereItsChainCloses(t *testing.T) {
 			did: HeldBack, by: "ra-8"},
 		"a successor that is still open": {
 			beads: []fake.Bead{tracker("ra-1", tests, 1, 3, dup("ra-9")), {ID: "ra-9", Status: "open"}},
-			did:   Filed},
+			did:   Tracked},
 		"a successor in another store": {
 			beads: []fake.Bead{tracker("ra-1", tests, 1, 3, dup("rb-9"))},
 			did:   Filed},
@@ -309,7 +289,7 @@ func TestTheTrackingEndsWhereItsChainCloses(t *testing.T) {
 			beads: []fake.Bead{tracker("ra-1", tests, 1, 4), tracker("ra-2", tests, 1, 2, dup("ra-9")), tracker("ra-9", "TestFoo", 1, 9)},
 			did:   Filed},
 	} {
-		c := newCity(run(tests, 8, 'c', 8, ""), run(tests, 7, 'b', 7, "failure"))
+		c := newCity(t, run(tests, 8, 'c', 8, ""), run(tests, 7, 'b', 7, "failure"))
 		for _, b := range tc.beads {
 			c.store.Put(b)
 		}
@@ -322,9 +302,9 @@ func TestTheTrackingEndsWhereItsChainCloses(t *testing.T) {
 
 // A workflow whose newest decided run passed files nothing, whatever its
 // earlier runs did, and a pass that finds nothing failing reads GitHub once and
-// runs no writer and no store read.
+// opens no store.
 func TestNothingFailingCostsOneRead(t *testing.T) {
-	c := newCity(run(tests, 9, 'c', 9, "cancelled"), run(tests, 8, 'b', 8, "success"), run(tests, 7, 'a', 7, "failure"),
+	c := newCity(t, run(tests, 9, 'c', 9, "cancelled"), run(tests, 8, 'b', 8, "success"), run(tests, 7, 'a', 7, "failure"),
 		run(lint, 6, 'z', 6, "skipped"))
 	out := c.pass().Run("rig-a", false)
 	if out.Failure != "" || len(out.Workflows) != 2 || out.Workflows[1].State != Succeeded || out.Workflows[0].State != None {
@@ -333,25 +313,26 @@ func TestNothingFailingCostsOneRead(t *testing.T) {
 	if got := c.hub.Reads(); !slices.Equal(got, []string{"BranchRuns"}) {
 		t.Errorf("the pass read GitHub %q, want one read of the runs", got)
 	}
-	if len(c.rt.Scripts()) != 0 || len(c.opened) != 0 {
-		t.Errorf("a pass with nothing failing ran %+v and opened %q", c.rt.Scripts(), c.opened)
+	if len(c.store.Finds()) != 0 || len(c.opened) != 0 {
+		t.Errorf("a pass with nothing failing read %+v and opened %q", c.store.Finds(), c.opened)
 	}
 	if out.Since == nil || !out.Since.Equal(t0.Add(6*time.Hour)) {
 		t.Errorf("the read's oldest run is %v", out.Since)
 	}
 }
 
-// A dry run reads all a pass reads, the writer's key and lookup among them,
-// and prints the file call it would make without making it.
+// A dry run reads all a pass reads, the tracker's lookup among it, and prints
+// the file call it would make without making it.
 func TestADryRunWritesNothing(t *testing.T) {
-	c := newCity(run(tests, 7, 'b', 7, "failure"))
+	c := newCity(t, run(tests, 7, 'b', 7, "failure"))
 	out := c.pass().Run("rig-a", true)
 	w := out.Workflows[0]
-	if out.Failure != "" || w.Did != WouldFile || len(w.Would) != 6 || w.Would[0] != "file" || w.Would[1] != tests || w.Tracker != "" {
+	if out.Failure != "" || w.Did != WouldFile || len(w.Would) != 6 || w.Would[0] != "file" || w.Would[1] != tests ||
+		w.Would[3] != "Tests (tests.yml) failed on main" || !strings.Contains(w.Would[5], "run #7") || w.Tracker != "" {
 		t.Fatalf("the dry run = %+v", out)
 	}
-	if got := c.verbs(); !slices.Equal(got, []string{"key", "find"}) {
-		t.Errorf("the dry run ran the writer for %q", got)
+	if len(c.store.Finds()) == 0 || len(c.files()) != 0 || len(c.store.Writes()) != 0 {
+		t.Errorf("the dry run read %+v and filed %+v", c.store.Finds(), c.files())
 	}
 	if got := c.hub.Reads(); !slices.Equal(got, []string{"BranchRuns", "RunJobs"}) {
 		t.Errorf("the dry run read GitHub %q", got)
@@ -360,34 +341,45 @@ func TestADryRunWritesNothing(t *testing.T) {
 
 // A read or a write that fails is the pass's failure, and files nothing for
 // the workflow it fails, while the pass goes on to the others. A read of the
-// rig's own that fails ends the pass before it reads GitHub or runs a writer.
+// rig's own that fails ends the pass before it reads GitHub or opens a store.
 func TestAFailureFilesNothing(t *testing.T) {
+	spaced := ".github/workflows/my tests.yml"
 	for name, tc := range map[string]struct {
+		runs  []gh.WorkflowRun
 		set   func(c *city)
 		want  string
 		files int
 	}{
 		"the runs": {set: func(c *city) { c.hub.Fail["BranchRuns"] = errors.New("gh: HTTP 502") },
 			want: "GitHub did not answer for the runs on main of owner/repo-a: gh: HTTP 502"},
-		"the key": {set: func(c *city) { c.failing("key", "--target takes a repo-relative path") },
-			want: tests + ": preexisting-failure.sh derived no key for " + tests, files: 1},
-		"the lookup": {set: func(c *city) { c.failing("find", "the lookup could not read the store") },
-			want: tests + ": preexisting-failure.sh could not look up the tracker of " + tests, files: 1},
+		"the key": {runs: []gh.WorkflowRun{run(spaced, 7, 'b', 7, "failure"), run(lint, 6, 'a', 6, "failure")},
+			want: spaced + ": no failure key derives from " + spaced, files: 1},
+		"the lookup": {set: func(c *city) { c.ledger = &unread{Store: c.store, key: tests} },
+			want: tests + ": the lookup of " + tests + "'s tracker did not read", files: 1},
 		"the store": {set: func(c *city) { c.store.FindErr = errors.New("dolt: busy") },
-			want: tests + ": the closed trackers of " + tests + " did not read: dolt: busy"},
+			want: tests + ": the lookup of " + tests + "'s tracker did not read: dolt: busy"},
 		"the jobs": {set: func(c *city) { c.hub.Fail["RunJobs"] = errors.New("gh: HTTP 404") },
 			want: tests + ": GitHub did not answer for the jobs of run 1007 of owner/repo-a: gh: HTTP 404"},
-		"the filing": {set: func(c *city) { c.failing("file", "bd create filed nothing") },
-			want: tests + ": preexisting-failure.sh did not file the tracker of " + tests, files: 2},
+		"the filing": {set: func(c *city) { c.ledger = &refused{Store: c.store, title: tests} },
+			want: tests + ": the tracker of " + tests + " was not filed: the create filed nothing", files: 1},
+		"the target": {set: func(c *city) { c.rt.RigList[0].DefaultSlingTarget = "" },
+			want: tests + ": the tracker of " + tests + " was not filed: no target to arm the tracker of '" + tests +
+				"' for (rig rig-a names no default_sling_target)"},
 	} {
-		c := newCity(run(tests, 7, 'b', 7, "failure"), run(lint, 6, 'a', 6, "failure"))
-		tc.set(c)
+		runs := tc.runs
+		if runs == nil {
+			runs = []gh.WorkflowRun{run(tests, 7, 'b', 7, "failure"), run(lint, 6, 'a', 6, "failure")}
+		}
+		c := newCity(t, runs...)
+		if tc.set != nil {
+			tc.set(c)
+		}
 		out := c.pass().Run("rig-a", false)
 		if !strings.Contains(out.Failure, tc.want) {
 			t.Errorf("%s: failure %q, want it to say %q", name, out.Failure, tc.want)
 		}
 		if got := len(c.files()); got != tc.files {
-			t.Errorf("%s: the writer took %d file calls, want %d", name, got, tc.files)
+			t.Errorf("%s: the pass filed %d trackers, want %d", name, got, tc.files)
 		}
 		if tc.files > 0 && (out.Workflows[0].Path != lint || out.Workflows[0].Did != Filed) {
 			t.Errorf("%s: the other workflow = %+v", name, out.Workflows[0])
@@ -402,27 +394,44 @@ func TestAFailureFilesNothing(t *testing.T) {
 			p.DefaultBranch = func(string) (string, error) { return "", errors.New("origin/HEAD names no branch") }
 		},
 	} {
-		c := newCity(run(tests, 7, 'b', 7, "failure"))
+		c := newCity(t, run(tests, 7, 'b', 7, "failure"))
 		pass := c.pass()
 		p(pass)
-		if out := pass.Run("rig-a", false); out.Failure == "" || len(c.hub.Reads()) != 0 || len(c.rt.Scripts()) != 0 {
+		if out := pass.Run("rig-a", false); out.Failure == "" || len(c.hub.Reads()) != 0 || len(c.opened) != 0 {
 			t.Errorf("%s: the pass = %+v, read %q", name, out, c.hub.Reads())
 		}
 	}
-	if out := newCity().pass().Run("rig-b", false); out.Failure != "the city names no rig rig-b" {
+	if out := newCity(t).pass().Run("rig-b", false); out.Failure != "the city names no rig rig-b" {
 		t.Errorf("an unknown rig: %+v", out)
 	}
 }
 
-// failing makes the writer fail verb for tests.yml, saying why as it says its
-// own lines, and answer every other call as it does.
-func (c *city) failing(verb, why string) {
-	c.rt.OnScript = func(call gcfake.Call) gascity.Result {
-		if call.Args[0] == verb && slices.Contains(call.Args, tests) {
-			return gascity.Result{Code: 1, Output: said + why + "\n"}
-		}
-		return c.writer(call)
+// unread is a store whose listing of key's trackers fails, as a lookup that
+// did not read does, and which answers every other read as the fake does.
+type unread struct {
+	*fake.Store
+	key string
+}
+
+func (u *unread) Find(q gcbd.Query) ([]gcbd.Bead, error) {
+	if q.Key == "failure_key" && q.Value == u.key {
+		return nil, &gcbd.ReadError{Reason: "the lookup could not read the store"}
 	}
+	return u.Store.Find(q)
+}
+
+// refused is a store that refuses the create of a tracker whose title holds
+// title, filing nothing, and takes every other create as the fake does.
+type refused struct {
+	*fake.Store
+	title string
+}
+
+func (r *refused) Create(title string, args ...string) (string, error) {
+	if strings.Contains(title, r.title) {
+		return "", errors.New("bd create filed nothing")
+	}
+	return r.Store.Create(title, args...)
 }
 
 // The tracker names the workflow, the failed run and its link, its commit, its
@@ -448,8 +457,9 @@ func TestTheTrackerSaysWhatFailed(t *testing.T) {
 		"- the job go: failure, at the step Run the tests (failure), https://github.com/owner/repo-a/actions/runs/1007/job/1\n",
 		"- the job web: timed_out\n",
 		"    gh run view 1007 --repo owner/repo-a --log-failed\n",
-		"    KEY=$(\"$(gc <binding> scripts-dir)/preexisting-failure.sh\" key --test \"<the failing test function>\")\n",
-		"    \"$(gc <binding> scripts-dir)/preexisting-failure.sh\" find \"$KEY\"\n",
+		"    GCTK=\"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}\"\n",
+		"    KEY=$(\"$GCTK\" failure key --test \"<the failing test function>\")\n",
+		"    \"$GCTK\" failure find \"$KEY\"\n",
 		"add what this run showed to that bead's comment thread:\n\n" +
 			"    gc bd comment <the bead find printed> --file <a file holding what this run showed>\n",
 		"close this bead as its duplicate",
@@ -479,21 +489,5 @@ func TestTheTrackerSaysWhatFailed(t *testing.T) {
 	if got := message(repo, "main", Verdict{Path: tests, State: Failing, Newest: &failedRun}, many); strings.Count(got, "- the job ") != Listed ||
 		!strings.Contains(got, "- and more failed jobs\n") {
 		t.Errorf("more failed jobs than the tracker lists:\n%s", got)
-	}
-}
-
-// The writer's answer is the last line it prints, unless that line is one it
-// says of its own, so a lookup that only warns answers no tracker.
-func TestTheWritersAnswerIsItsLastLine(t *testing.T) {
-	for output, want := range map[string]string{
-		"ra-1\n": "ra-1",
-		"preexisting-failure: no live tracker holds 'k'; its closed tracker ra-1 moved the failure to ra-2, which is live, so ra-2 is its filing\nra-2\n": "ra-2",
-		"preexisting-failure: the chain of disposition edges from ra-1 loops back to ra-2, so it names no bead that carries 'k'\n":                        "",
-		"": "",
-		"Slung ra-3 to rig-a/polecat\npreexisting-failure: sent ra-3 to be fixed\nra-3\n": "ra-3",
-	} {
-		if got := answerOf(gascity.Result{Output: output}); got != want {
-			t.Errorf("answerOf(%q) = %q, want %q", output, got, want)
-		}
 	}
 }
