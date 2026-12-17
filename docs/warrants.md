@@ -1061,7 +1061,7 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
   `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its

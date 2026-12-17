@@ -112,11 +112,8 @@ that action.
    return of its own, so say so. Recommend staying when the discussion will
    help judge the result, because what was agreed holds more than the work's
    brief carries. Recommend ending when the brief and the work's ordinary
-   checks suffice. In the city's own store a stay comes back only once its work
-   closes. For new work that opens its own PR, that is after the merge, so
-   recommend ending at the hand-off there. Put the choice to the operator with
-   your recommendation, so they need not know to ask, and never stay without
-   their agreement.
+   checks suffice. Put the choice to the operator with your recommendation, so
+   they need not know to ask, and never stay without their agreement.
    - **End**: the sign-off closes the conversation (`converse-settle`). The
      sign-off's last words say what the record does next: what the subject
      waits on, and what closes the subject once that work lands. A sitting that
@@ -126,8 +123,8 @@ that action.
      and the session sleeps until it is back (`converse-stay`). The return
      checks the result against each item that was agreed, tells the operator
      which are covered, with its recommendation, and waits for them whatever it
-     found. In a rig's store, the work's PR does not merge until they settle
-     it with you. The return passes and fails nothing: the work's checks give
+     found. The work's PR does not merge until they settle it with you. The
+     return passes and fails nothing: the work's checks give
      the verdicts, and the subject closes as it would after a hand-off. A
      sitting stays only for work in its conversation's own store.
 

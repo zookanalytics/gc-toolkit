@@ -985,8 +985,7 @@ A re-run that finds that PR closed, as a consummated retirement leaves it, goes
 on without it. The record also names the rework a ruling
 filed, once it is filed, because the store keeps no trace of which ruling
 filed a child. A re-run that finds that rework closed files no second one and
-supersedes no review again, and a stay in the city's own store waits on the
-closed rework. An attempt
+supersedes no review again. An attempt
 that stopped after filing its rework and before recording it leaves a rework
 no record names: a re-run finds that ask by its source and reason, whether it
 is open or has closed, and records it, so it files no second one. A
@@ -1472,7 +1471,7 @@ they need not know to ask, and never stays without their agreement. The return
 passes and fails nothing: the work's own checks give the verdicts, and the
 subject closes as it would after a hand-off.
 
-In a rig's store, a stay comes back as this table gives:
+A stay comes back as this table gives:
 
 | The stay is for | It comes back |
 |---|---|
@@ -1713,13 +1712,6 @@ files another, and the stray one resolves at its condition with no hold.
 **Where it cannot stay.** An edge onto a bead in another store holds nothing,
 so a sitting stays only for work in its conversation's own store, and ends at
 the hand-off otherwise.
-
-**The city's own store.** The landing order reads the rigs' stores and never
-the city's own (`orders/pr-reconcile.toml`), so nothing there would resolve a
-gate. There the promise refuses, the sign-off files no gate, and a stay waits
-on its work itself, through the conversation's `blocks` edge onto that work
-(`converse-signoff.sh`, `--stay`). The sitting comes back once that work
-closes, which for new work that opens its own PR is after the merge.
 
 ## A po sitting
 
