@@ -252,8 +252,7 @@ session carries `human`. A sitting starts only when the operator engages.
 
 A conversation on an open PR holds the PR's merge until it closes. The subject
 counts as an open PR when it is the PR's anchor, not closed, or a bead whose
-`anchor_bead` names that anchor, such as the PR's review, rework or
-supplement. An anchor counts only while its `merge_result` is
+`anchor_bead` names that anchor. An anchor counts only while its `merge_result` is
 `pull_request_pending` or `pull_request_head_changed`. The hold is bd's own: the anchor depends on the
 conversation through a `blocks` edge, so bd counts the anchor blocked while
 the conversation is open and lets it go once the conversation closes.
@@ -273,8 +272,8 @@ the conversation is open and lets it go once the conversation closes.
   conversation, by the one definition its labels, the board and engage read
   ([state-machine.md](state-machine.md#the-status-label-github-projection)): a
   conversation is a bead a person owes the next move on. The edge holds only
-  the merge. Reviews, reworks and supplements keep running, because each is a
-  bead the anchor waits on, which the edge does not block. The landing order
+  the merge. The PR's asks are still taken, because each is a bead the anchor
+  waits on, which the edge does not block. The landing order
   pours the PR's review runs, and the refinery's find-work takes the PR's bead
   at a new head, as each would with no conversation, whether the conversation
   waits in the operator's queue or a sitting holds it. Gas City gives the
