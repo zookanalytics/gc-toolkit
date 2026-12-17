@@ -305,9 +305,10 @@ func explainEarlier(b *strings.Builder, run *Run, n int) {
 	}
 }
 
-// explainRuling writes one ruling's line of the account: what it rules, the
-// ruling, its commit, its gate, the earlier finding it restates, the question it
-// settles and its reason.
+// explainRuling writes one ruling's lines of the account: what it rules, the
+// ruling, its commit, its gate, the earlier finding it restates and the
+// question it settles, then on a line of its own the ruling agent's reason, so
+// the city's words never open the agent's sentence.
 func explainRuling(b *strings.Builder, r Ruling) {
 	fmt.Fprintf(b, "    %s: %s", r.Subject(), r.Ruling)
 	if r.Commit != "" {
@@ -331,10 +332,10 @@ func explainRuling(b *strings.Builder, r Ruling) {
 	case r.Settles != "":
 		fmt.Fprintf(b, ", settling the question at %s", r.Settles)
 	}
-	if r.Reason != "" {
-		fmt.Fprintf(b, ": %s", oneLine(r.Reason))
-	}
 	fmt.Fprintln(b)
+	if reason := r.ReasonLine(); reason != "" {
+		fmt.Fprintf(b, "      %s\n", reason)
+	}
 }
 
 func orNone(list []string) string {

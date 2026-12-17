@@ -214,13 +214,14 @@ type Look struct {
 // a person through, review-question-<slug>, on the bead that owns the PR.
 const QuestionKey = "review-question-"
 
-// Answer is the ruling's answer as the PR shows it, what the head carries for
-// the point it rules, where pushed is the head the round pushed, "" when it
-// pushed nothing: a must-fix point's commit and the head that carries it, or
-// that the PR's summary carries its fix, why any other point gets no change,
-// and the gate a question went to.
-func (r Ruling) Answer(pushed string) string {
-	reason := oneLine(r.Reason)
+// Statement is the city's statement of the ruling as the PR shows it, what the
+// head carries for the point it rules, where pushed is the head the round
+// pushed, "" when it pushed nothing: a must-fix point's commit and the head
+// that carries it, or that the PR's summary carries its fix, that any other
+// point gets no change, and the gate a question went to. The ruling agent's
+// reason is no part of it, so a place that shows the ruling can give the
+// reason a line of its own, where the city's words never open its sentence.
+func (r Ruling) Statement(pushed string) string {
 	switch r.Ruling {
 	case RulingMustFix:
 		also := ""
@@ -229,26 +230,30 @@ func (r Ruling) Answer(pushed string) string {
 		}
 		switch {
 		case r.Commit == "" && r.Summary:
-			return "Fixed in the PR's summary: " + reason
+			return "Fixed in the PR's summary."
 		case pushed != "":
-			return fmt.Sprintf("Fixed by `%s`, which `%s` carries%s: %s", short(r.Commit), short(pushed), also, reason)
+			return fmt.Sprintf("Fixed by `%s`, which `%s` carries%s.", short(r.Commit), short(pushed), also)
 		default:
-			return fmt.Sprintf("Fixed by `%s`%s: %s", short(r.Commit), also, reason)
+			return fmt.Sprintf("Fixed by `%s`%s.", short(r.Commit), also)
 		}
 	case RulingDeclined:
-		return "Declined, and the head carries no change for it: " + reason
+		return "Declined, and the head carries no change for it."
 	case RulingDeferred:
-		return "Deferred to work of its own once this PR lands: " + reason
+		return "Deferred to work of its own once this PR lands."
 	case RulingAnswered:
-		return "Answered: " + reason
+		return "Answered."
 	case RulingQuestion:
 		if r.Gate == "" {
-			return "A question for you: " + reason
+			return "A question for you."
 		}
-		return fmt.Sprintf("Put to you through %s: %s", r.Gate, reason)
+		return fmt.Sprintf("Put to you through %s.", r.Gate)
 	}
-	return fmt.Sprintf("Ruled %s: %s", r.Ruling, reason)
+	return fmt.Sprintf("Ruled %s.", r.Ruling)
 }
+
+// ReasonLine is the ruling agent's reason as one line, as each place that shows
+// the ruling prints it on a line of its own.
+func (r Ruling) ReasonLine() string { return oneLine(r.Reason) }
 
 // Subject is what the ruling rules, as the account names it.
 func (r Ruling) Subject() string {

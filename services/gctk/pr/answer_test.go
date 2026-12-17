@@ -313,8 +313,11 @@ func TestEachRulingIsAnsweredWhereThePostWasMade(t *testing.T) {
 					if kind != pr.PostInline && !strings.Contains(reply, "]("+url+"): ") {
 						t.Fatalf("the reply to a post with no thread does not link it: %q", reply)
 					}
-					if want := r.Answer(pushed); !strings.Contains(reply, want) {
-						t.Fatalf("the reply %q does not carry the ruling's answer %q", reply, want)
+					if want := r.Statement(pushed); !strings.Contains(reply, want) {
+						t.Fatalf("the reply %q does not carry the city's statement of the ruling %q", reply, want)
+					}
+					if !slices.Contains(strings.Split(reply, "\n"), review.Punctuated(r.ReasonLine())) {
+						t.Fatalf("the reply %q does not carry the ruling's reason on a line of its own", reply)
 					}
 					if !final && !strings.Contains(reply, "waits for your answer on the board") {
 						t.Fatalf("a question's reply %q does not say it waits on the board", reply)
@@ -480,7 +483,7 @@ func TestAMustFixPointIsAnsweredOnceItsFixIsOnThePR(t *testing.T) {
 		Summary: true})
 	got = e.posted(t)
 	replies := e.cityPosts("<!-- gc:answer " + ask + " -->")
-	if len(replies) != 1 || !strings.Contains(replies[0], "Fixed in the PR's summary: The summary names it now.") ||
+	if len(replies) != 1 || !strings.Contains(replies[0], "Fixed in the PR's summary.\nThe summary names it now.") ||
 		!e.reacted("PRRC_260", "THUMBS_UP") || !e.resolved("T1") || len(got.Left) != 0 {
 		t.Fatalf("a point fixed in the PR's summary alone: replies %q, marked %v, left %q", replies,
 			e.reacted("PRRC_260", "THUMBS_UP"), got.Left)
