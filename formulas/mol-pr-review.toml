@@ -229,6 +229,10 @@ post the round ruled:
 On exit 1 or 2, run it again. When it fails again, cancel the run:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/decline.sh" --step review-loop --reason "the round's answers did not land on the PR"`
 
+A plan or an account of the round that you write on `{{pr_bead}}` goes in its
+comment thread, with `gc bd comment {{pr_bead}} --file <file>`. Its notes take
+what is decided, where the bead stands, and briefs.
+
 **7. Close this step.**
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step review-loop`
 

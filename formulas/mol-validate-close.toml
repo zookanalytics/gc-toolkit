@@ -208,6 +208,20 @@ else
 fi
 # <<< validate-close-ask
 ```
+When the ask gives one course and a formula carries it, such as a fix sent to a
+polecat on `mol-polecat-work` (`gc formula list` names the rest), record it on
+the subject against the gate the block filed, so the board offers Accept beside
+the question and a yes starts that formula on the subject. The sentence says
+what the yes does, in at most 140 characters:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead recommend <the subject> --gate <the gate id the block printed> --sentence "<what a yes does>" --formula <the formula>
+```
+A course no formula carries, such as a close as not needed, records none, and
+so does an ask for a conversation.
+
 When the ask is for a conversation and the block filed the gate, open the
 conversation on the gate whose id the block printed. It replies to the gate, so
 the sitting's answer resolves the gate:
