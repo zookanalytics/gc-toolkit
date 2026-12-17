@@ -582,10 +582,3 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
-- **In the city's own store, a stay comes back only when its work closes.** The
-  landing order reads only the rigs' stores, so nothing resolves a stay's gate
-  in the city's own store, and a stay there waits on its work through an edge.
-  For new work that opens its own PR, that is after the merge, too late to
-  change the work except through another PR, and a stay on the conversation's
-  own subject is refused there. tk-ix11o44 retires it, by resolving the gate
-  there too or by ending every sitting there at its hand-off.

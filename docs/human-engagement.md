@@ -252,8 +252,7 @@ session carries `human`. A sitting starts only when the operator engages.
 
 A conversation on an open PR holds the PR's merge until it closes. The subject
 counts as an open PR when it is the PR's anchor, not closed, or a bead whose
-`anchor_bead` names that anchor, such as the PR's review, rework or
-supplement. An anchor counts only while its `merge_result` is
+`anchor_bead` names that anchor. An anchor counts only while its `merge_result` is
 `pull_request_pending` or `pull_request_head_changed`. The hold is bd's own: the anchor depends on the
 conversation through a `blocks` edge, so bd counts the anchor blocked while
 the conversation is open and lets it go once the conversation closes.
@@ -273,8 +272,8 @@ the conversation is open and lets it go once the conversation closes.
   conversation, by the one definition its labels, the board and engage read
   ([state-machine.md](state-machine.md#the-status-label-github-projection)): a
   conversation is a bead a person owes the next move on. The edge holds only
-  the merge. Reviews, reworks and supplements keep running, because each is a
-  bead the anchor waits on, which the edge does not block. The landing order
+  the merge. The PR's asks are still taken, because each is a bead the anchor
+  waits on, which the edge does not block. The landing order
   pours the PR's review runs, and the refinery's find-work takes the PR's bead
   at a new head, as each would with no conversation, whether the conversation
   waits in the operator's queue or a sitting holds it. Gas City gives the
@@ -986,8 +985,7 @@ A re-run that finds that PR closed, as a consummated retirement leaves it, goes
 on without it. The record also names the rework a ruling
 filed, once it is filed, because the store keeps no trace of which ruling
 filed a child. A re-run that finds that rework closed files no second one and
-supersedes no review again, and a stay in the city's own store waits on the
-closed rework. An attempt
+supersedes no review again. An attempt
 that stopped after filing its rework and before recording it leaves a rework
 no record names: a re-run finds that ask by its source and reason, whether it
 is open or has closed, and records it, so it files no second one. A
@@ -1473,7 +1471,7 @@ they need not know to ask, and never stays without their agreement. The return
 passes and fails nothing: the work's own checks give the verdicts, and the
 subject closes as it would after a hand-off.
 
-In a rig's store, a stay comes back as this table gives:
+A stay comes back as this table gives:
 
 | The stay is for | It comes back |
 |---|---|
@@ -1714,13 +1712,6 @@ files another, and the stray one resolves at its condition with no hold.
 **Where it cannot stay.** An edge onto a bead in another store holds nothing,
 so a sitting stays only for work in its conversation's own store, and ends at
 the hand-off otherwise.
-
-**The city's own store.** The landing order reads the rigs' stores and never
-the city's own (`orders/pr-reconcile.toml`), so nothing there would resolve a
-gate. There the promise refuses, the sign-off files no gate, and a stay waits
-on its work itself, through the conversation's `blocks` edge onto that work
-(`converse-signoff.sh`, `--stay`). The sitting comes back once that work
-closes, which for new work that opens its own PR is after the merge.
 
 ## A po sitting
 
