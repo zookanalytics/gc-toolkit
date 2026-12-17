@@ -239,14 +239,15 @@ ROW=$(gc bd show "$SUBJECT" --json) \
 Then take the case that fits the ruling:
 
 - **The ruling sends the subject where its arm or route already sends it, by
-  the same method.** Keep the arm and the route, and send nothing yourself:
-  once the gate is answered, the arm or the route sends the subject.
-- **Any other ruling**, with or without `--accept`. Withdraw the arm and the
-  route before the answer. The block below disarms the subject and clears a
-  pool route. The disarm runs whatever the read shows: it exits 0 once no arm
-  remains, so an arm written after the read is removed too. The block prints
-  its `carries no arm and no pool route` line only once each write has exited
-  0. Without that line, answer nothing:
+  the same method**, as a ruling that takes a recommendation with no formula
+  does. Keep the arm and the route, and send nothing yourself: once the gate
+  is answered, the arm or the route sends the subject.
+- **Any other ruling**, including one that takes a recommendation with a
+  formula. Withdraw the arm and the route before the answer. The block below
+  disarms the subject and clears a pool route. The disarm runs whatever the
+  read shows: it exits 0 once no arm remains, so an arm written after the read
+  is removed too. The block prints its `carries no arm and no pool route` line
+  only once each write has exited 0. Without that line, answer nothing:
 
 ```bash
 WHY="<the ruling, one line>"
@@ -308,17 +309,16 @@ fi
   sign-off arms that closer only when nothing else sends the subject on once
   its wait clears. It arms none for an epic, whose members carry it, for the
   anchor of a PR (the subject carries a `merge_result`), which the refinery
-  closes on its merge, for a subject that is assigned, at a status other than
-  open, or still routed or armed for another dispatch, or when the ruling takes
-  the subject's recommendation. The subject's row shows which
-  (`gc bd show "$SUBJECT"`). There, leave the brief out: the sign-off refuses
-  it with nothing written, and says why it arms no closer. A subject in the
-  city's own store has no pool to run its closer, so the sign-off refuses a
-  wait on work for that subject: wait on a human gate that names the work
-  instead (the `waits` skill). A wait the store refuses stops the sign-off
-  before any gate is answered, and the message gives the command that wires
-  the wait: run it, or leave that wait out when the store refuses it again,
-  then run the sign-off again.
+  closes on its merge, and for a subject that is assigned, at a status other
+  than open, or still routed or armed for another dispatch. The subject's row
+  shows which (`gc bd show "$SUBJECT"`). There, leave the brief out: the
+  sign-off refuses it with nothing written, and says why it arms no closer. A
+  subject in the city's own store has no pool to run its closer, so the
+  sign-off refuses a wait on work for that subject: wait on a human gate that
+  names the work instead (the `waits` skill). A wait the store refuses stops
+  the sign-off before any gate is answered, and the message gives the command
+  that wires the wait: run it, or leave that wait out when the store refuses
+  it again, then run the sign-off again.
 - **The first answer wins.** A gate that another answer closed first, such as
   a withdrawal, an Accept or another sitting's ruling, keeps that answer, and
   the sign-off prints it. Tell the operator which gate it was and what that
@@ -332,24 +332,30 @@ Take the case that fits the ruling:
   formula the subject recommends this way: the next case takes it. A sitting
   that stays for the subject sends it first, then promises it, then makes this
   sign-off its stay (`converse-stay`).
-- **The subject takes its recommendation.** Reply to the recommendation's gate,
-  which is the human gate under the key `first-reaction` that blocks the
-  subject, and sign off with `--ruled yes --no-wait --accept`. Send nothing
-  yourself: the sign-off hands that gate to `gctk reaction accept`, the one
-  writer that dispatches a recommendation, which dispatches the formula once
-  under the subject's acceptance lock. A var the operator settles rides beside
-  `--accept` as `--var <key>=<value>`. The sign-off refuses `--accept`, writing
-  nothing, while a gate the ruling does not answer still holds the subject.
-  Then either answer that gate in the same ruling once the operator rules on
-  it, or sign off without `--accept` and with `--leave <the recommendation's
-  gate>`. That gate then stays on the operator's page as a question, and once
-  the other gate clears, the sitting that answers the question takes the
-  recommendation with `--accept`. Tell the operator that this is their next
-  step: once the other gate clears, Start the conversation on that question
-  and rule there to take the recommendation. A `first-reaction` gate on an
-  epic's member asks about the member's recommendation, which this case does
-  not take. A sitting that stays makes this sign-off its stay, which promises
-  the subject once Accept has dispatched it (`converse-stay`).
+- **The subject takes its recommendation.** Reply to the recommendation's
+  question, the human gate the subject's recommendation names, under whatever
+  key its asker filed it, and sign off with `--ruled yes --no-wait --accept`.
+  `gctk bead accept "$SUBJECT" --dry-run` prints the recommendation, its
+  question and whether Accept takes it now. Send nothing yourself: the
+  sign-off hands the question to `gctk bead accept`, the one writer that
+  starts a recommendation, which starts its formula once under the subject's
+  acceptance lock. A recommendation that names no formula is the operator's
+  yes alone, and the work its question held goes on by its own wait. A var the
+  operator settles rides beside `--accept` as `--var <key>=<value>`. On a
+  recommendation that names a formula, the sign-off refuses `--accept`,
+  writing nothing, while anything the ruling does not answer still holds the
+  subject, such as another gate or work it waits on, and when the ruling
+  itself leaves the subject waiting on work. Then either answer that gate in
+  the same ruling once the operator rules on it, or sign off without
+  `--accept` and with `--leave <the recommendation's question>`. That question
+  then stays on the operator's page as a question, and once nothing else holds
+  the subject, the sitting that answers it takes the recommendation with
+  `--accept`. Tell the operator that this is their next step: once the other
+  gate clears, Accept on that question's row takes the recommendation, or they
+  Start the conversation on it and rule there. A recommendation an epic's
+  member records is the member's, which this case does not take. A sitting
+  that stays makes this sign-off its stay, which promises the subject once
+  Accept has started its work (`converse-stay`).
 - **The work will not go on, and a human gate holds the subject.** Stand the
   subject down first, with the gate's `await_id` as the key:
   `"$CONV/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"`.
@@ -489,7 +495,9 @@ sign-off, because a conversation closed by hand answers none of its gates.
 
 ## Ending early
 
-When your context runs low before the operator answers, end the sitting early:
+When the operator asks to end the sitting before they rule, such as asking to
+put the conversation back in their queue or for a handoff, end the sitting
+early:
 
 1. Record the outcome so far.
 2. Sign off with `--ruled no`. This sign-off answers nothing: every gate stays
@@ -501,5 +509,7 @@ When your context runs low before the operator answers, end the sitting early:
 
 The next engagement takes the conversation up from its record. Ending early is
 the one ending that drains with the conversation open. Never end a sitting the
-operator has not ruled on to unblock something else. During a return, low
-context ends nothing: `converse-stay` says how the comparison carries on.
+operator has not ruled on to unblock something else. A full context ends no
+sitting either: the provider compacts it, and the sitting runs its entry again
+and goes on (the prompt's "How a sitting ends"). During a return,
+`converse-stay` says how the comparison carries on through a compaction.

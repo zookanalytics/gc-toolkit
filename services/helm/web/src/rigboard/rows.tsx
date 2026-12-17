@@ -101,7 +101,7 @@ export function ObjectRow({ id, ctx, depth, kids }: ObjectRowProps) {
         </span>,
       );
     }
-    bits.push(...askActions(v, row));
+    bits.push(...acceptBits(v, row), ...askActions(v, row));
   }
 
   return (
@@ -156,6 +156,40 @@ function tagOf(row: Row): { text: string; ink: string; weight?: number } | undef
 function titleOf(row: Row): string {
   const handle = row.contract?.handle?.trim() ?? '';
   return row.kind === 'epic' && handle !== '' ? handle : row.title;
+}
+
+/** The recommendation a question's row offers to Accept, where the document
+ *  gives one: its sentence, what your yes lets go on beside a recommendation
+ *  with no formula, and Accept. The document decides whether Accept takes it
+ *  now and what a yes lets go on; the row shows them. */
+function acceptBits(v: View, row: Row): ReactNode[] {
+  const offer = row.accept;
+  if (offer === undefined) return [];
+  const bits: ReactNode[] = [
+    <span key="recommended" className="bit bit--ref">
+      Recommended: {offer.sentence}
+    </span>,
+  ];
+  if (offer.lets_go_on !== undefined && offer.lets_go_on !== '') {
+    bits.push(
+      <span key="lets-go-on" className="bit bit--ref">
+        After your yes: {offer.lets_go_on}
+      </span>,
+    );
+  }
+  const starts = offer.formula !== undefined && offer.formula !== '' ? ` and starts ${offer.formula} on ${offer.bead}` : '';
+  bits.push(
+    <button
+      key="accept"
+      type="button"
+      className="button button--small"
+      title={`Answers this question with your yes${starts}`}
+      onClick={() => v.accept(row.id, row.title)}
+    >
+      Accept
+    </button>,
+  );
+  return bits;
 }
 
 /** Start the conversation on a question no conversation answers yet, and

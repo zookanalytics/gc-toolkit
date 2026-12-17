@@ -1,13 +1,15 @@
 // Package verbs runs the city's helm WRITE verbs on behalf of the board.
 //
-// It is a thin exec wrapper and nothing else. `gc-helm.sh` owns what each verb
-// DOES — open files a conversation in the operator's queue, engage starts a
-// Discuss sitting on a conversation — together with subject resolution and rig
-// resolution.
+// It is a thin exec wrapper and nothing else. `gc-helm.sh` owns what open and
+// engage DO — open files a conversation in the operator's queue, engage starts
+// a Discuss sitting on a conversation — together with subject resolution and
+// rig resolution, and `gctk bead accept` owns what accept does: it answers a
+// question with the operator's yes to its bead's recommendation and starts its
+// formula, once.
 // This package exists so the HTTP layer can reach that one copy rather than
 // grow a second, the same reuse discipline assets/scripts/operator-intake.sh
 // follows, for the same reason: a Go reimplementation would be a copy nothing
-// keeps in step with the script.
+// keeps in step with the tool.
 package verbs
 
 import (
@@ -26,12 +28,13 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/helm/internal/server"
 )
 
-// DefaultTimeout bounds one gc-helm.sh write-verb run.
+// DefaultTimeout bounds one write-verb run.
 //
 // Generous on purpose. No verb is one command: open enumerates rigs (through
 // rig-map.sh, bounded by GC_RIG_LIST_TIMEOUT), reads the subject, scans the
 // bead's conversations for one waiting in the queue, then creates a task and
-// files its edge; engage spawns a converse session. Each of those is a
+// files its edge; engage spawns a converse session; accept reads the bead and
+// what holds it, answers its question and slings a formula. Each of those is a
 // `gc`/`bd` call against Dolt, and under city load the CLI startup cost alone is
 // seconds. Cutting a slow-but-working run short would report failure for a side
 // effect that then appears anyway — the worst outcome available, because the
@@ -44,11 +47,15 @@ const DefaultTimeout = 120 * time.Second
 // and the only question is how long the handler waits to say so.
 const killGrace = 2 * time.Second
 
-// Actuator runs a gc-helm.sh write verb as a subprocess. It satisfies
-// [server.Actuator].
+// Actuator runs a write verb as a subprocess: gc-helm.sh's open or engage, or
+// gctk bead accept. It satisfies [server.Actuator].
 type Actuator struct {
 	// script is the absolute path to gc-helm.sh.
 	script string
+	// gctk is the gctk accept runs, as the pack's scripts find it: $GCTK_BIN,
+	// else the build under the city root, .gc/services/gctk/bin/gctk. It is
+	// empty when neither names one, and accept then reads unavailable.
+	gctk string
 	// dir is the working directory for the run: the city root, so `gc`'s city
 	// discovery is deterministic wherever this process was started from. Same
 	// rationale as internal/source/gccli.go.
@@ -80,7 +87,21 @@ func New(cityPath string) (*Actuator, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Actuator{script: script, dir: cityPath, timeout: timeout()}, nil
+	return &Actuator{script: script, gctk: resolveGctk(cityPath), dir: cityPath, timeout: timeout()}, nil
+}
+
+// resolveGctk is the gctk the city runs, as the pack's gctk-bin block resolves
+// it: $GCTK_BIN, else .gc/services/gctk/bin/gctk under the city root. A binary
+// that is not there reads unavailable when accept runs, through Exec, so the
+// service still serves open and engage.
+func resolveGctk(cityPath string) string {
+	if p := strings.TrimSpace(os.Getenv("GCTK_BIN")); p != "" {
+		return p
+	}
+	if cityPath == "" {
+		return ""
+	}
+	return filepath.Join(cityPath, ".gc", "services", "gctk", "bin", "gctk")
 }
 
 func resolveScript() (string, error) {
@@ -121,11 +142,15 @@ func timeout() time.Duration {
 // Script is the resolved path, for logging at startup.
 func (o *Actuator) Script() string { return o.script }
 
-// argvFor builds the script argv for one write verb. The bead is always the
-// first positional and has already been validated to the bead-id shape by the
-// handler, so it can never be read as a flag. An unknown verb returns ok=false:
-// the caller passes fixed literals, so a false here is a wiring fault, reported
-// as an internal error rather than run.
+// Gctk is the gctk accept runs, empty when none resolved, for logging at
+// startup.
+func (o *Actuator) Gctk() string { return o.gctk }
+
+// argvFor builds the gc-helm.sh argv for one of its write verbs. The bead is
+// always the first positional and has already been validated to the bead-id
+// shape by the handler, so it can never be read as a flag. An unknown verb
+// returns ok=false: the caller passes fixed literals, so a false here is a
+// wiring fault, reported as an internal error rather than run.
 //
 // engage is the one verb that carries fixed extra flags. Over HTTP there is no
 // TTY to prompt at and no tmux pane to attach, so --no-input drives engage's
@@ -145,7 +170,8 @@ func argvFor(verb, bead string) ([]string, bool) {
 	}
 }
 
-// Run executes `gc-helm.sh <verb> <bead>` and returns its result.
+// Run executes `gc-helm.sh <verb> <bead>`, or `gctk bead accept <bead>` for
+// accept, and returns its result.
 //
 // A non-zero exit is a RESULT, not an error: the exit codes are the script's
 // contract and the HTTP layer maps them (see internal/server/actuate.go). Only a
@@ -157,6 +183,12 @@ func argvFor(verb, bead string) ([]string, bool) {
 // quoting question arises. It has already been validated against the bead-id
 // shape by the handler, which is what keeps it from being read as a flag.
 func (o *Actuator) Run(ctx context.Context, verb, bead string) (server.ToolResult, error) {
+	if verb == "accept" {
+		if o.gctk == "" {
+			return server.ToolResult{}, fmt.Errorf("%w: no gctk resolved for accept (set GCTK_BIN, or run in a city)", server.ErrToolUnavailable)
+		}
+		return Exec(ctx, o.gctk, o.dir, o.timeout, "bead", "accept", bead)
+	}
 	args, ok := argvFor(verb, bead)
 	if !ok {
 		// A wiring fault, not a tool failure: the handlers pass fixed verbs.

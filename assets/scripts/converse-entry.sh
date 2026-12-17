@@ -14,8 +14,8 @@
 #                its stay lands or on a visit before that work is back
 #                (converse-stay)
 #   returned     the work the sitting stayed for is back: the stay's gate has
-#                closed, or the work it waited on has; or a gate the sitting
-#                filed closed before it stayed (converse-stay)
+#                closed, or the stay named work that had closed already; or a
+#                gate the sitting filed closed before it stayed (converse-stay)
 #   none         this session holds no conversation (drain)
 #   stop         Gas City refused the claim to stop this session, as when a
 #                drain is under way or the session has closed (drain, and
@@ -57,16 +57,12 @@
 #   `staying: <what was agreed>`, comes before every other write it makes, and
 #   says its sign-off has not finished. Its second, `staying: <what was agreed>
 #   (waits on <ids>)`, comes once everything but the wait has landed and names
-#   what the conversation waits on. A stay names its gate, of the type
-#   conversation.sh's $STAY_GATE_TYPE, whose await id is the work it comes back
-#   for, or the work itself when that work had closed before the gate was
-#   filed. A stay made before stays waited on a gate names the work itself,
-#   which may still be open. So the entry reads a stay as
-#   waiting or returned only when the record agrees with that second line: the
-#   conversation waits through a `blocks` edge on each bead it names, or the
-#   bead has closed. Until then, the stay stopped short. An edge alone proves
-#   nothing, because a conversation keeps its edges onto what a stay that
-#   returned waited on.
+#   what the conversation waits on. The entry reads a stay by the gate that
+#   line names, of the type conversation.sh's $STAY_GATE_TYPE, whose await id
+#   is the work it comes back for: the stay waits while the gate is open, and
+#   is back once it has closed. A line that names no such gate names work that
+#   had closed when the sitting stayed (converse-signoff.sh), so the stay is
+#   back.
 # - the beads the conversation waits on, with each one's type, status, await
 #   id and close reason (`gc bd dep list <conversation> --type blocks`), which
 #   tell a stay's gate from work and give the gate's work. It is read for a
@@ -74,8 +70,6 @@
 #   neither line and waits on a stay's gate: one the sitting filed and has not
 #   stayed on yet while it is open, and one whose work is back once it has
 #   closed after the last hand-back with no stay naming it.
-# - for each bead the newest `staying:` line names that the conversation has no
-#   edge onto, its status.
 #
 # Output: a first line `ENTRY <entry>: <what it means>`, then `NEXT=<skill>`
 # (`NEXT=drain` for none and stop), then one KEY=value line each for CONV,
@@ -178,17 +172,15 @@ values() {
 # What a conversation row says of the newest `holding:` or `staying:` line in
 # its notes: the line, its first word, the beads a `staying:` line names after
 # "(waits on", none for the line a stay writes first, what the operator agreed,
-# the beads the conversation waits on through its own `blocks` edges, and, with
-# $deps those beads' rows as waits_of reads them, the work each bead the line
-# names stands for: a stay's gate's await id, or the bead itself. It is read
-# with conversation.sh's $STAY_GATE_JQ before it.
+# and, with $deps the rows of the beads the conversation waits on as waits_of
+# reads them, the work each bead the line names stands for: a stay's gate's
+# await id, or the bead itself. It is read with conversation.sh's $STAY_GATE_JQ
+# before it.
 MARK_JQ='def newest_mark: [ (.notes // "") | split("\n")[] | select(startswith("holding:") or startswith("staying:")) ] | last // "";
   def mark_word: newest_mark | if . == "" then "" else split(":")[0] end;
   def stay_work: newest_mark | if startswith("staying:")
     then ([ capture(" \\(waits on (?<w>[^()]*)\\)$") | .w | split(", ")[] | select(. != "") ]) else [] end;
   def agreed: newest_mark | ltrimstr("staying:") | ltrimstr(" ") | sub(" \\(waits on [^()]*\\)$"; "");
-  def edged: [ .dependencies[]? | select((.type // "") == "blocks") | (.depends_on_id // "") | tostring ];
-  def unedged: edged as $e | [ stay_work[] | select(. as $w | $e | any(.[]; . == $w) | not) ];
   def stay_for($deps): [ stay_work[] as $w
     | ([ $deps[] | select(((.id // "") | tostring) == $w and stay_gate) | (.await_id // "") | tostring | select(. != "") ] | first) // $w ];'
 MARK_JQ="$STAY_GATE_JQ$MARK_JQ"
@@ -202,21 +194,6 @@ stay_values() {
 # The newest `holding:` or `staying:` line's first word, from the same row.
 mark_of() {
   jq -r "$MARK_JQ"'mark_word'
-}
-
-# still_out <ids> — those of the beads that have not closed, space-separated.
-# Fails when one does not read as itself.
-still_out() {
-  local w json st out=""
-  for w in $1; do
-    json=$(gc bd list --id "$w" --all --json 2>/dev/null) || return 1
-    st=$(printf '%s\n' "$json" | grep -av '^gc bd:' | scrub | jq -er --arg id "$w" '
-      if type == "array" and length == 1 and ((.[0].id // "") | tostring) == $id
-      then (.[0].status // "") | tostring | ascii_downcase else error("unread") end' 2>/dev/null) || return 1
-    [ -n "$st" ] || return 1
-    [ "$st" = closed ] || out="${out:+$out }$w"
-  done
-  printf '%s' "$out"
 }
 
 # hold_stands <conversation> <row> — the entry of a restart while the sitting's
@@ -237,11 +214,12 @@ hold_stands() {
 # them. The line a stay writes first names nothing, so its sign-off stopped
 # before it finished. A gate the newer line names is the stay's, which waits
 # while it is open and is back once it has closed, and the work it is for is
-# its await id. A bead the line names with no edge onto it holds nothing: when
-# it is still out, the stay stopped before it made the conversation wait on it,
-# and when it has closed, it needs no edge.
+# its await id. A line that names no gate the conversation waits on names work
+# that had closed when the sitting stayed, so the stay is back, and that work is
+# not read again. While the conversation waits on open work, such a line is no
+# record a stay writes, and it does not read.
 stay_entry() {
-  local c=$1 row=$2 pending=$3 work deps="[]" gate="" why="" unedged out
+  local c=$1 row=$2 pending=$3 work deps="[]" gate="" why=""
   work=$(printf '%s' "$row" | jq -r "$MARK_JQ"'stay_work | join(" ")')
   if [ -n "$work" ]; then
     deps=$(waits_of "$c") || unreadable "the beads conversation $c waits on did not read, to tell a stay's gate its staying: line names from work"
@@ -252,27 +230,18 @@ stay_entry() {
       | "\(.id // "") \(.await_id // "")\t\(.close_reason // "")"')
     why="${gate#*$'\t'}"; gate="${gate%%$'\t'*}"
   fi
-  unedged=$(printf '%s' "$row" | jq -r "$MARK_JQ"'unedged | join(" ")')
-  out=""
-  if [ -n "$unedged" ]; then
-    out=$(still_out "$unedged") || unreadable "conversation $c's stay names $unedged, which it has no edge onto, and one of them could not be read to tell whether it is still out"
-  fi
   if [ -z "$work" ]; then
     echo "ENTRY interrupted: a stay on conversation $c stopped before its sign-off finished, so the conversation does not wait on its work yet. Run the stay's call again."
-  elif [ -n "$out" ]; then
-    echo "ENTRY interrupted: a stay on conversation $c stopped before it made the conversation wait on $out, which is still out. Run the stay's call again."
-  elif [ -z "$pending" ] && [ -n "$gate" ]; then
-    echo "ENTRY returned: the gate ${gate%% *} this sitting stayed on has closed${why:+ ($why)}, so ${gate#* } is back with conversation $c."
+  elif [ -z "$gate" ] && [ -n "$pending" ]; then
+    unreadable "conversation $c waits on open work ($pending), and its staying: line names no gate of the stay that made it wait"
+  elif [ -z "$gate" ]; then
+    echo "ENTRY returned: the work this sitting stayed for ($work) had closed when it stayed, so it is back with conversation $c."
   elif [ -z "$pending" ]; then
-    echo "ENTRY returned: the work this sitting stayed for has closed, and conversation $c is back with it."
-  elif [ "$(printf '%s' "$row" | jq -r '(.status // "") | ascii_downcase')" = in_progress ] && [ -n "$gate" ]; then
-    echo "ENTRY interrupted: conversation $c waits on its gate ${gate%% *} for ${gate#* }, which is still open, but is still claimed, so a stay stopped short of leaving it to wait. Run the stay's call again."
+    echo "ENTRY returned: the gate ${gate%% *} this sitting stayed on has closed${why:+ ($why)}, so ${gate#* } is back with conversation $c."
   elif [ "$(printf '%s' "$row" | jq -r '(.status // "") | ascii_downcase')" = in_progress ]; then
-    echo "ENTRY interrupted: conversation $c waits on work that is still open ($pending) but is still claimed, so a stay stopped short of leaving it to wait. Run the stay's call again."
-  elif [ -n "$gate" ]; then
-    echo "ENTRY waiting: this sitting stays for ${gate#* }, on its gate ${gate%% *}, which is still open."
+    echo "ENTRY interrupted: conversation $c waits on its gate ${gate%% *} for ${gate#* }, which is still open, but is still claimed, so a stay stopped short of leaving it to wait. Run the stay's call again."
   else
-    echo "ENTRY waiting: this sitting stays for work that is still open ($pending)."
+    echo "ENTRY waiting: this sitting stays for ${gate#* }, on its gate ${gate%% *}, which is still open."
   fi
   echo "NEXT=converse-stay"
   printf '%s' "$row" | values
@@ -342,9 +311,9 @@ case "$ACTION:$REASON" in
   drain:no_work)
     # Nothing ready is assigned to this session. A sitting that stays gets
     # this answer while its work is out, because its conversation waits on
-    # that work: open once the stay is written, still in progress when the
-    # stay stopped before it left the conversation to wait. So does a sitting
-    # that held after a stay whose work is still out.
+    # the stay's gate: open once the stay is written, still in progress when
+    # the stay stopped before it left the conversation to wait. So does a
+    # sitting that held after a stay whose gate is still open.
     [ -n "${GC_ALIAS:-}" ] || unreadable "this session has no GC_ALIAS, so the conversation it may hold cannot be listed"
     LIST=$(gc bd list --assignee "$GC_ALIAS" --status open,in_progress --json 2>/dev/null) \
       || unreadable "the open and in-progress beads assigned to $GC_ALIAS did not list"

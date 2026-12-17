@@ -55,6 +55,10 @@
 #     those outside both prefixes, while the same file run directly gets them
 #     all; the gc binary GC_BIN names reaches a file as RUN_TESTS_GC_BIN, in
 #     place of one the caller exported, and with no GC_BIN a file gets none;
+#   - every file runs with ZDOTDIR naming an empty directory, whether or not the
+#     caller set one, so a zsh it starts reads no .zshenv of the caller's,
+#     neither in the caller's ZDOTDIR nor in HOME, while the same file run
+#     directly reads it;
 #   - a run with files that source the shared harness builds the fake gc once
 #     and hands each file its path as RUN_TESTS_FAKE_GC, in place of one the
 #     caller exported; a run with none builds nothing, and a build that fails
@@ -656,20 +660,34 @@ eq "$RC" 2 "a runner whose tree has no floor refuses to run"
 has "$OUT" "no test floor at $NREPO/tools/test-floor" "…and names the missing floor"
 if [ -e "$STATE/resolved" ]; then bad "…and no file runs" "the fixture ran"; else ok "…and no file runs"; fi
 
-echo "── env: no GC_* or BEADS_* variable of the caller's reaches a file ──"
+echo "── env: no GC_* or BEADS_* variable or zsh startup file of the caller's reaches a file ──"
 # The seeds stand in for a city's session: its city, rig, store and session, and
 # the gc binary it names. RUNTESTS_FIXTURE_KEPT is outside both prefixes, and
-# the RUN_TESTS_GC_BIN seed is one the caller exported itself.
+# the RUN_TESTS_GC_BIN seed is one the caller exported itself. The caller's
+# ZDOTDIR, and the HOME a zsh reads in its place when it is unset, each hold a
+# .zshenv that names its directory to every zsh that reads it.
 cat > "$FIX/env.test.sh" <<'F'
 #!/usr/bin/env bash
 S="$RUNTESTS_FIXTURE_STATE"
 compgen -e | grep -E '^(GC|BEADS)_' > "$S/names"
 printf 'kept=%s\ngc-bin=%s\n' "${RUNTESTS_FIXTURE_KEPT-unset}" "${RUN_TESTS_GC_BIN-unset}" > "$S/env"
+printf 'zdotdir=%s\n' "${ZDOTDIR-unset}" >> "$S/env"
+if [ -d "${ZDOTDIR:-}" ]; then printf 'entries=%s\n' "$(ls -A "$ZDOTDIR" | tr '\n' ' ')" >> "$S/env"; fi
+if command -v zsh >/dev/null 2>&1; then
+  printf 'zshenv=%s\n' "$(zsh -c 'printf %s "${RUNTESTS_FIXTURE_ZSHENV-none}"')" >> "$S/env"
+fi
 F
+mkdir -p "$TMP/caller-zdot" "$TMP/caller-home"
+printf 'export RUNTESTS_FIXTURE_ZSHENV=zdotdir\n' > "$TMP/caller-zdot/.zshenv"
+printf 'export RUNTESTS_FIXTURE_ZSHENV=home\n' > "$TMP/caller-home/.zshenv"
+# zsh_eq is eq for what a zsh the fixture starts reads, and a SKIP line on a
+# host with no zsh.
+zsh_here=""; command -v zsh >/dev/null 2>&1 && zsh_here=1
+zsh_eq() { if [ -n "$zsh_here" ]; then eq "$@"; else printf '  SKIP  %s: zsh is not installed\n' "$3"; fi; }
 session_env() {
   GC_CITY_PATH=/live/city GC_CITY=/live/city GC_RIG=gc-toolkit GC_SESSION_ID=live-session \
     BEADS_DIR=/live/city/.beads BEADS_ACTOR=live-actor GC_BIN="$TMP/session-gc" \
-    RUN_TESTS_GC_BIN=/caller/gc RUNTESTS_FIXTURE_KEPT=kept "$@"
+    RUN_TESTS_GC_BIN=/caller/gc RUNTESTS_FIXTURE_KEPT=kept ZDOTDIR="$TMP/caller-zdot" "$@"
 }
 reset_state
 session_env run "$FIX/env.test.sh"
@@ -677,18 +695,34 @@ eq "$RC" 0 "a file runs under a session's variables"
 eq "$(cat "$STATE/names")" "" "it sees no GC_* or BEADS_* variable"
 eq "$(grep '^kept=' "$STATE/env")" "kept=kept" "…and keeps a variable outside both prefixes"
 eq "$(grep '^gc-bin=' "$STATE/env")" "gc-bin=$TMP/session-gc" "the gc binary GC_BIN names reaches it as RUN_TESTS_GC_BIN, in place of the caller's"
+hasnt "$(grep '^zdotdir=' "$STATE/env")" "$TMP/caller-zdot" "its ZDOTDIR is not the caller's"
+eq "$(grep '^entries=' "$STATE/env")" "entries=" "…and names an empty directory"
+zsh_eq "$(grep '^zshenv=' "$STATE/env")" "zshenv=none" "…so a zsh it starts reads none of the caller's startup files"
 reset_state
 OUT="$(unset GC_BIN; RUN_TESTS_GC_BIN=/caller/gc RUNTESTS_FIXTURE_STATE="$STATE" "$RUNNER_COPY" -j 2 -t 30 "$FIX/env.test.sh" 2>&1)"; RC=$?
 eq "$RC" 0 "a file runs with GC_BIN unset"
 eq "$(grep '^gc-bin=' "$STATE/env")" "gc-bin=unset" "…and gets no RUN_TESTS_GC_BIN, even one the caller exported"
-# Run directly, the file gets the session's variables as they are: the clear
-# above is the runner's doing.
+# A zsh started with no ZDOTDIR reads its startup files from HOME, and the
+# runner's empty directory stands in for those too.
+reset_state
+OUT="$(unset ZDOTDIR; HOME="$TMP/caller-home" RUNTESTS_FIXTURE_STATE="$STATE" "$RUNNER_COPY" -j 2 -t 30 "$FIX/env.test.sh" 2>&1)"; RC=$?
+eq "$RC" 0 "a file runs for a caller with no ZDOTDIR"
+eq "$(grep '^entries=' "$STATE/env")" "entries=" "…with a ZDOTDIR naming an empty directory"
+zsh_eq "$(grep '^zshenv=' "$STATE/env")" "zshenv=none" "…so a zsh it starts reads no .zshenv in the caller's HOME"
+# Run directly, the file gets the session's variables as they are, and a zsh it
+# starts reads the caller's startup files: the clear and the empty ZDOTDIR
+# above are the runner's doing.
 reset_state
 session_env env RUNTESTS_FIXTURE_STATE="$STATE" bash "$FIX/env.test.sh"
 names="$(cat "$STATE/names")"
 has "$names" "GC_CITY_PATH" "the same file run directly sees the session's GC_* variables"
 has "$names" "BEADS_DIR" "…and its BEADS_* ones"
 eq "$(grep '^gc-bin=' "$STATE/env")" "gc-bin=/caller/gc" "…and the caller's own RUN_TESTS_GC_BIN"
+eq "$(grep '^zdotdir=' "$STATE/env")" "zdotdir=$TMP/caller-zdot" "…and the caller's ZDOTDIR"
+zsh_eq "$(grep '^zshenv=' "$STATE/env")" "zshenv=zdotdir" "…whose .zshenv a zsh it starts reads"
+reset_state
+(unset ZDOTDIR; HOME="$TMP/caller-home" RUNTESTS_FIXTURE_STATE="$STATE" bash "$FIX/env.test.sh")
+zsh_eq "$(grep '^zshenv=' "$STATE/env")" "zshenv=home" "…and with no ZDOTDIR, a zsh it starts reads the .zshenv in the caller's HOME"
 
 echo "── fake gc: one build for a run's harness files ──"
 # A go ahead of the real one on PATH records each build and writes a stand-in
