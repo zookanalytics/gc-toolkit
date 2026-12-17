@@ -162,7 +162,7 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1, with
+- **Verified.** 2026-12-17, at `gastownhall/gascity` main c7fa90fab145, with
   #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
   003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
@@ -308,8 +308,8 @@ no warrant.
   `assets/scripts/gh-origin-guard-codex.sh`, `overlays/gh-origin-guard/`,
   [gh-origin-guard.md](gh-origin-guard.md), and the guard's wiring, which
   carries the `gh-origin-guard` or `gh-origin-guard-codex` name: the overlay
-  stanzas in pack.toml, the hook in the work-context and cycle-recycle overlays,
-  and each Codex agent's `pre_start`.
+  stanzas in pack.toml, the hook in the work-context, cycle-recycle and
+  converse-compact overlays, and each Codex agent's `pre_start`.
 - **Stands in for.** Scoping an agent's outbound writes to the repositories its
   rig owns.
 - **Evidence.**
@@ -324,7 +324,7 @@ no warrant.
     `push-branch` and `create-pr` commands write as a GitHub App installation,
     so GitHub holds those writes to the installation's repositories. It scopes
     no agent's own `gh`.
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
   `gastownhall/gascity-packs` main 003b0da0707a. The config reference's
   `[github]` table declares pull-request monitors, whose `authors` allow-list
   scopes the pull requests a monitor acts on, and scopes no agent's writes.
@@ -340,8 +340,8 @@ no warrant.
 
 ## Accept's lock
 
-- **Covers.** The acceptance lock of `gctk reaction accept`,
-  `services/gctk/reaction/accept_lock.go`: one `flock` file per bead,
+- **Covers.** The acceptance lock of `gctk bead accept`,
+  `services/gctk/recommendation/lock.go`: one `flock` file per bead,
   `accept-<bead>.lock`, under the city's `.gc/runtime/packs/gc-toolkit`, held
   from Accept's live read to its last write.
 - **Stands in for.** A launch that pours once per acceptance across a finished
@@ -357,7 +357,7 @@ no warrant.
   launch pours again. No `gc sling` flag checks an earlier root by its title or
   by a key, and `--scope-kind` with `--scope-ref` names a logical workflow
   scope, not a caller's key (`cmd/gc/cmd_sling.go`).
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e.
+- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
   key whatever the first root's status.
 
@@ -745,7 +745,7 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
+- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
   `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
@@ -782,7 +782,7 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #8834.
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, with
+- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b, with
   #7163, #8832, PR #8834 and PR #9406 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #8834 fixes, and #7163,
@@ -1010,7 +1010,7 @@ no warrant.
     and `gc beads state`, the classifier that #3304 proposes (`Classify` in
     `internal/beads/state/classify.go` at the PR's head 736dce61f521), which
     is open.
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e, where
+- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b, where
   `cmd/gc/wisp_gc.go` changes since 7f092064ee5a only in its cap on purging read
   mail, with #3304 at its head 736dce61f521.
 - **Retires when.** Gas City keeps a lasting record of the runs a bead has had,

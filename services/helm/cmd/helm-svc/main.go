@@ -14,9 +14,9 @@
 // supervisor spawns it, hands it a unix socket path in GC_SERVICE_SOCKET, dials
 // that socket as a reverse proxy, and reaches GET /healthz (liveness), the
 // rig board's GET /helm/rigs and GET /helm/rigs/{rig}, the city page's GET
-// /helm/city, the write routes POST /helm/{open,engage}, and the embedded web
-// app (the mount root, plus its assets) over it. Requests arrive already
-// path-stripped.
+// /helm/city, the write routes POST /helm/{open,engage,accept}, and the
+// embedded web app (the mount root, plus its assets) over it. Requests arrive
+// already path-stripped.
 //
 // The rig board reads each rig's store through the gc command, and when GitHub
 // was last asked about the rig's pull requests through the supervisor's API
@@ -174,8 +174,8 @@ func spaHandler() http.Handler {
 	return h
 }
 
-// selectActuator wires the board's write routes, POST /helm/{open,engage}, or
-// returns nil to serve the board read-only.
+// selectActuator wires the board's write routes, POST
+// /helm/{open,engage,accept}, or returns nil to serve the board read-only.
 //
 // A nil actuator is NOT a failure to start. The board is the load-bearing
 // contract and the write routes are additive, so an unresolvable gc-helm.sh is
@@ -189,6 +189,6 @@ func selectActuator(cityPath string) server.Actuator {
 		log.Printf("board actuation unavailable, board is read-only: %v", err)
 		return nil
 	}
-	log.Printf("write tool: %s", a.Script())
+	log.Printf("write tools: %s, and %q for accept", a.Script(), a.Gctk())
 	return a
 }

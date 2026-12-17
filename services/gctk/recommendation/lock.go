@@ -1,4 +1,4 @@
-package reaction
+package recommendation
 
 import (
 	"errors"
@@ -34,7 +34,7 @@ var errLockDir = errors.New("no acceptance lock can be taken")
 // release once it holds the lock, and a nil release with the holder's
 // description when another Accept holds it. An error that is errLockDir says
 // no lock could be taken.
-func (r *Reactions) acceptLock(bead string) (func(), string, error) {
+func (r *Recommendations) acceptLock(bead string) (func(), string, error) {
 	dir, err := arm.LockDir(r.Runtime)
 	if err != nil {
 		return nil, "", fmt.Errorf("%w: %v", errLockDir, err)

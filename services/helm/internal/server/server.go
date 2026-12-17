@@ -16,9 +16,9 @@ type Server struct {
 	now func() time.Time
 	spa http.Handler
 
-	// actuator runs the board's write verbs (open, engage) by shelling out to
-	// gc-helm.sh; nil disables both routes (they then answer 503 rather than
-	// 404 — see runActuation).
+	// actuator runs the board's write verbs by shelling out to their tools:
+	// gc-helm.sh for open and engage, gctk for accept. nil disables every write
+	// route (they then answer 503 rather than 404 — see runActuation).
 	actuator Actuator
 	gate     *actuationGate
 
@@ -50,8 +50,9 @@ func WithSPA(h http.Handler) Option {
 	}
 }
 
-// WithActuator enables the board's write routes, POST /helm/{open,engage},
-// each of which shells out to the matching gc-helm.sh verb (see actuate.go).
+// WithActuator enables the board's write routes, POST
+// /helm/{open,engage,accept}, each of which shells out to its verb's tool (see
+// actuate.go).
 //
 // It is an Option rather than a constructor argument because the write surface is
 // genuinely optional: a helm-svc that cannot locate the script still serves the
@@ -75,7 +76,7 @@ func New(opts ...Option) *Server {
 }
 
 // Handler returns the HTTP routes: GET /healthz is the liveness probe;
-// POST /helm/{open,engage} are the write routes (see actuate.go); GET
+// POST /helm/{open,engage,accept} are the write routes (see actuate.go); GET
 // /helm/rigs and GET /helm/rigs/{rig} serve the rig board (see rigboard.go);
 // GET /helm/city serves the city page (see citypage.go). With [WithSPA] the
 // bare mount serves the app shell, and its assets beneath.
@@ -88,6 +89,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/healthz", s.handleHealth)
 	mux.HandleFunc("/helm/open", s.handleOpen)
 	mux.HandleFunc("/helm/engage", s.handleEngage)
+	mux.HandleFunc("/helm/accept", s.handleAccept)
 	mux.HandleFunc("GET /helm/rigs", s.handleRigs)
 	mux.HandleFunc("GET /helm/rigs/{rig}", s.handleRig)
 	mux.HandleFunc("GET /helm/city", s.handleCity)
@@ -112,8 +114,8 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 }
 
 // invalidate drops the rig board's cached answers, so the next read of a rig
-// gathers again. A successful write changes what the stores answer, so the
-// write routes call it.
+// gathers again. A successful write changes what the stores answer, and so can
+// an accept that refused, so the write routes call it.
 func (s *Server) invalidate() {
 	if s.rigBoard != nil {
 		s.rigBoard.rigs.invalidate()

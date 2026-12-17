@@ -29,7 +29,7 @@
 # sling and sweep (gctk reaction) read no row here either: they ask the arm's
 # record and the runtime adapter's dispatch hold
 # (services/gctk/internal/gascity/hold.go).
-# gctk bead place, gctk reaction accept and gctk bead takeaway, which lift
+# gctk bead place, gctk bead accept and gctk bead takeaway, which lift
 # `hold:mayor` when they send a bead on, read no row here: they take its
 # spellings from the runtime adapter (services/gctk/internal/gascity/hold.go).
 # One definition, no copies: a key or a label added here is read by every one
