@@ -21,11 +21,47 @@ script's `--help` lists its flags.
 
 ## File new work
 
-File a bead for the work. The worker reads its description to learn what to do:
+File a bead for the work. Its description tells whoever does the work the need
+it answers, what the record shows about it, and what binds the work. How to
+meet the need is theirs to choose, so the description carries no design of
+yours:
 
 ```bash
-gc bd create "<title>" -t task -d "<what needs doing, why, and what done looks like>" --json
+gc bd create "<the need, in one line>" -t task -d "<the description, on the template below>" --json
 ```
+
+Fill in each part of the template. A part can be one line, and a part the
+record does not answer says unknown or none. Never invent a requirement to fill
+a part:
+
+```text
+Need: <the problem someone met, or the capability someone wants, as they meet it>
+Who: <who meets it or would use it, and where they meet it>
+Evidence: <what was seen, where and when, with links, bead ids or paths, and what was tried and what it found>
+Outcome: <what must be true for them once the work is done, each with the words or the evidence that shows it is needed>
+Constraints: <each requirement or approved design the work must meet, with whose it is and where it was stated>
+Open: <each question the record leaves, and each outcome or constraint you inferred, marked as yours>
+```
+
+- **An outcome is what they could observe once the work is done, not how it
+  gets there.** An end state you propose, such as a step that happens by itself
+  or leaves nothing for anyone to run, chooses a mechanism, so it goes under
+  Open as yours. A measure, such as a count or a time limit, belongs to an
+  outcome only when the evidence shows it is needed.
+- **Constraints hold only what has authority over the work:** a requirement the
+  operator stated, in their words and where they said them; a design they
+  explicitly approved, as they approved it and where; a safety or permission
+  rule; a limit of the platform or of a system outside the repository; and a
+  rule of the repository's architecture or its standing instructions, such as
+  an AGENTS.md, unless the need is about that rule. A go on an agent's
+  recommendation binds its direction, not each detail the agent wrote into it.
+  A convention or a code comment records an earlier choice: name it under
+  Evidence, and the work may change it within its scope.
+- **Keep every fact, and leave the design out.** A fact stays when it names a
+  mechanism, such as an error, what a command printed or an attempt that
+  failed, and so does an idea the operator offered, in their words, under
+  Evidence. A mechanism, a file to change, a command, a test or a list of
+  alternatives that no constraint requires is for the worker to choose.
 
 Add `--parent <epic>` when an epic applies, and `--labels hold:mayor` when the
 bead may not be sent yet (below). A bead that already exists is held with:
@@ -321,8 +357,8 @@ sitting does not run it. A sitting sends the effort this way instead:
 - When the subject's recommendation is `mol-design-convoy`, the sign-off's
   `--accept` takes it (Take a recommendation, below), and that formula's run
   cuts the branch.
-- Any other effort goes to the mechanik. File a bead in the effort's rig whose
-  description names the effort's beads and what the effort delivers:
+- Any other effort goes to the mechanik. File a bead in the effort's rig on the
+  template in File new work, above, with the effort's beads under its Evidence:
   `gc bd --rig <rig> create "<title>" -t task -d "<description>" --json`. Then
   send it to the mechanik (Send a bead to a named agent, above).
 
