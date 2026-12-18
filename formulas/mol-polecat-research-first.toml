@@ -2,14 +2,14 @@ description = """
 Research, decide, then build: the builder formula for work whose approach
 deserves a look at the big picture before it is built. Two steps run before the
 build, each in one session that ends with it. research establishes the outcome
-the work is for and the constraints it must meet, separates them from the means
-its order suggests, and finds the evidence that could change how the work is
-done. It chooses nothing. decide chooses the approach that best achieves the
-outcome within the constraints, writes it on one screen in the work bead's
-notes, then slings the bead to the pool this run executes on with no formula
-named. The pool's default formula, mol-polecat-work, then builds it,
-self-reviews it and hands it to the refinery. That build's PR summary opens with
-the approach. No step waits for a person.
+the work is for and the constraints it must meet, tests what the order claims
+for each as well as the means it suggests, and finds the evidence that could
+change how the work is done. It chooses nothing. decide chooses the approach
+that best achieves the outcome within the constraints, writes it on one screen
+in the work bead's notes, then slings the bead to the pool this run executes on
+with no formula named. The pool's default formula, mol-polecat-work, then
+builds it, self-reviews it and hands it to the refinery. That build's PR
+summary opens with the approach. No step waits for a person.
 
 Which work is sent on this formula, and which goes to the pool's default formula
 directly, is the work skill's "Choose the formula".
@@ -67,14 +67,24 @@ can choose the approach from them.
 `## Decided approach` section, write nothing, and close this step (step 5).
 
 **2. Separate what the work is for from how it is suggested.** Read the order
-and the record it cites, and sort what they say into three parts:
+and the record it cites, and sort what they say into three parts. Sort each
+claim by its source, whichever part of the order holds it: a part of the work
+skill's filing template (File new work), or a list of what done looks like in
+an order written without it. A claim is the operator's only where the order
+quotes them or names where they said it.
 
 - The outcome: who the work is for, and what must be true for them once it is
-  done. When the order names only a means, find the outcome that means serves
-  in the record the order cites, and say where you found it.
-- The constraints: each requirement the change must meet, with its source. A
-  constraint is a requirement the operator stated as one, in their words and
-  where they said them, a rule of the repository, or a limit of the platform.
+  done. Test each outcome the order states: whose words it is, and what in the
+  record shows it is needed. An outcome that says how it is reached, such as a
+  step that happens by itself or leaves nothing for anyone to run, is a
+  suggested means. An outcome the record does not support is an assumption,
+  which the findings test and which binds nothing. When the order names only a
+  means, find the outcome that means serves in the record, and say where.
+- The constraints: each requirement the change must meet, with its source and
+  the authority that makes it bind, which is what File new work lets an order
+  put under Constraints. A convention or a code comment records an earlier
+  choice, which the work may change within its scope. A constraint the record
+  does not source is an assumption, tested as an outcome is.
 - The suggested means: each approach, mechanism or shape the order names, and
   whose it is where the record says. An idea or a lean of the operator's is
   one, and so is each detail an agent wrote into a direction the operator said
@@ -86,8 +96,10 @@ change nothing. Read the platform it builds on, the libraries it could use and
 published practice at their primary sources, such as a project's own
 documentation or a paper, rather than a summary of them. Look hardest for what
 could make the choice come out differently, and settle each uncertainty that
-could. These questions say where to look. Write a finding where an answer bears
-on the choice, not an answer to each question:
+could, an assumption in the outcome or the constraints included. Spend the
+effort where an uncertainty could change the choice, so work with one plain way
+to do it takes few findings. These questions say where to look. Write a finding
+where an answer bears on the choice, not an answer to each question:
 
 1. How does the existing architecture support this being done?
 2. What existing code or libraries should be used or evaluated?
@@ -107,7 +119,10 @@ file that opens with the line `## Research` and then gives these parts:
 
 - The outcome: who the work is for, what must be true for them once it is
   done, and where that was found.
-- The constraints: each requirement, and its source.
+- The constraints: each requirement, its source, and the authority that makes
+  it bind.
+- The assumptions: each outcome or constraint the order states that the record
+  does not support, and what the findings show about it, or none.
 - The suggested means: each, and whose it is where the record says, or none.
 - Findings: each finding that bears on the choice, with where it was read, the
   claim it supports, where that support stops, and what would tell against the
@@ -144,17 +159,28 @@ prints.
 **1. A bead already decided.** When the notes already carry a
 `## Decided approach` section, write nothing, and send the work (step 3).
 
-**2. Choose the approach, and write it on the work bead.** The candidates are
-the means the order suggests and each other approach the research's evidence
-shows is viable, such as doing less, reusing a part that already does the job,
-or changing existing behavior. Choose the one the evidence shows achieves the
-outcome best within the constraints, weighing what each costs to build and keep
-running against what it achieves. A candidate gains nothing from being the
-order's suggestion, and nothing from departing from it. Compare your choice
-with the strongest viable alternative. When the evidence makes no alternative
-viable, say so, and invent none. Whether you keep the suggested means or
-replace them, name the evidence that decided it. Meet every constraint. The
-note may say what the research found against one. Keep the note to one screen:
+**2. Choose the approach, and write it on the work bead.** The outcome and the
+constraints are the ones the research established. An assumption of the order
+binds nothing, and the approach it implies is one more candidate. The
+candidates are the means the order suggests and each other approach the
+research's evidence shows is viable, such as doing less, reusing a part that
+already does the job, or changing existing behavior. Choose the one the
+evidence shows achieves the outcome best within the constraints, weighing what
+each costs to build and keep running against what it achieves. A candidate
+gains nothing from being the order's suggestion, and nothing from departing
+from it. Compare your choice with the strongest viable alternative. When the
+evidence makes no alternative viable, say so, and invent none. Whether you keep
+the suggested means or replace them, name the evidence that decided it.
+
+Meet every constraint. When one stands in the way of an approach the evidence
+shows would serve the outcome better, file the concern as a follow-up held for
+placement, through the work skill's File new work: the rule, its source, the
+evidence against it and what changing it would allow. The work goes on to its
+build without waiting for it. A convention or a code comment the approach
+changes within the work's scope needs no follow-up. When the chosen approach
+needs a permission only a person can give, such as access or another owner's
+consent, ask through your prompt's Blocked work and human gates. The choice
+among approaches is never such a question. Keep the note to one screen:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note --notify <the work bead> "## Decided approach ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 $(cat <<'APPROACH'
@@ -163,6 +189,8 @@ How the approach achieves it: <the change, and how it brings about the outcome>
 The evidence that decided it: <the findings that tell the approach apart from the alternative, and where their support stops>
 The alternative compared: <the strongest viable alternative and why it lost, or that the evidence made none viable>
 The suggested means: <kept, replaced or none named>, by <the evidence that decided it>
+The order's assumptions: <each outcome or constraint the research did not support, and what the approach does with it, or none>
+A rule in the way: <the rule, what meeting it costs the outcome, and the follow-up filed, or none>
 What remains uncertain: <what could still prove the approach wrong, and where the build would see it>
 What it reuses: <the parts, platform primitives or libraries it builds on>
 What it adds that someone must keep running: <each script, service, state or key, or nothing>
