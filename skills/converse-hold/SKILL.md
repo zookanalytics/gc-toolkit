@@ -75,9 +75,9 @@ The lift lasts for this sitting, and engage adds the edge again for the next
 sitting. A hold the operator wants to outlast the conversation is a gate of its
 own on the anchor (the `prs` skill, holding its merge).
 
-**A PR a return holds waits for the operator's settlement.** In a rig's store,
-when a stay's work is back, the city has already held its PR's merge for the
-return (`converse-stay`). Lift that hold only on the operator's ruling that settles the
+**A PR a return holds waits for the operator's settlement.** When a stay's
+work is back, the city has already held its PR's merge for the return
+(`converse-stay`). Lift that hold only on the operator's ruling that settles the
 returned work, never because the return found nothing left to ask. A sign-off
 that ends the conversation releases it with the close.
 
@@ -184,10 +184,6 @@ comes back defines.
 | A rework of the PR under discussion | Once the city has finished with the PR again. |
 | The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
 | Work that opens no PR of its own | Once the work closes. |
-
-In the city's own store a stay comes back only once its work closes. For new
-work that opens its own PR, that is after the merge, so recommend ending at the
-hand-off there. `converse-stay` gives the read that tells the stores apart.
 
 Then offer the close-out as the last line, the only thing below the hand-back.
 The close-out is the switch that ends the sitting, put where the operator

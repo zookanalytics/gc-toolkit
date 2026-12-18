@@ -11,11 +11,11 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/doctor"
 )
 
-// The order runs in every rig as it ships, and runs the verb for its own rig
-// with the scripts directory the tracker's writer is read from. A pass whose
-// two GitHub reads each run to their bound still leaves the writer most of the
-// order's timeout, and the interval outlasts the timeout, so one pass ends
-// before the next starts. The doctor records its last good run.
+// The order runs in every rig as it ships, and runs the verb for its own rig.
+// A pass whose two GitHub reads each run to their bound still leaves its
+// filings most of the order's timeout, and the interval outlasts the timeout,
+// so one pass ends before the next starts. The doctor records its last good
+// run.
 func TestTheOrder(t *testing.T) {
 	raw, err := os.ReadFile("../../../orders/actions-track.toml")
 	if err != nil {
@@ -34,13 +34,13 @@ func TestTheOrder(t *testing.T) {
 	}
 	timeout, interval := read("timeout"), read("interval")
 	if 2*ReadBound >= timeout/2 {
-		t.Errorf("two GitHub reads at their bound %s leave the writer less than half the order's timeout %s", ReadBound, timeout)
+		t.Errorf("two GitHub reads at their bound %s leave the filings less than half the order's timeout %s", ReadBound, timeout)
 	}
 	if interval <= timeout {
 		t.Errorf("the interval %s does not outlast the timeout %s", interval, timeout)
 	}
 	for _, want := range []string{
-		`exec = "GCTK_SCRIPTS_DIR=\"$PACK_DIR/assets/scripts\" \"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" actions track --rig \"$GC_RIG\""`,
+		`exec = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" actions track --rig \"$GC_RIG\""`,
 		`scope = "rig"`, `trigger = "cooldown"`, `interval = "5m"`,
 	} {
 		if !strings.Contains(string(raw), want) {

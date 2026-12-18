@@ -120,9 +120,9 @@
 #             take Accept does not complete stops the sign-off, and an answer that
 #             reached the gate first stands; each --var reaches Accept's writer,
 #             and one without --accept, or not <key>=<value>, is refused
-#   (STAY*)   a sitting the operator asked to stay, in a rig's store, records
-#             the stay as its first write, runs the sign-off's writes, then
-#             leaves the conversation open under its sitting, waiting on one
+#   (STAY*)   a sitting the operator asked to stay records the stay as its
+#             first write, runs the sign-off's writes, then leaves the
+#             conversation open under its sitting, waiting on one
 #             gctk:needs-review gate: the open one the sitting filed for work
 #             it sent, kept with none filed beside it, or else the one the
 #             call files through gctk gate create on the piece it sends, the
@@ -147,22 +147,10 @@
 #             names the PR with no gate; a wait on the subject itself is
 #             refused; a stay's --waiting-on on the epic's own member reaches
 #             the headline as an ending sign-off's does; the return closes the
-#             conversation; and the refusals of a stay in every store, beside
-#             --answer, with no ruling, of more than one line, ending as the
-#             line that names what it waits on, and in the operator's queue,
-#             and a store or waits that do not read, write nothing
-#   (CITY-STAY*) in the city's own store, which the landing order does not
-#             read, the stay waits on its work through an edge, as before the
-#             gate, and files no gate: the line names the work and the
-#             conversation waits on each bead of it, the rework the call files
-#             included, read back as this conversation's; re-runs, a second
-#             stay and stops at a gate or an edge as before; and the stays it
-#             refuses before any write: from a caller under another alias,
-#             with no work, beside --accept with no work, on the subject, on
-#             its own conversation, on work in another store, on a gate alone,
-#             on work that waits on the conversation, at any depth and through
-#             any kind of bead; and a member of the subject is the
-#             conversation's wait alone
+#             conversation; and the refusals of a stay beside --answer, with
+#             no ruling, of more than one line, ending as the line that names
+#             what it waits on, and in the operator's queue, and waits that
+#             do not read, write nothing
 #   (APPROVE*) a PR a ruling leaves standing whose status (gctk pr status)
 #             reads needs-review with no approval standing, or does not read, is
 #             named in the headline, the close reason and the reminder, and
@@ -467,8 +455,7 @@ chmod +x "$BIN/gh" "$BIN/gctk" "$BIN/timeout"
 # read and its write: STEAL_BEFORE_UPDATE gives it to another sitting,
 # DISMISS_BEFORE_UPDATE closes it as a dismiss does, keeping its holder, and
 # RETURN_BEFORE_UPDATE puts it back in the operator's queue. second-fails lets
-# the first call it hooks through and fails each one after it, and
-# list-id-fails fails a listing whose --id names LIST_DOWN_ID.
+# the first call it hooks through and fails each one after it.
 { _stub_shebang; cat; } > "$TMP/earlier-answer" <<'E'
 gc --harness-write set "$4" status=closed "close_reason=$EARLIER_ANSWER"
 E
@@ -482,17 +469,7 @@ U
 [ -e "$ST/hooked" ] && { echo "bd show: data plane down" >&2; exit 1; }
 : > "$ST/hooked"
 F
-{ _stub_shebang; cat; } > "$TMP/list-id-fails" <<'L'
-_p=""
-for a in "$@"; do
-  if [ "$_p" = --id ]; then
-    case ",$a," in *",$LIST_DOWN_ID,"*) echo "bd list: data plane down" >&2; exit 1 ;; esac
-  fi
-  _p="$a"
-done
-exit 0
-L
-chmod +x "$TMP/earlier-answer" "$TMP/before-update" "$TMP/second-fails" "$TMP/list-id-fails"
+chmod +x "$TMP/earlier-answer" "$TMP/before-update" "$TMP/second-fails"
 
 # --- stub pack scripts at the rig root the sign-off searches first ------------
 S="$TMP/rig/assets/scripts"
@@ -503,7 +480,6 @@ S="$TMP/rig/assets/scripts"
 # edge, and waiting on each --waiting-on bead by its own blocks edge, onto the
 # id trimmed as gctk review ask trims it. An ask the store holds already is the
 # one the writer finds by its source and reason, so it files nothing.
-# REWORK_NO_CHILD files none, for an ask that does not read.
 cat > "$S/converse-rework.sh" <<'R'
 #!/usr/bin/env bash
 printf 'converse-rework %s\n' "$*" >> "$CALLS"
@@ -512,7 +488,7 @@ printf 'converse-rework ran in GC_RIG=%s GC_RIG_ROOT=%s PWD=%s\n' "${GC_RIG:-}" 
 _child="${REWORK_CHILD:-tk-child}"
 _r=""; _p=""; for x in "$@"; do [ "$_p" = "--ruling-bead" ] && _r="$x"; _p="$x"; done
 _held=$(gc --harness-read status "$_child")
-if [ -z "${REWORK_NO_CHILD:-}" ] && [ "$_held" = "<absent>" ]; then
+if [ "$_held" = "<absent>" ]; then
   gc --harness-write row "$_child" "title=Review ask: the ruling" issue_type=task status=open assignee= 'metadata:={"branch":"polecat/anc"}'
   printf '%s|discovered-from|%s\n' "$_child" "$_r" >> "$STUB_DEPS"
   _p=""; for x in "$@"; do
@@ -2125,7 +2101,7 @@ eq "$RC" 0 "(APPROVE-ANSWER) an answer that leaves the PR standing exits 0"
 said "(APPROVE-ANSWER)" owed
 eq "$(field tk-conv status)" "in_progress" "(APPROVE-ANSWER) …and the conversation stays open"
 
-echo "# a sitting the operator asked to stay, in a rig's store, waits on one gate"
+echo "# a sitting the operator asked to stay waits on one gate"
 # The sitting runs its sign-off under the alias its conversation is assigned
 # to, which gctk gate create files the stay's gate under.
 export GC_ALIAS=gc-toolkit/gc-toolkit.tk-conv
@@ -2547,7 +2523,7 @@ hasnt "$OUT" "STAYING conversation" "(STAY-DISMISS) …reporting no stay"
 has "$(calls)" "bd update tk-conv --if-assignee gc-toolkit/gc-toolkit.tk-conv --if-status open --status open" "(STAY-DISMISS) …through the write guarded on the holder and the open status it read"
 eq "$(field tk-conv status)" "closed" "(STAY-DISMISS) …and the conversation stays closed"
 
-# Refusals before any write that a stay makes in every store.
+# Refusals before any write that a stay makes.
 closer_case
 run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the fix" --waiting-on tk-work --close-brief "$BRIEF" --stay "keep it (waits on tk-work)"
 eq "$RC" 2 "(STAY-LIKE-WORK) a --stay ending as the line that names what it waits on does exits 2"
@@ -2571,22 +2547,17 @@ run_signoff --conversation tk-conv --outcome x --ruled yes --ruling "build the f
 eq "$RC" 2 "(STAY-QUEUED) a conversation in the operator's queue has no sitting to stay"
 has "$OUT" "open for the sitting that holds it, and it reads open under human" "(STAY-QUEUED) …saying it has no sitting to stay"
 eq "$(writes)" 0 "(STAY-QUEUED) …and nothing is written"
-# What tells a rig's store from the city's own, and what the conversation waits
-# on, are read before any write.
-closer_case; promised tk-promise tk-work
-STUB_RIGS="" run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
-eq "$RC/$(writes)" "1/0" "(STAY-MAP-UNREAD) a stay whose conversation's store the rig map does not name stops, writing nothing"
-has "$OUT" "which decides what its stay waits on, could not be told" "(STAY-MAP-UNREAD) …saying so"
+# What the conversation waits on is read before any write.
 closer_case; promised tk-promise tk-work
 STUB_DEP_GARBAGE="tk-conv --type blocks" run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "1/0" "(STAY-WAITS-UNREAD) a stay whose conversation's waits do not list stops, writing nothing"
 has "$OUT" "the beads conversation tk-conv waits on could not be read" "(STAY-WAITS-UNREAD) …saying so"
 
-# A member of the subject is no wait of the subject's, and in a rig's store the
-# conversation waits on its gate alone, so a stay's --waiting-on on the epic's
-# own member reaches the headline as an ending sign-off's does, whose edge bd
-# refuses. The stay names the member through the gate the sitting filed for
-# it, and the headline waits on nothing.
+# A member of the subject is no wait of the subject's, and the conversation
+# waits on its gate alone, so a stay's --waiting-on on the epic's own member
+# reaches the headline as an ending sign-off's does, whose edge bd refuses.
+# The stay names the member through the gate the sitting filed for it, and the
+# headline waits on nothing.
 member_case() {
     fresh; bead tk-epic epic; gate tk-g decomposition; edge tk-epic blocks tk-g
     conv tk-conv tk-epic; edge tk-conv replies-to tk-g
@@ -2605,215 +2576,8 @@ has "$(calls)" "gctk bead takeaway tk-epic staying — waits on the first unit -
 has "$(field tk-conv notes)" "staying: the first unit lands the parser (waits on tk-promise)" "(STAY-MEMBER) …naming the gate"
 eq "$(meta tk-epic gc.dispatch_when_ready)" "" "(STAY-MEMBER) …arming no closer, since the epic's members carry its close"
 
-echo "# in the city's own store a stay waits on its work through an edge, and files no gate"
-# The landing order reads no store but a rig's, so nothing there would resolve
-# a gate. The city's own store carries the prefix hq, and its subject here is
-# assigned, so its assignee sends it on once its wait clears and no validating
-# closer is armed, which no pool there would run. Its sitting runs the sign-off
-# under the alias its conversation is assigned to.
-export GC_ALIAS=gc-toolkit/gc-toolkit.hq-conv
-city_case() {
-    fresh; bead hq-sub task open gc-toolkit.mechanik; gate hq-g first-reaction; edge hq-sub blocks hq-g
-    conv hq-conv hq-sub; edge hq-conv replies-to hq-g
-    bead hq-work
-}
-CITY_STAYING=(--ruled yes --ruling "build the fix" --waiting-on hq-work --stay "the dialog keeps what is typed")
-city_case
-GC_ALIAS=gc-toolkit/gc-toolkit.mechanik run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-ALIAS) a stay in the city's own store, run under another alias than the holder's, exits 2, writing nothing"
-eq "$(field hq-g status)/$(field hq-conv status)" "open/in_progress" "(CITY-STAY-ALIAS) …so the gate stays owed and the conversation stays claimed by its sitting"
-city_case
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC" 0 "(CITY-STAY) a stay in the city's own store exits 0"
-eq "$(field hq-g status)" "closed" "(CITY-STAY) …answering the gate, as a sign-off does"
-eq "$(field hq-conv status)/$(field hq-conv assignee)" "open/gc-toolkit/gc-toolkit.hq-conv" "(CITY-STAY) …leaving the conversation open under its sitting"
-has "$(calls)" "bd dep add hq-conv hq-work --type blocks" "(CITY-STAY) …waiting on the work through a blocks edge"
-has "$(field hq-conv notes)" "staying: the dialog keeps what is typed (waits on hq-work)" "(CITY-STAY) …with the staying: line that names the work"
-eq "$(filed)" 0 "(CITY-STAY) …and filing no gate"
-hasnt "$(calls)" "bd close hq-conv" "(CITY-STAY) …closing nothing"
-has "$(acts hq-conv)" "Kept this conversation open until the work it sent lands" "(CITY-STAY) the stay is one of the visit's actions"
-has "$OUT" "STAYING conversation hq-conv on hq-sub" "(CITY-STAY) …and it says so"
-has "$OUT" "Run the entry now" "(CITY-STAY) …sending the sitting to its entry"
-eq "$(nth_write 1)" "bd update hq-conv --append-notes staying: the dialog keeps what is typed" "(CITY-STAY-ORDER) the stay records itself before any other write, naming no work yet"
-case "$(calls)" in
-  *"--append-notes staying: the dialog keeps what is typed"*"gate resolve hq-g"*"--append-notes staying: the dialog keeps what is typed (waits on hq-work)"*"bd dep add hq-conv hq-work"*"--status open"*) ok "(CITY-STAY-ORDER) …then the gate, then the line that names the work, then the edge, then the status" ;;
-  *) bad "(CITY-STAY-ORDER) the writes ran out of order: $(calls)" ;;
-esac
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC" 0 "(CITY-STAY-RERUN) a re-run of the stay exits 0"
-eq "$(field hq-conv notes | grep '^staying:' | tr '\n' '|')" "staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on hq-work)|staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on hq-work)|" "(CITY-STAY-RERUN) …recording the stay again and naming its work again"
-setf hq-work status closed; setf hq-conv status in_progress
-run_signoff --conversation hq-conv --outcome "landed as agreed" --ruled yes --ruling "build the fix" --no-wait
-eq "$RC/$(field hq-conv status)" "0/closed" "(CITY-STAY-RETURN) the return's sign-off closes the conversation"
-# Work that closed before the stay's edge is still waited on, and the sitting is
-# sent to its entry, which reads it as returned.
-city_case; setf hq-work status closed
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC" 0 "(CITY-STAY-WORK-CLOSED) a stay whose work has closed already exits 0"
-has "$(calls)" "bd dep add hq-conv hq-work --type blocks" "(CITY-STAY-WORK-CLOSED) …waiting on that work"
-has "$OUT" "Run the entry now" "(CITY-STAY-WORK-CLOSED) …and sending the sitting to its entry"
-# A second stay with more work records itself again, then names all its work.
-city_case
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-bead hq-work2
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work and hq-work2" --ruled yes --ruling "build the fix" --waiting-on hq-work --waiting-on hq-work2 --stay "the dialog keeps what is typed"
-eq "$RC" 0 "(CITY-STAY-MORE) a second stay with more work exits 0"
-eq "$(field hq-conv notes | grep '^staying:' | tr '\n' '|')" "staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on hq-work)|staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on hq-work, hq-work2)|" "(CITY-STAY-MORE) …recording itself again, then naming all its work"
-has "$(calls)" "bd dep add hq-conv hq-work2 --type blocks" "(CITY-STAY-MORE) …and waiting on the new work"
-# A stay that stops at a gate, and one whose edge the store refuses.
-city_case
-STUB_GATE_RESOLVE_NOOP=hq-g run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC" 1 "(CITY-STAY-STOPS-SHORT) a stay that stops at a gate exits 1"
-eq "$(field hq-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the dialog keeps what is typed" "(CITY-STAY-STOPS-SHORT) …its first line newest"
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC" 0 "(CITY-STAY-STOPS-SHORT) the re-run stays"
-eq "$(field hq-conv notes | grep '^staying:' | tr '\n' '|')" "staying: the dialog keeps what is typed|staying: the dialog keeps what is typed (waits on hq-work)|" "(CITY-STAY-STOPS-SHORT) …keeping the first line and naming the work once"
-city_case
-STUB_DEP_ADD_FAIL=hq-conv run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC" 1 "(CITY-STAY-EDGE-REFUSED) a stay whose edge the store refuses exits 1"
-has "$OUT" "its staying: line names the work" "(CITY-STAY-EDGE-REFUSED) …saying the line naming the work is written"
-eq "$(field hq-conv status)" "in_progress" "(CITY-STAY-EDGE-REFUSED) …and the conversation still claimed"
-run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC/$(field hq-conv status)" "0/open" "(CITY-STAY-EDGE-REFUSED) the re-run stays"
-city_case; setf hq-conv status open
-STUB_HOOK_AT="bd update hq-conv" STUB_HOOK="$TMP/before-update" DISMISS_BEFORE_UPDATE=1 \
-    run_signoff --conversation hq-conv --outcome "staying — waits on hq-work" "${CITY_STAYING[@]}"
-eq "$RC" 1 "(CITY-STAY-DISMISS) a stay that a dismiss closes while it runs exits 1"
-eq "$(field hq-conv status)" "closed" "(CITY-STAY-DISMISS) …and the conversation stays closed"
-
-# A rework there: the stay waits on the rework the call files, read back as
-# this conversation's, and on a re-run once that rework has closed it files no
-# second one and waits on the closed one.
-city_pr() {
-    fresh; bead hq-anc; setm hq-anc merge_result pull_request_pending
-    gate hq-rev conversation; edge hq-anc blocks hq-rev
-    conv hq-conv hq-anc; edge hq-conv replies-to hq-rev
-}
-CITY_REWORK=(--conversation hq-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --no-wait --stay "the retry backs off")
-city_pr
-REWORK_CHILD=hq-child run_signoff "${CITY_REWORK[@]}"
-eq "$RC" 0 "(CITY-STAY-REWORK) a rework stay there exits 0"
-has "$(calls)" "bd dep add hq-conv hq-child --type blocks" "(CITY-STAY-REWORK) …waiting on the rework the call filed"
-has "$(field hq-conv notes)" "(waits on hq-child)" "(CITY-STAY-REWORK) …which its staying: line names"
-eq "$(filed)" 0 "(CITY-STAY-REWORK) …and filing no gate"
-city_pr
-REWORK_CHILD=hq-child REWORK_NO_CHILD=1 run_signoff "${CITY_REWORK[@]}"
-eq "$RC" 1 "(CITY-STAY-REWORK-UNREAD) a rework that does not read as this conversation's stops the stay"
-has "$OUT" "Sign off without --stay to end at the hand-off" "(CITY-STAY-REWORK-UNREAD) …naming the hand-off ending"
-city_pr
-REWORK_CHILD=hq-child TAKEAWAY_FAIL=1 run_signoff "${CITY_REWORK[@]}"
-setf hq-child status closed
-REWORKS=$(grep -c '^converse-rework ' "$CALLS" || true)
-REWORK_CHILD=hq-child run_signoff "${CITY_REWORK[@]}"
-eq "$RC" 0 "(CITY-STAY-REWORK-RESTART) a rework stay run again once its rework has closed exits 0"
-eq "$(grep -c '^converse-rework ' "$CALLS" || true)" "$REWORKS" "(CITY-STAY-REWORK-RESTART) …filing no second rework"
-has "$(calls)" "bd dep add hq-conv hq-child --type blocks" "(CITY-STAY-REWORK-RESTART) …and waiting on the closed one"
-# A second rework stay with the same text, stopped before it names its work,
-# leaves its own first line newest.
-city_pr
-REWORK_CHILD=hq-child run_signoff "${CITY_REWORK[@]}"
-setf hq-child status closed; setf hq-conv status in_progress
-REWORK_CHILD=hq-child2 TAKEAWAY_FAIL=1 run_signoff --conversation hq-conv --outcome "staying — the timeout is reworked" --ruled yes --ruling "fix the timeout too" --rework --no-wait --stay "the retry backs off"
-eq "$RC" 1 "(CITY-STAY-AGAIN) a second rework stay with the same text, stopped before it names its work, exits 1"
-eq "$(field hq-conv notes | grep -E '^(holding|staying):' | tail -n 1)" "staying: the retry backs off" "(CITY-STAY-AGAIN) …leaving its own first line newest"
-
-# The stays the city's own store refuses, each before any write and with no gate.
-city_case
-run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "build the fix" --no-wait --stay "x"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-NOTHING) a stay with no work to wait on exits 2, writing nothing"
-has "$OUT" "so it needs --waiting-on <the work> or --rework" "(CITY-STAY-NOTHING) …saying it needs the work to wait on"
-city_case; setm hq-sub gc.recommendation '{"sentence":"build the fix","formula":"mol-fix","gate":"hq-g"}'
-run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "take the recommended fix" --no-wait --accept --stay "x"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-ACCEPT) a stay that takes the recommendation with no work to wait on exits 2, writing nothing"
-has "$(meta hq-sub gc.recommendation)" "hq-g" "(CITY-STAY-ACCEPT) …taking nothing"
-city_case
-run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "fix it on the report itself" --waiting-on hq-sub --stay "x"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-SUBJECT) a stay whose work is the subject itself exits 2, writing nothing"
-has "$OUT" "because it tracks hq-sub" "(CITY-STAY-SUBJECT) …saying the conversation tracks the subject"
-has "$OUT" "the sitting ends at the hand-off" "(CITY-STAY-SUBJECT) …and that the sitting ends at the hand-off"
-city_case
-run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "build the fix" --waiting-on hq-conv --stay "x"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-SELF) a stay that would wait on its own conversation exits 2, writing nothing"
-has "$OUT" "and hq-conv is this conversation" "(CITY-STAY-SELF) …saying so"
-city_case; bead tk-work
-run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "build the fix" --waiting-on tk-work --stay "x"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-ELSEWHERE) a stay on work in another store exits 2, writing nothing"
-has "$OUT" "ends at the hand-off" "(CITY-STAY-ELSEWHERE) …naming the hand-off ending"
-city_case; gate hq-g2 waits-for-something
-run_signoff --conversation hq-conv --outcome x --ruled yes --ruling "build the fix" --waiting-on hq-g2 --stay "x"
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-GATE) a stay whose only wait is a gate exits 2, writing nothing"
-has "$OUT" "and each --waiting-on is a gate" "(CITY-STAY-GATE) …saying a gate is no work to wait on"
-# Work that waits on the PR whose merge the conversation holds would close a
-# cycle bd refuses, so the stay is refused before any write, naming the hold to
-# lift, whatever kind of bead the path passes. A path through an edge bd's
-# cycle check does not walk refuses nothing.
-city_held() {
-    fresh; bead hq-anc; setm hq-anc merge_result pull_request_pending
-    bead hq-rw task open gc-toolkit.mechanik; setm hq-rw anchor_bead hq-anc
-    conv hq-conv hq-rw; edge hq-anc blocks hq-conv
-}
-CITY_FOLLOW=(--conversation hq-conv --outcome x --ruled yes --ruling "land the follow-up once the PR is in" --no-rework --stay "x")
-city_held
-run_signoff "${CITY_FOLLOW[@]}" --waiting-on hq-anc
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-HOLDS-MERGE) a stay on the PR whose merge the conversation holds exits 2, writing nothing"
-has "$OUT" "gc bd dep remove hq-anc hq-conv" "(CITY-STAY-HOLDS-MERGE) …naming the lift of that hold"
-bead hq-follow; edge hq-follow blocks hq-anc
-run_signoff "${CITY_FOLLOW[@]}" --waiting-on hq-follow
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-HOLDS-MERGE-THROUGH) a stay on work that waits on that PR exits 2, writing nothing"
-has "$OUT" "hq-follow already waits on hq-conv through hq-anc" "(CITY-STAY-HOLDS-MERGE-THROUGH) …naming the bead that holds the conversation"
-bead hq-kid; edge hq-kid parent-child hq-follow
-run_signoff "${CITY_FOLLOW[@]}" --waiting-on hq-kid
-eq "$RC/$(writes)" "2/0" "(CITY-STAY-HOLDS-MERGE-CHILD) a stay on a child of that work exits 2, writing nothing"
-has "$OUT" "hq-kid already waits on hq-conv through hq-anc" "(CITY-STAY-HOLDS-MERGE-CHILD) …through the parent-child edge"
-STUB_HOOK_AT="list --id" STUB_HOOK="$TMP/list-id-fails" LIST_DOWN_ID=hq-anc run_signoff "${CITY_FOLLOW[@]}" --waiting-on hq-follow
-eq "$RC/$(writes)" "1/0" "(CITY-STAY-HOLDS-MERGE-UNREAD) a stay whose walk does not read stops, writing nothing"
-has "$OUT" "could not be read to tell whether one of them waits on conversation hq-conv" "(CITY-STAY-HOLDS-MERGE-UNREAD) …saying so"
-bead hq-found; edge hq-found discovered-from hq-anc
-run_signoff "${CITY_FOLLOW[@]}" --waiting-on hq-found
-eq "$RC" 0 "(CITY-STAY-HOLDS-MERGE-OTHER-EDGE) a stay on work whose path to the PR runs through an edge bd's cycle check does not walk exits 0"
-has "$(calls)" "bd dep add hq-conv hq-found --type blocks" "(CITY-STAY-HOLDS-MERGE-OTHER-EDGE) …waiting on that work"
-eq "$(filed)" 0 "(CITY-STAY-HOLDS-MERGE-OTHER-EDGE) …and filing no gate"
-city_held
-gate hq-gpath path-gate; bead hq-tpl; setf hq-tpl is_template true; bead hq-msg message; bead hq-wisp-1; setf hq-wisp-1 ephemeral true
-for hid in hq-gpath hq-tpl hq-msg hq-wisp-1; do
-  bead hq-via; edge hq-via blocks "$hid"; edge "$hid" blocks hq-anc
-  run_signoff "${CITY_FOLLOW[@]}" --waiting-on hq-via
-  eq "$RC/$(writes)" "2/0" "(CITY-STAY-WALK-HIDDEN) a stay on work that waits on the held PR through $hid, of a kind bd list hides, exits 2, writing nothing"
-  has "$OUT" "hq-via already waits on hq-conv through hq-anc" "(CITY-STAY-WALK-HIDDEN) …naming the bead that holds the conversation through $hid"
-done
-
-# The subject's own member is the conversation's wait alone there, which the
-# headline leaves out, as before the gate.
-city_member_case() {
-    fresh; bead hq-epic epic; gate hq-g decomposition; edge hq-epic blocks hq-g
-    conv hq-conv hq-epic; edge hq-conv replies-to hq-g
-    bead hq-mem; edge hq-mem parent-child hq-epic
-}
-CITY_MEMBER_STAY=(--conversation hq-conv --outcome "staying — waits on the first unit" --ruled yes --ruling "file the parser as the first unit" --stay "the first unit lands the parser")
-city_member_case
-run_signoff "${CITY_MEMBER_STAY[@]}" --waiting-on hq-mem
-eq "$RC" 0 "(CITY-STAY-MEMBER) a stay on the epic's own member exits 0"
-has "$(calls)" "gctk bead takeaway hq-epic staying — waits on the first unit --by converse --no-wait" "(CITY-STAY-MEMBER) …its headline waiting on nothing"
-hasnt "$(calls)" "bd dep add hq-epic hq-mem" "(CITY-STAY-MEMBER) …attempting no edge from the epic onto its member"
-has "$(calls)" "bd dep add hq-conv hq-mem --type blocks" "(CITY-STAY-MEMBER) …while the conversation waits on the member"
-eq "$(filed)" 0 "(CITY-STAY-MEMBER) …and filing no gate"
-city_member_case; bead hq-unit; edge hq-unit parent-child hq-mem
-run_signoff "${CITY_MEMBER_STAY[@]}" --waiting-on hq-unit
-eq "$RC" 0 "(CITY-STAY-MEMBER-DEEP) a stay on a member of the epic's member exits 0"
-hasnt "$(calls)" "bd dep add hq-epic hq-unit" "(CITY-STAY-MEMBER-DEEP) …attempting no edge from the epic onto it"
-city_member_case; bead hq-dep
-run_signoff "${CITY_MEMBER_STAY[@]}" --waiting-on hq-mem --waiting-on hq-dep
-eq "$RC" 0 "(CITY-STAY-MEMBER-BESIDE) a stay on the member and on independent work exits 0"
-has "$(calls)" "gctk bead takeaway hq-epic staying — waits on the first unit --by converse --waiting-on hq-dep" "(CITY-STAY-MEMBER-BESIDE) …the headline waiting on the independent work alone"
-has "$(field hq-conv notes)" "(waits on hq-mem, hq-dep)" "(CITY-STAY-MEMBER-BESIDE) …while the conversation waits on both"
-city_member_case
-STUB_HOOK_AT="list --id" STUB_HOOK="$TMP/list-id-fails" LIST_DOWN_ID=hq-mem run_signoff "${CITY_MEMBER_STAY[@]}" --waiting-on hq-mem
-eq "$RC/$(writes)" "1/0" "(CITY-STAY-MEMBER-UNREAD) a stay whose walk above the member does not read stops, writing nothing"
-has "$OUT" "could not be read to tell whether it is a member of hq-epic" "(CITY-STAY-MEMBER-UNREAD) …saying so"
-
-# The ending sign-off is left as it was: its wait on the epic's own member
-# reaches the headline, whose edge bd refuses, and it stops there.
-export GC_ALIAS=gc-toolkit/gc-toolkit.tk-conv
+# An ending sign-off's wait on the epic's own member reaches the headline, whose
+# edge bd refuses, and it stops there.
 member_case
 run_signoff --conversation tk-conv --outcome "decomposed — the first unit is building" --ruled yes --ruling "file the parser as the first unit" --waiting-on tk-mem
 eq "$RC" 1 "(MEMBER-ENDING) an ending sign-off that waits on the epic's own member stops"

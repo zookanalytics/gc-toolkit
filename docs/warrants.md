@@ -162,7 +162,7 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-17, at `gastownhall/gascity` main c7fa90fab145, with
+- **Verified.** 2026-12-17, at `gastownhall/gascity` main a0bed95d03da, with
   #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
   003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
@@ -760,7 +760,10 @@ no warrant.
   the `gc.dispatch_when_ready` keys, and
   [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
-  bead's formula once nothing holds it, exactly once.
+  bead's formula once nothing holds it, exactly once. It also stands in for a
+  dispatch that outlives a sling that fails, made again on a later pass until
+  a cap asks a person: `gctk failure file` arms each failure tracker it files in
+  the create, so its send is never a separate act that can fail unseen.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once
   it is ready:
   - No core order or script calls `gc sling`. The bundled `core` pack's
@@ -782,13 +785,21 @@ no warrant.
     blocked bead runs before its blockers close, whose fix is the open PR
     #9406, and #8832, native execution admission loses current input
     readiness, whose fix is the open PR #9666.
-- **Verified.** 2026-12-17, at `gastownhall/gascity` main a0bed95d03da, with
+  - Nothing makes a sling that failed again. `gc sling` reports the failure
+    through its exit and leaves what is left to do to its caller
+    (`SlingResult.PartialFailure` in `internal/sling/sling_child_outcome.go`),
+    and the `retry-eval` and `retry-run` kinds in `cmd/gc/cmd_sling.go` are the
+    steps of a poured formula's retry loop. The search is
+    [specs/tk-m6nnuoq/gas-city-search.md](../specs/tk-m6nnuoq/gas-city-search.md).
+- **Verified.** 2026-12-18, at `gastownhall/gascity` main c51cccfae5ec, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
-  dispatch lock, the title token and the cap retire.
+  dispatch lock, the title token and the cap retire. A failure tracker's arm
+  stays until Gas City also makes a failed dispatch again by itself, since a
+  plain sling at filing leaves a sling that fails unseen.
 
 ## Patrol findings
 
@@ -1061,7 +1072,7 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-12-12, at `gastownhall/gascity` main 16499ebb1b26 and
+- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
   `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its

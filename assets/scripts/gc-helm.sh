@@ -1,11 +1,9 @@
 #!/bin/sh
 # gc-helm.sh — the helm verbs: the WRITE verbs, and the read-only resolve.
 # Job: write the operator-facing state the helm board renders. The operator's
-# steering moves are gctk's (gctk bead park, gctk bead place, gctk reaction
-# accept), and a priority move is queue-priority.sh's. The board itself is
-# helm-svc's web page
-# (services/helm), and `helm-svc board --json` prints its rows; this script
-# renders nothing.
+# steering moves are gctk's, and a priority move is queue-priority.sh's. The
+# board itself is helm-svc's web page (services/helm), and
+# `helm-svc board --json` prints its rows; this script renders nothing.
 # Verbs (full grammar and per-verb notes in usage(), `gc-helm --help`): the
 # write verbs open, engage, attach, dismiss and handback, the read-only resolve
 # and conversations, and po, mechanik and mayor, which attach to the seats the

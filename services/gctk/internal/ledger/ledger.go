@@ -333,13 +333,14 @@ func (w *Write) args() []string {
 	return args
 }
 
-// Filing is the filing of one new bead: its title, its type, its description,
-// its assignee and parent, every key it carries, the beads it blocks, the beads
-// it waits on and the bead it was found from, made in one create, so the bead
-// lands with its keys and its edges or not at all.
+// Filing is the filing of one new bead: its title, its type, its priority, its
+// description, its assignee and parent, every key it carries, the beads it
+// blocks, the beads it waits on and the bead it was found from, made in one
+// create, so the bead lands with its keys and its edges or not at all.
 type Filing struct {
 	title, typ, description string
 	assignee, parent        string
+	prio                    *int
 	keys                    map[string]string
 	blocks, blockedBy       []string
 	from                    string
@@ -353,6 +354,10 @@ func (l *Ledger) File(title, issueType string) *Filing {
 
 // Description gives the new bead its description.
 func (f *Filing) Description(text string) { f.description = text }
+
+// Priority gives the new bead priority p, 0 the highest, in the create itself.
+// A filing that names none takes the store's default.
+func (f *Filing) Priority(p int) { f.prio = &p }
 
 // Assignee assigns the new bead to who in the create itself.
 func (f *Filing) Assignee(who string) { f.assignee = who }
@@ -384,11 +389,15 @@ func (f *Filing) fail(err error) {
 	}
 }
 
-// args is the create's arguments: the type, the description, the assignee, the
-// parent, the keys as one JSON object, then the beads the new one blocks, the
-// beads it waits on and the bead it was found from, as one --deps list.
+// args is the create's arguments: the type, the priority, the description, the
+// assignee, the parent, the keys as one JSON object, then the beads the new one
+// blocks, the beads it waits on and the bead it was found from, as one --deps
+// list.
 func (f *Filing) args() ([]string, error) {
 	args := []string{"-t", f.typ}
+	if f.prio != nil {
+		args = append(args, "--priority", strconv.Itoa(*f.prio))
+	}
 	if f.description != "" {
 		args = append(args, "--description", f.description)
 	}

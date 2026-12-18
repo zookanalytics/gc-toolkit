@@ -295,7 +295,7 @@ is "a hold after a stay whose gate is still open stands" "$(line ENTRY | cut -d:
 is "…and goes on with the hold" "$(line NEXT=)" "NEXT=converse-continue"
 has "…printing the last hand-back" "$OUT" "tk-s — the follow-up"
 
-echo "── a stay in a rig's store waits on its gate, which names the work it is for ──"
+echo "── a stay waits on its gate, which names the work it is for ──"
 # The second staying: line names the stay's gate. The entry reads the stay as
 # waiting while the gate is open and as returned once it has closed, and hands
 # on the gate's await id as the work.

@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/failure"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -304,14 +305,14 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			if err != nil {
 				return out, fmt.Errorf("could not read %s's parent (%v), so intake cannot decide; nothing was written", d.Bead, err)
 			}
-			anchor, failure := raw(anchorKey, subject), raw(failureKey, subject)
+			anchor, tracks := raw(anchorKey, subject), raw(failure.Stamp, subject)
 			switch {
 			case len(parents) > 0:
 				admit, admitWhy = "member", "a member of "+parents[0]
 			case anchor != "":
 				admit, admitWhy = "pr-finishing", "PR-finishing work of "+anchor
-			case failure != "":
-				admit, admitWhy = "tracker", "the tracker of "+failure+", a failure on a base branch"
+			case tracks != "":
+				admit, admitWhy = "tracker", "the tracker of "+tracks+", a failure on a base branch"
 			}
 		}
 		if admit != "" {

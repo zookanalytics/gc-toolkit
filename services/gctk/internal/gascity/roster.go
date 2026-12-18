@@ -92,14 +92,19 @@ func (n NamedSession) Address(roster []Agent) (Agent, string, error) {
 }
 
 // Rig is one rig `gc rig list --json` names, the city's HQ among them: its
-// name, the path its checkout and .beads sit under, its bead prefix, and
-// whether it is the HQ or suspended.
+// name, the path its checkout and .beads sit under, its bead prefix, whether
+// it is the HQ or suspended, and its default_sling_target, empty when it names
+// none. A sling that names no target sends a bead of the rig to that agent,
+// unless the rig names a list of them in default_sling_targets (RigListItem in
+// cmd/gc/cmd_rig.go, and inferSling1ArgTarget in cmd/gc/cmd_sling.go, at
+// gastownhall/gascity 70e9d041ee).
 type Rig struct {
-	Name      string `json:"name"`
-	Path      string `json:"path"`
-	Prefix    string `json:"prefix"`
-	HQ        bool   `json:"hq"`
-	Suspended bool   `json:"suspended"`
+	Name               string `json:"name"`
+	Path               string `json:"path"`
+	Prefix             string `json:"prefix"`
+	HQ                 bool   `json:"hq"`
+	Suspended          bool   `json:"suspended"`
+	DefaultSlingTarget string `json:"default_sling_target"`
 }
 
 // Store is the rig's bead store, the .beads directory under its path, which a
