@@ -1,4 +1,4 @@
-package reaction
+package recommendation
 
 import (
 	"errors"
@@ -36,7 +36,7 @@ var errLockDir = errors.New("no acceptance lock can be taken")
 
 // acceptLock takes the bead's acceptance lock without waiting, as LockBead
 // does.
-func (r *Reactions) acceptLock(bead string) (func(), string, error) {
+func (r *Recommendations) acceptLock(bead string) (func(), string, error) {
 	return LockBead(r.Runtime, bead)
 }
 

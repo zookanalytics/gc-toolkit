@@ -50,9 +50,10 @@ A bead may be routed or armed to a work pool only when one of these holds:
 - it is PR-finishing work of an anchor, which means it carries `anchor_bead`;
 - it is the tracker of a failure already red on a base branch, which means it
   carries `failure_key`. A gate files one when it reproduces a failure on the
-  base, and `preexisting-failure.sh` sends each tracker it files to its rig's
-  polecat pool in the same call, so a failure on main goes to be fixed with no
-  placement, a route the operator directed
+  base, the `actions-track` order files one when a workflow that a push to a
+  rig's default branch started fails there, and `gctk failure file` arms each
+  tracker it files for its rig's polecat pool in the create, so a failure on
+  main goes to be fixed with no placement, a route the operator directed
   ([gas-city-search.md](../specs/tk-jmxx0vm/gas-city-search.md#the-need));
 - it is an emergency, a red main or a broken gate, checked rather than asserted;
 - the operator routed it, through a sitting, a hand sling or an Accept;
@@ -101,11 +102,11 @@ Each writer that files or disposes new work follows the rule.
   ends its job lands (`--waiting-on`). Work that is a named agent's own
   (`--assign`, `--then-assign`) is not pool work, so the rule does not read it.
   Neither flag may name the po, which takes no work by assignment.
-- **The tracker writer** (`assets/scripts/preexisting-failure.sh file`) files
-  each failure's tracker with no hold and sends it with a `gc sling` that names
-  no target, which Gas City routes to the `default_sling_target` of the rig the
-  bead's prefix names, on that agent's default formula. A bead it finds already
-  tracking the failure it sends nowhere, so a failure is sent once.
+- **The tracker writer** (`gctk failure file`) files each failure's tracker
+  with no hold and armed in its create for the `default_sling_target` of its
+  rig, so the deferred-dispatch order sends it on that agent's default formula.
+  A bead it finds already tracking the failure it neither files nor arms, so a
+  failure is sent once.
 - **The witness** files mail about a pack defect as a bug carrying `hold:mayor`
   from its create and routed to no pool (`agents/witness/prompt.template.md`).
 - **The feedback distiller** files each prompt-update and engineering bead
@@ -293,7 +294,7 @@ its hold, so `place` runs the writes in one order, each taking its exit:
    formula. A bead with no `hold:mayor` is refused, or reported as already
    placed when a live run, a route, an arm or an assignee shows its dispatch.
    It holds the bead's acceptance lock from this read to its last write, the
-   lock a first reaction's exit and `gctk reaction accept` hold too. While
+   lock a first reaction's exit and `gctk bead accept` hold too. While
    anything else holds it, `place` writes nothing, and is run again once that
    one finishes.
 2. It clears any route, since the `--fix` of Gas City's `hold-label-routed-to`
@@ -331,7 +332,7 @@ A hold also lifts these ways:
 
 - `gctk bead takeaway --release` with `--route` or `--assign` lifts it in
   the release write, ahead of the sling or beside the assignee, and
-  `gctk reaction accept` lifts it in the write that sends the bead on, because
+  `gctk bead accept` lifts it from a bead it starts a formula on, because
   sending a held bead on is a placement and Gas City serves no bead a hold
   label holds, assigned or not.
 - `gctk reaction dispose` lifts it from a bead that arrived held, in one write

@@ -92,14 +92,19 @@ func (n NamedSession) Address(roster []Agent) (Agent, string, error) {
 }
 
 // Rig is one rig `gc rig list --json` names, the city's HQ among them: its
-// name, the path its checkout and .beads sit under, its bead prefix, and
-// whether it is the HQ or suspended.
+// name, the path its checkout and .beads sit under, its bead prefix, whether
+// it is the HQ or suspended, and its default_sling_target, empty when it names
+// none. A sling that names no target sends a bead of the rig to that agent,
+// unless the rig names a list of them in default_sling_targets (RigListItem in
+// cmd/gc/cmd_rig.go, and inferSling1ArgTarget in cmd/gc/cmd_sling.go, at
+// gastownhall/gascity 70e9d041ee).
 type Rig struct {
-	Name      string `json:"name"`
-	Path      string `json:"path"`
-	Prefix    string `json:"prefix"`
-	HQ        bool   `json:"hq"`
-	Suspended bool   `json:"suspended"`
+	Name               string `json:"name"`
+	Path               string `json:"path"`
+	Prefix             string `json:"prefix"`
+	HQ                 bool   `json:"hq"`
+	Suspended          bool   `json:"suspended"`
+	DefaultSlingTarget string `json:"default_sling_target"`
 }
 
 // Store is the rig's bead store, the .beads directory under its path, which a
@@ -289,6 +294,39 @@ func (c *City) Sessions(ctx context.Context) ([]Session, error) {
 // formula the city resolves.
 func (c *City) ShowFormula(name string) Result {
 	return c.run(c.bin, "formula", "show", name)
+}
+
+// RequiredVars reads the formula from one `gc formula show <name> --json`
+// and names each var a pour must be given: one the formula marks required that
+// has neither a default nor a rig's default. A formula the city does not
+// resolve, or an answer that does not read as a formula, is an error. A formula
+// whose answer carries no vars declares none, since Gas City leaves an empty
+// list out (formulaShowJSON's vars,omitempty, in cmd/gc/cmd_formula.go at
+// gastownhall/gascity 4c5fb30a5f). The read is bounded by RosterWait.
+func (c *City) RequiredVars(name string) ([]string, error) {
+	out, err := c.readBounded(RosterWait, c.bin, "formula", "show", name, "--json")
+	if err != nil {
+		return nil, err
+	}
+	var shown struct {
+		OK   bool `json:"ok"`
+		Vars []struct {
+			Name       string  `json:"name"`
+			Default    *string `json:"default"`
+			RigDefault *string `json:"rig_default"`
+			Required   bool    `json:"required"`
+		} `json:"vars"`
+	}
+	if err := json.Unmarshal(out, &shown); err != nil || !shown.OK {
+		return nil, fmt.Errorf("gc formula show %s printed no formula that reads: %s", name, clipLine(string(out)))
+	}
+	var need []string
+	for _, v := range shown.Vars {
+		if v.Required && v.Default == nil && v.RigDefault == nil {
+			need = append(need, v.Name)
+		}
+	}
+	return need, nil
 }
 
 // readBounded runs one of gc's reads with a time limit and returns what it

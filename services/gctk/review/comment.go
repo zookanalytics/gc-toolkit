@@ -98,7 +98,7 @@ func Comment(run *Run, n int, asks []Ask) string {
 			}
 			fmt.Fprintf(&b, "- **%s** (%s, `%s`): %s\n", f.ID, grade, f.Locus, oneLine(f.Message))
 			r, ok := rulingOf(round, func(r Ruling) bool { return r.rulesFinding(ln.Check, f.ID) })
-			fmt.Fprintf(&b, "  - %s\n", answer(r, ok, pushed))
+			fmt.Fprintf(&b, "  - %s\n", answer(r, ok, pushed, "    "))
 		}
 		fmt.Fprintln(&b, "\n</details>")
 		fmt.Fprintln(&b)
@@ -113,7 +113,7 @@ func Comment(run *Run, n int, asks []Ask) string {
 					what = fmt.Sprintf("%s (%s)", oneLine(a.Reason), r.Ask)
 				}
 			}
-			fmt.Fprintf(&b, "- %s: %s\n", what, settles(answer(r, true, pushed), r))
+			fmt.Fprintf(&b, "- %s: %s\n", what, apart(settles(r.Statement(pushed), r), r, "  "))
 		}
 		fmt.Fprintln(&b)
 	}
@@ -246,25 +246,39 @@ func tally(ln Lane, round []Ruling) string {
 	return strings.Join(out, ", ")
 }
 
-// answer is one point's answer: its ruling, and what the head carries for it,
-// where pushed is the head the round pushed.
-func answer(r Ruling, ok bool, pushed string) string {
+// answer is one point's answer under its finding: the city's statement of its
+// ruling, where pushed is the head the round pushed, and its reason on the next
+// line, under indent.
+func answer(r Ruling, ok bool, pushed, indent string) string {
 	if !ok {
 		return "Not ruled."
 	}
-	return r.Answer(pushed)
+	return apart(r.Statement(pushed), r, indent)
 }
 
-// settles is an ask's answer with what its ruling says of the question the
-// ask's post settles, the answer as it is when the post settles none.
-func settles(answer string, r Ruling) string {
+// apart is the city's words for a ruling with the ruling agent's reason on the
+// next line, under indent, which keeps the line in the same item of a list.
+// GitHub renders a line break in a comment as a break, in a list item too, so
+// the reason reads apart from the city's words and never as the rest of their
+// sentence.
+func apart(city string, r Ruling, indent string) string {
+	if r.ReasonLine() == "" {
+		return city
+	}
+	return city + "\n" + indent + r.ReasonLine()
+}
+
+// settles is the city's statement of an ask's ruling with what the ruling says
+// of the question the ask's post settles, the statement as it is when the post
+// settles none.
+func settles(statement string, r Ruling) string {
 	switch {
 	case r.Settles == "":
-		return answer
+		return statement
 	case r.Moot:
-		return fmt.Sprintf("%s The post makes the question at %s moot.", Punctuated(answer), r.Settles)
+		return fmt.Sprintf("%s The post makes the question at %s moot.", Punctuated(statement), r.Settles)
 	}
-	return fmt.Sprintf("%s The post settles the question at %s.", Punctuated(answer), r.Settles)
+	return fmt.Sprintf("%s The post settles the question at %s.", Punctuated(statement), r.Settles)
 }
 
 // Punctuated is s with a full stop at its end when it ends with no mark that

@@ -9,9 +9,11 @@ import (
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/failure"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
@@ -251,7 +253,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	if d.By == "" {
 		d.By = "proactive"
 	}
-	release, holder, err := r.acceptLock(d.Bead)
+	release, holder, err := recommendation.LockBead(r.Runtime, d.Bead)
 	switch {
 	case err != nil:
 		return out, fmt.Errorf("could not take %s's acceptance lock (%v), which an exit holds so that it cannot release %s while a placement sends it on. Nothing was written; re-run this command once the lock can be taken", d.Bead, err, d.Bead)
@@ -274,6 +276,14 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	}
 	if status := subject.Status(); status != "" && status != "open" {
 		return out, fmt.Errorf("%w: %s is %s, and an exit writes only to an open subject, so nothing was written and there is nothing for this reaction to dispose", errNotOpen, d.Bead, status)
+	}
+	// A recommendation's formula is Accept's to start, so a subject a route or
+	// an arm would send on once its question is answered takes no recommend
+	// exit: the answer would free it to that dispatch beside Accept's start.
+	if d.Disposition == Recommend {
+		if on := recommendation.DispatchOn(subject); on != "" {
+			return out, usage("%s is %s, and a recommend exit's formula is Accept's to start, so the question's answer would free %s to that dispatch beside Accept's own start. Take the ruling exit, or remove the dispatch first. Nothing was written", d.Bead, on, d.Bead)
+		}
 	}
 
 	// The named agent the exit hands the subject to, and the form it takes it in.
@@ -336,14 +346,14 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			if err != nil {
 				return out, fmt.Errorf("could not read %s's parent (%v), so intake cannot decide; nothing was written", d.Bead, err)
 			}
-			anchor, failure := raw(anchorKey, subject), raw(failureKey, subject)
+			anchor, tracks := raw(anchorKey, subject), raw(failure.Stamp, subject)
 			switch {
 			case len(parents) > 0:
 				admit, admitWhy = "member", "a member of "+parents[0]
 			case anchor != "":
 				admit, admitWhy = "pr-finishing", "PR-finishing work of "+anchor
-			case failure != "":
-				admit, admitWhy = "tracker", "the tracker of "+failure+", a failure on a base branch"
+			case tracks != "":
+				admit, admitWhy = "tracker", "the tracker of "+tracks+", a failure on a base branch"
 			}
 		}
 		switch {
@@ -471,15 +481,6 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		}
 	}
 
-	// A recommendation already on the subject is cleared before the act, so
-	// the subject never offers a superseded Accept, and no recommendation is
-	// older than the newest first-reaction gate.
-	if raw(recommendedFormulaKey, subject) != "" {
-		if err := r.setRecommendation(d.Bead, ""); err != nil {
-			return out, fmt.Errorf("the store refused the clear of the earlier recommendation on %s (%v). Nothing else was written. An exit must not leave a superseded Accept executable, so it stops here; clear the cause and re-run this command", d.Bead, err)
-		}
-	}
-
 	if d.Disposition == Close {
 		return r.closeExit(d, waiting, out, arrivedHeld)
 	}
@@ -492,8 +493,11 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		out.Target = gate
 		r.say("put %s to the operator as the human gate %s", d.Bead, gate)
 		if d.Disposition == Recommend {
-			if err := r.setRecommendation(d.Bead, d.RecommendedFormula); err != nil {
-				return out, fmt.Errorf("the store refused gc.recommended_formula=%s on %s (%v). The gate %s is filed. The operator's Accept reads this key, so the exit stops here rather than leave a recommendation gate that offers only Discuss; clear the cause and re-run this command", d.RecommendedFormula, d.Bead, err, gate)
+			if r.Recommend == nil {
+				return out, fmt.Errorf("the gate %s is filed, and this exit has no way to record its recommendation on %s, so the gate offers only Discuss; re-run this command where gctk records one", gate, d.Bead)
+			}
+			if _, err := r.Recommend(recommendation.RecordRequest{Bead: d.Bead, Gate: gate, Sentence: oneLine(d.Takeaway), Formula: d.RecommendedFormula}); err != nil {
+				return out, fmt.Errorf("the gate %s is filed, and the recommendation of %s on %s did not land (%v), so the gate offers only Discuss; clear the cause and re-run this command, which finds the gate that landed", gate, d.RecommendedFormula, d.Bead, err)
 			}
 		}
 	}
@@ -726,7 +730,7 @@ func (r *Reactions) sentOn(subject *ledger.Record, who, form string) (string, er
 // and a re-run resumes it, since the check a re-offered reaction runs passes
 // over the headline its own run wrote.
 func (r *Reactions) lift(d *Dispose, to string) error {
-	lifted, err := r.liftHold(d.Bead, "")
+	lifted, err := recommendation.LiftHold(r.Ledger, d.Bead)
 	if err != nil {
 		return fmt.Errorf("the %s exit on %s did not land: hold:mayor was not lifted for %s (%v), and Gas City serves a held bead to no hook. The headline and the release stand, so clear the cause and re-run this command: a re-run resumes rather than refusing", d.Disposition, d.Bead, to, err)
 	}
@@ -734,18 +738,6 @@ func (r *Reactions) lift(d *Dispose, to string) error {
 		r.say("lifted hold:mayor from %s for %s", d.Bead, to)
 	}
 	return nil
-}
-
-// setRecommendation sets the subject's recommendation to formula, or clears it
-// when formula is empty.
-func (r *Reactions) setRecommendation(bead, formula string) error {
-	w := r.Ledger.Write(bead)
-	if formula == "" {
-		recommendedFormulaKey.Clear(w)
-	} else {
-		recommendedFormulaKey.Set(w, formula)
-	}
-	return r.Ledger.Commit(w)
 }
 
 // dbFlag is the store flag a remedy's command names, empty when the caller

@@ -10,7 +10,7 @@
 //     what it does not place with nothing written. A bead with no hold:mayor
 //     that a live run, a route, an arm or an assignee shows dispatched is
 //     placed already. It holds the bead's acceptance lock from this read to
-//     its last write (reaction.LockBead), as a first reaction's exit does, so
+//     its last write (recommendation.LockBead), as a first reaction's exit does, so
 //     the exit never releases a bead this placement is sending on.
 //  2. It clears a route, which gctk bead arm refuses. With a parent it removes
 //     a relates-to link between the bead and the parent, since bd refuses a
@@ -55,7 +55,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
-	rx "github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -194,7 +194,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 		again += " --db " + p.DB
 	}
 
-	release, holder, err := rx.LockBead(p.Runtime, req.Bead)
+	release, holder, err := recommendation.LockBead(p.Runtime, req.Bead)
 	switch {
 	case err != nil:
 		return out, fmt.Errorf("could not take %s's acceptance lock (%v), which a placement holds so that a first reaction's exit cannot release %s while it is sent on. Nothing was written", req.Bead, err, req.Bead)

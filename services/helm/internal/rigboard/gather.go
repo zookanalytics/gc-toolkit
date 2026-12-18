@@ -11,9 +11,13 @@
 // the pr domain's evaluator's answer, which the listing asks over the same
 // rows, with the read the one-PR update saved on the PR's bead
 // (listing.PRAnswers), rendered through prstatus as `gctk pr status` renders
-// it. The board keeps its words for those answers (table.go), its pages, its
-// counts and its views, and holds no rule of its own about what holds a bead,
-// whose move it is or whether work is moving.
+// it. services/gctk/recommendation says what Accept does now with the
+// recommendation a question's bead records, which the listing asks over the
+// same rows (listing.Offers), and the board offers Accept on a question's row
+// from that answer alone (accept.go). The board keeps its words for those
+// answers (table.go), its pages, its counts and its views, and holds no rule of
+// its own about what holds a bead, whose move it is, whether work is moving or
+// what Accept takes.
 //
 // The listing decodes each key the board shows, so the board spells no key,
 // and the document depends on the store's answers alone, so it can be cached
@@ -29,6 +33,7 @@ import (
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing"
 )
 
@@ -108,6 +113,9 @@ type gathered struct {
 	// only while an open decision is a row, since only a decision's Details
 	// shows one.
 	handedBack []bead
+	// offers is what Accept does now with each live bead's recommendation, by
+	// the bead (listing.Offers).
+	offers map[string]recommendation.Offer
 }
 
 // Read reads one rig's store once, through a gctk listing, and builds its
@@ -141,6 +149,9 @@ func gather(ls *listing.Listing, rig string) (*gathered, error) {
 		if g.handedBack, err = ls.HandedBack(); err != nil {
 			return nil, fmt.Errorf("read the hand-backs of %s: %w", rig, err)
 		}
+	}
+	if g.offers, err = ls.Offers(); err != nil {
+		return nil, fmt.Errorf("read the recommendations of %s: %w", rig, err)
 	}
 	return g, nil
 }

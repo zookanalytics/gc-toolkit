@@ -8,7 +8,7 @@
 // state of its own.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActuateError, engage } from '../actuate/client';
+import { ActuateError, accept, engage, type ActuateResult } from '../actuate/client';
 import { CityPage } from '../cityboard/CityPage';
 import type { Asked, NeedKind, Response as RigResponse } from './document.gen';
 import { EpicsPage, MatchesPage, NeedsYouPage, UnprioritizedPage, WorkQueuePage } from './pages';
@@ -115,7 +115,7 @@ function RigBoard({ rig }: { rig: string }) {
   const [kinds, setKinds] = useState<Record<string, NeedKind>>({});
   const [panel, setPanel] = useState<PanelState | null>(null);
   const [copied, copy] = useCopy();
-  // The engage whose answer the panel may show; a later click replaces it.
+  // The write whose answer the panel may show; a later click replaces it.
   const engaging = useRef(0);
 
   useEffect(() => {
@@ -124,23 +124,30 @@ function RigBoard({ rig }: { rig: string }) {
 
   const doc = state.last?.board;
 
-  const startEngage = useCallback(
-    (bead: string, title: string) => {
+  // A write's answer goes in the side panel unless a later click replaced it,
+  // or the panel closed. The page reads the board again either way: an engage
+  // that succeeded changed it, and an accept may have changed it whatever it
+  // answered, since Accept can refuse after its own writes, such as an answer
+  // it took back by reopening the question.
+  const startWrite = useCallback(
+    (kind: 'engage' | 'accept', bead: string, title: string) => {
       const token = ++engaging.current;
-      setPanel({ kind: 'engage', bead, title, answer: { phase: 'running' } });
-      engage(bead)
+      const run: (bead: string) => Promise<ActuateResult> = kind === 'engage' ? engage : accept;
+      setPanel({ kind, bead, title, answer: { phase: 'running' } });
+      run(bead)
         .then((result) => {
-          if (engaging.current !== token) return;
-          setPanel({ kind: 'engage', bead, title, answer: { phase: 'done', result } });
           refresh();
+          if (engaging.current !== token) return;
+          setPanel({ kind, bead, title, answer: { phase: 'done', result } });
         })
         .catch((cause: unknown) => {
+          if (kind === 'accept') refresh();
           if (engaging.current !== token) return;
           const error =
             cause instanceof ActuateError
               ? cause
               : new ActuateError(0, 'internal', cause instanceof Error ? cause.message : String(cause));
-          setPanel({ kind: 'engage', bead, title, answer: { phase: 'failed', error } });
+          setPanel({ kind, bead, title, answer: { phase: 'failed', error } });
         });
     },
     [refresh],
@@ -170,10 +177,14 @@ function RigBoard({ rig }: { rig: string }) {
       },
       engage: (bead, title) => {
         if (panel?.kind === 'engage' && panel.bead === bead && panel.answer.phase === 'running') return;
-        startEngage(bead, title);
+        startWrite('engage', bead, title);
+      },
+      accept: (question, title) => {
+        if (panel?.kind === 'accept' && panel.bead === question && panel.answer.phase === 'running') return;
+        startWrite('accept', question, title);
       },
     };
-  }, [doc, open, kinds, copy, copied, panel, startEngage]);
+  }, [doc, open, kinds, copy, copied, panel, startWrite]);
 
   const closePanel = () => {
     engaging.current++;

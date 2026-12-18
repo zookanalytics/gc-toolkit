@@ -89,6 +89,11 @@ gate, below).
 - `<rig>` is the bead's own rig, whose polecat pool runs the closer, and the
   arm needs the bead open with no route. A first reaction writes the brief, the
   edge and the arm in one exit, its close exit with `--waiting-on <blocker>`.
+- A pull request's bead, one that carries a `merge_result`, takes no arm at any
+  status, and its status and assignee stay as its PR's record keeps them. Make
+  it wait on the blocker as "Make a bead wait on other work" writes it, which
+  holds the PR's merge until the blocker closes, and no check is scheduled for
+  whether that landing made the PR unnecessary.
 - A bead that Gas City's `hold:mayor` label holds, new work in the po's queue,
   keeps its arm until the hold lifts. Once the arm lands, lift the hold, and the
   bead waits on its blocker instead of in the queue. Gas City reads the label in
@@ -162,6 +167,28 @@ question is for a conversation: once the gate is filed,
 replies to the gate, so the sitting's answer resolves it. In a sitting, the
 hold step files the gate a wait for the operator's answer needs.
 
+When one course stands out and the operator's yes settles the question, record
+it on the bead the gate holds once the gate is filed, so the board offers
+Accept beside the question. The sentence says what the yes does, in one line
+of at most 140 characters:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead recommend <bead> --gate <gate> --sentence "<what a yes does>"
+```
+
+Record the sentence alone when work behind the question goes on once it is
+answered, such as the re-sling `await-ruling.sh` arms, a merge the gate holds
+or a pool that claims the bead, because the yes is then the whole act. Add
+`--formula <formula>`, chosen as the `work` skill's "Choose the formula" says,
+only when nothing behind the question carries the course on, because a yes
+then starts that formula on the bead. A bead with a route or an arm takes no
+formula. Record none when the course stops work, such as standing it down or
+retiring a PR: no formula carries it, and a yes to the sentence alone would
+free what the gate holds. Record none when no one course stands out either.
+
 ## Ask the operator for a conversation
 
 The message is that a bead needs a conversation with the operator. A
@@ -210,6 +237,10 @@ rule lets you send now. A blocked work bead with no route and no arm is the
 debt `doctor/check-blocked-work-armed` reports. A bead the rule leaves for the
 operator to place carries Gas City's `hold:mayor` label and no arm. That check
 does not report it.
+
+Arm no bead whose recommendation names a formula: Accept starts that formula
+once the operator says yes, and refuses to start it beside an arm.
+`gctk bead accept <bead> --dry-run` prints the bead's recommendation.
 
 ## Release a wait
 

@@ -2,12 +2,15 @@ package reaction
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 )
 
 // The ruling exit files the human gate itself, under the key first-reaction
@@ -119,24 +122,25 @@ func TestASupersededGateIsWithdrawnFirst(t *testing.T) {
 }
 
 // The recommend exit files the same gate, whose message names the formula,
-// and stamps gc.recommended_formula only once the gate is filed. It needs a
-// formula Gas City resolves, and the ruling exit takes none.
-func TestRecommendStampsItsFormulaAfterTheGate(t *testing.T) {
+// and records its recommendation only once the gate is filed: its takeaway as
+// the sentence, its formula, and the gate as its question. It needs a formula
+// Gas City resolves, and the ruling exit takes none.
+func TestRecommendRecordsItsRecommendationAfterTheGate(t *testing.T) {
 	w := newWorld(t)
 	code, _, err := w.dispose("tk-sub", "--disposition", "recommend", "--reason", "retire the PR, supersede its anchor — operator authority",
 		"--takeaway", "recommend: retire PR + supersede anchor; execute via mol-x — Accept or Discuss", "--recommended-formula", "mol-x", "--run", root)
 	wantCode(t, code, 0, err, "(RECO) a recommend exit")
-	w.has("--set-metadata gc.recommended_formula=mol-x", "(RECO) the formula is stamped on the subject")
 	gate := w.lines("GATE ")[0]
 	if !strings.HasPrefix(gate, "GATE --subject tk-sub --key first-reaction --message recommend: retire PR + supersede anchor; execute via mol-x — Accept or Discuss") ||
 		!strings.Contains(gate, "It recommends mol-x, the formula Accept runs on tk-sub.") || !strings.Contains(gate, "(recommend, run "+root+")") {
 		t.Errorf("(RECO) the gate was %q", gate)
 	}
 	w.has("--waiting-on tk-gate1", "(RECO) the gate holds the subject")
-	w.before("GATE --subject", "gc.recommended_formula=mol-x", "(RECO) the recommendation lands once the gate is filed")
+	w.before("GATE --subject", "gc.recommendation=", "(RECO) the recommendation lands once the gate is filed")
 	w.before("GATE --subject", "TAKEAWAY", "(RECO) the gate before the release")
-	if s, _ := w.store.Row("tk-sub"); s.Metadata["gc.recommended_formula"] != "mol-x" {
-		t.Errorf("(RECO) the subject carries %q", s.Metadata["gc.recommended_formula"])
+	want := recommendation.Recommendation{Sentence: "recommend: retire PR + supersede anchor; execute via mol-x — Accept or Discuss", Formula: "mol-x", Gate: "tk-gate1"}
+	if got := recOf(t, w, "tk-sub"); got == nil || !reflect.DeepEqual(*got, want) {
+		t.Errorf("(RECO) the subject records %+v, want %+v", got, want)
 	}
 
 	w = newWorld(t)
@@ -163,55 +167,78 @@ func TestRecommendStampsItsFormulaAfterTheGate(t *testing.T) {
 	w = newWorld(t)
 	code, _, err = w.dispose("tk-sub", "--disposition", "ruling", "--reason", "r", "--takeaway", "needs a ruling: which default", "--run", root)
 	wantCode(t, code, 0, err, "(RECO) a Discuss-only ruling")
-	w.hasnt("gc.recommended_formula", "(RECO) a ruling stamps no recommendation")
+	w.hasnt("gc.recommendation", "(RECO) a ruling records no recommendation")
 }
 
-// A recommendation already on the subject is cleared before the gate is filed,
-// and a recommend stamps its own after it, so no recommendation is older than
-// the newest first-reaction gate. A set or a clear the store refuses stops the
-// exit before the act, so no superseded Accept is left executable.
-func TestTheRecommendationIsTrueWhenItIsRead(t *testing.T) {
-	stale := func(w *world) {
-		w.subject(func(b *fake.Bead) { b.Metadata = map[string]string{"gc.recommended_formula": "mol-old"} })
+// A recommendation's formula is Accept's to start, so a subject a route or an
+// arm would send on once its question is answered takes no recommend exit, and
+// the refusal writes nothing, the gate included.
+func TestRecommendRefusesASubjectAnotherDispatchSendsOn(t *testing.T) {
+	for name, meta := range map[string]map[string]string{
+		"a routed subject": {"gc.routed_to": "gc-toolkit/gc-toolkit.polecat"},
+		"an armed subject": {"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_armed_at": "2026-11-16T11:00:00.000000000Z"},
+	} {
+		w := newWorld(t)
+		w.subject(func(b *fake.Bead) { b.Metadata = meta })
+		code, _, err := w.dispose("tk-sub", "--disposition", "recommend", "--reason", "r", "--takeaway", "recommend: execute via mol-x", "--recommended-formula", "mol-x", "--run", root)
+		wantCode(t, code, 2, err, "(RECODISPATCH) "+name)
+		errHas(t, err, "Take the ruling exit", "(RECODISPATCH) "+name+" names the exit that fits")
+		if got := w.writes(); len(got) != 0 {
+			t.Errorf("(RECODISPATCH) %s wrote %q", name, got)
+		}
+		w.hasnt("GATE ", "(RECODISPATCH) "+name+" files no gate")
+	}
+}
+
+// A newer first reaction leaves no superseded Accept: its exit withdraws the
+// earlier first-reaction gate before it files its own, so the earlier
+// recommendation's question is answered and the record inert, and a recommend
+// records its own after the gate, which replaces the earlier record. A record
+// the store refuses stops the exit after its gate is filed and before the
+// release, and says so.
+func TestANewerReactionLeavesNoSupersededAccept(t *testing.T) {
+	earlier := func(w *world) {
+		w.store.Put(fake.Bead{ID: "tk-gold", Title: "recommend: execute via mol-old", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: GateKey})
+		w.subject(func(b *fake.Bead) {
+			b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-gold", Status: "open"})
+		})
+		w.sync()
+		w.rt.Resolves = append(w.rt.Resolves, "mol-old")
+		if _, err := w.r.Recommend(recommendation.RecordRequest{Bead: "tk-sub", Gate: "tk-gold", Sentence: "recommend: execute via mol-old", Formula: "mol-old"}); err != nil {
+			t.Fatal(err)
+		}
+		w.reset()
 	}
 	w := newWorld(t)
-	stale(w)
+	earlier(w)
 	code, _, err := w.dispose("tk-sub", "--disposition", "ruling", "--reason", "on reflection this is a plain discussion", "--takeaway", "needs a ruling: which default", "--run", root)
-	wantCode(t, code, 0, err, "(RECO) a ruling over a stale recommendation")
-	w.has("--unset-metadata gc.recommended_formula", "(RECO) the stale recommendation is cleared")
-	w.hasnt("gc.recommended_formula=", "(RECO) and no new one stamped")
-
-	w = newWorld(t)
-	stale(w)
-	code, _, err = w.dispose("tk-sub", "--disposition", "recommend", "--reason", "the newer mol is the right execution", "--takeaway", "recommend: execute via mol-x", "--recommended-formula", "mol-x", "--run", root)
-	wantCode(t, code, 0, err, "(RECO) a re-recommend over a stale recommendation")
-	w.before("--unset-metadata gc.recommended_formula", "GATE --subject", "(RECOORDER) the older recommendation is cleared before the gate")
-	w.before("GATE --subject", "gc.recommended_formula=mol-x", "(RECOORDER) and the new one stamped after it")
-
-	refuse := func(w *world, text string) {
-		w.store.BeforeUpdate = func(id string, args []string) error {
-			if strings.Contains(strings.Join(args, " "), text) {
-				return errors.New("Error updating: the store refused it")
-			}
-			return nil
-		}
+	wantCode(t, code, 0, err, "(RECO) a ruling over an earlier recommendation")
+	if g, _ := w.store.Row("tk-gold"); g.Status != "closed" {
+		t.Errorf("(RECO) the earlier recommendation's question is %s, want withdrawn", g.Status)
 	}
-	w = newWorld(t)
-	refuse(w, "gc.recommended_formula=")
-	code, _, err = w.dispose("tk-sub", "--disposition", "recommend", "--reason", "operator authority", "--takeaway", "recommend: execute via mol-x", "--recommended-formula", "mol-x", "--run", root)
-	wantCode(t, code, 4, err, "(RECOGUARD) a recommendation set the store refuses")
-	w.hasnt("TAKEAWAY", "(RECOGUARD) the release is withheld")
-	errHas(t, err, "the store refused gc.recommended_formula=mol-x", "(RECOGUARD) naming the key")
-	errHas(t, err, "The gate tk-gate1 is filed", "(RECOGUARD) saying the gate is filed")
+	w.hasnt("gc.recommendation", "(RECO) the ruling writes no recommendation")
 
 	w = newWorld(t)
-	stale(w)
-	refuse(w, "--unset-metadata gc.recommended_formula")
-	code, _, err = w.dispose("tk-sub", "--disposition", "ruling", "--reason", "r", "--takeaway", "needs a ruling: which default", "--run", root)
-	wantCode(t, code, 4, err, "(RECOGUARD) a stale clear the store refuses")
-	w.hasnt("TAKEAWAY", "(RECOGUARD) the act is withheld")
-	w.hasnt("GATE ", "(RECOGUARD) and no gate is filed beside the older recommendation")
-	errHas(t, err, "the store refused the clear of the earlier recommendation", "(RECOGUARD) naming the stale key")
+	earlier(w)
+	code, _, err = w.dispose("tk-sub", "--disposition", "recommend", "--reason", "the newer mol is the right execution", "--takeaway", "recommend: execute via mol-x", "--recommended-formula", "mol-x", "--run", root)
+	wantCode(t, code, 0, err, "(RECO) a re-recommend over an earlier recommendation")
+	w.before("--retract", "gc.recommendation=", "(RECOORDER) the earlier question is withdrawn before the new record")
+	if got := recOf(t, w, "tk-sub"); got == nil || got.Formula != "mol-x" || got.Gate != "tk-gate1" {
+		t.Errorf("(RECOORDER) the subject records %+v, want mol-x on tk-gate1", got)
+	}
+
+	w = newWorld(t)
+	w.store.BeforeUpdate = func(id string, args []string) error {
+		if strings.Contains(strings.Join(args, " "), "gc.recommendation=") {
+			return errors.New("Error updating: the store refused it")
+		}
+		return nil
+	}
+	code, _, err = w.dispose("tk-sub", "--disposition", "recommend", "--reason", "operator authority", "--takeaway", "recommend: execute via mol-x", "--recommended-formula", "mol-x", "--run", root)
+	wantCode(t, code, 4, err, "(RECOGUARD) a recommendation the store refuses")
+	w.hasnt("TAKEAWAY", "(RECOGUARD) the release is withheld")
+	errHas(t, err, "the gate tk-gate1 is filed", "(RECOGUARD) saying the gate is filed")
+	errHas(t, err, "did not land", "(RECOGUARD) and that the recommendation did not")
 }
 
 // Over a store that keeps the gates, two recommends with one headline and two
@@ -236,8 +263,8 @@ func TestAGateExitRunTwiceKeepsOneGate(t *testing.T) {
 		!strings.Contains(g2.Description, "the cause is the order of the suite's cases") {
 		t.Errorf("(RECO2) the open gate is %+v", g2)
 	}
-	if s, _ := w.store.Row("tk-sub"); s.Metadata["gc.recommended_formula"] != "mol-fix-b" {
-		t.Errorf("(RECO2) the subject recommends %q", s.Metadata["gc.recommended_formula"])
+	if got := recOf(t, w, "tk-sub"); got == nil || got.Formula != "mol-fix-b" || got.Gate != "tk-g2" {
+		t.Errorf("(RECO2) the subject records %+v, want mol-fix-b on tk-g2", got)
 	}
 	w.reset()
 	code, out, err := w.dispose("tk-sub", "--run", "tk-root-b", "--disposition", "recommend", "--reason", "the cause is the order of the suite's cases", "--takeaway", head, "--recommended-formula", "mol-fix-b")
@@ -271,4 +298,18 @@ func TestAGateExitRunTwiceKeepsOneGate(t *testing.T) {
 	code, _, err = w.dispose("tk-sub", "--run", root, "--disposition", "ruling", "--reason", "r", "--takeaway", "needs a ruling:\nwhich default")
 	wantCode(t, code, 0, err, "(RULTITLE) the re-run")
 	w.hasnt("--retract", "(RULTITLE) a re-run finds the gate it filed and withdraws nothing")
+}
+
+// recOf is the recommendation the bead records, read through its owner.
+func recOf(t *testing.T, w *world, id string) *recommendation.Recommendation {
+	t.Helper()
+	rows, err := ledger.New(w.store).Find(ledger.ByID(id))
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("could not read %s: %v", id, err)
+	}
+	rec, err := recommendation.Of(rows[0])
+	if err != nil {
+		t.Fatalf("%s's recommendation does not read: %v", id, err)
+	}
+	return rec
 }

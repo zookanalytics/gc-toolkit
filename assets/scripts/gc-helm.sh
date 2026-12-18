@@ -1,11 +1,9 @@
 #!/bin/sh
 # gc-helm.sh — the helm verbs: the WRITE verbs, and the read-only resolve.
 # Job: write the operator-facing state the helm board renders. The operator's
-# steering moves are gctk's (gctk bead park, gctk bead place, gctk reaction
-# accept), and a priority move is queue-priority.sh's. The board itself is
-# helm-svc's web page
-# (services/helm), and `helm-svc board --json` prints its rows; this script
-# renders nothing.
+# steering moves are gctk's, and a priority move is queue-priority.sh's. The
+# board itself is helm-svc's web page (services/helm), and
+# `helm-svc board --json` prints its rows; this script renders nothing.
 # Verbs (full grammar and per-verb notes in usage(), `gc-helm --help`): the
 # write verbs open, engage, attach, dismiss and handback, the read-only resolve
 # and conversations, and po, mechanik and mayor, which attach to the seats the
@@ -1123,16 +1121,15 @@ conversation_reply() {
 # `gc bd dep remove <anchor> <conversation>`
 # (skills/converse-hold), and the lift stands for that sitting: open, completing
 # a conversation a sitting has taken, leaves the hold as that sitting left it.
-# The edge holds only the anchor: a review, a rework or a supplement is a bead
-# of its own that the anchor waits on, and goes on while the merge waits. Before
-# a PR opens, the anchor is the work itself, which the edge would stop, so only
-# an open PR's anchor takes one.
+# The edge holds only the anchor: an ask on the PR is a bead of its own that the
+# anchor waits on, and goes on while the merge waits. Before a PR opens, the
+# anchor is the work itself, which the edge would stop, so only an open PR's
+# anchor takes one.
 
 # subject_anchor <subject-row> — the anchor a conversation about the subject
 # would hold the merge of: the subject itself when it is an anchor (it carries a
-# merge_result), else the bead its anchor_bead names, as a PR's review, rework or
-# supplement names it. Prints nothing for a subject that is neither. <row> is the
-# subject's own row, as row_now prints it.
+# merge_result), else the bead its anchor_bead names. Prints nothing for a
+# subject that is neither. <row> is the subject's own row, as row_now prints it.
 subject_anchor() {
     printf '%s' "$1" | jq -r '(.metadata // {}) as $m
         | if (($m.merge_result // "") | tostring) != "" then (.id // "") | tostring

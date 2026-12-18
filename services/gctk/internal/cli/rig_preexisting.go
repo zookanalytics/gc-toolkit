@@ -22,7 +22,7 @@ reads the checkout the current directory sits in.
 
 A fail is pre-existing when the same failure is red on the target and a tracker
 carries it. A caller that finds a recorded fail red on the target too, with a
-tracker for it (preexisting-failure.sh), marks it with --commit, the full sha
+tracker for it (gctk failure file), marks it with --commit, the full sha
 of HEAD, and --tracker, once for each tracker or as one list. The fail is the
 one recorded at HEAD: for test, lint and typecheck the record --check reads,
 and for setup and build, which record nothing, the bead's note of what they did

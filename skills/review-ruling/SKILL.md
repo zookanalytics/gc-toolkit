@@ -227,14 +227,20 @@ The first call prints the failure's key. Name the failure with one of these:
 - `--lint <the linter>` for a lint finding.
 
 ```bash
-"$(gc <binding> scripts-dir)/preexisting-failure.sh" key --test "<the failing test function>"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" failure key --test "<the failing test function>"
 ```
 
 The second call prints the key's tracker. Put the failure as the target's run
 shows it, with its log, on the lines between the here-document's delimiters:
 
 ```bash
-"$(gc <binding> scripts-dir)/preexisting-failure.sh" file "<the key>" --message "$(cat <<'TARGET_LOG'
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" failure file "<the key>" --message "$(cat <<'TARGET_LOG'
 <the failure as the target's run shows it, with its log>
 TARGET_LOG
 )"
@@ -326,6 +332,22 @@ about:
 
 The round goes no further on that point, and the run records no passed result
 while the gate is open.
+
+`review-run.sh question` prints the gate's id. When one answer settles the
+question, record that answer on the bead that owns the PR, as the sentence
+alone, since the run goes on once the person answers. Write the sentence as
+the answer itself: a yes from the board answers the gate with it, and the round
+rules the ask by the gate's answer (below).
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead recommend <the bead that owns the PR> --gate <the gate id> --sentence "<the answer a yes gives>"
+```
+
+Record none when the question offers answers to choose among, or when its
+answer would stop work, such as retiring the PR.
 
 Each question on the PR is a gate under a `review-question-<slug>` key. List
 them:

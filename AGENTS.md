@@ -107,11 +107,18 @@ under [the board's composition](docs/gctk-architecture.md#compositions) in
 gctk-architecture.md. Tooling that runs only on this repository, such as its
 lint detectors and its test runner, is outside this rule.
 
-A script that already exists takes a fix in place, where a fix corrects what
-the script does and adds no verb, mode or key to it. A change that needs more
-from a script grows it only where gctk cannot hold the growth or is
-inappropriate for it. Otherwise the change moves the intent it extends into
-gctk whole, by the
+A script that already exists takes a fix in place. A fix in place is the lines
+that correct what the script does. It adds no verb, mode or key to the script.
+Each of these is growth, whatever the change calls itself:
+
+- A new function in a shared shell library.
+- A reader that several scripts move onto.
+- A new decision inside one script, with reads, writes or edge changes of its
+  own.
+
+A change that needs more from a script grows it only where gctk cannot hold the
+growth or is inappropriate for it. Otherwise the change moves the intent it
+extends into gctk whole, by the
 [rules a domain move follows](docs/gctk-architecture.md#the-rules-a-domain-move-follows),
 or waits on a bead that already moves that intent. Code the deletion plan
 retires takes neither a fix nor growth, because it

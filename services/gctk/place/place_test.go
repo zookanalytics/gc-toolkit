@@ -16,6 +16,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	rx "github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
@@ -533,7 +534,7 @@ func TestPlaceNamesTheRigsPolecatPool(t *testing.T) {
 // while another holds it, naming the placement to run again.
 func TestPlaceTakesTheAcceptanceLock(t *testing.T) {
 	w := newWorld(t)
-	unlock, holder, err := rx.LockBead(w.rt, "tk-new")
+	unlock, holder, err := recommendation.LockBead(w.rt, "tk-new")
 	if err != nil || unlock == nil {
 		t.Fatalf("LockBead = %v, %q; want the lock", err, holder)
 	}

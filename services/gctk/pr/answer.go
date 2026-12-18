@@ -453,7 +453,7 @@ func (a *answering) due(r review.Ruling) (due, bool) {
 	if settled != nil {
 		parts = append(parts, settledSentence(r, settled, url))
 	}
-	ans := review.Punctuated(r.Answer(a.rp.Pushed))
+	ans := r.Statement(a.rp.Pushed)
 	if r.Ruling == review.RulingQuestion {
 		if p.thread >= 0 {
 			ans += " It waits for your answer on the board, and this thread stays open until the question is settled."
@@ -468,6 +468,9 @@ func (a *answering) due(r review.Ruling) (due, bool) {
 	text := strings.Join(parts, " ")
 	if p.thread < 0 {
 		text = fmt.Sprintf("On [%s](%s): %s", p.called(), url, text)
+	}
+	if reason := r.ReasonLine(); reason != "" {
+		text += "\n" + review.Punctuated(reason)
 	}
 	d.words = d.mark + "\n" + text
 	return d, true

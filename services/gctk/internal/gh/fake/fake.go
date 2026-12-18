@@ -153,7 +153,9 @@ func (g *GitHub) FullAsked() [][]int {
 // deployments of each environment, newest first, by the environment's name, and
 // the labels it holds; the rules GitHub applies to each branch and its legacy
 // protection, by the branch's name; the commit statuses at each commit, by its
-// oid; and, by each branch's name, the contents its tip holds at each path.
+// oid; by each branch's name, the contents its tip holds at each path; and its
+// workflow runs, newest first, with the jobs of each run's latest attempt, by
+// the run's id.
 type Repo struct {
 	DefaultBranch string
 	Checks        map[string]*gh.HeadChecks
@@ -163,6 +165,8 @@ type Repo struct {
 	Protection    map[string]*gh.BranchProtection
 	Statuses      map[string][]gh.StatusContext
 	Branches      map[string]map[string]string
+	Runs          []gh.WorkflowRun
+	Jobs          map[int64][]gh.Job
 }
 
 // Ask is one request a test's code made of GitHub: "MergePullRequest" or
@@ -821,6 +825,28 @@ func (g *GitHub) BranchesHolding(repo string, files []gh.TreeFile) (map[gh.TreeF
 		}
 	}
 	return out, nil
+}
+
+// BranchRuns answers the newest n of the runs Repos holds, as the read's window
+// takes them, whatever branch it names and whatever event started them, so a
+// test can hand its code the runs GitHub's filters would let through, failing
+// as Fail["BranchRuns"] says.
+func (g *GitHub) BranchRuns(repo, branch string, n int) ([]gh.WorkflowRun, error) {
+	r, err := g.repo("BranchRuns", repo)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Clone(r.Runs[:min(n, len(r.Runs))]), nil
+}
+
+// RunJobs answers the jobs Repos holds for run, failing as Fail["RunJobs"]
+// says. A run it holds no jobs for has none.
+func (g *GitHub) RunJobs(repo string, run int64) ([]gh.Job, error) {
+	r, err := g.repo("RunJobs", repo)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Clone(r.Jobs[run]), nil
 }
 
 func (g *GitHub) repo(read, repo string) (*Repo, error) {

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Hermetic tests for gc-helm.sh's rig-enumeration helper and its title cap.
-# open, engage, dismiss and the other verbs each have a suite of their own
-# (gc-helm-<verb>.test.sh), and gctk's takeaway and reaction packages hold the
-# takeaway's and accept's. Lifts the helper out of the REAL script and runs it
-# with a stubbed `gc` on PATH: no live city, Dolt, network, or sessions.
+# gc-helm.sh's verbs are tested in other gc-helm-*.test.sh suites. Lifts the
+# helper out of the REAL script and runs it with a stubbed `gc` on PATH: no
+# live city, Dolt, network, or sessions.
 # Covered:
 #   the rig-enumeration helper leaving no trap installed on its caller
 #   the title cap equal to the cap gctk holds a headline to

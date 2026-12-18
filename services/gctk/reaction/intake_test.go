@@ -65,7 +65,7 @@ func TestIntakeHoldsAnUnplacedSubject(t *testing.T) {
 	w.has("--release --route gc-toolkit/gc-toolkit.polecat --no-wait", "(INTAKEANCHOR) it is routed")
 	w.hasnt("--add-label hold:mayor", "(INTAKEANCHOR) unheld")
 
-	// A tracker, the bead preexisting-failure.sh files for a failure already
+	// A tracker, the bead gctk failure file files for a failure already
 	// red on a base branch, is work to fix, so intake routes it, or arms it
 	// behind its wait, at its own priority.
 	tracker := func(w *world) {

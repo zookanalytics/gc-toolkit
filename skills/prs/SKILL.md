@@ -99,8 +99,10 @@ exposed is an ask on the PR.
 
 The message is that the PR must not land until something is settled. The merge
 holds while any open bead blocks the anchor, and clearing that bead releases
-it. The operator sees the gate on the anchor's row of the board and answers it
-there or in a sitting.
+it. When what must come first is other work landing, make the anchor wait on
+that work (the waits skill), which lets the merge go once that work closes, and
+keep the human gate for what a person must settle. The operator sees the gate
+on the anchor's row of the board and answers it there or in a sitting.
 
 Writer: a human gate on the anchor, filed through the helper, which keeps one
 open gate per anchor and situation key:

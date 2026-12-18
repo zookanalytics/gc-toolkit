@@ -8,6 +8,7 @@ import (
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 )
 
 // holdSubject makes the subject a bead its filer held for placement, with each
@@ -418,7 +419,7 @@ func TestAReRunFinishesItsOwnHandOff(t *testing.T) {
 func TestAnExitWaitsForTheAcceptanceLock(t *testing.T) {
 	w := newWorld(t)
 	holdSubject(w)
-	unlock, holder, err := LockBead(w.rt, "tk-sub")
+	unlock, holder, err := recommendation.LockBead(w.rt, "tk-sub")
 	if err != nil || unlock == nil {
 		t.Fatalf("LockBead = %v, %q; want the lock", err, holder)
 	}
