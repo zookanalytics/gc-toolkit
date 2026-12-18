@@ -89,6 +89,11 @@ gate, below).
 - `<rig>` is the bead's own rig, whose polecat pool runs the closer, and the
   arm needs the bead open with no route. A first reaction writes the brief, the
   edge and the arm in one exit, its close exit with `--waiting-on <blocker>`.
+- A pull request's bead, one that carries a `merge_result`, takes no arm at any
+  status, and its status and assignee stay as its PR's record keeps them. Make
+  it wait on the blocker as "Make a bead wait on other work" writes it, which
+  holds the PR's merge until the blocker closes, and no check is scheduled for
+  whether that landing made the PR unnecessary.
 - A bead that Gas City's `hold:mayor` label holds, new work in the po's queue,
   keeps its arm until the hold lifts. Once the arm lands, lift the hold, and the
   bead waits on its blocker instead of in the queue. Gas City reads the label in
