@@ -42,10 +42,12 @@ straight to a human gate on the bead it is about:
 
 **A defect in the pack itself**, a formula or script fault the sender hit and
 worked around, is filed as a bug held with the `hold:mayor` label, left
-unrouted:
+unrouted. Its description is the `work` skill's filing template (File new
+work), filled from the mail: what the sender hit, where, and how they worked
+around it.
 
 ```bash
-gc bd create "<title>" -t bug -d "<what the sender hit, where, and how they worked around it>" --labels hold:mayor --json
+gc bd create "<title>" -t bug -d "<the description>" --labels hold:mayor --json
 ```
 
 When the create prints no id, look for the bug with

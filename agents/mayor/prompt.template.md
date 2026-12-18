@@ -65,7 +65,8 @@ exit says whether it landed, so read nothing back.
   For a gate's question, `<bead>` is the gate. `gc-helm engage <bead>` opens it.
 - **A priority or new work:** the rig's po decides it with the operator. Hold
   a bead for the po, `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead hold-for-placement <bead> --reason "<why>"`.
-  File new work held, `gc bd --rig <rig> create "<title>" -t task -d "<what, why, and what done looks like>" --labels hold:mayor`.
+  File new work held, through the `work` skill's File new work, with
+  `--rig <rig>` and `--labels hold:mayor` on its create.
   Point the operator to `gc-helm po --rig <rig>`. The beads `hold:mayor` holds
   are the po's queue, never yours.
 - **Work a ruling or placement already authorized, which nothing sends:**

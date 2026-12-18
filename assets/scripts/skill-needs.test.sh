@@ -1487,7 +1487,7 @@ echo "── a sitting writes the order of the work it sends in its own voice �
 # ruling line reaches the rework as the operator's ruling, so it names the brief
 # or states their decision, and nothing they did not decide.
 have "the order is written in the sitting's own voice, with each point the operator raised carried into it" \
-    'Write the order in your own voice: what needs doing, why, and what done looks like, with each point the operator raised carried into it.' "$TMP/settle-order"
+    'Write the order in your own voice, on the `work` skill'"'"'s filing template (File new work), with each point the operator raised carried into it.' "$TMP/settle-order"
 have "…quoting their words where they carry the point, and never the sitting's reading as their ruling" \
     'Quote their words where their words carry the point, and never write your reading as their ruling.' "$TMP/settle-order"
 have "…in a task's description, in this rig's store or another's, and in a rework's brief" \
