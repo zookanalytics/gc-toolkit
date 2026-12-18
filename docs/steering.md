@@ -236,7 +236,9 @@ the beads that serve one outcome and names, for each group, the open epic whose
 hypothesis covers it. Then it does one of these things with each bead, so that
 the work it rules on leaves the queue placed, waiting on what releases it, or
 closed. The po applies each once the operator agrees to it, and the operator
-can apply one directly.
+can apply one directly. A placement waits for a first reaction's card: while a
+first reaction reads a bead, `gctk bead place` refuses it and writes nothing,
+and the sitting places it once the card is in the bead's notes.
 
 - **Place it under an epic.** Its parent is the epic's open Delivery whose aim
   covers it, which `gc bd list --parent <epic> -t epic --limit 0` lists, and
@@ -293,10 +295,9 @@ its hold, so `place` runs the writes in one order, each taking its exit:
    parent, and a bead an arm already sends to another pool or on another
    formula. A bead with no `hold:mayor` is refused, or reported as already
    placed when a live run, a route, an arm or an assignee shows its dispatch.
-   It holds the bead's acceptance lock from this read to its last write, the
-   lock a first reaction's exit and `gctk bead accept` hold too. While
-   anything else holds it, `place` writes nothing, and is run again once that
-   one finishes.
+   It holds the bead's acceptance lock (`recommendation.LockBead`) from this
+   read to its last write. While anything else holds it, `place` writes
+   nothing, and is run again once that one finishes.
 2. It clears any route, since the `--fix` of Gas City's `hold-label-routed-to`
    check writes one and `gctk bead arm` refuses a routed bead. With
    `--under` it removes a relates-to link between the bead and the parent,
@@ -308,9 +309,7 @@ its hold, so `place` runs the writes in one order, each taking its exit:
    bead's rig, on `--on`, or else on that pool's default formula. While a
    blocker holds the bead or a parent above it, such as a park, it arms the
    dispatch (`gctk bead arm`), so the run starts once nothing holds
-   the bead. Otherwise it slings. A live first reaction does not stop it,
-   since a reaction triages the bead and works none of it: the placement goes
-   out, and an exit the reaction takes after it lands only its headline.
+   the bead. Otherwise it slings.
 5. It lifts the hold, with a note saying where the bead went, in one write
    that removes each label spelling the hold, one `--remove-label` each:
    `gc bd update <bead> --remove-label hold:mayor --append-notes "Placed ..."`.
