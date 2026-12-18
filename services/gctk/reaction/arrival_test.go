@@ -6,9 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
 // holdSubject makes the subject a bead its filer held for placement, with each
@@ -171,6 +173,81 @@ func TestAWaitingArrivalKeepsItsWait(t *testing.T) {
 	stillWaits(w, "(WAITINGARRIVAL) blocked")
 	if out != "tk-sub disposed as blocked (tk-blk1; held for placement)" {
 		t.Errorf("(WAITINGARRIVAL) blocked: the exit reported %q", out)
+	}
+}
+
+// An arrival's actionable exit makes its own send, a confirmed emergency's route
+// or the refinery's assignee, and refuses it before its first write when the
+// bead's work is on a blocker, as the takeaway refuses any other subject's send.
+// The refusal names the blocked exit, which sends the bead once its blocker
+// closes. A human gate leaves the send honest, and a blocker read that does not
+// answer refuses too, with nothing written. The reaction's takeaway is the real
+// one (BLOCKEDSEND, GATEDSEND, BLOCKEDSENDREAD).
+func TestAnArrivalsSendOntoWorkOnABlockerIsRefused(t *testing.T) {
+	sends := map[string][]string{
+		"an emergency's route":    {"--route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos"},
+		"the refinery's hand-off": {"--assign", "gc-toolkit/gc-toolkit.refinery"},
+	}
+	remedy := map[string]string{
+		"an emergency's route":    `--disposition blocked --waiting-on tk-blk1 --then-route gc-toolkit/gc-toolkit.polecat --emergency "test-macos"`,
+		"the refinery's hand-off": "--disposition blocked --waiting-on tk-blk1 --then-assign gc-toolkit/gc-toolkit.refinery",
+	}
+	// blockedBy is an arrival on a red main that waits on blocker, with the
+	// real takeaway.
+	blockedBy := func(blocker fake.Bead) *world {
+		w := newWorld(t)
+		holdSubject(w)
+		w.put(blocker)
+		w.subject(func(b *fake.Bead) {
+			b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: blocker.ID, Title: blocker.Title, Status: blocker.Status,
+				IssueType: blocker.IssueType, AwaitType: blocker.AwaitType})
+		})
+		w.red()
+		tk := &takeaway.Takeaways{Ledger: w.r.Ledger, City: struct {
+			*rtfake.Runtime
+			*rtfake.Roster
+		}{w.rt, &rtfake.Roster{}}, Scripts: "/pack/scripts", Now: w.r.Now,
+			Disarm: func(string, string) (string, error) { return "nothing armed", nil }}
+		w.r.Takeaway = tk.Take
+		w.reset()
+		return w
+	}
+	exit := func(send []string) []string {
+		return append([]string{"tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--run", root}, send...)
+	}
+	work := fake.Bead{ID: "tk-blk1", Title: "the blocker", Status: "open", IssueType: "task"}
+	for name, send := range sends {
+		w := blockedBy(work)
+		code, _, err := w.dispose(exit(send)...)
+		wantCode(t, code, 2, err, "(BLOCKEDSEND) "+name)
+		errHas(t, err, "which is blocked by tk-blk1", "(BLOCKEDSEND) "+name+": naming the blocker")
+		errHas(t, err, remedy[name], "(BLOCKEDSEND) "+name+": and the blocked exit")
+		if ws := w.writes(); len(ws) != 0 {
+			t.Errorf("(BLOCKEDSEND) %s: wrote %q; want nothing", name, ws)
+		}
+		if s, _ := w.store.Row("tk-sub"); s.Assignee != "" || !slices.Contains(s.Labels, "hold:mayor") {
+			t.Errorf("(BLOCKEDSEND) %s: the subject reads assigned to %q under %v; want it unassigned and still held", name, s.Assignee, s.Labels)
+		}
+
+		w = blockedBy(fake.Bead{ID: "tk-hgate", Title: "a ruling", Status: "open", IssueType: "gate", AwaitType: "human"})
+		code, _, err = w.dispose(exit(send)...)
+		wantCode(t, code, 0, err, "(GATEDSEND) "+name+" onto a bead only a human gate holds")
+		w.has("UPDATE tk-sub --remove-label hold:mayor", "(GATEDSEND) "+name+": the hold is lifted")
+		if name == "an emergency's route" {
+			w.has("SLING gc-toolkit/gc-toolkit.polecat tk-sub", "(GATEDSEND) the emergency is slung")
+		} else if s, _ := w.store.Row("tk-sub"); s.Assignee != "gc-toolkit/gc-toolkit.refinery" {
+			t.Errorf("(GATEDSEND) the subject reads assigned to %q; want the refinery", s.Assignee)
+		}
+
+		w = blockedBy(work)
+		w.store.BlockedErr = errors.New("the store did not answer")
+		code, _, err = w.dispose(exit(send)...)
+		wantCode(t, code, 4, err, "(BLOCKEDSENDREAD) "+name)
+		errHas(t, err, "whether its work is on a blocker", "(BLOCKEDSENDREAD) "+name+": naming the read")
+		errHas(t, err, "nothing was written", "(BLOCKEDSENDREAD) "+name+": and that nothing was written")
+		if ws := w.writes(); len(ws) != 0 {
+			t.Errorf("(BLOCKEDSENDREAD) %s: wrote %q; want nothing", name, ws)
+		}
 	}
 }
 

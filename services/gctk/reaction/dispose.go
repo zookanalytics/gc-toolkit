@@ -395,6 +395,29 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		}
 	}
 
+	// An arrival's actionable exit makes its own send, to an emergency's pool or
+	// to the refinery, where any other subject's send rides the takeaway's
+	// release and its guard. So it refuses here, before its first write, a send
+	// onto a bead whose work is on a blocker (takeaway.WorkBlockers).
+	if arrived && d.Disposition == Actionable && (admit != "" || form == formAssignee) {
+		flag, dest, then := "--route", d.Route, fmt.Sprintf("--then-route %s --emergency %q", d.Route, d.Emergency)
+		if admit == "" {
+			flag, dest, then = "--assign", d.Assign, "--then-assign "+d.Assign
+		}
+		snap, err := waits.Read(r.Ledger, d.Bead)
+		var h waits.Holds
+		if err == nil {
+			h, err = snap.Holds(d.Bead)
+		}
+		if err != nil {
+			return out, fmt.Errorf("could not read what holds %s (%v), so whether its work is on a blocker, which %s %s may not pass over, is unknown, and nothing was written. Re-run this command once the store answers", d.Bead, err, flag, dest)
+		}
+		if on := takeaway.WorkBlockers(h.Pending); len(on) > 0 {
+			return out, usage("%s %s on %s, which is blocked by %s. None of those is a human gate, so the work is on them, and %s would send %s on before they close. Nothing was written. Take the blocked exit, which waits on them and sends %s once they close: --disposition blocked --waiting-on %s %s",
+				flag, dest, d.Bead, strings.Join(on, " "), flag, d.Bead, d.Bead, strings.Join(on, " --waiting-on "), then)
+		}
+	}
+
 	// What holds the subject and the beads it would wait on, read before the
 	// first write. A bead its store does not hold would take an edge that holds
 	// nothing, and a subject with a wait edge into another store would read as
