@@ -62,11 +62,26 @@ stage's `mr`.
 
 **Considered: `drain`**, Gas City's canonical way to run a formula over a
 convoy's members (engdocs/drain-fanout.md), which upstream's build-basic uses
-for its implementation. A drain item takes the parent run's runtime vars
-(`ensureDrainItemRoot`, internal/dispatch/drain.go), so this formula would have
-to declare every var mol-polecat-work takes for them to reach the build, and no
-formula in this pack runs under a drain, so the standard flow's scripts and
-readers have not met a drained run. The sling needs neither.
+for its implementation. A drain would hand the build every var this run was
+poured with. A sling stores on a run's root every var it pours the run with,
+the rig's `formula_vars` and `base_branch` among them, whether or not the
+formula declares them (`buildSlingFormulaVars` and `stampGraphV2RootMetadata`,
+internal/sling/sling.go). A drain item takes those vars, and its own formula's
+defaults fill in the rest (`ensureDrainItemRoot`, internal/dispatch/drain.go,
+and `EffectiveRecipeRuntimeVars`, internal/graphv2/invocation.go). The decide
+step's sling carries only what the paragraph above names, beside the rig's
+`formula_vars` the sling adds itself, so a var a caller passes on the send to
+this formula reaches the build only when it is `base_branch`. This formula
+declares no var but `base_branch` and `binding_prefix`, and the sling sets
+`binding_prefix` for the build as well.
+
+A drain also changes how long this run lives. A drain step closes only once
+every item's run has closed (`completeDrain`, internal/dispatch/drain.go), so
+this run would stay live through the whole build. No formula in this pack runs
+a drain, so the standard flow's scripts and readers have not met a drained run.
+The sling starts the build as a run this one does not wait on, as the pack's
+design convoy starts its builds (formulas/mol-design-convoy.toml), at the cost
+of one command in the decide step.
 
 ## Hold the research to the gate the build's first step makes
 
