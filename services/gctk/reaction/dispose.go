@@ -246,8 +246,8 @@ func (d Disposed) String() string {
 // subject that is not open (NotOpen). A call that asks for what cannot land,
 // such as a hand-off to an agent whose hook would not offer the bead, is a
 // *UsageError, with nothing written. Any other error, a route gc sling refuses
-// among them, stops the exit part way, and its message says what landed; a
-// re-run of the same call resumes it.
+// among them, stops the exit part way, and its message says what landed and
+// how to finish it.
 func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	out := Disposed{Bead: d.Bead, Disposition: d.Disposition}
 	if d.By == "" {
@@ -690,12 +690,15 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 	return out, nil
 }
 
-// handOver hands the released subject to the named agent who, in its form. The
-// mechanik takes Gas City's own route, a sling that pours nothing and files no
-// convoy; the refinery's assignee the release already wrote. A route or an
+// handOver hands the subject to the named agent who, in its form. The mechanik
+// takes Gas City's own route, a sling that pours nothing and files no convoy;
+// the refinery takes the assignee the exit already wrote. A route or an
 // assignee alone gives a running agent no turn, so the agent is nudged when bd
 // reports the subject ready, read after the hand-off lands. A subject still
 // waiting has a blocker that closes later, and Gas City nudges the agent then.
+// A nudge that did not go out once the hand-off landed is the caller's to send,
+// and its error names it: on a subject that arrived held, a re-run of the exit
+// finds the hand-off and lands its headline alone (Dispose).
 func (r *Reactions) handOver(d *Dispose, who, form string) error {
 	how, what := "assigned", "assignee"
 	if form == formRoute {
@@ -705,13 +708,14 @@ func (r *Reactions) handOver(d *Dispose, who, form string) error {
 			return fmt.Errorf("the %s exit on %s did not land: gc sling did not hand it to %s (%s), so the agent's hook does not offer it. The headline and the release stand, so clear the cause and re-run this command: a re-run resumes rather than refusing", d.Disposition, d.Bead, who, f)
 		}
 	}
+	nudge := fmt.Sprintf("gc session nudge %s %q", who, d.Bead+" is "+how+" to you and ready")
 	ready, err := r.Ledger.ReadyIDs()
 	if err != nil {
-		return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but whether bd reports it ready could not be read (%v), so whether the agent is owed a nudge now is unknown. The headline, the release and the %s stand, so clear the cause and re-run this command: a re-run resumes rather than refusing", d.Disposition, d.Bead, how, who, err, what)
+		return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but whether bd reports it ready could not be read (%v), so whether the agent is owed a nudge now is unknown. The headline and the %s stand. Once the store answers, nudge the agent if gc bd ready --limit 0%s lists %s: %s", d.Disposition, d.Bead, how, who, err, what, r.dbFlag(), d.Bead, nudge)
 	}
 	if slices.Contains(ready, d.Bead) {
 		if res := r.Runtime.Nudge(who, d.Bead+" is "+how+" to you and ready"); res.Failure() != "" {
-			return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but gc session nudge did not reach the agent (%s), so a running agent gets no turn for it. The headline, the release and the %s stand, so clear the cause and re-run this command: a re-run resumes rather than refusing", d.Disposition, d.Bead, how, who, res.Failure(), what)
+			return fmt.Errorf("the %s exit on %s did not land. It is %s to %s, but gc session nudge did not reach the agent (%s), so a running agent gets no turn for it. The headline and the %s stand. Once the cause clears, nudge the agent: %s", d.Disposition, d.Bead, how, who, res.Failure(), what, nudge)
 		}
 	}
 	r.say("handed %s to %s", d.Bead, who)

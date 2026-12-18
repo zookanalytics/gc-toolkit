@@ -307,6 +307,45 @@ func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 	w.before("--remove-label", "SLING gc-toolkit.mechanik tk-sub --no-formula", "(ARRIVALREOFFER) the re-run lifts the hold, then hands it over")
 }
 
+// A hand-off that landed on an arrival stands when the agent's wake-up does not
+// go out, and the exit's error names the nudge to send rather than a re-run,
+// since a re-run finds the hand-off and lands its headline alone: a nudge that
+// did not reach the agent, and a readiness read that does not answer.
+func TestAnArrivalsMissedWakeUpNamesTheNudge(t *testing.T) {
+	w := newWorld(t)
+	holdSubject(w)
+	w.nudgeFails = true
+	args := []string{"tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit/gc-toolkit.refinery", "--run", root}
+	code, _, err := w.dispose(args...)
+	wantCode(t, code, 4, err, "(ARRIVALWAKE) a nudge that did not reach the refinery")
+	errHas(t, err, `The headline and the assignee stand. Once the cause clears, nudge the agent: gc session nudge gc-toolkit/gc-toolkit.refinery "tk-sub is assigned to you and ready"`, "(ARRIVALWAKE) naming the nudge to send")
+	if err != nil && strings.Contains(err.Error(), "re-run") {
+		t.Errorf("(ARRIVALWAKE) the error %q names a re-run, which finds the hand-off and sends no nudge", err)
+	}
+	w.has("--assignee=gc-toolkit/gc-toolkit.refinery", "(ARRIVALWAKE) the assignment lands")
+
+	// The re-run finds the hand-off, lands the headline alone and sends no
+	// nudge, which is why the error names the nudge instead.
+	w.nudgeFails = false
+	w.reset()
+	code, _, err = w.dispose(args...)
+	wantCode(t, code, 0, err, "(ARRIVALWAKE) a re-run once the hand-off landed")
+	w.saidHas("its headline landed alone", "(ARRIVALWAKE) the re-run lands the headline alone")
+	w.hasnt("NUDGE", "(ARRIVALWAKE) the re-run sends no nudge")
+
+	w = newWorld(t)
+	holdSubject(w)
+	w.store.ReadyErr = errors.New("gc bd ready exited 1: fake refusal")
+	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit.mechanik", "--run", root)
+	wantCode(t, code, 4, err, "(ARRIVALWAKE) a readiness read that does not answer")
+	errHas(t, err, `The headline and the route stand. Once the store answers, nudge the agent if gc bd ready --limit 0 lists tk-sub: gc session nudge gc-toolkit.mechanik "tk-sub is routed to you and ready"`, "(ARRIVALWAKE) naming the read and the nudge")
+	if err != nil && strings.Contains(err.Error(), "re-run") {
+		t.Errorf("(ARRIVALWAKE) the error %q names a re-run, which finds the hand-off and sends no nudge", err)
+	}
+	w.has("SLING gc-toolkit.mechanik tk-sub --no-formula", "(ARRIVALWAKE) the route lands")
+	w.hasnt("NUDGE", "(ARRIVALWAKE) with no nudge")
+}
+
 // The close exit hands an arrival to its validating closer, its next actor, so
 // it lifts the hold before the closer is sent: before the sling of a closer
 // that runs now, and after the holds and before the arm of one that waits,
