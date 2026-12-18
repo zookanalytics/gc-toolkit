@@ -1,6 +1,7 @@
 package reaction
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -8,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/failure"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
@@ -256,7 +256,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	release, holder, err := recommendation.LockBead(r.Runtime, d.Bead)
 	switch {
 	case err != nil:
-		return out, fmt.Errorf("could not take %s's acceptance lock (%v), which an exit holds so that it cannot release %s while a placement sends it on. Nothing was written; re-run this command once the lock can be taken", d.Bead, err, d.Bead)
+		return out, fmt.Errorf("could not take %s's acceptance lock (%v), which an exit holds so that it never acts on %s while a placement sends it on. Nothing was written; re-run this command once the lock can be taken", d.Bead, err, d.Bead)
 	case release == nil:
 		return out, fmt.Errorf("an Accept, a placement or another reaction's exit on %s holds its acceptance lock (%s), so this exit wrote nothing. Re-run this command once that one has finished", d.Bead, holder)
 	}
@@ -277,6 +277,31 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	if status := subject.Status(); status != "" && status != "open" {
 		return out, fmt.Errorf("%w: %s is %s, and an exit writes only to an open subject, so nothing was written and there is nothing for this reaction to dispose", errNotOpen, d.Bead, status)
 	}
+	// A subject that arrived held came into the placement queue held by its
+	// filer, and its placement is the po's and the operator's. The reaction's
+	// sling records that on the run's root, so a hold someone lifts while the
+	// reaction reads the bead does not make it read as new work here.
+	arrived, err := r.arrivedHeld(d.Run)
+	if err != nil {
+		return out, fmt.Errorf("could not read how %s arrived from its run %s (%v), so whether its placement is the sitting's cannot be told. Nothing was written; re-run this command once the store answers", d.Bead, d.Run, err)
+	}
+	// An exit on an arrival only adds to it. Whatever sent it on while this
+	// reaction read it, such as a placement, an Accept or a person's sling,
+	// stays as it is, and the exit lands its headline alone.
+	if arrived {
+		by, err := r.sentBy(subject)
+		if err != nil {
+			return out, fmt.Errorf("could not read the runs that work %s (%v), so whether it was sent on while this reaction read it cannot be told. Nothing was written; re-run this command once the store answers", d.Bead, err)
+		}
+		if by != "" {
+			if _, err := r.Takeaway(takeaway.Request{Bead: d.Bead, Text: d.Takeaway, By: d.By}); err != nil {
+				return out, fmt.Errorf("%s was sent on while this reaction read it (%s), so this exit lands only its headline, and the headline did not land (%v). Nothing else was written; re-run this command", d.Bead, by, err)
+			}
+			r.say("%s was sent on while this reaction read it (%s): its headline landed alone", d.Bead, by)
+			return out, nil
+		}
+	}
+
 	// A recommendation's formula is Accept's to start, so a subject a route or
 	// an arm would send on once its question is answered takes no recommend
 	// exit: the answer would free it to that dispatch beside Accept's start.
@@ -294,28 +319,6 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	if who != "" {
 		form, _ = handoffForm(who, "", "", d.Bead)
 	}
-
-	// The check took the subject with no assignee, no dispatch path and no run
-	// of another formula, so one it carries now came while this reaction ran,
-	// from a placement or an Accept, unless it is this exit's own hand-off,
-	// which a re-run of an exit that stopped after it finds. A release would
-	// undo that dispatch, since it ends every run under the bead, removes its
-	// arm and parks it, so the headline lands alone.
-	sent, err := r.sentOn(subject, who, form)
-	if err != nil {
-		return out, fmt.Errorf("could not read the runs that work %s (%v), so whether it was sent on while this reaction ran cannot be told. Nothing was written; re-run this command once the store answers", d.Bead, err)
-	}
-	if sent != "" {
-		if _, err := r.Takeaway(takeaway.Request{Bead: d.Bead, Text: d.Takeaway, By: d.By}); err != nil {
-			return out, fmt.Errorf("%s was sent on while this reaction ran (%s), so this exit lands only its headline, and the headline did not land (%v). Nothing else was written; re-run this command", d.Bead, sent, err)
-		}
-		r.say("%s was sent on while this reaction ran (%s): its headline landed alone, and nothing was released, routed, armed or held", d.Bead, sent)
-		return out, nil
-	}
-
-	// A subject that carries hold:mayor arrived in the placement queue, where
-	// its filer put it, and its placement is the po's and the operator's.
-	arrivedHeld := gascity.HasHold(subject.Labels(), gascity.HoldMayor)
 
 	// Intake: only a member of an epic, PR-finishing work, the tracker of a
 	// failure on a base branch or a confirmed emergency enters a pool
@@ -341,7 +344,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 				holdWhy = "--emergency was not confirmed: " + why
 			}
 		}
-		if admit == "" && !arrivedHeld {
+		if admit == "" && !arrived {
 			parents, err := subject.Parents()
 			if err != nil {
 				return out, fmt.Errorf("could not read %s's parent (%v), so intake cannot decide; nothing was written", d.Bead, err)
@@ -363,7 +366,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 				note = " (" + holdWhy + ")"
 			}
 			r.say("intake admits %s to %s: %s%s", d.Bead, poolTarget, admitWhy, note)
-		case arrivedHeld:
+		case arrived:
 			note := ""
 			if holdWhy != "" {
 				note = " (" + holdWhy + ")"
@@ -482,7 +485,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	}
 
 	if d.Disposition == Close {
-		return r.closeExit(d, waiting, out, arrivedHeld)
+		return r.closeExit(d, waiting, out, arrived)
 	}
 
 	gate := ""
@@ -515,14 +518,17 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		r.say("intake wrote priority P0 on %s", d.Bead)
 	}
 
-	// The act: the takeaway writes the headline, the release and the wait
-	// edges. A blocked exit waits on its blockers, and a ruling or a recommend
-	// on its gate, whose edge the gate's create already wrote.
-	req := takeaway.Request{Bead: d.Bead, Text: d.Takeaway, By: d.By, Release: true}
+	// The act: the takeaway writes the headline and the wait edges. A blocked
+	// exit waits on its blockers, and a ruling or a recommend on its gate,
+	// whose edge the gate's create already wrote. For a subject that did not
+	// arrive held, the same write releases it and sends it on. An arrival is
+	// never released: its own send follows its headline.
+	req := takeaway.Request{Bead: d.Bead, Text: d.Takeaway, By: d.By, Release: !arrived}
 	switch d.Disposition {
 	case Actionable:
 		req.NoWait = true
 		switch {
+		case arrived:
 		case d.Assign == "" && admit != "":
 			req.Route = d.Route
 		case form == formAssignee:
@@ -530,7 +536,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		}
 	case Blocked:
 		req.WaitingOn = waiting
-		if form == formAssignee {
+		if form == formAssignee && !arrived {
 			req.Assign = d.ThenAssign
 		}
 	case Recommend, Ruling:
@@ -543,6 +549,20 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		return out, fmt.Errorf("the takeaway on %s stopped: %v. Clear the cause and re-run this command", d.Bead, err)
 	}
 
+	// An arrival's confirmed emergency leaves the queue for its pool: its hold
+	// lifted, then the plain sling the takeaway's route makes for any other
+	// subject, which pours the pool's default formula.
+	if arrived && d.Disposition == Actionable && d.Assign == "" && admit != "" {
+		if err := r.lift(d, "its route to "+d.Route); err != nil {
+			return out, err
+		}
+		res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: d.Route, Bead: d.Bead})
+		if f := res.Failure(); f != "" {
+			return out, fmt.Errorf("the actionable exit on %s did not land: its headline stands and its hold is lifted, but gc sling did not send it to %s (%s). When gc sling refused the route, as it refuses a pool the city does not configure and a store the pool does not read, run this exit again with --route naming a pool the city configures. Otherwise clear the cause and re-run this command", d.Bead, d.Route, f)
+		}
+		r.say("routed %s to %s at P0", d.Bead, d.Route)
+	}
+
 	// A requested arm is part of the write-back: held with no arm, the bead
 	// would wait on its edge with nothing to route it once the wait lifts. A
 	// bead intake held is armed by nothing, since its dispatch is the
@@ -550,7 +570,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	// queue first, since the deferred-dispatch pass fires no arm on a held
 	// bead.
 	if d.Disposition == Blocked && d.ThenRoute != "" && admit != "" {
-		if arrivedHeld {
+		if arrived {
 			if err := r.lift(d, "the dispatch to "+d.ThenRoute+" armed for when its wait lifts"); err != nil {
 				return out, err
 			}
@@ -561,15 +581,22 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		r.say("armed the dispatch to %s for when the wait lifts", d.ThenRoute)
 	}
 
-	// A hand-off of a subject that arrived held lifts it out of the queue,
-	// since Gas City serves a held bead to no hook. The refinery's assignee
-	// rode the takeaway's release, which lifts the hold of a bead it sends on;
-	// the mechanik's route is the hand-off's own sling, so the lift comes
-	// before it.
+	// A hand-off of a subject that arrived held lifts it out of the queue
+	// first, since Gas City serves a held bead to no hook, and writes the
+	// refinery's assignee itself, which for any other subject rides the
+	// takeaway's release. The mechanik's route is the hand-off's own sling.
 	if who != "" {
-		if arrivedHeld && form == formRoute {
+		if arrived {
 			if err := r.lift(d, "the hand-off to "+who); err != nil {
 				return out, err
+			}
+			if form == formAssignee {
+				w := r.Ledger.Write(d.Bead)
+				w.Guard("open", "")
+				w.Assignee(who)
+				if err := r.Ledger.Commit(w); err != nil {
+					return out, fmt.Errorf("the %s exit on %s did not land: its headline stands and its hold is lifted, but its assignment to %s did not (%v). A bead another writer claimed since this exit read it refuses the write. Clear the cause and re-run this command", d.Disposition, d.Bead, who, err)
+				}
 			}
 		}
 		if err := r.handOver(d, who, form); err != nil {
@@ -579,12 +606,12 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 
 	// A subject that arrived held stays held, and gets intake's note only for
 	// an emergency its check did not confirm, which nothing else records.
-	if poolTarget != "" && admit == "" && arrivedHeld {
+	if poolTarget != "" && admit == "" && arrived {
 		if holdWhy != "" {
 			w := r.Ledger.Write(d.Bead)
 			w.Note("## Intake (first reaction, " + intakeAt + ")\nLeft held for placement instead of reaching " + poolTarget + ": " + holdWhy + ".")
 			if err := r.Ledger.Commit(w); err != nil {
-				return out, fmt.Errorf("the %s exit on %s did not land. The headline and the release stand, and %s is still held, but intake's note saying why the emergency was not confirmed did not (%v). Clear the cause and re-run this command", d.Disposition, d.Bead, d.Bead, err)
+				return out, fmt.Errorf("the %s exit on %s did not land. The headline stands, and %s is still held, but intake's note saying why the emergency was not confirmed did not (%v). Clear the cause and re-run this command", d.Disposition, d.Bead, d.Bead, err)
 			}
 		}
 		return out, nil
@@ -691,28 +718,55 @@ func (r *Reactions) handOver(d *Dispose, who, form string) error {
 	return nil
 }
 
-// sentOn names what sent the subject on while this reaction ran, empty when
-// nothing did: a live run of any formula but a first reaction's, an assignee,
-// a route and an arm. It passes over this exit's own hand-off to the named
-// agent who, in its form, once the subject carries a headline, since the exit
-// writes it after the headline and a step can still stop the exit after it:
-// the refinery's assignee rides the headline's write, and the nudge follows
-// the mechanik's route. Every other route, arm or closer an exit sends is its
-// last write, so a re-run that finds one has nothing of its own left to
-// finish, and one that another actor sent, such as a placement's closer, is
-// never released.
-func (r *Reactions) sentOn(subject *ledger.Record, who, form string) (string, error) {
-	own := func(in, v string) bool { return form == in && v == who && concluded(subject) }
+// arrivalVar is the run var a first reaction's sling sets to held when its
+// subject carries hold:mayor (Sling), which Gas City keeps among the vars of
+// the run's root.
+const arrivalVar = "arrival"
+
+// runtimeVarsKey is where Gas City keeps the vars a graph.v2 run's caller
+// gave, on the run's root.
+var runtimeVarsKey = ledger.ReadOnly("gc.graphv2_vars.v1", ledger.String,
+	"The vars a graph.v2 run's caller gave, a JSON object Gas City writes on the run's root at the pour. A first "+
+		"reaction's exit reads its run's arrival var there, which the reaction's sling sets to held for a subject "+
+		"held for placement.")
+
+// arrivedHeld reports whether the subject of the run whose root is run arrived
+// held for placement, as the run's sling recorded it among the root's vars. A
+// run its store does not hold, or one whose sling recorded nothing, records no
+// arrival. An error is a read that did not answer.
+func (r *Reactions) arrivedHeld(run string) (bool, error) {
+	if run == "" {
+		return false, nil
+	}
+	rows, err := r.Ledger.Find(ledger.ByID(run).WithClosed())
+	if err != nil {
+		return false, err
+	}
+	i := slices.IndexFunc(rows, func(row *ledger.Record) bool { return row.ID == run })
+	if i < 0 {
+		return false, nil
+	}
+	text := strings.TrimSpace(raw(runtimeVarsKey, rows[i]))
+	if text == "" {
+		return false, nil
+	}
+	var vars map[string]string
+	if err := json.Unmarshal([]byte(text), &vars); err != nil {
+		return false, fmt.Errorf("the vars on %s's root do not read as Gas City writes them (%v)", run, err)
+	}
+	return vars[arrivalVar] == "held", nil
+}
+
+// sentBy names what has sent the subject on, empty when nothing has: an
+// assignee, a route, an arm and a live run of any formula but a first
+// reaction's. The check took an arrival with none of them, so one it carries
+// at its exit came while the reaction read it.
+func (r *Reactions) sentBy(subject *ledger.Record) (string, error) {
 	var by []string
-	if a := strings.TrimSpace(subject.Assignee()); a != "" && !own(formAssignee, a) {
+	if a := strings.TrimSpace(subject.Assignee()); a != "" {
 		by = append(by, "assigned to "+a)
 	}
-	if v := strings.TrimSpace(raw(routedToKey, subject)); v != "" && !own(formRoute, v) {
-		by = append(by, routedToKey.Name()+"="+v)
-	}
-	if a := record.Of(subject); a != nil && strings.TrimSpace(a.Target) != "" {
-		by = append(by, "an arm to "+a.Target)
-	}
+	by = append(by, dispatchPaths(subject)...)
 	runs, err := waits.RunsOf(r.Ledger, subject.ID)
 	if err != nil {
 		return "", err
@@ -725,14 +779,14 @@ func (r *Reactions) sentOn(subject *ledger.Record, who, form string) (string, er
 	return strings.Join(by, ", "), nil
 }
 
-// lift takes the subject out of the placement queue for the next actor this
+// lift takes an arrival out of the placement queue for the next actor this
 // exit sends it to, which to names. A lift that does not land stops the exit,
 // and a re-run resumes it, since the check a re-offered reaction runs passes
 // over the headline its own run wrote.
 func (r *Reactions) lift(d *Dispose, to string) error {
 	lifted, err := recommendation.LiftHold(r.Ledger, d.Bead)
 	if err != nil {
-		return fmt.Errorf("the %s exit on %s did not land: hold:mayor was not lifted for %s (%v), and Gas City serves a held bead to no hook. The headline and the release stand, so clear the cause and re-run this command: a re-run resumes rather than refusing", d.Disposition, d.Bead, to, err)
+		return fmt.Errorf("the %s exit on %s did not land: hold:mayor was not lifted for %s (%v), and Gas City serves a held bead to no hook. The headline stands, so clear the cause and re-run this command: a re-run resumes rather than refusing", d.Disposition, d.Bead, to, err)
 	}
 	if len(lifted) > 0 {
 		r.say("lifted hold:mayor from %s for %s", d.Bead, to)

@@ -338,7 +338,7 @@ func TestReactionSweepDryRunListsTheSubject(t *testing.T) {
 // dispose slings its closer with no question about the pool first, the sling's
 // subject is in the store gc resolves here, and the order gives the sweep its
 // store. Each makes one ready read at most. The subject is held for placement,
-// so the sweep takes it and the dispose lifts its hold for the closer.
+// so the sweep takes it, and the sling records its arrival in the run's vars.
 func TestReactionVerbsReadNoRigList(t *testing.T) {
 	log, store := stubCity(t, []byte("[]"))
 	withSubject(t, log, `["hold:mayor"]`, `{}`)
@@ -346,8 +346,8 @@ func TestReactionVerbsReadNoRigList(t *testing.T) {
 		args  []string
 		sling string
 	}{
-		"a sling":   {[]string{"reaction", "sling", "tk-sub"}, "sling --rig gc-toolkit gc-toolkit/gc-toolkit.proactive tk-sub --on mol-first-reaction"},
-		"a sweep":   {[]string{"reaction", "sweep", "--db", store}, "sling --rig gc-toolkit gc-toolkit/gc-toolkit.proactive tk-sub --on mol-first-reaction"},
+		"a sling":   {[]string{"reaction", "sling", "tk-sub"}, "sling --rig gc-toolkit gc-toolkit/gc-toolkit.proactive tk-sub --on mol-first-reaction --var arrival=held"},
+		"a sweep":   {[]string{"reaction", "sweep", "--db", store}, "sling --rig gc-toolkit gc-toolkit/gc-toolkit.proactive tk-sub --on mol-first-reaction --var arrival=held"},
 		"a dispose": {[]string{"reaction", "dispose", "tk-sub", "--disposition", "close", "--reason", "nothing to do", "--takeaway", "nothing to do"}, "sling --rig gc-toolkit gc-toolkit/gc-toolkit.polecat tk-sub --on mol-validate-close"},
 	} {
 		if err := os.WriteFile(log, nil, 0o644); err != nil {

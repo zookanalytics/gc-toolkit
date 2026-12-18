@@ -12,12 +12,24 @@ import (
 )
 
 // holdSubject makes the subject a bead its filer held for placement, with each
-// label given, hold:mayor when none is.
+// label given, hold:mayor when none is, and puts the reaction's run on it as
+// the sling pours it on such a bead (arrive).
 func holdSubject(w *world, labels ...string) {
 	if len(labels) == 0 {
 		labels = []string{"hold:mayor"}
 	}
 	w.subject(func(b *fake.Bead) { b.Labels = labels })
+	arrive(w)
+}
+
+// arrive puts the reaction's run on the subject as its sling pours it on a
+// bead held for placement: a live root of the formula whose vars, the JSON
+// object Gas City writes on a graph.v2 root, carry arrival=held.
+func arrive(w *world) {
+	w.run(root, Formula, "tk-sub", "in_progress")
+	r, _ := w.store.Row(root)
+	r.Metadata["gc.graphv2_vars.v1"] = `{"arrival":"held","binding_prefix":"gc-toolkit."}`
+	w.store.Put(r)
 }
 
 // stillHeld fails the test unless the subject still carries its hold, with no
@@ -36,7 +48,7 @@ func stillHeld(w *world, what string) {
 // would route, since its placement is the po's and the operator's: an
 // actionable exit routes a member, PR-finishing work and a failure's tracker
 // nowhere, and a blocked exit arms no --then-route. The exit writes the
-// headline and the release and leaves the hold its filer wrote, with no
+// headline, releases nothing and leaves the hold its filer wrote, with no
 // intake note, since the hold is the filer's.
 func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 	for name, edit := range map[string]func(*fake.Bead){
@@ -52,7 +64,8 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 		code, out, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition", "--takeaway", "ready to build once placed",
 			"--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
 		wantCode(t, code, 0, err, "(ARRIVAL) "+name)
-		w.has("TAKEAWAY tk-sub ready to build once placed --by proactive --release --no-wait", "(ARRIVAL) "+name+": released with no route")
+		w.has("TAKEAWAY tk-sub ready to build once placed --by proactive --no-wait", "(ARRIVAL) "+name+": its headline, with no route")
+		w.hasnt("--release", "(ARRIVAL) "+name+": nothing released")
 		w.hasnt("--route", "(ARRIVAL) "+name+": no pool is offered it")
 		w.hasnt("## Intake", "(ARRIVAL) "+name+": no intake note")
 		stillHeld(w, "(ARRIVAL) "+name)
@@ -67,7 +80,8 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 	code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "waits on the migration", "--takeaway", "held: migration first",
 		"--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALBLK) a blocked arrival")
-	w.has("TAKEAWAY tk-sub held: migration first --by proactive --release --waiting-on tk-blk1", "(ARRIVALBLK) its wait an edge")
+	w.has("TAKEAWAY tk-sub held: migration first --by proactive --waiting-on tk-blk1", "(ARRIVALBLK) its wait an edge")
+	w.hasnt("--release", "(ARRIVALBLK) nothing released")
 	w.hasnt("ARM ", "(ARRIVALBLK) no dispatch armed")
 	w.hasnt("--add-label hold:mayor", "(ARRIVALBLK) no hold written")
 	w.hasnt("--remove-label", "(ARRIVALBLK) its hold, in any spelling, not lifted")
@@ -92,7 +106,7 @@ func TestAnArrivalStaysHeldForPlacement(t *testing.T) {
 	wantCode(t, code, 0, err, "(ARRIVALEMERGNO) an unconfirmed emergency on an arrival")
 	w.has("## Intake (first reaction, 2026-11-16T12:00:00Z)\nLeft held for placement instead of reaching gc-toolkit/gc-toolkit.polecat: --emergency was not confirmed: test-macos is not failing",
 		"(ARRIVALEMERGNO) the note says what the check found")
-	w.before("TAKEAWAY", "## Intake", "(ARRIVALEMERGNO) after the release")
+	w.before("TAKEAWAY", "## Intake", "(ARRIVALEMERGNO) after the headline")
 	w.hasnt("--priority", "(ARRIVALEMERGNO) at its own priority")
 	stillHeld(w, "(ARRIVALEMERGNO)")
 
@@ -136,13 +150,14 @@ func TestAWaitingArrivalKeepsItsWait(t *testing.T) {
 		w.hasnt("SLING", what+": nothing is slung at it")
 		w.hasnt("ARM ", what+": no dispatch is armed")
 		w.hasnt("--route", what+": no pool is offered it")
+		w.hasnt("--release", what+": nothing is released")
 	}
 
 	w := waiting()
 	code, out, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition",
 		"--takeaway", "ready to build once tk-blk1 lands", "--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
 	wantCode(t, code, 0, err, "(WAITINGARRIVAL) actionable")
-	w.has("TAKEAWAY tk-sub ready to build once tk-blk1 lands --by proactive --release --no-wait", "(WAITINGARRIVAL) actionable: its headline lands")
+	w.has("TAKEAWAY tk-sub ready to build once tk-blk1 lands --by proactive --no-wait", "(WAITINGARRIVAL) actionable: its headline lands")
 	stillWaits(w, "(WAITINGARRIVAL) actionable")
 	if out != "tk-sub disposed as actionable (held for placement)" {
 		t.Errorf("(WAITINGARRIVAL) actionable: the exit reported %q", out)
@@ -152,16 +167,51 @@ func TestAWaitingArrivalKeepsItsWait(t *testing.T) {
 	code, out, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "waits on tk-blk1", "--takeaway", "held: tk-blk1 first",
 		"--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
 	wantCode(t, code, 0, err, "(WAITINGARRIVAL) blocked")
-	w.has("TAKEAWAY tk-sub held: tk-blk1 first --by proactive --release --waiting-on tk-blk1", "(WAITINGARRIVAL) blocked: its headline names the wait")
+	w.has("TAKEAWAY tk-sub held: tk-blk1 first --by proactive --waiting-on tk-blk1", "(WAITINGARRIVAL) blocked: its headline names the wait")
 	stillWaits(w, "(WAITINGARRIVAL) blocked")
 	if out != "tk-sub disposed as blocked (tk-blk1; held for placement)" {
 		t.Errorf("(WAITINGARRIVAL) blocked: the exit reported %q", out)
 	}
 }
 
+// A hold someone lifts while the reaction reads the bead stays lifted: the exit
+// knows the bead arrived held from its run's root, not from the bead's labels
+// at the exit, so it lands its headline and its own wait or question, writes no
+// hold, and releases nothing.
+func TestAHoldLiftedWhileTheReactionReadsStaysLifted(t *testing.T) {
+	for name, exit := range map[string][]string{
+		"actionable": {"--disposition", "actionable", "--route", "gc-toolkit/gc-toolkit.polecat"},
+		"blocked":    {"--disposition", "blocked", "--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat"},
+		"ruling":     {"--disposition", "ruling"},
+	} {
+		w := newWorld(t)
+		holdSubject(w)
+		w.subject(func(b *fake.Bead) { b.Labels = nil })
+		code, _, err := w.dispose(append([]string{"tk-sub", "--reason", "r", "--takeaway", "t", "--run", root}, exit...)...)
+		wantCode(t, code, 0, err, "(LIFTED) "+name)
+		w.has("TAKEAWAY tk-sub t --by proactive", "(LIFTED) "+name+": its headline lands")
+		w.hasnt("--release", "(LIFTED) "+name+": nothing released")
+		w.hasnt("--add-label hold:mayor", "(LIFTED) "+name+": no hold written back")
+		w.hasnt("ARM ", "(LIFTED) "+name+": no dispatch armed")
+		w.hasnt("SLING", "(LIFTED) "+name+": nothing slung")
+		if s, _ := w.store.Row("tk-sub"); len(s.Labels) != 0 {
+			t.Errorf("(LIFTED) %s: the subject carries %v; want the hold still lifted", name, s.Labels)
+		}
+	}
+
+	// With no arrival on its run, the same subject is new work, which intake
+	// holds for placement.
+	w := newWorld(t)
+	w.run(root, Formula, "tk-sub", "in_progress")
+	w.subject(func(b *fake.Bead) { b.Edges = nil })
+	code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+	wantCode(t, code, 0, err, "(LIFTED) a run that records no arrival")
+	w.has("--add-label hold:mayor", "(LIFTED) a run that records no arrival: intake holds it")
+}
+
 // A confirmed emergency is the one arrival a pool takes: the actionable exit
-// routes it at P0, which the takeaway's route lifts the hold for, and the
-// blocked exit lifts the hold before it arms the dispatch, since the
+// writes P0 and its headline, lifts the hold and slings the bead to the pool,
+// and the blocked exit lifts the hold before it arms the dispatch, since the
 // deferred-dispatch pass fires no arm on a held bead.
 func TestAnArrivalsEmergencyLeavesTheQueue(t *testing.T) {
 	w := newWorld(t)
@@ -171,7 +221,11 @@ func TestAnArrivalsEmergencyLeavesTheQueue(t *testing.T) {
 		"--route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALEMERG) a confirmed emergency on an arrival")
 	w.has("--priority 0", "(ARRIVALEMERG) written P0")
-	w.has("--release --route gc-toolkit/gc-toolkit.polecat --no-wait", "(ARRIVALEMERG) routed by the takeaway, whose release lifts the hold")
+	w.has("TAKEAWAY tk-sub fix red main --by proactive --no-wait", "(ARRIVALEMERG) its headline, with no release")
+	w.before("--priority 0", "UPDATE tk-sub --remove-label hold:mayor", "(ARRIVALEMERG) P0 before the lift")
+	w.before("TAKEAWAY", "UPDATE tk-sub --remove-label hold:mayor", "(ARRIVALEMERG) the headline before the lift")
+	w.before("UPDATE tk-sub --remove-label hold:mayor", "SLING gc-toolkit/gc-toolkit.polecat tk-sub", "(ARRIVALEMERG) the lift before the sling")
+	w.hasnt("--release", "(ARRIVALEMERG) nothing released")
 	w.hasnt("--add-label hold:mayor", "(ARRIVALEMERG) no hold written")
 	if out != "tk-sub disposed as actionable (gc-toolkit/gc-toolkit.polecat at P0)" {
 		t.Errorf("(ARRIVALEMERG) the exit reported %q", out)
@@ -184,7 +238,7 @@ func TestAnArrivalsEmergencyLeavesTheQueue(t *testing.T) {
 		"--then-route", "gc-toolkit/gc-toolkit.polecat", "--emergency", "test-macos", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALEMERGBLK) a blocked emergency on an arrival")
 	w.has("UPDATE tk-sub --remove-label hold:mayor --remove-label HOLD:MAYOR ", "(ARRIVALEMERGBLK) every spelling lifted in one write")
-	w.before("TAKEAWAY", "--remove-label", "(ARRIVALEMERGBLK) after the release")
+	w.before("TAKEAWAY", "--remove-label", "(ARRIVALEMERGBLK) after the headline")
 	w.before("--remove-label", "ARM tk-sub --target gc-toolkit/gc-toolkit.polecat", "(ARRIVALEMERGBLK) before the arm")
 	if s, _ := w.store.Row("tk-sub"); len(s.Labels) != 0 {
 		t.Errorf("(ARRIVALEMERGBLK) the subject still carries %v", s.Labels)
@@ -195,10 +249,9 @@ func TestAnArrivalsEmergencyLeavesTheQueue(t *testing.T) {
 }
 
 // A hand-off of a named agent's own work takes an arrival out of the queue, since
-// Gas City serves a held bead to no hook: the refinery's assignee rides the
-// takeaway's release, which lifts the hold of a bead it sends on, and the
-// mechanik's route is the exit's own sling, so the exit lifts the hold before
-// it. A lift the store refuses stops the exit before the hand-off.
+// Gas City serves a held bead to no hook: after its headline the exit lifts the
+// hold, then writes the refinery's assignee or slings the mechanik's route. A
+// lift the store refuses stops the exit before the hand-off.
 func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 	w := newWorld(t)
 	holdSubject(w)
@@ -206,7 +259,8 @@ func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 		"--assign", "gc-toolkit.mechanik", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALHANDOFF) an arrival handed to the mechanik")
 	w.has("UPDATE tk-sub --remove-label hold:mayor", "(ARRIVALHANDOFF) the hold is lifted")
-	w.before("TAKEAWAY", "--remove-label", "(ARRIVALHANDOFF) after the release")
+	w.before("TAKEAWAY", "--remove-label", "(ARRIVALHANDOFF) after the headline")
+	w.hasnt("--release", "(ARRIVALHANDOFF) nothing released")
 	w.before("--remove-label", "SLING gc-toolkit.mechanik tk-sub --no-formula", "(ARRIVALHANDOFF) before the hand-off")
 	w.saidHas("lifted hold:mayor from tk-sub for the hand-off to gc-toolkit.mechanik", "(ARRIVALHANDOFF) saying so")
 
@@ -221,8 +275,9 @@ func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 	holdSubject(w)
 	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit/gc-toolkit.refinery", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALHANDOFF) an arrival handed to the refinery")
-	w.has("--release --assign gc-toolkit/gc-toolkit.refinery", "(ARRIVALHANDOFF) the takeaway assigns it, lifting the hold")
-	w.hasnt("--remove-label", "(ARRIVALHANDOFF) the exit lifts nothing itself")
+	w.hasnt("--release", "(ARRIVALHANDOFF) refinery: nothing released")
+	w.before("TAKEAWAY", "UPDATE tk-sub --remove-label hold:mayor", "(ARRIVALHANDOFF) refinery: the lift after the headline")
+	w.before("UPDATE tk-sub --remove-label hold:mayor", "UPDATE tk-sub --if-status=open --if-assignee= --assignee=gc-toolkit/gc-toolkit.refinery", "(ARRIVALHANDOFF) refinery: the guarded assignee after the lift")
 
 	w = newWorld(t)
 	holdSubject(w)
@@ -310,7 +365,6 @@ func TestAnExitLeavesADispatchMadeWhileItRan(t *testing.T) {
 	} {
 		w := newWorld(t)
 		holdSubject(w)
-		w.run(root, Formula, "tk-sub", "in_progress")
 		c.sendOn(w)
 		code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition", "--takeaway", "ready to build",
 			"--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
@@ -320,15 +374,13 @@ func TestAnExitLeavesADispatchMadeWhileItRan(t *testing.T) {
 		w.hasnt("ARM ", "(SENT-ON) "+name+": nothing is armed")
 		w.hasnt("--add-label hold:mayor", "(SENT-ON) "+name+": no hold is written")
 		w.hasnt("SLING", "(SENT-ON) "+name+": nothing is routed")
-		w.saidHas("tk-sub was sent on while this reaction ran ("+c.sent+"): its headline landed alone", "(SENT-ON) "+name+": saying what sent it")
+		w.saidHas("tk-sub was sent on while this reaction read it ("+c.sent+"): its headline landed alone", "(SENT-ON) "+name+": saying what sent it")
 	}
 }
 
-// An exit that stopped after its headline releases the acceptance lock, so a
-// placement can send its subject on before the exit is run again, such as by
-// arming it behind a wait. The re-run then lands the headline alone: under its
-// headline, the one dispatch an exit reads as its own is its hand-off to the
-// named agent it names.
+// An exit that stopped after its headline releases the acceptance lock, so
+// another writer can send its subject on before the exit is run again, such as
+// by arming it behind a wait. The re-run then lands the headline alone.
 func TestAReRunLeavesADispatchMadeAfterItsHeadline(t *testing.T) {
 	for name, c := range map[string]struct {
 		sendOn func(*fake.Bead)
@@ -370,46 +422,7 @@ func TestAReRunLeavesADispatchMadeAfterItsHeadline(t *testing.T) {
 		w.has("TAKEAWAY tk-sub city.toml edit for mechanik --by proactive", "(RERUN) "+name+": the headline lands")
 		w.hasnt("--release", "(RERUN) "+name+": nothing is released")
 		w.hasnt("SLING", "(RERUN) "+name+": no hand-off")
-		w.saidHas("tk-sub was sent on while this reaction ran ("+c.sent+"): its headline landed alone", "(RERUN) "+name+": saying what sent it")
-	}
-}
-
-// A re-run of an exit that stopped after its own hand-off, at a nudge that did
-// not reach the agent, finds the hand-off under its headline and finishes the
-// exit. With no headline, the same hand-off is another actor's, since an exit
-// writes its own after its headline.
-func TestAReRunFinishesItsOwnHandOff(t *testing.T) {
-	for name, c := range map[string]struct {
-		assign string
-		own    func(*fake.Bead)
-		again  string
-	}{
-		"the refinery's assignee": {"gc-toolkit/gc-toolkit.refinery", func(b *fake.Bead) { b.Assignee = "gc-toolkit/gc-toolkit.refinery" },
-			"TAKEAWAY tk-sub t --by proactive --release --assign gc-toolkit/gc-toolkit.refinery --no-wait"},
-		"the mechanik's route": {"gc-toolkit.mechanik", func(b *fake.Bead) { b.Metadata["gc.routed_to"] = "gc-toolkit.mechanik" },
-			"SLING gc-toolkit.mechanik tk-sub --no-formula --no-convoy"},
-	} {
-		args := []string{"tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", c.assign, "--run", root}
-		w := newWorld(t)
-		w.nudgeFails = true
-		code, _, err := w.dispose(args...)
-		wantCode(t, code, 4, err, "(OWNHANDOFF) "+name+": a nudge that did not land")
-		w.subject(func(b *fake.Bead) { b.Metadata = map[string]string{"gc.takeaway_at": "2026-11-16T12:00:00Z"} })
-		w.subject(c.own)
-		w.nudgeFails = false
-		w.reset()
-		code, _, err = w.dispose(args...)
-		wantCode(t, code, 0, err, "(OWNHANDOFF) "+name)
-		w.has(c.again, "(OWNHANDOFF) "+name+": the hand-off made again")
-		w.has("NUDGE "+c.assign+" tk-sub is ", "(OWNHANDOFF) "+name+": the nudge it owed")
-
-		w = newWorld(t)
-		w.subject(func(b *fake.Bead) { b.Metadata = map[string]string{} })
-		w.subject(c.own)
-		code, _, err = w.dispose(args...)
-		wantCode(t, code, 0, err, "(OWNHANDOFF) "+name+" with no headline")
-		w.hasnt("--release", "(OWNHANDOFF) "+name+" with no headline: nothing is released")
-		w.hasnt("NUDGE", "(OWNHANDOFF) "+name+" with no headline: no nudge")
+		w.saidHas("tk-sub was sent on while this reaction read it ("+c.sent+"): its headline landed alone", "(RERUN) "+name+": saying what sent it")
 	}
 }
 

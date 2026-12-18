@@ -336,11 +336,12 @@ A hold also lifts these ways:
   sending a held bead on is a placement and Gas City serves no bead a hold
   label holds, assigned or not.
 - `gctk reaction dispose` lifts it from a bead that arrived held, in one write
-  that removes every spelling, before the exit hands the bead to the mechanik,
-  arms a confirmed emergency's dispatch, or sends the bead to its validating
-  closer, now or once the bead it waits on lands, since Gas City serves a held
-  bead to no hook and fires no arm on one. The refinery's assignee and an
-  emergency's route ride the takeaway's release, which lifts it there.
+  that removes every spelling, before the exit sends the bead on to its next
+  actor: the named agent whose work it is, a confirmed emergency's pool, or
+  its validating closer, now or once the bead it waits on lands, since Gas City
+  serves a held bead to no hook and fires no arm on one. It makes no send, and
+  so no lift, once something else has sent the bead on while the reaction read
+  it.
 - `converse-signoff.sh` lifts it from a subject the operator's ruling leaves
   waiting on work, once it has armed the subject's validating closer, because
   the ruling places the subject and deferred dispatch fires a held bead's arm

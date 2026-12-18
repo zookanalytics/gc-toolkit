@@ -33,7 +33,21 @@ func TestASlingOfABeadNobodyDecidedOnSlingsAReaction(t *testing.T) {
 	code, said := w.sling("tk-plain")
 	w.wantSling(0, "", code, said, "(SLING-GO)")
 	w.has("SLING gc-toolkit/gc-toolkit.proactive tk-plain --on mol-first-reaction --rig gc-toolkit", "(SLING-GO) as a run of the formula at the rig's proactive pool")
+	w.hasnt("--var", "(SLING-GO) recording no arrival")
 	w.saidHas("slung a first reaction on tk-plain", "(SLING-GO) saying so")
+}
+
+// A bead held for placement, in any spelling Gas City reads as the hold, is
+// slung with the run var arrival=held, which its exit reads from the run's
+// root.
+func TestASlingOfAHeldBeadRecordsItsArrival(t *testing.T) {
+	for _, hold := range []string{"hold:mayor", " Hold:Mayor"} {
+		w := newWorld(t)
+		w.put(input("tk-queued", func(b *fake.Bead) { b.Labels = []string{hold} }))
+		code, said := w.sling("tk-queued")
+		w.wantSling(0, "", code, said, "(SLING-HELD) "+hold)
+		w.has("SLING gc-toolkit/gc-toolkit.proactive tk-queued --on mol-first-reaction --rig gc-toolkit --var arrival=held", "(SLING-HELD) "+hold+": its arrival in the run's vars")
+	}
 }
 
 // A bead its store does not hold, or a row that does not read, decides

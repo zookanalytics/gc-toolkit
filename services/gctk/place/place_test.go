@@ -346,11 +346,15 @@ func TestPlaceOfABeadPlacedAlready(t *testing.T) {
 	}
 }
 
-// liveRun pours a live run of formula for bead.
+// liveRun pours a live run of formula for bead. A first reaction's run records
+// its subject's arrival held, as the sling records it on a held bead.
 func liveRun(s *fake.Store, bead, root, formula string) {
 	s.Put(fake.Bead{ID: root + "-cv", Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: bead, Status: "open"}}})
-	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: map[string]string{
-		"gc.kind": "workflow", "gc.input_convoy_id": root + "-cv", "gc.formula_name": formula}})
+	meta := map[string]string{"gc.kind": "workflow", "gc.input_convoy_id": root + "-cv", "gc.formula_name": formula}
+	if formula == "mol-first-reaction" {
+		meta["gc.graphv2_vars.v1"] = `{"arrival":"held","binding_prefix":"gc-toolkit."}`
+	}
+	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: meta})
 }
 
 // A held bead with a live run is dispatched already: the next placement lifts

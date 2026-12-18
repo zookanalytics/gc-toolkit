@@ -96,6 +96,9 @@ func newWorld(t *testing.T) *world {
 		if s.Rig != "" {
 			line += " --rig " + s.Rig
 		}
+		for _, v := range s.Vars {
+			line += " --var " + v
+		}
 		w.add(line)
 		switch {
 		case !w.configured(s.Target):

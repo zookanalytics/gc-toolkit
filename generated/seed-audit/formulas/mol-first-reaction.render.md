@@ -28,6 +28,7 @@ second live run on the bead, so a reaction happens once at a time.
 
 
 Variables:
+  {{arrival}}: held when the subject carried hold:mayor at the sling, which gctk reaction sling gives, and empty otherwise. The exit reads it from the run's root, where Gas City keeps the vars a sling gave. (default=)
   {{binding_prefix}}: The binding the city imports the pack under, with its trailing dot. A step drops the dot to call the pack's own scripts as gc <binding> scripts-dir prints them. Gas City's sling adds it to every pour it makes; a pour that names none takes this default. (default=gc-toolkit.)
 
 Steps (2):

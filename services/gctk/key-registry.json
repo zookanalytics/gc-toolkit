@@ -264,6 +264,14 @@
     "doc": "A live workflow root of mol-feedback-distiller in the home rig's store is a distiller run that is still going, and gctk distiller start slings no other while one is. The run link reports a run's formula as its root's. The formula a workflow root was poured from, which Gas City stamps at the pour (lifecycle/lifecycle.toml, [metadata.runtime_owned]). A live root of mol-pr-review that a blocks edge of a PR's bead names is a review run attached to the bead, and the landing order marks no PR ready while one is. prstatus reads a workflow root of mol-pr-review that a PR's bead waits on as a review run attached to it."
   },
   {
+    "name": "gc.graphv2_vars.v1",
+    "type": "string",
+    "readers": [
+      "reaction"
+    ],
+    "doc": "The vars a graph.v2 run's caller gave, a JSON object Gas City writes on the run's root at the pour. A first reaction's exit reads its run's arrival var there, which the reaction's sling sets to held for a subject held for placement."
+  },
+  {
     "name": "gc.handback",
     "type": "string",
     "readers": [

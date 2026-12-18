@@ -96,7 +96,8 @@ func (r *Reactions) Check(bead, run string) (*Refusal, error) {
 	if err := CheckRun(run); err != nil {
 		return nil, err
 	}
-	return r.refusal(bead, run)
+	refused, _, err := r.refusal(bead, run)
+	return refused, err
 }
 
 // CheckRun refuses, as a *UsageError, a check that names no asking run or one
@@ -115,16 +116,18 @@ func CheckRun(run string) error {
 // `gc sling --rig <rig> <rig>/<binding>.proactive <bead> --on
 // mol-first-reaction`, unless a refusal holds. The pool's name carries the key
 // the city imports the pack under, which the city's roster names
-// (proactiveTarget). gc sling refuses a second live run of the formula on a
-// bead, and its refusal is the Reacting refusal. It returns nil once the sling
-// has landed. An error is a read that did not answer, an unset rig, a roster
-// that names no one proactive pool in the rig or a sling that failed, and
-// nothing is slung.
+// (proactiveTarget). A bead held for placement is slung with the run var
+// arrival=held, so the run's exit knows the bead arrived held from its run and
+// not from the bead's labels at the exit. gc sling refuses a second live run
+// of the formula on a bead, and its refusal is the Reacting refusal. It returns
+// nil once the sling has landed. An error is a read that did not answer, an
+// unset rig, a roster that names no one proactive pool in the rig or a sling
+// that failed, and nothing is slung.
 func (r *Reactions) Sling(bead string) (*Refusal, error) {
 	if r.Rig == "" {
 		return nil, ErrNoRig
 	}
-	refused, err := r.refusal(bead, "")
+	refused, row, err := r.refusal(bead, "")
 	if refused != nil || err != nil {
 		return refused, err
 	}
@@ -132,7 +135,11 @@ func (r *Reactions) Sling(bead string) (*Refusal, error) {
 	if err != nil {
 		return nil, err
 	}
-	res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: target, Bead: bead, Formula: Formula})
+	var vars []string
+	if gascity.HasHold(row.Labels(), gascity.HoldMayor) {
+		vars = []string{arrivalVar + "=held"}
+	}
+	res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: target, Bead: bead, Formula: Formula, Vars: vars})
 	switch {
 	case res.Code == 3 && len(res.Live) > 0:
 		return &Refusal{Code: Reacting, Why: "gc sling found a first reaction already running on it (" + strings.Join(res.Live, ", ") + ")"}, nil
@@ -170,36 +177,36 @@ func (r *Reactions) proactiveTarget() (string, error) {
 // conversation, a live reaction, a live run of another formula and an open
 // human gate. run is the asking reaction's run under the check, passed over,
 // and empty for a sling. It reads bead's row and the beads that track it once
-// each, for every question it asks of them. A read that does not answer decides
-// nothing, so it returns an error and no refusal.
-func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
+// each, for every question it asks of them, and returns the row. A read that
+// does not answer decides nothing, so it returns an error and no refusal.
+func (r *Reactions) refusal(bead, run string) (*Refusal, *ledger.Record, error) {
 	rows, err := r.Ledger.Find(ledger.ByID(bead).WithClosed())
 	if err != nil {
-		return nil, fmt.Errorf("could not read %s's own row (%v)", bead, err)
+		return nil, nil, fmt.Errorf("could not read %s's own row (%v)", bead, err)
 	}
 	i := slices.IndexFunc(rows, func(row *ledger.Record) bool { return row.ID == bead })
 	if i < 0 {
-		return nil, fmt.Errorf("could not read %s's own row: its store does not hold it", bead)
+		return nil, nil, fmt.Errorf("could not read %s's own row: its store does not hold it", bead)
 	}
 	if refused := rowRefusal(rows[i], run); refused != nil {
-		return refused, nil
+		return refused, rows[i], nil
 	}
 
 	up, err := r.Ledger.Dependents(bead, "tracks")
 	if err != nil {
-		return nil, fmt.Errorf("could not read whether an open conversation tracks %s (%v)", bead, err)
+		return nil, nil, fmt.Errorf("could not read whether an open conversation tracks %s (%v)", bead, err)
 	}
 	convs, err := r.conversations(bead, up)
 	if err != nil {
-		return nil, fmt.Errorf("could not read whether an open conversation tracks %s (%v)", bead, err)
+		return nil, nil, fmt.Errorf("could not read whether an open conversation tracks %s (%v)", bead, err)
 	}
 	if len(convs) > 0 {
-		return &Refusal{Code: Reacting, Why: "an open conversation tracks it (" + strings.Join(convs, ", ") + "), which puts it to the operator already"}, nil
+		return &Refusal{Code: Reacting, Why: "an open conversation tracks it (" + strings.Join(convs, ", ") + "), which puts it to the operator already"}, rows[i], nil
 	}
 
 	runs, err := waits.LiveRunsOf(r.Ledger, bead, up)
 	if err != nil {
-		return nil, fmt.Errorf("could not read the runs that work %s (%v), and a reaction that raced one could dispose of work in flight", bead, err)
+		return nil, nil, fmt.Errorf("could not read the runs that work %s (%v), and a reaction that raced one could dispose of work in flight", bead, err)
 	}
 	var reacting, driven []string
 	for _, w := range runs {
@@ -215,20 +222,20 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, error) {
 		}
 	}
 	if len(reacting) > 0 {
-		return &Refusal{Code: Reacting, Why: "a first reaction already runs on it (" + strings.Join(reacting, ", ") + ")"}, nil
+		return &Refusal{Code: Reacting, Why: "a first reaction already runs on it (" + strings.Join(reacting, ", ") + ")"}, rows[i], nil
 	}
 	if len(driven) > 0 {
-		return &Refusal{Code: Driven, Why: "a live workflow already works it (" + strings.Join(driven, ", ") + "), and a reaction would race work in flight"}, nil
+		return &Refusal{Code: Driven, Why: "a live workflow already works it (" + strings.Join(driven, ", ") + "), and a reaction would race work in flight"}, rows[i], nil
 	}
 
 	gates, err := r.personsGates(bead, run, rows)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(gates) > 0 {
-		return &Refusal{Code: Decided, Why: "it waits on a person's answer (" + strings.Join(gates, ", ") + "), which decides what happens to it"}, nil
+		return &Refusal{Code: Decided, Why: "it waits on a person's answer (" + strings.Join(gates, ", ") + "), which decides what happens to it"}, rows[i], nil
 	}
-	return nil, nil
+	return nil, rows[i], nil
 }
 
 // rowRefusal is the refusal bead's own row carries, nil when it carries none:
