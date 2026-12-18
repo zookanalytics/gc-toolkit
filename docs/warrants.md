@@ -345,7 +345,8 @@ no warrant.
   `accept-<bead>.lock`, under the city's `.gc/runtime/packs/gc-toolkit`, held
   from Accept's live read to its last write. A placement (`gctk bead place`), a
   first reaction's sling (`gctk reaction sling`) and its exit
-  (`gctk reaction dispose`) hold it the same way, through `LockBead`.
+  (`gctk reaction dispose`) hold it the same way, through `LockBead`, and
+  `gctk bead recommend` holds it from its read to its record.
 - **Stands in for.** A launch that pours once per acceptance across a finished
   run: a `gc sling` that refuses a second root under a caller's key whatever
   the first root's status. For a placement, a reaction's sling and an exit, a

@@ -1,6 +1,6 @@
 ---
 name: Why the first reaction reads its subject unclaimed (tk-qy1fm8q)
-description: Item 1 of the rework brief on tk-qy1fm8q (2026-12-15), done before any claim is built. The recorded reason a first reaction reads its queued subject without claiming it, each of the operator's suspicions tested against the city's gc and this repository, and what that leaves for the claim the brief asks for. Read it before changing how a first reaction holds the bead it reads.
+description: Item 1 of the rework brief on tk-qy1fm8q (2026-12-15), done before any claim is built. The recorded reason a first reaction reads its queued subject without claiming it, each of the operator's suspicions tested against the city's gc and this repository, what that leaves for the claim the brief asks for, and the operator's call on it. Read it before changing how a first reaction holds the bead it reads.
 ---
 
 # Why the first reaction reads its subject unclaimed
@@ -108,3 +108,12 @@ change upstream, or pack code that clears the stamp after Gas City writes it.
 The brief sends such a finding to the operator as the round's question, with
 the sitting's first course, a finish that only adds, as the other way. The
 round put it to them on gate tk-utejr4u and built no claim.
+
+The operator answered in conversation tk-bh25ta0 on 2026-12-18, with "yes as
+recommended" to the sitting's recommendation: no claim on the bead the first
+reaction reads, a finish that only adds and never undoes anything, and a
+placement that waits for the reaction's card. The rework brief of that date
+on tk-qy1fm8q carries the course. So the reaction's run step stays the only
+claim, the reaction knows its subject arrived held from its run's own vars,
+and the pack keeps a placement and a reaction apart with the acceptance lock
+both take (gas-city-search.md).

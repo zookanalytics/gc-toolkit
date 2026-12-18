@@ -1,20 +1,22 @@
 ---
 name: Gas City search for the first reaction's marks (tk-qy1fm8q)
-description: The primitives searched in Gas City and bd for the surface this build adds, the `gctk reaction unmarked` list and the acceptance lock `gctk bead place` shares with a first reaction's sling and exit, with what each covers and why each gap is gctk's, and the record of the Gas City fault that gives a queued bead its card while it waits on another, with the fix at the source and the bead that carries it. Read it when reviewing that surface, as AGENTS.md asks of a change that adds a command or grows one or accommodates Gas City.
+description: The primitives searched in Gas City and bd for the surface this build adds, the `gctk reaction unmarked` list and the acceptance lock `gctk bead place` shares with a first reaction's sling and exit, with what each covers and why each gap is gctk's, the record Gas City keeps that tells a reaction's exit its subject arrived held, and the record of the Gas City fault that gives a queued bead its card while it waits on another, with the fix at the source and the bead that carries it. Read it when reviewing that surface, as AGENTS.md asks of a change that adds a command or grows one or accommodates Gas City.
 ---
 
 # Gas City search for the first reaction's marks
 
-This build changes which beads take a first reaction: the sweep takes a bead by
-a mark its filer wrote, and the check admits a held bead that carries no
+This build changes which beads take a first reaction: the sweep takes a bead
+by a mark its filer wrote, and the check admits a held bead that carries no
 headline. It adds one gctk verb, `gctk reaction unmarked`, and the acceptance
-lock that `gctk bead place` and a first reaction's sling and exit share. It adds no order, no bead key, no bead kind and no lifecycle
-state: `finding.scope` is a key `patrol-finding.sh` already writes, which gctk
-now reads. Each need names the primitive searched, at `gastownhall/gascity`
-main 9285cfb3ed (2026-11-24) and bd v1.3.4, the `github.com/steveyegge/beads`
-version Gas City's go.mod requires. A queued bead that waits on another gets
-its card during the wait only through a fault in Gas City, which the last
-section records.
+lock that `gctk bead place` and a first reaction's sling and exit share. It
+adds no order, no bead key, no bead kind and no lifecycle state:
+`finding.scope` is a key `patrol-finding.sh` already writes, which gctk now
+reads, and the run var that tells a reaction's exit its subject arrived held
+is kept by Gas City on the run's root. Each need names the primitive searched,
+at `gastownhall/gascity` main 9285cfb3ed (2026-11-24) and bd v1.3.4, the
+`github.com/steveyegge/beads` version Gas City's go.mod requires. A queued
+bead that waits on another gets its card during the wait only through a fault
+in Gas City, which the last section records.
 
 ## List the beads filed with no mark that nothing claims
 
@@ -82,6 +84,22 @@ placement holds it from its read to its last write. Whichever takes the lock
 first, the other reads what it did: a placement finds the reaction's live run
 and refuses, and a sling finds the placement's run and refuses. A first
 reaction's exit holds the same lock across its writes.
+
+## Tell a reaction's exit that its subject arrived held
+
+**Searched: the record Gas City keeps of a run's start.** A graph.v2 run's
+root carries the vars its caller gave, a JSON object Gas City writes at the
+pour (`RuntimeVarsMetadataKey`, `gc.graphv2_vars.v1`, in
+internal/beadmeta/keys.go and internal/graphv2/invocation.go, written in
+internal/sling/sling.go), at `gastownhall/gascity` main c51cccfae5ec and the
+city's gc build 4c5fb30a5f. The isolated-city run in this bead's comment
+thread found `"arrival":"held"` on the root of a run slung with
+`--var arrival=held`.
+
+**Covered.** `gctk reaction sling` gives a bead held for placement the run var
+`arrival=held`, which mol-first-reaction declares, and the exit reads it from
+the root its `--run` names. It adds no key of the pack's: the var is the
+formula's, and the key Gas City's.
 
 ## Give a queued bead that waits on another its card
 

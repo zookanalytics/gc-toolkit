@@ -307,9 +307,9 @@ func (r *Recommendations) clearAfter(bead string, rec Recommendation, token, rea
 // spend clears rec, the recommendation this Accept took, in one write with a
 // note that says what the acceptance did. A recommendation the bead records by
 // then for another question is that question's, which this Accept did not
-// answer, so it stays, and the note says so. Record does not take the
-// acceptance lock, so a recommendation recorded between this read and the
-// write is still cleared.
+// answer, so it stays, and the note says so. Every writer of a recommendation
+// holds the acceptance lock this Accept holds (RecordLocked, and a first
+// reaction's exit), so none lands between this read and the write.
 func (r *Recommendations) spend(bead string, rec Recommendation, did string) error {
 	row, err := r.readBead(bead)
 	if err != nil {

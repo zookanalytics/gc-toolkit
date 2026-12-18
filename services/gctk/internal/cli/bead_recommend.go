@@ -39,7 +39,9 @@ names the question, and --formula the formula a yes starts on <bead>, with each
 goes on once it is answered, such as an arm behind it, a merge it holds or a
 run parked on it, takes the sentence alone, and the yes is the whole act. The
 board offers Accept beside the question from this record, and gctk bead accept
-takes it. One write records it, replacing any recommendation <bead> carried.
+takes it. One write records it, replacing any recommendation <bead> carried,
+under the bead's acceptance lock, which Accept holds too, so it refuses while
+an Accept, a placement or a first reaction holds the lock.
 
 It refuses a question that is not an open human gate holding <bead> and no
 other open bead, a sentence that is empty, more than one line or longer than
@@ -80,7 +82,7 @@ func newBeadRecommendCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not open %s's store (%v). Nothing recorded\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			rec, err := recommendations(l, rt, strings.TrimSpace(os.Getenv("GC_RIG")), nil).Record(req)
+			rec, err := recommendations(l, rt, strings.TrimSpace(os.Getenv("GC_RIG")), nil).RecordLocked(req)
 			if err != nil {
 				return refusedExit(err, stderr, prog)
 			}
