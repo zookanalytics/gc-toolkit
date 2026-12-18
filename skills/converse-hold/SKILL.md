@@ -75,9 +75,9 @@ The lift lasts for this sitting, and engage adds the edge again for the next
 sitting. A hold the operator wants to outlast the conversation is a gate of its
 own on the anchor (the `prs` skill, holding its merge).
 
-**A PR a return holds waits for the operator's settlement.** In a rig's store,
-when a stay's work is back, the city has already held its PR's merge for the
-return (`converse-stay`). Lift that hold only on the operator's ruling that settles the
+**A PR a return holds waits for the operator's settlement.** When a stay's
+work is back, the city has already held its PR's merge for the return
+(`converse-stay`). Lift that hold only on the operator's ruling that settles the
 returned work, never because the return found nothing left to ask. A sign-off
 that ends the conversation releases it with the close.
 
@@ -117,8 +117,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 When nothing holds the subject, pass `--no-wait` in place of `--waiting-on`.
-Nothing holds a review, rework or supplement of an open PR when no gate of its
-own holds it, because this conversation holds the anchor, not that subject.
+Nothing holds a bead whose `anchor_bead` names an open PR's anchor when no gate
+of its own holds it, because this conversation holds the anchor, not that
+subject.
 Nothing holds an anchor whose hold this sitting lifted, either. When the writer
 refuses, the board cannot show the hold: do NOT post the framing, fix what the
 writer names, and run it again. Never park a live conversation: the writer's
@@ -127,11 +128,18 @@ writer names, and run it again. Never park a live conversation: the writer's
 
 ## 4. Post the framing
 
+A sitting records no recommendation, on its own gate or any other: the
+operator answers in this conversation, and the sign-off carries out the
+ruling. A recommendation another agent recorded on the subject is one the
+operator can take here, and the sign-off's `--accept` takes it when they rule
+to, as `converse-settle` says.
+
 When you judge that a recommendation the subject carries is no longer the
-right course, but the subject still needs discussion, withdraw it (the `work` skill, stopping or redirecting work).
-Never edit a recommendation in place, because Accept sends whatever formula
-the subject names. The recommendation's gate is then answered like any gate
-the operator rules on.
+right course, say so in the framing. The operator's ruling answers the
+recommendation's question like any gate they rule on, and an answer that is not
+Accept's ends the recommendation, which Accept then refuses. Never edit a
+recommendation, because Accept starts whatever formula the subject's record
+names.
 
 **On an open PR, say where each of its open review points lands.** Before you
 recommend a ruling on an open PR, list each point its reviews raised that is
@@ -176,10 +184,6 @@ comes back defines.
 | A rework of the PR under discussion | Once the city has finished with the PR again. |
 | The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
 | Work that opens no PR of its own | Once the work closes. |
-
-In the city's own store a stay comes back only once its work closes. For new
-work that opens its own PR, that is after the merge, so recommend ending at the
-hand-off there. `converse-stay` gives the read that tells the stores apart.
 
 Then offer the close-out as the last line, the only thing below the hand-back.
 The close-out is the switch that ends the sitting, put where the operator

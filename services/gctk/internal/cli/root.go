@@ -93,12 +93,14 @@ form gctk <noun> <verb>, called by an agent, a hook or an order
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.AddCommand(
+		newActionsCmd(stdout, stderr),
 		newBeadCmd(stdout, stderr),
 		newBranchCmd(stdout, stderr),
 		newDeploymentCmd(stdout, stderr),
 		newDistillerCmd(stdout, stderr),
 		newDoctorCmd(stdout, stderr),
 		newEpicCmd(stdout, stderr),
+		newFailureCmd(stdout, stderr),
 		newGateCmd(stdout, stderr),
 		newLifecycleCmd(stdout, stderr),
 		newMailCmd(stdout, stderr),

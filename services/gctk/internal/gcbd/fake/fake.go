@@ -88,8 +88,8 @@ type Store struct {
 	EdgeErr, DependentsErr                                                      error
 
 	// OnWrite, when set, runs after each write the store takes, outside the
-	// store's lock: its kind (update, create or dep-add), the bead
-	// it wrote, and its arguments. A test that asks which write came first
+	// store's lock: its kind, such as update, create, dep-add or comment, the
+	// bead it wrote, and its arguments. A test that asks which write came first
 	// across the store and the runtime logs both into one list.
 	OnWrite func(kind, id string, args []string)
 
@@ -111,9 +111,9 @@ type Store struct {
 	// update stamps nothing, and a test names a close time itself.
 	CloseTime string
 
-	// UnrelateErr fails every unrelate, ResolveErr every gate resolve and
-	// ReopenErr every reopen.
-	UnrelateErr, ResolveErr, ReopenErr error
+	// UnrelateErr fails every unrelate, ResolveErr every gate resolve,
+	// ReopenErr every reopen and CommentErr every comment.
+	UnrelateErr, ResolveErr, ReopenErr, CommentErr error
 
 	// BeforeResolve, when set, runs ahead of each gate resolve, outside the
 	// store's lock, so a test can land another answer on the gate first, or
@@ -129,6 +129,7 @@ type Store struct {
 	unrelates []Edge
 	resolves  []Close
 	reopens   []Close
+	comments  []comment
 
 	// WorkRecordGate, when set, refuses an update that closes a plain task bead
 	// as Gas City's work-record gate refuses it under GC_WORK_RECORD_ENFORCE,
@@ -688,7 +689,7 @@ func (s *Store) prefix() string {
 
 // Create files a bead titled title, open, as <prefix>-<n> for the nth create,
 // or the first n after it whose id the store does not hold, as bd mints no id
-// a store holds. It takes the create's -t, -d, --metadata, a JSON object of
+// a store holds. It takes the create's -t, -p, -d, --metadata, a JSON object of
 // strings, and --deps, read as bd's --deps reads it: an entry blocks:<id> gives
 // bead id a blocks edge onto the new bead, a bare id, depends-on:<id> and
 // blocked-by:<id> name a bead the new one waits on by a blocks edge, and any
@@ -721,6 +722,12 @@ func (s *Store) Create(title string, args ...string) (string, error) {
 		switch name {
 		case "-t", "--type":
 			b.IssueType = value
+		case "-p", "--priority":
+			p, err := strconv.Atoi(value)
+			if err != nil {
+				return "", fmt.Errorf("fake store: --priority %q is not a number", value)
+			}
+			b.Priority = p
 		case "-d", "--description":
 			b.Description = value
 		case "--assignee":

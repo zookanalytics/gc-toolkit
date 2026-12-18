@@ -3,8 +3,8 @@
 // folded, re-homed or not-needed bead and a bead fixed upstream with bd's own
 // duplicates or supersedes edge onto the bead it names, and that bead can close
 // onward the same way. The pre-existing mark of package rig and the failure
-// tracker lookup of assets/scripts/preexisting-failure.sh follow that chain to
-// find the bead a failure moved to.
+// tracker lookup of package failure follow that chain to find the bead a
+// failure moved to.
 package disposition
 
 import (
@@ -22,6 +22,10 @@ var openStatuses = []string{"open", "in_progress", "blocked", "deferred", "hooke
 
 // Open reports whether status is one a bead that still carries its work holds.
 func Open(status string) bool { return slices.Contains(openStatuses, status) }
+
+// OpenStatuses is every status Open reports, for a read that lists the beads
+// still carrying their work.
+func OpenStatuses() []string { return slices.Clone(openStatuses) }
 
 // MaxEdges is the most edges a chain is followed through. A real chain is a
 // fold or two long, so a longer one is a fault in the edges, and it is read as

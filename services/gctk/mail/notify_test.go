@@ -400,3 +400,159 @@ func TestAnAgentIsNamedWithOrWithoutItsBinding(t *testing.T) {
 		}
 	}
 }
+
+// The witness in the rig tools: its configured named session, the roster agent
+// it runs, the address its mailbox answers to, and a session of an agent off
+// the list, which keeps the session list from reading empty.
+var (
+	witnessNamed   = gascity.NamedSession{Template: "witness", Dir: "tools"}
+	witnessAgent   = gascity.Agent{QualifiedName: "tools/gc-toolkit.witness", Name: "witness", Dir: "tools", Scope: "rig"}
+	witnessAddress = "tools/gc-toolkit.witness"
+	polecatSession = gascity.Session{ID: "hq-p", Template: "tools/gc-toolkit.polecat", State: "active", Alias: "tools/gc-toolkit.polecat-1"}
+)
+
+// witnessCity is a city whose config lists the witness's named session and
+// whose roster names its agent, with the session list given.
+func witnessCity(sessions ...gascity.Session) *city {
+	c := newCity(sessions...)
+	c.Roster.Named = []gascity.NamedSession{witnessNamed}
+	c.Roster.AgentList = []gascity.Agent{witnessAgent}
+	return c
+}
+
+// witnessSession is the witness's session, with the address as its alias, its
+// name and its agent name, as Gas City lists a named session's row.
+func witnessSession(id, state string) gascity.Session {
+	return gascity.Session{ID: id, Template: witnessAddress, State: state, Alias: witnessAddress, Name: witnessAddress,
+		AgentName: witnessAddress, SessionName: "tools--gc-toolkit__witness"}
+}
+
+func (c *city) witnessPass(t *testing.T, state string) Outcome {
+	t.Helper()
+	n := &Notify{City: c, Agents: []string{"witness"}, State: state, Now: func() time.Time { return t0 }}
+	return n.Run(context.Background())
+}
+
+// The pass visits a listed agent's named session at its address only when the
+// session list holds no row of it and the roster does not mark its agent
+// suspended. A row in any state is the session list's to answer for: an
+// active one is read by its id, and a suspended one keeps its mail waiting.
+func TestOnlyANamedSessionWithNoRowIsVisitedAtItsAddress(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		sessions  []gascity.Session
+		suspended bool
+		nudged    []string
+	}{
+		{"with no row", nil, false, []string{witnessAddress + ": You have mail from human"}},
+		{"whose agent is suspended", nil, true, nil},
+		{"with a suspended row", []gascity.Session{witnessSession("hq-w", "suspended")}, false, nil},
+		{"with an active row", []gascity.Session{witnessSession("hq-w", "active")}, false, []string{"hq-w: You have mail from human"}},
+	} {
+		c := witnessCity(append([]gascity.Session{polecatSession}, tc.sessions...)...)
+		c.Roster.AgentList[0].Suspended = tc.suspended
+		m := msg("m-1", "human", time.Minute)
+		c.Inboxes[witnessAddress] = gascity.Inbox{Addresses: []string{witnessAddress}, Unread: []gascity.Message{m}}
+		c.Inboxes["hq-w"] = gascity.Inbox{Addresses: []string{witnessAddress, "hq-w"}, Unread: []gascity.Message{m}}
+		out := c.witnessPass(t, t.TempDir())
+		if len(out.Failures) != 0 || !slices.Equal(nudges(c), tc.nudged) {
+			t.Errorf("%s: nudges %q, want %q, failures %q", tc.name, nudges(c), tc.nudged, out.Failures)
+		}
+		if read := slices.Contains(c.Mail.Reads(), "inbox "+witnessAddress); read != (tc.sessions == nil && !tc.suspended) {
+			t.Errorf("%s: the address's mail read %v: %q", tc.name, read, c.Mail.Reads())
+		}
+	}
+}
+
+// A listed agent's named session whose agent the roster does not settle has no
+// address the pass can read, so the run fails, saying why, and still visits
+// every session. A named session of an agent off the list is not the pass's,
+// whatever the roster says of it.
+func TestANamedSessionWithNoAddressFailsTheRun(t *testing.T) {
+	for _, roster := range [][]gascity.Agent{
+		nil,
+		{{QualifiedName: "tools/a.witness", Name: "witness", Dir: "tools"}, {QualifiedName: "tools/b.witness", Name: "witness", Dir: "tools"}},
+	} {
+		s := witnessSession("hq-w", "active")
+		c := witnessCity(s)
+		c.Roster.Named = append(c.Roster.Named, gascity.NamedSession{Template: "refinery", Dir: "tools"})
+		c.Roster.AgentList = roster
+		c.Inboxes["hq-w"] = gascity.Inbox{Addresses: []string{witnessAddress, "hq-w"}, Unread: []gascity.Message{msg("m-1", "human", time.Minute)}}
+		out := c.witnessPass(t, t.TempDir())
+		if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], "witness in rig tools") || !strings.Contains(out.Failures[0], "address is not known") {
+			t.Errorf("roster %+v: failures %q", roster, out.Failures)
+		}
+		if got := nudges(c); !slices.Equal(got, []string{"hq-w: You have mail from human"}) {
+			t.Errorf("roster %+v: nudges %q", roster, got)
+		}
+	}
+}
+
+// Named sessions or a roster that do not read, or a roster that no longer
+// settles a named session's agent, fail the run, and the pass still visits
+// every session the list holds. What the ledger holds for a named session's
+// address stays, so the pass after them requests no second turn.
+func TestANamedSessionThePassCannotReachKeepsItsLedger(t *testing.T) {
+	for _, tc := range []struct {
+		name, why string
+		fault     func(c *city)
+	}{
+		{"named sessions that do not read", "no named session that has no session was visited", func(c *city) { c.Roster.NamedErr = errors.New("exit 1") }},
+		{"a roster that does not read", "no named session that has no session was visited", func(c *city) { c.Roster.AgentsErr = errors.New("exit 1") }},
+		{"a roster with a second agent for it", "address is not known", func(c *city) {
+			c.Roster.AgentList = append(c.Roster.AgentList, gascity.Agent{QualifiedName: "tools/other.witness", Name: "witness", Dir: "tools"})
+		}},
+	} {
+		c := witnessCity(polecatSession)
+		c.Inboxes[witnessAddress] = gascity.Inbox{Addresses: []string{witnessAddress}, Unread: []gascity.Message{msg("m-1", "human", time.Minute)}}
+		state := t.TempDir()
+		c.witnessPass(t, state)
+		tc.fault(c)
+		out := c.witnessPass(t, state)
+		if len(out.Failures) != 1 || !strings.Contains(out.Failures[0], tc.why) || !notified(t, state).has("m-1") {
+			t.Errorf("%s: failures %q, ledger %+v", tc.name, out.Failures, notified(t, state))
+		}
+		c.Roster.NamedErr, c.Roster.AgentsErr, c.Roster.AgentList = nil, nil, []gascity.Agent{witnessAgent}
+		if out := c.witnessPass(t, state); len(out.Failures) != 0 || len(c.Nudges()) != 1 {
+			t.Errorf("%s: once it settles, nudges %q, failures %q", tc.name, nudges(c), out.Failures)
+		}
+	}
+}
+
+// A named session's mail to itself requests no turn, and a mail notice still
+// queued at its address, which a sender's --notify leaves, will tell it of its
+// mail, so the pass leaves it alone.
+func TestANamedSessionsOwnMailAndQueuedNoticeRequestNoTurn(t *testing.T) {
+	c := witnessCity(polecatSession)
+	c.Inboxes[witnessAddress] = gascity.Inbox{Addresses: []string{witnessAddress}, Unread: []gascity.Message{msg("m-1", witnessAddress, time.Hour)}}
+	if out := c.witnessPass(t, t.TempDir()); len(out.Failures) != 0 || len(c.Nudges()) != 0 || slices.Contains(c.Mail.Reads(), "queue "+witnessAddress) {
+		t.Errorf("its own mail: reads %q, nudges %q, failures %q", c.Mail.Reads(), nudges(c), out.Failures)
+	}
+	c.Inboxes[witnessAddress] = gascity.Inbox{Addresses: []string{witnessAddress}, Unread: []gascity.Message{msg("m-2", "human", time.Minute)}}
+	c.Queues[witnessAddress] = gascity.NudgeQueue{Pending: []gascity.QueuedNudge{{ID: "n1", Source: "mail"}}}
+	if out := c.witnessPass(t, t.TempDir()); len(out.Failures) != 0 || len(c.Nudges()) != 0 || len(out.Record.Told) != 1 || out.Record.Told[0].Session != witnessAddress {
+		t.Errorf("a queued notice: nudges %q, record %+v, failures %q", nudges(c), out.Record, out.Failures)
+	}
+}
+
+// Once the nudge to a named session's address has opened its session, what the
+// ledger holds for the address answers for the session's row too: a pass whose
+// read of the session's mail fails keeps it, and the pass after requests no
+// second turn for mail still unread.
+func TestTheLedgerFollowsANamedSessionIntoItsSession(t *testing.T) {
+	c := witnessCity(polecatSession)
+	m := msg("m-1", "human", time.Minute)
+	c.Inboxes[witnessAddress] = gascity.Inbox{Addresses: []string{witnessAddress}, Unread: []gascity.Message{m}}
+	state := t.TempDir()
+	c.witnessPass(t, state)
+	c.SessionList = append(c.SessionList, witnessSession("hq-w", "start-pending"))
+	c.InboxErr = map[string]error{"hq-w": errors.New("gc mail inbox hq-w did not read: exit 1")}
+	if out := c.witnessPass(t, state); len(out.Failures) != 1 || notified(t, state)["m-1"].Session != witnessAddress {
+		t.Errorf("failures %q, ledger %+v", out.Failures, notified(t, state))
+	}
+	c.InboxErr = nil
+	c.Inboxes["hq-w"] = gascity.Inbox{Addresses: []string{witnessAddress, "hq-w"}, Unread: []gascity.Message{m}}
+	if out := c.witnessPass(t, state); len(out.Failures) != 0 || len(c.Nudges()) != 1 || slices.Contains(c.Mail.Reads()[len(c.Mail.Reads())-1:], "inbox "+witnessAddress) {
+		t.Errorf("nudges %q, reads %q, failures %q", nudges(c), c.Mail.Reads(), out.Failures)
+	}
+}

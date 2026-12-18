@@ -13,8 +13,9 @@ import (
 // Pass returns a ledger that reads the store once: every read of a bead
 // through it answers with the row it kept the first time it read that bead,
 // whatever selects the bead. Once it has read every live bead (Every), it
-// answers a selection of live beads from the rows it holds without reading the
-// store, and it answers a selection it has read from the store before from
+// answers a selection of live beads, and the live beads with an edge onto a
+// bead (LiveDependents), from the rows it holds without reading the store, and
+// it answers a selection it has read from the store before from
 // those rows too, so every question asked through it in one pass answers from
 // one read, two domains that ask one selection among them. It reads the
 // store's blocked set once. It takes no write, because a write would leave its
@@ -60,6 +61,8 @@ func (p *pass) Rows(ids []string) ([]gcbd.Bead, error) {
 
 func (p *pass) Update(id string, args ...string) (string, error) { return "", errPassWrite }
 
+func (p *pass) Comment(id, text string) (string, error) { return "", errPassWrite }
+
 func (p *pass) AddEdge(id, target, typ string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Unrelate(id, other string) (string, error) { return "", errPassWrite }
@@ -86,6 +89,33 @@ func (p *pass) ReadyIDs() ([]string, error) { return p.store.ReadyIDs() }
 // Dependents reads the store afresh each time it is asked: its rows carry no
 // edges, so the pass keeps none of them in place of a listing's row.
 func (p *pass) Dependents(id, typ string) ([]gcbd.Bead, error) { return p.store.Dependents(id, typ) }
+
+// liveDependents is each live row with an edge of type typ onto id, in the
+// order the pass kept them, once the pass holds every live bead's row. It
+// reports false while the pass does not, and for a live row whose edges do
+// not decode, since the rows cannot then say whether it waits on id.
+func (p *pass) liveDependents(id, typ string) ([]gcbd.Bead, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.listed {
+		return nil, false
+	}
+	var out []gcbd.Bead
+	for _, rid := range p.order {
+		r := p.rows[rid]
+		if !live(r) {
+			continue
+		}
+		edges, err := r.Edges()
+		if err != nil {
+			return nil, false
+		}
+		if slices.ContainsFunc(edges, func(e gcbd.Edge) bool { return e.Type == typ && e.ID == id }) {
+			out = append(out, *r)
+		}
+	}
+	return out, true
+}
 
 // Blocked reads the store's blocked set the first time it is asked, and answers
 // with that read every time after.

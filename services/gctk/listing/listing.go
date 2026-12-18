@@ -11,7 +11,8 @@
 // asks the pr domain's evaluator about a PR on Gas Town's pending record over
 // those rows too, with the read the one-PR update saved on the PR's bead
 // ([Listing.PRAnswers]), and derives the labels each open PR shows from both
-// ([Listing.PRLabels]).
+// ([Listing.PRLabels]). It asks the recommendation domain what Accept does with
+// each live bead's recommendation over the same rows ([Listing.Offers]).
 //
 // The package sits outside internal/ so the helm board, which lies outside
 // services/gctk, can import it, while the ledger stays internal.

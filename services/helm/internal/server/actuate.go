@@ -1,20 +1,23 @@
 package server
 
-// The board's WRITE routes: POST /helm/{open,engage}.
+// The board's WRITE routes: POST /helm/{open,engage,accept}.
 //
 // These are the ONLY writes in the operator dashboard; everything else helm-svc
 // serves is a read. open files a conversation in the operator's queue; engage
-// spawns a Discuss sitting on a conversation. The two share one HTTP shape, so
-// the decisions a reader would otherwise reconstruct are stated here once.
+// spawns a Discuss sitting on a conversation; accept answers a question with
+// the operator's yes to the recommendation its bead records, and starts its
+// formula. The three share one HTTP shape, so the decisions a reader would
+// otherwise reconstruct are stated here once.
 //
 // ── THEY OWN NO VERB LOGIC ─────────────────────────────────────────────
-// Each verb lives ONCE, in gc-helm.sh (gc-helm-open.test.sh and
-// gc-helm-engage.test.sh guard those single copies). These handlers SHELL OUT
-// to that script through internal/verbs, exactly as assets/scripts/
+// Each verb lives ONCE: open and engage in gc-helm.sh (gc-helm-open.test.sh and
+// gc-helm-engage.test.sh guard those single copies), and accept in gctk bead
+// accept, the one writer a sitting's sign-off also runs. These handlers SHELL
+// OUT to that tool through internal/verbs, exactly as assets/scripts/
 // operator-intake.sh does. So subject resolution, open's join of a conversation
-// already waiting in the queue and rig resolution are all INHERITED here, not
-// reimplemented — and a fix to any of them is a fix to these routes with no Go
-// change at all.
+// already waiting in the queue, rig resolution and Accept's checks are all
+// INHERITED here, not reimplemented — and a fix to any of them is a fix to these
+// routes with no Go change at all.
 //
 // Shelling to the gc CLI is an established pattern in this binary, not a new one:
 // internal/source/gccli.go already does it for the rig board's reads.
@@ -53,7 +56,7 @@ import (
 	"sync"
 )
 
-// ToolResult is one completed gc-helm.sh write-verb run. A non-zero ExitCode is
+// ToolResult is one completed write-verb run. A non-zero ExitCode is
 // a normal result, not a Go error: the script's exit codes are its contract and
 // the mapping below is the whole point of this file.
 type ToolResult struct {
@@ -62,7 +65,8 @@ type ToolResult struct {
 	ExitCode int
 }
 
-// Actuator runs one gc-helm.sh write verb for one bead.
+// Actuator runs one write verb for one bead: gc-helm.sh's open or engage, or
+// gctk bead accept.
 //
 // The interface exists so the handlers' mapping — which is where the operator's
 // error messages are actually decided — is testable without a city, a Dolt or a
@@ -240,14 +244,20 @@ func (s *Server) runActuation(w http.ResponseWriter, r *http.Request, verb strin
 	// RESPONSE, not the write.
 	res, err := s.actuator.Run(context.WithoutCancel(r.Context()), verb, bead)
 	if err != nil {
+		if refusesAfterWriting(verb) && errors.Is(err, ErrToolTimeout) {
+			s.invalidate()
+		}
 		status, reason, msg := mapActuateErr(err)
 		log.Printf("helm: %s %s: %v", verb, bead, err)
 		writeActuateError(w, status, reason, msg)
 		return ToolResult{}, "", false
 	}
 	if res.ExitCode != 0 {
+		if refusesAfterWriting(verb) {
+			s.invalidate()
+		}
 		status, reason := mapExit(verb, res.ExitCode)
-		msg := firstStderrLine(res.Stderr)
+		msg := refusalLine(verb, res.Stderr)
 		if msg == "" {
 			// The script failed without saying why. Do not invent a cause — name
 			// the exit code so the operator can look it up.
@@ -299,6 +309,23 @@ func (s *Server) handleEngage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// handleAccept serves POST /helm/accept: the shared write middleware, then the
+// flat [actuateResponse]. The board posts the question its row showed, and
+// gctk bead accept takes the recommendation of the one bead the question holds.
+// Its message is what Accept answered and each line it said as it went, such as
+// the warning that a live sitting holds a conversation on the bead.
+func (s *Server) handleAccept(w http.ResponseWriter, r *http.Request) {
+	res, bead, ok := s.runActuation(w, r, "accept")
+	if !ok {
+		return
+	}
+	writeJSON(w, http.StatusOK, actuateResponse{
+		Bead:    bead,
+		Verb:    "accept",
+		Message: acceptMessage(res),
+	})
+}
+
 // openResponse is the 200 body of POST /helm/open. Its TypeScript mirror lives
 // beside the fetch that reads it, in web/src/open/client.ts, and is kept small
 // and flat so hand-mirroring stays cheap.
@@ -315,7 +342,7 @@ type openResponse struct {
 	Message string `json:"message"`
 }
 
-// actuateResponse is the 200 body of POST /helm/engage.
+// actuateResponse is the 200 body of POST /helm/engage and POST /helm/accept.
 //
 // A flat shape, because — unlike open's filed/existing distinction, which the
 // operator must see to not double-file — what engage returns that a surface acts
@@ -326,17 +353,21 @@ type openResponse struct {
 type actuateResponse struct {
 	Bead string `json:"bead"`
 	Verb string `json:"verb"`
-	// Message is the script's stdout, trimmed: its success sentence, a line
-	// naming each open human gate that holds the bead and the follow-on
-	// "attach: gc session attach <id>" line. Empty is possible and honest: a
-	// bare success is not invented into a claim.
+	// Message is, for engage, the script's stdout, trimmed: its success
+	// sentence, a line naming each open human gate that holds the bead and the
+	// follow-on "attach: gc session attach <id>" line. For accept it is what
+	// Accept answered, then each line it said as it went (acceptMessage). Empty
+	// is possible and honest: a bare success is not invented into a claim.
 	Message string `json:"message"`
 }
 
-// mapExit turns a gc-helm.sh exit code into an HTTP status and a stable reason.
+// mapExit turns a write verb's exit code into an HTTP status and a stable
+// reason.
 //
-// The codes are the script's documented contract (see "Exit codes" in
-// assets/scripts/gc-helm.sh).
+// The codes are each tool's documented contract: "Exit codes" in
+// assets/scripts/gc-helm.sh for open and engage, and gctk bead accept --help for
+// accept, whose 1 is a sling that poured nothing, 2 a bead with no
+// recommendation, 3 an acceptance lock that could not be taken and 4 a refusal.
 //
 // EXIT 2 IS VERB-DEPENDENT. On open the handler pre-validates the id, so exit 2
 // (usage) can only mean the script and this layer disagree about an argument — a
@@ -478,6 +509,49 @@ func firstLine(s string) string {
 		}
 	}
 	return ""
+}
+
+// refusesAfterWriting reports whether a verb's tool can write and then refuse,
+// so that what the board holds can be stale whatever the run exited: accept
+// answers its question before it reads again what holds the bead and slings,
+// and a refusal after the answer reopens the question, or leaves the
+// acceptance for the next Accept to finish.
+func refusesAfterWriting(verb string) bool { return verb == "accept" }
+
+// acceptPrefix begins each line gctk bead accept writes.
+const acceptPrefix = "gctk bead accept: "
+
+// refusalLine is the sentence a failed run gives for why it did not act. For a
+// gc-helm.sh verb it is the first stderr line. Accept says what it did as it
+// goes and why it stopped last, so for accept it is the last.
+func refusalLine(verb, stderr string) string {
+	if verb != "accept" {
+		return firstStderrLine(stderr)
+	}
+	lines := acceptLines(stderr)
+	if len(lines) == 0 {
+		return ""
+	}
+	return lines[len(lines)-1]
+}
+
+// acceptMessage is what an Accept that succeeded says: its answer on stdout,
+// then each line it said on stderr as it went, such as a warning of a live
+// sitting, or a start an earlier Accept left that it finished.
+func acceptMessage(res ToolResult) string {
+	return strings.Join(append(acceptLines(res.Stdout), acceptLines(res.Stderr)...), "\n")
+}
+
+// acceptLines is each non-empty line of gctk bead accept's output, trimmed,
+// with the prefix that names the tool taken off.
+func acceptLines(s string) []string {
+	var out []string
+	for _, ln := range strings.Split(s, "\n") {
+		if t := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(ln), acceptPrefix)); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 // firstStderrLine returns the first non-empty stderr line with the script's

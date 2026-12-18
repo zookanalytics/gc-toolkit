@@ -21,7 +21,6 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 MINER_TOML="$ROOT/formulas/mol-feedback-miner.toml"
 REBASE_TOML="$ROOT/packs/gascity-keeper/formulas/mol-upstream-gc-rebase.toml"
 PRPREP_TOML="$ROOT/packs/gascity-keeper/formulas/mol-upstream-gc-pr-prep.toml"
-SYNC_TOML="$ROOT/packs/gascity-keeper/formulas/mol-upstream-gc-sync.toml"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-formula-git-rig-test.XXXXXX")"
 # git lists a worktree by its resolved path, so every path is built on a
 # resolved root, a TMPDIR behind a symlink (as macOS's is) included.
@@ -37,7 +36,7 @@ hasnt() { case "$1" in *"$2"*) bad "$3" "found '$2' in: $1" ;; *) ok "$3" ;; esa
 
 command -v jq  >/dev/null 2>&1 || { echo "jq is required"  >&2; exit 1; }
 command -v git >/dev/null 2>&1 || { echo "git is required" >&2; exit 1; }
-for f in "$MINER_TOML" "$REBASE_TOML" "$PRPREP_TOML" "$SYNC_TOML"; do
+for f in "$MINER_TOML" "$REBASE_TOML" "$PRPREP_TOML"; do
   [ -s "$f" ] || { echo "formula not found: $f" >&2; exit 1; }
 done
 
@@ -365,7 +364,7 @@ has "$(cat "$MN/gc.log")" "runtime drain-ack" "miner/mine-and-file: the session 
 # rig-root.sh beside them. rig-root.test.sh proves the lookup, and
 # pack-self-location.test.sh how a block reaches the script.
 echo "── one rig-root lookup ──"
-for f in "$MINER_TOML" "$REBASE_TOML" "$PRPREP_TOML" "$SYNC_TOML"; do
+for f in "$MINER_TOML" "$REBASE_TOML" "$PRPREP_TOML"; do
   eq "$(grep -c 'rig list --json[[:space:]]*|' "$f" || true)" 0 "${f##*/}: no block reads the roster for a rig's path itself"
 done
 for b in rebase prprep miner-1 miner-2; do

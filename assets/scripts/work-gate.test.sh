@@ -17,8 +17,8 @@
 #   5. FAIL CLOSED: a part that does not land stops what follows it.
 #   6. ANOTHER RUN: of the live runs of this formula on the bead the oldest builds
 #      it and the others refuse, with nothing written. A run of another formula is
-#      no duplicate, a claimant with no run of its own refuses any of them, and the
-#      gate asks for nothing Gas City's released core pack does not ship.
+#      no duplicate, and the gate asks for nothing Gas City's released core pack
+#      does not ship.
 #   7. WAITING: a bead something holds, by the answer of `gctk bead holds`, waits
 #      on that wait and is armed, and a retry after any failure still knows the
 #      pool. Fresh work is held through a parked ancestor, work in flight only by
@@ -218,9 +218,6 @@ eq "$(run "$(row '{"status":"open","assignee":"","metadata":{"branch":"polecat/t
 REQUEUED='"branch":"polecat/tk-work","target":"main","existing_pr":"https://github.com/zook/rig/pull/9","rejection_reason":"Conflicts with main at 1234567"'
 eq "$(run "$(row "{\"status\":\"open\",\"assignee\":\"\",\"metadata\":{$REQUEUED}}")")" "0|" "a parked bead the refinery's requeue sent back, its merge_result cleared: passes"
 eq "$(run "$(row "{\"status\":\"open\",\"assignee\":\"\",\"metadata\":{$REQUEUED,\"merge_result\":\"blocked\",\"blocked_reason\":\"parked\"}}")")" "$DONE_NOBODY" "…the same bead still carrying the park's merge_result: refused as finished"
-for self in "$SELF_NAME" "$SELF_ID" "$SELF_AGENT" "$SELF_ALIAS"; do
-  eq "$(run "$(row "{\"status\":\"in_progress\",\"assignee\":\"$self\",\"metadata\":{}}")")" "0|" "in_progress under this session's '$self': passes"
-done
 eq "$(FAKE_SESSIONS="$SESS_EMPTY" run "$(row '{"status":"in_progress","assignee":"hq-dead","metadata":{}}')")" "0|" \
    "in_progress under an owner no session list names: passes, the work is ours to take over"
 
@@ -290,8 +287,6 @@ has "$(cat "$TMP/finding")" 'Could not read work bead tk-work' "no such bead: th
 no "$(cat "$TMP/finding")" 'Duplicate dispatch' "no such bead: the finding claims no duplicate"
 eq "$(cat "$TMP/gate")" '' "no such bead: no gate, since a bead nobody can read cannot be blocked"
 has "$(cat "$TMP/cancel")" 'unreadable work bead: tk-work unreadable' "no such bead: the reason names it"
-
-eq "$(run '' --bead tk-work --step mol-x.y >/dev/null; grep -c . "$TMP/run-reads")" "0" "an empty row at a direct claim reads no runs"
 
 MANY='{"children":[{"id":"a"},{"id":"b"}]}'
 eq "$(FAKE_CONVOY="$MANY" run '')" "1|GATE;CANCEL;DRAIN;" "a convoy that tracks more than one bead: files a gate on the convoy, cancels"
@@ -407,13 +402,6 @@ for round in 1 2 3; do
   eq "$(cat "$TMP/race-a/log" 2>/dev/null)" "" "two concurrent dispatches, round $round: the one that builds writes nothing"
 done
 
-eq "$(FAKE_RUNS="[$PEER]" run "$FREE" --bead tk-work)" "$DONE_NOBODY" "a direct claim beside a live run: it has no run of its own, so it refuses"
-has "$(cat "$TMP/cancel")" "in flight in live run r-peer" "a direct claim beside a live run: the reason names it"
-eq "$(cat "$TMP/list")" "" "a direct claim beside a live run: no ages are read"
-eq "$(FAKE_RUNS="[$(run_of r-old "")]" run "$FREE" --bead tk-work)" "$DONE_NOBODY" "a direct claim beside a classic molecule, which names no convoy: refuses"
-eq "$(FAKE_RUNS='[]' run "$FREE" --bead tk-work)" "0|" "a direct claim with no run on the bead: passes"
-eq "$(FAKE_RUNS="[$(run_of r-peer cv-0 mol-review)]" run "$FREE" --bead tk-work)" "0|" "a direct claim beside another formula's run: passes"
-
 eq "$(RUN_LIB_STUB_FAIL=all run "$FREE")" "$OUTAGE" "the runs cannot be read: asks nothing, cancels nothing, gives the step back and drains"
 has "$(cat "$TMP/out")" "could not read the runs that work tk-work" "the runs cannot be read: says so"
 eq "$(FAKE_LIST_DOWN=1 FAKE_RUNS="[$MINE,$PEER]" run "$FREE")" "$OUTAGE" "the ages cannot be read: asks nothing, cancels nothing, gives the step back and drains"
@@ -465,8 +453,6 @@ eq "$(cat "$TMP/run-reads")" "" "fresh work under a parked epic: refused before 
 # Work in flight is held only by its own waits, so the park leaves it running.
 eq "$(FAKE_STORE_ROWS="$PARKED" run "$(row '{"status":"open","assignee":"","parent":"tk-epic","metadata":{"branch":"polecat/tk-work"}}')")" "0|" \
   "a rework child under a parked epic: in flight, the park does not hold it"
-eq "$(FAKE_STORE_ROWS="$PARKED" run "$(row "{\"status\":\"in_progress\",\"assignee\":\"$SELF_NAME\",\"parent\":\"tk-epic\",\"metadata\":{}}")" --bead tk-work)" "0|" \
-  "a claimant with no poured workflow under a parked epic: its claim puts it in flight, the park does not hold it"
 eq "$(FAKE_STORE_ROWS="$PARKED" run "$(row '{"status":"open","assignee":"","parent":"tk-epic","metadata":{"branch":"polecat/tk-work"},"dependencies":[{"id":"tk-sib","dependency_type":"blocks","status":"open"}]}')")" "1|AWAIT;UPDATE;CANCEL;DRAIN;" \
   "a rework child under a parked epic with an open blocker of its own: it waits"
 eq "$(cat "$TMP/await")" "tk-work --held-by tk-sib --formula mol-polecat-work" "in flight: the wait is its own blocker, not the park"
@@ -506,7 +492,6 @@ done
 
 # --- usage ------------------------------------------------------------------------
 OUT="$("$PACK/work-gate.sh" 2>&1)"; eq "$?" "2" "no work named: usage error"
-OUT="$("$PACK/work-gate.sh" --convoy a --bead b 2>&1)"; eq "$?" "2" "both named: usage error"
 OUT="$("$PACK/work-gate.sh" --nope 2>&1)"; eq "$?" "2" "an unknown flag: usage error"
 
 echo "----"

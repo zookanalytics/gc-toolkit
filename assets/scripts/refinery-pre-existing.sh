@@ -7,15 +7,14 @@
 #     (--test <function> | --target <path> | --lint <linter> <path>) [--log-file <file>]
 #
 # One call per failure: each failing test function, each failing target that
-# has none, and each file a linter flagged. The key comes from
-# preexisting-failure.sh, never from prose, so the gate that filed a tracker
-# and the next one that meets the same red reach one bead, and every file one
-# linter flags reaches that linter's one tracker. The lookup reads every live
-# status, and a lookup that does not answer is unknown, never "none": nothing
-# is filed and nothing lands. With no tracker, one is filed with the failure's
-# evidence, read from --log-file or stdin: the check, where it ran, and its raw
-# output. The filing sends it to the rig's polecat pool to be fixed
-# (preexisting-failure.sh).
+# has none, and each file a linter flagged. The key comes from gctk failure key,
+# never from prose, so the gate that filed a tracker and the next one that
+# meets the same red reach one bead, and every file one linter flags reaches
+# that linter's one tracker. The lookup reads every live status, and a lookup
+# that does not answer is unknown, never "none": nothing is filed and nothing
+# lands. With no tracker, one is filed with the failure's evidence, read from
+# --log-file or stdin: the check, where it ran, and its raw output. The filing
+# sends it to be fixed (gctk failure file).
 #
 # A linter's tracker covers the files its sightings name: its description, its
 # notes and the comments the gates that met the red left on it. That holds for
@@ -148,15 +147,17 @@ else
 fi
 [ -n "$(printf '%s' "$LOG" | tr -d '[:space:]')" ] || stop "no evidence of the failure was given, and a tracker with none cannot be judged"
 
-PF="$HERE/preexisting-failure.sh"
-KEY=$("$PF" key "${KEY_ARGS[@]}") || stop "no failure key was derived"
-TRACKER=$("$PF" find "$KEY") || stop "the lookup of $KEY did not answer, which is not the same as no tracker"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+KEY=$("$GCTK" failure key "${KEY_ARGS[@]}") || stop "no failure key was derived"
+TRACKER=$("$GCTK" failure find "$KEY") || stop "the lookup of $KEY did not answer, which is not the same as no tracker"
 IN_FILE=""
 [ -z "$LINT_FILE" ] || IN_FILE=" in $LINT_FILE"
 if [ -n "$TRACKER" ]; then
   echo "$PROG: $KEY is already tracked as $TRACKER" >&2
 else
-  TRACKER=$("$PF" file "$KEY" --message "Observed on $TARGET$IN_FILE while the refinery merged $BEAD, and classified as pre-existing on $TARGET rather than a regression from that branch.
+  TRACKER=$("$GCTK" failure file "$KEY" --message "Observed on $TARGET$IN_FILE while the refinery merged $BEAD, and classified as pre-existing on $TARGET rather than a regression from that branch.
 
 ## Failure
 
@@ -187,9 +188,6 @@ fi
 
 MARKED_ON="$ANCHOR"
 [ -n "$MARKED_ON" ] || MARKED_ON="$BEAD"
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
 ( CDPATH='' cd -- "$PREP_TREE" && "$GCTK" rig pre-existing "$CHECK" --bead "$MARKED_ON" --commit "$PREP_HEAD" --tracker "$TRACKER" ) >&2 \
   || echo "$PROG: the mark on $MARKED_ON did not land; the landing goes on, and a review at $PREP_HEAD runs the suite itself" >&2
 printf '%s\n' "$TRACKER"

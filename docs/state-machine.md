@@ -486,11 +486,6 @@ landing order settles a review run's root once it pours the run, and the
 priority reconcile settles that work at the rank the function reads
 ([steering.md](steering.md#pr-finishing-work)).
 
-Keys nothing writes any more, the PR's posture (`pr_posture`, `pr_merge_state`,
-`pr_head_oid`), the receipts, `pr_finishing_settled` and `pr.conversation` among
-them, stay registered in `lifecycle/lifecycle.toml` as retired, so residue on a
-bead reads as known.
-
 ## The status label (GitHub projection)
 
 Where a PR stands is derived from what the city records on its bead, the read
@@ -825,9 +820,9 @@ searches every store before concluding a close was false. Consumers: the
 close paths of the `work` skill and the converse-settle skill, the mechanik's prompt,
 which searches every store before it reopens a closed bead, `stand-down.sh` (a
 person's ruling that work a human gate holds will not go on),
-`preexisting-failure.sh` (a pre-existing-failure gate follows a closed
-tracker's edge to the live bead that carries its failure, and a `not-needed`
-close ends that chain), the doctor's I5, the board's subject resolver,
+`gctk failure` (a pre-existing-failure gate follows a closed tracker's edge
+to the live bead that carries its failure, and a `not-needed` close ends that
+chain), the doctor's I5, the board's subject resolver,
 and any patrol judging a closed bead.
 
 `bead-rehome.sh` proves the evidence kinds itself. Under `fixed-upstream` and

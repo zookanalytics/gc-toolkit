@@ -37,19 +37,6 @@ the city has finished with the PR. Other work the ruling
 sends brings no return of its own, and lands as any work does. Work on a PR the
 conversation already holds waits for the sitting's next return.
 
-In the city's own store a stay comes back only once its work closes, because
-the landing order does not read that store (In the city's own store, below).
-For new work that opens its own PR, that is after the merge, so recommend
-ending at the hand-off there, with what was agreed written into the work's
-brief. A stay on the conversation's own subject is refused there. The rig map
-tells the two stores apart: the conversation is in the city's own store when
-the rig whose `prefix` begins its id, before the first `-`, reads
-`"hq": true`.
-
-```bash
-"$CONV/rig-map.sh"
-```
-
 ## Stay
 
 Before you stay, tell the operator, in their terms:
@@ -104,8 +91,6 @@ write that did not land: run it again. Exit 2 writes nothing and says why:
   piece at a time, so this work brings no return of its own. Tell the operator.
 - **The work has closed.** There is nothing to wait for: tell the operator how
   it closed, and end or hold as they rule.
-- **The work is in the city's own store.** The stay there waits on the work
-  itself (below).
 - **The work is in another store** than the conversation's, where a gate holds
   nothing. End at the hand-off.
 - **The work cannot move until something the conversation holds has landed.**
@@ -184,40 +169,11 @@ Act on what the entry prints:
 
 A stay closes nothing, so it drains nothing: end the turn without
 `gc runtime drain-ack`. While the work is out, the merge of an open PR this
-conversation holds waits for the return. In a rig's store, the city also
-holds the merge of the PR the stay is for, from when it has finished with that
-PR, so an approval merges nothing until the operator has settled the work with
-the sitting. When the operator wants a held PR to land without the return,
-lift that hold (`converse-hold`).
-
-### In the city's own store
-
-The landing order does not read the city's own store, so nothing there
-resolves a gate, and the promise refuses. A stay there waits on the work
-itself, and the sitting comes back once that work closes. Give the call a
-`--waiting-on` for the work, or `--rework`: it refuses a stay with neither.
-
-**A member of the subject**, such as the member an epic's ruling files under
-the epic, goes in `--waiting-on` like any other work there. bd refuses the
-subject's edge onto its own member, so the sign-off makes the member the
-conversation's wait alone: the subject's headline leaves it out, and says
-`--no-wait` when nothing else is left, and no closer is armed on it.
-
-The sign-off refuses these stays there, each before any write:
-
-- **A stay on work in another store** than the conversation's, where the wait
-  would hold nothing.
-- **A stay on the subject itself**, as when the ruling sends the subject or
-  takes its recommendation, because the conversation tracks the subject and bd
-  keeps one edge from a bead onto another.
-- **A stay for the landing of the PR whose merge this conversation holds**, or
-  for work that waits on that PR, directly or through other beads.
-
-After a refusal of work in another store or of the subject itself, end at the
-hand-off (`converse-settle`), and tell the operator why the sitting does not
-stay. After a refusal over the PR whose merge this conversation holds, lift the
-hold (`converse-hold`) and run the stay again when the operator wants that PR
-to land first, and otherwise end at the hand-off.
+conversation holds waits for the return. The city also holds the merge of the
+PR the stay is for, from when it has finished with that PR, so an approval
+merges nothing until the operator has settled the work with the sitting. When
+the operator wants a held PR to land without the return, lift that hold
+(`converse-hold`).
 
 ## While the work is out
 
@@ -312,8 +268,7 @@ Record no hold until the line prints, and say in the thread what stopped it.
 ## The return
 
 The entry says `returned` once the work is back, and prints `WORK`, the work
-the stay came back for, and `AGREED`. In the city's own store, it reads
-`returned` once the work has closed.
+the stay came back for, and `AGREED`.
 
 The return discusses the result with the operator. It works on nothing, takes
 no check's send-back, and passes and fails nothing, because the return is not
@@ -409,9 +364,8 @@ open with its waits as they are.
   hold, it prints `AGREED` and `WORK`. After the hold, it reads the hold as
   standing. Carry the return on from where your summary and what you already
   posted show it stopped.
-- **Hand the return to a fresh session** when compaction cannot carry it, or
-  when Gas City's context notice asks you to reset this session. Never reset
-  during a return without this hand-over.
+- **Hand the return to a fresh session** when compaction cannot carry it.
+  Never reset during a return without this hand-over.
 
 To hand the return over, first append the hand-over to the conversation's
 notes. No line of it may start with `holding:` or `staying:`, because the

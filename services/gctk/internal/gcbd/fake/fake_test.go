@@ -250,3 +250,38 @@ func TestFakeUpdateWritesEachBeadNamedAndAddsAnEdge(t *testing.T) {
 		t.Error("EdgeErr did not fail the edge")
 	}
 }
+
+// A comment goes to its bead's thread, in the order the store takes it, and
+// leaves the bead's row as it was. A bead the store does not hold refuses it,
+// as bd does, and so do a blank text and CommentErr.
+func TestFakeCommentKeepsEachBeadsThread(t *testing.T) {
+	s := New()
+	s.Put(Bead{ID: "b-1", Status: "open"})
+	s.Put(Bead{ID: "b-2", Status: "open"})
+	var wrote []string
+	s.OnWrite = func(kind, id string, _ []string) { wrote = append(wrote, kind+" "+id) }
+	for _, c := range [][2]string{{"b-1", "first"}, {"b-2", "other"}, {"b-1", "second"}} {
+		if _, err := s.Comment(c[0], c[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := s.Comments("b-1"); !slices.Equal(got, []string{"first", "second"}) {
+		t.Errorf("b-1's thread = %q", got)
+	}
+	if b, _ := s.Row("b-1"); b.Notes != "" || len(s.Writes()) != 0 {
+		t.Errorf("a comment wrote the row %+v with the updates %+v", b, s.Writes())
+	}
+	if !slices.Equal(wrote, []string{"comment b-1", "comment b-2", "comment b-1"}) {
+		t.Errorf("OnWrite saw %q", wrote)
+	}
+	if _, err := s.Comment("b-missing", "x"); err == nil {
+		t.Error("a comment on a bead the store does not hold landed")
+	}
+	if _, err := s.Comment("b-1", " \n"); err == nil {
+		t.Error("a blank comment landed")
+	}
+	s.CommentErr = errors.New("down")
+	if _, err := s.Comment("b-1", "third"); err == nil || len(s.Comments("b-1")) != 2 {
+		t.Errorf("CommentErr = %v with the thread %q; want the comment refused", err, s.Comments("b-1"))
+	}
+}

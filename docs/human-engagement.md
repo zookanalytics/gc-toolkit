@@ -252,8 +252,7 @@ session carries `human`. A sitting starts only when the operator engages.
 
 A conversation on an open PR holds the PR's merge until it closes. The subject
 counts as an open PR when it is the PR's anchor, not closed, or a bead whose
-`anchor_bead` names that anchor, such as the PR's review, rework or
-supplement. An anchor counts only while its `merge_result` is
+`anchor_bead` names that anchor. An anchor counts only while its `merge_result` is
 `pull_request_pending` or `pull_request_head_changed`. The hold is bd's own: the anchor depends on the
 conversation through a `blocks` edge, so bd counts the anchor blocked while
 the conversation is open and lets it go once the conversation closes.
@@ -273,8 +272,8 @@ the conversation is open and lets it go once the conversation closes.
   conversation, by the one definition its labels, the board and engage read
   ([state-machine.md](state-machine.md#the-status-label-github-projection)): a
   conversation is a bead a person owes the next move on. The edge holds only
-  the merge. Reviews, reworks and supplements keep running, because each is a
-  bead the anchor waits on, which the edge does not block. The landing order
+  the merge. The PR's asks are still taken, because each is a bead the anchor
+  waits on, which the edge does not block. The landing order
   pours the PR's review runs, and the refinery's find-work takes the PR's bead
   at a new head, as each would with no conversation, whether the conversation
   waits in the operator's queue or a sitting holds it. Gas City gives the
@@ -633,9 +632,9 @@ first reaction on the subject, a run of `mol-first-reaction` that
 its dispositions. On the two that put the subject to the operator, a ruling or
 a recommend, it files a human gate on the subject under the key
 `first-reaction`, which reaches the operator on the board. A ruling is
-Discuss-only. A recommend also records the formula it recommends as
-`gc.recommended_formula`, which the sitting the operator starts on the gate
-takes when they rule to ([Accept](#accept)). When the
+Discuss-only. A recommend also records its recommendation on the subject,
+which the operator takes with Accept on the gate's row, or which the sitting
+they start on the gate takes when they rule to ([Accept](#accept)). When the
 reaction judges the action clear and reversible, it routes the subject, holds
 it, or hands it to a validating closer, and puts nothing to the operator. A
 capture that is not a member of an epic is not routed: it waits, held, for the
@@ -645,14 +644,11 @@ The fallback path files a conversation in the operator's queue directly,
 through `gc-helm.sh open`, which is where filing a conversation lives. It runs
 on `--no-react`, and when the sling slings nothing: it fails, as it does when
 gc sling refuses a route that cannot work, such as to a proactive pool the city
-does not configure, or it refuses the subject because a first reaction already
-runs on it or an open conversation tracks it, a live workflow already drives
-it, it is already routed or armed, held, assigned or not open, an open human
-gate blocks it, or it is a standing record or a feedback pattern, whose kind
-takes no first reaction. The intake asks nothing about the pool before the
-sling: a reaction slung to a proactive pool that is suspended, or capped at no
-sessions, waits there until the pool runs, and no framing reaches the operator
-until then. `--no-react` files the conversation at once.
+does not configure, or it refuses the subject for one of the reasons
+`gctk reaction sling --help` lists. The intake asks nothing about the pool
+before the sling: a reaction slung to a proactive pool that is suspended, or
+capped at no sessions, waits there until the pool runs, and no framing reaches
+the operator until then. `--no-react` files the conversation at once.
 
 **The intake stamps `gc.origin=operator` on the subject**, on both paths and
 never over an origin already recorded. It is a fact the reaction weighs, not a
@@ -753,16 +749,17 @@ has no such clock: its work closing does not end it, idleness only sleeps it,
 and attaching wakes it. The idle sleep its template sets never reaches a sitting
 that holds its conversation or has a client attached.
 
-**The claim.** The sitting enters through `converse-entry.sh`, which its
-prompt runs first each time the session starts or wakes, and which claims with
-a plain `gc hook --claim`. The default work query finds the task assigned to the
-session, open through its second tier and in progress through its first, and
-its routed tier is closed to a session whose alias is not its template's name,
-so the sitting is offered nothing but its task. The claim sets `in_progress`,
-a lease and the session stamps under the session's alias. The converse
-templates declare a pool at zero (`min_active_sessions = 0`) with no
-`scale_check` and no work routed to them, so no demand pass counts anything for
-one, and `assets/scripts/pool-demand-wiring.test.sh` keeps those three rules.
+**The claim.** The sitting enters through `converse-entry.sh`, which its prompt
+runs first each time the session starts or wakes, and again after each
+compaction of its context, and which claims with a plain `gc hook --claim`. The
+default work query finds the task assigned to the session, open through its
+second tier and in progress through its first, and its routed tier is closed to
+a session whose alias is not its template's name, so the sitting is offered
+nothing but its task. The claim sets `in_progress`, a lease and the session
+stamps under the session's alias. The converse templates declare a pool at zero
+(`min_active_sessions = 0`) with no `scale_check` and no work routed to them, so
+no demand pass counts anything for one, and
+`assets/scripts/pool-demand-wiring.test.sh` keeps those three rules.
 
 **Mail starts the sitting's turn.** Mail sent or replied to a sitting, from any
 sender and from the dashboard too, starts the sitting's turn within about 30
@@ -789,6 +786,52 @@ record carries over in the task's and the subject's notes. Gas City leaves a
 sitting's claim in place while its session is open, so the alias is the way
 back in.
 
+**A full context is compacted, and the sitting goes on.** Claude Code and Codex
+compact a thread on their own as it nears its limit. Claude Code also compacts
+a long conversation left idle for about an hour, so the next message sends a
+summary rather than the whole thread (code.claude.com/docs/en/settings-reference,
+`idleCompaction`). The session, its claim and the operator's tab stay as they
+were, and the saved transcript keeps every earlier line. After a compaction
+the thread's earlier turns reach the sitting only through the summary, and
+the record holds only what the sitting wrote to it. A Claude sitting's
+overlay, `overlays/converse-compact`, adds a PreCompact hook, whose output
+Claude Code takes as instructions for the summary
+(code.claude.com/docs/en/hooks, PreCompact). Its steer,
+[converse-compact.md](../overlays/converse-compact/.claude/hooks/converse-compact.md),
+asks the summary to keep what the operator said that the record does not hold
+yet, and to send the sitting back to its entry, as the prompt also does. The
+`ENTRY` and `NEXT` lines that `converse-entry.sh` then prints say where the
+sitting stands and what it does next (the table below). The sitting works from
+the summary and from what the entry printed, and reads again only the part of a
+bead, a file or a skill that a turn needs and neither holds, as the steer and
+`converse-continue` say. A compaction can also come after a sign-off that
+closed the conversation or handed it back to the operator's queue, before the
+steps after that sign-off have landed. The prompt's `none` row and the steer
+then have the sitting take those steps before it drains.
+The city's own PreCompact hook still runs `gc handoff --auto`, which mails the
+session a note and requests no restart. Gas City's context advisory, which asks
+a session whose context fills to reset itself, is off for the sittings and for
+no other agent (`context_advisory` in each `converse-<model>` template), since
+a reset would restart a sitting under the operator's tab. A Codex sitting has
+the advisory off and no summary steer.
+
+**A finished sitting is not compacted until its window fills.** A sitting's last
+act is `gc runtime drain-ack`, and Gas City holds the stop it asks for while a
+tab is attached (*A sitting ends its own session*, below). A summary of that
+thread carries nothing on, since the sitting runs nothing after its drain-ack.
+So the hook refuses to compact a sitting whose drain-ack has landed, by the
+flag that marks its tab done (*Viewing a sitting holds its stop*, below), and
+steers the rest ([settings.json](../overlays/converse-compact/.claude/settings.json)).
+A `/compact` the operator types there is refused with one line that says why.
+The refusal holds off the compactions Claude Code starts before the context
+limit, the idle one included, but not the one it makes once a request no longer
+fits the window
+([the search](../specs/tk-kwnt509/gas-city-search.md#refuse-the-compaction-of-a-sitting-that-has-finished)),
+so a finished sitting someone keeps typing into is compacted when its window
+fills. A sitting that starts again after a stop, as a stay's wake or an engage
+does, compacts as before, and so does one between its sign-off and its
+drain-ack.
+
 **The entry says where the sitting stands.** Gas City records no reason for a
 start or a wake, delivers the same prompt to each, and its claim answers a
 conversation a sitting first takes up and one whose work has returned alike,
@@ -800,10 +843,10 @@ values every later call sets and the skill to load next:
 | Entry | What the record shows | Next |
 |---|---|---|
 | `fresh` | A new claim, with no `staying:` line newest. | The premise re-check. |
-| `interrupted` | A restart, where the claim returns the conversation as an existing assignment: a `holding:` line newest means the hold stands, and none means nothing was held yet. A `no_work` drain over a conversation whose newest line is `holding:` is a hold that stands too. Or a stay that stopped short. | `converse-continue`, the premise re-check, or `converse-stay`. |
+| `interrupted` | A restart or a compaction came in the middle of the sitting. `converse-entry.sh` reads from the conversation's record which case it is: the hold stands, nothing was held yet, or a stay stopped short. | `converse-continue`, the premise re-check, or `converse-stay`. |
 | `waiting` | No ready work (a `no_work` drain), while the work a stay is for is still out. | `converse-stay`. |
 | `returned` | A claim once the work a stay is for is back. | `converse-stay`. |
-| `none` | No ready work (a `no_work` drain), and no conversation under the alias. | Drain. |
+| `none` | No ready work (a `no_work` drain), and no conversation under the alias. | First, each step after the sitting's own sign-off that has not landed. The sign-off may have closed the conversation or handed it back to the operator's queue. Those steps are the subject's send or close, where the ruling makes one, and the hand-back, recorded and posted. Then drain. |
 | `stop` | A drain for a reason other than `no_work` and `claims_errored`, such as `drain_pending` or `stale_session`: Gas City is stopping the session and hands it no work, whatever the conversation's state. The entry prints what the hook wrote to stderr, which can name the acknowledgement to run. | Drain. Gas City refuses the acknowledgement while the session holds a claim it started and has not finished, as a conversation in progress under it is, and tells it to continue. So a sitting refused over its conversation goes on with it, and acknowledges the drain once the conversation is closed, back in the operator's queue or left to wait. |
 
 `assets/scripts/converse-entry.sh` decides which entry a record reads as. A
@@ -942,8 +985,7 @@ A re-run that finds that PR closed, as a consummated retirement leaves it, goes
 on without it. The record also names the rework a ruling
 filed, once it is filed, because the store keeps no trace of which ruling
 filed a child. A re-run that finds that rework closed files no second one and
-supersedes no review again, and a stay in the city's own store waits on the
-closed rework. An attempt
+supersedes no review again. An attempt
 that stopped after filing its rework and before recording it leaves a rework
 no record names: a re-run finds that ask by its source and reason, whether it
 is open or has closed, and records it, so it files no second one. A
@@ -983,7 +1025,8 @@ account is the operator's, so each line reads true whichever it is. A status on
 the old record carries no conditions, so needs-review there asks for the
 Approve.
 
-**A sitting cut short** writes its record, signs off with `--ruled no`, which
+**A sitting cut short**, which the operator asks to end before they rule,
+writes its record, signs off with `--ruled no`, which
 leaves every gate its conversation replies to open and owed with its reply in
 place and hands the conversation back to the operator's queue with one write
 guarded on the sitting that holds it and on the status it read, and drains.
@@ -1070,9 +1113,9 @@ refinery.
 target in the create: the rig's default branch, or the integration branch of an
 effort the change belongs to. It carries no route and no `hold:mayor`, because
 the operator routed it in the sitting, and for an epic subject it is the epic's
-member. Its description records the ruling, the operator's words quoted with
-the date and the conversation, and the change's scope, so a reviewer sees where
-the change's decisions came from. The subject is never the change: a bead the
+member. Its description records the ruling and the change's scope, in the form
+the `gc-toolkit.converse-edit` skill gives, so a reviewer sees where the
+change's decisions came from. The subject is never the change: a bead the
 sitting did not file can carry a gate, a route, an arm, a hold label, an earlier
 branch and a description written before the ruling, which Work's writers would
 meet and reviewers would judge the change against. When a pool, a run or the
@@ -1130,8 +1173,8 @@ The sitting then removes its edge if it still stands, because the edge would
 hold the PR's merge, and a further edit goes to the PR's branch through
 `gctk pr push`. The change is then an anchor, as a polecat's fresh work is: one
 bound for the default branch reaches a PR, and one in an effort lands on the
-effort's branch. The sitting writes the PR's summary, quoting the ruling, to the
-standard in the `gc-toolkit.commit-conventions` skill.
+effort's branch. The sitting writes the PR's summary, as the
+`gc-toolkit.converse-edit` skill says.
 
 **Its checks** are the PR's checks: the refinery's gate, the review checks, CI
 and the operator's approval, so the sitting runs no self-review loop. Before the
@@ -1193,77 +1236,33 @@ rules must-fix with no send-back to the sitting.
 
 ## Accept
 
-A first reaction's recommend exit puts its recommendation to the operator as a
-human gate under the key `first-reaction` and records the formula as
-`gc.recommended_formula` on the bead. Accept is the operator's answer to that
-gate alone, and `gctk reaction accept` is its one writer. The operator takes a
-recommendation in a sitting: the board shows the gate as a question, Start the
-conversation opens a sitting on it, and when the operator rules to take the
-recommendation, the sitting's sign-off runs Accept (below). An agent carrying
-out the operator's approval runs the same command (the `work` skill). Accept
-takes the recommendation only while all three hold:
+An agent that asks the operator something with one course records it on the
+bead the question holds, as a recommendation: one sentence that says what the
+operator's yes does, and the formula that yes starts, or none when the question
+already holds work that goes on once it is answered (`gctk bead recommend`). A
+first reaction's recommend exit is one such agent. Accept is the operator's yes
+to a recommendation, and `gctk bead accept` is its one writer: it answers the
+question the recommendation names, and nothing else, and starts its formula on
+the bead once. A recommendation acts only through its own question, so any
+other answer to that question ends it, and an answer that reached the question
+first stands. `gctk bead accept --help` says what the command does, and
+[authority-map.md](authority-map.md) what it guarantees.
 
-1. the bead carries `gc.recommended_formula`;
-2. the recommendation's gate is open and unassigned, or closed with an
-   acceptance an earlier Accept did not finish;
-3. no other open human gate blocks the bead.
-
-Accept clears one gate because separate situations on one bead stay separate
-gates, and each gate's close does something of its own: a `ruled:` close
-releases a needs-you finding, and any close releases what waits on the gate.
-It waits for the others because a formula sling reads no `blocks` edge, so an
-Accept that slung while another gate stayed open would start the work before
-that gate was cleared. While another gate blocks the bead, a sitting that
-rules to take the recommendation answers the other gate in the same ruling, or
-signs off with `--leave` on the recommendation's gate. The board then keeps
-showing that gate as a question, and once the other gate clears, the sitting
-the operator starts on it takes the recommendation. A live sitting does not
-stop Accept; Accept warns when one tracks the bead or replies to the
-recommendation's gate, and that sitting's sign-off later reports the gate
-already cleared. A conversation that holds an open PR's merge does not stop
-Accept either: it is no human gate, and it holds only the merge, which no
-dispatch reaches.
-
-`gctk reaction accept` runs under the bead's acceptance lock, a `flock` on one
-file per bead under `<city>/.gc/runtime/packs/gc-toolkit`, from before its live
-read of the three conditions to its last write, and refuses, writing nothing,
-while another Accept holds it. On an open gate it records the acceptance's
-dispatch input on the gate (`gc.acceptance`: its token, the formula and each
-var), resolves the gate with `ruled: accepted <formula> accept:<token>` once
-that write has exited 0, reads which answer the gate took to tell its own from
-one another reached first, reads that no other open human gate blocks the bead,
-slings the formula titled
-`<formula> accept:<token>`, and records the dispatch by stripping
-`gc.recommended_formula` beside `gc.recommended_formula_dispatched`. An answer
-another reached first stands, and Accept slings nothing. A gate filed in the
-meantime, or a sling whose pour did not land, reopens the recommendation's
-gate. A run that stopped after its resolve leaves an unfinished acceptance,
-which the next Accept finishes under the same token, slinging only when no root
-under the token landed. A root Gas City stamped as a failed pour
-(`molecule_failed=true`) did not land, and any other root did. That sling
-carries the vars the acceptance recorded, whoever
-finishes it: a run given no var slings them, and
-a run given vars other than the recorded ones dispatches nothing. The lock's
-warrant is in [warrants.md](warrants.md).
-
-A sitting takes a recommendation through the same writer. When the operator
-rules to take it, the sign-off's `--accept` leaves the recommendation's gate
-out of its `ruled:` answers and runs `gctk reaction accept` once the ruling's
-other writes have landed. Under the lock, that run finishes an acceptance an
-earlier Accept left unfinished instead of sending the formula again, and an
-Accept that runs after the sitting's finds the recommendation dispatched. Gas
-City's launch lock refuses a second pour only while the first root is live, so
-a sling of the sitting's own would pour the formula again once the stopped
-Accept's root had finished.
-A var the ruling settles for the dispatch, such as a design convoy's
+The operator takes a recommendation from the board or in a sitting. A question
+whose bead's recommendation Accept takes now shows its sentence on the
+question's row, with Accept beside Start the conversation, and one click runs
+Accept on the question. Beside a recommendation that names no formula, the row
+also says what the yes lets go on, such as the pool the bead's route sends it
+to, so the operator sees before the click when that disagrees with the sentence.
+The side panel shows Accept's answer: what it accepted and what it started, or
+why nothing started. In a sitting, Start the conversation opens one on the
+question, and when the operator rules to take the recommendation, the sitting's
+sign-off runs Accept with `--accept`.
+An agent carrying out the operator's approval runs the same command (the `work`
+skill). A var the ruling settles for the formula, such as a design convoy's
 `design_gated` ([design-convoy.md](design-convoy.md)), rides the sign-off's
-`--var` to Accept's sling. The sign-off refuses `--accept`, writing nothing,
-while a human gate the ruling does not answer still holds the subject. The
-recommendation's gate is one under the key `first-reaction` that blocks the
-subject: a gate under that key on an epic's member asks the member's
-recommendation, which Accept on the epic never answers. So the sign-off also
-refuses `--accept` unless the ruling answers one of the subject's own gates
-under the key, and each gate Accept would answer there.
+`--var` to Accept's sling. The `--accept` entry in `converse-signoff.sh`'s
+header says when the sign-off refuses it. A live sitting does not stop Accept.
 
 ## How a parked subject comes back
 
@@ -1472,7 +1471,7 @@ they need not know to ask, and never stays without their agreement. The return
 passes and fails nothing: the work's own checks give the verdicts, and the
 subject closes as it would after a hand-off.
 
-In a rig's store, a stay comes back as this table gives:
+A stay comes back as this table gives:
 
 | The stay is for | It comes back |
 |---|---|
@@ -1653,11 +1652,9 @@ takes the return up from the record.
 
 **Low context during the return.** The comparison stays owed when the
 sitting's context runs low, so the sitting neither signs off nor holds for
-that reason. Claude Code and Codex compact a thread on their own, and the
-city's PreCompact hook runs `gc handoff --auto`, which mails the session a
-note and requests no restart, so the sitting keeps its conversation through a
-compaction and goes on with the return. When a fresh session must take the
-return over, the sitting appends a `## Return hand-over` block to the
+that reason. The sitting keeps its conversation through a compaction (*The
+sitting*, above) and goes on with the return. When a fresh session must take
+the return over, the sitting appends a `## Return hand-over` block to the
 conversation's notes: each agreed item and where it is recorded, the returned
 work with the head the gate closed at and the head to examine, what it has
 compared so far with its evidence, what remains, and the conversation. It
@@ -1715,13 +1712,6 @@ files another, and the stray one resolves at its condition with no hold.
 **Where it cannot stay.** An edge onto a bead in another store holds nothing,
 so a sitting stays only for work in its conversation's own store, and ends at
 the hand-off otherwise.
-
-**The city's own store.** The landing order reads the rigs' stores and never
-the city's own (`orders/pr-reconcile.toml`), so nothing there would resolve a
-gate. There the promise refuses, the sign-off files no gate, and a stay waits
-on its work itself, through the conversation's `blocks` edge onto that work
-(`converse-signoff.sh`, `--stay`). The sitting comes back once that work
-closes, which for new work that opens its own PR is after the merge.
 
 ## A po sitting
 
@@ -1818,8 +1808,8 @@ session, the sitting's own and an operator's alike
 so nothing in the pack writes the title at the ending, and a tab reads done
 once its sitting has drained, whichever way the sitting ended: its
 conversation closed by the sign-off, a moot or benign close or a dismiss, or
-handed back to the queue by a sitting low on context. tmux reads the flag when
-it next draws the title. It does so at once when the pane prints, as the
+handed back to the operator's queue by a sitting cut short. tmux reads the flag
+when it next draws the title. It does so at once when the pane prints, as the
 agent's pane does after the sitting's own drain-ack, and otherwise at the
 client's next status refresh, every 15 seconds on the city's tmux server,
 which keeps tmux's default `status-interval`. So a dismiss from outside the
@@ -1926,7 +1916,7 @@ operator's *own* unsent words.
   `helm-svc board --json` prints each rig's document for agents, from the
   reader behind the page's answer. `gc-helm.sh` keeps the write verbs (`open`,
   `engage`, `dismiss`) that have no Go equivalent, gctk holds the steering
-  moves (`gctk bead park`, `gctk bead place`, `gctk reaction accept`), and a
+  moves (`gctk bead park`, `gctk bead place`, `gctk bead accept`), and a
   priority move is `queue-priority.sh move`. helm-svc's POST routes run `open`
   and `engage`. A bead's headline is `gctk bead takeaway`'s, and the operator's
   intake slings a first reaction through `gctk reaction sling`.

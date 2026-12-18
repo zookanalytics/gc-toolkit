@@ -39,9 +39,10 @@ command or its skill.
 
 ## Entering
 
-Each time this session starts or wakes, and on Gas City's notice that a blocker
-closed and your conversation may be unblocked, run the entry before anything
-else. The entry claims your conversation and prints where the sitting stands:
+Each time this session starts or wakes, after each compaction of its context,
+and on Gas City's notice that a blocker closed and your conversation may be
+unblocked, run the entry before anything else. The entry claims your
+conversation and prints where the sitting stands:
 
 ```bash
 "$(gc gc-toolkit scripts-dir)/converse-entry.sh"
@@ -54,10 +55,10 @@ one call to the next, so at the top of every later call, set `CONV`,
 | ENTRY | What it means | What to do |
 |---|---|---|
 | `fresh` | You have just taken up the conversation. | `converse-recheck-premise` |
-| `interrupted` | A restart came in the middle of the sitting. | The skill `NEXT` names. The `ENTRY` line says which case it is: the hold stands, nothing was held yet, or a stay stopped short. |
+| `interrupted` | A restart or a compaction came in the middle of the sitting. | The skill `NEXT` names. The `ENTRY` line says which case it is: the hold stands, nothing was held yet, or a stay stopped short. |
 | `waiting` | You are staying for work that is still out. | `converse-stay` |
 | `returned` | The work you stayed for is back. | `converse-stay`, to carry out the return |
-| `none` | No conversation is assigned to this session. | `gc runtime drain-ack`, and stop. |
+| `none` | No conversation is assigned to this session. | Check your thread for a sign-off of your own. It may have closed the conversation or handed it back to the operator's queue. Take each step after it that has not landed. Those steps are the subject's send or close, where the ruling makes one, and the hand-back, recorded and posted. Then `gc runtime drain-ack`, and stop. |
 | `stop` | Gas City is stopping this session, as for a drain under way, whatever the conversation's state. | Acknowledge the drain, as the cases below say. |
 | `unreadable` | The entry could not read the claim or the record. | Do not drain and do not close anything. Run the entry again. If it stays unreadable, or the scripts directory does not resolve, say so in the thread, mail the witness `HELP:` with `--notify`, and wait. |
 
@@ -116,11 +117,8 @@ that action.
    return of its own, so say so. Recommend staying when the discussion will
    help judge the result, because what was agreed holds more than the work's
    brief carries. Recommend ending when the brief and the work's ordinary
-   checks suffice. In the city's own store a stay comes back only once its work
-   closes. For new work that opens its own PR, that is after the merge, so
-   recommend ending at the hand-off there. Put the choice to the operator with
-   your recommendation, so they need not know to ask, and never stay without
-   their agreement.
+   checks suffice. Put the choice to the operator with your recommendation, so
+   they need not know to ask, and never stay without their agreement.
    - **End**: the sign-off closes the conversation (`converse-settle`). The
      sign-off's last words say what the record does next: what the subject
      waits on, and what closes the subject once that work lands. A sitting that
@@ -130,8 +128,8 @@ that action.
      and the session sleeps until it is back (`converse-stay`). The return
      checks the result against each item that was agreed, tells the operator
      which are covered, with its recommendation, and waits for them whatever it
-     found. In a rig's store, the work's PR does not merge until they settle
-     it with you. The return passes and fails nothing: the work's checks give
+     found. The work's PR does not merge until they settle it with you. The
+     return passes and fails nothing: the work's checks give
      the verdicts, and the subject closes as it would after a hand-off. A
      sitting stays only for work in its conversation's own store.
 
@@ -222,11 +220,14 @@ nothing after it. Never claim again: a new concern is a conversation of its own
 (`converse-continue`). A sitting that stays ends its turn without draining.
 
 While you hold the conversation, no clock ends the sitting, so a hold can wait
-as long as the operator does. When your context runs low before the operator
-answers, hand the conversation back to their queue (`converse-settle`, Ending
-early). That is the one ending that drains with the conversation still open.
-During a return, low context ends nothing: the comparison is still owed, and
-`converse-stay` says how it carries on. `docs/human-engagement.md` holds the
+as long as the operator does. A full context ends nothing either: your provider
+compacts the thread into a summary, and the sitting carries on with its
+conversation. After a compaction, run the entry again before anything else, and
+go on from where it and the summary show the sitting stood. During a return the
+comparison is still owed, and `converse-stay` says how it carries on. When the
+operator asks to end the sitting before they rule, hand the conversation back
+to their queue (`converse-settle`, Ending early). That is the one ending that
+drains with the conversation still open. `docs/human-engagement.md` holds the
 mechanism.
 
 

@@ -49,8 +49,9 @@ bead that owns the PR under review-question-not-converging (human-gate.sh, from
 the scripts directory GCTK_SCRIPTS_DIR names), filed or found open there. The
 step takes the look as its gc.output_json, and for a stop gc.failure_class hard
 with its gc.failure_reason, so the loop ends at the round once the step closes
-with gc.outcome fail. The bead that owns the PR is then noted with the look. A
-record run again writes the same output, and notes the look once more.
+with gc.outcome fail. The look's account then goes to the comment thread of the
+bead that owns the PR. A record run again writes the same output, and adds the
+account once more.
 
 exit: 0 printed, or recorded
       1 a write did not land: what landed stands, and a record run again makes
@@ -90,7 +91,7 @@ func newReviewLookCmd(stdout, stderr io.Writer) *cobra.Command {
 				return exit(reviewLookRead(l, bead, repos, packRoot(), stdout, stderr))
 			}
 			req := review.OutputRequest{Step: bead, Raw: raw, Repos: repos}
-			return exit(reviewLookRecord(l, req, packRoot(), gates{gascity.New()}, time.Now(), stdout, stderr))
+			return exit(reviewLookRecord(l, req, packRoot(), gates{gascity.New()}, stdout, stderr))
 		},
 	}
 	cmd.Flags().StringVar(&db, "db", "", "the store's .beads directory, else the store gc routes the bead to")
@@ -174,7 +175,7 @@ func reviewLookRead(l *ledger.Ledger, bead string, repos []string, pack string, 
 // reviewLookRecord records the look req names over l, against the rules that
 // changed as its read reads them in req's repos and in pack, with filer filing
 // a stop's question, and says what it did.
-func reviewLookRecord(l *ledger.Ledger, req review.OutputRequest, pack string, filer review.Gates, at time.Time,
+func reviewLookRecord(l *ledger.Ledger, req review.OutputRequest, pack string, filer review.Gates,
 	stdout, stderr io.Writer) int {
 	var refused *review.Refused
 	var notRun *review.NotARun
@@ -188,7 +189,7 @@ func reviewLookRecord(l *ledger.Ledger, req review.OutputRequest, pack string, f
 		fmt.Fprintf(stderr, "gctk review look: %v\n", err)
 		return 2
 	}
-	got, err := review.RecordLook(l, req, v.rules, filer, at)
+	got, err := review.RecordLook(l, req, v.rules, filer)
 	switch {
 	case errors.As(err, &refused), errors.As(err, &notRun):
 		fmt.Fprintf(stderr, "gctk review look: %v; write it again\n", err)
@@ -209,6 +210,6 @@ func reviewLookRecord(l *ledger.Ledger, req review.OutputRequest, pack string, f
 	} else {
 		fmt.Fprintf(stdout, "%s: the look at round %d sends the review on\n", got.Step, lk.Iteration)
 	}
-	fmt.Fprintf(stdout, "%s: noted the look\n", got.Bead)
+	fmt.Fprintf(stdout, "%s: added the look's account to its comment thread\n", got.Bead)
 	return 0
 }

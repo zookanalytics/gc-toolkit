@@ -72,6 +72,21 @@ way, opens on that decision: the stake, every option and what it costs, which
 option the branch takes, and what happens if they do not decide. Leave out what
 does not apply, so a small change's brief can be a sentence or two.
 
+**What approving sets in motion is read from the anchor**, at every stamp, a
+restamp as much as the first. Work that waits for the PR depends on its anchor:
+
+```bash
+gc bd dep list <anchor> --direction=up --type blocks --json
+```
+
+A dependent that is armed can start once the anchor lands, and so can one with
+a run already poured on it. `gctk bead holds <dependent>` names its arm and the
+waits that still hold it (the waits skill, "Have work start by itself when its
+wait clears"). The brief names each dependent that starts and what it does.
+
+Each thing a person must do or decide before the merge goes where the prs
+skill's "Hold its merge" puts it.
+
 **A decided approach comes before the brief.** When the work bead's notes carry
 a `## Decided approach` note, the summary opens with it under the heading
 `### Decided approach`, and the brief follows. Under that heading, say first

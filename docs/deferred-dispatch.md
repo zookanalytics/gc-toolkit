@@ -149,10 +149,8 @@ Every write that stops an armed bead, or sends it on another way, removes the ar
 first, through `gctk bead disarm`, and goes on only once that exits 0, for the same
 reason. `gctk bead takeaway --release` makes the disarm its first write, before
 the release write, the waits, the run's end and any `--route` or `--assign`, so a
-bead it stops stays stopped once nothing holds it. `gctk reaction accept` does too,
-because the answer it gives the recommendation's gate could release the bead to its
-arm ahead of Accept's own pour. So do `stand-down.sh` and a sitting's withdrawal of
-the subject's arm and route.
+bead it stops stays stopped once nothing holds it. So do `stand-down.sh` and a
+sitting's withdrawal of the subject's arm and route.
 
 ## A named agent hears through Gas City's hand-off
 
@@ -396,7 +394,8 @@ work the sitting sent, after its headline writes the edge
 A bead that waits this way can be a pull request's anchor, which carries a
 `merge_result`. Its arm sends the closer all the same once nothing holds the
 bead, and the closer puts the anchor to a person, because the refinery closes
-an anchor on its merge.
+an anchor on its merge. The waits skill says what a pull request's bead takes
+in place of an arm.
 
 bd also defines an `until` edge type. Nothing in the pack acts on one, so an
 `until` edge holds no bead and closes none.

@@ -340,7 +340,8 @@ take `overlays/gh-origin-guard`. A Codex agent reads no `.claude` overlay and ru
 |---|---|
 | `overlays/work-context` | polecat |
 | `overlays/cycle-recycle` | refinery, witness |
-| `overlays/gh-origin-guard` | converse-claude-opus, converse-claude-fable, mechanik, po, proactive |
+| `overlays/converse-compact` | converse-claude-opus, converse-claude-fable |
+| `overlays/gh-origin-guard` | mechanik, po, proactive |
 | the Codex home, by `pre_start` | polecat-codex, converse-codex-sol, converse-codex-astra |
 
 Every registration runs the same command, which resolves the script from

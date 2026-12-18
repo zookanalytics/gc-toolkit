@@ -412,34 +412,22 @@ func TestNoBeadTheSearchLeavesStaysDemand(t *testing.T) {
 	}
 }
 
-// A patrol wisp left assigned to the refinery is closed, guarded on what the
-// search read of it, and never taken, so it is no demand; a wisp of another
-// formula is left as it is, and a bead beside them is taken.
-func TestNextClosesAPatrolWispLeftAssignedToTheRefinery(t *testing.T) {
+// The search reads only the beads bd's listing shows, so a wisp, a template
+// and a gate assigned to the refinery are never taken, written or left, and a
+// bead beside them is taken.
+func TestNextReadsOnlyTheBeadsTheListingShows(t *testing.T) {
 	q := newQueue()
-	q.s.Put(fake.Bead{ID: "tk-wisp-a", Title: patrolTitle, Status: "open", IssueType: "molecule", Assignee: ref, Ephemeral: true})
-	q.s.Put(fake.Bead{ID: "tk-wisp-b", Title: patrolTitle, Status: "in_progress", IssueType: "molecule", Assignee: ref, Ephemeral: true})
-	q.s.Put(fake.Bead{ID: "tk-wisp-c", Title: "mol-other", Status: "open", IssueType: "molecule", Assignee: ref, Ephemeral: true})
-	q.put("tk-take", stamp(0))
+	q.s.Put(fake.Bead{ID: "tk-wisp", Title: "mol-wisp", Status: "in_progress", IssueType: "molecule", Assignee: ref, Ephemeral: true})
+	q.s.Put(fake.Bead{ID: "tk-template", Title: "mol-template", Status: "open", IssueType: "molecule", Assignee: ref, Template: true})
+	q.s.Put(fake.Bead{ID: "tk-gate", Status: "open", IssueType: "gate", Assignee: ref})
+	q.put("tk-take", stamp(9))
 	ans := q.next(t)
-	if took(ans) != "tk-take" || len(ans.Failures) != 0 {
-		t.Fatalf("took %q, failures %v; want tk-take and none", took(ans), ans.Failures)
+	if took(ans) != "tk-take" || len(ans.Left) != 0 || len(ans.Failures) != 0 || len(q.s.Writes()) != 0 || len(q.s.EdgeWrites()) != 0 {
+		t.Fatalf("took %q, left %+v, failures %v, writes %+v, edges %+v; want tk-take and nothing else",
+			took(ans), ans.Left, ans.Failures, q.s.Writes(), q.s.EdgeWrites())
 	}
-	for _, c := range []struct{ id, read, now string }{
-		{"tk-wisp-a", "open", "closed"}, {"tk-wisp-b", "in_progress", "closed"}, {"tk-wisp-c", "open", "open"},
-	} {
-		row, _ := q.s.Row(c.id)
-		if row.Status != c.now {
-			t.Errorf("%s reads %s; want %s", c.id, row.Status, c.now)
-		}
-		if c.now == "closed" && !slices.ContainsFunc(q.s.Writes(), func(w fake.Write) bool {
-			return w.ID == c.id && slices.Contains(w.Args, "--if-status="+c.read) && slices.Contains(w.Args, "--if-assignee="+ref)
-		}) {
-			t.Errorf("writes %+v; want %s's close guarded on %s and the refinery", q.s.Writes(), c.id, c.read)
-		}
-	}
-	if !slices.Equal(leftIDs(ans), []string{"tk-wisp-a", "tk-wisp-b"}) {
-		t.Errorf("left %+v; want the two patrol wisps", ans.Left)
+	if finds := q.s.Finds(); len(finds) == 0 || !finds[0].Listed || finds[0].Assignee != ref {
+		t.Fatalf("the search's reads %+v; want the first to select the refinery's beads that the listing shows", finds)
 	}
 }
 

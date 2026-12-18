@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Hermetic test for doctor/check-blocked-work-armed. Stubs gc/bd and
+# Hermetic test for doctor/check-blocked-work-armed. Stubs gc, bd, gctk and
 # run-lib.sh's verbs only; no live city, Dolt, or network. Covers: the finding
 # (blocked plainly-work bead with neither route nor arm, including one carrying
 # only gc.execution_routed_to — provenance, not a dispatch path — and one whose
 # route or arm holds only whitespace), every exemption (routed, armed, assigned,
 # worked by a live run, merge anchor, an ask its PR's bead waits on, held by
-# either hold label in any case, held by a converse sitting's gate,
-# step/workflow metadata, a triage bucket, decision/epic/infra
-# types), a task shaped like an ask that no PR bead on its branch waits on or
-# that only a parked rework child waits on, a
+# either hold label in any case, held by a converse sitting's gate, a first
+# reaction's question or the validating closer's, or the question its
+# recommendation names with a formula, step/workflow metadata, a feedback
+# pattern, decision/epic/infra types), a bead whose recommendation names no
+# formula or a question answered or gone, a task shaped like an ask that no PR
+# bead on its branch waits on or that only a parked rework child waits on, a
 # bead carrying only the retired placement marker, the per-rig labelling, the
 # remedy string, the fail-closed probes (unreadable blocked listing, unreadable
-# runs, unreadable gate listing, unreadable rig list), a raw control byte in a
-# listing's row, and the quiet paths (empty store, all-armed store).
+# runs, unreadable gate listing, unreadable recommendation, unreadable rig
+# list), a raw control byte in a listing's row, and the quiet paths (empty
+# store, all-armed store).
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CHECK="$HERE/run.sh"
@@ -73,7 +76,23 @@ case "$sub" in
   *) printf '[]'; exit 0 ;;
 esac
 BD
-chmod +x "$TMP/bin/gc" "$TMP/bin/bd"
+# gctk answers Accept's dry run as `gctk bead accept <bead> --dry-run` printed
+# it for a bead of each shape: $STORES/<store>.offer.<bead>.json when the
+# fixture gives one, and otherwise its answer for a bead that carries no
+# recommendation. Each call is logged, GCTK_FAIL names a store whose read fails,
+# and a call that is not a dry run fails, since the check writes nothing.
+{ printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gctk" <<'GCTK'
+db=""; prev=""; dry=""
+for a in "$@"; do [ "$prev" = "--db" ] && db="$a"; [ "$a" = "--dry-run" ] && dry=1; prev="$a"; done
+[ "$1 $2" = "bead accept" ] && [ -n "$dry" ] || { echo "stub gctk: unexpected call: $*" >&2; exit 99; }
+name=$(basename "$(dirname "$db")"); bead="$3"
+printf '%s %s\n' "$name" "$bead" >> "$STORES/gctk.calls"
+[ "$name" = "${GCTK_FAIL:-}" ] && { echo "gctk bead accept: could not read $bead: the store did not answer" >&2; exit 4; }
+f="$STORES/$name.offer.$bead.json"
+if [ -f "$f" ]; then cat "$f"
+else printf '{"bead":"%s","recommendation":null,"holding":[],"takes":false,"refused":"%s carries no recommendation, so it is a question to discuss"}\n' "$bead" "$bead"; fi
+GCTK
+chmod +x "$TMP/bin/gc" "$TMP/bin/bd" "$TMP/bin/gctk"
 # The liveness step asks run-lib.sh's map, which run-lib.stub.sh answers from
 # the runs the fixture stores' roots and convoys make, by run-lib.sh's own
 # run_rows. The ids are distinct across the stores, so one set of runs answers
@@ -82,7 +101,7 @@ chmod +x "$TMP/bin/gc" "$TMP/bin/bd"
 cat "$STORES"/*.alive.json "$STORES"/*.show.*.json 2>/dev/null | jq -cs "$RUN_JQ"'add // [] | run_rows'
 RUNS
 chmod +x "$TMP/bin/fixture-runs"
-export PATH="$TMP/bin:$PATH" STORES="$TMP/stores"
+export PATH="$TMP/bin:$PATH" STORES="$TMP/stores" GCTK_BIN="$TMP/bin/gctk"
 export GC_RUN_LIB="$HERE/../../assets/scripts/run-lib.stub.sh" RUN_LIB_STUB_CMD="$TMP/bin/fixture-runs" RUN_LIB_STUB_FAIL=""
 
 run_check() {
@@ -95,9 +114,13 @@ run_check() {
 # a here-string feeds gets nothing, whatever the fixture's size.
 no_temp_files() { ( trap '' XFSZ; ulimit -f 0; export BASH_COMPAT=50; "$@" ); }
 blocked_store() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.blocked.json"; }
-clear_stores() { rm -f "$TMP/stores/"*.json "$TMP/stores/gates.calls"; }
+clear_stores() { rm -f "$TMP/stores/"*.json "$TMP/stores/gates.calls" "$TMP/stores/gctk.calls"; }
 gates_store() { local n="$1"; shift; local IFS=,; printf '[%s]' "$*" > "$TMP/stores/$n.gates.json"; }
 gate_reads() { if [ -f "$TMP/stores/gates.calls" ]; then wc -l < "$TMP/stores/gates.calls" | tr -d ' '; else echo 0; fi; }
+# offer_store <store> <bead> <json> — what Accept's dry run answers for <bead>.
+# gctk_calls — each dry run the check asked for, as "<store> <bead>" lines.
+offer_store() { printf '%s\n' "$3" > "$TMP/stores/$1.offer.$2.json"; }
+gctk_calls() { if [ -f "$TMP/stores/gctk.calls" ]; then cat "$TMP/stores/gctk.calls"; fi; }
 # hgate <id> <key> [<status>] — a human gate filed under <key>, open unless
 # <status> says otherwise. hgate_flagged <id> <key> — an open one whose pinned
 # flag is set.
@@ -136,13 +159,78 @@ blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 conversation.
 OUT=$(run_check); RC=$?
 eq "$RC" "0" "a blocked bead a converse sitting's gate holds is not flagged"
 eq "$(gate_reads)" "1" "…judged on one read of the store's live gates"
+eq "$(gctk_calls)" "" "…with no read of its recommendation"
 clear_stores
+# A first reaction's question and the validating closer's are answered by a
+# sitting or by Accept, and that answer decides the bead's next move, so the
+# bead owes no arm, whatever its recommendation.
+for key in first-reaction validate-close; do
+    blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 "$key")"
+    OUT=$(run_check); RC=$?
+    eq "$RC" "0" "a blocked bead a $key question holds is not flagged"
+    eq "$(gctk_calls)" "" "…with no read of its recommendation"
+    clear_stores
+done
 # Any other human gate keeps the rule: clearing it is the ruling to proceed,
-# and an arm is what sends the work then.
+# and an arm is what sends the work then. The bead's recommendation is read
+# once, through Accept's dry run in the bead's own store.
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 polecat-blocked)"
 OUT=$(run_check); RC=$?
 eq "$RC" "1" "a blocked bead another human gate holds is flagged"
 has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
+eq "$(gctk_calls)" "alpha a-1" "…once its recommendation is read in its own store"
+clear_stores
+# Such a question is answered by Accept when the bead's recommendation names it
+# with a formula: Accept starts that formula on a yes and refuses it beside an
+# arm, so the bead owes none. Each answer below is what Accept's dry run
+# printed for a bead of that shape.
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","formula":"mol-polecat-work","gate":"x-0"},"question":"open","holding":[],"takes":true}'
+OUT=$(run_check); RC=$?
+eq "$RC" "0" "a bead whose recommendation names the question that holds it, with a formula, is not flagged"
+clear_stores
+# Accept takes it once nothing else holds the bead, so other work it waits on
+# changes nothing.
+blocked_store alpha '{"id":"a-1","status":"open","assignee":"","issue_type":"task","title":"do the thing","blocked_by":["x-0","w-1"],"metadata":{}}'
+gates_store alpha "$(hgate x-0 waits-for-x)"
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","formula":"mol-polecat-work","gate":"x-0"},"question":"open","holding":["w-1"],"takes":false,"refused":"a-1 still waits on w-1, and mol-polecat-work starts only once nothing but its question holds it"}'
+OUT=$(run_check); RC=$?
+eq "$RC" "0" "…nor while work it also waits on holds it"
+clear_stores
+# A recommendation that names no formula starts nothing, so the work still
+# needs the arm that carries it on, which Accept takes beside it.
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Yes: the deploy carries the fix","gate":"x-0"},"question":"open","holding":[],"lets_go_on":"nothing starts","takes":true}'
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a bead whose recommendation names no formula is flagged"
+has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
+clear_stores
+# A recommendation whose question was answered, or no longer holds the bead,
+# decides nothing.
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 polecat-blocked)"
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send it","formula":"mol-polecat-work","gate":"x-9"},"question":"answered","holding":[],"takes":false,"refused":"its question x-9 was answered: \"ruled: no, close it\", and that answer stands"}'
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a bead whose recommendation's question was answered is flagged"
+clear_stores
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 polecat-blocked)"
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send it","formula":"mol-polecat-work","gate":"x-9"},"question":"gone","holding":[],"takes":false,"refused":"its question x-9 no longer holds a-1"}'
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a bead whose recommendation's question no longer holds it is flagged"
+clear_stores
+# A recommendation that cannot be read cannot rule Accept out, so the candidate
+# is warned as unverifiable and never flagged.
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
+OUT=$(GCTK_FAIL=alpha run_check); RC=$?
+eq "$RC" "1" "an unreadable recommendation warns (exit 1)"
+has "$OUT" "whether its recommendation names that question with a formula could not be read" "…naming what could not be read"
+hasnt "$OUT" "gctk bead arm a-1" "…and flags nothing"
+clear_stores
+# Only a question asks for the read: a bead that waits on work alone is judged
+# without one.
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-1 waits-for-x)"
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a bead that waits on work alone is flagged"
+eq "$(gctk_calls)" "" "…with no read of its recommendation"
 clear_stores
 # Which gates hold is the rule every reader of a gate shares (bd-lib.sh's
 # open_human_gate): every status but closed, pinned included. bd's default
@@ -157,12 +245,12 @@ blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate_flagged x-0 conve
 OUT=$(run_check); RC=$?
 eq "$RC" "0" "a sitting's open gate whose pinned flag is set holds the bead"
 clear_stores
-# A gate listing that does not read cannot rule a sitting out, so the
+# A gate listing that does not read cannot rule a question out, so the
 # candidate is warned as unverifiable and never flagged.
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 conversation.tk-c1)"
 OUT=$(BD_FAIL_GATES=alpha run_check); RC=$?
 eq "$RC" "1" "an unreadable gate listing warns (exit 1)"
-has "$OUT" "whether a converse sitting's gate holds it could not be read" "…naming what could not be read"
+has "$OUT" "which questions hold it could not be read" "…naming what could not be read"
 hasnt "$OUT" "gctk bead arm a-1" "…and flags nothing"
 clear_stores
 # A store with no candidate reads no gates.
@@ -337,15 +425,6 @@ blocked_store alpha "$(bmeta a-1 gc.demand_for a-9)"
 eq "$(run_check >/dev/null; echo $?)" "1" "a blocked task carrying a leftover gc.demand_for is plainly work — flagged"
 clear_stores
 
-# A triage bucket is a standing record nothing dispatches, so blocked and
-# unrouted is its resting state, and the arm remedy would sling it to a pool
-# when its blocker closed.
-blocked_store alpha "$(bmeta a-1 task_kind triage-subject)"
-OUT=$(run_check); RC=$?
-eq "$RC" "0" "a blocked triage bucket (task_kind=triage-subject) is not flagged"
-hasnt "$OUT" "gctk bead arm a-1" "…and draws no arm remedy (task_kind=triage-subject)"
-clear_stores
-
 # A feedback pattern waits on its follow-up, and the distiller decides it once
 # that closes, so the distiller is its dispatch path and an arm would sling it
 # to a pool with no formula for it.
@@ -496,7 +575,8 @@ has "$OUT" "cannot determine" "it says it could not determine the answer"
 # Each run below reads a fixture whose answer turns on a loop that a
 # here-string would leave empty under no_temp_files: the stores and their
 # candidates behind a finding, a sitting's gates and a candidate's blockers
-# behind one exemption, and the beads live runs work behind another.
+# behind one exemption, the questions behind a recommendation's read behind
+# another, and the beads live runs work behind a third.
 clear_stores
 blocked_store alpha "$(bwork a-1)"
 OUT=$(no_temp_files run_check); RC=$?
@@ -507,6 +587,11 @@ clear_stores
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 conversation.tk-c1)"
 OUT=$(no_temp_files run_check); RC=$?
 eq "$RC" "0" "a bead a converse sitting's gate holds is still not flagged when no temp file can be written"
+clear_stores
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","formula":"mol-polecat-work","gate":"x-0"},"question":"open","holding":[],"takes":true}'
+OUT=$(no_temp_files run_check); RC=$?
+eq "$RC" "0" "a bead whose recommendation names its question with a formula is still not flagged when no temp file can be written"
 clear_stores
 blocked_store alpha "$(bexec a-1)"
 alive_store  alpha "$(broot root-1 convoy-1)"
