@@ -118,13 +118,14 @@ order's pass sends it (gctk bead start-armed). The arm is one write on the
 bead, with a note that says who armed it, when, for what and why, made under
 the bead's dispatch lock, which gctk bead disarm and the start hold too.
 
-It refuses a closed bead, one already armed for another target or formula,
-one already dispatched (in progress, or routed), one at any status but open,
-a target that names no formula to pour, and a bead with a wait edge onto a
-bead its store does not hold, an edge bd never holds a bead on. A refused arm
-writes nothing. An arm already on the bead for the same target and formula is
-a success that writes nothing. It prints what it did and what holds the bead
-now.
+It refuses a closed bead, a bead that owns a pull request (it carries a
+merge_result), whose arm the start retires, one already armed for another
+target or formula, one already dispatched (in progress, or routed), one at any
+status but open, a target that names no formula to pour, and a bead with a
+wait edge onto a bead its store does not hold, an edge bd never holds a bead
+on. A refused arm writes nothing. An arm already on the bead for the same
+target and formula is a success that writes nothing. It prints what it did and
+what holds the bead now.
 
 --db names the store, a store's .beads directory. Without it the arm is made in
 the store gc routes the bead to.
@@ -220,11 +221,8 @@ with "start" added, what the pass did with its arm, or with --dry-run would do:
 action is retire, start, sent, hold, ask, leave, withdrawn or fail:
 
   retire     the bead closed (case closed), or it carries a merge_result, so
-             another path delivered its work, and the arm would pour work on
-             it again (case delivered): the arm is cleared and nothing slung,
-             whatever holds the bead. The validating closer's arm
-             (mol-validate-close) pours no work, so a merge_result does not
-             retire it
+             another path delivered its work (case delivered): the arm is
+             cleared and nothing slung, whatever holds the bead
   start      it was slung on formula, and its arm cleared
   sent       its work is sent already, so the arm is cleared and nothing
              slung: an earlier attempt's pour landed, or gc sling's exit 3
