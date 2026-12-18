@@ -80,11 +80,12 @@ SUMMARY=$(gc bd --rig <rig> create "summary: the PR for <what the effort deliver
 gc bd --rig <rig> update "$LANDING" --assignee <rig>/<binding>.refinery \
   || { echo "$LANDING is not handed to the refinery; dispatching nothing" >&2; exit 1; }
 
-# 7. Sling each bead of the effort, or arm it when it waits on other work, and
-# sling a stage with --merge mr. Arm the summary task on mol-polecat-report: it
-# runs once the effort's beads have landed, and once it closes, the refinery
+# 7. Sling each bead of the effort on the formula the work skill's "Choose the
+# formula" picks for it, or arm it on that formula when it waits on other work,
+# and sling a stage with --merge mr. Arm the summary task on mol-polecat-report:
+# it runs once the effort's beads have landed, and once it closes, the refinery
 # takes the landing bead and opens the PR with the summary it wrote.
-gc sling <rig>/<binding>.polecat "$WORK"
+gc sling <rig>/<binding>.polecat "$WORK" --on <formula>
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
@@ -108,7 +109,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
    in step 7. A summary task that has been dispatched may already have read the
    branch, and one whose beads have all closed may still be slung by a run of
    that order that read it as ready before the wait was added.
-4. Then sling the bead.
+4. Then sling the bead as step 7 does.
 
 ```bash
 # >>> gctk-bin
