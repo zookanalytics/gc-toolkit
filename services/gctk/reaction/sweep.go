@@ -28,7 +28,7 @@ type stringKey interface {
 	Get(*ledger.Record) (string, bool, error)
 }
 
-// isCandidate reports whether a ready bead takes a fresh first reaction: its
+// isCandidate reports whether a bead takes a fresh first reaction: its
 // filer marked it for one (marked), no first reaction or sitting has concluded
 // on it, which a headline would show, and its own row carries no refusal. A
 // bead with no mark is never a candidate, whatever else it lacks, and the po's

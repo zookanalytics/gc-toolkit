@@ -213,7 +213,7 @@ func newReactionSweepCmd(stdout, stderr io.Writer) *cobra.Command {
 	var dryRun bool
 	cmd := &cobra.Command{
 		Use:   "sweep [--db <path>] [--dry-run]",
-		Short: "sling a first reaction at each ready bead in the rig its filer marked for one",
+		Short: "sling a first reaction at each bead in the rig its filer marked for one",
 		Long:  reactionSweepLong,
 		Args:  cobra.NoArgs,
 		RunE: func(c *cobra.Command, args []string) error {
