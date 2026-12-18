@@ -1,6 +1,6 @@
 ---
 name: Gas City search for mol-polecat-research-first (tk-na4bo6e.9)
-description: The primitives searched in Gas City and gascity-packs for a builder formula that researches and decides before the build, with what each covers, why the formula hands the build to mol-polecat-work by a sling instead of extending it, and why upstream's staged builder chain was not taken. Read it when reviewing the formula's steps, as AGENTS.md asks of a change that adds a cluster of formula steps.
+description: The primitives searched in Gas City and gascity-packs for a builder formula that researches and decides before the build, with what each covers, why the formula hands the build to mol-polecat-work by a sling instead of extending it, why upstream's staged builder chain was not taken, and why the filing template uses none of bd's description sections. Read it when reviewing the formula's steps, as AGENTS.md asks of a change that adds a cluster of formula steps.
 ---
 
 # Gas City search for mol-polecat-research-first
@@ -118,3 +118,18 @@ through the pool's own formula.
 the work bead, and the decided approach is one note on it, where the
 [records skill](../../skills/records/SKILL.md) puts an account of the work and
 a decision. No key or state is added.
+
+## A template for what a filed bead's description holds
+
+**Searched in bd, not used.** The filing template is prose in the work skill's
+File new work, and it adds no key, state or check. bd keeps its own notion of a
+description's sections: `IssueType.RequiredSections` in
+`internal/types/types.go` of `github.com/steveyegge/beads` at v1.3.4, which
+`bd lint` and `bd create --validate` check as markdown headings. For a task its
+one section is `## Acceptance Criteria`, "Define criteria to verify
+completion", and for a bug `## Steps to Reproduce` as well. `bd lint --help` in
+bd 1.4.0 (98652e20e), the version the city runs, lists the same sections and
+says a built-in requirement is never relaxed, only added to through
+`lint.sections.<type>`. A check on those headings would ask every task for
+criteria its filer sets, the shape the template replaces with outcomes that
+carry their source, so the template uses none of them and turns on no bd check.
