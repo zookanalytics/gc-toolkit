@@ -222,8 +222,9 @@ hold:external also holds, a status other than open, a parent that is closed or
 not in the bead's store, --standalone on a bead that has a parent, and a bead
 an arm already sends to another pool or on another formula. A bead with no
 hold:mayor is refused, or reported as placed already when a live run, a route,
-an arm or an assignee shows its dispatch; a first reaction's run shows none,
-since it triages the bead and works none of it. A dispatch that fails leaves
+an arm or an assignee shows its dispatch; a first reaction's run shows none. A
+held bead a live first reaction reads is refused until that run has ended, so
+its placement is decided on the reaction's card. A dispatch that fails leaves
 the hold on, so the bead stays in the queue. Running it again after a stop at
 any write finishes the placement without a second run: it dispatches nothing
 once an assignee, a merge_result, a live run or an arm shows a dispatch, and gc

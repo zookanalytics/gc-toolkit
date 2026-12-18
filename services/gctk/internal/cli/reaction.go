@@ -50,6 +50,9 @@ move is someone's already is refused, by the first of these that holds:
   4  a live run of another formula works it
   5  an open human gate holds it, on the bead or on an ancestor
 
+A sling also exits 4 while a placement, an Accept or a reaction's exit holds
+the bead's acceptance lock, which the sling holds from its read to its launch.
+
 A read that does not answer decides nothing and exits 1.
 
 --db names the store, a store's .beads directory. Without it the subject's
