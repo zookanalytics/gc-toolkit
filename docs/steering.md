@@ -146,14 +146,8 @@ release removes them before its exit writes the hold. The held bead then
 carries nothing that sends it, and its placement decides how it is sent
 ([Placing a bead](#placing-a-bead)).
 
-The first reaction writes the hold last, after the release, because the check a
-re-offered reaction runs first refuses a held bead that carries a headline. A
-worker cut off before that update lands leaves the bead released under its
-headline, which no pool is offered and the scan passes over, and the reaction's
-next worker finishes the exit. A bead that arrived held carries its hold from
-the start, so the check passes over its headline when the bead's notes hold the
-asking run's card, which that run wrote before its exit, and the next worker
-finishes the exit there too.
+A first reaction cut off part way through its exit is finished by its run's
+next worker (`Check` and `Dispose` in `services/gctk/reaction`).
 
 ## The emergency check
 
@@ -197,11 +191,11 @@ Each bead filed into the queue takes a first reaction, whether or not it waits
 on another bead (`gctk reaction sweep --help`), so an arrival comes to the
 sitting with a card on it, and a headline shows that a first reaction or a
 sitting has concluded on a bead. A bead filed with no mark sits in no queue
-and takes no reaction: `gctk reaction unmarked --rig <rig>` lists each open bead that no
-mark, owner, route, arm, hold, wait or run claims, and the sitting holds each
-one the operator agrees is new work. The next sweep reacts to a bead held that
-way unless it carries a headline, because the headline is its read, so the
-sitting brings that headline with the bead instead.
+and takes no reaction: `gctk reaction unmarked --rig <rig>` lists those that
+nothing else claims, and the sitting holds each one the operator agrees is new
+work. The next sweep reacts to a bead held that way unless it carries a
+headline, because the headline is its read, so the sitting brings that headline
+with the bead instead.
 
 A rig's queue is all its po receives. `doctor/check-po-queue-only` reports
 anything else that reaches a po: a bead that no hold holds and that is routed or
@@ -220,9 +214,9 @@ trimmed and in any case, as Gas City's own `HasDispatchHold` does. Its readers:
   reaching it only when no hold holds it, because Gas City serves a held bead
   to no seat;
 - the proactive sweep reads `hold:mayor` as the mark that files a bead into
-  the queue and slings a first reaction on a held bead with no headline, and
-  its check refuses one held with a headline, whose next move is the
-  sitting's, and one `hold:external` holds;
+  the queue for a first reaction, and `hold:external` as a hold for an actor
+  outside the store, whose next move it is (`rowRefusal` in
+  `services/gctk/reaction/refusal.go`);
 - the deferred-dispatch pass slings no armed bead while it is held, because a
   sling reads no hold, and its dry run (`gctk bead start-armed --dry-run`)
   names the label that holds the arm;
@@ -334,13 +328,10 @@ A hold also lifts these ways:
   `gctk bead accept` lifts it from a bead it starts a formula on, because
   sending a held bead on is a placement and Gas City serves no bead a hold
   label holds, assigned or not.
-- `gctk reaction dispose` lifts it from a bead that arrived held, in one write
-  that removes every spelling, before the exit sends the bead on to its next
-  actor: the named agent whose work it is, a confirmed emergency's pool, or
-  its validating closer, now or once the bead it waits on lands, since Gas City
-  serves a held bead to no hook and fires no arm on one. It makes no send, and
-  so no lift, once something else has sent the bead on while the reaction read
-  it.
+- `gctk reaction dispose` lifts it from a bead that arrived held when its exit
+  sends the bead on, to the named agent whose work it is, a confirmed
+  emergency's pool or its validating closer, because Gas City serves a held
+  bead to no hook and fires no arm on one.
 - `converse-signoff.sh` lifts it from a subject the operator's ruling leaves
   waiting on work, once it has armed the subject's validating closer, because
   the ruling places the subject and deferred dispatch fires a held bead's arm

@@ -82,11 +82,11 @@ closes the subject on its own confident check or escalates.
 the subject records that a reaction landed: the run is the record while it
 runs, `gc sling` refuses a second, and the state the exit wrote and its
 headline keep the subject out of the scan afterwards. A worker that dies
-before it closes its step leaves the step to the next, whose check passes only
-while the exit has not dispatched the subject, and passes over the headline its
-run wrote on a held subject that carries the run's card; that worker finds the
-card its run wrote and re-runs the same exit. The card in the subject's notes records which
-disposition was chosen and why, so a wrong call is visible rather than silent.
+before it closes its step leaves the step to the next, which finds the card its
+run wrote and re-runs the same exit when the reaction's check lets it (`Check`
+in `services/gctk/reaction/refusal.go`). The card in the subject's notes records
+which disposition was chosen and why, so a wrong call is visible rather than
+silent.
 The card shape (Understanding · Found · Proposal · Decision needed · Disposition)
 is the same one a converse session opens with when the operator picks the row
 on the board.
