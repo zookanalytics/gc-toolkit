@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -124,6 +125,7 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 				return exit(4)
 			}
 			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Judge: a.DryStart, Rig: rig, DB: db, Now: time.Now,
+				Scripts: os.Getenv("GCTK_SCRIPTS_DIR"), Self: sessionNames(),
 				Elsewhere: func(rig, id string) (*ledger.Record, error) { return readIn(rt, rig, id) },
 				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)

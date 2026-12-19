@@ -15,6 +15,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -502,13 +503,14 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 // new bead that waits.
 func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 	x := newWorld(t)
+	x.w.Scripts = "/pack/scripts"
 	x.live("tk-member", "mol-design-convoy")
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
 		"tk-member has a live run, tk-root on mol-design-convoy, that would not wait for tk-blocker")
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
-		"To stop that run and have tk-member wait, run: gctk bead takeaway tk-member '<why it stops>' --release --no-wait --db /rig/.beads && gctk bead wait tk-member --for tk-blocker --then start --on mol-design-convoy --db /rig/.beads.")
+		"To stop that run and have tk-member wait, run: GCTK_SCRIPTS_DIR='/pack/scripts' gctk bead takeaway tk-member '<why it stops>' --release --no-wait --db /rig/.beads && gctk bead wait tk-member --for tk-blocker --then start --on mol-design-convoy --db /rig/.beads.")
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
-		"To leave that run be, file the work again as a new bead and make the new bead wait: gctk bead wait <the new bead> --for tk-blocker --then start --db /rig/.beads.")
+		"To leave that run be, file the work again as a new bead and make the new bead wait: gctk bead wait <the new bead> --for tk-blocker --then start --on mol-design-convoy --db /rig/.beads.")
 	for _, c := range []struct {
 		name, formula string
 		past          bool
@@ -1576,5 +1578,72 @@ func TestTheLineIsWhatTheReadersAnswer(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The live-run refusal's ways on run as printed. Its stop names the scripts
+// directory gctk bead takeaway --release ends the run through, and refuses
+// without, and its retry and its new bead's wait keep the stopped run's
+// formula. Run in turn, the stop ends the run and the retry makes the wait. A
+// session that holds a step of the run is offered the new bead alone, since
+// that run is its own to finish.
+func TestTheLiveRunRefusalsWaysOnRunAsPrinted(t *testing.T) {
+	x := newWorld(t)
+	x.w.Scripts = "/pack/scripts"
+	x.live("tk-member", "mol-design-convoy")
+	x.rt.OnScript = func(c rtfake.Call) gascity.Result {
+		x.add("SCRIPT " + c.Name + " " + strings.Join(c.Args, " "))
+		if c.Name == "run-cancel.sh" {
+			x.put("tk-root", func(b *fake.Bead) { b.Status = "closed" })
+			x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
+		}
+		return gascity.Result{}
+	}
+	req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
+	_, err := x.wait(req)
+	if !Refused(err) {
+		t.Fatalf("Wait = %v, want the live run refused", err)
+	}
+	msg := err.Error()
+	stop := "GCTK_SCRIPTS_DIR='/pack/scripts' gctk bead takeaway tk-member '<why it stops>' --release --no-wait --db /rig/.beads"
+	retried := Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Formula: "mol-design-convoy"}
+	renewed := Request{Bead: "<the new bead>", For: "tk-blocker", Then: Start, Formula: "mol-design-convoy"}
+	for _, want := range []string{stop + " && " + retried.Command() + " --db /rig/.beads.", "make the new bead wait: " + renewed.Command() + " --db /rig/.beads."} {
+		if !strings.Contains(msg, want) {
+			t.Fatalf("refusal %q does not print %q", msg, want)
+		}
+	}
+	tk := &takeaway.Takeaways{Ledger: x.w.Ledger, City: struct {
+		*rtfake.Runtime
+		*rtfake.Roster
+	}{x.rt, &rtfake.Roster{}}, Disarm: x.a.Disarm, DB: "/rig/.beads", Now: x.w.Now}
+	if _, err := tk.Take(takeaway.Request{Bead: "tk-member", Text: "it waits on tk-blocker", Release: true, NoWait: true}); !takeaway.Refused(err) {
+		t.Fatalf("a release with no scripts directory = %v, want the refusal the printed stop's directory answers", err)
+	}
+	tk.Scripts = "/pack/scripts"
+	if _, err := tk.Take(takeaway.Request{Bead: "tk-member", Text: "it waits on tk-blocker", Release: true, NoWait: true}); err != nil {
+		t.Fatalf("the printed stop: %v", err)
+	}
+	if _, err := x.wait(retried); err != nil {
+		t.Fatalf("the printed retry: %v", err)
+	}
+	if r := x.row("tk-member"); !waitsOn(r, "tk-blocker") || !strings.Contains(r.Metadata["gc.dispatch_when_ready_args"], "mol-design-convoy") {
+		t.Errorf("tk-member = %+v: want its wait and an arm on the stopped run's formula", r)
+	}
+	x.store.Put(fake.Bead{ID: "tk-again", Title: "the work again", Status: "open", IssueType: "task",
+		Edges: []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic"}}})
+	renewed.Bead = "tk-again"
+	if _, err := x.wait(renewed); err != nil {
+		t.Fatalf("the printed new bead's wait: %v", err)
+	}
+
+	own := newWorld(t)
+	own.w.Scripts = "/pack/scripts"
+	own.live("tk-member", "mol-design-convoy")
+	own.put("tk-load", func(b *fake.Bead) { b.Status, b.Assignee = "in_progress", "rig__polecat-1" })
+	own.w.Self = []string{"rig__polecat-1"}
+	_, err = own.wait(req)
+	if !Refused(err) || strings.Contains(err.Error(), "takeaway") || !strings.Contains(err.Error(), "This session holds a step of that run, so that run is its own to finish") || !strings.Contains(err.Error(), "gctk bead wait <the new bead> --for tk-blocker --then start --on mol-design-convoy --db /rig/.beads") {
+		t.Errorf("Wait from the run's own session = %v, want the new bead alone", err)
 	}
 }

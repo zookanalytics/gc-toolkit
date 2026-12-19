@@ -105,6 +105,13 @@ type Waits struct {
 	Judge func(id string) (arm.Act, bool, error)
 	Rig   string
 	DB    string
+	// Scripts is the pack's scripts directory, GCTK_SCRIPTS_DIR, which a stop
+	// the wait prints names for the release it runs, empty when unnamed.
+	Scripts string
+	// Self is the names this session goes by, its session name, its session id,
+	// its agent address and its alias: a run whose live member one of them
+	// holds is this session's own.
+	Self []string
 	// Elsewhere reads a bead its id prefix puts in another rig's store: its row,
 	// nil when that store does not hold it.
 	Elsewhere func(rig, id string) (*ledger.Record, error)
@@ -444,10 +451,20 @@ func (w *Waits) read(req Request) (state, error) {
 			st.goesOn = append(st.goesOn, r.Root+onFormula(r.Formula))
 			continue
 		}
+		holders, err := waits.RunHolders(w.Ledger, r.Root)
+		if err != nil {
+			return st, fmt.Errorf("could not read who works %s's run %s (%v), so which way on to give cannot be told. Nothing was written", req.Bead, r.Root, err)
+		}
 		fresh := req
 		fresh.Bead = "<the new bead>"
-		return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
-			req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), fresh.Command()+w.dbFlag())
+		why := fmt.Sprintf("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold",
+			req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead)
+		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) }) {
+			return st, refuse("%s. This session holds a step of that run, so that run is its own to finish. To have the work wait, file it again as a new bead and make the new bead wait: %s. Nothing was written",
+				why, retry(fresh, r.Formula)+w.dbFlag())
+		}
+		return st, refuse("%s. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
+			why, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), retry(fresh, r.Formula)+w.dbFlag())
 	}
 	edges, err := row.Edges()
 	if err != nil {
@@ -754,15 +771,20 @@ func (w *Waits) dbFlag() string {
 }
 
 // stop is the command that stops the work on bead, its runs and its claim,
-// and leaves it open and unrouted.
+// and leaves it open and unrouted, with the scripts directory its release
+// ends the runs through, which gctk bead takeaway --release refuses without.
 func (w *Waits) stop(bead string) string {
-	return "gctk bead takeaway " + bead + " '<why it stops>' --release --no-wait" + w.dbFlag()
+	dir := `"$(gc <binding> scripts-dir)"`
+	if w.Scripts != "" {
+		dir = shQuote(w.Scripts)
+	}
+	return "GCTK_SCRIPTS_DIR=" + dir + " gctk bead takeaway " + bead + " '<why it stops>' --release --no-wait" + w.dbFlag()
 }
 
-// retry is req as the command to run again once the live run on formula has
-// stopped. A start that names no formula of its own takes that run's, so the
-// work stopped is the work that starts, unless the run is a closer's, which
-// starts no work.
+// retry is req as the command to run once the live run on formula has
+// stopped, or on the new bead that carries its work. A start that names no
+// formula of its own takes that run's, so the work stopped is the work that
+// starts, unless the run is a closer's, which starts no work.
 func retry(req Request, formula string) string {
 	if req.Then == Start && req.Formula == "" && formula != closer {
 		req.Formula = formula
