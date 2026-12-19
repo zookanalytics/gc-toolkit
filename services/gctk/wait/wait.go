@@ -105,8 +105,8 @@ type Waits struct {
 	Judge func(id string) (arm.Act, bool, error)
 	Rig   string
 	DB    string
-	// Scripts is the pack's scripts directory, GCTK_SCRIPTS_DIR, which a stop
-	// the wait prints names for the release it runs, empty when unnamed.
+	// Scripts is the pack's scripts directory, GCTK_SCRIPTS_DIR, which each
+	// command the wait prints names for its delegates, empty when unnamed.
 	Scripts string
 	// Self is the names this session goes by, its session name, its session id,
 	// its agent address and its alias: a run whose live member one of them
@@ -191,7 +191,8 @@ func Validate(req Request) error {
 	return nil
 }
 
-// Command is the wait as a command line, for a message that names a run again.
+// Command is the wait as gctk's command line, which a message prints through
+// printed.
 func (req Request) Command() string {
 	s := "gctk bead wait " + req.Bead + " --for " + req.For + " --then " + req.Then
 	if req.Route != "" {
@@ -258,10 +259,7 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 	if err := Validate(req); err != nil {
 		return Waited{}, err
 	}
-	again := req.Command()
-	if w.DB != "" {
-		again += " --db " + w.DB
-	}
+	again := w.printed(req.Command())
 	var out Waited
 	held := false
 	err := w.Locked(req.Bead, func() error {
@@ -463,10 +461,10 @@ func (w *Waits) read(req Request) (state, error) {
 			req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead)
 		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) }) {
 			return st, refuse("%s. This session holds a step of that run, so that run is its own to finish. To have the work wait, file it again as a new bead and make the new bead wait: %s. Nothing was written",
-				why, retry(fresh, r.Formula)+w.dbFlag())
+				why, w.printed(retry(fresh, r.Formula)))
 		}
 		return st, refuse("%s. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
-			why, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), retry(fresh, r.Formula)+w.dbFlag())
+			why, req.Bead, w.stop(req.Bead), w.printed(retry(req, r.Formula)), w.printed(retry(fresh, r.Formula)))
 	}
 	edges, err := row.Edges()
 	if err != nil {
@@ -557,8 +555,8 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 	// sends one, on a closer's arm too, and the operator steers an epic by a park
 	// and closes it at its review.
 	if st.row.IssueType() == "epic" {
-		return pl, refuse("%s is an epic, whose members are its work, so no pool works it and nothing would send it: it never starts by itself, no validating closer checks it, the operator steers it by a park rather than a placement (docs/steering.md, A park), and it closes only on their ruling at its review (docs/epics.md, How an epic closes). To have its work wait for %s, park it, which holds each of its members that has not started until %s lands: gctk bead park %s --waiting-on %s%s. Nothing was written",
-			req.Bead, req.For, req.For, req.Bead, req.For, w.dbFlag())
+		return pl, refuse("%s is an epic, whose members are its work, so no pool works it and nothing would send it: it never starts by itself, no validating closer checks it, the operator steers it by a park rather than a placement (docs/steering.md, A park), and it closes only on their ruling at its review (docs/epics.md, How an epic closes). To have its work wait for %s, park it, which holds each of its members that has not started until %s lands: %s. Nothing was written",
+			req.Bead, req.For, req.For, w.printed("gctk bead park "+req.Bead+" --waiting-on "+req.For))
 	}
 	pl.held = gascity.Spellings(st.row.Labels(), gascity.HoldMayor)
 	target, formula := "", ""
@@ -615,7 +613,7 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 	}
 	switch {
 	case req.Then == Start && kind == "" && !req.OperatorRouted:
-		return pl, refuse("intake leaves %s for the operator to place: it has no parent epic, no anchor_bead and no failure_key, and only a sitting where the operator routed it passes --operator-routed. To hold it for their placement while it waits on %s, run: %s. Nothing was written", req.Bead, req.For, placementOf(req)+w.dbFlag())
+		return pl, refuse("intake leaves %s for the operator to place: it has no parent epic, no anchor_bead and no failure_key, and only a sitting where the operator routed it passes --operator-routed. To hold it for their placement while it waits on %s, run: %s. Nothing was written", req.Bead, req.For, w.printed(placementOf(req)))
 	case req.Then == Placement && kind != "":
 		return pl, refuse("intake admits %s, %s, so it is not left for the operator to place, and no writer holds such work for placement. Run --then start to have it start by itself once %s lands. Nothing was written", req.Bead, why, req.For)
 	}
@@ -640,11 +638,11 @@ func (w *Waits) gate(req Request, b blocker) (string, error) {
 		"Clear it once " + req.For + " closes: gc bd --rig " + b.rig + " show " + req.For + "."
 	res := w.Runtime.Script("human-gate.sh", "--subject", req.Bead, "--key", gateKey(req.For), "--message", title+"\n"+body)
 	if f := res.Failure(); f != "" {
-		return "", fmt.Errorf("%s is in rig %s's store, where a wait from %s holds nothing, and the human gate that stands in for it did not land (human-gate.sh: %s). Nothing else was written. Run again once the cause is fixed: %s", req.For, b.rig, req.Bead, f, req.Command()+w.dbFlag())
+		return "", fmt.Errorf("%s is in rig %s's store, where a wait from %s holds nothing, and the human gate that stands in for it did not land (human-gate.sh: %s). Nothing else was written. Run again once the cause is fixed: %s", req.For, b.rig, req.Bead, f, w.printed(req.Command()))
 	}
 	gate := res.Tail()
 	if !gateID.MatchString(gate) {
-		return "", fmt.Errorf("human-gate.sh exited 0 on %s and named no gate (it printed %q), so whether the gate is filed is unknown. Nothing else was written. Run again, which finds a gate that landed: %s", req.Bead, gate, req.Command()+w.dbFlag())
+		return "", fmt.Errorf("human-gate.sh exited 0 on %s and named no gate (it printed %q), so whether the gate is filed is unknown. Nothing else was written. Run again, which finds a gate that landed: %s", req.Bead, gate, w.printed(req.Command()))
 	}
 	w.say("%s waits on the human gate %s, which a person clears once %s closes in rig %s", req.Bead, gate, req.For, b.rig)
 	return gate, nil
@@ -805,15 +803,23 @@ func (w *Waits) dbFlag() string {
 	return " --db " + w.DB
 }
 
-// stop is the command that stops the work on bead, its runs and its claim,
-// and leaves it open and unrouted, with the scripts directory its release
-// ends the runs through, which gctk bead takeaway --release refuses without.
-func (w *Waits) stop(bead string) string {
+// printed is cmd, a gctk command a message gives its caller to run, as the
+// caller runs it: in a fresh shell, so with the scripts directory the wait was
+// handed, from which the command's delegates run, such as human-gate.sh for a
+// wait on a bead in another store and run-cancel.sh for a release, and with the
+// store the wait names.
+func (w *Waits) printed(cmd string) string {
 	dir := `"$(gc <binding> scripts-dir)"`
 	if w.Scripts != "" {
 		dir = shQuote(w.Scripts)
 	}
-	return "GCTK_SCRIPTS_DIR=" + dir + " gctk bead takeaway " + bead + " '<why it stops>' --release --no-wait" + w.dbFlag()
+	return "GCTK_SCRIPTS_DIR=" + dir + " " + cmd + w.dbFlag()
+}
+
+// stop is the command that stops the work on bead, its runs and its claim,
+// and leaves it open and unrouted.
+func (w *Waits) stop(bead string) string {
+	return w.printed("gctk bead takeaway " + bead + " '<why it stops>' --release --no-wait")
 }
 
 // retry is req as the command to run once the live run on formula has
