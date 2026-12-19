@@ -219,13 +219,15 @@ func (req Request) Command() string {
 
 // state is what the wait read of the bead before its first write: its row, the
 // type of the edge it has onto the bead it waits on, if any, the root of a live
-// run of gated that works it, and each live run the wait does not stop on a bead
-// that owns a PR open on the record, by its root and formula.
+// run of gated that works it, each live run the wait does not stop on a bead
+// that owns a PR open on the record, by its root and formula, and whether it
+// carries an arm, as gctk bead holds reads one.
 type state struct {
 	row    *ledger.Record
 	edge   string
 	run    string
 	goesOn []string
+	armed  bool
 }
 
 // plan is what the outcome writes after the wait, as the code that does each
@@ -421,6 +423,7 @@ func (w *Waits) read(req Request) (state, error) {
 	if err != nil {
 		return st, fmt.Errorf("could not read what holds %s (%v). Nothing was written", req.Bead, err)
 	}
+	st.armed = h.Arm != nil
 	if len(h.Foreign) > 0 {
 		f := h.Foreign[0].ID
 		return st, refuse("%s carries a wait edge onto %s, which its store does not hold, so that edge holds nothing and would read as a wait while nothing holds it. Remove it, then run again: gc bd dep remove %s %s%s. Nothing was written", req.Bead, f, req.Bead, f, w.dbFlag())
@@ -563,21 +566,6 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 			req.Bead, req.For, req.For, w.printed("gctk bead park "+req.Bead+" --waiting-on "+req.For))
 	}
 	pl.held = gascity.Spellings(st.row.Labels(), gascity.HoldMayor)
-	target, formula := "", ""
-	switch req.Then {
-	case Start:
-		p, err := w.pool(req.Route)
-		if err != nil {
-			return pl, fmt.Errorf("%v, so %s cannot be set to start by itself. Nothing was written. Name its pool with --route <rig>/<pool> and run again: %s", err, req.Bead, again)
-		}
-		target, formula = p, req.Formula
-	case Close:
-		p, err := w.pool("")
-		if err != nil {
-			return pl, fmt.Errorf("%v, so no validating closer can check %s. Nothing was written. Run again once the roster names one polecat pool for rig %s: %s. A bead whose rig runs none, such as one in the city's own store, waits on a human gate that names %s instead (the waits skill, Wait on a person)", err, req.Bead, w.Rig, again, req.For)
-		}
-		target, formula = p, closer
-	}
 	// A live run of gated sends the bead already, and its first step holds a
 	// bead that still waits.
 	if st.run != "" {
@@ -591,6 +579,30 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 	if req.Then == Placement && len(pl.held) > 0 {
 		return pl, nil
 	}
+	// A start and the validating closer go to a pool, which only an arm this
+	// wait writes needs. When the pool cannot be named, the arm is asked about an
+	// arm to any target, whose refusal for a course set already leaves the wait
+	// alone. A bead that carries an arm is not asked so, since only the pool
+	// tells the arm it carries from the one asked for.
+	target, formula := "", ""
+	var unnamed error
+	switch req.Then {
+	case Start:
+		p, err := w.pool(req.Route)
+		if err != nil {
+			unnamed = fmt.Errorf("%v, so %s cannot be set to start by itself. Nothing was written. Name its pool with --route <rig>/<pool> and run again: %s", err, req.Bead, again)
+		}
+		target, formula = p, req.Formula
+	case Close:
+		p, err := w.pool("")
+		if err != nil {
+			unnamed = fmt.Errorf("%v, so no validating closer can check %s. Nothing was written. Run again once the roster names one polecat pool for rig %s: %s. A bead whose rig runs none, such as one in the city's own store, waits on a human gate that names %s instead (the waits skill, Wait on a person)", err, req.Bead, w.Rig, again, req.For)
+		}
+		target, formula = p, closer
+	}
+	if unnamed != nil && st.armed {
+		return pl, unnamed
+	}
 	said, err := w.Admit(arm.Request{ID: req.Bead, Target: target, Formula: formula})
 	switch {
 	case arm.Decided(err) && req.Then != Placement:
@@ -602,6 +614,8 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 		return pl, refuse("%s. Nothing was written", strings.TrimPrefix(err.Error(), "refused: "))
 	case err != nil:
 		return pl, fmt.Errorf("could not ask the arm about %s (%v). Nothing was written", req.Bead, err)
+	case unnamed != nil:
+		return pl, unnamed
 	}
 	pl.pool, pl.already = target, said
 	switch {

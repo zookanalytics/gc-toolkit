@@ -950,14 +950,20 @@ func TestARunAgainAfterAStopAtTheCloserWritesNoSecondBrief(t *testing.T) {
 }
 
 // A rig whose roster names no polecat pool, such as the city's own, gives a
-// start with no route and a closer nowhere to go, so the wait writes nothing.
+// start with no route and a closer nowhere to go, so a wait that would arm one
+// writes nothing. So does a wait on a bead that carries an arm, since only the
+// pool tells that arm from the one asked for.
 func TestNoPolecatPoolWritesNothing(t *testing.T) {
-	for _, req := range []Request{
-		{Bead: "tk-member", For: "tk-blocker", Then: Start},
-		{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+	for name, req := range map[string]Request{
+		"start":               {Bead: "tk-member", For: "tk-blocker", Then: Start},
+		"close":               {Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+		"start, armed":        {Bead: "tk-armed", For: "tk-blocker", Then: Start},
+		"close, armed for it": {Bead: "tk-armed", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
 	} {
-		t.Run(req.Then, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			x := newWorld(t)
+			x.store.Put(fake.Bead{ID: "tk-armed", Title: "armed work", Status: "open", IssueType: "task"})
+			x.put("tk-armed", armed("tk-armed", pool, closer))
 			x.rt.Roster = nil
 			_, err := x.wait(req)
 			if err == nil || Refused(err) || !strings.Contains(err.Error(), "Nothing was written") {
@@ -967,6 +973,46 @@ func TestNoPolecatPoolWritesNothing(t *testing.T) {
 				t.Errorf("wrote %v", got)
 			}
 		})
+	}
+}
+
+// A wait the bead takes alone writes no arm, so it needs no polecat pool: a
+// bead whose course is set already, such as a PR it owns or a dispatch made
+// already, and a bead a live run of mol-polecat-work works take the wait in a
+// rig whose roster names none.
+func TestAWaitTakenAloneNeedsNoPolecatPool(t *testing.T) {
+	for name, c := range map[string]struct {
+		setup func(*world)
+		says  string
+	}{
+		"a PR it owns": {func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"merge_result": "pull_request_pending"} })
+		}, "tk-new owns a pull request (merge_result=pull_request_pending)"},
+		"a dispatch made already": {func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.refinery"} })
+		}, "tk-new is dispatched already"},
+		"a live polecat run": {func(x *world) { x.live("tk-new", "mol-polecat-work") }, "its live run tk-root works it on mol-polecat-work"},
+	} {
+		for _, req := range []Request{
+			{Bead: "tk-new", For: "tk-blocker", Then: Start},
+			{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+		} {
+			t.Run(name+", "+req.Then, func(t *testing.T) {
+				x := newWorld(t)
+				x.rt.Roster = nil
+				c.setup(x)
+				out, err := x.wait(req)
+				if err != nil {
+					t.Fatalf("Wait: %v", err)
+				}
+				if r := x.row("tk-new"); !waitsOn(r, "tk-blocker") || r.Notes != "" || len(x.arms) != 0 {
+					t.Errorf("tk-new = %+v, arms %+v: want the wait alone", r, x.arms)
+				}
+				if !strings.Contains(out.How, c.says) {
+					t.Errorf("line %q, want it to say %q", out.How, c.says)
+				}
+			})
+		}
 	}
 }
 
