@@ -102,6 +102,15 @@ Everything else reads.
 Dependabot's or one from a fork, stays outside the city's landing, even when it
 is open from a work bead's branch.
 
+**Whose posts become work.** A post on a pull request becomes work for the
+city's agents, a review run's ask or the feedback miner's observation, only
+when its author can write to the repository. A post by anyone else becomes no
+agent's work. On a PR the city opened, a person's post goes to the operator as
+a question instead, and an app's post goes nowhere.
+[refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order) holds
+how the landing order takes a post, and
+[feedback-learning.md](feedback-learning.md) how the miner captures one.
+
 **A gascity fork's rebase.** The gascity-keeper sub-pack rebases a city's
 gascity fork onto upstream, and the operator lands each rebase with a
 force-push onto the fork's `main`. No agent force-pushes that branch, the
@@ -192,7 +201,7 @@ performer; the full transition table with writers is
    a person's comment or a conflict with the target, is filed as an ask, and
    only the PR's review run takes it. A run puts a question to a person in one
    place, a human gate on the PR's bead, which the person answers on the board
-   as any gate. A person's comment made while the question is open is feedback
+   as any gate. A comment's ask filed while the question is open is taken
    like any other, and the landing order pours a run for it while the gate
    still holds the bead. When the comment settles the question, that run
    resolves the gate. Each city writer returns the PR to draft before it
@@ -476,7 +485,7 @@ standing behavior, so attention is never spent twice:
 1. **Capture.** Working agents self-report observation beads when a turn
    brings corrective feedback, and file their own suggestions as observations
    too; the `feedback-miner` order sweeps merged PRs'
-   review comments, recording every review post from outside the city and
+   review comments, recording review posts from outside the city and
    what self-report missed in the city's own; "learn this: …" is the
    operator fast path. Agents' memory notes are a second intake: a note
    holds what should change the next agent's behavior, and an observation

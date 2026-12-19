@@ -401,8 +401,10 @@ What a person says on the PR short of a verdict is no check either: see
 ### Operator feedback
 
 Feedback from a person is review the branch has never been answered against.
-On a PR on the pending record, each post a person makes is an ask of its own,
-which the landing order files and marks 👀, and the PR's review run rules it,
+On a PR on the pending record, each post a person who can write to the
+repository makes is an ask of its own
+([whose posts count](refinery-merge-cadence.md#whose-posts-count)), which the
+landing order files and marks 👀, and the PR's review run rules it,
 reading the post at the URL its reason names. The round that rules a post
 answers it where it was made (`review-run.sh post`, through `gctk pr answer`):
 a reply in an inline comment's thread, which it then resolves, a comment that
@@ -412,9 +414,7 @@ gate and leaves its thread open. Once every point of a person's request for
 changes is answered, the round's post dismisses that review and asks its author
 to review again. What makes an item feedback is its provenance, not its author: every
 review, inline comment, and conversation comment that is not the city's own
-post is feedback, whoever wrote it, unless it is not for review. A comment is
-not for review when its body opens with gc-toolkit's no-review mark or with a
-prefix its rig declares for a third-party integration
+post is feedback, whoever wrote it, unless it is not for review
 ([not-for-review.md](not-for-review.md)). A review's state is not its body: an
 approval or a change request counts whatever its body carries. The city's own
 post is one that `assets/scripts/pr-post.sh` marked, which is every post the

@@ -439,7 +439,7 @@ no warrant.
   `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
   what the one-PR update saves once it has re-read the PR in full
   (`rereadAndDecide` there, through `Reread` in `services/gctk/pr/refresh.go`),
-  takes each post the conversation keeps untaken as its own ask (`takePlans`,
+  takes each post the conversation keeps untaken (`takePlans`,
   `untakenOn` and `take` in `services/gctk/pr/take.go`, which has the update
   read the conversation again through `RefreshConversation` in `refresh.go`),
   decides each owned PR's red checks and conflict from its checks, its merge
@@ -509,9 +509,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e,
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 2fce15038bd8,
   `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
-  864ab625312b.
+  d021f43ba033.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
