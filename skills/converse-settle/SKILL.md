@@ -213,8 +213,8 @@ was pointed at, a gate its hold filed, and any other human gate the operator
 rules on within the subject's universe. To answer a gate the conversation does
 not reply to yet, add the reply, then name each bead the answer releases, so
 that an answer releasing more than the subject is given knowingly. The list
-prints `nothing waits on it` when nothing does, so a run that prints nothing has
-not answered: run the list again before you answer the gate.
+prints `nothing waits on it` when nothing does, so a list that prints nothing
+has not answered: run the list again before you answer the gate.
 
 ```bash
 gc bd dep add "$CONVERSATION" <gate> --type replies-to \
