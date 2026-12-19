@@ -240,9 +240,10 @@ the beads that serve one outcome and names, for each group, the open epic whose
 hypothesis covers it. Then it does one of these things with each bead, so that
 the work it rules on leaves the queue placed, waiting on what releases it, or
 closed. The po applies each once the operator agrees to it, and the operator
-can apply one directly. A placement waits for a first reaction's card: while a
-first reaction reads a bead, `gctk bead place` refuses it and writes nothing,
-and the sitting places it once the card is in the bead's notes.
+can apply one directly. A placement made while a first reaction is queued for
+the bead or reading it goes through as one made with none, so the bead is
+placed without the reaction's card. The reaction leaves the placement as it is
+(`Check` and `Dispose` in `services/gctk/reaction`).
 
 - **Place it under an epic.** Its parent is the epic's open Delivery whose aim
   covers it, which `gc bd list --parent <epic> -t epic --limit 0` lists, and

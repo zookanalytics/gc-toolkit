@@ -12,7 +12,6 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
@@ -34,8 +33,7 @@ const (
 	// Reacting is a subject a first reaction already runs on, or one an open
 	// conversation tracks.
 	Reacting = 3
-	// Driven is a subject a live run of another formula works, or one whose
-	// acceptance lock a placement, an Accept or an exit holds while it acts.
+	// Driven is a subject a live run of another formula works.
 	Driven = 4
 	// Decided is a subject whose next move is decided already.
 	Decided = 5
@@ -116,12 +114,9 @@ func CheckRun(run string) error {
 
 // Sling slings a first reaction on bead through the rig's proactive pool, as
 // `gc sling --rig <rig> <rig>/<binding>.proactive <bead> --on
-// mol-first-reaction`, unless a refusal holds. It holds the bead's acceptance
-// lock from its read to its sling, as a placement does, so a reaction and a
-// placement never start together on one bead: gc sling refuses only a second
-// live run of one formula on a bead. The pool's name carries the key the city
-// imports the pack under, which the city's roster names (proactiveTarget). A
-// bead held for placement is slung with the run var
+// mol-first-reaction`, unless a refusal holds. The pool's name carries the key
+// the city imports the pack under, which the city's roster names
+// (proactiveTarget). A bead held for placement is slung with the run var
 // arrival=held, so the run's exit knows the bead arrived held from its run and
 // not from the bead's labels at the exit. gc sling refuses a second live run
 // of the formula on a bead, and its refusal is the Reacting refusal. It returns
@@ -132,14 +127,6 @@ func (r *Reactions) Sling(bead string) (*Refusal, error) {
 	if r.Rig == "" {
 		return nil, ErrNoRig
 	}
-	release, holder, err := recommendation.LockBead(r.Runtime, bead)
-	switch {
-	case err != nil:
-		return nil, fmt.Errorf("could not take %s's acceptance lock (%v), which a sling holds from its read to its sling so that no placement starts beside the reaction", bead, err)
-	case release == nil:
-		return &Refusal{Code: Driven, Why: "an Accept, a placement or a first reaction's exit holds its acceptance lock (" + holder + ") and is acting on it now"}, nil
-	}
-	defer release()
 	refused, row, err := r.refusal(bead, "")
 	if refused != nil || err != nil {
 		return refused, err

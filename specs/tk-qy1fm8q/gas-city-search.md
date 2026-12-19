@@ -1,6 +1,6 @@
 ---
 name: Gas City search for the first reaction's marks (tk-qy1fm8q)
-description: The primitives searched in Gas City and bd for the surface this build adds, the `gctk reaction unmarked` list and the acceptance lock `gctk bead place` shares with a first reaction's sling and exit, with what each covers and why each gap is gctk's, the record Gas City keeps that tells a reaction's exit its subject arrived held, and the record of the Gas City fault that gives a queued bead its card while it waits on another, with the fix at the source and the bead that carries it. Read it when reviewing that surface, as AGENTS.md asks of a change that adds a command or grows one or accommodates Gas City.
+description: The primitives searched in Gas City and bd for the surface this build adds, the `gctk reaction unmarked` list and the acceptance lock `gctk bead place` shares with a first reaction's exit, with what each covers and why each gap is gctk's, why a placement made while a first reaction reads its bead needs no refusal, the record Gas City keeps that tells a reaction's exit its subject arrived held, and the record of the Gas City fault that gives a queued bead its card while it waits on another, with the fix at the source and the bead that carries it. Read it when reviewing that surface, as AGENTS.md asks of a change that adds a command or grows one or accommodates Gas City.
 ---
 
 # Gas City search for the first reaction's marks
@@ -8,8 +8,8 @@ description: The primitives searched in Gas City and bd for the surface this bui
 This build changes which beads take a first reaction: the sweep takes a bead
 by a mark its filer wrote, and the check admits a held bead that carries no
 headline. It adds one gctk verb, `gctk reaction unmarked`, and the acceptance
-lock that `gctk bead place` and a first reaction's sling and exit share. It
-adds no order, no bead key, no bead kind and no lifecycle state:
+lock that `gctk bead place` and a first reaction's exit share. It adds no
+order, no bead key, no bead kind and no lifecycle state:
 `finding.scope` is a key `patrol-finding.sh` already writes, which gctk now
 reads, and the run var that tells a reaction's exit its subject arrived held
 is kept by Gas City on the run's root. Each need names the primitive searched,
@@ -49,7 +49,7 @@ So the list is a gctk verb over the sweep's read, in the reaction package that
 holds the marks, and it starts no work, which a pack script could not keep in
 one rule with the sweep.
 
-## Keep a placement and a first reaction apart
+## A placement made while a first reaction reads the bead
 
 **Searched: Gas City's one live run per bead.** `gc sling <bead> --on
 <formula>` launches a graph.v2 run under a per-bead lock
@@ -72,18 +72,23 @@ where each symbol is as at bed0f70e2bc1 and at the city's gc build
 bead's comment thread on 2026-12-18, started a second formula's run beside a
 live one (exit 0) and refused only a second run of the same formula (exit 3).
 
-**Not covered: a placement while a first reaction reads the bead.** Gas City
-starts a placement's build beside a live reaction, and a reaction beside a
-live build, and its lock is released when each launch returns. A placement
-made before the reaction's card lands is decided without it.
+**So a placement needs no refusal.** Gas City starts a placement's build beside
+a live first reaction, and `gctk bead place` reads the reaction's run as no
+dispatch (`Place`, step 4, in services/gctk/place/place.go). So a placement
+made while a reaction is queued for the bead or reading it lands as one made
+with none: it slings the build, or arms it behind a wait, and lifts the hold.
+The bead is placed without the reaction's card. The reaction then leaves the
+placement as it is (`Check` and `Dispose` in services/gctk/reaction).
 
-So `gctk bead place` refuses, with nothing written, a held bead a live first
-reaction reads, and the reaction's sling holds the bead's acceptance lock
-(docs/warrants.md, "Accept's lock") from its read to its launch, as a
-placement holds it from its read to its last write. Whichever takes the lock
-first, the other reads what it did: a placement finds the reaction's live run
-and refuses, and a sling finds the placement's run and refuses. A first
-reaction's exit holds the same lock across its writes.
+**Not covered: a placement between an exit's read and its send.** Gas City's
+per-bead lock is taken inside one launch and released when it returns. It holds neither a placement's writes from its read to its
+hold's lift nor an exit's from its read of whether the bead was sent on to its
+own send. Without a lock across both, an exit can read that nothing sent the
+bead on, a placement can then sling its build, and the exit's own send, such
+as the close exit's validating closer, starts beside the build, which Gas City
+does not refuse, since the two formulas differ. So a placement and an exit
+hold the bead's acceptance lock, the one `gctk bead accept` holds
+(docs/warrants.md, "Accept's lock"), each from its read to its last write.
 
 ## Tell a reaction's exit that its subject arrived held
 
@@ -151,4 +156,9 @@ fault waits for upstream's fix to arrive through a sync.
 **When the fix lands.** A reaction slung onto a waiting bead then waits with
 it, and the bead's card comes once its wait lifts, as a waiting bead's card
 did before this change. Nothing is slung twice, since the sweep drops a bead
-a live run works (`dropInFlight` in `services/gctk/reaction/sweep.go`).
+a live run works (`dropInFlight` in `services/gctk/reaction/sweep.go`). A
+placement made during the wait goes through as it does beside any live
+reaction: it arms the bead's build behind the wait and lifts the hold. Once
+the wait lifts, the reaction's check refuses the bead its arm or its build
+now sends, so the reaction ends with nothing written (`Check` in
+`services/gctk/reaction/refusal.go`).

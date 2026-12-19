@@ -113,7 +113,11 @@ The operator answered in conversation tk-bh25ta0 on 2026-12-18, with "yes as
 recommended" to the sitting's recommendation: no claim on the bead the first
 reaction reads, a finish that only adds and never undoes anything, and a
 placement that waits for the reaction's card. The rework brief of that date
-on tk-qy1fm8q carries the course. So the reaction's run step stays the only
-claim, the reaction knows its subject arrived held from its run's own vars,
-and the pack keeps a placement and a reaction apart with the acceptance lock
-both take (gas-city-search.md).
+on tk-qy1fm8q carries the course. In conversation tk-sryrhto on 2026-12-19,
+the operator ruled the last part out, as the rework brief of that date on
+tk-qy1fm8q records: a placement made while a first reaction is queued or
+reading goes through, as it does on main, and the bead is placed without the
+card. So the reaction's run step stays the only claim, the reaction knows its
+subject arrived held from its run's own vars, and a placement and the
+reaction's exit share the acceptance lock, so the two never both send the
+bead on (gas-city-search.md).

@@ -297,12 +297,10 @@ it does.
 ## 6. Apply each ruling
 
 Apply the piece's rulings through your prompt's levers, let each write's exit
-say whether it landed, and only then bring the next piece. A placement waits
-for a first reaction's card: while a first reaction reads the bead,
-`gctk bead place` refuses it, writes nothing and names the run. Tell the
-operator the card is on its way, and place the bead once the run has ended and
-its card is in the bead's notes, later in this sitting or at the next one. Each ruling's note
-gives the operator's reason in words. The note on a bead placed on its own also
+say whether it landed, and only then bring the next piece. A placement goes
+through while a first reaction is queued for the bead or reading it, and the
+bead is placed without the reaction's card. Each ruling's note gives the
+operator's reason in words. The note on a bead placed on its own also
 gives the case its proposal named: the emergency, or where the operator named
 the bead. When the operator turns down a proposal
 that moves no lever, append their reason to that bead's notes, so a later

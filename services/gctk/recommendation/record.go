@@ -83,9 +83,9 @@ func (r *Recommendations) Record(req RecordRequest) (Recommendation, error) {
 // RecordLocked records the recommendation as Record does, holding the bead's
 // acceptance lock from its read to its write, so it never lands between an
 // Accept's read of the recommendation it took and the write that clears it. It
-// refuses, with nothing recorded, while an Accept, a placement, or a first
-// reaction's sling or exit holds the lock. A caller that holds the lock
-// already, such as a first reaction's exit, calls Record.
+// refuses, with nothing recorded, while an Accept, a placement, another
+// recommendation or a first reaction's exit holds the lock. A caller that holds
+// the lock already, such as a first reaction's exit, calls Record.
 func (r *Recommendations) RecordLocked(req RecordRequest) (Recommendation, error) {
 	bead := strings.TrimSpace(req.Bead)
 	release, holder, err := r.acceptLock(bead)
@@ -93,7 +93,7 @@ func (r *Recommendations) RecordLocked(req RecordRequest) (Recommendation, error
 	case err != nil:
 		return Recommendation{}, stop(4, "could not take %s's acceptance lock (%v), which a recommendation holds so that an Accept never clears one it did not read. Nothing recorded", bead, err)
 	case release == nil:
-		return Recommendation{}, stop(4, "an Accept, a placement, or a first reaction's sling or exit on %s holds its acceptance lock (%s). Nothing recorded; record it again once that one has finished", bead, holder)
+		return Recommendation{}, stop(4, "an Accept, a placement, another recommendation or a first reaction's exit on %s holds its acceptance lock (%s). Nothing recorded; record it again once that one has finished", bead, holder)
 	}
 	defer release()
 	return r.Record(req)

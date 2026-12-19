@@ -20,11 +20,11 @@ import (
 // so one Accept's search, sling and record never interleave with another's, and
 // an acceptance is dispatched once even after the work it sent has finished
 // (docs/warrants.md, "Accept's lock"). A placement (gctk bead place), a first
-// reaction's sling and its exit, and gctk bead recommend hold the same lock
-// from their own live read to their last write, so a reaction never starts on a
-// bead a placement is sending on, and neither ever acts on a bead another is
-// changing. The bead's id names its store by its prefix, so one file per id is
-// one per store and bead. While the lock is held the file names its holder: the
+// reaction's exit and gctk bead recommend hold the same lock from their own
+// live read to their last write, so an exit and a placement never both send a
+// bead on, and no recommendation lands between an Accept's read and its clear.
+// The bead's id names its store by its prefix, so one file per id is one per
+// store and bead. While the lock is held the file names its holder: the
 // process and when it took the lock. The kernel releases the lock when its
 // holder ends, however it ends, and Go opens the file close-on-exec, so no
 // process the holder starts, gc sling among them, carries it. The release
@@ -43,9 +43,9 @@ func (r *Recommendations) acceptLock(bead string) (func(), string, error) {
 
 // LockBead takes the bead's acceptance lock without waiting. It returns the
 // release once it holds the lock, and a nil release with the holder's
-// description when an Accept, a placement, or a first reaction's sling or exit
-// holds it.
-// An error that is errLockDir says no lock could be taken.
+// description when an Accept, a placement, gctk bead recommend or a first
+// reaction's exit holds it. An error that is errLockDir says no lock could be
+// taken.
 func LockBead(rt gascity.Runtime, bead string) (func(), string, error) {
 	dir, err := arm.LockDir(rt)
 	if err != nil {

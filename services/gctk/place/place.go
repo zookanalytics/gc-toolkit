@@ -11,11 +11,9 @@
 //     that a live run, a route, an arm or an assignee shows dispatched is
 //     placed already. A bead at a status other than open that nothing shows
 //     dispatched is refused, except one the Product Owner set aside, held at
-//     bd's deferred status. A held bead a live first reaction reads waits for
-//     that reaction's card, so the placement refuses it. It holds the bead's
-//     acceptance lock from this read to its last write
-//     (recommendation.LockBead), as a first reaction's sling and its exit do,
-//     so no reaction starts on a bead this placement is sending on.
+//     bd's deferred status. It holds the bead's acceptance lock from this
+//     read to its last write (recommendation.LockBead), as a first reaction's
+//     exit does, so the exit and this placement never both send the bead on.
 //  2. It clears a route, which gctk bead arm refuses, and returns a bead set
 //     aside to open, as bd undefer does. With a parent it removes a relates-to
 //     link between the bead and the parent, since bd refuses a parent-child
@@ -24,10 +22,12 @@
 //  3. It settles the bead's priority (queue-priority.sh settle), because a
 //     pour copies the priority once.
 //  4. It dispatches, unless an assignee, a merge_result, a live run or an arm
-//     shows that an earlier dispatch did. A bead a wait holds, its own or a
-//     parent's above it such as a park, is armed, so the wait keeps holding
-//     it, and so is one whose holds could not be read. Any other is slung, and
-//     gc sling's exit 3 says a live run of the formula already works the bead.
+//     shows that an earlier dispatch did. A run of mol-first-reaction shows
+//     none, since a first reaction triages the bead and works none of it. A
+//     bead a wait holds, its own or a parent's above it such as a park, is
+//     armed, so the wait keeps holding it, and so is one whose holds could not
+//     be read. Any other is slung, and gc sling's exit 3 says a live run of the
+//     formula already works the bead.
 //  5. It lifts the hold with its note in one write.
 //
 // The dispatch comes before the lift, so a dispatch that fails leaves the bead
@@ -77,8 +77,7 @@ var (
 // actor is the coordinator, which intake holds new work with.
 const hold = "hold:mayor"
 
-// reaction is the formula of a first reaction, whose run reads the bead and
-// dispatches none of its work.
+// reaction is the formula of a first reaction, whose run is no dispatch.
 const reaction = "mol-first-reaction"
 
 // closer is the formula of a validating closer, whose arm is a wait on another
@@ -202,9 +201,9 @@ func (p *Places) Place(req Request) (Placed, error) {
 	release, holder, err := recommendation.LockBead(p.Runtime, req.Bead)
 	switch {
 	case err != nil:
-		return out, fmt.Errorf("could not take %s's acceptance lock (%v), which a placement holds so that no first reaction starts on %s while it is sent on. Nothing was written", req.Bead, err, req.Bead)
+		return out, fmt.Errorf("could not take %s's acceptance lock (%v), which a placement holds so that a first reaction's exit and this placement never both send %s on. Nothing was written", req.Bead, err, req.Bead)
 	case release == nil:
-		return out, refuse("an Accept, a placement, or a first reaction's sling or exit on %s holds its acceptance lock (%s), so this placement writes nothing. Place it again once that one has finished: %s", req.Bead, holder, again)
+		return out, refuse("an Accept, a placement, gctk bead recommend or a first reaction's exit on %s holds its acceptance lock (%s), so this placement writes nothing. Place it again once that one has finished: %s", req.Bead, holder, again)
 	}
 	defer release()
 
@@ -263,15 +262,6 @@ func (p *Places) Place(req Request) (Placed, error) {
 		if gascity.IsDispatchHold(l) && !slices.Contains(spellings, l) {
 			return out, refuse("%s also carries %s, Gas City's hold for a next actor outside this city, and a placement lifts only hold:mayor. Place it once that hold is lifted. Nothing was written", req.Bead, strings.TrimSpace(l))
 		}
-	}
-	var reading []string
-	for _, r := range runs {
-		if r.Live && r.Formula == reaction {
-			reading = append(reading, r.Root)
-		}
-	}
-	if len(reading) > 0 {
-		return out, refuse("a first reaction is reading %s now (run %s), and its card is what this placement is decided on. Place it once that run has ended and its card is in the bead's notes: %s. Nothing was written", req.Bead, strings.Join(reading, " "), again)
 	}
 	dispatched := strings.Join(shown, ", ")
 	if st := row.Status(); st != "open" && !queue.SetAside(st, row.Labels()) && dispatched == "" {
