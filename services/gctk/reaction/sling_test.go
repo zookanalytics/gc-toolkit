@@ -364,6 +364,25 @@ func TestTheCheckPassesOverItsOwnRun(t *testing.T) {
 	}
 }
 
+// A reaction begins none of its subject's work, so its own run leaves the
+// subject work not started, which a wait on an ancestor holds: the check
+// refuses a subject under an epic that waits on a person's open gate with 5, as
+// the sling refuses it.
+func TestTheCheckRefusesASubjectUnderAPersonsGate(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "tk-gate-up", Title: "rule on it", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "polecat-blocked"},
+		fake.Bead{ID: "tk-gepic", Title: "the gated epic", Status: "open", IssueType: "epic",
+			Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-gate-up", Status: "open"}}},
+		input("tk-under", func(b *fake.Bead) {
+			b.Edges = []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-gepic", Status: "open"}}
+		}))
+	w.store.List("tk-under", "tk-gepic")
+	w.run("tk-root-under", Formula, "tk-under", "in_progress")
+	w.reset()
+	code, said := w.check("tk-under", "tk-root-under")
+	w.wantSling(Decided, "open human gate tk-gate-up on tk-gepic", code, said, "(CHECK-GATE) on the epic")
+}
+
 // The check passes over a gate filed under the reaction's key whose message
 // names its run among its words, a sentence's last dot trimmed, which its own
 // recommend or ruling exit filed. A first-reaction gate that names another run,
