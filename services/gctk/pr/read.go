@@ -196,7 +196,7 @@ func readSide(l *ledger.Ledger, bead string) (side, *ledger.Record, error) {
 	if len(b.missing) == 0 {
 		b.host, _, b.number, _ = record.ParseURL(rec.URL)
 	}
-	waitConds, err := ownWaits(l, bead)
+	waitConds, err := OwnWaits(l, bead)
 	if err != nil {
 		return side{}, nil, err
 	}

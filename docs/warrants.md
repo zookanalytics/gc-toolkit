@@ -757,7 +757,9 @@ no warrant.
   verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed` every
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
-  the `gc.dispatch_when_ready` keys, and
+  `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
+  writes for a start or a validating closer, and makes its whole wait under
+  that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
   [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once. It also stands in for a
@@ -791,15 +793,18 @@ no warrant.
     and the `retry-eval` and `retry-run` kinds in `cmd/gc/cmd_sling.go` are the
     steps of a poured formula's retry loop. The search is
     [specs/tk-m6nnuoq/gas-city-search.md](../specs/tk-m6nnuoq/gas-city-search.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 1d9df765e9da, with
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 9204390239e6, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
-  dispatch lock, the title token and the cap retire. A failure tracker's arm
-  stays until Gas City also makes a failed dispatch again by itself, since a
-  plain sling at filing leaves a sling that fails unseen.
+  dispatch lock, the title token and the cap retire. `gctk bead wait` then
+  slings in place of its arm, takes the wait alone on a bead any live run
+  sends, since the wait then holds that run, and its outcomes stay as its
+  callers name them. A failure tracker's arm stays until Gas City also makes a
+  failed dispatch again by itself, since a plain sling at filing leaves a sling
+  that fails unseen.
 
 ## Patrol findings
 
