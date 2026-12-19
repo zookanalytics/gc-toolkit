@@ -59,6 +59,7 @@ through `gc bd` and the supervisor's API.
 | `session progress` | the seat-progress-detect order's look: each busy pool seat whose claim it holds under the identity its writes carry, and that has written nothing to the claim's store or the city's for three hours since it last woke, recorded as one `gc-toolkit.seat-progress.stalled` event when it finds one | `gctk session progress --help`, `internal/cli/session_progress.go`, `session` |
 | `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
 | `session kill-guard` | the `PreToolUse` hook every agent's provider runs before a shell call: a call that runs `pkill` or `killall`, which pick processes by their name or command line, is refused with a reason that names the ways to stop a process the agent started | `gctk session kill-guard --help`, `internal/cli/session_killguard.go`, `session` |
+| `session beacon` | the `SessionStart` hook each Claude agent's overlay runs after a compaction: the session's beacon, the line Gas City's own SessionStart hook opens a session's context with, printed as that hook's context | `gctk session beacon --help`, `internal/cli/session_beacon.go`, `session` |
 | `version` | the revision the binary was built from | `cmd/gctk` |
 
 Logic gctk does not hold runs as shell scripts.
@@ -202,9 +203,9 @@ internal/host/       the host adapter: the processes gctk starts and signals, th
                      table, and the loopback ports and their listeners
 internal/host/fake/  the host adapter's in-memory fake, for the domains' tests
 internal/gascity/    the runtime adapter: gc sling, an agent's default formula from the city's
-                     config, the city's root, its rigs, the settings file its Claude sessions
-                     start with, the pack's scripts that ask a person or file a finding, and
-                     the one that ends a run
+                     config, the city's root and its name, its rigs, the settings file its
+                     Claude sessions start with, the pack's scripts that ask a person or file
+                     a finding, and the one that ends a run
 internal/gascity/fake/  the runtime adapter's fake, which records each call and answers as a test says
 internal/gcbd/       the store adapter: bead reads and writes through `gc bd` and the
                      supervisor API, the store's listing, and its blocked set
