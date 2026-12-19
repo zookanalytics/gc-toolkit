@@ -59,8 +59,10 @@ before it chose a command:
 - **`gc sling`** (`cmd/gc/cmd_sling.go`, and `validateExistingBeadInQuerier` in
   `internal/sling/sling_core.go`). It pours at once, and no flag of it waits
   for a bead's blockers. Upstream tracks that gap as open P1 bugs, #7163, whose
-  fix is the open PR #9406, and #8832, whose fix is the open PR #8834, all four
-  open on 2026-11-29. Until one lands, the pack's arm stands in for that
+  fix is the open PR #9406, and #8832, whose fix was the open PR #8834, all four
+  open on 2026-11-29. #8834 closed unmerged on 2026-12-17, and the open PR
+  #9666 supersedes it (the fix at the source, below). Until one lands, the
+  pack's arm stands in for that
   dispatch ([warrants.md](../../docs/warrants.md#deferred-dispatch-residual)),
   and the verb's `start` and `close` arm through it.
 - **`gc session wait --on-beads <ids>`** (`newSessionWaitCmd` in
@@ -199,11 +201,11 @@ is the arm's own, and it retires with the arm.
 
 **Gas City's reason.** It gives none. Upstream tracks the behavior as two open
 P1 bugs: gastownhall/gascity#8832, native execution admission loses current
-input readiness, whose fix is the open PR #8834, and #7163, a formula slung
+input readiness, whose fix is the open PR #9666, and #7163, a formula slung
 onto a blocked bead runs before its blockers close, whose fix is the open PR
 #9406. They are the gap the Deferred dispatch residual warrant in
 `docs/warrants.md` records, read open and unmerged at gastownhall/gascity main
-796fdf1c36c0 on 2026-12-14. PR #9406 copies the bead's blocking edges onto its
+12c515e49aa5 on 2026-12-19. PR #9406 copies the bead's blocking edges onto its
 workflow at the launch, and its Limitations section says "a blocker added to B
 later holds only B", which is this case.
 
@@ -277,16 +279,21 @@ The record cannot reconstruct three things:
 - A root a store purged is not counted.
 
 **The fix at the source** is those two upstream PRs, and the upstream finding
-tk-zhc0s0z carries them. Their sizes, read with `gh api` on 2026-12-15, with
+tk-zhc0s0z carries them. Their sizes, read with `gh api` on 2026-12-19, with
 both PRs open and unmerged:
 
-- #8834, at 4bae2f222c0b, has a native workflow enforce its input bead's live
-  readiness each time a step is admitted to run, so it holds a run past a wait
-  written after the pour. It changes 56 files, 2,658 lines added and 276
-  removed. Of those, 700 added and 46 removed are Go in 19 files under
-  `internal/sourceworkflow`, `internal/readywork`, `internal/dispatch`,
-  `internal/storeref`, `internal/api` and `cmd/gc`. Tests add 1,870 lines in
-  28 files, docs add 74 lines in 4 files, and 5 files are Bazel build files.
+- #9666, at 1439a13b1c95, supersedes #8834, which closed unmerged on
+  2026-12-17 at 4bae2f222c0b. It adds one read-only predicate,
+  `readywork.InputAdmission`, which withholds a native workflow's step from
+  ready reads, controller demand, the ready API and `gc hook --claim` while an
+  open member of the workflow's input is held, an unreleased prerequisite
+  among the holds, so it holds a run past a wait written after the pour. It
+  changes 34 files, 4,012 lines added and 132 removed. Of those, 1,659 added
+  and 124 removed are Go in 19 files under `cmd/gc`, `internal/readywork`,
+  `internal/api` and `internal/convoy`. Tests add 2,336 lines and remove 8 in
+  11 files, and the other 4 files are Bazel build files and a test resource
+  count. Its Known limits say plain `gc hook`, without `--claim`, still lists
+  a held step.
 - #9406, at 4b44c124550f, holds a graph workflow slung onto a bead that is
   already blocked. It changes 28 files, 3,143 lines added and 156 removed. Of
   those, 840 added and 148 removed are Go in 13 files under `internal/sling`,
