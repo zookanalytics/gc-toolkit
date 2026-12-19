@@ -3,6 +3,7 @@ package place
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -15,6 +16,9 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	rx "github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
 const pool = "gc-toolkit/gc-toolkit.polecat"
@@ -48,6 +52,7 @@ func newWorld(t *testing.T) *world {
 		w.add(strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
 	}
 	w.rt = &rtfake.Runtime{
+		Root: t.TempDir(),
 		Roster: []gascity.Agent{
 			{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
 			{QualifiedName: "other/gc-toolkit.polecat", Name: "polecat", Dir: "other", Scope: "rig"},
@@ -361,16 +366,19 @@ func TestPlaceOfABeadPlacedAlready(t *testing.T) {
 	}
 }
 
-// liveRun pours a live run of formula for bead.
+// liveRun pours a live run of formula for bead. A first reaction's run records
+// its subject's arrival held, as the sling records it on a held bead.
 func liveRun(s *fake.Store, bead, root, formula string) {
 	s.Put(fake.Bead{ID: root + "-cv", Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: bead, Status: "open"}}})
-	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: map[string]string{
-		"gc.kind": "workflow", "gc.input_convoy_id": root + "-cv", "gc.formula_name": formula}})
+	meta := map[string]string{"gc.kind": "workflow", "gc.input_convoy_id": root + "-cv", "gc.formula_name": formula}
+	if formula == "mol-first-reaction" {
+		meta["gc.graphv2_vars.v1"] = `{"arrival":"held","binding_prefix":"gc-toolkit."}`
+	}
+	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: meta})
 }
 
 // A held bead with a live run is dispatched already: the next placement lifts
-// its hold and dispatches nothing more. A first reaction's run is no dispatch,
-// since it triages the bead and works none of it.
+// its hold and dispatches nothing more.
 func TestPlaceReadsALiveRunAsTheDispatch(t *testing.T) {
 	w := newWorld(t)
 	liveRun(w.store, "tk-new", "tk-r1", "mol-polecat-work")
@@ -380,12 +388,6 @@ func TestPlaceReadsALiveRunAsTheDispatch(t *testing.T) {
 	}
 	if slices.Contains(w.row("tk-new").Labels, "hold:mayor") {
 		t.Errorf("the hold stayed on")
-	}
-
-	w = newWorld(t)
-	liveRun(w.store, "tk-new", "tk-r2", "mol-first-reaction")
-	if _, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"}); err != nil || len(w.rt.Slings()) != 1 {
-		t.Fatalf("a bead a first reaction runs on: %v, slings %v; want it slung", err, w.rt.Slings())
 	}
 }
 
@@ -535,5 +537,220 @@ func TestPlaceNamesTheRigsPolecatPool(t *testing.T) {
 	w.rt.RosterErr = fmt.Errorf("gc agent list did not answer")
 	if _, err := w.p.Place(Request{Bead: "tk-new", Standalone: true}); err == nil || len(w.store.Writes()) != 0 {
 		t.Fatalf("Place over an unread roster = %v, writes %v; want nothing written", err, w.store.Writes())
+	}
+}
+
+// A placement holds the bead's acceptance lock from its read to its last
+// write, as a first reaction's exit does, and refuses with nothing written
+// while another holds it, naming the placement to run again.
+func TestPlaceTakesTheAcceptanceLock(t *testing.T) {
+	w := newWorld(t)
+	unlock, holder, err := recommendation.LockBead(w.rt, "tk-new")
+	if err != nil || unlock == nil {
+		t.Fatalf("LockBead = %v, %q; want the lock", err, holder)
+	}
+	before := len(w.store.Writes())
+	_, err = w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"})
+	if !Refused(err) || !strings.Contains(err.Error(), "holds its acceptance lock") ||
+		!strings.Contains(err.Error(), "gctk bead place tk-new --under tk-epic") {
+		t.Fatalf("a placement while the lock is held: %v; want it refused, naming the lock and the placement to run again", err)
+	}
+	if len(w.store.Writes()) != before || len(w.rt.Slings()) != 0 {
+		t.Errorf("a placement refused for the lock wrote %v and slung %v", w.store.Writes()[before:], w.rt.Slings())
+	}
+	unlock()
+	if _, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"}); err != nil || len(w.rt.Slings()) != 1 {
+		t.Fatalf("once the lock is free: %v, slings %v; want it slung", err, w.rt.Slings())
+	}
+}
+
+// reactionCity is the city a reaction's takeaway reaches in a test.
+type reactionCity struct {
+	*rtfake.Runtime
+	*rtfake.Roster
+}
+
+// reactions is a first reaction's verb over the world's store and city, with
+// the real takeaway, as the reaction's session runs it. A disarm the takeaway
+// makes goes in the world's log.
+func (w *world) reactions() *rx.Reactions {
+	tk := &takeaway.Takeaways{Ledger: w.p.Ledger, City: reactionCity{w.rt, &rtfake.Roster{}}, Scripts: "/pack/scripts",
+		Self: []string{"reaction-session"}, Now: w.p.Now}
+	tk.Disarm = func(id, reason string) (string, error) {
+		w.add("DISARM " + id)
+		return "", nil
+	}
+	return &rx.Reactions{Ledger: w.p.Ledger, Runtime: w.rt, Rig: "gc-toolkit", Takeaway: tk.Take}
+}
+
+// reacting puts a first reaction's live run on tk-new as its sling pours it on
+// a held bead, with the run's step claimed by the reaction's session.
+func (w *world) reacting() {
+	liveRun(w.store, "tk-new", "tk-react", "mol-first-reaction")
+	w.store.Put(fake.Bead{ID: "tk-react-step", Status: "in_progress", Assignee: "reaction-session",
+		Metadata: map[string]string{"gc.root_bead_id": "tk-react", "gc.step_ref": "mol-first-reaction.react"}})
+}
+
+// A placement and a first reaction's exit both hold the bead's acceptance
+// lock, so the two never both send the bead on. A close exit made while a
+// placement holds the lock refuses with nothing written, where it would
+// otherwise sling the validating closer beside the placement's build. Run
+// again once the placement has sent the bead on, it lands its headline alone,
+// keeps the placement's lift of the hold and ends no run.
+func TestAReactionExitLeavesAPlacementThatRacedIt(t *testing.T) {
+	w := newWorld(t)
+	paused, resume := make(chan struct{}), make(chan struct{})
+	script := w.rt.OnScript
+	w.rt.OnScript = func(c rtfake.Call) gascity.Result {
+		if c.Name == "queue-priority.sh" && len(c.Args) > 0 && c.Args[0] == "settle" {
+			close(paused)
+			<-resume
+		}
+		return script(c)
+	}
+	sling := w.rt.OnSling
+	w.rt.OnSling = func(s gascity.Sling) gascity.SlingResult {
+		root, formula := "tk-build", "mol-polecat-work"
+		if s.Formula == "mol-validate-close" {
+			root, formula = "tk-closer", s.Formula
+		}
+		liveRun(w.store, s.Bead, root, formula)
+		return sling(s)
+	}
+	placed := make(chan error, 1)
+	go func() {
+		_, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"})
+		placed <- err
+	}()
+	<-paused
+	r := w.reactions()
+	w.reacting()
+	if refused, err := r.Check("tk-new", "tk-react"); err != nil || refused != nil {
+		t.Fatalf("the reaction's check: %v, %v; want it to react", refused, err)
+	}
+	exit := &rx.Dispose{Bead: "tk-new", Disposition: rx.Close, Route: pool, Run: "tk-react",
+		Takeaway: "done already", Reason: "fixed on main"}
+	if _, err := r.Dispose(exit); err == nil || !strings.Contains(err.Error(), "holds its acceptance lock") {
+		t.Errorf("the exit while the placement runs: %v; want it refused for the lock", err)
+	}
+	close(resume)
+	if err := <-placed; err != nil {
+		t.Fatalf("the placement: %v", err)
+	}
+	if _, err := r.Dispose(exit); err != nil {
+		t.Fatalf("the exit once the placement has finished: %v", err)
+	}
+	for _, c := range w.rt.Scripts() {
+		if c.Name == "run-cancel.sh" {
+			t.Fatalf("the exit ended a run: run-cancel.sh %s", strings.Join(c.Args, " "))
+		}
+	}
+	if s := w.rt.Slings(); len(s) != 1 || s[0].Formula == "mol-validate-close" {
+		t.Errorf("slings %+v; want the placement's build alone, with no closer beside it", s)
+	}
+	row := w.row("tk-new")
+	if slices.Contains(row.Labels, "hold:mayor") || row.Metadata["gc.takeaway_at"] == "" || !strings.Contains(row.Notes, "done already") ||
+		strings.Contains(row.Notes, "Close brief") {
+		t.Errorf("after the exit: labels %v, headline's time %q, notes %q; want the placement's lift kept and the headline landed alone",
+			row.Labels, row.Metadata["gc.takeaway_at"], row.Notes)
+	}
+}
+
+// A placement made while a first reaction's run is live on the bead goes
+// through as one made with none: it slings the bead's build, or arms it behind
+// an open blocker, and lifts the hold. The reaction then leaves the bead as
+// placed. The check of a run that had not started reading refuses the bead
+// the build or the arm now sends, and the exit of a run that had started lands
+// its headline alone, whichever exit it takes. An exit on a bead that is no
+// longer open writes nothing (TestAnExitWritesOnlyToAnOpenSubject, in the
+// reaction package).
+func TestAPlacementDuringAFirstReactionGoesThrough(t *testing.T) {
+	for _, placed := range []struct {
+		name         string
+		prep         func(*world)
+		slings, arms int
+		refusal      int
+		refusedFor   string
+	}{
+		{"slung", func(w *world) {
+			sling := w.rt.OnSling
+			w.rt.OnSling = func(s gascity.Sling) gascity.SlingResult {
+				liveRun(w.store, s.Bead, "tk-build", "mol-polecat-work")
+				return sling(s)
+			}
+		}, 1, 0, rx.Driven, "a live workflow already works it (tk-build"},
+		{"armed behind an open blocker", func(w *world) {
+			w.store.Put(fake.Bead{ID: "tk-blk", Title: "first", Status: "open", IssueType: "task"})
+			w.store.Put(fake.Bead{ID: "tk-new", Title: "new work", Status: "open", IssueType: "task", Priority: 2, Labels: []string{"hold:mayor"},
+				Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-blk", Status: "open", Title: "first"}}})
+			w.store.List("tk-new", "tk-blk")
+			w.store.Mark("tk-new")
+			armIt := w.p.Arm
+			w.p.Arm = func(req arm.Request) (string, error) {
+				b := w.row(req.ID)
+				meta := maps.Clone(b.Metadata)
+				if meta == nil {
+					meta = map[string]string{}
+				}
+				meta["gc.dispatch_when_ready"] = req.Target
+				meta["gc.dispatch_when_ready_args"] = "[]"
+				meta["gc.dispatch_when_ready_armed_by"] = "gc-toolkit/gc-toolkit.po"
+				meta["gc.dispatch_when_ready_armed_at"] = "2026-11-20T06:00:00Z"
+				b.Metadata = meta
+				w.store.Put(b)
+				return armIt(req)
+			}
+		}, 0, 1, rx.Decided, "an arm to " + pool},
+	} {
+		for _, exit := range []rx.Dispose{
+			{Disposition: rx.Actionable, Route: pool},
+			{Disposition: rx.Blocked, WaitingOn: []string{"tk-epic"}},
+			{Disposition: rx.Close, Route: pool},
+			{Disposition: rx.Ruling},
+			{Disposition: rx.Recommend, RecommendedFormula: "mol-x"},
+		} {
+			t.Run(placed.name+"/"+exit.Disposition, func(t *testing.T) {
+				w := newWorld(t)
+				placed.prep(w)
+				w.reacting()
+				if _, err := w.p.Place(Request{Bead: "tk-new", Standalone: true}); err != nil {
+					t.Fatalf("a placement while a first reaction's run is live: %v; want it placed", err)
+				}
+				slings, arms := len(w.rt.Slings()), len(w.arms)
+				if slings != placed.slings || arms != placed.arms || slices.Contains(w.row("tk-new").Labels, "hold:mayor") {
+					t.Fatalf("after the placement: slings %+v, arms %+v, labels %v; want it %s with its hold lifted",
+						w.rt.Slings(), w.arms, w.row("tk-new").Labels, placed.name)
+				}
+
+				r := w.reactions()
+				if refused, err := r.Check("tk-new", "tk-react"); err != nil || refused == nil || refused.Code != placed.refusal ||
+					!strings.Contains(refused.Why, placed.refusedFor) {
+					t.Errorf("the check of a run that had not started reading: %+v, %v; want refusal %d for %q", refused, err, placed.refusal, placed.refusedFor)
+				}
+
+				before, edges := len(w.lines()), w.row("tk-new").Edges
+				exit.Bead, exit.Run, exit.Takeaway, exit.Reason = "tk-new", "tk-react", "reaction exit", "fixture"
+				if _, err := r.Dispose(&exit); err != nil {
+					t.Fatalf("the %s exit of a run that had started reading: %v", exit.Disposition, err)
+				}
+				row := w.row("tk-new")
+				if row.Metadata["gc.takeaway_at"] == "" || !strings.Contains(row.Notes, "reaction exit") {
+					t.Errorf("the %s exit: notes %q; want its headline", exit.Disposition, row.Notes)
+				}
+				if got := w.lines()[before:]; len(got) != 1 || !strings.HasPrefix(got[0], "UPDATE tk-new ") {
+					t.Errorf("the %s exit wrote %q; want its headline's one update alone", exit.Disposition, got)
+				}
+				if len(w.rt.Slings()) != slings || len(w.arms) != arms || slices.Contains(row.Labels, "hold:mayor") ||
+					!slices.Equal(row.Edges, edges) || strings.Contains(row.Notes, "Close brief") {
+					t.Errorf("after the %s exit: slings %+v, arms %+v, labels %v, edges %v; want the placement as it was",
+						exit.Disposition, w.rt.Slings(), w.arms, row.Labels, row.Edges)
+				}
+				for _, c := range w.rt.Scripts() {
+					if c.Name == "run-cancel.sh" || c.Name == "human-gate.sh" {
+						t.Errorf("the %s exit ran %s %s", exit.Disposition, c.Name, strings.Join(c.Args, " "))
+					}
+				}
+			})
+		}
 	}
 }

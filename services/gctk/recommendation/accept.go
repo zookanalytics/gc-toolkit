@@ -307,9 +307,9 @@ func (r *Recommendations) clearAfter(bead string, rec Recommendation, token, rea
 // spend clears rec, the recommendation this Accept took, in one write with a
 // note that says what the acceptance did. A recommendation the bead records by
 // then for another question is that question's, which this Accept did not
-// answer, so it stays, and the note says so. Record does not take the
-// acceptance lock, so a recommendation recorded between this read and the
-// write is still cleared.
+// answer, so it stays, and the note says so. Every writer of a recommendation
+// holds the acceptance lock this Accept holds (RecordLocked, and a first
+// reaction's exit), so none lands between this read and the write.
 func (r *Recommendations) spend(bead string, rec Recommendation, did string) error {
 	row, err := r.readBead(bead)
 	if err != nil {
@@ -382,23 +382,35 @@ func (r *Recommendations) reopen(why, gate string) string {
 	return " The question " + gate + " is open again, back on the board."
 }
 
-// liftHold removes every spelling of hold:mayor the bead carries now, in one
-// write. A bead that carries none is not written.
+// liftHold removes every spelling of hold:mayor the bead carries now, as
+// LiftHold does.
 func (r *Recommendations) liftHold(bead string) error {
-	row, err := r.readBead(bead)
+	_, err := LiftHold(r.Ledger, bead)
+	return err
+}
+
+// LiftHold removes every spelling of hold:mayor the bead carries now, in one
+// write, and names the spellings it removed. A bead that carries none is not
+// written.
+func LiftHold(l *ledger.Ledger, bead string) ([]string, error) {
+	rows, err := l.Find(ledger.ByID(bead).WithClosed())
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if row == nil {
-		return fmt.Errorf("%s does not resolve", bead)
+	i := slices.IndexFunc(rows, func(row *ledger.Record) bool { return row.ID == bead })
+	if i < 0 {
+		return nil, fmt.Errorf("%s does not resolve", bead)
 	}
-	spellings := gascity.Spellings(row.Labels(), "hold:mayor")
+	spellings := gascity.Spellings(rows[i].Labels(), "hold:mayor")
 	if len(spellings) == 0 {
-		return nil
+		return nil, nil
 	}
-	w := r.Ledger.Write(bead)
+	w := l.Write(bead)
 	for _, s := range spellings {
 		w.RemoveLabel(s)
 	}
-	return r.Ledger.Commit(w)
+	if err := l.Commit(w); err != nil {
+		return nil, err
+	}
+	return spellings, nil
 }
