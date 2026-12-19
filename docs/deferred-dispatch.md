@@ -45,9 +45,12 @@ for the waits bd cannot judge, and this doc says how the start applies them.
 
 ## Arm it instead of remembering it
 
-The arm and the disarm are gctk's verbs, from the binary the city builds at
-`$GC_CITY_PATH/.gc/services/gctk/bin/gctk`, which a caller finds through the
-`gctk-bin` block:
+An agent makes work wait and then start by itself with one command,
+`gctk bead wait <bead> --for <blocker> --then start` (the waits skill). The arm
+and the disarm are gctk's verbs,
+from the binary the city builds at `$GC_CITY_PATH/.gc/services/gctk/bin/gctk`,
+which a caller finds through the `gctk-bin` block, and which that command and
+the pack's own writers call:
 
 ```bash
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -326,8 +329,8 @@ than `open` either, which `bd ready` never answers and the start never sends.
 ## The dispatch lock and the time bound
 
 Every start of an armed bead holds the bead's dispatch lock from its read of
-the bead to its last write, and so do `gctk bead arm`, `gctk bead disarm` and
-`gctk bead hold-for-placement`.
+the bead to its last write, and so do `gctk bead arm`, `gctk bead disarm`,
+`gctk bead hold-for-placement` and `gctk bead wait`.
 The lock is an `flock` on `dispatch-<bead>.lock` under the city's
 `.gc/runtime/packs/gc-toolkit/`, the directory Accept's lock uses, and the
 bead's id names its store by its prefix. While it is held the file names its
@@ -336,11 +339,13 @@ its holder ends, however it ends, and no process the holder starts, `gc sling`
 among them, carries it.
 
 - A start that finds a bead's lock held leaves the bead for the next pass.
-- `arm`, `disarm` and `hold-for-placement` wait for a start that holds the
-  lock, up to one sling's allowance, and exit non-zero, writing nothing and
+- `arm`, `disarm`, `hold-for-placement` and `wait` wait for a start that holds
+  the lock, up to one sling's allowance, and exit non-zero, writing nothing and
   naming the holder, if it is still held. So once `disarm` or
   `hold-for-placement` exits 0, no start has the bead in flight and none will
   send it.
+- A start reads what holds the bead once more under the lock, so a wait made
+  before the start takes the lock holds the bead.
 - Two passes over one store need no lock of their own: each sling runs under
   its bead's lock and Gas City's launch lock, and the order's open-tracking
   gate keeps most passes apart anyway.
@@ -362,29 +367,25 @@ A bead whose whole job ends once another bead lands, such as a problem in
 code another bead retires, still owes a check before it closes, because the
 bead it waits on can close without the fix it promised. So it waits on that
 bead through a `blocks` edge, and its arm sends it to the validating closer,
-`mol-validate-close`, instead of to a worker:
+`mol-validate-close`, instead of to a worker. One command makes that wait,
+and its `--help` says what it writes:
 
 ```bash
-gc bd dep add <bead> <blocker> -t blocks
-"$GCTK" bead arm <bead> \
-    --target <rig>/gc-toolkit.polecat \
-    --on mol-validate-close \
-    --reason "waits for <blocker>; the validating closer checks it once that closes"
+GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then close \
+    --brief "<what the blocker's landing fixes here, and what to check once it has>"
 ```
 
 The edge keeps the bead out of `bd ready` while the blocker is open, and the
-pass slings the closer once nothing holds the bead. The closer checks the close
-brief in the bead's notes against what landed, then closes the bead or puts it
-to a person. The waits skill gives the steps an agent runs, the close brief
-among them, and the first reaction's close exit writes the edge and the arm
-itself when it is given `--waiting-on <blocker>`. A converse sign-off writes the
-brief and the arm for its subject when the ruling leaves the subject waiting on
-work the sitting sent, after its headline writes the edge
-(`--waiting-on <work> --close-brief "<brief>"`), and then lifts the subject's
-`hold:mayor`, every spelling of it, so the pass can send the arm.
+pass slings the closer once nothing holds the bead. The closer checks the
+close brief in the bead's notes against what landed, then closes the bead or
+puts it to a person. The waits skill teaches the command. A first reaction
+makes the same wait with its close exit's `--waiting-on <blocker>`, and a
+converse sign-off with `--waiting-on <work> --close-brief "<brief>"` (the
+converse-settle step).
 
-A pull request's anchor, which carries a `merge_result`, takes no arm: the
-waits skill says what it takes instead.
+A pull request's anchor, which carries a `merge_result`, takes no validating
+closer: the arm refuses one, and the waits skill says what the anchor takes in
+its place, and that nothing checks it once that work lands.
 
 bd also defines an `until` edge type. Nothing in the pack acts on one, so an
 `until` edge holds no bead and closes none.
