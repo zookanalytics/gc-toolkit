@@ -36,7 +36,7 @@ with MERGE (never rebase or force-push), don't redo the work.
 
 
 Variables:
-  {{affected_tests_command}}: Shell-safe command that runs the tests the branch's change can affect. It names the branch it reads that change against, the rig's default branch such as origin/main, because a var's value is used as written and a `{{base_branch}}` in it reaches the shell unreplaced. A run that started from another branch, as a rework or an integration effort's child does, still compares with the branch the command names. An empty value runs the full `test_command`. (default=)
+  {{affected_tests_command}}: Shell-safe command that runs the tests the branch's change can affect. It names the branch it reads that change against, the rig's default branch such as origin/main. An empty value runs the full `test_command`. (default=)
   {{base_branch}}: The base branch to rebase on and compare against (e.g., main, integration/convoy-id) (default=main)
   {{binding_prefix}}: Agent identity prefix with trailing dot. Non-empty default on purpose: an empty prefix renders `<rig>/refinery`, an address no agent holds, and the refinery's exact-match find-work makes that strand silent. (default=gc-toolkit.)
   {{build_command}}: Command to run build. From rig `formula_vars` or empty to skip; if ALL are empty, falls back to repo instructions. (default=)
