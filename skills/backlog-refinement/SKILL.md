@@ -277,11 +277,11 @@ it does.
 
 Apply the piece's rulings through your prompt's levers, let each write's exit
 say whether it landed, and only then bring the next piece. Each ruling's note
-is a decision, in the form your prompt gives, with the operator's reason as its
-why. The note on a bead placed on its own also gives the case its proposal
-named: the emergency, or where the operator named the bead. When the operator
-turns down a proposal that moves no lever, note their ruling on that bead the
-same way, so a later sitting reads it before proposing the same again:
+is a decision in the form your prompt gives. The note on a bead placed on its
+own also gives the case its proposal named: the emergency, or where the
+operator named the bead. When the operator turns down a proposal that moves no
+lever, note their ruling on that bead the same way, so a later sitting reads it
+before proposing the same again:
 
 ```bash
 # >>> gctk-bin
