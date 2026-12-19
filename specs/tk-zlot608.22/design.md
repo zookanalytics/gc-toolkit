@@ -192,10 +192,13 @@ A replay is one occurrence of a mistake, built so that it can run again. Its
 directory holds:
 
 - **The record**: the agent's own record of that moment, each command it ran
-  and what it printed, cut off before its own write of the failing output. It
-  comes from the Claude transcript or the Codex rollout, or from the bead's
-  notes where the session is gone. A record too long to replay gives way to the
-  inputs the output was built from, such as the change's code and the bead.
+  and what it printed, cut off before the agent first writes the failing text.
+  That write can come before the output the replay grades, as a note holding
+  the text the agent then posts. The record keeps what the agent wrote, its
+  commands and its text, apart from what it read. It comes from the Claude
+  transcript or the Codex rollout, or from the bead's notes where the session
+  is gone. A record too long to replay gives way to the inputs the output was
+  built from, such as the change's code and the bead.
 - **The ask**: the words the agent answered with the failing output, taken
   from the record, such as the formula step or the operator's turn.
 - **The arms**: the instructions each run gives, read at a git ref. They are
@@ -208,9 +211,11 @@ directory holds:
   file and anchor. The fix's builder names them at step 4, and a fix in code
   names none.
 - **The judge and its proofs**: criteria that name the failure in the
-  feedback's own words. The recorded failing output must fail them. A corrected
-  output must pass them: the version the operator accepted, the output of the
-  fix that landed, or, marked as such, one the builder wrote.
+  feedback's own words. The recorded failing output must fail them, and the
+  replay marks its failing passage: the words the criteria fail, or the whole
+  output when its shape is the failure. A corrected output must pass them: the
+  version the operator accepted, the output of the fix that landed, or, marked
+  as such, one the builder wrote.
 - **Its tools**: none, or a read-only copy of the repository at the
   occurrence's commit when the mistake was a failure to find something.
 - **Where it came from**: the lesson, the occurrence's provenance, and the
@@ -346,8 +351,8 @@ install. [gas-city-search.md](gas-city-search.md) gives both in full.
 
 | Quiet failure | How it would fool the count | The check before a replay counts |
 |---|---|---|
-| A record that leaks its own answer | The record holds the agent's own write of the failing text, so every run copies it and the replay looks like a perfect reproduction (tk-3znt49's first build). | `run` refuses a replay whose record or ask holds any run of eight or more words from the recorded failing output, and names the line, at every run set. |
-| An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The ask is the record's own words for that output. The skill gives a short list of neutral asks for a record that has none, and the leak check covers the ask. |
+| A record that leaks its own answer | The record holds the agent's own write of the failing text, so every run copies it and the replay looks like a perfect reproduction (tk-3znt49's first build). | `run` refuses a replay when a command the agent ran, or text it wrote, holds eight or more words in a row of the failing passage (section 4), and names the line, at every run set. What the agent read, such as a command's result or the operator's turn, may share words with the output, since an output often quotes what its agent read. |
+| An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The ask is the record's own words for that output, or, for a record that has none, one of a short list of neutral asks the skill gives. |
 | A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | Every run set first grades the proofs. The failing output must fail and the corrected one must pass, in both gradings, or the run set is void. A corrected output the builder wrote is marked so in the verdict. |
 | A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | A run counts for the fix only when both gradings agree: a split counts as a pass without the fix and as a fail with it. More than one split in ten gradings voids the run set until the judge is made sharper. |
 | A world that has moved on | The replay gives today's agent yesterday's commands and files, so a pass can mean the situation no longer arises. | The arm without the fix runs in every run set as the control, and a replay counts only while it still fails there. One that stops failing leaves the set (section 2), and a new occurrence brings a fresh replay (section 3). |
@@ -439,7 +444,11 @@ first, because the other two call its commands.
 - `run`, `verdict` and `due` (section 7), with the checks and the bar (section
   8), and the clean runs through the class's provider.
 - Tests whose fixtures are recorded from real `claude -p` and `codex exec`
-  output on neutral prompts. No fixture holds a replay's content.
+  output on neutral prompts. No fixture holds a replay's content. The leak
+  check's tests take three records. `run` accepts one whose command result the
+  output quotes, and one whose agent wrote an earlier note that the output
+  repeats outside its failing passage. It refuses one cut after the agent's
+  write of the failing text.
 - The surface rows in [gctk-architecture.md](../../docs/gctk-architecture.md),
   and the "Kept replays" entry in [warrants.md](../../docs/warrants.md), which
   cites [gas-city-search.md](gas-city-search.md).
