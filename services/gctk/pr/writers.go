@@ -83,10 +83,12 @@ func Writers(g Permissions, repo string, logins []string) ([]string, error) {
 // The operator's question about a post whose author cannot write. The take
 // files it on the bead that owns the PR in place of an ask, one human gate for
 // each account (questionKey), through human-gate.sh, which files one open gate
-// per bead and key. While it is open it holds the PR's merge, as any wait of
-// the bead's own does, and a later post by the same account is one its message
-// covers. The take marks each such post with takenMark once the gate is filed
-// or found open, so a post files nothing again after the operator answers.
+// per bead and key. While it is open it holds the PR's merge and keeps the
+// landing order from pouring a review run, as any human gate on the bead does
+// (heldBy in admit.go), and a later post by the same account is one its
+// message covers. The take marks each such post with takenMark once the gate
+// is filed or found open, so a post files nothing again after the operator
+// answers.
 
 // questionKeyPrefix opens the key of the operator's question about an account's
 // posts on a PR, which the account's login, lower-cased, ends.
@@ -116,10 +118,10 @@ func questionMessage(repo string, number int, login, url string) string {
 		who = "an account GitHub no longer names"
 	}
 	return fmt.Sprintf("Read a post on PR #%d by %s, who cannot write to %s\n\n"+
-		"%s cannot write to %s, so the city took their post on PR #%d as no ask, and none of its agents read "+
-		"it: %s\n\n"+
+		"%s cannot write to %s, so the city filed no ask for their post on PR #%d: %s\n\n"+
 		"Read it on GitHub. If it asks for something the city should do, say so in a post of your own on the PR, "+
-		"which the city takes as an ask. The PR does not merge until you answer this question. Until then it also "+
-		"covers each later post %s makes on the PR, and a post they make after you answer asks you again.",
+		"which the city takes as an ask. While this question is open, the PR does not merge, the city starts no "+
+		"review run on it, and the question covers each later post %s makes on the PR. A post they make after "+
+		"you answer asks you again.",
 		number, who, repo, who, repo, number, url, who)
 }

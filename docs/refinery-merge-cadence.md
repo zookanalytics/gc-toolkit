@@ -369,12 +369,12 @@ post, and the feedback miner applies the same rule through
 `gctk pr writers` ([feedback-learning.md](feedback-learning.md)). A post by a
 person who cannot write files no ask. The take files the operator's question
 about it on the bead that owns the PR in its place, one for each account,
-naming the account and the post's link and none of its text, and the question
-holds the PR's merge until the operator answers it, as an ask holds it
-(`services/gctk/pr/writers.go`). An app's post is no feedback at all, whatever
-its body says, so it files neither, and in a review thread neither it nor a
-post whose review says its author cannot push asks for the city's answer
-(`pr-post.sh feedback-def`).
+naming the account and the post's link and none of its text
+(`services/gctk/pr/writers.go`). The question is a human gate on that bead, so
+until the operator answers it, it holds the PR's merge and its next review run.
+An app's post is no feedback at all, whatever its body says, so it files
+neither, and in a review thread neither it nor a post whose review says its
+author cannot push asks for the city's answer (`pr-post.sh feedback-def`).
 
 **A person's post.** Each post the saved read keeps untaken becomes, by whose it
 is, an ask on the bead that owns the PR, which the PR's review run rules, or
