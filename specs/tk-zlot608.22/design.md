@@ -386,7 +386,7 @@ Per replay, from the trial's figures (tk-zlot608.20's report, measured on
 |---|---|---|
 | Finding the record | 3 to 4 minutes a lesson (13 to 18 for five) | 50k to 75k a lesson (251k to 376k for five) |
 | Building the replay | 3 to 8 minutes of an agent | not measured apart from the session |
-| One run | 4 to 102 seconds on Claude, under a minute on Codex | 3k to 80k |
+| One run | 4 to 102 seconds on Claude, under a minute on Codex | about 20k to 80k with the agent's prompt, 3k without it |
 | Five runs on each of two arms | | 0.2M to 0.8M |
 | Five runs that read the repository | a few minutes each | 2.4M to 7.5M, 83 to 94% cached |
 | One grading | | about 2k to 10k, the trial's estimate |
@@ -405,7 +405,7 @@ and at least seven closed lessons taking new evidence in the first 18 days:
 
 | What | How many a month | Input tokens a month |
 |---|---|---|
-| Replay tasks at step 2 | about 35: about 25 for new lessons and about a dozen raised again | 2M to 17M with finding each record, more when a mistake is intermittent or a draft rule runs |
+| Replay tasks at step 2 | about 35: about 25 for new lessons and about a dozen raised again | 5M to 17M with finding each record, more when a mistake is intermittent or a draft rule runs |
 | Fixes proved at step 4, inside the fix's own session | up to 25 | 5M to 20M |
 | Gradings | 14 a replay at step 2, 24 a fix at step 4 | 2M to 11M |
 | A replay whose agent reads the repository | as many as there are | 2.4M to 7.5M for each set of five runs |
