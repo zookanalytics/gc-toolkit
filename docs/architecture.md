@@ -147,6 +147,14 @@ removed. `gctk memory` is their one writer, and it reads the beads a note waits
 on without writing them
 ([feedback-learning.md](feedback-learning.md#the-memory-intake)).
 
+A lesson's replays differ too, because the feedback distiller closes a lesson
+on their verdicts ([How lessons compound](#how-lessons-compound)). A replay
+holds one occurrence of the mistake that taught a lesson, built to run again,
+and the runs that tested the lesson's fixes on it. `gctk replay` is their one
+writer. A replay holds an agent's record and the operator's words, so none of
+its content enters a repository or a bead, and it leaves the machine only for
+the model providers that run and grade it.
+
 ## How work moves
 
 One pipeline, from a filed bead to a landed change. Each step names its
@@ -491,8 +499,13 @@ standing behavior, so attention is never spent twice:
    one in a project outside the city is recorded as an upstream finding, whose
    report only the operator sends ([outbound-sends.md](outbound-sends.md)).
 3. **Land.** Promotions ride the same work→review→merge pipeline as
-   everything else. A lesson is real when its change is merged, in the pack or
-   in the repository that owns the code, not when it is remembered.
+   everything else, in the pack or in the repository that owns the code.
+4. **Prove.** A lesson is real when a replay of the mistake that taught it
+   fails without its fix and passes with it, on the model the agent that made
+   the mistake runs, not when its change is remembered or merged. A fix in
+   code proves itself by its own test. The distiller closes a lesson on that
+   proof, lets it go when its replay no longer fails even without a fix, and
+   reopens it when its mistake is raised again.
 
 Doctor is the same idea applied to structure: its checks assert invariants
 from [component-model.md](component-model.md) §3 against the live ledger and
@@ -584,3 +597,7 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
+- **Lessons do not close on replays yet.** A lesson still closes when its rule
+  is adopted or its fix lands, and nothing keeps a replay, so a closed lesson
+  is no proof that its fix changed what agents do. tk-zlot608.23 builds the
+  replays and the distiller's use of them.

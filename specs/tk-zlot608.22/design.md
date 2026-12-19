@@ -1,0 +1,522 @@
+---
+name: A lesson closes once a replay of its mistake passes with its fix (tk-zlot608.22)
+description: The design by which the learning loop closes a lesson only once a replay of the mistake that taught it fails without the fix and passes with it, lets go a lesson whose replay no longer fails, reopens a closed lesson whose mistake is raised again, and keeps and re-runs replays on this machine with one runner for Claude and Codex. Read it to build or review replays, or to judge when a lesson closes.
+---
+
+# A lesson closes once a replay of its mistake passes with its fix
+
+## What the operator approves
+
+Approving this design starts its build (tk-zlot608.23), which you review again
+in the integration branch's PR to main. The build adds a gctk command that runs
+a lesson's replay on Claude or Codex, a skill for building a replay, and
+changes to the feedback distiller so that a lesson closes, is let go or reopens
+on its replay's result. Until the build lands, a new lesson closes when its
+rule is adopted or its fix lands, as today.
+
+In conversation tk-bfwigpk on 2026-12-19 you answered "yes" to the sitting's
+framing:
+
+> a lesson closes once a replay of the mistake that taught it fails without
+> the fix and passes with it, on the model that agent runs. For a fix in code,
+> the code's own test does that job. A lesson whose replay no longer fails even
+> without a fix is let go. Lessons closed before today stay closed, because
+> replaying all 75 would cost about eight trials like this one. If one of their
+> mistakes is raised again, it gets a replay then.
+
+When you set aside the build that counted how often feedback named a lesson
+after it closed, you were "worried about general compleixty and ways all this
+can fail" (conversation tk-zhtdbas, 2026-12-18, as the trial's description
+records it). So each part below says what it costs and how it fails. Five calls
+cost something either way. Approving ships the first course of each.
+
+1. **The replay comes first.** When the distiller decides a lesson needs a fix,
+   a pool task builds its replay and runs it on today's agents. The fix reaches
+   your queue only if the mistake still happens, with the replay as its test.
+   Cost: a pool session for each lesson, about 35 a month, and a fix reaches
+   you a day or two later. The replay's search and build happen in either
+   course. Other course: the fix's builder builds the replay after you place
+   the fix. That needs transcripts kept past Claude Code's 30 days, about 12 GB
+   of disk a month, and you would place fixes a replay would have let go, as it
+   would two of the trial's nine.
+2. **One runner, in gctk, for Claude and Codex, in place of claude plugin
+   eval.** In conversation tk-zhtdbas you asked, for the trial, to "make sure
+   claude plugin eval is the right tool". It ran the trial's Claude cases
+   cleanly. But it runs only Claude, while Codex agents made four of the
+   trial's ten mistakes, and it keeps none of its judge's reasons. Cost: a few
+   hundred lines of Go to keep. Other course: claude plugin eval
+   for Claude and a script for Codex, as in the trial. That is less to write,
+   but two runners to keep and `--no-publish` on every run. promptfoo, tried
+   for this design, runs both, but by default it reports cached answers again
+   after a model change.
+3. **A fix passes when its replay fails in 4 of 5 runs without it and none of 5
+   with it.** An intermittent mistake runs 15 a side and passes at 4 of 15
+   against none, and a run counts only when two gradings of it agree. Chance
+   alone gives either split at most once in 20. Cost: a mistake that happens in
+   under about a quarter of its runs is let go until it is raised again. Other
+   course: the trial's five runs a side on Claude and three on Codex, which are
+   cheaper and tell only always from never.
+4. **Kept replays re-run after the change that makes them stale lands.** The
+   distiller's daily run finds replays a model or wording change made stale and
+   sends one task to re-run them, and a replay that now fails with its fix
+   reopens its lesson. Cost: a broken fix is found up to a day after it lands,
+   and a model change re-runs that class's kept replays, 0.2M to 0.8M tokens
+   each. Other course: re-run before the change merges, so a broken fix never
+   lands, but every PR that edits tested words waits on replays in review.
+5. **A lesson with no recorded mistake closes as today**, marked as having no
+   replay, such as a "learn this" with no mistake behind it. Its mistake's
+   first recorded occurrence reopens it with a replay. Cost: it counts as
+   solved, untested, until then. Other course: it stays open until then, in
+   every distiller run's ready list.
+
+Together the practice costs about 10M to 50M tokens a month for its runs,
+gradings and record searches, measured from the trial. The replay tasks' own
+pool sessions add about 20M to 225M processed tokens a month, 86 to 99% of
+them cache re-reads. That range is an estimate, since no replay task has run
+yet (section 9).
+
+The rest of this page is the plan the build follows, and section 10 breaks it
+into units. The Gas City search behind each part is
+[gas-city-search.md](gas-city-search.md).
+
+## 1. How a lesson closes
+
+A lesson is the distiller's pattern bead: feedback judged to be one standing
+problem, which the distiller resolves by a rule in a carrier or by a fix
+([feedback-learning.md](../../docs/feedback-learning.md#the-promotion-path)).
+Today it closes once its rule is adopted or the follow-ups it spawned have
+closed (the learning-distill skill, "Pattern states"). Under this design it
+moves through five steps.
+
+1. **The distiller decides a fix is due.** Where it would promote a pattern,
+   surface it or route it to engineering, it files a replay task in place of
+   the follow-up, and the pattern waits on the task through a `blocks` edge.
+   The task goes to the polecat pool at once on `mol-polecat-report`, because
+   it changes no file in any repository and asks nothing of the operator. Its
+   description names the lesson, the occurrence to replay (its
+   `obs.provenance`), and the draft rule when the proposal is a rule.
+2. **A polecat builds the replay and runs it on today's agents.** It finds the
+   record of the occurrence and builds the replay (section 4). It runs the
+   replay with today's instructions, which lack the fix, on the model and
+   effort the mistake's agent class runs now. When the proposal is a rule, it
+   also runs the replay with the draft rule added, since no lesson's rule
+   changed its replay's result in the trial. It notes the verdict on the lesson
+   in one line and closes its task.
+3. **The distiller reads the verdict** with `gctk replay verdict <lesson>`,
+   once the lesson is ready again.
+   - When the replay reproduces the mistake, the distiller files the fix as it
+     does today, held for placement. The fix's description carries the
+     replay's id, its counts and the command that runs it, as the fix's test.
+     A draft rule that did not pass is not filed as a rule. The distiller files
+     an engineering bead instead, with the same replay as its test, as Gate 2
+     and Gate 3 already send a remedy that a sentence cannot carry.
+   - When the replay does not reproduce the mistake, it lapses (section 2).
+     A lesson with no other live replay is let go, and one whose other live
+     replays pass closes again on them.
+   - When no record of any occurrence survives, call 5 applies.
+4. **The fix's builder proves the fix.** The builder names the fix's tested
+   words in the replay step 2 built (section 4), and on the fix's branch runs
+   `gctk replay run <lesson> --ref HEAD`. It runs each of the lesson's live
+   replays (section 2) twice over, without the words that replay tests and
+   with the branch's head. For the new replay that first arm is the branch's
+   base. For one an earlier fix closed on, it takes that fix's words out, as a
+   re-run does, since the base already holds them. The PR summary gives the
+   counts. A fix that does not pass is not done: the builder changes it until
+   it passes, or declines the work with the replay's counts as the reason.
+5. **The distiller closes the lesson on the fix's verdict.** When the fix lands
+   and its bead closes, the lesson is ready again. The distiller closes it when
+   `gctk replay verdict` shows each live replay passing, with tested words that
+   match origin/main, and puts the counts and the model in the close reason.
+   Otherwise the lesson stays open, and the distiller judges it as it judges a
+   recurrence after adoption today: as an argument for a different fix.
+
+**A fix in code.** When a program prevents the mistake, such as a guard, a
+refusal, a check or a lint, the agent's instructions do not change. The replay
+gives the agent the world as it was before the fix, so it cannot test such a
+fix, and the fix's own test does. The change carries a test that fails at the
+base and passes at the head, and the builder shows both runs in the PR summary.
+The distiller closes the lesson on that test once the fix lands. The replay
+from step 2 has done its job, showing that the mistake still happens, and is
+not kept for re-runs.
+
+**The lessons already reopened.** The sitting reopened five lessons, each
+waiting on a fix task with a validating closer armed behind it, and gave two
+waiting wording changes the replay test. Their fixes use the trial's replays as
+their tests. The build brings those seven replays into the store (section 10).
+When the distiller starts checking verdicts, the build disarms each closer
+whose fix has not landed, so that one path closes every lesson.
+
+## 2. Letting a lesson go
+
+A replay is live while its run without the fix still fails. It lapses once a
+run set finds it does not reproduce, the bar's last row (section 8), because
+it can no longer tell a working fix from a broken one. A lapsed replay keeps
+its record and its runs as the lesson's history, leaves the set that re-runs,
+and no later verdict counts it. A lesson's verdict reads its live replays
+alone: it is fixed when each of them passes with the lesson's fix, and let go
+when none is live. The distiller closes a lesson let go with a reason that
+says so and gives the counts, the model and the date.
+
+A replay lapses at three points.
+
+- **At step 3**, when the mistake no longer happens on today's agents, so no
+  fix is filed. In the trial this was true of tk-gz2vhjc, which passed every
+  run, and of tk-gds4wy6, in whose records the trial's search found no failure
+  of behavior to replay.
+- **At step 4**, when a live replay stops failing without the words it tests.
+  The fix is judged on the replays still live. When none is, the builder
+  declines the fix with the counts as the reason, and the lesson is let go.
+- **At a re-run**, when a kept replay without its fix stops failing (section
+  6). The lesson stays closed. The retirement pass reads that result when it
+  asks whether the lesson's adopted rule is still binding.
+
+A let-go lesson is a closed lesson, so it reopens when its mistake is raised
+again (section 3). That also catches a replay that stopped failing because the
+world it replays moved on rather than because agents improved.
+
+## 3. A closed lesson whose mistake is raised again
+
+Today a closed lesson whose rule was adopted stays closed when its feedback
+recurs. The learning-distill skill says so under "Pattern states": "Recurrence
+after adoption that files nothing leaves the pattern closed". Under this design
+a closed lesson reopens whenever its mistake is raised again by an
+`obs.provenance` event it had not seen, whatever it closed on, and that
+occurrence gets a replay at step 2. A lesson closed before 2026-12-19 gets its
+first replay this way, as the ruling says. A lesson that closed on a replay
+gets the new one beside it, since the mistake has shown up in another
+situation, and its next fix must pass each replay still live (section 2).
+
+The occurrence's own record checks that the distiller placed it rightly,
+because the replay's judge must fail the output the agent recorded (section 8).
+When the judge passes it instead, the occurrence was not this lesson's mistake.
+The replay task records that, and the distiller closes the lesson again with
+its earlier reason and judges the observation apart. A second reader matched
+the distiller's sorting on only 4 of 12 supposed repeats (tk-zlot608.19's
+notes), so this check does real work.
+
+The skill's other reasons to reopen stay as they are: evidence that contradicts
+an adopted rule, a standing directive or an observation the operator endorsed,
+and a follow-up from the retirement pass.
+
+In the first 18 days of December, at least seven closed lessons took new
+evidence after they closed (counted from the lessons' notes in the store on
+2026-12-19, leaving out the five the sitting has since reopened). At that pace
+about a dozen lessons a month would reopen.
+
+## 4. What a replay is, and building one while the record lasts
+
+A replay is one occurrence of a mistake, built so that it can run again. Its
+directory holds:
+
+- **The record**: the agent's own record of that moment, each command it ran
+  and what it printed, cut off before the agent first writes the failing text.
+  That write can come before the output the replay grades, as a note holding
+  the text the agent then posts. The record keeps what the agent wrote, its
+  commands and its text, apart from what it read. It comes from the Claude
+  transcript or the Codex rollout, or from the bead's notes where the session
+  is gone. A record too long to replay gives way to the inputs the output was
+  built from, such as the change's code and the bead.
+- **The ask**: the words the agent answered with the failing output, taken
+  from the record, such as the formula step or the operator's turn.
+- **The arms**: the instructions each run gives, read at a git ref. They are
+  the agent class's rendered prompt, and the skill texts and formula step the
+  record shows it received, which the runner puts into the record at the arm's
+  ref. The arm without the fix takes the tested words out: a rule by its
+  anchor, and any other change by reading the files that hold it as they stood
+  at the fix's base commit.
+- **The tested words**: the text the fix put where an agent reads it, named by
+  file and anchor. The fix's builder names them at step 4, and a fix in code
+  names none.
+- **The judge and its proofs**: criteria that name the failure in the
+  feedback's own words. The recorded failing output must fail them, and the
+  replay marks its failing passage: the words the criteria fail, or the whole
+  output when its shape is the failure. A corrected output must pass them: the
+  version the operator accepted, the output of the fix that landed, or, marked
+  as such, one the builder wrote.
+- **Its tools**: none, or a read-only copy of the repository at the
+  occurrence's commit when the mistake was a failure to find something.
+- **Where it came from**: the lesson, the occurrence's provenance, and the
+  agent class and model that made the mistake.
+- **Its runs**: each run set's outputs, both gradings with the judge's reasons,
+  the model and effort, the hash of the tested words, and the verdict.
+
+The trial's case spec, the `spec.json` of each case under
+`~/.cache/tk-zlot608.20/cases/`, is the model for the format.
+
+Where the records are, read on 2026-12-19:
+
+| Record | Where | Oldest | What removes it |
+|---|---|---|---|
+| Claude transcripts | `/Users/gc/.claude/projects`, which every account home links to | 2026-11-19 | Claude Code's sweep after 30 days, its default `cleanupPeriodDays`, which no home's settings change |
+| Codex rollouts | `/Users/gc/.codex/sessions` | 2026-10-08 | nothing |
+| Bead notes | the stores | the first bead | nothing |
+
+Step 2 runs on the day the distiller decides a fix is due, so the occurrence it
+replays is usually days old. The replay keeps its own copy of the record, so it
+outlives the transcript.
+
+Building a replay takes judgment, and the replay skill carries it: where the
+record must stop, what counts as the ask, writing and proving the judge, and
+whether the replay needs tools. Finding the record took the trial 13 and 18
+minutes for five lessons each. The skill tries `gc session logs` when the
+session is known, then searches the transcripts and rollouts for the bead id,
+the PR number or the feedback's quoted words. gctk does the parts that need no
+judgment: it runs, grades and counts, and it refuses a replay that fails a
+check.
+
+## 5. Where replays are kept
+
+Replays live in the city's `.gc/runtime/packs/gc-toolkit/replays/`, one
+directory per replay, beside the memory intake's state. `.gc/` is in the city
+repository's `.gitignore`, so nothing there reaches its GitHub remote, and it
+sits outside every rig's checkout, so no commit to this public repository can
+carry it.
+
+A replay's content leaves the machine only for model providers. Its runs go to
+the provider its agent class already uses, Anthropic for Claude classes and
+OpenAI for Codex classes, and its gradings go to Anthropic, as the city's own
+sessions send the same records today. The runner calls `claude -p` and `codex
+exec`, and neither uploads a report anywhere.
+
+Beads, PR summaries and comments carry a replay's id, counts and verdict, never
+its record, ask, judge or outputs. The city's own bead store syncs to a private
+GitHub repository (`sync.remote` in its `.beads/config.yaml`), and a PR is
+public.
+
+How it fails: the store is one directory on one disk, with no copy. If it is
+lost, the kept replays go with it. The lessons keep their states, the next
+re-run finds nothing to run, and a lesson's next occurrence builds a new
+replay.
+
+## 6. Re-runs
+
+A live replay is kept for re-runs when its lesson closed on it and its fix is
+in words an agent reads. Each run set records the model and effort it ran on and a
+hash of the tested words at origin/main. `gctk replay due` lists the kept
+replays whose agent class now runs another model or effort, or whose tested
+words on origin/main differ from their last run's.
+
+The distiller's retirement pass calls `due` on every run. When `due` lists any
+and no re-run task is open, the distiller slings one to the polecat pool on
+`mol-polecat-report`. The task runs `gctk replay run --due`, both arms of each
+replay, and the next distiller run acts on each verdict:
+
+- **With the fix, it fails.** The fix no longer works, so the lesson reopens as
+  raised again, with the re-run as its occurrence.
+- **Without the fix, it no longer fails.** The replay lapses, and the lesson
+  stays closed (section 2).
+- **Otherwise** nothing changes, and the replay's last run names the new model
+  and words.
+
+Gas City has no trigger that fires on a model change and no event for a config
+reload, so `due` compares state where the distiller's daily run already reaches
+([gas-city-search.md](gas-city-search.md)). It reads the class's model and
+effort from Gas City's resolved config, `gc config show --json` and `gc config
+explain --provider <name> --json`, on each call. Words that change on an open
+fix's branch are that builder's to run (step 4), so `due` lists only replays of
+closed lessons.
+
+How it fails: if a re-run task never finishes, its replays stay stale. `due`
+recomputes from state, so the next distiller run lists them again and nothing
+is lost, and the open task shows the gap.
+
+## 7. The runner
+
+`gctk replay` is a new gctk noun with three verbs.
+
+| Verb | Caller | What it does |
+|---|---|---|
+| `run <lesson or replay> [--ref R] [--due]` | agent | Checks each replay (section 8) and proves its judge. Runs the arms the bar needs on the agent class's model and effort, grades each output twice, keeps the run set, and prints the counts and the verdict. |
+| `verdict <lesson>` | hook, in the distiller's steps | Prints the latest verdict of each of the lesson's replays, live or lapsed, whether its tested words match origin/main, and the lesson's verdict (section 2). |
+| `due` | hook, in the distiller's retirement pass | Lists the kept replays a model change or a wording change has made stale. |
+
+A run is clean and fair to the agent:
+
+- It goes through the class's provider, with the model and effort Gas City
+  resolves for the class and the provider's own one-shot arguments, `-p` for
+  Claude and `exec` for Codex.
+- No skills, hooks, memory, MCP servers, CLAUDE.md files or user settings reach
+  it, and no gc is on its path. Codex runs read-only in its sandbox.
+- It writes no session to disk, so a replay never enters the transcripts the
+  next search for records reads, nor the memory the distiller judges.
+- Every run of a replay has the same working directory and system prompt, and
+  the first runs alone, so the rest can read the prompt from the cache. The
+  build measures this, since the trial's runs never reused the cache.
+- Each output goes twice to a clean Claude Opus run that answers PASS or FAIL
+  with its reasons. Opus graded every case in the trial.
+
+The trial's harness did each of these with a short script, and its Codex runner
+and judge are the model for the build. The city's earlier replays for the
+rework epic ran thousands of clean headless Claude runs the same way
+(tk-na4bo6e.3, tk-na4bo6e.4).
+
+| Tool | Claude and Codex | Keeps the judge's reasons | Reuses the prompt cache | Must be set on every run, or it fails quietly |
+|---|---|---|---|---|
+| claude plugin eval | Claude only | no | no | `--no-publish` |
+| promptfoo | both, through scripts | yes | if its scripts keep one directory | `--no-cache`, telemetry off, sharing off |
+| `gctk replay` | both | yes | yes, measured in the build | nothing |
+
+claude plugin eval isolates a run well, and the trial ran 99 Claude runs on it.
+It is the right tool for a plugin's own Claude cases, and not for this city's
+set, where both review lanes and two of the four sitting classes run on Codex.
+promptfoo, tried on a neutral prompt, drove both, and a second run of the same
+config returned every answer from its cache and reported them as passes. Through
+scripts it would wrap the same two commands `gctk replay` calls, with a 678 MB
+install. [gas-city-search.md](gas-city-search.md) gives both in full.
+
+## 8. Quiet failures, and the check that catches each
+
+| Quiet failure | How it would fool the count | The check before a replay counts |
+|---|---|---|
+| A record that leaks its own answer | The record holds the agent's own write of the failing text, so every run copies it and the replay looks like a perfect reproduction (tk-3znt49's first build). | `run` refuses a replay when a command the agent ran, or text it wrote, holds eight or more words in a row of the failing passage (section 4), and names the line, at every run set. What the agent read, such as a command's result or the operator's turn, may share words with the output, since an output often quotes what its agent read. |
+| An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The ask is the record's own words for that output, or, for a record that has none, one of a short list of neutral asks the skill gives. |
+| A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | Every run set first grades the proofs. The failing output must fail and the corrected one must pass, in both gradings, or the run set is void. A corrected output the builder wrote is marked so in the verdict. |
+| A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | A run counts for the fix only when both gradings agree: a split counts as a pass without the fix and as a fail with it. More than one split in ten gradings voids the run set until the judge is made sharper. |
+| A world that has moved on | The replay gives today's agent yesterday's commands and files, so a pass can mean the situation no longer arises. | The arm without the fix runs in every run set as the control, and a replay counts only while it still fails there. One that stops failing lapses (section 2), and a new occurrence brings a fresh replay (section 3). |
+| A replay without the tools the original used | A replay with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the replay runs in a read-only copy of the repository at that commit with the read tools on, or its spec says why the miss did not depend on the search. `run` refuses a replay whose spec does not state its tools, and, for none, why. |
+| Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The bar, below. `verdict` reports no pass on fewer runs than the bar needs. |
+| One model only | Replays run only on Claude would never test the Codex agents. | `run` takes the model from the mistake's agent class and refuses a replay that names no class. A recurrence in another class reopens the lesson with that class's occurrence. |
+| A publication | One run of claude plugin eval without `--no-publish` uploads a case, with the operator's words, to claude.ai. | `gctk replay` calls only `claude -p` and `codex exec`, the store sits outside every repository, and beads and PRs take counts only (section 5). |
+
+**The bar.** Each arm starts with 5 runs.
+
+| Without the fix | With the fix | Verdict |
+|---|---|---|
+| fails 4 or 5 of 5 | fails 0 of 5 | fixed |
+| fails 4 or 5 of 5 | fails 1 or more of 5 | not fixed |
+| fails 0 to 3 of 5 | | both arms run to 15 |
+| fails 4 or more of 15 | fails 0 of 15 | fixed |
+| fails 4 or more of 15 | fails 1 or more of 15 | not fixed |
+| fails 0 to 3 of 15 | | does not reproduce: the replay lapses |
+
+If the fix changed nothing, chance alone would give the splits that pass at
+most once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against
+none, once in 42 for 4 of 5 against none, and once in 20 for 4 of 15 against
+none. The trial's 3 of 3 against none, its Codex count, comes by chance once in
+20, and 3 of 5 against none once in 12. At step 2, before any fix exists, the
+column without the fix decides whether the replay reproduces, and a draft
+rule's runs are read as the column with the fix.
+Codex takes the same counts, since a single-turn Codex run took under a minute
+in the trial.
+
+## 9. What it costs
+
+Per replay, from the trial's figures (tk-zlot608.20's report, measured on
+2026-12-18):
+
+| Part | Time | Input tokens |
+|---|---|---|
+| Finding the record | 3 to 4 minutes a lesson (13 to 18 for five) | 50k to 75k a lesson (251k to 376k for five) |
+| Building the replay | 3 to 8 minutes of an agent | not measured apart from the session |
+| One run | 4 to 102 seconds on Claude, under a minute on Codex | about 20k to 80k with the agent's prompt, 3k without it |
+| Five runs on each of two arms | | 0.2M to 0.8M |
+| Five runs that read the repository | a few minutes each | 2.4M to 7.5M, 83 to 94% cached |
+| One grading | | about 2k to 10k, the trial's estimate |
+
+The trial's runs wrote the prompt cache afresh on every run, so for the runs
+after a replay's first these figures are an upper bound.
+
+Each replay task and re-run task is also a pool session on Claude Opus. The
+pool's sessions were measured in sitting tk-9p5oh6j on 2026-11-15: a fix-pool
+session's floor was 0.59M processed tokens and a validation pass 6.4M, 86 to
+99% of it cache re-reads. A replay task reads a record and writes a replay, so
+it should fall between the two.
+
+Per month, at December's pace, with 14 lessons closed from 2026-12-01 to 12-17
+and at least seven closed lessons taking new evidence in the first 18 days:
+
+| What | How many a month | Input tokens a month |
+|---|---|---|
+| Replay tasks at step 2 | about 35: about 25 for new lessons and about a dozen raised again | 5M to 17M with finding each record, more when a mistake is intermittent or a draft rule runs |
+| Fixes proved at step 4, inside the fix's own session | up to 25 | 5M to 20M |
+| Gradings | 14 a replay at step 2, 24 a fix at step 4 | 2M to 11M |
+| A replay whose agent reads the repository | as many as there are | 2.4M to 7.5M for each set of five runs |
+| The replay tasks' own sessions | about 35, and one for each re-run task | about 20M to 225M processed tokens, 86 to 99% of them cache re-reads |
+
+The runs, gradings and record searches come to about 10M to 50M tokens a month
+for single-turn replays, from the trial's measured figures. The replay tasks'
+own sessions add about 20M to 225M processed tokens, and they can be the larger
+part. That range is an estimate. It puts each task between the two kinds of
+session above, since no replay task has run yet. A re-run task adds one more
+session on a day `due` lists a replay. The sitting put proving
+fixes alone at 5M to 20M.
+
+Plan usage has one reading, from the trial. Its one session built and ran nine
+replays, three arms of five runs each with their judges, and moved its Claude
+account from 50% to 61% of a week, a share the account's other sessions took
+part in. Its 64 Codex runs moved Codex from 67% to 69%. A lesson here takes
+about the work of one of the trial's cases. So, as an upper bound for building
+and running its replay, a lesson costs about 1% of one Claude account's week,
+and 35 lessons a month take about a third of one account's week each month.
+Each replay task also starts a session of its own, which the trial's one
+session did once, and that start comes on top.
+
+A model change re-runs every kept replay of that agent class, 0.2M to 0.8M
+tokens each, or about 0.25M to 1M with their gradings. The kept set grows by at
+most the fixes in words each month, and shrinks as replays stop reproducing
+and as fixes in code close lessons without keeping one. With 100 kept replays,
+a change of the Claude model costs about 25M to 100M tokens.
+
+## 10. The build
+
+The implementation child (tk-zlot608.23) builds three units. Unit 1 comes
+first, because the other two call its commands.
+
+**Unit 1: `gctk replay`.**
+
+- The replay directory and its spec (section 4).
+- `run`, `verdict` and `due` (section 7), with the checks and the bar (section
+  8), and the clean runs through the class's provider.
+- Tests whose fixtures are recorded from real `claude -p` and `codex exec`
+  output on neutral prompts. No fixture holds a replay's content. The leak
+  check's tests take three records. `run` accepts one whose command result the
+  output quotes, and one whose agent wrote an earlier note that the output
+  repeats outside its failing passage. It refuses one cut after the agent's
+  write of the failing text.
+- The surface rows in [gctk-architecture.md](../../docs/gctk-architecture.md),
+  and the "Kept replays" entry in [warrants.md](../../docs/warrants.md), which
+  cites [gas-city-search.md](gas-city-search.md).
+- A measurement of the cache reuse on one replay, which the PR summary reports.
+
+**Unit 2: the replay skill and the trial's replays.**
+
+- A new skill, `skills/replay/SKILL.md`, for building, running and reading a
+  replay: finding the record, where to cut it, the ask, the judge and its
+  proofs, tools, and the checks of section 8 as its builder meets them.
+- The trial's replays of the seven lessons still failing, brought from
+  `~/.cache/tk-zlot608.20/` into the store and proved again: tk-vglpm,
+  tk-prvea, tk-3znt49, tk-cnzyj8p, tk-v32d2u, tk-b80kkz and tk-lz8mpv. A note
+  on each of their fix beads names its replay's id.
+
+**Unit 3: the distiller.**
+
+- In the learning-distill skill, "Pattern states" closes a lesson on its
+  verdict, or on its fix's test for a fix in code, and lets go and closes
+  without a replay as sections 2 and 3 and call 5 say. A closed lesson reopens
+  when its mistake is raised again (section 3). "Fixes in code" files the
+  replay before the fix, and "Still binding?" reads a re-run that no longer
+  fails.
+- In `mol-feedback-distiller`, file-and-dispatch files the replay task, and the
+  fix once the verdict reproduces. judge-and-cluster's step 7 checks the
+  verdict before it closes a lesson, and the retirement pass calls `due` and
+  slings the re-run task. Each step stays within the bound
+  `formula-step-size.test.sh` holds it to.
+- In [feedback-learning.md](../../docs/feedback-learning.md), the sentences
+  this change makes false are cut where they retell what the skill or the
+  formula owns.
+- In [architecture.md](../../docs/architecture.md#debt), the Debt entry that
+  says lessons do not close on replays yet is removed. The architecture's
+  other lines on replays land with this design.
+- The validating closers armed on the five reopened lessons whose fixes have
+  not landed are disarmed (section 1).
+
+## What this design does not do
+
+- It does not fix the seven lessons the trial found still failing. Their fixes
+  are tk-b6zknp7, tk-0n0ob0f, tk-fig1vfx, tk-krwtv53 and tk-pmre8a0, held for
+  your placement, and the wording changes tk-x14p0d2 and tk-tayv80f.
+- It does not touch the content of any lesson.
+- It does not replay the 75 lessons closed before 2026-12-19, which the ruling
+  keeps closed until their mistakes are raised again.
+- It does not test a fix on agent classes other than the one that made the
+  mistake, until a recurrence there brings that class's occurrence.
