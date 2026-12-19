@@ -69,6 +69,12 @@ cost something either way. Approving ships the first course of each.
    solved, untested, until then. Other course: it stays open until then, in
    every distiller run's ready list.
 
+Together the practice costs about 10M to 50M tokens a month for its runs,
+gradings and record searches, measured from the trial. The replay tasks' own
+pool sessions add about 20M to 225M processed tokens a month, 86 to 99% of
+them cache re-reads. That range is an estimate, since no replay task has run
+yet (section 9).
+
 The rest of this page is the plan the build follows, and section 10 breaks it
 into units. The Gas City search behind each part is
 [gas-city-search.md](gas-city-search.md).
@@ -425,18 +431,25 @@ and at least seven closed lessons taking new evidence in the first 18 days:
 | Fixes proved at step 4, inside the fix's own session | up to 25 | 5M to 20M |
 | Gradings | 14 a replay at step 2, 24 a fix at step 4 | 2M to 11M |
 | A replay whose agent reads the repository | as many as there are | 2.4M to 7.5M for each set of five runs |
+| The replay tasks' own sessions | about 35, and one for each re-run task | about 20M to 225M processed tokens, 86 to 99% of them cache re-reads |
 
 The runs, gradings and record searches come to about 10M to 50M tokens a month
-for single-turn replays, beside the replay tasks' sessions. The sitting put
-proving fixes alone at 5M to 20M.
+for single-turn replays, from the trial's measured figures. The replay tasks'
+own sessions add about 20M to 225M processed tokens, and they can be the larger
+part. That range is an estimate. It puts each task between the two kinds of
+session above, since no replay task has run yet. A re-run task adds one more
+session on a day `due` lists a replay. The sitting put proving
+fixes alone at 5M to 20M.
 
-Plan usage has one reading, from the trial. It built and ran nine replays,
-three arms of five runs each with their judges, and moved its Claude account
-from 50% to 61% of a week, a share the account's other sessions took part in.
-Its 64 Codex runs moved Codex from 67% to 69%. A lesson here takes about the
-work of one of the trial's cases. So, as an upper bound, a lesson costs about
-1% of one Claude account's week, and 35 lessons a month take about a third of
-one account's week each month.
+Plan usage has one reading, from the trial. Its one session built and ran nine
+replays, three arms of five runs each with their judges, and moved its Claude
+account from 50% to 61% of a week, a share the account's other sessions took
+part in. Its 64 Codex runs moved Codex from 67% to 69%. A lesson here takes
+about the work of one of the trial's cases. So, as an upper bound for building
+and running its replay, a lesson costs about 1% of one Claude account's week,
+and 35 lessons a month take about a third of one account's week each month.
+Each replay task also starts a session of its own, which the trial's one
+session did once, and that start comes on top.
 
 A model change re-runs every kept replay of that agent class, 0.2M to 0.8M
 tokens each, or about 0.25M to 1M with their gradings. The kept set grows by at
