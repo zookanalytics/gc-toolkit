@@ -1647,3 +1647,32 @@ func TestTheLiveRunRefusalsWaysOnRunAsPrinted(t *testing.T) {
 		t.Errorf("Wait from the run's own session = %v, want the new bead alone", err)
 	}
 }
+
+// bd holds no bead on a wait onto a pinned bead, so the wait refuses a pinned
+// bead to wait on under every outcome, with nothing written. The start's own
+// readiness read shows why: a bead whose only wait is onto a pinned bead reads
+// ready, and a pass would send it at once.
+func TestAPinnedBeadToWaitOnIsRefused(t *testing.T) {
+	for _, req := range []Request{
+		{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		{Bead: "tk-new", For: "tk-blocker", Then: Placement},
+		{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"},
+	} {
+		t.Run(req.Then, func(t *testing.T) {
+			x := newWorld(t)
+			x.put("tk-blocker", func(b *fake.Bead) { b.Status = "pinned" })
+			x.refused(req, "tk-blocker is pinned, a bead that stays open indefinitely, and bd holds no bead on a wait onto a pinned bead")
+		})
+	}
+	x := newWorld(t)
+	x.put("tk-blocker", func(b *fake.Bead) { b.Status = "pinned" })
+	x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
+	x.put("tk-member", func(b *fake.Bead) {
+		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-blocker", Status: "pinned"})
+	})
+	x.store.MakeReady("tk-member")
+	act, ok, err := x.a.DryStart("tk-member")
+	if err != nil || !ok || act.Action != arm.ActStart {
+		t.Errorf("the start's dry run on a bead whose wait is onto a pinned bead = %+v, %v, %v; want it sent at once", act, ok, err)
+	}
+}

@@ -72,8 +72,9 @@ in another rig's store waits instead on a human gate in its own store
 (human-gate.sh, key waits-for-<bead>), which asks a person to clear it once
 that bead closes, and the outcome applies against the gate.
 
-It refuses, with nothing written, a closed bead, a pinned bead, a bead that is
-the other's parent or member, an epic, whose members are its work and whose
+It refuses, with nothing written, a closed bead, a pinned bead, a pinned bead
+to wait on, which bd never holds a bead on, a bead that is the other's parent or
+member, an epic, whose members are its work and whose
 work waits by a park (gctk bead park --waiting-on), an edge of another type
 between the two, a wait edge into another store the bead carries already, a
 live run of a formula other than mol-polecat-work, whose first step does not

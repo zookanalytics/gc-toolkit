@@ -491,6 +491,13 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 			return b, refuse("%s's store holds no bead %s, so a wait on it would hold nothing. Nothing was written", req.Bead, req.For)
 		}
 		b.row, b.landed = row, row.Status() == "closed"
+		// bd counts a blocks edge as a reason to hold a bead only while the bead it
+		// names is neither closed nor pinned (blockingReasonSQL in
+		// internal/storage/issueops/blocked_consistency.go, beads v1.4.0), so a
+		// wait on a pinned bead holds nothing.
+		if row.Status() == "pinned" {
+			return b, refuse("%s is pinned, a bead that stays open indefinitely, and bd holds no bead on a wait onto a pinned bead, so a wait on it would hold nothing while it reads as one. Nothing was written", req.For)
+		}
 		parents, err := st.row.Parents()
 		if err != nil {
 			return b, fmt.Errorf("%s's edges did not decode (%v). Nothing was written", req.Bead, err)
