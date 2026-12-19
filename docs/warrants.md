@@ -793,7 +793,7 @@ no warrant.
     and the `retry-eval` and `retry-run` kinds in `cmd/gc/cmd_sling.go` are the
     steps of a poured formula's retry loop. The search is
     [specs/tk-m6nnuoq/gas-city-search.md](../specs/tk-m6nnuoq/gas-city-search.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 9204390239e6, with
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 77fde84e822c, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,

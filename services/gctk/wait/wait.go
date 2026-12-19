@@ -68,13 +68,6 @@ const closer = "mol-validate-close"
 // and sends none of its work.
 const reactionFormula = "mol-first-reaction"
 
-// gated is the formula whose first step holds a bead that still waits: its
-// load-context runs work-gate.sh, which ends the run on such a bead and arms it
-// to be sent again once nothing holds it (the work skill, "Release its wait
-// first"). The load-context of no other formula reads what holds the bead, so
-// a live run of one is not counted on to wait.
-const gated = "mol-polecat-work"
-
 // liftNote opens the note the lift writes, which ends the close brief before it.
 const liftNote = "hold:mayor lifted at "
 
@@ -219,9 +212,9 @@ func (req Request) Command() string {
 
 // state is what the wait read of the bead before its first write: its row, the
 // type of the edge it has onto the bead it waits on, if any, the root of a live
-// run of gated that works it, each live run the wait does not stop on a bead
-// that owns a PR open on the record, by its root and formula, and whether it
-// carries an arm, as gctk bead holds reads one.
+// run of waits.HoldingFormula that works it, each live run the wait does not
+// stop on a bead that owns a PR open on the record, by its root and formula,
+// and whether it carries an arm, as gctk bead holds reads one.
 type state struct {
 	row    *ledger.Record
 	edge   string
@@ -439,10 +432,10 @@ func (w *Waits) read(req Request) (state, error) {
 	if err != nil {
 		return st, fmt.Errorf("%s's merge_result did not decode (%v), so whether it owns an open PR cannot be told. Nothing was written", req.Bead, err)
 	}
-	// A live run of a formula other than gated goes on past the wait. The wait
-	// still holds what is left of the bead's course when that respects a wait: a
-	// PR open on the record, which the landing order does not merge while a wait
-	// of the bead's own stands (pr.KindWait).
+	// A live run of a formula other than waits.HoldingFormula goes on past the
+	// wait. The wait still holds what is left of the bead's course when that
+	// respects a wait: a PR open on the record, which the landing order does not
+	// merge while a wait of the bead's own stands (pr.KindWait).
 	openPR := prrecord.OnRecord(strings.TrimSpace(result))
 	for _, r := range runs {
 		// A first reaction triages the bead and works none of it, so the outcome
@@ -450,7 +443,7 @@ func (w *Waits) read(req Request) (state, error) {
 		if !r.Live || r.Formula == reactionFormula {
 			continue
 		}
-		if r.Formula == gated {
+		if r.Formula == waits.HoldingFormula {
 			st.run = r.Root
 			continue
 		}
@@ -465,7 +458,7 @@ func (w *Waits) read(req Request) (state, error) {
 		fresh := req
 		fresh.Bead = "<the new bead>"
 		why := fmt.Sprintf("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold",
-			req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead)
+			req.Bead, r.Root, onFormula(r.Formula), req.For, waits.HoldingFormula, req.Bead)
 		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) }) {
 			return st, refuse("%s. This session holds a step of that run, so that run is its own to finish. To have the work wait, file it again as a new bead and make the new bead wait: %s. Nothing was written",
 				why, w.printed(retry(fresh, r.Formula)))
@@ -566,10 +559,10 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 			req.Bead, req.For, req.For, w.printed("gctk bead park "+req.Bead+" --waiting-on "+req.For))
 	}
 	pl.held = gascity.Spellings(st.row.Labels(), gascity.HoldMayor)
-	// A live run of gated sends the bead already, and its first step holds a
-	// bead that still waits.
+	// A live run of waits.HoldingFormula sends the bead already, and its first
+	// step holds a bead that still waits.
 	if st.run != "" {
-		why := "its live run " + st.run + " works it on " + gated
+		why := "its live run " + st.run + " works it on " + waits.HoldingFormula
 		if req.Then == Placement {
 			return pl, refuse("no placement is left for the operator on %s, since %s. Nothing was written", req.Bead, why)
 		}
