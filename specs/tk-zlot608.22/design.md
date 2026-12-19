@@ -504,6 +504,9 @@ first, because the other two call its commands.
 - In [feedback-learning.md](../../docs/feedback-learning.md), the sentences
   this change makes false are cut where they retell what the skill or the
   formula owns.
+- In [architecture.md](../../docs/architecture.md#debt), the Debt entry that
+  says lessons do not close on replays yet is removed. The architecture's
+  other lines on replays land with this design.
 - The validating closers armed on the five reopened lessons whose fixes have
   not landed are disarmed (section 1).
 
