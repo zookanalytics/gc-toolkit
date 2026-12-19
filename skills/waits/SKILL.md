@@ -52,15 +52,15 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
   `--brief` in place of `--reason` (the next section).
 
 The command prints one line saying what holds the bead now and what happens
-once the other bead lands. A bead already sent to a pool or an agent takes the
-wait and starts there once the other bead lands. When the run it was sent on
-would not wait, such as a design convoy's (`mol-design-convoy`) or a report's
-(`mol-polecat-report`), the command refuses, and its refusal prints both ways
-on: the stop and the command to run again, or the work filed again as a new
-bead that waits. When the command cannot do what you asked, it says why and
-what to run instead, and writes nothing. After a failure, fix what it names
-and run it again: it finishes what the first run started, and changes nothing
-once the wait is in place.
+once the other bead lands. A bead already sent to a pool, claimed or owning a
+PR keeps that course: the command writes the wait alone, and its line says
+why. When the run it was sent on would not wait, such as a design convoy's
+(`mol-design-convoy`) or a report's (`mol-polecat-report`), the command
+refuses, and its refusal prints both ways on: the stop and the command to run
+again, or the work filed again as a new bead that waits. When the command
+cannot do what you asked, it says why, and writes nothing. After a failure,
+fix what it names and run it again: it finishes what the first run started,
+and changes nothing once the wait is in place.
 
 - **The bead it waits on is in another rig.** The bead then waits on a human
   gate in its own store. The printed line names the gate. A person clears the
@@ -110,9 +110,9 @@ not, the closer puts the bead to a person. Write the brief for that check: what
 the landing should fix here, and how to tell that it did.
 
 A bead held for the operator's placement leaves their queue. A bead already
-sent to a pool or an agent keeps that course. So does a bead whose work has
-begun. For either, the command writes the wait alone, with no closer, and its
-line says so.
+sent to a pool, one whose work has begun and one that owns a PR keep their
+course: the command writes the wait alone, with no closer, and its line says
+why.
 
 - A first reaction makes this wait with its close exit's `--waiting-on <bead>`,
   in place of this command.

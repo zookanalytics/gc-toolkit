@@ -24,34 +24,35 @@ work lands. Name the bead, the bead it waits on, and the outcome:
   gctk bead wait <bead> --for <bead> --then placement [--reason <text>]
   gctk bead wait <bead> --for <bead> --then close --brief <text>
 
-start has the bead start by itself once that work lands. It is armed (gctk
-bead arm) for the polecat pool of its rig on that pool's default formula,
-unless --route or --on names another. A bead a route, an assignee, an arm or
-a live run of mol-polecat-work already sends takes the wait alone. Intake
-decides whether a bead may start by itself (docs/steering.md, "The intake
-rule"): a member of an epic, PR-finishing work (anchor_bead) and a failure's
-tracker (failure_key) may, and so may work the operator routed in a sitting,
-which only that sitting says, with --operator-routed. Any other bead is
-refused, and placement is its outcome.
+start has the bead start by itself once that work lands, as gctk bead arm
+arms it: for the polecat pool of its rig on that pool's default formula,
+unless --route or --on names another. Intake decides whether a bead may start
+by itself (docs/steering.md, "The intake rule"): a member of an epic,
+PR-finishing work (anchor_bead) and a failure's tracker (failure_key) may, and
+so may work the operator routed in a sitting, which only that sitting says,
+with --operator-routed. Any other bead is refused, and placement is its
+outcome.
 
 placement leaves the bead for the operator to place. It waits, and carries
 hold:mayor with a note that says why, so their placement arms it while the
-wait holds it. Work intake admits is never held for placement, so a bead that
-does not carry the hold already is refused, and start is its outcome.
+wait holds it. A bead that carries hold:mayor already keeps it. Work intake
+admits is never held for placement, so such a bead that does not carry the
+hold is refused, and start is its outcome. A bead the arm their placement sets
+would refuse, such as one sent already, is refused too.
 
 close has the bead checked and closed once that work lands. Its close brief,
 --brief, goes in its notes, the validating closer (mol-validate-close) is
-armed for it, and its hold:mayor, in any spelling, is lifted. The closer
-checks the brief against what landed, then closes the bead or asks a person.
-A bead a route, an assignee, an arm for work or a live run of
-mol-polecat-work already sends takes the wait alone, and no closer.
+armed for it as gctk bead arm arms it, and its hold:mayor, in any spelling, is
+lifted. The closer checks the brief against what landed, then closes the bead
+or asks a person.
 
-A bead whose work has begun keeps its course: start and close write the wait
-alone. The wait holds that work's landing, its PR's merge and its close, and
-stops none of it. A bead that owns a PR open on the record takes the wait this
-way under a live run of any formula, such as the PR's review, which goes on. A
-bead whose status was set on purpose, such as deferred, keeps its course too.
-The line the command prints says what the wait holds.
+Where the arm refuses a start or a closer because something else already sets
+where the bead goes, such as a route, a claim, an arm for another target or
+formula, a PR the bead owns or a status set on purpose, the bead keeps that
+course: the wait is written alone, with no brief, hold or lift, and the line
+gives the arm's reason. So does a bead a live run of mol-polecat-work works.
+The wait stops no work. A bead that owns a PR open on the record takes it
+under a live run of any formula, such as the PR's review, which goes on.
 
 A live first reaction (mol-first-reaction) triages the bead and works none of
 it, so the command passes over it, and the outcome applies as on a bead no run
@@ -66,15 +67,12 @@ that bead closes, and the outcome applies against the gate.
 It refuses, with nothing written, a closed bead, a pinned bead, a bead that is
 the other's parent or member, an epic, whose members are its work and whose
 work waits by a park (gctk bead park --waiting-on), an edge of another type
-between the two, a wait edge into another store the bead carries already, an
-arm the deferred-dispatch order cannot read, a live run of a formula other
-than mol-polecat-work, whose first step does not hold a bead that still waits,
-on a bead that owns no PR open on the record, and an outcome its state rules
-out: start on a bead held for placement or armed for its closer, placement on
-work intake admits, and placement on a bead sent already, whose work has begun
-or whose status was set on purpose. Each refusal says what to run instead.
-Running it again after a stop at any write finishes the act, and once it is in
-place writes nothing.
+between the two, a wait edge into another store the bead carries already, a
+live run of a formula other than mol-polecat-work, whose first step does not
+hold a bead that still waits, on a bead that owns no PR open on the record,
+and any other refusal of the arm, such as an arm the deferred-dispatch order
+cannot read. Each refusal says why. Running it again after a stop at any
+write finishes the act, and once it is in place writes nothing.
 
 --db names the store, a store's .beads directory. Without it the wait is made
 in the store of the rig whose prefix begins the bead's id. GCTK_SCRIPTS_DIR
@@ -118,7 +116,7 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not reach %s's arm (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			w := &wait.Waits{Ledger: l, Runtime: rt, Arm: a.ArmLocked, Locked: a.Locked, Rig: rig, DB: db, Now: time.Now,
+			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Rig: rig, DB: db, Now: time.Now,
 				Elsewhere: func(rig, id string) (*ledger.Record, error) { return readIn(rt, rig, id) },
 				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)

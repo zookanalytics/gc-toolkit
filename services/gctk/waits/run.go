@@ -219,10 +219,10 @@ func runOf(root *ledger.Record, tracked map[string][]string) Run {
 	return run
 }
 
-// PastLoadContext reports whether the live run under root has passed
+// pastLoadContext reports whether the live run under root has passed
 // load-context: none of its open steps carries a ref ending in .load-context,
 // so a formula with no such step counts as started.
-func PastLoadContext(l *ledger.Ledger, root string) (bool, error) {
+func pastLoadContext(l *ledger.Ledger, root string) (bool, error) {
 	steps, err := l.Find(ledger.Matching(rootBeadKey, root))
 	if err != nil {
 		return false, err

@@ -1,11 +1,13 @@
 // Package wait makes a bead wait on other work, and settles what happens to the
 // bead once that work lands: it starts by itself, it stays for the operator's
 // placement, or it is checked and closed. `gctk bead wait` makes it. The caller
-// names the bead, the work it waits on and the outcome. The package reads the
-// rest, such as whether the bead is sent already, armed, held for placement or
-// in flight, whether intake lets it start by itself, and whether the two beads
-// are in one store, and refuses, with nothing written, what it cannot do as
-// asked.
+// names the bead, the work it waits on and the outcome. The outcome goes through
+// the code that does that act, which answers for the bead's state: the arm for a
+// start and for the validating closer's check, and the placement hold's write
+// for a placement. Where that code refuses because something else already sets
+// where the bead goes, such as a dispatch made already or a pull request the
+// bead owns, the wait is written alone and the line gives that code's reason.
+// Any other refusal writes nothing.
 //
 // The wait is a blocks edge, written through the ledger, which refuses one that
 // would hold nothing. bd keeps an edge between beads of two id prefixes as one
@@ -17,18 +19,18 @@
 // Wait makes each outcome's writes in one order, each taking its exit, so a run
 // again after a stop finishes the act, and the command's help says what each
 // outcome writes and refuses. Intake decides whether a bead may start by itself
-// (docs/steering.md, "The intake rule").
+// (docs/steering.md, "The intake rule"), and whether a bead the arm would take
+// is left for the operator's placement.
 //
 // The whole wait is made under the bead's dispatch lock, from its first read to
 // its last write. gctk bead arm, gctk bead disarm and each start take the same
 // lock, so none of them reads or writes the bead between the wait's read and
 // its writes, and a start that takes the lock after the wait reads the wait.
 //
-// It asks waits what holds the bead, which runs work it, and whether its row or
-// one of those runs shows its work begun, reaction whether intake admits the
-// bead, place for the rig's polecat pool, the arm to arm it, the arm's record
-// whether it is armed, hold for the write that holds a bead for placement, and
-// the runtime for human-gate.sh and the city's rigs. No domain asks it.
+// It asks waits what holds the bead and which runs work it, the arm whether it
+// takes an arm and to arm it, reaction whether intake admits the bead, place for
+// the rig's polecat pool, hold for the write that holds a bead for placement,
+// and the runtime for human-gate.sh and the city's rigs. No domain asks it.
 package wait
 
 import (
@@ -40,7 +42,6 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -50,11 +51,6 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
-
-// routedToKey is the bare route a named agent takes its work by, the runtime's,
-// which the wait reads and does not write.
-var routedToKey = ledger.ReadOnly("gc.routed_to", ledger.String,
-	"gctk bead wait reads a route as a dispatch already made, so a bead that carries one takes the wait alone.")
 
 // The outcomes a caller names.
 const (
@@ -87,13 +83,16 @@ const liftNote = "hold:mayor lifted at "
 var briefHeading = regexp.MustCompile(`^## Close brief \(held on ([^ ]+), [^ ]+\)$`)
 
 // Waits is the verb over one store: its ledger, the Gas City it asks for the
-// rigs and the pack's scripts, the arm it arms through, the bead's rig, whose
+// rigs and the pack's scripts, the arm it asks and arms through, the bead's rig, whose
 // polecat pool a start and a closer go to, the store's .beads directory, which a
 // remedy names, a reader of a bead in another store, the clock a note's time is
 // read from, and where the lines it says as it goes are written.
 type Waits struct {
 	Ledger  *ledger.Ledger
 	Runtime gascity.Runtime
+	// Admit is the arm's answer for a request, with nothing written
+	// (arm.Arms.Admit).
+	Admit func(arm.Request) (string, error)
 	// Arm arms a bead whose dispatch lock the wait holds, as gctk bead arm does
 	// once it holds the lock (arm.Arms.ArmLocked).
 	Arm func(arm.Request) (string, error)
@@ -196,18 +195,29 @@ func (req Request) Command() string {
 	return s
 }
 
-// state is what the wait read of the bead before its first write. goesOn names
-// each live run the wait does not stop, by its root and formula, and armSends
-// says that an arm for its work is the one thing that sends it.
+// state is what the wait read of the bead before its first write: its row, the
+// type of the edge it has onto the bead it waits on, if any, the root of a live
+// run of gated that works it, and each live run the wait does not stop on a bead
+// that owns a PR open on the record, by its root and formula.
 type state struct {
-	row      *ledger.Record
-	held     []string
-	armed    *record.Arm
-	sent     string
-	armSends bool
-	inFlight string
-	edge     string
-	goesOn   []string
+	row    *ledger.Record
+	edge   string
+	run    string
+	goesOn []string
+}
+
+// plan is what the outcome writes after the wait, as the code that does each
+// act answered for the bead: the arm to write and its target, the same arm's
+// sentence when it stands already, the reason the bead keeps its course when
+// that code refuses for one, which leaves the wait alone, the placement hold,
+// and the spellings of hold:mayor the bead carries.
+type plan struct {
+	pool    string
+	arm     bool
+	already string
+	alone   string
+	hold    bool
+	held    []string
 }
 
 // blocker is the bead waited on: its row, nil while the act's own human gate
@@ -249,8 +259,9 @@ func (w *Waits) Wait(req Request) (Waited, error) {
 	return out, err
 }
 
-// wait reads the bead, refuses what it cannot do as asked, and makes the wait
-// and its outcome. It runs under the bead's dispatch lock.
+// wait reads the bead, asks the code that does the outcome's act for its answer,
+// refuses what it cannot do as asked, and makes the wait and its outcome. It
+// runs under the bead's dispatch lock.
 func (w *Waits) wait(req Request, again string) (Waited, error) {
 	var out Waited
 	st, err := w.read(req)
@@ -261,68 +272,40 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 	if err != nil {
 		return out, err
 	}
-	if err := w.admissible(req, st); err != nil {
+	pl, err := w.plan(req, st, again)
+	if err != nil {
 		return out, err
 	}
-	kept := st.kept(req.Bead)
-	alone := kept != "" || req.Then == Close && st.sent != ""
-	pool := ""
-	switch {
-	case alone:
-	case req.Then == Start && st.sent == "":
-		if pool, err = w.pool(req.Route); err != nil {
-			return out, fmt.Errorf("%v, so %s cannot be set to start by itself. Nothing was written. Name its pool with --route <rig>/<pool> and run again: %s", err, req.Bead, again)
-		}
-	case req.Then == Close && st.armed == nil:
-		if pool, err = w.pool(""); err != nil {
-			return out, fmt.Errorf("%v, so no validating closer can check %s. Nothing was written. Run again once the roster names one polecat pool for rig %s: %s. A bead whose rig runs none, such as one in the city's own store, waits on a human gate that names %s instead (the waits skill, Wait on a person)", err, req.Bead, w.Rig, again, req.For)
-		}
-	}
-
-	// Everything asked is in place when the wait's edge stands and the outcome's
-	// state shows, so this run writes nothing.
-	out.Already = b.rig == "" && st.edge == ledger.EdgeBlocks && (alone || map[string]bool{
-		Start:     st.sent != "",
-		Placement: len(st.held) > 0,
-		Close:     st.armed != nil && len(st.held) == 0 && briefed(st.row.Notes(), req.For, req.Brief),
-	}[req.Then])
-
-	on, gate, err := w.write(req, st, b, again)
+	wrote := false
+	on, gate, err := w.write(req, st, b, again, &wrote)
 	if err != nil {
 		return out, err
 	}
 	out.Gate = gate
 	landing := landingOf(req, b, out.Gate)
-	if kept != "" {
-		out.How = keeps(req, st, b, out.Gate)
-		return out, nil
-	}
-
-	switch req.Then {
-	case Start:
-		if st.sent != "" {
-			out.How = "it is sent already (" + st.sent + "), so it starts there once " + st.once(landing)
-			break
-		}
-		reason := "waits for " + req.For + clause(req.Reason)
-		if _, err := w.Arm(arm.Request{ID: req.Bead, Target: pool, Formula: req.Formula, Reason: reason}); err != nil {
+	switch {
+	case pl.alone != "":
+		out.How = "it keeps its course, since " + pl.alone + goesOn(st)
+	case req.Then == Start && pl.already != "":
+		out.How = pl.already + ", and it starts once " + landing
+	case req.Then == Start:
+		said, err := w.Arm(arm.Request{ID: req.Bead, Target: pl.pool, Formula: req.Formula, Reason: "waits for " + req.For + clause(req.Reason)})
+		if err != nil {
 			return out, fmt.Errorf("%s waits on %s, but the arm that starts it did not land (%s), so it would never start by itself. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
 		}
-		out.How = "it starts by itself on " + pool + onFormula(req.Formula) + " once " + landing
-	case Placement:
-		if len(st.held) == 0 {
-			wr := w.Ledger.Write(req.Bead)
-			hold.Write(wr, "Held for placement at "+w.stamp()+": waits for "+req.For+clause(req.Reason)+".")
-			if err := w.Ledger.Commit(wr); err != nil {
-				return out, fmt.Errorf("%s waits on %s, but the hold:mayor that leaves it for the operator's placement did not land (%v). Run again once the cause is fixed: %s", req.Bead, on, err, again)
-			}
+		wrote = true
+		out.How = "it starts by itself once " + landing + ": " + said
+	case req.Then == Placement && pl.hold:
+		wr := w.Ledger.Write(req.Bead)
+		hold.Write(wr, "Held for placement at "+w.stamp()+": waits for "+req.For+clause(req.Reason)+".")
+		if err := w.Ledger.Commit(wr); err != nil {
+			return out, fmt.Errorf("%s waits on %s, but the hold:mayor that leaves it for the operator's placement did not land (%v). Run again once the cause is fixed: %s", req.Bead, on, err, again)
 		}
-		out.How = "it waits for the operator's placement, and their placement arms it while " + req.For + " holds it, so it starts once they place it and " + landing
-	case Close:
-		if st.sent != "" {
-			out.How = "it is sent already (" + st.sent + ") and keeps that course, so no validating closer is set for it: it starts there once " + st.once(landing)
-			break
-		}
+		wrote = true
+		out.How = "it is held for the operator's placement (" + gascity.HoldMayor + "), and it waits until " + landing
+	case req.Then == Placement:
+		out.How = "it carries " + strings.Join(pl.held, ", ") + " already, so it stays held for the operator's placement, and it waits until " + landing
+	case req.Then == Close:
 		body := strings.TrimSpace(req.Brief)
 		if out.Gate != "" {
 			body = out.Gate + " asks a person to clear it once " + req.For + " closes in " + b.rig + "'s store.\n" + body
@@ -333,17 +316,23 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 			if err := w.Ledger.Commit(wr); err != nil {
 				return out, fmt.Errorf("%s waits on %s, but the close brief the validating closer checks did not land (%v), so no closer is armed. Run again once the cause is fixed: %s", req.Bead, on, err, again)
 			}
+			wrote = true
 		}
-		if st.armed == nil {
-			if _, err := w.Arm(arm.Request{ID: req.Bead, Target: pool, Formula: closer, Reason: "waits for " + req.For + "; the validating closer checks it once that lands"}); err != nil {
+		said := pl.already
+		if pl.arm {
+			if said, err = w.Arm(arm.Request{ID: req.Bead, Target: pl.pool, Formula: closer, Reason: "waits for " + req.For + "; the validating closer checks it once that lands"}); err != nil {
 				return out, fmt.Errorf("%s waits on %s and carries its close brief, but the validating closer's arm did not land (%s), so nothing would check it. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
 			}
+			wrote = true
 		}
-		if err := w.lift(req.Bead); err != nil {
+		lifted, err := w.lift(req.Bead)
+		if err != nil {
 			return out, fmt.Errorf("%s waits on %s with its validating closer armed, but the lift of its hold:mayor did not land (%v), and while the hold stays the closer does not run. Run again to finish: %s", req.Bead, on, err, again)
 		}
-		out.How = "the validating closer checks it once " + landing + ", and closes it or asks a person"
+		wrote = wrote || lifted
+		out.How = "the validating closer checks it once " + landing + ", and closes it or asks a person: " + said
 	}
+	out.Already = !wrote && b.rig == ""
 	return out, nil
 }
 
@@ -351,7 +340,7 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 // that names a bead in another, which needs none once that bead has landed. It
 // returns what the bead waits on, and the gate when one stands in for the bead
 // waited on.
-func (w *Waits) write(req Request, st state, b blocker, again string) (string, string, error) {
+func (w *Waits) write(req Request, st state, b blocker, again string, wrote *bool) (string, string, error) {
 	switch {
 	case b.rig != "" && b.landed:
 		gate, err := w.filed(req, st)
@@ -376,17 +365,19 @@ func (w *Waits) write(req Request, st state, b blocker, again string) (string, s
 			if err := w.Ledger.Unrelate(req.Bead, req.For); err != nil {
 				return "", "", fmt.Errorf("the removal of %s's relates-to link to %s did not land (%v), and bd refuses a wait beside it. Nothing else was written. Run again: %s", req.Bead, req.For, err, again)
 			}
+			*wrote = true
 		}
 		if err := w.Ledger.AddBlocker(req.Bead, req.For); err != nil {
 			return "", "", fmt.Errorf("the wait of %s on %s did not land (%v), so nothing more was written. Run again once the cause is fixed: %s", req.Bead, req.For, err, again)
 		}
+		*wrote = true
 		w.say("%s waits on %s", req.Bead, req.For)
 	}
 	return req.For, "", nil
 }
 
-// read reads the bead and what shows its state, and refuses a bead this wait
-// cannot hold as asked.
+// read reads the bead, its waits and the runs that work it, and refuses a bead
+// this wait cannot hold as asked, whatever its outcome.
 func (w *Waits) read(req Request) (state, error) {
 	var st state
 	row, err := w.find(req.Bead)
@@ -404,11 +395,8 @@ func (w *Waits) read(req Request) (state, error) {
 	if err == nil {
 		h, err = snap.Holds(req.Bead)
 	}
-	if err == nil {
-		st.inFlight, err = waits.RowFlight(row)
-	}
 	if err != nil {
-		return st, fmt.Errorf("could not read what holds %s and whether its work has started (%v). Nothing was written", req.Bead, err)
+		return st, fmt.Errorf("could not read what holds %s (%v). Nothing was written", req.Bead, err)
 	}
 	if len(h.Foreign) > 0 {
 		f := h.Foreign[0].ID
@@ -419,14 +407,7 @@ func (w *Waits) read(req Request) (state, error) {
 	}
 	runs, err := waits.RunsOf(w.Ledger, req.Bead)
 	if err != nil {
-		return st, fmt.Errorf("could not read the runs that work %s (%v), so whether one already sends it cannot be told. Nothing was written", req.Bead, err)
-	}
-	var sent []string
-	if r := value(routedToKey, row); r != "" {
-		sent = append(sent, "routed to "+r)
-	}
-	if a := row.Assignee(); a != "" {
-		sent = append(sent, "assigned to "+a)
+		return st, fmt.Errorf("could not read the runs that work %s (%v), so whether one would go on past the wait cannot be told. Nothing was written", req.Bead, err)
 	}
 	result, _, err := prrecord.Result.Get(row)
 	if err != nil {
@@ -438,45 +419,24 @@ func (w *Waits) read(req Request) (state, error) {
 	// of the bead's own stands (pr.KindWait).
 	openPR := prrecord.OnRecord(strings.TrimSpace(result))
 	for _, r := range runs {
-		// A first reaction triages the bead and works none of it, so its run
-		// neither sends the bead nor begins its work, and the outcome named
-		// applies as on a bead no run works.
+		// A first reaction triages the bead and works none of it, so the outcome
+		// named applies as on a bead no run works.
 		if !r.Live || r.Formula == reactionFormula {
 			continue
 		}
-		if st.inFlight == "" {
-			past, err := waits.PastLoadContext(w.Ledger, r.Root)
-			if err != nil {
-				return st, fmt.Errorf("could not read whether %s's run %s has passed load-context (%v), so whether its work has begun cannot be told. Nothing was written", req.Bead, r.Root, err)
-			}
-			if past {
-				st.inFlight = "workflow " + r.Root + " past load-context"
-			}
+		if r.Formula == gated {
+			st.run = r.Root
+			continue
 		}
-		switch {
-		case r.Formula == gated:
-			sent = append(sent, "live run "+r.Root)
-		case openPR:
+		if openPR {
 			st.goesOn = append(st.goesOn, r.Root+onFormula(r.Formula))
-		default:
-			fresh := req
-			fresh.Bead = "<the new bead>"
-			return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
-				req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), fresh.Command()+w.dbFlag())
+			continue
 		}
+		fresh := req
+		fresh.Bead = "<the new bead>"
+		return st, refuse("%s has a live run, %s%s, that would not wait for %s: only %s's first step holds a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
+			req.Bead, r.Root, onFormula(r.Formula), req.For, gated, req.Bead, req.Bead, w.stop(req.Bead), retry(req, r.Formula)+w.dbFlag(), fresh.Command()+w.dbFlag())
 	}
-	if a := record.Of(row); a != nil && strings.TrimSpace(a.Target) != "" {
-		if bad := a.Malformed(); bad != "" {
-			return st, refuse("%s carries an arm the deferred-dispatch order cannot read (%s), so that order sends nothing on it. Disarm it, then run again: gctk bead disarm %s%s --reason %s. Nothing was written", req.Bead, bad, req.Bead, w.dbFlag(), shQuote("its arm does not decode"))
-		}
-		st.armed = a
-	}
-	if st.armed != nil && st.armed.Formula() != closer {
-		st.armSends = len(sent) == 0
-		sent = append(sent, "armed for "+st.armed.Target+onFormula(st.armed.Formula()))
-	}
-	st.sent = strings.Join(sent, ", ")
-	st.held = gascity.Spellings(row.Labels(), gascity.HoldMayor)
 	edges, err := row.Edges()
 	if err != nil {
 		return st, fmt.Errorf("%s's edges did not decode (%v). Nothing was written", req.Bead, err)
@@ -487,63 +447,6 @@ func (w *Waits) read(req Request) (state, error) {
 		}
 	}
 	return st, nil
-}
-
-// kept says why the bead keeps the course it has, whatever the outcome named:
-// its work has begun, or its status was set on purpose. It is empty for an open
-// bead whose work has not begun.
-func (st state) kept(bead string) string {
-	switch {
-	case st.inFlight != "":
-		return bead + "'s work has begun (" + st.inFlight + ")"
-	case st.row.Status() != "open":
-		return bead + " is " + st.row.Status() + ", a status set on purpose"
-	}
-	return ""
-}
-
-// once is what the start of a bead sent already waits for: landing, and, while
-// an arm for its work is the one thing that sends it and it still carries
-// hold:mayor, the operator's placement, which lifts that hold. A placement whose
-// lift did not land leaves a bead so (place.Place), and the deferred-dispatch
-// start holds an armed bead that carries a hold label (arm's judge). The wait
-// lifts no such hold, which is the placement's to lift.
-func (st state) once(landing string) string {
-	if st.armSends && len(st.held) > 0 {
-		return "the operator's placement lifts its " + strings.Join(st.held, ", ") + ", which holds that arm, and " + landing
-	}
-	return landing
-}
-
-// keeps says what the wait holds of a bead that keeps its course. The wait
-// stops no work that has begun, and no live run on the bead, such as the review
-// of the bead's PR: the refinery takes up no bead its own wait holds
-// (refinery.Search.Next), the landing order merges no PR whose bead such a
-// wait holds (pr.KindWait), and bd refuses the close of a bead a wait holds,
-// though a landing the refinery took up before the wait goes on.
-func keeps(req Request, st state, b blocker, gate string) string {
-	why := "its work has begun (" + st.inFlight + "), and the wait does not stop it"
-	switch len(st.goesOn) {
-	case 0:
-	case 1:
-		why += " or its live run " + st.goesOn[0] + ", which goes on"
-	default:
-		why += " or its live runs " + strings.Join(st.goesOn, ", ") + ", which go on"
-	}
-	if st.inFlight == "" {
-		why = "it is " + st.row.Status() + ", a status set on purpose, which it keeps, so nothing more is set on it"
-	}
-	if b.landed && gate == "" {
-		return why + ", and " + req.For + " has closed already, so the wait holds nothing"
-	}
-	until := req.For + " closes"
-	if gate != "" {
-		until = landingOf(req, b, gate)
-	}
-	if st.inFlight == "" {
-		return why + ": until " + until + ", bd refuses its close, and the wait holds it once it is open again"
-	}
-	return why + ": until " + until + ", the refinery does not take it up, its PR does not merge and bd refuses its close, though a landing the refinery has taken up already goes on"
 }
 
 // blocker reads the bead waited on, in this store or in the one its id prefix
@@ -602,65 +505,84 @@ func (w *Waits) blocker(req Request, st state) (blocker, error) {
 	return b, nil
 }
 
-// admissible refuses an outcome the bead's state rules out, before any write.
-// An epic takes none: its members are its work, so the start never sends one,
-// on a closer's arm too, and the operator steers an epic by a park and closes
-// it at its review.
-func (w *Waits) admissible(req Request, st state) error {
+// plan asks the code that does the outcome's act what it would do with the
+// bead, before any write, and refuses what that code refuses for any reason but
+// a course set already. A start and the validating closer's check go through
+// the arm. A placement leaves a bead that carries hold:mayor as it is, and for
+// any other asks the arm whether it would take an arm at all, since the
+// operator's placement arms a bead a wait holds (place.Place). Intake then
+// decides whether work the arm would take may start by itself or is left for
+// the operator to place.
+func (w *Waits) plan(req Request, st state, again string) (plan, error) {
+	var pl plan
+	// An epic takes no outcome: its members are its work, so the start never
+	// sends one, on a closer's arm too, and the operator steers an epic by a park
+	// and closes it at its review.
 	if st.row.IssueType() == "epic" {
-		return refuse("%s is an epic, whose members are its work, so no pool works it and nothing would send it: it never starts by itself, no validating closer checks it, the operator steers it by a park rather than a placement (docs/steering.md, A park), and it closes only on their ruling at its review (docs/epics.md, How an epic closes). To have its work wait for %s, park it, which holds each of its members that has not started until %s lands: gctk bead park %s --waiting-on %s%s. Nothing was written",
+		return pl, refuse("%s is an epic, whose members are its work, so no pool works it and nothing would send it: it never starts by itself, no validating closer checks it, the operator steers it by a park rather than a placement (docs/steering.md, A park), and it closes only on their ruling at its review (docs/epics.md, How an epic closes). To have its work wait for %s, park it, which holds each of its members that has not started until %s lands: gctk bead park %s --waiting-on %s%s. Nothing was written",
 			req.Bead, req.For, req.For, req.Bead, req.For, w.dbFlag())
 	}
-	if kept := st.kept(req.Bead); kept != "" {
-		if req.Then != Placement {
-			return nil
-		}
-		if st.inFlight != "" {
-			return refuse("%s, so no placement is left for the operator. Run --then start to have it wait on %s while its work goes on, or stop that work first, then run again: %s && %s. Nothing was written",
-				kept, req.For, w.stop(req.Bead), req.Command()+w.dbFlag())
-		}
-		return refuse("%s, so it is not waiting for the operator's placement. Run --then start to have it wait on %s as it is. Nothing was written", kept, req.For)
-	}
-	closerArmed := st.armed != nil && st.armed.Formula() == closer
+	pl.held = gascity.Spellings(st.row.Labels(), gascity.HoldMayor)
+	target, formula := "", ""
 	switch req.Then {
 	case Start:
-		switch {
-		case closerArmed:
-			return refuse("%s is armed for its validating closer (%s), so it is checked and closed once what it waits on lands and does not start. To have it start instead, disarm it, then run again: gctk bead disarm %s%s --reason %s. Nothing was written",
-				req.Bead, closer, req.Bead, w.dbFlag(), shQuote("starts once "+req.For+" lands instead"))
-		case len(st.held) > 0 && st.sent == "":
-			return refuse("%s is held for the operator's placement (%s), so it starts when they place it, not by itself. To have it wait on %s as well, run: %s. Their placement then arms it while %s holds it. Nothing was written",
-				req.Bead, strings.Join(st.held, ", "), req.For, placementOf(req)+w.dbFlag(), req.For)
-		case st.sent != "":
-			return nil
-		}
-		_, why, err := reaction.Admitted(st.row)
+		p, err := w.pool(req.Route)
 		if err != nil {
-			return fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
+			return pl, fmt.Errorf("%v, so %s cannot be set to start by itself. Nothing was written. Name its pool with --route <rig>/<pool> and run again: %s", err, req.Bead, again)
 		}
-		if why == "" && !req.OperatorRouted {
-			return refuse("intake leaves %s for the operator to place: it has no parent epic, no anchor_bead and no failure_key, and only a sitting where the operator routed it passes --operator-routed. To hold it for their placement while it waits on %s, run: %s. Nothing was written", req.Bead, req.For, placementOf(req)+w.dbFlag())
-		}
-	case Placement:
-		switch {
-		case closerArmed:
-			return refuse("%s is armed for its validating closer (%s), so it is checked and closed once what it waits on lands, and no placement is left for the operator. To leave it for their placement instead, disarm it, then run again: gctk bead disarm %s%s --reason %s && %s. Nothing was written",
-				req.Bead, closer, req.Bead, w.dbFlag(), shQuote("waits for the operator's placement instead"), req.Command()+w.dbFlag())
-		case st.sent != "":
-			return refuse("%s is sent already (%s), so no placement is left for the operator. Run --then start to have it wait on %s there, or stop it first, then run again: %s && %s. Nothing was written",
-				req.Bead, st.sent, req.For, w.stop(req.Bead), req.Command()+w.dbFlag())
-		case len(st.held) > 0:
-			return nil
-		}
-		_, why, err := reaction.Admitted(st.row)
+		target, formula = p, req.Formula
+	case Close:
+		p, err := w.pool("")
 		if err != nil {
-			return fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
+			return pl, fmt.Errorf("%v, so no validating closer can check %s. Nothing was written. Run again once the roster names one polecat pool for rig %s: %s. A bead whose rig runs none, such as one in the city's own store, waits on a human gate that names %s instead (the waits skill, Wait on a person)", err, req.Bead, w.Rig, again, req.For)
 		}
-		if why != "" {
-			return refuse("intake admits %s, %s, so it is not left for the operator to place, and no writer holds such work for placement. Run --then start to have it start by itself once %s lands. Nothing was written", req.Bead, why, req.For)
-		}
+		target, formula = p, closer
 	}
-	return nil
+	// A live run of gated sends the bead already, and its first step holds a
+	// bead that still waits.
+	if st.run != "" {
+		why := "its live run " + st.run + " works it on " + gated
+		if req.Then == Placement {
+			return pl, refuse("no placement is left for the operator on %s, since %s. Nothing was written", req.Bead, why)
+		}
+		pl.alone = why
+		return pl, nil
+	}
+	if req.Then == Placement && len(pl.held) > 0 {
+		return pl, nil
+	}
+	said, err := w.Admit(arm.Request{ID: req.Bead, Target: target, Formula: formula})
+	switch {
+	case arm.Decided(err) && req.Then != Placement:
+		pl.alone = "the arm refuses " + map[string]string{Start: "a start", Close: "its validating closer"}[req.Then] + ": " + strings.TrimPrefix(err.Error(), "refused: ")
+		return pl, nil
+	case arm.Decided(err):
+		return pl, refuse("no placement is left for the operator on %s, since the arm their placement sets is refused: %s. Nothing was written", req.Bead, strings.TrimPrefix(err.Error(), "refused: "))
+	case arm.Refused(err):
+		return pl, refuse("%s. Nothing was written", strings.TrimPrefix(err.Error(), "refused: "))
+	case err != nil:
+		return pl, fmt.Errorf("could not ask the arm about %s (%v). Nothing was written", req.Bead, err)
+	}
+	pl.pool, pl.already = target, said
+	switch {
+	case req.Then == Close:
+		pl.arm = said == ""
+		return pl, nil
+	case said != "":
+		return pl, nil
+	}
+	kind, why, err := reaction.Admitted(st.row)
+	if err != nil {
+		return pl, fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
+	}
+	switch {
+	case req.Then == Start && kind == "" && !req.OperatorRouted:
+		return pl, refuse("intake leaves %s for the operator to place: it has no parent epic, no anchor_bead and no failure_key, and only a sitting where the operator routed it passes --operator-routed. To hold it for their placement while it waits on %s, run: %s. Nothing was written", req.Bead, req.For, placementOf(req)+w.dbFlag())
+	case req.Then == Placement && kind != "":
+		return pl, refuse("intake admits %s, %s, so it is not left for the operator to place, and no writer holds such work for placement. Run --then start to have it start by itself once %s lands. Nothing was written", req.Bead, why, req.For)
+	}
+	pl.arm, pl.hold = req.Then == Start, req.Then == Placement
+	return pl, nil
 }
 
 // gate files the human gate in the bead's own store that stands in for a wait
@@ -737,25 +659,26 @@ func (w *Waits) pool(named string) (string, error) {
 }
 
 // lift removes every spelling of hold:mayor the bead carries now, with its
-// note, in one write. A bead that carries none is not written.
-func (w *Waits) lift(bead string) error {
+// note, in one write, and reports whether it wrote. A bead that carries none is
+// not written.
+func (w *Waits) lift(bead string) (bool, error) {
 	row, err := w.find(bead)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if row == nil {
-		return fmt.Errorf("%s does not resolve", bead)
+		return false, fmt.Errorf("%s does not resolve", bead)
 	}
 	spellings := gascity.Spellings(row.Labels(), gascity.HoldMayor)
 	if len(spellings) == 0 {
-		return nil
+		return false, nil
 	}
 	wr := w.Ledger.Write(bead)
 	for _, s := range spellings {
 		wr.RemoveLabel(s)
 	}
 	wr.Note(liftNote + w.stamp() + ": it waits on the landing that ends its job, and its validating closer checks it then.")
-	return w.Ledger.Commit(wr)
+	return true, w.Ledger.Commit(wr)
 }
 
 // briefed reports whether the latest close brief in notes, the one the
@@ -842,6 +765,18 @@ func placementOf(req Request) string {
 	return req.Command()
 }
 
+// goesOn names the live runs on a bead with a PR open on the record that the
+// wait stops none of, such as the PR's review.
+func goesOn(st state) string {
+	switch len(st.goesOn) {
+	case 0:
+		return ""
+	case 1:
+		return ". Its live run " + st.goesOn[0] + " goes on, since this command stops no run"
+	}
+	return ". Its live runs " + strings.Join(st.goesOn, ", ") + " go on, since this command stops no run"
+}
+
 // landingOf says, for the bead's outcome, when what it waits on lands.
 func landingOf(req Request, b blocker, gate string) string {
 	switch {
@@ -866,12 +801,6 @@ func (out Waited) Line(req Request) string {
 		line += ". It was in place already, so nothing was written"
 	}
 	return line
-}
-
-// value is a String key's value on r, trimmed.
-func value(k ledger.Key[string], r *ledger.Record) string {
-	v, _, _ := k.Get(r)
-	return strings.TrimSpace(v)
 }
 
 // prefixOf is a bead id's prefix, the text before its first dash, by which bd

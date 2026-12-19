@@ -265,7 +265,7 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
 		r, _ := s.ls.Record(id)
-		why, err := RowFlight(r)
+		why, err := rowFlight(r)
 		if err != nil {
 			return err
 		}
@@ -286,7 +286,7 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 		if r.Bead == "" || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
 			continue
 		}
-		past, err := PastLoadContext(l, r.Root)
+		past, err := pastLoadContext(l, r.Root)
 		if err != nil {
 			return err
 		}
@@ -299,10 +299,10 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	return nil
 }
 
-// RowFlight is why the bead's own row shows it in flight: a claim status,
+// rowFlight is why the bead's own row shows it in flight: a claim status,
 // in_progress or hooked, or a key that the work's start writes. It is empty when
 // the row shows neither.
-func RowFlight(r *ledger.Record) (string, error) {
+func rowFlight(r *ledger.Record) (string, error) {
 	if st := r.Status(); st == "in_progress" || st == "hooked" {
 		return "status " + st, nil
 	}

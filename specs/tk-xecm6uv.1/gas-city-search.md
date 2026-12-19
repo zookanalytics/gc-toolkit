@@ -18,25 +18,28 @@ Making the wait is one native write in every state. What the act needs beyond
 it depends on the bead, and each part is what an agent was taught to look up
 before it chose a command:
 
-- **start**: a bead a route, an assignee, an arm or a live run of
-  `mol-polecat-work` already sends needs nothing more, and the whole wait is
-  made under the bead's dispatch lock (the accommodation below). A live run of
-  another formula needs stopping first, since that run's first step does not
-  hold a bead that still waits, unless the bead owns a PR open on the record,
-  whose merge the wait holds while the run, such as the PR's review, goes on.
-  Any other bead needs a dispatch that waits for its blockers, and only when
-  intake admits it (`docs/steering.md`, "The intake rule").
-- **placement**: the bead carries `hold:mayor`, with a note that says why.
-- **close**: on a bead nothing else sends, the close brief the validating
-  closer checks, the closer's dispatch for once the wait lands, and the lift
-  of every spelling of `hold:mayor`, which would keep that dispatch from
-  firing.
-- **A bead whose work has begun**, or whose status was set on purpose: nothing
-  more under start or close, since the wait holds what is left of it. The
-  refinery takes up no bead its own wait holds (`refinery.Search.Next` in
-  gctk), the landing order merges no PR whose bead such a wait holds
-  (`pr.KindWait`), and bd refuses the close of a bead a wait holds. A landing
-  the refinery took up before the wait goes on.
+- **start**: the arm's own admission decides (`arm.Arms.Admit`, the checks
+  `gctk bead arm` makes, with nothing written). Where it refuses because
+  something else already sets where the bead goes, a route, a claim, an arm
+  for another target or formula, a PR the bead owns or a status other than
+  open, the bead needs nothing more, and neither does a bead a live run of
+  `mol-polecat-work` works. The whole wait is made under the bead's dispatch
+  lock (the accommodation below). A live run of another formula needs stopping
+  first, since that run's first step does not hold a bead that still waits,
+  unless the bead owns a PR open on the record, whose merge the wait holds
+  while the run, such as the PR's review, goes on. Any other bead the arm
+  takes needs a dispatch that waits for its blockers, and only when intake
+  admits it (`docs/steering.md`, "The intake rule").
+- **placement**: the bead carries `hold:mayor`, with a note that says why. A
+  bead the arm its placement sets would refuse has no placement left.
+- **close**: on a bead the arm takes, the close brief the validating closer
+  checks, the closer's dispatch for once the wait lands, and the lift of every
+  spelling of `hold:mayor`, which would keep that dispatch from firing.
+- **A bead whose course is set already**: nothing more under start or close,
+  since the wait holds what is left of it. The refinery takes up no bead its
+  own wait holds (`refinery.Search.Next` in gctk), the landing order merges no
+  PR whose bead such a wait holds (`pr.KindWait`), and bd refuses the close of
+  a bead a wait holds. A landing the refinery took up before the wait goes on.
 - **A bead in another store**: a wait that holds.
 
 ## The primitives searched

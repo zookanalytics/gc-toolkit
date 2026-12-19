@@ -151,14 +151,14 @@ func TestRunsOfFailsForABeadTheStoreDoesNotHold(t *testing.T) {
 func TestPastLoadContextReadsTheRunsOpenSteps(t *testing.T) {
 	s, _ := fixtureStore(t)
 	l := ledger.New(s)
-	if past, err := PastLoadContext(l, "root-a1"); err != nil || past {
+	if past, err := pastLoadContext(l, "root-a1"); err != nil || past {
 		t.Errorf("root-a1, its load-context step in progress = %v, %v; want not past", past, err)
 	}
-	if past, err := PastLoadContext(l, "root-x"); err != nil || !past {
+	if past, err := pastLoadContext(l, "root-x"); err != nil || !past {
 		t.Errorf("root-x, with no step at load-context = %v, %v; want past", past, err)
 	}
 	s.Put(fake.Bead{ID: "step-a1", Status: "closed", Metadata: map[string]string{"gc.root_bead_id": "root-a1", "gc.step_ref": "mol-polecat-work.load-context"}})
-	if past, err := PastLoadContext(l, "root-a1"); err != nil || !past {
+	if past, err := pastLoadContext(l, "root-a1"); err != nil || !past {
 		t.Errorf("root-a1, its load-context step closed = %v, %v; want past", past, err)
 	}
 	for _, q := range s.Finds() {
