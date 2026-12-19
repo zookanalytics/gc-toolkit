@@ -101,12 +101,18 @@ in another store.
    holds: that the operator routed the work in a sitting, the close brief, why
    the bead waits, and where a start goes when not to the rig's polecat pool on
    its default formula. Each is a flag.
-2. **What the command finds out itself:** whether the bead is in flight, sent
-   already by a route, a live run, an assignee or an arm, armed for its closer,
-   held for placement in any spelling, the other's parent or member, an epic,
-   which nothing sends and whose work waits by a park, or linked to it by
-   another edge, whether intake admits it by its row, and whether the two beads
-   are in one store.
+2. **What the command finds out itself:** what the code that does the
+   outcome's act answers for the bead, the arm for a start or the validating
+   closer's check, which says whether something else already sets where it
+   goes, whether a live run of `mol-polecat-work` works it or a run of another
+   formula would go on past the wait, whether it carries `hold:mayor` in any
+   spelling, whether it is the other's parent or member, an epic, which nothing
+   sends and whose work waits by a park, or linked to it by another edge,
+   whether intake admits it by its row, and whether the two beads are in one
+   store. Once the wait is written, the command reports what the city's
+   readers answer for the bead: `gctk bead holds`, the deferred-dispatch
+   start's dry run for an armed bead, the landing order's own waits on a PR
+   open on the record, and the dispatch holds it carries.
 
 Other verbs make a wait inside an act of their own, and each is its caller's one
 command for that act: a park (`gctk bead park --waiting-on`), a headline
