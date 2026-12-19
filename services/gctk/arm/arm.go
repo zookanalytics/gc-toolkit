@@ -89,19 +89,19 @@ func mergeResultOf(r *ledger.Record) string {
 	return strings.TrimSpace(mr)
 }
 
-// prWaitPath is the path for an anchor whose record keeps it at a status the
-// start never sends.
+// prWaitPath is what a pull request's bead takes in place of an arm.
 const prWaitPath = "To hold the PR until other work lands, make its bead wait on that work " +
 	"(the waits skill, \"Make a bead wait on other work\"), which holds the PR's merge until that work closes"
 
 // Arm records the arm, under the bead's dispatch lock, in one write that
-// carries its note. It refuses a closed bead, one already armed for another
+// carries its note. It refuses a closed bead, a bead that owns a pull request,
+// whose arm the start retires (retireCase), one already armed for another
 // target or formula, one already dispatched (in progress, or routed), one at a
-// status other than open, which for a PR's anchor is its record's, a target
-// that names no formula to pour, and a bead with a wait edge into another
-// store, which nothing in the store holds the bead on. An arm already on the
-// bead for the same target and formula is a success that writes nothing. It
-// returns what it did, and a sentence on what holds the bead now.
+// status other than open, a target that names no formula to pour, and a bead
+// with a wait edge into another store, which nothing in the store holds the
+// bead on. An arm already on the bead for the same target and formula is a
+// success that writes nothing. It returns what it did, and a sentence on what
+// holds the bead now.
 func (a *Arms) Arm(req Request) (string, error) {
 	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
 	if req.Target == "" {
@@ -120,6 +120,10 @@ func (a *Arms) Arm(req Request) (string, error) {
 	if status == "closed" {
 		return "", refuse("%s is closed, so no dispatch is owed", req.ID)
 	}
+	if mr := mergeResultOf(r); mr != "" {
+		return "", refuse("%s owns a pull request (merge_result=%s), and the start retires any arm on a bead that carries one, "+
+			"so this arm could never fire. %s", req.ID, mr, prWaitPath)
+	}
 	if have := record.Of(r); have != nil {
 		return a.armedAlready(req, have)
 	}
@@ -128,10 +132,6 @@ func (a *Arms) Arm(req Request) (string, error) {
 		return "", refuse("%s is dispatched already (status %s, routed to %q). Disarm and arm again only if you mean to dispatch it again", req.ID, status, routed)
 	}
 	if status != "open" {
-		if mr := mergeResultOf(r); mr != "" {
-			return "", refuse("%s owns a pull request (merge_result=%s), whose record keeps it at status %s, and the start sends an open bead alone, "+
-				"so this arm could never fire. Leave its status to the record. %s", req.ID, mr, status, prWaitPath)
-		}
 		return "", refuse("%s is at status %s, and the start sends an open bead alone, so this arm could never fire. Return it to open, then arm it", req.ID, status)
 	}
 	formula, err := a.formulaFor(req.ID, req.Target, req.Formula)

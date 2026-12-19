@@ -208,6 +208,25 @@ func TestPlaceLiftsEverySpellingOfTheHold(t *testing.T) {
 	}
 }
 
+// A bead the Product Owner set aside, held at bd's deferred status, returns to
+// open in its own write, as bd undefer returns it, before anything else
+// places it.
+func TestPlaceReturnsABeadSetAsideToOpen(t *testing.T) {
+	w := newWorld(t)
+	w.store.Put(fake.Bead{ID: "tk-new", Title: "an idea", Status: "deferred", IssueType: "task", Priority: 2, Labels: []string{"hold:mayor"}})
+	if _, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"}); err != nil {
+		t.Fatalf("Place: %v", err)
+	}
+	got := w.row("tk-new")
+	if got.Status != "open" || parentOf(got) != "tk-epic" || slices.Contains(got.Labels, "hold:mayor") {
+		t.Errorf("tk-new = %+v, want it open, under tk-epic and its hold lifted", got)
+	}
+	undefer, parent, sling := w.index("UPDATE tk-new --defer="), w.index("UPDATE tk-new --parent"), w.index("SLING "+pool+" tk-new")
+	if undefer < 0 || w.lines()[undefer] != "UPDATE tk-new --defer=" || parent < undefer || sling < parent {
+		t.Errorf("order %v, want the undefer alone in its write, then the parent, then the sling", w.lines())
+	}
+}
+
 // A bead a wait holds, a parent's park among them, is armed rather than slung,
 // so the wait keeps holding it.
 func TestPlaceArmsABeadAWaitHolds(t *testing.T) {
@@ -278,8 +297,8 @@ func TestPlaceRefusesWhatItDoesNotPlace(t *testing.T) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor", " Hold:External"}})
 		}, "also carries Hold:External"},
 		{"a status set on purpose", Request{Bead: "tk-new", Standalone: true}, func(s *fake.Store) {
-			s.Put(fake.Bead{ID: "tk-new", Status: "deferred", IssueType: "task", Labels: []string{"hold:mayor"}})
-		}, "is deferred"},
+			s.Put(fake.Bead{ID: "tk-new", Status: "blocked", IssueType: "task", Labels: []string{"hold:mayor"}})
+		}, "is blocked"},
 		{"standalone with a parent", Request{Bead: "tk-new", Standalone: true}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
 				Edges: []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-epic", Status: "open"}}})
@@ -382,6 +401,10 @@ func TestPlaceStoppedPartWayKeepsTheHold(t *testing.T) {
 			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"}, Metadata: map[string]string{"gc.routed_to": "x/y"}})
 			w.store.BeforeUpdate = func(id string, args []string) error { return errors.New("bd refused") }
 		}, "--unset-metadata gc.routed_to && gctk bead place tk-new --under tk-epic --db /rig/.beads"},
+		{"the return from set aside", func(w *world) {
+			w.store.Put(fake.Bead{ID: "tk-new", Status: "deferred", IssueType: "task", Labels: []string{"hold:mayor"}})
+			w.store.BeforeUpdate = func(id string, args []string) error { return errors.New("bd refused") }
+		}, "the write that returns it to open did not land"},
 		{"the link's removal", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
 				Edges: []gcbd.Edge{{Type: gcbd.EdgeRelatesTo, ID: "tk-epic", Status: "open"}}})

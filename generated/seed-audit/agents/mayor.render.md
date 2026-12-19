@@ -68,7 +68,7 @@ exit says whether it landed, so read nothing back.
   File new work held, through the `work` skill's File new work, with
   `--rig <rig>` and `--labels hold:mayor` on its create.
   Point the operator to `gc-helm po --rig <rig>`. The beads `hold:mayor` holds
-  are the po's queue, never yours.
+  are the po's, never yours.
 - **Work a ruling or placement already authorized, which nothing sends:**
   dispatch it through the `work` skill's writer, on the route it names.
 - **A matter an agent owns:** put what you found on its record,
