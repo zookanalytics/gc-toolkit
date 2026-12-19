@@ -1786,10 +1786,12 @@ func TestAPinnedBeadToWaitOnIsRefused(t *testing.T) {
 // A close brief runs in the bead's notes to the next line that opens a heading,
 // an arm's note or a lift's, so a brief that holds such a line would read as
 // ending there, to the closer and to a run again that looks for it. The wait
-// refuses one, and a brief with a deeper heading is one brief however often it
+// refuses one, a line that opens one once the notes trim the brief's ends
+// included, and a brief with a deeper heading is one brief however often it
 // runs.
 func TestABriefIsOneNoteInTheBeadsNotes(t *testing.T) {
-	for _, brief := range []string{"Fix removes flag\n## Checks\nConfirm removal", "x\ndeferred-dispatch: y", "x\nhold:mayor lifted at now"} {
+	for _, brief := range []string{"Fix removes flag\n## Checks\nConfirm removal", "x\ndeferred-dispatch: y", "x\nhold:mayor lifted at now",
+		"  ## Checks\nConfirm removal", "\n## Checks\nConfirm removal"} {
 		x := newWorld(t)
 		x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: brief}, "--brief holds a line that opens")
 	}

@@ -173,10 +173,10 @@ func Validate(req Request) error {
 		return refuse("%s cannot wait on itself. Nothing was written", req.Bead)
 	case req.Then != Start && req.Then != Placement && req.Then != Close:
 		return refuse("--then %q is not an outcome: name start, for %s to start by itself once %s lands, placement, for it to wait for the operator's placement as well, or close, for it to be checked and closed then. Nothing was written", req.Then, req.Bead, req.For)
-	case req.Then == Close && strings.TrimSpace(req.Brief) == "":
+	case req.Then == Close && req.brief() == "":
 		return refuse("--then close needs --brief \"<what %s's landing fixes here, and what to check once it has>\", which the validating closer checks before it closes %s. Nothing was written", req.For, req.Bead)
-	case req.Then == Close && briefEnd(req.Brief) != "":
-		return refuse("--brief holds a line that opens %q, which in the bead's notes reads as the start of the note after the brief, so the validating closer and a run again would read the brief as ending there. Write that line another way, such as a ### heading in place of a ## one. Nothing was written", briefEnd(req.Brief))
+	case req.Then == Close && briefEnd(req.brief()) != "":
+		return refuse("--brief holds a line that opens %q, which in the bead's notes reads as the start of the note after the brief, so the validating closer and a run again would read the brief as ending there. Write that line another way, such as a ### heading in place of a ## one. Nothing was written", briefEnd(req.brief()))
 	case req.Then != Close && req.Brief != "":
 		return refuse("--brief is what the validating closer checks, and only --then close has %s checked. Nothing was written", req.Bead)
 	case req.Then == Close && req.Reason != "":
@@ -190,6 +190,10 @@ func Validate(req Request) error {
 	}
 	return nil
 }
+
+// brief is the close brief as the bead's notes keep it, the text Validate
+// checks and the close writes.
+func (req Request) brief() string { return strings.TrimSpace(req.Brief) }
 
 // Command is the wait as gctk's command line, which a message prints through
 // printed.
@@ -321,7 +325,7 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 	case req.Then == Placement:
 		out.How = "it carries " + strings.Join(pl.held, ", ") + " already, which it keeps"
 	case req.Then == Close:
-		body := strings.TrimSpace(req.Brief)
+		body := req.brief()
 		if out.Gate != "" {
 			body = out.Gate + " asks a person to clear it once " + req.For + " closes in " + b.rig + "'s store.\n" + body
 		}
