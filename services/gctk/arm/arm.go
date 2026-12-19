@@ -22,6 +22,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -82,8 +83,20 @@ func refuse(format string, args ...any) error {
 // request is, rather than a read, a lock or a write that failed.
 func Refused(err error) bool { return errors.Is(err, errRefused) }
 
+// mergeResultOf is the result a pull request's record keeps on r, its anchor,
+// and empty on a bead that owns no pull request.
+func mergeResultOf(r *ledger.Record) string {
+	mr, _, _ := prrecord.Result.Get(r)
+	return strings.TrimSpace(mr)
+}
+
+// prWaitPath is what a pull request's bead takes in place of an arm.
+const prWaitPath = "To hold the PR until other work lands, make its bead wait on that work " +
+	"(the waits skill, \"Make a bead wait on other work\"), which holds the PR's merge until that work closes"
+
 // Arm records the arm, under the bead's dispatch lock, in one write that
-// carries its note. It refuses a closed bead, one already armed for another
+// carries its note. It refuses a closed bead, a bead that owns a pull request,
+// whose arm the start retires (retireCase), one already armed for another
 // target or formula, one already dispatched (in progress, or routed), one at a
 // status other than open, a target that names no formula to pour, and a bead
 // with a wait edge into another store, which nothing in the store holds the
@@ -131,6 +144,10 @@ func (a *Arms) arm(req Request) (string, error) {
 	status := r.Status()
 	if status == "closed" {
 		return "", refuse("%s is closed, so no dispatch is owed", req.ID)
+	}
+	if mr := mergeResultOf(r); mr != "" {
+		return "", refuse("%s owns a pull request (merge_result=%s), and the start retires any arm on a bead that carries one, "+
+			"so this arm could never fire. %s", req.ID, mr, prWaitPath)
 	}
 	if have := record.Of(r); have != nil {
 		return a.armedAlready(req, have)

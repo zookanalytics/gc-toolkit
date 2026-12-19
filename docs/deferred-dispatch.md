@@ -152,10 +152,8 @@ Every write that stops an armed bead, or sends it on another way, removes the ar
 first, through `gctk bead disarm`, and goes on only once that exits 0, for the same
 reason. `gctk bead takeaway --release` makes the disarm its first write, before
 the release write, the waits, the run's end and any `--route` or `--assign`, so a
-bead it stops stays stopped once nothing holds it. `gctk reaction accept` does too,
-because the answer it gives the recommendation's gate could release the bead to its
-arm ahead of Accept's own pour. So do `stand-down.sh` and a sitting's withdrawal of
-the subject's arm and route.
+bead it stops stays stopped once nothing holds it. So do `stand-down.sh` and a
+sitting's withdrawal of the subject's arm and route.
 
 ## A named agent hears through Gas City's hand-off
 
@@ -215,16 +213,8 @@ alone.
 so each importing rig's pass reads its own store on its own clock. Each pass
 runs `gctk bead start-armed` on the rig's store (`services/gctk/arm`), which:
 
-- **retires**, whatever holds the bead, the arm on each armed bead that has
-  closed, and every arm but the validating closer's on each that carries a
-  `merge_result`. Another path has delivered the work of a bead that carries
-  one, and pouring its formula again would make a redundant workflow and input
-  convoy. The arm is cleared with a note that names the case, and nothing is
-  slung. The validating closer's arm pours no work: the closer checks the bead
-  once what it waits on lands, and puts a bead that carries a `merge_result` to
-  a person ([A bead whose job ends when other work
-  lands](#a-bead-whose-job-ends-when-other-work-lands)). So the steps below
-  judge that arm as they judge any other.
+- **retires**, whatever holds the bead, each arm whose dispatch is no longer
+  owed (`retireCase` in `services/gctk/arm/start.go`).
 - **selects** the beads to start by the pool's own serve rule: `bd ready` over
   the beads that carry `gc.dispatch_when_ready`, with the flags Gas City
   renders for a pool's routed demand, `--unassigned`, `--exclude-type=epic`
@@ -396,10 +386,8 @@ work the sitting sent, after its headline writes the edge
 (`--waiting-on <work> --close-brief "<brief>"`), and then lifts the subject's
 `hold:mayor`, every spelling of it, so the pass can send the arm.
 
-A bead that waits this way can be a pull request's anchor, which carries a
-`merge_result`. Its arm sends the closer all the same once nothing holds the
-bead, and the closer puts the anchor to a person, because the refinery closes
-an anchor on its merge.
+A pull request's anchor, which carries a `merge_result`, takes no arm: the
+waits skill says what it takes instead.
 
 bd also defines an `until` edge type. Nothing in the pack acts on one, so an
 `until` edge holds no bead and closes none.

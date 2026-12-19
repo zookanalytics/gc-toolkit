@@ -184,34 +184,30 @@ for sh in $SHELLS; do
 done
 
 echo "# the ruling's tracker blocks file the target's failure as its log reads"
-# preexisting-failure.sh and gctk stand in to record their arguments. The three
-# blocks run one after another, as an agent runs them: the key the first prints
-# fills the second, and the tracker the second prints fills the third. The
+# A gctk stub stands in to record each block's arguments. The three blocks run
+# one after another, as an agent runs them: the key the first prints fills the
+# second, and the tracker the second prints fills the third. The
 # failure's placeholder takes the log wherever the block puts it, as an agent
 # pastes it there.
 RB="$TMP/blocks/ruling"; mkdir -p "$RB"
 blocks "$ROOT/skills/review-ruling/SKILL.md" "$RB"
-KEYB=$(grep -l 'preexisting-failure.sh" key' "$RB"/*.sh 2>/dev/null | head -1)
-FILEB=$(grep -l 'preexisting-failure.sh" file' "$RB"/*.sh 2>/dev/null | head -1)
+KEYB=$(grep -l '"$GCTK" failure key' "$RB"/*.sh 2>/dev/null | head -1)
+FILEB=$(grep -l '"$GCTK" failure file' "$RB"/*.sh 2>/dev/null | head -1)
 ASKB=$(grep -l -e '--waiting-on' "$RB"/*.sh 2>/dev/null | head -1)
 if [ -z "$KEYB" ] || [ -z "$FILEB" ] || [ -z "$ASKB" ]; then
   bad "the ruling's tracker blocks extract from the skill" "key '$KEYB', file '$FILEB', ask '$ASKB'"
 else
   ok "the ruling's tracker blocks extract from the skill"
-  RS="$TMP/ruling-pack/assets/scripts"; mkdir -p "$RS"
-  cat > "$RS/preexisting-failure.sh" <<'PF'
-#!/usr/bin/env bash
-case "$1" in
-  key) printf '%s\0' "$@" > "$KEY_ARGS"; printf 'TestTheCap\n' ;;
-  file) printf '%s\0' "$@" > "$TRACKER_ARGS"; printf 'tk-tracker1\n' ;;
-  *) exit 2 ;;
-esac
-PF
   cat > "$TMP/gctk-stub" <<'GS'
 #!/usr/bin/env bash
-printf '%s\0' "$@" > "$ASK_ARGS"
+case "$1 $2" in
+  "failure key") printf '%s\0' "$@" > "$KEY_ARGS"; printf 'TestTheCap\n' ;;
+  "failure file") printf '%s\0' "$@" > "$TRACKER_ARGS"; printf 'tk-tracker1\n' ;;
+  "review ask") printf '%s\0' "$@" > "$ASK_ARGS" ;;
+  *) exit 2 ;;
+esac
 GS
-  chmod +x "$RS/preexisting-failure.sh" "$TMP/gctk-stub"
+  chmod +x "$TMP/gctk-stub"
   LOG="$TMP/target.log"
   printf '%s\n' '--- FAIL: TestTheCap (0.01s)' \
     "    cap_test.go:12: expected \"two words\", got 'one'; ran \$(touch $TMP/ran-substitution) and \`touch $TMP/ran-backtick\`" \
@@ -233,18 +229,18 @@ GS
   tracker_fill "$ASKB" "$RB/ask.sh" -e 's|<the tracker>|TRACKER_PRINTED|g'
   stray=$(cat "$RB/key.sh.tmpl" "$RB/file.sh.tmpl" "$RB/ask.sh.tmpl" | grep -oE '<[a-z][^>]*>' | grep -vxF "$PH" | sort -u | paste -sd' ' -)
   eq "$stray" "" "the tracker blocks' placeholders are the ones this case fills"
-  printf '%s\0' key --test TestTheCap > "$TMP/key.want"
-  printf '%s\0' file TestTheCap --message "$(cat "$LOG")" > "$TMP/tracker.want"
+  printf '%s\0' failure key --test TestTheCap > "$TMP/key.want"
+  printf '%s\0' failure file TestTheCap --message "$(cat "$LOG")" > "$TMP/tracker.want"
   printf '%s\0' review ask tk-anchor1 --source tk-ask1 --waiting-on tk-tracker1 --reason \
     "Bring 'polecat/x' current by merging origin/main in once tk-tracker1 fixes test on 'main'." > "$TMP/ask.want"
   for sh in $SHELLS; do
     rm -f "$TMP/key.args" "$TMP/tracker.args" "$TMP/ask.args" "$TMP/ran-substitution" "$TMP/ran-backtick"
-    run "$sh" "$RB/key.sh" STUB_SCRIPTS="$RS" KEY_ARGS="$TMP/key.args"
+    run "$sh" "$RB/key.sh" GCTK_BIN="$TMP/gctk-stub" KEY_ARGS="$TMP/key.args"
     eq "$RC" "0" "($sh) the key block runs under set -u"
     cmp -s "$TMP/key.args" "$TMP/key.want" && ok "($sh) the key block derives the key from the failing test" \
       || bad "($sh) the key block derives the key from the failing test" "got: $(tr '\0' '|' 2>/dev/null < "$TMP/key.args")"
     sed "s|KEY_PRINTED|$OUT|g" "$RB/file.sh" > "$RB/file.$sh.sh"
-    run "$sh" "$RB/file.$sh.sh" STUB_SCRIPTS="$RS" TRACKER_ARGS="$TMP/tracker.args"
+    run "$sh" "$RB/file.$sh.sh" GCTK_BIN="$TMP/gctk-stub" TRACKER_ARGS="$TMP/tracker.args"
     eq "$RC" "0" "($sh) the filing block runs under set -u"
     cmp -s "$TMP/tracker.args" "$TMP/tracker.want" \
       && ok "($sh) the tracker's message is the target's failure as its log reads, in one argument, under the key printed" \

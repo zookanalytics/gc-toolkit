@@ -72,11 +72,17 @@ once the wait is in place.
   the park that holds each of its members that has not started until the
   other bead lands:
   `"$GCTK" bead park <epic> --waiting-on <the bead it waits on>`.
+- **A bead whose recommendation names a formula** takes no `--then start` and
+  no `--then close`: Accept starts that formula once the operator says yes, and
+  refuses to start it beside either. `gctk bead accept <bead> --dry-run` prints
+  the bead's recommendation.
 - **A pull request waits too.** When a PR must not merge until other work
   lands, make its anchor wait with the same command and `--then start`: a
-  review running on it goes on, and the PR merges once that work lands. When a
-  follow-up needs the PR on main, make the follow-up wait on the anchor, never
-  the anchor on the follow-up.
+  review running on it goes on, and the PR merges once that work lands. Its
+  status and assignee stay as its PR's record keeps them, and nothing checks,
+  once that work lands, whether it made the PR unnecessary. When a follow-up
+  needs the PR on main, make the follow-up wait on the anchor, never the anchor
+  on the follow-up.
 - **Work that has started goes on.** The same command makes it wait. The wait
   holds what is left of it: its PR does not merge and it does not close until
   the other bead lands. To stop that work until then instead, stop it
@@ -169,6 +175,28 @@ question is for a conversation: once the gate is filed,
 `"$(gc <binding> scripts-dir)/gc-helm.sh" open <gate>` opens one on it, whose
 answer resolves the gate. In a sitting, the hold step files the gate a wait for
 the operator's answer needs.
+
+When one course stands out and the operator's yes settles the question, record
+it on the bead the gate holds once the gate is filed, so the board offers
+Accept beside the question. The sentence says what the yes does, in one line
+of at most 140 characters:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead recommend <bead> --gate <gate> --sentence "<what a yes does>"
+```
+
+Record the sentence alone when work behind the question goes on once it is
+answered, such as the re-sling `await-ruling.sh` arms, a merge the gate holds
+or a pool that claims the bead, because the yes is then the whole act. Add
+`--formula <formula>`, chosen as the `work` skill's "Choose the formula" says,
+only when nothing behind the question carries the course on, because a yes
+then starts that formula on the bead. A bead with a route or an arm takes no
+formula. Record none when the course stops work, such as standing it down or
+retiring a PR: no formula carries it, and a yes to the sentence alone would
+free what the gate holds. Record none when no one course stands out either.
 
 ## Ask the operator for a conversation
 

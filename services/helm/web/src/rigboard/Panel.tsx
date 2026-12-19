@@ -1,14 +1,14 @@
 // The side panel, where the design draws its terminal. The page mounts no
 // terminal: the panel shows what Start the conversation or Rejoin the
-// conversation answered, with the command to run and a copy control, or
-// Discuss's form for filing a conversation on a bead.
+// conversation answered, with the command to run and a copy control, what
+// Accept answered, or Discuss's form for filing a conversation on a bead.
 
 import { useEffect, useRef } from 'react';
 import { attachCommand } from '../actuate/client';
 import { OpenConversation } from '../open/OpenConversation';
 import { CopyButton } from './CopyButton';
 import { useCopy } from './useCopy';
-import type { EngageAnswer, PanelState } from './view';
+import type { PanelState, WriteAnswer } from './view';
 
 // What the operator should do next, per failure reason. Absent where the
 // service's own sentence already names the move: `verb_failed` is the engage
@@ -26,6 +26,20 @@ const NEXT_MOVE: Record<string, string> = {
   internal: 'The write tool failed in a way the board does not recognise. Retrying is unlikely to help.',
 };
 
+// What the operator should do next after a refused Accept, per failure reason,
+// where it differs from an engage's. A refusal's sentence is Accept's own and
+// says why nothing started, and the conversation is the way to discuss the
+// question instead. Accept's exit 3 is a lock it could not take, whose sentence
+// is the whole story.
+const ACCEPT_NEXT_MOVE: Record<string, string | undefined> = {
+  ...NEXT_MOVE,
+  verb_failed: 'To discuss the question instead, Start the conversation on its row.',
+  environment: undefined,
+  timeout:
+    'The board stopped waiting; Accept may still have answered the question and started its work. Check the bead before retrying.',
+  unavailable: 'This board cannot accept: it was started without the write tool or gctk, or the service is unreachable.',
+};
+
 export function SidePanel({
   panel,
   onClose,
@@ -36,7 +50,7 @@ export function SidePanel({
   /** Called once a write has landed, so the page reads its document again. */
   onWrote: () => void;
 }) {
-  const heading = panel.kind === 'engage' ? 'Conversation' : 'Discuss';
+  const heading = { engage: 'Conversation', accept: 'Accept', discuss: 'Discuss' }[panel.kind];
   // Below about 1080px the panel sits after the whole board. When it opens or
   // turns to another bead or kind, it scrolls into view, which moves the page
   // only where the panel is out of sight, and focus moves into it. The answer
@@ -62,17 +76,15 @@ export function SidePanel({
         </button>
       </div>
       <div className="panel-body">
-        {panel.kind === 'engage' ? (
-          <Engaged answer={panel.answer} />
-        ) : (
-          <OpenConversation beadId={panel.bead} onFiled={onWrote} />
-        )}
+        {panel.kind === 'engage' && <Engaged answer={panel.answer} />}
+        {panel.kind === 'accept' && <Accepted answer={panel.answer} />}
+        {panel.kind === 'discuss' && <OpenConversation beadId={panel.bead} onFiled={onWrote} />}
       </div>
     </aside>
   );
 }
 
-function Engaged({ answer }: { answer: EngageAnswer }) {
+function Engaged({ answer }: { answer: WriteAnswer }) {
   switch (answer.phase) {
     case 'running':
       return <p className="panel-dim">Starting the conversation…</p>;
@@ -104,6 +116,40 @@ function Engaged({ answer }: { answer: EngageAnswer }) {
           <p className="panel-dim">
             The sitting runs in the city, and this page attaches nothing: run the command in a terminal to join it.
           </p>
+        </div>
+      );
+    }
+  }
+}
+
+/** What Accept answered: what was accepted and what started, then each line
+ *  it said as it went, or why nothing started. */
+function Accepted({ answer }: { answer: WriteAnswer }) {
+  switch (answer.phase) {
+    case 'running':
+      return <p className="panel-dim">Accepting the recommendation…</p>;
+    case 'failed': {
+      const next = ACCEPT_NEXT_MOVE[answer.error.reason];
+      return (
+        <div role="alert">
+          <p className="panel-error">{answer.error.message}</p>
+          {next !== undefined && <p className="panel-dim">{next}</p>}
+        </div>
+      );
+    }
+    case 'done': {
+      const message = answer.result.message;
+      return (
+        <div role="status">
+          {message === '' ? (
+            <p className="panel-line">The recommendation was accepted.</p>
+          ) : (
+            message.split('\n').map((line, i) => (
+              <p key={i} className="panel-line">
+                {line}
+              </p>
+            ))
+          )}
         </div>
       );
     }

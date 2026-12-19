@@ -120,7 +120,8 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --fo
 ```
 
 Once the refinery has taken the landing bead, send work for its branch to the
-PR as a rework or a supplement (the prs skill).
+PR as an ask on the landing bead, which the PR's review run takes (the prs
+skill, "Send it back for rework").
 
 ## Share an input among the effort's beads
 

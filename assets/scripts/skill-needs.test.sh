@@ -483,16 +483,14 @@ have "the settle step files an epic subject's decomposition as its member" \
 have "…and gives that member no --waiting-on" \
     'it gets no `--waiting-on`' "$SETTLE"
 tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-squeezed"
-have "…but a stay promises it, and in the city's own store names it in the stay's --waiting-on, as the conversation's wait alone" \
-    'A sitting that stays for it promises it. In the city'"'"'s own store, where no promise is made, it names the member in the stay'"'"'s `--waiting-on`, where it is the conversation'"'"'s wait alone' "$TMP/settle-squeezed"
-have "…in place of the decomposition's --no-wait there" \
-    'In the city'"'"'s own store, it names the member in the stay'"'"'s `--waiting-on`, in place of `--no-wait`' "$TMP/settle-squeezed"
+have "…but a sitting that stays promises it" \
+    'A sitting that stays for it promises it.' "$TMP/settle-squeezed"
 # The sign-off arms a subject's validating closer only when nothing else sends
 # the subject on, and refuses a --close-brief anywhere else, so the settle skill
 # gives the brief only where a closer is armed and names each case where none
 # is, as the sign-off's own cases do.
 have "the settle skill names each subject the sign-off arms no closer for" \
-    'It arms none for an epic, whose members carry it, for the anchor of a PR (the subject carries a `merge_result`), which the refinery closes on its merge, for a subject that is assigned, at a status other than open, or still routed or armed for another dispatch, or when the ruling takes the subject'"'"'s recommendation.' "$TMP/settle-squeezed"
+    'It arms none for an epic, whose members carry it, for the anchor of a PR (the subject carries a `merge_result`), which the refinery closes on its merge, and for a subject that is assigned, at a status other than open, or still routed or armed for another dispatch.' "$TMP/settle-squeezed"
 have "…and leaves the brief out there, since the sign-off refuses it" \
     'There, leave the brief out: the sign-off refuses it with nothing written, and says why it arms no closer.' "$TMP/settle-squeezed"
 have "…and its sign-off block gives the brief on that condition" \
@@ -536,14 +534,12 @@ lacks "…and never through a bare gate resolve" 'gc bd gate resolve <gate>' "$C
 have "…and first settles the dispatch path by the settle skill's block" "settle the subject's dispatch path, as \`converse-settle\` gives it" "$CONTINUE"
 have "the settle skill withdraws an arm the ruling does not keep" '"$GCTK" bead disarm "$SUBJECT" --reason "$WHY"' "$SETTLE"
 have "…and a pool route" 'gc bd update "$SUBJECT" --unset-metadata gc.routed_to' "$SETTLE"
-have "the hold sends a recommendation it judges stale to the work skill's withdrawal" 'withdraw it (the `work` skill' "$HOLD"
-have "…which gives the call" 'converse-invalidate-recommendation.sh" "<why' "$WORK_SKILL"
-# One writer dispatches a recommendation, under the bead's acceptance lock and a
-# token that finds a dispatch an Accept that stopped part way already poured. A
+# One writer starts a recommendation, under the bead's acceptance lock and a
+# token that finds a start an Accept that stopped part way already poured. A
 # sling of the agent's own pours the formula again once that run has finished.
-have "the work skill takes a recommendation through Accept's writer" '"$GCTK" reaction accept <bead>' "$WORK_SKILL"
-lacks "…and gives no sling of its own that records the dispatch" 'gc.recommended_formula_dispatched=' "$WORK_SKILL" \
-    "a sling and record of its own bypasses Accept's lock and token, and dispatches the recommendation twice"
+have "the work skill takes a recommendation through Accept's writer, on the question the operator approved" '"$GCTK" bead accept <question>' "$WORK_SKILL"
+lacks "…and writes no recommendation record of its own" 'gc.recommendation' "$WORK_SKILL" \
+    "a write of the record of its own bypasses Accept's lock and token, and starts the recommendation twice"
 have "the settle step takes a subject's recommendation through the sign-off" '--ruled yes --no-wait --accept' "$SETTLE"
 have "the continue skill gives the call that opens a conversation" 'gc-helm.sh" open <bead>' "$CONTINUE"
 have "the prs skill gives the PR post calls the return uses" 'pr-post.sh" reply --host github.com' "$PRS_SKILL"
@@ -553,11 +549,9 @@ have "the prs skill gives the PR post calls the return uses" 'pr-post.sh" reply 
 # result with them, so the sitting says which piece and when, in their terms,
 # and says that trouble on the work and other work it sent bring it no return.
 # Each skill that puts the choice carries the same table of when each stay comes
-# back (specs/tk-ai367om/design.md, section 3), with the rule of the city's own
-# store beside it, where a stay comes back only once its work closes. One that
-# stays sleeps with its conversation open, and the entry (converse-entry.sh, its
-# own suite) tells its return, and a wake while the work is out, from a fresh
-# sitting.
+# back (specs/tk-ai367om/design.md, section 3). One that stays sleeps with its
+# conversation open, and the entry (converse-entry.sh, its own suite) tells its
+# return, and a wake while the work is out, from a fresh sitting.
 tr -s '[:space:]' ' ' <"$PROMPT" >"$TMP/prompt-stay"
 have "the prompt says a stay comes back for one piece of work, before the operator's next decision, to discuss the result whatever it finds" \
     'A stay comes back for one piece of work, before the operator'"'"'s next decision about it, and always to discuss the result with them, whatever it finds.' "$TMP/prompt-stay"
@@ -571,12 +565,10 @@ have "…recommends staying when the discussion helps judge the result" \
     'Recommend staying when the discussion will help judge the result' "$TMP/prompt-stay"
 have "…and ending when the brief and the ordinary checks suffice" \
     'Recommend ending when the brief and the work'"'"'s ordinary checks suffice.' "$TMP/prompt-stay"
-have "…and ending in the city's own store, where new work's stay comes back after the merge" \
-    'In the city'"'"'s own store a stay comes back only once its work closes. For new work that opens its own PR, that is after the merge, so recommend ending at the hand-off there.' "$TMP/prompt-stay"
 have "…puts the choice to the operator, so they need not know to ask" \
     'Put the choice to the operator with your recommendation, so they need not know to ask, and never stay without their agreement.' "$TMP/prompt-stay"
-have "…says the return waits for the operator whatever it found, and in a rig's store the PR waits for them" \
-    'and waits for them whatever it found. In a rig'"'"'s store, the work'"'"'s PR does not merge until they settle it with you.' "$TMP/prompt-stay"
+have "…says the return waits for the operator whatever it found, and the PR waits for them" \
+    'and waits for them whatever it found. The work'"'"'s PR does not merge until they settle it with you.' "$TMP/prompt-stay"
 have "…and says a sitting that ends promises nothing it cannot keep" \
     'makes no promise of its own to confirm, check, watch or follow up' "$TMP/prompt-stay"
 for f in "$HOLD" "$SETTLE" "$STAY"; do
@@ -597,10 +589,6 @@ for f in "$HOLD" "$SETTLE" "$STAY"; do
         have "$skill: …where the city has finished with a PR once only the operator's part is left, as converse-stay defines it" \
             'The city has finished with a PR when only the operator'"'"'s part is left on it, as `converse-stay`'"'"'s When a stay comes back defines.' "$TMP/$skill-stay-table"
     fi
-    have "$skill: …with the rule of the city's own store, where a stay comes back once its work closes" \
-        'In the city'"'"'s own store a stay comes back only once its work closes' "$TMP/$skill-stay-table"
-    have "$skill: …which for new work that opens its own PR is after the merge, so it recommends ending there" \
-        'For new work that opens its own PR, that is after the merge, so recommend ending at the hand-off there' "$TMP/$skill-stay-table"
 done
 tr -s '[:space:]' ' ' <"$HOLD" >"$TMP/hold-stay"
 have "the framing's decision names the piece a stay is for and when it would come back" \
@@ -622,6 +610,53 @@ have "the prompt enters through converse-entry.sh, which tells each entry apart"
 # that a blocker closed, so the prompt runs the entry on that notice too.
 have "…and runs it on Gas City's notice that a blocker closed, which a sitting still up gets in place of a wake" \
     'and on Gas City'"'"'s notice that a blocker closed and your conversation may be unblocked, run the entry before anything else' "$TMP/prompt-stay"
+# A full context ends no sitting. The provider compacts the thread, and the
+# sitting runs the entry again before anything else and goes on with its
+# conversation, so the only early ending left is one the operator asks for.
+have "…and runs it again after each compaction of its context" \
+    'Each time this session starts or wakes, after each compaction of its context, and on Gas City' "$TMP/prompt-stay"
+have "…and says a full context ends nothing, because the provider compacts it and the sitting carries on" \
+    'A full context ends nothing either: your provider compacts the thread into a summary, and the sitting carries on with its conversation. After a compaction, run the entry again before anything else' "$TMP/prompt-stay"
+have "…and hands the conversation back to the operator's queue only when the operator asks to end the sitting before they rule" \
+    'When the operator asks to end the sitting before they rule, hand the conversation back to their queue (`converse-settle`, Ending early).' "$TMP/prompt-stay"
+tr -s '[:space:]' ' ' <"$SETTLE" >"$TMP/settle-early"
+have "the settle skill ends a sitting early when the operator asks to end it before they rule" \
+    'When the operator asks to end the sitting before they rule, such as asking to put the conversation back in their queue or for a handoff, end the sitting early:' "$TMP/settle-early"
+have "…and never because its context filled, since a full context is compacted and the sitting goes on" \
+    'Never end a sitting the operator has not ruled on to unblock something else. A full context ends no sitting either: the provider compacts it, and the sitting runs its entry again and goes on' "$TMP/settle-early"
+tr -s '[:space:]' ' ' <"$REPO/skills/converse-edit/SKILL.md" >"$TMP/edit-early"
+for f in "$TMP/prompt-stay" "$TMP/settle-early" "$TMP/edit-early"; do
+    lacks "$(basename "$f"): no sitting ends because its context runs low" 'context runs low' "$f" \
+        "a sitting whose context fills is compacted and goes on"
+    lacks "$(basename "$f"): …nor for low context" 'for low context' "$f" \
+        "a sitting whose context fills is compacted and goes on"
+done
+# A compaction keeps the thread and the claim, so the entry reads a hold that
+# stands as interrupted. A turn of the operator's that the sitting had not
+# finished, such as a ruling a summary quotes, comes before the wait.
+have "the prompt reads an interrupted entry as a restart or a compaction" \
+    '| `interrupted` | A restart or a compaction came in the middle of the sitting. |' "$TMP/prompt-stay"
+tr -s '[:space:]' ' ' <"$CONTINUE" >"$TMP/continue-restart"
+have "the continue skill picks a sitting up after a compaction as after a restart" \
+    'names this skill when a restart or a compaction came while the hold stood' "$TMP/continue-restart"
+have "…and first takes up each turn of the operator's it has not finished, whether the thread or the summary shows it" \
+    'First take up each turn of the operator'"'"'s that you have not finished, as Each turn says. Such a turn can be a ruling you have not carried out or a question you have not answered, in your thread or in its summary.' "$TMP/continue-restart"
+have "…and works from its thread or summary and the entry's output, reading again only the part a turn needs that neither holds" \
+    'Work from your thread, or its summary, and from what the entry printed. Read again only what a turn needs that neither holds, and only that part of it.' "$TMP/continue-restart"
+have "…and waits for the operator only once none is left" \
+    'Once none is left, wait for the operator: there is nothing else to do.' "$TMP/continue-restart"
+lacks "…and never waits while a turn of the operator's is unfinished" \
+    'Your thread holds the framing you posted.** Wait for the operator' "$TMP/continue-restart" \
+    "a compaction's summary can quote a ruling the sitting has not carried out"
+# A compaction can come between the sign-off and the steps a sitting takes
+# after it, such as the hand-back, whether the sign-off closed the
+# conversation or handed it back to the operator's queue. The entry then finds
+# no conversation, so the sitting takes those steps before it drains.
+have "the prompt finishes the steps after its own sign-off before a none entry drains, whichever way the sign-off left the conversation" \
+    'Check your thread for a sign-off of your own. It may have closed the conversation or handed it back to the operator'"'"'s queue. Take each step after it that has not landed. Those steps are the subject'"'"'s send or close, where the ruling makes one, and the hand-back, recorded and posted. Then `gc runtime drain-ack`, and stop.' "$TMP/prompt-stay"
+lacks "…and never drains on none before that message" \
+    '| `none` | No conversation is assigned to this session. | `gc runtime drain-ack`, and stop. |' "$TMP/prompt-stay" \
+    "a compaction between a sign-off and its message leaves the entry no conversation"
 # Gas City refuses a session's own drain-ack while the session holds a claim it
 # started and has not finished, so a sitting that holds its conversation when
 # Gas City stops the session goes on with it, and acknowledges the drain once
@@ -713,6 +748,10 @@ lacks "…nor lets a sitting sign off without it" 'say so in a hand-back and sig
     "the comparison stays owed when context runs low, and another session finishes it"
 have "…which a fresh session takes over only from a hand-over recorded before the reset" \
     'Never reset during a return without this hand-over.' "$TMP/stay-squeezed"
+# Gas City's context advisory, which tells a session to reset itself, is off
+# for every sitting, so no return is handed over on its notice.
+lacks "…and no return is handed over on Gas City's context notice, which no sitting gets" \
+    "context notice" "$TMP/stay-squeezed" "every converse template turns the advisory off"
 have "…and the return starts from a hand-over an earlier session left" \
     'The conversation'"'"'s notes carry a return hand-over** from an earlier session' "$TMP/stay-squeezed"
 # The return records its hold before it checks the work, so a restart after
@@ -1147,18 +1186,12 @@ have "…and its accept form --no-wait --accept" \
     '# --no-wait --accept in place of --waiting-on and --close-brief when the ruling takes the subject'"'"'s recommendation' "$STAY"
 have "…and converse-settle's sign-off, whose other flags it takes, picks the PR a rework acts on with --pr-anchor" \
     '# --pr-anchor <bead> names the PR --rework or --retire acts on, when it reaches more than one' "$SETTLE"
-have "…and in the city's own store a stay on the subject itself is refused" \
-    'A stay on the subject itself**, as when the ruling sends the subject or takes its recommendation' "$TMP/stay-squeezed"
 have "the stay example says when it takes no brief" \
     '# no --close-brief for a subject the sign-off arms no closer for, such as an epic or a PR'"'"'s anchor' "$STAY"
 have "…which the sign-off refuses there, naming the case" \
     'such as an epic or the anchor of a PR, where it refuses the brief and names the case' "$TMP/stay-squeezed"
-have "…and there a member of the subject is the conversation's wait alone" \
-    'bd refuses the subject'"'"'s edge onto its own member, so the sign-off makes the member the conversation'"'"'s wait alone' "$TMP/stay-squeezed"
 have "…and a recovery takes a brief only when one is held on its work" \
     'The subject'"'"'s latest close brief is its `--close-brief` when the brief'"'"'s heading holds it on work that `WORK` names, and that work is then its `--waiting-on`.' "$TMP/stay-squeezed"
-have "…so that sitting ends at the hand-off" \
-    'After a refusal of work in another store or of the subject itself, end at the hand-off' "$TMP/stay-squeezed"
 SV="$TMP/stay-forms"
 mkdir -p "$SV/bin" "$SV/pack"
 printf '#!/bin/sh\nexit 1\n' >"$SV/bin/gc"
@@ -1341,15 +1374,6 @@ else
 CASES
     done
 fi
-echo "── the stay skill reads the rig map to tell the city's own store from a rig's ──"
-# A stay in the city's own store comes back only once its work closes, so the
-# sitting reads which store its conversation is in before it says when a stay
-# would come back, through the pack's one read of the rig map.
-have "the stay skill reads the rig map through the pack's script" '"$CONV/rig-map.sh"' "$STAY"
-have "…and says how its listing tells the city's own store from a rig's" \
-    'the conversation is in the city'"'"'s own store when the rig whose `prefix` begins its id, before the first `-`, reads `"hq": true`.' "$TMP/stay-squeezed"
-have "…and says, in a sentence of its own, that a stay there on the conversation's own subject is refused" \
-    'A stay on the conversation'"'"'s own subject is refused there.' "$TMP/stay-squeezed"
 echo "── the stay's promise, and a visit's ask on another PR, pass gctk's own parser ──"
 # The sitting types the promise itself, so the stay skill's call runs through
 # gctk built from this checkout, its placeholders filled, under a gc that

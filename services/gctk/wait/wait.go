@@ -634,7 +634,7 @@ func (w *Waits) admissible(req Request, st state) error {
 		case st.sent != "":
 			return nil
 		}
-		why, err := reaction.Admitted(st.row)
+		_, why, err := reaction.Admitted(st.row)
 		if err != nil {
 			return fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
 		}
@@ -652,7 +652,7 @@ func (w *Waits) admissible(req Request, st state) error {
 		case len(st.held) > 0:
 			return nil
 		}
-		why, err := reaction.Admitted(st.row)
+		_, why, err := reaction.Admitted(st.row)
 		if err != nil {
 			return fmt.Errorf("could not read %s's parent (%v), so intake cannot decide. Nothing was written", req.Bead, err)
 		}

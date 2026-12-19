@@ -187,6 +187,9 @@ func TestArmRefusals(t *testing.T) {
 	w.put(fake.Bead{ID: "claimed", Status: "in_progress"})
 	w.put(fake.Bead{ID: "routed", Metadata: map[string]string{"gc.routed_to": pool}})
 	w.put(fake.Bead{ID: "deferred", Status: "deferred"})
+	w.put(fake.Bead{ID: "pending", Status: "blocked", Metadata: map[string]string{"merge_result": "pull_request_pending"}})
+	w.put(fake.Bead{ID: "changed", Assignee: "rig/rig.refinery", Metadata: map[string]string{"merge_result": "pull_request_head_changed"}})
+	w.put(fake.Bead{ID: "armed-pr", Metadata: armedBead("mol-validate-close", map[string]string{"merge_result": "pull_request"})})
 	w.put(fake.Bead{ID: "plain"})
 	w.put(fake.Bead{ID: "foreign", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "xx-1"}}})
 	for _, tc := range []struct {
@@ -198,6 +201,10 @@ func TestArmRefusals(t *testing.T) {
 		{"a bead in progress", arm.Request{ID: "claimed", Target: pool, Reason: "r"}, "dispatched already"},
 		{"a routed bead", arm.Request{ID: "routed", Target: pool, Reason: "r"}, "dispatched already"},
 		{"a bead at another status", arm.Request{ID: "deferred", Target: pool, Reason: "r"}, "status deferred"},
+		{"a pending PR's anchor", arm.Request{ID: "pending", Target: pool, Formula: "mol-validate-close", Reason: "r"}, "make its bead wait on that work"},
+		{"an open PR's anchor at a changed head", arm.Request{ID: "changed", Target: pool, Formula: "mol-validate-close", Reason: "r"}, "make its bead wait on that work"},
+		{"work on a PR's anchor", arm.Request{ID: "changed", Target: pool, Reason: "r"}, "owns a pull request (merge_result=pull_request_head_changed)"},
+		{"a PR's anchor that carries the same arm", arm.Request{ID: "armed-pr", Target: pool, Formula: "mol-validate-close", Reason: "r"}, "owns a pull request (merge_result=pull_request)"},
 		{"a target with no formula to pour", arm.Request{ID: "plain", Target: "rig/rig.raw", Reason: "r"}, "names no formula to pour, so an arm has nothing to start"},
 		{"a target the config does not name", arm.Request{ID: "plain", Target: "rig/rig.none", Reason: "r"}, "name one with --on"},
 		{"a wait edge into another store", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "xx-1"},
@@ -206,6 +213,20 @@ func TestArmRefusals(t *testing.T) {
 		_, err := w.arms.Arm(tc.req)
 		if !arm.Refused(err) || !strings.Contains(err.Error(), tc.says) {
 			t.Errorf("%s: arm = %v; want refused, saying %q", tc.name, err, tc.says)
+		}
+	}
+	// A PR's anchor keeps the status and the assignee its PR's record gives it,
+	// so the refusal never asks for either to change, and its wait on the other
+	// work holds the merge with no gate for a person.
+	for _, id := range []string{"pending", "changed", "armed-pr"} {
+		_, err := w.arms.Arm(arm.Request{ID: id, Target: pool, Formula: "mol-validate-close", Reason: "r"})
+		switch {
+		case err == nil:
+			t.Errorf("%s: armed; want a refusal", id)
+		case strings.Contains(err.Error(), "to open") || strings.Contains(err.Error(), "assignee"):
+			t.Errorf("%s: %v; want a refusal that leaves its status and assignee to its record", id, err)
+		case strings.Contains(err.Error(), "human gate"):
+			t.Errorf("%s: %v; want a refusal that names the wait, not a human gate", id, err)
 		}
 	}
 	if _, err := w.arms.Arm(arm.Request{ID: "gone", Target: pool, Reason: "r"}); err == nil || arm.Refused(err) {

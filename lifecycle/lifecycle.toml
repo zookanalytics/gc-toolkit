@@ -277,35 +277,6 @@ keys = ["merge_hold", "rebase_hold", "hold_reason"]
 # as parked on purpose. No pack script writes it; an operator or the refinery
 # stamps it by hand when parking a branch. Never cleared. Freeform.
 
-[metadata.proactive]
-# The proactive first-reaction surface. A first reaction is a run of
-# formulas/mol-first-reaction.toml that gctk reaction sling slings on its
-# subject S. While it runs, the run is the record, and gc sling refuses a
-# second live run of the formula on S. Once it ends, the state its exit wrote,
-# and after that the gc.takeaway_at every exit's headline stamps, keep S out of
-# the scan (specs/tk-1tfzr71.105/design.md, section 2), so no key of this group
-# records that S had one. The group holds the recommendation a recommend exit
-# leaves for the operator's Accept.
-keys = ["gc.recommended_formula", "gc.recommended_formula_dispatched"]
-# gc.recommended_formula — the execution mol a recommend exit names, which
-#   gctk reaction accept dispatches once the operator takes it, as a sitting's
-#   sign-off does with --accept. The reaction domain owns it
-#   (services/gctk/reaction, listed in services/gctk/key-registry.json),
-#   and it stays registered here while shell still clears it. gctk reaction
-#   dispose sets it once a recommend's gate is filed and unsets a stale one
-#   before any exit acts, each write taking its exit. gctk reaction accept
-#   unsets it in the write that records its dispatch, and
-#   converse-invalidate-recommendation.sh unsets it when a sitting judges the
-#   recommendation no longer valid. gctk reaction accept and
-#   converse-invalidate-recommendation.sh both read it as a non-empty value, so
-#   absent and empty both mean no live recommendation, which no Accept takes.
-#   A formula name that `gc formula show` resolves.
-# gc.recommended_formula_dispatched — the formula gctk reaction accept slung,
-#   written in the update that unsets gc.recommended_formula. The reaction
-#   domain owns it (services/gctk/reaction), and it stays registered here while
-#   converse-signoff.sh reads it in shell, to tell a recommendation an Accept
-#   already took. Accept slings before it writes this key, so absent means no
-#   Accept has recorded a dispatch. Never cleared. A formula name.
 [metadata.priority]
 # The priority flow (docs/steering.md): a bead's priority is the priority of the
 # bead it follows plus its own shift, computed by assets/scripts/priority-lib.sh,
@@ -457,22 +428,6 @@ keys = [
   "finding.first_seen", "finding.last_seen", "finding.occurrences",
   "finding.about", "finding.recurrence_of",
 ]
-[metadata.preexisting_failure]
-# One tracker per failure already red on a base branch, filed through
-# assets/scripts/preexisting-failure.sh by the refinery's merge gate
-# (mol-refinery-patrol.toml, handle-failures) and by a polecat's pre-flight
-# (mol-polecat-work.toml, preflight-tests).
-keys = ["failure_key"]
-# failure_key — the failure's dedup identity, as the script's `key` derives it.
-#   `file` writes it in the create and reads it back; `find` matches it
-#   exactly, over the live statuses for both gates' lookup, then over closed
-#   beads when no live tracker holds it, to follow the most recently closed
-#   tracker's chain of disposition edges to a live bead, and over closed beads
-#   for the pre-flight's landed-fix check. `find` reads no title, so a bug
-#   without it is no tracker. A first reaction's intake reads it to admit the
-#   tracker to a pool. Never cleared, so a retitle or a fold leaves it in
-#   place. A string.
-
 [metadata.seed_audit_reaudit]
 # The seed audit's re-audit: the one bead that re-renders generated/seed-audit on
 # the default branch, once that branch is found committing files that no longer

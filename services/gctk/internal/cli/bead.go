@@ -98,18 +98,19 @@ func newBeadCmd(stdout, stderr io.Writer) *cobra.Command {
 		},
 	}
 	holds.Flags().StringVar(&db, "db", "", "the store to read, a store's .beads directory")
-	return group("bead", "a bead's working context, what holds it, where it stands, its wait, its arm, its park, its placement, its headline, its carrier and its notes",
+	return group("bead", "a bead's working context, what holds it, where it stands, its wait, its arm, its park, its placement, its headline, its carrier, its notes and its recommendation",
 		"A bead's working context in one read, its waits, what holds it, read from the store, where it stands and whose move it is, "+
 			"the wait on other work with what happens once that work lands, "+
 			"the arm that starts it by itself once nothing does, "+
 			"the park that holds everything under it that has not started, a bead's hold for placement and its placement, "+
 			"the headline its handling concluded, written with the release that takes it out of play, "+
 			"the open bead that carries its work once its disposition closed it, "+
-			"and a note on it, told to whoever is working it when the note changes what that work should do.",
+			"a note on it, told to whoever is working it when the note changes what that work should do, "+
+			"and the one course recommended on a question it puts to the operator, with the operator's Accept of it.",
 		newBeadReadCmd(stdout, stderr), holds, newBeadStandsCmd(stdout, stderr), newBeadWaitCmd(stdout, stderr), newBeadArmCmd(stdout, stderr),
 		newBeadDisarmCmd(stdout, stderr), newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr),
 		newBeadHoldForPlacementCmd(stdout, stderr), newBeadPlaceCmd(stdout, stderr), newBeadTakeawayCmd(stdout, stderr),
-		newBeadCarrierCmd(stdout, stderr), newBeadNoteCmd(stdout, stderr))
+		newBeadCarrierCmd(stdout, stderr), newBeadNoteCmd(stdout, stderr), newBeadRecommendCmd(stdout, stderr), newBeadAcceptCmd(stdout, stderr))
 }
 
 const beadArmLong = `Arms the bead: it starts by itself once nothing holds it, poured on the
@@ -119,13 +120,14 @@ order's pass sends it (gctk bead start-armed). The arm is one write on the
 bead, with a note that says who armed it, when, for what and why, made under
 the bead's dispatch lock, which gctk bead disarm and the start hold too.
 
-It refuses a closed bead, one already armed for another target or formula,
-one already dispatched (in progress, or routed), one at any status but open,
-a target that names no formula to pour, and a bead with a wait edge onto a
-bead its store does not hold, an edge bd never holds a bead on. A refused arm
-writes nothing. An arm already on the bead for the same target and formula is
-a success that writes nothing. It prints what it did and what holds the bead
-now.
+It refuses a closed bead, a bead that owns a pull request (it carries a
+merge_result), whose arm the start retires, one already armed for another
+target or formula, one already dispatched (in progress, or routed), one at any
+status but open, a target that names no formula to pour, and a bead with a
+wait edge onto a bead its store does not hold, an edge bd never holds a bead
+on. A refused arm writes nothing. An arm already on the bead for the same
+target and formula is a success that writes nothing. It prints what it did and
+what holds the bead now.
 
 --db names the store, a store's .beads directory. Without it the arm is made in
 the store gc routes the bead to.
@@ -221,11 +223,8 @@ with "start" added, what the pass did with its arm, or with --dry-run would do:
 action is retire, start, sent, hold, ask, leave, withdrawn or fail:
 
   retire     the bead closed (case closed), or it carries a merge_result, so
-             another path delivered its work, and the arm would pour work on
-             it again (case delivered): the arm is cleared and nothing slung,
-             whatever holds the bead. The validating closer's arm
-             (mol-validate-close) pours no work, so a merge_result does not
-             retire it
+             another path delivered its work (case delivered): the arm is
+             cleared and nothing slung, whatever holds the bead
   start      it was slung on formula, and its arm cleared
   sent       its work is sent already, so the arm is cleared and nothing
              slung: an earlier attempt's pour landed, or gc sling's exit 3
