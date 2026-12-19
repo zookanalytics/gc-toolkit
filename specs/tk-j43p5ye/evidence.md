@@ -36,16 +36,17 @@ had added any of its prompt.
 
 The session's own transcript, kept at
 `/Users/gc/.cache/tk-j43p5ye/probe-transcript.jsonl` with the prompt and the
-settings file beside it, holds these records in this order:
+settings file beside it, holds these records in this order. Each quote here
+writes the city's name as `<city>`.
 
 1. A `compact_boundary` record, trigger `manual`, at 07:40:53Z.
 2. A `hook_success` record for `SessionStart:compact`, running the overlay's
    command, whose standard output is
-   `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"[loomington] probe/gc-toolkit.beacon • 2026-12-19T00:40:51"}}`.
+   `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"[<city>] probe/gc-toolkit.beacon • 2026-12-19T00:40:51"}}`.
 3. A `hook_additional_context` record holding
-   `[loomington] probe/gc-toolkit.beacon • 2026-12-19T00:40:51`.
+   `[<city>] probe/gc-toolkit.beacon • 2026-12-19T00:40:51`.
 4. The first request after the boundary, which carries the line in a user turn
-   as `SessionStart hook additional context: [loomington] probe/gc-toolkit.beacon • 2026-12-19T00:40:51`,
+   as `SessionStart hook additional context: [<city>] probe/gc-toolkit.beacon • 2026-12-19T00:40:51`,
    the framing Claude Code gives Gas City's own startup beacon.
 
 The transcript holds no SessionStart record before the boundary, so no hook of
@@ -55,7 +56,7 @@ which the summarizing model wrote about that system prompt: "The system prompt
 carries the marker PROMPT-MARKER-q7w3". No hook's output carries it.
 
 Asked to quote the line, the compacted session answered
-`SessionStart hook additional context: [loomington] probe/gc-toolkit.beacon • 2026-12-19T00:40:51`,
+`SessionStart hook additional context: [<city>] probe/gc-toolkit.beacon • 2026-12-19T00:40:51`,
 and said the marker appears nowhere after the summary but in its system prompt.
 
 ## With today's gc
