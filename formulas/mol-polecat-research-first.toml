@@ -5,11 +5,13 @@ build, each in one session that ends with it. research establishes the outcome
 the work is for and the constraints it must meet, tests what the order claims
 for each as well as the means it suggests, and finds the evidence that could
 change how the work is done. It chooses nothing. decide chooses the approach
-that best achieves the outcome within the constraints, writes it on one screen
-in the work bead's notes, then slings the bead to the pool this run executes on
-with no formula named. The pool's default formula, mol-polecat-work, then
-builds it, self-reviews it and hands it to the refinery. That build's PR
-summary opens with the approach. No step waits for a person.
+that best achieves the outcome within the constraints. It adds the detail
+behind the choice to the work bead's comment thread, writes the approach in the
+bead's notes as a brief the operator can assess in about a minute, then slings
+the bead to the pool this run executes on with no formula named. The pool's
+default formula, mol-polecat-work, then builds it, self-reviews it and hands it
+to the refinery. That build's PR summary opens with the brief. No step waits
+for a person.
 
 Which work is sent on this formula, and which goes to the pool's default formula
 directly, is the work skill's "Choose the formula".
@@ -151,18 +153,18 @@ title = "Decide the approach, then send the work to its build"
 needs = ["research"]
 description = """
 Choose the approach that best achieves the work's outcome within its
-constraints, write it on one screen, and send the work to its build. The order
-is the work bead's description. The research findings are the comment in its
-thread that opens with `## Research`, which `gc bd comments <the work bead>`
-prints.
+constraints, write the detail behind it and a brief of it on the work bead, and
+send the work to its build. The order is the work bead's description. The
+research findings are the comment in its thread that opens with `## Research`,
+which `gc bd comments <the work bead>` prints.
 
 **1. A bead already decided.** When the notes already carry a
-`## Decided approach` section, write nothing, and send the work (step 3).
+`## Decided approach` section, write nothing, and send the work (step 5).
 
-**2. Choose the approach, and write it on the work bead.** The outcome and the
-constraints are the ones the research established. An assumption of the order
-binds nothing, and the approach it implies is one more candidate. The
-candidates are the means the order suggests and each other approach the
+**2. Choose the approach.** The outcome and the constraints are the ones the
+research established. An assumption of the order binds nothing, and the
+approach it implies is one more candidate. The candidates are the means the
+order suggests and each other approach the
 research's evidence shows is viable, such as doing less, reusing a part that
 already does the job, or changing existing behavior. Choose the one the
 evidence shows achieves the outcome best within the constraints, weighing what
@@ -180,26 +182,42 @@ build without waiting for it. A convention or a code comment the approach
 changes within the work's scope needs no follow-up. When the chosen approach
 needs a permission only a person can give, such as access or another owner's
 consent, ask through your prompt's Blocked work and human gates. The choice
-among approaches is never such a question. Keep the note to one screen:
+among approaches is never such a question.
+
+**3. Add the detail behind the choice to the work bead's comment thread.** It
+is for the build, and for a reader who wants more than the brief of step 4.
+Write a file that opens with the line `## Approach detail` and gives how the
+candidates compared and on what evidence, what the approach does with each
+assumption of the order, and what the build changes, such as the files,
+messages and tests it touches. Point to a finding of the research rather than
+restate it. Add the file to the thread:
+```bash
+gc bd comment <the work bead> --file <that file>
+```
+
+**4. Write the decided approach in the work bead's notes, as a brief.** The
+operator reads it at the top of the PR, before the diff, and accepts or
+questions the approach from it in about a minute. Give each line a sentence or
+two of plain words, and name a file, a command or a finding only where the
+operator needs it to judge the choice. A cost or a risk that bears on the
+choice stays in the brief, said concretely, and every other detail stays in the
+comment of step 3:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note --notify <the work bead> "## Decided approach ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 $(cat <<'APPROACH'
 The outcome: <who the work is for, and what must be true for them once it is done>
-How the approach achieves it: <the change, and how it brings about the outcome>
-The evidence that decided it: <the findings that tell the approach apart from the alternative, and where their support stops>
-The alternative compared: <the strongest viable alternative and why it lost, or that the evidence made none viable>
-The suggested means: <kept, replaced or none named>, by <the evidence that decided it>
-The order's assumptions: <each outcome or constraint the research did not support, and what the approach does with it, or none>
+The change: <what the build makes, and how that brings the outcome about>
+Why this way: <the evidence that decided it, and the strongest viable alternative and why it lost, or that the evidence made none viable>
+The order: <what the approach keeps, replaces or drops of the means the order suggested and the outcomes and constraints it assumed, and why, or that it gave none>
+What it adds to keep running: <each script, service, state or key someone must keep running, or nothing, and what it reuses>
 A rule in the way: <the rule, what meeting it costs the outcome, and the follow-up filed, or none>
-What remains uncertain: <what could still prove the approach wrong, and where the build would see it>
-What it reuses: <the parts, platform primitives or libraries it builds on>
-What it adds that someone must keep running: <each script, service, state or key, or nothing>
-The build follows this approach. Where building shows it wrong, build what is right, and open the PR summary with what changed from it and why.
+What could prove it wrong: <the uncertainty that matters most, and where the build would see it>
+The detail behind it is the `## Approach detail` comment on <the work bead>. The build follows this approach, and where building shows it wrong, it builds what is right and opens its PR summary with what changed and why.
 APPROACH
 )"
 ```
 
-**3. Send the work to its build.** Sling the work bead to the pool this run
+**5. Send the work to its build.** Sling the work bead to the pool this run
 executes on, the one its metadata's `gc.execution_routed_to` names, with no
 formula named. When the work bead's metadata carries a `merge_strategy`, add
 `--merge <that strategy>`:
@@ -211,12 +229,13 @@ formula already works the bead, so its build is under way. Any other exit sent n
 the cause its message names and run it again, and close nothing until a build is
 under way.
 
-**4. Close this step, then end this session.** Close it with
+**6. Close this step, then end this session.** Close it with
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-polecat-research-first.decide`,
 and once it is closed, drain:
 ```bash
 gc runtime drain-ack
 ```
 
-**Exit criteria:** the decided approach is in the work bead's notes, a build is
-under way, this step is closed and this session drained."""
+**Exit criteria:** the detail behind the choice is in the work bead's comment
+thread, the decided approach is in its notes, a build is under way, this step
+is closed and this session drained."""

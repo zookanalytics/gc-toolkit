@@ -5,11 +5,13 @@ build, each in one session that ends with it. research establishes the outcome
 the work is for and the constraints it must meet, tests what the order claims
 for each as well as the means it suggests, and finds the evidence that could
 change how the work is done. It chooses nothing. decide chooses the approach
-that best achieves the outcome within the constraints, writes it on one screen
-in the work bead's notes, then slings the bead to the pool this run executes on
-with no formula named. The pool's default formula, mol-polecat-work, then
-builds it, self-reviews it and hands it to the refinery. That build's PR
-summary opens with the approach. No step waits for a person.
+that best achieves the outcome within the constraints. It adds the detail
+behind the choice to the work bead's comment thread, writes the approach in the
+bead's notes as a brief the operator can assess in about a minute, then slings
+the bead to the pool this run executes on with no formula named. The pool's
+default formula, mol-polecat-work, then builds it, self-reviews it and hands it
+to the refinery. That build's PR summary opens with the brief. No step waits
+for a person.
 
 Which work is sent on this formula, and which goes to the pool's default formula
 directly, is the work skill's "Choose the formula".
