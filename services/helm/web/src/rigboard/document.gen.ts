@@ -89,7 +89,8 @@ export interface Document {
   work_queue: WorkQueue;
   /**
    * Unprioritized is the Unprioritized page: every open bead that carries
-   * hold:mayor, grouped by priority, newest first in each.
+   * hold:mayor and that the Product Owner has not set aside, grouped by
+   * priority, newest first in each.
    */
   unprioritized: PriorityGroup[];
 }
