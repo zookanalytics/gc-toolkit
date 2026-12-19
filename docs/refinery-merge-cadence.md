@@ -8,8 +8,9 @@ description: The exec orders around a PR's merge — the PR watch that saves Git
 The merge side of the anchor lifecycle is driven by orders, never by an agent.
 The PR watch saves GitHub's side of each PR the city owns
 ([The PR watch](#the-pr-watch)), and the landing order merges each PR on the
-pending record and takes each person's post on it, its red checks and its
-conflicts as work ([The landing order](#the-landing-order)). Gas City's doctor
+pending record and takes as work each post on it by a person who can write to
+its repository, its red checks and its conflicts
+([The landing order](#the-landing-order)). Gas City's doctor
 check `order-firing-current` reports an order that stops firing.
 
 ## Scope
@@ -117,10 +118,9 @@ fails saves nothing. The update is the one writer of these three keys.
 The conversation part keeps each post that is feedback the city has not taken:
 a review whose message is not blank, an approval's included, an inline comment
 no dismissal retired, or a conversation comment, by the definition of feedback
-(`pr-post.sh feedback-def`), that carries neither of the city's marks, its
-`EYES` once the landing order has filed the post's ask and its `THUMBS_UP`
-once the post is owed nothing more. Each such post is kept with what its ask
-names it by and the node id the landing order marks it by
+(`pr-post.sh feedback-def`), that carries neither of the city's marks
+(`services/gctk/pr/marks.go`). Each such post is kept with what its ask names
+it by and the node id the landing order marks it by
 ([The landing order](#the-landing-order)). A mark is the reading account's own
 reaction, so the read takes the marks with the posts. A bead with no
 `pr_provenance_since` gets the instant of the conversation's read, to the
@@ -360,18 +360,35 @@ for the next run. A withdrawal holds the bead from the refinery until it is
 carried out, so a changed head stays assigned to nobody and keeps its marker
 while one is open, and the order still reads it.
 
-**A person's post.** Each post the saved read keeps untaken becomes an ask on
-the bead that owns the PR, which the PR's review run rules. For each PR whose
-bead owns it on the record, is open or blocked and is assigned to nobody or to
-the refinery, while the saved read shows the PR open and applied the definition
-of feedback from the bead's provenance instant, an act under the record lock files the post's ask
-(`gctk review ask`'s filing), then marks the post `EYES`.
+**Whose posts count.** A post on a PR is work for the city's agents only when
+its author can write to the PR's repository, as GitHub states the author's
+permission there: admin or write. An account's association with the
+repository, such as an organization member's, says nothing of it. The landing
+order's take asks GitHub each post's author's permission when it takes the
+post, and the feedback miner applies the same rule through
+`gctk pr writers` ([feedback-learning.md](feedback-learning.md)). A post by a
+person who cannot write files no ask. The take files the operator's question
+about it on the bead that owns the PR in its place, one for each account,
+naming the account and the post's link and none of its text, and the question
+holds the PR's merge until the operator answers it, as an ask holds it
+(`services/gctk/pr/writers.go`). An app's post is no feedback at all, whatever
+its body says, so it files neither, and in a review thread neither it nor a
+post whose review says its author cannot push asks for the city's answer
+(`pr-post.sh feedback-def`).
+
+**A person's post.** Each post the saved read keeps untaken becomes, by whose it
+is, an ask on the bead that owns the PR, which the PR's review run rules, or
+the operator's question. For each PR whose bead owns it on the record, is open
+or blocked and is assigned to nobody or to the refinery, while the saved read
+shows the PR open and applied the definition of feedback from the bead's
+provenance instant, an act under the record lock files the post's ask
+(`gctk review ask`'s filing) or its question, then marks the post `EYES`.
 The ask's reason is one line naming the post (`Post.reason` in
 `services/gctk/pr/feedback.go`), which ends with its URL, where the run reads
 the post as it stands. The reason holds no text of the post, and a filing
 finds the ask filed before for the same reason, open or closed, so a post whose
 mark did not land is marked again with no second ask, and an edit files nothing
-new. A post's mark goes only after its ask stands. A reaction moves no sign the
+new. A post's mark goes only after its ask or its question stands. A reaction moves no sign the
 cheap question reads, so once a mark has landed and the lock is free, the act
 has the one-PR update read the PR's conversation again, and the saved read
 shows the marks before the next run decides. A take is an act like a record's,
