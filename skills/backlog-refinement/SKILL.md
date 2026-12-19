@@ -277,17 +277,17 @@ it does.
 
 Apply the piece's rulings through your prompt's levers, let each write's exit
 say whether it landed, and only then bring the next piece. Each ruling's note
-gives the operator's reason in words. The note on a bead placed on its own also
-gives the case its proposal named: the emergency, or where the operator named
-the bead. When the operator turns down a proposal
-that moves no lever, append their reason to that bead's notes, so a later
-sitting reads it before proposing the same again:
+is a decision, in the form your prompt gives, with the operator's reason as its
+why. The note on a bead placed on its own also gives the case its proposal
+named: the emergency, or where the operator named the bead. When the operator
+turns down a proposal that moves no lever, note their ruling on that bead the
+same way, so a later sitting reads it before proposing the same again:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead note <bead> "Backlog refinement: <what was proposed>; the operator declined: <their reason>."
+"$GCTK" bead note <bead> "Backlog refinement, po sitting $(date -u +%Y-%m-%d): the operator ruled that <what was proposed> does not go ahead. <why>. It answered <the recommendation>."
 ```
 
 A close runs the `work` skill's disposition writer, `bead-rehome.sh`, with the
