@@ -376,18 +376,16 @@ GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "$GCTK" bead wait <bead> --for <
 ```
 
 The edge keeps the bead out of `bd ready` while the blocker is open, and the
-pass slings the closer once nothing holds the bead. The closer checks the close
-brief in the bead's notes against what landed, then closes the bead or puts it
-to a person. The waits skill teaches the command, and the first reaction's
-close exit writes the edge and the arm itself when it is given
-`--waiting-on <blocker>`. A converse sign-off writes the
-brief and the arm for its subject when the ruling leaves the subject waiting on
-work the sitting sent, after its headline writes the edge
-(`--waiting-on <work> --close-brief "<brief>"`), and then lifts the subject's
-`hold:mayor`, every spelling of it, so the pass can send the arm.
+pass slings the closer once nothing holds the bead. The closer checks the
+close brief in the bead's notes against what landed, then closes the bead or
+puts it to a person. The waits skill teaches the command. A first reaction
+makes the same wait with its close exit's `--waiting-on <blocker>`, and a
+converse sign-off with `--waiting-on <work> --close-brief "<brief>"` (the
+converse-settle step).
 
-A pull request's anchor, which carries a `merge_result`, takes no arm: the
-waits skill says what it takes instead.
+A pull request's anchor, which carries a `merge_result`, takes no validating
+closer: the arm refuses one, and the waits skill says what the anchor takes in
+its place, and that nothing checks it once that work lands.
 
 bd also defines an `until` edge type. Nothing in the pack acts on one, so an
 `until` edge holds no bead and closes none.
