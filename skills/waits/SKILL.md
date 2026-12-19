@@ -51,16 +51,17 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
 - **`close`**: the bead's whole job ends once that bead lands. It takes
   `--brief` in place of `--reason` (the next section).
 
-The command prints one line saying what holds the bead now and what happens
-once the other bead lands. A bead already sent to a pool, claimed or owning a
-PR keeps that course: the command writes the wait alone, and its line says
-why. When the run it was sent on would not wait, such as a design convoy's
-(`mol-design-convoy`) or a report's (`mol-polecat-report`), the command
-refuses, and its refusal prints both ways on: the stop and the command to run
-again, or the work filed again as a new bead that waits. When the command
-cannot do what you asked, it says why, and writes nothing. After a failure,
-fix what it names and run it again: it finishes what the first run started,
-and changes nothing once the wait is in place.
+The command prints one line saying what it set up, then what holds the bead now
+and what the city's dispatch would do with it, as the city's own readers
+answer. A bead already sent to a pool, claimed or owning a PR keeps that
+course: the command writes the wait alone, and its line says why. When the run
+it was sent on would not wait, such as a design convoy's (`mol-design-convoy`)
+or a report's (`mol-polecat-report`), the command refuses, and its refusal
+prints both ways on: the stop and the command to run again, or the work filed
+again as a new bead that waits. When the command cannot do what you asked, it
+says why, and writes nothing. After a failure, fix what it names and run it
+again: it finishes what the first run started, and changes nothing once the
+wait is in place.
 
 - **The bead it waits on is in another rig.** The bead then waits on a human
   gate in its own store. The printed line names the gate. A person clears the

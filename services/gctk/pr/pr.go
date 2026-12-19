@@ -215,11 +215,11 @@ func passedAt(results []review.Result, head, target string) bool {
 	return r != nil && r.Passed
 }
 
-// ownWaits is one condition for each wait of the bead's own, through waits,
-// the answer `gctk bead holds` gives: work on the PR's branch, a human gate, a
-// conversation's gate, or work that must land first. The blocked status the
-// record writes is no wait.
-func ownWaits(l *ledger.Ledger, bead string) ([]Condition, error) {
+// OwnWaits is the landing order's condition on a PR's merge for each wait of
+// its bead's own, through waits, the answer `gctk bead holds` gives: work on the
+// PR's branch, a human gate, a conversation's gate, or work that must land
+// first. The blocked status the record writes is no wait.
+func OwnWaits(l *ledger.Ledger, bead string) ([]Condition, error) {
 	snap, err := waits.Read(l, bead)
 	if err != nil {
 		return nil, err

@@ -54,6 +54,13 @@ gives the arm's reason. So does a bead a live run of mol-polecat-work works.
 The wait stops no work. A bead that owns a PR open on the record takes it
 under a live run of any formula, such as the PR's review, which goes on.
 
+The line it prints says what this run set up, in the words of the code that
+did it, then what the city's readers answer for the bead once the wait is
+written: what gctk bead holds reads of it, the act a pass of the
+deferred-dispatch start would take on an arm it carries (gctk bead start-armed
+--dry-run), the landing order's own waits on the merge of a PR open on the
+record, and each dispatch hold it carries.
+
 A live first reaction (mol-first-reaction) triages the bead and works none of
 it, so the command passes over it, and the outcome applies as on a bead no run
 works.
@@ -116,7 +123,7 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not reach %s's arm (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Rig: rig, DB: db, Now: time.Now,
+			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Judge: a.DryStart, Rig: rig, DB: db, Now: time.Now,
 				Elsewhere: func(rig, id string) (*ledger.Record, error) { return readIn(rt, rig, id) },
 				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)

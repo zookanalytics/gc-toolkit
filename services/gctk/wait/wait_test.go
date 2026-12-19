@@ -14,6 +14,8 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 const pool = "gc-toolkit/gc-toolkit.polecat"
@@ -74,6 +76,7 @@ func newWorld(t *testing.T) *world {
 		Ledger:  ledger.New(x.store),
 		Runtime: x.rt,
 		Admit:   x.a.Admit,
+		Judge:   x.a.DryStart,
 		Rig:     "gc-toolkit",
 		DB:      "/rig/.beads",
 		Now:     now,
@@ -193,16 +196,19 @@ func (x *world) reacting(bead string) {
 func (x *world) wait(req Request) (Waited, error) { return x.w.Wait(req) }
 
 // bdBlocks has the store record a wait as bd records one: once a blocks edge
-// onto an open bead lands, bd lists and marks the waiting bead blocked by it.
+// onto an open bead lands, bd lists and marks the waiting bead blocked by it,
+// beside each open bead it waits on already.
 func (x *world) bdBlocks() {
 	logged := x.store.OnWrite
+	listed := map[string][]string{}
 	x.store.OnWrite = func(kind, id string, args []string) {
 		logged(kind, id, args)
 		if kind != "dep-add" || len(args) == 0 || !slices.Contains(args, gcbd.EdgeBlocks) {
 			return
 		}
 		if on, ok := x.store.Row(args[0]); ok && on.Status != "closed" {
-			x.store.List(id, args[0])
+			listed[id] = append(listed[id], args[0])
+			x.store.List(id, listed[id]...)
 			x.store.Mark(id)
 		}
 	}
@@ -876,7 +882,7 @@ func TestCloseWritesTheWaitTheBriefTheCloserAndTheLift(t *testing.T) {
 	if !strings.Contains(x.lines()[brief], "the blocker removes the flag; check it is gone") {
 		t.Errorf("the brief %q leaves out the caller's text", x.lines()[brief])
 	}
-	if !strings.Contains(out.How, "validating closer checks it once tk-blocker closes") {
+	if !strings.Contains(out.How, "its validating closer is set: armed tk-new for "+pool+" on mol-validate-close, and its hold:mayor is lifted") {
 		t.Errorf("out %+v", out)
 	}
 	// A run again after the arm landed writes no second brief.
@@ -1249,8 +1255,8 @@ func TestABlockerClosedAlreadyIsSaid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Wait: %v", err)
 	}
-	if !strings.Contains(out.How, "tk-blocker, closed already, no longer holds it") {
-		t.Errorf("out %+v", out)
+	if line := out.Line(Request{Bead: "tk-member", For: "tk-blocker"}); !strings.Contains(line, "waits on tk-blocker (tk-blocker has closed already)") || !strings.Contains(line, "gctk bead holds reads it clear") {
+		t.Errorf("line %q", line)
 	}
 }
 
@@ -1266,7 +1272,7 @@ func TestABlockerInAnotherStoreClosedAlreadyTakesNoGate(t *testing.T) {
 	if x.index("SCRIPT human-gate.sh") >= 0 || len(x.store.EdgeWrites()) != 0 {
 		t.Errorf("writes %v, want no gate and no edge", x.lines())
 	}
-	if len(x.arms) != 1 || out.Gate != "" || !strings.Contains(out.How, "ot-far, closed already, no longer holds it") {
+	if len(x.arms) != 1 || out.Gate != "" || out.Landed != "ot-far has closed in rig other, so tk-member takes no wait on it" {
 		t.Errorf("arms %+v, out %+v", x.arms, out)
 	}
 }
@@ -1303,7 +1309,7 @@ func TestARunAgainAfterTheOtherStoresBeadClosedNamesTheGateFiledBefore(t *testin
 	if err != nil {
 		t.Fatalf("Wait again: %v", err)
 	}
-	if out.Gate != x.gate || !strings.Contains(out.How, "once a person clears tk-gate1, which they can do now, since ot-far has closed in rig other") {
+	if out.Gate != x.gate || out.Landed != "ot-far has closed in rig other, so a person can clear tk-gate1 now" || !strings.Contains(out.Report, "blocked by tk-gate1 (blocks, open)") {
 		t.Errorf("out %+v, want the gate the first run filed, which a person can clear now", out)
 	}
 	if n := strings.Count(strings.Join(x.lines(), "\n"), "SCRIPT human-gate.sh"); n != 1 || len(x.arms) != 2 {
@@ -1365,9 +1371,9 @@ func TestStoppedWorkStartsAgain(t *testing.T) {
 	}
 }
 
-// The arm takes a bead assigned to an agent, and its answer says the assignee
-// holds the bead, since its start sends no assigned bead. So a start or a close
-// on one arms it as gctk bead arm does, and the line gives that answer.
+// The arm takes a bead assigned to an agent, and its start sends no assigned
+// bead. So a start or a close on one arms it as gctk bead arm does, and the
+// line gives the start's answer that the assignee holds it.
 func TestAnAssignedBeadIsArmedAsTheArmArmsOne(t *testing.T) {
 	for _, req := range []Request{
 		{Bead: "tk-member", For: "tk-blocker", Then: Start},
@@ -1383,16 +1389,16 @@ func TestAnAssignedBeadIsArmedAsTheArmArmsOne(t *testing.T) {
 			if r := x.row("tk-member"); !waitsOn(r, "tk-blocker") || r.Metadata["gc.dispatch_when_ready"] != pool {
 				t.Errorf("tk-member = %+v: want its wait and its arm", r)
 			}
-			if want := "It is assigned to gc-toolkit/gc-toolkit.mechanik, and the start sends no assigned bead"; !strings.Contains(out.How, want) {
-				t.Errorf("out %+v, want the arm's answer, %q", out, want)
+			if want := "the deferred-dispatch start's dry run holds it: it is assigned to gc-toolkit/gc-toolkit.mechanik, and the start sends no assigned bead"; !strings.Contains(out.Report, want) {
+				t.Errorf("out %+v, want the start's answer, %q", out, want)
 			}
 		})
 	}
 }
 
 // A bead held for the operator's placement that intake lets start by itself is
-// armed as gctk bead arm arms one, and the arm's answer says its hold:mayor
-// holds it until the hold is lifted.
+// armed as gctk bead arm arms one, and the line names the hold that holds it,
+// as the start's dry run and the bead's labels read.
 func TestAStartOnAHeldBeadIsArmed(t *testing.T) {
 	x := newWorld(t)
 	x.put("tk-member", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
@@ -1403,8 +1409,10 @@ func TestAStartOnAHeldBeadIsArmed(t *testing.T) {
 	if r := x.row("tk-member"); !waitsOn(r, "tk-blocker") || r.Metadata["gc.dispatch_when_ready"] != pool || !slices.Equal(r.Labels, []string{"hold:mayor"}) {
 		t.Errorf("tk-member = %+v: want its wait, its arm and its hold", r)
 	}
-	if want := "Its hold:mayor label holds it"; !strings.Contains(out.How, want) {
-		t.Errorf("out %+v, want the arm's answer, %q", out, want)
+	for _, want := range []string{"the deferred-dispatch start's dry run holds it: its hold:mayor label holds it", "it carries hold:mayor, a dispatch hold"} {
+		if !strings.Contains(out.Report, want) {
+			t.Errorf("out %+v, want the readers' answer, %q", out, want)
+		}
 	}
 }
 
@@ -1471,5 +1479,102 @@ func TestABeadWhosePRMergedIsNotToldItsPRDoesNotMerge(t *testing.T) {
 	line := out.Line(Request{Bead: "tk-member", For: "tk-blocker"})
 	if !waitsOn(x.row("tk-member"), "tk-blocker") || len(x.arms) != 0 || strings.Contains(line, "does not merge") || !strings.Contains(line, "merge_result=pull_request_merged_close_refused") {
 		t.Errorf("line %q, arms %+v: want the wait alone with the arm's reason, and no word that its PR does not merge", line, x.arms)
+	}
+}
+
+// The line after the write says what the city's readers answer for the bead,
+// and nothing they do not: gctk bead holds names every wait that holds it, an
+// earlier one beside the new, and the start's dry run gives its own act on the
+// arm. Each claim equals what those readers return for the bead then.
+func TestTheLineIsWhatTheReadersAnswer(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		setup func(*world)
+		req   Request
+	}{
+		{"a start beside an earlier wait", func(x *world) {
+			x.store.Put(fake.Bead{ID: "tk-first", Title: "earlier work", Status: "open", IssueType: "task"})
+			if err := x.w.Ledger.AddBlocker("tk-member", "tk-first"); err != nil {
+				x.t.Fatal(err)
+			}
+		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Start}},
+		{"a close", nil, Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"}},
+		{"a placement", nil, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}},
+		{"a route beside hold:mayor", func(x *world) {
+			x.put("tk-member", func(b *fake.Bead) {
+				b.Labels = []string{"hold:mayor"}
+				b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/x"}
+			})
+		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Start}},
+		{"a polecat's live run beside hold:mayor", func(x *world) {
+			x.put("tk-member", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
+			x.live("tk-member", "mol-polecat-work")
+		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}},
+		{"a PR under review", func(x *world) {
+			x.put("tk-new", func(b *fake.Bead) {
+				b.Status = "blocked"
+				b.Metadata = map[string]string{"merge_result": "pull_request_pending", "branch": "polecat/tk-new"}
+			})
+			x.live("tk-new", "mol-pr-review")
+		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Start}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			x := newWorld(t)
+			x.bdBlocks()
+			if c.setup != nil {
+				c.setup(x)
+			}
+			out, err := x.wait(c.req)
+			if err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			snap, err := waits.Read(x.w.Ledger, c.req.Bead)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h, err := snap.Holds(c.req.Bead)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []string{"gctk bead holds reads it " + holdsLine(h)}
+			for _, w := range h.Waits {
+				want = append(want, w.ID+" ("+w.Type+", "+w.Status+")")
+			}
+			if act, armed, err := x.a.DryStart(c.req.Bead); err != nil {
+				t.Fatal(err)
+			} else if armed {
+				want = append(want, "the deferred-dispatch start's dry run "+actLine(act))
+			}
+			r := x.row(c.req.Bead)
+			for _, l := range r.Labels {
+				if gascity.IsDispatchHold(l) {
+					want = append(want, "it carries "+l+", a dispatch hold")
+				}
+			}
+			if r.Metadata["merge_result"] == "pull_request_pending" {
+				conds, err := pr.OwnWaits(x.w.Ledger, c.req.Bead)
+				if err != nil || len(conds) == 0 {
+					t.Fatalf("the landing order's own waits = %+v, %v", conds, err)
+				}
+				for _, cond := range conds {
+					want = append(want, cond.Detail)
+				}
+				want = append(want, "Its live run tk-root on mol-pr-review goes on")
+			}
+			if c.name == "a start beside an earlier wait" {
+				want = append(want, "tk-first (blocks, open)", "tk-blocker (blocks, open)")
+			}
+			line := out.Line(c.req)
+			for _, w := range want {
+				if !strings.Contains(line, w) {
+					t.Errorf("line %q leaves out what the readers answer, %q", line, w)
+				}
+			}
+			for _, forecast := range []string{"once tk-blocker closes", "starts there", "closes it or asks a person", "does not merge", "does not take it up"} {
+				if strings.Contains(line, forecast) {
+					t.Errorf("line %q forecasts %q, which no reader answers", line, forecast)
+				}
+			}
+		})
 	}
 }

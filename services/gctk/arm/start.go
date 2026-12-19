@@ -181,6 +181,35 @@ func (a *Arms) StartArmed(opts StartOptions, emit func(Line)) (Summary, error) {
 	return sum, nil
 }
 
+// DryStart is the act a pass of the start would take on the bead's arm now, the
+// one gctk bead start-armed --dry-run prints for it, and false when the bead
+// carries no arm. It reads the bead, what holds it and bd's ready read as a
+// pass does, and writes, slings and asks nothing, and takes no lock.
+func (a *Arms) DryStart(id string) (Act, bool, error) {
+	r, err := a.read(strings.TrimSpace(id))
+	if err != nil {
+		return Act{}, false, err
+	}
+	arm := record.Of(r)
+	if arm == nil {
+		return Act{}, false, nil
+	}
+	if act, retire := retireCase(r); retire {
+		return act, true, nil
+	}
+	var h waits.Holds
+	snap, herr := waits.Read(a.Ledger, r.ID)
+	if herr == nil {
+		h, herr = snap.Holds(r.ID)
+	}
+	ready, readyErr := record.Ready(a.Ledger, serveRule)
+	listed := slices.ContainsFunc(ready, func(x *ledger.Record) bool { return x.ID == r.ID })
+	if act, held := a.judge(r, arm, h, herr, readyErr, listed); held {
+		return act, true, nil
+	}
+	return a.start(r, StartOptions{DryRun: true}), true, nil
+}
+
 // retireCase is the act that retires an arm on a bead whose dispatch is no
 // longer owed, and whether there is one: the bead has closed, or it carries a
 // merge_result, so another path has delivered its work. Either retires the arm

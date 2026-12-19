@@ -46,6 +46,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
@@ -99,8 +100,11 @@ type Waits struct {
 	// Locked runs an act while it holds a bead's dispatch lock, as gctk bead arm
 	// holds it.
 	Locked func(id string, act func() error) error
-	Rig    string
-	DB     string
+	// Judge is the act a pass of the deferred-dispatch start would take on the
+	// bead's arm, and false when it carries none (arm.Arms.DryStart).
+	Judge func(id string) (arm.Act, bool, error)
+	Rig   string
+	DB    string
 	// Elsewhere reads a bead its id prefix puts in another rig's store: its row,
 	// nil when that store does not hold it.
 	Elsewhere func(rig, id string) (*ledger.Record, error)
@@ -121,12 +125,16 @@ type Request struct {
 }
 
 // Waited is what a wait did: whether everything it asks was in place already,
-// with nothing written, in a sentence what holds the bead now and what happens
-// once it lands, and the human gate it waits on for a bead in another store.
+// with nothing written, in a sentence what this run did beyond the wait, in the
+// words of the code that did it, the human gate it waits on for a bead in
+// another store, what of the bead it waits on shows it landed, and what the
+// city's readers answer for the bead once the wait is written.
 type Waited struct {
 	Already bool
 	How     string
 	Gate    string
+	Landed  string
+	Report  string
 }
 
 // Refusal is a wait refused for what it asks or for what the bead is, before
@@ -282,19 +290,19 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 		return out, err
 	}
 	out.Gate = gate
-	landing := landingOf(req, b, out.Gate)
+	out.Landed = landedOf(req, b, gate)
 	switch {
 	case pl.alone != "":
 		out.How = "it keeps its course, since " + pl.alone + goesOn(st)
 	case req.Then == Start && pl.already != "":
-		out.How = pl.already + ", and it starts once " + landing
+		out.How = pl.already
 	case req.Then == Start:
 		said, err := w.Arm(arm.Request{ID: req.Bead, Target: pl.pool, Formula: req.Formula, Reason: "waits for " + req.For + clause(req.Reason)})
 		if err != nil {
 			return out, fmt.Errorf("%s waits on %s, but the arm that starts it did not land (%s), so it would never start by itself. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
 		}
 		wrote = true
-		out.How = "it starts by itself once " + landing + ": " + said
+		out.How = "it is set to start by itself: " + firstSentence(said)
 	case req.Then == Placement && pl.hold:
 		wr := w.Ledger.Write(req.Bead)
 		hold.Write(wr, "Held for placement at "+w.stamp()+": waits for "+req.For+clause(req.Reason)+".")
@@ -302,9 +310,9 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 			return out, fmt.Errorf("%s waits on %s, but the hold:mayor that leaves it for the operator's placement did not land (%v). Run again once the cause is fixed: %s", req.Bead, on, err, again)
 		}
 		wrote = true
-		out.How = "it is held for the operator's placement (" + gascity.HoldMayor + "), and it waits until " + landing
+		out.How = "it is held for the operator's placement (" + gascity.HoldMayor + ")"
 	case req.Then == Placement:
-		out.How = "it carries " + strings.Join(pl.held, ", ") + " already, so it stays held for the operator's placement, and it waits until " + landing
+		out.How = "it carries " + strings.Join(pl.held, ", ") + " already, which it keeps"
 	case req.Then == Close:
 		body := strings.TrimSpace(req.Brief)
 		if out.Gate != "" {
@@ -330,9 +338,13 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 			return out, fmt.Errorf("%s waits on %s with its validating closer armed, but the lift of its hold:mayor did not land (%v), and while the hold stays the closer does not run. Run again to finish: %s", req.Bead, on, err, again)
 		}
 		wrote = wrote || lifted
-		out.How = "the validating closer checks it once " + landing + ", and closes it or asks a person: " + said
+		out.How = "its close brief is in its notes, and its validating closer is set: " + firstSentence(said)
+		if lifted {
+			out.How += ", and its hold:mayor is lifted"
+		}
 	}
 	out.Already = !wrote && b.rig == ""
+	out.Report = w.report(req.Bead)
 	return out, nil
 }
 
@@ -777,28 +789,160 @@ func goesOn(st state) string {
 	return ". Its live runs " + strings.Join(st.goesOn, ", ") + " go on, since this command stops no run"
 }
 
-// landingOf says, for the bead's outcome, when what it waits on lands.
-func landingOf(req Request, b blocker, gate string) string {
+// landedOf says what of the bead waited on shows that it has landed: that it
+// has closed, and, for a bead in another store, which store and whether the
+// wait stands on a human gate a person can clear now. It is empty while that
+// bead is open.
+func landedOf(req Request, b blocker, gate string) string {
 	switch {
-	case gate != "" && b.landed:
-		return "a person clears " + gate + ", which they can do now, since " + req.For + " has closed in rig " + b.rig
+	case !b.landed:
+		return ""
 	case gate != "":
-		return "a person clears " + gate + ", which they do once " + req.For + " closes in rig " + b.rig
-	case b.landed:
-		return req.For + ", closed already, no longer holds it"
+		return req.For + " has closed in rig " + b.rig + ", so a person can clear " + gate + " now"
+	case b.rig != "":
+		return req.For + " has closed in rig " + b.rig + ", so " + req.Bead + " takes no wait on it"
 	}
-	return req.For + " closes"
+	return req.For + " has closed already"
 }
 
-// Line is what a wait says it did, in one line.
+// report is what the city's readers answer for the bead once the wait is
+// written: what gctk bead holds reads of it, the act a pass of the
+// deferred-dispatch start would take on an arm it carries (gctk bead
+// start-armed --dry-run), the conditions the landing order reads on the merge
+// of a PR open on the record from the bead's own waits, and each dispatch hold
+// Gas City reads on it. A reader that cannot answer is said so, since the wait
+// stands whatever the readers say.
+func (w *Waits) report(bead string) string {
+	row, err := w.find(bead)
+	if err != nil || row == nil {
+		return fmt.Sprintf("its row could not be read again (%v)", err)
+	}
+	var parts []string
+	var h waits.Holds
+	snap, err := waits.Read(w.Ledger, bead)
+	if err == nil {
+		h, err = snap.Holds(bead)
+	}
+	if err != nil {
+		parts = append(parts, "gctk bead holds could not read it ("+err.Error()+")")
+	} else {
+		parts = append(parts, "gctk bead holds reads it "+holdsLine(h))
+	}
+	if w.Judge != nil {
+		act, armed, err := w.Judge(bead)
+		switch {
+		case err != nil:
+			parts = append(parts, "the deferred-dispatch start's dry run could not read it ("+err.Error()+")")
+		case armed:
+			parts = append(parts, "the deferred-dispatch start's dry run "+actLine(act))
+		}
+	}
+	if result, _, _ := prrecord.Result.Get(row); prrecord.OnRecord(strings.TrimSpace(result)) {
+		conds, err := pr.OwnWaits(w.Ledger, bead)
+		switch {
+		case err != nil:
+			parts = append(parts, "the landing order's read of its PR's waits did not answer ("+err.Error()+")")
+		case len(conds) == 0:
+			parts = append(parts, "the landing order reads no wait of its own on its PR's merge")
+		default:
+			var ds []string
+			for _, c := range conds {
+				ds = append(ds, c.Detail)
+			}
+			parts = append(parts, "the landing order holds its PR's merge on its own waits: "+strings.Join(ds, "; "))
+		}
+	}
+	for _, l := range row.Labels() {
+		if gascity.IsDispatchHold(l) {
+			parts = append(parts, "it carries "+strings.TrimSpace(l)+", a dispatch hold, and Gas City serves a bead that carries one to no hook, pool or route")
+		}
+	}
+	return strings.Join(parts, "; ")
+}
+
+// holdsLine is gctk bead holds' answer in words: its status with every wait
+// behind it, whether the bead is in flight, and its arm.
+func holdsLine(h waits.Holds) string {
+	var s string
+	switch h.Status {
+	case waits.Clear:
+		s = "clear, with no wait that holds it"
+	case waits.Blocked:
+		s = "blocked by " + waitList(h.Waits)
+	case waits.Held:
+		s = "held by " + waitList(h.Waits)
+	default:
+		s = string(h.Status) + ", by " + waitList(h.Waits)
+	}
+	if h.InFlight != "" {
+		s += ", in flight (" + h.InFlight + ")"
+	}
+	if h.Arm != nil {
+		f := h.Arm.Formula()
+		if f == "" {
+			f = "its default formula"
+		}
+		s += ", armed for " + h.Arm.Target + " on " + f
+	}
+	return s
+}
+
+// waitList names each wait: the bead waited on, the edge's type and that
+// bead's status, and the ancestor whose wait it is.
+func waitList(ws []waits.Wait) string {
+	var out []string
+	for _, x := range ws {
+		s := x.ID + " (" + x.Type + ", " + x.Status + ")"
+		if x.Ancestor != "" {
+			s += " on its ancestor " + x.Ancestor
+		}
+		out = append(out, s)
+	}
+	if len(out) == 0 {
+		return "a wait it names no bead for"
+	}
+	return strings.Join(out, " and ")
+}
+
+// actLine is the start's act on an arm in words, with the start's own reason.
+func actLine(a arm.Act) string {
+	verb := map[string]string{
+		arm.ActStart: "would send it", arm.ActHold: "holds it", arm.ActRetire: "retires its arm",
+		arm.ActSent: "retires its arm, as its work is sent", arm.ActAsk: "asks a person", arm.ActLeave: "leaves it",
+		arm.ActWithdrawn: "finds no arm", arm.ActFail: "fails",
+	}[a.Action]
+	if verb == "" {
+		verb = a.Action
+	}
+	return verb + ": " + a.Why
+}
+
+// firstSentence is text up to the end of its first sentence, which for the
+// arm's answer is the arm it wrote or found, leaving what it says holds the
+// bead to the readers the line reports.
+func firstSentence(text string) string {
+	s, _, _ := strings.Cut(text, ". ")
+	return strings.TrimSuffix(s, ".")
+}
+
+// Line is what a wait says it did, in one line: what the bead waits on, what
+// this run did beyond the wait, and what the city's readers answer for the bead
+// once the wait is written.
 func (out Waited) Line(req Request) string {
 	on := req.For
 	if out.Gate != "" {
-		on = out.Gate + ", the human gate that stands in for " + req.For
+		on = out.Gate + ", the human gate that stands in for " + req.For + " and asks a person to clear it once " + req.For + " closes"
 	}
-	line := "wait: " + req.Bead + " waits on " + on + ": " + out.How
+	line := "wait: " + req.Bead + " waits on " + on
+	if out.Landed != "" {
+		line += " (" + out.Landed + ")"
+	}
+	line += ": " + out.How
 	if out.Already {
 		line += ". It was in place already, so nothing was written"
+	}
+	if out.Report != "" {
+		line += ". Now " + out.Report
 	}
 	return line
 }
