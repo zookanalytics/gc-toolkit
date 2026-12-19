@@ -67,7 +67,7 @@ exit says whether it landed, so read nothing back.
   a bead for the po, `"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead hold-for-placement <bead> --reason "<why>"`.
   File new work held, `gc bd --rig <rig> create "<title>" -t task -d "<what, why, and what done looks like>" --labels hold:mayor`.
   Point the operator to `gc-helm po --rig <rig>`. The beads `hold:mayor` holds
-  are the po's queue, never yours.
+  are the po's, never yours.
 - **Work a ruling or placement already authorized, which nothing sends:**
   dispatch it through the `work` skill's writer, on the route it names.
 - **A matter an agent owns:** put what you found on its record,
