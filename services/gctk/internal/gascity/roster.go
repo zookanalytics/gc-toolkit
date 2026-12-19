@@ -13,10 +13,10 @@ import (
 	"unicode/utf8"
 )
 
-// RosterWait bounds each read of the city's roster and of its config's named
-// sessions. A caller asks them while an operator can be waiting at a prompt,
-// such as operator-intake.sh's choice of path, so a read that hangs ends as one
-// that did not answer.
+// RosterWait bounds each read of the city's roster, of its config's named
+// sessions and of its name. A caller asks them while someone waits, such as an
+// operator at operator-intake.sh's choice of path or a session whose context
+// was just compacted, so a read that hangs ends as one that did not answer.
 const RosterWait = 15 * time.Second
 
 // RigListWait bounds each read of the city's rig list when GC_RIG_LIST_TIMEOUT
