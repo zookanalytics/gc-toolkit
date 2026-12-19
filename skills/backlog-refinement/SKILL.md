@@ -225,7 +225,8 @@ that does not settle it, propose `ask` or say that your confidence is low.
   `git -C <checkout> grep <pattern> origin/<branch> -- <paths>`. Fetch nothing,
   check out nothing and change nothing.
 - Duplicates:
-  `gc bd --rig <rig> search "<distinctive words>" --status all --limit 20 --json | jq -r '.[] | "\(.id) \(.status) \(.title)"'`
+  `set -o pipefail; gc bd --rig <rig> search "<distinctive words>" --status all --limit 20 --json | jq -r '.[] | "\(.id) \(.status) \(.title)"'`.
+  When the read exits non-zero, run it again before you rule out a duplicate.
 
 ## 3. Sequence what you would place
 
