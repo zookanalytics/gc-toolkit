@@ -45,7 +45,8 @@ close has the bead checked and closed once that work lands. Its close brief,
 --brief, goes in its notes, the validating closer (mol-validate-close) is
 armed for it as gctk bead arm arms it, and its hold:mayor, in any spelling, is
 lifted. The closer checks the brief against what landed, then closes the bead
-or asks a person.
+or asks a person. A brief holds no line that opens a ## heading, which in the
+bead's notes would read as the start of the next note.
 
 Where the arm refuses a start or a closer because something else already sets
 where the bead goes, such as a route, a claim, an arm for another target or

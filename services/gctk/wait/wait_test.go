@@ -1676,3 +1676,26 @@ func TestAPinnedBeadToWaitOnIsRefused(t *testing.T) {
 		t.Errorf("the start's dry run on a bead whose wait is onto a pinned bead = %+v, %v, %v; want it sent at once", act, ok, err)
 	}
 }
+
+// A close brief runs in the bead's notes to the next line that opens a heading,
+// an arm's note or a lift's, so a brief that holds such a line would read as
+// ending there, to the closer and to a run again that looks for it. The wait
+// refuses one, and a brief with a deeper heading is one brief however often it
+// runs.
+func TestABriefIsOneNoteInTheBeadsNotes(t *testing.T) {
+	for _, brief := range []string{"Fix removes flag\n## Checks\nConfirm removal", "x\ndeferred-dispatch: y", "x\nhold:mayor lifted at now"} {
+		x := newWorld(t)
+		x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: brief}, "--brief holds a line that opens")
+	}
+	x := newWorld(t)
+	req := Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "Fix removes flag\n### Checks\nConfirm removal"}
+	if _, err := x.wait(req); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if _, err := x.wait(req); err != nil {
+		t.Fatalf("Wait again: %v", err)
+	}
+	if n := strings.Count(x.row("tk-new").Notes, "## Close brief ("); n != 1 {
+		t.Errorf("an identical run again wrote %d briefs, want one", n)
+	}
+}

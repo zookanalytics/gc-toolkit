@@ -175,6 +175,8 @@ func Validate(req Request) error {
 		return refuse("--then %q is not an outcome: name start, for %s to start by itself once %s lands, placement, for it to wait for the operator's placement as well, or close, for it to be checked and closed then. Nothing was written", req.Then, req.Bead, req.For)
 	case req.Then == Close && strings.TrimSpace(req.Brief) == "":
 		return refuse("--then close needs --brief \"<what %s's landing fixes here, and what to check once it has>\", which the validating closer checks before it closes %s. Nothing was written", req.For, req.Bead)
+	case req.Then == Close && briefEnd(req.Brief) != "":
+		return refuse("--brief holds a line that opens %q, which in the bead's notes reads as the start of the note after the brief, so the validating closer and a run again would read the brief as ending there. Write that line another way, such as a ### heading in place of a ## one. Nothing was written", briefEnd(req.Brief))
 	case req.Then != Close && req.Brief != "":
 		return refuse("--brief is what the validating closer checks, and only --then close has %s checked. Nothing was written", req.Bead)
 	case req.Then == Close && req.Reason != "":
@@ -738,12 +740,38 @@ func briefed(notes, on, body string) bool {
 	}
 	end := len(lines)
 	for i := at + 1; i < len(lines); i++ {
-		if l := lines[i]; strings.HasPrefix(l, "## ") || strings.HasPrefix(l, "deferred-dispatch: ") || strings.HasPrefix(l, liftNote) {
+		if endsBrief(lines[i]) != "" {
 			end = i
 			break
 		}
 	}
 	return strings.TrimSpace(strings.Join(lines[at+1:end], "\n")) == strings.TrimSpace(body)
+}
+
+// briefBounds open the lines that end a close brief in the bead's notes: a
+// heading, which starts the next note, and the notes the arm and the lift
+// write after it.
+var briefBounds = []string{"## ", "deferred-dispatch: ", liftNote}
+
+// endsBrief is the bound a line of the notes opens with, empty for none.
+func endsBrief(line string) string {
+	for _, b := range briefBounds {
+		if strings.HasPrefix(line, b) {
+			return b
+		}
+	}
+	return ""
+}
+
+// briefEnd is the bound the first line of a brief that would end it opens
+// with, empty when no line of it would.
+func briefEnd(brief string) string {
+	for _, l := range strings.Split(brief, "\n") {
+		if b := endsBrief(l); b != "" {
+			return strings.TrimSpace(b)
+		}
+	}
+	return ""
 }
 
 // find is the bead's record in the store, closed or not, nil when the store
