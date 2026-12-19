@@ -197,11 +197,12 @@ gc bd comment <the work bead> --file <that file>
 
 **4. Write the decided approach in the work bead's notes, as a brief.** The
 operator reads it at the top of the PR, before the diff, and accepts or
-questions the approach from it in about a minute. Give each line a sentence or
-two of plain words, and name a file, a command or a finding only where the
-operator needs it to judge the choice. A cost or a risk that bears on the
-choice stays in the brief, said concretely, and every other detail stays in the
-comment of step 3:
+questions the approach from it in about a minute, so the brief comes to about
+200 words. Give each line one or two short sentences of plain words, and name a
+file, a command or a finding only where the operator needs it to judge the
+choice. A cost or a risk that bears on the choice stays in the brief, said
+concretely. Every other detail stays in the comment of step 3, such as a second
+reason, how a finding was checked or a side effect the build takes care of:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note --notify <the work bead> "## Decided approach ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 $(cat <<'APPROACH'
@@ -212,7 +213,7 @@ The order: <what the approach keeps, replaces or drops of the means the order su
 What it adds to keep running: <each script, service, state or key someone must keep running, or nothing, and what it reuses>
 A rule in the way: <the rule, what meeting it costs the outcome, and the follow-up filed, or none>
 What could prove it wrong: <the uncertainty that matters most, and where the build would see it>
-The detail behind it is the `## Approach detail` comment on <the work bead>. The build follows this approach, and where building shows it wrong, it builds what is right and opens its PR summary with what changed and why.
+The detail is the `## Approach detail` comment on <the work bead>. The build follows this approach unless building shows it wrong, and then opens its PR summary with what changed and why.
 APPROACH
 )"
 ```
