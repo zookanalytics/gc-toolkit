@@ -46,7 +46,7 @@ description = "Agent identity prefix with trailing dot. Non-empty default on pur
 default = "gc-toolkit."
 
 [vars.affected_tests_command]
-description = "Shell-safe command that runs the tests the branch's change can affect. It names the branch it reads that change against, the rig's default branch such as origin/main. An empty value runs the full `test_command`."
+description = "Command that runs only the tests the branch's change can affect, comparing the committed branch with a base it names, such as `npx jest --changedSince=origin/main`. An empty value runs the full `test_command`."
 default = ""
 
 [[steps]]
