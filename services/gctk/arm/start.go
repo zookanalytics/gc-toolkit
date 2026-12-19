@@ -181,25 +181,15 @@ func (a *Arms) StartArmed(opts StartOptions, emit func(Line)) (Summary, error) {
 	return sum, nil
 }
 
-// closer is the validating closer's formula, which checks a bead once the work
-// it waits on lands and puts a bead that carries a merge_result to a person
-// rather than closing it.
-const closer = "mol-validate-close"
-
 // retireCase is the act that retires an arm on a bead whose dispatch is no
 // longer owed, and whether there is one: the bead has closed, or it carries a
-// merge_result, so another path has delivered its work and the arm would pour
-// work on it again. Either retires the arm whatever holds the bead. The
-// closer's arm pours no work, so on a bead that carries a merge_result it is
-// still owed, and the start's holds judge it as they judge any other.
+// merge_result, so another path has delivered its work. Either retires the arm
+// whatever holds the bead.
 func retireCase(r *ledger.Record) (Act, bool) {
 	if r.Status() == "closed" {
 		return Act{Action: ActRetire, Case: "closed", Why: "the bead closed with a dispatch still armed, so none is owed"}, true
 	}
 	if mr := mergeResultOf(r); mr != "" {
-		if arm := record.Of(r); arm != nil && arm.Formula() == closer {
-			return Act{}, false
-		}
 		return Act{Action: ActRetire, Case: "delivered",
 			Why: fmt.Sprintf("another path already delivered its work (merge_result=%s), so the arm retires without a sling", mr)}, true
 	}
@@ -250,10 +240,6 @@ func (a *Arms) judge(r *ledger.Record, arm *record.Arm, h waits.Holds, holdsErr,
 	switch status := r.Status(); {
 	case arm != nil && arm.Malformed() != "":
 		return Act{Action: ActFail, Case: "malformed", Why: "its arm does not decode, so nothing is slung: " + arm.Malformed()}, true
-	case status != "open" && mergeResultOf(r) != "":
-		return Act{Action: ActHold, Case: "status",
-			Why: fmt.Sprintf("it owns a pull request (merge_result=%s), whose record keeps it at status %s, and the start sends an open bead alone: "+
-				"leave its status to the record, and disarm it. %s", mergeResultOf(r), status, prWaitPath)}, true
 	case status != "open":
 		return Act{Action: ActHold, Case: "status",
 			Why: fmt.Sprintf("it is at status %s, and the start sends an open bead alone: return it to open, or disarm it", status)}, true

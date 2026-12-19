@@ -207,9 +207,10 @@ lift of its hold, in one order.
   gctk bead place <bead> --under <parent> [--shift <±n>] [--route <rig>/<pool>] [--on <formula>]
   gctk bead place <bead> --standalone [--route <rig>/<pool>] [--on <formula>]
 
-It clears a route, then with --under removes a relates-to link between the
-bead and the parent, sets the parent and moves --shift through
-queue-priority.sh move. It settles the bead's priority (queue-priority.sh
+It clears a route, and returns a bead the Product Owner set aside, held at
+bd's deferred status, to open, as bd undefer does. With --under it then
+removes a relates-to link between the bead and the parent, sets the parent and
+moves --shift through queue-priority.sh move. It settles the bead's priority (queue-priority.sh
 settle), then dispatches, then lifts the hold with a note in one write, and
 each write's exit decides whether it landed. With no --route it sends the bead
 to the polecat pool of its rig, and with no --on on that pool's default
@@ -218,8 +219,8 @@ the epic, it arms the dispatch (gctk bead arm) instead of slinging, so the run
 starts once nothing holds it.
 
 It refuses a closed bead, PR-finishing work (anchor_bead), a bead
-hold:external also holds, a status other than open, a parent that is closed or
-not in the bead's store, --standalone on a bead that has a parent, and a bead
+hold:external also holds, a status other than open or deferred, a parent that
+is closed or not in the bead's store, --standalone on a bead that has a parent, and a bead
 an arm already sends to another pool or on another formula. A bead with no
 hold:mayor is refused, or reported as placed already when a live run, a route,
 an arm or an assignee shows its dispatch; a first reaction's run shows none,
