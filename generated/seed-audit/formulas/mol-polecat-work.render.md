@@ -36,7 +36,7 @@ with MERGE (never rebase or force-push), don't redo the work.
 
 
 Variables:
-  {{affected_tests_command}}: Command that runs only the tests the branch's change can affect, comparing the committed branch with a base it names, such as `npx jest --changedSince=origin/main`. An empty value runs the full `test_command`. (default=)
+  {{affected_tests_command}}: Command that runs only the tests the branch's change can affect, comparing the committed branch with a base it names, such as `npx jest --changedSince=origin/main`. Set it per rig in city.toml, under `[rigs.formula_vars]`. An empty value runs the full `test_command`. (default=)
   {{base_branch}}: The base branch to rebase on and compare against (e.g., main, integration/convoy-id) (default=main)
   {{binding_prefix}}: Agent identity prefix with trailing dot. Non-empty default on purpose: an empty prefix renders `<rig>/refinery`, an address no agent holds, and the refinery's exact-match find-work makes that strand silent. (default=gc-toolkit.)
   {{build_command}}: Command to run build. From rig `formula_vars` or empty to skip; if ALL are empty, falls back to repo instructions. (default=)
