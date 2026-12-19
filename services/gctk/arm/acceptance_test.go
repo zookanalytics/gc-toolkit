@@ -283,9 +283,9 @@ func TestStoreAcceptanceRetirements(t *testing.T) {
 	}
 }
 
-// The validating closer's arm on a bead that carries a merge_result is not
-// retired: it waits on the bead's open blocker, and the pass after the blocker
-// closes slings the closer on the bead.
+// The validating closer's arm on an open PR's anchor retires as any arm on a
+// bead that carries a merge_result does, on the first pass, while the work
+// that may make the PR moot is still open, and nothing is slung.
 func TestStoreAcceptanceTheClosersArmOnAnAnchor(t *testing.T) {
 	a := newAccept(t)
 	anchor, blocker := a.bead("an open PR's anchor"), a.bead("the work that makes it moot")
@@ -293,19 +293,9 @@ func TestStoreAcceptanceTheClosersArmOnAnAnchor(t *testing.T) {
 	a.armed(anchor, "mol-validate-close", "merge_result=pull_request_head_changed")
 
 	lines := a.pass(false, "0")
-	act(t, lines, anchor, arm.ActHold, "blocked", blocker)
-	if !a.isArmed(anchor) || len(a.slungLines()) != 0 {
-		t.Errorf("behind its open blocker: armed %v, slung %v; want it armed and nothing slung", a.isArmed(anchor), a.slungLines())
-	}
-
-	a.s.Run("close", blocker)
-	lines = a.pass(false, "0")
-	act(t, lines, anchor, arm.ActStart, "", "on mol-validate-close")
-	if s := a.slungLines(); len(s) != 1 || !a.slungBead(anchor) || !strings.Contains(s[0], " --on mol-validate-close ") {
-		t.Errorf("slung %v; want the closer on the anchor, once", s)
-	}
-	if a.isArmed(anchor) {
-		t.Error("the anchor kept its arm once the closer was slung")
+	act(t, lines, anchor, arm.ActRetire, "delivered", "merge_result=pull_request_head_changed")
+	if a.isArmed(anchor) || len(a.slungLines()) != 0 {
+		t.Errorf("behind its open blocker: armed %v, slung %v; want the arm retired and nothing slung", a.isArmed(anchor), a.slungLines())
 	}
 }
 
