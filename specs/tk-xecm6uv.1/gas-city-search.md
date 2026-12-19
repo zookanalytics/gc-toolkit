@@ -189,7 +189,7 @@ of that formula as a start that waits. A live run of any other formula goes on
 past the wait, which then holds only what is left of the bead's course that
 reads a wait. On a bead that owns a PR open on the record, that is the PR's
 merge, which the landing order does not make while a wait of the bead's own
-stands (`ownWaits` in `services/gctk/pr/pr.go`), so the verb takes the wait
+stands (`OwnWaits` in `services/gctk/pr/pr.go`), so the verb takes the wait
 alone there, and the run, such as the PR's review, goes on. On any other bead
 it refuses the run with nothing written, and names both ways on: the stop and
 the command to run again, or the work filed again as a new bead that waits. So
