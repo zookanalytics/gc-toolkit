@@ -11,16 +11,14 @@
 #      gc_city_own counts it, so the rules below class a post from any other
 #      login that carries or quotes it.
 #   2. Any other post that is not for review is a notice, not review feedback,
-#      whoever posted it (gc_not_for_review, from the same definitions): it
-#      opens with the no-review mark, or with a prefix the rig declares.
-#   3. A post from any login other than the one gh posts as is outside,
-#      except a GitHub App account's approval, which is a notice. On
-#      a rig that declares no prefix, Vercel's deployment notice is a notice
-#      too: an app's conversation comment whose first non-blank line opens
-#      with Vercel's hidden link reference, `[vc]:`. That keeps the learning
-#      store free of deployment notices until the rig declares its markers,
-#      and a rig that declares any prefix decides for itself. Any other post an
-#      app makes, a conversation comment among them, is outside.
+#      whoever posted it (gc_not_for_review, from the same definitions): an
+#      app made it, or it opens with the no-review mark or with a prefix the
+#      rig declares.
+#   3. A post from any login other than the one gh posts as is outside when
+#      that login can write to the repository, as `gctk pr writers` reads
+#      GitHub's permission, the rule by which the landing order's take files
+#      an ask for a post. A post from a login that cannot write is
+#      cannot-write, and files nothing.
 #   4. An unmarked post under the city's own login is outside when it is the
 #      output of Claude Code's /code-review, signed in its own body or, for an
 #      inline comment, in the body of the review that carries it. A body is
@@ -63,7 +61,8 @@
 #       Read every merged or closed PR updated since the outside capture's day,
 #       or since the standing window's start (--days back) when that is
 #       earlier, and write one JSON line per non-empty post to
-#       <work-dir>/sweep.jsonl, with its class (outside, city or notice),
+#       <work-dir>/sweep.jsonl, with its class (outside, city, notice or
+#       cannot-write),
 #       whether the standing window covers it (its PR closed in the window), the
 #       observations already recorded on it, and whether it is flagged.
 #       A rig with no day recorded yet records --backfill-days back. The PRs are
@@ -112,6 +111,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ME="$HERE/$(basename "${BASH_SOURCE[0]}")"
 PR_POST="$HERE/pr-post.sh"
 PATROL_FINDING="${GC_PATROL_FINDING_TOOL:-$HERE/patrol-finding.sh}"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 
 # The outside capture's fixed category: one observation per outside post, so
 # the pair the dedup reads, (obs.provenance, obs.category), is unique per post.
@@ -279,12 +281,6 @@ if [ "$VERB" = fetch-pr ]; then
       ((.body // "") | tostring | split("\n")
        | any(test("(?i)^[\\s_*]*(\\x{1F916}\\s*)?generated (with|by) \\[?claude code\\]?(\\([^)]*\\))?(\\s+via\\s.*)?[\\s_*.]*$")))
       or (first_line | test("(?i)/code-review\\b|^[\\s#*_]*code review[\\s*_]*([:(]|$)"));
-    def app_approval:
-      ((.user.type // "") == "Bot") and .gc_stream == "review" and ((.state // "") == "APPROVED");
-    def undeclared_deploy_notice:
-      ((gc_not_for_review_prefixes | length) == 0)
-      and ((.user.type // "") == "Bot") and .gc_stream == "issue"
-      and (first_line | test("^\\s*\\[vc\\]:"));
     ($prs[0] | map(select(.number == $pr)) | .[0] // {}) as $p
     | ($seen[0] // {}) as $obs
     | ($reviews | map(select(((.user.login // "") == $self) and (gc_city_marked | not) and code_review_signed) | .id)) as $signed
@@ -301,7 +297,7 @@ if [ "$VERB" = fetch-pr ]; then
        or (.gc_stream == "inline" and (.pull_request_review_id as $r | any($signed[]; . == $r)))) as $is_signed
     | (if $marked then "city"
        elif gc_not_for_review then "notice"
-       elif $login != $self then (if app_approval or undeclared_deploy_notice then "notice" else "outside" end)
+       elif $login != $self then "outside"
        elif $is_signed then "outside"
        else "city" end) as $class
     | ("pr:" + $repo + "#" + ($pr | tostring) + ":" + .gc_kind + ":" + (.id | tostring)) as $key
@@ -418,7 +414,23 @@ if [ "$VERB" = sweep ]; then
     cat "$DIR/prs/$n.jsonl" >> "$DIR/sweep.part" && printf '%s\n' "$n" >> "$DIR/read.part" \
       || { err "could not add PR #$n's posts to the sweep, so the sweep did not finish"; exit 1; }
   done < "$DIR/prs.txt"
-  mv -f "$DIR/sweep.part" "$DIR/sweep.jsonl" || { err "cannot write $DIR/sweep.jsonl"; exit 1; }
+  # An outside post counts only when its author can write to the repository,
+  # and every other one, an account GitHub no longer names among them, is
+  # cannot-write. The read goes to the host the gh calls here go to, GH_HOST or
+  # github.com.
+  jq -r 'select(.class == "outside" and .login != "") | .login' "$DIR/sweep.part" | sort -u > "$DIR/outside-logins.txt" \
+    || { err "could not read the sweep's outside posts from $DIR/sweep.part"; exit 1; }
+  WRITERS='[]'
+  if [ -s "$DIR/outside-logins.txt" ]; then
+    LOGINS=()
+    while IFS= read -r l; do LOGINS+=("$l"); done < "$DIR/outside-logins.txt"
+    WRITERS=$("$GCTK" pr writers --repo "${GH_HOST:-github.com}/$SLUG" "${LOGINS[@]}") \
+      || { err "whether the outside posts' authors can write to $SLUG did not read, so the sweep did not finish"; exit 1; }
+  fi
+  jq -c --argjson writers "$WRITERS" \
+    'if .class == "outside" and ((.login as $l | $writers | index($l)) == null) then .class = "cannot-write" else . end' \
+    "$DIR/sweep.part" > "$DIR/sweep.classed" && mv -f "$DIR/sweep.classed" "$DIR/sweep.jsonl" && rm -f "$DIR/sweep.part" \
+    || { err "cannot write $DIR/sweep.jsonl"; exit 1; }
   [ -z "$UNREAD" ] || warn "PR(s) that did not read, left for the next run:$UNREAD"
 
   # The flag needs each PR's provenance cutover, read only when some unmarked
@@ -446,7 +458,8 @@ if [ "$VERB" = sweep ]; then
     "\($slug): read \($listed) merged or closed PR(s) updated since \($since); the standing window starts \($ws)",
     "  outside: \(map(select(.class == "outside")) | length) post(s), \(map(select(.class == "outside" and (.captured | not))) | length) not yet recorded",
     "  city: \(map(select(.class == "city")) | length) post(s), \(map(select(.class == "city" and .in_window)) | length) in the standing window",
-    "  notices skipped: \(map(select(.class == "notice")) | length); unmarked city posts flagged: \(map(select(.flag)) | length)"' "$DIR/sweep.jsonl"
+    "  notices skipped: \(map(select(.class == "notice")) | length); posts by accounts that cannot write, skipped: \(map(select(.class == "cannot-write")) | length)",
+    "  unmarked city posts flagged: \(map(select(.flag)) | length)"' "$DIR/sweep.jsonl"
   exit 0
 fi
 
@@ -553,7 +566,9 @@ if [ "$VERB" = file ]; then
     | if $it == null then {i: $i, key: $k, act: "error", why: "no swept post has this key"}
       elif ($r.statement // "" | trim) == "" then {i: $i, key: $k, act: "error", why: "the row has no statement"}
       elif (($r.directive // "diff") | IN("standing", "diff") | not) then {i: $i, key: $k, act: "error", why: "directive must be standing or diff"}
-      elif $it.class == "notice" then {i: $i, key: $k, act: "error", why: "a notice is not review feedback"}
+      elif ($it.class | IN("outside", "city") | not) then {i: $i, key: $k, act: "error",
+        why: (if $it.class == "notice" then "a notice is not review feedback"
+              else "its author cannot write to the repository, so it files nothing" end)}
       else
         (if $it.class == "outside" then "outside" else "standing" end) as $kind
         | (if $kind == "outside" then $oc else ($r.category // "" | trim) end) as $cat

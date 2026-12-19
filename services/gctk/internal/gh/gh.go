@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -121,8 +122,10 @@ type PullRequest struct {
 
 // Review is one review of a PR. NodeID is its node id, which a reaction names
 // it by, and URL its address on the PR. State is APPROVED, CHANGES_REQUESTED,
-// COMMENTED, DISMISSED or PENDING. AuthorCanPush is whether its author can push
-// to the repository (authorCanPushToRepository). Commit is the commit the
+// COMMENTED, DISMISSED or PENDING. AuthorType is the kind of account that
+// gave it, as GitHub types it (__typename): User, or Bot for an app, empty for
+// an account GitHub no longer names. AuthorCanPush is whether its author can
+// push to the repository (authorCanPushToRepository). Commit is the commit the
 // review was given on, its commit_id, empty when GitHub names none. UpdatedAt
 // is when the review last changed, which an edit of its text moves.
 // ViewerReactions are the reactions the account the read ran as left on it.
@@ -135,6 +138,7 @@ type Review struct {
 	SubmittedAt     string
 	UpdatedAt       string
 	Author          string
+	AuthorType      string
 	AuthorCanPush   bool
 	Commit          string
 	ViewerReactions []string
@@ -182,12 +186,13 @@ type Thread struct {
 // whole. Review is the review that carried it, nil when GitHub names none.
 // ViewerReactions are the reactions the account the read ran as left on it,
 // such as THUMBS_UP. UpdatedAt is when it last changed, which an edit of its
-// text moves.
+// text moves. AuthorType is a review's.
 type Comment struct {
 	ID              int64
 	NodeID          string
 	URL             string
 	Author          string
+	AuthorType      string
 	Body            string
 	CreatedAt       string
 	UpdatedAt       string
@@ -197,22 +202,30 @@ type Comment struct {
 	ViewerReactions []string
 }
 
-// CommentReview is the review that carried an inline comment.
+// CommentReview is the review that carried an inline comment, whose author is
+// the comment's. AuthorCanPush is whether that author can push to the
+// repository (authorCanPushToRepository), which a comment does not state of
+// its own.
 type CommentReview struct {
-	ID          int64
-	State       string
-	SubmittedAt string
+	ID            int64
+	State         string
+	SubmittedAt   string
+	AuthorCanPush bool
 }
 
 // IssueComment is one comment on a PR's conversation. NodeID is its node id,
 // which a reaction names it by, and URL its address on the PR. UpdatedAt is
 // when it last changed, which an edit of its text moves. ViewerReactions are
-// the reactions the account the read ran as left on it.
+// the reactions the account the read ran as left on it. AuthorType is a
+// review's. GitHub states nothing of a conversation comment's author's access
+// to the repository but its association (authorAssociation), which names no
+// permission, so a reader that needs the author's asks for it (Permission).
 type IssueComment struct {
 	ID              int64
 	NodeID          string
 	URL             string
 	Author          string
+	AuthorType      string
 	Body            string
 	CreatedAt       string
 	UpdatedAt       string
@@ -274,14 +287,14 @@ const (
         checkRuns(first:100,filterBy:{checkType:LATEST}){pageInfo{hasNextPage}
           nodes{name status conclusion detailsUrl isRequired(pullRequestNumber:$number)}}`
 
-	reviewFields = `fullDatabaseId id url state body submittedAt updatedAt authorCanPushToRepository author{login} commit{oid}
+	reviewFields = `fullDatabaseId id url state body submittedAt updatedAt authorCanPushToRepository author{__typename login} commit{oid}
           reactionGroups{content viewerHasReacted}`
 
-	commentFields = `fullDatabaseId id url author{login} body createdAt updatedAt path originalLine
-          pullRequestReview{fullDatabaseId submittedAt state}
+	commentFields = `fullDatabaseId id url author{__typename login} body createdAt updatedAt path originalLine
+          pullRequestReview{fullDatabaseId submittedAt state authorCanPushToRepository}
           reactionGroups{content viewerHasReacted}`
 
-	issueCommentFields = `fullDatabaseId id url body createdAt updatedAt author{login}
+	issueCommentFields = `fullDatabaseId id url body createdAt updatedAt author{__typename login}
           reactionGroups{content viewerHasReacted}`
 
 	threadsQuery = `query($owner:String!,$name:String!,$number:Int!,$endCursor:String){
@@ -469,13 +482,19 @@ func Refused(err error) bool {
 	if errors.As(err, new(refusal)) {
 		return true
 	}
-	msg := err.Error()
-	m := httpStatus.FindAllStringSubmatch(msg, -1)
+	code := httpCode(err)
+	return code >= 400 && code < 500 && code != 429 && !strings.Contains(strings.ToLower(err.Error()), "rate limit")
+}
+
+// httpCode is the HTTP status gh reports for an API request GitHub answered
+// with an error, the last one its message names, and 0 when it names none.
+func httpCode(err error) int {
+	m := httpStatus.FindAllStringSubmatch(err.Error(), -1)
 	if len(m) == 0 {
-		return false
+		return 0
 	}
 	code, _ := strconv.Atoi(m[len(m)-1][1])
-	return code >= 400 && code < 500 && code != 429 && !strings.Contains(strings.ToLower(msg), "rate limit")
+	return code
 }
 
 // Reviews reads every review of PR number in repo, oldest first.
@@ -588,7 +607,7 @@ func (n reviewNode) review() (Review, error) {
 		return Review{}, err
 	}
 	v := Review{ID: id, NodeID: n.NodeID, URL: n.URL, State: n.State, Body: n.Body, SubmittedAt: n.SubmittedAt,
-		UpdatedAt: n.UpdatedAt, Author: n.Author.name(), AuthorCanPush: n.AuthorCanPush,
+		UpdatedAt: n.UpdatedAt, Author: n.Author.name(), AuthorType: n.Author.kind(), AuthorCanPush: n.AuthorCanPush,
 		ViewerReactions: n.ReactionGroups.viewer()}
 	if n.Commit != nil {
 		v.Commit = n.Commit.Oid
@@ -613,8 +632,8 @@ func (n issueCommentNode) comment() (IssueComment, error) {
 	if err != nil {
 		return IssueComment{}, err
 	}
-	return IssueComment{ID: id, NodeID: n.NodeID, URL: n.URL, Author: n.Author.name(), Body: n.Body,
-		CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, ViewerReactions: n.ReactionGroups.viewer()}, nil
+	return IssueComment{ID: id, NodeID: n.NodeID, URL: n.URL, Author: n.Author.name(), AuthorType: n.Author.kind(),
+		Body: n.Body, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, ViewerReactions: n.ReactionGroups.viewer()}, nil
 }
 
 // commentNode is an inline comment as the thread reads ask for it.
@@ -629,9 +648,10 @@ type commentNode struct {
 	Path         string `json:"path"`
 	OriginalLine *int   `json:"originalLine"`
 	Review       *struct {
-		ID          string `json:"fullDatabaseId"`
-		SubmittedAt string `json:"submittedAt"`
-		State       string `json:"state"`
+		ID            string `json:"fullDatabaseId"`
+		SubmittedAt   string `json:"submittedAt"`
+		State         string `json:"state"`
+		AuthorCanPush bool   `json:"authorCanPushToRepository"`
 	} `json:"pullRequestReview"`
 	ReactionGroups reactionGroups `json:"reactionGroups"`
 }
@@ -641,8 +661,8 @@ func (n commentNode) comment() (Comment, error) {
 	if err != nil {
 		return Comment{}, err
 	}
-	c := Comment{ID: id, NodeID: n.NodeID, URL: n.URL, Author: n.Author.name(), Body: n.Body, CreatedAt: n.CreatedAt,
-		UpdatedAt: n.UpdatedAt, Path: n.Path, ViewerReactions: n.ReactionGroups.viewer()}
+	c := Comment{ID: id, NodeID: n.NodeID, URL: n.URL, Author: n.Author.name(), AuthorType: n.Author.kind(), Body: n.Body,
+		CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, Path: n.Path, ViewerReactions: n.ReactionGroups.viewer()}
 	if n.OriginalLine != nil {
 		c.OriginalLine = *n.OriginalLine
 	}
@@ -651,7 +671,8 @@ func (n commentNode) comment() (Comment, error) {
 		if err != nil {
 			return Comment{}, err
 		}
-		c.Review = &CommentReview{ID: rid, State: n.Review.State, SubmittedAt: n.Review.SubmittedAt}
+		c.Review = &CommentReview{ID: rid, State: n.Review.State, SubmittedAt: n.Review.SubmittedAt,
+			AuthorCanPush: n.Review.AuthorCanPush}
 	}
 	return c, nil
 }
@@ -785,6 +806,38 @@ func (c *Client) Login() (string, error) {
 	return u.Login, nil
 }
 
+// Permission reads the permission GitHub states the account login holds on
+// repo, owner/name (GET repos/<repo>/collaborators/<login>/permission): admin,
+// write, read or none, where a maintainer's reads as write and a triager's as
+// read. Any account holds read on a public repository, and an app holds none.
+// GitHub answers 404 for a login that names no account, and Permission returns
+// "" for it.
+func (c *Client) Permission(repo, login string) (string, error) {
+	if _, err := repoVars(repo); err != nil {
+		return "", err
+	}
+	if login == "" {
+		return "", errors.New("github: a read of an account's permission names no account")
+	}
+	raw, err := c.call("api", "--hostname", c.host, "repos/"+repo+"/collaborators/"+url.PathEscape(login)+"/permission")
+	if err != nil {
+		if httpCode(err) == 404 {
+			return "", nil
+		}
+		return "", err
+	}
+	var p struct {
+		Permission string `json:"permission"`
+	}
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return "", fmt.Errorf("github: the permission of %s on %s did not decode: %w", login, repo, err)
+	}
+	if p.Permission == "" {
+		return "", fmt.Errorf("github: GitHub named no permission for %s on %s", login, repo)
+	}
+	return p.Permission, nil
+}
+
 // connection is one page of a GraphQL connection.
 type connection[T any] struct {
 	PageInfo struct {
@@ -794,9 +847,11 @@ type connection[T any] struct {
 	Nodes []T `json:"nodes"`
 }
 
-// actor is a post's author, which GitHub leaves null for a deleted account.
+// actor is a post's author, which GitHub leaves null for a deleted account:
+// its login and the kind of account it is (__typename).
 type actor struct {
 	Login string `json:"login"`
+	Type  string `json:"__typename"`
 }
 
 func (a *actor) name() string {
@@ -804,6 +859,13 @@ func (a *actor) name() string {
 		return ""
 	}
 	return a.Login
+}
+
+func (a *actor) kind() string {
+	if a == nil {
+		return ""
+	}
+	return a.Type
 }
 
 // prVars are the variables every PR query takes.

@@ -78,13 +78,15 @@ import (
 // reaction the take or a round's post leaves on a post, named by its node id,
 // the resolution of a review thread, named by its node id, the request that
 // an account review the PR again, the labels on the PR and in its
-// repository, which a label write reads and writes (Labeling), and what the
-// PR's base asks of its merge, which the red-check act reads to say why GitHub
-// holds an approved PR back (Base).
+// repository, which a label write reads and writes (Labeling), what the PR's
+// base asks of its merge, which the red-check act reads to say why GitHub
+// holds an approved PR back (Base), and the permission an account holds on the
+// repository, which the take reads of each post's author (Permissions).
 type Hub interface {
 	GitHub
 	Labeling
 	Base
+	Permissions
 	Conversation(repo string, number int) (*gh.Conversation, error)
 	IssueComments(repo string, number int) ([]gh.IssueComment, error)
 	MergePullRequest(id, head, headline string) error
