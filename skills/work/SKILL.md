@@ -1,6 +1,6 @@
 ---
 name: work
-description: Use when you carry out a decision about work, such as filing it as a task or an epic in the right rig under the right parent, routing or slinging it to a pool on a formula, assigning it to a named agent, taking a recommended formula, stopping or redirecting it once dispatched, bringing a branch current with its upstream, or closing a bead that needs no work or duplicates another. Not for doing the work yourself. To make work wait first, use waits; for work that is already a pull request, use prs.
+description: Use when you carry out a decision about work, such as filing it as a task or an epic in the right rig under the right parent, writing the description a new bead carries, routing or slinging it to a pool on a formula, assigning it to a named agent, taking a recommended formula, stopping or redirecting it once dispatched, bringing a branch current with its upstream, or closing a bead that needs no work or duplicates another. Not for doing the work yourself. To make work wait first, use waits; for work that is already a pull request, use prs.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -21,11 +21,47 @@ script's `--help` lists its flags.
 
 ## File new work
 
-File a bead for the work. The worker reads its description to learn what to do:
+File a bead for the work. Its description tells whoever does the work the need
+it answers, what the record shows about it, and what binds the work. How to
+meet the need is theirs to choose, so the description carries no design of
+yours:
 
 ```bash
-gc bd create "<title>" -t task -d "<what needs doing, why, and what done looks like>" --json
+gc bd create "<the need, in one line>" -t task -d "<the description, on the template below>" --json
 ```
+
+Fill in each part of the template. A part can be one line, and a part the
+record does not answer says unknown or none. Never invent a requirement to fill
+a part:
+
+```text
+Need: <the problem someone met, or the capability someone wants, as they meet it>
+Who: <who meets it or would use it, and where they meet it>
+Evidence: <what was seen, where and when, with links, bead ids or paths, and what was tried and what it found>
+Outcome: <what must be true for them once the work is done, each with the words or the evidence that shows it is needed>
+Constraints: <each requirement or approved design the work must meet, with whose it is and where it was stated>
+Open: <each question the record leaves, and each outcome or constraint you inferred, marked as yours>
+```
+
+- **An outcome is what they could observe once the work is done, not how it
+  gets there.** An end state you propose, such as a step that happens by itself
+  or leaves nothing for anyone to run, chooses a mechanism, so it goes under
+  Open as yours. A measure, such as a count or a time limit, belongs to an
+  outcome only when the evidence shows it is needed.
+- **Constraints hold only what has authority over the work:** a requirement the
+  operator stated, in their words and where they said them; a design they
+  explicitly approved, as they approved it and where; a safety or permission
+  rule; a limit of the platform or of a system outside the repository; and a
+  rule of the repository's architecture or its standing instructions, such as
+  an AGENTS.md, unless the need is about that rule. A go on an agent's
+  recommendation binds its direction, not each detail the agent wrote into it.
+  A convention or a code comment records an earlier choice: name it under
+  Evidence, and the work may change it within its scope.
+- **Keep every fact, and leave the design out.** A fact stays when it names a
+  mechanism, such as an error, what a command printed or an attempt that
+  failed, and so does an idea the operator offered, in their words, under
+  Evidence. A mechanism, a file to change, a command, a test or a list of
+  alternatives that no constraint requires is for the worker to choose.
 
 Add `--parent <epic>` when an epic applies, and `--labels hold:mayor` when the
 bead may not be sent yet (below). A bead that already exists is held with:
@@ -240,14 +276,14 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --under
   deferred-dispatch order sling it once nothing holds it. Send it one way, and
   disarm an armed bead before you send it another. Any two start two workers
   on one branch.
-- **Release its wait first.** On `mol-polecat-work`, a worker's first step
-  builds nothing that still waits. It re-arms a bead with an open blocker to be
-  sent again when the blocker closes, and it ends the run on a bead that
-  carries a `merge_result` as finished. Release the wait (the waits skill),
-  then send. `mol-design-convoy`'s first step does not check, so never sling it
-  onto a subject that still waits: arm the subject with
-  `--on mol-design-convoy` instead (the waits skill). The arm carries no var,
-  so the run it starts takes the formula's defaults.
+- **Release its wait first.** On `mol-polecat-work` and
+  `mol-polecat-research-first`, a worker's first step starts nothing that still
+  waits. It re-arms a bead with an open blocker to be sent again when the
+  blocker closes, and it ends the run on a bead that carries a `merge_result` as
+  finished. Release the wait (the waits skill), then send. `mol-design-convoy`'s
+  first step does not check, so never sling it onto a subject that still waits:
+  arm the subject with `--on mol-design-convoy` instead (the waits skill). The
+  arm carries no var, so the run it starts takes the formula's defaults.
 
 ### In a sitting, decide which bead is the work
 
@@ -321,8 +357,8 @@ sitting does not run it. A sitting sends the effort this way instead:
 - When the subject's recommendation is `mol-design-convoy`, the sign-off's
   `--accept` takes it (Take a recommendation, below), and that formula's run
   cuts the branch.
-- Any other effort goes to the mechanik. File a bead in the effort's rig whose
-  description names the effort's beads and what the effort delivers:
+- Any other effort goes to the mechanik. File a bead in the effort's rig on the
+  template in File new work, above, with the effort's beads under its Evidence:
   `gc bd --rig <rig> create "<title>" -t task -d "<description>" --json`. Then
   send it to the mechanik (Send a bead to a named agent, above).
 
@@ -417,7 +453,20 @@ Choose by what done looks like for the work:
 1. **Nothing to build.** A judgment or a decision the operator owns has nothing
    to send. Ask the operator (the waits skill).
 2. **A change to a repository that lands as one pull request.** Send it to a
-   polecat pool with no `--on`: the pool's default formula builds that.
+   polecat pool on one of two formulas:
+   - `mol-polecat-research-first` researches the work and decides its approach
+     before the build, and the PR's summary opens with that approach. Send work
+     on it that adds or changes something people use, or something that must
+     be kept running. An approach its order names does not exempt the work,
+     whoever said go to that approach. When you cannot tell which kind of work
+     it is, send it on this formula.
+   - The pool's default formula, which a sling with no `--on` runs, builds the
+     order as it stands. Send work on it that has one plain way to be done: a
+     correction to existing behavior that adds nothing, a mechanical change, or
+     a rework of an open PR.
+
+   Work whose design the operator wants to settle before it is built goes to
+   neither: it is case 3's.
 3. **Any other kind of done**, such as findings with no change, a design
    settled and reviewed before the build, or a demo. Read the descriptions of
    the formulas whose names fit, and send it on the one whose description says

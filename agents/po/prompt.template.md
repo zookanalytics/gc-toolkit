@@ -83,8 +83,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 ```
 
-- Place a held bead: `GCTK_SCRIPTS_DIR="$S" "$GCTK" bead place <bead> --under <epic-or-its-Delivery> [--shift <±n>]`,
-  or `--standalone`.
+- Place a held bead: `GCTK_SCRIPTS_DIR="$S" "$GCTK" bead place <bead> --under <epic-or-its-Delivery> [--shift <±n>] [--on <formula>]`,
+  or `--standalone`, with `--on` when the `backlog-refinement` skill's
+  placement names a formula other than the pool's default.
 - Park: `"$GCTK" bead park <bead> "<why, and what releases it>"`; closing its
   gate releases it.
 - Priority: `"$S/queue-priority.sh" move <bead> <P0-P4>`, or `--shift <±n>`

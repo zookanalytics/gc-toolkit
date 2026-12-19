@@ -334,6 +334,7 @@ prerequisite, and the four exclusions above are what such a check encodes.
 | Component | Workflow | Why it sits there |
 |---|---|---|
 | `formulas/mol-polecat-work.toml` | work | The work lifecycle: claim, worktree, implement, push, hand to the refinery. |
+| `formulas/mol-polecat-research-first.toml` | work | Research and a decided approach before the build. |
 | `assets/scripts/work-gate.sh` | work | load-context's refusal of work that is not this run's to build: gone, parked, finished, held by a wait as `gctk bead holds` answers, or in another live run of its formula. The run's root is the one sign of a run in flight on a work bead the workflow never claims, so it reads the runs through `run-lib.sh`, the oldest builds, and a run it lets through has written nothing. |
 | `assets/scripts/work-enter.sh` | work | A step a session claims part way through a run enters the recorded tree, and a work bead closed mid-run ends the run. |
 | `assets/scripts/rig-mentions.sh` | work | Lists each place a change names another rig of the city: its name, a bead id from its store, or a path into its checkout. The rigs come from `gc rig list`, so a repository never commits the names it looks for. The self-review runs it on the lines the branch adds, the commit messages no remote has yet, and the title, summary and dispatch text the pull request publishes, and submit-and-exit runs it on the summary it composes. The polecat fixes what it lists, and nothing stops on it. |

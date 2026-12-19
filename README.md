@@ -11,7 +11,7 @@ The pack is its workflows. Every component belongs to one of six:
 
 | Workflow | What it does | Entry points |
 |---|---|---|
-| **work** | a filed bead becomes a pushed branch | `mol-polecat-work`, `lifecycle/lifecycle.toml`, `assets/scripts/lifecycle.sh` |
+| **work** | a filed bead becomes a pushed branch | `mol-polecat-work`, `mol-polecat-research-first`, `lifecycle/lifecycle.toml`, `assets/scripts/lifecycle.sh` |
 | **review** | a PR's head is judged by the checks it needs | `formulas/mol-pr-review.toml`, `formulas/mol-pr-review-lane.toml`, gctk's review domain |
 | **merge** | a validated, approved head becomes a landed PR | the refinery and the landing order, `orders/pr-reconcile.toml` ([docs/refinery-merge-cadence.md](docs/refinery-merge-cadence.md)) |
 | **engagement** | a human decision is asked for on the bead that waits for it, and settled in a sitting | `assets/scripts/human-gate.sh`, `gc-helm engage`, converse, the helm board |
