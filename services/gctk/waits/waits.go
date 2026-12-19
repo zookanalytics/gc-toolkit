@@ -258,9 +258,15 @@ func foreignOf(listed, shown []ledger.Edge, held map[string]bool) []Foreign {
 	return out
 }
 
+// reaction is the formula of a first reaction, whose run triages the bead and
+// works none of it.
+const reaction = "mol-first-reaction"
+
 // readFlight decides, for each bead, whether it is in flight. Its own row
 // settles most beads, and only the beads it does not settle need the runs read,
-// which also name the first live run of each that load-context still holds.
+// which also name the first live run of each that load-context still holds. A
+// first reaction's run neither puts its bead in flight nor waits at
+// load-context, since it begins none of the bead's work.
 func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
@@ -283,7 +289,7 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 		return err
 	}
 	for _, r := range runs {
-		if r.Bead == "" || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
+		if r.Bead == "" || r.Formula == reaction || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
 			continue
 		}
 		past, err := pastLoadContext(l, r.Root)

@@ -44,6 +44,24 @@ func run(s *fake.Store, bead, root, convoy string, atLoad bool) {
 		"gc.root_bead_id": root, "gc.step_ref": "mol-polecat-work.load-context"}})
 }
 
+// reacting pours a live first reaction on bead under root, through convoy, in
+// the shape the store records one in, sampled from a run of mol-first-reaction:
+// an input convoy that tracks the bead, the graph.v2 root poured over it, which
+// names no issue, and its steps, react and the runtime's workflow-finalize,
+// with no load-context step.
+func reacting(s *fake.Store, bead, root, convoy string) {
+	s.Put(fake.Bead{ID: convoy, Title: "input convoy for " + bead, Status: "open", IssueType: "convoy",
+		Metadata: map[string]string{"gc.synthetic": "true"}, Edges: []gcbd.Edge{{Type: "tracks", ID: bead, Status: "open"}}})
+	s.Put(fake.Bead{ID: root, Title: "mol-first-reaction", Status: "in_progress", IssueType: "task", Metadata: map[string]string{
+		"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": "mol-first-reaction",
+		"gc.input_convoy_id": convoy, "gc.var.convoy_id": convoy}})
+	s.Put(fake.Bead{ID: root + ".react", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.root_bead_id": root, "gc.step_id": "mol-first-reaction.react", "gc.step_ref": "mol-first-reaction.react"}})
+	s.Put(fake.Bead{ID: root + ".finalize", Title: "Finalize workflow", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": root,
+			"gc.step_id": "mol-first-reaction.workflow-finalize", "gc.step_ref": "mol-first-reaction.workflow-finalize"}})
+}
+
 func parks(s gcbd.Store) *Parks { return &Parks{Ledger: ledger.New(s)} }
 
 // blocksOnto is the beads id waits on through a blocks edge.
@@ -250,6 +268,46 @@ func TestParkRefusesABeadInFlight(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A first reaction triages a bead and works none of it, so a bead under a live
+// one is work not started: the park takes it and holds it with what is under
+// it. A member under one is held too, and beside a run load-context still holds
+// it is named as poured, as that run alone names it.
+func TestParkTakesABeadAFirstReactionTriages(t *testing.T) {
+	t.Run("the bead parked", func(t *testing.T) {
+		s := newStore()
+		reacting(s, "tk-c1", "tk-r0", "tk-rcv0")
+		out, err := parks(s).Park(Request{Bead: "tk-c1", Text: "hold it"})
+		if err != nil {
+			t.Fatalf("Park = %v, want tk-c1 parked", err)
+		}
+		if got := blocksOnto(s, "tk-c1"); !slices.Equal(got, []string{out.Blocker}) {
+			t.Errorf("tk-c1 waits on %v, want the gate %s", got, out.Blocker)
+		}
+		if want := []string{"tk-c1", "tk-g1"}; !slices.Equal(sorted(out.Held), sorted(want)) || len(out.Flight) != 0 || len(out.Poured) != 0 {
+			t.Errorf("held = %v, flight %+v, poured %+v; want %v held and nothing else", out.Held, out.Flight, out.Poured, want)
+		}
+	})
+	t.Run("its members", func(t *testing.T) {
+		s := newStore()
+		reacting(s, "tk-c1", "tk-r0", "tk-rcv0")
+		reacting(s, "tk-c2", "tk-r1", "tk-rcv1")
+		run(s, "tk-c2", "tk-r2", "tk-cv2", true)
+		out, err := parks(s).Park(Request{Bead: "tk-epic", Text: "hold it"})
+		if err != nil {
+			t.Fatalf("Park: %v", err)
+		}
+		if want := []string{"tk-epic", "tk-c1", "tk-g1"}; !slices.Equal(sorted(out.Held), sorted(want)) {
+			t.Errorf("held = %v, want %v", out.Held, want)
+		}
+		if len(out.Flight) != 0 {
+			t.Errorf("flight = %+v, want none: a first reaction begins no work", out.Flight)
+		}
+		if len(out.Poured) != 1 || out.Poured[0] != (Poured{ID: "tk-c2", Root: "tk-r2"}) {
+			t.Errorf("poured = %+v, want tk-c2 under tk-r2", out.Poured)
+		}
+	})
 }
 
 // What a park holds and what it leaves running: a member in flight keeps
