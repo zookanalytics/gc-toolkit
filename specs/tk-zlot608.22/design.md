@@ -24,10 +24,11 @@ framing:
 > replaying all 75 would cost about eight trials like this one. If one of their
 > mistakes is raised again, it gets a replay then.
 
-You were "worried about general compleixty and ways all this can fail"
-(conversation tk-zhtdbas, 2026-12-18, as the trial's description records it),
-so each part below says what it costs and how it fails. Five calls cost something either way. Approving ships the
-first course of each.
+When you set aside the build that counted how often feedback named a lesson
+after it closed, you were "worried about general compleixty and ways all this
+can fail" (conversation tk-zhtdbas, 2026-12-18, as the trial's description
+records it). So each part below says what it costs and how it fails. Five calls
+cost something either way. Approving ships the first course of each.
 
 1. **The replay comes first.** When the distiller decides a lesson needs a fix,
    a pool task builds its replay and runs it on today's agents. The fix reaches
@@ -39,11 +40,11 @@ first course of each.
    of disk a month, and you would place fixes a replay would have let go, as it
    would two of the trial's nine.
 2. **One runner, in gctk, for Claude and Codex, in place of claude plugin
-   eval.** In the same conversation you asked to "make sure claude plugin eval
-   is the right tool". It ran the trial's Claude cases cleanly, but it runs
-   only Claude, Codex agents
-   made four of the ten mistakes, and it keeps none of its judge's reasons.
-   Cost: a few hundred lines of Go to keep. Other course: claude plugin eval
+   eval.** In conversation tk-zhtdbas you asked, for the trial, to "make sure
+   claude plugin eval is the right tool". It ran the trial's Claude cases
+   cleanly. But it runs only Claude, while Codex agents made four of the
+   trial's ten mistakes, and it keeps none of its judge's reasons. Cost: a few
+   hundred lines of Go to keep. Other course: claude plugin eval
    for Claude and a script for Codex, as in the trial. That is less to write,
    but two runners to keep and `--no-publish` on every run. promptfoo, tried
    for this design, runs both, but by default it reports cached answers again
@@ -335,9 +336,9 @@ rework epic ran thousands of clean headless Claude runs the same way
 
 claude plugin eval isolates a run well, and the trial ran 99 Claude runs on it.
 It is the right tool for a plugin's own Claude cases, and not for this city's
-set, where both review lanes and two of the sittings run on Codex. promptfoo,
-tried on a neutral prompt, drove both, and a second run of the same config
-returned every answer from its cache and reported them as passes. Through
+set, where both review lanes and two of the four sitting classes run on Codex.
+promptfoo, tried on a neutral prompt, drove both, and a second run of the same
+config returned every answer from its cache and reported them as passes. Through
 scripts it would wrap the same two commands `gctk replay` calls, with a 678 MB
 install. [gas-city-search.md](gas-city-search.md) gives both in full.
 
@@ -370,8 +371,9 @@ If the fix changed nothing, chance alone would give the splits that pass at
 most once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against
 none, once in 42 for 4 of 5 against none, and once in 20 for 4 of 15 against
 none. The trial's 3 of 3 against none, its Codex count, comes by chance once in
-20, and 3 of 5 against none once in 12. At step 2, before any fix, only the
-column without the fix runs, and it decides between reproducing and let go.
+20, and 3 of 5 against none once in 12. At step 2, before any fix exists, the
+column without the fix decides between reproducing and letting go, and a draft
+rule's runs are read as the column with the fix.
 Codex takes the same counts, since a single-turn Codex run took under a minute
 in the trial.
 
@@ -393,24 +395,24 @@ The trial's runs wrote the prompt cache afresh on every run, so for the runs
 after a replay's first these figures are an upper bound.
 
 Each replay task and re-run task is also a pool session on Claude Opus. The
-pool's sessions were measured on 2026-11-15: a fix-pool session's floor was
-0.59M processed tokens and a validation pass 6.4M, 86 to 99% of it cache
-re-reads. A replay task reads a record and writes a replay, so it should fall
-between the two.
+pool's sessions were measured in sitting tk-9p5oh6j on 2026-11-15: a fix-pool
+session's floor was 0.59M processed tokens and a validation pass 6.4M, 86 to
+99% of it cache re-reads. A replay task reads a record and writes a replay, so
+it should fall between the two.
 
 Per month, at December's pace, with 14 lessons closed from 2026-12-01 to 12-17
 and at least seven closed lessons taking new evidence in the first 18 days:
 
-| What | How many a month | Input tokens of runs and gradings a month |
+| What | How many a month | Input tokens a month |
 |---|---|---|
-| Replay tasks at step 2 | about 35: 25 for new lessons, about 10 raised again | 2M to 17M, more when a mistake is intermittent or a draft rule runs |
+| Replay tasks at step 2 | about 35: about 25 for new lessons and about a dozen raised again | 2M to 17M with finding each record, more when a mistake is intermittent or a draft rule runs |
 | Fixes proved at step 4, inside the fix's own session | up to 25 | 5M to 20M |
 | Gradings | 14 a replay at step 2, 24 a fix at step 4 | 2M to 11M |
 | A replay whose agent reads the repository | as many as there are | 2.4M to 7.5M for each set of five runs |
 
-The runs and gradings come to about 10M to 50M tokens a month for single-turn
-replays, beside the replay tasks' sessions. The sitting put proving fixes alone
-at 5M to 20M.
+The runs, gradings and record searches come to about 10M to 50M tokens a month
+for single-turn replays, beside the replay tasks' sessions. The sitting put
+proving fixes alone at 5M to 20M.
 
 Plan usage has one reading, from the trial. It built and ran nine replays,
 three arms of five runs each with their judges, and moved its Claude account
