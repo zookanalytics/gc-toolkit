@@ -209,6 +209,64 @@ func TestTheTakeFilesAnAskForEachPostAndMarksIt(t *testing.T) {
 	}
 }
 
+// An inline comment submitted with an approval is named as the approval's in
+// its ask's reason, whether or not the approval's message says anything, so a
+// review run can tell it from an inline comment posted apart from an approval,
+// which keeps its plain name.
+func TestTheTakeNamesAnInlineCommentAnApprovalCarriesAsTheApprovals(t *testing.T) {
+	d := taking(t)
+	at := "2026-11-12T05:00:00Z"
+	for i := range d.pr.Reviews {
+		if d.pr.Reviews[i].ID == 160 {
+			d.pr.Reviews[i].Body = ""
+		}
+	}
+	d.pr.Threads = append(d.pr.Threads, gh.Thread{ID: "T2", Comments: []gh.Comment{{ID: 510, NodeID: "PRRC_510",
+		URL: prURL + "#discussion_r510", Author: "reviewer", Body: "cut this paragraph", CreatedAt: at,
+		Path: "docs/a.md", OriginalLine: 7, Review: &gh.CommentReview{ID: 160, State: "APPROVED", SubmittedAt: at}}}})
+	d.refresh(t)
+	d.asked = len(d.github.Asks())
+	take, _ := takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActTaken)
+	want := []string{
+		"Review by visitor on PR #7: " + prURL + "#pullrequestreview-150",
+		"Inline comment by visitor on PR #7 at a/b.go line 42: " + prURL + "#discussion_r500",
+		"Inline comment of an approval by reviewer on PR #7 at docs/a.md line 7: " + prURL + "#discussion_r510",
+		"Conversation comment by operator on PR #7: " + prURL + "#issuecomment-700",
+	}
+	if got := d.asksFiled(); !slices.Equal(got, want) {
+		t.Fatalf("the take filed the asks\n%q\nwant\n%q", got, want)
+	}
+}
+
+// An approval the merge does not count, such as one from an account that cannot
+// push to the repository, is no approval the PR merges on, so its message is
+// named a review and an inline comment submitted with it keeps the plain name.
+func TestTheTakeNamesThePostsOfAnApprovalTheMergeDoesNotCountAsAReviewers(t *testing.T) {
+	d := taking(t)
+	at := "2026-11-12T05:00:00Z"
+	d.pr.Reviews = append(d.pr.Reviews, gh.Review{ID: 170, NodeID: "PRR_170", URL: prURL + "#pullrequestreview-170",
+		State: "APPROVED", Author: "passerby", Body: "lgtm, and rename Y", SubmittedAt: at})
+	d.pr.Threads = append(d.pr.Threads, gh.Thread{ID: "T3", Comments: []gh.Comment{{ID: 520, NodeID: "PRRC_520",
+		URL: prURL + "#discussion_r520", Author: "passerby", Body: "cut this line", CreatedAt: at,
+		Path: "docs/a.md", OriginalLine: 9, Review: &gh.CommentReview{ID: 170, State: "APPROVED", SubmittedAt: at}}}})
+	d.refresh(t)
+	d.asked = len(d.github.Asks())
+	take, _ := takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActTaken)
+	want := []string{
+		"Review by visitor on PR #7: " + prURL + "#pullrequestreview-150",
+		"Approval message by reviewer on PR #7: " + prURL + "#pullrequestreview-160",
+		"Review by passerby on PR #7: " + prURL + "#pullrequestreview-170",
+		"Inline comment by visitor on PR #7 at a/b.go line 42: " + prURL + "#discussion_r500",
+		"Inline comment by passerby on PR #7 at docs/a.md line 9: " + prURL + "#discussion_r520",
+		"Conversation comment by operator on PR #7: " + prURL + "#issuecomment-700",
+	}
+	if got := d.asksFiled(); !slices.Equal(got, want) {
+		t.Fatalf("the take filed the asks\n%q\nwant\n%q", got, want)
+	}
+}
+
 // A post whose mark did not land stays untaken in the saved read, so the run in
 // which its take failed exits non-zero and the next run takes it again: it
 // finds the ask it filed by its reason, files no second one, and marks the

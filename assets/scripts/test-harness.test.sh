@@ -265,9 +265,7 @@ eq "$(bstatus new-9)|$(gc bd dep list tk-anc --direction=down -t blocks --json |
 # the sets in order (a later value for a key wins), the unsets, the assignee,
 # the status, the appended note and the description. A value that parses as a
 # JSON number, boolean or null is stored typed and anything else as raw text,
-# as real bd stores them; a key or field STUB_DROP_KEYS names is left as it was
-# while the rest of the same call still lands, and the bead itself is never
-# lost, whichever fields the knob drops.
+# as real bd stores them.
 store '[{"id":"tk-u","status":"open","assignee":"","title":"u","notes":"first","description":"","metadata":{"keep":"k","gone":"g","typed":"old"}},{"id":"tk-v","status":"open","assignee":"","title":"v","notes":"","metadata":{}}]'
 gc bd update tk-u --set-metadata typed=1 --set-metadata "eq=a=b" --set-metadata flag=true \
   --set-metadata typed=2.5 --set-metadata nul=null --set-metadata txt=" 007 " --unset-metadata gone \
@@ -283,13 +281,6 @@ eq "$(jq -c '.[] | select(.id == "tk-v")' "$STUB_STORE")" '{"id":"tk-v","status"
   "update: the other beads are untouched"
 gc bd update tk-v --append-notes "only" >/dev/null
 eq "$(notes tk-v)" "only" "update: the first note takes no leading newline"
-STUB_DROP_KEYS="tk-u:status,typed,assignee" gc bd update tk-u --status=closed --set-metadata typed=9 --set-metadata other=o --assignee hq-two --unset-metadata keep >/dev/null
-eq "$(bstatus tk-u)" "in_progress" "update: a dropped status leaves the bead as it was"
-eq "$(meta tk-u typed)" "2.5" "update: …and a dropped metadata key keeps its old value"
-eq "$(bassignee tk-u)" "hq-one" "update: …and a dropped assignee is not written"
-eq "$(meta tk-u other)" "o" "update: …while the keys the knob does not name still land"
-eq "$(meta tk-u keep)" "<absent>" "update: …including an unset"
-eq "$(jq 'length' "$STUB_STORE")" "2" "update: no bead is lost to a dropped field"
 gc bd update tk-missing --status=closed >/dev/null
 eq "$(jq 'length' "$STUB_STORE")" "2" "update: an id the store does not hold changes nothing"
 

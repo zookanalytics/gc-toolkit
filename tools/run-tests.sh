@@ -200,6 +200,15 @@
 # under either prefix that is meant for one file, such as
 # GC_TMUX_TEST_WAIT_SECS, reaches it only then.
 #
+# Every file runs with ZDOTDIR naming an empty directory, so a zsh the file
+# starts reads none of the caller's startup files. A ~/.zshenv can put a
+# directory holding a real tool, such as tmux or gh, ahead of the file's stubs
+# and the test floor on PATH. A zsh that read it would call that tool where the
+# file put its stub, so the file would fail, or reach a live service, only in a
+# home that has such a startup file. zsh still reads the host's global
+# zshenv, such as /etc/zshenv, which no setting turns off. A zsh that a file
+# run directly starts reads the caller's startup files.
+#
 # A run with a file that sources the shared harness
 # (assets/scripts/test-harness.sh) builds the compiled fake gc from this tree
 # once, before the first file starts, and names it in RUN_TESTS_FAKE_GC, so
@@ -794,6 +803,10 @@ unset "${!GC_@}" "${!BEADS_@}"
 
 LOGDIR="$(mktemp -d "${TMPDIR:-/tmp}/run-tests.XXXXXX")" || { echo "run-tests: mktemp failed" >&2; exit 2; }
 trap 'rm -rf "$LOGDIR"' EXIT
+
+# The empty ZDOTDIR every file runs with (see the header).
+mkdir "$LOGDIR/zdotdir" || { echo "run-tests: cannot make an empty ZDOTDIR in $LOGDIR" >&2; exit 2; }
+export ZDOTDIR="$LOGDIR/zdotdir"
 
 # The fake gc a file that sources the shared harness runs (see the header).
 unset RUN_TESTS_FAKE_GC

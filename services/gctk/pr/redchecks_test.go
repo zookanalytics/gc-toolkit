@@ -1,6 +1,7 @@
 package pr_test
 
 import (
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -88,12 +89,13 @@ func (d *redWorld) base() *ghfake.Repo {
 	return d.github.Repos[repo]
 }
 
-// baseReads is each read of the PR's base the last run made.
+// baseReads is each read the last run made of the checks at the PR's head and
+// of its base.
 func (d *redWorld) baseReads() []string {
 	var out []string
 	for _, r := range d.github.Reads()[d.reads:] {
 		switch r {
-		case "BranchRules", "BranchProtection", "StatusContexts", "Scopes", "TestMerge", "BranchesHolding":
+		case "CheckSuites", "BranchRules", "BranchProtection", "StatusContexts", "Scopes", "TestMerge", "BranchesHolding":
 			out = append(out, r)
 		}
 	}
@@ -469,6 +471,70 @@ func TestTheRedCheckGatesAreWithdrawnOnceTheChecksPass(t *testing.T) {
 	is(t, f.runRed(t), pr.ActWithdrawn)
 }
 
+// retract closes the gate id as human-gate.sh --retract resolves one: the gate
+// closes, its edge on the bead reads closed, and the blocked listing holds the
+// bead on it no more.
+func (d *redWorld) retract(t *testing.T, id string) {
+	t.Helper()
+	g, ok := d.store.Row(id)
+	if !ok {
+		t.Fatalf("the store holds no gate %s", id)
+	}
+	g.Status, g.ClosedAt = "closed", "2026-11-12T09:00:00Z"
+	d.store.Put(g)
+	d.edit(t, func(b *fake.Bead) {
+		for i := range b.Edges {
+			if b.Edges[i].ID == id {
+				b.Edges[i].Status, b.Edges[i].ClosedAt = "closed", g.ClosedAt
+			}
+		}
+	})
+	d.store.Unlist(bead)
+}
+
+// A gate for a blocked merge, either key, is withdrawn once GitHub reads the
+// PR DIRTY, whatever holds the bead, and once the withdrawal has freed the
+// bead, the next run asks the PR's review run to bring the branch current. A
+// merge state GitHub is still computing withdraws nothing, and a conflict
+// withdraws no gate for a check that still fails.
+func TestAGateForABlockedMergeIsWithdrawnOnceThePRConflicts(t *testing.T) {
+	for _, key := range []string{"pr-merge-blocked.7", "pr-check-unreported.7"} {
+		t.Run(key, func(t *testing.T) {
+			d := newRed(t)
+			d.gateOn(t, "tk-g1", key)
+			d.pr.Facts.MergeStateStatus = "DIRTY"
+			is(t, d.runRed(t), pr.ActWithdrawn)
+			if got := d.gates.withdrawals(); !slices.Equal(got, []string{bead + " " + key + " GitHub reads the PR DIRTY " +
+				"at head " + head}) {
+				t.Fatalf("the act withdrew %q", got)
+			}
+			if asks := d.redAsks(); len(asks) != 0 {
+				t.Fatalf("the withdrawal's run filed %q", asks)
+			}
+			d.retract(t, "tk-g1")
+			is(t, d.runRed(t), pr.ActAsked)
+			if asks := d.redAsks(); len(asks) != 1 || !strings.HasPrefix(asks[0], "PR#7 conflicts with 'main' at head "+head) {
+				t.Fatalf("once the gate was withdrawn the act filed %q, want the conflict's ask", asks)
+			}
+		})
+	}
+
+	u := newRed(t)
+	u.gateOn(t, "tk-g1", "pr-merge-blocked.7")
+	u.pr.Facts.MergeStateStatus = "UNKNOWN"
+	if red := u.runRed(t); red.Action != "" || len(u.gates.withdrawals()) != 0 {
+		t.Fatalf("a merge state still computing made %+v and withdrew %v", red, u.gates.withdrawals())
+	}
+
+	f := newRed(t)
+	f.gateOn(t, "tk-g1", "pr-fix-unmoved.7")
+	f.pr.Facts.MergeStateStatus = "DIRTY"
+	f.checks(t, "COMPLETED", check("test", "FAILURE"), check("test-macos", "SUCCESS"))
+	if red := f.runRed(t); red.Action != "" || len(f.gates.withdrawals()) != 0 {
+		t.Fatalf("a conflict beside a failed check made %+v and withdrew %v", red, f.gates.withdrawals())
+	}
+}
+
 // A required check's newest result is the one that stands: a failure in a
 // newer suite than a pass asks, and so does one a newer run skipped, while a
 // failure a newer run passed files nothing. That failure still holds the merge
@@ -543,13 +609,14 @@ func TestARequiredCheckThatNeverReportsIsGated(t *testing.T) {
 	msg := d.message(t)
 	for _, want := range []string{"the check(s) test test-macos, which the base requires, have no run there",
 		"check suite 2 of github-actions", "since 2026-11-12T08:55:00Z", "Start the checks by hand",
-		"withdrawn once GitHub reads the PR CLEAN or UNSTABLE, or once the PR merges or closes"} {
+		"withdrawn once GitHub reads the PR CLEAN or UNSTABLE, once it reads the PR DIRTY"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("the gate's message lacks %q: %s", want, msg)
 		}
 	}
-	if got := d.baseReads(); !slices.Equal(got, []string{"BranchRules", "BranchProtection"}) {
-		t.Errorf("the act read %v of the base, want its rules and protection alone", got)
+	if got := d.baseReads(); !slices.Equal(got, []string{"CheckSuites", "StatusContexts", "BranchRules",
+		"BranchProtection"}) {
+		t.Errorf("the act read %v, want the head's checks and the base's rules and protection alone", got)
 	}
 
 	for name, change := range map[string]func(*redWorld){
@@ -693,7 +760,8 @@ func TestABaseThatRequiresNoCheckDrawsNoUnreportedClaim(t *testing.T) {
 	for _, want := range []string{"every check the base requires has reported there, but GitHub reads it BLOCKED to the city",
 		"The city found nothing it checked unmet", "the base's rules and protection, which require no check",
 		"GitHub's review decision, APPROVED", "which a branch already holds",
-		"withdrawn once GitHub reads the PR CLEAN or UNSTABLE, or once the PR merges or closes"} {
+		"withdrawn once GitHub reads the PR CLEAN or UNSTABLE, once it reads the PR DIRTY",
+		"While GitHub reads the PR BLOCKED, a gate cleared or withdrawn is filed again"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("the gate's message lacks %q: %s", want, msg)
 		}
@@ -739,9 +807,9 @@ func TestAWorkflowFileTheTokenMayNotWriteIsNamed(t *testing.T) {
 	if strings.Contains(msg, "publish.yml") || strings.Contains(msg, "Start the checks") {
 		t.Errorf("the gate names a file the merge leaves as it is, or a restart: %s", msg)
 	}
-	if got := d.baseReads(); !slices.Equal(got, []string{"BranchRules", "BranchProtection", "Scopes", "TestMerge",
-		"BranchesHolding"}) {
-		t.Errorf("the act read %v of the base", got)
+	if got := d.baseReads(); !slices.Equal(got, []string{"CheckSuites", "StatusContexts", "BranchRules",
+		"BranchProtection", "Scopes", "TestMerge", "BranchesHolding"}) {
+		t.Errorf("the act read %v", got)
 	}
 
 	for name, c := range map[string]struct {
@@ -752,11 +820,14 @@ func TestAWorkflowFileTheTokenMayNotWriteIsNamed(t *testing.T) {
 		"a branch holds it": {func(d *redWorld) {
 			d.base().Branches["polecat/tk-1"] = map[string]string{".github/workflows/ci.yml": "ci-merged"}
 		},
-			"which a branch already holds", []string{"BranchRules", "BranchProtection", "Scopes", "TestMerge", "BranchesHolding"}},
+			"which a branch already holds", []string{"CheckSuites", "StatusContexts", "BranchRules", "BranchProtection",
+				"Scopes", "TestMerge", "BranchesHolding"}},
 		"the token has the scope": {func(d *redWorld) { d.github.TokenScopes = []string{"repo", "workflow"} },
-			"the token's scopes, which include workflow", []string{"BranchRules", "BranchProtection", "Scopes"}},
+			"the token's scopes, which include workflow", []string{"CheckSuites", "StatusContexts", "BranchRules",
+				"BranchProtection", "Scopes"}},
 		"GitHub lists no scopes": {func(d *redWorld) { d.github.ScopesUnlisted = true },
-			"which GitHub does not list", []string{"BranchRules", "BranchProtection", "Scopes"}},
+			"which GitHub does not list", []string{"CheckSuites", "StatusContexts", "BranchRules", "BranchProtection",
+				"Scopes"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newRed(t)
@@ -769,7 +840,7 @@ func TestAWorkflowFileTheTokenMayNotWriteIsNamed(t *testing.T) {
 				t.Fatalf("the gate's message names the scope as the cause, or lacks %q: %s", c.says, msg)
 			}
 			if got := e.baseReads(); !slices.Equal(got, c.reads) {
-				t.Errorf("the act read %v of the base, want %v", got, c.reads)
+				t.Errorf("the act read %v, want %v", got, c.reads)
 			}
 		})
 	}
@@ -777,10 +848,10 @@ func TestAWorkflowFileTheTokenMayNotWriteIsNamed(t *testing.T) {
 
 // Every cause the act finds holding an approved PR is named with what a person
 // can do: a review decision other than an approval, threads a rule requires
-// resolved, and a required commit status that failed, which the act reads only
-// where the saved signs count a status at the head and a required check has no
-// check run there. Threads no rule requires resolved name no cause, and a
-// status that reports a required check is no check that has not reported.
+// resolved, and a required commit status that failed, as the act read the
+// statuses with the checks at the head. Threads no rule requires resolved name
+// no cause, and a status that reports a required check is no check that has
+// not reported.
 func TestEachCauseHoldingTheMergeIsNamed(t *testing.T) {
 	d := newRed(t)
 	d.noChecksRequired()
@@ -815,9 +886,6 @@ func TestEachCauseHoldingTheMergeIsNamed(t *testing.T) {
 	if msg := e.message(t); !strings.Contains(msg, "the commit status ci/status, which the base requires, reads FAILURE") {
 		t.Fatalf("the gate's message names no failed status: %s", msg)
 	}
-	if got := e.baseReads(); !slices.Contains(got, "StatusContexts") {
-		t.Errorf("the act read %v of the base, and not the statuses the signs count", got)
-	}
 
 	f := newRed(t)
 	f.noChecksRequired()
@@ -828,14 +896,6 @@ func TestEachCauseHoldingTheMergeIsNamed(t *testing.T) {
 	if !strings.Contains(msg, "GitHub's review decision is CHANGES_REQUESTED, though the city counts an approval") ||
 		strings.Contains(msg, "resolve the threads") || strings.Contains(msg, "review thread") {
 		t.Fatalf("the gate's message names no review decision, or threads no rule requires resolved: %s", msg)
-	}
-
-	g := newRed(t)
-	g.pr.Facts.MergeStateStatus = "BLOCKED"
-	g.pr.Statuses = map[string]int{"SUCCESS": 1}
-	is(t, g.runRed(t), pr.ActGated)
-	if got := g.baseReads(); !slices.Equal(got, []string{"BranchRules", "BranchProtection", "Scopes", "TestMerge"}) {
-		t.Errorf("with a run of every required check at the head, the act read %v of the base", got)
 	}
 }
 
@@ -877,6 +937,142 @@ func TestABlockedPRWaitsWhileItsHeadOrTheCityCanStillMoveIt(t *testing.T) {
 			change(d, t)
 			if red := d.runRed(t); red.Action != "" || len(d.gates.list()) != 0 || len(d.baseReads()) != 0 {
 				t.Fatalf("the act made %+v, filed %v and read %v", red, d.gates.list(), d.baseReads())
+			}
+		})
+	}
+}
+
+// draftedChecks are the check suites at the head of a PR a review round
+// returned to draft: its required checks lint, test and test-macos ran there
+// and were skipped, beside a run no rule requires that passed, one it skipped,
+// and a suite of an app that never starts a check run.
+func draftedChecks() []gh.CheckSuite {
+	skipped := func(name string, required bool) gh.CheckRun {
+		return gh.CheckRun{Name: name, Status: "COMPLETED", Conclusion: "SKIPPED", Required: required}
+	}
+	return []gh.CheckSuite{
+		{ID: 132969425288, Status: "QUEUED", CreatedAt: "2026-11-12T08:35:33Z", AppID: idleApp, App: "claude"},
+		{ID: 132969444437, Status: "COMPLETED", CreatedAt: "2026-11-12T08:35:37Z", AppID: actions, App: "github-actions",
+			Runs: []gh.CheckRun{{Name: "Start the size check", Status: "COMPLETED", Conclusion: "SUCCESS"}}},
+		{ID: 132969444500, Status: "COMPLETED", CreatedAt: "2026-11-12T08:35:37Z", AppID: actions, App: "github-actions",
+			Runs: []gh.CheckRun{skipped("test", true), skipped("test-macos", true)}},
+		{ID: 132969444528, Status: "COMPLETED", CreatedAt: "2026-11-12T08:35:37Z", AppID: actions, App: "github-actions",
+			Runs: []gh.CheckRun{skipped("lint", true)}},
+		{ID: 132969444531, Status: "COMPLETED", CreatedAt: "2026-11-12T08:35:37Z", AppID: actions, App: "github-actions",
+			Runs: []gh.CheckRun{skipped("govulncheck", false)}},
+	}
+}
+
+// readiedChecks are the suites the PR's ready transition starts at the same
+// head, each of its runs in status: lint, test and test-macos run again, and
+// govulncheck, which no rule requires, has passed.
+func readiedChecks(status string) []gh.CheckSuite {
+	run := func(name string) gh.CheckRun {
+		r := gh.CheckRun{Name: name, Status: status, Required: true}
+		if status == "COMPLETED" {
+			r.Conclusion = "SUCCESS"
+		}
+		return r
+	}
+	return []gh.CheckSuite{
+		{ID: 132976092346, Status: "COMPLETED", CreatedAt: "2026-11-12T08:58:26Z", AppID: actions, App: "github-actions",
+			Runs: []gh.CheckRun{{Name: "govulncheck", Status: "COMPLETED", Conclusion: "SUCCESS"}}},
+		{ID: 132976092352, Status: status, CreatedAt: "2026-11-12T08:58:26Z", AppID: actions, App: "github-actions",
+			Runs: []gh.CheckRun{run("test"), run("test-macos")}},
+		{ID: 132976092766, Status: status, CreatedAt: "2026-11-12T08:58:26Z", AppID: actions, App: "github-actions",
+			Runs: []gh.CheckRun{run("lint")}},
+	}
+}
+
+// readyBehindItsChecks leaves the PR watch's saved read as it stands once a
+// ready transition reaches the PR part before the checks part. The PR is a
+// draft whose required checks were skipped at its head, and the watch saves
+// it. Then it is marked ready, which GitHub reads BLOCKED, and now sets what
+// GitHub holds at the head by then. The watch's next update finds GitHub's
+// signs still showing the draft and its checks, so it reads the PR part alone
+// and saves the ready PR beside the draft's checks.
+func (d *redWorld) readyBehindItsChecks(t *testing.T, now func()) {
+	t.Helper()
+	d.requires("lint", "test", "test-macos")
+	d.pr.Facts.IsDraft = true
+	d.pr.Suites[head] = draftedChecks()
+	d.refresh(t)
+	d.github.OnRead = func(method string, p *ghfake.PR) {
+		if method == "PullRequestPart" {
+			p.Facts.IsDraft, p.Facts.MergeStateStatus = false, "BLOCKED"
+			now()
+		}
+	}
+	d.refresh(t)
+	d.github.OnRead = nil
+	var saved pr.SavedRead
+	if err := json.Unmarshal([]byte(d.savedMD(t)["pr_github_read"]), &saved); err != nil {
+		t.Fatalf("the saved read does not decode: %v", err)
+	}
+	if saved.PR.MergeState != "BLOCKED" || saved.PR.Draft || slices.ContainsFunc(saved.Checks.Runs,
+		func(r pr.RequiredRun) bool { return r.Conclusion != "SKIPPED" }) {
+		t.Fatalf("the saved read is not the ready PR beside the draft's checks: %+v %+v", *saved.PR, saved.Checks.Runs)
+	}
+}
+
+// A PR GitHub reads BLOCKED once it is marked ready, whose saved read still
+// holds the draft's skipped checks, is judged on the checks at its head read
+// just now: they run, so the act files no gate and reads nothing of the base.
+// Once the PR watch saves them, the act owes nothing while they run, so when
+// GitHub then reads the PR DIRTY, nothing holds the bead and the act asks the
+// PR's review run to bring the branch current.
+func TestABlockedPRIsJudgedOnTheChecksAtItsHeadReadNow(t *testing.T) {
+	d := newRed(t)
+	d.readyBehindItsChecks(t, func() { d.pr.Suites[head] = append(draftedChecks(), readiedChecks("IN_PROGRESS")...) })
+	red, _ := redOutcome(t, d.reconcile(t, pr.Options{}))
+	is(t, red, pr.ActChecked)
+	if !strings.Contains(red.Detail, "required check test is still running at the head") || len(d.gates.list()) != 0 {
+		t.Fatalf("the act made %+v and filed %v", red, d.gates.list())
+	}
+	if got := d.baseReads(); !slices.Equal(got, []string{"CheckSuites", "StatusContexts"}) {
+		t.Fatalf("the act read %v, want the head's checks alone", got)
+	}
+
+	if red := d.runRed(t); red.Action != "" || len(d.baseReads()) != 0 {
+		t.Fatalf("with the running checks saved, the act made %+v and read %v", red, d.baseReads())
+	}
+	d.pr.Suites[head] = append(draftedChecks(), readiedChecks("COMPLETED")...)
+	d.pr.Facts.MergeStateStatus = "DIRTY"
+	is(t, d.runRed(t), pr.ActAsked)
+	if asks := d.redAsks(); len(asks) != 1 || !strings.HasPrefix(asks[0], "PR#7 conflicts with 'main'") ||
+		len(d.gates.list()) != 0 {
+		t.Fatalf("the act filed %q and the gates %v, want the conflict's ask alone", asks, d.gates.list())
+	}
+}
+
+// Whatever the checks read at the head show that the saved read does not
+// hold, such as a commit status still pending or a required check failed, the
+// act files nothing in the run that reads them, and the next run decides
+// again.
+func TestTheChecksReadAtTheHeadHoldBackTheGate(t *testing.T) {
+	for name, c := range map[string]struct {
+		now  func(*redWorld)
+		says string
+	}{
+		"a commit status still pending": {func(d *redWorld) {
+			d.base().Statuses = map[string][]gh.StatusContext{head: {{Context: "preview", State: "PENDING"}}}
+		}, "a commit status is still pending at the head"},
+		"a required check failed": {func(d *redWorld) {
+			d.pr.Suites[head] = append(draftedChecks(), gh.CheckSuite{ID: 132976092766, Status: "COMPLETED",
+				CreatedAt: "2026-11-12T08:58:26Z", AppID: actions, App: "github-actions",
+				Runs: []gh.CheckRun{check("lint", "FAILURE")}})
+		}, "required check(s) lint failed at head " + head},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := newRed(t)
+			d.readyBehindItsChecks(t, func() { c.now(d) })
+			red, _ := redOutcome(t, d.reconcile(t, pr.Options{}))
+			is(t, red, pr.ActChecked)
+			if !strings.Contains(red.Detail, c.says) || len(d.gates.list()) != 0 || len(d.redAsks()) != 0 {
+				t.Fatalf("the act made %+v, filed %v and asked %q", red, d.gates.list(), d.redAsks())
+			}
+			if got := d.baseReads(); !slices.Equal(got, []string{"CheckSuites", "StatusContexts"}) {
+				t.Fatalf("the act read %v, want the head's checks alone", got)
 			}
 		})
 	}

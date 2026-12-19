@@ -8,9 +8,11 @@ import (
 	"unicode/utf8"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/failure"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
@@ -204,10 +206,9 @@ func Validate(rt gascity.Runtime, rig string, d *Dispose) error {
 
 // handoffForm is the form the named agent who takes a bead in, by the agent's
 // name, or the refusal of an agent no bead is handed to. The po takes no work by
-// assignment, since its queue is the new work intake holds. The deacon and the
-// witness patrol their own wisps and take what they must act on as mail. The
-// keeper is no target of a first reaction. Any other agent has no form this
-// exit knows.
+// assignment, since its queue is the new work intake holds. The witness runs
+// only for its mail, so it takes what it must act on as mail. The keeper is no
+// target of a first reaction. Any other agent has no form this exit knows.
 func handoffForm(who, flag, route, bead string) (string, error) {
 	name := who[strings.LastIndex(who, "/")+1:]
 	is := func(role string) bool { return name == role || strings.HasSuffix(name, "."+role) }
@@ -220,8 +221,8 @@ func handoffForm(who, flag, route, bead string) (string, error) {
 		return formAssignee, nil
 	case is("keeper"):
 		return "", usage("%s %s names the keeper, and a first reaction hands no bead to the keeper. Pass %s for the pool that would build %s, %s the mechanik or a refinery for work that is theirs, or put %s to the operator with --disposition ruling", flag, who, route, bead, flag, bead)
-	case is("deacon"), is("witness"):
-		return "", usage("%s %s names an agent that patrols its own wisps and takes no bead, so a bead handed to it is read by nobody. Send it what it must act on as mail (gc mail send %s -s \"<what it must do>\" -m \"<the bead, and what to do about it>\"), and dispose %s another way", flag, who, who, bead)
+	case is("witness"):
+		return "", usage("%s %s names an agent that takes no bead, so a bead handed to it is read by nobody. Send it what it must act on as mail (gc mail send %s --notify -s \"<what it must do>\" -m \"<the bead, and what to do about it>\"), and dispose %s another way", flag, who, who, bead)
 	}
 	return "", usage("%s %s names no agent this exit can hand a bead to. The mechanik takes a route and the refinery the assignee (docs/authority-map.md, Route work), so pass %s with one of their qualified names, or route the bead to a pool", flag, who, flag)
 }
@@ -267,6 +268,14 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	if status := subject.Status(); status != "" && status != "open" {
 		return out, fmt.Errorf("%w: %s is %s, and an exit writes only to an open subject, so nothing was written and there is nothing for this reaction to dispose", errNotOpen, d.Bead, status)
 	}
+	// A recommendation's formula is Accept's to start, so a subject a route or
+	// an arm would send on once its question is answered takes no recommend
+	// exit: the answer would free it to that dispatch beside Accept's start.
+	if d.Disposition == Recommend {
+		if on := recommendation.DispatchOn(subject); on != "" {
+			return out, usage("%s is %s, and a recommend exit's formula is Accept's to start, so the question's answer would free %s to that dispatch beside Accept's own start. Take the ruling exit, or remove the dispatch first. Nothing was written", d.Bead, on, d.Bead)
+		}
+	}
 
 	// Intake: only a member of an epic, PR-finishing work, the tracker of a
 	// failure on a base branch or a confirmed emergency enters a pool
@@ -296,14 +305,14 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			if err != nil {
 				return out, fmt.Errorf("could not read %s's parent (%v), so intake cannot decide; nothing was written", d.Bead, err)
 			}
-			anchor, failure := raw(anchorKey, subject), raw(failureKey, subject)
+			anchor, tracks := raw(anchorKey, subject), raw(failure.Stamp, subject)
 			switch {
 			case len(parents) > 0:
 				admit, admitWhy = "member", "a member of "+parents[0]
 			case anchor != "":
 				admit, admitWhy = "pr-finishing", "PR-finishing work of "+anchor
-			case failure != "":
-				admit, admitWhy = "tracker", "the tracker of "+failure+", a failure on a base branch"
+			case tracks != "":
+				admit, admitWhy = "tracker", "the tracker of "+tracks+", a failure on a base branch"
 			}
 		}
 		if admit != "" {
@@ -429,15 +438,6 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		}
 	}
 
-	// A recommendation already on the subject is cleared before the act, so
-	// the subject never offers a superseded Accept, and no recommendation is
-	// older than the newest first-reaction gate.
-	if raw(recommendedFormulaKey, subject) != "" {
-		if err := r.setRecommendation(d.Bead, ""); err != nil {
-			return out, fmt.Errorf("the store refused the clear of the earlier recommendation on %s (%v). Nothing else was written. An exit must not leave a superseded Accept executable, so it stops here; clear the cause and re-run this command", d.Bead, err)
-		}
-	}
-
 	if d.Disposition == Close {
 		return r.closeExit(d, waiting, out)
 	}
@@ -450,8 +450,11 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		out.Target = gate
 		r.say("put %s to the operator as the human gate %s", d.Bead, gate)
 		if d.Disposition == Recommend {
-			if err := r.setRecommendation(d.Bead, d.RecommendedFormula); err != nil {
-				return out, fmt.Errorf("the store refused gc.recommended_formula=%s on %s (%v). The gate %s is filed. The operator's Accept reads this key, so the exit stops here rather than leave a recommendation gate that offers only Discuss; clear the cause and re-run this command", d.RecommendedFormula, d.Bead, err, gate)
+			if r.Recommend == nil {
+				return out, fmt.Errorf("the gate %s is filed, and this exit has no way to record its recommendation on %s, so the gate offers only Discuss; re-run this command where gctk records one", gate, d.Bead)
+			}
+			if _, err := r.Recommend(recommendation.RecordRequest{Bead: d.Bead, Gate: gate, Sentence: oneLine(d.Takeaway), Formula: d.RecommendedFormula}); err != nil {
+				return out, fmt.Errorf("the gate %s is filed, and the recommendation of %s on %s did not land (%v), so the gate offers only Discuss; clear the cause and re-run this command, which finds the gate that landed", gate, d.RecommendedFormula, d.Bead, err)
 			}
 		}
 	}
@@ -599,18 +602,6 @@ func (r *Reactions) handOver(d *Dispose, who, form string) error {
 	}
 	r.say("handed %s to %s", d.Bead, who)
 	return nil
-}
-
-// setRecommendation sets the subject's recommendation to formula, or clears it
-// when formula is empty.
-func (r *Reactions) setRecommendation(bead, formula string) error {
-	w := r.Ledger.Write(bead)
-	if formula == "" {
-		recommendedFormulaKey.Clear(w)
-	} else {
-		recommendedFormulaKey.Set(w, formula)
-	}
-	return r.Ledger.Commit(w)
 }
 
 // dbFlag is the store flag a remedy's command names, empty when the caller

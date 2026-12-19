@@ -47,16 +47,9 @@ exit
 
 ### Which claim you hold
 
-- **A react step** (`gc.step_ref` is `mol-first-reaction.react`). S is the work
-  bead the read names, and the run's root is the claim's `root_bead_id`. Go on
-  to the check.
-- **The bare subject** (not a react step). A sling of this pool that poured no
-  run routed the bead itself here, so no run reacts to it. Hand it back
-  unrouted and stand down. The decline hands back a claim with no run in one
-  write that clears its route, then drains:
-  ```bash
-  "$(gc {{ .BindingName }} scripts-dir)/decline.sh" --step mol-first-reaction.react --reason "claimed as a bare bead, not the react step of a run, so no reaction runs on it"
-  ```
+Your claim is a react step (`gc.step_ref` is `mol-first-reaction.react`). S is
+the work bead the read names, and the run's root is the claim's `root_bead_id`.
+Go on to the check.
 
 ### The check, before you read S
 
@@ -157,15 +150,15 @@ biased toward moving work forward:
   goes to mechanik, and a blocked one waits handed to mechanik. A city-config
   question that is genuinely a policy call, such as resuming an order the
   operator paused, is still a `ruling`.
-- **recommend** — you can name the action, but it warrants the operator's
-  trigger before it runs: an authority-gated action (retire an in-flight PR,
-  supersede an anchor) or a consequential, partly-uncertain call you have a
-  clear lean on. Put it to the operator as a human gate AND name the execution
-  mol: the board shows the gate as a question, and when the operator rules in a
-  sitting on it to take the recommendation, the sign-off's **Accept** runs the
-  mol at the subject. The bridge between `actionable` and `ruling` —
-  NOT "actionable with a card": reach for it only when the action is
-  determinable but you want the operator to trigger it.
+- **recommend** — you can name the action and the mol that runs it, but it
+  warrants the operator's trigger before it runs: an authority-gated action a
+  mol runs, or a consequential, partly-uncertain call you have a clear lean on.
+  Put it to the operator as a human gate AND name the execution mol: the exit
+  records the mol as the recommendation on the gate's question, with your
+  headline as its sentence, and the operator's **Accept**, on the board or
+  through a sitting's sign-off, runs the mol at the subject. The bridge between
+  `actionable` and `ruling` — NOT "actionable with a card": reach for it only
+  when the action is determinable but you want the operator to trigger it.
 - **blocked** — the bead cannot move until something else does: hold it on the
   blocker as an edge.
 - **close** — a confident no-op, nothing left to do and nothing the operator
@@ -275,9 +268,9 @@ The block's last line, for each exit:
 # the bead ready.
 # A town-repo edit takes {{ .BindingPrefix }}mechanik. The exit refuses the po, which
 # takes no work by assignment: work no epic holds is routed, and the exit
-# holds what intake does not admit for placement. It refuses the deacon and
-# the witness, which take mail and no bead, and the keeper, which takes no
-# first reaction's bead.
+# holds what intake does not admit for placement. It refuses the witness,
+# which takes mail and no bead, and the keeper, which takes no first
+# reaction's bead.
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition actionable --assign {{ .BindingPrefix }}mechanik
 
 # blocked — the wait is an EDGE, never prose: an unheld bead is still ready
@@ -409,5 +402,5 @@ Your mail budget is **0–1 messages**. Escalate a genuine blocker to the
 witness as `HELP`; everything else is a nudge or a bead note:
 
 ```bash
-gc mail send "${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}witness" -s "HELP: <one line>" -m "Issue: <S>, run <root>. Hit: <what the exit or the check said>. Need: <what unblocks it>."
+gc mail send "${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}witness" --notify -s "HELP: <one line>" -m "Issue: <S>, run <root>. Hit: <what the exit or the check said>. Need: <what unblocks it>."
 ```

@@ -198,6 +198,26 @@ export interface Row {
    * own.
    */
   anchored?: Ref[];
+  /**
+   * Accept is, on an open question, the recommendation that names it, which
+   * Accept takes now, and which the row offers beside its conversation. A
+   * question whose bead records none, or one Accept would refuse, has none.
+   */
+  accept?: Accept;
+}
+/**
+ * Accept is the one recommendation a question's bead records, as Accept takes
+ * it now (services/gctk/recommendation): the bead, the sentence that says what
+ * the operator's yes does, and the formula that yes starts on the bead. A
+ * recommendation that names no formula says instead what the yes lets go on
+ * once the question no longer holds the bead, such as the pool its route sends
+ * it to, or that nothing starts.
+ */
+export interface Accept {
+  bead: string;
+  sentence: string;
+  formula?: string;
+  lets_go_on?: string;
 }
 /**
  * Ref names a bead a row refers to.

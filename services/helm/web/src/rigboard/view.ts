@@ -8,16 +8,17 @@ import { createContext, useContext } from 'react';
 import type { ActuateError, ActuateResult } from '../actuate/client';
 import type { Counts, Document, Group, NeedKind, Row } from './document.gen';
 
-/** Where an engage the page sent stands. */
-export type EngageAnswer =
+/** Where a write the page sent stands: an engage's or an accept's. */
+export type WriteAnswer =
   | { phase: 'running' }
   | { phase: 'done'; result: ActuateResult }
   | { phase: 'failed'; error: ActuateError };
 
-/** The side panel, where the design draws its terminal: an engage's answer, or
- *  Discuss's form, for one bead. */
+/** The side panel, where the design draws its terminal: an engage's answer, an
+ *  accept's, or Discuss's form, for one bead. */
 export type PanelState =
-  | { kind: 'engage'; bead: string; title: string; answer: EngageAnswer }
+  | { kind: 'engage'; bead: string; title: string; answer: WriteAnswer }
+  | { kind: 'accept'; bead: string; title: string; answer: WriteAnswer }
   | { kind: 'discuss'; bead: string; title: string };
 
 export interface View {
@@ -47,6 +48,9 @@ export interface View {
   /** Engage a question, a decision or a conversation, and show the answer in
    *  the side panel. */
   engage(bead: string, title: string): void;
+  /** Accept the recommendation on a question, and show Accept's answer in the
+   *  side panel. */
+  accept(question: string, title: string): void;
 }
 
 export const ViewContext = createContext<View | null>(null);

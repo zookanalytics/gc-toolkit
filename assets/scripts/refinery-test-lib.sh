@@ -9,7 +9,7 @@
 #   - a SUT dir holding copies of the scripts under test and the libraries
 #     they source, beside stubs for the scripts they call but no suite here
 #     proves (human-gate.sh, patrol-finding.sh, pool-route.sh, lifecycle.sh,
-#     preexisting-failure.sh, stand-down.sh), each logging its argv;
+#     stand-down.sh), each logging its argv;
 #   - fake gc, gh and gctk on PATH, over a JSON bead store ($STORE). The fake
 #     `gctk bead arm` records the arm's target on the bead as
 #     gc.dispatch_when_ready, or writes nothing when $STUB_ARM_RC is set to a
@@ -22,7 +22,14 @@
 #     bead's blocks edge onto it, or finds one of the same reason, and exits
 #     $STUB_ASK_RC with nothing filed when that is set.
 #     The fake `gctk rig pre-existing` logs its call and the directory it ran
-#     in, and exits $STUB_MARK_RC, 0 when unset.
+#     in, and exits $STUB_MARK_RC, 0 when unset. The fake `gctk failure key`
+#     prints the name it is given. The fake `gctk failure find` prints
+#     $STUB_TRACKER, or exits $STUB_FIND_RC when that is set. The fake `gctk
+#     failure file` files tk-filed into the store with its key and message,
+#     which it also writes to filed.txt in the logs, and prints it. It prints
+#     $STUB_FILED and files nothing when that is set, as a filing that finds a
+#     tracker another gate filed after the lookup does, and exits
+#     $STUB_FILE_RC with nothing filed when that is set.
 #     The fake `gctk pr compose` names, as riding the owner's PR, each bead whose
 #     landing onto the owner's branch the lifecycle stub logged. It answers the
 #     summary outcome $STUB_COMPOSE_SUMMARY names, written when that is unset,
@@ -36,10 +43,15 @@
 #     a blocks edge a create writes is added there, `gc bd dep list` reads
 #     them, and `gctk bead holds` answers from the ones whose far bead the
 #     store does not hold closed. `gctk bead holds` asked about the
-#     bead $STUB_HOLDS_FAIL names exits 1 with no answer. `gc session list`
+#     bead $STUB_HOLDS_FAIL names exits 1 with no answer. `gc bd comments`
+#     answers a bead's "comments" member, a list of texts, as bd's comment
+#     rows, and exits 1 with no answer when $STUB_COMMENTS_FAIL is set.
+#     `gc session list`
 #     prints $STUB_SESSIONS_JSON, and nothing when it is unset, which is a list
 #     that cannot be read. `gctk review` is the real one's, the binary
 #     $RT_GCTK_REAL names, which a suite that reads the check index builds.
+#     `gctk branch bring-current` is $BIN/gctk-real's, run with the suite's
+#     global config, so its fetch takes the rewrite to the local origin.
 #   - $BIN/gctk-real, the binary $RT_GCTK_REAL names, for a suite that also
 #     names the compiled fake gc (services/gctk/internal/gcbd/fakegc) in
 #     $RT_FAKE_GC: it reads $STORE through that fake gc, first on PATH for it
@@ -66,7 +78,7 @@ rt_init() {
   for f in bd-lib.sh refinery-lib.sh gctk-resolve.sh branch-push.sh pr-post.sh work-lib.sh run-lib.sh conversation.sh "$@"; do
     cp "$here/$f" "$SUT/"; chmod +x "$SUT/$f"
   done
-  for f in human-gate patrol-finding lifecycle preexisting-failure stand-down pool-route queue-priority; do
+  for f in human-gate patrol-finding lifecycle stand-down pool-route queue-priority; do
     [ -e "$SUT/$f.sh" ] || _rt_stub "$f"
   done
   export GC_QUEUE_PRIORITY_TOOL="$SUT/queue-priority.sh"
@@ -211,6 +223,9 @@ case "$verb" in
     row=$(jq -c --arg id "$id" '[ .[] | select(.id == $id) ]' "$STORE")
     [ "$row" != "[]" ] || { echo '{"error":"not found"}'; exit 1; }
     printf '%s\n' "$row" ;;
+  comments)
+    [ -z "${STUB_COMMENTS_FAIL:-}" ] || { echo "store unreachable" >&2; exit 1; }
+    jq -c --arg id "$1" '[ .[] | select(.id == $id) | (.comments // [])[] | {id: 1, issue_id: $id, author: "a", text: .} ]' "$STORE" ;;
   list)
     [ -z "${STUB_GC_LIST_FAIL:-}" ] || { echo "store unreachable" >&2; exit 1; }
     # STUB_GC_LIST_OUT, when set, is what every list prints in place of the
@@ -376,6 +391,8 @@ echo "$*" >> "$LOGS/gctk.log"
 case "$1 $2" in
   "review checks"|"review guidance")
     exec "${RT_GCTK_REAL:?the suite builds no gctk to read the check index with}" "$@" ;;
+  "branch bring-current")
+    RT_REAL_GIT_CONFIG="$GIT_CONFIG_GLOBAL" exec "$(dirname "$0")/gctk-real" "$@" ;;
   "bead arm")
     [ "${STUB_ARM_RC:-0}" = 0 ] || exit "$STUB_ARM_RC"
     id="$3"; target=""; shift 3
@@ -455,6 +472,21 @@ riding: $riders}"
   "rig pre-existing")
     echo "rig pre-existing ran in $PWD" >> "$LOGS/gctk.log"
     exit "${STUB_MARK_RC:-0}" ;;
+  "failure key")
+    echo "$4" ;;
+  "failure find")
+    [ -z "${STUB_FIND_RC:-}" ] || exit "$STUB_FIND_RC"
+    echo "${STUB_TRACKER:-}" ;;
+  "failure file")
+    [ -z "${STUB_FILE_RC:-}" ] || exit "$STUB_FILE_RC"
+    [ -z "${STUB_FILED:-}" ] || { echo "$STUB_FILED"; exit 0; }
+    key="$3"; shift 3; msg=""
+    while [ $# -gt 0 ]; do case "$1" in --message) msg="$2"; shift ;; esac; shift; done
+    printf '%s\n' "$msg" > "$LOGS/filed.txt"
+    jq --arg k "$key" --arg d "$msg" '. + [{id: "tk-filed", status: "open", issue_type: "bug",
+      title: ("Pre-existing failure: " + $k), description: $d, notes: "", metadata: {failure_key: $k}}]' \
+      "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"
+    echo "tk-filed" ;;
   rig\ *)
     check="$2"; shift 2; cmd=""
     while [ $# -gt 0 ]; do case "$1" in --command) cmd="$2"; shift ;; esac; shift; done
@@ -478,7 +510,7 @@ cat > "$BIN/gctk-real" <<'REAL'
 : "${RT_GCTK_REAL:?the suite builds no gctk}" "${RT_FAKE_GC:?the suite builds no fake gc for gctk to read the store through}"
 d="$(dirname "$STORE")/real-gc"
 mkdir -p "$d/city" && touch "$d/deps.txt" "$d/kv.txt" && { [ -e "$d/gc" ] || ln -s "$RT_FAKE_GC" "$d/gc"; } || exit 2
-PATH="$d:$PATH" GIT_CONFIG_GLOBAL=/dev/null GC_NO_API=1 GC_CITY_PATH="$d/city" \
+PATH="$d:$PATH" GIT_CONFIG_GLOBAL="${RT_REAL_GIT_CONFIG:-/dev/null}" GC_NO_API=1 GC_CITY_PATH="$d/city" \
   STUB_STORE="$STORE" STUB_DEPS="$d/deps.txt" STUB_KV="$d/kv.txt" STUB_GC_LOG="$d/gc.log" exec "$RT_GCTK_REAL" "$@"
 REAL
 chmod +x "$BIN/gctk-real"

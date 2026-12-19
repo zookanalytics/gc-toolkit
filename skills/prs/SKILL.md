@@ -1,6 +1,6 @@
 ---
 name: prs
-description: Use when something has to happen to an open pull request or its anchor bead, such as answering its review comments, replying in or resolving a thread, sending it back for rework on its branch, holding its merge until something is settled, or retiring it because the work moved, is not needed, or is wrong. For work that is not a pull request yet, use work; for a bead that must wait on another, use waits.
+description: Use when something has to happen to an open pull request or its anchor bead, such as answering its review comments, replying in or resolving a thread, sending it back for rework on its branch, bringing its branch current with its target, holding its merge until something is settled, or retiring it because the work moved, is not needed, or is wrong. For work that is not a pull request yet, use work; for a bead that must wait on another, use waits.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -87,6 +87,10 @@ the anchor's store does not hold, and a call that finds an ask of the same
 source and reason that does not wait on every `--waiting-on` bead. Exit 2 is a
 read that did not answer, and the next call finds an ask that landed.
 
+To bring the PR's branch current with its target, run the work skill's "Bring
+a branch current" on the PR's anchor: it hands the branch to the PR's review
+run as an ask, which the run answers by merging the target in.
+
 Replace a PR only when its implementation is wrong, never because it is
 incomplete. Missing docs, a test a reviewer asked for or an edge case the diff
 exposed is an ask on the PR.
@@ -95,8 +99,10 @@ exposed is an ask on the PR.
 
 The message is that the PR must not land until something is settled. The merge
 holds while any open bead blocks the anchor, and clearing that bead releases
-it. The operator sees the gate on the anchor's row of the board and answers it
-there or in a sitting.
+it. When what must come first is other work landing, make the anchor wait on
+that work (the waits skill), which lets the merge go once that work closes, and
+keep the human gate for what a person must settle. The operator sees the gate
+on the anchor's row of the board and answers it there or in a sitting.
 
 Writer: a human gate on the anchor, filed through the helper, which keeps one
 open gate per anchor and situation key:

@@ -81,6 +81,68 @@ func TestRunPassesVerbAndBeadAsSeparateArgs(t *testing.T) {
 	}
 }
 
+// accept runs gctk, not gc-helm.sh: `gctk bead accept <bead>`, each its own
+// argv element, with the gctk $GCTK_BIN names, else the one built under the
+// city root, as the pack's gctk-bin block finds it. Each stub prints its own
+// path, so the run says which gctk it ran.
+func TestRunAcceptsThroughGctk(t *testing.T) {
+	writeScript(t, "echo GC-HELM-RAN; exit 0\n")
+	stub := func(path string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(`#!/bin/sh
+printf 'bin=%s argc=%s a1=%s a2=%s a3=%s city=%s\n' "$0" "$#" "$1" "$2" "$3" "$GC_CITY_PATH"
+`), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	city := t.TempDir()
+	built := filepath.Join(city, ".gc", "services", "gctk", "bin", "gctk")
+	stub(built)
+	named := filepath.Join(t.TempDir(), "gctk")
+	stub(named)
+	for _, tc := range []struct {
+		name, gctkBin, ran string
+	}{
+		{"under the city root", "", built},
+		{"named by GCTK_BIN", named, named},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("GCTK_BIN", tc.gctkBin)
+			o, err := New(city)
+			if err != nil {
+				t.Fatalf("New: %v", err)
+			}
+			res, err := o.Run(context.Background(), "accept", "tk-g1")
+			if err != nil {
+				t.Fatalf("Run(accept): %v", err)
+			}
+			if want := "bin=" + tc.ran + " argc=3 a1=bead a2=accept a3=tk-g1 city=" + city; !strings.Contains(res.Stdout, want) {
+				t.Errorf("stdout = %q, want it to contain %q", res.Stdout, want)
+			}
+		})
+	}
+}
+
+// With no gctk named and no city to find one under, accept reads unavailable
+// without running anything, while open still runs.
+func TestRunAcceptWithNoGctkIsUnavailable(t *testing.T) {
+	writeScript(t, "echo RAN; exit 0\n")
+	t.Setenv("GCTK_BIN", "")
+	o, err := New("")
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if _, err := o.Run(context.Background(), "accept", "tk-g1"); !errors.Is(err, server.ErrToolUnavailable) {
+		t.Errorf("err = %v, want ErrToolUnavailable", err)
+	}
+	if res, err := o.Run(context.Background(), "open", "tk-g1"); err != nil || !strings.Contains(res.Stdout, "RAN") {
+		t.Errorf("open = %+v, %v; want it to run", res, err)
+	}
+}
+
 // An unknown verb is a wiring fault, reported as a Go error without running the
 // script at all — the handlers pass fixed literals, so this can only be a bug.
 func TestRunRejectsAnUnknownVerb(t *testing.T) {

@@ -91,8 +91,8 @@ Bring which epics the rig works on now, which wait and the order within each,
 by your prompt's "Sequencing: WSJF", with what sections 2 and 3 found. Each
 piece fits one screen and carries a recommendation for each epic.
 
-Note each ruling on its bead under the sync's date, with the operator's reason
-in their words, and on an epic mark it weighed in the same write. Mark it with
+Note each ruling on its bead under the sync's date, as a decision in the form
+your prompt gives, and on an epic mark it weighed in the same write. Mark it with
 the time on the first line of section 2's read, the earliest such time when you
 ran the read more than once. A change made after the read is one this sync has
 not seen, and a mark at any later time, such as the note's own, can take it off
@@ -101,7 +101,7 @@ sync made of its close or shift, even when nothing moved, because its mark is
 what takes that change off the next sync's list:
 
 ```bash
-gc bd --rig <rig> update <epic> --append-notes "Portfolio sync, po sitting $(date -u +%Y-%m-%d): <ruling: reason>" \
+gc bd --rig <rig> update <epic> --append-notes "Portfolio sync, po sitting $(date -u +%Y-%m-%d): the operator ruled that <what was decided>. <why>. It answered <the question or the recommendation>." \
   --set-metadata epic_weighed_at="<the read's time>"
 ```
 
@@ -119,11 +119,11 @@ Bring the ideas you would act on as one piece after the portfolio, with a
 recommendation for each. Place one with your prompt's lever for a held bead.
 A close runs the `work` skill's close, as the `backlog-refinement` skill's
 section 6 says. When the operator keeps an idea set aside, note their
-reason:
+ruling as a decision:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead note <bead> "Portfolio sync, po sitting $(date -u +%Y-%m-%d): kept set aside: <their reason>"
+"$GCTK" bead note <bead> "Portfolio sync, po sitting $(date -u +%Y-%m-%d): the operator ruled that it stays set aside. <why>. It answered <the question or the recommendation>."
 ```

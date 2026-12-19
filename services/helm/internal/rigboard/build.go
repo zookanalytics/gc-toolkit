@@ -221,6 +221,7 @@ func build(g *gathered) Document {
 	for _, id := range ix.rows {
 		bt.rows[id] = bt.row(id)
 	}
+	bt.offerAccept()
 	bt.place()
 	bt.linkWaits()
 	bt.linkHolds()

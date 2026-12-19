@@ -5,7 +5,7 @@
 > `gc init`.
 
 gc-toolkit ships a **native agent roster** — polecat, refinery, witness,
-deacon, mechanik, polecat-codex, proactive, and the converse-claude-opus,
+mechanik, polecat-codex, proactive, and the converse-claude-opus,
 converse-claude-fable, converse-codex-sol and converse-codex-astra sittings —
 declared in its own `pack.toml`.
 It imports nothing: there are no gastown prerequisites, no transitive imports,
@@ -107,17 +107,18 @@ that does not import the pack itself.
 ### What the import brings in
 
 - **The roster** — worker pools (`polecat`, and `polecat-codex` on the
-  codex provider), patrols (`refinery`, `witness`, `deacon`), conversation
-  sittings (`converse-claude-opus`, `converse-claude-fable`,
-  `converse-codex-sol`, `converse-codex-astra`, which `gc-helm engage` opens
-  per conversation), and `proactive` (always-on, 2-slot).
+  codex provider), the merge patrol (`refinery`), the rig's mail
+  (`witness`), conversation sittings (`converse-claude-opus`,
+  `converse-claude-fable`, `converse-codex-sol`, `converse-codex-astra`, which
+  `gc-helm engage` opens per conversation), and `proactive` (always-on,
+  2-slot).
 - **The lifecycle** — `lifecycle/lifecycle.toml` (the metadata registry) and
   the plain write `assets/scripts/lifecycle.sh`. The script execs the `gctk`
   binary that the `gctk-build` order builds from `services/gctk`, so the city
   needs a Go toolchain. Until the first build lands, every such write is
   refused, and no PR merges either: the landing order runs the same binary.
-- **Orders** — the landing order (`pr-reconcile`), `deferred-dispatch`, `liveness-sweep`, `reconcile-rig-checkouts`,
-  `boot-health`, `witness-nudge`, `gctk-build`, `helm-build`, and the feedback
+- **Orders** — the landing order (`pr-reconcile`), `deferred-dispatch`,
+  `reconcile-rig-checkouts`, `gctk-build`, `helm-build`, and the feedback
   miner/distiller.
 - **Skills** — surfaced via `gc skill list` (`gc-toolkit.handoff`,
   `gc-toolkit.session-title`, …).
@@ -199,7 +200,7 @@ kind = "proxy_process"
 The launcher `exec`s a prebuilt binary; the `helm-build` order keeps it built.
 Write verbs such as `open` stay in `assets/scripts/gc-helm.sh`. gctk writes a
 bead's headline (`gctk bead takeaway`), and the steering moves are gctk's:
-`gctk bead park`, `gctk bead place` and `gctk reaction accept`. The board is
+`gctk bead park`, `gctk bead place` and `gctk bead accept`. The board is
 the service's web page, and `helm-svc board --json` prints each rig's board
 document for agents. See
 [`services/helm/README.md`](../services/helm/README.md).
@@ -253,7 +254,7 @@ gc config show | grep -E '^\[\[agent\]\]|^name ='
 ```
 
 Confirm the native roster is present — `polecat`, `polecat-codex`,
-`refinery`, `witness`, `deacon`, `converse-claude-opus`,
+`refinery`, `witness`, `converse-claude-opus`,
 `converse-claude-fable`, `converse-codex-sol`, `converse-codex-astra`,
 `mechanik` — with no gastown entries.
 

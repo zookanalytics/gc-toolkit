@@ -17,6 +17,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	ghfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
@@ -127,6 +128,13 @@ func newWorld(t *testing.T) *world {
 		Log: func(line string) { w.mu.Lock(); w.said = append(w.said, line); w.mu.Unlock() },
 	}
 	w.r.Takeaway = w.takeaway
+	w.r.Recommend = (&recommendation.Recommendations{Ledger: w.r.Ledger, Runtime: w.rt, Rig: "gc-toolkit",
+		RequiredVars: func(formula string) ([]string, error) {
+			if !slices.Contains(w.rt.Resolves, formula) {
+				return nil, fmt.Errorf("formula %s not found", formula)
+			}
+			return nil, nil
+		}}).Record
 	w.r.Arm = func(req arm.Request) (string, error) {
 		line := "ARM " + req.ID + " --target " + req.Target
 		if req.Formula != "" {

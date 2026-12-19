@@ -144,12 +144,12 @@ func TestABoundedReadActsAsItsActorInItsDirectory(t *testing.T) {
 // asks, and a list the answer does not carry is an error.
 func TestTheNamedSessionsAndTheRigsAreReadOnce(t *testing.T) {
 	c, log := rosterCity(t, map[string]string{
-		"config-show": `{"config":{"NamedSessions":[{"Name":"","Template":"mechanik","Scope":"city","Dir":""},{"Template":"refinery","Dir":"rig"}]}}`,
+		"config-show": `{"config":{"NamedSessions":[{"Name":"","Template":"mechanik","Scope":"city","Dir":""},{"Name":"night","Template":"refinery","Dir":"rig"}]}}`,
 		"rig-list":    `{"rigs":[{"name":"town","path":"/town","prefix":"hq","hq":true},{"name":"rig","path":"/town/rigs/rig","prefix":"tk"}]}`,
 	})
 	for range 3 {
 		named, err := c.NamedSessions()
-		if err != nil || len(named) != 2 || named[1].Template != "refinery" || named[1].Dir != "rig" {
+		if err != nil || len(named) != 2 || named[0].Name != "" || named[1].Name != "night" || named[1].Template != "refinery" || named[1].Dir != "rig" {
 			t.Fatalf("NamedSessions = %+v, %v", named, err)
 		}
 		rigs, err := c.Rigs()
@@ -352,5 +352,82 @@ func TestListReadsEndAtTheDeadline(t *testing.T) {
 	}
 	if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		t.Errorf("the context did not end: %v", ctx.Err())
+	}
+}
+
+// A named session's address is the qualified name of the agent it runs, with
+// the template at its end swapped for the session's own name when it has one.
+// The agent is the one in the session's directory that the template names, by
+// its name or, for a template that carries its binding, by its qualified name.
+// A roster with no such agent, or more than one, gives no address.
+func TestANamedSessionsAddress(t *testing.T) {
+	roster := []Agent{
+		{QualifiedName: "gc-toolkit.mayor", Name: "mayor", Scope: "city"},
+		{QualifiedName: "rig/gc-toolkit.witness", Name: "witness", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "other/gc-toolkit.witness", Name: "witness", Dir: "other", Scope: "rig"},
+		{QualifiedName: "rig/keeper", Name: "keeper", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "rig/a.po", Name: "po", Dir: "rig", Scope: "rig"},
+		{QualifiedName: "rig/b.po", Name: "po", Dir: "rig", Scope: "rig"},
+	}
+	for _, tc := range []struct {
+		named          NamedSession
+		agent, address string
+	}{
+		{NamedSession{Template: "mayor"}, "gc-toolkit.mayor", "gc-toolkit.mayor"},
+		{NamedSession{Template: "witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/gc-toolkit.witness"},
+		{NamedSession{Name: "boot", Template: "witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/gc-toolkit.boot"},
+		{NamedSession{Template: "gc-toolkit.witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/gc-toolkit.witness"},
+		{NamedSession{Name: "boot", Template: "gc-toolkit.witness", Dir: "rig"}, "rig/gc-toolkit.witness", "rig/boot"},
+		{NamedSession{Name: "night", Template: "keeper", Dir: "rig"}, "rig/keeper", "rig/night"},
+	} {
+		agent, address, err := tc.named.Address(roster)
+		if err != nil || agent.QualifiedName != tc.agent || address != tc.address {
+			t.Errorf("%+v: agent %q, address %q, %v; want %q, %q", tc.named, agent.QualifiedName, address, err, tc.agent, tc.address)
+		}
+	}
+	for _, named := range []NamedSession{{Template: "witness"}, {Template: "deacon", Dir: "rig"}, {Template: "po", Dir: "rig"}} {
+		if agent, address, err := named.Address(roster); err == nil || address != "" {
+			t.Errorf("%+v: agent %q, address %q and no error", named, agent.QualifiedName, address)
+		}
+	}
+}
+
+// RequiredVars names each var the formula marks required that has neither a
+// default nor a rig's default, from gc formula show's JSON as Gas City prints
+// it: the binding_prefix row is mol-validate-close's as the city printed it,
+// and the rows marked required follow formulaVarJSON's fields
+// (cmd/gc/cmd_formula.go at gastownhall/gascity 4c5fb30a5f). mol-plain is
+// mol-validate-close's answer as the city printed it, its values shortened,
+// without the vars key, which formulaShowJSON leaves out for a recipe that
+// declares no vars, so it needs none. A formula the city does not resolve, and
+// an answer that does not read as a formula, are errors: mol-failed is the
+// answer the city printed for a formula it did not resolve, given here with
+// exit 0, which says ok is false.
+func TestRequiredVarsNamesTheVarsAPourMustBeGiven(t *testing.T) {
+	c, log := stubGC(t, `case "$3" in
+mol-gated) printf '%s\n' '{"schema_version":"1","ok":true,"name":"mol-gated","vars":[{"name":"binding_prefix","default":"gc-toolkit."},{"name":"design_gated","description":"d","required":true},{"name":"pool","required":true,"rig_default":"polecat"},{"name":"mode","required":true,"default":"x"},{"name":"note"}]}' ;;
+mol-plain) printf '%s\n' '{"schema_version":"1","ok":true,"city_path":"/city","name":"mol-plain","description":"a recipe that declares no vars","search_paths":["/city/formulas"],"steps":[{"id":"mol-plain","title":"mol-plain"}]}' ;;
+mol-garbled) echo 'not json' ;;
+mol-failed) printf '%s\n' '{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"loading formula \"mol-failed\": formula \"mol-failed\" not found in search paths","exit_code":1}}' ;;
+*) echo "formula $3 not found" >&2; exit 1 ;;
+esac
+`)
+	need, err := c.RequiredVars("mol-gated")
+	if err != nil || strings.Join(need, ",") != "design_gated" {
+		t.Fatalf("mol-gated needs %q, %v; want design_gated", need, err)
+	}
+	if got := strings.Join(log(), " "); got != "formula show mol-gated --json" {
+		t.Errorf("gc ran with %q", got)
+	}
+	if need, err := c.RequiredVars("mol-plain"); err != nil || len(need) != 0 {
+		t.Errorf("a formula that declares no vars needs %q, %v; want none", need, err)
+	}
+	if _, err := c.RequiredVars("mol-none"); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Errorf("a formula the city does not resolve read as %v", err)
+	}
+	for _, name := range []string{"mol-garbled", "mol-failed"} {
+		if _, err := c.RequiredVars(name); err == nil || !strings.Contains(err.Error(), "no formula that reads") {
+			t.Errorf("%s, an answer that does not read as a formula, read as %v", name, err)
+		}
 	}
 }

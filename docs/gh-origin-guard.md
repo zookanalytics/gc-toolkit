@@ -85,9 +85,11 @@ The posts it reads:
 
 A body carries the mark by `pr-post.sh`'s own definition (`gc_city_marked`, which
 `pr-post.sh own-def` prints and the guard reads from beside itself):
-`<!-- gc:city -->`, or the write-back's `<!-- gc-writeback -->`. The guard reads
-a body it can see: an inline value, or a file it can open, resolved against the
-directory the call runs in. A body the shell builds as the command runs
+`<!-- gc:city -->`, the write-back's `<!-- gc-writeback -->`, or the marker of a
+visit's comment on its PR, `<!-- gc:sitting:<task> -->`
+([human-engagement.md](human-engagement.md#engage)). The guard reads a body it
+can see: an inline value, or a file it can open, resolved against the directory
+the call runs in. A body the shell builds as the command runs
 (`--body "$(cat f)"`, `--body "$B"`), standard input, and an editor or browser
 body cannot be read, so they are refused. An approval and a change request are
 refused whatever their body carries, because the city posts COMMENT reviews
@@ -235,7 +237,7 @@ but resolves no origin is broken, not permissive: the owned set is empty and
 every write fails closed, rather than widening to the city or the working
 directory.
 
-City-scope agents such as the deacon and mechanik carry no rig root and
+City-scope agents such as the mechanik and the mayor carry no rig root and
 legitimately work across rigs, so for them the owned set is the origin of every
 rig under `$GC_CITY_PATH/rigs`. The working directory's `origin` is the last
 resort, used only when neither a rig root nor a city resolves. The owned set is
@@ -277,14 +279,9 @@ directory is never read. Every Codex session also reads the hooks file in the Co
 (`$CODEX_HOME`, else `~/.codex`), whatever directory it runs in, so the guard is
 registered there.
 
-`assets/scripts/gh-origin-guard-codex.sh` makes that registration. It copies the
-`PreToolUse` group for `Bash` out of `overlays/gh-origin-guard/.claude/settings.json`
-verbatim, so Codex runs the command every Claude overlay runs. Every
+`assets/scripts/gh-origin-guard-codex.sh` makes that registration. Every
 codex-provider agent runs it as `pre_start`, so a Codex session starts only once
 the guard is registered, and a registration that cannot be made fails the start.
-It keeps everything else in the file, replaces a guard registration in an older
-form, and leaves a current one untouched. A file that is not a hooks document is
-refused rather than overwritten.
 
 Codex runs a hook from the Codex home only once the hook is trusted. A new or
 changed hook raises Codex's "Hooks need review" prompt when a session starts, and
@@ -342,12 +339,10 @@ take `overlays/gh-origin-guard`. A Codex agent reads no `.claude` overlay and ru
 | Registration | Agents |
 |---|---|
 | `overlays/work-context` | polecat |
-| `overlays/cycle-recycle` | refinery, witness, deacon |
-| `overlays/gh-origin-guard` | converse-claude-opus, converse-claude-fable, converse-opus, converse-fable, mechanik, po, proactive |
-| the Codex home, by `pre_start` | polecat-codex, converse-codex-sol, converse-codex-astra, converse-codex |
-
-converse-opus, converse-fable and converse-codex are the converse templates
-engage withdraws, kept configured for the sittings already open on them.
+| `overlays/cycle-recycle` | refinery, witness |
+| `overlays/converse-compact` | converse-claude-opus, converse-claude-fable |
+| `overlays/gh-origin-guard` | mechanik, po, proactive |
+| the Codex home, by `pre_start` | polecat-codex, converse-codex-sol, converse-codex-astra |
 
 Every registration runs the same command, which resolves the script from
 `$GC_RIG_ROOT` and then from `$GC_CITY_PATH/rigs/gc-toolkit`. Both are set by

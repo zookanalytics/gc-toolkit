@@ -149,10 +149,8 @@ Every write that stops an armed bead, or sends it on another way, removes the ar
 first, through `gctk bead disarm`, and goes on only once that exits 0, for the same
 reason. `gctk bead takeaway --release` makes the disarm its first write, before
 the release write, the waits, the run's end and any `--route` or `--assign`, so a
-bead it stops stays stopped once nothing holds it. `gctk reaction accept` does too,
-because the answer it gives the recommendation's gate could release the bead to its
-arm ahead of Accept's own pour. So do `stand-down.sh` and a sitting's withdrawal of
-the subject's arm and route.
+bead it stops stays stopped once nothing holds it. So do `stand-down.sh` and a
+sitting's withdrawal of the subject's arm and route.
 
 ## A named agent hears through Gas City's hand-off
 
@@ -172,10 +170,8 @@ record for it. The work skill gives each agent's command.
   `gctk refinery next`, which lists the beads assigned to it, and the keeper's
   wake sweep lists the beads assigned to it that carry a handback. A route
   never reaches either list.
-- **The deacon and the witness patrol their own wisps.** Each one's hook
-  answers its patrol's wisp ahead of a bead routed or assigned to it, and
-  neither patrol lists assigned beads, so they take mail, which each patrol
-  reads every cycle.
+- **The witness takes mail.** It runs only for its mail, and `--notify` wakes
+  it.
 
 A route or an assignee alone gives a running agent no turn. Core's
 `nudge-on-route` order would nudge a routed agent, but it reads the route from
@@ -200,8 +196,8 @@ is not a `blocks` edge, and hears at its next turn. Nothing nudges on a raw
 the work skill's send.
 
 `gctk reaction dispose` hands a bead to the mechanik as a route and to the
-refinery as the assignee, and refuses the deacon, the witness, the keeper and
-any agent this section does not name before it writes anything. Once the bead
+refinery as the assignee, and refuses the witness, the keeper and any agent
+this section does not name before it writes anything. Once the bead
 is handed over, either exit reads whether `bd` reports it ready, and nudges the
 agent when it does. That covers a `--then-assign` bead whose blocker closed
 before the hand-off was written, since that close found no route or assignee to
@@ -398,7 +394,8 @@ work the sitting sent, after its headline writes the edge
 A bead that waits this way can be a pull request's anchor, which carries a
 `merge_result`. Its arm sends the closer all the same once nothing holds the
 bead, and the closer puts the anchor to a person, because the refinery closes
-an anchor on its merge.
+an anchor on its merge. The waits skill says what a pull request's bead takes
+in place of an arm.
 
 bd also defines an `until` edge type. Nothing in the pack acts on one, so an
 `until` edge holds no bead and closes none.

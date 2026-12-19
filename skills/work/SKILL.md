@@ -1,6 +1,6 @@
 ---
 name: work
-description: Use when you carry out a decision about work, such as filing it as a task or an epic in the right rig under the right parent, routing or slinging it to a pool on a formula, assigning it to a named agent, taking a recommended formula, stopping or redirecting it once dispatched, or closing a bead that needs no work or duplicates another. Not for doing the work yourself. To make work wait first, use waits; for work that is already a pull request, use prs.
+description: Use when you carry out a decision about work, such as filing it as a task or an epic in the right rig under the right parent, routing or slinging it to a pool on a formula, assigning it to a named agent, taking a recommended formula, stopping or redirecting it once dispatched, bringing a branch current with its upstream, or closing a bead that needs no work or duplicates another. Not for doing the work yourself. To make work wait first, use waits; for work that is already a pull request, use prs.
 compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 ---
 
@@ -80,29 +80,31 @@ skill), or leave it for the operator to place.
   branch, or work the operator routed in a sitting (a converse session with the
   operator), by hand or by Accept. A failure on the default branch is one you
   saw fail at its head, whether a check there shows it or you ran it there
-  yourself, and its tracker is filed and sent in one call (below). Other
+  yourself, and one call files its tracker armed to be sent (below). Other
   critical work runs now only when the operator routes it. File any other bead
   with Gas City's `hold:mayor` label in its create and no route or arm: the
   operator decides where it goes. `gc beads list --label hold:mayor` lists each
   bead filed so that still waits, in every rig.
 - **A failure on the default branch is filed as its tracker, and never held.**
-  The tracker writer files one tracker per failure, with no hold, and sends the
-  tracker it files to its rig's polecat pool, so the failure goes to be fixed.
-  Derive the failure's key, then file it, in a checkout of the rig or with
-  `GC_RIG=<rig>` in front of each call:
+  `gctk failure file` files one tracker per failure, with no hold, armed in its
+  create to go to its rig's polecat pool, so the failure goes to be fixed.
+  Derive the failure's key, then file it, with the block below, in a checkout
+  of the rig or with `GC_RIG=<rig>` in front of each call.
 
-  ```bash
-  KEY=$("$(gc <binding> scripts-dir)/preexisting-failure.sh" key --test "<the failing test function>")
-  "$(gc <binding> scripts-dir)/preexisting-failure.sh" file "$KEY" --summary "<a few words>" --message "<where it failed: the branch and commit, the check or the command that ran, and its raw output>"
-  ```
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+KEY=$("$GCTK" failure key --test "<the failing test function>")
+"$GCTK" failure file "$KEY" --summary "<a few words>" --message "<where it failed: the branch and commit, the check or the command that ran, and its raw output>"
+```
 
-  `key --target <repo-relative path>` keys a failure with no test function,
-  such as a suite file, a package or a build target, and
-  `key --lint <linter> <repo-relative path>` keys a lint finding, one key per
-  flagged file. When a bead already tracks the key, `file` files and sends
-  nothing and prints that bead's id: add what you saw to it with
-  `gc bd comment <that id> "<what you saw, and where>"`. A warning that the
-  sling failed names the sling that sends the tracker: run it.
+`key --target <repo-relative path>` keys a failure with no test function, such
+as a suite file, a package or a build target, and `key --lint <linter>` keys a
+lint finding. When a bead already tracks the key, `file` files nothing and
+prints that bead's id: add what you saw to it with
+`gc bd comment <that id> "<what you saw, and where>"`. For a lint failure, name
+each file it flags by its repo-relative path.
 
 ### File a Delivery
 
@@ -268,7 +270,7 @@ Sign off by the case that fits (the converse-settle step):
 
 ## Send a bead to a named agent
 
-The mechanik, deacon, witness, refinery and keeper are named agents. Address
+The mechanik, witness, refinery and keeper are named agents. Address
 one by the qualified name `gc agent list` prints, in the form it finds its work
 by (`docs/deferred-dispatch.md`). A bead is ready when bd reports it so, which
 this answers:
@@ -296,14 +298,13 @@ this answers:
 
   A bead that still waits takes the assignee alone, and Gas City nudges the
   agent when its blocker closes. The refinery takes an integration effort's
-  landing bead and its bring-current hand-off, which `integration-effort.md`
-  files.
-- **The deacon and the witness patrol**, and each one's hook offers only its
-  patrol's own wisp, so neither takes a bead. Send what one of them must act
-  on as mail, which its patrol reads every cycle:
+  landing bead, which `integration-effort.md` files, and a request to bring a
+  branch current (Bring a branch current, below).
+- **The witness** takes no bead. Send what it must act on as mail, with
+  `--notify`:
 
   ```bash
-  gc mail send <qualified-name> -s "<what it must do>" -m "<the bead, and what to do about it>"
+  gc mail send <qualified-name> --notify -s "<what it must do>" -m "<the bead, and what to do about it>"
   ```
 
 ## Stand up an integration effort
@@ -312,8 +313,7 @@ Stand one up when several beads must reach the default branch as one PR the
 operator reviews. A lone bead needs none: slung to a pool, it opens its own PR.
 
 The procedure is the recipe in `integration-effort.md`, beside this file, which
-the mechanik runs. It also covers adding a bead to an existing effort, and the
-hand-off that has the rig's refinery bring the effort's branch current. The
+the mechanik runs. It also covers adding a bead to an existing effort. The
 recipe pushes the effort's branch, and a converse sitting pushes only the
 branch of a change the operator rules it make, through Work's hand-off, so a
 sitting does not run it. A sitting sends the effort this way instead:
@@ -326,35 +326,82 @@ sitting does not run it. A sitting sends the effort this way instead:
   `gc bd --rig <rig> create "<title>" -t task -d "<description>" --json`. Then
   send it to the mechanik (Send a bead to a named agent, above).
 
-## Take a recommendation
+## Bring a branch current
 
-When the proactive agent's first reaction to a bead cannot send it, the agent
-records the formula it recommends as `gc.recommended_formula` and asks the
-operator in a human gate on the bead, under the key `first-reaction`. Take the
-recommendation only once the operator approves it, and only through
-`gctk reaction accept`, the one writer that dispatches a recommendation:
+Bring a branch current only when something needs it current:
 
-- **Outside a sitting:**
+- Work the branch builds on has landed upstream.
+- An approved PR conflicts with its target.
+
+One command brings any branch current with its upstream, a PR's branch or an
+integration effort's, by merging the upstream in. Name the bead whose branch it
+is, such as the bead that owns the PR or the effort's landing bead. Run the
+command in a checkout of the rig, such as your worktree or your home:
+
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" reaction accept <bead>
+"$GCTK" branch bring-current <the bead> [--waiting-on <the work that must land first>]
+```
+
+It hands the branch to the agent that works it, and prints the ask or the
+request that carries it:
+
+- When the branch carries an open PR, the PR's review run brings it current,
+  through an ask.
+- When the rig's refinery holds the bead, the refinery brings it current,
+  through a request.
+
+`--waiting-on` holds the ask or the request until that work closes, such as a
+PR whose change the branch needs. Exit 4 refuses with nothing filed, and the
+line says why, such as another worker that works the branch, a polecat, which
+brings it current where it works it.
+
+To make a bead wait until the branch is current, make it wait on the ask or the
+request the call printed (the waits skill). A line that reads `current` says
+the branch already holds its upstream, so nothing needs to wait.
+
+When you work the branch yourself, in a checkout of it, add `--here`. It merges
+the upstream into your checkout and pushes nothing. Push the merge with your
+own push. A merge that conflicts stays in git's merge state (exit 3): resolve
+each file, and commit the merge with what collided and what you decided.
+
+## Take a recommendation
+
+An agent that asks the operator something with one course records it on the
+bead the question holds (`gctk bead recommend`): one sentence that says what
+the operator's yes does, and the formula that yes starts, or none when the
+question already holds work that goes on once it is answered. Take a
+recommendation only once the operator approves it, and only through
+`gctk bead accept`, the one writer that starts a recommendation:
+
+- **Outside a sitting:** name the question whose recommendation the operator
+  approved, the `gate` that `gctk bead accept <bead> --dry-run` prints. Accept
+  then takes nothing when the bead records another question's recommendation
+  by the time it runs.
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead accept <question>
 ```
 - **In a sitting:** pass `--accept` on the sign-off, or on the `--answer` call
-  of a turn that does not sign off. It answers the recommendation's gate
-  through `gctk reaction accept` after the ruling's other writes succeed,
+  of a turn that does not sign off. It answers the recommendation's question
+  through `gctk bead accept` after the ruling's other writes succeed,
   including its answer to every other gate (the converse-settle step). Pass a
-  var the operator settles for the dispatch beside it as `--var <key>=<value>`;
+  var the operator settles for the formula beside it as `--var <key>=<value>`;
   the formula's own description names the vars it takes.
 
 Never send a recommended formula with a sling of your own. Accept holds a lock
-on the bead while it clears the recommendation's gate and nothing else, sends
-the formula, and records the dispatch. It refuses while another human
-gate blocks the bead, because a sling reads no wait. When an
-Accept stopped after its sling, run it again: it finds the run it sent by the
-token in that run's title and only records it, where a sling of your own sends
-the work a second time once that run has finished.
+on the bead while it answers the recommendation's question and nothing else,
+starts the formula and clears the recommendation. It refuses a formula while
+anything but its question holds the bead, or while the bead carries a route or
+an arm, because a sling reads no wait. `gctk bead accept <bead> --dry-run` says
+what Accept would do now and writes nothing. When an Accept stopped after its
+sling, run it again: it finds the run it started by the token in that run's
+title and only finishes it, where a sling of your own sends the work a second
+time once that run has finished.
 
 ## Choose the formula
 
@@ -415,15 +462,8 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead takeaway <bead> "<wh
   the bead, as a plain sling does. For the refinery or the keeper, pass
   `--assign <named-agent>` in place of `--route <rig>/<pool>`, which writes the
   assignee in the release, then nudge it once the bead is ready, as Send a bead
-  to a named agent says. For the mechanik, the deacon or the witness, release
+  to a named agent says. For the mechanik or the witness, release
   the bead with neither and send it as that section says.
-- **Withdraw a recommendation** the bead should not take, keeping the bead open
-  for discussion:
-  `SUBJECT=<bead> CONVERSATION=<conversation> "$(gc <binding> scripts-dir)/converse-invalidate-recommendation.sh" "<why it no longer holds>"`.
-  It strips `gc.recommended_formula`, so `gctk reaction accept` and a
-  sign-off's `--accept` refuse the bead, and leaves the gate that put the
-  recommendation to the operator open until it is answered. When the bead
-  itself should go, close it instead (below).
 
 When the work already has an open pull request, retire the pull request instead
 of stopping the bead, and send more work on its branch as an ask on the pull

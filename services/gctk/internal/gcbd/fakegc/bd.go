@@ -784,9 +784,7 @@ func (c *Call) update(s, d string, args []string) error {
 			return err
 		}
 	}
-	drops := c.dropsFor(id)
-	kept := func(k string) bool { return !contains(drops, k) }
-	if parent != "" && kept("parent") {
+	if parent != "" {
 		if err := c.depPut(d, id, "parent-child", parent); err != nil {
 			return err
 		}
@@ -801,9 +799,7 @@ func (c *Call) update(s, d string, args []string) error {
 		if err != nil {
 			return err
 		}
-		if kept(f.k) {
-			stored = append(stored, set{f.k, typed(f.v)})
-		}
+		stored = append(stored, set{f.k, typed(f.v)})
 	}
 	for _, o := range rows {
 		if !idIs(o, id) {
@@ -817,29 +813,27 @@ func (c *Call) update(s, d string, args []string) error {
 			m.Set(x.k, x.v)
 		}
 		for _, k := range unsets {
-			if kept(k) {
-				if err := delMetadata(o, k); err != nil {
-					return err
-				}
+			if err := delMetadata(o, k); err != nil {
+				return err
 			}
 		}
-		if asgSet && kept("assignee") {
+		if asgSet {
 			o.Set("assignee", asg)
 		}
-		if newstatus != "" && kept("status") {
+		if newstatus != "" {
 			o.Set("status", newstatus)
 			if newstatus == "closed" {
 				stampClosed(o)
 			}
 		}
-		if prio != "" && kept("priority") {
+		if prio != "" {
 			p, err := priority(prio)
 			if err != nil {
 				return err
 			}
 			o.Set("priority", p)
 		}
-		if parent != "" && kept("parent") {
+		if parent != "" {
 			o.Set("parent", parent)
 		}
 		if noteSet {
@@ -852,7 +846,7 @@ func (c *Call) update(s, d string, args []string) error {
 			}
 			o.Set("notes", old+note)
 		}
-		if descSet && kept("description") {
+		if descSet {
 			o.Set("description", desc)
 		}
 		if titleSet {
@@ -1342,7 +1336,7 @@ func (c *Call) gate(s string, args []string) error {
 		if err != nil {
 			return err
 		}
-		var gates []Value
+		gates := []Value{}
 		for _, r := range rows {
 			if !strEq(orDefault(get(r, "issue_type"), ""), "gate") {
 				continue
@@ -1352,11 +1346,7 @@ func (c *Call) gate(s string, args []string) error {
 			}
 			gates = append(gates, r)
 		}
-		if len(gates) == 0 {
-			c.out("null\n")
-		} else {
-			c.out(Compact(gates) + "\n")
-		}
+		c.out(Compact(gates) + "\n")
 		return nil
 	case "resolve":
 		gid, args := shift(args)

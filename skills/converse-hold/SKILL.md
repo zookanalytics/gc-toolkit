@@ -22,17 +22,16 @@ The conversation's `holding:` line is the record the entry reads after a
 restart, so post no framing until the block below has written that line:
 
 ```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
 NEED="<the one decision or input needed, at most 130 characters>"
-"$GCTK" bead note "$CONVERSATION" "holding: $NEED" \
-  && "$GCTK" bead note "$SUBJECT" "Conversation $CONVERSATION holding: $NEED" \
+gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
   && echo "the hold is recorded"
 ```
 
-No closing line means the store refused a write: do NOT post the framing, and
-say so in the thread rather than describing the subject as held.
+No closing line means the write did not land, so nothing is held. Do NOT post
+the framing, and say in the thread what stopped the write rather than
+describing the subject as held. It exits 13 when its guard found the
+conversation no longer in progress under this sitting, as when the operator
+ended it meanwhile.
 
 ## 2. Gate what must wait
 
@@ -76,6 +75,12 @@ The lift lasts for this sitting, and engage adds the edge again for the next
 sitting. A hold the operator wants to outlast the conversation is a gate of its
 own on the anchor (the `prs` skill, holding its merge).
 
+**A PR a return holds waits for the operator's settlement.** When a stay's
+work is back, the city has already held its PR's merge for the return
+(`converse-stay`). Lift that hold only on the operator's ruling that settles the
+returned work, never because the return found nothing left to ask. A sign-off
+that ends the conversation releases it with the close.
+
 **On any other subject, gate only what must wait for the answer**, and only
 when no gate the conversation replies to holds it already. Such a bead is a
 pre-open anchor whose PR must not open before the operator rules, or the one
@@ -112,8 +117,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 When nothing holds the subject, pass `--no-wait` in place of `--waiting-on`.
-Nothing holds a review, rework or supplement of an open PR when no gate of its
-own holds it, because this conversation holds the anchor, not that subject.
+Nothing holds a bead whose `anchor_bead` names an open PR's anchor when no gate
+of its own holds it, because this conversation holds the anchor, not that
+subject.
 Nothing holds an anchor whose hold this sitting lifted, either. When the writer
 refuses, the board cannot show the hold: do NOT post the framing, fix what the
 writer names, and run it again. Never park a live conversation: the writer's
@@ -122,11 +128,18 @@ writer names, and run it again. Never park a live conversation: the writer's
 
 ## 4. Post the framing
 
+A sitting records no recommendation, on its own gate or any other: the
+operator answers in this conversation, and the sign-off carries out the
+ruling. A recommendation another agent recorded on the subject is one the
+operator can take here, and the sign-off's `--accept` takes it when they rule
+to, as `converse-settle` says.
+
 When you judge that a recommendation the subject carries is no longer the
-right course, but the subject still needs discussion, withdraw it (the `work` skill, stopping or redirecting work).
-Never edit a recommendation in place, because Accept sends whatever formula
-the subject names. The recommendation's gate is then answered like any gate
-the operator rules on.
+right course, say so in the framing. The operator's ruling answers the
+recommendation's question like any gate they rule on, and an answer that is not
+Accept's ends the recommendation, which Accept then refuses. Never edit a
+recommendation, because Accept starts whatever formula the subject's record
+names.
 
 **On an open PR, say where each of its open review points lands.** Before you
 recommend a ruling on an open PR, list each point its reviews raised that is
@@ -158,15 +171,19 @@ and record it on the conversation first (the prompt's hand-back). When the
 recommendation sends work, the decision names the formula the work goes on,
 chosen as the `work` skill says. The decision also says whether you recommend
 that the sitting end at its hand-off or stay for the work's return, and why
-(the prompt's End or stay). It says when a stay would come back, in the
-operator's terms, and recommends ending at the hand-off when that is after the
-merge:
+(the prompt's End or stay). It names the one piece of work a stay would be
+for, and says when the stay would come back, in the operator's terms, that it
+comes back to discuss the result whatever it finds, and that other work the
+ruling sends brings no return of its own. The city has finished with a PR
+when only the operator's part is left on it, as `converse-stay`'s When a stay
+comes back defines.
 
-| The ruling sends | A stay comes back | You recommend |
-|---|---|---|
-| A rework of the PR under discussion | When the rework reaches the PR's branch, before the merge, which waits for the return | Staying when the discussion will help judge the result, and ending otherwise. Say that the PR's checks review the reworked branch again. |
-| New work that opens its own PR | Only after that PR has merged | Ending at the hand-off, with what was agreed written into the work's brief in full. Say that a stay would report only after the merge. |
-| Work that opens no PR of its own | When the work closes | Staying when the discussion will help judge the result, and ending otherwise. |
+| The stay is for | It comes back |
+|---|---|
+| New work that opens its own PR | Once the city has finished with that PR. Work that closes first brings the sitting back at its close. |
+| A rework of the PR under discussion | Once the city has finished with the PR again. |
+| The conversation's own subject | Once the city has finished with the subject's PR. A subject that closes first brings the sitting back at its close. |
+| Work that opens no PR of its own | Once the work closes. |
 
 Then offer the close-out as the last line, the only thing below the hand-back.
 The close-out is the switch that ends the sitting, put where the operator
