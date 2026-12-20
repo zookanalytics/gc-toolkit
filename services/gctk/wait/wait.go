@@ -984,11 +984,7 @@ func holdsLine(h waits.Holds) string {
 		s += ", in flight (" + h.InFlight + ")"
 	}
 	if h.Arm != nil {
-		f := h.Arm.Formula()
-		if f == "" {
-			f = "its default formula"
-		}
-		s += ", armed for " + h.Arm.Target + " on " + f
+		s += ", armed " + h.Arm.Course()
 	}
 	return s
 }

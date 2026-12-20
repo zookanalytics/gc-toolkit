@@ -1876,8 +1876,9 @@ func TestHandOffArmsTheAgentsHandOffOnceItsWaitLands(t *testing.T) {
 	if got := x.row("tk-new").Metadata["gc.dispatch_when_ready_args"]; got != `["--no-formula"]` {
 		t.Errorf("tk-new's arm args %q, want a hand-off's", got)
 	}
-	if line := out.Line(Request{Bead: "tk-new", For: "tk-blocker"}); !strings.Contains(line, "it is set to be handed to gc-toolkit.mechanik once nothing holds it: armed tk-new to be handed to gc-toolkit.mechanik.") {
-		t.Errorf("line %q", line)
+	if line := out.Line(Request{Bead: "tk-new", For: "tk-blocker"}); !strings.Contains(line, "it is set to be handed to gc-toolkit.mechanik once nothing holds it: armed tk-new to be handed to gc-toolkit.mechanik.") ||
+		!strings.Contains(line, ", armed to be handed to gc-toolkit.mechanik") || strings.Contains(line, "default formula") {
+		t.Errorf("line %q, want the hand-off and the arm gctk bead holds reads each named as a hand-off", line)
 	}
 	if again, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}); err != nil || !again.Already {
 		t.Errorf("a run again: %+v, %v; want everything in place with nothing written", again, err)

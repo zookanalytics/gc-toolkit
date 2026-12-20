@@ -271,13 +271,13 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 		return "", refuse("%s carries an arm the start cannot read (%s). Disarm it, then arm it again", req.ID, have.Malformed())
 	}
 	if req.Target == "" {
-		return "", refuseDecided("%s is already %s. Disarm it first if you mean to change where it goes", req.ID, armedAs(have))
+		return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
 	}
 	if req.HandOff || have.HandOff() {
 		if req.HandOff && have.HandOff() && have.Target == req.Target {
 			return fmt.Sprintf("%s is already armed to be handed to %s, so nothing was written", req.ID, req.Target), nil
 		}
-		return "", refuseDecided("%s is already %s. Disarm it first if you mean to change where it goes", req.ID, armedAs(have))
+		return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
 	}
 	want, err := a.formulaFor(req.ID, req.Target, req.Formula)
 	if err != nil {
@@ -291,15 +291,7 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 	if have.Target == req.Target && had != "" && had == want {
 		return fmt.Sprintf("%s is already armed for %s on %s, so nothing was written", req.ID, req.Target, want), nil
 	}
-	return "", refuseDecided("%s is already %s. Disarm it first if you mean to change where it goes", req.ID, armedAs(have))
-}
-
-// armedAs says what the arm the bead carries sends it to.
-func armedAs(have *record.Arm) string {
-	if have.HandOff() {
-		return "armed to be handed to " + have.Target
-	}
-	return "armed for " + have.Target + " on " + nonEmpty(have.Formula(), "its default formula")
+	return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
 }
 
 // formulaFor is the formula an arm of bead id for target pours: named, or else
@@ -467,11 +459,4 @@ func reasonClause(reason string) string {
 		return ""
 	}
 	return ": " + reason
-}
-
-func nonEmpty(s, otherwise string) string {
-	if s == "" {
-		return otherwise
-	}
-	return s
 }

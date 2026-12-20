@@ -82,6 +82,21 @@ func TestTheFormulaFromEachStoredForm(t *testing.T) {
 	}
 }
 
+// The course an arm sets names a hand-off as one, and a pour by its target and
+// its formula, or the target's default formula when it names none.
+func TestTheCourseEachArmSets(t *testing.T) {
+	for args, want := range map[string]string{
+		`["--no-formula"]`: "to be handed to rig/rig.polecat",
+		`["--on","mol-x"]`: "for rig/rig.polecat on mol-x",
+		`["--on=mol-x"]`:   "for rig/rig.polecat on mol-x",
+		`[]`:               "for rig/rig.polecat on its default formula",
+	} {
+		if got := armOf(t, armed(map[string]string{"gc.dispatch_when_ready_args": args})).Course(); got != want {
+			t.Errorf("the course of an arm on %s = %q, want %q", args, got, want)
+		}
+	}
+}
+
 // The attempts read below, at and past the cap, which is
 // GC_MAX_DISPATCH_SLING_FAILURES, 3 when it is unset or not a whole number. A
 // count that does not decode is malformed.

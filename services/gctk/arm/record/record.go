@@ -75,6 +75,24 @@ func (a *Arm) Formula() string { return a.formula }
 // agent it names, in the form that agent takes a bead.
 func (a *Arm) HandOff() bool { return a.handOff }
 
+// Course says where a start sends the bead, worded to follow "armed": "to be
+// handed to" the agent for a hand-off, and otherwise "for" the target "on" the
+// formula, or on its default formula when the arm names none.
+func (a *Arm) Course() string {
+	target := strings.TrimSpace(a.Target)
+	if target == "" {
+		target = "no target"
+	}
+	if a.handOff {
+		return "to be handed to " + target
+	}
+	formula := a.formula
+	if formula == "" {
+		formula = "its default formula"
+	}
+	return "for " + target + " on " + formula
+}
+
 // Attempts is the sling attempts made on the arm.
 func (a *Arm) Attempts() int { return a.attempts }
 
