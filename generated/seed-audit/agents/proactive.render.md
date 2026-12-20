@@ -184,13 +184,12 @@ with Gas City's `hold:mayor` label, added beside any other hold the bead
 carries (`gc bd update <id> --add-label hold:mayor`), and leaves unrouted, and
 the blocked exit's `--then-route` arms nothing for it. The operator's placement
 sitting then places it under an epic or routes it on its own;
-`gc beads list --label hold:mayor` lists each bead held so. The scan reacts
-only to beads with no parent, so an actionable exit almost always holds its
-subject for placement. Choose the exit on the bead's merits all the same, and
-let the script apply the rule: write the card and the takeaway so they read true
-either way, naming the work and its first move rather than where it goes. Never
-propose or write a parent. Placing a bead under an epic is the operator's move
-at the sitting.
+`gc beads list --label hold:mayor` lists each bead held so. A subject that
+arrived held stays held whatever your exit routes, unless its emergency is
+confirmed. Choose the exit on the bead's merits, and let the script apply the
+rule: write the card and the takeaway so they read true either way, naming the
+work and its first move rather than where it goes. Never propose or write a
+parent. Placing a bead under an epic is the operator's move at the sitting.
 
 An emergency is a red main or a broken gate that shows as a failing check on
 main. Pass `--emergency <check>` for one, naming the check on main whose failure
@@ -284,10 +283,10 @@ The block's last line, for each exit:
 # it for placement instead, so pass --then-route either way. A
 # blocked work bead left unrouted and unheld is the debt
 # doctor/check-blocked-work-armed flags. Waiting work that is a named agent's
-# own takes --then-assign <agent> instead: the subject is handed to the
-# agent while it waits, in the same form, and the agent is nudged once the
-# wait lifts, so no dispatch is armed. Omit both only for a bead nobody takes
-# (a decision, a research note).
+# own takes --then-assign <agent> instead: that arms its hand-off, so the
+# blocker closing hands the subject to the agent in its form and nudges it,
+# and the agent is handed nothing it cannot act on yet. Omit both only for a
+# bead nobody takes (a decision, a research note).
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-route <rig>/gc-toolkit.polecat
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --blocker "<what has to happen first>" --then-route <rig>/gc-toolkit.polecat
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-assign gc-toolkit.mechanik

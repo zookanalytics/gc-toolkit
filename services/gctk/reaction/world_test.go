@@ -71,6 +71,7 @@ func newWorld(t *testing.T) *world {
 	}
 	w.store.OnFind = func(q gcbd.Query) { w.add("FIND " + strings.Join(q.IDs, " ")) }
 	w.rt = &rtfake.Runtime{
+		Root:     t.TempDir(),
 		Resolves: []string{"mol-x", "mol-polecat-work"},
 		Roster: []gascity.Agent{
 			{QualifiedName: "gc-toolkit/gc-toolkit.polecat", Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
@@ -94,6 +95,9 @@ func newWorld(t *testing.T) *world {
 		}
 		if s.Rig != "" {
 			line += " --rig " + s.Rig
+		}
+		for _, v := range s.Vars {
+			line += " --var " + v
 		}
 		w.add(line)
 		switch {
@@ -140,9 +144,12 @@ func newWorld(t *testing.T) *world {
 		if req.Formula != "" {
 			line += " --on " + req.Formula
 		}
+		if req.HandOff {
+			line += " --hand-off"
+		}
 		w.add(line)
 		switch {
-		case req.Formula == "" && !w.configured(req.Target):
+		case req.Formula == "" && !req.HandOff && !w.configured(req.Target):
 			return "", fmt.Errorf("%s's default formula could not be read (no agent in the city's config answers to %s), so name one with --on", req.Target, req.Target)
 		case w.armErr != nil:
 			return "", w.armErr

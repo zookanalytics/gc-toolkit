@@ -34,6 +34,18 @@ person labeled `Hold:Mayor`, which no worker is served either.
 Read your rig's open epics, with each one's hypothesis and what holds it, since
 the sort and most dispositions name one (your prompt's "Reads").
 
+Then list the beads filed with no mark, which sit in no queue and get no first
+reaction. The list starts no work:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" reaction unmarked --rig <rig>
+```
+
+An exit other than 0 is a list that did not read, not an empty one.
+
 ### When the goals are missing or change
 
 A rig whose default branch carries no `docs/product-goals.md`, and whose
@@ -219,8 +231,11 @@ that does not settle it, propose `ask` or say that your confidence is low.
 
 - One bead, without its long notes:
   `gc bd --rig <rig> show <id> --json | jq -r '(if type == "array" then .[0] else . end) | .title, .status, .description, ((.notes // "") | .[0:1500])'`
-- A first reaction's card in the notes (Understanding, Found, Proposal,
-  Disposition) is a strong lead. Check it, because it can be stale.
+- A queued bead a first reaction has read carries its card in its notes,
+  headed `# First reaction · run <root>`, a bead that waits on another bead
+  among them. Read it first and start from its proposal, but check it, because
+  it can be stale. For a bead with a headline and no card, start from the
+  headline.
 - Code, on the rig's default branch only, in the rig's checkout:
   `git -C <checkout> show origin/<branch>:<path>`,
   `git -C <checkout> log origin/<branch> -- <path>` and
@@ -267,9 +282,15 @@ it does.
 
 - Each piece fits one screen, says what its items are in plain words, and carries
   a recommendation for each item.
-- The first piece is the clear ones, as lists the operator can accept in a word
-  or pull items from: the closes and the beads sent where the rig says, where
-  your confidence is high.
+- The first piece is the beads filed with no mark (section 1), with what each is
+  and whether you would hold it as new work, close it or send it where the rig
+  says. Hold each one the operator agrees is new work, through your prompt's
+  Hold lever, `gctk bead hold-for-placement`. A held bead reaches a later
+  sitting with a first reaction's card, unless it carries a headline, which is
+  its read: bring that headline with the bead when you propose its placement.
+- Then the clear ones, as lists the operator can accept in a word or pull items
+  from: the closes and the beads sent where the rig says, where your confidence
+  is high.
 - Then bring the rest by disposition and by subject, at most about 25 items a
   piece, with the work to place in its WSJF order.
 - Each epic you propose to graduate is a piece of its own: its handle,
@@ -279,12 +300,14 @@ it does.
 ## 6. Apply each ruling
 
 Apply the piece's rulings through your prompt's levers, let each write's exit
-say whether it landed, and only then bring the next piece. Each ruling's note
-is a decision in the form your prompt gives. The note on a bead placed on its
-own also gives the case its proposal named: the emergency, or where the
-operator named the bead. When the operator turns down a proposal that moves no
-lever, note their ruling on that bead the same way, so a later sitting reads it
-before proposing the same again:
+say whether it landed, and only then bring the next piece. A placement goes
+through while a first reaction is queued for the bead or reading it, and the
+bead is placed without the reaction's card. Each ruling's note is a decision in
+the form your prompt gives. The note on a bead placed on its own also gives the
+case its proposal named: the emergency, or where the operator named the bead.
+When the operator turns down a proposal that moves no lever, note their ruling
+on that bead the same way, so a later sitting reads it before proposing the same
+again:
 
 ```bash
 # >>> gctk-bin

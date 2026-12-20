@@ -1,5 +1,6 @@
 // Package arm is gctk's bead arm: a bead armed to start by itself once nothing
-// holds it, on a formula, through a pool (docs/deferred-dispatch.md). It holds
+// holds it, on a formula, through a pool, or to be handed to a named agent then
+// (docs/deferred-dispatch.md). It holds
 // the verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed`,
 // what arm refuses, the dispatch lock they hold on a bead, which a hold for
 // placement and a wait on other work take too, and the steps the start takes
@@ -16,6 +17,7 @@ package arm
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -66,9 +68,12 @@ func LockDir(rt gascity.Runtime) (string, error) {
 }
 
 // Request is one arm: the bead, the pool or agent a start slings it to, the
-// formula it pours, empty for the target's default, and why.
+// formula it pours, empty for the target's default, and why. HandOff arms a
+// hand-off in place of a pour: the start hands the bead to the named agent
+// Target names, in the form that agent takes a bead (HandOffForm).
 type Request struct {
 	ID, Target, Formula, Reason string
+	HandOff                     bool
 }
 
 // errRefused marks an arm refused for what the bead or the request is. A
@@ -148,6 +153,74 @@ func (a *Arms) ArmLocked(req Request) (string, error) {
 	return a.arm(req)
 }
 
+// HandOver hands the bead to the named agent req.Target names once the agent can
+// act on it, under the bead's dispatch lock: at once when nothing holds the
+// bead, as the start would at its next pass, and otherwise by arming the
+// hand-off, which the start makes once nothing does. So one verb hands a bead
+// to a named agent whatever holds it, and its caller never reads whether the
+// bead is ready (docs/gctk-architecture.md, "Writes stay native, and pack logic
+// reacts"). It refuses what Arm refuses, and a hand-off made at once that does
+// not land is an error with nothing armed. It returns what it did.
+func (a *Arms) HandOver(req Request) (string, error) {
+	req.HandOff = true
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
+	}
+	release, err := a.lockWaiting(req.ID)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	r, err := a.read(req.ID)
+	if err != nil {
+		return "", err
+	}
+	_, h, already, err := a.admit(req, r)
+	if err != nil || already != "" {
+		return already, err
+	}
+	if _, held := a.heldBack(req, r, h); held {
+		return a.write(req, r, "", h)
+	}
+	done := a.deliver(req.ID, r, req.Target, false, StartOptions{})
+	if done.Action != ActStart {
+		return "", fmt.Errorf("%s was not handed to %s: %s. Nothing is armed, so run this again once the cause is fixed", req.ID, req.Target, done.Why)
+	}
+	return req.ID + " was " + done.Why + ".", nil
+}
+
+// InCityStore reports whether the city's own store holds id: whether the rig
+// whose bead prefix begins id, the longest such prefix when several do, is the
+// city's HQ. The deferred-dispatch order is scoped to rigs, and Gas City runs a
+// rig-scoped order on each rig that imports it and none on the city's own
+// store, so no pass reads an arm there. An id no rig's prefix begins is not
+// known to be there.
+func InCityStore(rt gascity.Runtime, id string) (bool, error) {
+	rigs, err := rt.Rigs()
+	if err != nil {
+		return false, fmt.Errorf("the city's rigs did not read (%v), so whether a deferred-dispatch pass reads %s's store is unknown", err, id)
+	}
+	best, hq := "", false
+	for _, r := range rigs {
+		if r.Prefix != "" && strings.HasPrefix(id, r.Prefix+"-") && len(r.Prefix) > len(best) {
+			best, hq = r.Prefix, r.HQ
+		}
+	}
+	return hq, nil
+}
+
+// heldBack is the act the start would hold r on were it armed as req asks, and
+// whether it holds one: the start's judgment over h, what admit found holding
+// r, and bd's ready read under the pool's serve rule, with the arm req would
+// write counted as present.
+func (a *Arms) heldBack(req Request, r *ledger.Record, h waits.Holds) (Act, bool) {
+	h.Arm = &record.Arm{Target: req.Target}
+	ready, err := a.Ledger.ReadyByPriority(serveRule)
+	listed := slices.ContainsFunc(ready, func(x *ledger.Record) bool { return x.ID == r.ID })
+	return a.judge(r, nil, h, nil, err, listed)
+}
+
 // Admit is Arm's answer for req with nothing written: empty when Arm would
 // write the arm, Arm's sentence when the same arm stands already, and Arm's
 // refusal otherwise. With no Target it answers for an arm to any target, so an
@@ -165,11 +238,15 @@ func (a *Arms) Admit(req Request) (string, error) {
 	return already, err
 }
 
-// armRequest is req trimmed, and refused when it names no target.
+// armRequest is req trimmed, and refused when it names no target, or names a
+// formula for a hand-off, which pours none.
 func armRequest(req Request) (Request, error) {
 	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
 	if req.Target == "" {
 		return req, refuse("an arm names the pool or agent a start slings the bead to, and none was named")
+	}
+	if req.HandOff && req.Formula != "" {
+		return req, refuse("a hand-off pours no formula, so it takes no %s: hand %s to the agent, or arm a pour on that formula", req.Formula, req.ID)
 	}
 	return req, nil
 }
@@ -184,13 +261,40 @@ func (a *Arms) arm(req Request) (string, error) {
 	if err != nil || already != "" {
 		return already, err
 	}
+	return a.write(req, r, formula, h)
+}
+
+// write records the arm admit admitted on r, pouring formula, in one write with
+// its note, while the caller holds the bead's dispatch lock. h is what holds r.
+// It refuses a hand-off on a bead in the city's own store, which no pass reads.
+func (a *Arms) write(req Request, r *ledger.Record, formula string, h waits.Holds) (string, error) {
+	if req.HandOff {
+		city, err := InCityStore(a.Runtime, req.ID)
+		if err != nil {
+			return "", fmt.Errorf("%v, and nothing was written", err)
+		}
+		if city {
+			return "", refuse("%s is in the city's own store, which no deferred-dispatch pass reads, so a hand-off armed on it would never be made, and nothing was written. "+
+				"A bead there is handed over only when nothing holds it at the call. To have its hand-off wait, file the work in a rig's store instead "+
+				"(gc bd --rig <rig> create): that rig's deferred-dispatch pass makes the hand-off once nothing holds the bead", req.ID)
+		}
+	}
 	at := record.ArmedAt(a.Now())
 	w := a.Ledger.Write(req.ID)
-	record.Set(w, req.Target, formula, req.Reason, a.Actor, at)
-	w.Note(fmt.Sprintf("deferred-dispatch: dispatch armed by %s at %s, for %s on %s%s. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.",
-		a.Actor, at, req.Target, formula, reasonClause(req.Reason)))
+	if req.HandOff {
+		record.SetHandOff(w, req.Target, req.Reason, a.Actor, at)
+		w.Note(fmt.Sprintf("deferred-dispatch: hand-off armed by %s at %s, to %s%s. The deferred-dispatch order hands this bead over once nothing holds it, and no agent keeps it in context.",
+			a.Actor, at, req.Target, reasonClause(req.Reason)))
+	} else {
+		record.Set(w, req.Target, formula, req.Reason, a.Actor, at)
+		w.Note(fmt.Sprintf("deferred-dispatch: dispatch armed by %s at %s, for %s on %s%s. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.",
+			a.Actor, at, req.Target, formula, reasonClause(req.Reason)))
+	}
 	if err := a.Ledger.Commit(w); err != nil {
 		return "", fmt.Errorf("the arm on %s was not written: %w", req.ID, err)
+	}
+	if req.HandOff {
+		return fmt.Sprintf("armed %s to be handed to %s. %s", req.ID, req.Target, holdsNow(r, h)), nil
 	}
 	return fmt.Sprintf("armed %s for %s on %s. %s", req.ID, req.Target, formula, holdsNow(r, h)), nil
 }
@@ -221,7 +325,12 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 		return "", h, "", refuseDecided("%s is at status %s, and the start sends an open bead alone, so this arm could never fire. Return it to open, then arm it", req.ID, status)
 	}
 	formula := ""
-	if req.Target != "" {
+	switch {
+	case req.Target != "" && req.HandOff:
+		if _, err := HandOffForm(req.Target); err != nil {
+			return "", h, "", err
+		}
+	case req.Target != "":
 		f, err := a.formulaFor(req.ID, req.Target, req.Formula)
 		if err != nil {
 			return "", h, "", err
@@ -249,7 +358,13 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 		return "", refuse("%s carries an arm the start cannot read (%s). Disarm it, then arm it again", req.ID, have.Malformed())
 	}
 	if req.Target == "" {
-		return "", refuseDecided("%s is already armed for %s on %s. Disarm it first if you mean to change where it goes", req.ID, have.Target, nonEmpty(have.Formula(), "its default formula"))
+		return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
+	}
+	if req.HandOff || have.HandOff() {
+		if req.HandOff && have.HandOff() && have.Target == req.Target {
+			return fmt.Sprintf("%s is already armed to be handed to %s, so nothing was written", req.ID, req.Target), nil
+		}
+		return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
 	}
 	want, err := a.formulaFor(req.ID, req.Target, req.Formula)
 	if err != nil {
@@ -263,7 +378,7 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 	if have.Target == req.Target && had != "" && had == want {
 		return fmt.Sprintf("%s is already armed for %s on %s, so nothing was written", req.ID, req.Target, want), nil
 	}
-	return "", refuseDecided("%s is already armed for %s on %s. Disarm it first if you mean to change where it goes", req.ID, have.Target, nonEmpty(have.Formula(), "its default formula"))
+	return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
 }
 
 // formulaFor is the formula an arm of bead id for target pours: named, or else
@@ -431,11 +546,4 @@ func reasonClause(reason string) string {
 		return ""
 	}
 	return ": " + reason
-}
-
-func nonEmpty(s, otherwise string) string {
-	if s == "" {
-		return otherwise
-	}
-	return s
 }

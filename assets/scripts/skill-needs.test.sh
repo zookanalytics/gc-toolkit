@@ -921,7 +921,7 @@ DISPATCH="$REPO/template-fragments/watch-dispatched-work.template.md"
 WATCH_CALL='"$(gc <binding> scripts-dir)/gc-bd-watch.sh"'
 KEEPER_RENDER="$REPO/generated/seed-audit/agents/keeper.render.md"
 MECHANIK_RENDER="$REPO/generated/seed-audit/agents/mechanik.render.md"
-HANDOFF='gc sling <qualified-name> <bead> --no-formula --no-convoy'
+HANDOFF='"$GCTK" bead arm <bead> --target <qualified-name> --hand-off'
 have "the dispatch fragment gives the work skill's hand-off to a named agent" "$HANDOFF" "$DISPATCH"
 have "…the hand-off the work skill gives" "$HANDOFF" "$WORK_SKILL"
 have "…and runs its watch through the pack command" "command: '$WATCH_CALL <bead>'" "$DISPATCH"

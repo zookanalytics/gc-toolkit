@@ -17,8 +17,8 @@ import (
 // answers $STUB_BLOCKED and `bd sql` $STUB_MARKS, the rows the store marks
 // blocked. `bd ready` answers, in its brief shape, each open row $STUB_MARKS does
 // not mark, of a type ready work keeps (ReadyWorkExcludeTypes in bd's
-// internal/storage/sqlbuild/ready.go). $STUB_BLOCKED_RC fails the listing. `bd where` names /stub/.beads at prefix "st", and `config show`
-// names that store alone, so no store's prefix begins an id here. Each call logs the
+// internal/storage/sqlbuild/ready.go). $STUB_BLOCKED_RC fails the listing. `bd where` names /stub/.beads at prefix "st",
+// and refuses an id, as gc refuses one whose prefix no store owns. Each call logs the
 // store it names with bd's --db, "-" for none, to $STUB_DB_LOG.
 const storeStub = `#!/bin/sh
 db=-
@@ -68,8 +68,9 @@ case "$1 $2" in
     | [ .[] | select(.status == "open" and (.id as $i | $m | index($i) | not)
           and ((.issue_type // "task") as $t | ["merge-request","gate","molecule","rig","agent","role","message"] | index($t) | not))
         | {id} ]' ;;
-"bd where") printf '%s\n' '{"path":"/stub/.beads","prefix":"st"}' ;;
-"config show") printf '%s\n' '{"city_path":"/stub","config":{"Workspace":{"Name":"stub","Prefix":"st"},"Rigs":[]}}' ;;
+"bd where")
+  [ "$*" = "bd where --json" ] || { echo "gc bd: where $4: no single bound store in this city owns that id's prefix, so gc routes the id to no store" >&2; exit 1; }
+  printf '%s\n' '{"path":"/stub/.beads","prefix":"st"}' ;;
 "bd sql") printf '%s\n' "${STUB_MARKS:-[]}" ;;
 *) echo "stub gc: no answer for $*" >&2; exit 2 ;;
 esac
@@ -203,7 +204,8 @@ func TestBeadHoldsUsageErrors(t *testing.T) {
 }
 
 // --db names the store every read of the command makes, and without it every
-// read names the store gc resolves, which one read of gc bd where asks first.
+// read names the store gc routes the bead to, which gc bd where names: here gc
+// routes it to none, so the store gc resolves, which a second read names.
 func TestBeadHoldsReadsTheNamedStore(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -212,7 +214,7 @@ func TestBeadHoldsReadsTheNamedStore(t *testing.T) {
 		first string
 	}{
 		{"named", []string{"--db", "/rig/.beads", "own"}, "/rig/.beads", "/rig/.beads"},
-		// The store gc resolves, then the stores, since no prefix begins "own".
+		// gc routes "own" to no store, then names the store it resolves.
 		{"resolved", []string{"own"}, "/stub/.beads", "-"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

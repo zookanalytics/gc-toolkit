@@ -71,8 +71,7 @@ func newGateCreateCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not open %s's store (%v). Nothing was written\n", prog, req.Conversation, err)
 				return exit(4)
 			}
-			inRig := func(id string) (bool, bool, error) { return ledger.InRig(db, id) }
-			p := &gate.Promises{Ledger: l, InRig: inRig, Alias: os.Getenv("GC_ALIAS")}
+			p := &gate.Promises{Ledger: l, InRig: ledger.InRig, Alias: os.Getenv("GC_ALIAS")}
 			out, err := p.Create(req)
 			switch {
 			case gate.Refused(err):

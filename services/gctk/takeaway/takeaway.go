@@ -39,7 +39,7 @@ import (
 var atKey = ledger.Declare("gc.takeaway_at", ledger.String,
 	"When the bead's headline was written, RFC 3339 UTC to the second, stamped in the update that appends "+
 		"the headline to the notes. The first reaction's sweep passes over a bead that carries it, as one "+
-		"already handled.")
+		"already handled, and its check refuses a held bead that carries it.")
 
 // At is the reading face of when a bead's headline was written.
 var At = atKey.View()
@@ -372,12 +372,7 @@ func (r *take) guardDestination() error {
 			r.bead, err, flag, dest, dest)
 		pending = nil
 	}
-	var blockedBy []string
-	for _, p := range pending {
-		if !person.IsHumanGate(p.IssueType, p.AwaitType) {
-			blockedBy = append(blockedBy, p.ID)
-		}
-	}
+	blockedBy := WorkBlockers(pending)
 	if flag == "--route" && (len(blockedBy) > 0 || len(r.routeWaits) > 0) {
 		var why []string
 		if len(blockedBy) > 0 {
@@ -405,6 +400,20 @@ func (r *take) guardDestination() error {
 		return r.guardOwnRun()
 	}
 	return nil
+}
+
+// WorkBlockers names the waits among pending, a bead's waits that have not
+// landed, that are not a human gate: the beads its work is on. A human gate is
+// the one wait that leaves a send onto the bead honest, since answering it is
+// what makes the bead the work.
+func WorkBlockers(pending []waits.Wait) []string {
+	var out []string
+	for _, p := range pending {
+		if !person.IsHumanGate(p.IssueType, p.AwaitType) {
+			out = append(out, p.ID)
+		}
+	}
+	return out
 }
 
 // guardOwnRun refuses a route onto a bead whose run this session holds when

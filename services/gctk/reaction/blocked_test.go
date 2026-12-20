@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
@@ -114,7 +115,9 @@ func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 }
 
 // --blocker files the missing bead and waits on it, the wait riding the bead's
-// create, before the release; a title past bd's 500-byte cap is refused here.
+// create, before the release; the same create holds it for placement, so the
+// next sweep offers it its own first reaction; a title past bd's 500-byte cap is
+// refused here.
 func TestBlockedFilesItsMissingBlocker(t *testing.T) {
 	w := newWorld(t)
 	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "nothing tracks the migration yet",
@@ -122,11 +125,18 @@ func TestBlockedFilesItsMissingBlocker(t *testing.T) {
 	wantCode(t, code, 0, err, "(BLKNEW) a wait that is not a bead yet")
 	creates := w.store.Creates()
 	if len(creates) != 1 || creates[0].Title != "Migrate the seed schema" || !strings.Contains(strings.Join(creates[0].Args, " "), "--deps blocks:tk-sub") ||
-		!strings.Contains(strings.Join(creates[0].Args, " "), "-t task") {
+		!strings.Contains(strings.Join(creates[0].Args, " "), "-t task") || !strings.Contains(strings.Join(creates[0].Args, " "), "--labels hold:mayor") {
 		t.Fatalf("(BLKNEW) the creates were %+v", creates)
 	}
 	w.has("--waiting-on tk-1", "(BLKNEW) the subject waits on the bead filed")
 	w.before("CREATE tk-1", "TAKEAWAY", "(BLKNEW) filed before the release writes the wait")
+
+	// bd's ready set lists the blocker, which waits on nothing.
+	w.store.MakeReady("tk-1")
+	lines, _, err := w.sweep(true, time.Minute)
+	if got := ids(lines, WouldSling); err != nil || !slices.Equal(got, []string{"tk-1"}) {
+		t.Errorf("(BLKNEW) the next sweep offers %v (%v), want the blocker filed, held for placement", got, err)
+	}
 
 	w = newWorld(t)
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", strings.Repeat("x", 501), "--run", root)
@@ -291,48 +301,40 @@ func blockerClosed(t *testing.T) *world {
 	return w
 }
 
-// A blocked bead handed to a named agent is held on its wait and handed over
-// in the agent's form after the release: the mechanik's route, the refinery's
-// assignee written beside the wait. The agent is nudged only when bd reports
-// the bead ready once the hand-off lands, as it does when the blocker closed
-// already, since a blocker that closes later nudges it then.
+// A blocked bead handed to a named agent is held on its wait, and its hand-off
+// is armed after the release, so the agent is handed the bead once it can act
+// on it: the deferred-dispatch order hands it over in the agent's form, the
+// mechanik's route or the refinery's assignee, and nudges the agent then. The
+// exit itself routes, assigns and nudges nothing, even when the blocker closed
+// already, and an arm that does not land fails the exit.
 func TestBlockedHandsTheBeadToItsAgent(t *testing.T) {
-	w := waitingWorld(t)
-	code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "the comment can change only once the order lands",
-		"--takeaway", "held: city.toml comment waits on the order", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit.mechanik", "--run", root)
-	wantCode(t, code, 0, err, "(BLKASSIGN) a blocked exit handed to a named agent")
-	if out != "tk-sub disposed as blocked (tk-blk1)" {
-		t.Errorf("(BLKASSIGN) the exit reported %q", out)
-	}
-	w.has("--release --waiting-on tk-blk1", "(BLKASSIGN) the wait rides the release")
-	for _, l := range w.lines("TAKEAWAY ") {
-		if strings.Contains(l, "--assign") || strings.Contains(l, "--no-wait") {
-			t.Errorf("(BLKASSIGN) the release was %q", l)
+	for _, agent := range []string{"gc-toolkit.mechanik", "gc-toolkit/gc-toolkit.refinery"} {
+		for name, world := range map[string]func(*testing.T) *world{"waiting": waitingWorld, "blocker closed": blockerClosed} {
+			w := world(t)
+			code, out, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "the change waits on the order",
+				"--takeaway", "held: the change waits on the order", "--waiting-on", "tk-blk1", "--then-assign", agent, "--run", root)
+			wantCode(t, code, 0, err, "(BLKASSIGN) a blocked exit handed to "+agent+", "+name)
+			if out != "tk-sub disposed as blocked (tk-blk1)" {
+				t.Errorf("(BLKASSIGN) the exit reported %q", out)
+			}
+			w.has("--release --waiting-on tk-blk1", "(BLKASSIGN) the wait rides the release")
+			for _, l := range w.lines("TAKEAWAY ") {
+				if strings.Contains(l, "--assign") || strings.Contains(l, "--no-wait") {
+					t.Errorf("(BLKASSIGN) the release was %q", l)
+				}
+			}
+			w.has("ARM tk-sub --target "+agent+" --hand-off", "(BLKHANDOFF) the hand-off is armed for when the wait lifts")
+			w.before("TAKEAWAY", "ARM ", "(BLKHANDOFF) after the release writes the wait")
+			w.hasnt("SLING", "(BLKHANDOFF) nothing routed while the hand-off is armed")
+			w.hasnt("NUDGE", "(BLKHANDOFF) no nudge before the hand-off")
 		}
 	}
-	w.hasnt("ARM ", "(BLKASSIGN) nothing is armed for a named agent")
-	w.has("SLING gc-toolkit.mechanik tk-sub --no-formula --no-convoy", "(BLKHANDOFF) the waiting bead is routed to the agent")
-	w.before("TAKEAWAY", "SLING ", "(BLKHANDOFF) after the release writes the wait")
-	w.hasnt("NUDGE", "(BLKHANDOFF) no nudge while the bead waits")
 
-	w = blockerClosed(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "the comment waited on an order that has landed",
-		"--takeaway", "held: city.toml comment waits on the order", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit.mechanik", "--run", root)
-	wantCode(t, code, 0, err, "(BLKREADY) a blocked exit whose blocker closed already")
-	w.has("NUDGE gc-toolkit.mechanik tk-sub is routed to you and ready", "(BLKREADY) the mechanik is nudged")
-	w.before("SLING ", "NUDGE ", "(BLKREADY) once the bead is routed to it")
-
-	w = blockerClosed(t)
-	w.nudgeFails = true
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit.mechanik", "--run", root)
-	wantCode(t, code, 4, err, "(HANDOFFFAIL) a --then-assign whose nudge did not reach the agent")
-	errHas(t, err, "the blocked exit on tk-sub did not land. It is routed to gc-toolkit.mechanik, but gc session nudge did not reach the agent", "(HANDOFFFAIL) naming the exit")
-
-	w = newWorld(t)
-	w.slingFails = true
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit.mechanik", "--run", root)
-	wantCode(t, code, 4, err, "(HANDOFFFAIL) a --then-assign whose hand-off did not land")
-	errHas(t, err, "gc sling did not hand it to gc-toolkit.mechanik", "(HANDOFFFAIL) saying the hook does not offer it")
+	w := newWorld(t)
+	w.armErr = errors.New("the store did not answer")
+	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit.mechanik", "--run", root)
+	wantCode(t, code, 4, err, "(HANDOFFFAIL) a --then-assign whose arm did not land")
+	errHas(t, err, "its hand-off to gc-toolkit.mechanik for when its wait lifts was not armed", "(HANDOFFFAIL) naming the hand-off")
 
 	w = newWorld(t)
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
@@ -344,19 +346,4 @@ func TestBlockedHandsTheBeadToItsAgent(t *testing.T) {
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit/gc-toolkit.refinery")
 	wantCode(t, code, 2, err, "(BLKASSIGN) a --then-assign agent the roster does not register")
 	w.hasnt("TAKEAWAY", "(BLKASSIGN) the bead is not released")
-
-	w = waitingWorld(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "the hand-off waits on the unit it brings in",
-		"--takeaway", "held: bring-current waits on the unit", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit/gc-toolkit.refinery", "--run", root)
-	wantCode(t, code, 0, err, "(BLKREFINERY) a blocked exit handed to the refinery")
-	w.has("--release --waiting-on tk-blk1 --assign gc-toolkit/gc-toolkit.refinery", "(BLKREFINERY) the release writes the wait and the assignee in one call")
-	w.hasnt("SLING", "(BLKREFINERY) routing nothing")
-	w.hasnt("NUDGE", "(BLKREFINERY) no nudge while the bead waits")
-
-	w = blockerClosed(t)
-	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "the hand-off waited on a unit that has landed",
-		"--takeaway", "held: bring-current waits on the unit", "--waiting-on", "tk-blk1", "--then-assign", "gc-toolkit/gc-toolkit.refinery", "--run", root)
-	wantCode(t, code, 0, err, "(BLKREADY) the refinery's blocker closed already")
-	w.has("NUDGE gc-toolkit/gc-toolkit.refinery tk-sub is assigned to you and ready", "(BLKREADY) the refinery is nudged")
-	w.before("TAKEAWAY", "NUDGE ", "(BLKREADY) once the release has assigned it")
 }

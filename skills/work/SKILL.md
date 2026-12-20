@@ -24,10 +24,11 @@ script's `--help` lists its flags.
 File a bead for the work. Its description tells whoever does the work the need
 it answers, what the record shows about it, and what binds the work. How to
 meet the need is theirs to choose, so the description carries no design of
-yours:
+yours. File new work held for the operator's placement, with Gas City's
+`hold:mayor` label in its create:
 
 ```bash
-gc bd create "<the need, in one line>" -t task -d "<the description, on the template below>" --json
+gc bd create "<the need, in one line>" -t task -d "<the description, on the template below>" --labels hold:mayor --json
 ```
 
 Fill in each part of the template. A part can be one line, and a part the
@@ -63,8 +64,8 @@ Open: <each question the record leaves, and each outcome or constraint you infer
   Evidence. A mechanism, a file to change, a command, a test or a list of
   alternatives that no constraint requires is for the worker to choose.
 
-Add `--parent <epic>` when an epic applies, and `--labels hold:mayor` when the
-bead may not be sent yet (below). A bead that already exists is held with:
+Leave the label off only for work you send now (below). Add `--parent <epic>`
+when an epic applies. A bead that already exists is held with:
 
 ```bash
 # >>> gctk-bin
@@ -74,7 +75,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 Filing starts nothing: afterwards, send the bead, make it wait (the waits
-skill), or leave it for the operator to place.
+skill), or leave it held for the operator to place.
 
 - **File it in the store of the pool that will work it.** A pool reads only its
   own rig's store, so a city-scoped session names the rig:
@@ -120,7 +121,9 @@ skill), or leave it for the operator to place.
   critical work runs now only when the operator routes it. File any other bead
   with Gas City's `hold:mayor` label in its create and no route or arm: the
   operator decides where it goes. `gc beads list --label hold:mayor` lists each
-  bead filed so that still waits, in every rig.
+  bead filed so that still waits, in every rig. A bead filed with neither the
+  label nor a route sits in no queue and gets no first reaction, until the po
+  finds it on the list of beads filed with no mark.
 - **A failure on the default branch is filed as its tracker, and never held.**
   `gctk failure file` files one tracker per failure, with no hold, armed in its
   create to go to its rig's polecat pool, so the failure goes to be fixed.
@@ -308,41 +311,30 @@ Sign off by the case that fits (the converse-settle step):
 ## Send a bead to a named agent
 
 The mechanik, witness, refinery and keeper are named agents. Address
-one by the qualified name `gc agent list` prints, in the form it finds its work
-by (`docs/deferred-dispatch.md`). A bead is ready when bd reports it so, which
-this answers:
-`gc bd --rig <rig> ready --brief --json --limit 0 | jq -e --arg b <bead> 'any(.[]; .id == $b)'`.
+one by the qualified name `gc agent list` prints. Hand the mechanik, a refinery
+or the keeper a bead with one command, whatever holds the bead:
 
-- **The mechanik claims through its hook**, so hand the bead over with Gas
-  City's route. A route alone gives a running agent no turn, so nudge the
-  agent too when the bead is ready:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead arm <bead> --target <qualified-name> --hand-off --reason "<why it goes to the agent>"
+```
 
-  ```bash
-  gc sling <qualified-name> <bead> --no-formula --no-convoy \
-    && gc session nudge <qualified-name> "<bead> is routed to you and ready"
-  ```
+The agent gets the bead in the form it finds its work by
+(`docs/deferred-dispatch.md`), with a nudge, once it can act on it, so it is
+never handed work it cannot act on yet. To make the bead wait on another bead
+as well, set the wait and the hand-off in one command:
+`GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then hand-off --to <qualified-name> --reason "<why it waits>"`.
+The refinery takes an integration effort's landing bead this way, which
+`integration-effort.md` files, and a request to bring a branch current
+(Bring a branch current, below).
 
-  A bead that still waits on a blocker takes the route alone, and Gas City
-  nudges the agent when the blocker closes.
-- **The refinery and the keeper list the beads assigned to them**, which a
-  route never reaches, so assign the bead, and nudge the agent when the bead
-  is ready:
+The witness takes no bead. Send what it must act on as mail, with `--notify`:
 
-  ```bash
-  gc bd update <bead> --assignee <qualified-name> \
-    && gc session nudge <qualified-name> "<bead> is assigned to you and ready"
-  ```
-
-  A bead that still waits takes the assignee alone, and Gas City nudges the
-  agent when its blocker closes. The refinery takes an integration effort's
-  landing bead, which `integration-effort.md` files, and a request to bring a
-  branch current (Bring a branch current, below).
-- **The witness** takes no bead. Send what it must act on as mail, with
-  `--notify`:
-
-  ```bash
-  gc mail send <qualified-name> --notify -s "<what it must do>" -m "<the bead, and what to do about it>"
-  ```
+```bash
+gc mail send <qualified-name> --notify -s "<what it must do>" -m "<the bead, and what to do about it>"
+```
 
 ## Stand up an integration effort
 

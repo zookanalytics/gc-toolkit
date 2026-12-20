@@ -11,7 +11,9 @@
 //     that a live run, a route, an arm or an assignee shows dispatched is
 //     placed already. A bead at a status other than open that nothing shows
 //     dispatched is refused, except one the Product Owner set aside, held at
-//     bd's deferred status.
+//     bd's deferred status. It holds the bead's acceptance lock from this
+//     read to its last write (recommendation.LockBead), as a first reaction's
+//     exit does, so the exit and this placement never both send the bead on.
 //  2. It clears a route, which gctk bead arm refuses, and returns a bead set
 //     aside to open, as bd undefer does. With a parent it removes a relates-to
 //     link between the bead and the parent, since bd refuses a parent-child
@@ -57,6 +59,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -196,6 +199,15 @@ func (p *Places) Place(req Request) (Placed, error) {
 	}
 	again := p.printed(req.Command())
 
+	release, holder, err := recommendation.LockBead(p.Runtime, req.Bead)
+	switch {
+	case err != nil:
+		return out, fmt.Errorf("could not take %s's acceptance lock (%v), which a placement holds so that a first reaction's exit and this placement never both send %s on. Nothing was written", req.Bead, err, req.Bead)
+	case release == nil:
+		return out, refuse("an Accept, a placement, gctk bead recommend or a first reaction's exit on %s holds its acceptance lock (%s), so this placement writes nothing. Place it again once that one has finished: %s", req.Bead, holder, again)
+	}
+	defer release()
+
 	// Step 1: read, and refuse what a placement does not place.
 	row, err := p.read(req.Bead)
 	switch {
@@ -317,8 +329,8 @@ func (p *Places) Place(req Request) (Placed, error) {
 			if said != "" {
 				why = " (" + said + ")"
 			}
-			return out, refuse("%s is already armed for %s on %s, and this placement would send it to %s%s%s. Disarm it, then run again: %s && %s. Nothing was written",
-				req.Bead, armed.Target, nonEmpty(armed.Formula(), "its default formula"), pool, onFormula(req.Formula), why, p.disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula)), again)
+			return out, refuse("%s is already armed %s, and this placement would send it to %s%s%s. Disarm it, then run again: %s && %s. Nothing was written",
+				req.Bead, armed.Course(), pool, onFormula(req.Formula), why, p.disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula)), again)
 		}
 		keptArm = armed
 	}
@@ -600,13 +612,6 @@ func ofFormula(f string) string {
 		return ""
 	}
 	return " of " + f
-}
-
-func nonEmpty(s, otherwise string) string {
-	if s == "" {
-		return otherwise
-	}
-	return s
 }
 
 // liftCommand is the write that lifts the spellings by hand, one

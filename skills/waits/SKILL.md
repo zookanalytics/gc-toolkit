@@ -51,6 +51,11 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
   - the bead it waits on has landed.
 - **`close`**: the bead's whole job ends once that bead lands. It takes
   `--brief` in place of `--reason` (the next section).
+- **`hand-off`**: the bead goes to the named agent `--to <qualified-name>`
+  names once that bead lands, in the form the agent takes work, and the agent
+  is nudged then, so it is handed nothing it cannot act on yet (the work
+  skill, "Send a bead to a named agent"). It is the agent's own work, so the
+  intake rule does not apply.
 
 The command prints one line saying what it set up, then what holds the bead now
 and what the city's dispatch would do with it, as the city's own readers

@@ -416,7 +416,8 @@ keys = [
 # them re-runs with that finding's key and subject, which records a recurrence
 # there. --distinct files the new bead despite those findings, though an exact
 # match still records a recurrence. A key meant to hold one finding per subject
-# passes --distinct on every call. finding.scope is which patrol filed it;
+# passes --distinct on every call. finding.scope is which patrol filed it, and
+# the first reaction's sweep takes a finding that carries it and no headline;
 # finding.digest is the message hash that tells a recurrence with changed text
 # from an identical one. finding.occurrences counts the recurrences and
 # finding.first_seen/finding.last_seen bracket them.
@@ -555,7 +556,7 @@ keys = [
   "assignee", "gc.session_id", "gc.session_name", "gc.session_affinity",
   "gc.kind", "gc.synthetic", "gc.step_id", "gc.step_ref",
   "gc.root_bead_id", "gc.input_convoy_id", "gc.formula_name", "gc.var.*",
-  "pin_awake",
+  "gc.graphv2_vars.v1", "pin_awake",
   "gc.formula_contract", "gc.work_dir", "gc.work_commit", "gc.work_branch",
   "gc.work_outcome", "gc.failure_class", "gc.failure_reason",
 ]
@@ -589,6 +590,10 @@ keys = [
 #   value, per the ROUTE rule in the preamble. A formula step can also declare
 #   it in its step metadata: gascity's sling routes a poured step by its
 #   assignee, else by this key.
+# gc.graphv2_vars.v1 — the vars a graph.v2 run's caller gave, a JSON object of
+#   var names to values that the pour writes on the run's root. A first
+#   reaction's exit reads its run's `arrival` var there, which
+#   `gctk reaction sling` gives as `held` for a bead held for placement.
 # gc.formula_name — the formula a workflow root was poured from, stamped by the
 #   pour beside gc.kind=workflow. The landing order reads it to tell a review
 #   run, a live root of mol-pr-review, attached to a PR's bead by a blocks edge.

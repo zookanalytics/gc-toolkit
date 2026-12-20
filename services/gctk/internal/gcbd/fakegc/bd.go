@@ -31,21 +31,13 @@ func (c *Call) bd(s, d string, args []string) (err error) {
 		break
 	}
 	verb, args := shift(args)
+	if verb == "where" {
+		return c.where(c.defaultStore(s, d), db, rigName, firstID(args))
+	}
 	unrouted := c.Env
 	st := c.route(c.defaultStore(s, d), db, rigName, subject(verb, args))
 	c.use(st)
 	s, d = st.beads, st.deps
-	if verb == "where" {
-		o := NewObject()
-		if st.dir != "" {
-			o.Set("path", st.dir)
-		} else {
-			o.Set("path", shellDir(s)+"/.beads")
-		}
-		o.Set("prefix", st.prefix)
-		c.out(Compact(o) + "\n")
-		return nil
-	}
 	defer func() {
 		if err == nil && writes(verb, args) {
 			// The program is a process of its own, so it starts with the store

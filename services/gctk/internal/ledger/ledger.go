@@ -81,19 +81,13 @@ func Unpinned() *Ledger { return New(gcbd.New()) }
 // store gc routes a read of the first of ids to ([gcbd.Client.Route]).
 func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
 
-// RigStore is the store of the rig the city's config names name, its .beads
-// directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
+// RigStore is the store of the rig called name, its .beads directory, and
+// whether gc names one for that name ([gcbd.Client.RigStore]).
 func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
 
 // InRig reports whether a rig's store holds id, and not the city's own
-// ([gcbd.Client.InRig]), with the client pinned to db when db is set.
-func InRig(db, id string) (rig, ok bool, err error) {
-	c := gcbd.New()
-	if db != "" {
-		c = c.In(db)
-	}
-	return c.InRig(id)
-}
+// ([gcbd.Client.InRig]).
+func InRig(id string) (rig, ok bool, err error) { return gcbd.New().InRig(id) }
 
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
@@ -345,13 +339,15 @@ func (w *Write) args() []string {
 }
 
 // Filing is the filing of one new bead: its title, its type, its priority, its
-// description, its assignee and parent, every key it carries, the beads it
-// blocks, the beads it waits on and the bead it was found from, made in one
-// create, so the bead lands with its keys and its edges or not at all.
+// description, its assignee and parent, its labels, every key it carries, the
+// beads it blocks, the beads it waits on and the bead it was found from, made in
+// one create, so the bead lands with its labels, its keys and its edges or not
+// at all.
 type Filing struct {
 	title, typ, description string
 	assignee, parent        string
 	prio                    *int
+	labels                  []string
 	keys                    map[string]string
 	blocks, blockedBy       []string
 	from                    string
@@ -377,6 +373,14 @@ func (f *Filing) Assignee(who string) { f.assignee = who }
 // create itself.
 func (f *Filing) Parent(parent string) { f.parent = parent }
 
+// Label gives the new bead label in the create itself. bd's --labels splits
+// its value at each comma, so a label carries none.
+func (f *Filing) Label(label string) {
+	if !slices.Contains(f.labels, label) {
+		f.labels = append(f.labels, label)
+	}
+}
+
 // Blocks makes the new bead block each bead named, by a blocks edge from that
 // bead onto it, written in the create itself. Create refuses the filing when
 // such an edge would hold nothing.
@@ -401,9 +405,9 @@ func (f *Filing) fail(err error) {
 }
 
 // args is the create's arguments: the type, the priority, the description, the
-// assignee, the parent, the keys as one JSON object, then the beads the new one
-// blocks, the beads it waits on and the bead it was found from, as one --deps
-// list.
+// assignee, the parent, the labels as one --labels list, the keys as one JSON
+// object, then the beads the new one blocks, the beads it waits on and the bead
+// it was found from, as one --deps list.
 func (f *Filing) args() ([]string, error) {
 	args := []string{"-t", f.typ}
 	if f.prio != nil {
@@ -417,6 +421,9 @@ func (f *Filing) args() ([]string, error) {
 	}
 	if f.parent != "" {
 		args = append(args, "--parent", f.parent)
+	}
+	if len(f.labels) > 0 {
+		args = append(args, "--labels", strings.Join(f.labels, ","))
 	}
 	if len(f.keys) > 0 {
 		raw, err := json.Marshal(f.keys)

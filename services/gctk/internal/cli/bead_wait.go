@@ -24,6 +24,7 @@ work lands. Name the bead, the bead it waits on, and the outcome:
   gctk bead wait <bead> --for <bead> --then start [--route <rig>/<pool>] [--on <formula>] [--operator-routed] [--reason <text>]
   gctk bead wait <bead> --for <bead> --then placement [--reason <text>]
   gctk bead wait <bead> --for <bead> --then close --brief <text>
+  gctk bead wait <bead> --for <bead> --then hand-off --to <agent> [--reason <text>]
 
 start has the bead start by itself once that work lands, as gctk bead arm
 arms it: for the polecat pool of its rig on that pool's default formula,
@@ -48,7 +49,14 @@ lifted. The closer checks the brief against what landed, then closes the bead
 or asks a person. A brief holds no line that opens a ## heading, which in the
 bead's notes would read as the start of the next note.
 
-Where the arm refuses a start or a closer because something else already sets
+hand-off has the bead handed to the named agent --to names once that work
+lands, as gctk bead arm --hand-off arms it: the mechanik takes Gas City's
+route, and a refinery or the keeper the assignee, and the agent is nudged
+then. Until then the agent is handed nothing it cannot act on. It is the
+agent's own work, so intake does not read it. A bead in the city's own store,
+which no deferred-dispatch pass reads, takes no hand-off.
+
+Where the arm refuses a start, a closer or a hand-off because something else already sets
 where the bead goes, such as a route, a claim, an arm for another target or
 formula, a PR the bead owns or a status set on purpose, the bead keeps that
 course: the wait is written alone, with no brief, hold or lift, and the line
@@ -96,13 +104,13 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db string
 	var req wait.Request
 	cmd := &cobra.Command{
-		Use:   "wait <bead> --for <bead> --then start|placement|close [--route <rig>/<pool>] [--on <formula>] [--operator-routed] [--reason <text>] [--brief <text>] [--db <path>]",
-		Short: "make a bead wait on other work, and say what happens once it lands: it starts by itself, it waits for placement, or it is checked and closed",
+		Use:   "wait <bead> --for <bead> --then start|placement|close|hand-off [--route <rig>/<pool>] [--on <formula>] [--to <agent>] [--operator-routed] [--reason <text>] [--brief <text>] [--db <path>]",
+		Short: "make a bead wait on other work, and say what happens once it lands: it starts by itself, it waits for placement, it is checked and closed, or it is handed to a named agent",
 		Long:  beadWaitLong,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			const prog = "gctk bead wait"
-			req.Bead, req.For, req.Then = strings.TrimSpace(args[0]), strings.TrimSpace(req.For), strings.TrimSpace(req.Then)
+			req.Bead, req.For, req.Then, req.To = strings.TrimSpace(args[0]), strings.TrimSpace(req.For), strings.TrimSpace(req.Then), strings.TrimSpace(req.To)
 			if err := wait.Validate(req); err != nil {
 				fmt.Fprintf(stderr, "%s: %v\n", prog, err)
 				return exit(2)
@@ -144,11 +152,12 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&req.For, "for", "", "the bead this one waits on")
-	cmd.Flags().StringVar(&req.Then, "then", "", "what happens once it lands: start, placement or close")
+	cmd.Flags().StringVar(&req.Then, "then", "", "what happens once it lands: start, placement, close or hand-off")
 	cmd.Flags().StringVar(&req.Route, "route", "", "with start, the pool the bead goes to, as <rig>/<pool>; the rig's polecat pool when unnamed")
 	cmd.Flags().StringVar(&req.Formula, "on", "", "with start, the formula the bead is poured on; the pool's default when unnamed")
+	cmd.Flags().StringVar(&req.To, "to", "", "with hand-off, the named agent the bead is handed to, by its qualified name")
 	cmd.Flags().BoolVar(&req.OperatorRouted, "operator-routed", false, "with start, the operator routed this work in a sitting, so it may start by itself")
-	cmd.Flags().StringVar(&req.Reason, "reason", "", "with start or placement, why the bead waits")
+	cmd.Flags().StringVar(&req.Reason, "reason", "", "with start, placement or hand-off, why the bead waits")
 	cmd.Flags().StringVar(&req.Brief, "brief", "", "with close, what the landing fixes here and what to check once it has")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
 	return cmd

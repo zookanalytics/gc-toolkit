@@ -349,7 +349,7 @@ func DispatchOn(row *ledger.Record) string {
 		out = append(out, "routed to "+strings.TrimSpace(to))
 	}
 	if a := record.Of(row); a != nil {
-		out = append(out, "armed for "+nonBlank(a.Target, "no target")+" on "+nonBlank(a.Formula(), "its default formula"))
+		out = append(out, "armed "+a.Course())
 	}
 	return strings.Join(out, " and ")
 }
@@ -360,7 +360,10 @@ func DispatchOn(row *ledger.Record) string {
 // merge the question holds, and otherwise that nothing starts.
 func letsGoOn(row *ledger.Record) string {
 	var out []string
-	if a := record.Of(row); a != nil {
+	switch a := record.Of(row); {
+	case a != nil && a.HandOff():
+		out = append(out, "its arm hands it to "+nonBlank(a.Target, "no target"))
+	case a != nil:
 		out = append(out, "its arm starts "+nonBlank(a.Formula(), "its default formula")+" through "+nonBlank(a.Target, "no target"))
 	}
 	if to, _, _ := routedToKey.Get(row); strings.TrimSpace(to) != "" {

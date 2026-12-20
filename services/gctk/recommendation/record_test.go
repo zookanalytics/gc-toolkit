@@ -40,6 +40,31 @@ func TestRecordWritesOneRecordThatReplacesTheLast(t *testing.T) {
 	}
 }
 
+// gctk bead recommend records under the bead's acceptance lock, so it refuses
+// with nothing written while an Accept, a placement or a first reaction holds
+// it, and records once the lock is free.
+func TestRecordLockedWaitsForTheAcceptanceLock(t *testing.T) {
+	w := newWorld(t)
+	unlock, holder, err := LockBead(w.r.Runtime, "tk-anc")
+	if err != nil || unlock == nil {
+		t.Fatalf("LockBead = %v, %q; want the lock", err, holder)
+	}
+	req := RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "run the design convoy", Formula: "mol-gated", Vars: []string{"design_gated=true"}}
+	if _, err := w.r.RecordLocked(req); err == nil || !strings.Contains(err.Error(), "holds its acceptance lock") {
+		t.Fatalf("RecordLocked while the lock is held = %v; want it refused, naming the lock", err)
+	}
+	if writes := w.store.Writes(); len(writes) != 0 {
+		t.Errorf("a refused record wrote %+v", writes)
+	}
+	unlock()
+	if _, err := w.r.RecordLocked(req); err != nil {
+		t.Fatalf("RecordLocked once the lock is free: %v", err)
+	}
+	if rec := w.recOn("tk-anc"); rec == nil || rec.Formula != "mol-gated" {
+		t.Errorf("tk-anc records %+v, want the recommendation", rec)
+	}
+}
+
 func TestRecordRefusals(t *testing.T) {
 	long := strings.Repeat("x", SentenceLimit+1)
 	for _, tc := range []struct {
@@ -84,6 +109,13 @@ func TestRecordRefusals(t *testing.T) {
 				b.Metadata["gc.dispatch_when_ready_armed_at"] = "2026-12-16T05:00:00.000000000Z"
 			})
 		}, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s", Formula: "mol-fix"}, 4, "tk-anc is armed for gc-toolkit/gc-toolkit.polecat on mol-polecat-work"},
+		{"a formula on a bead armed for a hand-off", func(w *world) {
+			w.put("tk-anc", func(b *fake.Bead) {
+				b.Metadata["gc.dispatch_when_ready"] = "gc-toolkit.mechanik"
+				b.Metadata["gc.dispatch_when_ready_args"] = `["--no-formula"]`
+				b.Metadata["gc.dispatch_when_ready_armed_at"] = "2026-12-16T05:00:00.000000000Z"
+			})
+		}, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s", Formula: "mol-fix"}, 4, "tk-anc is armed to be handed to gc-toolkit.mechanik"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -111,6 +143,8 @@ func TestOfferSaysWhatAYesLetsGoOn(t *testing.T) {
 	}{
 		{"an arm", map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_args": `["--on","mol-polecat-work"]`,
 			"gc.dispatch_when_ready_armed_at": "2026-12-16T05:00:00.000000000Z"}, "", "its arm starts mol-polecat-work through gc-toolkit/gc-toolkit.polecat"},
+		{"a hand-off's arm", map[string]string{"gc.dispatch_when_ready": "gc-toolkit.mechanik", "gc.dispatch_when_ready_args": `["--no-formula"]`,
+			"gc.dispatch_when_ready_armed_at": "2026-12-16T05:00:00.000000000Z"}, "", "its arm hands it to gc-toolkit.mechanik"},
 		{"a route", map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.polecat"}, "", "its route sends it to gc-toolkit/gc-toolkit.polecat"},
 		{"an assignee", nil, "gc-toolkit.mechanik", "it goes to gc-toolkit.mechanik, its assignee"},
 		{"an open pull request's anchor", map[string]string{"merge_result": "pending", "pr_url": "https://github.com/o/r/pull/12"}, "", "the merge of https://github.com/o/r/pull/12 goes on"},

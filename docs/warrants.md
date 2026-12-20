@@ -343,10 +343,15 @@ no warrant.
 - **Covers.** The acceptance lock of `gctk bead accept`,
   `services/gctk/recommendation/lock.go`: one `flock` file per bead,
   `accept-<bead>.lock`, under the city's `.gc/runtime/packs/gc-toolkit`, held
-  from Accept's live read to its last write.
+  from Accept's live read to its last write. A placement (`gctk bead place`)
+  and a first reaction's exit (`gctk reaction dispose`) hold it the same way,
+  through `LockBead`, and `gctk bead recommend` holds it from its read to its
+  record.
 - **Stands in for.** A launch that pours once per acceptance across a finished
   run: a `gc sling` that refuses a second root under a caller's key whatever
-  the first root's status.
+  the first root's status. For a placement and an exit, a lock a caller holds
+  on a bead across the several writes of one decision, which keeps the two
+  from both sending the bead on.
 - **Evidence.** In `gastownhall/gascity`, a graph.v2 `gc sling <bead> --on
   <formula>` launches under a per-bead lock and refuses a second launch of the
   formula at the bead, exiting 3, only while a root an earlier launch poured is
@@ -354,12 +359,21 @@ no warrant.
   `checkLegacySourceWorkflowConflict` there, which reads the live roots; the
   terminal-root skip of `liveConvoyTrackedWorkflowRoots` in
   `internal/sling/sling_attachment.go`). Once that root has closed, the next
-  launch pours again. No `gc sling` flag checks an earlier root by its title or
-  by a key, and `--scope-kind` with `--scope-ref` names a logical workflow
-  scope, not a caller's key (`cmd/gc/cmd_sling.go`).
-- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b.
+  launch pours again. A launch of another formula beside a live root goes
+  ahead, since that check's lookup of convoy-tracked roots is scoped to the
+  formula launched (#5420), and a run of the city's gc in an isolated city
+  showed it (tk-qy1fm8q's comment thread, 2026-12-18). No `gc sling` flag
+  checks an earlier root by its title or by a key, and `--scope-kind` with
+  `--scope-ref` names a logical workflow scope, not a caller's key
+  (`cmd/gc/cmd_sling.go`). Gas City's per-bead lock, `sourceworkflow.WithLock`
+  in `internal/sourceworkflow/sourceworkflow.go`, is taken inside one command,
+  such as one launch, and released when it returns, so a placement's writes
+  from its read to its hold's lift, and an exit's from its read to its last
+  write, run outside it.
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
-  key whatever the first root's status.
+  key whatever the first root's status, and a caller can hold a bead's lock
+  across several writes.
 
 ## Main lands only through a PR
 
@@ -666,9 +680,11 @@ no warrant.
   - The rest of a request is native: a task assigned to the refinery, under
     the parent of the bead whose branch it is, with a blocks edge of its own
     onto each bead it waits on, filed in its create, and a conflict's task
-    slung with `gc sling --merge direct`. The search is
+    slung with `gc sling --merge direct`. While a bead it waits on is open, the
+    request is filed armed to be handed to the refinery once that lands, which
+    the deferred dispatch residual below stands in for. The search is
     [specs/tk-1tfzr71.243/gas-city-search.md](../specs/tk-1tfzr71.243/gas-city-search.md).
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 77fde84e822c and
   `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City ships a way to ask the worker of a branch to bring
   it current with its target, which work can wait on and which closes once the
@@ -758,14 +774,18 @@ no warrant.
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
   `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
-  writes for a start or a validating closer, and makes its whole wait under
-  that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
+  writes for a start, a validating closer or a hand-off, and makes its whole
+  wait under that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
   [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once. It also stands in for a
   dispatch that outlives a sling that fails, made again on a later pass until
   a cap asks a person: `gctk failure file` arms each failure tracker it files in
   the create, so its send is never a separate act that can fail unseen.
+  And it stands in for a hand-off that waits for its bead's blockers: a bead
+  armed with `gctk bead arm --hand-off`, or by `gctk bead wait --then
+  hand-off`, is routed or assigned to the named agent it names once nothing
+  holds it, so no agent is handed a bead it cannot act on yet.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once
   it is ready:
   - No core order or script calls `gc sling`. The bundled `core` pack's
@@ -793,7 +813,12 @@ no warrant.
     and the `retry-eval` and `retry-run` kinds in `cmd/gc/cmd_sling.go` are the
     steps of a poured formula's retry loop. The search is
     [specs/tk-m6nnuoq/gas-city-search.md](../specs/tk-m6nnuoq/gas-city-search.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 77fde84e822c, with
+  - Nothing hands a named agent a bead once it is ready. `gc sling` routes at
+    once, and its `--nudge` nudges right after (`cmd/gc/cmd_sling.go`). Core's
+    `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
+    bead handed to it already, and hand nothing over. The search is
+    [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
+- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
@@ -804,7 +829,9 @@ no warrant.
   sends, since the wait then holds that run, and its outcomes stay as its
   callers name them. A failure tracker's arm stays until Gas City also makes a
   failed dispatch again by itself, since a plain sling at filing leaves a sling
-  that fails unseen.
+  that fails unseen. A hand-off's arm stays until Gas City makes a route or an
+  assignment wait until its bead is ready, and then becomes that write at arm
+  time.
 
 ## Patrol findings
 
@@ -832,7 +859,7 @@ no warrant.
     each run as one event, whose newest is what doctor found last
     ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)).
     So this entry covers the patrol finding alone.
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e.
+- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1.
 - **Retires when.** Gas City ships a keyed problem record: one record per key,
   which a recurrence finds and updates and which stays until it is resolved.
 
@@ -1077,7 +1104,7 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
+- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48 and
   `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its

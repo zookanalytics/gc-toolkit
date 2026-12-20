@@ -410,6 +410,32 @@ func TestHandRequestsTheRefineryForABranchItHolds(t *testing.T) {
 	}
 }
 
+// While an integration effort's beads are open, its landing bead waits armed
+// to be handed to the refinery, with no assignee, and the refinery still works
+// its branch: a request is filed for it, and the refinery works the request.
+func TestTheRefineryHoldsALandingBeadArmedToBeHandedToIt(t *testing.T) {
+	w := newWorld(t)
+	ours := w.commit("integration/tk-l", "main", "b.txt", "two\n")
+	theirs := w.commit("main", "main", "c.txt", "three\n")
+	w.store.Put(fake.Bead{ID: "tk-l", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"branch": "integration/tk-l", "target": "main",
+			"gc.dispatch_when_ready": refinery, "gc.dispatch_when_ready_args": `["--no-formula"]`,
+			"gc.dispatch_when_ready_armed_at": "2026-12-19T00:00:00.000000000Z"}})
+	asked, err := w.branches().Hand("tk-l")
+	if err != nil || asked.Outcome != branch.Requested || !asked.Filed || w.row(asked.ID).Assignee != refinery {
+		t.Fatalf("Hand = %+v, %v, want a request filed for the refinery", asked, err)
+	}
+	res, err := w.branches(refinery).Bring(asked.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pushed := w.tip("integration/tk-l")
+	if res.Outcome != branch.Merged || !slices.Equal(parents(t, w.origin, pushed), []string{ours, theirs}) {
+		t.Fatalf("Bring = %+v, origin's branch at %s, want a merge of %s into %s", res, pushed, theirs, ours)
+	}
+	w.closedNoOp(asked.ID)
+}
+
 // request files a request for the landing bead tk-l on integration/tk-l and
 // returns it.
 func (w *world) request() string {
@@ -614,6 +640,16 @@ func TestWorkRefusesARequestThatStillWaits(t *testing.T) {
 	if err != nil || !req.Filed {
 		t.Fatalf("Hand = %+v, %v, want a request that waits on tk-out", req, err)
 	}
+	// A request that waits is armed to be handed to the refinery once its wait
+	// lands, and assigned to nobody until then. One handed over by hand before
+	// then is still refused.
+	if r := w.row(req.ID); r.Assignee != "" || r.Metadata["gc.dispatch_when_ready"] != refinery || r.Metadata["gc.dispatch_when_ready_args"] != `["--no-formula"]` {
+		t.Fatalf("request %s reads assignee %q and arm %q %q, want nobody's, armed to be handed to %s", req.ID, r.Assignee,
+			r.Metadata["gc.dispatch_when_ready"], r.Metadata["gc.dispatch_when_ready_args"], refinery)
+	}
+	assigned := w.row(req.ID)
+	assigned.Assignee = refinery
+	w.store.Put(assigned)
 	w.store.List(req.ID, "tk-out")
 	w.store.Mark(req.ID)
 	creates := len(w.store.Creates())

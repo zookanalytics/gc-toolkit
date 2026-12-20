@@ -2,9 +2,11 @@ package gcbd
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -70,21 +72,24 @@ func TestInKeepsAStoreTheCallNames(t *testing.T) {
 	}
 }
 
-// routeStub puts a `gc` on PATH that answers `bd where`, pinned to a store or
-// not, from $STUB_WHERE, `bd config get issue_prefix` pinned to a store from
-// $STUB_PREFIX and `config show --json` from $STUB_CONFIG, each at its own exit
-// code, logs every call, and answers no other, `rig list` among them.
-func routeStub(t *testing.T) string {
+// gcAnswers puts a `gc` on PATH that logs each call's argv and answers a call
+// with the answer the test gave for exactly that argv: what it prints on stdout
+// and on stderr, and its exit. A call the test gave no answer fails at exit 2,
+// so a read that makes a call the test does not expect fails. A second answer
+// for the same argv replaces the first.
+func gcAnswers(t *testing.T) (answer func(argv string, code int, stdout, stderr string), log string) {
 	t.Helper()
 	dir := t.TempDir()
-	log := filepath.Join(dir, "calls")
+	log = filepath.Join(dir, "calls")
+	answers := filepath.Join(dir, "answers")
 	stub := `#!/bin/sh
 printf '%s\n' "$*" >> "$STUB_LOG"
-case "$*" in
-"bd where --json"|"bd --db "*" where --json") printf '%s\n' "$STUB_WHERE"; exit "${STUB_WHERE_RC:-0}" ;;
-"bd --db "*" config get issue_prefix --json") printf '%s\n' "$STUB_PREFIX"; exit "${STUB_PREFIX_RC:-0}" ;;
-"config show --json") printf '%s\n' "$STUB_CONFIG"; exit "${STUB_CONFIG_RC:-0}" ;;
-esac
+for a in "$STUB_ANSWERS"/*; do
+  [ -f "$a/argv" ] && [ "$(cat "$a/argv")" = "$*" ] || continue
+  cat "$a/stdout"
+  cat "$a/stderr" >&2
+  exit "$(cat "$a/code")"
+done
 echo "stub gc: no answer for $*" >&2
 exit 2
 `
@@ -93,27 +98,93 @@ exit 2
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("STUB_LOG", log)
-	return log
+	t.Setenv("STUB_ANSWERS", answers)
+	given := map[string]string{}
+	answer = func(argv string, code int, stdout, stderr string) {
+		t.Helper()
+		d, ok := given[argv]
+		if !ok {
+			d = filepath.Join(answers, strconv.Itoa(len(given)))
+			given[argv] = d
+		}
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range map[string]string{"argv": argv, "code": strconv.Itoa(code), "stdout": stdout, "stderr": stderr} {
+			if err := os.WriteFile(filepath.Join(d, name), []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return answer, log
 }
 
-// Where names the store gc resolves and its prefix, and a reply that names no
-// store fails the read.
-func TestWhereNamesTheResolvedStore(t *testing.T) {
-	routeStub(t)
-	c := &Client{bin: "gc"}
-	t.Setenv("STUB_WHERE", `{"path":"/rig/.beads","prefix":"tk"}`)
-	if path, prefix, err := c.Where(); err != nil || path != "/rig/.beads" || prefix != "tk" {
-		t.Errorf("Where() = %q, %q, %v; want /rig/.beads, tk", path, prefix, err)
+// The answers below are the ones the gc the city runs gives (gc 1.4.3, built
+// from the fork's main at 2924477bc1), with the city's folders replaced.
+
+// whereReply is `gc bd where --json` naming the store at path, as bd prints it.
+func whereReply(path, prefix string) string {
+	return fmt.Sprintf("{\n  \"database_path\": %q,\n  \"path\": %q,\n  \"prefix\": %q,\n  \"schema_version\": 1\n}\n", path+"/dolt", path, prefix)
+}
+
+// refusedID is gc's refusal of `gc bd where --json <id>` for an id whose
+// prefix no one store owns, on stderr at exit 1 with nothing on stdout.
+func refusedID(id string) string {
+	return "gc bd: where " + id + ": no single bound store in this city owns that id's prefix, so gc routes the id to no store. `gc rig list` shows the prefix of the city and of each rig\n"
+}
+
+// noRig is gc's refusal of a --rig that names no rig, at exit 1.
+func noRig(name string) string { return "gc bd: rig \"" + name + "\" not found\n" }
+
+// unboundRig is gc's refusal of a --rig that names a rig the config binds to
+// no folder, at exit 1 (resolveBdScopeTarget in cmd/gc/cmd_bd.go).
+func unboundRig(name string) string {
+	return "gc bd: rig \"" + name + "\" is declared but has no path binding — run `gc rig add <dir> --name " + name + "` to bind it before scoping bd commands\n"
+}
+
+// noCity is gc bd's refusal of every call made outside a city, at exit 1.
+const noCity = "gc bd: not in a city directory (no city.toml or .gc/ found)\n"
+
+// cityConfig is `gc config show --json` for the city at /city, cut to one rig.
+const cityConfig = `{"schema_version":"1","city_path":"/city","config":{"Workspace":{"Name":"city","Prefix":"hq"},` +
+	`"Rigs":[{"Name":"gc-toolkit","Path":"/city/rigs/gc-toolkit","Prefix":"tk","Suspended":false}]},` +
+	`"warnings":[],"validation":{"ok":true,"warnings":[],"errors":[]}}`
+
+// noCityConfig is `gc config show --json` outside a city, with its line on
+// stderr, at exit 1.
+const noCityConfig = `{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"command failed; see stderr for diagnostics","exit_code":1}}`
+
+// asksWhereOnly fails t unless every call in log asked gc bd where, so no read
+// listed the rigs or read the city's config.
+func asksWhereOnly(t *testing.T, log string) {
+	t.Helper()
+	for _, call := range findCalls(t, log) {
+		if !strings.HasPrefix(call, "bd where --json") && !strings.HasPrefix(call, "bd --rig=") {
+			t.Errorf("call %q; want only gc bd where", call)
+		}
 	}
-	for _, tc := range []struct{ reply, rc string }{
-		{`{"prefix":"tk"}`, "0"},
-		{`{"error":"no beads database found","schema_version":1}`, "1"},
+}
+
+// Where names the store gc resolves, and a reply that names no store fails
+// the read.
+func TestWhereNamesTheResolvedStore(t *testing.T) {
+	answer, _ := gcAnswers(t)
+	c := &Client{bin: "gc"}
+	answer("bd where --json", 0, whereReply("/rig/.beads", "tk"), "")
+	if path, err := c.Where(); err != nil || path != "/rig/.beads" {
+		t.Errorf("Where() = %q, %v; want /rig/.beads", path, err)
+	}
+	for _, tc := range []struct {
+		code           int
+		stdout, stderr string
+	}{
+		{0, `{"prefix":"tk","schema_version":1}`, ""},
+		{1, "", noCity},
 	} {
-		t.Setenv("STUB_WHERE", tc.reply)
-		t.Setenv("STUB_WHERE_RC", tc.rc)
+		answer("bd where --json", tc.code, tc.stdout, tc.stderr)
 		var re *ReadError
-		if _, _, err := c.Where(); !errors.As(err, &re) {
-			t.Errorf("Where() on %s = %v; want a *ReadError", tc.reply, err)
+		if _, err := c.Where(); !errors.As(err, &re) {
+			t.Errorf("Where() on %q%q = %v; want a *ReadError", tc.stdout, tc.stderr, err)
 		}
 	}
 }
@@ -123,115 +194,86 @@ func TestWhereNamesTheResolvedStore(t *testing.T) {
 // the trailing dash bd's create drops, and a read that fails or names no
 // prefix fails.
 func TestPrefixReadsTheStoresIssuePrefix(t *testing.T) {
-	log := routeStub(t)
+	answer, log := gcAnswers(t)
 	c := (&Client{bin: "gc"}).In("/rig/.beads")
-	t.Setenv("STUB_WHERE", `{"path":"/rig/.beads","prefix":"rb"}`)
-	t.Setenv("STUB_PREFIX", `{"key":"issue_prefix","schema_version":1,"value":"tk"}`)
+	const get = "bd --db /rig/.beads config get issue_prefix --json"
+	answer(get, 0, `{"key":"issue_prefix","schema_version":1,"value":"tk"}`, "")
 	if p, err := c.Prefix(); err != nil || p != "tk" {
 		t.Errorf("Prefix() = %q, %v; want tk, the store's setting", p, err)
 	}
-	if got := findCalls(t, log); !slices.Equal(got, []string{"bd --db /rig/.beads config get issue_prefix --json"}) {
+	if got := findCalls(t, log); !slices.Equal(got, []string{get}) {
 		t.Errorf("calls = %q, want one read of the setting pinned to the store", got)
 	}
-	t.Setenv("STUB_PREFIX", `{"key":"issue_prefix","schema_version":1,"value":"tk-"}`)
+	answer(get, 0, `{"key":"issue_prefix","schema_version":1,"value":"tk-"}`, "")
 	if p, err := c.Prefix(); err != nil || p != "tk" {
 		t.Errorf("Prefix() on the setting tk- = %q, %v; want tk", p, err)
 	}
-	for _, tc := range []struct{ reply, rc string }{
-		{`{"key":"issue_prefix","schema_version":1,"value":""}`, "0"},
-		{`{"error":"no beads database found","schema_version":1}`, "1"},
+	for _, tc := range []struct {
+		code   int
+		stdout string
+	}{
+		{0, `{"key":"issue_prefix","schema_version":1,"value":""}`},
+		{1, `{"error":"no beads database found","schema_version":1}`},
 	} {
-		t.Setenv("STUB_PREFIX", tc.reply)
-		t.Setenv("STUB_PREFIX_RC", tc.rc)
+		answer(get, tc.code, tc.stdout, "")
 		var re *ReadError
 		if _, err := c.Prefix(); !errors.As(err, &re) {
-			t.Errorf("Prefix() on %s = %v; want a *ReadError", tc.reply, err)
+			t.Errorf("Prefix() on %s = %v; want a *ReadError", tc.stdout, err)
 		}
 	}
 }
 
-// The city's config as `gc config show --json` prints it: the city's own store
-// in the folder it was read from, under [workspace], and its rigs, among them
-// one whose prefix begins another's, one bound to no folder, one whose prefix
-// the config leaves for Gas City to derive from its name, and one whose folder
-// it gives relative to the city's.
-const routeConfig = `{"schema_version":"1","city_path":"/city","config":{
- "Workspace":{"Name":"city","Prefix":"hq","Provider":"claude"},
- "Rigs":[
-  {"Name":"gc-toolkit","Path":"/city/rigs/gc-toolkit","Prefix":"tk","Suspended":false},
-  {"Name":"tk-extra","Path":"/city/rigs/extra","Prefix":"tk-x"},
-  {"Name":"unbound","Path":"","Prefix":"ub"},
-  {"Name":"myFrontend","Path":"/city/rigs/front","Prefix":""},
-  {"Name":"project","Path":"rigs/project","Prefix":"pr"}]},
- "warnings":[],"validation":{"ok":true,"warnings":[],"errors":[]}}`
-
-// readsTheConfigOnly fails t unless every call in log read the city's config,
-// or named the store gc resolves, and none listed the rigs.
-func readsTheConfigOnly(t *testing.T, log string) {
-	t.Helper()
-	for _, call := range findCalls(t, log) {
-		if call != "config show --json" && call != "bd where --json" {
-			t.Errorf("call %q; want only the config read and the store gc resolves", call)
-		}
-	}
-}
-
-// StoreOf names the store whose prefix begins the id, the longest such when
-// several do, and none when no bound store's prefix begins it, from the city's
-// config alone. A prefix the config leaves unset is the one Gas City derives
-// from the name, and a folder it gives as a relative path is under the city's.
-func TestStoreOfNamesTheLongestPrefix(t *testing.T) {
-	log := routeStub(t)
-	t.Setenv("STUB_CONFIG", routeConfig)
+// StoreOf names the store gc routes the id to, as gc bd where names it for the
+// id, and none when gc routes the id to no store while it still names the store
+// it resolves here. A gc that names no store at all fails the read for the id.
+// No read lists the rigs or reads the city's config.
+func TestStoreOfNamesTheStoreGcRoutesTheIdTo(t *testing.T) {
+	answer, log := gcAnswers(t)
+	answer("bd where --json", 0, whereReply("/city/rigs/gc-toolkit/.beads", "tk"), "")
+	answer("bd where --json tk-ssm8qns.12", 0, whereReply("/city/rigs/gc-toolkit/.beads", "tk"), "")
+	answer("bd where --json hq-wisp-1a2b3", 0, whereReply("/city/.beads", "hq"), "")
+	answer("bd where --json zz-1", 1, "", refusedID("zz-1"))
 	c := &Client{bin: "gc"}
 	for _, tc := range []struct {
 		id, want string
 		ok       bool
 	}{
 		{"tk-ssm8qns.12", "/city/rigs/gc-toolkit/.beads", true},
-		{"tk-x-1", "/city/rigs/extra/.beads", true},
 		{"hq-wisp-1a2b3", "/city/.beads", true},
-		{"mf-7", "/city/rigs/front/.beads", true},
-		{"pr-1", "/city/rigs/project/.beads", true},
-		{"ub-1", "", false},
 		{"zz-1", "", false},
-		{"tkx-1", "", false},
 	} {
 		got, ok, err := c.StoreOf(tc.id)
 		if err != nil || got != tc.want || ok != tc.ok {
 			t.Errorf("StoreOf(%q) = %q, %v, %v; want %q, %v", tc.id, got, ok, err, tc.want, tc.ok)
 		}
 	}
-	readsTheConfigOnly(t, log)
+	asksWhereOnly(t, log)
+	answer("bd where --json", 1, "", noCity)
+	answer("bd where --json zz-1", 1, "", noCity)
 	var re *ReadError
-	for _, tc := range []struct{ config, rc string }{
-		{routeConfig, "1"},
-		{"not json", "0"},
-		{`{"schema_version":"1","city_path":"/city"}`, "0"},
-	} {
-		t.Setenv("STUB_CONFIG", tc.config)
-		t.Setenv("STUB_CONFIG_RC", tc.rc)
-		if _, _, err := c.StoreOf("tk-1"); !errors.As(err, &re) || re.ID != "tk-1" {
-			t.Errorf("StoreOf over a config %q at exit %s = %v; want a *ReadError for tk-1", tc.config, tc.rc, err)
-		}
+	if _, _, err := c.StoreOf("zz-1"); !errors.As(err, &re) || re.ID != "zz-1" {
+		t.Errorf("StoreOf outside a city = %v; want a *ReadError for zz-1", err)
 	}
 }
 
-// InRig tells a bead in a rig's store from one in the city's own, by the store
-// StoreOf names, and names none where StoreOf names none.
+// InRig tells a bead in a rig's store from one in the city's own, the store gc
+// names under --city for the city gc config show prints, and names none where
+// StoreOf names none. A city that does not read fails the read for the id.
 func TestInRigTellsARigsStoreFromTheCitys(t *testing.T) {
-	log := routeStub(t)
-	t.Setenv("STUB_CONFIG", routeConfig)
+	answer, _ := gcAnswers(t)
+	answer("bd where --json", 0, whereReply("/city/rigs/gc-toolkit/.beads", "tk"), "")
+	answer("bd where --json tk-1", 0, whereReply("/city/rigs/gc-toolkit/.beads", "tk"), "")
+	answer("bd where --json hq-1", 0, whereReply("/city/.beads", "hq"), "")
+	answer("bd where --json zz-1", 1, "", refusedID("zz-1"))
+	answer("config show --json", 0, cityConfig, "")
+	answer("--city=/city bd where --json", 0, whereReply("/city/.beads", "hq"), "")
 	c := &Client{bin: "gc"}
 	for _, tc := range []struct {
 		id      string
 		rig, ok bool
 	}{
-		{"tk-ssm8qns.12", true, true},
-		{"tk-x-1", true, true},
-		{"pr-1", true, true},
-		{"hq-wisp-1a2b3", false, true},
-		{"ub-1", false, false},
+		{"tk-1", true, true},
+		{"hq-1", false, true},
 		{"zz-1", false, false},
 	} {
 		rig, ok, err := c.InRig(tc.id)
@@ -239,155 +281,82 @@ func TestInRigTellsARigsStoreFromTheCitys(t *testing.T) {
 			t.Errorf("InRig(%q) = %v, %v, %v; want %v, %v", tc.id, rig, ok, err, tc.rig, tc.ok)
 		}
 	}
-	readsTheConfigOnly(t, log)
-	t.Setenv("STUB_CONFIG", "not json")
-	var re *ReadError
-	if _, _, err := c.InRig("tk-1"); !errors.As(err, &re) || re.ID != "tk-1" {
-		t.Errorf("InRig over a config that does not decode = %v; want a *ReadError for tk-1", err)
-	}
-}
-
-// The city's own prefix, when its config sets none, is the one Gas City
-// derives from the city's name.
-func TestStoreOfDerivesTheCitysPrefix(t *testing.T) {
-	routeStub(t)
-	t.Setenv("STUB_CONFIG", `{"city_path":"/town","config":{"Workspace":{"Name":"metropolis","Prefix":""},"Rigs":[]}}`)
-	c := &Client{bin: "gc"}
-	if got, ok, err := c.StoreOf("me-1"); err != nil || !ok || got != "/town/.beads" {
-		t.Errorf("StoreOf(me-1) = %q, %v, %v; want the city's store, /town/.beads", got, ok, err)
-	}
-}
-
-// The city's store goes by the name and prefix its .gc/site.toml binds, ahead
-// of the ones city.toml's [workspace] still sets, which gc config show prints,
-// as Gas City takes them. Each binding stands alone: a prefix bound alone
-// keeps the printed name, and a name bound alone, with no prefix set anywhere,
-// gives the prefix Gas City derives from it. A binding that does not decode is
-// a *ReadError.
-func TestTheCitysStoreGoesByItsSiteBinding(t *testing.T) {
-	routeStub(t)
-	t.Setenv("STUB_WHERE", `{"path":"/caller/.beads","prefix":"zz"}`)
-	city := t.TempDir()
-	if err := os.Mkdir(filepath.Join(city, ".gc"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	store := filepath.Join(city, ".beads")
-	c := &Client{bin: "gc"}
-	bind := func(site, name, prefix string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(city, ".gc", "site.toml"), []byte(site), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("STUB_CONFIG", `{"city_path":"`+city+`","config":{"Workspace":{"Name":"`+name+`","Prefix":"`+prefix+`"},"Rigs":[]}}`)
-	}
 	for _, tc := range []struct {
-		site, name, prefix string // the binding, and the [workspace] gc config show prints
-		id, otherID        string // a bead the city's store holds, and one no store does
-		named, otherName   string // the city's name, and a name no store has
+		code           int
+		stdout, stderr string
 	}{
-		{"workspace_name = \"site-city\"\nworkspace_prefix = \"sc\"\n\n[[rig]]\nname = \"project\"\npath = \"/rigs/project\"\n",
-			"declared-city", "old", "sc-1", "old-1", "site-city", "declared-city"},
-		{"workspace_prefix = \"sc\"\n", "declared-city", "old", "sc-2", "old-2", "declared-city", "site-city"},
-		{"workspace_name = \"GasCity\"\n", "declared-city", "", "gc-3", "dc-3", "GasCity", "declared-city"},
+		{1, noCityConfig, "gc config show: not in a city directory (no city.toml or .gc/ found)\n"},
+		{0, `{"schema_version":"1","config":{}}`, ""},
 	} {
-		bind(tc.site, tc.name, tc.prefix)
-		if got, err := c.Route(tc.id); err != nil || got != store {
-			t.Errorf("binding %q: Route(%s) = %q, %v; want the city's store", tc.site, tc.id, got, err)
-		}
-		if got, ok, err := c.StoreOf(tc.otherID); err != nil || ok {
-			t.Errorf("binding %q: StoreOf(%s) = %q, %v, %v; want no store", tc.site, tc.otherID, got, ok, err)
-		}
-		if got, ok, err := c.RigStore(tc.named); err != nil || !ok || got != store {
-			t.Errorf("binding %q: RigStore(%s) = %q, %v, %v; want the city's store", tc.site, tc.named, got, ok, err)
-		}
-		if got, ok, err := c.RigStore(tc.otherName); err != nil || ok {
-			t.Errorf("binding %q: RigStore(%s) = %q, %v, %v; want no store", tc.site, tc.otherName, got, ok, err)
-		}
-	}
-	bind("workspace_prefix = \n", "declared-city", "old")
-	var re *ReadError
-	if _, _, err := c.StoreOf("sc-4"); !errors.As(err, &re) || re.ID != "sc-4" {
-		t.Errorf("StoreOf over a binding that does not decode = %v; want a *ReadError for sc-4", err)
-	}
-}
-
-// derivedPrefix gives the prefix Gas City derives from a name, on Gas City's
-// own cases (TestDeriveBeadsPrefix in internal/config/config_test.go at
-// gastownhall/gascity f5302d1dcf).
-func TestDerivedPrefixFollowsGasCity(t *testing.T) {
-	for name, want := range map[string]string{
-		"my-frontend": "mf", "my-backend": "mb", "backend": "ba", "frontend": "fr",
-		"tower-of-hanoi": "toh", "api": "api", "db": "db", "x": "x",
-		"myFrontend": "mf", "GasCity": "gc", "my-project-go": "mp", "my-project-py": "mp",
-		"hello_world": "hw", "a-b-c-d": "abcd", "longname": "lo",
-	} {
-		if got := derivedPrefix(name); got != want {
-			t.Errorf("derivedPrefix(%q) = %q, want %q", name, got, want)
+		answer("config show --json", tc.code, tc.stdout, tc.stderr)
+		var re *ReadError
+		if _, _, err := c.InRig("tk-1"); !errors.As(err, &re) || re.ID != "tk-1" {
+			t.Errorf("InRig over a config show of %q = %v; want a *ReadError for tk-1", tc.stdout, err)
 		}
 	}
 }
 
-// RigStore names the .beads directory under the folder the city's config gives
-// the rig of that name, the city's among them, from one read of the config
-// each, under the city's folder when the config gives a relative path. A
-// prefix is no rig's name, a rig the config binds to no folder has no
-// store, and a config that does not read or decode is a *ReadError.
-func TestRigStoreNamesTheRigsBeadsDirectory(t *testing.T) {
-	log := routeStub(t)
-	t.Setenv("STUB_CONFIG", routeConfig)
+// RigStore names the store gc names under --rig for the name, and none for a
+// name gc names no store for: the city's own name, a prefix, a rig the config
+// binds to no folder, and an empty name, which it asks gc nothing about. A gc
+// that names no store at all fails the read. No read lists the rigs or reads
+// the city's config.
+func TestRigStoreNamesTheStoreGcNamesForTheRig(t *testing.T) {
+	answer, log := gcAnswers(t)
+	answer("bd where --json", 0, whereReply("/city/.beads", "hq"), "")
+	answer("bd --rig=gc-toolkit where --json", 0, whereReply("/city/rigs/gc-toolkit/.beads", "tk"), "")
+	for _, name := range []string{"city", "tk", "nowhere"} {
+		answer("bd --rig="+name+" where --json", 1, "", noRig(name))
+	}
+	answer("bd --rig=unbound where --json", 1, "", unboundRig("unbound"))
 	c := &Client{bin: "gc"}
-	cases := []struct {
+	for _, tc := range []struct {
 		name, want string
 		ok         bool
 	}{
 		{"gc-toolkit", "/city/rigs/gc-toolkit/.beads", true},
-		{"city", "/city/.beads", true},
-		{"project", "/city/rigs/project/.beads", true},
+		{"city", "", false},
 		{"tk", "", false},
 		{"unbound", "", false},
 		{"nowhere", "", false},
-	}
-	for _, tc := range cases {
+		{"", "", false},
+	} {
 		got, ok, err := c.RigStore(tc.name)
 		if err != nil || got != tc.want || ok != tc.ok {
 			t.Errorf("RigStore(%q) = %q, %v, %v; want %q, %v", tc.name, got, ok, err, tc.want, tc.ok)
 		}
 	}
-	if got := findCalls(t, log); len(got) != len(cases) || slices.ContainsFunc(got, func(c string) bool { return c != "config show --json" }) {
-		t.Errorf("calls = %q, want one config read each", got)
+	asksWhereOnly(t, log)
+	if slices.Contains(findCalls(t, log), "bd --rig= where --json") {
+		t.Error("RigStore(\"\") asked gc under an empty --rig, which gc reads as none")
 	}
+	answer("bd where --json", 1, "", noCity)
+	answer("bd --rig=gc-toolkit where --json", 1, "", noCity)
 	var re *ReadError
-	t.Setenv("STUB_CONFIG_RC", "1")
 	if _, _, err := c.RigStore("gc-toolkit"); !errors.As(err, &re) {
-		t.Errorf("RigStore with a config that did not read = %v; want a *ReadError", err)
-	}
-	t.Setenv("STUB_CONFIG_RC", "0")
-	t.Setenv("STUB_CONFIG", "not json")
-	if _, _, err := c.RigStore("gc-toolkit"); !errors.As(err, &re) {
-		t.Errorf("RigStore with a config that did not decode = %v; want a *ReadError", err)
+		t.Errorf("RigStore outside a city = %v; want a *ReadError", err)
 	}
 }
 
-// Route keeps the store gc resolves when its prefix begins the first id, and
-// reads the city's config only for a bead in another, as gc routes a read that
-// names a bead and no store. A config that does not read leaves the resolved
-// store.
-func TestRouteFollowsTheFirstBeadsPrefix(t *testing.T) {
-	log := routeStub(t)
-	t.Setenv("STUB_WHERE", `{"path":"/city/.beads","prefix":"hq"}`)
-	t.Setenv("STUB_CONFIG", routeConfig)
+// Route pins to the store gc names for the first id, and to the store gc
+// resolves here when no id is named or gc routes the first to no store. A gc
+// that names no store at all fails the read.
+func TestRouteFollowsTheStoreGcRoutesTheFirstBeadTo(t *testing.T) {
+	answer, log := gcAnswers(t)
+	answer("bd where --json", 0, whereReply("/city/.beads", "hq"), "")
+	answer("bd where --json hq-10", 0, whereReply("/city/.beads", "hq"), "")
+	answer("bd where --json tk-2", 0, whereReply("/city/rigs/gc-toolkit/.beads", "tk"), "")
+	answer("bd where --json zz-9", 1, "", refusedID("zz-9"))
 	c := &Client{bin: "gc"}
 	for _, tc := range []struct {
 		ids   []string
 		want  string
-		lists bool
+		calls []string
 	}{
-		{nil, "/city/.beads", false},
-		{[]string{"hq-10", "tk-2"}, "/city/.beads", false},
-		{[]string{"tk-2", "hq-10"}, "/city/rigs/gc-toolkit/.beads", true},
-		{[]string{"mf-3"}, "/city/rigs/front/.beads", true},
-		{[]string{"pr-4"}, "/city/rigs/project/.beads", true},
-		{[]string{"zz-9"}, "/city/.beads", true},
+		{nil, "/city/.beads", []string{"bd where --json"}},
+		{[]string{"hq-10", "tk-2"}, "/city/.beads", []string{"bd where --json hq-10"}},
+		{[]string{"tk-2", "hq-10"}, "/city/rigs/gc-toolkit/.beads", []string{"bd where --json tk-2"}},
+		{[]string{"zz-9"}, "/city/.beads", []string{"bd where --json zz-9", "bd where --json"}},
 	} {
 		if err := os.WriteFile(log, nil, 0o644); err != nil {
 			t.Fatal(err)
@@ -396,18 +365,14 @@ func TestRouteFollowsTheFirstBeadsPrefix(t *testing.T) {
 		if err != nil || got != tc.want {
 			t.Errorf("Route(%q) = %q, %v; want %q", tc.ids, got, err, tc.want)
 		}
-		if read := slices.Contains(findCalls(t, log), "config show --json"); read != tc.lists {
-			t.Errorf("Route(%q) read the config = %v; want %v", tc.ids, read, tc.lists)
+		if calls := findCalls(t, log); !slices.Equal(calls, tc.calls) {
+			t.Errorf("Route(%q) made the calls %q; want %q", tc.ids, calls, tc.calls)
 		}
-		readsTheConfigOnly(t, log)
 	}
-	t.Setenv("STUB_CONFIG_RC", "1")
-	if got, err := c.Route("tk-2"); err != nil || got != "/city/.beads" {
-		t.Errorf("Route over a config that did not read = %q, %v; want the resolved store", got, err)
-	}
-	t.Setenv("STUB_WHERE_RC", "1")
+	answer("bd where --json", 1, "", noCity)
+	answer("bd where --json tk-2", 1, "", noCity)
 	var re *ReadError
 	if _, err := c.Route("tk-2"); !errors.As(err, &re) {
-		t.Errorf("Route with no resolved store = %v; want a *ReadError", err)
+		t.Errorf("Route outside a city = %v; want a *ReadError", err)
 	}
 }
