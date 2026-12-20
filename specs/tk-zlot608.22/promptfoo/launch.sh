@@ -73,9 +73,14 @@ case "$cli" in
       --disable apps --disable hooks --json "$(cat role.arm.md)
 
 $task" </dev/null >events.jsonl 2>err.txt
+    rc=$?
     reply="$(jq -rs '[.[] | select(.type == "item.completed" and .item.type == "agent_message") | .item.text] | last // ""' events.jsonl 2>/dev/null)"
-    if [ -z "$reply" ] || jq -es 'any(.[]; .type == "turn.failed" or .type == "error")' events.jsonl >/dev/null 2>&1; then
-      { echo "launch: codex run failed"; tail -c 2000 events.jsonl; head -c 2000 err.txt; } >&2
+    # Codex writes each message as it comes, so a run cut off before its turn
+    # completed can leave a message that is not its answer.
+    if [ "$rc" -ne 0 ] || [ -z "$reply" ] ||
+      ! jq -es 'any(.[]; .type == "turn.completed")' events.jsonl >/dev/null 2>&1 ||
+      jq -es 'any(.[]; .type == "turn.failed" or .type == "error")' events.jsonl >/dev/null 2>&1; then
+      { echo "launch: codex run failed (exit $rc)"; tail -c 2000 events.jsonl; head -c 2000 err.txt; } >&2
       exit 1
     fi
     # The read-only sandbox still lets a command read any file, a scenario's
