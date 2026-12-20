@@ -374,8 +374,11 @@ func (b *Branches) owner(r *ledger.Record) (*ledger.Record, error) {
 // holder reads who works owner's branch while owner owns no PR on the record.
 // It returns rig's refinery, and other, which is "" when the refinery holds
 // owner, and otherwise the agent owner is assigned to, or the run that works
-// owner when nobody is. Hand files a request only while the refinery holds
-// owner, and Work acts on one only while it still does.
+// owner when nobody is. The refinery holds owner by its assignee, or by an arm
+// that hands owner to it once nothing holds owner, which an integration
+// effort's landing bead carries while the effort's beads are open. Hand files a
+// request only while the refinery holds owner, and Work acts on one only while
+// it still does.
 func (b *Branches) holder(owner *ledger.Record, rig gascity.Rig) (refinery, other string, err error) {
 	if refinery, err = b.rigAgent(rig, "refinery"); err != nil {
 		return "", "", err
@@ -384,6 +387,9 @@ func (b *Branches) holder(owner *ledger.Record, rig gascity.Rig) (refinery, othe
 	case refinery:
 		return refinery, "", nil
 	case "":
+		if a := armrecord.Of(owner); a != nil && a.HandOff() && strings.TrimSpace(a.Target) == refinery {
+			return refinery, "", nil
+		}
 		return refinery, "the run that works " + owner.ID, nil
 	default:
 		return refinery, who, nil

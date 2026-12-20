@@ -231,11 +231,10 @@ An integration effort's beads take this pipeline through the handoff, and then
 the refinery lands each one directly on the effort's integration branch, which
 the bead carries as its own `target`, with no PR of its own. A bead the operator
 asks to review on its own is a stage, with a PR into the branch. One landing
-bead carries the branch to main through the effort's one PR. It is assigned to
-the refinery when the effort is stood up, and waits there by `blocks` edges on
-the effort's beads and on its summary task, which writes the PR's summary from
-the finished branch. Once they have closed, it takes steps 6 to 9 like any bead
-bound for main.
+bead carries the branch to main through the effort's one PR. It waits by
+`blocks` edges on the effort's beads and on its summary task, which writes the
+PR's summary from the finished branch. Once they have closed, it is handed to
+the refinery and takes steps 6 to 9 like any bead bound for main.
 
 A converse sitting can take steps 4 and 5 itself, on the operator's ruling in
 the sitting, for a change whose next step is the operator's reaction. On a PR
