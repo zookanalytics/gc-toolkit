@@ -274,7 +274,7 @@ func newBeadPlaceCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not reach %s's arm (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			p := &place.Places{Ledger: l, Runtime: rt, Arm: a.Arm, Rig: rig, DB: db, Now: time.Now,
+			p := &place.Places{Ledger: l, Runtime: rt, Arm: a.Arm, Rig: rig, DB: db, Scripts: os.Getenv("GCTK_SCRIPTS_DIR"), Now: time.Now,
 				Log: func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := p.Place(req)
 			switch {

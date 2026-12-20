@@ -3,6 +3,9 @@ package place
 import (
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -18,6 +21,10 @@ import (
 )
 
 const pool = "gc-toolkit/gc-toolkit.polecat"
+
+// unnamed opens each command a placement handed no scripts directory prints:
+// the directory as the skills that teach the placement name it.
+const unnamed = `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" `
 
 // world is a placement's surroundings: a store holding the open epic tk-epic
 // and the held bead tk-new, a city whose roster runs the rig's polecat pool,
@@ -292,7 +299,7 @@ func TestPlaceRefusesWhatItDoesNotPlace(t *testing.T) {
 		}, "PR-finishing work of tk-anc"},
 		{"no hold and no dispatch", Request{Bead: "tk-new", Standalone: true}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task"})
-		}, "gctk bead hold-for-placement tk-new --db /rig/.beads --reason"},
+		}, "Hold it first, then place it: " + unnamed + `gctk bead hold-for-placement tk-new --reason "<why it waits for placement>" --db /rig/.beads.`},
 		{"hold:external beside", Request{Bead: "tk-new", Standalone: true}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor", " Hold:External"}})
 		}, "also carries Hold:External"},
@@ -309,7 +316,7 @@ func TestPlaceRefusesWhatItDoesNotPlace(t *testing.T) {
 		{"armed for another pool", Request{Bead: "tk-new", Under: "tk-epic"}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
 				Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t"}})
-		}, "gctk bead disarm tk-new --db /rig/.beads"},
+		}, "Disarm it, then run again: " + unnamed + "gctk bead disarm tk-new --reason 'placed to " + pool + "' --db /rig/.beads && " + unnamed + "gctk bead place tk-new --under tk-epic --db /rig/.beads."},
 		{"armed for its validating closer", Request{Bead: "tk-new", Under: "tk-epic"}, func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
 				Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t",
@@ -400,7 +407,7 @@ func TestPlaceStoppedPartWayKeepsTheHold(t *testing.T) {
 		{"the route's clear", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"}, Metadata: map[string]string{"gc.routed_to": "x/y"}})
 			w.store.BeforeUpdate = func(id string, args []string) error { return errors.New("bd refused") }
-		}, "--unset-metadata gc.routed_to && gctk bead place tk-new --under tk-epic --db /rig/.beads"},
+		}, "--unset-metadata gc.routed_to && " + unnamed + "gctk bead place tk-new --under tk-epic --db /rig/.beads"},
 		{"the return from set aside", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-new", Status: "deferred", IssueType: "task", Labels: []string{"hold:mayor"}})
 			w.store.BeforeUpdate = func(id string, args []string) error { return errors.New("bd refused") }
@@ -428,13 +435,14 @@ func TestPlaceStoppedPartWayKeepsTheHold(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
 			tc.prep(w)
-			shift := ""
+			shift, flag := "", ""
 			if tc.name == "the shift" {
-				shift = "+1"
+				shift, flag = "+1", " --shift +1"
 			}
 			_, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic", Shift: shift})
-			if err == nil || Refused(err) || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "gctk bead place tk-new") {
-				t.Fatalf("Place = %v, want a stop naming %q and the run that finishes it", err, tc.want)
+			again := unnamed + "gctk bead place tk-new --under tk-epic" + flag + " --db /rig/.beads"
+			if err == nil || Refused(err) || !strings.Contains(err.Error(), tc.want) || !strings.HasSuffix(err.Error(), again) {
+				t.Fatalf("Place = %v, want a stop naming %q that ends in the run that finishes it, %q", err, tc.want, again)
 			}
 			if !slices.Contains(w.row("tk-new").Labels, "hold:mayor") {
 				t.Errorf("a stop at %s lifted the hold", tc.name)
@@ -499,7 +507,7 @@ func TestPlaceSendsAnArmTheStartCannotReadToTheArmVerb(t *testing.T) {
 		Metadata: map[string]string{"gc.dispatch_when_ready": pool, "gc.dispatch_when_ready_armed_at": "t", "gc.dispatch_when_ready_args": `["--var","x=y"]`}})
 	w.armErr = errors.New("refused: tk-new carries an arm the start cannot read (its sling arguments name no formula alone). Disarm it, then arm it again")
 	_, err := w.p.Place(Request{Bead: "tk-new", Standalone: true})
-	if !Refused(err) || !strings.Contains(err.Error(), "cannot read") || !strings.Contains(err.Error(), "gctk bead disarm tk-new --db /rig/.beads") {
+	if !Refused(err) || !strings.Contains(err.Error(), "cannot read") || !strings.Contains(err.Error(), unnamed+"gctk bead disarm tk-new --reason") {
 		t.Fatalf("Place = %v, want the arm verb's refusal and the disarm named", err)
 	}
 	if len(w.arms) != 1 || len(w.store.Writes())+len(w.rt.Slings())+len(w.rt.Scripts()) != 0 {
@@ -536,4 +544,111 @@ func TestPlaceNamesTheRigsPolecatPool(t *testing.T) {
 	if _, err := w.p.Place(Request{Bead: "tk-new", Standalone: true}); err == nil || len(w.store.Writes()) != 0 {
 		t.Fatalf("Place over an unread roster = %v, writes %v; want nothing written", err, w.store.Writes())
 	}
+}
+
+// A caller runs a command a placement prints in a fresh shell, so each gctk
+// call in it gets the scripts directory the placement was handed and the store
+// it names, whatever that shell holds.
+func TestEachPrintedCommandRunsInAFreshShell(t *testing.T) {
+	const scripts = "/pack/the pack's scripts"
+	armedFor := func(target, args string) func(*world) {
+		return func(w *world) {
+			meta := map[string]string{"gc.dispatch_when_ready": target, "gc.dispatch_when_ready_armed_at": "t"}
+			if args != "" {
+				meta["gc.dispatch_when_ready_args"] = args
+			}
+			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"}, Metadata: meta})
+		}
+	}
+	for _, c := range []struct {
+		name        string
+		setup       func(*world)
+		req         Request
+		from, until string
+		calls       [][]string
+	}{
+		{"a run again", func(w *world) { w.scriptFails = "settle" },
+			Request{Bead: "tk-new", Under: "tk-epic", Shift: "+1", Route: "gc-toolkit/gc-toolkit.other", Formula: "mol-x"},
+			"Run again once it can settle: ", "", [][]string{
+				{"bead", "place", "tk-new", "--under", "tk-epic", "--shift", "+1", "--route", "gc-toolkit/gc-toolkit.other", "--on", "mol-x", "--db", "/rig/.beads"}}},
+		{"the route's clear by hand and the run again", func(w *world) {
+			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"}, Metadata: map[string]string{"gc.routed_to": "x/y"}})
+			w.store.BeforeUpdate = func(string, []string) error { return errors.New("bd refused") }
+		}, Request{Bead: "tk-new", Standalone: true},
+			"Clear it by hand, then run again: ", "", [][]string{
+				{"bead", "place", "tk-new", "--standalone", "--db", "/rig/.beads"}}},
+		{"the hold to make first", func(w *world) {
+			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task"})
+		}, Request{Bead: "tk-new", Standalone: true},
+			"Hold it first, then place it: ", ". Nothing was written", [][]string{
+				{"bead", "hold-for-placement", "tk-new", "--reason", "<why it waits for placement>", "--db", "/rig/.beads"}}},
+		{"the disarm and the run again", armedFor("gc-toolkit/gc-toolkit.other", ""), Request{Bead: "tk-new", Under: "tk-epic"},
+			"Disarm it, then run again: ", ". Nothing was written", [][]string{
+				{"bead", "disarm", "tk-new", "--reason", "placed to " + pool, "--db", "/rig/.beads"},
+				{"bead", "place", "tk-new", "--under", "tk-epic", "--db", "/rig/.beads"}}},
+		{"the closer's disarm and the run again", armedFor("gc-toolkit/gc-toolkit.other", `["--on","mol-validate-close"]`), Request{Bead: "tk-new", Under: "tk-epic"},
+			"disarm it, then run again: ", ". Nothing was written", [][]string{
+				{"bead", "disarm", "tk-new", "--reason", "placed as work instead of waiting for its validating closer", "--db", "/rig/.beads"},
+				{"bead", "place", "tk-new", "--under", "tk-epic", "--db", "/rig/.beads"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.p.Scripts = scripts
+			c.setup(w)
+			_, err := w.p.Place(c.req)
+			if err == nil {
+				t.Fatalf("Place(%+v) succeeded, want a message that prints a command", c.req)
+			}
+			_, command, ok := strings.Cut(err.Error(), c.from)
+			if !ok {
+				t.Fatalf("%q prints nothing after %q", err, c.from)
+			}
+			if c.until != "" {
+				command, _, _ = strings.Cut(command, c.until)
+			}
+			got := runInAFreshShell(t, command)
+			if len(got) != len(c.calls) {
+				t.Fatalf("%q made the gctk calls %q, want %q", command, got, c.calls)
+			}
+			for i, call := range got {
+				if call[0] != scripts || !slices.Equal(call[1:], c.calls[i]) {
+					t.Errorf("%q made the gctk call %q, want %q with the scripts directory %q", command, call, c.calls[i], scripts)
+				}
+			}
+		})
+	}
+}
+
+// runInAFreshShell runs command in /bin/sh with nothing in its environment but
+// a PATH whose gctk and gc are stand-ins, and returns each gctk call it made:
+// the scripts directory the call got, then its arguments. The gc stand-in
+// exits 0, as a write by hand that lands.
+func runInAFreshShell(t *testing.T, command string) [][]string {
+	t.Helper()
+	dir := t.TempDir()
+	calls := filepath.Join(dir, "calls")
+	for name, stub := range map[string]string{
+		"gctk": "#!/bin/sh\n" +
+			"[ -n \"${GCTK_SCRIPTS_DIR:-}\" ] || { echo 'GCTK_SCRIPTS_DIR names no pack scripts directory' >&2; exit 4; }\n" +
+			"{ printf '%s\\0' \"$GCTK_SCRIPTS_DIR\" \"$@\"; printf '\\n'; } >>\"$CALLS\"\n",
+		"gc": "#!/bin/sh\nexit 0\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(stub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd := exec.Command("/bin/sh", "-c", command)
+	cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "CALLS=" + calls}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%q in a fresh shell: %v\n%s", command, err, out)
+	}
+	data, err := os.ReadFile(calls)
+	if err != nil {
+		t.Fatalf("%q made no gctk call: %v", command, err)
+	}
+	var got [][]string
+	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		got = append(got, strings.Split(strings.TrimSuffix(line, "\x00"), "\x00"))
+	}
+	return got
 }
