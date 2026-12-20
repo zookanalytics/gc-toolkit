@@ -197,11 +197,13 @@ The sitting answers only the gates its conversation replies to: the gate engage
 was pointed at, a gate its hold filed, and any other human gate the operator
 rules on within the subject's universe. To answer a gate the conversation does
 not reply to yet, add the reply, then name each bead the answer releases, so
-that an answer releasing more than the subject is given knowingly:
+that an answer releasing more than the subject is given knowingly. The list
+prints `nothing waits on it` when nothing does, so a list that prints nothing
+has not answered: run the list again before you answer the gate.
 
 ```bash
 gc bd dep add "$CONVERSATION" <gate> --type replies-to \
-  && gc bd dep list <gate> --direction=up --type blocks --json | jq -r '.[] | "\(.id) [\(.status)] \(.title)"'
+  && gc bd dep list <gate> --direction=up --type blocks --json | jq -r '[.[] | "\(.id) [\(.status)] \(.title)"] | if length == 0 then "nothing waits on it" else .[] end'
 ```
 
 A gate with no tie to the subject takes a conversation of its own, so its
