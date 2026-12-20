@@ -147,13 +147,14 @@ removed. `gctk memory` is their one writer, and it reads the beads a note waits
 on without writing them
 ([feedback-learning.md](feedback-learning.md#the-memory-intake)).
 
-A lesson's replays differ too, because the feedback distiller closes a lesson
-on their verdicts ([How lessons compound](#how-lessons-compound)). A replay
-holds one occurrence of the mistake that taught a lesson, built to run again,
-and the runs that tested the lesson's fixes on it. `gctk replay` is their one
-writer. A replay holds an agent's record and the operator's words, so none of
-its content enters a repository or a bead, and it leaves the machine only for
-the model providers that run and grade it.
+**A lesson's scenarios.** A scenario is one occurrence of the mistake that
+taught a lesson, rewritten to run again
+([How lessons compound](#how-lessons-compound)). Scenarios are committed to this
+repository, which is public, so a scenario holds no other rig's name or
+content, none of the operator's words but a public PR's, no text from the bead
+store and no secret. The record a scenario is drawn from, such as an agent's
+transcript or rollout, stays on the machine that holds it, and none of it is
+copied into a repository.
 
 ## How work moves
 

@@ -264,29 +264,80 @@ the PR number or the feedback's quoted words. gctk does the parts that need no
 judgment: it runs, grades and counts, and it refuses a replay that fails a
 check.
 
-## 5. Where replays are kept
+## 5. Where scenarios live, and what keeps them public
 
-Replays live in the city's `.gc/runtime/packs/gc-toolkit/replays/`, one
-directory per replay, beside the memory intake's state. `.gc/` is in the city
-repository's `.gitignore`, so nothing there reaches its GitHub remote, and it
-sits outside every rig's checkout, so no commit to this public repository can
-carry it.
+**The suite.** Scenarios are committed to this repository, which is public, in
+one directory. `promptfoo/` at the repository's root holds promptfoo's pinned
+version (`package.json`), the configuration (`promptfooconfig.yaml` and
+`proofs.yaml`), the command that starts a run and the judge's command, and a
+directory for each scenario under `scenarios/<lesson>/`. That is the layout
+another repository of the city uses for promptfoo.
 
-A replay's content leaves the machine only for model providers. Its runs go to
-the provider its agent class already uses, Anthropic for Claude classes and
-OpenAI for Codex classes, and its gradings go to Anthropic, as the city's own
-sessions send the same records today. The runner calls `claude -p` and `codex
-exec`, and neither uploads a report anywhere.
+A scenario is not kept beside the instructions it tests, as the course first
+put it. A role's prompt is composed from fragments, so a rule has no one file
+to sit beside. And a skill reaches its agents as a link to its whole
+directory, so a judge kept in a skill's directory would be readable by every
+agent that loads the skill, the one under test included. A scenario names the
+file and the anchor it tests, so a search for the rule's anchor finds it.
 
-Beads, PR summaries and comments carry a replay's id, counts and verdict, never
-its record, ask, judge or outputs. The city's own bead store syncs to a private
-GitHub repository (`sync.remote` in its `.beads/config.yaml`), and a PR is
-public.
+**What a scenario never holds.** You said "the scenarios or what is modified
+of them to be generic, will be committed to a public repo". So a scenario
+never holds what the rework brief lists:
 
-How it fails: the store is one directory on one disk, with no copy. If it is
-lost, the kept replays go with it. The lessons keep their states, the next
-re-run finds nothing to run, and a lesson's next occurrence builds a new
-replay.
+- another rig's name or content;
+- the operator's words from anywhere but a public PR;
+- text from the bead store;
+- a secret.
+
+The builder rewrites the occurrence. Invented ids, names and numbers stand in
+for the real ones, the situation is retold in the builder's own words, and the
+operator's words give way to what they asked for. Code and text from this
+public repository, and a public PR's posts, can stay as they are.
+
+**The check before the push.** A public push cannot be taken back, so each
+scenario is checked before the fix's branch is pushed, in this order.
+
+1. **Against the record it came from.** The scenario check
+   (`gctk scenario check`, section 10) compares the scenario's files with the
+   private sources the builder drew on, such as the transcript or rollout and
+   the bead's notes and comments, and refuses any run of eight or more words
+   they share. It also refuses a run of eight or more words that the task
+   shares with the failing passage (section 8).
+2. **For other rigs.** `rig-mentions.sh` lists each name, bead id or path of
+   another rig in the branch's added lines. Self-review already runs it before
+   submit pushes (mol-polecat-work's self-review and submit steps).
+3. **For secrets.** The scenario check runs an established secret scanner over
+   the scenario's files. None is installed on this machine, so the build
+   chooses one after its own search.
+4. **By review.** The fix's PR goes through its review run, whose lanes read
+   the scenario with the rest of the change.
+
+The trial's two scenarios went through the first two on 2026-12-20.
+`rig-mentions.sh` found no other rig in any of their files. The eight-word
+comparison against tk-3znt49's raw case found a gate's title and description
+and two other beads' titles copied from the store, which were rewritten before
+any commit. Its other shared runs come from the posts of public PR #1419, the
+output format of the commands the agent ran, and the trial's own framing.
+tk-v32d2u's task differs from its raw case only in its first line, which no
+longer names the bead. Its code and README come from public PR #1801, and its
+other words from the trial's own framing.
+
+**How an agent under test is kept from its judge.** A run gives the agent only
+its instructions and the task. A scenario without tools runs Claude with no
+tools, and Codex in its read-only sandbox, where a command could still read any
+file. So the command that starts a run refuses a Codex run that ran any
+command, and promptfoo records that as an error, not a pass. A scenario with
+tools runs in a copy of the repository at its commit, made by `git archive`
+without `promptfoo/`, so no judge is in the copy, and the build's test of the
+command shows that a run on each CLI cannot read a path outside the copy.
+
+**The raw record stays on this machine.** The builder reads it where it lies,
+and none of it is copied into the repository, a bead or a PR. Its content
+leaves the machine only for the model providers the city's sessions already
+use.
+
+**How it fails.** The suite is in git, so a lost machine loses no scenario. A
+lost record means a fix starts from the bead's record (section 4).
 
 ## 6. Re-runs
 
