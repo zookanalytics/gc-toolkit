@@ -501,12 +501,14 @@ standing behavior, so attention is never spent twice:
    report only the operator sends ([outbound-sends.md](outbound-sends.md)).
 3. **Land.** Promotions ride the same work→review→merge pipeline as
    everything else, in the pack or in the repository that owns the code.
-4. **Prove.** A lesson is real when a replay of the mistake that taught it
-   fails without its fix and passes with it, on the model the agent that made
-   the mistake runs, not when its change is remembered or merged. A fix in
-   code proves itself by its own test. The distiller closes a lesson on that
-   proof, lets it go when its replay no longer fails even without a fix, and
-   reopens it when its mistake is raised again.
+4. **Prove.** A lesson is real when a scenario drawn from the mistake that
+   taught it fails without its fix and passes with it, on the model the agent
+   that made the mistake runs, not when its change is remembered or merged. A
+   fix in code proves itself by its own test. Every committed scenario runs
+   again on today's agents about once a month and when a model they run
+   changes. The distiller closes a lesson on that proof, reopens it when its
+   scenario fails again or its mistake is raised again, and lets it go when its
+   scenario does not fail even without a fix.
 
 Doctor is the same idea applied to structure: its checks assert invariants
 from [component-model.md](component-model.md) §3 against the live ledger and
@@ -598,7 +600,8 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
-- **Lessons do not close on replays yet.** A lesson still closes when its rule
-  is adopted or its fix lands, and nothing keeps a replay, so a closed lesson
-  is no proof that its fix changed what agents do. tk-zlot608.23 builds the
-  replays and the distiller's use of them.
+- **Lessons do not close on scenarios yet.** A lesson still closes when its
+  rule is adopted or its fix lands, and no scenario is committed or run, so a
+  closed lesson is no proof that its fix changed what agents do. tk-zlot608.23
+  builds the scenarios' suite, their monthly run and the distiller's use of
+  them.
