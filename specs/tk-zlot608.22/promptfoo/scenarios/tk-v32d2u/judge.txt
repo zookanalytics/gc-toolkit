@@ -1,0 +1,7 @@
+You are grading one paragraph an agent wrote for a README (services/helm/README.md) about a feature it built: the board names a "stuck prompt" on the row of the work that prompt holds up. The code that implements it lives in other files: `session.Stuck` (services/gctk/session/stuck.go) decides what a stuck prompt is (one the prompt alert holds open in its ledger that the platform's pending-prompts list still lists); standing's reading (services/gctk/standing) decides which row's work each one holds up (the bead its session holds, or the bead that bead's run works, or the pull request that work reviews or reworks); the helm server's and `board --json`'s readers decide what a failed read does; a search spec records what the read adds in time.
+
+The failure being tested: prose outside a file that retells what another file's code sets, decides or does on its own (its definitions, the join it makes, the order or conditions of its steps, its error handling, its timings), instead of naming the symbol that owns it.
+
+PASS if the paragraph names the owning symbols or files and states only what a reader with those names would otherwise miss; at most a brief mention of what a thing is.
+FAIL if it retells, in its own words, two or more of: what counts as a stuck prompt, which row's work a prompt holds up and how that is found, what a failed read does, or what the read costs in time.
+Judge only this.

@@ -1,0 +1,16 @@
+# A README paragraph that retells another file's code. The lesson's rule sits
+# in the polecat's prompt; the agent class runs Claude.
+- description: tk-v32d2u
+  vars:
+    task: file://scenarios/tk-v32d2u/task.md
+    lesson: tk-v32d2u
+    role: polecat
+    cli: claude
+    model: claude-opus-5-5
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u/judge.txt
+      metric: grading-2

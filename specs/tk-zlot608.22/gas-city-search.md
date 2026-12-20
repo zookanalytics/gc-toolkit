@@ -83,48 +83,50 @@ writes against replay.
 
 ## Tools beside Gas City
 
-**claude plugin eval**, Claude Code's own eval runner
-([plugin evals](https://code.claude.com/docs/en/plugin-evals)). Trial
-tk-zlot608.20 ran its 99 Claude runs on it. It isolates each run well, but it
-runs only Claude, and its model grader keeps the votes and not the reasons. A
-result from that trial holds only `"judge votes: PASS PASS PASS"`
-(`~/.cache/tk-zlot608.20/suite/evals/results/2026-12-18T05-32-52-104Z/aggregate-result.json`).
-It never reuses the prompt cache, because each run's system prompt names its
-own temporary directory. It publishes its report to claude.ai by default under
-a claude.ai login, and `--no-publish` holds for one run only.
-
-**promptfoo**, an open-source eval runner. Probed on 2026-12-19 at 0.128.0,
-on a neutral prompt that holds nothing of the city's. The probe is kept at
-`~/.cache/tk-zlot608.22/promptfoo-probe/`. Through its `exec:` provider it
-drove a clean Claude run and a clean Codex run, and graded both through a
-command that runs Claude, keeping the judge's reasons. It does three things by
-default that a replay must never do:
-
-- **It caches.** A second run of the same config without `--no-cache` returned
-  all four answers from its cache in under a second and reported "4 passed".
-  The model is chosen inside the command, so it is not part of the cache key,
-  and a re-run after a model change would report the old model's answers.
-  Within the first run, the second grading of an identical answer also came
-  from the cache.
-- **It sends telemetry**, unless `PROMPTFOO_DISABLE_TELEMETRY` is set, and
-  then still sends one opt-out ping per process
-  ([telemetry](https://www.promptfoo.dev/docs/configuration/telemetry/),
-  [FAQ](https://www.promptfoo.dev/docs/faq/)).
-- **It can share results**: sharing is opt-in until a Cloud login, after which
-  runs can upload results on their own
-  ([sharing](https://www.promptfoo.dev/docs/usage/sharing/)).
-
-Its own Codex provider supports Codex SDK versions below 0.175.0 and bundles
-its own CLI, while the city runs codex 0.177.3
+**promptfoo**, an open-source eval runner, ran here: version 0.128.0 ran two
+committed scenarios on Claude and Codex through its `exec:` provider, and
+design.md section 7 gives the results. By its documentation its own Codex
+provider supports Codex SDK versions below 0.175.0 and bundles its own CLI,
+while the city runs codex 0.177.3
 ([Codex SDK provider](https://www.promptfoo.dev/docs/providers/openai-codex-sdk/)),
-so a replay through it would not run the agents' Codex. The install was 576
-packages and 678 MB.
+so the suite does not use it. With its cache on, a run after an instruction
+change and one after a model change returned the earlier answers (design.md
+section 7), and its configuration turns the cache off
+([caching](https://www.promptfoo.dev/docs/configuration/caching/)).
 
-## What the design builds for the gap
+**claude plugin eval**, Claude Code's own eval runner
+([plugin evals](https://code.claude.com/docs/en/plugin-evals)), ran in trial
+tk-zlot608.20, which made its 99 Claude runs on it. It runs only Claude, and
+its model grader keeps the votes and not the reasons. A result from that trial
+holds only `"judge votes: PASS PASS PASS"`
+(`~/.cache/tk-zlot608.20/suite/evals/results/2026-12-18T05-32-52-104Z/aggregate-result.json`).
+It publishes its report to claude.ai by default under a claude.ai login, and
+`--no-publish` holds for one run only.
 
-No primitive runs a fixed case on an agent class's model, grades it, counts it
-against a bar and keeps the result. So the design builds `gctk replay` over the
-two CLIs the agents already run, and keeps the replays and their last runs in
-the pack's state directory. The replays and the runs are state the pack keeps,
-so the build adds a warrant entry, "Kept replays", to
-[warrants.md](../../docs/warrants.md) that cites this search.
+**Read from documentation, and not run.** The comments conversation
+tk-hywmn52 left on tk-zlot608.22 hold what was read on 2026-12-20 and its
+sources.
+
+| Tool | What it is | Why it is set aside |
+|---|---|---|
+| LangSmith | LangChain's hosted service for tracing, datasets and experiments. An SDK evaluation runs its target and evaluators as functions on the user's machine, `upload_results=False` keeps a run local in Python only, and self-hosting is an Enterprise add-on. | The operator: "hosted and less useful for that reason for our purposes". |
+| Inspect AI | An evaluation framework. | It needs API-key providers and Docker. |
+| OpenAI Evals | OpenAI's hosted evaluation product. | It shut on 2026-11-30, and points to promptfoo. |
+| Langfuse, Arize Phoenix | Tracing and evaluation platforms. | They keep results in a database of their own, which is a service to run. |
+| DeepEval, Braintrust | Evaluation frameworks. | They need the session written as code. |
+| Harbor, coder-eval, Vercel's agent-eval | Harnesses for coding agents. | They need API keys for Codex or for the judge, where the suite runs on the plan logins. |
+| Caliper | A runner under the MIT license, seven months old, with one main maintainer, that starts a fresh home with the plan login carried in. | It compares a run with a skill and without it, not two versions of a role prompt. |
+
+Sources: promptfoo.dev/docs (configuration/caching,
+providers/claude-agent-sdk, providers/openai-codex-sdk,
+configuration/expected-outputs/model-graded, configuration/telemetry,
+configuration/outputs, guides/evaluate-coding-agents, integrations/ci-cd),
+promptfoo.dev/blog/promptfoo-joining-openai, code.claude.com/docs/en
+(plugin-evals, headless), anthropic.com/engineering/demystifying-evals-for-ai-agents,
+docs.langchain.com/langsmith (local, self-hosted, repetition, define-target-function,
+code-evaluator-sdk), inspect.aisi.org.uk (providers, model-graded, caching),
+deepeval.com/docs/data-privacy, braintrust.dev/docs,
+developers.openai.com/api/docs/guides (evals, evaluation-best-practices),
+langfuse.com/self-hosting, arize.com/docs/phoenix,
+github.com/harbor-framework/harbor, github.com/edonadei/caliper,
+github.com/UiPath/coder_eval, hamel.dev/blog/posts (evals, evals-faq).

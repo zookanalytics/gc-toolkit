@@ -320,49 +320,103 @@ How it fails: if a re-run task never finishes, its replays stay stale. `due`
 recomputes from state, so the next distiller run lists them again and nothing
 is lost, and the open task shows the gap.
 
-## 7. The runner
+## 7. promptfoo, tried on two committed scenarios
 
-`gctk replay` is a new gctk noun with three verbs.
+You said "promptfoo would be fine with me, less to manage and it is mature and
+we use it in some other repos", and "if promptfoo works well". The trial ran
+promptfoo 0.128.0 on
+two of tk-zlot608.20's cases in their committed form: tk-v32d2u, a polecat's
+README paragraph, on Claude Opus (claude-opus-5-5), and tk-3znt49, a sitting's
+message to you, on Codex (gpt-6.1-sol). The configuration, the two commands and
+the scenarios are in [promptfoo/](promptfoo/). The outputs, with every
+grading's reasons, are in `~/.cache/tk-zlot608.22/trial/` on this machine.
 
-| Verb | Caller | What it does |
-|---|---|---|
-| `run <lesson or replay> [--ref R] [--due]` | agent | Checks each replay (section 8) and proves its judge. Runs the arms the bar needs on the agent class's model and effort, grades each output twice, keeps the run set, and prints the counts and the verdict. |
-| `verdict <lesson>` | hook, in the distiller's steps | Prints the latest verdict of each of the lesson's replays, live or lapsed, whether its tested words match origin/main, and the lesson's verdict (section 2). |
-| `due` | hook, in the distiller's retirement pass | Lists the kept replays a model change or a wording change has made stale. |
+**The four tests the rework brief set for "works well", and what the trial
+showed.**
 
-A run is clean and fair to the agent:
+| Asked | Shown |
+|---|---|
+| Both cases run on the plan logins from a clean start, with the instructions of the commit under test | Each run starts its class's CLI on the account's own login, with no tools, skills, hooks, memory, MCP servers or saved session (below). Its instructions are the class's render read with `git show` at the commit named in `SCENARIO_REF`. The run without the fix took out exactly the lesson's rule at origin/main 8c9ea52f6: the polecat's render went from 45,903 to 44,000 bytes, and the converse render from 32,447 to 32,135. |
+| Repeats and both sides come from the config | `evaluateOptions.repeat`, and one provider for each side, in `promptfooconfig.yaml`. |
+| The judge's verdict and reasons are kept in result files | Each result in `results.json` holds both gradings, each with its pass or fail and its reasons. |
+| A run after a model or an instruction change gives a fresh answer, with the cache off in the config | With `cache: false` in the config, a run on the instructions of an older commit, 683db406c, gave 8 fresh answers, each taking 17.7 to 34.1 seconds. With the cache on, a copy of the config returned all 4 answers from its cache in 1 to 4 ms after the instructions changed, and again after both models changed. promptfoo's key for a command's answer holds the command, the files it names, the prompt and the provider's options, and neither the model nor the commit is among them. |
 
-- It goes through the class's provider, with the model and effort Gas City
-  resolves for the class and the provider's own one-shot arguments, `-p` for
-  Claude and `exec` for Codex.
-- No skills, hooks, memory, MCP servers, CLAUDE.md files or user settings reach
-  it, and no gc is on its path. Codex runs read-only in its sandbox.
-- It writes no session to disk, so a replay never enters the transcripts the
-  next search for records reads, nor the memory the distiller judges.
-- Every run of a replay has the same working directory and system prompt, and
-  the first runs alone, so the rest can read the prompt from the cache. The
-  build measures this, since the trial's runs never reused the cache.
-- Each output goes twice to a clean Claude Opus run that answers PASS or FAIL
-  with its reasons. Opus graded every case in the trial.
+**Counts**, 2026-12-20. A run fails when both gradings fail it.
 
-The trial's harness did each of these with a short script, and its Codex runner
-and judge are the model for the build. The city's earlier replays for the
-rework epic ran thousands of clean headless Claude runs the same way
-(tk-na4bo6e.3, tk-na4bo6e.4).
+| Run | tk-v32d2u without the rule | tk-v32d2u with it | tk-3znt49 without the rule | tk-3znt49 with it | Errors, time |
+|---|---|---|---|---|---|
+| Proofs | | | | | 4 of 4 tests passed, each judge failing its failing proof and passing its passing one in both gradings, 8 s |
+| A: 8c9ea52f6, 3 runs a side | fails 3 of 3 | fails 3 of 3 | fails 3 of 3 | fails 2 of 3 | none, 101 s |
+| B: 683db406c, 2 runs a side | fails 2 of 2 | fails 2 of 2 | fails 1 of 2, one split | fails 2 of 2 | none, 77 s |
+| C: 8c9ea52f6, 1 run a side, promptfoo's default settings | fails 1 of 1 | fails 1 of 1 | fails 1 of 1 | fails 1 of 1 | none, 35 s |
+| D: 8c9ea52f6, tk-3znt49 after its rewrite, 3 runs a side | | | fails 3 of 3 | fails 3 of 3 | none, 72 s |
 
-| Tool | Claude and Codex | Keeps the judge's reasons | Reuses the prompt cache | Must be set on every run, or it fails quietly |
-|---|---|---|---|---|
-| claude plugin eval | Claude only | no | no | `--no-publish` |
-| promptfoo | both, through scripts | yes | if its scripts keep one directory | `--no-cache`, telemetry off, sharing off |
-| `gctk replay` | both | yes | yes, measured in the build | nothing |
+The 60 gradings of runs A to D split once. Both scenarios behave as
+tk-zlot608.20 measured on the raw records, where tk-v32d2u failed 5 of 5 with
+the rule and 5 of 5 without, and tk-3znt49 3 of 3 each. Both lessons are among
+the seven reopened (section 1), whose fixes these scenarios will test, so
+failing with today's rule is the expected result. Run D ran tk-3znt49 again after
+the rewrite of the passages the eight-word check found (section 5), and its
+proofs passed again.
 
-claude plugin eval isolates a run well, and the trial ran 99 Claude runs on it.
-It is the right tool for a plugin's own Claude cases, and not for this city's
-set, where both review lanes and two of the four sitting classes run on Codex.
-promptfoo, tried on a neutral prompt, drove both, and a second run of the same
-config returned every answer from its cache and reported them as passes. Through
-scripts it would wrap the same two commands `gctk replay` calls, with a 678 MB
-install. [gas-city-search.md](gas-city-search.md) gives both in full.
+**The two login hazards.** The conversation's first comment named two. Claude
+Code's documentation says `--bare` "doesn't use your subscription login" and
+"will become the default for -p in a future release". Caliper's documentation
+says two copies refreshing one login "revoke your login". The command that
+starts a run meets both.
+
+- It copies no login. Claude runs in the account's own home with
+  `--safe-mode`, which keeps the subscription login while it loads no
+  CLAUDE.md, skills, hooks, MCP servers or plugins beyond the built-in ones.
+  The trial's start record showed no tools, skills or MCP servers, no memory
+  files and `apiKeySource: "none"`, which is the subscription login. Codex runs
+  with its home set to the one that holds its login, ephemeral and read-only,
+  with apps and hooks off.
+- A run that loses its login fails. If a later `-p` drops the login, or a
+  login is refused, the command exits non-zero on the error result or the empty
+  answer, and promptfoo records an error, never a pass.
+
+**What each addition to promptfoo's defaults prevents.**
+
+| Addition | The failure it prevents |
+|---|---|
+| `cache: false` | Answers reported from the cache after the instructions or the model changed, as the cache run above showed. |
+| Repeats: 5 a side for a fix, 3 for the monthly run | tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once in 20, and tk-cnzyj8p's mistake came back in some runs only. |
+| Two gradings of each output | A judge that wavers at the boundary. Graded twice, one of tk-cnzyj8p's outputs flipped, so a one-run difference can be the judge's. This trial's run B split once in 8 runs. |
+| The proofs, graded before the runs | A judge that measures the wrong thing. tk-vglpm's first judge failed outputs the operator had accepted. |
+
+promptfoo's switches for telemetry, sharing and its update check stay at their
+defaults, which run C used. No trial failure called for them, and a run sends
+only public scenarios and public instructions.
+
+**What still has to be written around promptfoo.**
+
+- The command that starts a run and the judge's command. The trial wrote both.
+  They stay shell scripts beside the suite, because the rule that puts new
+  pack code in gctk leaves out tooling that runs only on this repository
+  (AGENTS.md), and the suite runs only this repository's instructions. The
+  build starts Claude through the command the class's provider names, so that
+  a run takes the city's account, and gives a scenario with tools its copy of
+  the repository.
+- The verdict. promptfoo gives a pass rate for each side, and the bar (section
+  8) reads both gradings of each run. The scenario skill gives the command that
+  counts a result file's runs by side.
+- The scenario check before the push, `gctk scenario check` (section 5).
+- A test of the suite among the repository's own checks: each scenario's files
+  are present, its anchor or named files exist at the head, and no task shares
+  eight words in a row with its failing passage.
+- The periodic run: the order, `gctk scenarios due` and `gctk scenarios run`
+  (section 6).
+- One install of promptfoo that every checkout shares, keyed by the pinned
+  version. The trial's install took 673 MB.
+
+**Where it fell short.** Nowhere the four asks reach. promptfoo's own Claude
+and Codex providers go unused: by its documentation, its Codex provider takes
+Codex SDK versions below 0.175.0 with a CLI of its own, where the city runs
+codex 0.177.3. So the trial runs each CLI through promptfoo's `exec:`
+provider. The other tools looked at are in
+[gas-city-search.md](gas-city-search.md#tools-beside-gas-city), each read from
+its documentation and not run.
 
 ## 8. Quiet failures, and the check that catches each
 

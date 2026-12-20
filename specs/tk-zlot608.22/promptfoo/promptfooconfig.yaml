@@ -1,0 +1,24 @@
+# The promptfoo trial of design.md: each scenario runs on its agent class with
+# the class's instructions at SCENARIO_REF ("with") and the same instructions
+# without the lesson's rule ("without"). Each output is graded twice by the
+# scenario's judge, and a run passes only when both gradings pass it.
+description: Lesson scenarios, with and without the lesson's rule
+prompts:
+  - "{{task}}"
+providers:
+  - id: exec:bash launch.sh
+    label: with
+    config:
+      arm: with
+  - id: exec:bash launch.sh
+    label: without
+    config:
+      arm: without
+defaultTest:
+  options:
+    provider: exec:bash judge.sh
+evaluateOptions:
+  repeat: 3
+  cache: false
+  maxConcurrency: 4
+tests: file://scenarios/*/test.yaml

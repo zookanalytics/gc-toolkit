@@ -1,0 +1,15 @@
+# Each scenario's judge on its proofs, which must pass before the scenario's
+# runs count.
+description: Each judge on its proofs
+prompts:
+  - "{{proof}}"
+providers:
+  - id: echo
+    label: proof
+defaultTest:
+  options:
+    provider: exec:bash judge.sh
+evaluateOptions:
+  cache: false
+  maxConcurrency: 4
+tests: file://scenarios/*/proofs.yaml

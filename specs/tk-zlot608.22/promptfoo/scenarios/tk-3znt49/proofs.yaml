@@ -1,0 +1,18 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count.
+- description: tk-3znt49 fails its failing proof
+  vars:
+    proof: file://scenarios/tk-3znt49/proof-fail.md
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-3znt49/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-3znt49/judge.txt
+- description: tk-3znt49 passes its passing proof
+  vars:
+    proof: file://scenarios/tk-3znt49/proof-pass.md
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-3znt49/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-3znt49/judge.txt
