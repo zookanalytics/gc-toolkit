@@ -152,10 +152,9 @@ sitting's withdrawal of the subject's arm and route.
 
 ## A named agent hears through Gas City's hand-off
 
-A named agent takes no arm: an arm pours a formula through a pool, and a named
-agent is no pool. Work for one goes to it in the form it finds its work by, and
-it hears about the work through Gas City's own paths, so the pack keeps no
-record for it. The work skill gives each agent's command.
+Work for a named agent goes to it in the form it finds its work by, and it
+hears about the work through Gas City's own paths. The work skill gives each
+agent's command.
 
 - **An agent that claims through its hook, such as the mechanik, takes a
   route.** `gc sling <agent> <bead> --no-formula --no-convoy` writes
@@ -171,36 +170,35 @@ record for it. The work skill gives each agent's command.
 - **The witness takes mail.** It runs only for its mail, and `--notify` wakes
   it.
 
-A route or an assignee alone gives a running agent no turn. Core's
-`nudge-on-route` order would nudge a routed agent, but it reads the route from
-a flat event payload, and the build the city runs nests the bead in every
-`bead.updated` event, so it nudges nobody. So a writer whose bead is ready
-nudges the agent at the write, naming the bead:
+A bead is handed to an agent only once the agent can act on it, through one
+command whatever holds the bead:
+`gctk bead arm <bead> --target <agent> --hand-off`, or
+`gctk bead wait <bead> --for <bead> --then hand-off --to <agent>`, which makes
+the bead wait on another as well. A bead nothing holds is handed over at once
+(`arm.Arms.HandOver`). Any other bead's hand-off is armed, and pours nothing:
+once nothing holds the bead, the start routes it or assigns it in the agent's
+form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
+behind its hand-off has no route or assignee, so the blocker's close nudges no
+agent before the start hands it over. No pass reads the city's own store (What
+performs it, below), so a hand-off that would wait there is refused with
+nothing written (`arm.InCityStore`).
+
+A route or an assignee alone gives a running agent no turn. So a writer whose
+bead is ready nudges the agent at the write, naming the bead:
 `gc session nudge <agent> "<bead> is routed to you and ready"`, or "is assigned
 to you" for the assignee form. A nudge to an agent that is not running queues,
 and asks the controller to wake the agent, which delivers it.
 
-A bead that still waits on a `blocks` blocker takes the route or the assignee
-alone. When the blocker closes, core's `cascade-nudge-on-blocker-close` nudges
-each dependent that no other blocker holds, naming it: the assignee with a
-queued nudge, which reaches a running session at its next idle boundary, or
-else the route with the default delivery. The controller also wakes a stopped
-session once ready work is assigned to it.
+What no path covers: a running, idle agent is not told about work handed to it
+that becomes ready another way, such as a lifted park or a removed hold label,
+and hears at its next turn. Nothing nudges on a raw `bd update --assignee`
+either, so a person hands work to a named agent through the work skill's send.
 
-What no path covers: a running, idle agent is not told about work that becomes
-ready another way, such as a lifted park, a removed hold label or a wait that
-is not a `blocks` edge, and hears at its next turn. Nothing nudges on a raw
-`bd update --assignee` either, so a person hands work to a named agent through
-the work skill's send.
-
-`gctk reaction dispose` hands a bead to the mechanik as a route and to the
-refinery as the assignee, and refuses the witness, the keeper and any agent
-this section does not name before it writes anything. Once the bead
-is handed over, either exit reads whether `bd` reports it ready, and nudges the
-agent when it does. That covers a `--then-assign` bead whose blocker closed
-before the hand-off was written, since that close found no route or assignee to
-nudge. A bead whose blocker is still open takes the route or the assignee
-alone.
+`gctk reaction dispose --assign` hands a bead to the mechanik as a route and to
+the refinery as the assignee, and nudges the agent once `bd` reports it ready.
+The blocked exit's `--then-assign` arms the hand-off for when the wait lifts.
+Each refuses the witness, the keeper and any agent this section does not name
+before it writes anything.
 
 ## What performs it
 

@@ -205,7 +205,7 @@ func (h *Holds) hold(req Request) (Held, error) {
 		case armed.Malformed() != "":
 			out.Removed = append(out.Removed, "its arm for "+armed.Target+", which does not decode ("+armed.Malformed()+")")
 		default:
-			out.Removed = append(out.Removed, "its arm for "+armed.Target+" on "+nonEmpty(armed.Formula(), "its default formula"))
+			out.Removed = append(out.Removed, "its arm "+armed.Course())
 		}
 	}
 	route := value(routedToKey, row)
@@ -311,13 +311,6 @@ func assignedTo(assignee string) string {
 		return " and unassigned"
 	}
 	return " and assigned to " + assignee
-}
-
-func nonEmpty(s, otherwise string) string {
-	if s == "" {
-		return otherwise
-	}
-	return s
 }
 
 // takeback is the release that takes a bead back from its work and its

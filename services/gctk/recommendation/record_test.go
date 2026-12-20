@@ -109,6 +109,13 @@ func TestRecordRefusals(t *testing.T) {
 				b.Metadata["gc.dispatch_when_ready_armed_at"] = "2026-12-16T05:00:00.000000000Z"
 			})
 		}, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s", Formula: "mol-fix"}, 4, "tk-anc is armed for gc-toolkit/gc-toolkit.polecat on mol-polecat-work"},
+		{"a formula on a bead armed for a hand-off", func(w *world) {
+			w.put("tk-anc", func(b *fake.Bead) {
+				b.Metadata["gc.dispatch_when_ready"] = "gc-toolkit.mechanik"
+				b.Metadata["gc.dispatch_when_ready_args"] = `["--no-formula"]`
+				b.Metadata["gc.dispatch_when_ready_armed_at"] = "2026-12-16T05:00:00.000000000Z"
+			})
+		}, RecordRequest{Bead: "tk-anc", Gate: "tk-g1", Sentence: "s", Formula: "mol-fix"}, 4, "tk-anc is armed to be handed to gc-toolkit.mechanik"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -136,6 +143,8 @@ func TestOfferSaysWhatAYesLetsGoOn(t *testing.T) {
 	}{
 		{"an arm", map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_args": `["--on","mol-polecat-work"]`,
 			"gc.dispatch_when_ready_armed_at": "2026-12-16T05:00:00.000000000Z"}, "", "its arm starts mol-polecat-work through gc-toolkit/gc-toolkit.polecat"},
+		{"a hand-off's arm", map[string]string{"gc.dispatch_when_ready": "gc-toolkit.mechanik", "gc.dispatch_when_ready_args": `["--no-formula"]`,
+			"gc.dispatch_when_ready_armed_at": "2026-12-16T05:00:00.000000000Z"}, "", "its arm hands it to gc-toolkit.mechanik"},
 		{"a route", map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.polecat"}, "", "its route sends it to gc-toolkit/gc-toolkit.polecat"},
 		{"an assignee", nil, "gc-toolkit.mechanik", "it goes to gc-toolkit.mechanik, its assignee"},
 		{"an open pull request's anchor", map[string]string{"merge_result": "pending", "pr_url": "https://github.com/o/r/pull/12"}, "", "the merge of https://github.com/o/r/pull/12 goes on"},

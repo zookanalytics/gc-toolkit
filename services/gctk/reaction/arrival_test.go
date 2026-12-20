@@ -326,9 +326,11 @@ func TestAnArrivalsEmergencyLeavesTheQueue(t *testing.T) {
 }
 
 // A hand-off of a named agent's own work takes an arrival out of the queue, since
-// Gas City serves a held bead to no hook: after its headline the exit lifts the
-// hold, then writes the refinery's assignee or slings the mechanik's route. A
-// lift the store refuses stops the exit before the hand-off.
+// Gas City serves a held bead to no hook and the deferred-dispatch pass fires no
+// arm on one: after its headline the exit lifts the hold, then writes the
+// refinery's assignee or slings the mechanik's route, or on the blocked exit
+// arms the hand-off for when its wait lifts. A lift the store refuses stops the
+// exit before the hand-off.
 func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 	w := newWorld(t)
 	holdSubject(w)
@@ -346,7 +348,9 @@ func TestAnArrivalsHandOffLiftsItsHold(t *testing.T) {
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-blk1",
 		"--then-assign", "gc-toolkit.mechanik", "--run", root)
 	wantCode(t, code, 0, err, "(ARRIVALHANDOFF) a blocked arrival handed to the mechanik")
-	w.before("--remove-label", "SLING gc-toolkit.mechanik tk-sub --no-formula", "(ARRIVALHANDOFF) blocked: lifted before the hand-off")
+	w.before("--remove-label", "ARM tk-sub --target gc-toolkit.mechanik --hand-off", "(ARRIVALHANDOFF) blocked: lifted before the hand-off's arm")
+	w.hasnt("SLING", "(ARRIVALHANDOFF) blocked: nothing routed while the hand-off is armed")
+	w.saidHas("lifted hold:mayor from tk-sub for the hand-off to gc-toolkit.mechanik armed for when its wait lifts", "(ARRIVALHANDOFF) blocked: saying so")
 
 	w = newWorld(t)
 	holdSubject(w)
