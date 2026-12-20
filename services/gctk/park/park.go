@@ -10,10 +10,13 @@
 //
 // A park holds what has not started because bd marks a bead blocked while a
 // parent of it is, so the edge on the bead holds every bead under it in the
-// store's own answer. It refuses a bead in flight, whose own edge would hold its
-// merge and its close. It asks waits which beads are in flight and which runs
-// load-context still holds, the arm's record which beads are armed, and
-// lifecycle the headline rule a gate's title keeps, and no domain asks it.
+// store's own answer. A wait holds a poured workflow only at the load-context
+// of waits.HoldingFormula, so a park leaves running a bead in flight and a bead
+// that a live run of another formula works. It refuses to park such a bead
+// itself, whose own edge would hold its merge and its close. It asks waits which
+// beads are in flight, which runs load-context still holds and which runs no
+// wait holds, the arm's record which beads are armed, and lifecycle the
+// headline rule a gate's title keeps, and no domain asks it.
 package park
 
 import (
@@ -44,8 +47,8 @@ type Request struct {
 	BodySet                     bool
 }
 
-// Flight is a bead under the parked one that is in flight, and why, which the
-// park leaves running.
+// Flight is a bead under the parked one whose work the park leaves running, and
+// why: it is in flight, or a live run that no wait holds works it.
 type Flight struct{ ID, Why string }
 
 // Poured is a bead under the parked one with a workflow poured for it that
@@ -56,8 +59,8 @@ type Poured struct{ ID, Root string }
 // whether the text form found a gate already holding the bead under this text,
 // and whether the call's --body became that gate's description. Held is the
 // bead and every bead under it that has not started, Flight each bead under it
-// in flight, and Poured each bead under it with a workflow load-context still
-// holds.
+// whose work the park leaves running, and Poured each bead under it with a
+// workflow load-context still holds.
 type Parked struct {
 	Blocker, Title    string
 	Reused, Described bool
@@ -260,9 +263,9 @@ func (p *Parks) openGate(bead *ledger.Record, title string) (*ledger.Record, err
 	return nil, nil
 }
 
-// survey is what a park does to the bead and each bead under it: why the bead
-// itself is in flight, empty when it is not, and the held, in-flight and
-// poured beads Parked names.
+// survey is what a park does to the bead and each bead under it: why the park
+// would leave the bead itself running, empty when it would hold it, and the
+// held, running and poured beads Parked names.
 type survey struct {
 	self   string
 	sub    []string
@@ -276,10 +279,11 @@ func (s survey) under(id string) bool { return slices.Contains(s.sub, id) }
 
 // survey reads the bead's store once, every live bead, and sorts the bead and
 // each bead under it, through parent-child edges with any of its parents
-// counting, by what a park does to it: in flight, which it leaves running;
-// poured, not armed, with a workflow load-context still holds; and held, the
-// bead and every other bead under it. An armed bead is held, since its start
-// sends it only once nothing holds it, a park on an ancestor included.
+// counting, by what a park does to it: in flight or worked by a run no wait
+// holds, which it leaves running; poured, not armed, with a workflow
+// load-context still holds; and held, the bead and every other bead under it.
+// An armed bead is held, since its start sends it only once nothing holds it, a
+// park on an ancestor included.
 func (p *Parks) survey(bead string) (survey, error) {
 	var s survey
 	pass := p.Ledger.Pass()
@@ -315,7 +319,7 @@ func (p *Parks) survey(bead string) (survey, error) {
 		return s, err
 	}
 	for _, id := range s.sub {
-		why, err := snap.InFlight(id)
+		why, err := running(snap, id)
 		if err != nil {
 			return s, err
 		}
@@ -345,6 +349,24 @@ func (p *Parks) survey(bead string) (survey, error) {
 		s.poured = append(s.poured, Poured{ID: id, Root: root})
 	}
 	return s, nil
+}
+
+// running is why a park leaves the bead's work running, empty when it holds
+// it: the bead is in flight, or a live run that no wait holds works it.
+func running(snap *waits.Snapshot, id string) (string, error) {
+	why, err := snap.InFlight(id)
+	if err != nil || why != "" {
+		return why, err
+	}
+	run, err := snap.UnheldRun(id)
+	if err != nil || run.Root == "" {
+		return "", err
+	}
+	on := ""
+	if run.Formula != "" {
+		on = " on " + run.Formula
+	}
+	return "workflow " + run.Root + on + ", whose load-context does not read the park", nil
 }
 
 // read is the bead's record in the store, closed or not, nil when the store

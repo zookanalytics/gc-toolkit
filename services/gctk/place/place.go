@@ -94,8 +94,12 @@ type Places struct {
 	Arm func(arm.Request) (string, error)
 	Rig string
 	DB  string
-	Now func() time.Time
-	Log func(string)
+	// Scripts is the pack's scripts directory, GCTK_SCRIPTS_DIR, which each
+	// gctk command the placement prints names for its delegates, empty when
+	// unnamed.
+	Scripts string
+	Now     func() time.Time
+	Log     func(string)
 }
 
 // Request is one placement: the bead, the parent it goes under with the shift
@@ -190,10 +194,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	if err := Validate(req); err != nil {
 		return out, err
 	}
-	again := req.Command()
-	if p.DB != "" {
-		again += " --db " + p.DB
-	}
+	again := p.printed(req.Command())
 
 	// Step 1: read, and refuse what a placement does not place.
 	row, err := p.read(req.Bead)
@@ -244,7 +245,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			out.Already, out.How = true, strings.Join(shown, ", ")
 			return out, nil
 		}
-		return out, refuse("%s carries no hold:mayor, so it is not in the placement queue, and nothing shows that it was dispatched. Hold it first, then place it: gctk bead hold-for-placement %s%s --reason \"<why it waits for placement>\". Nothing was written", req.Bead, req.Bead, p.dbFlag())
+		return out, refuse("%s carries no hold:mayor, so it is not in the placement queue, and nothing shows that it was dispatched. Hold it first, then place it: %s. Nothing was written", req.Bead, p.printed("gctk bead hold-for-placement "+req.Bead+` --reason "<why it waits for placement>"`))
 	}
 	for _, l := range row.Labels() {
 		if gascity.IsDispatchHold(l) && !slices.Contains(spellings, l) {
@@ -310,14 +311,14 @@ func (p *Places) Place(req Request) (Placed, error) {
 		if !same {
 			if armed.Formula() == closer {
 				return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place. Lift its hold and keep the arm: %s. To place it as work instead, disarm it, then run again: %s && %s. Nothing was written",
-					req.Bead, closer, armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer", p.dbFlag()), again)
+					req.Bead, closer, armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
 			}
 			why := ""
 			if said != "" {
 				why = " (" + said + ")"
 			}
 			return out, refuse("%s is already armed for %s on %s, and this placement would send it to %s%s%s. Disarm it, then run again: %s && %s. Nothing was written",
-				req.Bead, armed.Target, nonEmpty(armed.Formula(), "its default formula"), pool, onFormula(req.Formula), why, disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula), p.dbFlag()), again)
+				req.Bead, armed.Target, nonEmpty(armed.Formula(), "its default formula"), pool, onFormula(req.Formula), why, p.disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula)), again)
 		}
 		keptArm = armed
 	}
@@ -552,6 +553,20 @@ func (p *Places) dbFlag() string {
 	return " --db " + p.DB
 }
 
+// printed is cmd, a gctk command a message gives its caller to run, as the
+// caller runs it: in a fresh shell, so with the scripts directory the
+// placement was handed, from which the command's delegates run, such as
+// queue-priority.sh for a run again, and with the store the placement names.
+// A placement handed no directory names it as the skills that teach the
+// placement do.
+func (p *Places) printed(cmd string) string {
+	dir := `"$(gc <binding> scripts-dir)"`
+	if p.Scripts != "" {
+		dir = shQuote(p.Scripts)
+	}
+	return "GCTK_SCRIPTS_DIR=" + dir + " " + cmd + p.dbFlag()
+}
+
 // value is a String key's value on r, trimmed. A String key's stored text
 // always decodes.
 func value(k ledger.Key[string], r *ledger.Record) string {
@@ -607,9 +622,9 @@ func liftCommand(bead string, spellings []string, note, dbFlag string) string {
 	return s + dbFlag
 }
 
-// disarmCommand is the disarm a person runs by hand.
-func disarmCommand(bead, reason, dbFlag string) string {
-	return "gctk bead disarm " + bead + dbFlag + " --reason " + shQuote(reason)
+// disarmCommand is the disarm a person runs by hand, as printed.
+func (p *Places) disarmCommand(bead, reason string) string {
+	return p.printed("gctk bead disarm " + bead + " --reason " + shQuote(reason))
 }
 
 // shQuote is text in single quotes, each quote in it escaped, so a command a
