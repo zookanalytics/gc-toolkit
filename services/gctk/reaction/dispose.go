@@ -442,7 +442,9 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 
 	// The blocked exit's missing bead is filed with the subject's wait on it
 	// in the same create, so a blocker an earlier run filed is among the
-	// subject's pending waits, found by its title, and waited on again.
+	// subject's pending waits, found by its title, and waited on again. It is
+	// new work, so the same create holds it for placement, the mark a sweep
+	// takes it by (marked).
 	if d.Disposition == Blocked && d.Blocker != "" {
 		existing := ""
 		for _, p := range holds.Pending {
@@ -457,6 +459,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		} else {
 			f := r.Ledger.File(d.Blocker, "task")
 			f.Description("Filed by a first reaction on " + d.Bead + ", which is waiting on it.\n\n" + d.Reason)
+			f.Label(gascity.HoldMayor)
 			f.Blocks(d.Bead)
 			id, err := r.Ledger.Create(f)
 			if err != nil {

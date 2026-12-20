@@ -127,8 +127,9 @@ Each writer that files or disposes new work follows the rule.
 - **The po**, in a sitting and only once the operator agrees, holds a bead with
   the Hold lever of its prompt (`agents/po/prompt.template.md`).
 
-The witness and the distiller write the label in the create, which is the
-bead's own record of it. A bead that exists is held through `gctk bead
+The witness, the distiller and the first reaction's blocked exit, for a blocker
+it files (`--blocker`), write the label in the create, which is the bead's own
+record of it. A bead that exists is held through `gctk bead
 hold-for-placement`, which the po's lever runs, and through its write, which the
 first reaction's exit makes: the label added with `--add-label`, in the update
 whose note says why. bd removes no label an update does not name

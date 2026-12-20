@@ -278,9 +278,9 @@ subject open: a reaction disposes a bead and never closes it.
               as the formula gctk bead accept starts once the operator takes
               it. A bead a route or an arm would send on takes none.
   blocked     the bead waits: each --waiting-on <bead> becomes a blocks edge,
-              --blocker "<title>" files the bead it waits on, and --then-route
-              arms its dispatch for when the wait lifts, or --then-assign hands
-              it to a named agent.
+              --blocker "<title>" files the bead it waits on, held for
+              placement, and --then-route arms its dispatch for when the wait
+              lifts, or --then-assign hands it to a named agent.
   close       there is nothing to do: the bead goes to a validating closer
               (mol-validate-close on --route), which re-checks the call and
               closes it or asks the operator. --waiting-on holds the bead on
