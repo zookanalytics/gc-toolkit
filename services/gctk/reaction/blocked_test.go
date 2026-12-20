@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
@@ -114,7 +115,9 @@ func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 }
 
 // --blocker files the missing bead and waits on it, the wait riding the bead's
-// create, before the release; a title past bd's 500-byte cap is refused here.
+// create, before the release; the same create holds it for placement, so the
+// next sweep offers it its own first reaction; a title past bd's 500-byte cap is
+// refused here.
 func TestBlockedFilesItsMissingBlocker(t *testing.T) {
 	w := newWorld(t)
 	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "nothing tracks the migration yet",
@@ -122,11 +125,18 @@ func TestBlockedFilesItsMissingBlocker(t *testing.T) {
 	wantCode(t, code, 0, err, "(BLKNEW) a wait that is not a bead yet")
 	creates := w.store.Creates()
 	if len(creates) != 1 || creates[0].Title != "Migrate the seed schema" || !strings.Contains(strings.Join(creates[0].Args, " "), "--deps blocks:tk-sub") ||
-		!strings.Contains(strings.Join(creates[0].Args, " "), "-t task") {
+		!strings.Contains(strings.Join(creates[0].Args, " "), "-t task") || !strings.Contains(strings.Join(creates[0].Args, " "), "--labels hold:mayor") {
 		t.Fatalf("(BLKNEW) the creates were %+v", creates)
 	}
 	w.has("--waiting-on tk-1", "(BLKNEW) the subject waits on the bead filed")
 	w.before("CREATE tk-1", "TAKEAWAY", "(BLKNEW) filed before the release writes the wait")
+
+	// bd's ready set lists the blocker, which waits on nothing.
+	w.store.MakeReady("tk-1")
+	lines, _, err := w.sweep(true, time.Minute)
+	if got := ids(lines, WouldSling); err != nil || !slices.Equal(got, []string{"tk-1"}) {
+		t.Errorf("(BLKNEW) the next sweep offers %v (%v), want the blocker filed, held for placement", got, err)
+	}
 
 	w = newWorld(t)
 	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--blocker", strings.Repeat("x", 501), "--run", root)

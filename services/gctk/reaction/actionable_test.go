@@ -253,10 +253,11 @@ func TestAHandOffNothingWouldOfferIsRefused(t *testing.T) {
 	}
 }
 
-// A hand-off that does not land fails the exit with its own reason, and a
-// re-run resumes it: a sling gc sling refused, a nudge that did not reach the
-// agent, and a readiness read that does not answer, which leaves whether the
-// agent is owed a nudge unknown.
+// A hand-off that does not land fails the exit with its own reason: a sling gc
+// sling refused, which a re-run resumes, and once the hand-off has landed, a
+// nudge that did not reach the agent and a readiness read that does not
+// answer, which leaves whether the agent is owed a nudge unknown, each naming
+// the nudge to send.
 func TestAHandOffThatDoesNotLandFailsTheExit(t *testing.T) {
 	w := newWorld(t)
 	w.slingFails = true
@@ -272,6 +273,7 @@ func TestAHandOffThatDoesNotLandFailsTheExit(t *testing.T) {
 	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit.mechanik", "--run", root)
 	wantCode(t, code, 4, err, "(HANDOFFFAIL) a nudge that did not reach the agent")
 	errHas(t, err, "gc session nudge did not reach the agent (exit 1: gc session nudge: fake refusal)", "(HANDOFFFAIL) with the nudge's reason")
+	errHas(t, err, `nudge the agent: gc session nudge gc-toolkit.mechanik "tk-sub is routed to you and ready"`, "(HANDOFFFAIL) naming the nudge to send")
 	w.has("SLING ", "(HANDOFFFAIL) after the route, which stands")
 
 	w = newWorld(t)
@@ -279,6 +281,7 @@ func TestAHandOffThatDoesNotLandFailsTheExit(t *testing.T) {
 	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit.mechanik", "--run", root)
 	wantCode(t, code, 4, err, "(HANDOFFREAD) a readiness read that does not answer")
 	errHas(t, err, "whether bd reports it ready could not be read (gc bd ready exited 1", "(HANDOFFREAD) saying the read did not answer")
+	errHas(t, err, `nudge the agent if gc bd ready --limit 0 lists tk-sub: gc session nudge gc-toolkit.mechanik "tk-sub is routed to you and ready"`, "(HANDOFFREAD) naming the read and the nudge")
 	w.has("SLING ", "(HANDOFFREAD) after the route, which stands")
 	w.hasnt("NUDGE", "(HANDOFFREAD) with no nudge")
 }

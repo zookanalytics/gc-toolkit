@@ -35,6 +35,10 @@ formula_compiler = ">=2.0.0"
 description = "The binding the city imports the pack under, with its trailing dot. A step drops the dot to call the pack's own scripts as gc <binding> scripts-dir prints them. Gas City's sling adds it to every pour it makes; a pour that names none takes this default."
 default = "gc-toolkit."
 
+[vars.arrival]
+description = "held when the subject carried hold:mayor at the sling, which gctk reaction sling gives, and empty otherwise. The exit reads it from the run's root, where Gas City keeps the vars a sling gave."
+default = ""
+
 [[steps]]
 id = "react"
 title = "React once to the subject and dispose it"

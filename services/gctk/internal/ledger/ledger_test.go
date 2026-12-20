@@ -114,9 +114,9 @@ func TestAFilingIsOneCreateCarryingItsKeysAndEdges(t *testing.T) {
 	}
 }
 
-// A filing's assignee and parent ride its one create, so the new bead lands
-// assigned and under its parent, or not at all.
-func TestAFilingsAssigneeAndParentRideItsOneCreate(t *testing.T) {
+// A filing's assignee, parent and labels ride its one create, so the new bead
+// lands assigned, under its parent and labeled, or not at all.
+func TestAFilingsAssigneeParentAndLabelsRideItsOneCreate(t *testing.T) {
 	s := fake.New()
 	s.IDPrefix = "b"
 	s.Put(fake.Bead{ID: "b-epic", Status: "open", IssueType: "epic"})
@@ -124,19 +124,22 @@ func TestAFilingsAssigneeAndParentRideItsOneCreate(t *testing.T) {
 	f := l.File("bring a branch current", "task")
 	f.Assignee("rig/gc-toolkit.refinery")
 	f.Parent("b-epic")
+	f.Label("hold:mayor")
+	f.Label("triage")
+	f.Label("hold:mayor")
 	id, err := l.Create(f)
 	if err != nil {
 		t.Fatal(err)
 	}
 	creates := s.Creates()
-	want := []string{"-t", "task", "--assignee", "rig/gc-toolkit.refinery", "--parent", "b-epic"}
+	want := []string{"-t", "task", "--assignee", "rig/gc-toolkit.refinery", "--parent", "b-epic", "--labels", "hold:mayor,triage"}
 	if len(creates) != 1 || !slices.Equal(creates[0].Args, want) {
 		t.Fatalf("creates = %+v, want one create %q", creates, want)
 	}
 	row, _ := s.Row(id)
-	if row.Assignee != "rig/gc-toolkit.refinery" ||
+	if row.Assignee != "rig/gc-toolkit.refinery" || !slices.Equal(row.Labels, []string{"hold:mayor", "triage"}) ||
 		!slices.ContainsFunc(row.Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeParentChild && e.ID == "b-epic" }) {
-		t.Fatalf("the filed bead reads %+v, not assigned under b-epic", row)
+		t.Fatalf("the filed bead reads %+v, not assigned under b-epic with its two labels", row)
 	}
 	if len(s.Writes()) != 0 {
 		t.Fatalf("a filing wrote an update: %+v", s.Writes())
