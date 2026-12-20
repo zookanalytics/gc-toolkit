@@ -76,7 +76,7 @@ func TestReactionVerbsReadTheStoreGcRoutesTheSubjectTo(t *testing.T) {
 	for name, args := range map[string][]string{
 		"a check":   {"reaction", "check", "tk-x-sub", "--run", "tk-root"},
 		"a sling":   {"reaction", "sling", "tk-x-sub"},
-		"a dispose": {"reaction", "dispose", "tk-x-sub", "--disposition", "ruling", "--reason", "r", "--takeaway", "t"},
+		"a dispose": {"reaction", "dispose", "tk-x-sub", "--disposition", "ruling", "--reason", "r", "--takeaway", "t", "--question", "q\n\nbody"},
 	} {
 		if err := os.WriteFile(log, nil, 0o644); err != nil {
 			t.Fatal(err)

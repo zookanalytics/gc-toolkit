@@ -57,8 +57,8 @@ func TestAnExitWritesOnlyToAnOpenSubject(t *testing.T) {
 		{"--disposition", "actionable", "--assign", "gc-toolkit.mechanik"},
 		{"--disposition", "blocked", "--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat"},
 		{"--disposition", "close", "--route", "gc-toolkit/gc-toolkit.polecat"},
-		{"--disposition", "ruling"},
-		{"--disposition", "recommend", "--recommended-formula", "mol-x"},
+		{"--disposition", "ruling", "--question", question},
+		{"--disposition", "recommend", "--recommended-formula", "mol-x", "--question", question, "--sentence", "s"},
 	}
 	for _, exit := range exits {
 		for _, status := range []string{"closed", "in_progress", "CLOSED"} {
@@ -74,7 +74,7 @@ func TestAnExitWritesOnlyToAnOpenSubject(t *testing.T) {
 	}
 	w := newWorld(t)
 	w.subject(func(b *fake.Bead) { b.Status = "" })
-	code, _, err := w.dispose("tk-sub", "--run", root, "--reason", "r", "--takeaway", "t", "--disposition", "ruling")
+	code, _, err := w.dispose("tk-sub", "--run", root, "--reason", "r", "--takeaway", "t", "--disposition", "ruling", "--question", question)
 	wantCode(t, code, 0, err, "(STATUS) a row with no status reads as open")
 
 	w = newWorld(t)
@@ -86,7 +86,7 @@ func TestAnExitWritesOnlyToAnOpenSubject(t *testing.T) {
 		t.Errorf("(STATUSREAD) wrote %q", got)
 	}
 	w = newWorld(t)
-	code, _, err = w.dispose("tk-gone", "--run", root, "--reason", "r", "--takeaway", "t", "--disposition", "ruling")
+	code, _, err = w.dispose("tk-gone", "--run", root, "--reason", "r", "--takeaway", "t", "--disposition", "ruling", "--question", question)
 	wantCode(t, code, 4, err, "(STATUSREAD) a subject its store does not hold")
 	if got := w.writes(); len(got) != 0 {
 		t.Errorf("(STATUSREAD) wrote %q", got)

@@ -263,9 +263,10 @@ subject open: a reaction disposes a bead and never closes it.
               nudged once bd reports the bead ready. --emergency <check>
               claims a red main and names the check failing there.
   recommend   the action is known and warrants the operator's trigger: a
-              human gate under first-reaction holds the bead, and the bead
-              records it as its recommendation, as gctk bead recommend does,
-              with the takeaway as its sentence and --recommended-formula <mol>
+              human gate under first-reaction holds the bead, with --question
+              as its message, and the bead records it as its recommendation,
+              as gctk bead recommend does, with --sentence as its sentence
+              and --recommended-formula <mol>
               as the formula gctk bead accept starts once the operator takes
               it. A bead a route or an arm would send on takes none.
   blocked     the bead waits: each --waiting-on <bead> becomes a blocks edge,
@@ -278,7 +279,7 @@ subject open: a reaction disposes a bead and never closes it.
               the beads whose landing ends its job, and arms the closer for
               when they close.
   ruling      only the operator can answer: a human gate under
-              first-reaction holds the bead.
+              first-reaction holds the bead, with --question as its message.
 
 Intake decides whether a pool route or a --then-route arm is written at all:
 only a member of an epic, PR-finishing work (anchor_bead) or an emergency the
@@ -342,6 +343,8 @@ func newReactionDisposeCmd(stdout, stderr io.Writer) *cobra.Command {
 	f.StringVar(&d.ThenRoute, "then-route", "", "blocked: the pool to dispatch to once the wait lifts, <rig>/<agent>")
 	f.StringVar(&d.ThenAssign, "then-assign", "", "blocked: the named agent to hand the bead to")
 	f.StringVar(&d.RecommendedFormula, "recommended-formula", "", "recommend: the formula Accept runs on the bead")
+	f.StringVar(&d.Question, "question", "", "recommend, ruling: the question the gate puts to the operator, written to the waits skill's approval.md: its title the first paragraph, at most 140 characters, and its other parts the paragraphs after it")
+	f.StringVar(&d.Sentence, "sentence", "", "recommend: the question's Accept line, what a yes does, at most 140 characters")
 	return cmd
 }
 
