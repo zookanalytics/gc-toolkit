@@ -72,6 +72,29 @@ func (l *Ledger) Within(ctx context.Context) *Ledger {
 	return l
 }
 
+// Unpinned returns a ledger over the city's store adapter pinned to no store,
+// so gc routes each call it makes: one that names a bead to the store that
+// holds the bead, and one that names none to the store it resolves here.
+func Unpinned() *Ledger { return New(gcbd.New()) }
+
+// Route is the store Open pins to when db is empty, a .beads directory: the
+// store gc routes a read of the first of ids to ([gcbd.Client.Route]).
+func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
+
+// RigStore is the store of the rig the city's config names name, its .beads
+// directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
+func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
+
+// InRig reports whether a rig's store holds id, and not the city's own
+// ([gcbd.Client.InRig]), with the client pinned to db when db is set.
+func InRig(db, id string) (rig, ok bool, err error) {
+	c := gcbd.New()
+	if db != "" {
+		c = c.In(db)
+	}
+	return c.InRig(id)
+}
+
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {
 		routed, err := c.Route(ids...)
@@ -102,6 +125,7 @@ type Write struct {
 	labelsOff   []string
 	status      string
 	deferUntil  string
+	undefer     bool
 	assignee    *string
 	note        string
 	prio        *int
@@ -149,6 +173,13 @@ func (w *Write) Status(status string) { w.status = status }
 // deferred bead out of its ready set and returns it to open on the first ready
 // read after that date.
 func (w *Write) Defer(until string) { w.status, w.deferUntil = "deferred", until }
+
+// Undefer returns the bead from bd's deferred status to open and clears the
+// date a deferral set, in the same write, as bd undefer does. bd's update
+// takes it as --defer with no date, which moves only a deferred bead to open
+// and leaves any other status as it is. A move to open alone keeps the date,
+// and bd leaves a bead whose date has not passed out of its ready set.
+func (w *Write) Undefer() { w.undefer = true }
 
 // Assignee assigns the bead to assignee in the same write, "" for nobody. Gas
 // City reads an assignee as the delivery of the bead to that session as its
@@ -237,15 +268,35 @@ func (w *Write) Release() {
 	}
 }
 
+// StepOutput gives a workflow step its structured output in the same write,
+// one JSON object as text. The key is Gas City's (gc.output_json,
+// formula-spec-v2.md, section 3.4), which a step writes before it closes and
+// the runtime reads for the step's fan-out, so no domain declares it, and the
+// act that records a step's output sets it here.
+func (w *Write) StepOutput(raw string) { w.set("gc.output_json", raw) }
+
+// FailureRecord gives a workflow step Gas City's record of a failure in the
+// same write: its class, hard or transient, and its reason. The keys are Gas
+// City's (gc.failure_class and gc.failure_reason, lifecycle/lifecycle.toml,
+// [metadata.runtime_owned]), which the runtime reads once the step closes with
+// gc.outcome fail, so no domain declares them, and the act that ends a step
+// failed sets them before its close. A hard class on a member of a checked
+// step's iteration ends that loop there without running its check
+// (formula-spec-v2.md, section 3.1).
+func (w *Write) FailureRecord(class, reason string) {
+	w.set("gc.failure_class", class)
+	w.set("gc.failure_reason", reason)
+}
+
 // Guard makes the write land only while the bead still has status and assignee,
 // "" for unassigned, which bd checks in the write's own transaction. A write
 // whose guard no longer holds writes nothing, and Commit returns an error that
 // is ErrGuard.
 func (w *Write) Guard(status, assignee string) { w.guard = &guard{status: status, assignee: assignee} }
 
-// args is the update's arguments: the guard, the status, the assignee, the
-// title, the priority, the description, the parent, every set, every removal,
-// every label added, every label removed, then the note.
+// args is the update's arguments: the guard, the status, the undefer, the
+// assignee, the title, the priority, the description, the parent, every set,
+// every removal, every label added, every label removed, then the note.
 func (w *Write) args() []string {
 	var args []string
 	if w.guard != nil {
@@ -256,6 +307,9 @@ func (w *Write) args() []string {
 		if w.deferUntil != "" {
 			args = append(args, "--defer="+w.deferUntil)
 		}
+	}
+	if w.undefer {
+		args = append(args, "--defer=")
 	}
 	if w.assignee != nil {
 		args = append(args, "--assignee="+*w.assignee)
@@ -290,12 +344,14 @@ func (w *Write) args() []string {
 	return args
 }
 
-// Filing is the filing of one new bead: its title, its type, its description,
-// every key it carries, the beads it blocks, the beads it waits on and the bead
-// it was found from, made in one create, so the bead lands with its keys and
-// its edges or not at all.
+// Filing is the filing of one new bead: its title, its type, its priority, its
+// description, its assignee and parent, every key it carries, the beads it
+// blocks, the beads it waits on and the bead it was found from, made in one
+// create, so the bead lands with its keys and its edges or not at all.
 type Filing struct {
 	title, typ, description string
+	assignee, parent        string
+	prio                    *int
 	keys                    map[string]string
 	blocks, blockedBy       []string
 	from                    string
@@ -309,6 +365,17 @@ func (l *Ledger) File(title, issueType string) *Filing {
 
 // Description gives the new bead its description.
 func (f *Filing) Description(text string) { f.description = text }
+
+// Priority gives the new bead priority p, 0 the highest, in the create itself.
+// A filing that names none takes the store's default.
+func (f *Filing) Priority(p int) { f.prio = &p }
+
+// Assignee assigns the new bead to who in the create itself.
+func (f *Filing) Assignee(who string) { f.assignee = who }
+
+// Parent files the new bead under parent, by its parent-child edge, in the
+// create itself.
+func (f *Filing) Parent(parent string) { f.parent = parent }
 
 // Blocks makes the new bead block each bead named, by a blocks edge from that
 // bead onto it, written in the create itself. Create refuses the filing when
@@ -333,13 +400,23 @@ func (f *Filing) fail(err error) {
 	}
 }
 
-// args is the create's arguments: the type, the description, the keys as one
-// JSON object, then the beads the new one blocks, the beads it waits on and the
-// bead it was found from, as one --deps list.
+// args is the create's arguments: the type, the priority, the description, the
+// assignee, the parent, the keys as one JSON object, then the beads the new one
+// blocks, the beads it waits on and the bead it was found from, as one --deps
+// list.
 func (f *Filing) args() ([]string, error) {
 	args := []string{"-t", f.typ}
+	if f.prio != nil {
+		args = append(args, "--priority", strconv.Itoa(*f.prio))
+	}
 	if f.description != "" {
 		args = append(args, "--description", f.description)
+	}
+	if f.assignee != "" {
+		args = append(args, "--assignee", f.assignee)
+	}
+	if f.parent != "" {
+		args = append(args, "--parent", f.parent)
 	}
 	if len(f.keys) > 0 {
 		raw, err := json.Marshal(f.keys)
@@ -505,7 +582,7 @@ func (l *Ledger) Commit(w *Write) error {
 	if w.err != nil {
 		return w.err
 	}
-	if len(w.sets)+len(w.unsets)+len(w.labelsOn)+len(w.labelsOff) == 0 && w.status == "" && w.assignee == nil && w.title == "" && w.note == "" && w.prio == nil &&
+	if len(w.sets)+len(w.unsets)+len(w.labelsOn)+len(w.labelsOff) == 0 && w.status == "" && !w.undefer && w.assignee == nil && w.title == "" && w.note == "" && w.prio == nil &&
 		w.description == nil && w.parent == nil {
 		return fmt.Errorf("ledger: a write to %s carries no key", w.id)
 	}
@@ -514,6 +591,21 @@ func (l *Ledger) Commit(w *Write) error {
 			return fmt.Errorf("ledger: the write to %s did not land (%w): %s", w.id, err, out)
 		}
 		return fmt.Errorf("ledger: the write to %s did not land: %w", w.id, err)
+	}
+	return nil
+}
+
+// Comment adds text to the comment thread of the bead id, as one `gc bd
+// comment`, whose exit decides whether it landed. bd stamps the comment with
+// its author and its time. A blank text fails before any write, as bd refuses
+// one. What a bead's comment thread holds, and what its notes hold, is
+// docs/architecture.md's, under "A bead's notes and its comment thread".
+func (l *Ledger) Comment(id, text string) error {
+	if strings.TrimSpace(text) == "" {
+		return fmt.Errorf("ledger: a comment on %s carries no text", id)
+	}
+	if out, err := l.store.Comment(id, text); err != nil {
+		return landed("the comment on "+id, out, err)
 	}
 	return nil
 }
@@ -538,6 +630,19 @@ func (l *Ledger) ResolveGate(id, reason string) error {
 		return landed("the answer on "+id, out, err)
 	}
 	return nil
+}
+
+// CreateGate files a gate of type typ titled title, whose await id is awaitID
+// and which blocks the bead blocks, as one `gc bd gate create`, and returns the
+// gate's id. bd writes the gate and then the blocked bead's edge onto it, so a
+// create that stops between the two leaves a gate that nothing waits on, and an
+// error may still have filed the gate.
+func (l *Ledger) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	id, err := l.store.CreateGate(typ, awaitID, blocks, title)
+	if err != nil {
+		return "", fmt.Errorf("ledger: the %s gate on %s for %s did not file: %w", typ, awaitID, blocks, err)
+	}
+	return id, nil
 }
 
 // Reopen opens the closed bead id again with reason, as one `gc bd reopen`,

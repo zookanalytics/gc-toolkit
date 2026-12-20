@@ -6,10 +6,9 @@ learning system's cold-capture surface, and it makes two captures:
 
 - **The outside capture.** Every review post from outside the city becomes one
   condensed observation, `obs.category=outside-review`, whether or not it is
-  about standing behavior. A post is outside when another login posted it,
-  whatever mark it carries, or when it is Claude Code's `/code-review` output
-  posted under the city's own login. The distiller reads these observations as
-  a set, for what the city's review missed (the gc-toolkit.learning-distill
+  about standing behavior. The header of `assets/scripts/feedback-miner.sh`
+  says which posts are outside. The distiller reads these observations as a
+  set, for what the city's review missed (the gc-toolkit.learning-distill
   skill).
 - **The standing-behavior capture.** The city's own posts in the window, its
   reviewers' verdicts and findings among them, are read for corrective feedback
@@ -83,7 +82,6 @@ point.
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
 FM="${SC%/*}/feedback-miner.sh"
-gc prime                    # role context
 gc bd prime                 # beads context
 
 # Each missing prerequisite is a clean no-op, not an error.
@@ -166,8 +164,7 @@ fi
 ```
 
 The header of `feedback-miner.sh` says which PRs the sweep reads, back to the
-day the outside capture still owes, and how it classes each post: the city's,
-outside, or a notice, which is skipped.
+day the outside capture still owes, and how it classes each post.
 
 A back-filling sweep reads hundreds of PRs and takes minutes, so give its call
 a long timeout. If a time limit cuts it short, run the same sweep command again

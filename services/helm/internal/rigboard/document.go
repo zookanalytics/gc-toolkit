@@ -76,7 +76,8 @@ type Document struct {
 	// that does not carry hold:mayor.
 	WorkQueue WorkQueue `json:"work_queue"`
 	// Unprioritized is the Unprioritized page: every open bead that carries
-	// hold:mayor, grouped by priority, newest first in each.
+	// hold:mayor and that the Product Owner has not set aside, grouped by
+	// priority, newest first in each.
 	Unprioritized []PriorityGroup `json:"unprioritized"`
 }
 
@@ -156,6 +157,23 @@ type Row struct {
 	// reviews, reworks, validations and findings, which have no row of their
 	// own.
 	Anchored []Ref `json:"anchored,omitempty"`
+	// Accept is, on an open question, the recommendation that names it, which
+	// Accept takes now, and which the row offers beside its conversation. A
+	// question whose bead records none, or one Accept would refuse, has none.
+	Accept *Accept `json:"accept,omitempty"`
+}
+
+// Accept is the one recommendation a question's bead records, as Accept takes
+// it now (services/gctk/recommendation): the bead, the sentence that says what
+// the operator's yes does, and the formula that yes starts on the bead. A
+// recommendation that names no formula says instead what the yes lets go on
+// once the question no longer holds the bead, such as the pool its route sends
+// it to, or that nothing starts.
+type Accept struct {
+	Bead     string `json:"bead"`
+	Sentence string `json:"sentence"`
+	Formula  string `json:"formula,omitempty"`
+	LetsGoOn string `json:"lets_go_on,omitempty"`
 }
 
 // Ref names a bead a row refers to.
@@ -182,13 +200,24 @@ type Reason struct {
 }
 
 // PullRequest is a bead's pull request in the pack's words: its number and
-// link, where it stands (working, merging, needs-review, needs-attention), and
-// what holds it.
+// link, where it stands (working, merging, needs-review, waiting-on-pr,
+// needs-attention), what holds it, and, while it reads waiting-on-pr, each open
+// pull request that holds it, nearest first, which the board names as what it
+// waits on.
 type PullRequest struct {
-	Number string   `json:"number"`
-	URL    string   `json:"url,omitempty"`
-	State  string   `json:"state,omitempty"`
-	Held   []string `json:"held,omitempty"`
+	Number    string           `json:"number"`
+	URL       string           `json:"url,omitempty"`
+	State     string           `json:"state,omitempty"`
+	Held      []string         `json:"held,omitempty"`
+	WaitingOn []PullRequestRef `json:"waiting_on,omitempty"`
+}
+
+// PullRequestRef names an open pull request another waits on: the bead that
+// owns it, and its number and link where that bead records them.
+type PullRequestRef struct {
+	ID     string `json:"id"`
+	Number string `json:"number,omitempty"`
+	URL    string `json:"url,omitempty"`
 }
 
 // Counts are what a container holds. Needs counts each need that holds or

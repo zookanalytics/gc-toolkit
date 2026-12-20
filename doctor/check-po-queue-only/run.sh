@@ -3,11 +3,12 @@
 # docs/component-model.md).
 #
 # The po (agents/po) is the operator's prioritization partner, one for each
-# rig, and it owns little. What a rig's po receives is the queue of new work no
-# epic holds in its rig's store, the beads carrying Gas City's hold:mayor label
-# in any spelling Gas City reads as the hold, which a sitting reads from `gc
-# beads list`. The check judges every rig's queue and every rig's po alike, so
-# the city's queue is the queues of its rigs. Nothing at a writer keeps
+# rig, and it owns little. What a rig's po receives is the new work no epic
+# holds in its rig's store, the beads carrying Gas City's hold:mayor label in
+# any spelling Gas City reads as the hold: its queue, and the beads it set aside
+# (docs/steering.md, "The queue the po works"). This check calls them all the
+# queue. It judges every rig's queue and every rig's po alike, so the city's
+# queue is the queues of its rigs. Nothing at a writer keeps
 # anything else away from it: an assignment, a mail and `gc sling <po> --on
 # <formula>` each reach the seat whatever its config says, and any writer can
 # set a label. So this check observes the invariant after the fact, one check
@@ -35,8 +36,13 @@
 #     (gc.dispatch_when_ready), an assignee, or a live run that works it
 #     (assets/scripts/run-lib.sh). Each is a placement that stopped before its
 #     lift, or a sling made while the bead was held, and `gctk bead place`
-#     finishes either. An arm for the validating closer (mol-validate-close) is
-#     neither: the bead waits on another bead to land and is checked then, so
+#     finishes either. An arm can also be older than the hold, when a label
+#     was written over it directly rather than through `gctk bead
+#     hold-for-placement` (docs/steering.md, "The writers that hold new
+#     work"), and a placement, or a hold made again through that verb, settles
+#     it. An arm for the validating closer (mol-validate-close) is none of
+#     these: the bead
+#     waits on another bead to land and is checked then, so
 #     its hold is lifted, not placed (skills/waits/SKILL.md). A run of
 #     mol-first-reaction sends nothing either: a first reaction triages the
 #     bead and works none of it, and its held exit writes hold:mayor seconds
@@ -57,11 +63,12 @@
 # "_cache_age_s": n} through the supervisor API, and the check takes both. The
 # queue is each open bead of that listing on which
 # dispatch_hold_spellings("hold:mayor") finds a spelling, trimmed and in any
-# case, as Gas City's hold reads it. `gc beads list --label` matches a label's
-# exact text, so it would leave out a bead a person labeled `Hold:Mayor`, which
-# Gas City holds all the same. A queued bead lives in the rig store its id's
-# prefix names. A suspended rig's store is not read, because querying it would
-# auto-start an orphan Dolt server.
+# case, as Gas City's hold reads it. The listing reads bd's deferred status as
+# open, so a bead the po set aside is judged with the rest. `gc beads list
+# --label` matches a label's exact text, so it would leave out a bead a person
+# labeled `Hold:Mayor`, which Gas City holds all the same. A queued bead lives
+# in the rig store its id's prefix names. A suspended rig's store is not read,
+# because querying it would auto-start an orphan Dolt server.
 #
 # The rig map, the agent list and the queue are read at once, and the po's
 # mailbox and sessions once the agent list names it. Each store is then
@@ -391,7 +398,7 @@ scan_store() {
                 case "$kind" in
                     R) findings+=("$label: run $id sends the po work: $rest. The po takes no work from a run, and nothing refuses \`gc sling <po> --on <formula>\`. Cancel the run, assets/scripts/run-cancel.sh --root $id --reason \"<why>\" --db $db, and send the bead it works to the agent whose work it is") ;;
                     B) IFS=$'\037' read -r what how <<< "$rest"
-                       findings+=("$label bead $id ($what): $how, outside the po's queue. Route or assign it to the agent whose work it is, or hold it for the po with no assignee: gc bd update $id --add-label hold:mayor --append-notes \"<why it waits for placement>\" --db $db, which keeps any other hold it carries") ;;
+                       findings+=("$label bead $id ($what): $how, outside the po's queue. Route or assign it to the agent whose work it is, or hold it for the po: gctk bead hold-for-placement $id --reason \"<why it waits for placement>\" --db $db, which clears its route and its assignee") ;;
                 esac
             done <<< "$(jq -r -s --argjson qns "$PO_QNS" --argjson addrs "$PO_ADDRS" "$REACH_JQ" "${reads[@]}" 2>/dev/null)"
         fi
@@ -460,11 +467,11 @@ done <<< "$(jq -r --argjson stores "$STORES_JSON" "$DISPATCH_PATH_JQ"'
          (if ($m["gc.dispatch_when_ready_args"] | arm_args | any(.[]; tostring | test("(^|=)mol-validate-close$"))) then
             "queued bead \($id) is armed for its validating closer (mol-validate-close) on \($m["gc.dispatch_when_ready"] | tostring): it waits on another bead to land and is checked then, so it is not new work to place, and while it is held the closer never runs. Lift its hold by removing each spelling of it the bead carries, \($lift), and keep the arm"
           else
-            "queued bead \($id) is armed for dispatch to \($m["gc.dispatch_when_ready"] | tostring): a placement that stopped before its lift, or an arm set while it was held. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or disarm it: gctk bead disarm \($id) --reason \"<why>\""
+            "queued bead \($id) is armed for dispatch to \($m["gc.dispatch_when_ready"] | tostring): a placement that stopped before its lift, an arm set while it was held, or a hold written over an older arm. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or keep it held with no arm: gctk bead hold-for-placement \($id) --reason \"<why it waits for placement>\"\($dbf), which removes the arm"
           end)
        else empty end),
       (if (.assignee | nonblank) then
-         "queued bead \($id) is assigned to \(.assignee | tostring), and Gas City serves a held bead to no assignee. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or clear the assignee"
+         "queued bead \($id) is assigned to \(.assignee | tostring), and Gas City serves a held bead to no assignee. Finish its placement with gctk bead place \($id) --under <parent> or --standalone, which lifts the hold without dispatching again, or keep it held with no assignee: gctk bead hold-for-placement \($id) --reason \"<why it waits for placement>\"\($dbf), which clears it"
        else empty end)
     | gsub("[[:cntrl:]]"; " ")' "$WORK/queued.json" 2>/dev/null)"
 

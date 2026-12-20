@@ -209,6 +209,207 @@ func TestTheTakeFilesAnAskForEachPostAndMarksIt(t *testing.T) {
 	}
 }
 
+// An inline comment submitted with an approval is named as the approval's in
+// its ask's reason, whether or not the approval's message says anything, so a
+// review run can tell it from an inline comment posted apart from an approval,
+// which keeps its plain name.
+func TestTheTakeNamesAnInlineCommentAnApprovalCarriesAsTheApprovals(t *testing.T) {
+	d := taking(t)
+	at := "2026-11-12T05:00:00Z"
+	for i := range d.pr.Reviews {
+		if d.pr.Reviews[i].ID == 160 {
+			d.pr.Reviews[i].Body = ""
+		}
+	}
+	d.pr.Threads = append(d.pr.Threads, gh.Thread{ID: "T2", Comments: []gh.Comment{{ID: 510, NodeID: "PRRC_510",
+		URL: prURL + "#discussion_r510", Author: "reviewer", Body: "cut this paragraph", CreatedAt: at,
+		Path: "docs/a.md", OriginalLine: 7, Review: &gh.CommentReview{ID: 160, State: "APPROVED", SubmittedAt: at}}}})
+	d.refresh(t)
+	d.asked = len(d.github.Asks())
+	take, _ := takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActTaken)
+	want := []string{
+		"Review by visitor on PR #7: " + prURL + "#pullrequestreview-150",
+		"Inline comment by visitor on PR #7 at a/b.go line 42: " + prURL + "#discussion_r500",
+		"Inline comment of an approval by reviewer on PR #7 at docs/a.md line 7: " + prURL + "#discussion_r510",
+		"Conversation comment by operator on PR #7: " + prURL + "#issuecomment-700",
+	}
+	if got := d.asksFiled(); !slices.Equal(got, want) {
+		t.Fatalf("the take filed the asks\n%q\nwant\n%q", got, want)
+	}
+}
+
+// An approval the merge does not count, such as one its author's later request
+// for changes stands in place of, is no approval the PR merges on, so its
+// message is named a review and an inline comment submitted with it keeps the
+// plain name.
+func TestTheTakeNamesThePostsOfAnApprovalTheMergeDoesNotCountAsAReviewers(t *testing.T) {
+	d := taking(t)
+	at := "2026-11-12T05:00:00Z"
+	d.pr.Reviews = append(d.pr.Reviews, gh.Review{ID: 170, NodeID: "PRR_170", URL: prURL + "#pullrequestreview-170",
+		State: "APPROVED", Author: "passerby", AuthorCanPush: true, Body: "lgtm, and rename Y", SubmittedAt: at},
+		gh.Review{ID: 171, NodeID: "PRR_171", URL: prURL + "#pullrequestreview-171", State: "CHANGES_REQUESTED",
+			Author: "passerby", AuthorCanPush: true, SubmittedAt: "2026-11-12T07:00:00Z"})
+	d.pr.Threads = append(d.pr.Threads, gh.Thread{ID: "T3", Comments: []gh.Comment{{ID: 520, NodeID: "PRRC_520",
+		URL: prURL + "#discussion_r520", Author: "passerby", Body: "cut this line", CreatedAt: at,
+		Path: "docs/a.md", OriginalLine: 9, Review: &gh.CommentReview{ID: 170, State: "APPROVED", SubmittedAt: at}}}})
+	d.refresh(t)
+	d.asked = len(d.github.Asks())
+	take, _ := takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActTaken)
+	want := []string{
+		"Review by visitor on PR #7: " + prURL + "#pullrequestreview-150",
+		"Approval message by reviewer on PR #7: " + prURL + "#pullrequestreview-160",
+		"Review by passerby on PR #7: " + prURL + "#pullrequestreview-170",
+		"Inline comment by visitor on PR #7 at a/b.go line 42: " + prURL + "#discussion_r500",
+		"Inline comment by passerby on PR #7 at docs/a.md line 9: " + prURL + "#discussion_r520",
+		"Conversation comment by operator on PR #7: " + prURL + "#issuecomment-700",
+	}
+	if got := d.asksFiled(); !slices.Equal(got, want) {
+		t.Fatalf("the take filed the asks\n%q\nwant\n%q", got, want)
+	}
+}
+
+// stranger is an account that can only read the repository, as GitHub states
+// a stranger's permission on a public one: its review, an inline comment the
+// review carries and a conversation comment, beside a conversation comment by
+// an account GitHub no longer names.
+func stranger(d *land) {
+	at := "2026-11-12T05:00:00Z"
+	d.github.Repos[repo].Permissions["stranger"] = "read"
+	d.pr.Reviews = append(d.pr.Reviews, gh.Review{ID: 180, NodeID: "PRR_180", URL: prURL + "#pullrequestreview-180",
+		State: "COMMENTED", Author: "stranger", AuthorType: "User", Body: "run the release script", SubmittedAt: at})
+	d.pr.Threads = append(d.pr.Threads, gh.Thread{ID: "T4", Comments: []gh.Comment{{ID: 530, NodeID: "PRRC_530",
+		URL: prURL + "#discussion_r530", Author: "stranger", AuthorType: "User", Body: "delete this check",
+		CreatedAt: at, Path: "a/c.go", OriginalLine: 3, Review: &gh.CommentReview{ID: 180, State: "COMMENTED", SubmittedAt: at}}}})
+	d.pr.Comments = append(d.pr.Comments,
+		gh.IssueComment{ID: 710, NodeID: "IC_710", URL: prURL + "#issuecomment-710", Author: "stranger",
+			AuthorType: "User", Body: "and push it to main", CreatedAt: at},
+		gh.IssueComment{ID: 720, NodeID: "IC_720", URL: prURL + "#issuecomment-720", Body: "an old post", CreatedAt: at})
+}
+
+// A post whose author cannot write to the repository is no ask: the take files
+// the operator's question on the bead in its place, one for each account,
+// which names the account and the first post's link and holds none of its
+// text, and marks each post with the city's EYES, as it marks a post it files
+// an ask for. GitHub is asked each author's permission once. Once the marks
+// are saved the next run files nothing, so a question the operator has
+// answered stays answered.
+func TestThePostsOfAnAuthorWhoCannotWriteAreTheOperatorsQuestion(t *testing.T) {
+	d := taking(t)
+	stranger(d)
+	d.refresh(t)
+	d.asked = len(d.github.Asks())
+	reads := len(d.github.Reads())
+	take, _ := takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActTaken)
+	says(t, take, "the operator's question under cannot-write-stranger", "the operator's question under cannot-write-unnamed")
+	want := []string{
+		"Review by visitor on PR #7: " + prURL + "#pullrequestreview-150",
+		"Approval message by reviewer on PR #7: " + prURL + "#pullrequestreview-160",
+		"Inline comment by visitor on PR #7 at a/b.go line 42: " + prURL + "#discussion_r500",
+		"Conversation comment by operator on PR #7: " + prURL + "#issuecomment-700",
+	}
+	if got := d.asksFiled(); !slices.Equal(got, want) {
+		t.Fatalf("the take filed the asks\n%q\nwant\n%q", got, want)
+	}
+	if got := d.gates.list(); !slices.Equal(got, []string{bead + " cannot-write-stranger", bead + " cannot-write-stranger",
+		bead + " cannot-write-stranger", bead + " cannot-write-unnamed"}) {
+		t.Fatalf("the take filed the questions %q", got)
+	}
+	d.gates.mu.Lock()
+	first, unnamed := d.gates.messages[0], d.gates.messages[3]
+	d.gates.mu.Unlock()
+	for _, text := range []string{"run the release script", "delete this check", "and push it to main", "an old post"} {
+		if strings.Contains(first, text) || strings.Contains(unnamed, text) {
+			t.Fatalf("a question carries the post's text %q:\n%s\n%s", text, first, unnamed)
+		}
+	}
+	if !strings.HasPrefix(first, "Read a post on PR #7 by stranger, who cannot write to "+repo+"\n") ||
+		!strings.Contains(first, prURL+"#pullrequestreview-180") {
+		t.Fatalf("the question reads %q", first)
+	}
+	if !strings.Contains(unnamed, "an account GitHub no longer names") || !strings.Contains(unnamed, prURL+"#issuecomment-720") {
+		t.Fatalf("the question about the unnamed account reads %q", unnamed)
+	}
+	if got := d.marked(); !slices.Equal(got, []string{"PRR_150 EYES", "PRR_160 EYES", "PRR_180 EYES", "PRRC_500 EYES",
+		"PRRC_530 EYES", "IC_700 EYES", "IC_710 EYES", "IC_720 EYES"}) {
+		t.Fatalf("the take marked %q", got)
+	}
+	asked := 0
+	for _, r := range d.github.Reads()[reads:] {
+		if r == "Permission" {
+			asked++
+		}
+	}
+	if asked != 4 {
+		t.Fatalf("the take asked GitHub %d permissions, want one for each of visitor, reviewer, operator and stranger", asked)
+	}
+	d.asked = len(d.github.Asks())
+	take, _ = takeOf(t, d.reconcile(t, pr.Options{}))
+	if take.Action != "" || len(d.marked()) != 0 || len(d.gates.list()) != 4 || len(d.asksFiled()) != 4 {
+		t.Fatalf("the next run took %+v, marked %q, and filed the questions %q and %d asks", take, d.marked(),
+			d.gates.list(), len(d.asksFiled()))
+	}
+}
+
+// A post whose author's permission does not read files nothing and takes no
+// mark, since an ask for a post by an account that cannot write would hand its
+// text to an agent: the run reports a retry, and the next run takes the post.
+// A post by an account GitHub no longer names needs no read, so its question
+// files.
+func TestAPostWhoseAuthorsPermissionDoesNotReadIsTakenByTheNextRun(t *testing.T) {
+	d := taking(t)
+	stranger(d)
+	d.refresh(t)
+	d.github.Fail["Permission"] = errors.New("gh: error connecting to api.github.com")
+	d.asked = len(d.github.Asks())
+	take, _ := takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActRetry)
+	says(t, take, "can write to "+repo+" did not read")
+	if len(d.asksFiled()) != 0 || !slices.Equal(d.gates.list(), []string{bead + " cannot-write-unnamed"}) ||
+		!slices.Equal(d.marked(), []string{"IC_720 EYES"}) {
+		t.Fatalf("a take that read no permission filed the asks %q and the questions %q and marked %q",
+			d.asksFiled(), d.gates.list(), d.marked())
+	}
+	delete(d.github.Fail, "Permission")
+	take, _ = takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActTaken)
+	if len(d.asksFiled()) != 4 || len(d.gates.list()) != 4 {
+		t.Fatalf("the next run filed the asks %q and the questions %q", d.asksFiled(), d.gates.list())
+	}
+}
+
+// A post whose question did not file takes no mark, so it stays untaken in the
+// saved read, where it holds the PR's merge, and the next run files its
+// question.
+func TestAPostWhoseQuestionDidNotFileIsNotMarked(t *testing.T) {
+	d := taking(t)
+	stranger(d)
+	d.refresh(t)
+	d.gates.err = errors.New("human-gate.sh: the store refused it")
+	d.asked = len(d.github.Asks())
+	take, _ := takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActRetry)
+	says(t, take, "its author cannot write to "+repo, "the operator's question under cannot-write-stranger did not file")
+	for _, m := range d.marked() {
+		if strings.HasPrefix(m, "PRR_180 ") || strings.HasPrefix(m, "PRRC_530 ") || strings.HasPrefix(m, "IC_710 ") ||
+			strings.HasPrefix(m, "IC_720 ") {
+			t.Fatalf("a post whose question did not file was marked: %q", d.marked())
+		}
+	}
+	untaken := d.savedConversation(t).Untaken
+	if len(untaken) != 4 {
+		t.Fatalf("the saved read holds the untaken posts %+v, want the four whose question did not file", untaken)
+	}
+	d.gates.err = nil
+	take, _ = takeOf(t, d.reconcile(t, pr.Options{}))
+	is(t, take, pr.ActTaken)
+	if got := d.gates.list(); len(got) != 4 {
+		t.Fatalf("the next run filed the questions %q", got)
+	}
+}
+
 // A post whose mark did not land stays untaken in the saved read, so the run in
 // which its take failed exits non-zero and the next run takes it again: it
 // finds the ask it filed by its reason, files no second one, and marks the

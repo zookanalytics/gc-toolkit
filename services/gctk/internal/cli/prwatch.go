@@ -12,7 +12,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -297,7 +296,7 @@ func refreshedLine(u pr.Refreshed) string {
 // and the labels prstatus names, which the net takes off a PR through GitHub.
 func watcher(db string) (pr.Watcher, error) {
 	if db == "" {
-		routed, err := gcbd.New().Route()
+		routed, err := ledger.Route()
 		if err != nil {
 			return pr.Watcher{}, err
 		}

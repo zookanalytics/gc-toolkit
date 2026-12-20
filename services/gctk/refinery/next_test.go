@@ -1,6 +1,7 @@
 package refinery
 
 import (
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -101,8 +102,12 @@ func TestNextTakesABeadAssignedToTheRefinery(t *testing.T) {
 	shut.Status = "closed"
 	q.s.Put(shut)
 	ans := q.next(t)
-	if took(ans) != "tk-a" || ans.Take.Assignee != ref || ans.Take.Status != "open" || ans.Take.Metadata["branch"] != "polecat/tk-a" {
+	if took(ans) != "tk-a" || ans.Take.Assignee != ref || ans.Take.Status != "open" {
 		t.Fatalf("took %+v", ans.Take)
+	}
+	if row, err := json.Marshal(ans.Take); err != nil || string(row) != `{"id":"tk-a","title":"tk-a","status":"open",`+
+		`"assignee":"`+ref+`","issue_type":"task","priority":2,"metadata":{"branch":"polecat/tk-a"}}` {
+		t.Fatalf("the row printed = %s, %v", row, err)
 	}
 	if got := newQueue().next(t); got.Take != nil || len(got.Left) != 0 {
 		t.Fatalf("an empty queue answered %+v", got)
@@ -312,6 +317,43 @@ func TestNextReturnsAHeldClaimToOpen(t *testing.T) {
 	}
 }
 
+// An item a refinery call failed on twice waits on the patrol finding about it,
+// a bug whose tracks edge names the item, which the patrol's end-session files
+// before it gives the claim back. The search leaves the item open and writes
+// nothing to it, so it is no demand, and takes the next item. Once the finding
+// closes, the item is ready again, and the search takes it, the older of the
+// two.
+func TestNextLeavesAnItemItsFindingHoldsUntilTheFindingCloses(t *testing.T) {
+	q := newQueue()
+	q.put("tk-failed", stamp(9*time.Hour))
+	q.put("tk-next", stamp(time.Hour))
+	q.s.Put(fake.Bead{ID: "tk-finding", Status: "open", IssueType: "bug",
+		Metadata: map[string]string{"finding.about": "tk-failed", "finding.scope": "refinery-findings"},
+		Edges:    []gcbd.Edge{{Type: "tracks", ID: "tk-failed", Status: "open"}}})
+	q.waitOn("tk-failed", "tk-finding")
+	ans := q.next(t)
+	if took(ans) != "tk-next" || !slices.Equal(leftIDs(ans), []string{"tk-failed"}) || ans.Left[0].Wrote != "" {
+		t.Fatalf("took %q, left %+v; want tk-next taken and tk-failed left with no write", took(ans), ans.Left)
+	}
+	if w := q.s.Writes(); len(w) != 0 {
+		t.Fatalf("writes %+v; want none", w)
+	}
+	if row, _ := q.s.Row("tk-failed"); demand(row) {
+		t.Fatalf("the item its finding holds is demand: %s with edges %+v", row.Status, row.Edges)
+	}
+
+	q.edit("tk-finding", func(b *fake.Bead) { b.Status, b.ClosedAt = "closed", stamp(0) })
+	q.edit("tk-failed", func(b *fake.Bead) { b.Edges[0].Status, b.Edges[0].ClosedAt = "closed", stamp(0) })
+	q.s.Unlist("tk-failed")
+	q.s.Unmark("tk-failed")
+	if row, _ := q.s.Row("tk-failed"); !demand(row) {
+		t.Fatalf("the item is no demand once its finding closed: %s with edges %+v", row.Status, row.Edges)
+	}
+	if ans := q.next(t); took(ans) != "tk-failed" {
+		t.Fatalf("took %q, left %+v; want tk-failed once its finding closed", took(ans), ans.Left)
+	}
+}
+
 // A bead with no branch, such as an effort's hand-off to bring its branch
 // current, is taken as it is, for the session to read.
 func TestNextTakesABeadWithNoBranch(t *testing.T) {
@@ -370,34 +412,22 @@ func TestNoBeadTheSearchLeavesStaysDemand(t *testing.T) {
 	}
 }
 
-// A patrol wisp left assigned to the refinery is closed, guarded on what the
-// search read of it, and never taken, so it is no demand; a wisp of another
-// formula is left as it is, and a bead beside them is taken.
-func TestNextClosesAPatrolWispLeftAssignedToTheRefinery(t *testing.T) {
+// The search reads only the beads bd's listing shows, so a wisp, a template
+// and a gate assigned to the refinery are never taken, written or left, and a
+// bead beside them is taken.
+func TestNextReadsOnlyTheBeadsTheListingShows(t *testing.T) {
 	q := newQueue()
-	q.s.Put(fake.Bead{ID: "tk-wisp-a", Title: patrolTitle, Status: "open", IssueType: "molecule", Assignee: ref, Ephemeral: true})
-	q.s.Put(fake.Bead{ID: "tk-wisp-b", Title: patrolTitle, Status: "in_progress", IssueType: "molecule", Assignee: ref, Ephemeral: true})
-	q.s.Put(fake.Bead{ID: "tk-wisp-c", Title: "mol-other", Status: "open", IssueType: "molecule", Assignee: ref, Ephemeral: true})
-	q.put("tk-take", stamp(0))
+	q.s.Put(fake.Bead{ID: "tk-wisp", Title: "mol-wisp", Status: "in_progress", IssueType: "molecule", Assignee: ref, Ephemeral: true})
+	q.s.Put(fake.Bead{ID: "tk-template", Title: "mol-template", Status: "open", IssueType: "molecule", Assignee: ref, Template: true})
+	q.s.Put(fake.Bead{ID: "tk-gate", Status: "open", IssueType: "gate", Assignee: ref})
+	q.put("tk-take", stamp(9))
 	ans := q.next(t)
-	if took(ans) != "tk-take" || len(ans.Failures) != 0 {
-		t.Fatalf("took %q, failures %v; want tk-take and none", took(ans), ans.Failures)
+	if took(ans) != "tk-take" || len(ans.Left) != 0 || len(ans.Failures) != 0 || len(q.s.Writes()) != 0 || len(q.s.EdgeWrites()) != 0 {
+		t.Fatalf("took %q, left %+v, failures %v, writes %+v, edges %+v; want tk-take and nothing else",
+			took(ans), ans.Left, ans.Failures, q.s.Writes(), q.s.EdgeWrites())
 	}
-	for _, c := range []struct{ id, read, now string }{
-		{"tk-wisp-a", "open", "closed"}, {"tk-wisp-b", "in_progress", "closed"}, {"tk-wisp-c", "open", "open"},
-	} {
-		row, _ := q.s.Row(c.id)
-		if row.Status != c.now {
-			t.Errorf("%s reads %s; want %s", c.id, row.Status, c.now)
-		}
-		if c.now == "closed" && !slices.ContainsFunc(q.s.Writes(), func(w fake.Write) bool {
-			return w.ID == c.id && slices.Contains(w.Args, "--if-status="+c.read) && slices.Contains(w.Args, "--if-assignee="+ref)
-		}) {
-			t.Errorf("writes %+v; want %s's close guarded on %s and the refinery", q.s.Writes(), c.id, c.read)
-		}
-	}
-	if !slices.Equal(leftIDs(ans), []string{"tk-wisp-a", "tk-wisp-b"}) {
-		t.Errorf("left %+v; want the two patrol wisps", ans.Left)
+	if finds := q.s.Finds(); len(finds) == 0 || !finds[0].Listed || finds[0].Assignee != ref {
+		t.Fatalf("the search's reads %+v; want the first to select the refinery's beads that the listing shows", finds)
 	}
 }
 

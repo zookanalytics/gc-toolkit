@@ -10,7 +10,8 @@ import (
 
 // Each scenario every reader is tested against pins the status and the held
 // values the definition gives its anchor, and each reason names a bead the
-// scenario holds or none. A change to the rule changes these pins here, and the
+// scenario holds or none, and the anchor reads needs-attention exactly while one
+// stands. A change to the rule changes these pins here, and the
 // readers' tests, which compare with the definition's own answer, follow it.
 func TestScenariosPinTheRule(t *testing.T) {
 	scenarios, err := fixture.Scenarios()
@@ -37,6 +38,9 @@ func TestScenariosPinTheRule(t *testing.T) {
 			}
 			if prstatus.Derive(ans.Facts) != ans.Status {
 				t.Errorf("the answer's status is not Derive's")
+			}
+			if (ans.Status == prstatus.NeedsAttention) != (len(ans.Reasons) > 0) {
+				t.Errorf("status=%q with reasons %+v: needs-attention must hold exactly while a reason does", ans.Status, ans.Reasons)
 			}
 		})
 	}

@@ -8,11 +8,11 @@
 # installed, and each checkout left behind counts against the per-uid tmpfs
 # quota (docs/scratch-reclaim.md).
 #
-# So a review's workspace is a directory named for its review bead, and any
-# shell rebuilds the path from the bead id alone:
-# <dir>/gc-review-<review-bead>, where <dir> is REVIEW_WORKSPACE_DIR, else
-# $TMPDIR, else /tmp. The worktree is <workspace>/wt, and whatever else the
-# review writes to disk goes beside it.
+# So a workspace is a directory named for the bead it serves, and any shell
+# rebuilds the path from the bead id alone: <dir>/gc-review-<bead>, where <dir>
+# is REVIEW_WORKSPACE_DIR, else $TMPDIR, else /tmp. A demo's capture names its
+# workspace for its request bead (--review-bead). The worktree is
+# <workspace>/wt, and whatever else the capture writes to disk goes beside it.
 #
 # A review run (formulas/mol-pr-review.toml) is the same, named for the run's
 # root: <dir>/gc-review-<root>. Its steps are claimed by different sessions, so
@@ -38,8 +38,6 @@
 #       at a commit that descends from it is kept as it stands, with its own
 #       commits and its uncommitted edits, and one at any other commit is
 #       refused and kept (exit 3), never made again at <commit>
-#   review-workspace.sh remove (--review-bead <id> | --root <id>)
-#       remove the workspace now
 #   review-workspace.sh reap [--dry-run]
 #       remove every review workspace whose review or run has ended
 #
@@ -51,8 +49,8 @@
 #
 # reap reads every gc-review-* entry this user owns directly under the
 # directory, and under /tmp as well unless REVIEW_WORKSPACE_DIR names the one
-# to read. The bead an entry is named for is a review bead or a run's root,
-# and either closes when its review ends. It takes an entry only when no
+# to read. The bead an entry is named for is a run's root, which closes when
+# its review ends, or a demo's request bead. It takes an entry only when no
 # process has its cwd or an open file inside it, and either
 #   - the entry is named gc-review-<id> for a bead whose prefix is one of the
 #     city's, and that bead is closed; or
@@ -63,20 +61,19 @@
 # An entry whose age cannot be read is held the same way.
 #
 # Env: REVIEW_WORKSPACE_DIR, REVIEW_WORKSPACE_IDLE_AFTER (seconds).
-# Exit: 0 done, or nothing to do · 1 add could not make the worktree, remove
-#       left the workspace behind, or reap could not read the city's rigs ·
-#       2 usage · 3 add refused the repair part's worktree, which is not at
-#       --oid or past it, and kept it as it stands.
-# Callers: formulas/mol-review.toml and mol-review-quorum-signoff.toml (add,
-# path, remove); formulas/mol-rig-demo.toml (add); review-run.sh, for the
-# steps of formulas/mol-pr-review.toml and mol-pr-review-lane.toml (path and
-# add with --root); orders/review-workspace-reap.toml (reap). See
+# Exit: 0 done, or nothing to do · 1 add could not make the worktree, or reap
+#       could not read the city's rigs · 2 usage · 3 add refused the repair
+#       part's worktree, which is not at --oid or past it, and kept it as it
+#       stands.
+# Callers: formulas/mol-rig-demo.toml (add); review-run.sh, for the steps of
+# formulas/mol-pr-review.toml and mol-pr-review-lane.toml (path and add with
+# --root); orders/review-workspace-reap.toml (reap). See
 # docs/review-workspace.md.
 set -uo pipefail
 
 PROG="${0##*/}"
 usage() {
-    echo "usage: $PROG path|remove (--review-bead <id> | --root <id>)" >&2
+    echo "usage: $PROG path (--review-bead <id> | --root <id>)" >&2
     echo "       $PROG add --review-bead <id> --oid <commit> [--repo <dir>]" >&2
     echo "       $PROG add --root <id> (--triage | --lane <check> | --repair) --oid <commit> [--repo <dir>]" >&2
     echo "       $PROG reap [--dry-run]" >&2
@@ -102,8 +99,8 @@ while [ "$#" -gt 0 ]; do
         *) echo "$PROG: unknown argument: $1" >&2; usage ;;
     esac
 done
-# A review bead and a run's root name a workspace the same way; a part belongs
-# to a run's workspace alone.
+# A demo's request bead and a run's root name a workspace the same way; a part
+# belongs to a run's workspace alone.
 if [ -n "$ROOT" ]; then
     [ -z "$BEAD" ] || usage
     BEAD="$ROOT"
@@ -124,8 +121,8 @@ DIR="${REVIEW_WORKSPACE_DIR:-${TMPDIR:-/tmp}}"
 case "$DIR" in /*) ;; *) DIR="$PWD/$DIR" ;; esac
 DIR="${DIR%/}"; DIR="${DIR:-/}"
 
-# The bead id becomes a path that remove deletes recursively, so it must be a
-# bare name: no '/', and no '.' leading or doubled.
+# The bead id becomes the workspace's path, and add deletes recursively inside
+# it, so the id must be a bare name: no '/', and no '.' leading or doubled.
 valid_bead() {
     case "$1" in '' | *[!A-Za-z0-9._-]* | .* | *..*) return 1 ;; esac
     return 0
@@ -215,15 +212,6 @@ cmd_add() {
     git -C "$REPO" worktree add --force --detach "$wt" "$commit" >&2 \
         || { echo "$PROG: git worktree add failed for $wt" >&2; exit 1; }
     printf '%s\n' "$wt"
-}
-
-cmd_remove() {
-    valid_bead "$BEAD" && [ -z "$PART" ] || usage
-    local ws
-    ws="$(workspace "$BEAD")"
-    gone "$ws" && { echo "$PROG: no workspace at $ws"; return 0; }
-    teardown "$ws" || { echo "$PROG: $ws could not be removed" >&2; exit 1; }
-    echo "$PROG: removed $ws"
 }
 
 # --- reap -------------------------------------------------------------------
@@ -354,7 +342,6 @@ cmd_reap() {
 case "$CMD" in
     path)   cmd_path ;;
     add)    cmd_add ;;
-    remove) cmd_remove ;;
     reap)   cmd_reap ;;
     *)      usage ;;
 esac

@@ -351,8 +351,6 @@ grep -q "operator's queue" <<< "$OUT" \
   && ok "(EXISTS) …and says it waits in the operator's queue" || bad "(EXISTS) queue named (out: $OUT)"
 grep -q 'engage tk-real1' <<< "$OUT" \
   && ok "(EXISTS) …and the engage action needed next" || bad "(EXISTS) success points at engage (out: $OUT)"
-grep -qi 'visit' <<< "$OUT$ERR" \
-  && bad "(EXISTS) open's words name no visit (out: $OUT err: $ERR)" || ok "(EXISTS) no retired word in open's output"
 
 # --- (QUEUED) a conversation waiting in the queue is joined -------------------
 export FAKE_CONV=tk-conv0

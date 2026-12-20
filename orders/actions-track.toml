@@ -1,0 +1,24 @@
+# actions-track — in each rig, send each GitHub Actions workflow failing on the
+# rig's default branch to be fixed, as the failure's tracker, which gctk's
+# failure domain keeps one of per failure on a base branch. `gctk actions track
+# --help` states which run decides a workflow and which failed runs a closed
+# tracker still covers.
+#
+# Exec, not a formula: a pass reads GitHub and files what it found, with no
+# judgment for an LLM. Rig-scoped, so each pass reads its own rig's repository
+# and files into its own store, and on in every rig, since every rig's default
+# branch has the checks a push to it starts. Only those runs count: a scheduled
+# workflow counts once its own file adds a push trigger.
+#
+# The timeout leaves room for several trackers in one pass, as when a rig's
+# first pass finds several checks failing: each adds a GitHub read and a
+# filing. It stays under the interval, since a cooldown counts from a run's
+# start. TestTheOrder in services/gctk/actions holds both to the read bound
+# actions.ReadBound sets.
+[order]
+description = "File a tracker for each GitHub Actions workflow failing on a rig's default branch, which sends it to be fixed"
+trigger = "cooldown"
+interval = "5m"
+timeout = "240s"
+exec = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" actions track --rig \"$GC_RIG\""
+scope = "rig"

@@ -89,7 +89,8 @@ export interface Document {
   work_queue: WorkQueue;
   /**
    * Unprioritized is the Unprioritized page: every open bead that carries
-   * hold:mayor, grouped by priority, newest first in each.
+   * hold:mayor and that the Product Owner has not set aside, grouped by
+   * priority, newest first in each.
    */
   unprioritized: PriorityGroup[];
 }
@@ -197,6 +198,26 @@ export interface Row {
    * own.
    */
   anchored?: Ref[];
+  /**
+   * Accept is, on an open question, the recommendation that names it, which
+   * Accept takes now, and which the row offers beside its conversation. A
+   * question whose bead records none, or one Accept would refuse, has none.
+   */
+  accept?: Accept;
+}
+/**
+ * Accept is the one recommendation a question's bead records, as Accept takes
+ * it now (services/gctk/recommendation): the bead, the sentence that says what
+ * the operator's yes does, and the formula that yes starts on the bead. A
+ * recommendation that names no formula says instead what the yes lets go on
+ * once the question no longer holds the bead, such as the pool its route sends
+ * it to, or that nothing starts.
+ */
+export interface Accept {
+  bead: string;
+  sentence: string;
+  formula?: string;
+  lets_go_on?: string;
 }
 /**
  * Ref names a bead a row refers to.
@@ -226,14 +247,26 @@ export interface Reason {
 }
 /**
  * PullRequest is a bead's pull request in the pack's words: its number and
- * link, where it stands (working, merging, needs-review, needs-attention), and
- * what holds it.
+ * link, where it stands (working, merging, needs-review, waiting-on-pr,
+ * needs-attention), what holds it, and, while it reads waiting-on-pr, each open
+ * pull request that holds it, nearest first, which the board names as what it
+ * waits on.
  */
 export interface PullRequest {
   number: string;
   url?: string;
   state?: string;
   held?: string[];
+  waiting_on?: PullRequestRef[];
+}
+/**
+ * PullRequestRef names an open pull request another waits on: the bead that
+ * owns it, and its number and link where that bead records them.
+ */
+export interface PullRequestRef {
+  id: string;
+  number?: string;
+  url?: string;
 }
 /**
  * Counts are what a container holds. Needs counts each need that holds or
@@ -382,15 +415,18 @@ export type Ask = typeof AskQuestion | typeof AskConversation | typeof AskPullRe
 /**
  * NeedKind is the kind of need a row is, the kinds a Needs you view counts and
  * filters its needs by. It is the row's ask, in the ask's own words, except
- * that a conversation's kind says whether it waits for you or a sitting holds
- * it, and a question a sitting is talking over is in conversation too, since
- * your attention is already on it.
+ * that a pull request's kind says whether it needs your review or your
+ * attention, so the view groups its pull requests by their status, a
+ * conversation's kind says whether it waits for you or a sitting holds it, and
+ * a question a sitting is talking over is in conversation too, since your
+ * attention is already on it.
  */
-export const NeedKindPullRequest = "Pull request";
+export const NeedKindPullRequestReview = "Pull request needs review";
+export const NeedKindPullRequestAttention = "Pull request needs attention";
 export const NeedKindQuestion = "Question";
 export const NeedKindWaitsForYou = "Conversation waits for you";
 export const NeedKindInConversation = "In conversation";
 export const NeedKindRuling = "Ruling";
 export const NeedKindHumanNeeded = "Human-needed";
 export const NeedKindAssignedToYou = "Assigned to you";
-export type NeedKind = typeof NeedKindPullRequest | typeof NeedKindQuestion | typeof NeedKindWaitsForYou | typeof NeedKindInConversation | typeof NeedKindRuling | typeof NeedKindHumanNeeded | typeof NeedKindAssignedToYou;
+export type NeedKind = typeof NeedKindPullRequestReview | typeof NeedKindPullRequestAttention | typeof NeedKindQuestion | typeof NeedKindWaitsForYou | typeof NeedKindInConversation | typeof NeedKindRuling | typeof NeedKindHumanNeeded | typeof NeedKindAssignedToYou;

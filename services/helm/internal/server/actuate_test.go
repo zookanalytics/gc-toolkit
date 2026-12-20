@@ -88,11 +88,11 @@ func TestExitTwoIsVerbDependent(t *testing.T) {
 	}
 }
 
-// The engage route shares open's write middleware, verified so a route wired
-// without it cannot slip through: cross-site refused before exec, a bad id
-// refused before exec, a nil actuator honest with 503, and non-POST 405.
+// The engage and accept routes share open's write middleware, verified so a
+// route wired without it cannot slip through: cross-site refused before exec, a
+// bad id refused before exec, a nil actuator honest with 503, and non-POST 405.
 func TestActuateRoutesShareTheWriteMiddleware(t *testing.T) {
-	for _, verb := range []string{"engage"} {
+	for _, verb := range []string{"engage", "accept"} {
 		t.Run(verb+"/cross-site refused before exec", func(t *testing.T) {
 			f := &fakeActuator{res: ToolResult{Stdout: "should never run"}}
 			r := httptest.NewRequest(http.MethodPost, "/helm/"+verb, strings.NewReader(`{"bead":"tk-abc12"}`))
@@ -187,14 +187,14 @@ func TestActuateSuccessInvalidatesTheRigBoardCache(t *testing.T) {
 	}
 }
 
-// The engage route must win over the "/" catch-all, or a POST would reach the
-// SPA handler and read as a 200 HTML page.
+// The engage and accept routes must win over the "/" catch-all, or a POST would
+// reach the SPA handler and read as a 200 HTML page.
 func TestActuateRoutesBeatTheSPACatchAll(t *testing.T) {
 	spa, err := web.NewHandler()
 	if err != nil {
 		t.Fatalf("web.NewHandler: %v", err)
 	}
-	for _, verb := range []string{"engage"} {
+	for _, verb := range []string{"engage", "accept"} {
 		t.Run(verb, func(t *testing.T) {
 			f := &fakeActuator{res: ToolResult{Stdout: "gc-helm: " + verb + ": ok on tk-abc12\n"}}
 			s := New(WithSPA(spa), WithActuator(f))

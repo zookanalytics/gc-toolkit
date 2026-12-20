@@ -1,0 +1,72 @@
+{
+  "schema_version": "1",
+  "ok": true,
+  "city_name": "city",
+  "city_path": "/srv/city",
+  "agents": [
+    {
+      "name": "mayor",
+      "qualified_name": "gc-toolkit.mayor",
+      "scope": "city",
+      "work_dir": ".gc/agents/mayor",
+      "provider": "claude-rc",
+      "suspended": false,
+      "pool": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "name": "mechanik",
+      "qualified_name": "gc-toolkit.mechanik",
+      "scope": "city",
+      "work_dir": ".gc/agents/mechanik",
+      "provider": "claude-rc",
+      "suspended": false,
+      "pool": {
+        "min": 0,
+        "max": -1
+      }
+    },
+    {
+      "name": "po",
+      "qualified_name": "gc-toolkit/gc-toolkit.po",
+      "dir": "gc-toolkit",
+      "scope": "rig",
+      "work_dir": ".gc/worktrees/{{.Rig}}/po",
+      "provider": "claude-rc",
+      "suspended": false,
+      "pool": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    {
+      "name": "refinery",
+      "qualified_name": "gc-toolkit/gc-toolkit.refinery",
+      "dir": "gc-toolkit",
+      "scope": "rig",
+      "work_dir": ".gc/worktrees/{{.Rig}}/refinery/{{.AgentBase}}",
+      "provider": "claude-watch",
+      "suspended": false,
+      "pool": {
+        "min": 0,
+        "max": 1
+      },
+      "configured_work_query": "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" refinery next"
+    },
+    {
+      "name": "witness",
+      "qualified_name": "gc-toolkit/gc-toolkit.witness",
+      "dir": "gc-toolkit",
+      "scope": "rig",
+      "work_dir": ".gc/worktrees/{{.Rig}}/witness",
+      "provider": "claude-watch",
+      "suspended": false,
+      "pool": {
+        "min": 0,
+        "max": -1
+      }
+    }
+  ]
+}

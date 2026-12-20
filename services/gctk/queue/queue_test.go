@@ -490,8 +490,8 @@ func TestScheduled(t *testing.T) {
 	}
 }
 
-// The Product Owner's queue holds a bead held hold:mayor in every spelling the
-// order reads a dispatch hold in, and no bead another hold or label holds.
+// The Product Owner holds a bead held hold:mayor in every spelling the order
+// reads a dispatch hold in, and no bead another hold or label holds.
 func TestForProductOwner(t *testing.T) {
 	for _, c := range []struct {
 		labels []string
@@ -506,6 +506,29 @@ func TestForProductOwner(t *testing.T) {
 	} {
 		if got := ForProductOwner(c.labels); got != c.want {
 			t.Errorf("ForProductOwner(%q) = %v, want %v", c.labels, got, c.want)
+		}
+	}
+}
+
+// A bead the Product Owner set aside is held for its placement at bd's
+// deferred status. A deferred bead no hold:mayor holds is no set-aside, and a
+// held bead at any other status is in the queue.
+func TestSetAside(t *testing.T) {
+	for _, c := range []struct {
+		status string
+		labels []string
+		want   bool
+	}{
+		{"deferred", []string{"hold:mayor"}, true},
+		{" Deferred ", []string{" Hold:Mayor "}, true},
+		{"open", []string{"hold:mayor"}, false},
+		{"blocked", []string{"hold:mayor"}, false},
+		{"deferred", []string{"upstream-finding"}, false},
+		{"deferred", []string{"hold:external"}, false},
+		{"deferred", nil, false},
+	} {
+		if got := SetAside(c.status, c.labels); got != c.want {
+			t.Errorf("SetAside(%q, %q) = %v, want %v", c.status, c.labels, got, c.want)
 		}
 	}
 }

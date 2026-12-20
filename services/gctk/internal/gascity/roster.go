@@ -13,10 +13,10 @@ import (
 	"unicode/utf8"
 )
 
-// RosterWait bounds each read of the city's roster and of its config's named
-// sessions. A caller asks them while an operator can be waiting at a prompt,
-// such as operator-intake.sh's choice of path, so a read that hangs ends as one
-// that did not answer.
+// RosterWait bounds each read of the city's roster, of its config's named
+// sessions and of its name. A caller asks them while someone waits, such as an
+// operator at operator-intake.sh's choice of path or a session whose context
+// was just compacted, so a read that hangs ends as one that did not answer.
 const RosterWait = 15 * time.Second
 
 // RigListWait bounds each read of the city's rig list when GC_RIG_LIST_TIMEOUT
@@ -37,22 +37,74 @@ type Agent struct {
 }
 
 // NamedSession is one named session the city's merged config lists
-// (`gc config show --json`, config.NamedSessions): the agent template it runs
-// and the rig directory it serves, empty for a city session.
+// (`gc config show --json`, config.NamedSessions): the name it is configured
+// under, empty when it goes by its template's, the agent template it runs, and
+// the rig directory it serves, empty for a city session.
 type NamedSession struct {
+	Name     string `json:"Name"`
 	Template string `json:"Template"`
 	Dir      string `json:"Dir"`
 }
 
+// Address is the roster agent the named session runs and the identity Gas City
+// addresses the session by, which its mailbox answers to whether or not it has
+// a session yet. The identity is [<dir>/][<binding>.]<name or template>, and
+// gc config show prints no binding. The agent the session runs has the
+// qualified name [<dir>/][<binding>.]<template>, so the identity is that
+// qualified name, with the template at its end swapped for the session's own
+// name when it has one (NamedSession.QualifiedName and TemplateQualifiedName in
+// internal/config/config.go, and FindNamedSessionSpec in
+// internal/session/named_config.go, at gastownhall/gascity 5568fd28150e). The
+// agent is the one in the session's directory that the template names, by its
+// name or, for a template that carries its binding, by its qualified name. A
+// roster that names no such agent, or more than one, is an error.
+func (n NamedSession) Address(roster []Agent) (Agent, string, error) {
+	qualified := n.Template
+	if n.Dir != "" {
+		qualified = n.Dir + "/" + n.Template
+	}
+	var found []Agent
+	for _, a := range roster {
+		if a.Dir == n.Dir && (a.Name == n.Template || a.QualifiedName == qualified) {
+			found = append(found, a)
+		}
+	}
+	where := "the city"
+	if n.Dir != "" {
+		where = "rig " + n.Dir
+	}
+	switch len(found) {
+	case 0:
+		return Agent{}, "", fmt.Errorf("the named session of %s in %s runs no agent the roster names, so its address is not known", n.Template, where)
+	case 1:
+	default:
+		names := make([]string, len(found))
+		for i, a := range found {
+			names[i] = a.QualifiedName
+		}
+		return Agent{}, "", fmt.Errorf("the named session of %s in %s could run any of the agents %s, so its address is not known", n.Template, where, strings.Join(names, ", "))
+	}
+	a := found[0]
+	if n.Name == "" {
+		return a, a.QualifiedName, nil
+	}
+	return a, strings.TrimSuffix(a.QualifiedName, n.Template) + n.Name, nil
+}
+
 // Rig is one rig `gc rig list --json` names, the city's HQ among them: its
-// name, the path its checkout and .beads sit under, its bead prefix, and
-// whether it is the HQ or suspended.
+// name, the path its checkout and .beads sit under, its bead prefix, whether
+// it is the HQ or suspended, and its default_sling_target, empty when it names
+// none. A sling that names no target sends a bead of the rig to that agent,
+// unless the rig names a list of them in default_sling_targets (RigListItem in
+// cmd/gc/cmd_rig.go, and inferSling1ArgTarget in cmd/gc/cmd_sling.go, at
+// gastownhall/gascity 70e9d041ee).
 type Rig struct {
-	Name      string `json:"name"`
-	Path      string `json:"path"`
-	Prefix    string `json:"prefix"`
-	HQ        bool   `json:"hq"`
-	Suspended bool   `json:"suspended"`
+	Name               string `json:"name"`
+	Path               string `json:"path"`
+	Prefix             string `json:"prefix"`
+	HQ                 bool   `json:"hq"`
+	Suspended          bool   `json:"suspended"`
+	DefaultSlingTarget string `json:"default_sling_target"`
 }
 
 // Store is the rig's bead store, the .beads directory under its path, which a
@@ -153,12 +205,16 @@ func rigListWait() (time.Duration, error) {
 // is every session that has not closed (sessionListJSONRow in
 // cmd/gc/cmd_session.go at gastownhall/gascity c7eb6d2f43). Each of ID, Name,
 // SessionName, Alias and AgentName is an identity a bead can name the session
-// by, and is empty when the row carries none. LastActive is when its pane last
-// printed, zero when it has not printed or the row's time does not read.
+// by, and is empty when the row carries none. Provider is the agent the session
+// runs, such as claude or codex, and is empty for a session that runs a command
+// of its own in place of an agent, as the control-dispatcher does. LastActive
+// is when its pane last printed, zero when it has not printed or the row's time
+// does not read.
 type Session struct {
 	ID          string
 	Name        string
 	Template    string
+	Provider    string
 	Rig         string
 	State       string
 	Alias       string
@@ -174,6 +230,7 @@ type sessionRow struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
 	Template    string    `json:"template"`
+	Provider    string    `json:"provider"`
 	Rig         string    `json:"rig"`
 	State       string    `json:"state"`
 	Alias       string    `json:"alias"`
@@ -181,6 +238,31 @@ type sessionRow struct {
 	SessionName string    `json:"session_name"`
 	CreatedAt   time.Time `json:"created_at"`
 	LastActive  string    `json:"last_active"`
+}
+
+// Named is each session in list that name names, in the list's order, by any
+// form a claim's assignee takes: the session's id, its session name, or its
+// alias or the end of one, which an agent address is.
+func Named(list []Session, name string) []Session {
+	var out []Session
+	for _, s := range list {
+		if s.Alias == name || (s.Alias != "" && strings.HasSuffix(s.Alias, name)) || s.SessionName == name || s.ID == name {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// Handle is the name a nudge or a cancel addresses the session by: its id,
+// else its session name, else its alias.
+func (s Session) Handle() string {
+	switch {
+	case s.ID != "":
+		return s.ID
+	case s.SessionName != "":
+		return s.SessionName
+	}
+	return s.Alias
 }
 
 // Sessions reads `gc session list --json` once. A read that fails, or prints
@@ -198,8 +280,8 @@ func (c *City) Sessions(ctx context.Context) ([]Session, error) {
 	}
 	out := make([]Session, 0, len(*list.Sessions))
 	for _, r := range *list.Sessions {
-		s := Session{ID: r.ID, Name: r.Name, Template: r.Template, Rig: r.Rig, State: r.State, Alias: r.Alias,
-			AgentName: r.AgentName, SessionName: r.SessionName, CreatedAt: r.CreatedAt.UTC()}
+		s := Session{ID: r.ID, Name: r.Name, Template: r.Template, Provider: r.Provider, Rig: r.Rig, State: r.State,
+			Alias: r.Alias, AgentName: r.AgentName, SessionName: r.SessionName, CreatedAt: r.CreatedAt.UTC()}
 		if t, err := time.Parse(time.RFC3339, r.LastActive); err == nil {
 			s.LastActive = t.UTC()
 		}
@@ -212,6 +294,39 @@ func (c *City) Sessions(ctx context.Context) ([]Session, error) {
 // formula the city resolves.
 func (c *City) ShowFormula(name string) Result {
 	return c.run(c.bin, "formula", "show", name)
+}
+
+// RequiredVars reads the formula from one `gc formula show <name> --json`
+// and names each var a pour must be given: one the formula marks required that
+// has neither a default nor a rig's default. A formula the city does not
+// resolve, or an answer that does not read as a formula, is an error. A formula
+// whose answer carries no vars declares none, since Gas City leaves an empty
+// list out (formulaShowJSON's vars,omitempty, in cmd/gc/cmd_formula.go at
+// gastownhall/gascity 4c5fb30a5f). The read is bounded by RosterWait.
+func (c *City) RequiredVars(name string) ([]string, error) {
+	out, err := c.readBounded(RosterWait, c.bin, "formula", "show", name, "--json")
+	if err != nil {
+		return nil, err
+	}
+	var shown struct {
+		OK   bool `json:"ok"`
+		Vars []struct {
+			Name       string  `json:"name"`
+			Default    *string `json:"default"`
+			RigDefault *string `json:"rig_default"`
+			Required   bool    `json:"required"`
+		} `json:"vars"`
+	}
+	if err := json.Unmarshal(out, &shown); err != nil || !shown.OK {
+		return nil, fmt.Errorf("gc formula show %s printed no formula that reads: %s", name, clipLine(string(out)))
+	}
+	var need []string
+	for _, v := range shown.Vars {
+		if v.Required && v.Default == nil && v.RigDefault == nil {
+			need = append(need, v.Name)
+		}
+	}
+	return need, nil
 }
 
 // readBounded runs one of gc's reads with a time limit and returns what it

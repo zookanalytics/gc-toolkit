@@ -27,7 +27,10 @@ may close a bead as folded (the Close-with-successor row of
 bead's notes, then close the bead as folded into it:
 
 ```bash
-gc bd update <retiring-bead> --append-notes "## Folded in: <bead> ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note --notify <retiring-bead> "## Folded in: <bead> ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 <the problem>. When this retirement lands, confirm it is gone with the code. If it survives into the replacement, it goes back to the queue as its own bead." \
   && "$(gc gc-toolkit scripts-dir)/bead-rehome.sh" --origin <bead> --successor <retiring-bead> --kind folded --note "it lives in <file>, which <retiring-bead> retires"
 ```
@@ -67,7 +70,11 @@ itself: in a commit message, in a spec such as
 `specs/<bead-id>/gas-city-search.md`, or in a warrant the change adds. Cite it
 by upstream page, or by symbol at a named upstream commit. A fork of Gas City
 and the pack's own pages about Gas City are not evidence, and a commit body that
-only explains the design shows no search.
+only explains the design shows no search. A change that adds a
+[pack noun](docs/review-arch.md#the-checks), a state or a mechanism the pack
+keeps in the platform's place, also lands the noun's warrant in
+[warrants.md](docs/warrants.md) in the same change, wherever its search is
+recorded.
 
 A change that accommodates a behavior of Gas City, such as avoiding one of its
 routes, mirroring one of its skips or working around one of its faults, shows
@@ -100,11 +107,18 @@ under [the board's composition](docs/gctk-architecture.md#compositions) in
 gctk-architecture.md. Tooling that runs only on this repository, such as its
 lint detectors and its test runner, is outside this rule.
 
-A script that already exists takes a fix in place, where a fix corrects what
-the script does and adds no verb, mode or key to it. A change that needs more
-from a script grows it only where gctk cannot hold the growth or is
-inappropriate for it. Otherwise the change moves the intent it extends into
-gctk whole, by the
+A script that already exists takes a fix in place. A fix in place is the lines
+that correct what the script does. It adds no verb, mode or key to the script.
+Each of these is growth, whatever the change calls itself:
+
+- A new function in a shared shell library.
+- A reader that several scripts move onto.
+- A new decision inside one script, with reads, writes or edge changes of its
+  own.
+
+A change that needs more from a script grows it only where gctk cannot hold the
+growth or is inappropriate for it. Otherwise the change moves the intent it
+extends into gctk whole, by the
 [rules a domain move follows](docs/gctk-architecture.md#the-rules-a-domain-move-follows),
 or waits on a bead that already moves that intent. Code the deletion plan
 retires takes neither a fix nor growth, because it

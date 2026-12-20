@@ -27,7 +27,8 @@ interface Call {
 let calls: Call[];
 /** The answers the rig read gives, in turn; the last one repeats. */
 let rigReads: (() => Response)[];
-let engageReply: () => Response;
+let engageReply: () => Response | Promise<Response>;
+let acceptReply: () => Response | Promise<Response>;
 let openReply: () => Response;
 let beadReply: (id: string) => Response;
 /** Each scrollIntoView call, in turn. jsdom lays nothing out and has no
@@ -63,6 +64,14 @@ beforeEach(() => {
       verb: 'engage',
       message: '✓ discuss on new conversation tk-c0nv1 for tk-q4dd6mk\n  attach: gc session attach tk-s1tt1ng',
     });
+  acceptReply = () =>
+    json({
+      bead: 'tk-q4dd6mk',
+      verb: 'accept',
+      message:
+        "answered tk-q4dd6mk with the operator's yes to tk-0pkzxqu's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. Started mol-polecat-work\n" +
+        "warning: a live sitting holds conversation tk-c4nv0 on tk-0pkzxqu or replying to the recommendation's question. Accept answers the question anyway, and that sitting learns it at its sign-off",
+    });
   openReply = () =>
     json({
       bead: 'tk-q4dd6mk',
@@ -82,6 +91,7 @@ beforeEach(() => {
       return next!();
     }
     if (url === 'helm/engage') return engageReply();
+    if (url === 'helm/accept') return acceptReply();
     if (url === 'helm/open') return openReply();
     const bead = /\/v0\/city\/test-city\/bead\/([^/?]+)$/.exec(url);
     if (bead !== null) return beadReply(decodeURIComponent(bead[1]));
@@ -375,7 +385,8 @@ describe('the Epics page', () => {
     expect(headings()[0]).toBe(`Needs you${entry.needs.count}`);
     const strip = screen.getByRole('group', { name: 'Kinds of need' });
     expect(kindsOf(strip).map((k) => k.text)).toEqual([
-      '0 pull requests',
+      '0 pull requests need review',
+      '0 pull requests need attention',
       '0 questions',
       '0 conversations waiting for you',
       '1 in conversation',
@@ -409,7 +420,7 @@ describe('the Needs you page', () => {
     // own as well, as a failed check would, so it is a need on every page.
     const own: Document = structuredClone(board);
     own.rows['tk-yhquh93.10'] = { ...own.rows['tk-yhquh93.10'], ask: 'Pull request', signal: 'needs-attention' };
-    const need = { id: 'tk-yhquh93.10', kind: 'Pull request' as const, holds: [] };
+    const need = { id: 'tk-yhquh93.10', kind: 'Pull request needs attention' as const, holds: [] };
     own.needs_you.counted.push(need);
     own.epics.find((e) => e.id === 'tk-yhquh93')!.needs.counted.push(need);
     rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: own })];
@@ -501,6 +512,131 @@ describe('the Needs you page', () => {
     expect(bodies).toEqual(['tk-c4nv0', 'tk-q4dd6mk']);
   });
 
+  // The cut holds no recommendation, so these documents give a question the
+  // offer the read puts on its row (internal/rigboard/accept.go): the bead the
+  // question holds, the sentence, and the formula or what a yes lets go on.
+  function offered(accept: NonNullable<Document['rows'][string]['accept']>): Document {
+    const doc: Document = structuredClone(board);
+    doc.rows['tk-q4dd6mk'] = { ...doc.rows['tk-q4dd6mk'], accept };
+    return doc;
+  }
+  const rigReadCount = () => calls.filter((c) => c.url === 'helm/rigs/gc-toolkit').length;
+  /** reply, held until release is called, as a slow write answers. */
+  function held(reply: () => Response | Promise<Response>): { reply: () => Promise<Response>; release: () => void } {
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { reply: () => pending.then(reply), release };
+  }
+
+  it('offers no Accept on a question whose row the document gives no offer', async () => {
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    expect(within(rowOf('tk-q4dd6mk')).queryByRole('button', { name: 'Accept' })).toBeNull();
+    expect(text(rowOf('tk-q4dd6mk'))).not.toContain('Recommended:');
+  });
+
+  it('accepts a question’s recommendation beside its conversation, and shows Accept’s answer', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const row = rowOf('tk-q4dd6mk');
+    expect(text(row)).toContain('Recommended: send the fix to a polecat');
+    expect(text(row)).not.toContain('After your yes');
+    expect(within(row).getByRole('button', { name: 'Start the conversation' })).toBeTruthy();
+    const reads = rigReadCount();
+    fireEvent.click(within(row).getByRole('button', { name: 'Accept' }));
+    const panel = await screen.findByRole('complementary', { name: 'Accept' });
+    await within(panel).findByText(/Started mol-polecat-work$/);
+    expect(text(panel)).toContain('warning: a live sitting holds conversation tk-c4nv0');
+    const sent = calls.filter((c) => c.url === 'helm/accept');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].method).toBe('POST');
+    expect(JSON.parse(sent[0].body!)).toEqual({ bead: 'tk-q4dd6mk' });
+    expect(sent[0].headers['x-gc-request']).toBe('true');
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+  });
+
+  it('says what a yes lets go on beside a recommendation with no formula', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [
+      () =>
+        json({
+          read_at: READ_AT,
+          asked: ASKED,
+          board: offered({ bead, sentence: 'let the review run again', lets_go_on: 'its route sends it to gc-toolkit/gc-toolkit.polecat' }),
+        }),
+    ];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const row = rowOf('tk-q4dd6mk');
+    expect(text(row)).toContain('Recommended: let the review run again');
+    expect(text(row)).toContain('After your yes: its route sends it to gc-toolkit/gc-toolkit.polecat');
+    expect(within(row).getByRole('button', { name: 'Accept' })).toBeTruthy();
+  });
+
+  it('shows why Accept started nothing, in its words, and reads the board again', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    acceptReply = () =>
+      json(
+        {
+          error: `${bead} still waits on tk-dep, so mol-polecat-work does not start ahead of it. The question tk-q4dd6mk is open again, back on the board. Discuss it: gc-helm engage ${bead}`,
+          reason: 'verb_failed',
+        },
+        422,
+      );
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const reads = rigReadCount();
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Accept' }));
+    const panel = await screen.findByRole('complementary', { name: 'Accept' });
+    const alert = await within(panel).findByRole('alert');
+    expect(text(alert)).toContain('still waits on tk-dep, so mol-polecat-work does not start ahead of it');
+    expect(text(alert)).toContain('Start the conversation on its row');
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+  });
+
+  it('reads the board again once Accept answers, though its panel closed before the answer', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    const slow = held(acceptReply);
+    acceptReply = slow.reply;
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Accept' }));
+    const panel = await screen.findByRole('complementary', { name: 'Accept' });
+    await waitFor(() => expect(calls.filter((c) => c.url === 'helm/accept')).toHaveLength(1));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    const reads = rigReadCount();
+    slow.release();
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+    expect(screen.queryByRole('complementary', { name: 'Accept' })).toBeNull();
+  });
+
+  it('reads the board again once an engage answers, though its panel closed before the answer', async () => {
+    const slow = held(engageReply);
+    engageReply = slow.reply;
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
+    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
+    await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(1));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    const reads = rigReadCount();
+    slow.release();
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+    expect(screen.queryByRole('complementary', { name: 'Conversation' })).toBeNull();
+  });
+
   it('shows why an engage failed, in the tool’s words', async () => {
     engageReply = () =>
       json(
@@ -564,7 +700,8 @@ describe('the Needs you page', () => {
     tab(/Needs you/);
     const strip = screen.getByRole('group', { name: 'Kinds of need' });
     expect(kindsOf(strip)).toEqual([
-      { text: '0 pull requests', control: false },
+      { text: '0 pull requests need review', control: false },
+      { text: '0 pull requests need attention', control: false },
       { text: '4 questions', control: true },
       { text: '0 conversations waiting for you', control: false },
       { text: '1 in conversation', control: true },
@@ -909,6 +1046,39 @@ describe('a pull request', () => {
     expect(text(line.querySelector('.tag'))).toBe('');
     expect(line.querySelectorAll('.bit--ref')).toHaveLength(0);
     expect(readings('tk-yhquh93.10')).toEqual({ row: '#1476', details: '#1476 needs-attention · held: blocked' });
+  });
+
+  it('reads the open pull request that holds it, linked, on its row and in Details', async () => {
+    const url = 'https://github.com/zookanalytics/gc-toolkit/pull/1459';
+    const doc = structuredClone(board);
+    const waiting = doc.rows['tk-c9dcsbn'];
+    waiting.pull_request = {
+      ...waiting.pull_request!,
+      state: 'waiting-on-pr',
+      waiting_on: [{ id: 'tk-1tfzr71.66', number: '1459', url }, { id: 'tk-9wojzh' }],
+    };
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
+    render(<Page />);
+    await loaded();
+    expect(readings('tk-c9dcsbn')).toEqual({
+      row: '#1464 · waiting on #1459, tk-9wojzh',
+      details: '#1464 waiting on #1459, tk-9wojzh',
+    });
+    const line = found('tk-c9dcsbn');
+    expect(within(line).getByRole('link', { name: '#1459' }).getAttribute('href')).toBe(url);
+    const details = line.nextElementSibling as HTMLElement;
+    expect(within(details).getByRole('link', { name: '#1459' }).getAttribute('href')).toBe(url);
+  });
+
+  it('says what holds it even beneath the need that holds the other pull request', async () => {
+    const doc = structuredClone(board);
+    const held = doc.rows['tk-yhquh93.10'];
+    held.pull_request = { ...held.pull_request!, state: 'waiting-on-pr', waiting_on: [{ id: 'tk-1tfzr71.66', number: '1459' }] };
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    expect(text(rowOf('tk-yhquh93.10').querySelector('.bit--mono'))).toBe('#1476 · waiting on #1459');
   });
 });
 

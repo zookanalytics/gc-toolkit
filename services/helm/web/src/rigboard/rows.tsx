@@ -17,6 +17,7 @@ import type {
   NeedKind,
   NeedsYou,
   PullRequest,
+  PullRequestRef,
   Ref,
   Row,
   WorkQueue,
@@ -100,7 +101,7 @@ export function ObjectRow({ id, ctx, depth, kids }: ObjectRowProps) {
         </span>,
       );
     }
-    bits.push(...askActions(v, row));
+    bits.push(...acceptBits(v, row), ...askActions(v, row));
   }
 
   return (
@@ -157,6 +158,40 @@ function titleOf(row: Row): string {
   return row.kind === 'epic' && handle !== '' ? handle : row.title;
 }
 
+/** The recommendation a question's row offers to Accept, where the document
+ *  gives one: its sentence, what your yes lets go on beside a recommendation
+ *  with no formula, and Accept. The document decides whether Accept takes it
+ *  now and what a yes lets go on; the row shows them. */
+function acceptBits(v: View, row: Row): ReactNode[] {
+  const offer = row.accept;
+  if (offer === undefined) return [];
+  const bits: ReactNode[] = [
+    <span key="recommended" className="bit bit--ref">
+      Recommended: {offer.sentence}
+    </span>,
+  ];
+  if (offer.lets_go_on !== undefined && offer.lets_go_on !== '') {
+    bits.push(
+      <span key="lets-go-on" className="bit bit--ref">
+        After your yes: {offer.lets_go_on}
+      </span>,
+    );
+  }
+  const starts = offer.formula !== undefined && offer.formula !== '' ? ` and starts ${offer.formula} on ${offer.bead}` : '';
+  bits.push(
+    <button
+      key="accept"
+      type="button"
+      className="button button--small"
+      title={`Answers this question with your yes${starts}`}
+      onClick={() => v.accept(row.id, row.title)}
+    >
+      Accept
+    </button>,
+  );
+  return bits;
+}
+
 /** Start the conversation on a question no conversation answers yet, and
  *  Rejoin the conversation where one exists. */
 function askActions(v: View, row: Row): ReactNode[] {
@@ -189,26 +224,55 @@ function askActions(v: View, row: Row): ReactNode[] {
 }
 
 /** Where a pull request stands and what holds it, as its row and its Details
- *  both read it: the state, then the reasons it is held. Empty where the
- *  document records neither. */
-function pullRequestStatus(pr: PullRequest): string {
-  const facts: string[] = [];
-  if (pr.state !== undefined && pr.state !== '') facts.push(pr.state);
-  if (pr.held !== undefined && pr.held.length > 0) facts.push(`held: ${pr.held.join(', ')}`);
-  return facts.join(' · ');
+ *  both read it: the state, or, while another open pull request holds it, the
+ *  pull requests it waits on, then the reasons it is held, each part apart.
+ *  Empty where the document records neither. */
+function pullRequestStatus(pr: PullRequest): ReactNode[] {
+  const parts: ReactNode[] = [];
+  const waits = pr.waiting_on ?? [];
+  if (waits.length > 0) parts.push(<WaitingOn key="waits" waits={waits} />);
+  else if (pr.state !== undefined && pr.state !== '') parts.push(pr.state);
+  if (pr.held !== undefined && pr.held.length > 0) parts.push(`held: ${pr.held.join(', ')}`);
+  return parts.flatMap((p, i) => (i === 0 ? [p] : [' · ', p]));
+}
+
+/** The pull requests a pull request waits on, "waiting on #n", each linked to
+ *  its pull request, or named by its bead where that bead records no number. */
+function WaitingOn({ waits }: { waits: PullRequestRef[] }) {
+  return (
+    <>
+      waiting on{' '}
+      {waits.map((w, i) => (
+        <span key={w.id}>
+          {i > 0 && ', '}
+          {w.number === undefined || w.number === '' ? (
+            w.id
+          ) : w.url === undefined || w.url === '' ? (
+            `#${w.number}`
+          ) : (
+            <a href={w.url} target="_blank" rel="noreferrer noopener">
+              #{w.number}
+            </a>
+          )}
+        </span>
+      ))}
+    </>
+  );
 }
 
 /** A row's pull request: its number, then where it stands and what holds it,
  *  except on a row that waits on another need, whose signal says what it
- *  waits on and whose Details keeps the rest. */
+ *  waits on and whose Details keeps the rest. A pull request another holds
+ *  always says which it waits on, the queue's rows among them. */
 function pullRequestBits(row: Row): ReactNode[] {
   const pr = row.pull_request;
   if (pr === undefined) return [];
-  const waitsOnANeed = row.ask === undefined && row.group === 'Waiting on you';
-  const status = waitsOnANeed ? '' : pullRequestStatus(pr);
+  const waitsOnANeed = row.ask === undefined && row.group === 'Waiting on you' && (pr.waiting_on ?? []).length === 0;
+  const status = waitsOnANeed ? [] : pullRequestStatus(pr);
   return [
     <span key="pr" className="bit bit--mono">
-      {status === '' ? `#${pr.number}` : `#${pr.number} · ${status}`}
+      #{pr.number}
+      {status.length > 0 && <> · {status}</>}
     </span>,
   ];
 }
@@ -253,7 +317,7 @@ export function DetailsBlock({ row, depth }: { row: Row; depth: number }) {
         ) : (
           `#${pr.number}`
         )}
-        {status !== '' && <span className="muted"> {status}</span>}
+        {status.length > 0 && <span className="muted"> {status}</span>}
       </>,
     ]);
   }

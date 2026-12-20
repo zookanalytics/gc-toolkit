@@ -15,7 +15,9 @@ import (
 // and the target. Its loop is a checked template step, one iteration per head
 // it judges. In each iteration triage picks the checks the head needs, one lane
 // runs each, and rule-and-repair rules every finding and every ask it takes
-// and makes the round's fixes as one push.
+// and makes the round's fixes as one push. When the run's account calls for one
+// (converge.go), a fresh look then reads the whole review and sends it on or
+// stops it for a person's answer.
 //
 // What the run judged is in its steps' outputs, which Gas City keeps on the
 // run's beads: each step writes one JSON object as its gc.output_json before it
@@ -30,6 +32,7 @@ const (
 	OutputTriage = "triage"
 	OutputLane   = "lane"
 	OutputRepair = "repair"
+	OutputLook   = "look"
 )
 
 // A lane's verdict.
@@ -48,8 +51,9 @@ const (
 	// RulingDeclined: its source's own rule shows it does not hold, or does
 	// not fix it, as a nit is answered and not fixed. The reason says which.
 	RulingDeclined = "declined"
-	// RulingDeferred: it holds and reaches outside the reviewed diff, so it goes
-	// to a bead of its own, armed to start once the PR lands.
+	// RulingDeferred: it holds, and its fix reaches outside the reviewed diff
+	// for something the change did not promise, so it goes to a bead of its
+	// own, armed to start once the PR lands.
 	RulingDeferred = "deferred"
 	// RulingAnswered: nothing is left to change, because the head already
 	// carries its answer, such as an ask whose fix an earlier head carries or
@@ -118,13 +122,22 @@ type Finding struct {
 
 // Repair is what rule-and-repair writes: the head it ruled at, a ruling for
 // each finding and each ask it took, and the head its push made, "" when it
-// pushed nothing.
+// pushed nothing. Look is the fresh look the round calls for, one item naming
+// the head it judged or none, which the output check fills from the run's
+// account and the step's fan-out bonds, so the round's own ruler never writes
+// it.
 type Repair struct {
-	Review    string   `json:"review"`
-	Iteration int      `json:"iteration"`
-	Head      string   `json:"head"`
-	Rulings   []Ruling `json:"rulings"`
-	Pushed    string   `json:"pushed,omitempty"`
+	Review    string    `json:"review"`
+	Iteration int       `json:"iteration"`
+	Head      string    `json:"head"`
+	Rulings   []Ruling  `json:"rulings"`
+	Pushed    string    `json:"pushed,omitempty"`
+	Look      []LookDue `json:"look"`
+}
+
+// LookDue is the fresh look a round calls for: the head the round judged.
+type LookDue struct {
+	Head string `json:"head"`
 }
 
 // Ruling is how the round ruled one finding, named by its lane's check and its
@@ -133,31 +146,82 @@ type Repair struct {
 // summary, and the gate a question went to. Settles is the gate of a question
 // a person's post settles, which only the ruling of that post's ask names, and
 // Moot says the post makes the question moot rather than answering it. The
-// round's post closes that gate with the post as its answer.
+// round's post closes that gate with the post as its answer. Restates names the
+// finding of an earlier round of the run that a lane's finding raises again
+// after the round that ruled it must-fix fixed it, so the finding has come
+// back.
 type Ruling struct {
-	Check   string `json:"check,omitempty"`
-	Finding string `json:"finding,omitempty"`
-	Ask     string `json:"ask,omitempty"`
-	Ruling  string `json:"ruling"`
-	Reason  string `json:"reason,omitempty"`
-	Commit  string `json:"commit,omitempty"`
-	Summary bool   `json:"summary,omitempty"`
-	Gate    string `json:"gate,omitempty"`
-	Settles string `json:"settles,omitempty"`
-	Moot    bool   `json:"moot,omitempty"`
+	Check    string      `json:"check,omitempty"`
+	Finding  string      `json:"finding,omitempty"`
+	Ask      string      `json:"ask,omitempty"`
+	Ruling   string      `json:"ruling"`
+	Reason   string      `json:"reason,omitempty"`
+	Commit   string      `json:"commit,omitempty"`
+	Summary  bool        `json:"summary,omitempty"`
+	Gate     string      `json:"gate,omitempty"`
+	Settles  string      `json:"settles,omitempty"`
+	Moot     bool        `json:"moot,omitempty"`
+	Restates *FindingRef `json:"restates,omitempty"`
+}
+
+// FindingRef names one lane's finding in a round of the run: the iteration,
+// the lane's check and the finding's id.
+type FindingRef struct {
+	Iteration int    `json:"iteration"`
+	Check     string `json:"check"`
+	Finding   string `json:"finding"`
+}
+
+// String is the finding as the account names it.
+func (f FindingRef) String() string {
+	return fmt.Sprintf("%s finding %s of round %d", f.Check, f.Finding, f.Iteration)
+}
+
+// The fresh look's verdict: the review goes on to its next round, or stops for
+// a person's answer.
+const (
+	LookContinue = "continue"
+	LookStop     = "stop"
+)
+
+// LookQuestionKey keys the human gate a fresh look that stops the review files
+// on the bead that owns the PR. It is a question's key, so the gate reads as a
+// ruling a person owes on the PR, and a person's post on the PR filed after it
+// is ruled by the run it pours, which can settle it.
+const LookQuestionKey = QuestionKey + "not-converging"
+
+// Look is what a fresh look writes: the head its round judged, its verdict,
+// its reading of why the findings keep coming, which says whether the trouble
+// points to the PR's approach being wrong overall, and for a stop its
+// recommendation and the one question it puts to a person. Rules names each
+// commit, among the rules that changed on the PR's target, that the reading
+// gives as the cause of the counts, which a look sends a run on by when the
+// account forces a question. Gate is the question's gate, which the look's
+// record files and fills in.
+type Look struct {
+	Review         string   `json:"review"`
+	Iteration      int      `json:"iteration"`
+	Head           string   `json:"head"`
+	Verdict        string   `json:"verdict"`
+	Reading        string   `json:"reading"`
+	Recommendation string   `json:"recommendation,omitempty"`
+	Question       string   `json:"question,omitempty"`
+	Rules          []string `json:"rules,omitempty"`
+	Gate           string   `json:"gate,omitempty"`
 }
 
 // QuestionKey opens the key of each human gate a review run puts a question to
 // a person through, review-question-<slug>, on the bead that owns the PR.
 const QuestionKey = "review-question-"
 
-// Answer is the ruling's answer as the PR shows it, what the head carries for
-// the point it rules, where pushed is the head the round pushed, "" when it
-// pushed nothing: a must-fix point's commit and the head that carries it, or
-// that the PR's summary carries its fix, why any other point gets no change,
-// and the gate a question went to.
-func (r Ruling) Answer(pushed string) string {
-	reason := oneLine(r.Reason)
+// Statement is the city's statement of the ruling as the PR shows it, what the
+// head carries for the point it rules, where pushed is the head the round
+// pushed, "" when it pushed nothing: a must-fix point's commit and the head
+// that carries it, or that the PR's summary carries its fix, that any other
+// point gets no change, and the gate a question went to. The ruling agent's
+// reason is no part of it, so a place that shows the ruling can give the
+// reason a line of its own, where the city's words never open its sentence.
+func (r Ruling) Statement(pushed string) string {
 	switch r.Ruling {
 	case RulingMustFix:
 		also := ""
@@ -166,26 +230,30 @@ func (r Ruling) Answer(pushed string) string {
 		}
 		switch {
 		case r.Commit == "" && r.Summary:
-			return "Fixed in the PR's summary: " + reason
+			return "Fixed in the PR's summary."
 		case pushed != "":
-			return fmt.Sprintf("Fixed by `%s`, which `%s` carries%s: %s", short(r.Commit), short(pushed), also, reason)
+			return fmt.Sprintf("Fixed by `%s`, which `%s` carries%s.", short(r.Commit), short(pushed), also)
 		default:
-			return fmt.Sprintf("Fixed by `%s`%s: %s", short(r.Commit), also, reason)
+			return fmt.Sprintf("Fixed by `%s`%s.", short(r.Commit), also)
 		}
 	case RulingDeclined:
-		return "Declined, and the head carries no change for it: " + reason
+		return "Declined, and the head carries no change for it."
 	case RulingDeferred:
-		return "Deferred to work of its own once this PR lands: " + reason
+		return "Deferred to work of its own once this PR lands."
 	case RulingAnswered:
-		return "Answered: " + reason
+		return "Answered."
 	case RulingQuestion:
 		if r.Gate == "" {
-			return "A question for you: " + reason
+			return "A question for you."
 		}
-		return fmt.Sprintf("Put to you through %s: %s", r.Gate, reason)
+		return fmt.Sprintf("Put to you through %s.", r.Gate)
 	}
-	return fmt.Sprintf("Ruled %s: %s", r.Ruling, reason)
+	return fmt.Sprintf("Ruled %s.", r.Ruling)
 }
+
+// ReasonLine is the ruling agent's reason as one line, as each place that shows
+// the ruling prints it on a line of its own.
+func (r Ruling) ReasonLine() string { return oneLine(r.Reason) }
 
 // Subject is what the ruling rules, as the account names it.
 func (r Ruling) Subject() string {
@@ -233,6 +301,7 @@ type Iteration struct {
 	Triage *Triage
 	Lanes  []Lane
 	Repair *Repair
+	Look   *Look
 }
 
 // NotARun is the error of a bead that is neither a review run's root nor a
@@ -368,8 +437,17 @@ func (run *Run) add(raw string) string {
 			return fmt.Sprintf("iteration %d has a second repair output", head.Iteration)
 		}
 		it.Repair = &rp
+	case OutputLook:
+		var lk Look
+		if err := strict(raw, &lk); err != nil {
+			return "its look output does not read: " + err.Error()
+		}
+		if it.Look != nil {
+			return fmt.Sprintf("iteration %d has a second look output", head.Iteration)
+		}
+		it.Look = &lk
 	default:
-		return fmt.Sprintf("its output names the step %q, which is not triage, lane or repair", *head.Review)
+		return fmt.Sprintf("its output names the step %q, which is not triage, lane, repair or look", *head.Review)
 	}
 	return ""
 }

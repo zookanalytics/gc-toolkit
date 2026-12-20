@@ -240,17 +240,17 @@ func TestScriptRunsFromThePacksScriptsDirectory(t *testing.T) {
 func TestWithinStopsACommandWhenItsContextEnds(t *testing.T) {
 	dir := t.TempDir()
 	stub := "#!/bin/sh\nsleep 6 &\nsleep 6\n"
-	if err := os.WriteFile(filepath.Join(dir, "pr-status-label.sh"), []byte(stub), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "slow.sh"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	r := (&City{scriptsDir: dir}).In(dir).Within(ctx).Script("pr-status-label.sh", "clear")
+	r := (&City{scriptsDir: dir}).In(dir).Within(ctx).Script("slow.sh")
 	if took := time.Since(start); took > 200*time.Millisecond+stopGrace+time.Second {
 		t.Fatalf("the stopped script held the call %s", took)
 	}
-	if r.Code != -1 || !errors.Is(r.Err, context.DeadlineExceeded) || !strings.Contains(r.Failure(), "pr-status-label.sh was stopped") {
+	if r.Code != -1 || !errors.Is(r.Err, context.DeadlineExceeded) || !strings.Contains(r.Failure(), "slow.sh was stopped") {
 		t.Fatalf("a stopped script answered %+v", r)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "quick.sh"), []byte("#!/bin/sh\necho done\n"), 0o755); err != nil {
@@ -299,6 +299,31 @@ func TestInStartsEveryCommandInItsDirectory(t *testing.T) {
 	raw, _ := os.ReadFile(log)
 	if want := resolvedThere + "\n" + resolvedThere + "\n" + resolvedBase + "\n"; string(raw) != want {
 		t.Fatalf("the commands ran in %q, want %q", raw, want)
+	}
+}
+
+// A sling names its formula with --on, pours the target's default when it names
+// none, and pours nothing only when NoFormula asks for the route alone. A merge
+// strategy it names rides as --merge.
+func TestSlingPoursItsFormulaOrTheTargetsDefault(t *testing.T) {
+	base := t.TempDir()
+	log := filepath.Join(base, "argv")
+	stub := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + log + "'\n"
+	if err := os.WriteFile(filepath.Join(base, "gc"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	c := &City{bin: filepath.Join(base, "gc")}
+	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-1", Formula: "mol-polecat-work"})
+	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-1"})
+	c.Sling(Sling{Target: "rig/rig.mechanik", Bead: "tk-1", NoFormula: true})
+	c.Sling(Sling{Target: "rig/rig.polecat", Bead: "tk-2", Formula: "mol-polecat-work", Merge: "direct"})
+	raw, _ := os.ReadFile(log)
+	want := "sling rig/rig.polecat tk-1 --on mol-polecat-work\n" +
+		"sling rig/rig.polecat tk-1\n" +
+		"sling rig/rig.mechanik tk-1 --no-formula --no-convoy\n" +
+		"sling rig/rig.polecat tk-2 --on mol-polecat-work --merge direct\n"
+	if string(raw) != want {
+		t.Fatalf("the slings ran %q, want %q", raw, want)
 	}
 }
 
@@ -409,7 +434,7 @@ exit 0
 		t.Fatal(err)
 	}
 	c := &City{bin: gc}
-	msg := "PR head changed on tk-1: run 'gc prime' to check merge queue and begin processing."
+	msg := "PR head changed on tk-1: check the merge queue and begin processing."
 	if r := c.Wake("rig/gc-toolkit.refinery"); r.Failure() != "" {
 		t.Fatalf("the wake answered %+v", r)
 	}
@@ -446,5 +471,64 @@ echo '{"rigs":[{"name":"town","path":"`+dir+`","prefix":"lx","hq":true},{"name":
 	c := &City{bin: gc}
 	if got, err := c.ClaudeSettings(); err != nil || got != filepath.Join(dir, ".gc", "settings.json") {
 		t.Errorf("ClaudeSettings = %q, %v", got, err)
+	}
+}
+
+// The city's name is the one its site binding binds, read with no call to gc,
+// and otherwise the one gc config show prints for the city at the city's root.
+// A binding that does not decode, and a config read that fails or names no
+// city, are errors rather than a guessed name. The replies are shaped as the
+// city's own .gc/site.toml and gc config show's Workspace are.
+func TestTheCityName(t *testing.T) {
+	const shown = `{"city_path":"/c","config":{"Workspace":{"Name":"town","Prefix":"tn","Provider":"claude","Timezone":"","StartCommand":"","Suspended":false,"SuspendedOnStart":false,"MaxActiveSessions":null,"SessionTemplate":"","InstallAgentHooks":null,"GlobalFragments":null,"Includes":[],"DefaultRigIncludes":null,"Env":null}}}`
+	const rigs = "\n[[rig]]\nname = \"rig-a\"\npath = \"/c/rigs/rig-a\"\n"
+	city := func(t *testing.T, site string, replies map[string]string) (*City, string, string) {
+		t.Helper()
+		root := t.TempDir()
+		if err := os.Mkdir(filepath.Join(root, ".gc"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if site != "" {
+			if err := os.WriteFile(filepath.Join(root, ".gc", "site.toml"), []byte(site), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Setenv("GC_CITY_PATH", root)
+		c, log := rosterCity(t, replies)
+		return c, log, root
+	}
+
+	c, log, _ := city(t, "workspace_name = \"bound\"\nworkspace_prefix = \"tn\"\n"+rigs, map[string]string{"config-show": shown})
+	if got, err := c.CityName(); err != nil || got != "bound" {
+		t.Errorf("a bound name: CityName = %q, %v, want the binding's name", got, err)
+	}
+	if raw, _ := os.ReadFile(log); len(raw) != 0 {
+		t.Errorf("a bound name ran gc: %s", raw)
+	}
+
+	for _, site := range []string{"workspace_prefix = \"tn\"\n" + rigs, ""} {
+		c, log, root := city(t, site, map[string]string{"config-show": shown})
+		if got, err := c.CityName(); err != nil || got != "town" {
+			t.Errorf("site %q: CityName = %q, %v, want the config's name", site, got, err)
+		}
+		if calls := rosterCalls(t, log); len(calls) != 1 || calls[0] != "config show --json --city "+root {
+			t.Errorf("site %q: gc ran as %q, want one config show for the city at %s", site, calls, root)
+		}
+	}
+
+	c, _, _ = city(t, "workspace_name = [\n", map[string]string{"config-show": shown})
+	if got, err := c.CityName(); err == nil {
+		t.Errorf("a binding that does not decode: CityName = %q, want an error", got)
+	}
+	for _, reply := range []string{`{"config":{"Workspace":{"Name":""}}}`, `{"ok":true}`, `not json`} {
+		c, _, _ := city(t, "", map[string]string{"config-show": reply})
+		if got, err := c.CityName(); err == nil {
+			t.Errorf("config show answering %s: CityName = %q, want an error", reply, got)
+		}
+	}
+	c, _, _ = city(t, "", map[string]string{"config-show": shown})
+	t.Setenv("STUB_EXIT", "1")
+	if got, err := c.CityName(); err == nil {
+		t.Errorf("a config show that fails: CityName = %q, want an error", got)
 	}
 }

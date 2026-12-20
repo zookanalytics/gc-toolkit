@@ -38,6 +38,24 @@ func TestBeadPlaceOfABeadNoRigHolds(t *testing.T) {
 	}
 }
 
+// A hold for placement names the bead and why it waits: one with no reason
+// exits 2 before Gas City or the store is asked anything.
+func TestBeadHoldForPlacementNeedsItsReason(t *testing.T) {
+	log := stubLoggingGC(t, `{"rigs":[]}`)
+	for name, args := range map[string][]string{
+		"no reason":    {"bead", "hold-for-placement", "tk-new"},
+		"blank reason": {"bead", "hold-for-placement", "tk-new", "--reason", "  "},
+	} {
+		var out, errb bytes.Buffer
+		if code := Run(args, "test", &out, &errb); code != 2 || !strings.Contains(errb.String(), "--reason it waits for placement") {
+			t.Errorf("%s exited %d, want 2 naming the reason: %s", name, code, errb.String())
+		}
+	}
+	if raw, _ := os.ReadFile(log); len(raw) != 0 {
+		t.Errorf("a refused hold asked gc %q", raw)
+	}
+}
+
 // A park's two forms are one call's choice: both or neither exit 2, and so do
 // an empty text and a second bead to wait on, before Gas City or the store is
 // asked anything.
@@ -66,20 +84,33 @@ func TestBeadParkRefusesItsForms(t *testing.T) {
 	}
 }
 
-// An acceptance's vars are checked before anything is read, and a pull
-// request's reference needs the pack's scripts, which resolve it.
-func TestReactionAcceptChecksItsCallFirst(t *testing.T) {
+// An acceptance's vars and a recommendation's form are checked before anything
+// is read, --answering reads only with --dry-run, and a pull request's
+// reference needs the pack's scripts, which resolve it.
+func TestBeadAcceptAndRecommendCheckTheirCallFirst(t *testing.T) {
 	log := stubLoggingGC(t, `{"rigs":[]}`)
 	t.Setenv("GCTK_SCRIPTS_DIR", "")
 	var out, errb bytes.Buffer
-	if code := Run([]string{"reaction", "accept", "tk-anc", "--var", "novalue"}, "test", &out, &errb); code != 2 || !strings.Contains(errb.String(), "--var takes <key>=<value>") {
-		t.Errorf("a var with no key exited %d, want 2: %s", code, errb.String())
+	for name, tc := range map[string]struct {
+		args []string
+		want string
+	}{
+		"a var with no key":            {[]string{"bead", "accept", "tk-anc", "--var", "novalue"}, "--var takes <key>=<value>"},
+		"--answering with no dry run":  {[]string{"bead", "accept", "tk-anc", "--answering", "tk-g1"}, "--answering reads with --dry-run alone"},
+		"a recommendation no question": {[]string{"bead", "recommend", "tk-anc", "--sentence", "s"}, "--gate names the question"},
+		"a sentence of two lines":      {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "one\ntwo"}, "--sentence is one line"},
+		"a var with no formula":        {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "s", "--var", "a=1"}, "no --formula is given"},
+	} {
+		errb.Reset()
+		if code := Run(tc.args, "test", &out, &errb); code != 2 || !strings.Contains(errb.String(), tc.want) {
+			t.Errorf("%s exited %d, want 2 naming %q: %s", name, code, tc.want, errb.String())
+		}
 	}
 	if raw, _ := os.ReadFile(log); len(raw) != 0 {
-		t.Errorf("a refused var asked gc %q", raw)
+		t.Errorf("a refused call asked gc %q", raw)
 	}
 	errb.Reset()
-	if code := Run([]string{"reaction", "accept", "1563"}, "test", &out, &errb); code != 4 || !strings.Contains(errb.String(), "GCTK_SCRIPTS_DIR") {
+	if code := Run([]string{"bead", "accept", "1563"}, "test", &out, &errb); code != 4 || !strings.Contains(errb.String(), "GCTK_SCRIPTS_DIR") {
 		t.Errorf("a PR reference with no scripts directory exited %d, want 4 naming GCTK_SCRIPTS_DIR: %s", code, errb.String())
 	}
 }

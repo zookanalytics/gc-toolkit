@@ -7,6 +7,9 @@
 // since they carry neither of its marks (gc_city_taken and gc_city_handled),
 // among the inline comments a dismissal has not retired (live_comments), and
 // which review threads wait on the city's answer (gc_thread_awaits_answer).
+// Each post reaches the definition with the type of its author's account, which
+// tells an app's post, and an inline comment with whether its review's author
+// can push to the repository.
 //
 // The definition is loaded once, from the pack's scripts directory, in the
 // rig's checkout, whose default branch declares the posts that are not for
@@ -30,27 +33,34 @@ type Rule struct {
 	def string
 }
 
-// Review is a review, in the facts the definition weighs one by. Reactions are
-// the reactions the account the city posts as left on it.
+// Review is a review, in the facts the definition weighs one by. AuthorType is
+// the type GitHub gives its author's account, such as User or Bot, and
+// AuthorCanPush whether that author can push to the repository, which the
+// definition weighs on the review that carries an inline comment. Reactions
+// are the reactions the account the city posts as left on it.
 type Review struct {
-	ID          int64
-	Author      string
-	Body        string
-	State       string
-	SubmittedAt string
-	Reactions   []string
+	ID            int64
+	Author        string
+	AuthorType    string
+	AuthorCanPush bool
+	Body          string
+	State         string
+	SubmittedAt   string
+	Reactions     []string
 }
 
-// Comment is an inline comment or a conversation comment. Review is the review
-// that carried an inline comment, nil for a conversation comment, and
-// Reactions are the reactions the account the city posts as left on it.
+// Comment is an inline comment or a conversation comment. AuthorType is a
+// review's. Review is the review that carried an inline comment, nil for a
+// conversation comment, and Reactions are the reactions the account the city
+// posts as left on it.
 type Comment struct {
-	ID        int64
-	Author    string
-	Body      string
-	CreatedAt string
-	Review    *Review
-	Reactions []string
+	ID         int64
+	Author     string
+	AuthorType string
+	Body       string
+	CreatedAt  string
+	Review     *Review
+	Reactions  []string
 }
 
 // Thread is a review thread with its comments, oldest first.
@@ -114,14 +124,14 @@ type Untaken struct {
 func (r *Rule) Untaken(self, since string, reviews []Review, inline, conversation []Comment) (Untaken, error) {
 	revRows := make([]map[string]any, 0, len(reviews))
 	for _, v := range reviews {
-		revRows = append(revRows, map[string]any{"id": v.ID, "user": login(v.Author), "body": v.Body,
+		revRows = append(revRows, map[string]any{"id": v.ID, "user": user(v.Author, v.AuthorType), "body": v.Body,
 			"state": v.State, "submitted_at": nullable(v.SubmittedAt), "reactionGroups": groups(v.Reactions)})
 	}
 	carriers := []map[string]any{}
 	seen := map[int64]bool{}
 	inlineRows := make([]map[string]any, 0, len(inline))
 	for _, c := range inline {
-		row := map[string]any{"id": c.ID, "user": login(c.Author), "body": c.Body, "created_at": nullable(c.CreatedAt),
+		row := map[string]any{"id": c.ID, "user": user(c.Author, c.AuthorType), "body": c.Body, "created_at": nullable(c.CreatedAt),
 			"reactionGroups": groups(c.Reactions)}
 		if c.Review != nil {
 			row["pull_request_review_id"] = c.Review.ID
@@ -135,7 +145,7 @@ func (r *Rule) Untaken(self, since string, reviews []Review, inline, conversatio
 	}
 	convoRows := make([]map[string]any, 0, len(conversation))
 	for _, c := range conversation {
-		convoRows = append(convoRows, map[string]any{"id": c.ID, "user": login(c.Author), "body": c.Body,
+		convoRows = append(convoRows, map[string]any{"id": c.ID, "user": user(c.Author, c.AuthorType), "body": c.Body,
 			"created_at": nullable(c.CreatedAt), "reactionGroups": groups(c.Reactions)})
 	}
 	out, err := r.run(self, since, `def gc_untaken: select(gc_feedback($self; $since)
@@ -174,10 +184,11 @@ func (r *Rule) Awaiting(self, since string, threads []Thread) ([]string, error) 
 	for _, t := range threads {
 		posts := make([]map[string]any, 0, len(t.Comments))
 		for _, c := range t.Comments {
-			post := map[string]any{"author": login(c.Author), "body": c.Body, "createdAt": nullable(c.CreatedAt),
-				"pullRequestReview": nil, "reactionGroups": groups(c.Reactions)}
+			post := map[string]any{"author": author(c.Author, c.AuthorType), "body": c.Body,
+				"createdAt": nullable(c.CreatedAt), "pullRequestReview": nil, "reactionGroups": groups(c.Reactions)}
 			if c.Review != nil {
-				post["pullRequestReview"] = map[string]any{"state": c.Review.State, "submittedAt": nullable(c.Review.SubmittedAt)}
+				post["pullRequestReview"] = map[string]any{"state": c.Review.State,
+					"submittedAt": nullable(c.Review.SubmittedAt), "authorCanPushToRepository": c.Review.AuthorCanPush}
 			}
 			posts = append(posts, post)
 		}
@@ -225,12 +236,20 @@ func (r *Rule) run(self, since, program string, inputs ...any) ([]byte, error) {
 	return out, nil
 }
 
-// login is an author as the definition reads one, null when GitHub names none.
-func login(name string) any {
+// user is an author as a REST row names one, with the type of its account,
+// and author as a GraphQL node does, each null when GitHub names none.
+func user(name, typ string) any {
 	if name == "" {
 		return nil
 	}
-	return map[string]string{"login": name}
+	return map[string]string{"login": name, "type": typ}
+}
+
+func author(name, typ string) any {
+	if name == "" {
+		return nil
+	}
+	return map[string]string{"login": name, "__typename": typ}
 }
 
 // nullable is an instant GitHub left unset as null, which the definition

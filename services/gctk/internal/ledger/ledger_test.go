@@ -114,6 +114,35 @@ func TestAFilingIsOneCreateCarryingItsKeysAndEdges(t *testing.T) {
 	}
 }
 
+// A filing's assignee and parent ride its one create, so the new bead lands
+// assigned and under its parent, or not at all.
+func TestAFilingsAssigneeAndParentRideItsOneCreate(t *testing.T) {
+	s := fake.New()
+	s.IDPrefix = "b"
+	s.Put(fake.Bead{ID: "b-epic", Status: "open", IssueType: "epic"})
+	l := New(s)
+	f := l.File("bring a branch current", "task")
+	f.Assignee("rig/gc-toolkit.refinery")
+	f.Parent("b-epic")
+	id, err := l.Create(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	creates := s.Creates()
+	want := []string{"-t", "task", "--assignee", "rig/gc-toolkit.refinery", "--parent", "b-epic"}
+	if len(creates) != 1 || !slices.Equal(creates[0].Args, want) {
+		t.Fatalf("creates = %+v, want one create %q", creates, want)
+	}
+	row, _ := s.Row(id)
+	if row.Assignee != "rig/gc-toolkit.refinery" ||
+		!slices.ContainsFunc(row.Edges, func(e gcbd.Edge) bool { return e.Type == gcbd.EdgeParentChild && e.ID == "b-epic" }) {
+		t.Fatalf("the filed bead reads %+v, not assigned under b-epic", row)
+	}
+	if len(s.Writes()) != 0 {
+		t.Fatalf("a filing wrote an update: %+v", s.Writes())
+	}
+}
+
 // The bead a filing was found from is the new bead's own discovered-from edge,
 // in the create's one --deps list after the beads it blocks, and no wait.
 func TestAFilingFoundFromABeadCarriesItsDiscoveredFromEdge(t *testing.T) {
@@ -300,6 +329,30 @@ func TestAStringKeyReadsAStoredFalseAsNoValue(t *testing.T) {
 	}
 	if got, held, err := testFlag.Get(rowOf(t, `{"test.ledger.flag":false}`)); got || !held || err != nil {
 		t.Errorf("a JSON flag holding false read %v, %v, %v; want false, held", got, held, err)
+	}
+}
+
+// A key of any codec holds no value when its row holds it as a blank text, as
+// when the row lacks it or holds a null, so a JSON key's blank text reads as no
+// value rather than failing to decode. Only that test trims: a text the row
+// holds reads as stored, and a blank current spelling gives way to its alias.
+func TestAKeyReadsABlankTextAsNoValue(t *testing.T) {
+	for _, stored := range []string{`""`, `"  "`, `"\t\n"`} {
+		if got, held, err := testShell.Get(rowOf(t, `{"test.ledger.shell":`+stored+`}`)); got != "" || held || err != nil {
+			t.Errorf("a String key holding %s read %q, %v, %v; want no value", stored, got, held, err)
+		}
+		if got, held, err := testFlag.Get(rowOf(t, `{"test.ledger.flag":`+stored+`}`)); got || held || err != nil {
+			t.Errorf("a JSON flag holding %s read %v, %v, %v; want no value", stored, got, held, err)
+		}
+		if got, held, err := testRecord.Get(rowOf(t, `{"test.ledger.record":`+stored+`}`)); got != (record{}) || held || err != nil {
+			t.Errorf("a JSON key holding %s read %+v, %v, %v; want no value", stored, got, held, err)
+		}
+	}
+	if got, held, err := testShell.Get(rowOf(t, `{"test.ledger.shell":" x "}`)); got != " x " || !held || err != nil {
+		t.Errorf("a String key holding \" x \" read %q, %v, %v; want it as stored", got, held, err)
+	}
+	if got, held, err := testText.Get(rowOf(t, `{"test.ledger.text":"  ","test.ledger.old_text":"older"}`)); got != "older" || !held || err != nil {
+		t.Errorf("a blank current spelling read %q, %v, %v; want its alias's value", got, held, err)
 	}
 }
 
@@ -737,5 +790,34 @@ func TestABlockerOfAnotherPrefixIsRefused(t *testing.T) {
 	}
 	if len(s.Writes()) != 0 {
 		t.Fatalf("a refused edge was written: %+v", s.Writes())
+	}
+}
+
+// A comment is one write to the bead's comment thread, which leaves its row and
+// its notes as they were. A blank text is refused before any write, a comment
+// the store refused fails, and a pass, which takes no write, refuses one.
+func TestACommentIsOneWriteToTheThread(t *testing.T) {
+	s := fake.New()
+	s.Put(fake.Bead{ID: "b-1", Status: "open", Notes: "decided: x"})
+	l := New(s)
+	if err := l.Comment("b-1", "found y"); err != nil {
+		t.Fatal(err)
+	}
+	if c := s.Comments("b-1"); !slices.Equal(c, []string{"found y"}) {
+		t.Errorf("the comment thread holds %q", c)
+	}
+	if b, _ := s.Row("b-1"); b.Notes != "decided: x" || len(s.Writes()) != 0 {
+		t.Errorf("a comment wrote the row %+v with the updates %+v", b, s.Writes())
+	}
+	if err := l.Comment("b-1", " \n"); err == nil || !strings.Contains(err.Error(), "carries no text") {
+		t.Errorf("a blank comment = %v; want it refused before any write", err)
+	}
+	s.CommentErr = errors.New("dolt timeout")
+	if err := l.Comment("b-1", "again"); err == nil || !strings.Contains(err.Error(), "did not land") {
+		t.Errorf("a comment the store refused = %v", err)
+	}
+	s.CommentErr = nil
+	if err := l.Pass().Comment("b-1", "again"); err == nil || len(s.Comments("b-1")) != 1 {
+		t.Errorf("a comment through a pass = %v with the thread %q; want it refused", err, s.Comments("b-1"))
 	}
 }

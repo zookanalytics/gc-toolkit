@@ -23,7 +23,7 @@ grep -qE '\{\{-? *define "human-gate-withdraw" *-?\}\}' "$FRAG" \
   && ok "the fragment defines human-gate-withdraw" \
   || bad "template-fragments/human-gate-withdraw.template.md does not define \"human-gate-withdraw\""
 
-for role in witness deacon refinery proactive mechanik; do
+for role in witness refinery proactive mechanik; do
   P="$ROOT/agents/$role/prompt.template.md"
   [ -s "$P" ] || { bad "missing $P"; continue; }
   if grep -qE '\{\{-? *template "human-gate-withdraw" \. *-?\}\}' "$P"; then
@@ -35,20 +35,13 @@ done
 
 # The roles whose prompts tell them when to file a gate say what the gate holds
 # from one fragment.
-for role in witness deacon refinery; do
+for role in witness refinery; do
   if grep -qE '\{\{-? *template "human-gate-holds" \. *-?\}\}' "$ROOT/agents/$role/prompt.template.md"; then
     ok "$role composes human-gate-holds"
   else
     bad "$role does not compose human-gate-holds, so nothing tells it what a gate holds"
   fi
 done
-
-# A prompt that still includes the fragment's old name renders nothing there,
-# so its role loses the instruction without an error.
-STALE=$(grep -lE '\{\{-? *template "visit-close"' "$ROOT"/agents/*/prompt.template.md "$ROOT"/template-fragments/*.template.md 2>/dev/null || true)
-[ -z "$STALE" ] \
-  && ok "no prompt or fragment includes the fragment by its old name" \
-  || bad "these still include \"visit-close\": $STALE"
 
 # What an agent runs is the fragment's fenced shell, not its prose, which names
 # the bare close only to rule it out.
@@ -81,12 +74,6 @@ else
     *--retract*) ok "the fragment's call is a withdrawal, not a filing" ;;
     *) bad "the fragment's human-gate.sh call does not pass --retract" ;;
   esac
-fi
-
-if grep -n 'visit-close\.sh' "$FRAG"; then
-  bad "the fragment names a retired writer"
-else
-  ok "the fragment names human-gate.sh alone"
 fi
 
 # What the fragment says the withdrawal does is what human-gate.sh's retract arm

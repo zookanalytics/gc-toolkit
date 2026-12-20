@@ -17,6 +17,7 @@ import (
 	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
 
 // run runs one pass and returns each arm's line by its bead.
@@ -102,58 +103,56 @@ func TestStartRetiresTheArmOfAClosedOrDeliveredBead(t *testing.T) {
 	}
 }
 
-// The validating closer's arm pours no work, so a merge_result does not retire
-// it: on a bead that owns a PR, what holds the bead holds the arm, and once
-// nothing does the closer is slung, which puts such a bead to a person. A bead
-// that closed still retires it, and an arm that pours work, the target's
-// default included, still retires on a merge_result.
-func TestStartSendsTheClosersArmOnABeadThatCarriesAMergeResult(t *testing.T) {
+// The validating closer's arm on a bead that carries a merge_result retires as
+// every other arm there does, whatever holds the bead: behind an open blocker,
+// assigned to the refinery at a changed head, at the status its record keeps
+// while its PR is pending, and with nothing holding it. Nothing is slung, and
+// no line asks for the bead's assignee or status to change.
+func TestStartRetiresTheClosersArmOnABeadThatCarriesAMergeResult(t *testing.T) {
 	w := newWorld(t)
-	anchor := map[string]string{"merge_result": "pull_request_head_changed"}
 	w.put(fake.Bead{ID: "blocker", Title: "the rewrite"})
-	w.put(fake.Bead{ID: "behind", Metadata: armedBead("mol-validate-close", anchor),
+	w.put(fake.Bead{ID: "behind", Metadata: armedBead("mol-validate-close", map[string]string{"merge_result": "pull_request_head_changed"}),
 		Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "blocker", Status: "open", Title: "the rewrite"}}})
 	w.store.List("behind", "blocker")
 	w.store.Mark("behind")
-	w.put(fake.Bead{ID: "landed", Metadata: armedBead("mol-validate-close", anchor)})
-	w.put(fake.Bead{ID: "closed", Status: "closed", Metadata: armedBead("mol-validate-close", anchor)})
-	w.put(fake.Bead{ID: "default", Metadata: armedBead("", anchor)})
-	w.store.MakeReady("landed", "default")
+	w.put(fake.Bead{ID: "changed", Assignee: "rig/rig.refinery", Metadata: armedBead("mol-validate-close", map[string]string{"merge_result": "pull_request_head_changed"})})
+	w.put(fake.Bead{ID: "pending", Status: "blocked", Metadata: armedBead("mol-validate-close", map[string]string{"merge_result": "pull_request_pending"})})
+	w.put(fake.Bead{ID: "landed", Metadata: armedBead("mol-validate-close", map[string]string{"merge_result": "pull_request"})})
+	w.store.MakeReady("landed")
+	ids := []string{"behind", "changed", "pending", "landed"}
 
 	lines, _ := w.run(true)
-	act(t, lines, "behind", arm.ActHold, "blocked", `blocker "the rewrite" holds it`)
-	act(t, lines, "landed", arm.ActStart, "", "slings it to "+pool+" on mol-validate-close")
-	act(t, lines, "closed", arm.ActRetire, "closed", "none is owed")
-	act(t, lines, "default", arm.ActRetire, "delivered", "merge_result=pull_request_head_changed")
+	for _, id := range ids {
+		act(t, lines, id, arm.ActRetire, "delivered", "merge_result=")
+	}
 	if n := len(w.store.Writes()); n != 0 {
 		t.Errorf("the dry run wrote %d times", n)
 	}
 
 	lines, sum := w.run(false)
-	act(t, lines, "behind", arm.ActHold, "blocked", `blocker "the rewrite" holds it`)
-	act(t, lines, "landed", arm.ActStart, "", "dispatched to "+pool+" on mol-validate-close")
-	act(t, lines, "closed", arm.ActRetire, "closed", "none is owed")
-	act(t, lines, "default", arm.ActRetire, "delivered", "merge_result=pull_request_head_changed")
-	want := []gascity.Sling{{Rig: "rig", Target: pool, Bead: "landed", Formula: "mol-validate-close", Title: "mol-validate-close arm:landed@" + armedAt}}
-	if got := w.rt.Slings(); !reflect.DeepEqual(got, want) {
-		t.Errorf("slings = %+v, want %+v", got, want)
-	}
-	if !w.armed("behind") {
-		t.Error("the closer's arm behind an open blocker was cleared")
-	}
-	for _, id := range []string{"landed", "closed", "default"} {
+	act(t, lines, "behind", arm.ActRetire, "delivered", "merge_result=pull_request_head_changed")
+	act(t, lines, "changed", arm.ActRetire, "delivered", "merge_result=pull_request_head_changed")
+	act(t, lines, "pending", arm.ActRetire, "delivered", "merge_result=pull_request_pending")
+	act(t, lines, "landed", arm.ActRetire, "delivered", "merge_result=pull_request")
+	for _, id := range ids {
 		if w.armed(id) {
 			t.Errorf("%s is still armed", id)
 		}
+		if why := lines[id].Start.Why; strings.Contains(why, "assignee") || strings.Contains(why, "to open") {
+			t.Errorf("%s: why = %q; a PR's bead keeps the assignee and the status its record gives it", id, why)
+		}
 	}
-	if sum[arm.ActHold] != 1 || sum[arm.ActStart] != 1 || sum[arm.ActRetire] != 2 || sum.Failed() != 0 {
+	if s := w.rt.Slings(); len(s) != 0 {
+		t.Errorf("slung %v", s)
+	}
+	if sum[arm.ActRetire] != 4 || sum.Failed() != 0 {
 		t.Errorf("summary = %v", sum)
 	}
 }
 
-// The start's read before its sling judges a merge_result by the same rule: on
-// a bead that came to carry one after the pass listed it, an arm that pours
-// work retires and the closer's arm is slung.
+// The start's read before its sling retires the arm on a bead that came to
+// carry a merge_result after the pass listed it, the closer's arm as well as
+// one that pours work, and slings nothing.
 func TestStartReadsAMergeResultAgainBeforeItsSling(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "work", Metadata: armedBead("mol-x", nil)})
@@ -175,9 +174,9 @@ func TestStartReadsAMergeResultAgainBeforeItsSling(t *testing.T) {
 	}
 	lines, _ := w.run(false)
 	act(t, lines, "work", arm.ActRetire, "delivered", "merge_result=pull_request_head_changed")
-	act(t, lines, "check", arm.ActStart, "", "dispatched to "+pool+" on mol-validate-close")
-	if s := w.rt.Slings(); len(s) != 1 || s[0].Bead != "check" {
-		t.Errorf("slings = %+v; want the closer on check alone", s)
+	act(t, lines, "check", arm.ActRetire, "delivered", "merge_result=pull_request_head_changed")
+	if s := w.rt.Slings(); len(s) != 0 {
+		t.Errorf("slung %v", s)
 	}
 	if w.armed("work") || w.armed("check") {
 		t.Errorf("armed after the pass: work %v, check %v; want neither", w.armed("work"), w.armed("check"))
@@ -349,6 +348,41 @@ func TestStartReadsTheArmAgainBeforeItsSling(t *testing.T) {
 	}
 	if w.armed("closed") {
 		t.Error("the closed bead kept its arm")
+	}
+}
+
+// A wait that lands after the pass read what holds the bead, and before its
+// start takes the bead's lock, holds the bead: the start reads what holds it
+// once more under the lock, keeps the arm with no attempt counted, and sends
+// nothing.
+func TestStartReadsWhatHoldsTheBeadAgainBeforeItsSling(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "blocker", Title: "the rewrite"})
+	w.put(fake.Bead{ID: "waits", Metadata: armedBead("mol-design-convoy", nil)})
+	w.store.MakeReady("waits")
+	// A read made while the lock file exists is the start's read before its
+	// sling. The wait lands just before it, as bd records one: the edge on the
+	// bead, and the bead listed and marked blocked by the bead it waits on.
+	w.store.OnFind = func(q gcbd.Query) {
+		if len(q.IDs) != 1 || q.IDs[0] != "waits" {
+			return
+		}
+		if _, err := os.Stat(filepath.Join(w.arms.Locks, "dispatch-waits.lock")); err != nil {
+			return
+		}
+		row, _ := w.store.Row("waits")
+		row.Edges = []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "blocker", Status: "open", Title: "the rewrite"}}
+		w.store.Put(row)
+		w.store.List("waits", "blocker")
+		w.store.Mark("waits")
+	}
+	lines, sum := w.run(false)
+	act(t, lines, "waits", arm.ActHold, "blocked", `blocker "the rewrite" holds it, which a read after this pass listed it found`)
+	if s := w.rt.Slings(); len(s) != 0 || sum.Failed() != 0 {
+		t.Errorf("slung %v, summary %v", s, sum)
+	}
+	if !w.armed("waits") || w.attempts("waits") != "" {
+		t.Errorf("armed %v, attempts %q; want armed with none counted", w.armed("waits"), w.attempts("waits"))
 	}
 }
 
@@ -681,6 +715,63 @@ func TestStartListing(t *testing.T) {
 	_, err := w.arms.StartArmed(arm.StartOptions{}, func(arm.Line) {})
 	if !errors.Is(err, arm.ErrListing) {
 		t.Errorf("an unreadable listing = %v; want ErrListing", err)
+	}
+}
+
+// typedStore is the world's store with the values named typed as bd stores
+// them: each key named for a bead reads back as the JSON value given, in place
+// of the string the fake holds, so a row can hold a false or a null.
+type typedStore struct {
+	*fake.Store
+	values map[string]map[string]any
+}
+
+func (s typedStore) typed(rows []gcbd.Bead, err error) ([]gcbd.Bead, error) {
+	for i := range rows {
+		for k, v := range s.values[rows[i].ID] {
+			if _, held := rows[i].Metadata[k]; held {
+				rows[i].Metadata[k] = v
+			}
+		}
+	}
+	return rows, err
+}
+
+func (s typedStore) Find(q gcbd.Query) ([]gcbd.Bead, error) { return s.typed(s.Store.Find(q)) }
+
+func (s typedStore) Ready(q gcbd.ReadyQuery) ([]gcbd.Bead, error) { return s.typed(s.Store.Ready(q)) }
+
+// A bead whose dispatch key bd stores as a false, a null or a blank text holds
+// no target, so it carries no arm and no pass lists it, open or closed: it gets
+// no line and no write, and the arm beside it is sent as any other is.
+func TestStartListsNoArmOnAKeyThatHoldsFalseNullOrBlank(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "armed", Metadata: armedBead("mol-x", nil)})
+	values := map[string]map[string]any{}
+	for _, b := range []struct {
+		id, status string
+		stored     any
+	}{{"false", "open", false}, {"null", "open", nil}, {"closed", "closed", false},
+		{"blank", "open", ""}, {"spaces", "open", "  "}, {"closed-blank", "closed", ""}} {
+		w.put(fake.Bead{ID: b.id, Status: b.status, Metadata: map[string]string{"gc.dispatch_when_ready": "typed"}})
+		values[b.id] = map[string]any{"gc.dispatch_when_ready": b.stored}
+	}
+	w.store.MakeReady("armed", "false", "null", "blank", "spaces")
+	w.arms.Ledger = ledger.New(typedStore{Store: w.store, values: values})
+	for _, dry := range []bool{true, false} {
+		lines, sum := w.run(dry)
+		if len(lines) != 1 || sum[arm.ActStart] != 1 {
+			t.Errorf("a pass (dry run %v) gave %d lines, summary %v; want the armed bead's start alone", dry, len(lines), sum)
+		}
+		act(t, lines, "armed", arm.ActStart, "", pool+" on mol-x")
+	}
+	for _, wr := range w.store.Writes() {
+		if wr.ID != "armed" {
+			t.Errorf("the pass wrote to %s: %q", wr.ID, wr.Args)
+		}
+	}
+	if s := w.rt.Slings(); len(s) != 1 || s[0].Bead != "armed" {
+		t.Errorf("slung %+v; want the armed bead once", s)
 	}
 }
 

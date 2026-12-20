@@ -287,7 +287,7 @@ func TestAFindingFixedInThePRsSummary(t *testing.T) {
 	first(w)
 	v := w.passed(0)
 	mustFail(t, v, "pm finding PM1 was ruled must-fix at "+h1)
-	if got := v.Explain(); !strings.Contains(got, "pm finding PM1: must-fix in the PR's summary: r") {
+	if got := v.Explain(); !strings.Contains(got, "pm finding PM1: must-fix in the PR's summary\n      r\n") {
 		t.Errorf("the account does not name the fix in the summary:\n%s", got)
 	}
 

@@ -8,6 +8,7 @@ package fake
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,7 +24,7 @@ import (
 // beside what it counts from the rest: its labels, when GitHub last changed it,
 // its base's tip, and its head's check rollup state and the commit statuses
 // there, counted by state. Requested is each account a review request asked to
-// review it.
+// review it. TestMerge is the merge GitHub tested for it, nil for none.
 type PR struct {
 	Facts          gh.PullRequest
 	Title, Body    string
@@ -38,6 +39,7 @@ type PR struct {
 	Rollup         string
 	Statuses       map[string]int
 	Requested      []string
+	TestMerge      *gh.TestMerge
 }
 
 // GitHub is an in-memory GitHub. Self is the login the reads run as. Fail
@@ -68,6 +70,10 @@ type GitHub struct {
 	// Repos is each repository's default branch and the checks at each ref,
 	// by its owner/name.
 	Repos map[string]*Repo
+	// TokenScopes are the OAuth scopes of the token the reads run with, which
+	// GitHub lists unless ScopesUnlisted is set.
+	TokenScopes    []string
+	ScopesUnlisted bool
 
 	mu       sync.Mutex
 	reads    []string
@@ -145,12 +151,24 @@ func (g *GitHub) FullAsked() [][]int {
 
 // Repo is one repository's default branch, the checks at each ref, the
 // deployments of each environment, newest first, by the environment's name, and
-// the labels it holds.
+// the labels it holds; the rules GitHub applies to each branch and its legacy
+// protection, by the branch's name; the commit statuses at each commit, by its
+// oid; by each branch's name, the contents its tip holds at each path; its
+// workflow runs, newest first, with the jobs of each run's latest attempt, by
+// the run's id; and the permission GitHub states each account holds on it, by
+// the account's login.
 type Repo struct {
 	DefaultBranch string
 	Checks        map[string]*gh.HeadChecks
 	Deployments   map[string][]gh.Deployment
 	Labels        []gh.Label
+	Rules         map[string][]gh.BranchRule
+	Protection    map[string]*gh.BranchProtection
+	Statuses      map[string][]gh.StatusContext
+	Branches      map[string]map[string]string
+	Runs          []gh.WorkflowRun
+	Jobs          map[int64][]gh.Job
+	Permissions   map[string]string
 }
 
 // Ask is one request a test's code made of GitHub: "MergePullRequest" or
@@ -496,6 +514,20 @@ func (g *GitHub) RequestReview(repo string, number int, login string) error {
 	return nil
 }
 
+// Permission returns the permission the repository's Permissions holds for
+// login, and "" for a login it holds none for, as GitHub answers a login that
+// names no account. It records one read, "Permission", and fails for a
+// repository the fake holds none of, or as Fail["Permission"] says.
+func (g *GitHub) Permission(repo, login string) (string, error) {
+	r, err := g.repo("Permission", repo)
+	if err != nil {
+		return "", err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return r.Permissions[login], nil
+}
+
 // Login returns Self.
 func (g *GitHub) Login() (string, error) {
 	g.mu.Lock()
@@ -712,6 +744,125 @@ func (g *GitHub) Deployments(repo, environment string, n int) ([]gh.Deployment, 
 	}
 	d := r.Deployments[environment]
 	return slices.Clone(d[:min(n, len(d))]), nil
+}
+
+// BranchRules answers the rules Repos holds for branch, none for a branch it
+// holds none for, failing as Fail["BranchRules"] says.
+func (g *GitHub) BranchRules(repo, branch string) ([]gh.BranchRule, error) {
+	r, err := g.repo("BranchRules", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]gh.BranchRule{}, r.Rules[branch]...), nil
+}
+
+// BranchProtection answers the protection Repos holds for branch, none for a
+// branch it holds none for, failing as Fail["BranchProtection"] says.
+func (g *GitHub) BranchProtection(repo, branch string) (*gh.BranchProtection, error) {
+	r, err := g.repo("BranchProtection", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	out := gh.BranchProtection{}
+	if p := r.Protection[branch]; p != nil {
+		out = *p
+		out.Checks = slices.Clone(p.Checks)
+	}
+	return &out, nil
+}
+
+// Scopes answers TokenScopes, listed unless ScopesUnlisted is set, failing as
+// Fail["Scopes"] says.
+func (g *GitHub) Scopes() ([]string, bool, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.reads = append(g.reads, "Scopes")
+	if err := g.Fail["Scopes"]; err != nil {
+		return nil, false, err
+	}
+	if g.ScopesUnlisted {
+		return nil, false, nil
+	}
+	return append([]string{}, g.TokenScopes...), true, nil
+}
+
+// StatusContexts answers the commit statuses Repos holds at oid, failing as
+// Fail["StatusContexts"] says.
+func (g *GitHub) StatusContexts(repo, oid string) ([]gh.StatusContext, error) {
+	r, err := g.repo("StatusContexts", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]gh.StatusContext{}, r.Statuses[oid]...), nil
+}
+
+// TestMerge answers the PR's TestMerge, whatever directory it is asked for,
+// and no test merge at the PR's base tip when it holds none, failing as
+// Fail["TestMerge"] says.
+func (g *GitHub) TestMerge(repo string, number int, _ string) (*gh.TestMerge, error) {
+	p, err := g.pr("TestMerge", repo, number)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if p.TestMerge == nil {
+		return &gh.TestMerge{BaseTip: p.BaseTip, Files: []gh.TreeFile{}, BaseFiles: []gh.TreeFile{}}, nil
+	}
+	out := *p.TestMerge
+	out.Files, out.BaseFiles = slices.Clone(out.Files), slices.Clone(out.BaseFiles)
+	return &out, nil
+}
+
+// BranchesHolding answers, for each file, the branches Repos holds whose tip
+// holds it at its path with its contents, by the branch's name, failing as
+// Fail["BranchesHolding"] says.
+func (g *GitHub) BranchesHolding(repo string, files []gh.TreeFile) (map[gh.TreeFile][]string, error) {
+	r, err := g.repo("BranchesHolding", repo)
+	if err != nil {
+		return nil, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	out := map[gh.TreeFile][]string{}
+	names := slices.Sorted(maps.Keys(r.Branches))
+	for _, f := range files {
+		out[f] = nil
+		for _, b := range names {
+			if r.Branches[b][f.Path] == f.Oid {
+				out[f] = append(out[f], b)
+			}
+		}
+	}
+	return out, nil
+}
+
+// BranchRuns answers the newest n of the runs Repos holds, as the read's window
+// takes them, whatever branch it names and whatever event started them, so a
+// test can hand its code the runs GitHub's filters would let through, failing
+// as Fail["BranchRuns"] says.
+func (g *GitHub) BranchRuns(repo, branch string, n int) ([]gh.WorkflowRun, error) {
+	r, err := g.repo("BranchRuns", repo)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Clone(r.Runs[:min(n, len(r.Runs))]), nil
+}
+
+// RunJobs answers the jobs Repos holds for run, failing as Fail["RunJobs"]
+// says. A run it holds no jobs for has none.
+func (g *GitHub) RunJobs(repo string, run int64) ([]gh.Job, error) {
+	r, err := g.repo("RunJobs", repo)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Clone(r.Jobs[run]), nil
 }
 
 func (g *GitHub) repo(read, repo string) (*Repo, error) {

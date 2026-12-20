@@ -2,7 +2,8 @@
 // stored in, which this package owns, the arm they decode to, and every write
 // to them (docs/gctk-architecture.md, "The ledger"). The arm's verbs and its
 // start ask it, in services/gctk/arm, and so does waits, for the arm gctk bead
-// holds prints. It asks no other domain.
+// holds prints, and failure, which files a tracker armed in its create. It asks
+// no other domain.
 //
 // The keys keep the spellings the arms already in the stores carry, so an arm
 // written before this package owned them reads as one written after.
@@ -24,7 +25,8 @@ import (
 var (
 	targetKey = ledger.Declare("gc.dispatch_when_ready", ledger.String,
 		"The pool or agent an armed bead is slung to once nothing holds it. Its presence is the arm. "+
-			"gctk bead arm writes it with the rest of the arm, and gctk bead disarm and the start clear them together.",
+			"gctk bead arm writes it with the rest of the arm, and so does gctk failure file in the create of each tracker it files. "+
+			"gctk bead disarm and the start clear them together.",
 		ledger.Warrant("deferred-dispatch-residual"))
 	argsKey = ledger.Declare("gc.dispatch_when_ready_args", ledger.String,
 		`The formula the arm pours, as the JSON array of sling arguments that names it: ["--on","<formula>"] `+
@@ -93,9 +95,6 @@ func Of(r *ledger.Record) *Arm {
 		*f.dst, _, _ = f.k.Get(r)
 	}
 	var bad []string
-	if strings.TrimSpace(a.Target) == "" {
-		bad = append(bad, "it names no target")
-	}
 	if strings.TrimSpace(a.ArmedAt) == "" {
 		bad = append(bad, "it records no arm time, which the token on its pours is made from")
 	}
@@ -191,6 +190,17 @@ func Set(w *ledger.Write, target, formula, reason, armedBy, armedAt string) {
 	armedAtKey.Set(w, armedAt)
 	reasonKey.Set(w, reason)
 	failCountKey.Clear(w)
+}
+
+// File adds the arm to f, the filing of a new bead, so the bead is armed from
+// the create that files it: its target, why and by whom it was armed and when.
+// It names no formula, so each start pours the target's default, as a sling
+// that names none does. A new bead carries no attempts.
+func File(f *ledger.Filing, target, reason, armedBy, armedAt string) {
+	targetKey.Set(f, target)
+	armedByKey.Set(f, armedBy)
+	armedAtKey.Set(f, armedAt)
+	reasonKey.Set(f, reason)
 }
 
 // SetAttempts adds the count of attempts to w.

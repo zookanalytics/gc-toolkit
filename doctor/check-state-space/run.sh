@@ -52,8 +52,8 @@ HEALER_RE='^(check_set_healed|merge_result_healed|reopened_not_landed|anchorless
 # landed. gc.supersedes, the successor's inert back-pointer, is not among them.
 # placement is intake's retired marker on new work it holds for placement.
 # Intake holds that work with Gas City's hold:mayor label, and the po's queue
-# reads only the label, so a live bead carrying the marker and no hold waits in
-# no queue.
+# reads the label and never the marker, so a live bead carrying the marker and
+# no hold waits in no queue.
 RETIRED_KEYS=(
     stall_root escalation_raised_by escalation.recurrences escalation.recurrence_last
     gc.hold_demand gc.pr_visit_summary gc.pr_visit_actions gc.outcome_reason
@@ -85,7 +85,7 @@ retired_consequence() { # <key> <value> <bead>
         gc.superseded_by_store|superseded_by_store|duplicate_of_store)
             printf '%s' "the store half of a retired successor key, read beside it and nowhere else. Settle the bead's successor key first, then clear this one" ;;
         placement)
-            printf '%s' "intake holds new work with Gas City's hold:mayor label and nothing writes this marker, so a retired writer stamped it. The po's queue reads only the label, so a bead carrying the marker and no hold:mayor waits in no queue. Unless a parent, a route, an arm, an assignee or a live run shows it placed, hold it with gc bd update $3 --add-label hold:mayor --append-notes \"<why it waits for placement>\", which keeps any other hold it carries, then clear the key" ;;
+            printf '%s' "intake holds new work with Gas City's hold:mayor label and nothing writes this marker, so a retired writer stamped it. The po's queue reads the label and never the marker, so a bead carrying the marker and no hold:mayor waits in no queue. Unless a parent, a route, an arm, an assignee or a live run shows it placed, hold it with gc bd update $3 --add-label hold:mayor --append-notes \"<why it waits for placement>\", which keeps any other hold it carries, then clear the key" ;;
         *) printf '%s' "nothing reads it. Clear the key" ;;
     esac
 }
@@ -221,7 +221,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         if printf '%s\n' "$rrows" > "$ENUM_TMP/retired"; then
             while IFS=$'\037' read -r id st rk val; do
                 [ -n "$id" ] || continue
-                errors+=("$label bead $id (status=$st): carries the retired key $rk=\"$val\" — lifecycle/lifecycle.toml retired it with every reader: $(retired_consequence "$rk" "$val" "$id"): gc bd update $id --unset-metadata $rk")
+                errors+=("$label bead $id (status=$st): carries the retired key $rk=\"$val\" — the pack retired it with every reader: $(retired_consequence "$rk" "$val" "$id"): gc bd update $id --unset-metadata $rk")
             done < "$ENUM_TMP/retired"
         else
             warnings+=("$label: could not stage the retired-key enumeration (temp-file write failed — e.g. /tmp under disk pressure) — the retired-key check did NOT run for this store")
@@ -238,7 +238,7 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
         case "$kind" in
             badmr)      errors+=("$label bead $id: merge_result=\"$val\" is not a value the pack writes ($enum_str) — an unknown value has no handler and every reader defaults differently on it; surface it with human-gate.sh, never invent a reading") ;;
             openclosed) errors+=("$label bead $id: OPEN with merge_result=$val — a closed-only state on an open bead means the close half of the transition was lost or a landed anchor was reopened") ;;
-            healer)     errors+=("$label bead $id: carries deleted healer-bookkeeping key \"$val\" — lifecycle/lifecycle.toml removed it with its writer, so something retired is still writing state") ;;
+            healer)     errors+=("$label bead $id: carries deleted healer-bookkeeping key \"$val\" — the pack removed it with its writer, so something retired is still writing state") ;;
         esac
     done < "$ENUM_TMP/rows"
 done < "$ENUM_TMP/scopes"

@@ -382,70 +382,73 @@ func decision(id string) person.Blocker {
 
 // The walk keeps the beads a person owes the next move on, other than the human
 // gates it keeps apart, wherever they hold the root: on it, or behind a bead it
-// waits on. A merge anchor it reaches is weighed by its own state, its own edges
-// among it, so another pull request the city is changing or landing holds
-// nothing.
+// waits on. An open pull request it reaches is a pull request the root waits on,
+// whatever that pull request's state, and the walk does not look past it, so a
+// gate or a bead a person owes behind it holds that pull request alone.
 func TestHoldingOwed(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		edges     map[string][]person.Blocker
 		wantGates []string
 		wantOwed  []string
+		wantPRs   []string
 	}{
-		{"nothing blocks the bead", nil, []string{}, []string{}},
-		{"a decision on the bead", map[string][]person.Blocker{"a": {decision("d")}}, []string{}, []string{"d"}},
+		{"nothing blocks the bead", nil, []string{}, []string{}, []string{}},
+		{"a decision on the bead", map[string][]person.Blocker{"a": {decision("d")}}, []string{}, []string{"d"}, []string{}},
 		{"a decision behind a rework",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {decision("p")}}, []string{}, []string{"p"}},
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {decision("p")}}, []string{}, []string{"p"}, []string{}},
 		{"another pull request waiting on a review behind a rework",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}}, []string{}, []string{"b"}},
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}}, []string{}, []string{}, []string{"b"}},
 		{"another pull request the city is changing",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}, "b": {task("b.rw")}}, []string{}, []string{}},
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}, "b": {task("b.rw")}},
+			[]string{}, []string{}, []string{"b"}},
 		{"another pull request the city is landing",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "pr_github_read", savedRead("h", false, true)))}}, []string{}, []string{}},
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "pr_github_read", savedRead("h", false, true)))}},
+			[]string{}, []string{}, []string{"b"}},
 		{"another pull request under a merge hold",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "pr_github_read", savedRead("h", false, true), "merge_hold", "true"))}},
-			[]string{}, []string{"b"}},
-		{"a pull request waiting on a review at the blocked status the pending record gives it",
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "merge_hold", "true"))}},
+			[]string{}, []string{}, []string{"b"}},
+		{"a pull request at the blocked status the pending record gives it",
 			map[string][]person.Blocker{"a": {task("rw")}, "rw": {withStatus(anchorBlocker("b", awaitingReview), "blocked")}},
-			[]string{}, []string{"b"}},
+			[]string{}, []string{}, []string{"b"}},
 		{"a pull request whose head the refinery is validating",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "merge_result", "pull_request_head_changed"))}}, []string{}, []string{}},
-		{"a pull request in its draft stage",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {withStatus(anchorBlocker("b", with(awaitingReview, "pr_github_read", savedRead("h", true, false))), "blocked")}},
-			[]string{}, []string{}},
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "merge_result", "pull_request_head_changed"))}},
+			[]string{}, []string{}, []string{"b"}},
 		{"a pull request the PR watch has not read yet",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {withStatus(anchorBlocker("b", map[string]string{"merge_result": "pull_request_pending", "pr_head_sha": "h"}), "blocked")}},
-			[]string{}, []string{}},
-		{"a pull request whose saved read is of an earlier head",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "pr_github_read", savedRead("g", false, false)))}}, []string{}, []string{}},
-		{"a pull request that closed unmerged has no review to wait on",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "merge_result", "pull_request_closed_unmerged"))}}, []string{}, []string{}},
-		{"a bead that is no merge anchor is no review to wait on",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("t", with(awaitingReview, "merge_result", ""))}}, []string{}, []string{}},
-		{"a pull request held only by its gate is the gate's to clear",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "pr_github_read", savedRead("h", false, true)))}, "b": {gate("g")}},
-			[]string{"g"}, []string{}},
-		{"a pull request waiting on a review and a decision is two moves",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}, "b": {decision("d")}}, []string{}, []string{"b", "d"}},
-		{"a pull request waiting on a review and a gate is two moves",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}, "b": {gate("g")}}, []string{"g"}, []string{"b"}},
-		{"of two stacked pull requests the review owed is the one the other waits on",
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", map[string]string{"merge_result": "pull_request_pending", "pr_head_sha": "h"})}},
+			[]string{}, []string{}, []string{"b"}},
+		{"a pull request that closed unmerged is walked, and the question filed on it holds",
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", with(awaitingReview, "merge_result", "pull_request_closed_unmerged"))}, "b": {gate("g")}},
+			[]string{"g"}, []string{}, []string{}},
+		{"a bead that is no merge anchor is walked",
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("t", with(awaitingReview, "merge_result", ""))}, "t": {decision("d")}},
+			[]string{}, []string{"d"}, []string{}},
+		{"a gate on another pull request holds that pull request alone",
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}, "b": {gate("g")}},
+			[]string{}, []string{}, []string{"b"}},
+		{"a decision on another pull request holds that pull request alone",
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b", awaitingReview)}, "b": {decision("d")}},
+			[]string{}, []string{}, []string{"b"}},
+		{"of two stacked pull requests the root waits on the nearer",
 			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("b1", awaitingReview)}, "b1": {anchorBlocker("b2", awaitingReview)}},
-			[]string{}, []string{"b2"}},
+			[]string{}, []string{}, []string{"b1"}},
 		{"a pull request that landed holds nothing",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {closed(anchorBlocker("b", with(awaitingReview, "merge_result", "mr_merged")))}}, []string{}, []string{}},
-		{"a closed decision holds nothing", map[string][]person.Blocker{"a": {closed(decision("d"))}}, []string{}, []string{}},
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {closed(anchorBlocker("b", with(awaitingReview, "merge_result", "mr_merged")))}},
+			[]string{}, []string{}, []string{}},
+		{"a closed decision holds nothing", map[string][]person.Blocker{"a": {closed(decision("d"))}}, []string{}, []string{}, []string{}},
 		{"a human gate counts once, as a gate",
 			map[string][]person.Blocker{"a": {task("rw")}, "rw": {gate("g")}},
-			[]string{"g"}, []string{}},
+			[]string{"g"}, []string{}, []string{}},
 		{"owed beads nearest first",
-			map[string][]person.Blocker{"a": {task("rw"), decision("near")}, "rw": {decision("far")}}, []string{}, []string{"near", "far"}},
-		{"a pull request the bead waits on comes before a decision behind its rework",
-			map[string][]person.Blocker{"a": {task("rw"), anchorBlocker("b", awaitingReview)}, "rw": {decision("d")}}, []string{}, []string{"b", "d"}},
-		{"a pull request comes after a decision as near",
-			map[string][]person.Blocker{"a": {anchorBlocker("b", awaitingReview), decision("d")}}, []string{}, []string{"d", "b"}},
-		{"a walk back to the root weighs nothing",
-			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("a", awaitingReview)}}, []string{}, []string{}},
+			map[string][]person.Blocker{"a": {task("rw"), decision("near")}, "rw": {decision("far")}}, []string{}, []string{"near", "far"}, []string{}},
+		{"a pull request the bead waits on beside a decision behind its rework",
+			map[string][]person.Blocker{"a": {task("rw"), anchorBlocker("b", awaitingReview)}, "rw": {decision("d")}},
+			[]string{}, []string{"d"}, []string{"b"}},
+		{"pull requests nearest first",
+			map[string][]person.Blocker{"a": {task("rw"), anchorBlocker("near", awaitingReview)}, "rw": {anchorBlocker("far", awaitingReview)}},
+			[]string{}, []string{}, []string{"near", "far"}},
+		{"a walk back to the root holds nothing",
+			map[string][]person.Blocker{"a": {task("rw")}, "rw": {anchorBlocker("a", awaitingReview)}}, []string{}, []string{}, []string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			g := &graph{edges: tc.edges}
@@ -458,6 +461,9 @@ func TestHoldingOwed(t *testing.T) {
 			}
 			if ids := gateIDs(got["a"].Owed); !slices.Equal(ids, tc.wantOwed) {
 				t.Errorf("owed of a = %v, want %v", ids, tc.wantOwed)
+			}
+			if ids := gateIDs(got["a"].PRs); !slices.Equal(ids, tc.wantPRs) {
+				t.Errorf("pull requests of a = %v, want %v", ids, tc.wantPRs)
 			}
 		})
 	}

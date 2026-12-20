@@ -57,12 +57,21 @@ cause, and fix them in the same round. Name them in the ruling's reason, so the
 next lane need not raise each one in turn.
 
 An ask to bring the branch current, such as a conflict with the target, is
-answered by merging the PR's target into the run's worktree. When git needs your
-help with that merge, its message carries the account the next round's triage
-reads beside `git show --remerge-diff`: commit it with `git commit -F <file>`,
-the file holding git's first line, then one paragraph for each file you resolved
-by hand, naming what collided, what you kept or wrote and why, and what a
-reviewer should check.
+answered by merging the PR's target into the run's worktree, where you run:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" branch bring-current <the bead that owns the PR> --here
+```
+
+Exit 0: the worktree holds the target. Exit 3: git needs your help with the
+merge, which stays in progress. Its message carries the account the next
+round's triage reads beside `git show --remerge-diff`: commit it with
+`git commit -F <file>`, the file holding git's first line, then one paragraph
+for each file you resolved by hand, naming what collided, what you kept or
+wrote and why, and what a reviewer should check.
 
 Put a conflict to a person in either of these cases:
 
@@ -120,13 +129,75 @@ Add `--title "<the subject line>"` to that call when the PR's title changes.
 
 Then push as the step says, even when the round has no commits to push.
 
+## A requirement the change promises
+
+The change promises each requirement stated in the PR's bead, as
+`gc bd show <pr-bead>` prints it, in the part of a design or a plan that the
+bead points the change at, or in an approval's own posts (A person's comment,
+below). A requirement is stated for a point when a sentence there names what
+the change must do in the case the point is about, such as the path, the file
+or the behavior the point finds missing. Quote that sentence in the ruling's
+reason, and only that sentence, so the answer on the PR shows why the change
+owes the fix.
+
+A point that shows the change falls short of a stated requirement is must-fix,
+whatever grade its source gives it. Such a point is never deferred. The round
+makes its fix wherever its code sits, in code the PR does not touch too. A
+summary that discloses the gap beside a bead filed for the rest does not meet
+the requirement.
+
+Put the point to the operator as a question instead (A question only a person
+can answer, below) in either of these cases:
+
+- The round cannot make the fix, such as a fix in software the rig does not
+  own or one that must wait for other work to land.
+- The only fix in reach is heavier than the gap warrants.
+
+The question quotes the requirement's sentence and asks whether the PR waits
+until it meets the requirement or the requirement leaves what the change
+promises. The round never drops a stated requirement on its own, in a fix for
+another point too. When the fix a point needs would leave a stated requirement
+unmet, put that point to the operator as the same question.
+
+The change does not promise either of these:
+
+- Something no stated requirement names. A sentence that names no case, such
+  as a goal the change serves or an ask to keep all of today's behavior, states
+  no requirement for any one case. A reading of such a sentence that would call
+  the point owed does not make it a requirement.
+- Something only the PR's summary says the change does.
+
+A fix for either of them that reaches outside the reviewed diff goes to a bead
+of its own (A fix outside the reviewed diff, below).
+
+For a point about something only the summary says the change does, correct the
+summary so it says what the change does (A fix in the PR's title or summary,
+above). Rule that point must-fix with `"summary": true`. When that point's fix
+to the code reaches outside the reviewed diff, that fix still goes to a bead of
+its own. `review-run.sh defer` files that bead. The ruling's reason names it.
+
 ## A fix outside the reviewed diff
 
-A fix that reaches outside the diff the operator reviews, such as code the PR
-does not touch, goes to a bead of its own: `review-run.sh defer` files it
-waiting on the PR's bead, armed to start once the PR lands, with the PR's
-target as its own. Rule the point deferred, and name the bead in the reason.
-The PR stays the change the operator reviewed.
+A fix goes to a bead of its own when both of these hold:
+
+- It reaches outside the diff the operator reviews, such as code the PR does
+  not touch.
+- It fixes something the change does not promise (A requirement the change
+  promises, above).
+
+`review-run.sh defer` files that bead waiting on the PR's bead, armed to start
+once the PR lands, with the PR's target as its own. Rule the point deferred,
+and name the bead in the reason. The PR stays the change the operator reviewed.
+
+The same two conditions decide for a site outside the diff that shares the
+cause of a point the round fixes inside it. When a stated requirement names the
+site, the change promises the site's fix. The round makes that fix with the
+point's fix. A requirement the change promises, above, lists the cases that put
+the point to the operator as a question instead. When no stated requirement
+names the site, its fix goes to a bead of its own. The reason of the point's
+must-fix ruling names that bead. Whether the point's failure can still happen
+through the site until that bead lands does not change where the site's fix
+goes.
 
 ## A red check the target carries
 
@@ -153,17 +224,23 @@ The first call prints the failure's key. Name the failure with one of these:
 - `--test <the test function>` for a failing test;
 - `--target <the repo-relative path>` for a failing suite file, package or
   build target;
-- `--lint <the linter> <the repo-relative path>` for a lint finding.
+- `--lint <the linter>` for a lint finding.
 
 ```bash
-"$(gc <binding> scripts-dir)/preexisting-failure.sh" key --test "<the failing test function>"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" failure key --test "<the failing test function>"
 ```
 
 The second call prints the key's tracker. Put the failure as the target's run
 shows it, with its log, on the lines between the here-document's delimiters:
 
 ```bash
-"$(gc <binding> scripts-dir)/preexisting-failure.sh" file "<the key>" --message "$(cat <<'TARGET_LOG'
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" failure file "<the key>" --message "$(cat <<'TARGET_LOG'
 <the failure as the target's run shows it, with its log>
 TARGET_LOG
 )"
@@ -183,20 +260,69 @@ ask the third call filed.
 
 ## A person's comment
 
-A person's comment reaches the run as an ask. Grade it on the scale the
-correctness method gives a reviewer's finding, in its What blocks, and apply
-that scale's rule for the grade: a P0 or a P1 is fixed; a P2 is fixed when its
-fix is low-risk and net-positive and declined when it is risky or marginal;
-and a nit, a preference that no grade covers, is answered and not fixed. The
-reason names the grade.
+A post on the PR by a person who can write to the repository reaches the run
+as an ask of its own, whose reason names the post and ends with its URL. Read
+the post at that URL as it stands. A post by anyone else goes to the operator
+as a question in place of an ask, so a run that comes across one, such as in a
+thread it answers, takes nothing from it.
+The round's post answers it where it was made, with the ruling's reason as the
+answer, so write the reason to the person who made the post.
 
-Each comment is its own ask, whose reason names the post and ends with its URL.
-Read the post at that URL as it stands, and rule it by its grade, as above. The
-round's post answers it where it was made, with the ruling's reason as the
-answer, so write the reason to the person who made the comment.
+Where the post was made decides what it is to the round:
+
+- **An approval's own posts** are the message of an approval the merge counts
+  and the line comments submitted with that approval. The ask's reason says
+  when a post is one of them. A change such a post asks for is a requirement
+  the change promises, which the approver set on the approval the PR merges on.
+- **Every other post** is a reviewer's comment, whoever made it. Such posts
+  include a review or a comment posted apart from an approval, before it or
+  after it, and the posts of an approval the merge does not count, such as one
+  from an account that cannot push to the repository.
+
+A post of either kind that asks for no change, such as thanks, a remark or a
+question, is answered in words. Rule its ask answered.
 
 An ask that carries a ruling the operator made, as a sitting's send-back does,
 is applied as ruled and not graded again.
+
+### A change an approval asks for
+
+Make the change as asked, with a commit of its own, and rule its ask must-fix.
+Put it to the approver as a question instead (A question only a person can
+answer, below), so the PR waits for their answer, in the cases A requirement
+the change promises names and in these:
+
+- It would break something, or the round judges it risky.
+- It reaches well past the change the approver reviewed.
+- The round cannot tell what is asked.
+
+The gate's message quotes what was asked, says why the round would not make it
+as asked, and says what each answer does.
+
+Its ask is never ruled declined or deferred, and is ruled answered only while
+the head carries what was asked. A lane's finding against the change is no
+reason to take it out, since the round never drops a stated requirement on its
+own (A requirement the change promises, above).
+
+One post can ask for several changes. When the round would not make one of
+them as asked, the post's ask is one question. Make none of its changes until
+the question is settled. The question names each change the round would make
+and each it would not, with why, so one answer settles them all.
+
+A change an approval leaves to the round's choice, such as one it calls
+optional, is no requirement, so it is graded as a reviewer's comment is.
+
+### A reviewer's comment
+
+Grade it on the scale the correctness method gives a reviewer's finding, in
+its What blocks, and apply that scale's rule for the grade:
+
+- A P0 or a P1 is must-fix.
+- A P2 is must-fix when its fix is low-risk and net-positive.
+- A P2 is declined when its fix is risky or marginal.
+- A nit, a preference that no grade covers, is declined.
+
+The reason names the grade.
 
 ## A question only a person can answer
 
@@ -209,6 +335,22 @@ about:
 
 The round goes no further on that point, and the run records no passed result
 while the gate is open.
+
+`review-run.sh question` prints the gate's id. When one answer settles the
+question, record that answer on the bead that owns the PR, as the sentence
+alone, since the run goes on once the person answers. Write the sentence as
+the answer itself: a yes from the board answers the gate with it, and the round
+rules the ask by the gate's answer (below).
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead recommend <the bead that owns the PR> --gate <the gate id> --sentence "<the answer a yes gives>"
+```
+
+Record none when the question offers answers to choose among, or when its
+answer would stop work, such as retiring the PR.
 
 Each question on the PR is a gate under a `review-question-<slug>` key. List
 them:
@@ -245,6 +387,23 @@ earlier round of the run declined.
 
 An ask stays open until the run records its result, so it is ruled again at
 each head: answered once the head carries its fix, or once its check ran there.
+
+## A finding that came back after a fix
+
+An earlier round of this run can rule a finding must-fix and fix it. A lane in
+a later round can raise the same point again, as a finding under a new id. The
+later finding restates the earlier one when both of these hold:
+
+- It raises the same defect as the earlier finding, or the defect the earlier
+  fix was meant to remove.
+- It sits in the same place as the earlier finding, or in the code the earlier
+  fix wrote.
+
+The round's read lists each earlier must-fix finding of the run. Name the
+earlier finding from that list in the later finding's ruling, as
+`"restates": {"iteration", "check", "finding"}`. Rule the later finding by its
+lane's rule, as any other. A finding that only shares a file or a section with
+an earlier one restates nothing.
 
 ## Each answer says what the head carries
 

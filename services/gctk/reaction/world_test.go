@@ -17,6 +17,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	ghfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 )
 
@@ -127,6 +128,13 @@ func newWorld(t *testing.T) *world {
 		Log: func(line string) { w.mu.Lock(); w.said = append(w.said, line); w.mu.Unlock() },
 	}
 	w.r.Takeaway = w.takeaway
+	w.r.Recommend = (&recommendation.Recommendations{Ledger: w.r.Ledger, Runtime: w.rt, Rig: "gc-toolkit",
+		RequiredVars: func(formula string) ([]string, error) {
+			if !slices.Contains(w.rt.Resolves, formula) {
+				return nil, fmt.Errorf("formula %s not found", formula)
+			}
+			return nil, nil
+		}}).Record
 	w.r.Arm = func(req arm.Request) (string, error) {
 		line := "ARM " + req.ID + " --target " + req.Target
 		if req.Formula != "" {
@@ -231,7 +239,7 @@ func (w *world) takeaway(req takeaway.Request) (string, error) {
 	}
 	w.released(req)
 	if req.Route != "" && !w.configured(req.Route) {
-		return "", fmt.Errorf("%s is released and the run beneath it has ended, but gc sling did not route it to %s (exit 1: %s), so it rests open, unassigned and routed to no pool. Route it once the cause is fixed: gc sling %s %s --no-formula --no-convoy",
+		return "", fmt.Errorf("%s is released and the run beneath it has ended, but gc sling did not send it to %s (exit 1: %s), so it rests open, unassigned and routed to no pool. Send it once the cause is fixed: gc sling %s %s",
 			req.Bead, req.Route, w.unconfigured(req.Route), req.Route, req.Bead)
 	}
 	return "takeaway set on " + req.Bead, nil

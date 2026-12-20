@@ -9,11 +9,14 @@
 //  1. It reads the bead, its parent and the runs that work it, and refuses
 //     what it does not place with nothing written. A bead with no hold:mayor
 //     that a live run, a route, an arm or an assignee shows dispatched is
-//     placed already.
-//  2. It clears a route, which gctk bead arm refuses. With a parent it removes
-//     a relates-to link between the bead and the parent, since bd refuses a
-//     parent-child edge beside one, sets the parent, and moves the shift
-//     through queue-priority.sh move.
+//     placed already. A bead at a status other than open that nothing shows
+//     dispatched is refused, except one the Product Owner set aside, held at
+//     bd's deferred status.
+//  2. It clears a route, which gctk bead arm refuses, and returns a bead set
+//     aside to open, as bd undefer does. With a parent it removes a relates-to
+//     link between the bead and the parent, since bd refuses a parent-child
+//     edge beside one, sets the parent, and moves the shift through
+//     queue-priority.sh move.
 //  3. It settles the bead's priority (queue-priority.sh settle), because a
 //     pour copies the priority once.
 //  4. It dispatches, unless an assignee, a merge_result, a live run or an arm
@@ -33,10 +36,11 @@
 // nothing a placement reads as the dispatch, and a stop at the lift names the
 // lift by hand, which dispatches nothing.
 //
-// It asks waits what holds the bead and which runs work it, the arm to arm one
-// and the arm's record whether one is armed, the pr record whether it carries a
-// merge_result, and the runtime for the rig's polecat pool, the sling, and the
-// pack's priority writer, queue-priority.sh. No domain asks it.
+// It asks waits what holds the bead and which runs work it, the queue whether
+// it is set aside, the arm to arm one and the arm's record whether one is
+// armed, the pr record whether it carries a merge_result, and the runtime for
+// the rig's polecat pool, the sling, and the pack's priority writer,
+// queue-priority.sh. No domain asks it.
 package place
 
 import (
@@ -52,6 +56,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	prrecord "github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/queue"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
@@ -89,8 +94,12 @@ type Places struct {
 	Arm func(arm.Request) (string, error)
 	Rig string
 	DB  string
-	Now func() time.Time
-	Log func(string)
+	// Scripts is the pack's scripts directory, GCTK_SCRIPTS_DIR, which each
+	// gctk command the placement prints names for its delegates, empty when
+	// unnamed.
+	Scripts string
+	Now     func() time.Time
+	Log     func(string)
 }
 
 // Request is one placement: the bead, the parent it goes under with the shift
@@ -185,10 +194,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	if err := Validate(req); err != nil {
 		return out, err
 	}
-	again := req.Command()
-	if p.DB != "" {
-		again += " --db " + p.DB
-	}
+	again := p.printed(req.Command())
 
 	// Step 1: read, and refuse what a placement does not place.
 	row, err := p.read(req.Bead)
@@ -239,7 +245,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			out.Already, out.How = true, strings.Join(shown, ", ")
 			return out, nil
 		}
-		return out, refuse("%s carries no hold:mayor, so it is not in the placement queue, and nothing shows that it was dispatched. Hold it first, then place it: gc bd update %s --add-label hold:mayor --append-notes \"<why it waits for placement>\", which keeps any other hold it carries. Nothing was written", req.Bead, req.Bead)
+		return out, refuse("%s carries no hold:mayor, so it is not in the placement queue, and nothing shows that it was dispatched. Hold it first, then place it: %s. Nothing was written", req.Bead, p.printed("gctk bead hold-for-placement "+req.Bead+` --reason "<why it waits for placement>"`))
 	}
 	for _, l := range row.Labels() {
 		if gascity.IsDispatchHold(l) && !slices.Contains(spellings, l) {
@@ -247,7 +253,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 		}
 	}
 	dispatched := strings.Join(shown, ", ")
-	if st := row.Status(); st != "open" && dispatched == "" {
+	if st := row.Status(); st != "open" && !queue.SetAside(st, row.Labels()) && dispatched == "" {
 		return out, refuse("%s is %s, a status set on purpose, and a placement dispatches only an open bead. Return it to open, then place it. Nothing was written", req.Bead, st)
 	}
 	parents, err := row.Parents()
@@ -305,19 +311,20 @@ func (p *Places) Place(req Request) (Placed, error) {
 		if !same {
 			if armed.Formula() == closer {
 				return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place. Lift its hold and keep the arm: %s. To place it as work instead, disarm it, then run again: %s && %s. Nothing was written",
-					req.Bead, closer, armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer", p.dbFlag()), again)
+					req.Bead, closer, armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
 			}
 			why := ""
 			if said != "" {
 				why = " (" + said + ")"
 			}
 			return out, refuse("%s is already armed for %s on %s, and this placement would send it to %s%s%s. Disarm it, then run again: %s && %s. Nothing was written",
-				req.Bead, armed.Target, nonEmpty(armed.Formula(), "its default formula"), pool, onFormula(req.Formula), why, disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula), p.dbFlag()), again)
+				req.Bead, armed.Target, nonEmpty(armed.Formula(), "its default formula"), pool, onFormula(req.Formula), why, p.disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula)), again)
 		}
 		keptArm = armed
 	}
 
-	// Step 2: clear the route, then give the bead its parent and its shift.
+	// Step 2: clear the route, return a bead set aside to open, then give the
+	// bead its parent and its shift.
 	if dispatched == "" {
 		now, err := p.read(req.Bead)
 		if err != nil || now == nil {
@@ -330,6 +337,14 @@ func (p *Places) Place(req Request) (Placed, error) {
 				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.dbFlag(), again)
 			}
 			p.say("cleared the route %q %s carried while held", r, req.Bead)
+		}
+		if queue.SetAside(now.Status(), now.Labels()) {
+			w := p.Ledger.Write(req.Bead)
+			w.Undefer()
+			if err := p.Ledger.Commit(w); err != nil {
+				return out, fmt.Errorf("%s is set aside, at bd's deferred status, and the write that returns it to open did not land (%v). It stays set aside, with its hold on. Run again: %s", req.Bead, err, again)
+			}
+			p.say("returned %s to open from where it was set aside", req.Bead)
 		}
 	}
 	if req.Under != "" {
@@ -462,17 +477,19 @@ func (p *Places) holds(bead string) (bool, string) {
 	return false, why
 }
 
-// polecatPool is the rig's polecat pool, by the city's roster: the one agent
-// named polecat that is scoped to the city or to the bead's rig. A roster that
-// does not read, or names none or several, names no pool.
-func (p *Places) polecatPool() (string, error) {
-	agents, err := p.Runtime.Agents()
+func (p *Places) polecatPool() (string, error) { return PolecatPool(p.Runtime, p.Rig) }
+
+// PolecatPool is rig's polecat pool, by the city's roster: the one agent named
+// polecat that is scoped to the city or to rig. A roster that does not read, or
+// names none or several, names no pool.
+func PolecatPool(rt gascity.Runtime, rig string) (string, error) {
+	agents, err := rt.Agents()
 	if err != nil {
 		return "", fmt.Errorf("the city's roster did not read: %w", err)
 	}
 	var found []string
 	for _, a := range agents {
-		if a.Name == "polecat" && (a.Scope == "city" || a.Dir == p.Rig) && !slices.Contains(found, a.QualifiedName) {
+		if a.Name == "polecat" && (a.Scope == "city" || a.Dir == rig) && !slices.Contains(found, a.QualifiedName) {
 			found = append(found, a.QualifiedName)
 		}
 	}
@@ -536,6 +553,20 @@ func (p *Places) dbFlag() string {
 	return " --db " + p.DB
 }
 
+// printed is cmd, a gctk command a message gives its caller to run, as the
+// caller runs it: in a fresh shell, so with the scripts directory the
+// placement was handed, from which the command's delegates run, such as
+// queue-priority.sh for a run again, and with the store the placement names.
+// A placement handed no directory names it as the skills that teach the
+// placement do.
+func (p *Places) printed(cmd string) string {
+	dir := `"$(gc <binding> scripts-dir)"`
+	if p.Scripts != "" {
+		dir = shQuote(p.Scripts)
+	}
+	return "GCTK_SCRIPTS_DIR=" + dir + " " + cmd + p.dbFlag()
+}
+
 // value is a String key's value on r, trimmed. A String key's stored text
 // always decodes.
 func value(k ledger.Key[string], r *ledger.Record) string {
@@ -591,9 +622,9 @@ func liftCommand(bead string, spellings []string, note, dbFlag string) string {
 	return s + dbFlag
 }
 
-// disarmCommand is the disarm a person runs by hand.
-func disarmCommand(bead, reason, dbFlag string) string {
-	return "gctk bead disarm " + bead + dbFlag + " --reason " + shQuote(reason)
+// disarmCommand is the disarm a person runs by hand, as printed.
+func (p *Places) disarmCommand(bead, reason string) string {
+	return p.printed("gctk bead disarm " + bead + " --reason " + shQuote(reason))
 }
 
 // shQuote is text in single quotes, each quote in it escaped, so a command a

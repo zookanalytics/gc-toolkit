@@ -187,6 +187,9 @@ func TestArmRefusals(t *testing.T) {
 	w.put(fake.Bead{ID: "claimed", Status: "in_progress"})
 	w.put(fake.Bead{ID: "routed", Metadata: map[string]string{"gc.routed_to": pool}})
 	w.put(fake.Bead{ID: "deferred", Status: "deferred"})
+	w.put(fake.Bead{ID: "pending", Status: "blocked", Metadata: map[string]string{"merge_result": "pull_request_pending"}})
+	w.put(fake.Bead{ID: "changed", Assignee: "rig/rig.refinery", Metadata: map[string]string{"merge_result": "pull_request_head_changed"}})
+	w.put(fake.Bead{ID: "armed-pr", Metadata: armedBead("mol-validate-close", map[string]string{"merge_result": "pull_request"})})
 	w.put(fake.Bead{ID: "plain"})
 	w.put(fake.Bead{ID: "foreign", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "xx-1"}}})
 	for _, tc := range []struct {
@@ -198,7 +201,11 @@ func TestArmRefusals(t *testing.T) {
 		{"a bead in progress", arm.Request{ID: "claimed", Target: pool, Reason: "r"}, "dispatched already"},
 		{"a routed bead", arm.Request{ID: "routed", Target: pool, Reason: "r"}, "dispatched already"},
 		{"a bead at another status", arm.Request{ID: "deferred", Target: pool, Reason: "r"}, "status deferred"},
-		{"a target with no formula to pour", arm.Request{ID: "plain", Target: "rig/rig.raw", Reason: "r"}, "--no-formula --no-convoy"},
+		{"a pending PR's anchor", arm.Request{ID: "pending", Target: pool, Formula: "mol-validate-close", Reason: "r"}, "make its bead wait on that work"},
+		{"an open PR's anchor at a changed head", arm.Request{ID: "changed", Target: pool, Formula: "mol-validate-close", Reason: "r"}, "make its bead wait on that work"},
+		{"work on a PR's anchor", arm.Request{ID: "changed", Target: pool, Reason: "r"}, "owns a pull request (merge_result=pull_request_head_changed)"},
+		{"a PR's anchor that carries the same arm", arm.Request{ID: "armed-pr", Target: pool, Formula: "mol-validate-close", Reason: "r"}, "owns a pull request (merge_result=pull_request)"},
+		{"a target with no formula to pour", arm.Request{ID: "plain", Target: "rig/rig.raw", Reason: "r"}, "names no formula to pour, so an arm has nothing to start"},
 		{"a target the config does not name", arm.Request{ID: "plain", Target: "rig/rig.none", Reason: "r"}, "name one with --on"},
 		{"a wait edge into another store", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "xx-1"},
 		{"no target", arm.Request{ID: "plain", Reason: "r"}, "names the pool or agent"},
@@ -208,11 +215,100 @@ func TestArmRefusals(t *testing.T) {
 			t.Errorf("%s: arm = %v; want refused, saying %q", tc.name, err, tc.says)
 		}
 	}
+	// A PR's anchor keeps the status and the assignee its PR's record gives it,
+	// so the refusal never asks for either to change, and its wait on the other
+	// work holds the merge with no gate for a person.
+	for _, id := range []string{"pending", "changed", "armed-pr"} {
+		_, err := w.arms.Arm(arm.Request{ID: id, Target: pool, Formula: "mol-validate-close", Reason: "r"})
+		switch {
+		case err == nil:
+			t.Errorf("%s: armed; want a refusal", id)
+		case strings.Contains(err.Error(), "to open") || strings.Contains(err.Error(), "assignee"):
+			t.Errorf("%s: %v; want a refusal that leaves its status and assignee to its record", id, err)
+		case strings.Contains(err.Error(), "human gate"):
+			t.Errorf("%s: %v; want a refusal that names the wait, not a human gate", id, err)
+		}
+	}
 	if _, err := w.arms.Arm(arm.Request{ID: "gone", Target: pool, Reason: "r"}); err == nil || arm.Refused(err) {
 		t.Errorf("a bead the store does not hold = %v; want a read error", err)
 	}
 	if n := len(w.store.Writes()); n != 0 {
 		t.Errorf("%d writes, want none", n)
+	}
+}
+
+// Admit gives Arm's answer with nothing written, and Decided tells a refusal
+// whose reason is that something other than this arm sets where the bead goes.
+// With no target, an arm the bead carries is such a refusal too.
+func TestAdmitAnswersAsArmWithNothingWritten(t *testing.T) {
+	w := newWorld(t)
+	w.rt.Formulas["rig/rig.raw"] = ""
+	w.put(fake.Bead{ID: "plain"})
+	w.put(fake.Bead{ID: "assigned", Assignee: "rig/mechanik"})
+	w.put(fake.Bead{ID: "same", Metadata: armedBead("mol-polecat-work", nil)})
+	w.put(fake.Bead{ID: "closed", Status: "closed"})
+	w.put(fake.Bead{ID: "claimed", Status: "in_progress"})
+	w.put(fake.Bead{ID: "routed", Metadata: map[string]string{"gc.routed_to": pool}})
+	w.put(fake.Bead{ID: "deferred", Status: "deferred"})
+	w.put(fake.Bead{ID: "pr", Status: "blocked", Metadata: map[string]string{"merge_result": "pull_request_pending"}})
+	w.put(fake.Bead{ID: "merged", Metadata: map[string]string{"merge_result": "merged"}})
+	w.put(fake.Bead{ID: "closer", Metadata: armedBead("mol-validate-close", nil)})
+	w.put(fake.Bead{ID: "malformed", Metadata: map[string]string{"gc.dispatch_when_ready": pool, "gc.dispatch_when_ready_args": "not json"}})
+	w.put(fake.Bead{ID: "foreign", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "xx-1"}}})
+	for _, tc := range []struct {
+		name    string
+		req     arm.Request
+		already string
+		refused bool
+		decided bool
+		says    string
+	}{
+		{"an open bead", arm.Request{ID: "plain", Target: pool}, "", false, false, ""},
+		{"an assigned bead, whose arm the assignee holds", arm.Request{ID: "assigned", Target: pool}, "", false, false, ""},
+		{"the same arm", arm.Request{ID: "same", Target: pool}, "already armed for " + pool + " on mol-polecat-work, so nothing was written", false, false, ""},
+		{"a closed bead", arm.Request{ID: "closed", Target: pool}, "", true, false, "is closed"},
+		{"a bead in progress", arm.Request{ID: "claimed", Target: pool}, "", true, true, "dispatched already"},
+		{"a routed bead", arm.Request{ID: "routed", Target: pool}, "", true, true, "dispatched already"},
+		{"a bead at another status", arm.Request{ID: "deferred", Target: pool}, "", true, true, "status deferred"},
+		{"a PR's bead", arm.Request{ID: "pr", Target: pool, Formula: "mol-validate-close"}, "", true, true, "owns a pull request"},
+		{"a bead whose PR merged", arm.Request{ID: "merged", Target: pool}, "", true, true, "merge_result=merged"},
+		{"an arm for another formula", arm.Request{ID: "closer", Target: pool}, "", true, true, "already armed for " + pool + " on mol-validate-close"},
+		{"an arm that does not decode", arm.Request{ID: "malformed", Target: pool}, "", true, false, "cannot read"},
+		{"a target with no formula to pour", arm.Request{ID: "plain", Target: "rig/rig.raw"}, "", true, false, "names no formula to pour"},
+		{"a wait edge into another store", arm.Request{ID: "foreign", Target: pool}, "", true, false, "xx-1"},
+		{"any target, on an open bead", arm.Request{ID: "plain"}, "", false, false, ""},
+		{"any target, on a bead armed already", arm.Request{ID: "same"}, "", true, true, "already armed for " + pool},
+		{"any target, on a routed bead", arm.Request{ID: "routed"}, "", true, true, "dispatched already"},
+	} {
+		writes := len(w.store.Writes())
+		already, err := w.arms.Admit(tc.req)
+		switch {
+		case already != tc.already && !strings.Contains(already, tc.already):
+			t.Errorf("%s: admit = %q; want %q", tc.name, already, tc.already)
+		case tc.already == "" && already != "":
+			t.Errorf("%s: admit = %q; want empty", tc.name, already)
+		case arm.Refused(err) != tc.refused || arm.Decided(err) != tc.decided:
+			t.Errorf("%s: admit = %v; want refused %v, decided %v", tc.name, err, tc.refused, tc.decided)
+		case tc.says != "" && (err == nil || !strings.Contains(err.Error(), tc.says)):
+			t.Errorf("%s: admit = %v; want it to say %q", tc.name, err, tc.says)
+		case err != nil && !strings.HasPrefix(err.Error(), "refused: "):
+			t.Errorf("%s: admit = %v; want a refusal's text", tc.name, err)
+		}
+		if n := len(w.store.Writes()) - writes; n != 0 {
+			t.Fatalf("%s: admit made %d writes, want none", tc.name, n)
+		}
+		if tc.req.Target == "" {
+			continue
+		}
+		before, _ := w.store.Row(tc.req.ID)
+		_, armErr := w.arms.Arm(arm.Request{ID: tc.req.ID, Target: tc.req.Target, Formula: tc.req.Formula, Reason: "r"})
+		if arm.Refused(armErr) != tc.refused || arm.Decided(armErr) != tc.decided {
+			t.Errorf("%s: arm = %v; want the answer admit gave, %v", tc.name, armErr, err)
+		}
+		w.store.Put(before)
+	}
+	if _, err := w.arms.Admit(arm.Request{ID: "gone", Target: pool}); err == nil || arm.Refused(err) {
+		t.Errorf("a bead the store does not hold = %v; want a read error", err)
 	}
 }
 

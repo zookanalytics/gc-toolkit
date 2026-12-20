@@ -339,6 +339,7 @@ func contractCases() []contractCase {
 			{args: []string{"comment", "{a}", "first"}},
 			{args: []string{"comment", "{b}", "other"}},
 			{args: []string{"comment", "{a}", "second"}},
+			{args: []string{"comment", "{a}", "--stdin"}, stdin: "- third\nline two\n"},
 			{args: []string{"comments", "{a}", "--json"}, answer: "texts"},
 			{args: []string{"comment", "ct-nope", "x"}},
 			{args: []string{"comments", "ct-nope", "--json"}, answer: "json"},

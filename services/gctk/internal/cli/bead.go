@@ -18,13 +18,16 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
+// `gctk bead read <bead>` prints one bead's working context (beadread.go).
 // `gctk bead holds <bead>...` answers what holds each bead, through the waits
 // package, from one snapshot of the store (docs/gctk-architecture.md, "The
 // bead holds contract"), and `gctk bead stands` where each stands
-// (beadstands.go). `gctk bead arm`, `gctk bead disarm` and `gctk bead
+// (beadstands.go). `gctk bead wait` makes a bead wait on other work
+// (bead_wait.go). `gctk bead arm`, `gctk bead disarm` and `gctk bead
 // start-armed` are the arm's verbs, through the arm package
-// (docs/deferred-dispatch.md), and `gctk bead takeaway` is the takeaway's,
-// through the takeaway package (beadtakeaway.go). None holds a rule: the
+// (docs/deferred-dispatch.md), `gctk bead takeaway` is the takeaway's,
+// through the takeaway package (beadtakeaway.go), and `gctk bead note` is the
+// note's, through the note package (beadnote.go). None holds a rule: the
 // domain decides, and the command prints its answer.
 
 const beadHoldsLong = `Prints what holds each bead named, from one read of the store: one JSON
@@ -95,14 +98,19 @@ func newBeadCmd(stdout, stderr io.Writer) *cobra.Command {
 		},
 	}
 	holds.Flags().StringVar(&db, "db", "", "the store to read, a store's .beads directory")
-	return group("bead", "what holds a bead, where it stands, its arm, its park, its placement and its headline",
-		"A bead's waits, what holds it, read from the store, where it stands and whose move it is, "+
+	return group("bead", "a bead's working context, what holds it, where it stands, its wait, its arm, its park, its placement, its headline, its carrier, its notes and its recommendation",
+		"A bead's working context in one read, its waits, what holds it, read from the store, where it stands and whose move it is, "+
+			"the wait on other work with what happens once that work lands, "+
 			"the arm that starts it by itself once nothing does, "+
-			"the park that holds everything under it that has not started, the placement of a bead held for one, "+
-			"and the headline its handling concluded, written with the release that takes it out of play.",
-		holds, newBeadStandsCmd(stdout, stderr), newBeadArmCmd(stdout, stderr), newBeadDisarmCmd(stdout, stderr),
-		newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr), newBeadPlaceCmd(stdout, stderr),
-		newBeadTakeawayCmd(stdout, stderr))
+			"the park that holds everything under it that has not started, a bead's hold for placement and its placement, "+
+			"the headline its handling concluded, written with the release that takes it out of play, "+
+			"the open bead that carries its work once its disposition closed it, "+
+			"a note on it, told to whoever is working it when the note changes what that work should do, "+
+			"and the one course recommended on a question it puts to the operator, with the operator's Accept of it.",
+		newBeadReadCmd(stdout, stderr), holds, newBeadStandsCmd(stdout, stderr), newBeadWaitCmd(stdout, stderr), newBeadArmCmd(stdout, stderr),
+		newBeadDisarmCmd(stdout, stderr), newBeadStartArmedCmd(stdout, stderr), newBeadParkCmd(stdout, stderr),
+		newBeadHoldForPlacementCmd(stdout, stderr), newBeadPlaceCmd(stdout, stderr), newBeadTakeawayCmd(stdout, stderr),
+		newBeadCarrierCmd(stdout, stderr), newBeadNoteCmd(stdout, stderr), newBeadRecommendCmd(stdout, stderr), newBeadAcceptCmd(stdout, stderr))
 }
 
 const beadArmLong = `Arms the bead: it starts by itself once nothing holds it, poured on the
@@ -112,13 +120,14 @@ order's pass sends it (gctk bead start-armed). The arm is one write on the
 bead, with a note that says who armed it, when, for what and why, made under
 the bead's dispatch lock, which gctk bead disarm and the start hold too.
 
-It refuses a closed bead, one already armed for another target or formula,
-one already dispatched (in progress, or routed), one at any status but open,
-a target that names no formula to pour, and a bead with a wait edge onto a
-bead its store does not hold, an edge bd never holds a bead on. A refused arm
-writes nothing. An arm already on the bead for the same target and formula is
-a success that writes nothing. It prints what it did and what holds the bead
-now.
+It refuses a closed bead, a bead that owns a pull request (it carries a
+merge_result), whose arm the start retires, one already armed for another
+target or formula, one already dispatched (in progress, or routed), one at any
+status but open, a target that names no formula to pour, and a bead with a
+wait edge onto a bead its store does not hold, an edge bd never holds a bead
+on. A refused arm writes nothing. An arm already on the bead for the same
+target and formula is a success that writes nothing. It prints what it did and
+what holds the bead now.
 
 --db names the store, a store's .beads directory. Without it the arm is made in
 the store gc routes the bead to.
@@ -214,11 +223,8 @@ with "start" added, what the pass did with its arm, or with --dry-run would do:
 action is retire, start, sent, hold, ask, leave, withdrawn or fail:
 
   retire     the bead closed (case closed), or it carries a merge_result, so
-             another path delivered its work, and the arm would pour work on
-             it again (case delivered): the arm is cleared and nothing slung,
-             whatever holds the bead. The validating closer's arm
-             (mol-validate-close) pours no work, so a merge_result does not
-             retire it
+             another path delivered its work (case delivered): the arm is
+             cleared and nothing slung, whatever holds the bead
   start      it was slung on formula, and its arm cleared
   sent       its work is sent already, so the arm is cleared and nothing
              slung: an earlier attempt's pour landed, or gc sling's exit 3
@@ -241,8 +247,9 @@ action is retire, start, sent, hold, ask, leave, withdrawn or fail:
 The pass first retires each arm that is no longer owed (retire). It selects the
 beads to start by bd's ready read with the pool's own serve rule, then holds
 back what bd cannot judge and a hold label in any spelling. It starts each
-under the bead's dispatch lock: it reads the bead once more, pours the arm's
-formula with the title token arm:<bead>@<armed at>, after an earlier attempt
+under the bead's dispatch lock: it reads the bead and what holds it once
+more, pours the arm's formula with the title token arm:<bead>@<armed at>,
+after an earlier attempt
 first searching that token, counts the attempt in one write before the sling,
 and clears the arm once the sling exits 0. It starts no sling once less than
 one sling's allowance is left before its deadline. A summary line goes to

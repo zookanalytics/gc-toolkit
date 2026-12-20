@@ -13,8 +13,9 @@ import (
 // Pass returns a ledger that reads the store once: every read of a bead
 // through it answers with the row it kept the first time it read that bead,
 // whatever selects the bead. Once it has read every live bead (Every), it
-// answers a selection of live beads from the rows it holds without reading the
-// store, and it answers a selection it has read from the store before from
+// answers a selection of live beads, and the live beads with an edge onto a
+// bead (LiveDependents), from the rows it holds without reading the store, and
+// it answers a selection it has read from the store before from
 // those rows too, so every question asked through it in one pass answers from
 // one read, two domains that ask one selection among them. It reads the
 // store's blocked set once. It takes no write, because a write would leave its
@@ -60,6 +61,8 @@ func (p *pass) Rows(ids []string) ([]gcbd.Bead, error) {
 
 func (p *pass) Update(id string, args ...string) (string, error) { return "", errPassWrite }
 
+func (p *pass) Comment(id, text string) (string, error) { return "", errPassWrite }
+
 func (p *pass) AddEdge(id, target, typ string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Unrelate(id, other string) (string, error) { return "", errPassWrite }
@@ -69,6 +72,10 @@ func (p *pass) ResolveGate(id, reason string) (string, error) { return "", errPa
 func (p *pass) Reopen(id, reason string) (string, error) { return "", errPassWrite }
 
 func (p *pass) Create(title string, args ...string) (string, error) { return "", errPassWrite }
+
+func (p *pass) CreateGate(typ, awaitID, blocks, title string) (string, error) {
+	return "", errPassWrite
+}
 
 // Ready reads the store's ready set afresh each time it is asked: readiness is
 // the store's answer at the moment it is read, and no row the pass keeps
@@ -82,6 +89,33 @@ func (p *pass) ReadyIDs() ([]string, error) { return p.store.ReadyIDs() }
 // Dependents reads the store afresh each time it is asked: its rows carry no
 // edges, so the pass keeps none of them in place of a listing's row.
 func (p *pass) Dependents(id, typ string) ([]gcbd.Bead, error) { return p.store.Dependents(id, typ) }
+
+// liveDependents is each live row with an edge of type typ onto id, in the
+// order the pass kept them, once the pass holds every live bead's row. It
+// reports false while the pass does not, and for a live row whose edges do
+// not decode, since the rows cannot then say whether it waits on id.
+func (p *pass) liveDependents(id, typ string) ([]gcbd.Bead, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.listed {
+		return nil, false
+	}
+	var out []gcbd.Bead
+	for _, rid := range p.order {
+		r := p.rows[rid]
+		if !live(r) {
+			continue
+		}
+		edges, err := r.Edges()
+		if err != nil {
+			return nil, false
+		}
+		if slices.ContainsFunc(edges, func(e gcbd.Edge) bool { return e.Type == typ && e.ID == id }) {
+			out = append(out, *r)
+		}
+	}
+	return out, true
+}
 
 // Blocked reads the store's blocked set the first time it is asked, and answers
 // with that read every time after.
@@ -210,10 +244,12 @@ func everyLive(q gcbd.Query) bool {
 }
 
 // selected reports whether q selects r: its status, the ids named, the key it
-// carries, the value that key holds, the text its title holds, its issue type,
+// carries, the text that key holds, the text its title holds, its issue type,
 // its assignee, and whether the listing shows it unless asked, as the store's
-// listing selects them. A key's value compares as the scripts render it,
-// `(.metadata[k] // "") | tostring`.
+// listing selects them. A key selects by its current spelling and its stored
+// text, the store's own terms ([gcbd.Bead.HasKey], [gcbd.Bead.KeyText]), so a
+// pass and the store select the same rows, and Find then keeps each row whose
+// key reads as the selection asks, through the key's declaration.
 func selected(q gcbd.Query, r *gcbd.Bead) bool {
 	if !q.Closed && !live(r) {
 		return false
@@ -236,15 +272,11 @@ func selected(q gcbd.Query, r *gcbd.Bead) bool {
 	if q.Type != "" && r.IssueTypeString() != q.Type {
 		return false
 	}
-	if q.HasKey != "" {
-		if _, held := r.Metadata[q.HasKey]; !held {
-			return false
-		}
+	if q.HasKey != "" && !r.HasKey(q.HasKey) {
+		return false
 	}
-	if q.Key != "" {
-		if _, held := r.Metadata[q.Key]; !held || r.Meta(q.Key) != q.Value {
-			return false
-		}
+	if q.Key != "" && (!r.HasKey(q.Key) || r.KeyText(q.Key) != q.Value) {
+		return false
 	}
 	return true
 }
