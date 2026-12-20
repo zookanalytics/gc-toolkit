@@ -324,7 +324,7 @@ no warrant.
     `push-branch` and `create-pr` commands write as a GitHub App installation,
     so GitHub holds those writes to the installation's repositories. It scopes
     no agent's own `gh`.
-- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5 and
   `gastownhall/gascity-packs` main 003b0da0707a. The config reference's
   `[github]` table declares pull-request monitors, whose `authors` allow-list
   scopes the pull requests a monitor acts on, and scopes no agent's writes.
@@ -804,7 +804,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 77fde84e822c, with
+- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
@@ -1096,3 +1096,36 @@ no warrant.
   attach and a fresh restart, and wakes a session that slept at the end of its
   idle window; or bd or Gas City ships a gate that resolves when a PR is left
   with only a person's part. The stay then moves onto that primitive.
+
+## The beacon after a compaction
+
+- **Covers.** `services/gctk/session/beacon.go`,
+  `services/gctk/internal/cli/session_beacon.go`, `CityName` in
+  `services/gctk/internal/gascity/gascity.go`, and the hook each Claude overlay
+  registers, which carries the `session beacon` name.
+- **Stands in for.** Gas City printing a session's beacon, the line its
+  SessionStart hook opens the context with, again once a compaction has
+  summarized that line away.
+- **Evidence.** In `gastownhall/gascity`:
+  - Its Claude hooks run `gc prime --hook` at SessionStart on the `startup`
+    source alone (`internal/hooks/config/claude.json`), while Claude Code runs
+    a SessionStart hook matched on `compact` after each compaction (the
+    *Hooks reference* and the *Hooks guide*'s "Re-inject context after
+    compaction", https://code.claude.com/docs/en/hooks-guide). #797 left
+    `compact` out because the PreCompact hook then restarted the session, and
+    since 7b3b913a6b that hook runs `gc handoff --auto`, which restarts nothing
+    (`cmd/gc/cmd_handoff.go`).
+  - `gc prime --hook` is the one command that prints the beacon
+    (`prependHookBeacon` in `cmd/gc/cmd_prime.go`). The other callers of
+    `FormatBeaconAt` build a launch's prompt and the doctor's prompt budget.
+    On its SessionStart path prime also takes and archives the auto-handoff
+    mail (`primeHookContextSuffix` in `cmd/gc/prime_auto_handoff_inject.go`),
+    adds the unread mail and the step reminder, and prints nothing for a
+    session outside the states its live-session proof accepts
+    (`primeHookLiveManagedSession`).
+  - The search is
+    [specs/tk-j43p5ye/gas-city-search.md](../specs/tk-j43p5ye/gas-city-search.md).
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5, with
+  Claude Code's hooks reference and guide read the same day.
+- **Retires when.** Gas City's Claude hooks print the beacon after a compaction
+  (upstream finding tk-6kcn7au). The verb and the overlays' hook then retire.
