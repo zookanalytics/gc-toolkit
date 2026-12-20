@@ -42,11 +42,12 @@ bead.
 
 It refuses a closed bead, and a bead in flight: claimed (in_progress or
 hooked), carrying branch, merge_result or rejection_reason, or worked by a
-workflow past load-context, because its own edge would hold its merge and its
-close. Park its parent instead. It prints "park <blocker> holds <bead>: <title>",
-then what the park holds and what it leaves running. Closing the blocker
-releases the park, and removing one bead's edge onto it (gc bd dep remove
-<bead> <blocker>) releases that bead alone.
+workflow past load-context or by one on a formula other than mol-polecat-work,
+whose load-context does not read the park, because its own edge would hold its
+merge and its close. Park its parent instead. It prints
+"park <blocker> holds <bead>: <title>", then what the park holds and what it
+leaves running. Closing the blocker releases the park, and removing one bead's
+edge onto it (gc bd dep remove <bead> <blocker>) releases that bead alone.
 
 --db names the store, a store's .beads directory. Without it the park is made
 in the store gc routes the bead to.
