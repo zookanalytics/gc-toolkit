@@ -48,12 +48,6 @@ var commonFlags = []string{"disposition", "reason", "takeaway", "run", "by", "db
 // Exits is the exits, in the order the usage names them.
 var Exits = []string{Actionable, Recommend, Blocked, Close, Ruling}
 
-// The forms a named agent takes a bead in (docs/authority-map.md, Route work).
-const (
-	formRoute    = "route"    // the agent's hook serves a bead routed to its own name
-	formAssignee = "assignee" // the agent lists the beads assigned to it
-)
-
 // runID is the shape of a run's root id, one word the check finds among the
 // words of a gate's message.
 var runID = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
@@ -205,24 +199,23 @@ func Validate(rt gascity.Runtime, rig string, d *Dispose) error {
 }
 
 // handoffForm is the form the named agent who takes a bead in, by the agent's
-// name, or the refusal of an agent no bead is handed to. The po takes no work by
-// assignment, since its queue is the new work intake holds. The witness runs
-// only for its mail, so it takes what it must act on as mail. The keeper is no
-// target of a first reaction. Any other agent has no form this exit knows.
+// name (arm.HandOffForm), or the refusal of an agent no bead is handed to. The
+// po takes no work by assignment, since its queue is the new work intake holds.
+// The witness runs only for its mail, so it takes what it must act on as mail.
+// The keeper is no target of a first reaction. Any other agent has no form.
 func handoffForm(who, flag, route, bead string) (string, error) {
 	name := who[strings.LastIndex(who, "/")+1:]
 	is := func(role string) bool { return name == role || strings.HasSuffix(name, "."+role) }
 	switch {
 	case is("po"):
 		return "", usage("%s %s names the po, which takes no work by assignment: its queue is the new work intake holds with hold:mayor. Pass %s for the pool that would build %s, and intake holds it for placement when no epic holds it, or pass %s for the named agent whose work it is", flag, who, route, bead, flag)
-	case is("mechanik"):
-		return formRoute, nil
-	case is("refinery"):
-		return formAssignee, nil
 	case is("keeper"):
 		return "", usage("%s %s names the keeper, and a first reaction hands no bead to the keeper. Pass %s for the pool that would build %s, %s the mechanik or a refinery for work that is theirs, or put %s to the operator with --disposition ruling", flag, who, route, bead, flag, bead)
 	case is("witness"):
 		return "", usage("%s %s names an agent that takes no bead, so a bead handed to it is read by nobody. Send it what it must act on as mail (gc mail send %s --notify -s \"<what it must do>\" -m \"<the bead, and what to do about it>\"), and dispose %s another way", flag, who, who, bead)
+	}
+	if form, err := arm.HandOffForm(who); err == nil {
+		return form, nil
 	}
 	return "", usage("%s %s names no agent this exit can hand a bead to. The mechanik takes a route and the refinery the assignee (docs/authority-map.md, Route work), so pass %s with one of their qualified names, or route the bead to a pool", flag, who, flag)
 }
@@ -476,14 +469,11 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		switch {
 		case d.Assign == "" && admit != "":
 			req.Route = d.Route
-		case form == formAssignee:
+		case form == arm.FormAssignee:
 			req.Assign = d.Assign
 		}
 	case Blocked:
 		req.WaitingOn = waiting
-		if form == formAssignee {
-			req.Assign = d.ThenAssign
-		}
 	case Recommend, Ruling:
 		req.WaitingOn = []string{gate}
 	}
@@ -505,7 +495,15 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		r.say("armed the dispatch to %s for when the wait lifts", d.ThenRoute)
 	}
 
-	if who != "" {
+	// A named agent is handed the bead once it can act on it: the blocked exit
+	// arms the hand-off, which the deferred-dispatch order makes in the agent's
+	// form once nothing holds the bead, and nudges the agent then.
+	if d.Disposition == Blocked && d.ThenAssign != "" {
+		if _, err := r.Arm(arm.Request{ID: d.Bead, Target: d.ThenAssign, HandOff: true, Reason: "first reaction: " + d.Reason}); err != nil {
+			return out, fmt.Errorf("the blocked exit on %s did not land: its hand-off to %s for when its wait lifts was not armed (%v), so nothing would hand %s over once the wait lifts. The headline, the release and the hold stand. Clear the cause and re-run this command: a re-run resumes rather than refusing", d.Bead, d.ThenAssign, err, d.Bead)
+		}
+		r.say("armed the hand-off to %s for when the wait lifts", d.ThenAssign)
+	} else if who != "" {
 		if err := r.handOver(d, who, form); err != nil {
 			return out, err
 		}
@@ -594,15 +592,15 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed) (Dispo
 	return out, nil
 }
 
-// handOver hands the released subject to the named agent who, in its form. The
-// mechanik takes Gas City's own route, a sling that pours nothing and files no
-// convoy; the refinery's assignee the release already wrote. A route or an
-// assignee alone gives a running agent no turn, so the agent is nudged when bd
-// reports the subject ready, read after the hand-off lands. A subject still
-// waiting has a blocker that closes later, and Gas City nudges the agent then.
+// handOver hands the released subject to the named agent who, in its form, on
+// an exit that leaves it nothing to wait on. The mechanik takes Gas City's own
+// route, a sling that pours nothing and files no convoy; the refinery's
+// assignee the release already wrote. A route or an assignee alone gives a
+// running agent no turn, so the agent is nudged when bd reports the subject
+// ready, read after the hand-off lands.
 func (r *Reactions) handOver(d *Dispose, who, form string) error {
 	how, what := "assigned", "assignee"
-	if form == formRoute {
+	if form == arm.FormRoute {
 		how, what = "routed", "route"
 		res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: who, Bead: d.Bead, NoFormula: true})
 		if f := res.Failure(); f != "" {

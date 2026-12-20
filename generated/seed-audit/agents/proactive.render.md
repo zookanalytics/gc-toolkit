@@ -283,10 +283,10 @@ The block's last line, for each exit:
 # it for placement instead, so pass --then-route either way. A
 # blocked work bead left unrouted and unheld is the debt
 # doctor/check-blocked-work-armed flags. Waiting work that is a named agent's
-# own takes --then-assign <agent> instead: the subject is handed to the
-# agent while it waits, in the same form, and the agent is nudged once the
-# wait lifts, so no dispatch is armed. Omit both only for a bead nobody takes
-# (a decision, a research note).
+# own takes --then-assign <agent> instead: that arms its hand-off, so the
+# blocker closing hands the subject to the agent in its form and nudges it,
+# and the agent is handed nothing it cannot act on yet. Omit both only for a
+# bead nobody takes (a decision, a research note).
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-route <rig>/gc-toolkit.polecat
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --blocker "<what has to happen first>" --then-route <rig>/gc-toolkit.polecat
 "$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition blocked --waiting-on <blocker-id> --then-assign gc-toolkit.mechanik

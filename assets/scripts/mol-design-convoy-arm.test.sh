@@ -29,8 +29,8 @@
 # carry the subject's id prefix, which names the store that holds it. None of
 # them assigns the subject or dispatches anything, so a setup that stops between
 # steps leaves no child in flight, and no child can land while the subject waits
-# on fewer than all of them. The dispatch step reads nothing back: it hands the
-# subject to the refinery by its assignee alone, slings the design child
+# on fewer than all of them. The dispatch step reads nothing back: it arms the
+# subject's hand-off to the refinery, slings the design child
 # (--merge mr when gated), arms the implementation behind the design or slings
 # it, and arms the summary task on mol-polecat-report. It stamps each marker
 # (gc.design_armed, gc.impl_armed, gc.summary_armed) right after its own
@@ -740,8 +740,8 @@ for sh in "${SHELLS[@]}"; do
     jq -c 'map(if .id == "dz-sub" then .metadata += {branch: "integration/dz-sub", target: "main", "gc.design_child": "dz-design", "gc.impl_child": "dz-impl", "gc.summary_task": "dz-sum"} else . end)' "$STORE" > "$STORE.new" && mv "$STORE.new" "$STORE"
     subject_json
     run_block setup-dispatch "$sh"
-    [ "$RC" -eq 0 ] && [ "$(field dz-sub assignee)" = "rig/gc-toolkit.refinery" ] && logged "sling rig/gc-toolkit.polecat dz-design" \
-      && ok "[$sh] setup (design_gated=$gated): once every wait is filed, the dispatch step hands the subject over and dispatches" \
+    [ "$RC" -eq 0 ] && [ "$(meta dz-sub gc.dispatch_when_ready)" = "rig/gc-toolkit.refinery" ] && logged "sling rig/gc-toolkit.polecat dz-design" \
+      && ok "[$sh] setup (design_gated=$gated): once every wait is filed, the dispatch step arms the subject's hand-off and dispatches" \
       || bad "[$sh] setup (design_gated=$gated): the dispatch step did not complete over the filed setup (rc=$RC)"
   done
 
@@ -749,9 +749,11 @@ for sh in "${SHELLS[@]}"; do
   wired
   run_block setup-dispatch "$sh"
   eq "$RC" "0" "[$sh] dispatch gated: a filed setup is handed over and dispatched"
-  eq "$(field dz-sub assignee)" "rig/gc-toolkit.refinery" "[$sh] dispatch: the subject is assigned to the refinery"
+  eq "$(meta dz-sub gc.dispatch_when_ready) $(meta dz-sub gc.dispatch_when_ready_args)" 'rig/gc-toolkit.refinery ["--no-formula"]' \
+    "[$sh] dispatch: the subject's hand-off to the refinery is armed"
+  eq "$(field dz-sub assignee)" "" "[$sh] dispatch: …and nobody is handed the subject while it waits"
   not_logged "notify" && not_logged "session nudge" \
-    && ok "[$sh] dispatch: the assignee alone hands the waiting subject over" || bad "[$sh] dispatch: a notice or a nudge went with the assignment"
+    && ok "[$sh] dispatch: nothing tells the refinery of the waiting subject" || bad "[$sh] dispatch: a notice or a nudge went with the arm"
   logged "sling rig/gc-toolkit.polecat dz-design --on mol-polecat-work --merge mr" \
     && ok "[$sh] dispatch gated: the design child is slung --merge mr, a stage" || bad "[$sh] dispatch gated: not slung as a stage"
   logged "gctk bead arm dz-impl --target rig/gc-toolkit.polecat --on mol-polecat-work" \
@@ -766,7 +768,7 @@ for sh in "${SHELLS[@]}"; do
   not_logged "bd dep list" && not_logged "bd show dz-design" && not_logged "bd show dz-impl" \
     && ok "[$sh] dispatch: it reads no target or edge back" \
     || bad "[$sh] dispatch: the setup was read back"
-  before "update dz-sub --if-assignee" "gc sling" \
+  before "gctk bead arm dz-sub" "gc sling" \
     && before "gc sling" "gctk bead arm dz-impl" && before "gctk bead arm dz-impl" "gctk bead arm dz-sum" \
     && ok "[$sh] dispatch: the hand-over comes before any dispatch" \
     || bad "[$sh] dispatch: a dispatch ran before the subject was handed over"
@@ -791,7 +793,7 @@ for sh in "${SHELLS[@]}"; do
 
   wired; export ROSTER_FAIL=1
   run_block setup-dispatch "$sh"
-  eq "$RC $(field dz-sub assignee)" "0 rig/gc-toolkit.refinery" "[$sh] dispatch: an unreadable roster hands over unchecked"
+  eq "$RC $(meta dz-sub gc.dispatch_when_ready)" "0 rig/gc-toolkit.refinery" "[$sh] dispatch: an unreadable roster arms the hand-off unchecked"
   reported "roster unreadable" && ok "[$sh] dispatch: …and says so" || bad "[$sh] dispatch: the unchecked hand-over passed silently"
 
   wired '.[1].assignee = "someone-else"'
@@ -800,15 +802,15 @@ for sh in "${SHELLS[@]}"; do
     && ok "[$sh] dispatch: a subject assigned elsewhere keeps its assignee and nothing is dispatched" \
     || bad "[$sh] dispatch: a subject assigned elsewhere was handed over (rc=$RC)"
 
-  wired; export UPDATE_FAIL="dz-sub:assignee"
+  wired; export ARM_RC=1
   run_block setup-dispatch "$sh"
-  stopped && not_logged "bead arm" && not_logged "sling" \
-    && ok "[$sh] dispatch: an assignment that fails dispatches nothing" \
-    || bad "[$sh] dispatch: went ahead after a failed assignment (rc=$RC)"
+  stopped && not_logged "sling" && not_logged "bead arm dz-impl" \
+    && ok "[$sh] dispatch: a hand-off arm that fails dispatches nothing" \
+    || bad "[$sh] dispatch: went ahead after a failed hand-off arm (rc=$RC)"
 
   wired; export SLING_RC=1
   run_block setup-dispatch "$sh"
-  stopped && [ "$(meta dz-sub gc.design_armed)" = "<absent>" ] && not_logged "gctk bead arm" \
+  stopped && [ "$(meta dz-sub gc.design_armed)" = "<absent>" ] && not_logged "gctk bead arm dz-impl" && not_logged "gctk bead arm dz-sum" \
     && ok "[$sh] dispatch: a failed sling leaves its marker unstamped and dispatches nothing after it" \
     || bad "[$sh] dispatch: a failed sling stamped the marker or went on (rc=$RC)"
 
@@ -830,8 +832,8 @@ for sh in "${SHELLS[@]}"; do
   eq "$RC" "0" "[$sh] dispatch resume: a run that stopped after the design's sling completes"
   not_logged "sling rig/gc-toolkit.polecat dz-design" && ok "[$sh] dispatch resume: the design child is not slung again" \
     || bad "[$sh] dispatch resume: the design child was slung a second time"
-  not_logged "--if-assignee" && ok "[$sh] dispatch resume: a subject already with the refinery is not assigned again" \
-    || bad "[$sh] dispatch resume: the subject was assigned again"
+  not_logged "gctk bead arm dz-sub" && ok "[$sh] dispatch resume: a subject already with the refinery is not armed again" \
+    || bad "[$sh] dispatch resume: the subject was armed again"
   logged "gctk bead arm dz-impl" && logged "gctk bead arm dz-sum" \
     && ok "[$sh] dispatch resume: the implementation and the summary task are armed" || bad "[$sh] dispatch resume: an arm is missing"
   eq "$(open_blockers dz-sub)" "dz-impl dz-sum" "[$sh] dispatch resume: the subject is still held by the implementation and the summary task"
@@ -876,15 +878,15 @@ for sh in "${SHELLS[@]}"; do
   eq "$(waits_on land-1 work-1) $(waits_on land-1 dz-sum) $(waits_on dz-sum work-1)" "1 1 1" \
     "[$sh] recipe: the landing bead waits on the bead and the summary task, and the summary task on the bead"
   eq "$(meta dz-sum target)" "<absent>" "[$sh] recipe: the summary task carries no target"
-  eq "$(field land-1 assignee)" "rig/gc-toolkit.refinery" "[$sh] recipe: the landing bead is handed to the refinery"
+  eq "$(meta land-1 gc.dispatch_when_ready) $(field land-1 assignee)" "rig/gc-toolkit.refinery " "[$sh] recipe: the landing bead's hand-off to the refinery is armed, and nobody holds it yet"
   not_logged "notify" && not_logged "session nudge" \
-    && ok "[$sh] recipe: …by its assignee alone, since it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the assignment"
+    && ok "[$sh] recipe: …and nothing tells the refinery of it while it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the arm"
   logged "sling rig/gc-toolkit.polecat work-1" && logged "gctk bead wait dz-sum --for work-1 --then start --operator-routed --on mol-polecat-report" \
     && ok "[$sh] recipe: the bead is slung and the summary task set to start on mol-polecat-report, as work the operator routed" || bad "[$sh] recipe: the work was not dispatched"
   logged "gctk scripts $SCRIPTS" \
     && ok "[$sh] recipe: …and the wait is handed the pack's scripts, which gc gc-toolkit scripts-dir prints" \
     || bad "[$sh] recipe: the wait was not handed the pack's scripts ($(grep -F 'gctk scripts' "$GC_LOG" || echo 'no wait ran'))"
-  all_before "rig create" "update land-1 --assignee" && before "update land-1 --assignee" "gc sling" \
+  all_before "rig create" "gctk bead arm land-1" && before "gctk bead arm land-1" "gc sling" \
     && ok "[$sh] recipe: every wait is written before the hand-over, and the hand-over comes before the sling" \
     || bad "[$sh] recipe: the landing bead was handed over, or the bead slung, before every wait was written"
   not_logged "dep list" && not_logged "bd --rig rig show" && ok "[$sh] recipe: it reads no write back" \

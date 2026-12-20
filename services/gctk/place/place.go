@@ -317,8 +317,8 @@ func (p *Places) Place(req Request) (Placed, error) {
 			if said != "" {
 				why = " (" + said + ")"
 			}
-			return out, refuse("%s is already armed for %s on %s, and this placement would send it to %s%s%s. Disarm it, then run again: %s && %s. Nothing was written",
-				req.Bead, armed.Target, nonEmpty(armed.Formula(), "its default formula"), pool, onFormula(req.Formula), why, p.disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula)), again)
+			return out, refuse("%s is already armed %s, and this placement would send it to %s%s%s. Disarm it, then run again: %s && %s. Nothing was written",
+				req.Bead, armed.Course(), pool, onFormula(req.Formula), why, p.disarmCommand(req.Bead, "placed to "+pool+onFormula(req.Formula)), again)
 		}
 		keptArm = armed
 	}
@@ -600,13 +600,6 @@ func ofFormula(f string) string {
 		return ""
 	}
 	return " of " + f
-}
-
-func nonEmpty(s, otherwise string) string {
-	if s == "" {
-		return otherwise
-	}
-	return s
 }
 
 // liftCommand is the write that lifts the spellings by hand, one

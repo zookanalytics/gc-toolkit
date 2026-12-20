@@ -9,8 +9,8 @@ subject the effort's landing bead: it cuts `integration/<subject-id>` and record
 it on the subject, then files a design child whose doc lands on that branch, an
 implementation child held behind the design's approval, and the summary task
 that writes the subject's PR summary once the children have landed. Only once
-every wait among them is written does it hand the subject to the refinery and
-dispatch the children and the summary task. The subject's PR carries design and
+every wait among them is written does it arm the subject's hand-off to the
+refinery and dispatch the children and the summary task. The subject's PR carries design and
 implementation to the default branch as one reviewed unit, and the subject
 closes when that PR merges, as any PR's owning bead does, so work queued behind
 it starts then. Doctrine: docs/design-convoy.md.
@@ -406,8 +406,8 @@ description names the subject it writes for. It lands nothing, so it carries no
 `target`.
 
 It waits on each child by a `blocks` edge, and the subject waits on it, so it
-runs once the effort's last bead has landed, and the refinery takes the subject
-only after it has closed. The dispatch step arms it to the rig's polecat pool on
+runs once the effort's last bead has landed, and the subject is handed to the
+refinery only after it has closed. The dispatch step arms it to the rig's polecat pool on
 Gas City's `mol-polecat-report`, whose write-report step closes it.
 
 **Idempotent on resume** via `gc.summary_task` on the subject, which guards the
@@ -484,7 +484,7 @@ metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require"
 
 [[steps]]
 id = "dispatch"
-title = "Hand the subject to the refinery, dispatch its work, and drain"
+title = "Arm the subject's hand-off to the refinery, dispatch its work, and drain"
 needs = ["file-summary"]
 description = """
 Nothing is handed over or dispatched until the whole setup is written: each
@@ -495,13 +495,16 @@ exited non-zero stopped its step. A run that stopped before this step left no
 child in flight and the subject with nobody, so no child can have landed while
 the subject waited on fewer than all of them.
 
-Then the subject is assigned to the rig's refinery, at the address the polecat
-handoff checks against the roster. Then the work is dispatched: the design child is slung, `--merge mr`
+Then the subject's hand-off to the rig's refinery is armed, at the address the
+polecat handoff checks against the roster: the deferred-dispatch order assigns
+the subject to the refinery, and nudges it, once every bead it waits on has
+closed, so the refinery is handed no subject it cannot act on yet. Then the
+work is dispatched: the design child is slung, `--merge mr`
 when design-gated; the implementation child is armed, so the design's closure
 sends it to the pool, or, all-in-one, slung now; and the summary task is armed
 on `mol-polecat-report`. Armed or slung, every bead the subject waits on is
-already waited on, and a run that stops partway leaves the subject with the
-refinery, held by every bead not yet closed.
+already waited on, and a run that stops partway leaves the subject armed for
+the refinery, held by every bead not yet closed.
 
 **Idempotent on resume** via a marker on the subject for each dispatch, stamped
 right after it: `gc.design_armed` (the design child is slung), `gc.impl_armed`
@@ -538,7 +541,7 @@ REFINERY="${GC_RIG:+$GC_RIG/}{{binding_prefix}}refinery"
 case "$POOL" in */*) ;; *) echo "cannot rig-qualify the pool and the refinery; set GC_RIG" >&2; exit 1 ;; esac
 ```
 
-**Hand the subject over, then dispatch.** A refinery address the roster lacks,
+**Arm the subject's hand-off, then dispatch.** A refinery address the roster lacks,
 or a subject someone else holds, stops the step before anything is dispatched:
 ```bash
 # >>> setup-dispatch
@@ -546,7 +549,7 @@ or a subject someone else holds, stops the step before anything is dispatched:
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 if [ -z "$SUMMARY_ARMED" ]; then
-  [ -x "$GCTK" ] || { echo "no gctk binary at '$GCTK' to arm the implementation child and the summary task with; handing nothing over and dispatching nothing" >&2; exit 1; }
+  [ -x "$GCTK" ] || { echo "no gctk binary at '$GCTK' to arm the subject's hand-off, the implementation child and the summary task with; handing nothing over and dispatching nothing" >&2; exit 1; }
   ROSTER=$(gc agent list --json 2>/dev/null | jq -r '.agents[]? | .qualified_name // empty | ., (split("/") | .[-1])' 2>/dev/null) || true
   if [ -z "$ROSTER" ]; then
     echo "roster unreadable; handing $SUBJECT to $REFINERY unchecked" >&2
@@ -556,7 +559,7 @@ if [ -z "$SUMMARY_ARMED" ]; then
   OWNER=$(gc bd show "$SUBJECT" --json 2>/dev/null | tr -d '[:cntrl:]' | jq -r '.[0].assignee // empty' 2>/dev/null)
   case "$OWNER" in
     "$REFINERY") ;;
-    "") gc bd update "$SUBJECT" --if-assignee "" --assignee "$REFINERY" || { echo "could not assign $SUBJECT to $REFINERY; dispatching nothing" >&2; exit 1; } ;;
+    "") "$GCTK" bead arm "$SUBJECT" --target "$REFINERY" --hand-off --reason "design-convoy: the refinery takes $SUBJECT once the effort's beads and its summary task have landed" || { echo "could not arm $SUBJECT's hand-off to $REFINERY; dispatching nothing" >&2; exit 1; } ;;
     *) echo "$SUBJECT is assigned to $OWNER, so it is not this run's to hand to $REFINERY; dispatching nothing" >&2; exit 1 ;;
   esac
   if [ -z "$DESIGN_ARMED" ]; then
@@ -587,8 +590,8 @@ the subject, the summary task, or any child yourself.
 "$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" --step mol-design-convoy.dispatch && gc runtime drain-ack
 ```
 
-**Exit criteria:** the subject is
-assigned to the refinery, the design child is slung,
+**Exit criteria:** the subject's
+hand-off to the refinery is armed, the design child is slung,
 the implementation child is armed behind the design or slung, the summary task
 is armed on `mol-polecat-report`, this step is closed, and the session is
 drained.
