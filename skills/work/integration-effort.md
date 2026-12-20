@@ -73,23 +73,26 @@ SUMMARY=$(gc bd --rig <rig> create "summary: the PR for <what the effort deliver
   --parent <epic> --deps "<each bead of the effort, comma-separated>,blocks:$LANDING" --json | jq -r '.id // empty')
 [ -n "$SUMMARY" ] || { echo "no summary task filed; stopping" >&2; exit 1; }
 
-# 6. Assign the landing bead to the refinery only after every wait above is
-# written, so it cannot reach the default branch before every bead of the
-# effort and the summary task has closed.
-gc bd --rig <rig> update "$LANDING" --assignee <rig>/<binding>.refinery \
-  || { echo "$LANDING is not handed to the refinery; dispatching nothing" >&2; exit 1; }
+# 6. Arm the landing bead's hand-off to the refinery only after every wait
+# above is written. The deferred-dispatch order assigns it to the refinery,
+# and nudges it, once every bead of the effort and the summary task has
+# closed, so it cannot reach the default branch before then and the refinery
+# is handed nothing it cannot act on yet.
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead arm "$LANDING" --target <rig>/<binding>.refinery --hand-off \
+  --reason "the refinery takes the effort's landing bead once its beads have landed" \
+  || { echo "$LANDING's hand-off to the refinery is not armed; dispatching nothing" >&2; exit 1; }
 
 # 7. Sling each bead of the effort, and sling a stage with --merge mr. A bead
 # that waits on other work starts by itself once that lands (the waits skill),
 # and so does the summary task, on mol-polecat-report, once the effort's beads
-# have landed. Once it closes, the refinery takes the landing bead and opens
-# the PR with the summary it wrote. Each such wait passes --operator-routed,
-# because the operator routed the effort and a bead with no epic shows it
-# nowhere.
+# have landed. Once it closes, the landing bead is handed to the refinery,
+# which opens the PR with the summary it wrote. Each such wait passes
+# --operator-routed, because the operator routed the effort and a bead with no
+# epic shows it nowhere.
 gc sling <rig>/<binding>.polecat "$WORK"
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
 GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start \
   --operator-routed --on mol-polecat-report \
   --reason "writes the PR summary of $LANDING once the effort's beads land"

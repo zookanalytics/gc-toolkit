@@ -58,6 +58,7 @@ const (
 	Start     = "start"
 	Placement = "placement"
 	Close     = "close"
+	HandOff   = "hand-off"
 )
 
 // closer is the formula of the validating closer, which checks a bead once the
@@ -114,12 +115,14 @@ type Waits struct {
 
 // Request is one wait: the bead, the bead it waits on, and what happens once
 // that bead lands. Route and Formula send a start elsewhere than the rig's
-// polecat pool and its default formula. Reason says why the bead waits, Brief
-// what the landing fixes for a close and what to check then, and OperatorRouted
-// that the operator routed this work in a sitting.
+// polecat pool and its default formula, and To names the agent a hand-off goes
+// to. Reason says why the bead waits, Brief what the landing fixes for a close
+// and what to check then, and OperatorRouted that the operator routed this work
+// in a sitting.
 type Request struct {
 	Bead, For, Then string
 	Route, Formula  string
+	To              string
 	Reason, Brief   string
 	OperatorRouted  bool
 }
@@ -164,8 +167,12 @@ func Validate(req Request) error {
 		return refuse("wait needs <bead> and --for <bead it waits on>")
 	case req.For == req.Bead:
 		return refuse("%s cannot wait on itself. Nothing was written", req.Bead)
-	case req.Then != Start && req.Then != Placement && req.Then != Close:
-		return refuse("--then %q is not an outcome: name start, for %s to start by itself once %s lands, placement, for it to wait for the operator's placement as well, or close, for it to be checked and closed then. Nothing was written", req.Then, req.Bead, req.For)
+	case req.Then != Start && req.Then != Placement && req.Then != Close && req.Then != HandOff:
+		return refuse("--then %q is not an outcome: name start, for %s to start by itself once %s lands, placement, for it to wait for the operator's placement as well, close, for it to be checked and closed then, or hand-off with --to <agent>, for it to be handed to that named agent then. Nothing was written", req.Then, req.Bead, req.For)
+	case req.Then == HandOff && strings.TrimSpace(req.To) == "":
+		return refuse("--then hand-off needs --to <agent>, the named agent %s is handed to once %s lands, by the qualified name gc agent list prints. Nothing was written", req.Bead, req.For)
+	case req.Then != HandOff && req.To != "":
+		return refuse("--to names the agent a hand-off goes to, and --then %s hands nothing over. Nothing was written", req.Then)
 	case req.Then == Close && req.brief() == "":
 		return refuse("--then close needs --brief \"<what %s's landing fixes here, and what to check once it has>\", which the validating closer checks before it closes %s. Nothing was written", req.For, req.Bead)
 	case req.Then == Close && briefEnd(req.brief()) != "":
@@ -197,6 +204,9 @@ func (req Request) Command() string {
 	}
 	if req.Formula != "" {
 		s += " --on " + req.Formula
+	}
+	if req.To != "" {
+		s += " --to " + req.To
 	}
 	if req.OperatorRouted {
 		s += " --operator-routed"
@@ -300,6 +310,15 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 	switch {
 	case pl.alone != "":
 		out.How = "it keeps its course, since " + pl.alone + goesOn(st)
+	case req.Then == HandOff && pl.already != "":
+		out.How = pl.already
+	case req.Then == HandOff:
+		said, err := w.Arm(arm.Request{ID: req.Bead, Target: pl.pool, HandOff: true, Reason: "waits for " + req.For + clause(req.Reason)})
+		if err != nil {
+			return out, fmt.Errorf("%s waits on %s, but the arm that hands it to %s did not land (%s), so it would never be handed over. Run again once the cause is fixed: %s", req.Bead, on, pl.pool, strings.TrimPrefix(err.Error(), "refused: "), again)
+		}
+		wrote = true
+		out.How = "it is set to be handed to " + pl.pool + " once nothing holds it: " + firstSentence(said)
 	case req.Then == Start && pl.already != "":
 		out.How = pl.already
 	case req.Then == Start:
@@ -592,14 +611,24 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 			unnamed = fmt.Errorf("%v, so no validating closer can check %s. Nothing was written. Run again once the roster names one polecat pool for rig %s: %s. A bead whose rig runs none, such as one in the city's own store, waits on a human gate that names %s instead (the waits skill, Wait on a person)", err, req.Bead, w.Rig, again, req.For)
 		}
 		target, formula = p, closer
+	case HandOff:
+		target = strings.TrimSpace(req.To)
+		city, err := arm.InCityStore(w.Runtime, req.Bead)
+		if err != nil {
+			return pl, fmt.Errorf("%v. Nothing was written", err)
+		}
+		if city {
+			return pl, refuse("%s is in the city's own store, which no deferred-dispatch pass reads, so a hand-off set to wait for %s would never be made. Nothing was written. "+
+				"File the work in a rig's store instead (gc bd --rig <rig> create) and make that bead wait: that rig's deferred-dispatch pass makes its hand-off once %s lands", req.Bead, req.For, req.For)
+		}
 	}
 	if unnamed != nil && st.armed {
 		return pl, unnamed
 	}
-	said, err := w.Admit(arm.Request{ID: req.Bead, Target: target, Formula: formula})
+	said, err := w.Admit(arm.Request{ID: req.Bead, Target: target, Formula: formula, HandOff: req.Then == HandOff})
 	switch {
 	case arm.Decided(err) && req.Then != Placement:
-		pl.alone = "the arm refuses " + map[string]string{Start: "a start", Close: "its validating closer"}[req.Then] + ": " + strings.TrimPrefix(err.Error(), "refused: ")
+		pl.alone = "the arm refuses " + map[string]string{Start: "a start", Close: "its validating closer", HandOff: "a hand-off"}[req.Then] + ": " + strings.TrimPrefix(err.Error(), "refused: ")
 		return pl, nil
 	case arm.Decided(err):
 		return pl, refuse("no placement is left for the operator on %s, since the arm their placement sets is refused: %s. Nothing was written", req.Bead, strings.TrimPrefix(err.Error(), "refused: "))
@@ -612,7 +641,9 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 	}
 	pl.pool, pl.already = target, said
 	switch {
-	case req.Then == Close:
+	case req.Then == Close, req.Then == HandOff:
+		// A hand-off is the named agent's own work, which intake does not read
+		// (docs/steering.md, "The intake rule").
 		pl.arm = said == ""
 		return pl, nil
 	case said != "":
@@ -642,6 +673,8 @@ func (w *Waits) gate(req Request, b blocker) (string, error) {
 		what = "can be placed"
 	case Close:
 		what = "is checked and closed"
+	case HandOff:
+		what = "is handed to " + req.To
 	}
 	title := "Clear once " + req.For + " closes in " + b.rig + ", so " + req.Bead + " " + what
 	body := req.Bead + " waits for " + req.For + " " + fmt.Sprintf("%q", b.row.Title()) + ", which rig " + b.rig + "'s store holds. " +
@@ -952,11 +985,7 @@ func holdsLine(h waits.Holds) string {
 		s += ", in flight (" + h.InFlight + ")"
 	}
 	if h.Arm != nil {
-		f := h.Arm.Formula()
-		if f == "" {
-			f = "its default formula"
-		}
-		s += ", armed for " + h.Arm.Target + " on " + f
+		s += ", armed " + h.Arm.Course()
 	}
 	return s
 }

@@ -1853,3 +1853,58 @@ func TestABriefIsOneNoteInTheBeadsNotes(t *testing.T) {
 		t.Errorf("an identical run again wrote %d briefs, want one", n)
 	}
 }
+
+// A hand-off arms the bead to be handed to the named agent once its wait lands,
+// after the wait is written, with no formula. It is the agent's own work, so a
+// bead intake would leave for placement is handed over all the same.
+func TestHandOffArmsTheAgentsHandOffOnceItsWaitLands(t *testing.T) {
+	x := newWorld(t)
+	out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik", Reason: "the town edit follows the merge"})
+	if err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	if !waitsOn(x.row("tk-new"), "tk-blocker") {
+		t.Errorf("tk-new = %+v, want a blocks edge onto tk-blocker", x.row("tk-new"))
+	}
+	edge, armAt := x.index("DEP-ADD tk-new tk-blocker --type blocks"), x.index("ARM tk-new --target gc-toolkit.mechanik")
+	if edge < 0 || armAt < edge {
+		t.Errorf("order %v, want the wait, then the arm", x.lines())
+	}
+	if len(x.arms) != 1 || !x.arms[0].HandOff || x.arms[0].Formula != "" || x.arms[0].Reason != "waits for tk-blocker: the town edit follows the merge" {
+		t.Errorf("arms %+v, want one hand-off, for its wait", x.arms)
+	}
+	if got := x.row("tk-new").Metadata["gc.dispatch_when_ready_args"]; got != `["--no-formula"]` {
+		t.Errorf("tk-new's arm args %q, want a hand-off's", got)
+	}
+	if line := out.Line(Request{Bead: "tk-new", For: "tk-blocker"}); !strings.Contains(line, "it is set to be handed to gc-toolkit.mechanik once nothing holds it: armed tk-new to be handed to gc-toolkit.mechanik.") ||
+		!strings.Contains(line, ", armed to be handed to gc-toolkit.mechanik") || strings.Contains(line, "default formula") {
+		t.Errorf("line %q, want the hand-off and the arm gctk bead holds reads each named as a hand-off", line)
+	}
+	if again, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}); err != nil || !again.Already {
+		t.Errorf("a run again: %+v, %v; want everything in place with nothing written", again, err)
+	}
+}
+
+// A hand-off names its agent, which must take a bead handed to it, and the
+// other outcomes take no --to.
+func TestHandOffRefusals(t *testing.T) {
+	x := newWorld(t)
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff}, "--then hand-off needs --to <agent>")
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start, To: "gc-toolkit.mechanik"}, "--to names the agent a hand-off goes to, and --then start hands nothing over")
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: pool}, pool+" takes no bead handed to it")
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik", Formula: "mol-x"}, "--route and --on say where a start goes")
+}
+
+// A hand-off it would set on a bead in the city's own store is refused with
+// nothing written, since no deferred-dispatch pass reads that store.
+func TestHandOffRefusesTheCitysOwnStore(t *testing.T) {
+	x := newWorld(t)
+	x.rt.RigList = append(x.rt.RigList, gascity.Rig{Name: "city", Prefix: "hq", Path: "/city", HQ: true})
+	x.store.Put(fake.Bead{ID: "hq-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
+	x.store.Put(fake.Bead{ID: "hq-new", Title: "new work", Status: "open", IssueType: "task"})
+	x.w.Rig, x.w.DB = "city", "/city/.beads"
+	x.refused(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}, "hq-new is in the city's own store, which no deferred-dispatch pass reads")
+	if len(x.arms) != 0 {
+		t.Errorf("arms %+v, want none", x.arms)
+	}
+}
