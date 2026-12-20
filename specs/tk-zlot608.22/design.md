@@ -120,31 +120,21 @@ landed, so that one path closes every lesson.
 
 ## 2. Letting a lesson go
 
-A replay is live while its run without the fix still fails. It lapses once a
-run set finds it does not reproduce, the bar's last row (section 8), because
-it can no longer tell a working fix from a broken one. A lapsed replay keeps
-its record and its runs as the lesson's history, leaves the set that re-runs,
-and no later verdict counts it. A lesson's verdict reads its live replays
-alone: it is fixed when each of them passes with the lesson's fix, and let go
-when none is live. The distiller closes a lesson let go with a reason that
-says so and gives the counts, the model and the date.
+A lesson is let go when its mistake no longer happens even without a fix. That
+shows at the fix's build: the scenario fails in fewer than 4 of 15 runs without
+the fix (the bar, section 8), so it cannot tell a working fix from a broken
+one. The builder declines the fix with the counts as the reason, and the
+distiller closes the lesson with a reason that says it was let go and gives the
+counts, the model and the date. In the trial this was true of tk-gz2vhjc.
 
-A replay lapses at three points.
-
-- **At step 3**, when the mistake no longer happens on today's agents, so no
-  fix is filed. In the trial this was true of tk-gz2vhjc, which passed every
-  run, and of tk-gds4wy6, in whose records the trial's search found no failure
-  of behavior to replay.
-- **At step 4**, when a live replay stops failing without the words it tests.
-  The fix is judged on the replays still live. When none is, the builder
-  declines the fix with the counts as the reason, and the lesson is let go.
-- **At a re-run**, when a kept replay without its fix stops failing (section
-  6). The lesson stays closed. The retirement pass reads that result when it
-  asks whether the lesson's adopted rule is still binding.
+The monthly run runs today's instructions only (section 6), so it never lets a
+lesson go. Whether a closed lesson's rule is still needed stays the retirement
+pass's question.
 
 A let-go lesson is a closed lesson, so it reopens when its mistake is raised
-again (section 3). That also catches a replay that stopped failing because the
-world it replays moved on rather than because agents improved.
+again (section 3). That also catches a scenario that stopped failing because
+its rewrite lost what made the agent fail, rather than because agents
+improved.
 
 ## 3. A closed lesson whose mistake is raised again
 
@@ -152,19 +142,24 @@ Today a closed lesson whose rule was adopted stays closed when its feedback
 recurs. The learning-distill skill says so under "Pattern states": "Recurrence
 after adoption that files nothing leaves the pattern closed". Under this design
 a closed lesson reopens whenever its mistake is raised again by an
-`obs.provenance` event it had not seen, whatever it closed on, and that
-occurrence gets a replay at step 2. A lesson closed before 2026-12-19 gets its
-first replay this way, as the ruling says. A lesson that closed on a replay
-gets the new one beside it, since the mistake has shown up in another
-situation, and its next fix must pass each replay still live (section 2).
+`obs.provenance` event it had not seen, whatever it closed on. A confirmed
+failure in the monthly run is such an event, which the run files as an
+observation naming the lesson (section 6). A lesson closed before 2026-12-19
+gets its first scenario this way, from the occurrence that reopens it.
 
-The occurrence's own record checks that the distiller placed it rightly,
-because the replay's judge must fail the output the agent recorded (section 8).
+The reopened lesson's next fix is proved on a scenario drawn from the new
+occurrence, beside any scenario the lesson already has, and must pass each of
+them, since the mistake has shown up in another situation. A reopen from the
+monthly run brings no new occurrence, so the next fix is proved on the
+scenario that failed.
+
+An occurrence raised by feedback checks that the distiller placed it rightly,
+because a scenario's judge must fail the output the agent recorded (section 8).
 When the judge passes it instead, the occurrence was not this lesson's mistake.
-The replay task records that, and the distiller closes the lesson again with
-its earlier reason and judges the observation apart. A second reader matched
-the distiller's sorting on only 4 of 12 supposed repeats (tk-zlot608.19's
-notes), so this check does real work.
+The fix's builder declines the fix with that finding, and the distiller closes
+the lesson again with its earlier reason and judges the observation apart. A
+second reader matched the distiller's sorting on only 4 of 12 supposed repeats
+(tk-zlot608.19's notes), so this check does real work.
 
 The skill's other reasons to reopen stay as they are: evidence that contradicts
 an adopted rule, a standing directive or an observation the operator endorsed,
@@ -542,38 +537,37 @@ its documentation and not run.
 
 ## 8. Quiet failures, and the check that catches each
 
-| Quiet failure | How it would fool the count | The check before a replay counts |
+| Quiet failure | How it would fool the count | The check |
 |---|---|---|
-| A record that leaks its own answer | The record holds the agent's own write of the failing text, so every run copies it and the replay looks like a perfect reproduction (tk-3znt49's first build). | `run` refuses a replay when a command the agent ran, or text it wrote, holds eight or more words in a row of the failing passage (section 4), and names the line, at every run set. What the agent read, such as a command's result or the operator's turn, may share words with the output, since an output often quotes what its agent read. |
-| An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The ask is the record's own words for that output, or, for a record that has none, one of a short list of neutral asks the skill gives. |
-| A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | Every run set first grades the proofs. The failing output must fail and the corrected one must pass, in both gradings, or the run set is void. A corrected output the builder wrote is marked so in the verdict. |
-| A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | A run counts for the fix only when both gradings agree: a split counts as a pass without the fix and as a fail with it. More than one split in ten gradings voids the run set until the judge is made sharper. |
-| A world that has moved on | The replay gives today's agent yesterday's commands and files, so a pass can mean the situation no longer arises. | The arm without the fix runs in every run set as the control, and a replay counts only while it still fails there. One that stops failing lapses (section 2), and a new occurrence brings a fresh replay (section 3). |
-| A replay without the tools the original used | A replay with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the replay runs in a read-only copy of the repository at that commit with the read tools on, or its spec says why the miss did not depend on the search. `run` refuses a replay whose spec does not state its tools, and, for none, why. |
-| Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The bar, below. `verdict` reports no pass on fewer runs than the bar needs. |
-| One model only | Replays run only on Claude would never test the Codex agents. | `run` takes the model from the mistake's agent class and refuses a replay that names no class. A recurrence in another class reopens the lesson with that class's occurrence. |
-| A publication | One run of claude plugin eval without `--no-publish` uploads a case, with the operator's words, to claude.ai. | `gctk replay` calls only `claude -p` and `codex exec`, the store sits outside every repository, and beads and PRs take counts only (section 5). |
+| A task that leaks its own answer | The task holds the agent's own write of the failing text, so every run copies it, and the scenario looks like a perfect reproduction (tk-3znt49's first build in tk-zlot608.20). | The scenario check and the suite's test refuse a task that holds eight or more words in a row of the failing passage. The passage is the agent's own words, so what the agent read may share words with the output, as an output often quotes what its agent read. |
+| An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The task ends with the record's own ask, rewritten, or a neutral one from the scenario skill's list. |
+| A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | The proofs are graded before every run, and the failing one must fail and the corrected one pass in both gradings, or the scenario is void. A corrected output the builder wrote is marked so. |
+| A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | Each output is graded twice. Without the fix, a run that splits counts as a pass, and with it, as a fail. More than one split in one side's 5 runs voids the scenario's count until the judge is made sharper. |
+| A rewrite that changes the case | A scenario rewritten to hold nothing private can lose what made the agent fail. | A scenario must fail without the fix before it proves one, so a rewrite that lost the failure lets the lesson go (section 2), and the next occurrence brings a new scenario. tk-3znt49's rewrite failed as its raw record did (section 7). |
+| A scenario without the tools the original used | A scenario with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the scenario gets a read-only copy of the repository at its commit, or its test says why the miss did not depend on the search. The suite's test refuses a scenario that does not state its tools. |
+| Today's instructions meeting yesterday's world | A scenario keeps the commands and files of its day, so a failure can come from a command today's instructions name and the scenario lacks. | A confirmed failure reopens the lesson, and its next fix's builder reads the failing outputs first. When the scenario's age caused the failure, the builder brings the scenario up to date in the fix's PR. |
+| Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The bar, below, and the monthly run's confirming runs (section 6). |
+| One model only | Scenarios run only on Claude would never test the Codex agents. | Each scenario names its agent class and model, and the suite's test refuses one that names neither. A recurrence in another class reopens the lesson with that class's occurrence. |
+| A publication | A scenario that holds private text publishes it at its push, which cannot be taken back. | The check before the push (section 5). |
+| An answer from the cache | A run after a change reports the earlier answer as a pass. | `cache: false` in the configuration (section 7). |
 
-**The bar.** Each arm starts with 5 runs.
+**The bar** for a fix. Each side starts with 5 runs.
 
 | Without the fix | With the fix | Verdict |
 |---|---|---|
 | fails 4 or 5 of 5 | fails 0 of 5 | fixed |
 | fails 4 or 5 of 5 | fails 1 or more of 5 | not fixed |
-| fails 0 to 3 of 5 | | both arms run to 15 |
+| fails 0 to 3 of 5 | | both sides run to 15 |
 | fails 4 or more of 15 | fails 0 of 15 | fixed |
 | fails 4 or more of 15 | fails 1 or more of 15 | not fixed |
-| fails 0 to 3 of 15 | | does not reproduce: the replay lapses |
+| fails 0 to 3 of 15 | | does not reproduce: the lesson is let go |
 
 If the fix changed nothing, chance alone would give the splits that pass at
 most once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against
 none, once in 42 for 4 of 5 against none, and once in 20 for 4 of 15 against
-none. The trial's 3 of 3 against none, its Codex count, comes by chance once in
-20, and 3 of 5 against none once in 12. At step 2, before any fix exists, the
-column without the fix decides whether the replay reproduces, and a draft
-rule's runs are read as the column with the fix.
-Codex takes the same counts, since a single-turn Codex run took under a minute
-in the trial.
+none. tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once
+in 20, and 3 of 5 against none once in 12. Codex takes the same counts, since a
+single-turn Codex run took under a minute in both trials.
 
 ## 9. What it costs
 
@@ -679,7 +673,10 @@ because the others use the suite.
   are tk-b6zknp7, tk-0n0ob0f, tk-fig1vfx, tk-krwtv53 and tk-pmre8a0, held for
   your placement, and the wording changes tk-x14p0d2 and tk-tayv80f.
 - It does not touch the content of any lesson.
-- It does not replay the 75 lessons closed before 2026-12-19, which the ruling
-  keeps closed until their mistakes are raised again.
+- It writes no scenario for the 75 lessons closed before 2026-12-19, which
+  stay closed until their mistakes are raised again (tk-zlot608.21's
+  description, item 3).
 - It does not test a fix on agent classes other than the one that made the
   mistake, until a recurrence there brings that class's occurrence.
+- It does not tell when a rule stopped being needed, because the monthly run
+  does not run without the fix (section 2).
