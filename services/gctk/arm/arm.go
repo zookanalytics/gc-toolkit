@@ -1,5 +1,6 @@
 // Package arm is gctk's bead arm: a bead armed to start by itself once nothing
-// holds it, on a formula, through a pool (docs/deferred-dispatch.md). It holds
+// holds it, on a formula, through a pool, or to be handed to a named agent then
+// (docs/deferred-dispatch.md). It holds
 // the verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed`,
 // what arm refuses, the dispatch lock they hold on a bead, which a hold for
 // placement and a wait on other work take too, and the steps the start takes
