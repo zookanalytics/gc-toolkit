@@ -81,19 +81,13 @@ func Unpinned() *Ledger { return New(gcbd.New()) }
 // store gc routes a read of the first of ids to ([gcbd.Client.Route]).
 func Route(ids ...string) (string, error) { return gcbd.New().Route(ids...) }
 
-// RigStore is the store of the rig the city's config names name, its .beads
-// directory, and whether the config names such a rig ([gcbd.Client.RigStore]).
+// RigStore is the store of the rig called name, its .beads directory, and
+// whether gc names one for that name ([gcbd.Client.RigStore]).
 func RigStore(name string) (path string, ok bool, err error) { return gcbd.New().RigStore(name) }
 
 // InRig reports whether a rig's store holds id, and not the city's own
-// ([gcbd.Client.InRig]), with the client pinned to db when db is set.
-func InRig(db, id string) (rig, ok bool, err error) {
-	c := gcbd.New()
-	if db != "" {
-		c = c.In(db)
-	}
-	return c.InRig(id)
-}
+// ([gcbd.Client.InRig]).
+func InRig(id string) (rig, ok bool, err error) { return gcbd.New().InRig(id) }
 
 func open(c *gcbd.Client, db string, ids ...string) (*Ledger, error) {
 	if db == "" {

@@ -196,17 +196,13 @@ No cheaper source carries the whole map:
 - `.beads/routes.jsonl` maps each prefix to a relative path, with no names and
   no suspension.
 
-gctk's store adapter needs no rig map. To find a bead's store by its id's
-prefix and a rig's store by its name (`gcbd.Client.StoreOf`,
-`gcbd.Client.RigStore`), it needs each store's name, prefix and folder, and it
-reads them from `gc config show --json`, which Gas City prints from the city's
-config files, so the read waits on no supervisor, bead store or tmux. The
-city's own store is the folder that read names as `city_path`, under the name
-and prefix the city's `.gc/site.toml` binds, where it binds them, and
-otherwise the ones the config's `[workspace]` sets, as Gas City takes them. A
-rig folder the config gives as a relative path is under the city's folder, as
-Gas City reads it. A prefix the config leaves unset is the one Gas City
-derives from the name.
+gctk's store adapter needs no rig map. It asks gc which store holds a bead,
+which store a rig keeps, and whether a bead's store is a rig's or the city's
+own (`gcbd.Client.StoreOf`, `gcbd.Client.RigStore`, `gcbd.Client.InRig`). gc
+answers each from the city's config, by the routing it gives every by-id
+command, so the answer waits on no supervisor, bead store or tmux, and the
+pack keeps no copy of gc's routing rule. `gc help bd` says what
+`gc bd where <id>` answers, and what it does with a prefix no store owns.
 
 ## Reading a bead's whole context
 

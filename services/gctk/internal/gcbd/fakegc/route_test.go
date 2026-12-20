@@ -102,6 +102,66 @@ func TestACallActsInTheStoreGcPicks(t *testing.T) {
 	}
 }
 
+// where names the store gc routes the call to: the store of the rig whose
+// prefix the id carries, the longest such prefix, the city's own row among them,
+// whether or not the fake keeps a store there; the store of the rig an explicit
+// --rig names, which the city's own row is not; and the store the call acts in
+// when it names neither. It fails at exit 1 with nothing on stdout where gc
+// does, and with no rig list every id is the default store's.
+func TestWhereNamesTheStoreGcRoutesTheCallTo(t *testing.T) {
+	f := rigFixture(t)
+	path := func(r string) string { return filepath.Join(f.dir, r) }
+	f.write("rigs.json", `{"rigs":[`+
+		`{"name":"city","prefix":"hq","path":"`+f.dir+`","hq":true},`+
+		`{"name":"alpha","prefix":"al","path":"`+path("alpha")+`","hq":false},`+
+		`{"name":"beta","prefix":"bt","path":"`+path("beta")+`","hq":false},`+
+		`{"name":"deep","prefix":"al-x","path":"`+path("deep")+`","hq":false},`+
+		`{"name":"bare","prefix":"br","path":"`+path("bare")+`","hq":false},`+
+		`{"name":"loose","prefix":"lo","path":"","hq":false}]}`)
+	at := func(dir, prefix string) string {
+		return `{"path":"` + filepath.Join(dir, ".beads") + `","prefix":"` + prefix + `"}` + "\n"
+	}
+	for _, c := range []struct {
+		name     string
+		settings []string
+		args     []string
+		want     string
+	}{
+		{"an id names its rig's store", nil, []string{"bd", "where", "--json", "al-1"}, at(path("alpha"), "al")},
+		{"by the longest prefix it carries", nil, []string{"bd", "where", "--json", "al-x-1"}, at(path("deep"), "al-x")},
+		{"whether or not the fake keeps a store there", nil, []string{"bd", "where", "--json", "br-1"}, at(path("bare"), "br")},
+		{"the city's own row among the rigs", nil, []string{"bd", "where", "--json", "hq-1"}, at(f.dir, "hq")},
+		{"over GC_RIG", []string{"GC_RIG=beta"}, []string{"bd", "where", "--json", "al-1"}, at(path("alpha"), "al")},
+		{"an explicit --rig names its rig's store", nil, []string{"bd", "--rig=beta", "where", "--json"}, at(path("beta"), "bt")},
+		{"in its spaced form too", nil, []string{"bd", "--rig", "bare", "where", "--json"}, at(path("bare"), "br")},
+		{"no id and no --rig names GC_RIG's store", []string{"GC_RIG=beta"}, []string{"bd", "where", "--json"}, at(path("beta"), "bt")},
+		{"and otherwise the default store", nil, []string{"bd", "where", "--json"}, `{"path":"` + filepath.Join(f.dir, ".beads") + `","prefix":""}` + "\n"},
+	} {
+		if r := f.run(c.settings, c.args...); r.status != 0 || r.out != c.want {
+			t.Errorf("%s: %+v, want %q", c.name, r, c.want)
+		}
+	}
+	for _, c := range []struct {
+		name string
+		args []string
+		says string
+	}{
+		{"an id whose prefix no rig's begins", []string{"bd", "where", "--json", "zz-1"}, "no single bound store"},
+		{"an id whose rig has no path", []string{"bd", "where", "--json", "lo-1"}, "no single bound store"},
+		{"a --rig that names no rig", []string{"bd", "--rig=nowhere", "where", "--json"}, `rig "nowhere" not found`},
+		{"a --rig that names the city's own row", []string{"bd", "--rig=city", "where", "--json"}, `rig "city" not found`},
+		{"a --rig whose rig has no path", []string{"bd", "--rig=loose", "where", "--json"}, "no path binding"},
+	} {
+		if r := f.gc(c.args...); r.status != 1 || r.out != "" || !strings.Contains(r.err, c.says) {
+			t.Errorf("%s: %+v, want exit 1, nothing on stdout and %q", c.name, r, c.says)
+		}
+	}
+	lone := newFixture(t, `[]`, "")
+	if r := lone.gc("bd", "where", "--json", "zz-1"); r.status != 0 || r.out != `{"path":"`+filepath.Join(lone.dir, ".beads")+`","prefix":""}`+"\n" {
+		t.Errorf("with no rig list an id names the default store: %+v", r)
+	}
+}
+
 func TestChildrenReadsTheStoreOfTheBeadItNames(t *testing.T) {
 	f := rigFixture(t)
 	if r := f.gc(writeFlag, "row", "al-c", "parent=al-1"); r.status != 0 {
