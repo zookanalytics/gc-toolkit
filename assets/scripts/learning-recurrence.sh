@@ -148,7 +148,8 @@ while IFS="$TAB" read -r R RPATH; do
         id, created_at,
         rig: $rig,
         provenance: (.metadata["obs.provenance"] // ""),
-        pattern:    (.metadata["obs.distilled"]  // "")
+        pattern:    (.metadata["obs.distilled"]  // ""),
+        given_at:   (.metadata["obs.given_at"]   // "")
       }]' "$RAW" > "$RAW.norm"
   jq -s 'add' "$OBS" "$RAW.norm" > "$OBS.next" && mv "$OBS.next" "$OBS"
 done < "$RIGSET"
@@ -177,12 +178,22 @@ jq -n \
   | ($obs[0] // [])                as $all
   | ($all | length)                as $raw_count
 
-  # The survivor keeps the earliest capture time, so a post captured before
-  # adoption and captured again after it is not recurrence.
+  # An event is dated by when its feedback was given: the earliest
+  # obs.given_at that any capture of its post records, whatever pattern that
+  # capture is in, because a capture can run days after the post. Where no
+  # capture of the post records one, the survivor keeps the earliest capture
+  # time, so a post captured before adoption and captured again after it is
+  # not recurrence.
+  | ( $all
+      | map(select(.provenance != "" and (.given_at | epoch) != null))
+      | group_by(.provenance)
+      | map({key: .[0].provenance, value: (map(.given_at | epoch) | min)})
+      | from_entries )                                             as $given
+
   # \u001f cannot appear in a value: the reader above strips control
   # characters from every store.
   | ( $all
-      | map(. + {ts: (.created_at | epoch)})
+      | map(. + {ts: ($given[.provenance] // (.created_at | epoch))})
       | map(select(.ts != null))
       | group_by(if .provenance == "" then "id:" + .id
                  else "prov:" + .provenance + "\u001f" + .pattern end)
