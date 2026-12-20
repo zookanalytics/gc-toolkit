@@ -16,18 +16,36 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
 )
 
-// stubLoggingGC puts a gc on PATH that logs each call, answers the rig list
-// with rigs, the city's config with $STUB_CONFIG and the store gc resolves here
-// with $STUB_WHERE, and returns the log's path.
+// loggingGCStub logs each call to $STUB_LOG and answers the rig list with
+// $STUB_RIGS, the store gc resolves here with $STUB_WHERE, and `bd where` for
+// an id as gc does: the store of the rig in $STUB_RIGS whose prefix is the
+// longest that begins the id, or, when none does, a refusal at exit 1 with
+// nothing on stdout. It answers every other call with nothing, at exit 0.
+const loggingGCStub = `#!/bin/sh
+echo "$*" >> "$STUB_LOG"
+case "$*" in
+"bd where --json") printf '%s' "$STUB_WHERE"; exit 0 ;;
+"bd where --json "*)
+  store=$(printf '%s' "$STUB_RIGS" | jq -c --arg id "$4" \
+    '[.rigs[] | select(.prefix as $p | $p != "" and ($id | startswith($p + "-")))] | max_by(.prefix | length) // empty | {path: (.path + "/.beads"), prefix}')
+  [ -n "$store" ] || { echo "gc bd: where $4: no single bound store in this city owns that id's prefix, so gc routes the id to no store" >&2; exit 1; }
+  printf '%s\n' "$store"; exit 0 ;;
+esac
+case "$1 $2" in "rig list") printf '%s' "$STUB_RIGS" ;; esac
+exit 0
+`
+
+// stubLoggingGC puts loggingGCStub on PATH with rigs as its rig list, and
+// returns the log's path.
 func stubLoggingGC(t *testing.T, rigs string) string {
 	t.Helper()
 	bin := t.TempDir()
 	log := filepath.Join(bin, "log")
-	stub := "#!/bin/sh\necho \"$*\" >> '" + log + "'\ncase \"$1 $2\" in \"rig list\") printf '%s' \"$STUB_RIGS\" ;; \"config show\") printf '%s' \"$STUB_CONFIG\" ;; \"bd where\") printf '%s' \"$STUB_WHERE\" ;; esac\nexit 0\n"
-	if err := os.WriteFile(filepath.Join(bin, "gc"), []byte(stub), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "gc"), []byte(loggingGCStub), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("STUB_LOG", log)
 	t.Setenv("STUB_RIGS", rigs)
 	return log
 }
@@ -57,9 +75,9 @@ func TestReactionDisposeRefusesUsageBeforeAnyCall(t *testing.T) {
 }
 
 // With no --db, a check, a sling and a dispose read their subject from the
-// store gc routes it to, as every gctk verb that names a bead does: when gc
-// resolves another store here, the store of the rig whose prefix is the longest
-// that begins the subject's id, from the city's config.
+// store gc routes it to, as every gctk verb that names a bead does: the store gc
+// bd where names for the subject's id, here the rig whose prefix is the longest
+// that begins it, though gc resolves another store here.
 func TestReactionVerbsReadTheStoreGcRoutesTheSubjectTo(t *testing.T) {
 	dir := t.TempDir()
 	short, long := filepath.Join(dir, "tk", ".beads"), filepath.Join(dir, "tk-x", ".beads")
@@ -69,8 +87,6 @@ func TestReactionVerbsReadTheStoreGcRoutesTheSubjectTo(t *testing.T) {
 		}
 	}
 	log := stubLoggingGC(t, `{"rigs":[{"name":"town","prefix":"hq","path":"`+dir+`","hq":true},{"name":"tk","prefix":"tk","path":"`+filepath.Dir(short)+`"},{"name":"tk-x","prefix":"tk-x","path":"`+filepath.Dir(long)+`"}]}`)
-	t.Setenv("STUB_CONFIG", `{"city_path":"`+dir+`","config":{"Workspace":{"Name":"town","Prefix":"hq"},"Rigs":[`+
-		`{"Name":"tk","Prefix":"tk","Path":"`+filepath.Dir(short)+`"},{"Name":"tk-x","Prefix":"tk-x","Path":"`+filepath.Dir(long)+`"}]}}`)
 	t.Setenv("STUB_WHERE", `{"path":"`+filepath.Join(dir, ".beads")+`","prefix":"hq"}`)
 	t.Setenv("GC_RIG", "gc-toolkit")
 	t.Setenv("GC_CITY_PATH", dir)
