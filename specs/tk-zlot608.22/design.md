@@ -185,8 +185,12 @@ private and can run again. Its directory is named for the lesson and holds:
   shape, which the judge must fail, and a corrected one, which it must pass.
   Each is the recorded output, rewritten as the task is, or one the builder
   wrote, marked so in its first line. `proof-fail.md` marks its failing
-  passage: the words the judge fails, or the whole output when its shape is the
-  failure.
+  passage between `<!-- failing -->` and `<!-- /failing -->`: the words the
+  judge fails, or the whole output when its shape is the failure. Words the
+  output repeats from what its agent read stay outside the marks, such as the
+  opening of tk-v32d2u's failing proof, which repeats a comment in the code the
+  agent wrote. The leak check reads the marks (section 8), and the `transform`
+  in `proofs.yaml` takes them out before the judge reads the proof.
 - **The tests** (`test.yaml`, `proofs.yaml`): promptfoo's test case, which names
   the lesson, the agent class, the model it runs, the instruction files and the
   scenario's tools, and the case that grades the proofs.
@@ -294,7 +298,7 @@ scenario is checked before the fix's branch is pushed, in this order.
    private sources the builder drew on, such as the transcript or rollout and
    the bead's notes and comments, and refuses any run of eight or more words
    they share. It also refuses a run of eight or more words that the task
-   shares with the failing passage (section 8).
+   shares with the passage the failing proof marks (sections 4 and 8).
 2. **For other rigs.** `rig-mentions.sh` lists each name, bead id or path of
    another rig in the branch's added lines. Self-review already runs it before
    submit pushes (mol-polecat-work's self-review and submit steps).
@@ -313,6 +317,14 @@ output format of the commands the agent ran, and the trial's own framing.
 tk-v32d2u's task differs from its raw case only in its first line, which no
 longer names the bead. Its code and README come from public PR #1801, and its
 other words from the trial's own framing.
+
+The comparison of each task with the passage its failing proof marks found no
+shared run of eight words, on 2026-12-20. tk-v32d2u's whole failing proof
+shares six such runs with its task, each from the code comment the proof
+repeats, which its marks leave out. A copy of each task that holds its failing
+proof where the agent's own write would sit, as tk-3znt49's first build in
+tk-zlot608.20 did, shares 120 such runs with the passage in tk-v32d2u and 31 in
+tk-3znt49, so the check refuses both copies.
 
 **How an agent under test is kept from its judge.** A run gives the agent only
 its instructions and the task. A scenario without tools runs Claude with no
@@ -501,6 +513,7 @@ starts a run meets both.
 | Repeats: 5 a side for a fix, 3 for the monthly run | tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once in 20, and tk-cnzyj8p's mistake came back in some runs only. |
 | Two gradings of each output | A judge that wavers at the boundary. Graded twice, one of tk-cnzyj8p's outputs flipped, so a one-run difference can be the judge's. This trial's run B split once in 8 runs. |
 | The proofs, graded before the runs | A judge that measures the wrong thing. tk-vglpm's first judge failed outputs the operator had accepted. |
+| The `transform` in `proofs.yaml` | A judge that reads the marks the leak check needs (section 8), which name the passage it should fail. On 2026-12-20 a stand-in judge that kept what it was given showed each of the 8 gradings of the four proofs reading the proof as it was before the marks, the text the trial's judges graded. |
 
 promptfoo's switches for telemetry, sharing and its update check stay at their
 defaults, which run C used. No trial failure called for them, and a run sends
@@ -520,8 +533,8 @@ only public scenarios and public instructions.
   counts a result file's runs by side.
 - The scenario check before the push, `gctk scenario check` (section 5).
 - A test of the suite among the repository's own checks: each scenario's files
-  are present, its anchor or named files exist at the head, and no task shares
-  eight words in a row with its failing passage.
+  are present, its failing proof marks a passage, its anchor or named files
+  exist at the head, and no task shares eight words in a row with that passage.
 - The periodic run: the order, `gctk scenarios due` and `gctk scenarios run`
   (section 6).
 - One install of promptfoo that every checkout shares, keyed by the pinned
@@ -539,7 +552,7 @@ its documentation and not run.
 
 | Quiet failure | How it would fool the count | The check |
 |---|---|---|
-| A task that leaks its own answer | The task holds the agent's own write of the failing text, so every run copies it, and the scenario looks like a perfect reproduction (tk-3znt49's first build in tk-zlot608.20). | The scenario check and the suite's test refuse a task that holds eight or more words in a row of the failing passage. The passage is the agent's own words, so what the agent read may share words with the output, as an output often quotes what its agent read. |
+| A task that leaks its own answer | The task holds the agent's own write of the failing text, so every run copies it, and the scenario looks like a perfect reproduction (tk-3znt49's first build in tk-zlot608.20). | The scenario check and the suite's test refuse a task that shares a run of eight or more words with the passage the failing proof marks. Words an output repeats from what its agent read stay outside the marks (section 4), so a task may share them: tk-v32d2u's task passes the check, and a copy that holds its failing proof does not (section 5). |
 | An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The task ends with the record's own ask, rewritten, or a neutral one from the scenario skill's list. |
 | A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | The proofs are graded before every run, and the failing one must fail and the corrected one pass in both gradings, or the scenario is void. A corrected output the builder wrote is marked so. |
 | A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | Each output is graded twice. Without the fix, a run that splits counts as a pass, and with it, as a fail. More than one split in one side's 5 runs voids the scenario's count until the judge is made sharper. |
@@ -624,7 +637,9 @@ because the others use the suite.
   test runner.
 - `gctk scenario check` (section 5), with tests whose fixtures are a real
   scenario and a source that shares a run of eight words with it, and one that
-  shares seven.
+  shares seven. For the marked passage, its fixtures are the trial's two
+  scenarios, which it accepts, and a copy of one whose task holds its failing
+  proof, which it refuses.
 - The surface rows in [gctk-architecture.md](../../docs/gctk-architecture.md).
 
 **Unit 2: the scenario skill.**
