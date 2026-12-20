@@ -11,7 +11,8 @@
 // city gctk runs in, and gascity/fake records what a domain asked and answers
 // as its test says, so a domain's rules are tested in Go with no Gas City. It
 // also states Gas City's dispatch holds (hold.go), the one rule of them each
-// domain asks.
+// domain asks. It reads the city's name as Gas City prints it in a session's
+// beacon.
 package gascity
 
 import (
@@ -30,6 +31,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/pelletier/go-toml/v2"
 )
 
 // Runtime is Gas City as one gctk process reaches it.
@@ -549,6 +552,55 @@ func (c *City) ClaudeSettings() (string, error) {
 		return "", err
 	}
 	return filepath.Join(root, ".gc", "settings.json"), nil
+}
+
+// CityName is the city's name as Gas City's SessionStart hook prints it in a
+// session's beacon: the name the city's .gc/site.toml binds, else the one its
+// config declares, else its root's base name (applyWorkspaceIdentityBinding in
+// internal/config/site_binding.go and loadedCityName in
+// cmd/gc/effective_identity.go at gastownhall/gascity 12c515e49a). `gc config
+// show --json` prints the declared name, and the resolved one where the config
+// declares none, but never the bound one in place of a declared one
+// (configForDisplay in cmd/gc/cmd_config.go), so the binding is read first. The
+// config's read is bounded by RosterWait.
+func (c *City) CityName() (string, error) {
+	root, err := c.CityRoot()
+	if err != nil {
+		return "", err
+	}
+	raw, err := os.ReadFile(filepath.Join(root, ".gc", "site.toml"))
+	switch {
+	case err == nil:
+		var site struct {
+			Name string `toml:"workspace_name"`
+		}
+		if err := toml.Unmarshal(raw, &site); err != nil {
+			return "", fmt.Errorf("the city's site binding did not decode: %v", err)
+		}
+		if name := strings.TrimSpace(site.Name); name != "" {
+			return name, nil
+		}
+	case !errors.Is(err, os.ErrNotExist):
+		return "", fmt.Errorf("the city's site binding did not read: %v", err)
+	}
+	out, err := c.readBounded(RosterWait, c.bin, "config", "show", "--json", "--city", root)
+	if err != nil {
+		return "", fmt.Errorf("gc config show did not read the city's config: %v", err)
+	}
+	var shown struct {
+		Config *struct {
+			Workspace struct {
+				Name string `json:"Name"`
+			} `json:"Workspace"`
+		} `json:"config"`
+	}
+	if err := json.Unmarshal(out, &shown); err != nil {
+		return "", fmt.Errorf("gc config show's answer did not decode: %v", err)
+	}
+	if shown.Config == nil || strings.TrimSpace(shown.Config.Workspace.Name) == "" {
+		return "", errors.New("gc config show named no city")
+	}
+	return strings.TrimSpace(shown.Config.Workspace.Name), nil
 }
 
 func isDir(p string) bool {

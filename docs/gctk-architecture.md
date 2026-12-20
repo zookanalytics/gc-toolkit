@@ -173,6 +173,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk reaction dispose <bead> --disposition <exit>` | agent | take one of a first reaction's exits on its subject: route it, recommend an action, hold it on its wait, hand it to a validating closer, or put it to the operator | One intent over the native writes each exit makes. It applies intake's rule ([steering.md](steering.md)). |
 | `gctk session title` | agent | give a session a title its record and its terminal show | `gc session rename` writes only the title on Gas City's record. An agent's terminal shows the name the agent's own `/rename` sets, typed into its input box, so the verb renames the session and has Gas City type `/rename <title>` into it through `gc session submit`, for Claude Code and Codex alike. |
 | `gctk session kill-guard` | hook | refuse a shell call an agent types that kills processes picked by their name or command line | Every session runs as one user on one host, so `pkill` and `killall` reach other sessions' processes and the caller's own. Gas City sets no rule on what an agent's shell runs ([the search](../specs/tk-73z7kto/gas-city-search.md)), and Claude Code's permission rules refuse a command with fixed text of their own, which cannot tell the agent how to stop a process it started. The tool-use hook every agent carries runs the verb, so the refusal names the ways: the task stop, and the pid or process group the agent recorded. |
+| `gctk session beacon` | hook | print the line Gas City opens a session's context with, once a compaction has summarized it away | Gas City prints a session's beacon only on `gc prime --hook`'s SessionStart path, and its Claude hooks run that path on a start alone. Run after a compaction, the path would also take and archive the auto-handoff mail the PreCompact hook has just sent, add the unread mail and the step reminder, and print nothing for a session outside the states its live-session proof accepts ([the search](../specs/tk-j43p5ye/gas-city-search.md)). So the verb prints the line alone, in the shape Gas City's hook prints, naming the session and the city as that hook names them ([the register](#the-re-implementation-register)). Each Claude agent's overlay runs it in a SessionStart hook matched on `compact`. |
 | `gctk seed render` | hook, order | render every agent's prompt and every formula's recipe into the audit under `generated/seed-audit/` | Gas City renders one prompt or recipe on demand and keeps no copy. The audit keeps them all in the tree, so a PR's diff shows what each agent will receive. It writes only the output it owns, which is what lets an order run it. |
 | `gctk seed check` | hook | whether the render is current | The pre-commit hook and a doctor check read it, so a stale audit is caught before it lands. |
 | `gctk dolt reclaim` | order | reclaim each store at or over the reclaim line | The reclaim line is a store's on-disk noms size of `GC_DOLT_RECLAIM_THRESHOLD_MIB`, 2048 MiB by default, the size at which Gas City's `dolt-noms-size` doctor check warns. The supervisor runs no Dolt GC, and scheduled compaction skips a store under its commit threshold ([warrants.md](warrants.md#dolt-reclaim)). |
@@ -487,6 +488,22 @@ stated burden.
   this copy and run-lib.sh's together. The risk is that Gas City changes how a
   pour links its root to its bead and the copy, held to run-lib.sh's fixture,
   keeps reading the old link.
+- **The beacon.** `session beacon` prints the line Gas City's SessionStart hook
+  opens a session's context with, in `FormatBeaconAt`'s format
+  (`internal/runtime/beacon.go`). It names the session by its alias, else its
+  agent's name, as `buildPrimeContextWithIdentity` does
+  (`cmd/gc/cmd_prime.go`), and the city by the name `.gc/site.toml` binds,
+  else the one `gc config show` prints, as `applyWorkspaceIdentityBinding`
+  resolves it (`internal/config/site_binding.go`, all at gastownhall/gascity
+  12c515e49a). It is re-implemented because Gas City prints the line only on
+  `gc prime --hook`'s SessionStart path, which its Claude hooks run on a start
+  alone and which does more than print it
+  ([the search](../specs/tk-j43p5ye/gas-city-search.md)). The goal is that
+  the line a compacted session sees is Gas City's own, so a Gas City hook that
+  prints the beacon after a compaction (upstream finding tk-6kcn7au) retires
+  the verb and the overlays' hook with it. The risk is that Gas City changes
+  the line's format, or the name it gives a session or a city, first, and the
+  line after a compaction stops matching the one a start prints.
 
 ## The layers
 

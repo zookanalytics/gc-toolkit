@@ -23,7 +23,7 @@ const (
 	killGuardVerb    = "session kill-guard"
 )
 
-// hookGroup is one entry of a settings file's PreToolUse list.
+// hookGroup is one entry of a hook event's list in a settings file.
 type hookGroup struct {
 	Matcher string `json:"matcher"`
 	Hooks   []struct {
