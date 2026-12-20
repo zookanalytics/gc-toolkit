@@ -68,8 +68,8 @@ becomes what every course costs, when the courses share a cost. The choice
 takes the place of A yes: one paragraph for each course, opening on the
 course's name and saying what it costs before what it does. A no says what
 leaving things as they are keeps, unless leaving them is one of the courses. A
-choice has no Accept line and records none, because the operator answers it in
-a conversation.
+choice has no Worth a conversation part and no Accept line, because the
+operator answers it in a conversation.
 
 ## A worked example
 
