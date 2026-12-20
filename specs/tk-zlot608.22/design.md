@@ -5,75 +5,68 @@ description: The design by which a lesson's fix lands with a scenario drawn from
 
 # A lesson closes once its scenario fails without the fix and passes with it
 
-## What the operator approves
+## What the operator decides
 
 Approving this design starts its build (tk-zlot608.23), which you review again
-in the integration branch's PR to main. The build adds a gctk command that runs
-a lesson's replay on Claude or Codex, a skill for building a replay, and
-changes to the feedback distiller so that a lesson closes, is let go or reopens
-on its replay's result. Until the build lands, a new lesson closes when its
-rule is adopted or its fix lands, as today.
+in the integration branch's PR to main. Until the build lands, a lesson closes
+when its rule is adopted or its fix lands, as today.
 
-In conversation tk-bfwigpk on 2026-12-19 you answered "yes" to the sitting's
-framing:
+It builds the course of five changes you answered "yes" to on 2026-12-20
+(conversation tk-hywmn52). A fix for a lesson lands with one small test drawn
+from the lesson's own mistake: a scenario, rewritten so that it holds nothing
+private, committed to this repository, and shown to fail without the fix and
+pass with it. About once a month, and when a model the agents run changes,
+every committed scenario runs on today's agents, and you see how many pass.
+promptfoo runs the scenarios. You said "promptfoo would be fine with me", "if
+promptfoo works well", and it met the four tests the rework brief set for that
+condition, on one Claude case and one Codex case (section 7).
 
-> a lesson closes once a replay of the mistake that taught it fails without
-> the fix and passes with it, on the model that agent runs. For a fix in code,
-> the code's own test does that job. A lesson whose replay no longer fails even
-> without a fix is let go. Lessons closed before today stay closed, because
-> replaying all 75 would cost about eight trials like this one. If one of their
-> mistakes is raised again, it gets a replay then.
+Three calls are still open, and each costs something either way. Approving
+ships the first course of each.
 
-When you set aside the build that counted how often feedback named a lesson
-after it closed, you were "worried about general compleixty and ways all this
-can fail" (conversation tk-zhtdbas, 2026-12-18, as the trial's description
-records it). So each part below says what it costs and how it fails. Five calls
-cost something either way. Approving ships the first course of each.
+1. **The counts.** A fix's builder runs the scenario 5 times without the fix
+   and 5 times with it, and each output is graded twice. The fix passes when
+   the scenario fails in 4 or 5 runs without it and in none with it. When it
+   fails in fewer than 4 of the 5 without the fix, both sides run to 15, and
+   the fix passes at 4 or more of 15 against none. Chance alone passes a fix
+   that changed nothing at most once in 20. The monthly run gives each
+   scenario 3 runs, and 5 more when one of the 3 fails, and the lesson reopens
+   when 2 or more of those 5 fail. The course you answered reopened a lesson
+   on each failure. The 5 runs depart from it because a sound fix still fails
+   some runs: at 100 scenarios that each fail 1 run in 20, reopening on each
+   failure would reopen about 14 lessons a run, and the 5 runs bring that to
+   about one lesson in three months (section 6). Cost: a mistake that happens in
+   under about a quarter of its runs is let go until it is raised again, and a
+   fix that breaks so that it fails half its runs is found in the first month
+   7 times in 10, and within two months 9 times in 10. Other course: 3 runs a
+   side and no runs to 15, which needs 6 runs for a fix where this needs 10 to
+   30, and tells only a mistake that always happens from one that never does.
+2. **A lesson whose mistake cannot become a committed scenario closes without
+   one.** That is a lesson with no recorded mistake, such as a "learn this"
+   with nothing behind it, and a mistake that only its private record
+   reproduces, such as a sitting's framing whose judge needs your own words
+   around it. Both close marked as having no scenario, and the mistake's next
+   recorded occurrence reopens the lesson (section 3). Of the trial's nine
+   cases, two are of the private kind and one has no recorded mistake (section
+   4). Of the seven lessons the trial found still failing, one is of the
+   private kind (tk-vglpm). Cost: such a lesson's fix lands untested and is never in the
+   monthly run. Other course: keep private scenarios in a store on this
+   machine and run them with the committed ones. That is a second kind of
+   scenario, a store with no copy, and a run that reads two places.
+3. **Claude Code keeps transcripts for 90 days instead of 30.** A fix's builder
+   writes the scenario from the record of the mistake, and Claude Code deletes
+   a transcript after 30 days. Of the 37 fixes built since August, 35 started
+   within 30 days of being filed. Of the 50 still waiting, 13 were filed more
+   than 30 days ago (section 4). Cost: about 24 GB more disk, on a disk with
+   1.1 TiB free. Other course: keep 30 days, and a fix started later builds its
+   scenario from the bead's record and any Codex rollout, which nothing
+   deletes.
 
-1. **The replay comes first.** When the distiller decides a lesson needs a fix,
-   a pool task builds its replay and runs it on today's agents. The fix reaches
-   your queue only if the mistake still happens, with the replay as its test.
-   Cost: a pool session for each lesson, about 35 a month, and a fix reaches
-   you a day or two later. The replay's search and build happen in either
-   course. Other course: the fix's builder builds the replay after you place
-   the fix. That needs transcripts kept past Claude Code's 30 days, about 12 GB
-   of disk a month, and you would place fixes a replay would have let go, as it
-   would two of the trial's nine.
-2. **One runner, in gctk, for Claude and Codex, in place of claude plugin
-   eval.** In conversation tk-zhtdbas you asked, for the trial, to "make sure
-   claude plugin eval is the right tool". It ran the trial's Claude cases
-   cleanly. But it runs only Claude, while Codex agents made four of the
-   trial's ten mistakes, and it keeps none of its judge's reasons. Cost: a few
-   hundred lines of Go to keep. Other course: claude plugin eval
-   for Claude and a script for Codex, as in the trial. That is less to write,
-   but two runners to keep and `--no-publish` on every run. promptfoo, tried
-   for this design, runs both, but by default it reports cached answers again
-   after a model change.
-3. **A fix passes when its replay fails in 4 of 5 runs without it and none of 5
-   with it.** An intermittent mistake runs 15 a side and passes at 4 of 15
-   against none, and a run counts only when two gradings of it agree. Chance
-   alone gives either split at most once in 20. Cost: a mistake that happens in
-   under about a quarter of its runs is let go until it is raised again. Other
-   course: the trial's five runs a side on Claude and three on Codex, which are
-   cheaper and tell only always from never.
-4. **Kept replays re-run after the change that makes them stale lands.** The
-   distiller's daily run finds replays a model or wording change made stale and
-   sends one task to re-run them, and a replay that now fails with its fix
-   reopens its lesson. Cost: a broken fix is found up to a day after it lands,
-   and a model change re-runs that class's kept replays, 0.2M to 0.8M tokens
-   each. Other course: re-run before the change merges, so a broken fix never
-   lands, but every PR that edits tested words waits on replays in review.
-5. **A lesson with no recorded mistake closes as today**, marked as having no
-   replay, such as a "learn this" with no mistake behind it. Its mistake's
-   first recorded occurrence reopens it with a replay. Cost: it counts as
-   solved, untested, until then. Other course: it stays open until then, in
-   every distiller run's ready list.
-
-Together the practice costs about 10M to 50M tokens a month for its runs,
-gradings and record searches, measured from the trial. The replay tasks' own
-pool sessions add about 20M to 225M processed tokens a month, 86 to 99% of
-them cache re-reads. That range is an estimate, since no replay task has run
-yet (section 9).
+Together the practice costs up to about 12M Claude tokens a month for the
+fixes' scenarios, and a monthly run of 3.7M Claude tokens at 25 scenarios, 15M
+at 100 and 44M at 300, which is at most about 1.5, 6 and 19 points of one
+Claude account's week (section 9). That does not call for running fewer than
+every scenario.
 
 The rest of this page is the plan the build follows, and section 10 breaks it
 into units. The Gas City search behind each part is
@@ -343,37 +336,111 @@ use.
 **How it fails.** The suite is in git, so a lost machine loses no scenario. A
 lost record means a fix starts from the bead's record (section 4).
 
-## 6. Re-runs
+## 6. The periodic run
 
-A live replay is kept for re-runs when its lesson closed on it and its fix is
-in words an agent reads. Each run set records the model and effort it ran on and a
-hash of the tested words at origin/main. `gctk replay due` lists the kept
-replays whose agent class now runs another model or effort, or whose tested
-words on origin/main differ from their last run's.
+**What starts it.** One order the pack ships, `lesson-scenarios`, with a
+condition trigger and city scope. Its check, `gctk scenarios due`, is due when
+the last run is 30 days old, or when an agent class a scenario names now runs
+another model than the last run recorded. Its exec, `gctk scenarios run`, runs
+the suite. Gas City runs the check on each pass of its orders loop, which
+this city paces at its 30-second `patrol_interval`, so the check makes two
+reads and no write: the newest record and the models Gas City resolves. The
+order's `check_timeout` bounds each check, and Gas City dispatches the order
+again only once the last dispatch has closed. Nothing in Gas City fires on a
+model change, so the check
+compares the models Gas City resolves for each class with the last run's
+(gas-city-search.md). A cooldown trigger could keep the month, but then a second
+order would carry the model change, and a run that one started would not move
+the other's clock.
 
-The distiller's retirement pass calls `due` on every run. When `due` lists any
-and no re-run task is open, the distiller slings one to the polecat pool on
-`mol-polecat-report`. The task runs `gctk replay run --due`, both arms of each
-replay, and the next distiller run acts on each verdict:
+**Where it runs.** Once for the pack, in the city: the scenarios test the
+pack's instructions, which every rig's agents share, so a run in each rig would
+repeat the same runs. It runs in the pack's checkout, which the
+`reconcile-rig-checkouts` order fast-forwards to origin/main, and takes each
+class's instructions at that commit.
 
-- **With the fix, it fails.** The fix no longer works, so the lesson reopens as
-  raised again, with the re-run as its occurrence.
-- **Without the fix, it no longer fails.** The replay lapses, and the lesson
-  stays closed (section 2).
-- **Otherwise** nothing changes, and the replay's last run names the new model
-  and words.
+**What a run does.**
 
-Gas City has no trigger that fires on a model change and no event for a config
-reload, so `due` compares state where the distiller's daily run already reaches
-([gas-city-search.md](gas-city-search.md)). It reads the class's model and
-effort from Gas City's resolved config, `gc config show --json` and `gc config
-explain --provider <name> --json`, on each call. Words that change on an open
-fix's branch are that builder's to run (step 4), so `due` lists only replays of
-closed lessons.
+1. Grades each scenario's proofs, twice each. A scenario whose judge does not
+   fail its failing proof and pass its passing one in both gradings is void for
+   this run.
+2. Runs every other scenario 3 times with today's instructions, each output
+   graded twice. A run passes only when both gradings pass it, which is
+   promptfoo's own rule for a test with two assertions.
+3. Runs each scenario with a failing run 5 more times (`promptfoo eval
+   --filter-failing <results>`, which runs again each test that did not pass).
+4. Applies one rule to each scenario's outcome, writes the run's record, and
+   mails you its counts.
 
-How it fails: if a re-run task never finishes, its replays stay stale. `due`
-recomputes from state, so the next distiller run lists them again and nothing
-is lost, and the open task shows the gap.
+**One rule for each outcome.**
+
+| Outcome | Rule |
+|---|---|
+| Passes its 3 runs | Nothing. |
+| Fails 1 or more of its 3 runs, then fewer than 2 of 5 | Nothing. The mail names it as not confirmed. |
+| Fails 2 or more of the 5 | The run files an observation that names the lesson, the scenario and the counts, and the distiller reopens the lesson as raised again (section 3). |
+| Void: its judge failed its proofs | The run files a task in the pack's home rig to repair that scenario's judge, unless one is open. The scenario counts again once the repair lands. |
+| A run that errored, such as on a refused login | The run neither passes nor fails. The mail gives the count, and a scenario with no counted run shows as not run. |
+
+The record is a closed bead in the pack's home rig that carries the date, the
+commit, each class's model and the counts, and the check reads the newest one.
+The mail is one message to you (`gc mail send human`): how many scenarios
+passed of how many ran, the lessons it reopened, and the scenarios not
+confirmed, void or not run.
+
+**How many runs, and what confirms a failure.** The run's purpose is a broad
+signal of regression and a reopened lesson for each scenario that fails. Three
+runs is the default of claude plugin eval and Caliper, and the example in
+promptfoo's guides. Three runs alone cannot tell a sound fix's rare failure from a broken
+fix, so a failure is confirmed by 5 more runs before its lesson reopens. A
+scenario's chance of reopening its lesson in one run:
+
+| A scenario's chance of failing one run | Its lesson reopens in a run |
+|---|---|
+| 2% | 1 time in 5,000 |
+| 5% | 1 time in 300 |
+| 10% | 1 time in 45 |
+| 30% | 1 time in 3 |
+| 50% | 7 times in 10 |
+| 80% | 99 times in 100 |
+
+A sound fix still fails some runs through the judge's noise or a rare slip. At
+100 scenarios that each fail 5% of their runs, a lesson reopens without cause
+about once in three months. Without the 5 confirming runs, the same set would
+reopen about 14 lessons a run.
+
+**What it costs**, with section 9's figures:
+
+| Scenarios | Claude tokens a run | Codex tokens a run | Share of one Claude account's week | Time at 4 runs at once |
+|---|---|---|---|---|
+| 25 | 3.7M | 0.9M | at most 1.5 points | about 15 minutes |
+| 100 | 15M | 3.6M | at most 6 points | about 1 hour |
+| 300 | 44M | 11M | at most 19 points | about 3 hours |
+
+The order's timeout is 6 hours. The set grows by at most one scenario for each
+fix in words: 21 of the fixes filed in November were built, and some were in
+code. So the suite passes 25 scenarios within a few months, 100 in about half a
+year at the earliest, and 300 only after more than a year. A scenario leaves
+the set with its rule, because the suite's test refuses a scenario whose anchor
+is gone. A month holds more than four of an account's weeks, so at 300
+scenarios the run takes under a twentieth of one account's month, and every
+scenario runs.
+
+**The interval.** A regression a change brings waits for the next run: half an
+interval on average and a whole one at most, and one more if the run misses it.
+Monthly, that is about two weeks on average. A weekly run costs four times as
+much and finds a regression about three weeks sooner. A quarterly run costs a
+third as much and lets a regression stand for up to three months. A model
+change starts a run at once at any interval. You said on the PR: "We just want
+to make sure we do not regress broadly over time, and if we do, we can recover
+eventually." A monthly run meets that.
+
+**How it fails.** A run killed midway writes no record, so the next check finds
+the run due and starts it again. A run whose every run errors, such as on an
+expired login, still writes its record, and its mail says that nothing ran, so
+it waits for the next month or model change instead of retrying on each pass.
+`gc order run lesson-scenarios` starts one at once. A store that does not
+answer makes the check exit non-zero, which Gas City reads as not due.
 
 ## 7. promptfoo, tried on two committed scenarios
 
