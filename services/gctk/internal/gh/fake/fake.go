@@ -153,9 +153,10 @@ func (g *GitHub) FullAsked() [][]int {
 // deployments of each environment, newest first, by the environment's name, and
 // the labels it holds; the rules GitHub applies to each branch and its legacy
 // protection, by the branch's name; the commit statuses at each commit, by its
-// oid; by each branch's name, the contents its tip holds at each path; and its
+// oid; by each branch's name, the contents its tip holds at each path; its
 // workflow runs, newest first, with the jobs of each run's latest attempt, by
-// the run's id.
+// the run's id; and the permission GitHub states each account holds on it, by
+// the account's login.
 type Repo struct {
 	DefaultBranch string
 	Checks        map[string]*gh.HeadChecks
@@ -167,6 +168,7 @@ type Repo struct {
 	Branches      map[string]map[string]string
 	Runs          []gh.WorkflowRun
 	Jobs          map[int64][]gh.Job
+	Permissions   map[string]string
 }
 
 // Ask is one request a test's code made of GitHub: "MergePullRequest" or
@@ -510,6 +512,20 @@ func (g *GitHub) RequestReview(repo string, number int, login string) error {
 		p.Requested = append(p.Requested, login)
 	}
 	return nil
+}
+
+// Permission returns the permission the repository's Permissions holds for
+// login, and "" for a login it holds none for, as GitHub answers a login that
+// names no account. It records one read, "Permission", and fails for a
+// repository the fake holds none of, or as Fail["Permission"] says.
+func (g *GitHub) Permission(repo, login string) (string, error) {
+	r, err := g.repo("Permission", repo)
+	if err != nil {
+		return "", err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return r.Permissions[login], nil
 }
 
 // Login returns Self.

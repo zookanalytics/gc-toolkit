@@ -81,45 +81,44 @@ gc bd --rig <rig> update "$LANDING" --assignee <rig>/<binding>.refinery \
   || { echo "$LANDING is not handed to the refinery; dispatching nothing" >&2; exit 1; }
 
 # 7. Sling each bead of the effort on the formula the work skill's "Choose the
-# formula" picks for it, or arm it on that formula when it waits on other work,
-# and sling a stage with --merge mr. Arm the summary task on mol-polecat-report:
-# it runs once the effort's beads have landed, and once it closes, the refinery
-# takes the landing bead and opens the PR with the summary it wrote.
+# formula" picks for it, and sling a stage with --merge mr. A bead that waits
+# on other work starts by itself once that lands (the waits skill), on that
+# formula with --on, and so does the summary task, on mol-polecat-report, once
+# the effort's beads have landed. Once it closes, the refinery takes the
+# landing bead and opens the PR with the summary it wrote. Each such wait
+# passes --operator-routed, because the operator routed the effort and a bead
+# with no epic shows it nowhere.
 gc sling <rig>/<binding>.polecat "$WORK" --on <formula>
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead arm "$SUMMARY" --target <rig>/<binding>.polecat --on mol-polecat-report \
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start \
+  --operator-routed --on mol-polecat-report \
   --reason "writes the PR summary of $LANDING once the effort's beads land"
 ```
 
 ## Add a bead to an existing effort
 
 1. File it by step 4, and sling nothing yet.
-2. Make the effort's summary task wait on it, by the block below. The summary
-   task is the bead the landing bead waits on whose title begins `summary:`,
-   the newest when there are several. It waits on the bead, never the reverse,
-   because the summary must read the branch after the bead has landed. The
-   block adds the wait only while the summary task is armed and a wait of its
-   own is still pending, as `gctk bead holds` answers it, because then the
-   deferred-dispatch order cannot sling it first: the order clears an arm once
-   it has sent the bead.
-3. When the block refuses, file a fresh summary task by step 5 with the bead
-   among its waits, which makes the landing bead wait on it too, and arm it as
-   in step 7. A summary task that has been dispatched may already have read the
-   branch, and one whose beads have all closed may still be slung by a run of
-   that order that read it as ready before the wait was added.
+2. Make the effort's summary task wait on it, by the block below, which is
+   step 7's wait. The summary task is the bead the landing bead waits on whose
+   title begins `summary:`, the newest when there are several. It waits on the
+   bead, never the reverse, because the summary must read the branch after the
+   bead has landed.
+3. When the command refuses, because the summary task has closed or its run is
+   under way, file a fresh summary task by step 5 with the bead among its
+   waits, which makes the landing bead wait on it too, and set it to start as
+   in step 7. A summary task whose run is under way may already have read the
+   branch.
 4. Then sling the bead as step 7 does.
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-RIG_ROOT=$(gc rig list --json | jq -r --arg r <rig> '.rigs[] | select(.name == $r) | .path')
-# dep add's second id is the bead that is waited on.
-"$GCTK" bead holds --db "$RIG_ROOT/.beads" "$SUMMARY" | jq -e '.error == null and (.arm.target // "") != "" and (.pending | length) > 0' >/dev/null \
-  && gc bd --rig <rig> dep add "$SUMMARY" "$WORK" --type=blocks \
-  || { echo "$SUMMARY may already be dispatched, or the store refused its wait on $WORK; file a fresh summary task by step 5" >&2; exit 1; }
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait "$SUMMARY" --for "$WORK" --then start \
+  --operator-routed --on mol-polecat-report \
+  --reason "writes the PR summary of <the landing bead> once the effort's beads land"
 ```
 
 Once the refinery has taken the landing bead, send work for its branch to the
@@ -130,8 +129,9 @@ skill, "Send it back for rework").
 
 When several beads need one input before any can produce mergeable work, such
 as a decisions doc or a spec, file it as the effort's first bead. It lands on
-the branch like any bead. Give each bead that needs it a `blocks` edge on it,
-and arm those beads in step 7 rather than sling them.
+the branch like any bead. In step 7, make each bead that needs it wait on it and
+start by itself once it lands (the waits skill, with `--operator-routed` as in
+step 7), rather than sling them.
 
 ## Bring the effort's branch current
 
@@ -139,8 +139,9 @@ A bead of the effort that builds on work reaching the default branch after the
 branch was cut needs the branch brought current first. Bring it current as any
 branch is, by the work skill's "Bring a branch current", naming the effort's
 landing bead and, with `--waiting-on`, the outside work it needs. Then make
-that bead wait on the request the call printed. The merge onto the branch is
-no bead of the effort.
+that bead wait on the request the call printed, and start by itself once the
+request closes (the waits skill, with `--operator-routed` as in step 7). The
+merge onto the branch is no bead of the effort.
 
 ## Set an effort's priority or park it
 

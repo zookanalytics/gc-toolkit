@@ -425,8 +425,8 @@ func TestReviewThreadsReadALongThreadToItsEnd(t *testing.T) {
 		if react {
 			g = "true"
 		}
-		return `{"fullDatabaseId":"` + id + `","author":{"login":"operator"},"body":"b","createdAt":"2026-11-12T01:00:00Z",
-			"pullRequestReview":{"fullDatabaseId":"900","submittedAt":"2026-11-12T01:00:01Z","state":"COMMENTED"},
+		return `{"fullDatabaseId":"` + id + `","author":{"__typename":"User","login":"operator"},"body":"b","createdAt":"2026-11-12T01:00:00Z",
+			"pullRequestReview":{"fullDatabaseId":"900","submittedAt":"2026-11-12T01:00:01Z","state":"COMMENTED","authorCanPushToRepository":true},
 			"reactionGroups":[{"content":"THUMBS_UP","viewerHasReacted":` + g + `},{"content":"EYES","viewerHasReacted":false}]}`
 	}
 	c, r := client(
@@ -445,8 +445,8 @@ func TestReviewThreadsReadALongThreadToItsEnd(t *testing.T) {
 		t.Fatalf("got %+v, want T1 read whole with 2 comments and T2 with 1", got)
 	}
 	c2 := got[0].Comments[1]
-	want := gh.Comment{ID: 2, Author: "operator", Body: "b", CreatedAt: "2026-11-12T01:00:00Z",
-		Review:          &gh.CommentReview{ID: 900, State: "COMMENTED", SubmittedAt: "2026-11-12T01:00:01Z"},
+	want := gh.Comment{ID: 2, Author: "operator", AuthorType: "User", Body: "b", CreatedAt: "2026-11-12T01:00:00Z",
+		Review:          &gh.CommentReview{ID: 900, State: "COMMENTED", SubmittedAt: "2026-11-12T01:00:01Z", AuthorCanPush: true},
 		ViewerReactions: []string{"THUMBS_UP"}}
 	if !reflect.DeepEqual(c2, want) {
 		t.Fatalf("got %+v, want %+v", c2, want)
@@ -456,6 +456,73 @@ func TestReviewThreadsReadALongThreadToItsEnd(t *testing.T) {
 	}
 	if len(r.calls) != 2 || !strings.Contains(strings.Join(r.calls[1].args, " "), "-f id=T1") {
 		t.Fatalf("calls %+v, want the long thread T1 read again on its own", r.calls)
+	}
+	for _, c := range r.calls {
+		args := strings.Join(c.args, " ")
+		if !strings.Contains(args, "author{__typename login}") || !strings.Contains(args, "state authorCanPushToRepository}") {
+			t.Fatalf("the read %q does not ask each comment's author's type and its review's push access", args)
+		}
+	}
+}
+
+// A post names the type of its author's account, which tells an app's post
+// from a person's, as GitHub's GraphQL types it: an app goes by its bare
+// login there.
+func TestAPostNamesTheTypeOfItsAuthorsAccount(t *testing.T) {
+	c, r := client(
+		[2]string{"reviews(first:100", `{"data":{"repository":{"pullRequest":{"reviews":{"pageInfo":{"hasNextPage":false,"endCursor":"c"},
+		"nodes":[{"fullDatabaseId":"5","state":"COMMENTED","body":"b","submittedAt":"2026-11-12T01:00:00Z","authorCanPushToRepository":false,
+		"author":{"__typename":"Bot","login":"copilot-pull-request-reviewer"}}]}}}}}`},
+		[2]string{"comments(first:100", `{"data":{"repository":{"pullRequest":{"comments":{
+		"pageInfo":{"hasNextPage":false,"endCursor":"c"},"nodes":[
+		{"fullDatabaseId":"6","body":"b","createdAt":"2026-11-10T08:47:09Z","author":{"__typename":"Bot","login":"github-actions"}},
+		{"fullDatabaseId":"7","body":"b","createdAt":"2026-11-10T08:47:09Z","author":{"__typename":"User","login":"octocat"}}]}}}}}`})
+	reviews, err := c.Reviews("acme/widgets", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reviews) != 1 || reviews[0].Author != "copilot-pull-request-reviewer" || reviews[0].AuthorType != "Bot" {
+		t.Fatalf("the review reads its author as %+v", reviews)
+	}
+	comments, err := c.IssueComments("acme/widgets", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(comments) != 2 || comments[0].AuthorType != "Bot" || comments[1].AuthorType != "User" {
+		t.Fatalf("the comments read their authors as %+v", comments)
+	}
+	for _, c := range r.calls {
+		if args := strings.Join(c.args, " "); !strings.Contains(args, "author{__typename login}") {
+			t.Fatalf("the read %q does not ask its author's type", args)
+		}
+	}
+}
+
+// An account's permission is GitHub's answer for the account on the
+// repository, and a login that names no account, which GitHub answers with 404,
+// holds none. The answers are GitHub's own, recorded on 2026-12-19.
+func TestPermissionReadsTheAccountsPermissionOnTheRepository(t *testing.T) {
+	c, r := client(
+		[2]string{"collaborators/octocat/permission", `{"permission":"read","role_name":"read","user":{"login":"octocat","type":"User",
+		"permissions":{"admin":false,"maintain":false,"push":false,"triage":false,"pull":true},"role_name":"read"}}`},
+		[2]string{"collaborators/vercel%5Bbot%5D/permission", `{"permission":"none","role_name":"","user":{"login":"vercel[bot]",
+		"type":"Bot","permissions":{"admin":false,"maintain":false,"push":false,"triage":false,"pull":false}}}`},
+		[2]string{"collaborators/gone/permission", "ERR:gh: gh: gone is not a user (HTTP 404)"},
+		[2]string{"collaborators/flaky/permission", "ERR:gh: gh: Bad Gateway (HTTP 502)"},
+	)
+	for login, want := range map[string]string{"octocat": "read", "vercel[bot]": "none", "gone": ""} {
+		if got, err := c.Permission("acme/widgets", login); err != nil || got != want {
+			t.Errorf("Permission(%q) = %q, %v, want %q", login, got, err, want)
+		}
+	}
+	if args := strings.Join(r.calls[0].args, " "); !strings.HasPrefix(args, "api --hostname github.com repos/acme/widgets/collaborators/") {
+		t.Fatalf("the read asks %q", args)
+	}
+	if got, err := c.Permission("acme/widgets", "flaky"); err == nil {
+		t.Fatalf("a read GitHub did not answer gave %q", got)
+	}
+	if _, err := c.Permission("acme/widgets", ""); err == nil {
+		t.Fatal("a read that names no account answered")
 	}
 }
 

@@ -301,18 +301,12 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			}
 		}
 		if admit == "" {
-			parents, err := subject.Parents()
+			kind, why, err := Admitted(subject)
 			if err != nil {
 				return out, fmt.Errorf("could not read %s's parent (%v), so intake cannot decide; nothing was written", d.Bead, err)
 			}
-			anchor, tracks := raw(anchorKey, subject), raw(failure.Stamp, subject)
-			switch {
-			case len(parents) > 0:
-				admit, admitWhy = "member", "a member of "+parents[0]
-			case anchor != "":
-				admit, admitWhy = "pr-finishing", "PR-finishing work of "+anchor
-			case tracks != "":
-				admit, admitWhy = "tracker", "the tracker of "+tracks+", a failure on a base branch"
+			if kind != "" {
+				admit, admitWhy = kind, why
 			}
 		}
 		if admit != "" {
@@ -532,6 +526,30 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 		r.say("intake wrote the hold:mayor label on %s", d.Bead)
 	}
 	return out, nil
+}
+
+// Admitted is the case of intake that admits the bead to a pool by what its own
+// row shows, member, pr-finishing or tracker, and why, both empty when the row
+// shows none of intake's cases (docs/steering.md, "The intake rule"): a member
+// of an epic, by a parent-child parent, PR-finishing work, by anchor_bead, or
+// the tracker of a failure on a base branch, by failure_key. The cases a row
+// cannot show, a confirmed emergency and work the operator routed, are each
+// caller's own. A parent that does not decode is an error, since intake cannot
+// decide without it.
+func Admitted(r *ledger.Record) (string, string, error) {
+	parents, err := r.Parents()
+	if err != nil {
+		return "", "", err
+	}
+	switch anchor, tracks := raw(anchorKey, r), raw(failure.Stamp, r); {
+	case len(parents) > 0:
+		return "member", "a member of " + parents[0], nil
+	case anchor != "":
+		return "pr-finishing", "PR-finishing work of " + anchor, nil
+	case tracks != "":
+		return "tracker", "the tracker of " + tracks + ", a failure on a base branch", nil
+	}
+	return "", "", nil
 }
 
 // closeExit hands the subject to a validating closer and never closes it: the

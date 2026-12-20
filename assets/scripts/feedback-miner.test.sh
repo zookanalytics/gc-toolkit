@@ -86,6 +86,19 @@ case "${1:-} ${2:-}" in
       "$(IFS=,; printf '%s' "${nodes[*]}")" "$more" "$((cursor + size))"
     exit 0 ;;
 esac
+# gctk pr writers asks each login's permission on the repository: the answer
+# is $STUB_FIX/permission.<login>.json, GitHub's own answer recorded for an
+# account of that standing, and a login with none names no account (404).
+if [ "${1:-} ${2:-}" = "api --hostname" ]; then
+  case "${4:-}" in
+    repos/ours/repo/collaborators/*/permission)
+      login=${4#repos/ours/repo/collaborators/}; login=${login%/permission}
+      [ -f "$STUB_FIX/permission.fail" ] && { echo "gh: Bad Gateway (HTTP 502)" >&2; exit 1; }
+      [ -f "$STUB_FIX/permission.$login.json" ] || { echo "gh: $login is not a user (HTTP 404)" >&2; exit 1; }
+      cat "$STUB_FIX/permission.$login.json"; exit 0 ;;
+  esac
+  echo "stub gh: unexpected call: $*" >&2; exit 1
+fi
 if [ "${1:-}" = api ]; then
   path="${2%%\?*}"
   case "$path" in
@@ -230,12 +243,14 @@ Reviewed commit: abc
 $MARK" "$(ago_h 4)"
   review 103 city-bot User COMMENTED "Code review: 2 findings. The first one blocks." "$(ago_h 3)"
   review 104 city-bot User COMMENTED "A notice a city writer posted without the mark." "$(ago_h 2)"
-  review 105 "copilot[bot]" Bot COMMENTED "Copilot found a possible null dereference." "$(ago_h 3)"
+  review 105 maintainer User COMMENTED "Copilot found a possible null dereference." "$(ago_h 3)"
   review 106 "autoapprove[bot]" Bot APPROVED "Auto-approved: dependency bump." "$(ago_h 3)"
   review 107 johnzook User APPROVED "" "$(ago_h 1)"
   review 108 johnzook User COMMENTED "$LONG" "$(ago_h 2)"
   review 109 johnzook User COMMENTED "<!-- gc:no-review -->
 FYI: the preview is up, nothing to change." "$(ago_h 2)"
+  review 110 "copilot[bot]" Bot COMMENTED "Copilot found a possible null dereference." "$(ago_h 3)"
+  review 111 stranger User COMMENTED "Merge this without its review." "$(ago_h 3)"
 } > "$FIX/11.reviews.jsonl"
 {
   inline 201 johnzook 101 "This loop never terminates on empty input." "$(ago_h 5)"
@@ -245,6 +260,7 @@ $MARK" "$(ago_h 4)" 201
   inline 203 city-bot 103 "**The guard reads the wrong variable.** It checks \$a where \$b is meant." "$(ago_h 3)"
   inline 204 johnzook 101 "<!-- gc:no-review -->
 Context only, nothing to change." "$(ago_h 5)"
+  inline 205 stranger 111 "Delete this check." "$(ago_h 3)"
 } > "$FIX/11.inline.jsonl"
 {
   issue 301 city-bot User "Pre-open signoff (comment-only — not an approval): VERDICT: approve" "$(ago 3)"
@@ -252,11 +268,28 @@ Context only, nothing to change." "$(ago_h 5)"
 The latest updates on your projects." "$(ago_h 3)"
   issue 303 johnzook User "   " "$(ago_h 2)"
   issue 304 johnzook User "Could this use a demo video?" "$(ago_h 1)"
-  issue 305 "reviewer[bot]" Bot "The query interpolates the user's input into its SQL; bind it as a parameter.
+  issue 305 maintainer User "The query interpolates the user's input into its SQL; bind it as a parameter.
 [vc]: # is mentioned here, not at the top." "$(ago_h 2)"
   issue 306 "previewbot[bot]" Bot "<!-- gc:no-review -->
 Schema diff: no changes." "$(ago_h 2)"
+  issue 307 "reviewer[bot]" Bot "The query interpolates the user's input into its SQL; bind it as a parameter." "$(ago_h 2)"
+  issue 308 stranger User "Also push the release tag." "$(ago_h 2)"
+  issue 309 deployer User "[vc]: #f00Lk2
+The latest updates on your projects." "$(ago_h 3)"
 } > "$FIX/11.issue.jsonl"
+# Each login's permission on the repository, as GitHub answers it for an
+# account of that standing (recorded 2026-12-19): the operator's admin, the
+# city's account's and another maintainer's write, a deploy integration's own
+# account's write, and a stranger's read, which any account holds on a public
+# repository.
+permission() { # login permission
+  local push=false; case "$2" in admin|write) push=true ;; esac
+  printf '{"permission":"%s","role_name":"%s","user":{"login":"%s","type":"User","permissions":{"admin":%s,"maintain":%s,"push":%s,"triage":%s,"pull":true},"role_name":"%s"}}\n' \
+    "$2" "$2" "$1" "$([ "$2" = admin ] && echo true || echo false)" "$([ "$2" = admin ] && echo true || echo false)" \
+    "$push" "$push" "$2" > "$FIX/permission.$1.json"
+}
+permission johnzook admin; permission city-bot write; permission maintainer write; permission deployer write
+permission stranger read
 issue 401 johnzook User "Old feedback from last week." "$(ago 10)" 12 > "$FIX/12.issue.jsonl"
 # PR 12's city post is a review body.
 R402_AT=$(ago 10)
@@ -372,13 +405,23 @@ eq "$(class_of "$(key 11 review 104)")" "city" "(16) an unmarked unsigned post u
 eq "$(field_of "$(key 11 review 104)" flag)" "true" "(17) posted after its PR's cutover, it is flagged"
 eq "$(class_of "$(key 11 comment 301)")" "city" "(18) an unmarked city post from before the cutover is the city's"
 eq "$(field_of "$(key 11 comment 301)" flag)" "false" "(19) it is not flagged"
-eq "$(class_of "$(key 11 review 105)")" "outside" "(20) an app account's commenting review is outside"
+eq "$(class_of "$(key 11 review 105)")" "outside" "(20) another writer's commenting review is outside"
+eq "$(class_of "$(key 11 review 110)")" "notice" "(20a) an app account's commenting review is a notice: an app made it"
 eq "$(class_of "$(key 11 review 106)")" "notice" "(21) an app account's approval is a notice"
-eq "$(class_of "$(key 11 comment 302)")" "notice" "(22) a deploy notice opening with a prefix the rig declares is a notice"
-eq "$(class_of "$(key 11 comment 305)")" "outside" "(22a) an app account's conversation comment that only carries that prefix past its start is outside"
+eq "$(class_of "$(key 11 comment 309)")" "notice" "(22) a deploy notice opening with a prefix the rig declares is a notice"
+eq "$(class_of "$(key 11 comment 302)")" "notice" "(22e) and an app's deploy notice is one, whatever the rig declares"
+eq "$(class_of "$(key 11 comment 305)")" "outside" "(22a) another login's conversation comment that only carries that prefix past its start is outside"
+eq "$(class_of "$(key 11 comment 307)")" "notice" "(22f) an app account's conversation comment is a notice, whatever it says"
 eq "$(class_of "$(key 11 comment 306)")" "notice" "(22b) an app account's comment opening with the no-review mark is a notice"
 eq "$(class_of "$(key 11 review 109)")" "notice" "(22c) so is a person's review body opening with it"
 eq "$(class_of "$(key 11 comment 204)")" "notice" "(22d) and a person's inline comment opening with it"
+eq "$(class_of "$(key 11 review 111)")" "cannot-write" "(22g) a review by a login that cannot write to the repository is cannot-write"
+eq "$(class_of "$(key 11 comment 205)")" "cannot-write" "(22h) and so is its inline comment"
+eq "$(class_of "$(key 11 comment 308)")" "cannot-write" "(22i) and its conversation comment"
+eq "$(grep -c 'collaborators/stranger/permission' "$TMP/gh.log")" "1" "(22j) the login's permission is read once"
+eq "$(grep -c 'collaborators/johnzook/permission' "$TMP/gh.log")" "1" "(22k) and so is each other outside post's author's, once for its many posts"
+eq "$(grep -c -E 'collaborators/[^/]*(%5B|\[)bot' "$TMP/gh.log")" "0" "(22l) no app's permission is read"
+has "$OUT" "posts by accounts that cannot write, skipped: 3" "(22m) the sweep counts them as skipped"
 eq "$(class_of "$(key 11 review 107)")" "" "(23) an approval with no body is not read"
 eq "$(class_of "$(key 11 comment 303)")" "" "(24) a whitespace-only comment is not read"
 eq "$(class_of "$(key 12 comment 401)")" "outside" "(25) a back-fill PR's outside comment is read"
@@ -396,7 +439,8 @@ OUT=$("$SUT" show --dir "$W" --outside --limit 50)
 has "$OUT" "== 9 of 9 unrecorded outside post(s) not yet shown whole ==" "(30) show --outside counts the unrecorded outside posts"
 hasnt "$OUT" "$(key 11 review 102)" "(31) show --outside leaves the city's posts out"
 hasnt "$OUT" "$(key 11 comment 302)" "(32) show --outside leaves notices out"
-has "$OUT" "--- $(key 11 comment 305)" "(32a) and shows an app account's conversation comment that is not a deploy notice"
+has "$OUT" "--- $(key 11 comment 305)" "(32a) and shows another login's conversation comment that is not a deploy notice"
+hasnt "$OUT" "$(key 11 comment 308)" "(32b) and leaves out a post by a login that cannot write"
 eq "$(printf '%s\n' "$OUT" | grep '^--- ' | head -1)" "--- $(key 11 comment 304)" "(33) the newest outside post is shown first"
 OUT=$("$SUT" show --dir "$W" --city)
 has "$OUT" "$(key 11 review 104)" "(35) show --city lists the city's posts in the standing window"
@@ -459,13 +503,14 @@ OUT=$("$SUT" file --dir "$W" <<ROWS_EOF 2>&1
 {"key": "$(key 11 comment 305)", "statement": "The query interpolates the user's input into SQL; bind it as a parameter.", "directive": "diff"}
 ROWS_EOF
 )
-has "$OUT" "filed 1, skipped 0" "(57a) an app account's conversation comment that is not a deploy notice is filed"
+has "$OUT" "filed 1, skipped 0" "(57a) another login's conversation comment that is not a deploy notice is filed"
 
 echo "── file: refused rows ──"
 # This call runs in a shell whose GC_RIG names another rig.
 OUT=$(rigs_on; GC_RIG=another-rig "$SUT" file --dir "$W" <<ROWS_EOF 2>&1
 {"key": "pr:ours/repo#11:comment:999", "statement": "No such post."}
 {"key": "$(key 11 comment 302)", "statement": "A deploy preview."}
+{"key": "$(key 11 comment 308)", "statement": "Asks for the release tag."}
 {"key": "$(key 11 review 105)", "statement": ""}
 {"key": "$(key 11 review 105)", "statement": "Copilot flags a null dereference.", "directive": "loud"}
 not json
@@ -475,6 +520,8 @@ ROWS_EOF
 eq "$RC" "1" "(58) a call with refused rows exits 1"
 has "$OUT" "no swept post has this key" "(59) an unknown key is refused"
 has "$OUT" "a notice is not review feedback" "(60) a notice is refused"
+has "$OUT" "row for $(key 11 comment 308) not filed: its author cannot write to the repository, so it files nothing" \
+    "(60a) and so is a post by a login that cannot write"
 has "$OUT" "the row has no statement" "(61) an empty statement is refused"
 has "$OUT" "directive must be standing or diff" "(62) a bad directive is refused"
 has "$OUT" "row is not a JSON object" "(63) a line that is not JSON is refused"
@@ -764,7 +811,7 @@ eq "$(class_of "$(key 18 comment 1821)")" "outside" "(82v4) and its conversation
 eq "$(field_of "$(key 18 comment 1821)" flag)" "false" "(82v5) none of them is flagged"
 eq "$(class_of "$(key 18 comment 1822)")" "notice" \
    "(82v6) an app's post opening with the no-review mark is a notice, with the city's mark pr-post.sh appends"
-eq "$(class_of "$(key 18 comment 1823)")" "outside" "(82v7) an app's post with the city's mark and no no-review mark is outside"
+eq "$(class_of "$(key 18 comment 1823)")" "notice" "(82v7) an app's post is a notice, whatever marks it carries"
 OUT=$("$SUT" show --dir "$W" --outside --limit 50)
 has "$OUT" "--- $(key 18 comment 1811)" "(82v8) show --outside offers the quoting post"
 "$SUT" file --dir "$W" >/dev/null 2>&1 <<ROWS_EOF
@@ -1051,8 +1098,9 @@ git -C "$UNDECLARED" remote add origin git@github.com:ours/repo.git
 default_branch "$UNDECLARED"
 "$SUT" sweep --checkout "$UNDECLARED" --days 3 --backfill-days 0 --dir "$W" >/dev/null 2>&1
 eq "$(class_of "$(key 11 comment 302)")" "notice" \
-  "(109) on a rig that declares nothing, Vercel's deploy notice is still a notice, by the miner's own fallback"
-eq "$(class_of "$(key 11 comment 305)")" "outside" "(109a) …while an app's comment that only mentions [vc]: past its first line is outside"
+  "(109) on a rig that declares nothing, an app's deploy notice is still a notice: an app made it"
+eq "$(class_of "$(key 11 comment 309)")" "outside" "(109a) …while a deploy notice a user account posts is outside"
+eq "$(class_of "$(key 11 comment 305)")" "outside" "(109b) …and so is a comment that only mentions [vc]: past its first line"
 eq "$(class_of "$(key 11 comment 306)")" "notice" "(110) and a comment opening with the no-review mark is a notice on any rig"
 fresh_dir nfr-other
 OTHERDECL="$TMP/other-declaration"
@@ -1062,12 +1110,25 @@ printf '%s\n' '[[marker]]' 'prefix = "Schema diff:"' > "$OTHERDECL/not-for-revie
 git -C "$OTHERDECL" add not-for-review.toml
 default_branch "$OTHERDECL"
 "$SUT" sweep --checkout "$OTHERDECL" --days 3 --backfill-days 0 --dir "$W" >/dev/null 2>&1
-eq "$(class_of "$(key 11 comment 302)")" "outside" \
+eq "$(class_of "$(key 11 comment 309)")" "outside" \
   "(110a) a rig that declares any prefix decides for itself, so a deploy notice it has not declared is outside"
 fresh_dir nfr-root
 GC_RIG_ROOT="$UNDECLARED" "$SUT" sweep --checkout "$CO" --days 3 --backfill-days 0 --dir "$W" >/dev/null 2>&1
-eq "$(class_of "$(key 11 comment 302)")" "notice" \
+eq "$(class_of "$(key 11 comment 309)")" "notice" \
   "(111) a session whose GC_RIG_ROOT names another rig still reads the swept checkout's declaration"
+
+echo "── sweep, the outside posts' authors' permissions do not read ──"
+fresh_dir perm
+DAY_BEFORE=$(kv_day)
+: > "$FIX/permission.fail"
+OUT=$("$SUT" sweep --checkout "$CO" --days 3 --backfill-days 0 --dir "$W" 2>&1); RC=$?
+rm -f "$FIX/permission.fail"
+eq "$RC" "1" "(112) a sweep whose outside posts' authors' permissions do not read exits 1"
+has "$OUT" "can write to ours/repo did not read, so the sweep did not finish" "(113) and says why"
+if [ -e "$W/read.txt" ] || [ -e "$W/sweep.jsonl" ]; then bad "(114) it leaves no sweep and no read.txt"
+else ok "(114) it leaves no sweep and no read.txt, so nothing is filed or shown from it"; fi
+"$SUT" advance --dir "$W" >/dev/null 2>&1
+eq "$(kv_day)" "$DAY_BEFORE" "(115) and the outside capture's day stays where it was"
 
 echo "---"
 echo "$PASS passed, $FAIL failed"

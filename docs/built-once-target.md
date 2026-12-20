@@ -206,8 +206,9 @@ and what ends it:
 - **The landing order takes a PR's posts, red checks and conflicts.** It
   decides each from the read the PR watch saves on the PR's bead, where the old
   intake, `pr-facts.sh`, polled every open PR and copied GitHub's state into
-  keys of its own. It files each person's post as an ask on the bead and marks
-  it with the city's 👀, files an ask for a required check that failed and for
+  keys of its own. It takes each person's post on the PR
+  ([whose posts count](refinery-merge-cadence.md#whose-posts-count)), files an
+  ask for a required check that failed and for
   a conflict on an approved PR, and asks a person where the city cannot go on. The PR's review run
   works every ask. Gas City's PR monitor would file a repair bead that a second
   worker takes onto the PR's branch, and copy GitHub's facts onto it. It would

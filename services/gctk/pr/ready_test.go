@@ -129,6 +129,11 @@ func ready() *world {
 	}
 	g := ghfake.New(self)
 	g.Put(p)
+	// Each account the tests post as can write to the repository, as GitHub
+	// states its permission there, so the take files each one's post as an
+	// ask.
+	g.Repos = map[string]*ghfake.Repo{repo: {Permissions: map[string]string{self: "write", "operator": "admin",
+		"reviewer": "write", "visitor": "write", "maintainer": "write", "another": "write", "passerby": "write"}}}
 	s := fake.New()
 	s.IDPrefix = "tk"
 	return &world{
