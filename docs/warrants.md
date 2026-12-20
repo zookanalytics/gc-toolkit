@@ -343,10 +343,15 @@ no warrant.
 - **Covers.** The acceptance lock of `gctk bead accept`,
   `services/gctk/recommendation/lock.go`: one `flock` file per bead,
   `accept-<bead>.lock`, under the city's `.gc/runtime/packs/gc-toolkit`, held
-  from Accept's live read to its last write.
+  from Accept's live read to its last write. A placement (`gctk bead place`)
+  and a first reaction's exit (`gctk reaction dispose`) hold it the same way,
+  through `LockBead`, and `gctk bead recommend` holds it from its read to its
+  record.
 - **Stands in for.** A launch that pours once per acceptance across a finished
   run: a `gc sling` that refuses a second root under a caller's key whatever
-  the first root's status.
+  the first root's status. For a placement and an exit, a lock a caller holds
+  on a bead across the several writes of one decision, which keeps the two
+  from both sending the bead on.
 - **Evidence.** In `gastownhall/gascity`, a graph.v2 `gc sling <bead> --on
   <formula>` launches under a per-bead lock and refuses a second launch of the
   formula at the bead, exiting 3, only while a root an earlier launch poured is
@@ -354,12 +359,21 @@ no warrant.
   `checkLegacySourceWorkflowConflict` there, which reads the live roots; the
   terminal-root skip of `liveConvoyTrackedWorkflowRoots` in
   `internal/sling/sling_attachment.go`). Once that root has closed, the next
-  launch pours again. No `gc sling` flag checks an earlier root by its title or
-  by a key, and `--scope-kind` with `--scope-ref` names a logical workflow
-  scope, not a caller's key (`cmd/gc/cmd_sling.go`).
-- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b.
+  launch pours again. A launch of another formula beside a live root goes
+  ahead, since that check's lookup of convoy-tracked roots is scoped to the
+  formula launched (#5420), and a run of the city's gc in an isolated city
+  showed it (tk-qy1fm8q's comment thread, 2026-12-18). No `gc sling` flag
+  checks an earlier root by its title or by a key, and `--scope-kind` with
+  `--scope-ref` names a logical workflow scope, not a caller's key
+  (`cmd/gc/cmd_sling.go`). Gas City's per-bead lock, `sourceworkflow.WithLock`
+  in `internal/sourceworkflow/sourceworkflow.go`, is taken inside one command,
+  such as one launch, and released when it returns, so a placement's writes
+  from its read to its hold's lift, and an exit's from its read to its last
+  write, run outside it.
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
-  key whatever the first root's status.
+  key whatever the first root's status, and a caller can hold a bead's lock
+  across several writes.
 
 ## Main lands only through a PR
 
@@ -845,7 +859,7 @@ no warrant.
     each run as one event, whose newest is what doctor found last
     ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#the-doctor-order-gctk-doctor-run-and-its-event)).
     So this entry covers the patrol finding alone.
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e.
+- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1.
 - **Retires when.** Gas City ships a keyed problem record: one record per key,
   which a recurrence finds and updates and which stays until it is resolved.
 
