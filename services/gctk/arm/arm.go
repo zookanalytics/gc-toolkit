@@ -190,6 +190,26 @@ func (a *Arms) HandOver(req Request) (string, error) {
 	return req.ID + " was " + done.Why + ".", nil
 }
 
+// InCityStore reports whether the city's own store holds id: whether the rig
+// whose bead prefix begins id, the longest such prefix when several do, is the
+// city's HQ. The deferred-dispatch order is scoped to rigs, and Gas City runs a
+// rig-scoped order on each rig that imports it and none on the city's own
+// store, so no pass reads an arm there. An id no rig's prefix begins is not
+// known to be there.
+func InCityStore(rt gascity.Runtime, id string) (bool, error) {
+	rigs, err := rt.Rigs()
+	if err != nil {
+		return false, fmt.Errorf("the city's rigs did not read (%v), so whether a deferred-dispatch pass reads %s's store is unknown", err, id)
+	}
+	best, hq := "", false
+	for _, r := range rigs {
+		if r.Prefix != "" && strings.HasPrefix(id, r.Prefix+"-") && len(r.Prefix) > len(best) {
+			best, hq = r.Prefix, r.HQ
+		}
+	}
+	return hq, nil
+}
+
 // heldBack is the act the start would hold r on were it armed as req asks, and
 // whether it holds one: the start's judgment over h, what admit found holding
 // r, and bd's ready read under the pool's serve rule, with the arm req would
@@ -246,7 +266,19 @@ func (a *Arms) arm(req Request) (string, error) {
 
 // write records the arm admit admitted on r, pouring formula, in one write with
 // its note, while the caller holds the bead's dispatch lock. h is what holds r.
+// It refuses a hand-off on a bead in the city's own store, which no pass reads.
 func (a *Arms) write(req Request, r *ledger.Record, formula string, h waits.Holds) (string, error) {
+	if req.HandOff {
+		city, err := InCityStore(a.Runtime, req.ID)
+		if err != nil {
+			return "", fmt.Errorf("%v, and nothing was written", err)
+		}
+		if city {
+			return "", refuse("%s is in the city's own store, which no deferred-dispatch pass reads, so a hand-off armed on it would never be made, and nothing was written. "+
+				"A bead there is handed over only when nothing holds it at the call. To have its hand-off wait, file the work in a rig's store instead "+
+				"(gc bd --rig <rig> create): that rig's deferred-dispatch pass makes the hand-off once nothing holds the bead", req.ID)
+		}
+	}
 	at := record.ArmedAt(a.Now())
 	w := a.Ledger.Write(req.ID)
 	if req.HandOff {

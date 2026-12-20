@@ -1894,3 +1894,17 @@ func TestHandOffRefusals(t *testing.T) {
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: pool}, pool+" takes no bead handed to it")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik", Formula: "mol-x"}, "--route and --on say where a start goes")
 }
+
+// A hand-off it would set on a bead in the city's own store is refused with
+// nothing written, since no deferred-dispatch pass reads that store.
+func TestHandOffRefusesTheCitysOwnStore(t *testing.T) {
+	x := newWorld(t)
+	x.rt.RigList = append(x.rt.RigList, gascity.Rig{Name: "city", Prefix: "hq", Path: "/city", HQ: true})
+	x.store.Put(fake.Bead{ID: "hq-blocker", Title: "the blocker", Status: "open", IssueType: "task"})
+	x.store.Put(fake.Bead{ID: "hq-new", Title: "new work", Status: "open", IssueType: "task"})
+	x.w.Rig, x.w.DB = "city", "/city/.beads"
+	x.refused(Request{Bead: "hq-new", For: "hq-blocker", Then: HandOff, To: "gc-toolkit.mechanik"}, "hq-new is in the city's own store, which no deferred-dispatch pass reads")
+	if len(x.arms) != 0 {
+		t.Errorf("arms %+v, want none", x.arms)
+	}
+}

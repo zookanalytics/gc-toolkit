@@ -132,9 +132,10 @@ leaves nothing armed.
 It refuses a closed bead, a bead that owns a pull request (it carries a
 merge_result), whose arm the start retires, one already armed for another
 target or formula, one already dispatched (in progress, or routed), one at any
-status but open, a target that names no formula to pour, and a bead with a
-wait edge onto a bead its store does not hold, an edge bd never holds a bead
-on. A refused arm writes nothing. An arm already on the bead for the same
+status but open, a target that names no formula to pour, a bead with a wait
+edge onto a bead its store does not hold, an edge bd never holds a bead on,
+and a hand-off that would wait on a bead in the city's own store, which no
+deferred-dispatch pass reads. A refused arm writes nothing. An arm already on the bead for the same
 target and formula, or the same hand-off, is a success that writes nothing. It
 prints what it did and what holds the bead now.
 

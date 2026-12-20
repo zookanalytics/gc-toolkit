@@ -620,6 +620,14 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 		target, formula = p, closer
 	case HandOff:
 		target = strings.TrimSpace(req.To)
+		city, err := arm.InCityStore(w.Runtime, req.Bead)
+		if err != nil {
+			return pl, fmt.Errorf("%v. Nothing was written", err)
+		}
+		if city {
+			return pl, refuse("%s is in the city's own store, which no deferred-dispatch pass reads, so a hand-off set to wait for %s would never be made. Nothing was written. "+
+				"File the work in a rig's store instead (gc bd --rig <rig> create) and make that bead wait: that rig's deferred-dispatch pass makes its hand-off once %s lands", req.Bead, req.For, req.For)
+		}
 	}
 	if unnamed != nil && st.armed {
 		return pl, unnamed

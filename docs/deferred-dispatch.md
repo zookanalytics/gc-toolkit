@@ -184,7 +184,9 @@ the bead wait on another as well. A bead nothing holds is handed over at once
 once nothing holds the bead, the start routes it or assigns it in the agent's
 form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
 behind its hand-off has no route or assignee, so the blocker's close nudges no
-agent before the start hands it over.
+agent before the start hands it over. No pass reads the city's own store (What
+performs it, below), so a hand-off that would wait there is refused with
+nothing written (`arm.InCityStore`).
 
 A route or an assignee alone gives a running agent no turn. So a writer whose
 bead is ready nudges the agent at the write, naming the bead:
