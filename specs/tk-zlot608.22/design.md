@@ -327,13 +327,18 @@ tk-zlot608.20 did, shares 120 such runs with the passage in tk-v32d2u and 31 in
 tk-3znt49, so the check refuses both copies.
 
 **How an agent under test is kept from its judge.** A run gives the agent only
-its instructions and the task. A scenario without tools runs Claude with no
-tools, and Codex in its read-only sandbox, where a command could still read any
-file. So the command that starts a run refuses a Codex run that ran any
-command, and promptfoo records that as an error, not a pass. A scenario with
-tools runs in a copy of the repository at its commit, made by `git archive`
-without `promptfoo/`, so no judge is in the copy, and the build's test of the
-command shows that a run on each CLI cannot read a path outside the copy.
+its instructions and the task, and the command that starts a run refuses a run
+that used a tool its scenario does not give, which promptfoo records as an
+error, not a pass. A scenario without tools runs Claude with no tools. Codex
+keeps tools of its own, such as its shell, whose read-only sandbox still lets a
+command read any file, and the account's settings can add MCP servers. So the
+command that starts a run counts a Codex run of a scenario without tools only
+when its events hold nothing but messages, reasoning and the plan. Any other
+item refuses the run, such as a shell command, a call to an MCP server's tool,
+or an item of a kind Codex adds later. A scenario with tools runs in a copy of
+the repository at its commit, made by `git archive` without `promptfoo/`, so no
+judge is in the copy, and the build's test of the command shows that a run on
+each CLI cannot read a path outside the copy.
 
 **The raw record stays on this machine.** The builder reads it where it lies,
 and none of it is copied into the repository, a bead or a PR. Its content
@@ -465,7 +470,7 @@ showed.**
 
 | Asked | Shown |
 |---|---|
-| Both cases run on the plan logins from a clean start, with the instructions of the commit under test | Each run starts its class's CLI on the account's own login, with no tools, skills, hooks, memory, MCP servers or saved session (below). Its instructions are the class's render read with `git show` at the commit named in `SCENARIO_REF`. The run without the fix took out exactly the lesson's rule at origin/main 8c9ea52f6: the polecat's render went from 45,903 to 44,000 bytes, and the converse render from 32,447 to 32,135. |
+| Both cases run on the plan logins from a clean start, with the instructions of the commit under test | Each run starts its class's CLI on the account's own login with no saved session (below). Claude runs with no tools, skills, hooks, memory or MCP servers. Codex runs with its apps and hooks off, and the command refuses a run that used any of the tools Codex keeps (section 5). Its instructions are the class's render read with `git show` at the commit named in `SCENARIO_REF`. The run without the fix took out exactly the lesson's rule at origin/main 8c9ea52f6: the polecat's render went from 45,903 to 44,000 bytes, and the converse render from 32,447 to 32,135. |
 | Repeats and both sides come from the config | `evaluateOptions.repeat`, and one provider for each side, in `promptfooconfig.yaml`. |
 | The judge's verdict and reasons are kept in result files | Each result in `results.json` holds both gradings, each with its pass or fail and its reasons. |
 | A run after a model or an instruction change gives a fresh answer, with the cache off in the config | With `cache: false` in the config, a run on the instructions of an older commit, 683db406c, gave 8 fresh answers, each taking 17.7 to 34.1 seconds. With the cache on, a copy of the config returned all 4 answers from its cache in 1 to 4 ms after the instructions changed, and again after both models changed. promptfoo's key for a command's answer holds the command, the files it names, the prompt and the provider's options, and neither the model nor the commit is among them. |

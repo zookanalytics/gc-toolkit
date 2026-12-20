@@ -83,10 +83,16 @@ $task" </dev/null >events.jsonl 2>err.txt
       { echo "launch: codex run failed (exit $rc)"; tail -c 2000 events.jsonl; head -c 2000 err.txt; } >&2
       exit 1
     fi
-    # The read-only sandbox still lets a command read any file, a scenario's
-    # judge included, and these scenarios give the agent no tools.
-    if jq -es 'any(.[]; .type == "item.completed" and .item.type == "command_execution")' events.jsonl >/dev/null 2>&1; then
-      echo "launch: the codex run ran a command, which a scenario with no tools refuses" >&2
+    # These scenarios give the agent no tools, but Codex keeps tools of its own,
+    # such as its shell, and the account's settings can add MCP servers. Either
+    # can read a file outside the run, a scenario's judge included. A message,
+    # reasoning and the plan read nothing, so any other item, a kind this check
+    # does not know included, refuses the run.
+    used="$(jq -rs '[.[] | select((.type // "") | startswith("item.")) | .item.type // "unnamed"
+      | select(IN("agent_message", "reasoning", "todo_list") | not)] | unique | join(", ")' events.jsonl 2>/dev/null)" ||
+      used="events it could not read"
+    if [ -n "$used" ]; then
+      echo "launch: the codex run used a tool ($used), which a scenario with no tools refuses" >&2
       exit 1
     fi
     [ -z "${SCENARIO_USAGE_LOG:-}" ] ||
