@@ -140,9 +140,12 @@ func newWorld(t *testing.T) *world {
 		if req.Formula != "" {
 			line += " --on " + req.Formula
 		}
+		if req.HandOff {
+			line += " --hand-off"
+		}
 		w.add(line)
 		switch {
-		case req.Formula == "" && !w.configured(req.Target):
+		case req.Formula == "" && !req.HandOff && !w.configured(req.Target):
 			return "", fmt.Errorf("%s's default formula could not be read (no agent in the city's config answers to %s), so name one with --on", req.Target, req.Target)
 		case w.armErr != nil:
 			return "", w.armErr
