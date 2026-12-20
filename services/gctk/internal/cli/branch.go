@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -132,7 +133,7 @@ func bringCurrent(bead, target string, here bool, waits []string, stdout, stderr
 	if err != nil {
 		return fail(2, err)
 	}
-	b := &branch.Branches{Ledger: l, Runtime: gascity.New().In(dir), Dir: dir, Self: sessionNames()}
+	b := &branch.Branches{Ledger: l, Runtime: gascity.New().In(dir), Dir: dir, Self: sessionNames(), Now: time.Now, Actor: actor()}
 	var res branch.Result
 	switch {
 	case here:

@@ -2,8 +2,9 @@
 // stored in, which this package owns, the arm they decode to, and every write
 // to them (docs/gctk-architecture.md, "The ledger"). The arm's verbs and its
 // start ask it, in services/gctk/arm, and so does waits, for the arm gctk bead
-// holds prints, and failure, which files a tracker armed in its create. It asks
-// no other domain.
+// holds prints, failure, which files a tracker armed in its create, and branch,
+// which files a request that waits armed for the refinery. It asks no other
+// domain.
 //
 // The keys keep the spellings the arms already in the stores carry, so an arm
 // written before this package owned them reads as one written after.
@@ -223,6 +224,18 @@ func SetHandOff(w *ledger.Write, agent, reason, armedBy, armedAt string) {
 // that names none does. A new bead carries no attempts.
 func File(f *ledger.Filing, target, reason, armedBy, armedAt string) {
 	targetKey.Set(f, target)
+	armedByKey.Set(f, armedBy)
+	armedAtKey.Set(f, armedAt)
+	reasonKey.Set(f, reason)
+}
+
+// FileHandOff adds a hand-off's arm to f, the filing of a new bead, so the bead
+// is handed to the named agent agent once nothing holds it, from the create
+// that files it: why and by whom it was armed and when.
+func FileHandOff(f *ledger.Filing, agent, reason, armedBy, armedAt string) {
+	args, _ := json.Marshal([]string{noFormula}) // a list of strings always encodes
+	targetKey.Set(f, agent)
+	argsKey.Set(f, string(args))
 	armedByKey.Set(f, armedBy)
 	armedAtKey.Set(f, armedAt)
 	reasonKey.Set(f, reason)

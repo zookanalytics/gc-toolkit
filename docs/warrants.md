@@ -666,9 +666,11 @@ no warrant.
   - The rest of a request is native: a task assigned to the refinery, under
     the parent of the bead whose branch it is, with a blocks edge of its own
     onto each bead it waits on, filed in its create, and a conflict's task
-    slung with `gc sling --merge direct`. The search is
+    slung with `gc sling --merge direct`. While a bead it waits on is open, the
+    request is filed armed to be handed to the refinery once that lands, which
+    the deferred dispatch residual below stands in for. The search is
     [specs/tk-1tfzr71.243/gas-city-search.md](../specs/tk-1tfzr71.243/gas-city-search.md).
-- **Verified.** 2026-12-14, at `gastownhall/gascity` main 5568fd28150e and
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 77fde84e822c and
   `gastownhall/gascity-packs` main 003b0da0707a.
 - **Retires when.** Gas City ships a way to ask the worker of a branch to bring
   it current with its target, which work can wait on and which closes once the
@@ -758,8 +760,8 @@ no warrant.
   caller of the arm runs, which holds the dispatch lock those verbs take on each
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
   `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
-  writes for a start or a validating closer, and makes its whole wait under
-  that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
+  writes for a start, a validating closer or a hand-off, and makes its whole
+  wait under that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
   [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once. It also stands in for a

@@ -614,6 +614,16 @@ func TestWorkRefusesARequestThatStillWaits(t *testing.T) {
 	if err != nil || !req.Filed {
 		t.Fatalf("Hand = %+v, %v, want a request that waits on tk-out", req, err)
 	}
+	// A request that waits is armed to be handed to the refinery once its wait
+	// lands, and assigned to nobody until then. One handed over by hand before
+	// then is still refused.
+	if r := w.row(req.ID); r.Assignee != "" || r.Metadata["gc.dispatch_when_ready"] != refinery || r.Metadata["gc.dispatch_when_ready_args"] != `["--no-formula"]` {
+		t.Fatalf("request %s reads assignee %q and arm %q %q, want nobody's, armed to be handed to %s", req.ID, r.Assignee,
+			r.Metadata["gc.dispatch_when_ready"], r.Metadata["gc.dispatch_when_ready_args"], refinery)
+	}
+	assigned := w.row(req.ID)
+	assigned.Assignee = refinery
+	w.store.Put(assigned)
 	w.store.List(req.ID, "tk-out")
 	w.store.Mark(req.ID)
 	creates := len(w.store.Creates())

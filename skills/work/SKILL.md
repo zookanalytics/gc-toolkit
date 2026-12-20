@@ -272,40 +272,53 @@ Sign off by the case that fits (the converse-settle step):
 
 The mechanik, witness, refinery and keeper are named agents. Address
 one by the qualified name `gc agent list` prints, in the form it finds its work
-by (`docs/deferred-dispatch.md`). A bead is ready when bd reports it so, which
-this answers:
+by (`docs/deferred-dispatch.md`). Hand an agent a bead only once it can act on
+it: a bead handed over while it still waits gives the agent a nudge it can do
+nothing with. A bead is ready when bd reports it so, which this answers:
 `gc bd --rig <rig> ready --brief --json --limit 0 | jq -e --arg b <bead> 'any(.[]; .id == $b)'`.
 
+A ready bead goes to the agent now, in its form, with a nudge, since a route or
+an assignee alone gives a running agent no turn:
+
 - **The mechanik claims through its hook**, so hand the bead over with Gas
-  City's route. A route alone gives a running agent no turn, so nudge the
-  agent too when the bead is ready:
+  City's route:
 
   ```bash
   gc sling <qualified-name> <bead> --no-formula --no-convoy \
     && gc session nudge <qualified-name> "<bead> is routed to you and ready"
   ```
 
-  A bead that still waits on a blocker takes the route alone, and Gas City
-  nudges the agent when the blocker closes.
 - **The refinery and the keeper list the beads assigned to them**, which a
-  route never reaches, so assign the bead, and nudge the agent when the bead
-  is ready:
+  route never reaches, so assign the bead:
 
   ```bash
   gc bd update <bead> --assignee <qualified-name> \
     && gc session nudge <qualified-name> "<bead> is assigned to you and ready"
   ```
 
-  A bead that still waits takes the assignee alone, and Gas City nudges the
-  agent when its blocker closes. The refinery takes an integration effort's
-  landing bead, which `integration-effort.md` files, and a request to bring a
-  branch current (Bring a branch current, below).
-- **The witness** takes no bead. Send what it must act on as mail, with
-  `--notify`:
+A bead that still waits goes to the agent once its wait lands. Make it wait and
+set its hand-off in one command. Once the wait lands, the hand-off is made in
+the agent's form, and the agent is nudged then:
 
-  ```bash
-  gc mail send <qualified-name> --notify -s "<what it must do>" -m "<the bead, and what to do about it>"
-  ```
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then hand-off --to <qualified-name> --reason "<why it waits>"
+```
+
+When the wait is written already, such as a human gate on the bead, set the
+hand-off alone:
+`"$GCTK" bead arm <bead> --target <qualified-name> --hand-off --reason "<why it waits>"`.
+The refinery takes an integration effort's landing bead this way, which
+`integration-effort.md` files, and a request to bring a branch current
+(Bring a branch current, below).
+
+The witness takes no bead. Send what it must act on as mail, with `--notify`:
+
+```bash
+gc mail send <qualified-name> --notify -s "<what it must do>" -m "<the bead, and what to do about it>"
+```
 
 ## Stand up an integration effort
 
