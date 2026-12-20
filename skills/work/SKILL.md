@@ -271,45 +271,21 @@ Sign off by the case that fits (the converse-settle step):
 ## Send a bead to a named agent
 
 The mechanik, witness, refinery and keeper are named agents. Address
-one by the qualified name `gc agent list` prints, in the form it finds its work
-by (`docs/deferred-dispatch.md`). Hand an agent a bead only once it can act on
-it: a bead handed over while it still waits gives the agent a nudge it can do
-nothing with. A bead is ready when bd reports it so, which this answers:
-`gc bd --rig <rig> ready --brief --json --limit 0 | jq -e --arg b <bead> 'any(.[]; .id == $b)'`.
-
-A ready bead goes to the agent now, in its form, with a nudge, since a route or
-an assignee alone gives a running agent no turn:
-
-- **The mechanik claims through its hook**, so hand the bead over with Gas
-  City's route:
-
-  ```bash
-  gc sling <qualified-name> <bead> --no-formula --no-convoy \
-    && gc session nudge <qualified-name> "<bead> is routed to you and ready"
-  ```
-
-- **The refinery and the keeper list the beads assigned to them**, which a
-  route never reaches, so assign the bead:
-
-  ```bash
-  gc bd update <bead> --assignee <qualified-name> \
-    && gc session nudge <qualified-name> "<bead> is assigned to you and ready"
-  ```
-
-A bead that still waits goes to the agent once its wait lands. Make it wait and
-set its hand-off in one command. Once the wait lands, the hand-off is made in
-the agent's form, and the agent is nudged then:
+one by the qualified name `gc agent list` prints. Hand the mechanik, a refinery
+or the keeper a bead with one command, whatever holds the bead:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then hand-off --to <qualified-name> --reason "<why it waits>"
+"$GCTK" bead arm <bead> --target <qualified-name> --hand-off --reason "<why it goes to the agent>"
 ```
 
-When the wait is written already, such as a human gate on the bead, set the
-hand-off alone:
-`"$GCTK" bead arm <bead> --target <qualified-name> --hand-off --reason "<why it waits>"`.
+The agent gets the bead in the form it finds its work by
+(`docs/deferred-dispatch.md`), with a nudge, once it can act on it, so it is
+never handed work it cannot act on yet. To make the bead wait on another bead
+as well, set the wait and the hand-off in one command:
+`GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then hand-off --to <qualified-name> --reason "<why it waits>"`.
 The refinery takes an integration effort's landing bead this way, which
 `integration-effort.md` files, and a request to bring a branch current
 (Bring a branch current, below).

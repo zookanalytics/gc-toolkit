@@ -175,14 +175,16 @@ agent's command.
 - **The witness takes mail.** It runs only for its mail, and `--notify` wakes
   it.
 
-A bead is handed to an agent only once the agent can act on it, so a bead that
-still waits is not routed or assigned yet. Its hand-off is armed instead, with
-`gctk bead wait <bead> --for <bead> --then hand-off --to <agent>`, or
-`gctk bead arm <bead> --target <agent> --hand-off` when the wait is written
-already. The arm pours nothing: once nothing holds the bead, the start routes
-it or assigns it in the agent's form (`arm.HandOffForm`), and nudges the agent,
-naming the bead. A bead waiting behind its hand-off has no route or assignee,
-so the blocker's close nudges no agent before the start hands it over.
+A bead is handed to an agent only once the agent can act on it, through one
+command whatever holds the bead:
+`gctk bead arm <bead> --target <agent> --hand-off`, or
+`gctk bead wait <bead> --for <bead> --then hand-off --to <agent>`, which makes
+the bead wait on another as well. A bead nothing holds is handed over at once
+(`arm.Arms.HandOver`). Any other bead's hand-off is armed, and pours nothing:
+once nothing holds the bead, the start routes it or assigns it in the agent's
+form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
+behind its hand-off has no route or assignee, so the blocker's close nudges no
+agent before the start hands it over.
 
 A route or an assignee alone gives a running agent no turn. So a writer whose
 bead is ready nudges the agent at the write, naming the bead:

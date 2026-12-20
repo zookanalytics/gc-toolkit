@@ -37,45 +37,60 @@ func HandOffForm(agent string) (string, error) {
 }
 
 // handOff hands an armed bead nothing holds to the named agent its arm names,
-// under the bead's lock, in the form the agent takes a bead, and then tells the
-// agent. An assignee is one write that also clears the arm. A route is Gas
-// City's own, a sling that pours nothing and files no convoy, and the arm is
-// cleared after it lands; a bead a pass finds routed to the agent already is a
-// route an earlier pass made, so that pass only clears the arm. The agent is
+// and clears the arm (deliver).
+func (a *Arms) handOff(id string, r *ledger.Record, arm *record.Arm, opts StartOptions) Act {
+	return a.deliver(id, r, arm.Target, true, opts)
+}
+
+// deliver hands bead id, which nothing holds, to the named agent target, under
+// the bead's lock, in the form the agent takes a bead, and then tells the
+// agent. armed says the bead carries the arm that sends it, which the hand-off
+// clears: an assignee is one write that also clears it, and a route, Gas City's
+// own sling that pours nothing and files no convoy, clears it once the route
+// lands. A bead a pass finds routed to the agent already is a route an earlier
+// pass made, so that pass only clears the arm. A bead handed over at once
+// carries no arm, so it takes the route or the assignee alone. The agent is
 // told because a route or an assignee alone gives a running agent no turn; a
 // nudge that does not reach it leaves the hand-off made, and says so.
-func (a *Arms) handOff(id string, r *ledger.Record, arm *record.Arm, opts StartOptions) Act {
-	form, err := HandOffForm(arm.Target)
+func (a *Arms) deliver(id string, r *ledger.Record, target string, armed bool, opts StartOptions) Act {
+	form, err := HandOffForm(target)
 	if err != nil {
 		return Act{Action: ActFail, Case: "target", Why: "its arm hands it to an agent that takes no hand-off, so nothing is sent: " + strings.TrimPrefix(err.Error(), "refused: ")}
 	}
 	how := map[string]string{FormRoute: "routed", FormAssignee: "assigned"}[form]
 	if opts.DryRun {
-		return Act{Action: ActStart, Why: fmt.Sprintf("nothing holds it, so a pass hands it to %s by its %s", arm.Target, form)}
+		return Act{Action: ActStart, Why: fmt.Sprintf("nothing holds it, so a pass hands it to %s by its %s", target, form)}
 	}
-	why := fmt.Sprintf("handed to %s by its %s by the deferred-dispatch order, once nothing held it", arm.Target, form)
+	why, stays := fmt.Sprintf("handed to %s by its %s at once, since nothing holds it", target, form), ""
+	if armed {
+		why, stays = fmt.Sprintf("handed to %s by its %s by the deferred-dispatch order, once nothing held it", target, form), ", so it stays armed"
+	}
 	switch form {
 	case FormAssignee:
 		w := a.Ledger.Write(id)
-		w.Assignee(arm.Target)
-		record.Clear(w)
-		w.Note("deferred-dispatch: " + why + ".")
+		w.Assignee(target)
+		if armed {
+			record.Clear(w)
+			w.Note("deferred-dispatch: " + why + ".")
+		}
 		if err := a.Ledger.Commit(w); err != nil {
-			return Act{Action: ActFail, Case: "write", Why: fmt.Sprintf("its assignment to %s did not land, so it stays armed: %v", arm.Target, err)}
+			return Act{Action: ActFail, Case: "write", Why: fmt.Sprintf("its assignment to %s did not land%s: %v", target, stays, err)}
 		}
 	case FormRoute:
-		if routed, _, _ := routedToKey.Get(r); strings.TrimSpace(routed) != arm.Target {
-			res := a.Runtime.Sling(gascity.Sling{Rig: opts.Rig, Target: arm.Target, Bead: id, NoFormula: true})
+		if routed, _, _ := routedToKey.Get(r); strings.TrimSpace(routed) != target {
+			res := a.Runtime.Sling(gascity.Sling{Rig: opts.Rig, Target: target, Bead: id, NoFormula: true})
 			if f := res.Failure(); f != "" {
-				return Act{Action: ActFail, Case: "sling", Why: fmt.Sprintf("gc sling did not route it to %s (%s), so it stays armed", arm.Target, f)}
+				return Act{Action: ActFail, Case: "sling", Why: fmt.Sprintf("gc sling did not route it to %s (%s)%s", target, f, stays)}
 			}
 		}
-		if err := a.clear(id, why); err != nil {
-			return Act{Action: ActFail, Case: "write",
-				Why: fmt.Sprintf("routed to %s, and the arm could not be cleared, so the next pass finds the route and clears it: %v", arm.Target, err)}
+		if armed {
+			if err := a.clear(id, why); err != nil {
+				return Act{Action: ActFail, Case: "write",
+					Why: fmt.Sprintf("routed to %s, and the arm could not be cleared, so the next pass finds the route and clears it: %v", target, err)}
+			}
 		}
 	}
-	if res := a.Runtime.Nudge(arm.Target, id+" is "+how+" to you and ready"); res.Failure() != "" {
+	if res := a.Runtime.Nudge(target, id+" is "+how+" to you and ready"); res.Failure() != "" {
 		why += fmt.Sprintf("; gc session nudge did not reach it (%s), so a running agent hears of it at its next turn", res.Failure())
 	}
 	return Act{Action: ActStart, Why: why}

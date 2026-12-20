@@ -292,19 +292,19 @@ gc sling <rig>/<pool> <bead> --on <formula>
 ```
 
 A **named agent** (mechanik, witness, refinery, keeper) takes its work
-in the form it finds it by, at the name `gc agent list` prints. The mechanik
-claims through its hook, so it takes a route, and a nudge when the bead is
-ready now, because a route alone gives a running agent no turn:
+in the form it finds it by, at the name `gc agent list` prints: the mechanik a
+route, which its hook claims, and the refinery and the keeper the assignee,
+since each lists the beads assigned to it. One command hands any of the three a
+bead, with a nudge, once it can act on it, whatever holds the bead:
 
 ```
-gc sling <qualified-name> <bead> --no-formula --no-convoy
-gc session nudge <qualified-name> "<bead> is routed to you and ready"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead arm <bead> --target <qualified-name> --hand-off --reason "<why it goes to the agent>"
 ```
 
-The refinery and the keeper list the beads assigned to them, so they take the
-assignee in place of the route. The witness takes mail. A bead that still waits
-is handed over only once its wait lands, so no agent is handed work it cannot
-act on yet. The `work` skill gives each agent's command.
+The witness takes mail. The `work` skill gives each agent's command.
 
 `<binding>` is the name the city imports the gc-toolkit pack under, which gc puts
 in front of its skills: `gc-toolkit` in `gc-toolkit.work`. A script called through

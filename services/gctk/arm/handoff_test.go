@@ -188,3 +188,83 @@ func TestStartHandOffDryRunAndFailures(t *testing.T) {
 		t.Errorf("a nudge that did not land undid the hand-off: assignee %q, armed %v", row.Assignee, w.armed("r"))
 	}
 }
+
+// A bead nothing holds is handed over at once and carries no arm: the mechanik
+// takes Gas City's route, the refinery its assignee in one write, and each is
+// nudged.
+func TestHandOverABeadNothingHolds(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "m"})
+	w.put(fake.Bead{ID: "r"})
+	w.store.MakeReady("m", "r")
+	said, err := w.arms.HandOver(arm.Request{ID: "m", Target: mechanik, Reason: "its edit is ready"})
+	if err != nil || said != "m was handed to "+mechanik+" by its route at once, since nothing holds it." {
+		t.Fatalf("a ready bead to the mechanik: %q, %v", said, err)
+	}
+	wantSlings := []gascity.Sling{{Target: mechanik, Bead: "m", NoFormula: true}}
+	if got := w.rt.Slings(); !reflect.DeepEqual(got, wantSlings) {
+		t.Errorf("slings = %+v, want %+v", got, wantSlings)
+	}
+	if w.armed("m") || len(w.store.Writes()) != 0 {
+		t.Errorf("the route armed %v and wrote %+v; want no arm and no write beside the sling", w.armed("m"), w.store.Writes())
+	}
+	said, err = w.arms.HandOver(arm.Request{ID: "r", Target: refinery, Reason: "its request is ready"})
+	if err != nil || said != "r was handed to "+refinery+" by its assignee at once, since nothing holds it." {
+		t.Fatalf("a ready bead to the refinery: %q, %v", said, err)
+	}
+	if row, _ := w.store.Row("r"); row.Assignee != refinery || w.armed("r") || len(w.store.Writes()) != 1 {
+		t.Errorf("assignee %q, armed %v, writes %+v; want the refinery's in one write, and no arm", row.Assignee, w.armed("r"), w.store.Writes())
+	}
+	want := []rtfake.Nudge{{Session: mechanik, Message: "m is routed to you and ready"}, {Session: refinery, Message: "r is assigned to you and ready"}}
+	if got := w.rt.Nudges(); !reflect.DeepEqual(got, want) {
+		t.Errorf("nudges = %+v, want %+v", got, want)
+	}
+}
+
+// A bead something holds takes the hand-off's arm, and its agent is handed and
+// told nothing until the start finds nothing holding it. The same hand-off
+// again writes nothing, and an agent that takes no hand-off is refused.
+func TestHandOverArmsABeadSomethingHolds(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "blk", Title: "the base"})
+	w.put(fake.Bead{ID: "b", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "blk", Status: "open", Title: "the base"}}})
+	w.store.List("b", "blk")
+	w.store.Mark("b")
+	said, err := w.arms.HandOver(arm.Request{ID: "b", Target: mechanik, Reason: "waits for the base"})
+	if err != nil || !strings.HasPrefix(said, "armed b to be handed to "+mechanik+".") {
+		t.Fatalf("a held bead to the mechanik: %q, %v", said, err)
+	}
+	if args, _ := w.meta("b", "gc.dispatch_when_ready_args"); args != `["--no-formula"]` {
+		t.Errorf("args = %q, want the hand-off's", args)
+	}
+	if len(w.rt.Slings()) != 0 || len(w.rt.Nudges()) != 0 || len(w.store.Writes()) != 1 {
+		t.Errorf("slings %+v, nudges %+v, writes %+v; want the arm's one write and nothing sent", w.rt.Slings(), w.rt.Nudges(), w.store.Writes())
+	}
+	said, err = w.arms.HandOver(arm.Request{ID: "b", Target: mechanik, Reason: "again"})
+	if err != nil || !strings.Contains(said, "already armed to be handed to "+mechanik) || len(w.store.Writes()) != 1 {
+		t.Errorf("the same hand-off again: %q, %v, %d writes; want a success that writes nothing", said, err, len(w.store.Writes()))
+	}
+	w.put(fake.Bead{ID: "c"})
+	w.store.MakeReady("c")
+	if _, err := w.arms.HandOver(arm.Request{ID: "c", Target: "rig/rig.witness", Reason: "r"}); !arm.Refused(err) || len(w.rt.Slings()) != 0 || len(w.store.Writes()) != 1 {
+		t.Errorf("a hand-off to the witness: %v; want a refusal that sends and writes nothing", err)
+	}
+}
+
+// A hand-off made at once that does not land is an error, and leaves nothing
+// armed, so the caller runs it again.
+func TestHandOverThatDoesNotLandArmsNothing(t *testing.T) {
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "b"})
+	w.store.MakeReady("b")
+	w.rt.OnSling = func(gascity.Sling) gascity.SlingResult {
+		return gascity.SlingResult{Result: gascity.Result{Code: 1, Output: "no such agent"}}
+	}
+	_, err := w.arms.HandOver(arm.Request{ID: "b", Target: mechanik, Reason: "r"})
+	if err == nil || !strings.Contains(err.Error(), "b was not handed to "+mechanik+": gc sling did not route it") || !strings.Contains(err.Error(), "Nothing is armed") {
+		t.Fatalf("a route that does not land: %v; want an error that says nothing is armed", err)
+	}
+	if w.armed("b") || len(w.store.Writes()) != 0 || len(w.rt.Nudges()) != 0 {
+		t.Errorf("armed %v, writes %+v, nudges %+v; want none", w.armed("b"), w.store.Writes(), w.rt.Nudges())
+	}
+}

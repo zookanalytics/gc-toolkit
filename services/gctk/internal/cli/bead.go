@@ -120,11 +120,14 @@ order's pass sends it (gctk bead start-armed). The arm is one write on the
 bead, with a note that says who armed it, when, for what and why, made under
 the bead's dispatch lock, which gctk bead disarm and the start hold too.
 
---hand-off arms a hand-off in place of a pour: once nothing holds the bead, the
-pass hands it to the named agent --target names, in the form that agent takes
-a bead, and nudges the agent. The mechanik takes Gas City's route, which its
-hook serves, and a refinery or the keeper takes the assignee, since each lists
-the beads assigned to it. Any other target is refused.
+--hand-off hands the bead, in place of a pour, to the named agent --target
+names, in the form that agent takes a bead, and nudges the agent, once the
+agent can act on it: at once when nothing holds the bead, and otherwise by
+arming the hand-off, which the pass makes once nothing does. The mechanik takes
+Gas City's route, which its hook serves, and a refinery or the keeper takes the
+assignee, since each lists the beads assigned to it. Any other target is
+refused. A hand-off made at once carries no arm, and one that does not land
+leaves nothing armed.
 
 It refuses a closed bead, a bead that owns a pull request (it carries a
 merge_result), whose arm the start retires, one already armed for another
@@ -138,8 +141,9 @@ prints what it did and what holds the bead now.
 --db names the store, a store's .beads directory. Without it the arm is made in
 the store gc routes the bead to.
 
-exit: 0 the bead is armed
-      1 the arm was refused or could not be made, and it says why
+exit: 0 the bead is armed, or with --hand-off handed over
+      1 the arm was refused or could not be made, or a hand-off made at once
+        did not land, and it says why
       2 usage`
 
 func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
@@ -147,7 +151,7 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
 	var handOff bool
 	cmd := &cobra.Command{
 		Use:   "arm <bead> --target <rig>/<pool> [--on <formula> | --hand-off] --reason <text> [--db <path>]",
-		Short: "start a bead by itself once nothing holds it, on a formula, or hand it to a named agent then",
+		Short: "start a bead by itself once nothing holds it, on a formula, or hand it to a named agent once it can act on it",
 		Long:  beadArmLong,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -160,7 +164,11 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "gctk bead arm: %v; nothing was written\n", err)
 				return exit(1)
 			}
-			said, err := a.Arm(arm.Request{ID: id, Target: target, Formula: formula, Reason: reason, HandOff: handOff})
+			req, send := arm.Request{ID: id, Target: target, Formula: formula, Reason: reason}, a.Arm
+			if handOff {
+				send = a.HandOver
+			}
+			said, err := send(req)
 			if err != nil {
 				fmt.Fprintf(stderr, "gctk bead arm: %s\n", strings.TrimPrefix(err.Error(), "refused: "))
 				return exit(1)
@@ -171,7 +179,7 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&target, "target", "", "the pool or agent a start slings the bead to, as <rig>/<agent>")
 	cmd.Flags().StringVar(&formula, "on", "", "the formula a start pours on the bead; the target's default when unnamed")
-	cmd.Flags().BoolVar(&handOff, "hand-off", false, "pour nothing: hand the bead to the named agent --target names once nothing holds it")
+	cmd.Flags().BoolVar(&handOff, "hand-off", false, "pour nothing: hand the bead to the named agent --target names, at once when nothing holds it and otherwise once nothing does")
 	cmd.MarkFlagsMutuallyExclusive("on", "hand-off")
 	cmd.Flags().StringVar(&reason, "reason", "", "why the bead is armed")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")

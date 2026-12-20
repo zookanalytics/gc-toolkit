@@ -17,6 +17,7 @@ package arm
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -152,6 +153,54 @@ func (a *Arms) ArmLocked(req Request) (string, error) {
 	return a.arm(req)
 }
 
+// HandOver hands the bead to the named agent req.Target names once the agent can
+// act on it, under the bead's dispatch lock: at once when nothing holds the
+// bead, as the start would at its next pass, and otherwise by arming the
+// hand-off, which the start makes once nothing does. So one verb hands a bead
+// to a named agent whatever holds it, and its caller never reads whether the
+// bead is ready (docs/gctk-architecture.md, "Writes stay native, and pack logic
+// reacts"). It refuses what Arm refuses, and a hand-off made at once that does
+// not land is an error with nothing armed. It returns what it did.
+func (a *Arms) HandOver(req Request) (string, error) {
+	req.HandOff = true
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
+	}
+	release, err := a.lockWaiting(req.ID)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	r, err := a.read(req.ID)
+	if err != nil {
+		return "", err
+	}
+	_, h, already, err := a.admit(req, r)
+	if err != nil || already != "" {
+		return already, err
+	}
+	if _, held := a.heldBack(req, r, h); held {
+		return a.write(req, r, "", h)
+	}
+	done := a.deliver(req.ID, r, req.Target, false, StartOptions{})
+	if done.Action != ActStart {
+		return "", fmt.Errorf("%s was not handed to %s: %s. Nothing is armed, so run this again once the cause is fixed", req.ID, req.Target, done.Why)
+	}
+	return req.ID + " was " + done.Why + ".", nil
+}
+
+// heldBack is the act the start would hold r on were it armed as req asks, and
+// whether it holds one: the start's judgment over h, what admit found holding
+// r, and bd's ready read under the pool's serve rule, with the arm req would
+// write counted as present.
+func (a *Arms) heldBack(req Request, r *ledger.Record, h waits.Holds) (Act, bool) {
+	h.Arm = &record.Arm{Target: req.Target}
+	ready, err := a.Ledger.ReadyByPriority(serveRule)
+	listed := slices.ContainsFunc(ready, func(x *ledger.Record) bool { return x.ID == r.ID })
+	return a.judge(r, nil, h, nil, err, listed)
+}
+
 // Admit is Arm's answer for req with nothing written: empty when Arm would
 // write the arm, Arm's sentence when the same arm stands already, and Arm's
 // refusal otherwise. With no Target it answers for an arm to any target, so an
@@ -192,6 +241,12 @@ func (a *Arms) arm(req Request) (string, error) {
 	if err != nil || already != "" {
 		return already, err
 	}
+	return a.write(req, r, formula, h)
+}
+
+// write records the arm admit admitted on r, pouring formula, in one write with
+// its note, while the caller holds the bead's dispatch lock. h is what holds r.
+func (a *Arms) write(req Request, r *ledger.Record, formula string, h waits.Holds) (string, error) {
 	at := record.ArmedAt(a.Now())
 	w := a.Ledger.Write(req.ID)
 	if req.HandOff {
