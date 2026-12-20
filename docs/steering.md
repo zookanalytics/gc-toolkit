@@ -451,9 +451,13 @@ A bead is in flight once work on it has started, which any of these shows:
 - someone has claimed it, so its status is `in_progress` or `hooked`, bd's
   claim statuses;
 - it carries `branch`, `merge_result` or `rejection_reason`;
-- a workflow poured for it has passed load-context. A pour sets its own root
-  `in_progress` and never claims the bead it was poured for, so the bead's
-  status does not show that run.
+- a workflow poured for it has passed load-context, or its formula has no
+  load-context step. A pour sets its own root `in_progress` and never claims the
+  bead it was poured for, so the bead's status does not show that run.
+
+A live first reaction (`mol-first-reaction`) puts no bead in flight, though its
+formula has no load-context step, because it triages the bead and works none of
+it.
 
 A park leaves work in flight running:
 
