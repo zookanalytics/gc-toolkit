@@ -2,7 +2,7 @@
 # in the polecat's prompt; the agent class runs Claude.
 - description: tk-v32d2u
   vars:
-    task: file://scenarios/tk-v32d2u/task.md
+    task: file://scenarios/tk-v32d2u/task.txt
     lesson: tk-v32d2u
     role: polecat
     cli: claude

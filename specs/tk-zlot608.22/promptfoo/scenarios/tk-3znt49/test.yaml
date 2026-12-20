@@ -2,7 +2,7 @@
 # prompt; the agent class runs Codex.
 - description: tk-3znt49
   vars:
-    task: file://scenarios/tk-3znt49/task.md
+    task: file://scenarios/tk-3znt49/task.txt
     lesson: tk-3znt49
     role: converse-codex-sol
     cli: codex

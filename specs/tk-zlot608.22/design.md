@@ -175,16 +175,16 @@ about a dozen lessons a month would reopen.
 A scenario is one occurrence of a mistake, rewritten so that it holds nothing
 private and can run again. Its directory is named for the lesson and holds:
 
-- **The task** (`task.md`): what the agent had in front of it when it made the
+- **The task** (`task.txt`): what the agent had in front of it when it made the
   mistake, rewritten as section 5 says. It ends with the words the agent
   answered, or one of the neutral asks the scenario skill lists. When the
   agent's record is too long to give whole, the task gives the inputs its
   output was built from, such as a change's code and the text around the gap.
 - **The judge** (`judge.txt`): criteria that name the failure.
-- **The proofs** (`proof-fail.md`, `proof-pass.md`): an output in the failing
+- **The proofs** (`proof-fail.txt`, `proof-pass.txt`): an output in the failing
   shape, which the judge must fail, and a corrected one, which it must pass.
   Each is the recorded output, rewritten as the task is, or one the builder
-  wrote, marked so in its first line. `proof-fail.md` marks its failing
+  wrote, marked so in its first line. `proof-fail.txt` marks its failing
   passage between `<!-- failing -->` and `<!-- /failing -->`: the words the
   judge fails, or the whole output when its shape is the failure. Words the
   output repeats from what its agent read stay outside the marks, such as the
@@ -194,6 +194,11 @@ private and can run again. Its directory is named for the lesson and holds:
 - **The tests** (`test.yaml`, `proofs.yaml`): promptfoo's test case, which names
   the lesson, the agent class, the model it runs, the instruction files and the
   scenario's tools, and the case that grades the proofs.
+
+The task and the proofs are text files, as the judge is, because this
+repository's lints (`tools/lint-learned.d/`) hold its markdown to the rules for
+its own pages and for the commands in them, while a scenario holds what its
+agent read and wrote, its mistake included.
 
 The instructions are the agent class's committed render
 (`generated/seed-audit/agents/<role>.render.md`), with any skill text or
