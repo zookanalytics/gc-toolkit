@@ -118,10 +118,12 @@ Each writer that files or disposes new work follows the rule.
   bead, it arms the bead's validating closer, whether or not the rule admits
   the bead. Like the first reaction's close exit, it keeps that closer because
   a close shrinks the queue.
-- **A bead that waits on the landing that ends its job** (the waits skill). The
-  writer that sets the wait arms its validating closer for when the bead it
-  waits on closes, whether or not the rule admits it, because a close shrinks
-  the queue.
+- **The wait** (`gctk bead wait`, the waits skill). A bead that waits on the
+  landing that ends its job is armed to its validating closer for when the bead
+  it waits on closes, whether or not the rule admits it, because a close
+  shrinks the queue. A bead set to start by itself once its wait lands is armed
+  only when the rule admits it, and a bead the rule does not admit is held for
+  placement instead.
 - **The po**, in a sitting and only once the operator agrees, holds a bead with
   the Hold lever of its prompt (`agents/po/prompt.template.md`).
 
@@ -261,16 +263,17 @@ placed without the reaction's card. The reaction leaves the placement as it is
   wait for an epic, such as the host going down. It is also for work the
   operator names to run on its own.
 - **Make it wait on a bead**, when it cannot start until another bead lands. It
-  also waits when that bead's landing may end its job. The waits skill writes
-  the wait, a `blocks` edge onto that bead within one store. Work that goes on
-  once that bead lands is then placed. `place` arms it while the edge holds it.
-  Work whose job may end there is armed to its validating closer, and its hold
-  is lifted. The closer checks it once that bead closes. A bead can also wait
-  on the operator, when it cannot go until they answer or act. Such a bead was
-  ruled on already. It waits on a human gate that says what they owe, which
-  the waits skill files too. It is then placed as any other bead. `place` arms
-  it while the gate holds it and lifts its hold, so it leaves the queue for the
-  operator's board. It starts once the operator clears the gate.
+  also waits when that bead's landing may end its job. `gctk bead wait` (the
+  waits skill) makes the wait. Work that goes on once that bead lands waits for
+  placement as well and is then placed. `place` arms it while the wait holds
+  it. Work whose job may end there is armed to its validating closer, and its
+  hold is lifted. The closer checks it once that bead closes.
+  A bead can also wait on the operator, when it cannot go until they answer or
+  act. Such a bead was ruled on already. It waits on a human gate that says
+  what they owe, which the waits skill files too. It is then placed as any
+  other bead. `place` arms it while the gate holds it and lifts its hold, so
+  it leaves the queue for the operator's board. It starts once the operator
+  clears the gate.
 - **Close it**, when the work is not wanted. Work that waits on nothing closes
   too, when each of these holds:
   - it is not worth an epic's time;
@@ -360,6 +363,9 @@ A hold also lifts these ways:
   sends the bead on, to the named agent whose work it is, a confirmed
   emergency's pool or its validating closer, because Gas City serves a held
   bead to no hook and fires no arm on one.
+- `gctk bead wait` lifts it from a bead it has checked and closed once other
+  work lands, because deferred dispatch fires the validating closer's arm only
+  once the hold lifts.
 - `converse-signoff.sh` lifts it from a subject the operator's ruling leaves
   waiting on work, once it has armed the subject's validating closer, because
   the ruling places the subject and deferred dispatch fires a held bead's arm
@@ -369,15 +375,11 @@ A hold also lifts these ways:
   `--remove-label` for each other spelling of the label that
   `gc bd label list <bead>` shows, such as `Hold:Mayor`, because Gas City reads
   the label in any case and bd removes a label only by its exact text. A bead
-  that waits on the
-  bead that retires its code, through a `blocks` edge and its validating
-  closer's arm, takes this write too, because deferred dispatch fires a held
-  bead's arm only once its hold lifts. A bead lifted with nothing else
-  written carries no mark, so the proactive sweep passes over it,
-  `gctk reaction unmarked` lists it for the next sitting, and the board lists
-  it under Not scheduled until then. A bead a first reaction or a sitting has
-  read keeps its headline, so it takes another reaction only when someone asks
-  for one.
+  lifted with nothing else written carries no mark, so the proactive sweep
+  passes over it, `gctk reaction unmarked` lists it for the next sitting, and
+  the board lists it under Not scheduled until then. A bead a first reaction or
+  a sitting has read keeps its headline, so it takes another reaction only when
+  someone asks for one.
 - A close leaves the label on a closed bead, which nothing reads.
 
 `gc bd set-state` cannot lift a hold, because it refuses an empty value. A bead
@@ -434,7 +436,9 @@ prints what the park holds and what it leaves running.
 `park` refuses:
 
 - a bead in flight, because its own edge would hold its merge and its close
-  (next section);
+  (next section), and for the same reason a bead that a live run on a formula
+  other than mol-polecat-work works, which the park does not hold
+  ([What a park holds](#what-a-park-holds));
 - a closed bead to park, a closed or pinned bead to wait on, a bead in another
   store to wait on, and one of the bead's own parts to wait on, since each edge
   would hold nothing or bd refuses it. The store counts a pinned blocker as
@@ -501,6 +505,11 @@ A park holds this work that has not started, in the bead and under it:
   then asks `gctk bead holds`. It refuses a bead the answer holds, cancels the
   run and arms a re-dispatch that fires once nothing holds the bead. `park`
   names the poured workflows still at load-context.
+
+A park does not hold a run of any other formula, even one still at
+load-context, because no other formula's load-context reads what holds its bead
+(`waits.HoldingFormula` names the one that does). Such a run goes on through
+the park, as work in flight does.
 
 An armed member in flight waits too, such as a rejected handoff armed for a
 retry. Deferred dispatch sends what the pool would serve, and bd's readiness

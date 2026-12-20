@@ -103,17 +103,14 @@ Four producers file the same bead contract:
    `obs.source=miner`, in two captures:
    - **The outside capture.** Every review post from outside the city
      becomes one condensed observation, `obs.category=outside-review`,
-     whether or not it is about standing behavior. A post is the city's
-     when the city's login posted it with the city's mark
-     (`assets/scripts/pr-post.sh`). The mark counts under no other login. A
-     post that is not for review
-     ([not-for-review.md](not-for-review.md)) and a GitHub App's approval
-     are notices, not review feedback, whoever posted them. On a rig that
-     declares no marker, so is Vercel's deployment notice, an app's
-     conversation comment whose first non-blank line opens with `[vc]:`.
-     Any other post is outside when another login posted it, an
-     app's included, or when it is Claude Code's `/code-review` output
-     posted under the city's login. The rig's store records the day from
+     whether or not it is about standing behavior. A post from outside the
+     city counts only when its author can write to the repository, by
+     [the rule the landing order's take applies](refinery-merge-cadence.md#whose-posts-count),
+     so a post by any other account, an app's among them, files nothing. A
+     post is the city's when the city's login posted it with the city's
+     mark (`assets/scripts/pr-post.sh`). The mark counts under no other
+     login. The header of `assets/scripts/feedback-miner.sh` says how the
+     sweep classes every other post. The rig's store records the day from
      which the outside capture still owes a read of every merged or closed
      PR updated since, and every run reads the PRs updated since then. A
      post updates its PR, so a post made long after its PR closed is read

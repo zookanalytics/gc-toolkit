@@ -46,7 +46,7 @@ description = "Agent identity prefix with trailing dot. Non-empty default on pur
 default = "gc-toolkit."
 
 [vars.affected_tests_command]
-description = "Shell-safe command that reads `git diff --name-only origin/{{base_branch}}...HEAD` and runs the matching test subset. Empty = run full test_command."
+description = "Command that runs only the tests the branch's change can affect, comparing the committed branch with a base it names, such as `npx jest --changedSince=origin/main`. Set it per rig in city.toml, under `[rigs.formula_vars]`. An empty value runs the full `test_command`."
 default = ""
 
 [[steps]]

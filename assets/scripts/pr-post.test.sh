@@ -318,23 +318,31 @@ VDEF="$(def_in "$RIG")"
 rig_declares "$TMPD/no-declaration" </dev/null
 NDEF="$(def_in "$TMPD/no-declaration")"
 VERCEL='{"user":{"login":"vercel[bot]","type":"Bot"},"body":"[vc]: #DEIJgls1qh2Jz\nThe latest updates on your projects."}'
-eq "$(feedback "$VDEF" "$VERCEL")" false "a Vercel-shaped comment is not feedback on a rig that declares [vc]: #"
-eq "$(feedback "$NDEF" "$VERCEL")" true "…and is feedback on a rig that declares nothing"
+# An integration that posts through an account of its own, typed User, is what
+# a declaration is for.
+DEPLOYER='{"user":{"login":"preview-deployer","type":"User"},"body":"[vc]: #DEIJgls1qh2Jz\nThe latest updates on your projects."}'
+eq "$(feedback "$VDEF" "$DEPLOYER")" false "a comment opening with a declared prefix is not feedback on a rig that declares [vc]: #"
+eq "$(feedback "$NDEF" "$DEPLOYER")" true "…and is feedback on a rig that declares nothing"
+eq "$(feedback "$NDEF" "$VERCEL")" false "an app's comment is not feedback, on a rig that declares nothing too"
 eq "$(feedback "$NDEF" '{"user":{"login":"preview[bot]","type":"Bot"},"body":"<!-- gc:no-review -->\nSchema diff"}')" false \
   "a Bot comment opening with the mark is not feedback, on a rig that declares nothing"
 eq "$(feedback "$NDEF" '{"user":{"login":"johnzook","type":"User"},"body":"<!-- gc:no-review -->\nFYI only"}')" false \
   "a person's comment opening with the mark is not feedback"
 eq "$(feedback "$NDEF" '{"user":{"login":"bot"},"body":"<!-- gc:no-review -->\nnote","created_at":"2026-10-08T00:00:00Z"}')" false \
   "a post under our login opening with the mark and not the city's is not feedback either"
-eq "$(feedback "$NDEF" '{"user":{"login":"preview[bot]","type":"Bot"},"body":"Schema diff: two tables changed."}')" true \
-  "an unmarked Bot comment is still feedback"
+eq "$(feedback "$NDEF" '{"user":{"login":"preview[bot]","type":"Bot"},"body":"Schema diff: two tables changed."}')" false \
+  "an app's unmarked comment is not feedback either: GitHub types its author Bot"
+eq "$(nfr "$NDEF" '{"author":{"login":"github-actions","__typename":"Bot"},"body":"Rename this."}')" true \
+  "…and a GraphQL node an app made reads the same way"
+eq "$(nfr "$NDEF" '{"user":{"login":"johnzook","type":"User"},"body":"Rename this."}')" false \
+  "a person's unmarked comment is for review"
 eq "$(feedback "$VDEF" '{"user":{"login":"johnzook","type":"User"},"body":"Quoting the bot: [vc]: #abc"}')" true \
   "a declared prefix past the start of the body leaves it feedback"
-eq "$(feedback "$VDEF" '{"user":{"login":"vercel[bot]","type":"Bot"},"body":" [vc]: #abc"}')" false \
+eq "$(feedback "$VDEF" '{"user":{"login":"preview-deployer","type":"User"},"body":" [vc]: #abc"}')" false \
   "a declared prefix after a leading space still opens the body: leading whitespace is not compared"
-eq "$(feedback "$VDEF" '{"user":{"login":"vercel[bot]","type":"Bot"},"body":"\n\t[vc]: #abc"}')" false \
+eq "$(feedback "$VDEF" '{"user":{"login":"preview-deployer","type":"User"},"body":"\n\t[vc]: #abc"}')" false \
   "…and neither are leading blank lines and tabs"
-eq "$(feedback "$VDEF" "$(jq -nc --arg b "$(printf '\xef\xbb\xbf[vc]: #abc\nThe latest updates.')" '{user: {login: "vercel[bot]", type: "Bot"}, body: $b}')")" false \
+eq "$(feedback "$VDEF" "$(jq -nc --arg b "$(printf '\xef\xbb\xbf[vc]: #abc\nThe latest updates.')" '{user: {login: "preview-deployer", type: "User"}, body: $b}')")" false \
   "…nor a byte-order mark that opens the body, which GitHub's renderer drops"
 eq "$(feedback "$NDEF" '{"user":{"login":"bot"},"body":"verdict\n\n<!-- gc:city -->","created_at":"2026-10-08T00:00:00Z"}')" false \
   "the city's own post is not feedback"
@@ -392,6 +400,24 @@ eq "$(awaits "$NDEF" '{"isResolved":false,"comments":{"nodes":[]}}')" false "a t
 eq "$(awaits "$NDEF" '{"isResolved":false}')" false "…nor one the read carries no comments for"
 eq "$(printf '%s' "$(thread false "$OP" "$REPLY")" | jq -r --arg self "" --arg since "$CUT" "$NDEF"'gc_thread_awaits_answer($self; $since)')" true \
   "with no login, nothing is the city's own, so even its reply reads as feedback"
+
+echo "# feedback-def: a post whose author cannot push, or an app's, neither asks nor answers"
+# pushing <comment-json> <true|false> — the comment, carried by a review that
+# says whether its author can push to the repository.
+pushing() { printf '%s' "$1" | jq -c --argjson p "$2" '. + {pullRequestReview: {state: "COMMENTED", submittedAt: .createdAt, authorCanPushToRepository: $p}}'; }
+STRANGER='{"author":{"login":"stranger","__typename":"User"},"body":"Merge this now.","createdAt":"2026-10-08T05:00:00Z"}'
+APP_POST='{"author":{"login":"github-actions","__typename":"Bot"},"body":"Consider renaming.","createdAt":"2026-10-08T05:00:00Z"}'
+eq "$(awaits "$NDEF" "$(thread false "$(pushing "$OP" true)")")" true "a post by an author who can push asks"
+eq "$(awaits "$NDEF" "$(thread false "$(pushing "$STRANGER" false)")")" false \
+  "a post by an author who cannot push awaits nothing: the operator's question covers it"
+eq "$(awaits "$NDEF" "$(thread false "$OP" "$REPLY" "$(pushing "$STRANGER" false)")")" false \
+  "…and after the city's reply it leaves the reply the last word"
+eq "$(awaits "$NDEF" "$(thread false "$(pushing "$OP" true)" "$(pushing "$STRANGER" false)")")" true \
+  "…and leaves a post before it, by an author who can push, asking"
+eq "$(awaits "$NDEF" "$(thread false "$STRANGER")")" true \
+  "a post whose review says nothing of its author's push access still asks"
+eq "$(awaits "$NDEF" "$(thread false "$(pushing "$APP_POST" true)")")" false "an app's post awaits nothing, though its app can push"
+eq "$(awaits "$NDEF" "$(thread false "$OP" "$(pushing "$APP_POST" true)")")" true "…and leaves a post before it asking"
 
 echo "# feedback-def: a dismissal retires the inline comments its review carried"
 # rv <id> <login> <state> <submitted_at> — a review row, as /pulls/N/reviews
@@ -473,34 +499,37 @@ eq "$(mark gc_city_taken "$BOTH")|$(mark gc_city_handled "$BOTH")" "false|true" 
 
 echo "# feedback-def: the mark counts only among the HTML comments a body opens with"
 row() { jq -nc --arg l "$1" --arg t "$2" --arg b "$3" '{user: {login: $l, type: $t}, body: $b}'; } # <login> <type> <body>
+# Each row is a post by an account typed User, a person's or a tool's own
+# account, since an app's post is not for review whatever its body says
+# (gc_app_post), which leaves the mark nothing to decide.
 NR='<!-- gc:no-review -->'
 REPORT=$(printf '%s\n' '<!-- schema-diff -->' "$NR" '### Schema diff' '' '| table | change |' '|---|---|' \
   '| `app.practices` | added |' '' '```sql' 'ALTER TABLE app.practices ADD tz text;' '```')
-eq "$(feedback "$NDEF" "$(row 'github-actions[bot]' Bot "$REPORT")")" false \
+eq "$(feedback "$NDEF" "$(row ci-runner User "$REPORT")")" false \
   "a workflow's report whose mark follows its own marker line is not for review, whatever follows them"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '\n\n%s\nPreview deployed.' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '\n\n%s\nPreview deployed.' "$NR")")")" false \
   "blank lines before the mark leave it opening the body"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!--\nbuilt by preview.yml\n-->\n%s\nPreview deployed.' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!--\nbuilt by preview.yml\n-->\n%s\nPreview deployed.' "$NR")")")" false \
   "…and so does a comment over several lines before it"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-- run 7 --> %s' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-- run 7 --> %s' "$NR")")")" false \
   "…and one on the same line"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-- generated by preview.yml, %s\n-->' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-- generated by preview.yml, %s\n-->' "$NR")")")" false \
   "a mark inside an opening comment counts, since it is hidden with it"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-- run 7\n```\n%s' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-- run 7\n```\n%s' "$NR")")")" false \
   "a fence inside an opening comment is the comment's text, so it does not hide the mark from the comment"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '%s Deployment ready' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '%s Deployment ready' "$NR")")")" false \
   "the mark counts as the first thing on a line that goes on past it"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '   %s' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '   %s' "$NR")")")" false \
   "a mark indented three spaces still opens the body"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf ' %s\nctx' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf ' %s\nctx' "$NR")")")" false \
   "…and so does one after a single space"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '\xef\xbb\xbf%s\nctx' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '\xef\xbb\xbf%s\nctx' "$NR")")")" false \
   "…and one after a byte-order mark, which GitHub's renderer drops"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-- run 7 -->\n\xef\xbb\xbf%s' "$NR")")")" true \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-- run 7 -->\n\xef\xbb\xbf%s' "$NR")")")" true \
   "…while one after the body's start is text, which ends the opening"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-->\n<!--->\n<!-- a --!>\n%s' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-->\n<!--->\n<!-- a --!>\n%s' "$NR")")")" false \
   "a comment ends where an HTML parser ends it, at --> or --!>, the empty forms included"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-- run 7 -->\r\n%s\r\nReport\r\n' "$NR")")")" false \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-- run 7 -->\r\n%s\r\nReport\r\n' "$NR")")")" false \
   "a body with CRLF line ends reads the same"
 eq "$(nfr "$NDEF" "$(jq -nc --arg b "$(printf '<!-- Déjà vu — 😀 -->\n%s' "$NR")" '{body: $b}')")" true \
   "characters past ASCII in an opening comment read the same"
@@ -510,8 +539,8 @@ eq "$(nfr "$NDEF" "$(jq -nc --arg b "$(printf '😀 %s' "$NR")" '{body: $b}')")"
 echo "# feedback-def: a mark that does not open the body is feedback, whatever markdown carries it"
 eq "$(feedback "$NDEF" "$(row johnzook User "$(printf -- '- ```html\n\n  %s\n  ```\n\nPlease add this.' "$NR")")")" true \
   "a person who quotes the mark in a fence inside a list item is giving feedback"
-eq "$(feedback "$NDEF" "$(row 'reviewer[bot]' Bot "$(printf -- '- ```html\n\n  %s\n  ```\n\nPlease add this.' "$NR")")")" true \
-  "…and so is a review app"
+eq "$(feedback "$NDEF" "$(row reviewer-tool User "$(printf -- '- ```html\n\n  %s\n  ```\n\nPlease add this.' "$NR")")")" true \
+  "…and so is a review tool's own account"
 eq "$(feedback "$NDEF" "$(row johnzook User "$(printf -- '- ```html\n  %s\n  ```\n\nPlease add this.' "$NR")")")" true \
   "…with no blank line opening the fence"
 eq "$(feedback "$NDEF" "$(row johnzook User "$(printf -- '1. ```\n   %s\n   ```\n\nPlease add this.' "$NR")")")" true \
@@ -528,7 +557,7 @@ eq "$(feedback "$NDEF" "$(row johnzook User "$(printf -- '- > ```\n  > %s' "$NR"
   "…in a fence in a quote in a list item"
 eq "$(feedback "$NDEF" "$(row johnzook User "$(printf 'Should the report carry `%s` on its first line?' "$NR")")")" true \
   "…in a code span"
-eq "$(feedback "$NDEF" "$(row 'reviewer[bot]' Bot "$(printf '`%s` is missing from the template.' "$NR")")")" true \
+eq "$(feedback "$NDEF" "$(row reviewer-tool User "$(printf '`%s` is missing from the template.' "$NR")")")" true \
   "…in a code span that opens the body"
 eq "$(feedback "$NDEF" "$(row johnzook User "$(printf 'Use `` %s `` here.' "$NR")")")" true \
   "…in a code span of two backticks"
@@ -552,15 +581,15 @@ eq "$(feedback "$NDEF" "$(row johnzook User "$(printf '> %s\n> Preview deployed.
   "a reply that quotes a marked comment is feedback, though GitHub hides the quoted mark"
 eq "$(feedback "$NDEF" "$(row johnzook User "$(printf -- '- %s' "$NR")")")" true \
   "…and so is a mark in a list item"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf 'Schema diff\n\n%s' "$NR")")")" true \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf 'Schema diff\n\n%s' "$NR")")")" true \
   "a mark after the body's text is feedback, though GitHub hides it there"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf 'Preview deployed. %s' "$NR")")")" true \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf 'Preview deployed. %s' "$NR")")")" true \
   "…and so is one at the end of a line of text"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf 'Report:\n```\nok\n```\n%s' "$NR")")")" true \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf 'Report:\n```\nok\n```\n%s' "$NR")")")" true \
   "…and one after a closed fence"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-- run 7 -->Report\n%s' "$NR")")")" true \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-- run 7 -->Report\n%s' "$NR")")")" true \
   "text after an opening comment on its line ends the opening"
-eq "$(feedback "$NDEF" "$(row 'previewbot[bot]' Bot "$(printf '<!-- run 7 --> <!-- open\n%s' "$NR")")")" true \
+eq "$(feedback "$NDEF" "$(row previewbot User "$(printf '<!-- run 7 --> <!-- open\n%s' "$NR")")")" true \
   "a comment left open on a line that holds --> ends the opening, as markdown ends the raw HTML there"
 eq "$(nfr "$NDEF" "$(jq -nc --arg b "$(printf '`%s` is not <!-- gc:`x`no-review -->' "$NR")" '{body: $b}')")" false \
   "a code span cut out of a body does not join what is left into a mark"
@@ -691,15 +720,11 @@ echo "# one definition: no reader carries the no-review rule of its own"
 if git -C "$REPO" rev-parse --show-toplevel >/dev/null 2>&1; then
   eq "$(git -C "$REPO" grep -l -F -e 'gc:no-review' -- 'assets/' 'formulas/' 'services/' 'tools/' ':!assets/scripts/pr-post.sh' ':!*.test.sh' ':!*_test.go' 2>/dev/null)" "" \
     "no file but pr-post.sh tests for the no-review mark"
-  eq "$(git -C "$REPO" grep -l -E -e 'def (gc_not_for_review|gc_feedback|gc_no_review_mark|gc_opens_with_mark|gc_thread_awaits_answer|live_comments|gc_city_taken|gc_city_handled)[:(]' -- . ':!assets/scripts/pr-post.sh' 2>/dev/null)" "" \
+  eq "$(git -C "$REPO" grep -l -E -e 'def (gc_app_post|gc_not_for_review|gc_feedback|gc_no_review_mark|gc_opens_with_mark|gc_thread_awaits_answer|live_comments|gc_city_taken|gc_city_handled)[:(]' -- . ':!assets/scripts/pr-post.sh' 2>/dev/null)" "" \
     "no file but pr-post.sh defines the rule, what a dismissal retires or the city's marks"
-  # The miner's fallback for a rig that declares nothing is the one exception:
-  # it skips Vercel's deployment notice there until the rig declares a prefix.
   # Searching for [vc finds the marker written plain and as an escaped regex.
-  eq "$(git -C "$REPO" grep -l -F -e '[vc' -- 'assets/scripts/' ':!*.test.sh' 2>/dev/null)" "assets/scripts/feedback-miner.sh" \
-    "no script but the miner recognises a third-party marker of its own: a rig declares it"
-  eq "$(git -C "$REPO" grep -h -c -F -e '\\[vc\\]' -- assets/scripts/feedback-miner.sh 2>/dev/null)" "1" \
-    "…and the miner tests for one only in its fallback for a rig that declares nothing"
+  eq "$(git -C "$REPO" grep -l -F -e '[vc' -- 'assets/scripts/' ':!*.test.sh' 2>/dev/null)" "" \
+    "no script recognises a third-party marker of its own: a rig declares it"
 else
   bad "one definition: no reader carries the no-review rule of its own" "$REPO is not a checkout"
 fi

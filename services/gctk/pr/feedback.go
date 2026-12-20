@@ -161,8 +161,8 @@ func untakenOf(rule Feedback, self, since string, reviews []gh.Review, threads [
 	var convo []feedback.Comment
 	byConvo := map[int64]gh.IssueComment{}
 	for _, c := range comments {
-		convo = append(convo, feedback.Comment{ID: c.ID, Author: c.Author, Body: c.Body, CreatedAt: c.CreatedAt,
-			Reactions: c.ViewerReactions})
+		convo = append(convo, feedback.Comment{ID: c.ID, Author: c.Author, AuthorType: c.AuthorType, Body: c.Body,
+			CreatedAt: c.CreatedAt, Reactions: c.ViewerReactions})
 		byConvo[c.ID] = c
 	}
 	got, err := rule.Untaken(self, since, revs, inline, convo)
@@ -296,14 +296,16 @@ func threadsOf(threads []gh.Thread) []feedback.Thread {
 }
 
 func reviewOf(v gh.Review) feedback.Review {
-	return feedback.Review{ID: v.ID, Author: v.Author, Body: v.Body, State: v.State, SubmittedAt: v.SubmittedAt,
-		Reactions: v.ViewerReactions}
+	return feedback.Review{ID: v.ID, Author: v.Author, AuthorType: v.AuthorType, Body: v.Body, State: v.State,
+		SubmittedAt: v.SubmittedAt, Reactions: v.ViewerReactions}
 }
 
 func commentOf(c gh.Comment) feedback.Comment {
-	fc := feedback.Comment{ID: c.ID, Author: c.Author, Body: c.Body, CreatedAt: c.CreatedAt, Reactions: c.ViewerReactions}
+	fc := feedback.Comment{ID: c.ID, Author: c.Author, AuthorType: c.AuthorType, Body: c.Body, CreatedAt: c.CreatedAt,
+		Reactions: c.ViewerReactions}
 	if c.Review != nil {
-		fc.Review = &feedback.Review{ID: c.Review.ID, State: c.Review.State, SubmittedAt: c.Review.SubmittedAt}
+		fc.Review = &feedback.Review{ID: c.Review.ID, State: c.Review.State, SubmittedAt: c.Review.SubmittedAt,
+			AuthorCanPush: c.Review.AuthorCanPush}
 	}
 	return fc
 }

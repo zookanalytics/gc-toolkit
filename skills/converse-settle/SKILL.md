@@ -175,36 +175,21 @@ the ruling line names the brief, as `converse-iterate-document`'s line names
 its scaffold:
 `--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"`.
 
-**A follow-up that cannot start until another bead lands is armed** (the
-`waits` skill). Never send it now, and never leave it for someone to send
-later. The follow-up waits on the blocker, and the arm sends it once the
-blocker closes. A `dep add` onto a bead in another store exits 0 and holds
-nothing, so the block writes the edge only when both ids carry one prefix, the
-text before the first `-`, and runs the arm only once the edge's write exits 0.
-Each call names the follow-up's rig:
+**A follow-up that cannot start until another bead lands waits on it, and
+starts by itself once it has** (the `waits` skill). Never send it now, and never
+leave it for someone to send later. The operator routed it in this sitting, and
+nothing on the bead shows that or the pool they chose, so the call says both:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-[ "$(echo <follow-up> | cut -d- -f1)" = "$(echo <blocker> | cut -d- -f1)" ] \
-  && gc bd --rig <rig> dep add <follow-up> <blocker> --type=blocks \
-  && "$GCTK" bead arm <follow-up> --target <rig>/<pool> --reason "waits for <blocker>"
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --route <rig>/<pool> --reason "<why it waits>"
 ```
 
-When the blocker is in another store, make the follow-up wait on a human gate
-in the follow-up's own store that names the blocker, and arm the follow-up on
-that gate. The operator clears the gate once the blocker lands. The message's
-first line is the gate's title, cut at 140 characters:
-
-```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$CONV/human-gate.sh" --subject <follow-up> --key waits-for-<blocker> --message "Clear once <what the blocker delivers> lands, so <what the follow-up does> can start
-<follow-up> waits for <blocker> in <its rig>. Clear this gate once <blocker> closes." \
-  && "$GCTK" bead arm <follow-up> --target <rig>/<pool> --reason "waits for <blocker>, through its human gate"
-```
+When the blocker is in another rig's store, the follow-up waits instead on a
+human gate in its own store. The line the command prints names that gate. A
+person clears the gate once the blocker closes.
 
 ## Answer the gates
 
@@ -212,11 +197,13 @@ The sitting answers only the gates its conversation replies to: the gate engage
 was pointed at, a gate its hold filed, and any other human gate the operator
 rules on within the subject's universe. To answer a gate the conversation does
 not reply to yet, add the reply, then name each bead the answer releases, so
-that an answer releasing more than the subject is given knowingly:
+that an answer releasing more than the subject is given knowingly. The list
+prints `nothing waits on it` when nothing does, so a list that prints nothing
+has not answered: run the list again before you answer the gate.
 
 ```bash
 gc bd dep add "$CONVERSATION" <gate> --type replies-to \
-  && gc bd dep list <gate> --direction=up --type blocks --json | jq -r '.[] | "\(.id) [\(.status)] \(.title)"'
+  && gc bd dep list <gate> --direction=up --type blocks --json | jq -r '[.[] | "\(.id) [\(.status)] \(.title)"] | if length == 0 then "nothing waits on it" else .[] end'
 ```
 
 A gate with no tie to the subject takes a conversation of its own, so its

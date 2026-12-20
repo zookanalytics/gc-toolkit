@@ -15,14 +15,16 @@ import (
 )
 
 // The take (specs/tk-1tfzr71.161/design.md, sections 1 to 3). Each post a
-// person makes on a PR the city owns becomes an ask on the bead that owns the
-// PR, which the PR's review run rules. The one-PR update saves each post that
-// is feedback the city has not taken in the PR's saved read (untakenOf), and
-// the landing order takes them from there: under the record lock it files an
-// ask for each such post, whose one-line reason names the post (Post.reason),
-// and once the ask is filed it marks the post with the city's EYES, the receipt
-// the definition of feedback reads (gc_city_taken in
-// assets/scripts/pr-post.sh). With the lock free it then has the update read
+// person who can write to the repository makes on a PR the city owns becomes
+// an ask on the bead that owns the PR, which the PR's review run rules, and a
+// post by any other person becomes the operator's question on that bead in its
+// place (writers.go). The one-PR update saves each post that is feedback the
+// city has not taken in the PR's saved read (untakenOf), and the landing order
+// takes them from there: under the record lock it asks GitHub whether each
+// post's author can write, once for each author, then files the post's ask,
+// whose one-line reason names the post (Post.reason), or its question, and
+// once that is filed it marks the post with the city's EYES, the receipt the
+// definition of feedback reads (gc_city_taken in assets/scripts/pr-post.sh). With the lock free it then has the update read
 // the PR's conversation again, since a reaction moves no sign the cheap
 // question reads, so the saved read shows the marks before the next run
 // decides. A filing finds the ask filed before for the same reason, open or
@@ -142,9 +144,12 @@ func (u *run) take(t takeOf, stop time.Duration) RunOutcome {
 
 // takeLocked is the part of the take made under the record lock, within ctx:
 // it reads the bead again, decides from that read which posts are untaken
-// (untakenOn), and for each files the post's ask on the bead (review.FileAsk),
-// then marks the post with takenMark. A post whose ask did not file is not
-// marked, so the mark never stands without its ask. Once a mark has landed it
+// (untakenOn), and for each files on the bead the post's ask (review.FileAsk)
+// when its author can write to the repository, and the operator's question
+// under the author's key otherwise (questionKey), then marks the post with
+// takenMark. A post whose ask or question did not file is not marked, so the
+// mark never stands without it, and nor is one whose author's permission did
+// not read. Once a mark has landed it
 // starts no post with less than refreshReserve of ctx left. It returns the
 // take's outcome, whose detail opens with the take it is (takeOf.of), and how
 // many marks landed.
@@ -179,6 +184,7 @@ func (u *run) takeLocked(ctx context.Context, t takeOf) (RunOutcome, int) {
 		return said(ActRetry, "waits for the next run: "+why)
 	}
 	hub := u.Hub(ctx, o.host)
+	can := newWriters(hub, o.repo)
 	noChecks := func(string) (review.Index, error) {
 		return review.Index{}, errors.New("a post's ask sends back no check")
 	}
@@ -194,23 +200,44 @@ func (u *run) takeLocked(ctx context.Context, t takeOf) (RunOutcome, int) {
 			left = append(left, p.name())
 			continue
 		}
-		ask, filed, err := review.FileAsk(u.Ledger, review.AskRequest{Bead: o.id,
-			Reason: p.reason(o.number, approvals)}, noChecks)
+		writer, err := can.can(p.Author)
 		if err != nil {
-			failed = append(failed, fmt.Sprintf("%s: its ask did not file: %v", p.name(), err))
+			failed = append(failed, fmt.Sprintf("%s: %v", p.name(), err))
 			continue
 		}
+		var what string
+		if writer {
+			ask, filed, err := review.FileAsk(u.Ledger, review.AskRequest{Bead: o.id,
+				Reason: p.reason(o.number, approvals)}, noChecks)
+			if err != nil {
+				failed = append(failed, fmt.Sprintf("%s: its ask did not file: %v", p.name(), err))
+				continue
+			}
+			how := "filed"
+			if !filed {
+				how = "found"
+			}
+			what = fmt.Sprintf("ask %s %s", ask, how)
+		} else {
+			key := questionKey(p.Author)
+			err := errors.New("nothing files human gates here")
+			if u.Gates != nil {
+				err = u.Gates.File(ctx, o.id, key, questionMessage(o.repo, o.number, p.Author, p.URL))
+			}
+			if err != nil {
+				failed = append(failed, fmt.Sprintf("%s: its author cannot write to %s, and the operator's question "+
+					"under %s did not file: %v", p.name(), o.repo, key, err))
+				continue
+			}
+			what = "the operator's question under " + key
+		}
 		if err := hub.AddReaction(p.Node, takenMark); err != nil {
-			failed = append(failed, fmt.Sprintf("%s: ask %s stands, and the city's %s did not land on the post: %v",
-				p.name(), ask, takenMark, err))
+			failed = append(failed, fmt.Sprintf("%s: %s stands, and the city's %s did not land on the post: %v",
+				p.name(), what, takenMark, err))
 			continue
 		}
 		marked++
-		how := "filed"
-		if !filed {
-			how = "found"
-		}
-		took = append(took, fmt.Sprintf("%s, ask %s %s", p.name(), ask, how))
+		took = append(took, p.name()+", "+what)
 	}
 	out := RunOutcome{Bead: t.bead, Action: ActTaken,
 		Detail: fmt.Sprintf("%s took %s, each marked with the city's %s", t.of(), strings.Join(took, "; "), takenMark)}

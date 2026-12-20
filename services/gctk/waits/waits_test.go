@@ -432,6 +432,65 @@ func TestInFlight(t *testing.T) {
 	}
 }
 
+// Of a bead's live runs still at load-context, AtLoadContext names only one on
+// waits.HoldingFormula, whose load-context reads what holds the bead, and
+// UnheldRun names one on any other formula, which no wait holds. Neither names
+// a run once the bead is in flight, and neither run puts the bead in flight.
+func TestARunAtLoadContextIsHeldOnlyOnTheHoldingFormula(t *testing.T) {
+	pour := func(s *fake.Store, formula, root, convoy string, atLoad bool) {
+		s.Put(bead{ID: convoy, Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", "m", "open")}})
+		s.Put(bead{ID: root, Status: "in_progress", Metadata: map[string]string{
+			"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": formula, "gc.input_convoy_id": convoy}})
+		status := "closed"
+		if atLoad {
+			status = "in_progress"
+		}
+		s.Put(bead{ID: root + "-lc", Status: status, Metadata: map[string]string{"gc.root_bead_id": root, "gc.step_ref": formula + ".load-context"}})
+	}
+	design := waits.Run{Root: "r2", Convoy: "cv2", Bead: "m", Formula: "mol-design-convoy", Live: true}
+	for _, tc := range []struct {
+		name   string
+		setup  func(*fake.Store)
+		atLoad string
+		unheld waits.Run
+		flight string
+	}{
+		{name: "a run of the holding formula", setup: func(s *fake.Store) {
+			pour(s, "mol-polecat-work", "r1", "cv1", true)
+		}, atLoad: "r1"},
+		{name: "a run of another formula", setup: func(s *fake.Store) {
+			pour(s, "mol-design-convoy", "r2", "cv2", true)
+		}, unheld: design},
+		{name: "a run of each", setup: func(s *fake.Store) {
+			pour(s, "mol-polecat-work", "r1", "cv1", true)
+			pour(s, "mol-design-convoy", "r2", "cv2", true)
+		}, atLoad: "r1", unheld: design},
+		{name: "a run of another formula, first in root order, beside one past load-context", setup: func(s *fake.Store) {
+			pour(s, "mol-design-convoy", "r0", "cv0", true)
+			pour(s, "mol-polecat-work", "r1", "cv1", false)
+		}, flight: "workflow r1 past load-context"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := parked()
+			under(s, bead{ID: "m", Status: "open"})
+			tc.setup(s)
+			snap, err := waits.Read(ledger.New(s), "m")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if root, err := snap.AtLoadContext("m"); err != nil || root != tc.atLoad {
+				t.Errorf("AtLoadContext = %q, %v; want %q", root, err, tc.atLoad)
+			}
+			if run, err := snap.UnheldRun("m"); err != nil || run != tc.unheld {
+				t.Errorf("UnheldRun = %+v, %v; want %+v", run, err, tc.unheld)
+			}
+			if why, err := snap.InFlight("m"); err != nil || why != tc.flight {
+				t.Errorf("InFlight = %q, %v; want %q", why, err, tc.flight)
+			}
+		})
+	}
+}
+
 // A bead whose row shows it in flight needs no read of the runs.
 func TestARowInFlightReadsNoRuns(t *testing.T) {
 	s := parked()
