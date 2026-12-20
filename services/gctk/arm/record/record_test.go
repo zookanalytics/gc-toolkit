@@ -39,12 +39,16 @@ func armed(extra map[string]string) map[string]string {
 
 // The formula a start pours comes from each form the arm's arguments are
 // stored in: --on and its value, --on=<formula>, and an empty or absent list,
-// which pours the target's default. Any other list is malformed, and so is one
-// that does not decode.
+// which pours the target's default. --no-formula alone is a hand-off, which
+// pours nothing. Any other list is malformed, and so is one that does not
+// decode.
 func TestTheFormulaFromEachStoredForm(t *testing.T) {
 	for _, tc := range []struct {
 		name, args, formula, malformed string
+		handOff                        bool
 	}{
+		{name: "--no-formula alone", args: `["--no-formula"]`, handOff: true},
+		{name: "--no-formula beside --on", args: `["--no-formula","--on","mol-x"]`, malformed: "are no hand-off"},
 		{name: "--on and its value", args: `["--on","mol-validate-close"]`, formula: "mol-validate-close"},
 		{name: "--on=<formula>", args: `["--on=mol-polecat-report"]`, formula: "mol-polecat-report"},
 		{name: "an empty list", args: `[]`},
@@ -65,8 +69,8 @@ func TestTheFormulaFromEachStoredForm(t *testing.T) {
 			if a == nil {
 				t.Fatal("an armed bead read no arm")
 			}
-			if a.Formula() != tc.formula {
-				t.Errorf("formula = %q, want %q", a.Formula(), tc.formula)
+			if a.Formula() != tc.formula || a.HandOff() != tc.handOff {
+				t.Errorf("formula = %q, hand-off %v; want %q, %v", a.Formula(), a.HandOff(), tc.formula, tc.handOff)
 			}
 			if tc.malformed == "" && a.Malformed() != "" {
 				t.Errorf("malformed = %q, want none", a.Malformed())

@@ -66,9 +66,12 @@ func LockDir(rt gascity.Runtime) (string, error) {
 }
 
 // Request is one arm: the bead, the pool or agent a start slings it to, the
-// formula it pours, empty for the target's default, and why.
+// formula it pours, empty for the target's default, and why. HandOff arms a
+// hand-off in place of a pour: the start hands the bead to the named agent
+// Target names, in the form that agent takes a bead (HandOffForm).
 type Request struct {
 	ID, Target, Formula, Reason string
+	HandOff                     bool
 }
 
 // errRefused marks an arm refused for what the bead or the request is. A
@@ -165,11 +168,15 @@ func (a *Arms) Admit(req Request) (string, error) {
 	return already, err
 }
 
-// armRequest is req trimmed, and refused when it names no target.
+// armRequest is req trimmed, and refused when it names no target, or names a
+// formula for a hand-off, which pours none.
 func armRequest(req Request) (Request, error) {
 	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
 	if req.Target == "" {
 		return req, refuse("an arm names the pool or agent a start slings the bead to, and none was named")
+	}
+	if req.HandOff && req.Formula != "" {
+		return req, refuse("a hand-off pours no formula, so it takes no %s: hand %s to the agent, or arm a pour on that formula", req.Formula, req.ID)
 	}
 	return req, nil
 }
@@ -186,11 +193,20 @@ func (a *Arms) arm(req Request) (string, error) {
 	}
 	at := record.ArmedAt(a.Now())
 	w := a.Ledger.Write(req.ID)
-	record.Set(w, req.Target, formula, req.Reason, a.Actor, at)
-	w.Note(fmt.Sprintf("deferred-dispatch: dispatch armed by %s at %s, for %s on %s%s. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.",
-		a.Actor, at, req.Target, formula, reasonClause(req.Reason)))
+	if req.HandOff {
+		record.SetHandOff(w, req.Target, req.Reason, a.Actor, at)
+		w.Note(fmt.Sprintf("deferred-dispatch: hand-off armed by %s at %s, to %s%s. The deferred-dispatch order hands this bead over once nothing holds it, and no agent keeps it in context.",
+			a.Actor, at, req.Target, reasonClause(req.Reason)))
+	} else {
+		record.Set(w, req.Target, formula, req.Reason, a.Actor, at)
+		w.Note(fmt.Sprintf("deferred-dispatch: dispatch armed by %s at %s, for %s on %s%s. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.",
+			a.Actor, at, req.Target, formula, reasonClause(req.Reason)))
+	}
 	if err := a.Ledger.Commit(w); err != nil {
 		return "", fmt.Errorf("the arm on %s was not written: %w", req.ID, err)
+	}
+	if req.HandOff {
+		return fmt.Sprintf("armed %s to be handed to %s. %s", req.ID, req.Target, holdsNow(r, h)), nil
 	}
 	return fmt.Sprintf("armed %s for %s on %s. %s", req.ID, req.Target, formula, holdsNow(r, h)), nil
 }
@@ -221,7 +237,12 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 		return "", h, "", refuseDecided("%s is at status %s, and the start sends an open bead alone, so this arm could never fire. Return it to open, then arm it", req.ID, status)
 	}
 	formula := ""
-	if req.Target != "" {
+	switch {
+	case req.Target != "" && req.HandOff:
+		if _, err := HandOffForm(req.Target); err != nil {
+			return "", h, "", err
+		}
+	case req.Target != "":
 		f, err := a.formulaFor(req.ID, req.Target, req.Formula)
 		if err != nil {
 			return "", h, "", err
@@ -249,7 +270,13 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 		return "", refuse("%s carries an arm the start cannot read (%s). Disarm it, then arm it again", req.ID, have.Malformed())
 	}
 	if req.Target == "" {
-		return "", refuseDecided("%s is already armed for %s on %s. Disarm it first if you mean to change where it goes", req.ID, have.Target, nonEmpty(have.Formula(), "its default formula"))
+		return "", refuseDecided("%s is already %s. Disarm it first if you mean to change where it goes", req.ID, armedAs(have))
+	}
+	if req.HandOff || have.HandOff() {
+		if req.HandOff && have.HandOff() && have.Target == req.Target {
+			return fmt.Sprintf("%s is already armed to be handed to %s, so nothing was written", req.ID, req.Target), nil
+		}
+		return "", refuseDecided("%s is already %s. Disarm it first if you mean to change where it goes", req.ID, armedAs(have))
 	}
 	want, err := a.formulaFor(req.ID, req.Target, req.Formula)
 	if err != nil {
@@ -263,7 +290,15 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 	if have.Target == req.Target && had != "" && had == want {
 		return fmt.Sprintf("%s is already armed for %s on %s, so nothing was written", req.ID, req.Target, want), nil
 	}
-	return "", refuseDecided("%s is already armed for %s on %s. Disarm it first if you mean to change where it goes", req.ID, have.Target, nonEmpty(have.Formula(), "its default formula"))
+	return "", refuseDecided("%s is already %s. Disarm it first if you mean to change where it goes", req.ID, armedAs(have))
+}
+
+// armedAs says what the arm the bead carries sends it to.
+func armedAs(have *record.Arm) string {
+	if have.HandOff() {
+		return "armed to be handed to " + have.Target
+	}
+	return "armed for " + have.Target + " on " + nonEmpty(have.Formula(), "its default formula")
 }
 
 // formulaFor is the formula an arm of bead id for target pours: named, or else

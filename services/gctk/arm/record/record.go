@@ -24,13 +24,14 @@ import (
 
 var (
 	targetKey = ledger.Declare("gc.dispatch_when_ready", ledger.String,
-		"The pool or agent an armed bead is slung to once nothing holds it. Its presence is the arm. "+
+		"The pool or agent an armed bead is slung or handed to once nothing holds it. Its presence is the arm. "+
 			"gctk bead arm writes it with the rest of the arm, and so does gctk failure file in the create of each tracker it files. "+
 			"gctk bead disarm and the start clear them together.",
 		ledger.Warrant("deferred-dispatch-residual"))
 	argsKey = ledger.Declare("gc.dispatch_when_ready_args", ledger.String,
 		`The formula the arm pours, as the JSON array of sling arguments that names it: ["--on","<formula>"] `+
 			`or ["--on=<formula>"], or [] or absent for the target's default formula, read at each start. `+
+			`["--no-formula"] pours nothing: the start hands the bead to the named agent the arm names, in the form that agent takes a bead. `+
 			"Any other value is a record the start reports as malformed and slings nothing on.")
 	armedByKey = ledger.Declare("gc.dispatch_when_ready_armed_by", ledger.String,
 		"Who armed the bead.")
@@ -60,13 +61,18 @@ type Arm struct {
 	FailCount string `json:"fail_count,omitempty"`
 
 	formula   string
+	handOff   bool
 	attempts  int
 	malformed string
 }
 
 // Formula is the formula the arm names, empty when it names none, so a start
-// pours the target's default.
+// pours the target's default, or when it is a hand-off.
 func (a *Arm) Formula() string { return a.formula }
+
+// HandOff reports whether the arm pours nothing and hands the bead to the named
+// agent it names, in the form that agent takes a bead.
+func (a *Arm) HandOff() bool { return a.handOff }
 
 // Attempts is the sling attempts made on the arm.
 func (a *Arm) Attempts() int { return a.attempts }
@@ -99,7 +105,7 @@ func Of(r *ledger.Record) *Arm {
 		bad = append(bad, "it records no arm time, which the token on its pours is made from")
 	}
 	var err error
-	if a.formula, err = formulaOf(a.Args); err != nil {
+	if a.formula, a.handOff, err = argsOf(a.Args); err != nil {
 		bad = append(bad, err.Error())
 	}
 	if a.attempts, err = attemptsOf(a.FailCount); err != nil {
@@ -109,26 +115,33 @@ func Of(r *ledger.Record) *Arm {
 	return a
 }
 
-// formulaOf is the formula a stored argument list names: --on and its value, or
-// --on=<formula>, or none for an empty or absent list. Any other value is no arm
-// the start can pour.
-func formulaOf(text string) (string, error) {
+// noFormula is the one sling argument of a hand-off's arm, gc sling's own flag
+// for a bead sent with no formula.
+const noFormula = "--no-formula"
+
+// argsOf is what a stored argument list asks of a start: the formula it names,
+// --on and its value or --on=<formula>, or none for an empty or absent list, so
+// the target's default; or a hand-off, for --no-formula alone. Any other value
+// is no arm the start can send.
+func argsOf(text string) (string, bool, error) {
 	if strings.TrimSpace(text) == "" {
-		return "", nil
+		return "", false, nil
 	}
 	var args []string
 	if err := json.Unmarshal([]byte(text), &args); err != nil {
-		return "", fmt.Errorf("its sling arguments %q do not decode as a JSON array of strings", text)
+		return "", false, fmt.Errorf("its sling arguments %q do not decode as a JSON array of strings", text)
 	}
 	switch {
 	case len(args) == 0:
-		return "", nil
+		return "", false, nil
+	case len(args) == 1 && args[0] == noFormula:
+		return "", true, nil
 	case len(args) == 2 && args[0] == "--on" && strings.TrimSpace(args[1]) != "":
-		return strings.TrimSpace(args[1]), nil
+		return strings.TrimSpace(args[1]), false, nil
 	case len(args) == 1 && strings.HasPrefix(args[0], "--on=") && strings.TrimSpace(args[0][len("--on="):]) != "":
-		return strings.TrimSpace(args[0][len("--on="):]), nil
+		return strings.TrimSpace(args[0][len("--on="):]), false, nil
 	}
-	return "", fmt.Errorf("its sling arguments %s name no formula alone, and an arm pours a formula and passes nothing else", text)
+	return "", false, fmt.Errorf("its sling arguments %s name no formula alone and are no hand-off (%s alone), and an arm passes nothing else", text, noFormula)
 }
 
 // attemptsOf is a stored count of attempts, none when it is absent.
@@ -185,6 +198,18 @@ func ArmedAt(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.00
 func Set(w *ledger.Write, target, formula, reason, armedBy, armedAt string) {
 	args, _ := json.Marshal([]string{"--on", formula}) // a list of strings always encodes
 	targetKey.Set(w, target)
+	argsKey.Set(w, string(args))
+	armedByKey.Set(w, armedBy)
+	armedAtKey.Set(w, armedAt)
+	reasonKey.Set(w, reason)
+	failCountKey.Clear(w)
+}
+
+// SetHandOff adds a hand-off's arm to w: the named agent a start hands the bead
+// to, why and by whom it was armed and when, and no attempts.
+func SetHandOff(w *ledger.Write, agent, reason, armedBy, armedAt string) {
+	args, _ := json.Marshal([]string{noFormula}) // a list of strings always encodes
+	targetKey.Set(w, agent)
 	argsKey.Set(w, string(args))
 	armedByKey.Set(w, armedBy)
 	armedAtKey.Set(w, armedAt)

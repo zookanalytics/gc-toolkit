@@ -351,6 +351,9 @@ func (a *Arms) start(listed *ledger.Record, opts StartOptions) Act {
 		}
 		return act
 	}
+	if arm.HandOff() {
+		return a.handOff(id, r, arm, opts)
+	}
 	formula := arm.Formula()
 	if formula == "" {
 		f, err := a.defaultFormula(gascity.Sling{Rig: opts.Rig, Target: arm.Target, Bead: id})

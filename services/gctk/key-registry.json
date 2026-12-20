@@ -171,13 +171,13 @@
     "type": "string",
     "owner": "arm/record",
     "warrant": "deferred-dispatch-residual",
-    "doc": "The pool or agent an armed bead is slung to once nothing holds it. Its presence is the arm. gctk bead arm writes it with the rest of the arm, and so does gctk failure file in the create of each tracker it files. gctk bead disarm and the start clear them together."
+    "doc": "The pool or agent an armed bead is slung or handed to once nothing holds it. Its presence is the arm. gctk bead arm writes it with the rest of the arm, and so does gctk failure file in the create of each tracker it files. gctk bead disarm and the start clear them together."
   },
   {
     "name": "gc.dispatch_when_ready_args",
     "type": "string",
     "owner": "arm/record",
-    "doc": "The formula the arm pours, as the JSON array of sling arguments that names it: [\"--on\",\"\u003cformula\u003e\"] or [\"--on=\u003cformula\u003e\"], or [] or absent for the target's default formula, read at each start. Any other value is a record the start reports as malformed and slings nothing on."
+    "doc": "The formula the arm pours, as the JSON array of sling arguments that names it: [\"--on\",\"\u003cformula\u003e\"] or [\"--on=\u003cformula\u003e\"], or [] or absent for the target's default formula, read at each start. [\"--no-formula\"] pours nothing: the start hands the bead to the named agent the arm names, in the form that agent takes a bead. Any other value is a record the start reports as malformed and slings nothing on."
   },
   {
     "name": "gc.dispatch_when_ready_armed_at",

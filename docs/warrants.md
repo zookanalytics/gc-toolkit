@@ -766,6 +766,10 @@ no warrant.
   dispatch that outlives a sling that fails, made again on a later pass until
   a cap asks a person: `gctk failure file` arms each failure tracker it files in
   the create, so its send is never a separate act that can fail unseen.
+  And it stands in for a hand-off that waits for its bead's blockers: a bead
+  armed with `gctk bead arm --hand-off`, or by `gctk bead wait --then
+  hand-off`, is routed or assigned to the named agent it names once nothing
+  holds it, so no agent is handed a bead it cannot act on yet.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once
   it is ready:
   - No core order or script calls `gc sling`. The bundled `core` pack's
@@ -793,7 +797,12 @@ no warrant.
     and the `retry-eval` and `retry-run` kinds in `cmd/gc/cmd_sling.go` are the
     steps of a poured formula's retry loop. The search is
     [specs/tk-m6nnuoq/gas-city-search.md](../specs/tk-m6nnuoq/gas-city-search.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 9204390239e6, with
+  - Nothing hands a named agent a bead once it is ready. `gc sling` routes at
+    once, and its `--nudge` nudges right after (`cmd/gc/cmd_sling.go`). Core's
+    `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
+    bead handed to it already, and hand nothing over. The search is
+    [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
+- **Verified.** 2026-12-19, at `gastownhall/gascity` main 77fde84e822c, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
@@ -804,7 +813,9 @@ no warrant.
   sends, since the wait then holds that run, and its outcomes stay as its
   callers name them. A failure tracker's arm stays until Gas City also makes a
   failed dispatch again by itself, since a plain sling at filing leaves a sling
-  that fails unseen.
+  that fails unseen. A hand-off's arm stays until Gas City makes a route or an
+  assignment wait until its bead is ready, and then becomes that write at arm
+  time.
 
 ## Patrol findings
 
