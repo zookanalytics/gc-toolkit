@@ -21,7 +21,7 @@ promptfoo runs the scenarios. You said "promptfoo would be fine with me", "if
 promptfoo works well", and it met the four tests the rework brief set for that
 condition, on one Claude case and one Codex case (section 7).
 
-Three calls are still open, and each costs something either way. Approving
+Two calls are still open, and each costs something either way. Approving
 ships the first course of each.
 
 1. **The counts.** A fix's builder runs the scenario 5 times without the fix
@@ -53,14 +53,6 @@ ships the first course of each.
    monthly run. Other course: keep private scenarios in a store on this
    machine and run them with the committed ones. That is a second kind of
    scenario, a store with no copy, and a run that reads two places.
-3. **Claude Code keeps transcripts for 90 days instead of 30.** A fix's builder
-   writes the scenario from the record of the mistake, and Claude Code deletes
-   a transcript after 30 days. Of the 37 fixes built since August, 35 started
-   within 30 days of being filed. Of the 50 still waiting, 13 were filed more
-   than 30 days ago (section 4). Cost: about 24 GB more disk, on a disk with
-   1.1 TiB free. Other course: keep 30 days, and a fix started later builds its
-   scenario from the bead's record and any Codex rollout, which nothing
-   deletes.
 
 Together the practice costs up to about 12M Claude tokens a month for the
 fixes' scenarios, and a monthly run of 3.7M Claude tokens at 25 scenarios, 15M
@@ -222,10 +214,9 @@ format.
 | Bead notes | the stores | the first bead | nothing |
 
 The homes share one transcript folder, so the shortest `cleanupPeriodDays`
-among them sets what is kept, and call 3 sets 90 in each. The folder held 12 GB
-for its 30 days on 2026-12-20.
+among them sets what is kept, and the design leaves it at 30 days.
 
-**How long the record must last.** Of the 110 fixes the distiller filed from
+**When the transcript is gone.** Of the 110 fixes the distiller filed from
 2026-08-13 to 2026-12-19, counted on 2026-12-20 from each fix's
 `gc.claimed_at`, or the start of its PR's provenance where no claim was
 recorded:
@@ -237,10 +228,11 @@ recorded:
 - 50 still wait, 13 of them filed more than 30 days ago, the oldest 71.
 - 23 closed without being built.
 
-The occurrence comes before the filing, so the record must outlast both spans.
-At 90 days it would have outlasted every built fix. A lesson whose record is
-gone builds its scenario from the bead's record: the observation, the PR
-comment or bead turn it names, and the lesson's notes.
+The occurrence comes before the filing, so a fix that starts late, such as one
+of the 13 filed more than 30 days ago, finds its transcript gone. A Codex
+rollout and the bead's record stay. A fix whose transcript is gone writes its
+scenario from the bead's record: the observation, the PR comment or bead turn
+it names, and the lesson's notes.
 
 **Which mistakes can become a committed scenario.** The trial's nine cases, by
 kind:
@@ -689,8 +681,6 @@ because the others use the suite.
   says lessons do not close on scenarios yet is removed.
 - The validating closers armed on the five reopened lessons whose fixes have
   not landed are disarmed (section 1).
-- With call 3, `cleanupPeriodDays` set to 90 in each Claude home's settings on
-  this machine.
 
 ## What this design does not do
 
