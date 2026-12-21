@@ -68,17 +68,22 @@ ships the first course of each.
    25 rules anchored in the pack's instructions, 16 list two or more sources,
    and the 25 list 3.6 on average. The fix must pass the bar on each scenario
    that fails without it (section 8), and a lesson gains more scenarios as its
-   mistake recurs (section 3). Cost: the fixes' scenarios take up to about 20M
-   Claude tokens a month instead of 12M, about 8 points of one account's week
-   instead of 5, and the suite grows up to twice as fast, so the monthly run
-   reaches each size sooner. Other course: one scenario a lesson from the
-   start, more only as its mistake recurs.
+   mistake recurs (section 3). Cost: the fixes' scenarios take about 32M
+   Claude tokens a month instead of 19M, about 13 points of one account's week
+   instead of 8, and 56M instead of 34M if every scenario runs to 15 a side
+   (section 9). The suite grows up to twice as fast, so the monthly run reaches
+   each size sooner. Other course: one scenario a lesson from the start, more
+   only as its mistake recurs.
 
-Together the practice costs up to about 20M Claude tokens a month for the
-fixes' scenarios, and a monthly run of 3.7M Claude tokens at 25 scenarios, 15M
-at 100 and 44M at 300, which is at most about 8 points of one Claude account's
-week for the fixes and 1.5, 6 and 19 for the run (section 9). That does not
-call for running fewer than every scenario.
+Together, with call 3, the practice takes about 32M Claude tokens a month for
+the fixes' scenarios and a monthly run of 3.7M Claude tokens at 25 scenarios,
+15M at 100 and 44M at 300. That is about 15 points of one Claude account's week
+a month at 25 scenarios and 32 at 300, and 10 and 27 with one scenario a
+lesson. These figures take one scenario in three to run to 15 a side, as 4 of
+12 did across this design's trial and the one before it. If every one did,
+they would be 25 and 42 with call 3, and 16 and 33 with one scenario a lesson.
+Section 9 gives what else each figure assumes and what it leaves out. That
+does not call for running fewer than every scenario.
 
 The rest of this page is the plan the build follows, and section 10 breaks it
 into units. The Gas City search behind each part is
@@ -759,33 +764,63 @@ The build can measure what a shared directory saves.
 
 **For each fix**, for each of its scenarios, in its builder's session: finding
 the record, 50k to 75k tokens a lesson in tk-zlot608.20; writing the scenario,
-3 to 8 minutes of an agent there; and the proofs and 10 runs, 5 a side. That
-comes to about 0.6M Claude tokens for a Claude class, and about 0.2M Claude and
-0.25M Codex tokens for a Codex class, three times as much for an intermittent
-mistake run to 15 a side. 21 of the fixes filed in November were built, so at
-about 20 a month the fixes' scenarios take up to 12M Claude tokens a month with
-one scenario a lesson. A second scenario for the 16 lessons in 25 whose rules
-list two or more sources (call 3) brings that to about 20M.
+3 to 8 minutes of an agent there; and the proofs and the runs. With 5 runs a
+side, that comes to about 0.6M Claude tokens for a Claude class, and about 0.2M
+Claude and 0.25M Codex tokens for a Codex class. A scenario that runs both
+sides to 15 (section 8) takes about 1.7M Claude tokens for a Claude class, and
+about 0.35M Claude and 0.7M Codex tokens for a Codex class, since its runs and
+their gradings triple and finding the record does not.
+
+How many scenarios run to 15 is not known before they run. In tk-zlot608.20, 2
+of the 8 cases built from a recorded mistake failed too few runs without the
+rule to settle at 5: tk-cnzyj8p failed 1 or 2 of 3, and tk-gz2vhjc none of 3.
+In this design's trial, 2 of the 4 scenarios went on to 15, tk-vglpm's two
+(section 7). So the figures here take one scenario in three to run to 15, which
+puts a Claude class's scenario at about 1M Claude tokens. 21 of the fixes filed
+in November were built, so the figures take about 20 fixes a month, and take
+each fix's class to be a Claude class, whose scenarios cost the most Claude
+tokens. Call 3's second scenario goes to the 16 lessons in 25 whose rules list
+two or more sources.
+
+| The fixes' scenarios, Claude tokens a month | One scenario a lesson | Call 3 |
+|---|---|---|
+| Every scenario settles at 5 runs a side | 12M | 20M |
+| One scenario in three runs to 15 a side | 19M | 32M |
+| Every scenario runs to 15 a side | 34M | 56M |
+
+These count one attempt at each fix. A fix that fails its bar is changed and
+its side with the fix runs again, about 0.26M Claude tokens at 5 runs and 0.8M
+at 15 for each further attempt. Neither trial built a fix, so neither measured
+how many attempts one takes.
 
 **For each monthly run**, the table in section 6. It assumes six scenarios in
 ten on Claude classes and four on Codex, as in tk-zlot608.20's ten mistakes, the
 polecat's large prompt and task for every Claude run, and one scenario in seven
 confirming a failure.
 
+**A scenario with tools** is left out of these figures. A run that gives its
+agent a read-only copy of the repository took 0.5M to 1.5M input tokens in
+tk-zlot608.20, 83 to 94% of them read from the cache, against about 41k for
+tk-v32d2u's run, which has no tools. One of that trial's 8 cases built from a
+recorded mistake needed one (tk-gz2vhjc).
+
 **Share of a plan's week.** One measurement exists, from 2026-12-12 (report
 tk-y9alp58): 1,717 clean `claude -p` calls, 1,645 of them on Opus 5.5, used
 14.2M tokens and moved their account from 22% to 28% of its week, with the
 account's other sessions running too. So a point of one account's week is at
-least about 2.4M tokens, and the shares here are upper bounds. The fixes'
-scenarios then take at most about 8 points a month with call 3, and 5 with one
-scenario a lesson, and a monthly run at most 1.5 points at 25 scenarios, 6 at
-100 and 19 at 300. On Codex, tk-zlot608.20's 16.3M input tokens, most of them
-from the cache, moved its account from 67% to 69%, so a monthly run at 300
+least about 2.4M tokens, and each share here is the most its tokens take. With
+one scenario in three running to 15, the fixes' scenarios take about 13 points
+a month with call 3 and 8 with one scenario a lesson, and if every one runs to
+15, 24 and 14. A monthly run takes at most 1.5 points at 25 scenarios, 6 at 100
+and 19 at 300. On Codex, tk-zlot608.20's 16.3M input tokens, most of them from
+the cache, moved its account from 67% to 69%, so a monthly run at 300
 scenarios takes at most about 1.3 points. A model change adds one run.
 
-Together, the fixes' scenarios and the monthly run take at most about 10
-points of one Claude account's week a month at 25 scenarios and 27 at 300 with
-call 3, and 7 and 24 with one scenario a lesson.
+Together, the fixes' scenarios and the monthly run take about 15 points of one
+Claude account's week a month at 25 scenarios and 32 at 300 with call 3, and
+10 and 27 with one scenario a lesson. If every scenario ran to 15 a side, they
+would take about 25 and 42 with call 3, and 16 and 33 with one scenario a
+lesson.
 
 ## 10. The build
 
