@@ -906,6 +906,25 @@ func TestABlockedPRsMergeWaitsForWhatElseHoldsIt(t *testing.T) {
 	}
 }
 
+// Where the base requires a merge queue, the act adds a PR GitHub reads
+// BLOCKED to the queue, pinned to its head, and leaves the PR to the queue
+// once GitHub holds it there, as the record's act leaves a queued PR: the next
+// run reads nothing of GitHub and asks for nothing.
+func TestABlockedPRInItsBasesMergeQueueIsLeftToTheQueue(t *testing.T) {
+	d := newRed(t)
+	d.noChecksRequired()
+	d.pr.Facts.MergeQueueEnabled = true
+	is(t, d.runRed(t), pr.ActRequested)
+	if asked := d.github.Asks(); len(asked) != 1 || asked[0].Method != "EnqueuePullRequest" || asked[0].Head != head {
+		t.Fatalf("asked %+v, want one enqueue pinned to %s", asked, head)
+	}
+	if red := d.runRed(t); red.Action != "" || len(d.github.Asks()) != 1 || len(d.baseReads()) != 0 ||
+		len(d.gates.list()) != 0 {
+		t.Fatalf("with the PR in the queue, the act made %+v, asked %v, read %v and filed %v", red, asks(d.github),
+			d.baseReads(), d.gates.list())
+	}
+}
+
 // A merge that would write a workflow file no branch holds, with a token that
 // lacks GitHub's workflow scope, is named as what holds the PR. A branch that
 // holds the file, a token with the scope and a token whose scopes GitHub does

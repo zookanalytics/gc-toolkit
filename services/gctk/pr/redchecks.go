@@ -436,9 +436,10 @@ func (s redState) noncodeFailure(failing []headCheck) redStep {
 // the head the refinery validated, the city owes it nothing, neither an open
 // ask on the bead nor an answer to a post or a thread on the PR, its checks
 // have settled (settled), the evaluator finds nothing else unmet (besides),
-// and no stay's gate names the bead, since the step can end in the merge's
-// request, which waits for both as every merge does (decideAtHead). Any other
-// PR owes nothing, with why.
+// no stay's gate names the bead, and the PR is not in its base's merge queue,
+// since the step can end in the merge's request, and every merge waits for the
+// evaluator and a stay's gate and leaves a queued PR to its queue
+// (decideAtHead). Any other PR owes nothing, with why.
 func (s redState) blocked() redStep {
 	p, conv := s.pr(), s.o.saved.Conversation
 	var open []string
@@ -452,6 +453,8 @@ func (s redState) blocked() redStep {
 	case p.MergeState != "BLOCKED":
 		return s.none(fmt.Sprintf("no required check's newest result failed at head %s, and GitHub reads the PR %s",
 			p.Head, p.MergeState))
+	case p.InMergeQueue:
+		return s.none("GitHub reads the PR BLOCKED, and it is in its base's merge queue, which holds its merge request")
 	case p.Draft:
 		return s.none("GitHub reads the PR BLOCKED, and it is a draft")
 	case !s.approved():
