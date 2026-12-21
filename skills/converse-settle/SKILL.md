@@ -78,9 +78,9 @@ resolve reason.
 When the ruling needs work, file the work and send it before the sign-off, then
 name it in the sign-off's `--waiting-on`, with a `--close-brief` when the
 sign-off arms the subject's validating closer (Sign off, below). The `work`
-skill says which bead carries the work and how to choose its formula. Write
-what was agreed into the order as a list of items. Each item is a thing the
-result either covers or does not.
+skill says which bead carries the work, what its description holds and how to
+choose its formula. Write what was agreed into the order as a list of items.
+Each item is a thing the result either covers or does not.
 
 Record a ruling that changes what the work on a bead should do as a note on
 that bead, with `--notify` (the `records` skill). Add the flag whether or not
@@ -96,10 +96,12 @@ they would most want to stop: anything the course removes, any change of
 scope, and anything it asks of another rig. Send the work once they have
 decided, not while they are still thinking it through.
 
-Write the order in your own voice: what needs doing, why, and what done looks
-like, with each point the operator raised carried into it. Quote their words
+Write the order in your own voice, on the `work` skill's filing template (File
+new work), with each point the operator raised carried into it. Each item of
+what was agreed goes under the part it is: an outcome under Outcome, and a
+requirement or a design they approved under Constraints. Quote their words
 where their words carry the point, and never write your reading as their
-ruling.
+ruling. A reading of yours goes under Open.
 
 The order is the description of a task you file, in this rig's store or
 another's, or the brief of a rework the sign-off files (below). In the block
@@ -110,7 +112,7 @@ comment on the subject's PR lists:
 
 ```bash
 DESC=$(cat <<'BLOCK'
-<what needs doing, why, and what done looks like, with each point the operator raised>
+<the order, on the work skill's filing template, with each point the operator raised>
 BLOCK
 ) \
   && WORK=$(gc bd create "<title>" -t task -d "$DESC" --json | jq -er '.id') \
@@ -163,7 +165,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
   && BRIEF="## Rework brief ($NOW)
 $(cat <<'BLOCK'
-<what needs doing, why, and what done looks like, with each point the operator raised>
+<the order, on the work skill's filing template, with each point the operator raised>
 BLOCK
 )" \
   && "$GCTK" bead note --notify <anchor> "$BRIEF" \

@@ -442,15 +442,17 @@ never one of them.
 **What the bead says.** Before you file, look for an open bead or PR that
 already carries the fix: add the evidence to its notes and make the pattern
 wait on it. Otherwise file one engineering bead per fix, with the hold and the
-edge the distiller formula's file-and-dispatch step gives it, and state in its
-body:
+edge the distiller formula's file-and-dispatch step gives it. Its body is the
+work skill's filing template (File new work), and for a fix these fill it:
 
-- **Failure**: what went wrong, with each event's provenance.
-- **Moment**: where the agent was, and what that moment loads.
-- **Owner**: the file that owns the rule, or where you searched and found
-  none. The owner is never out of scope, since the fix may belong in it.
-- **Done when**: what the agent does at the moment once the fix lands, and
-  how to check it.
+- **Failure**, its need and evidence: what went wrong, with each event's
+  provenance.
+- **Moment**, its who: where the agent was, and what that moment loads.
+- **Owner**, more evidence: the file that owns the rule, or where you searched
+  and found none. The owner is never out of scope, since the fix may belong in
+  it.
+- **Done when**, its outcome: what the agent does at the moment once the fix
+  lands, and how to check it.
 
 The bead names where the fix goes and leaves the words to its builder, who
 writes them under the standards that file's authors follow and may move the

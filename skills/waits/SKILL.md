@@ -37,8 +37,9 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <t
 
 - **`start`**: the bead starts by itself, on its rig's polecat pool and that
   pool's default formula. `--route <rig>/<pool>` and `--on <formula>` send it
-  elsewhere. The work skill's intake rule ("Send it now only when it is one of
-  these", in File new work) decides whether a bead may start by itself. The
+  elsewhere, such as on the formula the work skill's "Choose the formula" picks
+  for new work. The work skill's intake rule ("Send it now only when it is one
+  of these", in File new work) decides whether a bead may start by itself. The
   command applies that rule. When the operator routed this work in a sitting,
   add `--operator-routed`. The command refuses a bead the rule leaves for the
   operator, and prints the `placement` call to run for it instead.

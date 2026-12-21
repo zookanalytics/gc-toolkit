@@ -87,6 +87,13 @@ wait clears"). The brief names each dependent that starts and what it does.
 Each thing a person must do or decide before the merge goes where the prs
 skill's "Hold its merge" puts it.
 
+**A decided approach comes before the brief.** When the work bead's notes carry
+a `## Decided approach` note, the summary opens with it under the heading
+`### Decided approach`, and the brief follows. Under that heading, say first
+what the build changed from the approach and why. When the build changed
+nothing, say that the branch builds the approach as decided. Then give the
+approach as the note states it.
+
 **The account of the diff follows the brief**: the behavior before, the behavior
 now, and the shape of the change, in a short paragraph or a few bullets of
 markdown. Anything that would take the open text past one screen goes in a

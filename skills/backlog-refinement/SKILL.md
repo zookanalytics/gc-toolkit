@@ -162,6 +162,9 @@ Check before you propose:
   - graduate it into a new epic for its theme;
   - set it aside, when its check below holds;
   - ask, with the design or product question in the reason.
+- **Any placement:** name the formula the `work` skill's "Choose the formula"
+  picks for the bead. The placement passes it as `--on <formula>`. The pool's
+  default formula needs no `--on`.
 - **Wait on a bead:** propose it in one of these cases:
   - it cannot start until another bead lands;
   - another bead's landing may end its job;
