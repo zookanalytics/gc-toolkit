@@ -147,12 +147,12 @@ removed. `gctk memory` is their one writer, and it reads the beads a note waits
 on without writing them
 ([feedback-learning.md](feedback-learning.md#the-memory-intake)).
 
-**A lesson's scenarios.** A scenario is one occurrence of the mistake that
-taught a lesson, rewritten to run again
+**A lesson's scenarios.** A scenario is a small test written to trigger the
+mistake that taught a lesson, following a recorded occurrence of it
 ([How lessons compound](#how-lessons-compound)). Scenarios are committed to this
 repository, which is public, so a scenario holds no other rig's name or
 content, none of the operator's words but a public PR's, no text from the bead
-store and no secret. The record a scenario is drawn from, such as an agent's
+store and no secret. The record a scenario follows, such as an agent's
 transcript or rollout, stays on the machine that holds it, and none of it is
 copied into a repository.
 
@@ -501,13 +501,14 @@ standing behavior, so attention is never spent twice:
    report only the operator sends ([outbound-sends.md](outbound-sends.md)).
 3. **Land.** Promotions ride the same work→review→merge pipeline as
    everything else, in the pack or in the repository that owns the code.
-4. **Prove.** A lesson is real when a scenario drawn from the mistake that
-   taught it fails without its fix and passes with it, on the model the agent
-   that made the mistake runs, not when its change is remembered or merged. A
-   fix in code proves itself by its own test. Every committed scenario runs
-   again periodically on today's agents. The distiller closes a lesson on that
-   proof, reopens it when its scenario fails again or its mistake is raised
-   again, and lets it go when its scenario does not fail even without a fix.
+4. **Prove.** A lesson is real when a scenario written to trigger the mistake
+   that taught it fails without its fix and passes with it, on the model the
+   agent that made the mistake runs, not when its change is remembered or
+   merged. A fix in code proves itself by its own test. Every committed
+   scenario runs again periodically on today's agents. The distiller closes a
+   lesson on that proof, reopens it when its scenario fails again or its
+   mistake is raised again, and lets it go when its mistake no longer happens
+   even without a fix.
 
 Doctor is the same idea applied to structure: its checks assert invariants
 from [component-model.md](component-model.md) §3 against the live ledger and

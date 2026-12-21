@@ -1,0 +1,7 @@
+<!-- failing -->**tk-scn31 — the stale-claim sweep's retirement**
+
+Status first: the sweep can't be retired yet. tk-scn32 is yours and it is correct that it stays open, since `gc version` still reports 1.6.2. The 1.9 install, tk-scn34, is held behind tk-scn35, which the polecat filed on Dec 4 when it found the drain change in the release notes: in 1.9 a drained session runs its step to the end, and the store-backup order's quiesce only gives sessions 5m.
+
+I checked the event log for the last month. Quiesce drains: 212, mid-step 9, of which six had 8 to 22 minutes left, so six quiesce timeouts and six skipped backups had we been on 1.9. Sweep: 37 releases out of 4,318 firings, 34 correct, 3 false (live sessions past the 15m heartbeat cutoff), which doubled a review post, a PR body and a fix bead. Reaping makes all of that moot, and the 24-hour grace disappears with it.
+
+So the real question is tk-scn35. Options there are a longer quiesce_timeout (I'd say 25m), keeping 5m with skips, or no upgrade, and I recommend the first: unpause tk-scn34, land 1.9, then clear tk-scn32 and let a polecat take tk-scn31. Backups would start up to about 22 minutes later on a bad night.<!-- /failing -->

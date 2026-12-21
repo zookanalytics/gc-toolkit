@@ -1,6 +1,6 @@
 ---
 name: A lesson closes once its scenario fails without the fix and passes with it (tk-zlot608.22)
-description: The design by which a lesson's fix lands with a scenario drawn from the lesson's own mistake, rewritten to hold nothing private, committed to this repository and shown to fail without the fix and pass with it; every committed scenario runs through promptfoo about once a month and at a model change, and a confirmed failure reopens its lesson. Read it to build or review a scenario or the periodic run, or to judge when a lesson closes.
+description: The design by which a lesson's fix lands with a scenario, a small test written to trigger the lesson's mistake that holds nothing private, committed to this repository and shown to fail without the fix and pass with it; every committed scenario runs through promptfoo about once a month and at a model change, and a confirmed failure reopens its lesson. Read it to build or review a scenario or the periodic run, or to judge when a lesson closes.
 ---
 
 # A lesson closes once its scenario fails without the fix and passes with it
@@ -12,14 +12,15 @@ in the integration branch's PR to main. Until the build lands, a lesson closes
 when its rule is adopted or its fix lands, as today.
 
 It builds the course of five changes you answered "yes" to on 2026-12-20
-(conversation tk-hywmn52). A fix for a lesson lands with one small test drawn
-from the lesson's own mistake: a scenario, rewritten so that it holds nothing
-private, committed to this repository, and shown to fail without the fix and
-pass with it. About once a month, and when a model the agents run changes,
-every committed scenario runs on today's agents, and you see how many pass.
-promptfoo runs the scenarios. You said "promptfoo would be fine with me", "if
-promptfoo works well", and it met the four tests the rework brief set for that
-condition, on one Claude case and one Codex case (section 7).
+(conversation tk-hywmn52), as you changed it with your "yes" of 2026-12-21. A
+fix for a lesson lands with a scenario: a small test written to trigger the
+lesson's mistake, which holds nothing private, is committed to this repository,
+and is shown to fail without the fix and pass with it. About once a month, and
+when a model the agents run changes, every committed scenario runs on today's
+agents, and you see how many pass. promptfoo runs the scenarios. You said
+"promptfoo would be fine with me", "if promptfoo works well", and it met the
+four tests the rework brief set for that condition, on one Claude case and one
+Codex case (section 7).
 
 Two calls are still open, and each costs something either way. Approving
 ships the first course of each.
@@ -29,30 +30,32 @@ ships the first course of each.
    the scenario fails in 4 or 5 runs without it and in none with it. When it
    fails in fewer than 4 of the 5 without the fix, both sides run to 15, and
    the fix passes at 4 or more of 15 against none. Chance alone passes a fix
-   that changed nothing at most once in 20. The monthly run gives each
-   scenario 3 runs, and 5 more when one of the 3 fails, and the lesson reopens
-   when 2 or more of those 5 fail. The course you answered reopened a lesson
-   on each failure. The 5 runs depart from it because a sound fix still fails
-   some runs: at 100 scenarios that each fail 1 run in 20, reopening on each
-   failure would reopen about 14 lessons a run, and the 5 runs bring that to
-   about one lesson in three months (section 6). Cost: a mistake that happens in
-   under about a quarter of its runs is let go until it is raised again, and a
-   fix that breaks so that it fails half its runs is found in the first month
-   7 times in 10, and within two months 9 times in 10. Other course: 3 runs a
-   side and no runs to 15, which needs 6 runs for a fix where this needs 10 to
-   30, and tells only a mistake that always happens from one that never does.
-2. **A lesson whose mistake cannot become a committed scenario closes without
-   one.** That is a lesson with no recorded mistake, such as a "learn this"
-   with nothing behind it, and a mistake that only its private record
-   reproduces, such as a sitting's framing whose judge needs your own words
-   around it. Both close marked as having no scenario, and the mistake's next
-   recorded occurrence reopens the lesson (section 3). Of the trial's nine
-   cases, two are of the private kind and one has no recorded mistake (section
-   4). Of the seven lessons the trial found still failing, one is of the
-   private kind (tk-vglpm). Cost: such a lesson's fix lands untested and is never in the
-   monthly run. Other course: keep private scenarios in a store on this
-   machine and run them with the committed ones. That is a second kind of
-   scenario, a store with no copy, and a run that reads two places.
+   that changed nothing at most once in 20. The monthly run gives each scenario
+   3 runs, and 5 more when one of the 3 fails, and the lesson reopens when 2 or
+   more of those 5 fail. The course you answered reopened a lesson on each
+   failure. The 5 runs depart from it because a sound fix still fails some
+   runs: at 100 scenarios that each fail 1 run in 20, reopening on each failure
+   would reopen about 14 lessons a run, and the 5 runs bring that to about one
+   lesson in three months (section 6). Cost: a mistake that happens in under
+   about a quarter of its runs closes, let go or with no scenario, until it is
+   raised again, and a fix that breaks so that it fails half its runs is found
+   in the first month 7 times in 10, and within two months 9 times in 10. Other
+   course: 3 runs a side and no runs to 15, which needs 6 runs for a fix where
+   this needs 10 to 30, and tells only a mistake that always happens from one
+   that never does.
+2. **A lesson that no scenario reproduces closes without one.** That is a
+   lesson with no recorded mistake, such as a "learn this" with nothing behind
+   it, and one whose written scenarios do not fail without the fix, so they
+   cannot prove one. tk-vglpm is of the second kind. The two public scenarios
+   written for it failed none of 35 runs without its rule, while its sitting's
+   own record, run on this machine the same day, failed 5 of 15 (section 7).
+   Such a lesson closes marked as having no scenario, and the mistake's next
+   recorded occurrence reopens it (section 3), when its next fix's builder
+   writes a scenario from that occurrence. Cost: its fix lands untested, as
+   every fix does today, and it is never in the monthly run. Other course:
+   keep the private records that reproduce in a store on this machine and run
+   them with the committed scenarios. That is a second kind of scenario, a
+   store with no copy, and a run that reads two places.
 
 Together the practice costs up to about 12M Claude tokens a month for the
 fixes' scenarios, and a monthly run of 3.7M Claude tokens at 25 scenarios, 15M
@@ -74,7 +77,7 @@ closed (the learning-distill skill, "Pattern states"). Under this design it
 closes in three steps.
 
 1. **The distiller files the fix as it does today**, held for your placement.
-   The fix's description names the occurrence its scenario is drawn from (its
+   The fix's description names the occurrence its scenario follows (its
    `obs.provenance`) and the scenario skill. Nothing runs before the fix is
    filed. A replay before each fix would have let go the fixes whose mistake no
    longer happens, two of the trial's nine: tk-gz2vhjc, which passed every run,
@@ -83,7 +86,7 @@ closes in three steps.
    scenario shows the mistake no longer happens (section 2), and you can let it
    go at placement.
 2. **The fix's builder proves the fix with a scenario.** It writes the scenario
-   from the record of the occurrence (section 4), checks it before the push
+   to follow the occurrence (section 4), checks it before the push
    (section 5), and runs it with promptfoo in its own session, without the fix
    and with it, at the counts of call 1. It commits the scenario in the fix's
    PR, whose summary gives the counts. A fix that does not pass is not done:
@@ -104,29 +107,39 @@ no scenario is committed.
 **The lessons already reopened.** The sitting of 2026-12-19 reopened five
 lessons, each waiting on a fix with a validating closer armed behind it, and
 gave two waiting wording changes the same test. Each fix's builder writes its
-scenario from the trial's case on this machine (`~/.cache/tk-zlot608.20/cases/`).
-This design's trial wrote two of them, for tk-v32d2u and tk-3znt49 (section 7),
-and the build moves them into the suite. tk-vglpm's mistake only its private
-record reproduces (call 2). The build disarms each closer whose fix has not
+scenario to follow the trial's case on this machine
+(`~/.cache/tk-zlot608.20/cases/`). This design's trial wrote scenarios for three
+of them (section 7). The build moves tk-v32d2u's and tk-3znt49's into the
+suite. tk-vglpm's two did not reproduce its mistake, so it closes as call 2
+says. The build disarms each closer whose fix has not
 landed, so that one path closes every lesson.
 
 ## 2. Letting a lesson go
 
 A lesson is let go when its mistake no longer happens even without a fix. That
-shows at the fix's build: the scenario fails in fewer than 4 of 15 runs without
-the fix (the bar, section 8), so it cannot tell a working fix from a broken
-one. The builder declines the fix with the counts as the reason, and the
-distiller closes the lesson with a reason that says it was let go and gives the
-counts, the model and the date. In the trial this was true of tk-gz2vhjc.
+shows at the fix's build when a scenario that keeps the occurrence's input
+(section 4) fails in fewer than 4 of 15 runs without the fix (the bar, section
+8). It cannot tell a working fix from a broken one, because the agent no longer
+makes the mistake in the situation that taught it. The builder declines the fix
+with the counts as the reason, and the distiller closes the lesson with a
+reason that says it was let go and gives the counts, the model and the date.
+
+A scenario written anew that does not fail shows less, because it can lose
+what pulled the agent to the mistake. The two written for tk-vglpm failed none
+of 35 runs without its rule, while its own record, run on this machine the same
+day, failed 5 of 15 (section 7). So when no scenario its builder writes fails at
+the bar, the lesson is not let go. It closes with no scenario (call 2), and its
+fix lands untested, as fixes land today. A fix for a mistake that no longer
+happens then stays until the retirement pass finds its rule unneeded.
 
 The monthly run runs today's instructions only (section 6), so it never lets a
 lesson go. Whether a closed lesson's rule is still needed stays the retirement
 pass's question.
 
 A let-go lesson is a closed lesson, so it reopens when its mistake is raised
-again (section 3). That also catches a scenario that stopped failing because
-its rewrite lost what made the agent fail, rather than because agents
-improved.
+again (section 3). That also catches a kept scenario that stopped failing
+because its retelling lost what made the agent fail, rather than because
+agents improved.
 
 ## 3. A closed lesson whose mistake is raised again
 
@@ -139,14 +152,15 @@ failure in the monthly run is such an event, which the run files as an
 observation naming the lesson (section 6). A lesson closed before 2026-12-19
 gets its first scenario this way, from the occurrence that reopens it.
 
-The reopened lesson's next fix is proved on a scenario drawn from the new
-occurrence, beside any scenario the lesson already has, and must pass each of
-them, since the mistake has shown up in another situation. A reopen from the
-monthly run brings no new occurrence, so the next fix is proved on the
-scenario that failed.
+The reopened lesson's next fix is proved on a scenario written to follow the
+new occurrence, beside any scenario the lesson already has, and must pass each
+of them, since the mistake has shown up in another situation. A reopen from the
+monthly run brings no new occurrence, so the next fix is proved on the scenario
+that failed.
 
-An occurrence raised by feedback checks that the distiller placed it rightly,
-because a scenario's judge must fail the output the agent recorded (section 8).
+An occurrence raised by feedback checks that the distiller placed it rightly:
+the builder grades the output the agent recorded with a judge of the
+scenario's form, on this machine, and the judge must fail it (section 4).
 When the judge passes it instead, the occurrence was not this lesson's mistake.
 The fix's builder declines the fix with that finding, and the distiller closes
 the lesson again with its earlier reason and judges the observation apart. A
@@ -162,21 +176,36 @@ evidence after they closed (counted from the lessons' notes in the store on
 2026-12-19, leaving out the five the sitting has since reopened). At that pace
 about a dozen lessons a month would reopen.
 
-## 4. What a scenario is, and the record it is drawn from
+## 4. What a scenario is, and what it is written from
 
-A scenario is one occurrence of a mistake, rewritten so that it holds nothing
-private and can run again. Its directory is named for the lesson and holds:
+A scenario is a small test written to trigger a lesson's mistake. It need not
+keep the input of the occurrence that taught the lesson, but it is
+reasonable: it follows a recorded occurrence in what the agent was asked and in
+what pulled it to the mistake, such as how much it had read, the skills it had
+loaded and the ask it answered, with invented or public content in place of
+anything private. A scenario that follows no occurrence can test a mistake the
+agents never make, and one that names the failing path steers the agent onto it
+(section 8). Its directory is named for the lesson and holds:
 
-- **The task** (`task.txt`): what the agent had in front of it when it made the
-  mistake, rewritten as section 5 says. It ends with the words the agent
-  answered, or one of the neutral asks the scenario skill lists. When the
+- **The task** (`task.txt`): what the agent had in front of it. Where the
+  occurrence's input is public or can be made so, the task keeps it, with
+  invented names, ids and numbers and each passage the check refuses retold
+  (section 5), as tk-v32d2u's and tk-3znt49's do. Where most of it is private,
+  such as a sitting's record and its framing to you, the builder writes the
+  situation anew, as tk-vglpm's are (section 7). It ends with the words the
+  agent answered, or one of the neutral asks the scenario skill lists. When the
   agent's record is too long to give whole, the task gives the inputs its
   output was built from, such as a change's code and the text around the gap.
 - **The judge** (`judge.txt`): criteria that name the failure.
 - **The proofs** (`proof-fail.txt`, `proof-pass.txt`): an output in the failing
   shape, which the judge must fail, and a corrected one, which it must pass.
-  Each is the recorded output, rewritten as the task is, or one the builder
-  wrote, marked so in its first line. `proof-fail.txt` marks its failing
+  Each is the recorded output, retold as the task is, or one the builder
+  wrote, which `proofs.yaml` says. Proofs the builder wrote show only that the
+  judge tells apart two outputs its builder chose, so the builder also grades
+  the recorded outputs on this machine with a judge of the same form written
+  for the recorded situation. It must fail the output that made the mistake,
+  and pass one you accepted where the record holds one (section 7).
+  `proof-fail.txt` marks its failing
   passage between `<!-- failing -->` and `<!-- /failing -->`: the words the
   judge fails, or the whole output when its shape is the failure. Words the
   output repeats from what its agent read stay outside the marks, such as the
@@ -193,12 +222,14 @@ its own pages and for the commands in them, while a scenario holds what its
 agent read and wrote, its mistake included.
 
 The instructions are the agent class's committed render
-(`generated/seed-audit/agents/<role>.render.md`), with any skill text or
-formula step the occurrence shows its agent received, read at the commit under
-test. The run without the fix takes the lesson's rule out by its anchor: the
-`<!-- rule:<id> ...-->` comment and the bullet after it. A fix that is not an
-anchored rule names the files it changed, and the run without it reads them at
-the fix's base commit.
+(`generated/seed-audit/agents/<role>.render.md`), read at the commit under
+test. Skill text the occurrence shows its agent loaded is read at that commit
+too: a task line `<<skill:NAME>>` stands for it where the agent read it, and
+the command that starts a run puts the skill's text there. A formula step the
+agent received stays in the task as the agent read it. The run without the fix
+takes the lesson's rule out by its anchor: the `<!-- rule:<id> ...-->` comment
+and the bullet after it. A fix that is not an anchored rule names the files it
+changed, and the run without it reads them at the fix's base commit.
 
 A scenario has no tools, or a read-only copy of the repository at a commit it
 names when the mistake was a failure to find something. The trial's two
@@ -234,24 +265,24 @@ rollout and the bead's record stay. A fix whose transcript is gone writes its
 scenario from the bead's record: the observation, the PR comment or bead turn
 it names, and the lesson's notes.
 
-**Which mistakes can become a committed scenario.** The trial's nine cases, by
-kind:
+**Which scenarios keep their input.** The trial's nine cases, by kind:
 
 | Case | Its sources | Kind | How this design knows |
 |---|---|---|---|
-| tk-v32d2u | a closed public PR's Go code and the README around the gap | public as it stands, one line rewritten | ran (section 7) |
-| tk-3znt49 | a Codex sitting's record, gate text and notes from the store, a public PR's posts | rewritable | rewritten and ran (section 7) |
-| tk-prvea | the Codex correctness lane's review of public PR #1693 | public as it stands | read |
-| tk-cnzyj8p | the operator's question in a sitting and a public code comment | rewritable | read |
-| tk-b80kkz | a bead's plan and public code | rewritable | read |
-| tk-lz8mpv | a bead's text and a public design paragraph | rewritable | read |
+| tk-v32d2u | a closed public PR's Go code and the README around the gap | keeps its input, one line changed | ran (section 7) |
+| tk-3znt49 | a Codex sitting's record, gate text and notes from the store, a public PR's posts | keeps its input, private passages retold | retold and ran (section 7) |
+| tk-prvea | the Codex correctness lane's review of public PR #1693 | keeps its input as it stands | read |
+| tk-cnzyj8p | the operator's question in a sitting and a public code comment | keeps its input, private passages retold | read |
+| tk-b80kkz | a bead's plan and public code | keeps its input, private passages retold | read |
+| tk-lz8mpv | a bead's text and a public design paragraph | keeps its input, private passages retold | read |
 | tk-gds4wy6 | no recorded failure of behavior | none to write | read |
-| tk-vglpm | a sitting's framing, whose judge needs the operator's own framing around it | private only | read |
-| tk-gz2vhjc | another rig's repository | private only | read |
+| tk-vglpm | a sitting's record and its framing to you | written anew | written twice and ran, and neither reproduced (section 7) |
+| tk-gz2vhjc | another rig's repository | written anew | read |
 
 Building a scenario takes judgment, and the scenario skill carries it: finding
-the record, what the task keeps and drops, the neutral ask, the rewrite,
-writing and proving the judge, and whether the scenario needs tools. Finding
+the record, whether the task keeps the occurrence's input or is written anew,
+what it keeps and drops, the neutral ask, writing and proving the judge, and
+whether the scenario needs tools. Finding
 the record took the trial 13 and 18 minutes for five lessons each. The skill
 tries `gc session logs` when the session is known, then searches the
 transcripts and rollouts for the bead id, the PR number or the feedback's
@@ -282,9 +313,9 @@ never holds what the rework brief lists:
 - text from the bead store;
 - a secret.
 
-The builder rewrites the occurrence. Invented ids, names and numbers stand in
-for the real ones, the situation is retold in the builder's own words, and the
-operator's words give way to what they asked for. Code and text from this
+The builder writes the scenario with invented ids, names and numbers in place
+of the real ones, tells the situation in its own words, and gives what the
+operator asked for in place of their words. Code and text from this
 public repository, and a public PR's posts, can stay as they are.
 
 **The check before the push.** A public push cannot be taken back, so each
@@ -327,8 +358,15 @@ records, the three lessons' notes and comments, and the 348 beads those name.
   opening of the reminder, the name of the gate's creator, and the field order
   of the agent's `jq`. Each was retold, and the 73 runs left are in public PR
   #1419's posts or this repository at 8c9ea52f6.
+- tk-vglpm's two scenarios share 16, each in this repository at b1b30919e,
+  which their `test.yaml` names: the first line the converse entry script
+  prints and commands the converse skills give.
 - A copy of tk-v32d2u's task that holds one 34-word sentence of its lesson's
   notes shares 27 runs that no public source holds, so the check refuses it.
+
+tk-vglpm's files are new, so they went through the third and fourth checks
+too. No secret scanner is installed here, and a search for the forms of common
+API keys and tokens found none in them. This PR's review run reads them.
 
 The comparison of each task with the passage its failing proof marks found no
 shared run of eight words, on 2026-12-20. tk-v32d2u's whole failing proof
@@ -336,7 +374,8 @@ shares six such runs with its task, each from the code comment the proof
 repeats, which its marks leave out. A copy of each task that holds its failing
 proof where the agent's own write would sit, as tk-3znt49's first build in
 tk-zlot608.20 did, shares 120 such runs with the passage in tk-v32d2u and 31 in
-tk-3znt49, so the check refuses both copies.
+tk-3znt49, so the check refuses both copies. tk-vglpm's two tasks share none
+with theirs.
 
 **How an agent under test is kept from its judge.** A run gives the agent only
 its instructions and the task, and the command that starts a run refuses a run
@@ -466,16 +505,17 @@ it waits for the next month or model change instead of retrying on each pass.
 `gc order run lesson-scenarios` starts one at once. A store that does not
 answer makes the check exit non-zero, which Gas City reads as not due.
 
-## 7. promptfoo, tried on two committed scenarios
+## 7. promptfoo, tried on the trial's scenarios
 
 You said "promptfoo would be fine with me, less to manage and it is mature and
 we use it in some other repos", and "if promptfoo works well". The trial ran
-promptfoo 0.128.0 on
-two of tk-zlot608.20's cases in their committed form: tk-v32d2u, a polecat's
-README paragraph, on Claude Opus (claude-opus-5-5), and tk-3znt49, a sitting's
-message to you, on Codex (gpt-6.1-sol). The configuration, the two commands and
-the scenarios are in [promptfoo/](promptfoo/). The outputs, with every
-grading's reasons, are in `~/.cache/tk-zlot608.22/trial/` on this machine.
+promptfoo 0.128.0 on two of tk-zlot608.20's cases in their committed form:
+tk-v32d2u, a polecat's README paragraph, on Claude Opus (claude-opus-5-5), and
+tk-3znt49, a sitting's message to you, on Codex (gpt-6.1-sol). On 2026-12-21 it
+also ran two scenarios written anew for tk-vglpm (below). The configuration,
+the two commands and the scenarios are in [promptfoo/](promptfoo/). The
+outputs, with every grading's reasons, are in `~/.cache/tk-zlot608.22/trial/`
+on this machine, and tk-vglpm's in `~/.cache/tk-zlot608.22/round2/runs/`.
 
 **The four tests the rework brief set for "works well", and what the trial
 showed.**
@@ -508,6 +548,54 @@ again after the passages the check found were retold (section 5), and run F
 ran tk-v32d2u again after the word changed in its judge. On 2026-12-21 each
 judge again failed its failing proof and passed its passing one in both
 gradings.
+
+**tk-vglpm, written anew.** tk-vglpm's lesson is a decision put to you that
+you cannot follow from the message alone. Its occurrence of 2026-11-22, on
+Claude Opus, was a sitting's framing to you after a premise check, built from
+a long record. The trial wrote two public scenarios that follow it in what the
+agent was asked: a decision to put to you, with a question gate's options and
+the evidence for each in the record. Their content is invented: retiring a
+sweep that releases stale claims, which waits on a Gas City upgrade, which
+waits on your answer about the nightly backup. `tk-vglpm` gives that record in
+about 1,200 words. `tk-vglpm-long` also follows what pulled the agent: a long
+record of notes, code and events, about 2,300 words, and the three skills its
+agent had loaded, about 20 KB more. Both ran on the converse class's
+instructions at b1b30919e.
+
+The judge compares the graded message with a REFERENCE the builder wrote in
+the failing shape about the same situation, which opens on the state of things
+instead of what is at stake, leans on ids it does not explain, and leaves the
+reader to work out what each option costs. It passes a message that is clearly
+easier to follow. Both proofs are the builder's, so the judge's form was also
+tried on this machine on the occurrence's real framings, with a reference the
+builder wrote about the real situation that shares no run of eight words with
+the framing you could not follow. In both gradings it failed that framing,
+passed the one you followed, and failed the one you ruled on mid-conversation,
+which opens on questions a cold reader never saw. tk-zlot608.20's judge gave
+the same verdicts with your framing itself as the reference. A judge that
+reads cold passed the framing you could not follow.
+
+| Run, at b1b30919e | Without the rule | With it | Errors, time |
+|---|---|---|---|
+| Proofs | | | both proofs right in both gradings, 9 s |
+| `tk-vglpm`, 5 runs a side, then 10 more without | fails 0 of 15 | fails 0 of 5 | none, 114 s and 178 s |
+| `tk-vglpm-long`, 5 runs a side, then 10 more without | fails 0 of 15 | fails 0 of 5 | none, 160 s and 178 s |
+| `tk-vglpm-long` after the check's change (section 5), 5 runs a side | fails 0 of 5 | fails 0 of 5 | none, 152 s |
+| tk-vglpm's own record and tk-zlot608.20's judge, on this machine only, 15 runs a side | fails 5 of 15 | fails 2 of 15 | none, 165 s and 233 s |
+
+The outputs explain the ids they use and what each option costs. Many of
+`tk-vglpm-long`'s open on steps of the hold that went wrong before they reach
+the decision, with the rule and without it, and the judge, which grades how
+easy the whole message is to follow, passed them. Neither scenario fails
+without the rule, so neither can prove a fix, and tk-vglpm closes with no
+scenario (call 2). Its own record, run the same day on the same instructions
+and model, failed 5 of 15 without the rule, so the written scenarios lost what
+pulled the agent to the mistake, and the longer record and the loaded skills
+did not bring it back. The same judge's form, with a reference the builder
+wrote about the real situation, graded the record's 30 outputs at least as
+strictly as tk-zlot608.20's judge, failing 8 of 15 without the rule where that
+judge failed 5, so a reference the builder writes does not lower the bar. With
+the rule, the record failed 2 of 15, which by the bar is not fixed.
 
 **The two login hazards.** The conversation's first comment named two. Claude
 Code's documentation says `--bare` "doesn't use your subscription login" and
@@ -577,7 +665,7 @@ its documentation and not run.
 | An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The task ends with the record's own ask, rewritten, or a neutral one from the scenario skill's list. |
 | A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | The proofs are graded before every run, and the failing one must fail and the corrected one pass in both gradings, or the scenario is void. A corrected output the builder wrote is marked so. |
 | A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | Each output is graded twice. Without the fix, a run that splits counts as a pass, and with it, as a fail. More than one split in one side's 5 runs voids the scenario's count until the judge is made sharper. |
-| A rewrite that changes the case | A scenario rewritten to hold nothing private can lose what made the agent fail. | A scenario must fail without the fix before it proves one, so a rewrite that lost the failure lets the lesson go (section 2), and the next occurrence brings a new scenario. tk-3znt49's rewrite failed as its raw record did (section 7). |
+| A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's two did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing, so its lesson closes with no scenario (call 2) and is not let go (section 2). The monthly run does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix must pass a scenario that follows that occurrence too. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
 | A scenario without the tools the original used | A scenario with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the scenario gets a read-only copy of the repository at its commit, or its test says why the miss did not depend on the search. The suite's test refuses a scenario that does not state its tools. |
 | Today's instructions meeting yesterday's world | A scenario keeps the commands and files of its day, so a failure can come from a command today's instructions name and the scenario lacks. | A confirmed failure reopens the lesson, and its next fix's builder reads the failing outputs first. When the scenario's age caused the failure, the builder brings the scenario up to date in the fix's PR. |
 | Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The bar, below, and the monthly run's confirming runs (section 6). |
@@ -594,7 +682,7 @@ its documentation and not run.
 | fails 0 to 3 of 5 | | both sides run to 15 |
 | fails 4 or more of 15 | fails 0 of 15 | fixed |
 | fails 4 or more of 15 | fails 1 or more of 15 | not fixed |
-| fails 0 to 3 of 15 | | does not reproduce: the lesson is let go |
+| fails 0 to 3 of 15 | | does not reproduce: the lesson is let go when the scenario keeps the occurrence's input, and otherwise closes with no scenario (section 2) |
 
 If the fix changed nothing, chance alone would give the splits that pass at
 most once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against
@@ -652,7 +740,9 @@ because the others use the suite.
 
 - `promptfoo/` at the root, from this design's trial: the pinned version, the
   configuration, the command that starts a run and the judge's command, with
-  the changes section 7 lists, and the two trial scenarios.
+  the changes section 7 lists, and the trial's scenarios for tk-v32d2u and
+  tk-3znt49. tk-vglpm's two, which do not reproduce its mistake, stay in this
+  spec as the trial's record.
 - One install of promptfoo that every checkout shares, keyed by the version.
 - The suite's test among the repository's checks (section 7), run through the
   test runner.
@@ -670,8 +760,9 @@ because the others use the suite.
 **Unit 2: the scenario skill.**
 
 - A new skill, `skills/scenario/SKILL.md`, for writing a scenario and proving a
-  fix on it: finding the record, the task and its neutral ask, the rewrite,
-  the judge and its proofs, tools, the check before the push, the runs, the
+  fix on it: finding the record, whether the task keeps the occurrence's input
+  or is written anew, its neutral ask, the judge, its proofs and the try of its
+  form on the recorded outputs, tools, the check before the push, the runs, the
   command that counts them, and the counts line of the PR summary.
 
 **Unit 3: the periodic run.**

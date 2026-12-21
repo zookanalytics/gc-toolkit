@@ -1,0 +1,10 @@
+**tk-scn31 — retiring our stale-claim cleanup**
+
+To retire a cleanup job we no longer need, the city has to move to the newer Gas City, and that upgrade needs one answer from you: may the nightly backup start a little later on some nights?
+
+The newer Gas City frees up the work of an agent that dies mid-task within a minute, which our cleanup job does today. The job also misfires: three times this month it took work from an agent that was still running, so the work ran twice (a review comment posted twice, a bead filed twice). The upgrade also changes shutdowns. The 3:00 backup first stops every agent and waits 5 minutes for them. After the upgrade, an agent finishes its current task before it stops, and on six nights this month one would have needed 8 to 22 more minutes, so the backup would have been skipped.
+
+**Decision:** I recommend letting the backup wait up to 25 minutes for agents to stop, then upgrading and deleting the cleanup job.
+- **Yes:** the backup starts up to about 20 minutes late on a few nights a month, and agents start work that much later those mornings. The misfires stop.
+- **Keep the 5-minute wait:** we upgrade, and the backup is skipped on those nights, about six a month.
+- **Don't upgrade:** nothing changes, and the cleanup keeps running work twice about once in ten days.

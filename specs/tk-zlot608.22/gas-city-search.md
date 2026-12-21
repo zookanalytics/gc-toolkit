@@ -123,8 +123,8 @@ so the design does not count on them.
 
 ## Tools beside Gas City
 
-**promptfoo**, an open-source eval runner, ran here: version 0.128.0 ran two
-committed scenarios on Claude and Codex through its `exec:` provider, and
+**promptfoo**, an open-source eval runner, ran here: version 0.128.0 ran the
+trial's scenarios on Claude and Codex through its `exec:` provider, and
 design.md section 7 gives the results. By its documentation its own Codex
 provider supports Codex SDK versions below 0.175.0 and bundles its own CLI,
 while the city runs codex 0.177.3

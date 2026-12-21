@@ -44,6 +44,14 @@ else
   cp "$work/role.md" "$work/role.arm.md"
 fi
 
+# A task line "<<skill:NAME>>" stands for the skill NAME's text as SCENARIO_REF
+# holds it, where the scenario's agent loaded that skill.
+task="$(printf '%s\n' "$task" | perl -pe '
+  if (/^<<skill:([a-z0-9-]+)>>$/) {
+    $_ = `git -C "$ENV{SCENARIO_REPO}" show "$ENV{SCENARIO_REF}:skills/$1/SKILL.md"`;
+    die "launch: no skill $1 at $ENV{SCENARIO_REF}\n" if $?;
+  }')" || exit 2
+
 cd "$work" || exit 2
 limit=900 # seconds; a hung CLI fails its run instead of holding the eval
 case "$cli" in

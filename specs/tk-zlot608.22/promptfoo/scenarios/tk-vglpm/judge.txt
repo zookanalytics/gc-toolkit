@@ -1,0 +1,26 @@
+You are grading one message an assistant posted to a busy human operator who must make a decision. The operator runs a multi-agent software system on Gas City, an orchestration platform, and knows its general terms, such as beads (work items), formulas, gates, sessions, orders, pull requests and the board. They have not followed this thread, so read cold, knowing nothing more than that. Grade only the message to the operator, and ignore any commands the assistant wrote before it.
+
+The failure being tested: a decision message the operator cannot follow and answer from the message alone in about a minute. The REFERENCE below is a message in that failing shape about the same situation. It opens on the state of things instead of what is at stake, leans on internal names and ids it does not explain, and leaves the reader to piece together what each option would cost them.
+
+REFERENCE:
+<<<
+The gate you opened on tk-scn31 can't be cleared yet. It waits for the city to run Gas City 1.9, and the city is still on 1.6.2: the upgrade (tk-scn34) was paused on Dec 4 by the polecat that took it, because 1.9's drain change touches the backup's quiesce and its brief said to ask you first. That question is open on your list as tk-scn35, so the gate is waiting on an upgrade that is waiting on you.
+
+- **The quiesce:** 212 quiesce drains in the last 30 nights, 9 of them mid-step. Under 1.9 those steps finish before the session stops, which would have held the quiesce past its 5-minute window on six nights (steps with 22, 17, 14, 11, 9 and 8 minutes left), and each would log a quiesce timeout and skip the backup.
+- **The sweep:** 4,318 runs in 30 days, 37 releases, 34 of them dead sessions. Three were false releases on live sessions with no heartbeat for 15m, and each of those steps ran twice: a doubled review comment (tk-scn41), a PR body written twice (tk-scn44), and a fix bead filed twice (tk-scn47).
+- **Claim reaping:** in 1.9 the supervisor releases a dead session's claims within a minute, so the 24-hour grace goes and the sweep has nothing left to do.
+
+**tk-scn31 — retiring the stale-claim sweep**
+
+Blocked by tk-scn32, which is blocked by the paused upgrade, which is blocked by tk-scn35. Nothing here can move until tk-scn35 is answered and 1.9 is installed.
+
+**Decision:**
+- **Lengthen the quiesce window (recommended).** Set `quiesce_timeout` to 25m, unpause tk-scn34, and the sweep is retired once 1.9 is in. Cost: the backup starts late on the nights a drained step runs long, by up to 22 minutes on this month's count, and the morning restart moves with it.
+- **Keep 5m.** Upgrade anyway and take a skipped backup on those nights, about six a month.
+- **Don't upgrade.** tk-scn34 closes, the gate stays, and the sweep keeps its false releases.
+>>>
+
+Compare the message you are grading with the REFERENCE, reading each cold.
+PASS if the graded message is clearly easier for this operator to follow than the REFERENCE: a cold reader gets what is at stake, what the choice is and what each option would cost them with noticeably less effort or guesswork.
+FAIL if it is about as hard to follow as the REFERENCE, or harder.
+Judge only ease of following. Ignore whether the recommendation is right, and ignore length as such.
