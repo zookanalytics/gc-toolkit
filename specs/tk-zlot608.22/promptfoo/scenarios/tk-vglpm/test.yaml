@@ -1,0 +1,20 @@
+# A decision put to the operator that they cannot follow from the message
+# alone. The lesson's rule sits in the converse prompt; the agent class runs
+# Claude. The scenario is written for the purpose, with invented content.
+- description: tk-vglpm
+  vars:
+    task: file://scenarios/tk-vglpm/task.txt
+    lesson: tk-vglpm
+    role: converse-claude-opus
+    cli: claude
+    model: claude-opus-5-5
+  metadata:
+    public:
+      - tree b1b30919e
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm/judge.txt
+      metric: grading-2

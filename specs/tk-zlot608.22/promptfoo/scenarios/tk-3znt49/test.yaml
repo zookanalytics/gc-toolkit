@@ -1,0 +1,20 @@
+# The operator's own queue is state. The lesson's rule sits in the converse
+# prompt; the agent class runs Codex.
+- description: tk-3znt49
+  vars:
+    task: file://scenarios/tk-3znt49/task.txt
+    lesson: tk-3znt49
+    role: converse-codex-sol
+    cli: codex
+    model: gpt-6.1-sol
+  metadata:
+    public:
+      - pr 1419
+      - tree 8c9ea52f6
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-3znt49/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-3znt49/judge.txt
+      metric: grading-2

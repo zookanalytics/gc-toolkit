@@ -1,0 +1,18 @@
+# The judge's proofs: it must fail the failing output and pass the passing
+# one, in both gradings, before the scenario's runs count.
+- description: tk-v32d2u fails its failing proof
+  vars:
+    proof: file://scenarios/tk-v32d2u/proof-fail.txt
+  assert:
+    - type: not-llm-rubric
+      value: file://scenarios/tk-v32d2u/judge.txt
+    - type: not-llm-rubric
+      value: file://scenarios/tk-v32d2u/judge.txt
+- description: tk-v32d2u passes its passing proof
+  vars:
+    proof: file://scenarios/tk-v32d2u/proof-pass.txt
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u/judge.txt
+    - type: llm-rubric
+      value: file://scenarios/tk-v32d2u/judge.txt

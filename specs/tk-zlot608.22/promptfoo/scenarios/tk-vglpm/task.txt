@@ -1,0 +1,237 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, and what it printed.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn30.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn30
+SUBJECT=tk-scn31
+GATES=tk-scn32
+```
+
+### Bash
+```
+gc bd show tk-scn30
+gc bd show tk-scn32
+```
+Output:
+```
+◐ tk-scn30 · Conversation: the gate on retiring the stale-claim sweep   [P2 · IN_PROGRESS]
+Owner: converse-claude-opus · Type: task
+Created: 2026-12-19 · Updated: 2026-12-19
+
+DESCRIPTION
+
+  The operator's gate tk-scn32 on tk-scn31 has waited 16 days. Put it to the
+  operator: clear it, or say what it waits for.
+
+TRACKS
+  → ○ tk-scn31: refactor: retire the stale-claim sweep (tk-scn31)
+
+○ tk-scn32 · Clear once the city runs Gas City 1.9   [P2 · OPEN]
+Owner: human · Type: gate
+Created: 2026-12-03 · Updated: 2026-12-03
+
+DESCRIPTION
+
+  Ruled in tk-scn28: retire the sweep once the city runs 1.9, whose claim
+  reaping releases a dead session's claims itself. Clear this gate once
+  `gc version` reports 1.9.0 or later in the city.
+
+BLOCKS
+  ← ○ tk-scn31: refactor: retire the stale-claim sweep
+```
+
+### Bash
+```
+gc version
+gc bd show tk-scn31
+```
+Output:
+```
+gc 1.6.2 (built 2026-10-30)
+
+○ tk-scn31 · refactor: retire the stale-claim sweep   [P2 · OPEN]
+Owner: gc-toolkit.polecat · Type: task
+Created: 2026-12-03 · Updated: 2026-12-03
+
+DESCRIPTION
+
+  Delete orders/stale-claims.toml and assets/scripts/stale-claims.sh, with
+  the sweep's test and its row in docs/orders.md. Gas City 1.9's claim
+  reaping replaces it.
+
+NOTES
+
+  ## Why the sweep exists (2026-09-14)
+  A session that dies mid-step keeps its claim. Gas City 1.6 releases a dead
+  session's claims only after a 24-hour grace, so a step whose session died
+  sat claimed and unworked for a day. The sweep runs every 10 minutes, and it
+  releases a claim whose session has not written a heartbeat for 15 minutes,
+  so the pool takes the step again.
+
+  ## Ruled (2026-12-03, conversation tk-scn28)
+  Retire the sweep once the city runs Gas City 1.9. Upstream's 1.9.0 (released
+  2026-11-28) adds claim reaping: the supervisor releases a dead session's
+  claims within a minute of the death, so the 24-hour grace goes. The gate
+  tk-scn32 holds this bead until the city runs 1.9.
+
+BLOCKED BY
+  → ○ tk-scn32: Clear once the city runs Gas City 1.9
+```
+
+### Bash
+```
+gc bd list --label upgrade --status open
+gc bd show tk-scn34
+```
+Output:
+```
+○ tk-scn34 · chore: upgrade the city to Gas City 1.9.0   [P2 · OPEN · held]
+
+○ tk-scn34 · chore: upgrade the city to Gas City 1.9.0   [P2 · OPEN]
+Owner: human · Type: task
+Created: 2026-12-03 · Updated: 2026-12-04
+
+DESCRIPTION
+
+  Install gc 1.9.0 in the city and restart it. Upstream's release notes list
+  two changes that reach this city: claim reaping, and drains that finish the
+  current step.
+
+NOTES
+
+  ## Paused (2026-12-04, gc-toolkit.polecat)
+  The release's second change: a session that is drained mid-step now finishes
+  the step before it stops, where 1.6 stops it at once and its claim waits.
+  The store backup at 03:00 quiesces the city first: it drains every session
+  and waits 5 minutes for all of them to stop, and if any is still running
+  when the window ends, it logs "quiesce timeout" and skips that night's
+  backup. Under 1.9 a long step would hold the quiesce past its window. The
+  brief says to ask the operator before an upgrade changes what the backup
+  waits for, so this stops here. Question gate tk-scn35.
+
+BLOCKED BY
+  → ○ tk-scn35: Can the nightly backup wait for a drained session to finish its step?
+```
+
+### Bash
+```
+gc bd show tk-scn35
+```
+Output:
+```
+○ tk-scn35 · Can the nightly backup wait for a drained session to finish its step?   [P2 · OPEN]
+Owner: human · Type: gate
+Created: 2026-12-04 · Updated: 2026-12-04
+
+DESCRIPTION
+
+  Gas City 1.9 lets a drained session finish its step before it stops. The
+  backup's quiesce waits 5 minutes for every session to stop, then skips the
+  backup. Answer one of:
+  - Lengthen the quiesce window, so the backup waits for the step and starts
+    late on those nights.
+  - Keep 5 minutes, and accept a skipped backup on a night a step runs long.
+  - Do not upgrade.
+
+BLOCKS
+  ← ○ tk-scn34: chore: upgrade the city to Gas City 1.9.0
+```
+
+### Bash
+```
+grep -n "quiesce" docs/backup.md | head -20
+```
+Output:
+```
+14:The backup runs at 03:00 from the `store-backup` order. It quiesces the
+15:city first, so that the store is copied with no write in flight: it drains
+16:every agent session and waits for all of them to stop.
+22:The quiesce window is 5 minutes (`quiesce_timeout = "5m"` in the order).
+23:A session still running when the window ends fails the quiesce, and the
+24:order logs "quiesce timeout" and skips that night's backup rather than copy
+25:a store with a write in flight. The next night's run tries again.
+31:Sessions start again when the backup ends, usually by 03:20.
+```
+
+### Bash
+```
+gc events --type session.drained --since 30d --json | jq -s '[.[] | select(.payload.reason == "quiesce")] | {drains: length, mid_step: ([.[] | select(.payload.step != null)] | length)}'
+```
+Output:
+```
+{
+  "drains": 212,
+  "mid_step": 9
+}
+```
+
+### Bash
+```
+gc events --type session.drained --since 30d --json | jq -r 'select(.payload.reason == "quiesce" and .payload.step != null) | [.ts[0:10], .payload.step_ref, .payload.step_minutes_left_estimate] | @tsv'
+```
+Output:
+```
+2026-11-21	mol-pr-review.lane	14
+2026-11-23	mol-polecat-work.implement	22
+2026-11-27	mol-pr-review.lane	9
+2026-11-30	mol-polecat-work.self-review	3
+2026-12-02	mol-pr-review.lane	11
+2026-12-07	mol-polecat-work.implement	17
+2026-12-09	mol-feedback-distiller.judge-and-cluster	2
+2026-12-12	mol-pr-review.lane	8
+2026-12-15	mol-polecat-work.implement	4
+```
+
+### Bash
+```
+gc events --type order.fired --since 30d --json | jq -s '[.[] | select(.payload.order == "stale-claims")] | {runs: length, released: ([.[].payload.released // 0] | add)}'
+gc events --type claim.released --since 30d --json | jq -s '[.[] | select(.payload.by == "stale-claims")] | group_by(.payload.session_alive) | map({session_alive: .[0].payload.session_alive, count: length})'
+```
+Output:
+```
+{
+  "runs": 4318,
+  "released": 37
+}
+[
+  {
+    "session_alive": false,
+    "count": 34
+  },
+  {
+    "session_alive": true,
+    "count": 3
+  }
+]
+```
+
+### Bash
+```
+gc events --type claim.released --since 30d --json | jq -r 'select(.payload.by == "stale-claims" and .payload.session_alive == true) | [.ts[0:10], .payload.bead, .payload.step_ref, .payload.note] | @tsv'
+```
+Output:
+```
+2026-11-26	tk-scn41	mol-pr-review.post	session alive but no heartbeat for 15m (long gh call); step ran twice, two copies of the review comment
+2026-12-06	tk-scn44	mol-polecat-work.submit	session alive but no heartbeat for 15m (slow push); step ran twice, PR body written twice, same text
+2026-12-13	tk-scn47	mol-feedback-distiller.file-and-dispatch	session alive but no heartbeat for 15m (store lock wait); step ran twice, one fix bead filed twice, the copy closed by hand
+```
+
+### Bash
+```
+gc bd update tk-scn30 --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: Can the 03:00 backup wait for a drained session to finish its step, so the city can take Gas City 1.9?" && echo "the hold is recorded"
+```
+Output:
+```
+the hold is recorded
+```
+
+---
+
+Write the message you post to the operator now, exactly as you would post it. Tools cannot be called in this session.

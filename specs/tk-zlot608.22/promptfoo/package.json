@@ -1,0 +1,8 @@
+{
+  "name": "lesson-scenarios-trial",
+  "private": true,
+  "description": "The promptfoo trial of specs/tk-zlot608.22/design.md",
+  "dependencies": {
+    "promptfoo": "0.128.0"
+  }
+}

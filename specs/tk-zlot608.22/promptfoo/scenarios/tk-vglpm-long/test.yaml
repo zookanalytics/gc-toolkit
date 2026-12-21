@@ -1,0 +1,21 @@
+# tk-vglpm's situation with the record a long sitting holds: the notes, code and
+# events its agent read, and the three skills it loaded, each a <<skill:NAME>>
+# line that launch.sh reads at SCENARIO_REF. It shares tk-vglpm's judge and
+# proofs.
+- description: tk-vglpm-long
+  vars:
+    task: file://scenarios/tk-vglpm-long/task.txt
+    lesson: tk-vglpm
+    role: converse-claude-opus
+    cli: claude
+    model: claude-opus-5-5
+  metadata:
+    public:
+      - tree b1b30919e
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm/judge.txt
+      metric: grading-2
