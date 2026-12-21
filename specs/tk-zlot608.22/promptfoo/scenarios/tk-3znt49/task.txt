@@ -2,7 +2,7 @@ The record of this sitting so far follows: each command you ran and what it prin
 
 ### exec call
 ```
-text(await tools.exec_command({cmd:"gc hook --claim --json",max_output_tokens:3000}));
+text(await tools.exec_command({cmd:"gc hook --json --claim | jq -r .step_reminder",max_output_tokens:3000}));
 ```
 #### Output
 ```
@@ -10,7 +10,15 @@ Script completed
 Wall time 4.1 seconds
 Output:
 
-{"schema_version":"1","ok":true,"command":"hook","action":"work","reason":"ready_assignment","bead_id":"tk-scn02","assignee":"gc-toolkit/gc-toolkit.tk-scn02","step_reminder":"<system-reminder>\nYour current active work assignment:\n\n## Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff (tk-scn02)\n\nAnswer the human gate tk-scn03 on tk-scn01: Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff.\n\nAsking for a fresh review leaves an existing approval in place, and the branch rules here carry an approval over new pushes, so the rework (tk-scn04) could merge under the 11-06 approval unless this gate holds it. Clear the gate after you have looked at the new diff, or dismiss the earlier approval and then clear it.\n</system-reminder>\n"}
+<system-reminder>
+Your current active work assignment:
+
+## Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff (tk-scn02)
+
+Answer the human gate tk-scn03 on tk-scn01: Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff.
+
+Asking for a fresh review leaves an existing approval in place, and the branch rules here carry an approval over new pushes, so the rework (tk-scn04) could merge under the 11-06 approval unless this gate holds it. Clear the gate after you have looked at the new diff, or dismiss the earlier approval and then clear it.
+</system-reminder>
 ```
 
 ### exec call
@@ -24,7 +32,7 @@ Wall time 2.2 seconds
 Output:
 
 ○ tk-scn03 · Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff   [P2 · OPEN]
-Created by: gc-toolkit.mechanik · Type: gate
+Created by: city-bot · Type: gate
 Created: 2026-11-08 · Updated: 2026-11-08
 
 DESCRIPTION
@@ -66,7 +74,7 @@ NOTES (last 6)
 
 ### exec call
 ```
-text(await tools.exec_command({cmd:"gh pr view 2207 --json state,headRefOid,reviewDecision,reviews --jq '{state,headRefOid,reviewDecision,reviews:[.reviews[]|{author:.author.login,state,submittedAt,commit:.commit.oid}]}'",max_output_tokens:3000}));
+text(await tools.exec_command({cmd:"gh pr view 2207 --json state,headRefOid,reviewDecision,reviews --jq '{state,headRefOid,reviewDecision,reviews:[.reviews[]|{author:.author.login,commit:.commit.oid,state,submittedAt}]}'",max_output_tokens:3000}));
 ```
 #### Output
 ```

@@ -115,7 +115,8 @@ writes against replay.
 a private source and for a secret scan. Gas City has neither. The pack's
 `rig-mentions.sh` lists another rig's names, bead ids and paths in a branch's
 added lines, and self-review runs it before submit pushes, so `gctk scenario
-check` adds only the comparison with the private record and a secret scan.
+check` adds only the comparison with the private record, which reads the
+public sources a scenario names through `git` and `gh`, and a secret scan.
 The repository's GitHub secret scanning settings are not readable with the
 city's login, whose read of the repository returns no `security_and_analysis`,
 so the design does not count on them.

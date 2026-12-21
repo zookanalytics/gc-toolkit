@@ -7,6 +7,12 @@
     role: polecat
     cli: claude
     model: claude-opus-5-5
+  metadata:
+    public:
+      - pr 1801
+      - commit 5450c40e2
+      - tree 5450c40e2
+      - tree 6a59b48d4
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-v32d2u/judge.txt

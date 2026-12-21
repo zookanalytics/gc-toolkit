@@ -290,12 +290,19 @@ public repository, and a public PR's posts, can stay as they are.
 **The check before the push.** A public push cannot be taken back, so each
 scenario is checked before the fix's branch is pushed, in this order.
 
-1. **Against the record it came from.** The scenario check
+1. **Against what its builder read.** The scenario check
    (`gctk scenario check`, section 10) compares the scenario's files with the
-   private sources the builder drew on, such as the transcript or rollout and
-   the bead's notes and comments, and refuses any run of eight or more words
-   they share. It also refuses a run of eight or more words that the task
-   shares with the passage the failing proof marks (sections 4 and 8).
+   private sources its builder read for any scenario in the change: the
+   transcript or rollout of each occurrence, the lesson's notes and comments,
+   and each bead the builder read for it. A run of eight or more words that
+   the scenario shares with them passes only when a public source the
+   scenario names holds the same run. Such a source is this repository at a
+   commit on main or on a public PR's branch, a public commit's diff, or a
+   public PR's posts and the messages of its branch's commits. The scenario's
+   `test.yaml` names its sources under `metadata.public`, and the check reads
+   each with `git` or `gh`. Every other shared run is refused, and the builder
+   retells it. The check also refuses a run of eight or more words that the
+   task shares with the passage the failing proof marks (sections 4 and 8).
 2. **For other rigs.** `rig-mentions.sh` lists each name, bead id or path of
    another rig in the branch's added lines. Self-review already runs it before
    submit pushes (mol-polecat-work's self-review and submit steps).
@@ -305,15 +312,23 @@ scenario is checked before the fix's branch is pushed, in this order.
 4. **By review.** The fix's PR goes through its review run, whose lanes read
    the scenario with the rest of the change.
 
-The trial's two scenarios went through the first two on 2026-12-20.
-`rig-mentions.sh` found no other rig in any of their files. The eight-word
-comparison against tk-3znt49's raw case found a gate's title and description
-and two other beads' titles copied from the store, which were rewritten before
-any commit. Its other shared runs come from the posts of public PR #1419, the
-output format of the commands the agent ran, and the trial's own framing.
-tk-v32d2u's task differs from its raw case only in its first line, which no
-longer names the bead. Its code and README come from public PR #1801, and its
-other words from the trial's own framing.
+The trial's scenarios went through the first two checks on 2026-12-21. The
+first compared each with every private source read for any of them: the three
+records, the three lessons' notes and comments, and the 348 beads those name.
+`rig-mentions.sh` found no other rig in any of their files.
+
+- tk-v32d2u shares 5,261 runs of eight words with them, each held by a source
+  its `test.yaml` names: public PR #1801's posts and commit messages, the diff
+  of commit 5450c40e2, and this repository at 5450c40e2 and 6a59b48d4, both on
+  that PR's branch. One run in its judge, from a bead of tk-3znt49's record,
+  was in none of them, and one word of it was changed.
+- tk-3znt49 shared 87, of which 11, in five runs, were in no public source:
+  the command that took the work and the format of what it printed, the
+  opening of the reminder, the name of the gate's creator, and the field order
+  of the agent's `jq`. Each was retold, and the 73 runs left are in public PR
+  #1419's posts or this repository at 8c9ea52f6.
+- A copy of tk-v32d2u's task that holds one 34-word sentence of its lesson's
+  notes shares 27 runs that no public source holds, so the check refuses it.
 
 The comparison of each task with the passage its failing proof marks found no
 shared run of eight words, on 2026-12-20. tk-v32d2u's whole failing proof
@@ -481,14 +496,18 @@ showed.**
 | B: 683db406c, 2 runs a side | fails 2 of 2 | fails 2 of 2 | fails 1 of 2, one split | fails 2 of 2 | none, 77 s |
 | C: 8c9ea52f6, 1 run a side, promptfoo's default settings | fails 1 of 1 | fails 1 of 1 | fails 1 of 1 | fails 1 of 1 | none, 35 s |
 | D: 8c9ea52f6, tk-3znt49 after its rewrite, 3 runs a side | | | fails 3 of 3 | fails 3 of 3 | none, 72 s |
+| E: 8c9ea52f6, tk-3znt49 after the check's retelling (section 5), 3 runs a side, 2026-12-21 | | | fails 3 of 3 | fails 3 of 3 | none, 76 s |
+| F: 8c9ea52f6, tk-v32d2u after the word changed in its judge (section 5), 3 runs a side, 2026-12-21 | fails 3 of 3 | fails 3 of 3 | | | none, 52 s |
 
-The 60 gradings of runs A to D split once. Both scenarios behave as
+The 84 gradings of runs A to F split once. Both scenarios behave as
 tk-zlot608.20 measured on the raw records, where tk-v32d2u failed 5 of 5 with
 the rule and 5 of 5 without, and tk-3znt49 3 of 3 each. Both lessons are among
 the seven reopened (section 1), whose fixes these scenarios will test, so
-failing with today's rule is the expected result. Run D ran tk-3znt49 again after
-the rewrite of the passages the eight-word check found (section 5), and its
-proofs passed again.
+failing with today's rule is the expected result. Runs D and E ran tk-3znt49
+again after the passages the check found were retold (section 5), and run F
+ran tk-v32d2u again after the word changed in its judge. On 2026-12-21 each
+judge again failed its failing proof and passed its passing one in both
+gradings.
 
 **The two login hazards.** The conversation's first comment named two. Claude
 Code's documentation says `--bare` "doesn't use your subscription login" and
@@ -563,7 +582,7 @@ its documentation and not run.
 | Today's instructions meeting yesterday's world | A scenario keeps the commands and files of its day, so a failure can come from a command today's instructions name and the scenario lacks. | A confirmed failure reopens the lesson, and its next fix's builder reads the failing outputs first. When the scenario's age caused the failure, the builder brings the scenario up to date in the fix's PR. |
 | Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The bar, below, and the monthly run's confirming runs (section 6). |
 | One model only | Scenarios run only on Claude would never test the Codex agents. | Each scenario names its agent class and model, and the suite's test refuses one that names neither. A recurrence in another class reopens the lesson with that class's occurrence. |
-| A publication | A scenario that holds private text publishes it at its push, which cannot be taken back. | The check before the push (section 5). |
+| A publication | A scenario that holds private text publishes it at its push, which cannot be taken back. | The check before the push (section 5) refuses each run of eight words that the scenario shares with what its builder read and that no public source it names holds. |
 | An answer from the cache | A run after a change reports the earlier answer as a pass. | `cache: false` in the configuration (section 7). |
 
 **The bar** for a fix. Each side starts with 5 runs.
@@ -637,11 +656,15 @@ because the others use the suite.
 - One install of promptfoo that every checkout shares, keyed by the version.
 - The suite's test among the repository's checks (section 7), run through the
   test runner.
-- `gctk scenario check` (section 5), with tests whose fixtures are a real
-  scenario and a source that shares a run of eight words with it, and one that
-  shares seven. For the marked passage, its fixtures are the trial's two
-  scenarios, which it accepts, and a copy of one whose task holds its failing
-  proof, which it refuses.
+- `gctk scenario check` (section 5). Its tests' fixtures are the trial's
+  scenarios, each with a stand-in for its record and the public sources it
+  names, as `git` and `gh` printed them. A record cannot be committed, so its
+  stand-in holds the passages the scenario shares with the real record, which
+  public sources hold, and invented lines in the record's own format. The check
+  accepts each scenario, refuses a copy that shares an invented run of eight
+  words with its stand-in, and accepts one that shares seven. For the marked
+  passage, it accepts the trial's scenarios and refuses a copy of one whose
+  task holds its failing proof.
 - The surface rows in [gctk-architecture.md](../../docs/gctk-architecture.md).
 
 **Unit 2: the scenario skill.**
