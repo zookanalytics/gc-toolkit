@@ -271,7 +271,8 @@ once the PR's state leaves it moot, as each gate's message says. A PR that
 merges or closes has them withdrawn by its record's act, before the bead
 closes or its exception is recorded. Its other steps wait for the record to be
 pending at the head the refinery validated, and for no hold set by hand and no
-human gate to hold the bead; a conversation holds only the merge:
+human gate to hold the bead; a conversation holds only the merge, and so the
+last of them, which can end in one:
 
   - an approved PR GitHub reads DIRTY, whose branch no open bead but its asks
     names: an ask to merge its target in, and nothing for its checks
@@ -284,15 +285,20 @@ human gate to hold the bead; a conversation holds only the merge:
     one, since the city re-runs no check
   - an approved PR whose review passed, which GitHub reads BLOCKED with no
     required check failing, no ask open on its bead, no post or thread on it
-    waiting on the city, and nothing at its head still running, where a check
-    suite with no check runs ten minutes after GitHub created it counts as one
-    that never starts: pr-check-unreported for a check the base requires
-    that has no run there, a skipped run counting as one, naming a stuck suite
+    waiting on the city, nothing at its head still running, nothing else the
+    evaluator finds unmet and no stay's gate on its bead, where a check suite
+    with no check runs ten minutes after GitHub created it counts as one that
+    never starts: once the one-PR update re-reads the PR, pr-check-unreported
+    for a check the base requires that has no run there, naming a stuck suite
     only of the app the base names for it, or pr-merge-blocked, naming what
-    else holds the merge, or what it checked when it found nothing
+    else holds the merge. Where it finds nothing, a merge requested as the
+    record's is, pinned to the head the re-read judged, and pr-merge-blocked
+    quoting GitHub's words when GitHub refuses it, or saying that the city's
+    login may merge past the base's rules, so no merge was requested
 
 It takes its place among the acts in the shuffled order, under the same 45 and
-30 seconds, and its line's action is asked, gated or withdrawn. A step that does not complete records nothing, and the run exits 2.
+30 seconds, and its line's action is asked, gated, withdrawn or requested. A
+step that does not complete records nothing, and the run exits 2.
 
 A PR that lands on the rig's default branch has that branch's seed audit
 checked at its tip as the act fetched it, once the lock is free and inside the

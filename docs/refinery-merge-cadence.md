@@ -302,7 +302,8 @@ So a run reads the store six times whatever its records: the marked records,
 every live bead, the beads that carry a ruling's disposition, in one read the
 closed beads their blocks edges name, the store's blocked set, and the closed
 beads the waits name. It reads GitHub only for a merge's re-read, about 5
-points, for the base of a PR whose gate it files, and for what an act changes. Measured on 2026-11-22, read-only on the
+points, for the base of an approved PR GitHub holds back with nothing else
+unmet, and for what an act changes. Measured on 2026-11-22, read-only on the
 gc-toolkit rig's store, with 10 records, 796 live beads and the saved reads in
 the shape the PR watch saves, a run in which no record owed an act took 2.1 to
 2.3 seconds, read the store six times and read GitHub not at all, and its
@@ -424,7 +425,8 @@ never starts, waits for a person.
 - Every other step waits for the record to be pending at the head the
   refinery validated, and for nothing to hold the bead: a merge or rebase hold
   set by hand, or an open human gate. A conversation on the PR holds only its
-  merge, so it holds none of them.
+  merge, so it holds none of them but the step of a PR GitHub reads
+  `BLOCKED`, which can end in the merge (below).
 - A PR GitHub reads `DIRTY` gets an ask to merge its target in once it is
   approved and no open bead other than an ask names its branch, such as a
   rework child. An
@@ -444,26 +446,39 @@ never starts, waits for a person.
   unapproved PR waits for its review.
 - An approved PR whose review passed at the head, which GitHub reads
   `BLOCKED` with no required check failing, no ask open on its bead, no post
-  or thread on it waiting on the city, and nothing at its head still running,
-  gets the one step that reads GitHub first (`readHead` and `readBase` in
-  `services/gctk/pr/redchecks.go`). A check suite that has held no check run
-  for ten minutes since GitHub created it counts as one that never starts, and
-  a commit status still pending as running. A check the base
-  requires with no run at the head, where a skipped run counts as one, since
-  GitHub counts it as passing, files `pr-check-unreported.<n>`, which names a
-  check suite queued with no check runs only when its app is the one the base
-  names for that check. Otherwise
+  or thread on it waiting on the city, nothing at its head still running,
+  nothing else the evaluator finds unmet and no stay's gate on its bead, gets
+  the one step that reads GitHub first. A check suite that has held no check
+  run for ten minutes since GitHub created it counts as one that never starts,
+  and a commit status still pending as running. The one-PR update re-reads
+  the PR in full first, as before any merge, and the act decides again on what
+  that read saved, then reads the checks at the head and what the base asks
+  of the merge (`readHead` and `readBase` in `services/gctk/pr/redchecks.go`).
+  A check the base requires with no run at the head files
+  `pr-check-unreported.<n>`, which names a check suite queued with no check
+  runs only when its app is the one the base names for that check. Otherwise
   it files `pr-merge-blocked.<n>`, naming what else holds the merge: a
   required commit status that failed, a review decision other than an
   approval, review threads a rule requires resolved, or a merge that would
   write a workflow file no branch holds with a token that lacks GitHub's
-  `workflow` scope, which GitHub refuses. When it finds none of them, the gate
-  says so, names what it checked, and asks for no restart of the checks.
+  `workflow` scope, which GitHub refuses. When it finds none of them, it asks
+  GitHub to merge the PR as the record's merge does, pinned to the head the
+  re-read judged (`tryMerge`), since GitHub checks every rule of the base as
+  it merges. A PR whose `BLOCKED` was stale lands, and a merge GitHub refuses
+  files `pr-merge-blocked.<n>` quoting GitHub's words beside what the city
+  checked. A refusal after which the PR has merged, closed or moved its head
+  files nothing, and the next run decides on what the PR watch saves. A
+  refusal GitHub gives for a race, such as its base moving during the merge,
+  files the gate too, and clearing it has the city try again. Where GitHub
+  says the city's login may merge past the base's rules
+  (`viewerCanMergeAsAdmin`), the act asks for no merge, since GitHub would not
+  hold that merge to the rule that holds the PR, and files
+  `pr-merge-blocked.<n>` saying so.
 
 Each gate's message says what the person can do, and when the gate is
 withdrawn. The act takes its
 place in the shuffled order, under the same 45 and 30 seconds, and its line's
-action names its step: `asked`, `gated` or `withdrawn`. A step that does not
+action names its step: `asked`, `gated`, `withdrawn` or `requested`. A step that does not
 complete, such as a gate that did not file, records nothing, the next run
 decides it again, and the run exits 2.
 
