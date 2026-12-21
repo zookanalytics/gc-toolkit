@@ -300,6 +300,15 @@ rollout and the bead's record stay. A fix whose transcript is gone writes its
 scenario from the bead's record: the observation, the PR comment or bead turn
 it names, and the lesson's notes.
 
+The trial does not show that a written scenario needs the transcript.
+`tk-vglpm-long` followed what tk-vglpm's transcript showed had pulled the
+agent, the record's length and the three skills it had loaded, and reproduced
+the mistake no more than `tk-vglpm`, which needs no more than the bead's
+record gives (section 7). Only the record itself, run on this machine, showed that
+both had lost the pull, and a builder whose transcript is gone cannot run it.
+That changes no outcome, since a written scenario that does not fail closes
+its lesson with no scenario either way (section 2).
+
 **Which scenarios keep their input.** The trial's nine cases, by kind:
 
 | Case | Its sources | Kind | How this design knows |
@@ -857,3 +866,8 @@ because the others use the suite.
   mistake, until a recurrence there brings that class's occurrence.
 - It does not tell when a rule stopped being needed, because the monthly run
   does not run without the fix (section 2).
+- It does not test the opposite case, a situation in which the behavior a rule
+  asks for should not happen. Anthropic's guide to agent evals asks for it:
+  "Test both the cases where a behavior should occur and where it shouldn't"
+  ([Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)).
+  The sitting of 2026-12-21 named it to you as left out.
