@@ -1163,9 +1163,11 @@ func TestABlockedPRWaitsForTheChecksItsReadyTransitionStarts(t *testing.T) {
 
 // Whatever the checks read at the head under the record lock show that the
 // one-PR update's re-read does not hold, such as a commit status still pending
-// that the read counted before it posted, or a required check that failed once
-// the re-read was saved, the act files nothing and asks for no merge in the
-// run that reads them, and the next run decides again.
+// that the read counted before it posted, a required check that failed once
+// the re-read was saved, or a check the base came to require whose one result
+// there is a skip, which the evaluator's rule counts as no result, the act
+// files nothing and asks for no merge in the run that reads them, and the next
+// run decides again.
 func TestTheChecksReadAtTheHeadHoldBackTheGate(t *testing.T) {
 	for name, c := range map[string]struct {
 		now  func(*redWorld)
@@ -1179,6 +1181,12 @@ func TestTheChecksReadAtTheHeadHoldBackTheGate(t *testing.T) {
 				CreatedAt: "2026-11-12T08:58:26Z", AppID: actions, App: "github-actions",
 				Runs: []gh.CheckRun{check("test", "FAILURE")}})
 		}, "required check(s) test failed at head " + head},
+		"a newly required check skipped": {func(d *redWorld) {
+			d.requires("test", "test-macos", "lint")
+			d.pr.Suites[head] = append(d.pr.Suites[head], gh.CheckSuite{ID: 132976092766, Status: "COMPLETED",
+				CreatedAt: "2026-11-12T08:58:26Z", AppID: actions, App: "github-actions",
+				Runs: []gh.CheckRun{check("lint", "SKIPPED")}})
+		}, "required check lint has only skipped or cancelled results at the head, so it waits for a run"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := newRed(t)

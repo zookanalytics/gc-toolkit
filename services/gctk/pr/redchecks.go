@@ -202,7 +202,7 @@ var redAskReason = regexp.MustCompile(`^Required check\(s\) failing on PR#([0-9]
 // bead under each red-check key, the red-check asks on it, its other open
 // asks, the open beads other than its asks that name its branch, read only for
 // a PR GitHub reads as conflicting, whether the review loop passed at the head
-// the refinery validated, the evaluator's answer on the saved read and the
+// the refinery validated, the bead's side the evaluator reads (answer) and the
 // open gates of stays that name the bead, both read only for a PR GitHub reads
 // BLOCKED, and the clock.
 type redState struct {
@@ -213,9 +213,22 @@ type redState struct {
 	others  []string
 	writers []string
 	passed  bool
-	answer  *Answer
+	side    *side
 	stays   []string
 	now     time.Time
+}
+
+// answer is the evaluator's answer on the read the state holds (decideOver),
+// nil when the bead's side was not read. It is decided from that read each
+// time, since readHead replaces the read's checks with those it reads at the
+// head, and the evaluator's rule for required checks then judges those.
+func (s redState) answer() *Answer {
+	if s.side == nil {
+		return nil
+	}
+	read, why := s.o.saved.view()
+	a := decideOver(*s.side, read, why)
+	return &a
 }
 
 // The steps an act takes. stepRead is the read of the checks at the PR's head
@@ -466,15 +479,16 @@ func (s redState) blocked() redStep {
 		"failing or still running there and nothing else unmet", p.Head)}
 }
 
-// besides is what the evaluator's answer on the saved read finds unmet other
+// besides is what the evaluator's answer on the state's read finds unmet other
 // than GitHub's BLOCKED, each as the evaluator says it, or that no answer was
 // read.
 func (s redState) besides() []string {
-	if s.answer == nil {
+	ans := s.answer()
+	if ans == nil {
 		return []string{"the evaluator's answer was not read"}
 	}
 	var out []string
-	for _, c := range s.answer.Conditions {
+	for _, c := range ans.Conditions {
 		if c.Kind != KindMergeState || c.Value != "BLOCKED" {
 			out = append(out, c.Detail)
 		}
@@ -1043,11 +1057,11 @@ func (u *run) redOn(l *ledger.Ledger, r *ledger.Record, o owned) (redState, stri
 	}
 	s.passed = passedAt(results, o.rec.Head, o.rec.Target)
 	if saved.PR.MergeState == "BLOCKED" {
-		ans, err := fromSaved(l, o.id)
+		b, _, err := readSide(l, o.id)
 		if err != nil {
 			return redState{}, "the evaluator's read of the store did not answer: " + err.Error()
 		}
-		s.answer = &ans
+		s.side = &b
 		stays, err := openGates(l, o.id)
 		if err != nil {
 			return redState{}, "the store's open gates did not read: " + err.Error()
@@ -1206,7 +1220,8 @@ func (u *run) redLocked(ctx context.Context, t redOf) RunOutcome {
 
 // tryMerge asks GitHub to merge the PR the state s holds, which GitHub reads
 // BLOCKED with nothing the act read of its base, b, holding it and nothing else
-// the evaluator finds unmet on the one-PR update's re-read. GitHub checks every
+// the evaluator finds unmet on the one-PR update's re-read, with the checks
+// read at the head in place of the re-read's (readHead). GitHub checks every
 // rule of the base as it merges, and its refusal names the rule a merge fails,
 // which no read the act makes names. The request is the record's (askMerge),
 // pinned to the head the evaluator judged, and is made only once GitHub says
@@ -1218,7 +1233,7 @@ func (u *run) redLocked(ctx context.Context, t redOf) RunOutcome {
 // since, which the next run decides on. A request whose answer did not
 // arrive, which may still take effect, is a retry, as the record's is.
 func (u *run) tryMerge(ctx context.Context, o owned, s redState, b baseRead, hub Hub, said func(string, string) RunOutcome) RunOutcome {
-	p, head := s.pr(), s.answer.Head
+	p, head := s.pr(), s.answer().Head
 	bypass, err := hub.CanBypass(p.Repository, p.Number)
 	if err != nil {
 		return said(ActRetry, fmt.Sprintf("did not read whether the city's login may merge the PR past its base's rules, "+
