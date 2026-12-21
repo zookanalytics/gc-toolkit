@@ -3,16 +3,10 @@
 # standing agents, takes its agent's name at every start, as its session's
 # title and as the title of the terminal of a client attached to it.
 #
-# The name rides two session_live entries in the agent's agent.toml. One runs
-# `gc session rename` on the session with the name. The other turns tmux's
-# set-titles on for the session alone, with the name as its set-titles-string,
-# led by "done · " once the session has drained. Gas City expands {{.Session}},
-# {{.Agent}} and {{.Rig}} in them and runs each under sh -c, with
-# GC_TMUX_SOCKET naming the city's tmux server, in the session's environment,
-# which carries GC_BIN. This suite reads the named sessions from the
-# [[named_session]] stanzas of pack.toml and of each pack under packs/, and
-# replays each agent's entries the same way, for a session of a generic rig and
-# binding.
+# This suite reads the named sessions from the [[named_session]] stanzas of
+# pack.toml and of each pack under packs/, and replays each agent's
+# session_live entries as Gas City runs them, for a session of a generic rig
+# and binding.
 #
 #   (WIRED)  each named session's agent carries one session_live entry that
 #            runs `session rename` and one that sets set-titles; a rig
@@ -158,7 +152,6 @@ done <<<"$RESULTS"
 RIG="myrig"
 BINDING="pack"
 mkdir -p "$TMP/gc-bin" "$TMP/path-gc"
-# The stub records each call: its argument count, then each argument.
 cat > "$TMP/gc-bin/gc" <<'SH'
 #!/bin/sh
 { printf 'argc=%s\n' "$#"; for a in "$@"; do printf 'arg=%s\n' "$a"; done; } >> "$GC_STUB_LOG"
@@ -234,8 +227,7 @@ if ! command -v tmux >/dev/null 2>&1; then
     [ "$FAIL" -eq 0 ]; exit
 fi
 
-# run_live <entry> <session> — the expanded entry as Gas City runs it: sh -c,
-# GC_SESSION and GC_TMUX_SOCKET in the environment.
+# run_live <entry> <session> — the expanded entry, run as Gas City runs it.
 run_live() { env -u TMUX -u TMUX_PANE GC_TMUX_SOCKET="$SOCK" GC_SESSION="$2" sh -c "$1"; }
 # title_of <session> — the title tmux sends a client attached to the session:
 # its set-titles-string, expanded. It reads with -u, so the "·" of the done
@@ -272,8 +264,7 @@ for ROW in "${LIVE[@]}"; do
     eq "$(T show-options -t "=${GONE}9:" set-titles 2>&1)" "" \
        "(SET) $TEMPLATE: for a session that has gone, it sets nothing on a session its name prefixes"
 
-    # `gc runtime drain-ack` records each ack of a session as GC_DRAIN_ACK=1 in
-    # its tmux environment, and Gas City removes it with set-environment -u.
+    # The flag as `gc runtime drain-ack` sets it, then as Gas City removes it.
     T set-environment -t "=$S" GC_DRAIN_ACK 1 >/dev/null 2>&1
     eq "$(title_of "$S")" "done · $NAME" \
        "(DONE) $TEMPLATE: once the session's environment holds GC_DRAIN_ACK=1, the title leads with done"
