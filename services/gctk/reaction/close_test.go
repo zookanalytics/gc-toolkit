@@ -207,8 +207,8 @@ func TestNoExitClosesItsSubject(t *testing.T) {
 		{"--disposition", "actionable", "--route", "gc-toolkit/gc-toolkit.polecat"},
 		{"--disposition", "blocked", "--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat"},
 		{"--disposition", "close"},
-		{"--disposition", "ruling"},
-		{"--disposition", "recommend", "--recommended-formula", "mol-x"},
+		{"--disposition", "ruling", "--question", question},
+		{"--disposition", "recommend", "--recommended-formula", "mol-x", "--question", question, "--sentence", "s"},
 	} {
 		w := newWorld(t)
 		code, _, err := w.dispose(append([]string{"tk-sub", "--reason", "r", "--takeaway", "t", "--run", root}, exit...)...)

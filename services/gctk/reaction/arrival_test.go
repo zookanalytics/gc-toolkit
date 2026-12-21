@@ -259,7 +259,7 @@ func TestAHoldLiftedWhileTheReactionReadsStaysLifted(t *testing.T) {
 	for name, exit := range map[string][]string{
 		"actionable": {"--disposition", "actionable", "--route", "gc-toolkit/gc-toolkit.polecat"},
 		"blocked":    {"--disposition", "blocked", "--waiting-on", "tk-blk1", "--then-route", "gc-toolkit/gc-toolkit.polecat"},
-		"ruling":     {"--disposition", "ruling"},
+		"ruling":     {"--disposition", "ruling", "--question", question},
 	} {
 		w := newWorld(t)
 		holdSubject(w)

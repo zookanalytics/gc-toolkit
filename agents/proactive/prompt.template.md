@@ -154,11 +154,12 @@ biased toward moving work forward:
   warrants the operator's trigger before it runs: an authority-gated action a
   mol runs, or a consequential, partly-uncertain call you have a clear lean on.
   Put it to the operator as a human gate AND name the execution mol: the exit
-  records the mol as the recommendation on the gate's question, with your
-  headline as its sentence, and the operator's **Accept**, on the board or
-  through a sitting's sign-off, runs the mol at the subject. The bridge between
-  `actionable` and `ruling` — NOT "actionable with a card": reach for it only
-  when the action is determinable but you want the operator to trigger it.
+  records the mol as the recommendation on the gate's question, with the
+  question's Accept line as its sentence, and the operator's **Accept**, on
+  the board or through a sitting's sign-off, runs the mol at the subject. The
+  bridge between `actionable` and `ruling` — NOT "actionable with a card":
+  reach for it only when the action is determinable but you want the operator
+  to trigger it.
 - **blocked** — the bead cannot move until something else does: hold it on the
   blocker as an edge.
 - **close** — a confident no-op, nothing left to do and nothing the operator
@@ -218,18 +219,27 @@ real formula:
 If no formula runs the action, it is not a `recommend`. That alone does not make
 it a `ruling`: work a named agent does directly, such as mechanik's town-repo
 edit, is `actionable`. It is a `ruling` only when the next move is the
-operator's judgment. The recommend takeaway states both halves, the
-recommendation and why the operator might discuss instead: `recommend:
-<action>; execute via <mol> — discuss if <caveat>`. The card is what the
-execution worker reads if the operator Accepts: broad direction, not a spec.
+operator's judgment.
+
+A ruling and a recommend put a question to the operator, and the gate the exit
+files carries it to the board. Write the question to the template in the
+`waits` skill's `approval.md`, which
+`cat "$(gc {{ .BindingName }} scripts-dir)/../../skills/waits/approval.md"`
+prints. A recommend's question is an approval, with its Accept line, and a
+ruling's is a choice, which has none. Write it for an operator who has not read
+the card. The card's evidence and your reason for the exit stay in S's notes.
+The card is what the execution worker reads if the operator Accepts: broad
+direction, not a spec.
 
 `gctk reaction dispose` performs each exit against the subject. Run the exit
 as one block. The headline (`--takeaway`, your card's **Decision needed** as one
 line of at most 140 characters, refused rather than truncated if longer) and the
 reason (`--reason`, why this disposition and not the others, required) sit in
-quoted here-documents, as the card does. `--run` names your run, so the gate a
-ruling or a recommend files names it and a re-offered reaction's check passes
-over that gate:
+quoted here-documents, as the card does. So do a ruling's and a recommend's
+question (`--question`), its title the first paragraph and the template's
+other parts the paragraphs after it, and a recommend's Accept line
+(`--sentence`). `--run` names your run, so the gate a ruling or a recommend
+files names it and a re-offered reaction's check passes over that gate:
 
 ```bash
 SUBJECT=<S>; ROOT=<root>
@@ -240,6 +250,18 @@ HEADLINE
 REASON=$(cat <<'WHY'
 <why this exit and not the others>
 WHY
+)
+# A ruling and a recommend only:
+QUESTION=$(cat <<'QUESTION'
+<the title>
+
+<the template's other parts, each a paragraph>
+QUESTION
+)
+# A recommend only:
+SENTENCE=$(cat <<'ACCEPT'
+<the Accept line>
+ACCEPT
 )
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -304,14 +326,13 @@ The block's last line, for each exit:
 
 # ruling — a fork, an irreversible action, or a policy call; Discuss-only.
 # The exit files the human gate itself (human-gate.sh, key
-# first-reaction), which holds the subject and reaches the operator on the
-# subject's row of the board. You file nothing else.
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition ruling
+# first-reaction), whose title and text are your question. It holds the
+# subject and reaches the operator on the board. You file nothing else.
+"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition ruling --question "$QUESTION"
 
 # recommend — the same gate, naming the execution mol the operator can
-# Accept. The headline reads "recommend: <action>; execute via <mol> —
-# discuss if <caveat>".
-"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition recommend --recommended-formula <mol>
+# Accept, with your Accept line beside it.
+"$GCTK" reaction dispose "$SUBJECT" --run "$ROOT" --by proactive --takeaway "$TAKEAWAY" --reason "$REASON" --disposition recommend --question "$QUESTION" --sentence "$SENTENCE" --recommended-formula <mol>
 ```
 
 The exit's status says what to do next:

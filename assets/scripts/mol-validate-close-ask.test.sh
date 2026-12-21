@@ -3,9 +3,7 @@
 #
 # Validation did not confirm a close brief, whether a first reaction's, a
 # store-only exit's or a held bead's, so the step asks the operator in the
-# closer's own words: the ask's first line states the stake and titles the ask,
-# and the lines after it give the one course the closer recommends, what
-# accepting it ships and what it asks of the operator. The block files the ask
+# closer's own words, whose first line titles the ask. The block files the ask
 # whole and adds nothing to it, so it names no proposer the closer did not
 # write. The ask is a human gate on the subject under the key
 # validate-close, which holds the bead until the operator answers, and the block
@@ -71,12 +69,15 @@ done
 chmod +x "$TMP/bin/gc" "$TMP/pack/"*.sh
 mkdir -p "$TMP/args"
 
-# A closer's ask: the stake on its first line, then the one course it
-# recommends. It holds a %, a $, a backtick and quotes, which a format string or
-# an expansion would change.
+# A closer's ask: the stake on its first line, then the rest of the approval,
+# each part a paragraph after a blank line. It holds a %, a $, a backtick and
+# quotes, which a format string or an expansion would change.
 STAKE="tk-dep's fix landed, yet 23% of retries still time out: send a polecat to fix the retry path?"
 ASK_TEXT="$STAKE
-Send the work: a polecat fixes the retry path in \`retry.sh\` and keeps \"\$TIMEOUT\" at 30s, and it asks only your yes."
+
+A yes has a polecat fix the retry path in \`retry.sh\`, keeping \"\$TIMEOUT\" at 30s.
+
+A no leaves 23% of retries timing out."
 
 # run [shell-prelude] [VAR=value...] -> "<rc>|<ordered verb log>". The step's
 # lines above the block set WORK_BEAD_ID, ASK and SCRIPTS, so the run sets them

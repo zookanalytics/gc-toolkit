@@ -138,7 +138,7 @@ Use the helper in either of these cases:
   situation.
 - A recurring detector keeps a quiet period after a `moot` or `benign` answer.
 
-`"$(gc <binding> scripts-dir)/human-gate.sh" --subject <bead> --key <situation-key> --message "<what is owed, at most 140 characters>"`.
+`"$(gc <binding> scripts-dir)/human-gate.sh" --subject <bead> --key <situation-key> --message "<what is owed>"`.
 The message's first line is the gate's title, and the whole message its
 description. `--quiet-window <seconds>` keeps that period, and only a call site
 that finds one lasting condition again on every pass declares it. When the
@@ -173,19 +173,16 @@ gate:
   what it waits on: `gctk bead wait <bead> --for <gate> --then start`, as in
   Make a bead wait on other work.
 
-Write what is owed so the person can answer it in about a minute: the stake
-first, as the gate's title, then the one course you recommend, what accepting
-it ships and what it asks of them, and nothing else, with ids only as
-references. When no one course stands out, say so in its place, and the
-question is for a conversation: once the gate is filed,
+Write what is owed to the template in `approval.md`, beside this file: an
+approval when one course stands out, and a choice when none does. A choice is
+for a conversation: once the gate is filed,
 `"$(gc <binding> scripts-dir)/gc-helm.sh" open <gate>` opens one on it, whose
 answer resolves the gate. In a sitting, the hold step files the gate a wait for
 the operator's answer needs.
 
 When one course stands out and the operator's yes settles the question, record
 it on the bead the gate holds once the gate is filed, so the board offers
-Accept beside the question. The sentence says what the yes does, in one line
-of at most 140 characters:
+Accept beside the question. The sentence is the approval's Accept line:
 
 ```bash
 # >>> gctk-bin

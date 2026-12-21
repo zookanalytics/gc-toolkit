@@ -24,6 +24,10 @@ import (
 // root is the root of the reaction's run, which --run names.
 const root = "tk-root"
 
+// question is a question a gate exit puts to the operator, as the approval
+// template lays one out: its title, then its other parts, each a paragraph.
+const question = "The nightly check fails on every run\n\nA yes has a worker delete the stale lock file.\n\nA no leaves the check failing."
+
 // world is one reaction's surroundings: a store holding the subject tk-sub,
 // an open member of the epic tk-epic, and its blocker tk-blk1; a city whose
 // roster runs the rig's polecat and proactive pools, the mechanik and the
@@ -355,7 +359,7 @@ func parse(t *testing.T, args ...string) *Dispose {
 		"--disposition": &d.Disposition, "--reason": &d.Reason, "--takeaway": &d.Takeaway, "--run": &d.Run,
 		"--by": &d.By, "--route": &d.Route, "--assign": &d.Assign, "--emergency": &d.Emergency,
 		"--blocker": &d.Blocker, "--then-route": &d.ThenRoute, "--then-assign": &d.ThenAssign,
-		"--recommended-formula": &d.RecommendedFormula,
+		"--recommended-formula": &d.RecommendedFormula, "--question": &d.Question, "--sentence": &d.Sentence,
 	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]

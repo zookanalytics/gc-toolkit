@@ -26,7 +26,7 @@ type Dispose struct {
 	Bead, Disposition, Reason, Takeaway, Run, By string
 
 	Route, ThenRoute, Assign, ThenAssign, Emergency string
-	Blocker, RecommendedFormula                     string
+	Blocker, RecommendedFormula, Question, Sentence string
 	WaitingOn                                       []string
 
 	Set map[string]bool
@@ -37,10 +37,10 @@ type Dispose struct {
 // leaves the others unchanged. Every exit takes the common flags as well.
 var ExitFlags = map[string][]string{
 	Actionable: {"route", "emergency", "assign"},
-	Recommend:  {"recommended-formula"},
+	Recommend:  {"recommended-formula", "question", "sentence"},
 	Blocked:    {"waiting-on", "blocker", "then-route", "emergency", "then-assign"},
 	Close:      {"route", "waiting-on"},
-	Ruling:     nil,
+	Ruling:     {"question"},
 }
 
 // commonFlags is the flags every exit takes.
@@ -177,7 +177,16 @@ func Validate(rt gascity.Runtime, rig string, d *Dispose) error {
 		}
 	case Recommend, Ruling:
 		if n := utf8.RuneCountInString(oneLine(d.Takeaway)); n > 140 {
-			return usage("--takeaway is %d characters, and the cap is 140, because it is the gate's title and the subject's headline", n)
+			return usage("--takeaway is %d characters, and the cap is 140, because it is the subject's headline, written after the gate is filed", n)
+		}
+		title, body := questionParts(d.Question)
+		switch n := utf8.RuneCountInString(title); {
+		case title == "":
+			return usage("%s needs --question: the question the gate puts to the operator, written to the template in the waits skill's approval.md, its title the first paragraph and its other parts the paragraphs after it", d.Disposition)
+		case n > 140:
+			return usage("--question's title, its first paragraph, is %d characters, and the cap is 140, because it is the gate's title, the line the board shows on the question's row", n)
+		case body == "":
+			return usage("--question holds only its title. The template's other parts follow it as paragraphs, each after a blank line, and say what a yes does and what a no leaves, or lay out the choice")
 		}
 		if d.Disposition == Recommend {
 			if d.RecommendedFormula == "" {
@@ -185,6 +194,12 @@ func Validate(rt gascity.Runtime, rig string, d *Dispose) error {
 			}
 			if res := rt.ShowFormula(d.RecommendedFormula); res.Code != 0 {
 				return usage("--recommended-formula %s does not resolve to a formula (gc formula show found none), and Accept slings this exact name; fix the typo, or run gc formula list for the roster", d.RecommendedFormula)
+			}
+			switch n := utf8.RuneCountInString(oneLine(d.Sentence)); {
+			case n == 0:
+				return usage("recommend needs --sentence: the question's Accept line, what a yes does, which the board shows beside Accept")
+			case n > recommendation.SentenceLimit:
+				return usage("--sentence is %d characters, and the cap is %d, because it is the line the board shows beside Accept", n, recommendation.SentenceLimit)
 			}
 		}
 	}
@@ -512,7 +527,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			if r.Recommend == nil {
 				return out, fmt.Errorf("the gate %s is filed, and this exit has no way to record its recommendation on %s, so the gate offers only Discuss; re-run this command where gctk records one", gate, d.Bead)
 			}
-			if _, err := r.Recommend(recommendation.RecordRequest{Bead: d.Bead, Gate: gate, Sentence: oneLine(d.Takeaway), Formula: d.RecommendedFormula}); err != nil {
+			if _, err := r.Recommend(recommendation.RecordRequest{Bead: d.Bead, Gate: gate, Sentence: oneLine(d.Sentence), Formula: d.RecommendedFormula}); err != nil {
 				return out, fmt.Errorf("the gate %s is filed, and the recommendation of %s on %s did not land (%v), so the gate offers only Discuss; clear the cause and re-run this command, which finds the gate that landed", gate, d.RecommendedFormula, d.Bead, err)
 			}
 		}
