@@ -22,7 +22,7 @@ agents, and you see how many pass. promptfoo runs the scenarios. You said
 four tests the rework brief set for that condition, on one Claude case and one
 Codex case (section 7).
 
-Two calls are still open, and each costs something either way. Approving
+Three calls are still open, and each costs something either way. Approving
 ships the first course of each.
 
 1. **The counts.** A fix's builder runs the scenario 5 times without the fix
@@ -56,12 +56,29 @@ ships the first course of each.
    keep the private records that reproduce in a store on this machine and run
    them with the committed scenarios. That is a second kind of scenario, a
    store with no copy, and a run that reads two places.
+3. **A lesson gets up to two scenarios from the start.** You suggested "several
+   scenarios designed to push hard and softly on an issue". The design reads
+   that as scenarios that follow different recorded occurrences of the mistake,
+   not one situation at several strengths. The trial wrote two strengths of one
+   situation for tk-vglpm, and neither reproduced it, and a push soft enough to
+   fail in fewer than 4 of 5 runs costs three times the runs to prove (section
+   4). So a fix's builder writes a scenario for the occurrence the fix names,
+   and a second for the recorded occurrence least like it, in what the agent
+   was asked or what pulled it to the mistake, where the lesson has one. Of the
+   25 rules anchored in the pack's instructions, 16 list two or more sources,
+   and the 25 list 3.6 on average. The fix must pass the bar on each scenario
+   that fails without it (section 8), and a lesson gains more scenarios as its
+   mistake recurs (section 3). Cost: the fixes' scenarios take up to about 20M
+   Claude tokens a month instead of 12M, about 8 points of one account's week
+   instead of 5, and the suite grows up to twice as fast, so the monthly run
+   reaches each size sooner. Other course: one scenario a lesson from the
+   start, more only as its mistake recurs.
 
-Together the practice costs up to about 12M Claude tokens a month for the
+Together the practice costs up to about 20M Claude tokens a month for the
 fixes' scenarios, and a monthly run of 3.7M Claude tokens at 25 scenarios, 15M
-at 100 and 44M at 300, which is at most about 1.5, 6 and 19 points of one
-Claude account's week (section 9). That does not call for running fewer than
-every scenario.
+at 100 and 44M at 300, which is at most about 8 points of one Claude account's
+week for the fixes and 1.5, 6 and 19 for the run (section 9). That does not
+call for running fewer than every scenario.
 
 The rest of this page is the plan the build follows, and section 10 breaks it
 into units. The Gas City search behind each part is
@@ -85,14 +102,14 @@ closes in three steps.
    behavior. Such a fix now reaches your queue. Its builder lets it go once its
    scenario shows the mistake no longer happens (section 2), and you can let it
    go at placement.
-2. **The fix's builder proves the fix with a scenario.** It writes the scenario
-   to follow the occurrence (section 4), checks it before the push
+2. **The fix's builder proves the fix with its scenarios.** It writes each to
+   follow an occurrence (section 4 and call 3), checks it before the push
    (section 5), and runs it with promptfoo in its own session, without the fix
    and with it, at the counts of call 1. It commits the scenario in the fix's
    PR, whose summary gives the counts. A fix that does not pass is not done:
    the builder changes it until it passes, or declines the work with the
    counts as the reason.
-3. **The distiller closes the lesson once the fix lands** with its scenario on
+3. **The distiller closes the lesson once the fix lands** with its scenarios on
    origin/main, and puts the counts and the models in the close reason. A
    lesson the builder let go closes as section 2 says, and one without a
    scenario closes as call 2 says.
@@ -108,11 +125,13 @@ no scenario is committed.
 lessons, each waiting on a fix with a validating closer armed behind it, and
 gave two waiting wording changes the same test. Each fix's builder writes its
 scenario to follow the trial's case on this machine
-(`~/.cache/tk-zlot608.20/cases/`). This design's trial wrote scenarios for three
-of them (section 7). The build moves tk-v32d2u's and tk-3znt49's into the
-suite. tk-vglpm's two did not reproduce its mistake, so it closes as call 2
-says. The build disarms each closer whose fix has not
-landed, so that one path closes every lesson.
+(`~/.cache/tk-zlot608.20/cases/`). This design's trial wrote scenarios for
+three of them (section 7). The build moves tk-v32d2u's and tk-3znt49's into the
+suite. tk-vglpm's two follow one occurrence and did not reproduce its mistake.
+Its fix's builder writes one more from the occurrence least like it (call 3),
+and the lesson closes as call 2 says if that does not reproduce either. The
+build disarms each closer whose fix has not landed, so that one path closes
+every lesson.
 
 ## 2. Letting a lesson go
 
@@ -232,9 +251,25 @@ and the bullet after it. A fix that is not an anchored rule names the files it
 changed, and the run without it reads them at the fix's base commit.
 
 A scenario has no tools, or a read-only copy of the repository at a commit it
-names when the mistake was a failure to find something. The trial's two
-scenarios (`specs/tk-zlot608.22/promptfoo/scenarios/`) are the model for the
-format.
+names when the mistake was a failure to find something. The trial's scenarios
+(`specs/tk-zlot608.22/promptfoo/scenarios/`) are the model for the format.
+
+**A lesson's second scenario.** A fix's builder writes a second scenario where
+the lesson has a recorded occurrence unlike the one the fix names, in what the
+agent was asked or in what pulled it to the mistake (call 3). The two then show
+whether the fix holds in more than one of the situations the mistake came from.
+A second strength of one situation does not earn one. tk-vglpm's two, a short
+record and a long one with the skills its agent had loaded, behaved alike, and
+neither reproduced the mistake (section 7), and a push soft enough to fail in
+fewer than 4 of 5 runs without the fix runs to 15 a side, three times the runs.
+A further scenario's directory adds a word to the lesson's name, as
+`tk-vglpm-long` does, and its `test.yaml` names the lesson. Each scenario is a
+promptfoo test of its own, with the judge and proofs of its own situation,
+which the trial's two strengths of tk-vglpm share. promptfoo's `scenarios` key
+runs one set of tests over several sets of data ([its
+documentation](https://www.promptfoo.dev/docs/configuration/scenarios/), and
+the `Scenario` type of 0.128.0). That fits several versions of one case under
+one judge, the reading this design does not take, so the suite does not use it.
 
 **Where the record is**, read on 2026-12-19:
 
@@ -480,10 +515,11 @@ reopen about 14 lessons a run.
 | 100 | 15M | 3.6M | at most 6 points | about 1 hour |
 | 300 | 44M | 11M | at most 19 points | about 3 hours |
 
-The order's timeout is 6 hours. The set grows by at most one scenario for each
-fix in words: 21 of the fixes filed in November were built, and some were in
-code. So the suite passes 25 scenarios within a few months, 100 in about half a
-year at the earliest, and 300 only after more than a year. A scenario leaves
+The order's timeout is 6 hours. The set grows by at most two scenarios for each
+fix in words (call 3), about 1.6 on average by today's anchors: 21 of the
+fixes filed in November were built, and some were in code. So the suite passes
+100 scenarios in about three months at the earliest and 300 in about nine, or
+in about five and fifteen with one scenario a lesson. A scenario leaves
 the set with its rule, because the suite's test refuses a scenario whose anchor
 is gone. A month holds more than four of an account's weeks, so at 300
 scenarios the run takes under a twentieth of one account's month, and every
@@ -691,6 +727,13 @@ none. tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once
 in 20, and 3 of 5 against none once in 12. Codex takes the same counts, since a
 single-turn Codex run took under a minute in both trials.
 
+**A lesson with several scenarios.** Each scenario runs the bar's rows on its
+own, and the fix passes only when it is fixed on each scenario that fails
+without it. A scenario that does not reproduce proves nothing and is left out
+of the fix's PR, and when none reproduces, the lesson closes with no scenario
+(call 2). Chance alone passes a fix that changed nothing on two scenarios at
+most once in 400.
+
 ## 9. What it costs
 
 Per run, measured on 2026-12-20 from the trial's usage logs:
@@ -705,13 +748,15 @@ Each run starts in its own temporary directory and writes its prompt to the
 cache afresh, so for a scenario's later runs these figures are an upper bound.
 The build can measure what a shared directory saves.
 
-**For each fix**, in its builder's session: finding the record, 50k to 75k
-tokens a lesson in tk-zlot608.20; writing the scenario, 3 to 8 minutes of an
-agent there; and the proofs and 10 runs, 5 a side. That comes to about 0.6M
-Claude tokens for a Claude class, and about 0.2M Claude and 0.25M Codex tokens
-for a Codex class, three times as much for an intermittent mistake run to 15 a
-side. 21 of the fixes filed in November were built, so at about 20 a month the
-fixes' scenarios take up to 12M Claude tokens a month.
+**For each fix**, for each of its scenarios, in its builder's session: finding
+the record, 50k to 75k tokens a lesson in tk-zlot608.20; writing the scenario,
+3 to 8 minutes of an agent there; and the proofs and 10 runs, 5 a side. That
+comes to about 0.6M Claude tokens for a Claude class, and about 0.2M Claude and
+0.25M Codex tokens for a Codex class, three times as much for an intermittent
+mistake run to 15 a side. 21 of the fixes filed in November were built, so at
+about 20 a month the fixes' scenarios take up to 12M Claude tokens a month with
+one scenario a lesson. A second scenario for the 16 lessons in 25 whose rules
+list two or more sources (call 3) brings that to about 20M.
 
 **For each monthly run**, the table in section 6. It assumes six scenarios in
 ten on Claude classes and four on Codex, as in tk-zlot608.20's ten mistakes, the
@@ -721,15 +766,17 @@ confirming a failure.
 **Share of a plan's week.** One measurement exists, from 2026-12-12 (report
 tk-y9alp58): 1,717 clean `claude -p` calls, 1,645 of them on Opus 5.5, used
 14.2M tokens and moved their account from 22% to 28% of its week, with the
-account's other sessions running too. So a point of one account's week is at least about 2.4M tokens,
-and the shares here are upper bounds. The fixes' scenarios then take at most
-about 5 points a month, and a monthly run at most 1.5 points at 25 scenarios, 6
-at 100 and 19 at 300. On Codex, tk-zlot608.20's 16.3M input tokens, most of
-them from the cache, moved its account from 67% to 69%, so a monthly run at 300
+account's other sessions running too. So a point of one account's week is at
+least about 2.4M tokens, and the shares here are upper bounds. The fixes'
+scenarios then take at most about 8 points a month with call 3, and 5 with one
+scenario a lesson, and a monthly run at most 1.5 points at 25 scenarios, 6 at
+100 and 19 at 300. On Codex, tk-zlot608.20's 16.3M input tokens, most of them
+from the cache, moved its account from 67% to 69%, so a monthly run at 300
 scenarios takes at most about 1.3 points. A model change adds one run.
 
-Together, the fixes' scenarios and the monthly run take at most about 7 points
-of one Claude account's week a month at 25 scenarios, and 24 at 300.
+Together, the fixes' scenarios and the monthly run take at most about 10
+points of one Claude account's week a month at 25 scenarios and 27 at 300 with
+call 3, and 7 and 24 with one scenario a lesson.
 
 ## 10. The build
 
@@ -760,7 +807,8 @@ because the others use the suite.
 **Unit 2: the scenario skill.**
 
 - A new skill, `skills/scenario/SKILL.md`, for writing a scenario and proving a
-  fix on it: finding the record, whether the task keeps the occurrence's input
+  fix on it: finding the record, when a lesson earns a second scenario and how
+  its directory is named, whether the task keeps the occurrence's input
   or is written anew, its neutral ask, the judge, its proofs and the try of its
   form on the recorded outputs, tools, the check before the push, the runs, the
   command that counts them, and the counts line of the PR summary.
@@ -779,7 +827,7 @@ because the others use the suite.
 **Unit 4: the distiller.**
 
 - In the learning-distill skill, "Pattern states" closes a lesson once its fix
-  lands with its scenario on origin/main, or on its fix's test for a fix in
+  lands with its scenarios on origin/main, or on its fix's test for a fix in
   code, and lets go and closes without a scenario as sections 2 and 3 and call
   2 say. A closed lesson reopens when its mistake is raised again, by the
   monthly run included (section 3). "Fixes in code" and the fix's description
