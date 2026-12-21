@@ -445,40 +445,29 @@ never starts, waits for a person.
   action or went stale files `pr-fix-noncode.<n>`, only on an approved PR. An
   unapproved PR waits for its review.
 - An approved PR whose review passed at the head, which GitHub reads
-  `BLOCKED` with no required check failing, no ask open on its bead, no post
-  or thread on it waiting on the city, nothing at its head still running,
-  nothing else the evaluator finds unmet and no stay's gate on its bead, gets
-  the one step that reads GitHub first. A check suite that has held no check
-  run for ten minutes since GitHub created it counts as one that never starts,
-  and a commit status still pending as running. The one-PR update re-reads
-  the PR in full first, as before any merge, and the act decides again on what
-  that read saved, then reads the checks at the head and what the base asks
-  of the merge (`readHead` and `readBase` in `services/gctk/pr/redchecks.go`).
-  A check the base requires with no run at the head files
-  `pr-check-unreported.<n>`, which names a check suite queued with no check
-  runs only when its app is the one the base names for that check. Otherwise
-  it files `pr-merge-blocked.<n>`, naming what else holds the merge: a
-  required commit status that failed, a review decision other than an
-  approval, review threads a rule requires resolved, or a merge that would
-  write a workflow file no branch holds with a token that lacks GitHub's
-  `workflow` scope, which GitHub refuses. When it finds none of them, it asks
-  GitHub to merge the PR as the record's merge does, pinned to the head the
-  re-read judged (`tryMerge`), since GitHub checks every rule of the base as
-  it merges. A PR whose `BLOCKED` was stale lands, and a merge GitHub refuses
-  files `pr-merge-blocked.<n>` quoting GitHub's words beside what the city
-  checked. A refusal after which the PR has merged, closed or moved its head
-  files nothing, and the next run decides on what the PR watch saves. A
-  refusal GitHub gives for a race, such as its base moving during the merge,
-  files the gate too, and clearing it has the city try again. Where GitHub
-  says the city's login may merge past the base's rules
-  (`viewerCanMergeAsAdmin`), the act asks for no merge, since GitHub would not
-  hold that merge to the rule that holds the PR, and files
-  `pr-merge-blocked.<n>` saying so.
+  `BLOCKED` with nothing at its head still running and nothing else holding
+  its merge (`blocked` in `services/gctk/pr/redchecks.go`), gets the one step
+  that reads GitHub first. A check suite that has held no check run for ten
+  minutes since GitHub created it counts as one that never starts, and a
+  commit status still pending as running. A check the base requires with no
+  run at the head files `pr-check-unreported.<n>`, which names a check suite
+  queued with no check runs only when its app is the one the base names for
+  that check. Otherwise it files `pr-merge-blocked.<n>`, naming what else
+  holds the merge: a required commit status that failed, a review decision
+  other than an approval, review threads a rule requires resolved, or a merge
+  that would write a workflow file no branch holds with a token that lacks
+  GitHub's `workflow` scope, which GitHub refuses. When it finds none of
+  them, it asks GitHub for the merge as the record's merge does (`tryMerge`),
+  since GitHub checks every rule of the base as it merges: a stale `BLOCKED`
+  lands, and a merge GitHub refuses files `pr-merge-blocked.<n>` in GitHub's
+  words. A refusal for a race, such as the base moving during the merge,
+  files that gate too, and clearing it has the city ask again. A login GitHub
+  says may merge past the base's rules asks for no merge, and its gate says
+  so.
 
 Each gate's message says what the person can do, and when the gate is
-withdrawn. The act takes its
-place in the shuffled order, under the same 45 and 30 seconds, and its line's
-action names its step: `asked`, `gated`, `withdrawn` or `requested`. A step that does not
+withdrawn. The act takes its place in the shuffled order, under the same 45
+and 30 seconds, and its line's action names its step. A step that does not
 complete, such as a gate that did not file, records nothing, the next run
 decides it again, and the run exits 2.
 

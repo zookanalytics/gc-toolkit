@@ -283,18 +283,16 @@ last of them, which can end in one:
   - a check that timed out, was cancelled, failed to start, wants an action or
     went stale: pr-fix-noncode on an approved PR, and nothing on an unapproved
     one, since the city re-runs no check
-  - an approved PR whose review passed, which GitHub reads BLOCKED with no
-    required check failing, no ask open on its bead, no post or thread on it
-    waiting on the city, nothing at its head still running, nothing else the
-    evaluator finds unmet and no stay's gate on its bead, where a check suite
-    with no check runs ten minutes after GitHub created it counts as one that
-    never starts: once the one-PR update re-reads the PR, pr-check-unreported
-    for a check the base requires that has no run there, naming a stuck suite
-    only of the app the base names for it, or pr-merge-blocked, naming what
-    else holds the merge. Where it finds nothing, a merge requested as the
-    record's is, pinned to the head the re-read judged, and pr-merge-blocked
-    quoting GitHub's words when GitHub refuses it, or saying that the city's
-    login may merge past the base's rules, so no merge was requested
+  - an approved PR whose review passed, which GitHub reads BLOCKED with
+    nothing at its head still running and nothing else holding its merge,
+    where a check suite with no check runs ten minutes after GitHub created it
+    counts as one that never starts: pr-check-unreported for a check the base
+    requires that has no run there, naming a stuck suite only of the app the
+    base names for it, or pr-merge-blocked, naming what else holds the merge.
+    Where it finds nothing, a merge requested as the record's is, and
+    pr-merge-blocked quoting GitHub's words when GitHub refuses it, or saying
+    that the city's login may merge past the base's rules, so no merge was
+    requested
 
 It takes its place among the acts in the shuffled order, under the same 45 and
 30 seconds, and its line's action is asked, gated, withdrawn or requested. A
