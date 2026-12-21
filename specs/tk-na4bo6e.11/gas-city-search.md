@@ -47,6 +47,13 @@ names another commit.
   `mol-polecat-work`, `mol-polecat-research-first`, `mol-design-convoy` and
   `mol-rig-demo`. The table is Gas City's schema, read by Gas City's command.
   The change adds no script, service, metadata key, bead kind or state.
+- No table in the formulas of the `gascity-keeper` sub-pack. Its keeper sends
+  work on two of them from its own prompt
+  (`packs/gascity-keeper/agents/keeper/prompt.template.md`), which names each
+  formula and the variables the send sets, and the other two start from the
+  rebase's landing gate or by hand (`docs/fork-patching.md`). No sender chooses
+  among them, so a line would offer them to senders they do not fit. The PR
+  prep, for one, requires the address of the keeper it hands the bead back to.
 - The `choose-formula` skill reads `gc formula catalog` and
   `gc formula show`, and names `default_sling_formula` as what a send that
   names no formula runs. It keeps no list of formulas, so a formula a rig adds
