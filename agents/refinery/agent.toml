@@ -25,3 +25,13 @@ idle_timeout = "2h"
 # one (docs/gascity/agent-types.md, "A cap of 1 puts routed work on the named
 # session").
 max_active_sessions = 1
+# Each start gives the session its name, "Refinery - <rig>". The first entry
+# makes it the title `gc session list` and the session popup show, and the
+# second puts it on the terminal of a client attached to the session, as the
+# converse templates' title line does with the pane's title
+# (agents/converse-claude-opus/agent.toml). A title set by hand lasts until the
+# next start.
+session_live = [
+  '"${GC_BIN:-gc}" session rename "{{.Agent}}" "Refinery - {{.Rig}}"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}Refinery - {{.Rig}}"',
+]

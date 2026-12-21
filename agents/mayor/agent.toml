@@ -26,6 +26,19 @@ sleep_after_idle = "1h"
 # default formula, never runs sling_query.
 default_sling_formula = ""
 sling_query = 'echo "the mayor takes no slung work: send {} to a work pool with gc sling, or hold it for the po with gctk bead hold-for-placement {} --reason \"<why it waits for placement>\"" >&2; exit 1'
+# Each start gives the session its name, "Mayor". The first entry makes it the
+# title `gc session list` and the session popup show, and the second puts it on
+# the terminal of a client attached to the session, as the converse templates'
+# title line does with the pane's title (agents/converse-claude-opus/agent.toml).
+# A title set by hand lasts until the next start. A one-word title can equal an
+# agent's name. In a city that defines its own agent named exactly Mayor, Gas
+# City counts this session as that agent's when it starts that agent's
+# sessions, so that agent can go without one while this session is open
+# (claimFreshPoolSlotInfo in Gas City's cmd/gc/build_desired_state.go).
+session_live = [
+  '"${GC_BIN:-gc}" session rename "{{.Agent}}" "Mayor"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}Mayor"',
+]
 
 [env]
 # A memory file would carry one sitting's context into the next by another
