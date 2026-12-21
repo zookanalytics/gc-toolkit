@@ -30,11 +30,13 @@ func child(parent string) gcbd.Edge {
 	return gcbd.Edge{Type: gcbd.EdgeParentChild, ID: parent, Status: "open"}
 }
 
-// The formulas a run is poured on: the work formula, whose load-context reads
-// what holds its bead, and the design convoy, whose load-context does not.
+// The formulas a run is poured on: the work formula and the research formula,
+// whose load-context reads what holds its bead, and the design convoy, whose
+// load-context does not.
 const (
-	work   = "mol-polecat-work"
-	design = "mol-design-convoy"
+	work     = "mol-polecat-work"
+	research = "mol-polecat-research-first"
+	design   = "mol-design-convoy"
 )
 
 // run pours a live graph.v2 run of formula for bead under root, through convoy,
@@ -353,23 +355,26 @@ func TestParkSaysWhatItHoldsAndWhatItLeavesRunning(t *testing.T) {
 	}
 }
 
-// Only the work formula's load-context reads what holds its bead, so a live
-// design convoy still at load-context goes on through the park. The park lists
-// its member with the work it leaves running, armed or not, beside a member
-// whose run of the work formula sits at the same step and is named as poured.
+// Only the load-context of the work formula and of the research formula reads
+// what holds its bead, so a live design convoy still at load-context goes on
+// through the park. The park lists its member with the work it leaves running,
+// armed or not, beside each member whose run of the work formula or of the
+// research formula sits at the same step and is named as poured.
 func TestParkLeavesRunningARunWhoseLoadContextDoesNotReadIt(t *testing.T) {
 	s := newStore()
 	run(s, design, "tk-c2", "tk-r2", "tk-cv2", true)
 	s.Put(fake.Bead{ID: "tk-c3", Status: "open", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")},
 		Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat"}})
 	run(s, design, "tk-c3", "tk-r3", "tk-cv3", true)
+	s.Put(fake.Bead{ID: "tk-c4", Status: "open", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")}})
+	run(s, research, "tk-c4", "tk-r4", "tk-cv4", true)
 	run(s, work, "tk-g1", "tk-r1", "tk-cv1", true)
 	out, err := parks(s).Park(Request{Bead: "tk-epic", Text: "hold it"})
 	if err != nil {
 		t.Fatalf("Park: %v", err)
 	}
 	if want := []string{"tk-epic", "tk-c1"}; !slices.Equal(sorted(out.Held), sorted(want)) {
-		t.Errorf("held = %v, want %v, which leaves out each member a design convoy works", out.Held, want)
+		t.Errorf("held = %v, want %v, which leaves out each member a design convoy works or a poured run holds", out.Held, want)
 	}
 	want := []Flight{
 		{ID: "tk-c2", Why: "workflow tk-r2 on mol-design-convoy, whose load-context does not read the park"},
@@ -378,8 +383,8 @@ func TestParkLeavesRunningARunWhoseLoadContextDoesNotReadIt(t *testing.T) {
 	if !slices.Equal(out.Flight, want) {
 		t.Errorf("flight = %+v, want %+v", out.Flight, want)
 	}
-	if !slices.Equal(out.Poured, []Poured{{ID: "tk-g1", Root: "tk-r1"}}) {
-		t.Errorf("poured = %+v, want only tk-g1 under tk-r1, the work formula's run", out.Poured)
+	if poured := []Poured{{ID: "tk-c4", Root: "tk-r4"}, {ID: "tk-g1", Root: "tk-r1"}}; !slices.Equal(out.Poured, poured) {
+		t.Errorf("poured = %+v, want %+v, the research formula's run and the work formula's", out.Poured, poured)
 	}
 	lines := strings.Join(out.Lines("tk-epic"), "\n")
 	if w := "in flight, keeps running: tk-c2 (workflow tk-r2 on mol-design-convoy, whose load-context does not read the park)"; !strings.Contains(lines, w) {
@@ -387,18 +392,23 @@ func TestParkLeavesRunningARunWhoseLoadContextDoesNotReadIt(t *testing.T) {
 	}
 }
 
-// A run of the work formula at load-context on the bead the park is made on is
-// one its gate refuses, so the park holds the bead, where a design convoy at the
-// same step is refused as work in flight (TestParkRefusesABeadInFlight).
+// A run of the work formula or of the research formula at load-context on the
+// bead the park is made on is one its gate refuses, so the park holds the
+// bead, where a design convoy at the same step is refused as work in flight
+// (TestParkRefusesABeadInFlight).
 func TestParkHoldsABeadWhoseRunItsLoadContextHolds(t *testing.T) {
-	s := newStore()
-	run(s, work, "tk-c1", "tk-r1", "tk-cv1", true)
-	out, err := parks(s).Park(Request{Bead: "tk-c1", Text: "hold it"})
-	if err != nil {
-		t.Fatalf("Park: %v", err)
-	}
-	if want := []string{"tk-c1", "tk-g1"}; !slices.Equal(sorted(out.Held), want) || len(out.Flight)+len(out.Poured) != 0 {
-		t.Errorf("held = %v, flight = %+v, poured = %+v; want %v held and nothing else", out.Held, out.Flight, out.Poured, want)
+	for _, formula := range []string{work, research} {
+		t.Run(formula, func(t *testing.T) {
+			s := newStore()
+			run(s, formula, "tk-c1", "tk-r1", "tk-cv1", true)
+			out, err := parks(s).Park(Request{Bead: "tk-c1", Text: "hold it"})
+			if err != nil {
+				t.Fatalf("Park: %v", err)
+			}
+			if want := []string{"tk-c1", "tk-g1"}; !slices.Equal(sorted(out.Held), want) || len(out.Flight)+len(out.Poured) != 0 {
+				t.Errorf("held = %v, flight = %+v, poured = %+v; want %v held and nothing else", out.Held, out.Flight, out.Poured, want)
+			}
+		})
 	}
 }
 

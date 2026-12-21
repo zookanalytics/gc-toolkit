@@ -427,24 +427,45 @@ func TestAPlacementHoldOnAnArmedBeadGetsOneAnswer(t *testing.T) {
 	}
 }
 
-// A live run of mol-polecat-work still at load-context holds a bead that still
-// waits, so a start takes the wait alone and a run again writes nothing.
+// A live run of mol-polecat-work or of mol-polecat-research-first sends the
+// bead already, and the first step of each holds a bead that still waits, so a
+// start takes the wait alone, at load-context or past it, and a run again
+// writes nothing.
 func TestStartOnALivePolecatRunWritesTheWaitAlone(t *testing.T) {
-	x := newWorld(t)
-	x.live("tk-member", "mol-polecat-work")
-	req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
-	out, err := x.wait(req)
-	if err != nil {
-		t.Fatalf("Wait: %v", err)
-	}
-	if !waitsOn(x.row("tk-member"), "tk-blocker") || len(x.arms) != 0 {
-		t.Errorf("tk-member = %+v, arms %+v: want the wait and no arm", x.row("tk-member"), x.arms)
-	}
-	if !strings.Contains(out.How, "its live run tk-root works it on mol-polecat-work") {
-		t.Errorf("out %+v, want it said sent already by its live run", out)
-	}
-	if again, err := x.wait(req); err != nil || !again.Already {
-		t.Errorf("run again = %+v, %v, want it in place already", again, err)
+	for _, c := range []struct {
+		formula string
+		past    bool
+	}{
+		{"mol-polecat-work", false},
+		{"mol-polecat-research-first", false},
+		{"mol-polecat-research-first", true},
+	} {
+		formula := c.formula
+		name := formula + " at load-context"
+		if c.past {
+			name = formula + " past load-context"
+		}
+		t.Run(name, func(t *testing.T) {
+			x := newWorld(t)
+			x.live("tk-member", formula)
+			if c.past {
+				x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
+			}
+			req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
+			out, err := x.wait(req)
+			if err != nil {
+				t.Fatalf("Wait: %v", err)
+			}
+			if !waitsOn(x.row("tk-member"), "tk-blocker") || len(x.arms) != 0 {
+				t.Errorf("tk-member = %+v, arms %+v: want the wait and no arm", x.row("tk-member"), x.arms)
+			}
+			if want := "its live run tk-root works it on " + formula; !strings.Contains(out.How, want) {
+				t.Errorf("out %+v, want it said sent already by its live run: %q", out, want)
+			}
+			if again, err := x.wait(req); err != nil || !again.Already {
+				t.Errorf("run again = %+v, %v, want it in place already", again, err)
+			}
+		})
 	}
 }
 
@@ -609,7 +630,7 @@ func TestALiveRunOnABeadWithNoOpenPRIsRefused(t *testing.T) {
 	})
 	x.live("tk-new", "mol-pr-review")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start},
-		"tk-new has a live run, tk-root on mol-pr-review, that would not wait for tk-blocker: only mol-polecat-work's first step holds a bead that still waits, and tk-new owns no PR open on the record, whose merge the wait would hold.")
+		"tk-new has a live run, tk-root on mol-pr-review, that would not wait for tk-blocker: only the first step of mol-polecat-work or mol-polecat-research-first holds a bead that still waits, and tk-new owns no PR open on the record, whose merge the wait would hold.")
 }
 
 // The whole wait is made under the bead's dispatch lock, armed or not: the lock
@@ -1233,6 +1254,8 @@ func TestRefusals(t *testing.T) {
 		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, `no placement is left for the operator on tk-new, since the arm their placement sets is refused: tk-new is dispatched already (status open, routed to "gc-toolkit/x")`},
 		{"a polecat's live run, then placement", func(x *world) { x.live("tk-new", "mol-polecat-work") },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since its live run tk-root works it on mol-polecat-work"},
+		{"a live research run, then placement", func(x *world) { x.live("tk-new", "mol-polecat-research-first") },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since its live run tk-root works it on mol-polecat-research-first"},
 		{"an arm that does not decode, then start", func(x *world) {
 			x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
 			x.put("tk-member", func(b *fake.Bead) { b.Metadata["gc.dispatch_when_ready_args"] = "not-json" })

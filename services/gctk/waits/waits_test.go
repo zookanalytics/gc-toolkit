@@ -497,10 +497,11 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 }
 
 // Of a bead's live runs still at load-context, AtLoadContext names only one on
-// waits.HoldingFormula, whose load-context reads what holds the bead, and
-// UnheldRun names one on any other formula, which no wait holds. Neither names
-// a run once the bead is in flight, and neither run puts the bead in flight.
-func TestARunAtLoadContextIsHeldOnlyOnTheHoldingFormula(t *testing.T) {
+// a holding formula, mol-polecat-work or mol-polecat-research-first, whose
+// load-context reads what holds the bead, and UnheldRun names one on any other
+// formula, which no wait holds. Neither names a run once the bead is in flight,
+// and neither run puts the bead in flight.
+func TestARunAtLoadContextIsHeldOnlyOnAHoldingFormula(t *testing.T) {
 	pour := func(s *fake.Store, formula, root, convoy string, atLoad bool) {
 		s.Put(bead{ID: convoy, Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", "m", "open")}})
 		s.Put(bead{ID: root, Status: "in_progress", Metadata: map[string]string{
@@ -519,9 +520,12 @@ func TestARunAtLoadContextIsHeldOnlyOnTheHoldingFormula(t *testing.T) {
 		unheld waits.Run
 		flight string
 	}{
-		{name: "a run of the holding formula", setup: func(s *fake.Store) {
+		{name: "a run of the work formula", setup: func(s *fake.Store) {
 			pour(s, "mol-polecat-work", "r1", "cv1", true)
 		}, atLoad: "r1"},
+		{name: "a run of the research formula", setup: func(s *fake.Store) {
+			pour(s, "mol-polecat-research-first", "r3", "cv3", true)
+		}, atLoad: "r3"},
 		{name: "a run of another formula", setup: func(s *fake.Store) {
 			pour(s, "mol-design-convoy", "r2", "cv2", true)
 		}, unheld: design},
