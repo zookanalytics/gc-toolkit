@@ -8,10 +8,10 @@
 # Each row of NEEDS is a need an agent wrote in its own words, just before it
 # went searching script source, docs and memory for how to act, paired with the
 # skill that answers it. Bead ids in a need are elided as <bead>.
-# specs/tk-fqw7x2b/hunts.md records where each one was found and what the agent
-# did next. The test scores every pack skill's name
-# and description against each need and fails unless the expected skill scores
-# highest.
+# specs/tk-fqw7x2b/hunts.md, and specs/tk-na4bo6e.11/needs.md for the choice of
+# a formula, record where each one was found and what the agent did next. The
+# test scores every pack skill's name and description against each need and
+# fails unless the expected skill scores highest.
 #
 # The score counts the words a need shares with a description, after common
 # words are dropped and word endings stripped, and weights each word by how few
@@ -90,6 +90,7 @@ STAY="$REPO/skills/converse-stay/SKILL.md"
 HOLD="$REPO/skills/converse-hold/SKILL.md"
 MECHANIK="$REPO/agents/mechanik/prompt.template.md"
 WORK_SKILL="$REPO/skills/work/SKILL.md"
+CHOOSE_SKILL="$REPO/skills/choose-formula/SKILL.md"
 PRS_SKILL="$REPO/skills/prs/SKILL.md"
 DESIGN_DOC="$REPO/docs/design-convoy.md"
 DESIGN_FORMULA="$REPO/formulas/mol-design-convoy.toml"
@@ -777,11 +778,11 @@ for f in "$PROMPT" "$MECHANIK"; do
         "the ask-for-work fragment says it once for every prompt that includes it"
 done
 lacks "the mechanik prompt does not single out a design-first initiative" 'design-first initiative' "$MECHANIK" \
-    "choosing a formula is the work skill's option"
+    "choosing a formula is the choose-formula skill's"
 lacks "the converse prompt does not single out a design-convoy" 'design-convoy included' "$PROMPT" \
-    "choosing a formula is the work skill's option"
+    "choosing a formula is the choose-formula skill's"
 lacks "the prompt no longer carries the design-convoy questions" 'design-convoy-routing' "$PROMPT" \
-    "choosing the formula is the work skill's option"
+    "choosing the formula is the choose-formula skill's"
 # Every converse framing is composed from the prompt's hand-back definition, so
 # the definition says how a framing places its subject and the step skills point
 # at it. These read the prompt with its whitespace squeezed, so a re-wrap keeps
@@ -860,13 +861,16 @@ have "the close-out's reason names only the sitting's topic and that it closed w
 have "…in the line the hold offers" 'dismiss --reason "<the sitting'"'"'s topic>: closed without a ruling"' "$HOLD"
 lacks "the hold skill points at the shape and keeps no copy of its order" 'detail and evidence' \
     "$SKILLS/converse-hold/SKILL.md" "the prompt's definition is the one place a framing's order is stated"
-have "the work skill reads the formulas a rig has now" 'gc formula list --rig <rig>' "$WORK_SKILL"
-lacks "the work skill's formula choice carries no one formula's variables" 'design_gated' "$WORK_SKILL" \
+have "the choose-formula skill reads the formulas a rig offers now" 'gc formula catalog --rig <rig>' "$CHOOSE_SKILL"
+lacks "the choose-formula skill carries no one formula's variables" 'design_gated' "$CHOOSE_SKILL" \
     "a formula's own description says when it fits and how to tune it"
-# Which work a formula fits is its own description, the text `gc formula show`
-# prints and the work skill reads. A doc describes the pattern; it does not
-# tell an agent which formula to choose.
-lacks "the work skill's formula choice sends an agent to no doc" 'any doc a description names' "$WORK_SKILL" \
+lacks "the work skill leaves what a send that names no formula runs to the choose-formula skill" \
+    'default_sling_formula' "$WORK_SKILL" "the choose-formula skill states it once, beside the formulas"
+# Which work a formula fits is its own catalog line and description, the text
+# `gc formula catalog` and `gc formula show` print and the choose-formula skill
+# reads. A doc describes the pattern; it does not tell an agent which formula
+# to choose.
+lacks "the choose-formula skill sends an agent to no doc" 'any doc a description names' "$CHOOSE_SKILL" \
     "the description is where an agent's choice comes from"
 awk '/^\[/ { exit }
      /^description = """/ { f = 1; sub(/^description = """/, ""); if ($0 != "") print; next }
@@ -874,7 +878,7 @@ awk '/^\[/ { exit }
      f { print }' "$DESIGN_FORMULA" >"$TMP/design-description"
 have "the design-convoy formula's own description says which work it fits" 'high-blast-radius' "$TMP/design-description"
 lacks "the design-convoy doc carries no formula choice for an agent" 'When to reach for it' "$DESIGN_DOC" \
-    "which work a formula fits is its own description, which the work skill reads"
+    "which work a formula fits is its own description, which the choose-formula skill reads"
 # The effort recipe pushes the effort's branch, and converse sittings, which
 # push only the branch of a change the operator rules them make, load the work
 # skill. So the skill and the recipe name the session that runs it, and the
@@ -1165,7 +1169,7 @@ while IFS='|' read -r label file marker; do
             || bad "($sh_) $label: hands gctk the pack's scripts" "gctk got '${got:-nothing, since it did not run}'"
     done
 done <<WAITSPECS
-waits: a bead that starts once other work lands|$SKILLS/waits/SKILL.md|--then start --reason
+waits: a bead that starts once other work lands|$SKILLS/waits/SKILL.md|--then start --on <formula> --reason
 waits: a bead checked and closed once other work lands|$SKILLS/waits/SKILL.md|--then close --brief
 converse-settle: a follow-up that waits on another bead|$SETTLE|bead wait <follow-up>
 converse-edit: the subject that waits on the change|$REPO/skills/converse-edit/SKILL.md|bead wait "\$SUBJECT"
@@ -2098,8 +2102,13 @@ work	The record/sign-off procedure is clear, but I need to get the routing shape
 work	Before dispatching a third time, let me confirm how the pool actually starts work — does the polecat pour the formula on claim, or does it need the convoy pre-built?
 work	Checking the subject's parent and the routing options first.
 work	Checking cross-rig filing mechanics and default sling targets before creating.
-work	Since the drawing-board work is a **design** task, let me check which formula routes a design/spec pass while the subagents finish.
 work	Now working out the right way to retire this duplicate, since polecats may not close work beads themselves.
+choose-formula	Since the drawing-board work is a **design** task, let me check which formula routes a design/spec pass while the subagents finish.
+choose-formula	One last lookup (which formula a findings report runs on), then the framing goes up.
+choose-formula	I'm checking which formula should carry the design work before I post my recommendation.
+choose-formula	First checking which formula fits the comment clean-up, since it changes no repo.
+choose-formula	Next I'm checking which formula the fix would go out on, so the framing can name it, and then I'll record the hold and post.
+choose-formula	Before I write the framing, I'm checking which formula the `work` skill gives an investigation like this.
 waits	No existing tracker covers the class gap. Checking the deferred-dispatch arm's usage before filing.
 waits	Before arming, I'll check that an arm behind the park gate fits how the gate is meant to work.
 waits	I'm reading `escalate.sh` to see how it files the visit and whether it wires the subject to it.
