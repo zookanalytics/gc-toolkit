@@ -456,6 +456,16 @@ keys = ["resling_target"]
 #   cleared the bead's routes. Never cleared; the next wait overwrites it. A
 #   rig-qualified pool identity (<rig>/<agent>).
 
+[metadata.work_gate]
+keys = ["work_gate"]
+# work_gate — `true` on a formula step that runs the work gate,
+#   assets/scripts/work-gate.sh. A formula writes it in the step's metadata
+#   table, and Gas City copies that table onto the step's bead when it pours
+#   the run. gctk reads it from a live run's steps, so it tells a run whose gate
+#   is still ahead by the run's own steps and names no formula. Absent, or any
+#   other value, means the step runs no work gate. Never cleared: a poured step
+#   keeps the metadata its formula gave it. A string.
+
 [metadata.design_convoy]
 # The resume record formulas/mol-design-convoy.toml keeps on its subject, the
 # effort's landing bead (docs/design-convoy.md). Each step reads it from the

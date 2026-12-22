@@ -37,7 +37,7 @@ default = "main"
 [[steps]]
 id = "load-context"
 title = "Prove the work is this run's to research"
-metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
+metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require", "work_gate" = "true" }
 description = """
 The work bead's description is the order this run researches.
 

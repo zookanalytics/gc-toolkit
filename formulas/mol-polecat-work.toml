@@ -52,7 +52,7 @@ default = ""
 [[steps]]
 id = "load-context"
 title = "Load context and verify assignment"
-metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
+metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require", "work_gate" = "true" }
 description = """
 Initialize your session and understand your assignment. The read your claim
 contract names has printed the work bead's description, metadata and notes.
