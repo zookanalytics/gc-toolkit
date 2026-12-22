@@ -184,8 +184,8 @@ ST="$STATE_DIR"
 # The lock is a file the shell creates under noclobber, which opens it with
 # O_EXCL, so two concurrent engages see one atomic check-and-write: the alias
 # reservation below, and the compare-and-swap of a guarded bd update. mkdir is
-# no lock everywhere: the uutils mkdir Ubuntu 26.04 ships exits 0 when another
-# process creates the directory between its check and its create.
+# not a lock on every host: the uutils mkdir that Ubuntu 26.04 ships exits 0
+# when another process creates the directory between its check and its create.
 stub_lock()   { _t=0; until ( set -C; : > "$1" ) 2>/dev/null; do sleep 0.02; _t=$((_t + 1)); [ "$_t" -lt 1500 ] || break; done; }
 stub_unlock() { rm -f "$1"; }
 asg_of()  { cat "$ST/$1.assignee" 2>/dev/null || printf 'human'; }
