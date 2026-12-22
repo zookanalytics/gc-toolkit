@@ -432,44 +432,59 @@ func TestAPlacementHoldOnAnArmedBeadGetsOneAnswer(t *testing.T) {
 	}
 }
 
-// A live run of mol-polecat-work or of mol-polecat-research-first sends the
-// bead already, and the first step of each holds a bead that still waits, so a
-// start takes the wait alone, at load-context or past it, and a run again
-// writes nothing.
-func TestStartOnALivePolecatRunWritesTheWaitAlone(t *testing.T) {
-	for _, c := range []struct {
-		formula string
-		past    bool
-	}{
-		{"mol-polecat-work", false},
-		{"mol-polecat-research-first", false},
-		{"mol-polecat-research-first", true},
-	} {
-		formula := c.formula
-		name := formula + " at load-context"
-		if c.past {
-			name = formula + " past load-context"
+// runFormulas is the formulas the tests of a live run pour it on: the pack's
+// two build formulas, its design convoy and a formula the pack does not ship.
+// A run's own steps say whether it takes a wait, so the tests give each run
+// the work gate's mark or not whatever its formula's name.
+var runFormulas = []string{"mol-polecat-work", "mol-polecat-research-first", "mol-design-convoy", "mol-from-another-pack"}
+
+// A live run with a step that carries the work gate's mark sends the bead
+// already, and its gate holds a bead that still waits, so a start takes the
+// wait alone, at load-context or past it, whatever the run's formula, and a run
+// again writes nothing.
+func TestStartOnALiveRunThatRunsTheWorkGateWritesTheWaitAlone(t *testing.T) {
+	for _, formula := range runFormulas {
+		for _, past := range []bool{false, true} {
+			name := formula + " at load-context"
+			if past {
+				name = formula + " past load-context"
+			}
+			t.Run(name, func(t *testing.T) {
+				x := newWorld(t)
+				x.live("tk-member", formula, true)
+				if past {
+					x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
+				}
+				req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
+				out, err := x.wait(req)
+				if err != nil {
+					t.Fatalf("Wait: %v", err)
+				}
+				if !waitsOn(x.row("tk-member"), "tk-blocker") || len(x.arms) != 0 {
+					t.Errorf("tk-member = %+v, arms %+v: want the wait and no arm", x.row("tk-member"), x.arms)
+				}
+				if want := "its live run tk-root works it on " + formula; !strings.Contains(out.How, want) {
+					t.Errorf("out %+v, want it said sent already by its live run: %q", out, want)
+				}
+				if again, err := x.wait(req); err != nil || !again.Already {
+					t.Errorf("run again = %+v, %v, want it in place already", again, err)
+				}
+			})
 		}
-		t.Run(name, func(t *testing.T) {
+	}
+}
+
+// A live run with no step that carries the work gate's mark would not wait, so
+// on a bead that owns no PR open on the record a start is refused and nothing
+// is written, whatever the run's formula: a run of the pack's build formula
+// poured without the mark is refused as a design convoy's is.
+func TestStartOnALiveRunWithNoWorkGateIsRefused(t *testing.T) {
+	for _, formula := range runFormulas {
+		t.Run(formula, func(t *testing.T) {
 			x := newWorld(t)
-			x.live("tk-member", formula, true)
-			if c.past {
-				x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
-			}
-			req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
-			out, err := x.wait(req)
-			if err != nil {
-				t.Fatalf("Wait: %v", err)
-			}
-			if !waitsOn(x.row("tk-member"), "tk-blocker") || len(x.arms) != 0 {
-				t.Errorf("tk-member = %+v, arms %+v: want the wait and no arm", x.row("tk-member"), x.arms)
-			}
-			if want := "its live run tk-root works it on " + formula; !strings.Contains(out.How, want) {
-				t.Errorf("out %+v, want it said sent already by its live run: %q", out, want)
-			}
-			if again, err := x.wait(req); err != nil || !again.Already {
-				t.Errorf("run again = %+v, %v, want it in place already", again, err)
-			}
+			x.live("tk-member", formula, false)
+			x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+				"tk-member has a live run, tk-root on "+formula+", that would not wait for tk-blocker: no step of it carries work_gate")
 		})
 	}
 }
@@ -671,8 +686,8 @@ func TestTheWholeWaitIsMadeUnderTheBeadsLock(t *testing.T) {
 
 // A start that holds the lock when the wait asks for it may send the bead on
 // its earlier judgment. The wait's read, under the lock, finds the run it
-// poured: a run that would not wait is refused, and a run of mol-polecat-work
-// takes the wait alone. A lock the wait cannot take writes nothing.
+// poured: a run with no step that runs the work gate is refused, and a run with
+// one takes the wait alone. A lock the wait cannot take writes nothing.
 func TestTheReadUnderTheLockFindsAStartThatSentTheBead(t *testing.T) {
 	sent := func(x *world, formula string, gated bool) func() {
 		return func() {
@@ -1261,6 +1276,8 @@ func TestRefusals(t *testing.T) {
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since its live run tk-root works it on mol-polecat-work"},
 		{"a live research run, then placement", func(x *world) { x.live("tk-new", "mol-polecat-research-first", true) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since its live run tk-root works it on mol-polecat-research-first"},
+		{"a live run of another pack's formula that runs the work gate, then placement", func(x *world) { x.live("tk-new", "mol-from-another-pack", true) },
+			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since its live run tk-root works it on mol-from-another-pack"},
 		{"an arm that does not decode, then start", func(x *world) {
 			x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
 			x.put("tk-member", func(b *fake.Bead) { b.Metadata["gc.dispatch_when_ready_args"] = "not-json" })
