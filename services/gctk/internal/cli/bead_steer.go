@@ -16,7 +16,6 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/park"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 // `gctk bead park`, `gctk bead hold-for-placement` and `gctk bead place` are
@@ -24,7 +23,7 @@ import (
 // place packages. None holds a rule: the domain decides, and the command prints
 // its answer.
 
-var beadParkLong = fmt.Sprintf(`Parks the bead: everything under it that has not started waits on one
+const beadParkLong = `Parks the bead: everything under it that has not started waits on one
 blocker, and work already in flight finishes. The bead takes one blocks edge,
 onto the gate the text form files or onto the bead --waiting-on names, and bd
 marks every bead under it blocked while that edge holds.
@@ -43,10 +42,9 @@ bead.
 
 It refuses a closed bead, and a bead in flight: claimed (in_progress or
 hooked), carrying branch, merge_result or rejection_reason, or worked by a
-workflow past load-context or by one on a formula other than
-%[1]s, whose load-context does
-not read the park, because its own edge would hold its merge and its close.
-Park its parent instead. It prints
+workflow past load-context or by one with no step marked work_gate, whose
+load-context does not read the park, because its own edge would hold its merge
+and its close. Park its parent instead. It prints
 "park <blocker> holds <bead>: <title>", then what the park holds and what it
 leaves running. Closing the blocker releases the park, and removing one bead's
 edge onto it (gc bd dep remove <bead> <blocker>) releases that bead alone.
@@ -56,7 +54,7 @@ in the store gc routes the bead to.
 
 exit: 0 parked
       2 usage, or refused: nothing written
-      4 a read or a write did not land, and the message says what did`, strings.Join(waits.HoldingFormulas(), " or "))
+      4 a read or a write did not land, and the message says what did`
 
 func newBeadParkCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db, body string

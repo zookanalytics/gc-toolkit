@@ -222,10 +222,10 @@ func (req Request) Command() string {
 
 // state is what the wait read of the bead before its first write: its row, the
 // type of the edge it has onto the bead it waits on, if any, the first live run
-// in root order of a holding formula (waits.IsHoldingFormula) that works it,
-// each live run the wait does not stop on a bead that owns a PR open on the
-// record, by its root and formula, and whether it carries an arm, as gctk bead
-// holds reads one.
+// in root order that works it and runs the work gate (waits.RunsWorkGate), each
+// live run the wait does not stop on a bead that owns a PR open on the record,
+// by its root and formula, and whether it carries an arm, as gctk bead holds
+// reads one.
 type state struct {
 	row    *ledger.Record
 	edge   string
@@ -452,10 +452,10 @@ func (w *Waits) read(req Request) (state, error) {
 	if err != nil {
 		return st, fmt.Errorf("%s's merge_result did not decode (%v), so whether it owns an open PR cannot be told. Nothing was written", req.Bead, err)
 	}
-	// A live run of any other formula than a holding one goes on past the wait.
-	// The wait still holds what is left of the bead's course when that respects
-	// a wait: a PR open on the record, which the landing order does not merge
-	// while a wait of the bead's own stands (pr.KindWait).
+	// A live run with no step that runs the work gate goes on past the wait. The
+	// wait still holds what is left of the bead's course when that respects a
+	// wait: a PR open on the record, which the landing order does not merge while
+	// a wait of the bead's own stands (pr.KindWait).
 	openPR := prrecord.OnRecord(strings.TrimSpace(result))
 	for _, r := range runs {
 		// A first reaction triages the bead and works none of it, so the outcome
@@ -463,7 +463,11 @@ func (w *Waits) read(req Request) (state, error) {
 		if !r.Live || r.Formula == reactionFormula {
 			continue
 		}
-		if waits.IsHoldingFormula(r.Formula) {
+		gated, err := waits.RunsWorkGate(w.Ledger, r.Root)
+		if err != nil {
+			return st, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether it would wait cannot be told. Nothing was written", req.Bead, r.Root, err)
+		}
+		if gated {
 			if st.run.Root == "" {
 				st.run = r
 			}
@@ -479,8 +483,8 @@ func (w *Waits) read(req Request) (state, error) {
 		}
 		fresh := req
 		fresh.Bead = "<the new bead>"
-		why := fmt.Sprintf("%s has a live run, %s%s, that would not wait for %s: only the first step of %s holds a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold",
-			req.Bead, r.Root, onFormula(r.Formula), req.For, strings.Join(waits.HoldingFormulas(), " or "), req.Bead)
+		why := fmt.Sprintf("%s has a live run, %s%s, that would not wait for %s: no step of it carries work_gate, the mark of the step that ends a run on a bead that still waits, and %s owns no PR open on the record, whose merge the wait would hold",
+			req.Bead, r.Root, onFormula(r.Formula), req.For, req.Bead)
 		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) }) {
 			return st, refuse("%s. This session holds a step of that run, so that run is its own to finish. To have the work wait, file it again as a new bead and make the new bead wait: %s. Nothing was written",
 				why, w.printed(retry(fresh, r.Formula)))
@@ -581,7 +585,7 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 			req.Bead, req.For, req.For, w.printed("gctk bead park "+req.Bead+" --waiting-on "+req.For))
 	}
 	pl.held = gascity.Spellings(st.row.Labels(), gascity.HoldMayor)
-	// A live run of a holding formula sends the bead already, and its first step
+	// A live run that runs the work gate sends the bead already, and its gate
 	// holds a bead that still waits.
 	if st.run.Root != "" {
 		why := "its live run " + st.run.Root + " works it on " + st.run.Formula

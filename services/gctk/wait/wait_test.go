@@ -175,15 +175,20 @@ func armed(id, target, formula string) func(*fake.Bead) {
 // live pours a run of formula on bead whose load-context step is still open, in
 // the shape assets/scripts/run-lib.fixture.json records a live run in: an input
 // convoy that tracks the bead, the graph.v2 root poured over it, and the step.
-func (x *world) live(bead, formula string) {
+// The step carries the work gate's mark, work_gate, when gated says its formula
+// gives it one, as the pour copies a step's metadata table onto its bead.
+func (x *world) live(bead, formula string, gated bool) {
 	x.store.Put(fake.Bead{ID: "tk-cv", Title: "input convoy for " + bead, Status: "open", IssueType: "convoy",
 		Metadata: map[string]string{"gc.synthetic": "true"},
 		Edges:    []gcbd.Edge{{Type: "tracks", ID: bead}}})
 	x.store.Put(fake.Bead{ID: "tk-root", Title: formula, Status: "in_progress", IssueType: "task",
 		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": formula,
 			"gc.input_convoy_id": "tk-cv", "gc.var.convoy_id": "tk-cv", "gc.var.issue": bead, "gc.session_name": "rig__polecat-1"}})
-	x.store.Put(fake.Bead{ID: "tk-load", Title: "Load context", Status: "open", IssueType: "task",
-		Metadata: map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": formula + ".load-context"}})
+	load := map[string]string{"gc.root_bead_id": "tk-root", "gc.step_ref": formula + ".load-context"}
+	if gated {
+		load["work_gate"] = "true"
+	}
+	x.store.Put(fake.Bead{ID: "tk-load", Title: "Load context", Status: "open", IssueType: "task", Metadata: load})
 }
 
 // reacting pours a first reaction on bead in the shape the store records one
@@ -447,7 +452,7 @@ func TestStartOnALivePolecatRunWritesTheWaitAlone(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			x := newWorld(t)
-			x.live("tk-member", formula)
+			x.live("tk-member", formula, true)
 			if c.past {
 				x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
 			}
@@ -515,7 +520,7 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 	t.Run("beside a polecat's run past load-context", func(t *testing.T) {
 		x := newWorld(t)
 		x.reacting("tk-new")
-		x.live("tk-new", "mol-polecat-work")
+		x.live("tk-new", "mol-polecat-work", true)
 		x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
 		out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start})
 		if err != nil {
@@ -536,7 +541,7 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 	x := newWorld(t)
 	x.w.Scripts = "/pack/scripts"
-	x.live("tk-member", "mol-design-convoy")
+	x.live("tk-member", "mol-design-convoy", false)
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
 		"tk-member has a live run, tk-root on mol-design-convoy, that would not wait for tk-blocker")
 	x.refused(Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
@@ -562,7 +567,7 @@ func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			x := newWorld(t)
-			x.live(c.req.Bead, c.formula)
+			x.live(c.req.Bead, c.formula, false)
 			if c.past {
 				x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
 			}
@@ -593,7 +598,7 @@ func TestAPRUnderReviewTakesTheWaitAlone(t *testing.T) {
 					b.Status = pr.status
 					b.Metadata = map[string]string{"merge_result": pr.result, "branch": "polecat/tk-new"}
 				})
-				x.live("tk-new", "mol-pr-review")
+				x.live("tk-new", "mol-pr-review", false)
 				before := x.row("tk-new").Notes
 				out, err := x.wait(req)
 				if err != nil {
@@ -628,9 +633,9 @@ func TestALiveRunOnABeadWithNoOpenPRIsRefused(t *testing.T) {
 		b.Status = "blocked"
 		b.Metadata = map[string]string{"merge_result": "pull_request_closed_unmerged", "branch": "polecat/tk-new"}
 	})
-	x.live("tk-new", "mol-pr-review")
+	x.live("tk-new", "mol-pr-review", false)
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start},
-		"tk-new has a live run, tk-root on mol-pr-review, that would not wait for tk-blocker: only the first step of mol-polecat-work or mol-polecat-research-first holds a bead that still waits, and tk-new owns no PR open on the record, whose merge the wait would hold.")
+		"tk-new has a live run, tk-root on mol-pr-review, that would not wait for tk-blocker: no step of it carries work_gate, the mark of the step that ends a run on a bead that still waits, and tk-new owns no PR open on the record, whose merge the wait would hold.")
 }
 
 // The whole wait is made under the bead's dispatch lock, armed or not: the lock
@@ -669,7 +674,7 @@ func TestTheWholeWaitIsMadeUnderTheBeadsLock(t *testing.T) {
 // poured: a run that would not wait is refused, and a run of mol-polecat-work
 // takes the wait alone. A lock the wait cannot take writes nothing.
 func TestTheReadUnderTheLockFindsAStartThatSentTheBead(t *testing.T) {
-	sent := func(x *world, formula string) func() {
+	sent := func(x *world, formula string, gated bool) func() {
 		return func() {
 			x.put("tk-member", func(b *fake.Bead) {
 				for k := range b.Metadata {
@@ -678,19 +683,19 @@ func TestTheReadUnderTheLockFindsAStartThatSentTheBead(t *testing.T) {
 					}
 				}
 			})
-			x.live("tk-member", formula)
+			x.live("tk-member", formula, gated)
 		}
 	}
 	req := Request{Bead: "tk-member", For: "tk-blocker", Then: Start}
 
 	x := newWorld(t)
 	x.put("tk-member", armed("tk-member", pool, "mol-design-convoy"))
-	x.onLock = sent(x, "mol-design-convoy")
+	x.onLock = sent(x, "mol-design-convoy", false)
 	x.refused(req, "tk-member has a live run, tk-root on mol-design-convoy, that would not wait for tk-blocker")
 
 	x = newWorld(t)
 	x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
-	x.onLock = sent(x, "mol-polecat-work")
+	x.onLock = sent(x, "mol-polecat-work", true)
 	out, err := x.wait(req)
 	if err != nil || !strings.Contains(out.How, "its live run tk-root works it on mol-polecat-work") || len(x.arms) != 0 {
 		t.Errorf("Wait = %+v, %v, arms %+v: want the wait alone on the run the start poured", out, err, x.arms)
@@ -1012,7 +1017,7 @@ func TestAWaitTakenAloneNeedsNoPolecatPool(t *testing.T) {
 		"a dispatch made already": {func(x *world) {
 			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.refinery"} })
 		}, "tk-new is dispatched already"},
-		"a live polecat run": {func(x *world) { x.live("tk-new", "mol-polecat-work") }, "its live run tk-root works it on mol-polecat-work"},
+		"a live polecat run": {func(x *world) { x.live("tk-new", "mol-polecat-work", true) }, "its live run tk-root works it on mol-polecat-work"},
 	} {
 		for _, req := range []Request{
 			{Bead: "tk-new", For: "tk-blocker", Then: Start},
@@ -1109,7 +1114,7 @@ func TestWorkThatHasBegunTakesTheWaitAlone(t *testing.T) {
 			})
 		}, "owns a pull request (merge_result=pull_request_pending)"},
 		"a polecat's run past load-context": {func(x *world) {
-			x.live("tk-new", "mol-polecat-work")
+			x.live("tk-new", "mol-polecat-work", true)
 			x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
 		}, "its live run tk-root works it on mol-polecat-work"},
 	} {
@@ -1180,7 +1185,7 @@ func TestCloseOnABeadSentAlreadyWritesTheWaitAlone(t *testing.T) {
 			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/gc-toolkit.refinery"} })
 		}, `the arm refuses its validating closer: tk-new is dispatched already (status open, routed to "gc-toolkit/gc-toolkit.refinery")`},
 		"armed":      {func(x *world) { x.put("tk-new", armed("tk-new", pool, "mol-polecat-work")) }, "the arm refuses its validating closer: tk-new is already armed for " + pool + " on mol-polecat-work"},
-		"a live run": {func(x *world) { x.live("tk-new", "mol-polecat-work") }, "its live run tk-root works it on mol-polecat-work"},
+		"a live run": {func(x *world) { x.live("tk-new", "mol-polecat-work", true) }, "its live run tk-root works it on mol-polecat-work"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			x := newWorld(t)
@@ -1252,9 +1257,9 @@ func TestRefusals(t *testing.T) {
 		{"sent, then placement", func(x *world) {
 			x.put("tk-new", func(b *fake.Bead) { b.Metadata = map[string]string{"gc.routed_to": "gc-toolkit/x"} })
 		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, `no placement is left for the operator on tk-new, since the arm their placement sets is refused: tk-new is dispatched already (status open, routed to "gc-toolkit/x")`},
-		{"a polecat's live run, then placement", func(x *world) { x.live("tk-new", "mol-polecat-work") },
+		{"a polecat's live run, then placement", func(x *world) { x.live("tk-new", "mol-polecat-work", true) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since its live run tk-root works it on mol-polecat-work"},
-		{"a live research run, then placement", func(x *world) { x.live("tk-new", "mol-polecat-research-first") },
+		{"a live research run, then placement", func(x *world) { x.live("tk-new", "mol-polecat-research-first", true) },
 			Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}, "no placement is left for the operator on tk-new, since its live run tk-root works it on mol-polecat-research-first"},
 		{"an arm that does not decode, then start", func(x *world) {
 			x.put("tk-member", armed("tk-member", pool, "mol-polecat-work"))
@@ -1590,14 +1595,14 @@ func TestTheLineIsWhatTheReadersAnswer(t *testing.T) {
 		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Start}},
 		{"a polecat's live run beside hold:mayor", func(x *world) {
 			x.put("tk-member", func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
-			x.live("tk-member", "mol-polecat-work")
+			x.live("tk-member", "mol-polecat-work", true)
 		}, Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}},
 		{"a PR under review", func(x *world) {
 			x.put("tk-new", func(b *fake.Bead) {
 				b.Status = "blocked"
 				b.Metadata = map[string]string{"merge_result": "pull_request_pending", "branch": "polecat/tk-new"}
 			})
-			x.live("tk-new", "mol-pr-review")
+			x.live("tk-new", "mol-pr-review", false)
 		}, Request{Bead: "tk-new", For: "tk-blocker", Then: Start}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -1670,7 +1675,7 @@ func TestTheLineIsWhatTheReadersAnswer(t *testing.T) {
 func TestTheLiveRunRefusalsWaysOnRunAsPrinted(t *testing.T) {
 	x := newWorld(t)
 	x.w.Scripts = "/pack/scripts"
-	x.live("tk-member", "mol-design-convoy")
+	x.live("tk-member", "mol-design-convoy", false)
 	x.rt.OnScript = func(c rtfake.Call) gascity.Result {
 		x.add("SCRIPT " + c.Name + " " + strings.Join(c.Args, " "))
 		if c.Name == "run-cancel.sh" {
@@ -1719,7 +1724,7 @@ func TestTheLiveRunRefusalsWaysOnRunAsPrinted(t *testing.T) {
 
 	own := newWorld(t)
 	own.w.Scripts = "/pack/scripts"
-	own.live("tk-member", "mol-design-convoy")
+	own.live("tk-member", "mol-design-convoy", false)
 	own.put("tk-load", func(b *fake.Bead) { b.Status, b.Assignee = "in_progress", "rig__polecat-1" })
 	own.w.Self = []string{"rig__polecat-1"}
 	_, err = own.wait(req)
@@ -1736,7 +1741,7 @@ func TestTheLiveRunRefusalsWaysOnRunAsPrinted(t *testing.T) {
 // records each call and refuses one with no scripts directory, as gctk's
 // runtime refuses to run a script without one.
 func TestEachPrintedCommandRunsInAFreshShell(t *testing.T) {
-	designRun := func(x *world) { x.live("tk-member", "mol-design-convoy") }
+	designRun := func(x *world) { x.live("tk-member", "mol-design-convoy", false) }
 	for _, c := range []struct {
 		name        string
 		setup       func(*world)

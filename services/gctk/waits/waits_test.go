@@ -477,7 +477,7 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 				s.Put(bead{ID: "root", Status: "in_progress", Metadata: map[string]string{"gc.kind": "workflow",
 					"gc.formula_contract": "graph.v2", "gc.formula_name": "mol-polecat-work", "gc.input_convoy_id": "cv"}})
 				s.Put(bead{ID: "lc", Status: tc.lc, Metadata: map[string]string{"gc.root_bead_id": "root",
-					"gc.step_ref": "mol-polecat-work.load-context"}})
+					"gc.step_ref": "mol-polecat-work.load-context", "work_gate": "true"}})
 			}
 			snap, err := waits.Read(ledger.New(s), "m")
 			if err != nil {
@@ -502,7 +502,7 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 // formula, which no wait holds. Neither names a run once the bead is in flight,
 // and neither run puts the bead in flight.
 func TestARunAtLoadContextIsHeldOnlyOnAHoldingFormula(t *testing.T) {
-	pour := func(s *fake.Store, formula, root, convoy string, atLoad bool) {
+	pour := func(s *fake.Store, formula, root, convoy string, atLoad, gated bool) {
 		s.Put(bead{ID: convoy, Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", "m", "open")}})
 		s.Put(bead{ID: root, Status: "in_progress", Metadata: map[string]string{
 			"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": formula, "gc.input_convoy_id": convoy}})
@@ -510,7 +510,11 @@ func TestARunAtLoadContextIsHeldOnlyOnAHoldingFormula(t *testing.T) {
 		if atLoad {
 			status = "in_progress"
 		}
-		s.Put(bead{ID: root + "-lc", Status: status, Metadata: map[string]string{"gc.root_bead_id": root, "gc.step_ref": formula + ".load-context"}})
+		lc := map[string]string{"gc.root_bead_id": root, "gc.step_ref": formula + ".load-context"}
+		if gated {
+			lc["work_gate"] = "true"
+		}
+		s.Put(bead{ID: root + "-lc", Status: status, Metadata: lc})
 	}
 	design := waits.Run{Root: "r2", Convoy: "cv2", Bead: "m", Formula: "mol-design-convoy", Live: true}
 	for _, tc := range []struct {
@@ -521,21 +525,21 @@ func TestARunAtLoadContextIsHeldOnlyOnAHoldingFormula(t *testing.T) {
 		flight string
 	}{
 		{name: "a run of the work formula", setup: func(s *fake.Store) {
-			pour(s, "mol-polecat-work", "r1", "cv1", true)
+			pour(s, "mol-polecat-work", "r1", "cv1", true, true)
 		}, atLoad: "r1"},
 		{name: "a run of the research formula", setup: func(s *fake.Store) {
-			pour(s, "mol-polecat-research-first", "r3", "cv3", true)
+			pour(s, "mol-polecat-research-first", "r3", "cv3", true, true)
 		}, atLoad: "r3"},
 		{name: "a run of another formula", setup: func(s *fake.Store) {
-			pour(s, "mol-design-convoy", "r2", "cv2", true)
+			pour(s, "mol-design-convoy", "r2", "cv2", true, false)
 		}, unheld: design},
 		{name: "a run of each", setup: func(s *fake.Store) {
-			pour(s, "mol-polecat-work", "r1", "cv1", true)
-			pour(s, "mol-design-convoy", "r2", "cv2", true)
+			pour(s, "mol-polecat-work", "r1", "cv1", true, true)
+			pour(s, "mol-design-convoy", "r2", "cv2", true, false)
 		}, atLoad: "r1", unheld: design},
 		{name: "a run of another formula, first in root order, beside one past load-context", setup: func(s *fake.Store) {
-			pour(s, "mol-design-convoy", "r0", "cv0", true)
-			pour(s, "mol-polecat-work", "r1", "cv1", false)
+			pour(s, "mol-design-convoy", "r0", "cv0", true, false)
+			pour(s, "mol-polecat-work", "r1", "cv1", false, true)
 		}, flight: "workflow r1 past load-context"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

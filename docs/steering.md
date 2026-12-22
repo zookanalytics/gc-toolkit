@@ -505,8 +505,9 @@ A park holds this work that has not started, in the bead and under it:
   bd reports it ready, and a wait on any of its ancestors keeps it from bd's
   ready set;
 - a sling of the parked bead or a member onto a formula whose load-context
-  reads what holds its bead (`waits.HoldingFormulas` names them), made by hand
-  or poured before the park, until its run passes load-context. `gc sling --on`
+  reads what holds its bead, a step the formula marks `work_gate`
+  (`lifecycle/lifecycle.toml`), made by hand or poured before the park, until
+  its run passes load-context. `gc sling --on`
   pours without reading any edge, so the run starts, and load-context's gate
   then asks `gctk bead holds`. It refuses a bead the answer holds, cancels the
   run and arms a re-dispatch that fires once nothing holds the bead. `park`

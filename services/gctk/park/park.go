@@ -10,11 +10,11 @@
 //
 // A park holds what has not started because bd marks a bead blocked while a
 // parent of it is, so the edge on the bead holds every bead under it in the
-// store's own answer. A wait holds a poured workflow only at the load-context
-// of a holding formula (waits.IsHoldingFormula), so a park leaves running a
-// bead in flight and a bead that a live run of any other formula works. It
-// refuses to park such a bead itself, whose own edge would hold its merge and
-// its close. It asks waits which beads are in flight, which runs load-context
+// store's own answer. A wait holds a poured workflow only at load-context, and
+// only one with an open step that runs the work gate, which its formula marks
+// (waits.Snapshot.AtLoadContext), so a park leaves running a bead in flight and
+// a bead that a live run with no such step works. It refuses to park such a
+// bead itself, whose own edge would hold its merge and its close. It asks waits which beads are in flight, which runs load-context
 // still holds and which runs no wait holds, the arm's record which beads are
 // armed, and lifecycle the headline rule a gate's title keeps, and no domain
 // asks it.

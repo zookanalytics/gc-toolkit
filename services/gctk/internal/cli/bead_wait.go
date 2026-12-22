@@ -13,13 +13,12 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/wait"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 // `gctk bead wait` makes a bead wait on other work, through the wait package.
 // It holds no rule: the domain decides, and the command prints its answer.
 
-var beadWaitLong = fmt.Sprintf(`Makes a bead wait on other work, and settles what happens to it once that
+const beadWaitLong = `Makes a bead wait on other work, and settles what happens to it once that
 work lands. Name the bead, the bead it waits on, and the outcome:
 
   gctk bead wait <bead> --for <bead> --then start [--route <rig>/<pool>] [--on <formula>] [--operator-routed] [--reason <text>]
@@ -61,10 +60,9 @@ Where the arm refuses a start, a closer or a hand-off because something else alr
 where the bead goes, such as a route, a claim, an arm for another target or
 formula, a PR the bead owns or a status set on purpose, the bead keeps that
 course: the wait is written alone, with no brief, hold or lift, and the line
-gives the arm's reason. So does a bead a live run of
-%[1]s works. The wait stops no
-work. A bead that owns a PR open on the record takes it under a live run of
-any formula, such as the PR's review, which goes on.
+gives the arm's reason. So does a bead a live run with a step marked work_gate
+works. The wait stops no work. A bead that owns a PR open on the record takes
+it under a live run of any formula, such as the PR's review, which goes on.
 
 The line it prints says what this run set up, in the words of the code that
 did it, then what the city's readers answer for the bead once the wait is
@@ -88,12 +86,11 @@ to wait on, which bd never holds a bead on, a bead that is the other's parent or
 member, an epic, whose members are its work and whose
 work waits by a park (gctk bead park --waiting-on), an edge of another type
 between the two, a wait edge into another store the bead carries already, a
-live run of a formula other than %[1]s,
-whose first step does not hold a bead that still waits, on a bead that owns no
-PR open on the record, and any other refusal of the arm, such as an arm the
-deferred-dispatch order cannot read. Each refusal says why. Running it again
-after a stop at any write finishes the act, and once it is in place writes
-nothing.
+live run with no step marked work_gate, whose first step does not hold a bead
+that still waits, on a bead that owns no PR open on the record, and any other
+refusal of the arm, such as an arm the deferred-dispatch order cannot read.
+Each refusal says why. Running it again after a stop at any write finishes the
+act, and once it is in place writes nothing.
 
 --db names the store, a store's .beads directory. Without it the wait is made
 in the store of the rig whose prefix begins the bead's id. GCTK_SCRIPTS_DIR
@@ -101,7 +98,7 @@ names the pack's scripts, where human-gate.sh is.
 
 exit: 0 the wait and its outcome are in place
       2 usage, or refused: nothing written
-      4 a read or a write did not land, and the message says what did`, strings.Join(waits.HoldingFormulas(), " or "))
+      4 a read or a write did not land, and the message says what did`
 
 func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db string

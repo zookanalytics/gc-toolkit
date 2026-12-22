@@ -33,3 +33,11 @@ var (
 		"The formula step a step bead carries out, as <formula>.<step>. A live run with an open step whose "+
 			"ref ends in .load-context has not passed load-context.")
 )
+
+// The mark a formula gives the step that runs the work gate,
+// assets/scripts/work-gate.sh, in that step's metadata table, which the pour
+// copies onto the step's bead (lifecycle/lifecycle.toml, [metadata.work_gate]).
+var workGateKey = ledger.ReadOnly("work_gate", ledger.String,
+	"A step reading true runs the work gate, which ends its run on a bead that still waits. A live run with "+
+		"such a step takes a wait on its bead, and one still at load-context with such a step open is held by "+
+		"a park on the bead or an ancestor. A run with no such step goes on past both.")
