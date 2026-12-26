@@ -73,3 +73,4 @@ gc runtime drain-ack
 **Exit criteria:** the subject's card is written and one exit has landed, or
 the check refused the subject and the decline ended the run. This step is closed.
 """
+metadata = { "first_reaction" = "true" }

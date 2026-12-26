@@ -16,6 +16,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/park"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 // `gctk bead park`, `gctk bead hold-for-placement` and `gctk bead place` are
@@ -182,7 +183,7 @@ func newBeadHoldForPlacementCmd(stdout, stderr io.Writer) *cobra.Command {
 					self = append(self, s)
 				}
 			}
-			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Self: self, Actor: actor(), DB: db, Now: time.Now}
+			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Declared: declaredMarks(req.Bead), Self: self, Actor: actor(), DB: db, Now: time.Now}
 			out, err := h.Hold(req)
 			switch {
 			case hold.Refused(err):
@@ -301,6 +302,24 @@ func newBeadPlaceCmd(stdout, stderr io.Writer) *cobra.Command {
 
 // rigOf is the rig whose bead prefix begins id, the longest when several do,
 // and its store, a .beads directory, from the rigs the city names.
+// declaredMarks reads the marks a formula declares on its steps, as the city
+// resolves it for the rig whose store holds bead, which a run of it would
+// carry once poured.
+func declaredMarks(bead string) func(formula string) (waits.Marks, error) {
+	return func(formula string) (waits.Marks, error) {
+		rt := gascity.New()
+		rig, _, err := rigOf(rt, bead)
+		if err != nil {
+			return waits.Marks{}, err
+		}
+		steps, err := rt.FormulaSteps(rig, formula)
+		if err != nil {
+			return waits.Marks{}, err
+		}
+		return waits.DeclaredMarks(steps), nil
+	}
+}
+
 func rigOf(rt gascity.Runtime, id string) (name, store string, err error) {
 	rigs, err := rt.Rigs()
 	if err != nil {

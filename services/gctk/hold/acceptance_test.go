@@ -12,6 +12,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/gcbdtest"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 // The hold's store acceptance cases run the verb and the bd the city runs
@@ -46,7 +47,8 @@ func holds(t *testing.T, s *gcbdtest.Store, self ...string) *hold.Holds {
 		t.Fatal(err)
 	}
 	a := &arm.Arms{Ledger: l, Runtime: gascity.New(), Locks: t.TempDir(), Now: time.Now, Actor: "acceptance", Wait: time.Second}
-	return &hold.Holds{Ledger: l, Locked: a.Locked, Self: self, Actor: "acceptance", DB: s.DB(), Now: time.Now}
+	return &hold.Holds{Ledger: l, Locked: a.Locked, Declared: func(string) (waits.Marks, error) { return waits.Marks{}, nil },
+		Self: self, Actor: "acceptance", DB: s.DB(), Now: time.Now}
 }
 
 func TestStoreAcceptance(t *testing.T) {

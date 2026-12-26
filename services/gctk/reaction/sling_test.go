@@ -2,6 +2,7 @@ package reaction
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -224,9 +225,9 @@ func TestALiveRunIsRefused(t *testing.T) {
 		w.put(input(id, nil))
 	}
 	w.run("tk-root-building", "mol-polecat-work", "tk-building", "in_progress")
-	w.run("tk-root-reacting", Formula, "tk-reacting", "in_progress")
+	w.reaction("tk-root-reacting", Formula, "tk-reacting", "in_progress")
 	w.run("tk-root-both-b", "mol-polecat-work", "tk-both", "in_progress")
-	w.run("tk-root-both-r", Formula, "tk-both", "in_progress")
+	w.reaction("tk-root-both-r", Formula, "tk-both", "in_progress")
 	w.run("tk-root-built", "mol-polecat-work", "tk-built", "closed")
 	w.put(fake.Bead{ID: "tk-cv-retired", Status: "closed", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-retired"}}})
 	code, said := w.sling("tk-building")
@@ -239,6 +240,35 @@ func TestALiveRunIsRefused(t *testing.T) {
 		w.reset()
 		code, said = w.sling(b)
 		w.wantSling(0, "", code, said, "(LIVE-NONE) "+b)
+	}
+}
+
+// A live run is a first reaction by the mark its steps carry, whatever its
+// formula: a run of a formula the pack does not ship that carries the mark
+// refuses the bead with 3 as a reaction already running, and a run of the
+// reaction's own formula poured without it refuses with 4 as work in flight.
+func TestALiveRunIsAReactionByItsMark(t *testing.T) {
+	for _, formula := range []string{Formula, "mol-triage-from-another-pack"} {
+		for _, marked := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s marked %v", formula, marked), func(t *testing.T) {
+				w := newWorld(t)
+				w.put(input("tk-sub", nil))
+				code, want := Driven, "a live workflow already works it (tk-root ("+formula+")), and a reaction would race work in flight"
+				if marked {
+					w.reaction("tk-root", formula, "tk-sub", "in_progress")
+					code, want = Reacting, "a first reaction already runs on it (tk-root)"
+				} else {
+					w.run("tk-root", formula, "tk-sub", "in_progress")
+				}
+				got, said := w.sling("tk-sub")
+				w.wantSling(code, want, got, said, "(LIVE-MARK)")
+				got, said = w.check("tk-sub", "tk-root")
+				if marked {
+					code, want = 0, ""
+				}
+				w.wantSling(code, want, got, said, "(CHECK-MARK) its own run passed over")
+			})
+		}
 	}
 }
 
@@ -367,10 +397,10 @@ func TestASlingInNoRigFailsClosed(t *testing.T) {
 func TestTheCheckPassesOverItsOwnRun(t *testing.T) {
 	w := newWorld(t)
 	w.put(input("tk-reacting", nil), input("tk-both", nil), input("tk-done", func(b *fake.Bead) { b.Status = "closed" }))
-	w.run("tk-root-reacting", Formula, "tk-reacting", "in_progress")
-	w.run("tk-root-both-r", Formula, "tk-both", "in_progress")
+	w.reaction("tk-root-reacting", Formula, "tk-reacting", "in_progress")
+	w.reaction("tk-root-both-r", Formula, "tk-both", "in_progress")
 	w.run("tk-root-both-b", "mol-polecat-work", "tk-both", "in_progress")
-	w.run("tk-root-done", Formula, "tk-done", "in_progress")
+	w.reaction("tk-root-done", Formula, "tk-done", "in_progress")
 	w.reset()
 	code, said := w.check("tk-reacting", "tk-root-reacting")
 	w.wantSling(0, "", code, said, "(CHECK-OWN)")
@@ -406,7 +436,7 @@ func TestTheCheckRefusesASubjectUnderAPersonsGate(t *testing.T) {
 			b.Edges = []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-gepic", Status: "open"}}
 		}))
 	w.store.List("tk-under", "tk-gepic")
-	w.run("tk-root-under", Formula, "tk-under", "in_progress")
+	w.reaction("tk-root-under", Formula, "tk-under", "in_progress")
 	w.reset()
 	code, said := w.check("tk-under", "tk-root-under")
 	w.wantSling(Decided, "open human gate tk-gate-up on tk-gepic", code, said, "(CHECK-GATE) on the epic")
@@ -482,7 +512,7 @@ func TestTheCheckPassesOverItsOwnRunsHeadline(t *testing.T) {
 		read("tk-longer", "# First reaction · run tk-root-r2 · a bug in the sweep"),
 		read("tk-quoted", "the sitting quoted # First reaction · run tk-root-r · a bug in the sweep"),
 		read("tk-none", ""))
-	w.run("tk-root-r", Formula, "tk-own", "in_progress")
+	w.reaction("tk-root-r", Formula, "tk-own", "in_progress")
 	for _, b := range []string{"tk-own", "tk-bare"} {
 		code, said := w.check(b, "tk-root-r")
 		w.wantSling(0, "", code, said, "(CHECK-OWN-HEADLINE) "+b)

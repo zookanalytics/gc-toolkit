@@ -832,7 +832,7 @@ func (a *answering) rulingsByAsk() (map[string][]review.Ruling, error) {
 	}
 	var roots []*ledger.Record
 	for _, b := range a.blockers {
-		if isReviewRoot(b) {
+		if review.Judges(b, a.owner.ID) {
 			roots = append(roots, b)
 		}
 	}

@@ -219,38 +219,77 @@ func runOf(root *ledger.Record, tracked map[string][]string) Run {
 	return run
 }
 
-// loadContext reads the open steps of the live run under root, and reports
-// whether the run has passed load-context, which it has once none of them
-// carries a ref ending in .load-context, so a formula with no such step counts
-// as started, and whether one of them runs the work gate, which ends the run
-// there while something holds its bead.
-func loadContext(l *ledger.Ledger, root string) (past, gated bool, err error) {
-	steps, err := l.Find(ledger.Matching(rootBeadKey, root))
+// Marks is what a run is, by the marks its formula gives its steps (keys.go),
+// each true when a step of the run carries it. WorkGate is a step that runs the
+// work gate, which ends the run on a bead that still waits. FirstReaction is a
+// first reaction, which reads its bead once and disposes it, and works none of
+// it. Closer is a validating closer, which checks its bead once the work the
+// bead waited on has landed, and starts no work on it.
+type Marks struct {
+	WorkGate, FirstReaction, Closer bool
+}
+
+// marked reports whether a mark reads true.
+func marked(v string) bool { return strings.TrimSpace(v) == "true" }
+
+// ReadMarks reads the marks the steps of the run under root carry, open or
+// closed: a first reaction's one step closes before the dispatcher closes its
+// root, and its run is still a first reaction then. A read that fails returns
+// its *ledger.ReadError.
+func ReadMarks(l *ledger.Ledger, root string) (Marks, error) {
+	steps, err := l.Find(ledger.Matching(rootBeadKey, root).WithClosed())
 	if err != nil {
-		return false, false, err
+		return Marks{}, err
+	}
+	return marksOf(steps), nil
+}
+
+// marksOf is the marks the steps among steps carry.
+func marksOf(steps []*ledger.Record) Marks {
+	var m Marks
+	for _, st := range steps {
+		m.WorkGate = m.WorkGate || marked(str(workGateKey, st))
+		m.FirstReaction = m.FirstReaction || marked(str(firstReactionKey, st))
+		m.Closer = m.Closer || marked(str(closerKey, st))
+	}
+	return m
+}
+
+// DeclaredMarks is the marks a formula's steps declare, given the metadata
+// table of each step as Gas City shows the formula it resolves by that name, so
+// the marks a run of it carries once poured. It is how a reader tells what an
+// arm's run would be before the arm pours it.
+func DeclaredMarks(steps []map[string]string) Marks {
+	var m Marks
+	for _, md := range steps {
+		m.WorkGate = m.WorkGate || marked(md[workGateKey.Name()])
+		m.FirstReaction = m.FirstReaction || marked(md[firstReactionKey.Name()])
+		m.Closer = m.Closer || marked(md[closerKey.Name()])
+	}
+	return m
+}
+
+// loadContext reads the steps of the live run under root, open and closed, and
+// reports whether the run has passed load-context, which it has once no open
+// step carries a ref ending in .load-context, so a formula with no such step
+// counts as started, whether an open step runs the work gate, which ends the
+// run there while something holds its bead, and the marks its steps carry.
+func loadContext(l *ledger.Ledger, root string) (past, gated bool, m Marks, err error) {
+	steps, err := l.Find(ledger.Matching(rootBeadKey, root).WithClosed())
+	if err != nil {
+		return false, false, Marks{}, err
 	}
 	past = true
 	for _, st := range steps {
+		if st.Status() == "closed" {
+			continue
+		}
 		if strings.HasSuffix(str(stepRefKey, st), ".load-context") {
 			past = false
 		}
-		if runsWorkGate(st) {
+		if marked(str(workGateKey, st)) {
 			gated = true
 		}
 	}
-	return past, gated, nil
+	return past, gated, marksOf(steps), nil
 }
-
-// RunsWorkGate reports whether a step of the run under root, open or closed,
-// runs the work gate, by the mark its formula gives that step, workGateKey. A
-// read that fails returns its *ledger.ReadError.
-func RunsWorkGate(l *ledger.Ledger, root string) (bool, error) {
-	steps, err := l.Find(ledger.Matching(rootBeadKey, root).WithClosed())
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(steps, runsWorkGate), nil
-}
-
-// runsWorkGate reports whether the step carries the work gate's mark.
-func runsWorkGate(st *ledger.Record) bool { return str(workGateKey, st) == "true" }

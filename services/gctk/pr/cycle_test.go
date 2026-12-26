@@ -251,7 +251,7 @@ func TestTheOrderReadiesNoDraftWhoseRecordIsNotPendingAtItsPassedHead(t *testing
 	f := newCycle(t)
 	f.pr.Facts.IsDraft = true
 	f.store.Put(fake.Bead{ID: "tk-run", Title: "mol-pr-review", Status: "in_progress",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": bead}})
 	f.edit(t, func(b *fake.Bead) {
 		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-run", Status: "in_progress"})
 	})
@@ -265,7 +265,7 @@ func TestTheOrderReadiesNoDraftWhoseRecordIsNotPendingAtItsPassedHead(t *testing
 	// Once the run ends, its closed root holds nothing, and the order readies it.
 	f.edit(t, func(b *fake.Bead) {})
 	f.store.Put(fake.Bead{ID: "tk-run", Title: "mol-pr-review", Status: "closed",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": bead}})
 	f.store.Unlist(bead)
 	is(t, f.once(t), pr.ActReadied)
 }

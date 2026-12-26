@@ -189,7 +189,7 @@ func TestAnOpenReadThatFailsFailsTheSweep(t *testing.T) {
 func TestASkippedRunLeavesItsBeadACandidate(t *testing.T) {
 	w := newWorld(t)
 	w.ready(arrival("tk-skipped", nil))
-	w.run("tk-skipped-root", Formula, "tk-skipped", "closed")
+	w.reaction("tk-skipped-root", Formula, "tk-skipped", "closed")
 	root, _ := w.store.Row("tk-skipped-root")
 	root.Metadata["gc.outcome"] = "skipped"
 	w.put(root)
@@ -481,7 +481,7 @@ func TestTheSweepDropsWhatALiveRunWorks(t *testing.T) {
 		w.ready(arrival(id, nil))
 	}
 	w.run("tk-root-building", "mol-polecat-work", "tk-building", "in_progress")
-	w.run("tk-root-reacting", Formula, "tk-reacting", "in_progress")
+	w.reaction("tk-root-reacting", Formula, "tk-reacting", "in_progress")
 	w.run("tk-root-built", "mol-polecat-work", "tk-built", "closed")
 	w.put(fake.Bead{ID: "tk-cv-retired", Status: "closed", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-retired"}}})
 	lines, _, err := w.sweep(true, time.Minute)
@@ -509,7 +509,7 @@ func TestTheSweepsDropAndTheSlingsRefusalAgree(t *testing.T) {
 		w.ready(arrival(id, nil))
 	}
 	w.run("tk-root-building", "mol-polecat-work", "tk-building", "in_progress")
-	w.run("tk-root-reacting", Formula, "tk-reacting", "in_progress")
+	w.reaction("tk-root-reacting", Formula, "tk-reacting", "in_progress")
 	w.run("tk-root-built", "mol-polecat-work", "tk-built", "closed")
 	w.put(fake.Bead{ID: "tk-cv-retired", Status: "closed", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-retired"}}})
 	lines, _, err := w.sweep(true, time.Minute)

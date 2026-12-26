@@ -241,4 +241,4 @@ graph.v2 step advances, and the dispatcher's `workflow-finalize` closes the
 gate or a conversation filed and the reason recorded; and this step bead is
 closed.
 """
-metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
+metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require", "validating_closer" = "true" }

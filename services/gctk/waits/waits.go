@@ -260,10 +260,6 @@ func foreignOf(listed, shown []ledger.Edge, held map[string]bool) []Foreign {
 	return out
 }
 
-// reaction is the formula of a first reaction, whose run triages the bead and
-// works none of it.
-const reaction = "mol-first-reaction"
-
 // readFlight decides, for each bead, whether it is in flight. Its own row
 // settles most beads, and only the beads it does not settle need the runs read,
 // which also name the first live run of each still at load-context with an open
@@ -271,8 +267,9 @@ const reaction = "mol-first-reaction"
 // none. The work gate ends its run on a bead that still waits and arms it to be
 // sent again once nothing holds it (the work skill, "Release its wait first"),
 // and a run whose formula marks no step as running it reads nothing that holds
-// the bead. A first reaction's run neither puts its bead in flight nor is named
-// as a run at load-context, since it begins none of the bead's work.
+// the bead. A run whose steps mark it a first reaction neither puts its bead in
+// flight nor is named as a run at load-context, since it begins none of the
+// bead's work.
 func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
@@ -295,14 +292,15 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 		return err
 	}
 	for _, r := range runs {
-		if r.Bead == "" || r.Formula == reaction || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
+		if r.Bead == "" || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
 			continue
 		}
-		past, gated, err := loadContext(l, r.Root)
+		past, gated, marks, err := loadContext(l, r.Root)
 		if err != nil {
 			return err
 		}
 		switch {
+		case marks.FirstReaction:
 		case past:
 			s.flight[r.Bead] = "workflow " + r.Root + " past load-context"
 		case !gated:

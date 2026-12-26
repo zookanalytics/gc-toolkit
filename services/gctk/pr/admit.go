@@ -2,7 +2,6 @@ package pr
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -34,13 +33,17 @@ import (
 // closes. The pour runs under the record lock the run holds for the record, so
 // two runs that overlap pour one review run.
 //
-// The runs attached to a bead are its blocks edges onto roots of the review
-// formula, open or closed, and each root carries the vars it was poured with,
-// so the order keeps no list of its own. A run that ended without a result is
+// The runs attached to a bead are its blocks edges onto the roots of review
+// runs that judge its PR (review.Judges), open or closed, and each root carries
+// the vars it was poured with, so the order keeps no list of its own. A run that ended without a result is
 // poured again. When the last two runs at the validated head both ended
 // without one, counting only runs that ended after the bead's last
 // review-run-failed gate closed, the run asks a person through a gate under
 // that key instead.
+
+// reviewFormula is the formula the order pours a PR's review run from. A
+// review run is read from its root (review.Judges), not by this name.
+const reviewFormula = "mol-pr-review"
 
 // Runs pours a review run: the formula, as a sub-workflow attached to the
 // bead, with its vars. It returns the run's root. Rank settles the priority of
@@ -253,7 +256,7 @@ func (u *run) failedRuns(s state) ([]review.Ending, error) {
 	}
 	var closed []ended
 	for _, b := range s.blockers {
-		if b.Status() != "closed" || !isReviewRoot(b) {
+		if b.Status() != "closed" || !review.Judges(b, s.id) {
 			continue
 		}
 		head, _, err := runHeadVar.Get(b)
@@ -346,12 +349,4 @@ func reviewVars(refinery string) (map[string]string, error) {
 		"repair_target":  rig + "/" + binding + "polecat",
 		"binding_prefix": binding,
 	}, nil
-}
-
-// isReviewRoot reports whether b is the root of a review run: a workflow
-// whose formula is the review formula.
-func isReviewRoot(b *ledger.Record) bool {
-	kind, _, kerr := kindKey.Get(b)
-	name, _, nerr := formulaNameKey.Get(b)
-	return errors.Join(kerr, nerr) == nil && strings.TrimSpace(kind) == "workflow" && strings.TrimSpace(name) == reviewFormula
 }

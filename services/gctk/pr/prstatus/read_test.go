@@ -266,17 +266,31 @@ func TestReasons(t *testing.T) {
 
 // Read gathers the review runs an anchor's own blocks edges name, open and
 // closed, with the head and the target each was poured at, which Render reads
-// the run's state from. A blocker that is no review run's root is no run.
+// the run's state from. A review run is a workflow root whose pr_bead var names
+// the anchor, whatever its formula, so a root of a formula the pack does not
+// ship that names it is a run, and a root of the pack's review formula that
+// names no pr_bead, or another bead's, is none. A blocker that is no workflow
+// root is no run.
 func TestReadGathersTheReviewRunsAttachedToTheAnchor(t *testing.T) {
-	root := func(id, status, head string) person.Blocker {
+	root := func(id, status, formula, prBead, head string) person.Blocker {
+		meta := map[string]string{"gc.kind": "workflow", "gc.formula_name": formula, "gc.formula_contract": "graph.v2",
+			"gc.var.head": head, "gc.var.target": "main"}
+		if prBead != "" {
+			meta["gc.var.pr_bead"] = prBead
+		}
 		return person.Blocker{ID: id, Status: status, ClosedAt: map[string]string{"closed": "2026-11-12T09:10:00Z"}[status],
-			Record: row(id, map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review",
-				"gc.var.head": head, "gc.var.target": "main"})}
+			Record: row(id, meta)}
 	}
-	other := person.Blocker{ID: "w", Status: "open", Record: row("w", map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-polecat-work"})}
 	s := &store{
-		rows:  map[string]*Row{"a": row("a", map[string]string{})},
-		edges: map[string][]person.Blocker{"a": {root("r1", "closed", "h1"), root("r2", "open", "h2"), other}},
+		rows: map[string]*Row{"a": row("a", map[string]string{})},
+		edges: map[string][]person.Blocker{"a": {
+			root("r1", "closed", "mol-pr-review", "a", "h1"),
+			root("r2", "open", "mol-review-from-another-pack", "a", "h2"),
+			root("r3", "open", "mol-pr-review", "", "h3"),
+			root("r4", "open", "mol-pr-review", "b", "h4"),
+			root("w", "open", "mol-polecat-work", "", ""),
+			{ID: "g", Status: "open", Record: row("g", map[string]string{"gc.var.pr_bead": "a"})},
+		}},
 	}
 	facts, err := Read([]string{"a"}, s)
 	if err != nil {

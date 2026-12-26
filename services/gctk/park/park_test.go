@@ -66,8 +66,8 @@ func run(s *fake.Store, formula, bead, root, convoy string, atLoad, gated bool) 
 // reacting pours a live first reaction on bead under root, through convoy, in
 // the shape the store records one in, sampled from a run of mol-first-reaction:
 // an input convoy that tracks the bead, the graph.v2 root poured over it, which
-// names no issue, and its steps, react and the runtime's workflow-finalize,
-// with no load-context step.
+// names no issue, and its steps, react, which carries the first reaction's
+// mark, and the runtime's workflow-finalize, with no load-context step.
 func reacting(s *fake.Store, bead, root, convoy string) {
 	s.Put(fake.Bead{ID: convoy, Title: "input convoy for " + bead, Status: "open", IssueType: "convoy",
 		Metadata: map[string]string{"gc.synthetic": "true"}, Edges: []gcbd.Edge{{Type: "tracks", ID: bead, Status: "open"}}})
@@ -75,7 +75,8 @@ func reacting(s *fake.Store, bead, root, convoy string) {
 		"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": "mol-first-reaction",
 		"gc.input_convoy_id": convoy, "gc.var.convoy_id": convoy}})
 	s.Put(fake.Bead{ID: root + ".react", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
-		Metadata: map[string]string{"gc.root_bead_id": root, "gc.step_id": "mol-first-reaction.react", "gc.step_ref": "mol-first-reaction.react"}})
+		Metadata: map[string]string{"gc.root_bead_id": root, "gc.step_id": "mol-first-reaction.react", "gc.step_ref": "mol-first-reaction.react",
+			"first_reaction": "true"}})
 	s.Put(fake.Bead{ID: root + ".finalize", Title: "Finalize workflow", Status: "open", IssueType: "task",
 		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": root,
 			"gc.step_id": "mol-first-reaction.workflow-finalize", "gc.step_ref": "mol-first-reaction.workflow-finalize"}})

@@ -433,67 +433,90 @@ func TestInFlight(t *testing.T) {
 	}
 }
 
-// reacting pours a live first reaction on b in the shape the store records one
-// in, sampled from a run of mol-first-reaction: an input convoy that tracks the
-// bead, the graph.v2 root poured over it, which names no issue, and its steps,
-// react and the runtime's workflow-finalize, with no load-context step. Its
-// root, react, sorts before root, so a read in root order meets it first.
-func reacting(s *fake.Store, b string) {
+// reacting pours a live run of formula on b in the shape the store records a
+// first reaction in, sampled from a run of mol-first-reaction: an input convoy
+// that tracks the bead, the graph.v2 root poured over it, which names no issue,
+// and its steps, react and the runtime's workflow-finalize, with no
+// load-context step. Its react step carries the first reaction's mark when
+// marked says its formula gives it, and it has closed when done says so, as it
+// does before the dispatcher closes the root. Its root, react, sorts before
+// root, so a read in root order meets it first.
+func reacting(s *fake.Store, b, formula string, marked, done bool) {
 	s.Put(bead{ID: "rcv", Title: "input convoy for " + b, Status: "open", IssueType: "convoy",
 		Metadata: map[string]string{"gc.synthetic": "true"}, Edges: []gcbd.Edge{edge("tracks", b, "open")}})
-	s.Put(bead{ID: "react", Title: "mol-first-reaction", Status: "in_progress", IssueType: "task",
+	s.Put(bead{ID: "react", Title: formula, Status: "in_progress", IssueType: "task",
 		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2",
-			"gc.formula_name": "mol-first-reaction", "gc.input_convoy_id": "rcv", "gc.var.convoy_id": "rcv"}})
-	s.Put(bead{ID: "react1", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
-		Metadata: map[string]string{"gc.root_bead_id": "react", "gc.step_id": "mol-first-reaction.react",
-			"gc.step_ref": "mol-first-reaction.react"}})
+			"gc.formula_name": formula, "gc.input_convoy_id": "rcv", "gc.var.convoy_id": "rcv"}})
+	step := map[string]string{"gc.root_bead_id": "react", "gc.step_id": formula + ".react", "gc.step_ref": formula + ".react"}
+	if marked {
+		step["first_reaction"] = "true"
+	}
+	status := "in_progress"
+	if done {
+		status = "closed"
+	}
+	s.Put(bead{ID: "react1", Title: "React once to the subject and dispose it", Status: status, IssueType: "task", Metadata: step})
 	s.Put(bead{ID: "react2", Title: "Finalize workflow", Status: "open", IssueType: "task",
 		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": "react",
-			"gc.step_id": "mol-first-reaction.workflow-finalize", "gc.step_ref": "mol-first-reaction.workflow-finalize"}})
+			"gc.step_id": formula + ".workflow-finalize", "gc.step_ref": formula + ".workflow-finalize"}})
 }
 
 // A first reaction triages a bead and works none of it, so its live run puts
-// no bead in flight and holds none at load-context. Alone, it leaves the bead
-// work not started, which its ancestor's wait holds. Beside it, a polecat's
-// run reads as it reads alone.
+// no bead in flight and holds none at load-context, whether its react step is
+// still open or has closed before its root. Alone, it leaves the bead work not
+// started, which its ancestor's wait holds. Beside it, a polecat's run reads as
+// it reads alone. The first reaction's mark decides and the formula's name does
+// not: a run of a formula the pack does not ship that carries the mark begins
+// no work, and a run of mol-first-reaction poured without it is work past
+// load-context, since it has no load-context step.
 func TestAFirstReactionBeginsNoWork(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		// lc is the status of the polecat run's load-context step, empty for no
-		// polecat run.
-		lc              string
-		flight, loading string
-		status          waits.Status
-	}{
-		{name: "alone", status: waits.Held},
-		{name: "beside a polecat's run past load-context", lc: "closed", flight: "workflow root past load-context", status: waits.Clear},
-		{name: "beside a polecat's run at load-context", lc: "in_progress", loading: "root", status: waits.Held},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			s := parked()
-			under(s, bead{ID: "m", Status: "open"})
-			reacting(s, "m")
-			if tc.lc != "" {
-				s.Put(bead{ID: "cv", Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", "m", "open")}})
-				s.Put(bead{ID: "root", Status: "in_progress", Metadata: map[string]string{"gc.kind": "workflow",
-					"gc.formula_contract": "graph.v2", "gc.formula_name": "mol-polecat-work", "gc.input_convoy_id": "cv"}})
-				s.Put(bead{ID: "lc", Status: tc.lc, Metadata: map[string]string{"gc.root_bead_id": "root",
-					"gc.step_ref": "mol-polecat-work.load-context", "work_gate": "true"}})
+	for _, formula := range []string{"mol-first-reaction", "mol-triage-from-another-pack"} {
+		for _, marked := range []bool{true, false} {
+			for _, done := range []bool{false, true} {
+				for _, tc := range []struct {
+					name string
+					// lc is the status of the polecat run's load-context step, empty for no
+					// polecat run.
+					lc              string
+					flight, loading string
+					status          waits.Status
+				}{
+					{name: "alone", status: waits.Held},
+					{name: "beside a polecat's run past load-context", lc: "closed", flight: "workflow root past load-context", status: waits.Clear},
+					{name: "beside a polecat's run at load-context", lc: "in_progress", loading: "root", status: waits.Held},
+				} {
+					t.Run(fmt.Sprintf("%s marked %v, react closed %v, %s", formula, marked, done, tc.name), func(t *testing.T) {
+						s := parked()
+						under(s, bead{ID: "m", Status: "open"})
+						reacting(s, "m", formula, marked, done)
+						if tc.lc != "" {
+							s.Put(bead{ID: "cv", Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", "m", "open")}})
+							s.Put(bead{ID: "root", Status: "in_progress", Metadata: map[string]string{"gc.kind": "workflow",
+								"gc.formula_contract": "graph.v2", "gc.formula_name": "mol-polecat-work", "gc.input_convoy_id": "cv"}})
+							s.Put(bead{ID: "lc", Status: tc.lc, Metadata: map[string]string{"gc.root_bead_id": "root",
+								"gc.step_ref": "mol-polecat-work.load-context", "work_gate": "true"}})
+						}
+						flight, loading, status := tc.flight, tc.loading, tc.status
+						if !marked {
+							flight, loading, status = "workflow react past load-context", "", waits.Clear
+						}
+						snap, err := waits.Read(ledger.New(s), "m")
+						if err != nil {
+							t.Fatal(err)
+						}
+						if why, err := snap.InFlight("m"); err != nil || why != flight {
+							t.Errorf("InFlight = %q, %v; want %q", why, err, flight)
+						}
+						if root, err := snap.AtLoadContext("m"); err != nil || root != loading {
+							t.Errorf("AtLoadContext = %q, %v; want %q", root, err, loading)
+						}
+						if h, err := snap.Holds("m"); err != nil || h.Status != status {
+							t.Errorf("Holds = %s, %v; want %s", h.Status, err, status)
+						}
+					})
+				}
 			}
-			snap, err := waits.Read(ledger.New(s), "m")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if why, err := snap.InFlight("m"); err != nil || why != tc.flight {
-				t.Errorf("InFlight = %q, %v; want %q", why, err, tc.flight)
-			}
-			if root, err := snap.AtLoadContext("m"); err != nil || root != tc.loading {
-				t.Errorf("AtLoadContext = %q, %v; want %q", root, err, tc.loading)
-			}
-			if h, err := snap.Holds("m"); err != nil || h.Status != tc.status {
-				t.Errorf("Holds = %s, %v; want %s", h.Status, err, tc.status)
-			}
-		})
+		}
 	}
 }
 
