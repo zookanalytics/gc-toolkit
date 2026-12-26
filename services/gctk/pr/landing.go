@@ -106,7 +106,8 @@ type Hub interface {
 // the check suites at the head, the rules GitHub applies to the base, its
 // legacy protection, the commit statuses at the head, the OAuth scopes of the
 // token the city acts with, the files of a directory in the merge GitHub
-// tested and in the base's tip, and the branches whose tips hold a file.
+// tested and in the base's tip, the branches whose tips hold a file, and
+// whether the city's login may merge the PR past its base's rules.
 type Base interface {
 	CheckSuites(repo, oid string, number int) ([]gh.CheckSuite, error)
 	BranchRules(repo, branch string) ([]gh.BranchRule, error)
@@ -115,6 +116,7 @@ type Base interface {
 	Scopes() ([]string, bool, error)
 	TestMerge(repo string, number int, dir string) (*gh.TestMerge, error)
 	BranchesHolding(repo string, files []gh.TreeFile) (map[gh.TreeFile][]string, error)
+	CanBypass(repo string, number int) (bool, error)
 }
 
 // Poster is the writer of the city's posts on a PR, assets/scripts/pr-post.sh,
@@ -1199,7 +1201,6 @@ func (u *run) one(ctx context.Context, id string, stop time.Duration) RunOutcome
 // no merge to check. A re-read that does not save requests nothing, and the
 // next run decides again. It runs within ctx, the act's.
 func (u *run) rereadAndDecide(ctx context.Context, id, url string, stop time.Duration) RunOutcome {
-	u.rereadDue = ""
 	retry := func(why string) RunOutcome {
 		if ctx.Err() != nil {
 			why = fmt.Sprintf("the act was stopped at its %s: %s", stop, why)
@@ -1207,6 +1208,16 @@ func (u *run) rereadAndDecide(ctx context.Context, id, url string, stop time.Dur
 		return RunOutcome{Bead: id, Action: ActRetry, Detail: "the PR reads ready on the saved read, and " + why +
 			", so no merge is requested; the next run decides again"}
 	}
+	return u.rereadThen(ctx, id, url, retry, func() RunOutcome { return u.one(ctx, id, stop) })
+}
+
+// rereadThen is the re-read every merge request of the run's comes after: with
+// the record lock free, the one-PR update re-reads the PR at url, the bead
+// id's, in full and saves what it read, and again decides the act again under
+// the lock, on what the update saved. A re-read that does not save is retry's,
+// with why, and requests nothing.
+func (u *run) rereadThen(ctx context.Context, id, url string, retry func(why string) RunOutcome, again func() RunOutcome) RunOutcome {
+	u.rereadDue = ""
 	if u.Reread == nil {
 		return retry("nothing re-reads it here before its merge")
 	}
@@ -1214,7 +1225,7 @@ func (u *run) rereadAndDecide(ctx context.Context, id, url string, stop time.Dur
 		return retry("the one-PR update's re-read of it did not save: " + err.Error())
 	}
 	u.reread = id
-	return u.one(ctx, id, stop)
+	return again()
 }
 
 // lockWait is how long an act waits for the record lock: wait, or what is left
@@ -1839,6 +1850,37 @@ func (u *run) decideAtHead(s state, f seen) plan {
 // act reads it last (Subject), or to add it to its base's merge queue where the
 // base requires one. Whatever GitHub answers, the next run decides the PR again.
 func (u *run) merge(ctx context.Context, s state, f seen, ans Answer, c carriedOut) RunOutcome {
+	a := u.askMerge(ctx, s.id, s.status, s.assignee, f.host, f.pr, ans.Head)
+	switch {
+	case a.stopped != nil:
+		return RunOutcome{Bead: s.id, Action: a.stopped.Action, Detail: withNote(a.stopped.Detail, c.note)}
+	case a.err != nil:
+		return RunOutcome{Bead: s.id, Action: ActRetry, Detail: withNote(fmt.Sprintf("the %s request at %s was refused "+
+			"or not answered; the next run decides again: %v", a.method, ans.Head, a.err), c.note)}
+	}
+	return RunOutcome{Bead: s.id, Action: ActRequested, Detail: withNote(fmt.Sprintf("ready on the PR's re-read: the "+
+		"%s is requested at %s into %s%s", a.method, ans.Head, ans.Target, a.under), c.note)}
+}
+
+// mergeAsk is what a merge request came to: the outcome that stopped it before
+// GitHub was asked, or the request made, by its method and the clause that
+// names its subject, with GitHub's answer.
+type mergeAsk struct {
+	stopped       *RunOutcome
+	method, under string
+	err           error
+}
+
+// askMerge asks GitHub on host to merge p, the PR of the bead id, pinned to
+// head, under the subject the bead composes to when the act reads it last
+// (Subject), or to add it to its base's merge queue where the base requires
+// one. It asks only while the bead, read once more, is still at status and
+// assignee, and no stay's gate names it, which its caller decided before the
+// act's reads.
+func (u *run) askMerge(ctx context.Context, id, status, assignee, host string, p *gh.PullRequest, head string) mergeAsk {
+	stopped := func(action, detail string) mergeAsk {
+		return mergeAsk{stopped: &RunOutcome{Bead: id, Action: action, Detail: detail}}
+	}
 	// The merge request is the one act no guard can take back, so the bead is
 	// read once more just before it: a close or an assignment that took no lock
 	// and landed during the act's reads stops it here. One that lands after this
@@ -1847,42 +1889,35 @@ func (u *run) merge(ctx context.Context, s state, f seen, ans Answer, c carriedO
 	// none lands while the act holds it: one recorded before the act read the
 	// bead under the lock took the act to decideDisposed, and one that comes
 	// later waits for the lock and lands after the request.
-	now, err := u.read(s.id)
+	now, err := u.read(id)
 	if err != nil {
-		return RunOutcome{Bead: s.id, Action: ActRetry, Detail: withNote("the bead did not read again before the merge "+
-			"request; the next run decides again: "+err.Error(), c.note)}
+		return stopped(ActRetry, "the bead did not read again before the merge request; the next run decides again: "+err.Error())
 	}
-	if now == nil || now.Status() != s.status || now.Assignee() != s.assignee {
-		return RunOutcome{Bead: s.id, Action: ActMoved, Detail: withNote(
-			"the bead moved during the act's reads, so no merge was requested; the next run reads it as it stands", c.note)}
+	if now == nil || now.Status() != status || now.Assignee() != assignee {
+		return stopped(ActMoved, "the bead moved during the act's reads, so no merge was requested; the next run reads it as it stands")
 	}
 	// The squash commit's subject is composed from the bead as this read finds
 	// it, not taken from the PR's title, which the refinery sets from the bead
 	// only when it publishes the PR. An enqueue takes no subject.
-	subject := Subject(s.id, now.Title(), now.IssueType(), f.pr.Number)
+	subject := Subject(id, now.Title(), now.IssueType(), p.Number)
 	// A stay's gate is no edge of the bead's, so the read above does not see one
 	// filed during the act: the store's open gates are listed again here.
-	switch gates, err := openGates(u.Ledger, s.id); {
+	switch gates, err := openGates(u.Ledger, id); {
 	case err != nil:
-		return RunOutcome{Bead: s.id, Action: ActRetry, Detail: withNote("the store's open gates did not read again before the merge "+
-			"request; the next run decides again: "+err.Error(), c.note)}
+		return stopped(ActRetry, "the store's open gates did not read again before the merge request; the next run decides again: "+err.Error())
 	case len(gates) > 0:
-		return RunOutcome{Bead: s.id, Action: ActChecked, Detail: withNote(fmt.Sprintf("the gate %s, filed during the act, names "+
-			"the bead, so no merge is requested; the next run puts the hold on and resolves it", gates[0].ID), c.note)}
+		return stopped(ActChecked, fmt.Sprintf("the gate %s, filed during the act, names the bead, so no merge is "+
+			"requested; the next run puts the hold on and resolves it", gates[0].ID))
 	}
-	hub := u.Hub(ctx, f.host)
-	method, ask := "merge", func() error { return hub.MergePullRequest(f.pr.ID, ans.Head, subject) }
-	under := fmt.Sprintf(", under the subject %q", subject)
-	if f.pr.MergeQueueEnabled {
-		method, ask = "enqueue", func() error { return hub.EnqueuePullRequest(f.pr.ID, ans.Head) }
-		under = ""
+	hub := u.Hub(ctx, host)
+	a := mergeAsk{method: "merge", under: fmt.Sprintf(", under the subject %q", subject)}
+	if p.MergeQueueEnabled {
+		a.method, a.under = "enqueue", ""
+		a.err = hub.EnqueuePullRequest(p.ID, head)
+		return a
 	}
-	if err := ask(); err != nil {
-		return RunOutcome{Bead: s.id, Action: ActRetry, Detail: withNote(fmt.Sprintf("the %s request at %s was refused "+
-			"or not answered; the next run decides again: %v", method, ans.Head, err), c.note)}
-	}
-	return RunOutcome{Bead: s.id, Action: ActRequested, Detail: withNote(fmt.Sprintf("ready on the PR's re-read: the "+
-		"%s is requested at %s into %s%s", method, ans.Head, ans.Target, under), c.note)}
+	a.err = hub.MergePullRequest(p.ID, head, subject)
+	return a
 }
 
 // withNote is detail with the run's account of the record's withdrawals after
