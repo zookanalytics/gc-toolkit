@@ -188,7 +188,7 @@ func TestTheProofNamesEveryReasonItFails(t *testing.T) {
 func TestASittingEditsABranchAReviewRunAndAnotherWriterWork(t *testing.T) {
 	d, tr := newSitting(t)
 	d.store.Put(fake.Bead{ID: "tk-run1", Title: "mol-pr-review", Status: "open",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": bead}})
 	d.edit(t, func(b *fake.Bead) {
 		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-run1", Status: "open"})
 	})

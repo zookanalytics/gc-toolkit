@@ -15,7 +15,8 @@ import (
 
 // The runtime adapter's city acceptance test pours the pack's review run with
 // the gc the city runs, in a scratch city that imports this checkout's pack,
-// and claims its first step as gc hook --claim does. It runs only when
+// and claims its first step as gc hook --claim does, and pours each formula
+// whose steps carry a mark gctk reads a run by. It runs only when
 // GCTK_CITY_ACCEPTANCE=1 asks for it:
 //
 //	GCTK_CITY_ACCEPTANCE=1 go test ./internal/gascity -run TestCityAcceptance -v
@@ -23,7 +24,9 @@ import (
 // A review run Cook attaches to a bead assigned to nobody, as the landing order
 // pours a PR's run while the bead waits on the pending record, is handed out at
 // its first claim, while the same run Cook attaches to a bead an agent outside
-// the run is assigned is retired there, unclaimed.
+// the run is assigned is retired there, unclaimed. A mark a formula's step
+// declares is in what FormulaSteps reads of the formula, and its pour copies
+// the mark onto that step's bead, where gctk reads the run's marks.
 func TestCityAcceptance(t *testing.T) {
 	if os.Getenv("GCTK_CITY_ACCEPTANCE") != "1" {
 		t.Skip("the city acceptance test runs the city's gc on a scratch city; GCTK_CITY_ACCEPTANCE=1 runs it")
@@ -106,6 +109,44 @@ func TestCityAcceptance(t *testing.T) {
 	if said, c := claimAs(t, city, "reviewer"); c.Action != "drain" || !strings.Contains(said, "skipped") || status(t, city, attached) != "closed" {
 		t.Fatalf("the run attached to a bead an outside agent is assigned was not retired at its first claim: %+v, %s is %s: %s",
 			c, attached, status(t, city, attached), said)
+	}
+
+	for _, m := range []struct{ formula, step, mark string }{
+		{"mol-first-reaction", "react", "first_reaction"},
+		{"mol-validate-close", "validate-and-resolve", "validating_closer"},
+		{"mol-polecat-work", "load-context", "work_gate"},
+	} {
+		steps, err := New().In(city).FormulaSteps("", m.formula)
+		if err != nil {
+			t.Fatalf("FormulaSteps(%s): %v", m.formula, err)
+		}
+		var declared int
+		for _, st := range steps {
+			if st[m.mark] == "true" {
+				declared++
+			}
+		}
+		if declared != 1 {
+			t.Errorf("FormulaSteps(%s) read %d steps declaring %s, want 1: %v", m.formula, declared, m.mark, steps)
+		}
+		decode(t, gc(t, city, "bd", "create", "a bead "+m.formula+" runs on", "--json"), &created)
+		res := New().In(city).Cook(Cook{Formula: m.formula, Bead: created.ID, Vars: map[string]string{"binding_prefix": "gc-toolkit."}})
+		if res.Code != 0 || res.Root == "" {
+			t.Fatalf("the cook of %s attached to %s answered %+v", m.formula, created.ID, res)
+		}
+		var poured []struct {
+			Metadata map[string]string `json:"metadata"`
+		}
+		decode(t, gc(t, city, "bd", "list", "--metadata-field", "gc.root_bead_id="+res.Root, "--all", "--limit", "0", "--json"), &poured)
+		var marked []string
+		for _, b := range poured {
+			if b.Metadata[m.mark] == "true" {
+				marked = append(marked, b.Metadata["gc.step_ref"])
+			}
+		}
+		if want := m.formula + "." + m.step; len(marked) != 1 || marked[0] != want {
+			t.Errorf("the pour of %s marked the steps %v with %s, want %s alone, among %d step beads", m.formula, marked, m.mark, want, len(poured))
+		}
 	}
 }
 

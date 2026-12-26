@@ -164,7 +164,7 @@ func TestPRLabelsReadAGatesKeyAndARunsCloseTime(t *testing.T) {
 		{ID: "tk-mg", Title: "the review loop ran out", Status: "open", IssueType: "gate", AwaitType: "human",
 			AwaitID: "review-loop-exhausted"},
 		{ID: "tk-run", Title: "mol-pr-review", Status: "closed", IssueType: "task", ClosedAt: "2026-11-26T07:14:54Z",
-			Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}},
+			Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": "tk-m"}},
 		{ID: "tk-g", Title: "work a person holds", Status: "open", IssueType: "task",
 			Metadata: map[string]string{"merge_result": "pull_request"}, Edges: []gcbd.Edge{blocks("tk-pg")}},
 		{ID: "tk-pg", Title: "which way?", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "polecat-blocked"},

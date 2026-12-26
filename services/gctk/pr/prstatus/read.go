@@ -127,7 +127,7 @@ func Read(anchors []string, s Store) (map[string]Facts, error) {
 		}
 		f := RowFacts(rows[id])
 		f.Gates, f.Owed, f.Staying, f.PRs, f.InFlightCount = h.Gates, h.Owed, h.Staying, h.PRs, len(inFlight[id])
-		f.Runs = runsOf(own[id])
+		f.Runs = runsOf(id, own[id])
 		facts[id] = f
 	}
 	return facts, errors.Join(errs...)

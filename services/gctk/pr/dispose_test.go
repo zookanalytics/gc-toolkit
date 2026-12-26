@@ -547,7 +547,7 @@ func TestARetiredPRsCloseWaitsForAnAttachedReviewRun(t *testing.T) {
 	d, r := retired(t)
 	d.pr.Facts.State = "CLOSED"
 	d.store.Put(fake.Bead{ID: "tk-run", Title: "mol-pr-review", Status: "in_progress",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": bead}})
 	d.edit(t, func(b *fake.Bead) {
 		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-run", Status: "in_progress"})
 	})
@@ -558,9 +558,38 @@ func TestARetiredPRsCloseWaitsForAnAttachedReviewRun(t *testing.T) {
 		t.Fatalf("with a run attached the check says %q and asked the writer %v", o.Detail, r.asked())
 	}
 	d.store.Put(fake.Bead{ID: "tk-run", Title: "mol-pr-review", Status: "closed",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": bead}})
 	d.store.Unlist(bead)
 	is(t, d.once(t), pr.ActDisposed)
+}
+
+// A run attached to the bead is a review run by its root's pr_bead var, and
+// its formula's name decides nothing: a live root of a formula the pack does
+// not ship that names the bead holds the close, and a live root of the pack's
+// review formula that names no pr_bead, or another bead's, holds nothing.
+func TestARetiredPRsCloseReadsTheRunByItsPRBead(t *testing.T) {
+	for _, formula := range []string{"mol-pr-review", "mol-review-from-another-pack"} {
+		for _, prBead := range []string{bead, "", "tk-other"} {
+			t.Run(formula+" naming "+prBead, func(t *testing.T) {
+				d, _ := retired(t)
+				d.pr.Facts.State = "CLOSED"
+				meta := map[string]string{"gc.kind": "workflow", "gc.formula_name": formula}
+				if prBead != "" {
+					meta["gc.var.pr_bead"] = prBead
+				}
+				d.store.Put(fake.Bead{ID: "tk-run", Title: formula, Status: "in_progress", Metadata: meta})
+				d.edit(t, func(b *fake.Bead) {
+					b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-run", Status: "in_progress"})
+				})
+				d.store.List(bead, "tk-run")
+				want := pr.ActDisposed
+				if prBead == bead {
+					want = pr.ActChecked
+				}
+				is(t, d.once(t), want)
+			})
+		}
+	}
 }
 
 // The asks and the withdrawals still open on the bead are closed once the PR

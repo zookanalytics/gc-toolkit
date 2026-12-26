@@ -13,8 +13,8 @@
 // bead's dispatch lock, which gctk bead arm and disarm and each start hold, so
 // no start sends the bead between the read and the write:
 //
-//   - the arm's removal, whichever arm the bead carries but the validating
-//     closer's, which it refuses (below);
+//   - the arm's removal, whichever arm the bead carries but one whose formula
+//     declares it a validating closer, which it refuses (below);
 //   - the route's clear, with the session pins its last executor left, and the
 //     assignee's clear, so no pool or agent is offered the bead again;
 //   - the caller's own claim reopened, as the refinery hands an item that is
@@ -30,11 +30,16 @@
 // than a first reaction's, which triages it and works none of it, since a hold
 // stops no run; and a bead another agent has claimed, which is theirs until
 // they give it back. A bead that carries hold:mayor and nothing the write would
-// remove is held already, and nothing is written.
+// remove is held already, and nothing is written. A run and an arm say what
+// they are by the marks a formula gives its steps (waits.Marks): a run by the
+// marks its steps carry, and an arm by the marks the formula it names declares
+// as the city resolves it, which its run would carry. An arm that names no
+// formula pours its target's default, which the hold reads as work.
 //
 // It asks the arm's record for the bead's arm, waits for the runs that work
-// it, and the pr record for its landing state. A first reaction's held exit
-// writes its hold through Write, and the verb's own write does too.
+// it and the marks they carry, Gas City for the marks an arm's formula
+// declares, and the pr record for its landing state. A first reaction's held
+// exit writes its hold through Write, and the verb's own write does too.
 package hold
 
 import (
@@ -60,14 +65,6 @@ var (
 		"A hold for placement refuses PR-finishing work, which follows its anchor and is not new work to place.")
 )
 
-// reaction is the formula of a first reaction, whose run triages the bead and
-// works none of it.
-const reaction = "mol-first-reaction"
-
-// closer is the formula of a validating closer, whose arm is a wait on another
-// bead rather than work to send.
-const closer = "mol-validate-close"
-
 // Write adds the hold to w: Gas City's hold:mayor label, beside every label the
 // bead carries, and the note that says why, in the one write. bd removes no
 // label a write does not name, so a hold another writer put on the bead stays,
@@ -80,16 +77,19 @@ func Write(w *ledger.Write, note string) {
 
 // Holds is the hold's verb over one store: its ledger; Locked, which runs the
 // hold's read and write under the bead's dispatch lock, as gctk bead disarm
-// takes it; the names the caller goes by, which tell its own claim; who the
-// note names as the holder; the store a remedy names, a store's .beads
+// takes it; Declared, which reads the marks a formula declares on its steps as
+// the city resolves it for the bead's rig (gascity's FormulaSteps, read by
+// waits.DeclaredMarks); the names the caller goes by, which tell its own claim;
+// who the note names as the holder; the store a remedy names, a store's .beads
 // directory; and the clock a note's time is read from.
 type Holds struct {
-	Ledger *ledger.Ledger
-	Locked func(id string, act func() error) error
-	Self   []string
-	Actor  string
-	DB     string
-	Now    func() time.Time
+	Ledger   *ledger.Ledger
+	Locked   func(id string, act func() error) error
+	Declared func(formula string) (waits.Marks, error)
+	Self     []string
+	Actor    string
+	DB       string
+	Now      func() time.Time
 }
 
 // Request is one hold: the bead, and why it waits for placement.
@@ -161,13 +161,19 @@ func (h *Holds) hold(req Request) (Held, error) {
 	}
 	spellings := gascity.Spellings(row.Labels(), gascity.HoldMayor)
 	armed := record.Of(row)
-	if armed != nil && armed.Formula() == closer {
-		lift := "Leave it to its closer"
-		if len(spellings) > 0 {
-			lift = "Its hold keeps the closer from running, so lift it and keep the arm: " + liftCommand(req.Bead, spellings, h.dbFlag())
+	if armed != nil && armed.Formula() != "" {
+		declared, err := h.Declared(armed.Formula())
+		if err != nil {
+			return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Run again once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
 		}
-		return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place, and a hold keeps the closer from running. %s. To hold it as new work instead, remove the closer's arm, then run again: gctk bead disarm %s%s --reason %s && %s. Nothing was written",
-			req.Bead, closer, armed.Target, lift, req.Bead, h.dbFlag(), shQuote("held for placement as new work"), again)
+		if declared.Closer {
+			lift := "Leave it to its closer"
+			if len(spellings) > 0 {
+				lift = "Its hold keeps the closer from running, so lift it and keep the arm: " + liftCommand(req.Bead, spellings, h.dbFlag())
+			}
+			return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place, and a hold keeps the closer from running. %s. To hold it as new work instead, remove the closer's arm, then run again: gctk bead disarm %s%s --reason %s && %s. Nothing was written",
+				req.Bead, armed.Formula(), armed.Target, lift, req.Bead, h.dbFlag(), shQuote("held for placement as new work"), again)
+		}
 	}
 	runs, err := waits.RunsOf(h.Ledger, req.Bead)
 	if err != nil {
@@ -175,7 +181,14 @@ func (h *Holds) hold(req Request) (Held, error) {
 	}
 	var live []string
 	for _, r := range runs {
-		if r.Live && r.Formula != reaction {
+		if !r.Live {
+			continue
+		}
+		marks, err := waits.ReadMarks(h.Ledger, r.Root)
+		if err != nil {
+			return out, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether it works %s cannot be told. Run again once the store answers. Nothing was written", req.Bead, r.Root, err, req.Bead)
+		}
+		if !marks.FirstReaction {
 			live = append(live, r.Root)
 		}
 	}

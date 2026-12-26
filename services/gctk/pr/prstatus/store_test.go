@@ -26,7 +26,7 @@ func anchoredStore() *fake.Store {
 	s.Put(fake.Bead{ID: "tk-g", Title: "look at the review loop", Status: "open", IssueType: "gate", AwaitType: "human",
 		AwaitID: "review-run-failed"})
 	s.Put(fake.Bead{ID: "tk-run", Status: "closed", IssueType: "molecule", ClosedAt: "2026-11-20T10:00:00Z",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.head": "h"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": "tk-a", "gc.var.head": "h"}})
 	s.Put(fake.Bead{ID: "tk-rw", Title: "rework the change", Status: "in_progress", IssueType: "task", Metadata: anchored})
 	s.Put(fake.Bead{ID: "tk-wisp", Status: "open", IssueType: "task", Ephemeral: true, Metadata: anchored})
 	s.Put(fake.Bead{ID: "tk-gate", Status: "open", IssueType: "gate", Metadata: anchored})

@@ -61,13 +61,9 @@ const (
 	HandOff   = "hand-off"
 )
 
-// closer is the formula of the validating closer, which checks a bead once the
-// work it waits on lands and closes it or asks a person.
+// closer is the formula the wait's close arms, the validating closer, which
+// checks a bead once the work it waits on lands and closes it or asks a person.
 const closer = "mol-validate-close"
-
-// reactionFormula is the formula of a first reaction, whose run triages a bead
-// and sends none of its work.
-const reactionFormula = "mol-first-reaction"
 
 // liftNote opens the note the lift writes, which ends the close brief before it.
 const liftNote = "hold:mayor lifted at "
@@ -222,7 +218,7 @@ func (req Request) Command() string {
 
 // state is what the wait read of the bead before its first write: its row, the
 // type of the edge it has onto the bead it waits on, if any, the first live run
-// in root order that works it and runs the work gate (waits.RunsWorkGate), each
+// in root order that works it and runs the work gate (waits.Marks), each
 // live run the wait does not stop on a bead that owns a PR open on the record,
 // by its root and formula, and whether it carries an arm, as gctk bead holds
 // reads one.
@@ -458,16 +454,19 @@ func (w *Waits) read(req Request) (state, error) {
 	// a wait of the bead's own stands (pr.KindWait).
 	openPR := prrecord.OnRecord(strings.TrimSpace(result))
 	for _, r := range runs {
-		// A first reaction triages the bead and works none of it, so the outcome
-		// named applies as on a bead no run works.
-		if !r.Live || r.Formula == reactionFormula {
+		if !r.Live {
 			continue
 		}
-		gated, err := waits.RunsWorkGate(w.Ledger, r.Root)
+		marks, err := waits.ReadMarks(w.Ledger, r.Root)
 		if err != nil {
 			return st, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether it would wait cannot be told. Nothing was written", req.Bead, r.Root, err)
 		}
-		if gated {
+		// A first reaction triages the bead and works none of it, so the outcome
+		// named applies as on a bead no run works.
+		if marks.FirstReaction {
+			continue
+		}
+		if marks.WorkGate {
 			if st.run.Root == "" {
 				st.run = r
 			}
@@ -487,10 +486,10 @@ func (w *Waits) read(req Request) (state, error) {
 			req.Bead, r.Root, onFormula(r.Formula), req.For, req.Bead)
 		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) }) {
 			return st, refuse("%s. This session holds a step of that run, so that run is its own to finish. To have the work wait, file it again as a new bead and make the new bead wait: %s. Nothing was written",
-				why, w.printed(retry(fresh, r.Formula)))
+				why, w.printed(retry(fresh, r.Formula, marks.Closer)))
 		}
 		return st, refuse("%s. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
-			why, req.Bead, w.stop(req.Bead), w.printed(retry(req, r.Formula)), w.printed(retry(fresh, r.Formula)))
+			why, req.Bead, w.stop(req.Bead), w.printed(retry(req, r.Formula, marks.Closer)), w.printed(retry(fresh, r.Formula, marks.Closer)))
 	}
 	edges, err := row.Edges()
 	if err != nil {
@@ -876,9 +875,10 @@ func (w *Waits) stop(bead string) string {
 // retry is req as the command to run once the live run on formula has
 // stopped, or on the new bead that carries its work. A start that names no
 // formula of its own takes that run's, so the work stopped is the work that
-// starts, unless the run is a closer's, which starts no work.
-func retry(req Request, formula string) string {
-	if req.Then == Start && req.Formula == "" && formula != closer {
+// starts, unless checks says the run's steps mark it a validating closer,
+// which starts no work.
+func retry(req Request, formula string, checks bool) string {
+	if req.Then == Start && req.Formula == "" && !checks {
 		req.Formula = formula
 	}
 	return req.Command()

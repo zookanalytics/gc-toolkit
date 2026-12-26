@@ -431,3 +431,34 @@ esac
 		}
 	}
 }
+
+// FormulaSteps reads each step's metadata table from gc formula show's JSON as
+// Gas City prints it, for the rig named: mol-marked is mol-polecat-work's answer
+// as the city printed it, its root's table, the gate's mark on load-context, a
+// step with a null table and the runtime's finalize, with the other steps left
+// out. A formula the city does not resolve, and an answer that does not read as
+// a formula, are errors.
+func TestFormulaStepsReadsEachStepsTable(t *testing.T) {
+	c, log := stubGC(t, `case "$3" in
+mol-marked) printf '%s\n' '{"schema_version":"1","ok":true,"name":"mol-marked","steps":[{"id":"mol-marked","metadata":{"gc.formula_contract":"graph.v2","gc.formula_name":"mol-marked","gc.kind":"workflow"}},{"id":"mol-marked.load-context","metadata":{"gc.continuation_group":"main","gc.session_affinity":"require","work_gate":"true"}},{"id":"mol-marked.implement","metadata":null},{"id":"mol-marked.workflow-finalize","metadata":{"gc.kind":"workflow-finalize"}}]}' ;;
+mol-garbled) echo 'not json' ;;
+mol-failed) printf '%s\n' '{"schema_version":"1","ok":false,"error":{"code":"command_failed","message":"loading formula \"mol-failed\": formula \"mol-failed\" not found in search paths","exit_code":1}}' ;;
+*) echo "formula $3 not found" >&2; exit 1 ;;
+esac
+`)
+	steps, err := c.FormulaSteps("rig-a", "mol-marked")
+	if err != nil || len(steps) != 4 || steps[1]["work_gate"] != "true" || steps[2] != nil || steps[0]["gc.kind"] != "workflow" {
+		t.Fatalf("mol-marked's steps = %v, %v; want four tables, the gate's mark on the second and none on the third", steps, err)
+	}
+	if got := strings.Join(log(), " "); got != "formula show mol-marked --json --rig rig-a" {
+		t.Errorf("gc ran with %q", got)
+	}
+	if _, err := c.FormulaSteps("", "mol-none"); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Errorf("a formula the city does not resolve read as %v", err)
+	}
+	for _, name := range []string{"mol-garbled", "mol-failed"} {
+		if _, err := c.FormulaSteps("", name); err == nil || !strings.Contains(err.Error(), "no formula that reads") {
+			t.Errorf("%s, an answer that does not read as a formula, read as %v", name, err)
+		}
+	}
+}

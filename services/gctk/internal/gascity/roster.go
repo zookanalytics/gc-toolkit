@@ -329,6 +329,40 @@ func (c *City) RequiredVars(name string) ([]string, error) {
 	return need, nil
 }
 
+// FormulaSteps reads the formula from one `gc formula show <name> --json`,
+// with --rig when rig names one, so the formula is the one that rig's pours
+// resolve, a pack's same-named formula included, and returns the metadata
+// table each of its steps declares (formulaStepJSON's metadata, in
+// cmd/gc/cmd_formula.go at gastownhall/gascity ed1c7c6355), which a pour copies
+// onto each step's bead (stepToBead in internal/molecule/molecule.go). A step
+// that declares none has a nil table. A formula the city does not resolve, or
+// an answer that does not read as a formula, is an error. The read is bounded
+// by RosterWait.
+func (c *City) FormulaSteps(rig, name string) ([]map[string]string, error) {
+	args := []string{"formula", "show", name, "--json"}
+	if rig != "" {
+		args = append(args, "--rig", rig)
+	}
+	out, err := c.readBounded(RosterWait, c.bin, args...)
+	if err != nil {
+		return nil, err
+	}
+	var shown struct {
+		OK    bool `json:"ok"`
+		Steps []struct {
+			Metadata map[string]string `json:"metadata"`
+		} `json:"steps"`
+	}
+	if err := json.Unmarshal(out, &shown); err != nil || !shown.OK {
+		return nil, fmt.Errorf("gc formula show %s printed no formula that reads: %s", name, clipLine(string(out)))
+	}
+	steps := make([]map[string]string, 0, len(shown.Steps))
+	for _, st := range shown.Steps {
+		steps = append(steps, st.Metadata)
+	}
+	return steps, nil
+}
+
 // readBounded runs one of gc's reads with a time limit and returns what it
 // printed on standard output, the answer to decode. gc prints a config warning
 // on standard error and still exits 0 with its whole answer (doAgentList hands

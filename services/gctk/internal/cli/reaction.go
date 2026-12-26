@@ -47,7 +47,7 @@ move is someone's already is refused, by the first of these that holds:
      shows a first reaction or a sitting has concluded on it
   3  an open conversation tracks it
   3  a first reaction already runs on it
-  4  a live run of another formula works it
+  4  a live run that is no first reaction works it
   5  an open human gate holds it, on the bead or on an ancestor
 
 A read that does not answer decides nothing and exits 1.

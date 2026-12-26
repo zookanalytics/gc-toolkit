@@ -645,9 +645,9 @@ no warrant.
     and never the role key `task_kind` that a rework child carries. The search
     is asks in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, with
+- **Verified.** 2026-12-26, at `gastownhall/gascity` main ed1c7c63551d, with
   the `gastown` pack it bundles at 66897e7132c9, `gastownhall/gascity-packs`
-  main 44b9db7168f6, and `gastownhall/beads` v1.3.4 (7ef2fd05eb0c), the bd
+  main d2eca32560b1, and `gastownhall/beads` v1.4.0 (98652e20e06d), the bd
   the city runs.
 - **Retires when.** Gas City files a request for a pull request's branch that
   the run already attached to the PR's bead works, with no pool to claim it,
@@ -821,7 +821,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-22, at `gastownhall/gascity` main 0b4d19740274, with
+- **Verified.** 2026-12-26, at `gastownhall/gascity` main ed1c7c63551d, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,

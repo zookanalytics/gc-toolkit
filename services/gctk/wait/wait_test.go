@@ -2,6 +2,7 @@ package wait
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -191,24 +192,36 @@ func (x *world) live(bead, formula string, gated bool) {
 	x.store.Put(fake.Bead{ID: "tk-load", Title: "Load context", Status: "open", IssueType: "task", Metadata: load})
 }
 
-// reacting pours a first reaction on bead in the shape the store records one
-// in, sampled from a run of mol-first-reaction: an input convoy that tracks the
-// bead, the graph.v2 root poured over it, which names no issue, and its steps,
-// react and the runtime's workflow-finalize, with no load-context step. Its
-// root sorts before the one live pours.
-func (x *world) reacting(bead string) {
+// reacting pours a run of formula on bead in the shape the store records a
+// first reaction in, sampled from a run of mol-first-reaction: an input convoy
+// that tracks the bead, the graph.v2 root poured over it, which names no issue,
+// and its steps, react and the runtime's workflow-finalize, with no
+// load-context step. Its react step carries the first reaction's mark,
+// first_reaction, when marked says its formula gives it one. Its root sorts
+// before the one live pours.
+func (x *world) reacting(bead, formula string, marked bool) {
 	x.store.Put(fake.Bead{ID: "tk-rcv", Title: "input convoy for " + bead, Status: "open", IssueType: "convoy",
 		Metadata: map[string]string{"gc.synthetic": "true"},
 		Edges:    []gcbd.Edge{{Type: "tracks", ID: bead}}})
-	x.store.Put(fake.Bead{ID: "tk-react", Title: reactionFormula, Status: "in_progress", IssueType: "task",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": reactionFormula,
+	x.store.Put(fake.Bead{ID: "tk-react", Title: formula, Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": formula,
 			"gc.input_convoy_id": "tk-rcv", "gc.var.convoy_id": "tk-rcv"}})
+	react := map[string]string{"gc.root_bead_id": "tk-react", "gc.step_id": formula + ".react", "gc.step_ref": formula + ".react"}
+	if marked {
+		react["first_reaction"] = "true"
+	}
 	x.store.Put(fake.Bead{ID: "tk-react1", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
-		Metadata: map[string]string{"gc.root_bead_id": "tk-react", "gc.step_id": reactionFormula + ".react", "gc.step_ref": reactionFormula + ".react"}})
+		Metadata: react})
 	x.store.Put(fake.Bead{ID: "tk-react2", Title: "Finalize workflow", Status: "open", IssueType: "task",
 		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": "tk-react",
-			"gc.step_id": reactionFormula + ".workflow-finalize", "gc.step_ref": reactionFormula + ".workflow-finalize"}})
+			"gc.step_id": formula + ".workflow-finalize", "gc.step_ref": formula + ".workflow-finalize"}})
 }
+
+// reactionFormulas are the formulas the tests pour a first reaction's run on:
+// the pack's own and one the pack does not ship. A run's own steps say whether
+// it is a first reaction, so the tests give each run the mark or not whatever
+// its formula's name.
+var reactionFormulas = []string{"mol-first-reaction", "mol-triage-from-another-pack"}
 
 func (x *world) wait(req Request) (Waited, error) { return x.w.Wait(req) }
 
@@ -492,59 +505,70 @@ func TestStartOnALiveRunWithNoWorkGateIsRefused(t *testing.T) {
 // A first reaction triages the bead and works none of it, so a bead under a
 // live one is neither sent nor begun, and each outcome applies as on a bead no
 // run works. Beside a polecat's live run, that run sends the bead, and the line
-// names it.
+// names it. The first reaction's mark decides and the formula's name does not:
+// a run of a formula the pack does not ship that carries it begins no work, and
+// a run of mol-first-reaction poured without it is a run that would not wait,
+// which each outcome refuses.
 func TestAFirstReactionBeginsNoWork(t *testing.T) {
-	for _, c := range []struct {
-		req  Request
-		want string
-	}{
-		{Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
-			"armed tk-member for " + pool + " on mol-polecat-work"},
-		{Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
-			"it is held for the operator's placement (hold:mayor)"},
-		{Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
-			"armed tk-new for " + pool + " on " + closer},
-	} {
-		t.Run(c.req.Then, func(t *testing.T) {
+	for _, formula := range reactionFormulas {
+		for _, marked := range []bool{true, false} {
+			for _, c := range []struct {
+				req  Request
+				want string
+			}{
+				{Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+					"armed tk-member for " + pool + " on mol-polecat-work"},
+				{Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
+					"it is held for the operator's placement (hold:mayor)"},
+				{Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
+					"armed tk-new for " + pool + " on " + closer},
+			} {
+				t.Run(fmt.Sprintf("%s marked %v, %s", formula, marked, c.req.Then), func(t *testing.T) {
+					x := newWorld(t)
+					x.reacting(c.req.Bead, formula, marked)
+					if !marked {
+						x.refused(c.req, c.req.Bead+" has a live run, tk-react on "+formula+", that would not wait for tk-blocker: no step of it carries work_gate")
+						return
+					}
+					out, err := x.wait(c.req)
+					if err != nil {
+						t.Fatalf("Wait: %v", err)
+					}
+					got := x.row(c.req.Bead)
+					if !waitsOn(got, "tk-blocker") || !strings.Contains(out.How, c.want) {
+						t.Errorf("%s = %+v, out %+v: want the wait, said %q", c.req.Bead, got, out, c.want)
+					}
+					switch c.req.Then {
+					case Start:
+						if len(x.arms) != 1 || x.arms[0].Target != pool || x.arms[0].Formula != "" {
+							t.Errorf("arms %+v, want one on the pool's default formula", x.arms)
+						}
+					case Placement:
+						if len(x.arms) != 0 || !slices.Contains(got.Labels, "hold:mayor") {
+							t.Errorf("labels %v, arms %+v: want the hold and no arm", got.Labels, x.arms)
+						}
+					case Close:
+						if len(x.arms) != 1 || x.arms[0].Formula != closer || !strings.Contains(got.Notes, "## Close brief (held on tk-blocker, ") {
+							t.Errorf("notes %q, arms %+v: want the brief and the closer's arm", got.Notes, x.arms)
+						}
+					}
+				})
+			}
+		}
+		t.Run(formula+" beside a polecat's run past load-context", func(t *testing.T) {
 			x := newWorld(t)
-			x.reacting(c.req.Bead)
-			out, err := x.wait(c.req)
+			x.reacting("tk-new", formula, true)
+			x.live("tk-new", "mol-polecat-work", true)
+			x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
+			out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start})
 			if err != nil {
 				t.Fatalf("Wait: %v", err)
 			}
-			got := x.row(c.req.Bead)
-			if !waitsOn(got, "tk-blocker") || !strings.Contains(out.How, c.want) {
-				t.Errorf("%s = %+v, out %+v: want the wait, said %q", c.req.Bead, got, out, c.want)
-			}
-			switch c.req.Then {
-			case Start:
-				if len(x.arms) != 1 || x.arms[0].Target != pool || x.arms[0].Formula != "" {
-					t.Errorf("arms %+v, want one on the pool's default formula", x.arms)
-				}
-			case Placement:
-				if len(x.arms) != 0 || !slices.Contains(got.Labels, "hold:mayor") {
-					t.Errorf("labels %v, arms %+v: want the hold and no arm", got.Labels, x.arms)
-				}
-			case Close:
-				if len(x.arms) != 1 || x.arms[0].Formula != closer || !strings.Contains(got.Notes, "## Close brief (held on tk-blocker, ") {
-					t.Errorf("notes %q, arms %+v: want the brief and the closer's arm", got.Notes, x.arms)
-				}
+			if want := "its live run tk-root works it on mol-polecat-work"; !strings.Contains(out.How, want) || len(x.arms) != 0 {
+				t.Errorf("out %+v, arms %+v: want the wait alone, said %q", out, x.arms, want)
 			}
 		})
 	}
-	t.Run("beside a polecat's run past load-context", func(t *testing.T) {
-		x := newWorld(t)
-		x.reacting("tk-new")
-		x.live("tk-new", "mol-polecat-work", true)
-		x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
-		out, err := x.wait(Request{Bead: "tk-new", For: "tk-blocker", Then: Start})
-		if err != nil {
-			t.Fatalf("Wait: %v", err)
-		}
-		if want := "its live run tk-root works it on mol-polecat-work"; !strings.Contains(out.How, want) || len(x.arms) != 0 {
-			t.Errorf("out %+v, arms %+v: want the wait alone, said %q", out, x.arms, want)
-		}
-	})
 }
 
 // A live run of any other formula, such as mol-design-convoy, reads nothing of
@@ -571,8 +595,12 @@ func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 	}{
 		{"a start on its own formula", "mol-design-convoy", false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Formula: "mol-x"},
 			"gctk bead wait tk-member --for tk-blocker --then start --on mol-x --db"},
-		{"a start over a closer's run", closer, false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		{"a start over a validating closer's run", closer, false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
 			"gctk bead wait tk-member --for tk-blocker --then start --db"},
+		{"a start over a validating closer's run of a formula the pack does not ship", "mol-check-from-another-pack", false,
+			Request{Bead: "tk-member", For: "tk-blocker", Then: Start}, "gctk bead wait tk-member --for tk-blocker --then start --db"},
+		{"a start over a run of the closer's formula poured without the mark", closer, false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+			"gctk bead wait tk-member --for tk-blocker --then start --on " + closer + " --db"},
 		{"a placement", "mol-design-convoy", false, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
 			"gctk bead wait tk-new --for tk-blocker --then placement --db"},
 		{"a close", "mol-design-convoy", false, Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"},
@@ -583,6 +611,9 @@ func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			x := newWorld(t)
 			x.live(c.req.Bead, c.formula, false)
+			if strings.HasPrefix(c.name, "a start over a validating closer's run") {
+				x.put("tk-load", func(b *fake.Bead) { b.Metadata["validating_closer"] = "true" })
+			}
 			if c.past {
 				x.put("tk-load", func(b *fake.Bead) { b.Status = "closed" })
 			}

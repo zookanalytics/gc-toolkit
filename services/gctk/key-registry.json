@@ -153,6 +153,14 @@
     "doc": "Which patrol filed a patrol finding, which patrol-finding.sh writes in the create that files it. It is a mark the first reaction's sweep reads: a finding that carries one and no headline takes a reaction, so a finding whose first sling failed gets one on the next sweep."
   },
   {
+    "name": "first_reaction",
+    "type": "string",
+    "readers": [
+      "waits"
+    ],
+    "doc": "A step reading true makes its run a first reaction, which reads its bead once and disposes it, and works none of it. Such a live run puts no bead in flight and is no dispatch, so a wait, a hold for placement and a placement go on as on a bead no run works, and gctk reaction counts it as a reaction already running."
+  },
+  {
     "name": "fold_target",
     "type": "string",
     "readers": [
@@ -257,11 +265,9 @@
     "type": "string",
     "readers": [
       "distiller",
-      "pr",
-      "pr/prstatus",
       "waits"
     ],
-    "doc": "A live workflow root of mol-feedback-distiller in the home rig's store is a distiller run that is still going, and gctk distiller start slings no other while one is. The run link reports a run's formula as its root's. A live run of mol-first-reaction puts no bead in flight, since it triages the bead and works none of it. The formula a workflow root was poured from, which Gas City stamps at the pour (lifecycle/lifecycle.toml, [metadata.runtime_owned]). A live root of mol-pr-review that a blocks edge of a PR's bead names is a review run attached to the bead, and the landing order marks no PR ready while one is. prstatus reads a workflow root of mol-pr-review that a PR's bead waits on as a review run attached to it."
+    "doc": "A live workflow root of mol-feedback-distiller in the home rig's store is a distiller run that is still going, and gctk distiller start slings no other while one is. The run link reports a run's formula as its root's, which names the run where a reader is told of it."
   },
   {
     "name": "gc.graphv2_vars.v1",
@@ -300,13 +306,11 @@
     "type": "string",
     "readers": [
       "distiller",
-      "pr",
-      "pr/prstatus",
       "reaction",
       "review",
       "waits"
     ],
-    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. prstatus reads a blocker of a PR's bead whose kind is workflow, of the review formula, as a review run attached to it. The unmarked list passes over a bead whose kind is workflow, scope or spec, a topology root."
+    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's root reads workflow. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. The unmarked list passes over a bead whose kind is workflow, scope or spec, a topology root."
   },
   {
     "name": "gc.origin",
@@ -461,7 +465,7 @@
     "readers": [
       "review"
     ],
-    "doc": "A review run's pr_bead var: the bead that owns the PR the run judges."
+    "doc": "A review run's pr_bead var: the bead that owns the PR the run judges. A workflow root that a bead waits on and whose pr_bead names that bead is a review run of the bead's PR, whatever its formula."
   },
   {
     "name": "gc.var.target",
@@ -737,6 +741,14 @@
       "review"
     ],
     "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. A feedback pattern takes no first reaction, and the unmarked list passes over it."
+  },
+  {
+    "name": "validating_closer",
+    "type": "string",
+    "readers": [
+      "waits"
+    ],
+    "doc": "A step reading true makes its run a validating closer, which checks its bead once the work the bead waited on has landed, and closes it or asks a person, so it starts no work on the bead. A wait's retry of a start takes no such run's formula, and an arm whose formula declares the mark is a check, which gctk bead hold-for-placement and gctk bead place leave in place."
   },
   {
     "name": "withdraw_head",

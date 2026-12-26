@@ -64,6 +64,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
@@ -170,7 +171,8 @@ type Facts struct {
 	// domain's evaluator answers for and [Render] renders.
 	MergeResult string
 	// Runs are the review runs attached to the anchor, open and closed: the
-	// roots of mol-pr-review its own `blocks` edges name.
+	// roots its own `blocks` edges name of review runs that judge its PR
+	// (review.Judges).
 	Runs []Run
 }
 
@@ -180,14 +182,12 @@ type Run struct {
 	ID, Status, Head, Target, ClosedAt string
 }
 
-// reviewFormula is the formula of a review run.
-const reviewFormula = "mol-pr-review"
-
-// runsOf is the review runs among an anchor's blockers.
-func runsOf(blockers []person.Blocker) []Run {
+// runsOf is the review runs among the blockers of the anchor id: the roots of
+// review runs that judge its PR (review.Judges).
+func runsOf(id string, blockers []person.Blocker) []Run {
 	var out []Run
 	for _, b := range blockers {
-		if keyText(kindKey, b.Record) != "workflow" || keyText(formulaNameKey, b.Record) != reviewFormula {
+		if !review.Judges(b.Record, id) {
 			continue
 		}
 		out = append(out, Run{ID: b.ID, Status: b.Status, Head: keyText(runHeadVar, b.Record),

@@ -147,24 +147,21 @@ func TestRunsOfFailsForABeadTheStoreDoesNotHold(t *testing.T) {
 
 // A live run has passed load-context once none of its open steps is at
 // load-context, so the fixture's root-a1, whose load-context step is still in
-// progress, has not, and a root with no such step has.
+// progress, has not, a root with no such step has, and a closed load-context
+// step leaves the run past it. The read takes closed steps too, since a run's
+// marks sit on its steps whether or not they have closed.
 func TestLoadContextReadsTheRunsOpenSteps(t *testing.T) {
 	s, _ := fixtureStore(t)
 	l := ledger.New(s)
-	if past, _, err := loadContext(l, "root-a1"); err != nil || past {
+	if past, _, _, err := loadContext(l, "root-a1"); err != nil || past {
 		t.Errorf("root-a1, its load-context step in progress = %v, %v; want not past", past, err)
 	}
-	if past, _, err := loadContext(l, "root-x"); err != nil || !past {
+	if past, _, _, err := loadContext(l, "root-x"); err != nil || !past {
 		t.Errorf("root-x, with no step at load-context = %v, %v; want past", past, err)
 	}
 	s.Put(fake.Bead{ID: "step-a1", Status: "closed", Metadata: map[string]string{"gc.root_bead_id": "root-a1", "gc.step_ref": "mol-polecat-work.load-context"}})
-	if past, _, err := loadContext(l, "root-a1"); err != nil || !past {
+	if past, _, _, err := loadContext(l, "root-a1"); err != nil || !past {
 		t.Errorf("root-a1, its load-context step closed = %v, %v; want past", past, err)
-	}
-	for _, q := range s.Finds() {
-		if q.Key == "gc.root_bead_id" && q.Closed {
-			t.Errorf("the steps read %+v reads closed steps, which say nothing about where the run is", q)
-		}
 	}
 }
 
@@ -217,35 +214,79 @@ func TestRunHoldersAreTheAssigneesOfItsLiveMembers(t *testing.T) {
 	}
 }
 
-// A run runs the work gate when a step of it, open or closed, carries the mark
-// its formula gives that step, so a run past its gate still reads as one that
-// runs it, and a run whose steps carry no mark, or another value, does not.
-// While a run is at load-context, loadContext reads the mark on its open steps
-// alone.
-func TestRunsWorkGateReadsTheMarkOnAnyStep(t *testing.T) {
-	s := fake.New()
-	step := func(id, root, status string, meta map[string]string) {
-		m := map[string]string{"gc.root_bead_id": root, "gc.step_ref": "mol-x." + id}
-		for k, v := range meta {
-			m[k] = v
-		}
-		s.Put(fake.Bead{ID: id, Status: status, Metadata: m})
+// A run carries a mark when a step of it, open or closed, carries the mark its
+// formula gives that step, so a run past its gate still reads as one that runs
+// it and a first reaction whose one step has closed still reads as one. A run
+// whose steps carry no mark, or another value, carries none. The steps' refs
+// name formulas the pack ships and one it does not, and the mark alone decides.
+// While a run is at load-context, loadContext reads the work gate's mark on its
+// open steps alone.
+func TestReadMarksReadsEachMarkOnAnyStep(t *testing.T) {
+	keys := map[string]func(Marks) bool{
+		"work_gate":         func(m Marks) bool { return m.WorkGate },
+		"first_reaction":    func(m Marks) bool { return m.FirstReaction },
+		"validating_closer": func(m Marks) bool { return m.Closer },
 	}
-	gate := map[string]string{"work_gate": "true"}
-	step("open.load-context", "r-open", "open", gate)
-	step("passed.load-context", "r-passed", "closed", gate)
-	step("passed.implement", "r-passed", "open", nil)
-	step("none.load-context", "r-none", "open", nil)
-	step("other.load-context", "r-other", "open", map[string]string{"work_gate": "false"})
-	l := ledger.New(s)
-	for root, want := range map[string]bool{"r-open": true, "r-passed": true, "r-none": false, "r-other": false} {
-		if got, err := RunsWorkGate(l, root); err != nil || got != want {
-			t.Errorf("RunsWorkGate(%s) = %v, %v; want %v", root, got, err, want)
+	for _, formula := range []string{"mol-polecat-work", "mol-first-reaction", "mol-validate-close", "mol-from-another-pack"} {
+		for key, read := range keys {
+			t.Run(formula+" marked "+key, func(t *testing.T) {
+				s := fake.New()
+				step := func(id, root, status string, meta map[string]string) {
+					m := map[string]string{"gc.root_bead_id": root, "gc.step_ref": formula + "." + id}
+					for k, v := range meta {
+						m[k] = v
+					}
+					s.Put(fake.Bead{ID: root + "." + id, Status: status, Metadata: m})
+				}
+				mark := map[string]string{key: "true"}
+				step("load-context", "r-open", "open", mark)
+				step("load-context", "r-passed", "closed", mark)
+				step("implement", "r-passed", "open", nil)
+				step("load-context", "r-none", "open", nil)
+				step("load-context", "r-other", "open", map[string]string{key: "false"})
+				l := ledger.New(s)
+				for root, want := range map[string]bool{"r-open": true, "r-passed": true, "r-none": false, "r-other": false} {
+					got, err := ReadMarks(l, root)
+					if err != nil || read(got) != want {
+						t.Errorf("ReadMarks(%s) = %+v, %v; want %s %v", root, got, err, key, want)
+					}
+					for other, of := range keys {
+						if other != key && of(got) {
+							t.Errorf("ReadMarks(%s) = %+v: it reads %s, which no step carries", root, got, other)
+						}
+					}
+				}
+				if key != "work_gate" {
+					return
+				}
+				for root, want := range map[string][2]bool{"r-open": {false, true}, "r-passed": {true, false}, "r-none": {false, false}} {
+					if past, gated, _, err := loadContext(l, root); err != nil || past != want[0] || gated != want[1] {
+						t.Errorf("loadContext(%s) = past %v, gated %v, %v; want past %v, gated %v", root, past, gated, err, want[0], want[1])
+					}
+				}
+			})
 		}
 	}
-	for root, want := range map[string][2]bool{"r-open": {false, true}, "r-passed": {true, false}, "r-none": {false, false}} {
-		if past, gated, err := loadContext(l, root); err != nil || past != want[0] || gated != want[1] {
-			t.Errorf("loadContext(%s) = past %v, gated %v, %v; want past %v, gated %v", root, past, gated, err, want[0], want[1])
+}
+
+// A formula declares a mark in a step's metadata table, so the marks Gas City
+// shows on its steps are the marks a run of it carries once poured. A mark
+// reads only from the value true, and a step with no table declares none.
+func TestDeclaredMarksReadTheStepsATableGives(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		steps []map[string]string
+		want  Marks
+	}{
+		{"no steps", nil, Marks{}},
+		{"a step with no table", []map[string]string{nil}, Marks{}},
+		{"a closer's step", []map[string]string{{"gc.continuation_group": "main"}, {"validating_closer": "true"}}, Marks{Closer: true}},
+		{"a first reaction's step", []map[string]string{{"first_reaction": " true "}}, Marks{FirstReaction: true}},
+		{"a gated load-context", []map[string]string{{"work_gate": "true"}, {}}, Marks{WorkGate: true}},
+		{"another value", []map[string]string{{"validating_closer": "yes", "first_reaction": "false"}}, Marks{}},
+	} {
+		if got := DeclaredMarks(tc.steps); got != tc.want {
+			t.Errorf("%s: DeclaredMarks = %+v, want %+v", tc.name, got, tc.want)
 		}
 	}
 }

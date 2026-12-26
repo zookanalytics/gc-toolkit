@@ -297,7 +297,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	// reaction read it, such as a placement, an Accept or a person's sling,
 	// stays as it is, and the exit lands its headline alone.
 	if arrived {
-		by, err := r.sentBy(subject)
+		by, err := r.sentBy(subject, d.Run)
 		if err != nil {
 			return out, fmt.Errorf("could not read the runs that work %s (%v), so whether it was sent on while this reaction read it cannot be told. Nothing was written; re-run this command once the store answers", d.Bead, err)
 		}
@@ -825,10 +825,11 @@ func (r *Reactions) arrivedHeld(run string) (bool, error) {
 }
 
 // sentBy names what has sent the subject on, empty when nothing has: an
-// assignee, a route, an arm and a live run of any formula but a first
-// reaction's. The check took an arrival with none of them, so one it carries
-// at its exit came while the reaction read it.
-func (r *Reactions) sentBy(subject *ledger.Record) (string, error) {
+// assignee, a route, an arm and a live run that is no first reaction, which
+// its steps' mark tells (waits.Marks). The check took an arrival with none of
+// them, so one it carries at its exit came while the reaction read it. own is
+// the exiting reaction's run, which sent nothing on whatever its steps carry.
+func (r *Reactions) sentBy(subject *ledger.Record, own string) (string, error) {
 	var by []string
 	if a := strings.TrimSpace(subject.Assignee()); a != "" {
 		by = append(by, "assigned to "+a)
@@ -839,7 +840,14 @@ func (r *Reactions) sentBy(subject *ledger.Record) (string, error) {
 		return "", err
 	}
 	for _, run := range runs {
-		if run.Live && run.Formula != Formula {
+		if !run.Live || run.Root == own {
+			continue
+		}
+		marks, err := waits.ReadMarks(r.Ledger, run.Root)
+		if err != nil {
+			return "", err
+		}
+		if !marks.FirstReaction {
 			by = append(by, "live run "+run.Root)
 		}
 	}
