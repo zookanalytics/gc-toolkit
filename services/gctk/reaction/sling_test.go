@@ -247,6 +247,8 @@ func TestALiveRunIsRefused(t *testing.T) {
 // formula: a run of a formula the pack does not ship that carries the mark
 // refuses the bead with 3 as a reaction already running, and a run of the
 // reaction's own formula poured without it refuses with 4 as work in flight.
+// The check passes over the asking run whatever its steps carry, so a reaction
+// poured before its formula gave the mark still takes its subject.
 func TestALiveRunIsAReactionByItsMark(t *testing.T) {
 	for _, formula := range []string{Formula, "mol-triage-from-another-pack"} {
 		for _, marked := range []bool{true, false} {
@@ -263,10 +265,7 @@ func TestALiveRunIsAReactionByItsMark(t *testing.T) {
 				got, said := w.sling("tk-sub")
 				w.wantSling(code, want, got, said, "(LIVE-MARK)")
 				got, said = w.check("tk-sub", "tk-root")
-				if marked {
-					code, want = 0, ""
-				}
-				w.wantSling(code, want, got, said, "(CHECK-MARK) its own run passed over")
+				w.wantSling(0, "", got, said, "(CHECK-MARK) its own run passed over")
 			})
 		}
 	}

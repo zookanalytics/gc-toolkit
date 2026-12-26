@@ -300,8 +300,6 @@ func newBeadPlaceCmd(stdout, stderr io.Writer) *cobra.Command {
 	return cmd
 }
 
-// rigOf is the rig whose bead prefix begins id, the longest when several do,
-// and its store, a .beads directory, from the rigs the city names.
 // declaredMarks reads the marks a formula declares on its steps, as the city
 // resolves it for the rig whose store holds bead, which a run of it would
 // carry once poured.
@@ -320,6 +318,8 @@ func declaredMarks(bead string) func(formula string) (waits.Marks, error) {
 	}
 }
 
+// rigOf is the rig whose bead prefix begins id, the longest when several do,
+// and its store, a .beads directory, from the rigs the city names.
 func rigOf(rt gascity.Runtime, id string) (name, store string, err error) {
 	rigs, err := rt.Rigs()
 	if err != nil {

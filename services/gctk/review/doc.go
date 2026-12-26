@@ -5,10 +5,10 @@
 // (specs/tk-1tfzr71.108/design.md, sections 1 and 8).
 //
 // A review run is a workflow root whose pr_bead var names the bead that owns a
-// PR, attached to that bead (Judges). Its steps write what they judged as their outputs, in the shapes
-// run.go declares, and the domain reads only the store to judge them: Passed
-// is the loop's check, Record writes the run's one result on the bead that
-// owns the PR, review_results, which the domain owns and the pr evaluator reads
-// through Results, and FileAsk files the asks the run works, whose checks the
-// domain's review_checks names.
+// PR, attached to that bead (Judges). Its steps write what they judged as
+// their outputs, in the shapes run.go declares, and the domain reads only the
+// store to judge them: Passed is the loop's check, Record writes the run's one
+// result on the bead that owns the PR, review_results, which the domain owns
+// and the pr evaluator reads through Results, and FileAsk files the asks the
+// run works, whose checks the domain's review_checks names.
 package review

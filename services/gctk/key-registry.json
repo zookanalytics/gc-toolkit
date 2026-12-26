@@ -310,7 +310,7 @@
       "review",
       "waits"
     ],
-    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. The unmarked list passes over a bead whose kind is workflow, scope or spec, a topology root."
+    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's root reads workflow. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. The unmarked list passes over a bead whose kind is workflow, scope or spec, a topology root."
   },
   {
     "name": "gc.origin",
@@ -465,7 +465,7 @@
     "readers": [
       "review"
     ],
-    "doc": "A review run's pr_bead var: the bead that owns the PR the run judges."
+    "doc": "A review run's pr_bead var: the bead that owns the PR the run judges. A workflow root that a bead waits on and whose pr_bead names that bead is a review run of the bead's PR, whatever its formula."
   },
   {
     "name": "gc.var.target",

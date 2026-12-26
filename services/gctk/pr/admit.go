@@ -35,11 +35,11 @@ import (
 //
 // The runs attached to a bead are its blocks edges onto the roots of review
 // runs that judge its PR (review.Judges), open or closed, and each root carries
-// the vars it was poured with, so the order keeps no list of its own. A run that ended without a result is
-// poured again. When the last two runs at the validated head both ended
-// without one, counting only runs that ended after the bead's last
-// review-run-failed gate closed, the run asks a person through a gate under
-// that key instead.
+// the vars it was poured with, so the order keeps no list of its own. A run
+// that ended without a result is poured again. When the last two runs at the
+// validated head both ended without one, counting only runs that ended after
+// the bead's last review-run-failed gate closed, the run asks a person through
+// a gate under that key instead.
 
 // reviewFormula is the formula the order pours a PR's review run from. A
 // review run is read from its root (review.Judges), not by this name.

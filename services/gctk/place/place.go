@@ -24,11 +24,10 @@
 //  4. It dispatches, unless an assignee, a merge_result, a live run or an arm
 //     shows that an earlier dispatch did. A run whose steps mark it a first
 //     reaction shows none, since a first reaction triages the bead and works
-//     none of it (waits.Marks). A
-//     bead a wait holds, its own or a parent's above it such as a park, is
-//     armed, so the wait keeps holding it, and so is one whose holds could not
-//     be read. Any other is slung, and gc sling's exit 3 says a live run of the
-//     formula already works the bead.
+//     none of it (waits.Marks). A bead a wait holds, its own or a parent's
+//     above it such as a park, is armed, so the wait keeps holding it, and so
+//     is one whose holds could not be read. Any other is slung, and gc sling's
+//     exit 3 says a live run of the formula already works the bead.
 //  5. It lifts the hold with its note in one write.
 //
 // The dispatch comes before the lift, so a dispatch that fails leaves the bead

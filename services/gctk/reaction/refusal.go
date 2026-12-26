@@ -177,10 +177,12 @@ func (r *Reactions) proactiveTarget() (string, error) {
 // then the row's status, assignee, dispatch path and dispatch hold, then an open
 // conversation, a live reaction, a live run that is no reaction and an open
 // human gate. A run is a reaction when its steps carry the first reaction's
-// mark (waits.Marks), whatever its formula. run is the asking reaction's run under the check, passed over,
-// and empty for a sling. It reads bead's row and the beads that track it once
-// each, for every question it asks of them, and returns the row. A read that
-// does not answer decides nothing, so it returns an error and no refusal.
+// mark (waits.Marks), whatever its formula. run is the asking reaction's run
+// under the check, passed over whatever its steps carry, since the reaction
+// that asks is none of what refuses its subject, and empty for a sling. It
+// reads bead's row and the beads that track it once each, for every question
+// it asks of them, and returns the row. A read that does not answer decides
+// nothing, so it returns an error and no refusal.
 func (r *Reactions) refusal(bead, run string) (*Refusal, *ledger.Record, error) {
 	rows, err := r.Ledger.Find(ledger.ByID(bead).WithClosed())
 	if err != nil {
@@ -212,14 +214,17 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, *ledger.Record, error) 
 	}
 	var reacting, driven []string
 	for _, w := range runs {
+		if w.Root == run {
+			continue
+		}
 		marks, err := waits.ReadMarks(r.Ledger, w.Root)
 		if err != nil {
 			return nil, nil, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether it is a first reaction cannot be told", bead, w.Root, err)
 		}
 		switch {
-		case marks.FirstReaction && w.Root != run:
+		case marks.FirstReaction:
 			reacting = append(reacting, w.Root)
-		case !marks.FirstReaction:
+		default:
 			formula := w.Formula
 			if formula == "" {
 				formula = "unknown formula"
