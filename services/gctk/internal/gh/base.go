@@ -205,6 +205,38 @@ func (c *Client) Scopes() (scopes []string, listed bool, err error) {
 	return nil, false, nil
 }
 
+const bypassQuery = `query($owner:String!,$name:String!,$number:Int!){
+  repository(owner:$owner,name:$name){pullRequest(number:$number){viewerCanMergeAsAdmin}}}`
+
+// CanBypass reports whether the account gh acts as can merge PR number in repo
+// past the rules of its base, as GitHub states it for that account
+// (viewerCanMergeAsAdmin: whether it "can bypass branch protections and merge
+// the pull request immediately"). A merge request names no field that keeps it
+// within the rules (MergePullRequestInput), so this is the read that says
+// whether GitHub would check the rules against the city's merge.
+func (c *Client) CanBypass(repo string, number int) (bool, error) {
+	vars, err := prVars(repo, number)
+	if err != nil {
+		return false, err
+	}
+	var page struct {
+		Repository *struct {
+			PullRequest *struct {
+				CanBypass bool `json:"viewerCanMergeAsAdmin"`
+			} `json:"pullRequest"`
+		} `json:"repository"`
+	}
+	if err := c.graphql(bypassQuery, vars, false, func(data json.RawMessage) error {
+		return json.Unmarshal(data, &page)
+	}); err != nil {
+		return false, err
+	}
+	if page.Repository == nil || page.Repository.PullRequest == nil {
+		return false, fmt.Errorf("github: %s holds no pull request %d", repo, number)
+	}
+	return page.Repository.PullRequest.CanBypass, nil
+}
+
 // StatusContext is one commit status at a commit: the context it reports
 // under and its state, such as SUCCESS, PENDING or FAILURE.
 type StatusContext struct {
