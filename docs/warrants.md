@@ -77,7 +77,8 @@ no warrant.
     cancelling it with what releases the work on the work bead. Upstream's has no
     such gate. `gc sling` keeps one live run of a formula on a bead, and the gate
     reads the same record for what gets past it, a forced relaunch, so it adds no
-    key and writes nothing to let a run through.
+    key and writes nothing to let a run through. The step carries the
+    `work_gate` mark, which `lifecycle/lifecycle.toml` defines.
   - `workspace-setup` cuts the tree at `.gc/worktrees/<rig>/<bead>`, beside the
     agents' homes, where Gas City's claim cuts a bead's tree. Core's variants cut
     it in the agent's home, and Gas Town's under
@@ -162,7 +163,7 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-21, at `gastownhall/gascity` main 7d8f39810b57, with
+- **Verified.** 2026-12-22, at `gastownhall/gascity` main 0b4d19740274, with
   #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
   003b0da0707a.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
@@ -820,7 +821,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48, with
+- **Verified.** 2026-12-22, at `gastownhall/gascity` main 0b4d19740274, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,

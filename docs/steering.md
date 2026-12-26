@@ -438,8 +438,8 @@ prints what the park holds and what it leaves running.
 
 - a bead in flight, because its own edge would hold its merge and its close
   (next section), and for the same reason a bead that a live run on a formula
-  other than mol-polecat-work works, which the park does not hold
-  ([What a park holds](#what-a-park-holds));
+  whose load-context does not read the park works, which the park does not
+  hold ([What a park holds](#what-a-park-holds));
 - a closed bead to park, a closed or pinned bead to wait on, a bead in another
   store to wait on, and one of the bead's own parts to wait on, since each edge
   would hold nothing or bd refuses it. The store counts a pinned blocker as
@@ -504,17 +504,18 @@ A park holds this work that has not started, in the bead and under it:
 - an armed member, because deferred dispatch slings an armed bead only once
   bd reports it ready, and a wait on any of its ancestors keeps it from bd's
   ready set;
-- a sling of the parked bead or a member onto mol-polecat-work, made by hand or
-  poured before the park, until its run passes load-context. `gc sling --on`
+- a sling of the parked bead or a member onto a formula whose load-context
+  reads what holds its bead, a step the formula marks `work_gate`
+  (`lifecycle/lifecycle.toml`), made by hand or poured before the park, until
+  its run passes load-context. `gc sling --on`
   pours without reading any edge, so the run starts, and load-context's gate
   then asks `gctk bead holds`. It refuses a bead the answer holds, cancels the
   run and arms a re-dispatch that fires once nothing holds the bead. `park`
   names the poured workflows still at load-context.
 
 A park does not hold a run of any other formula, even one still at
-load-context, because no other formula's load-context reads what holds its bead
-(`waits.HoldingFormula` names the one that does). Such a run goes on through
-the park, as work in flight does.
+load-context, because no other formula's load-context reads what holds its
+bead. Such a run goes on through the park, as work in flight does.
 
 An armed member in flight waits too, such as a rejected handoff armed for a
 retry. Deferred dispatch sends what the pool would serve, and bd's readiness

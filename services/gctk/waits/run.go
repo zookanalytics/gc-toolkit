@@ -219,18 +219,38 @@ func runOf(root *ledger.Record, tracked map[string][]string) Run {
 	return run
 }
 
-// pastLoadContext reports whether the live run under root has passed
-// load-context: none of its open steps carries a ref ending in .load-context,
-// so a formula with no such step counts as started.
-func pastLoadContext(l *ledger.Ledger, root string) (bool, error) {
+// loadContext reads the open steps of the live run under root, and reports
+// whether the run has passed load-context, which it has once none of them
+// carries a ref ending in .load-context, so a formula with no such step counts
+// as started, and whether one of them runs the work gate, which ends the run
+// there while something holds its bead.
+func loadContext(l *ledger.Ledger, root string) (past, gated bool, err error) {
 	steps, err := l.Find(ledger.Matching(rootBeadKey, root))
+	if err != nil {
+		return false, false, err
+	}
+	past = true
+	for _, st := range steps {
+		if strings.HasSuffix(str(stepRefKey, st), ".load-context") {
+			past = false
+		}
+		if runsWorkGate(st) {
+			gated = true
+		}
+	}
+	return past, gated, nil
+}
+
+// RunsWorkGate reports whether a step of the run under root, open or closed,
+// runs the work gate, by the mark its formula gives that step, workGateKey. A
+// read that fails returns its *ledger.ReadError.
+func RunsWorkGate(l *ledger.Ledger, root string) (bool, error) {
+	steps, err := l.Find(ledger.Matching(rootBeadKey, root).WithClosed())
 	if err != nil {
 		return false, err
 	}
-	for _, st := range steps {
-		if strings.HasSuffix(str(stepRefKey, st), ".load-context") {
-			return false, nil
-		}
-	}
-	return true, nil
+	return slices.ContainsFunc(steps, runsWorkGate), nil
 }
+
+// runsWorkGate reports whether the step carries the work gate's mark.
+func runsWorkGate(st *ledger.Record) bool { return str(workGateKey, st) == "true" }

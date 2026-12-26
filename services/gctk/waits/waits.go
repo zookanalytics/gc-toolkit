@@ -260,23 +260,19 @@ func foreignOf(listed, shown []ledger.Edge, held map[string]bool) []Foreign {
 	return out
 }
 
-// HoldingFormula is the formula whose first step holds a bead that still
-// waits: its load-context runs work-gate.sh, which ends the run on such a bead
-// and arms it to be sent again once nothing holds it (the work skill, "Release
-// its wait first"). The load-context of no other formula reads what holds the
-// bead, so no wait holds a live run of one.
-const HoldingFormula = "mol-polecat-work"
-
 // reaction is the formula of a first reaction, whose run triages the bead and
 // works none of it.
 const reaction = "mol-first-reaction"
 
 // readFlight decides, for each bead, whether it is in flight. Its own row
 // settles most beads, and only the beads it does not settle need the runs read,
-// which also name the first live run of each still at load-context on
-// HoldingFormula and the first on any other formula. A first reaction's run
-// neither puts its bead in flight nor is named as a run at load-context, since
-// it begins none of the bead's work.
+// which also name the first live run of each still at load-context with an open
+// step that runs the work gate, assets/scripts/work-gate.sh, and the first with
+// none. The work gate ends its run on a bead that still waits and arms it to be
+// sent again once nothing holds it (the work skill, "Release its wait first"),
+// and a run whose formula marks no step as running it reads nothing that holds
+// the bead. A first reaction's run neither puts its bead in flight nor is named
+// as a run at load-context, since it begins none of the bead's work.
 func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
@@ -302,14 +298,14 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 		if r.Bead == "" || r.Formula == reaction || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
 			continue
 		}
-		past, err := pastLoadContext(l, r.Root)
+		past, gated, err := loadContext(l, r.Root)
 		if err != nil {
 			return err
 		}
 		switch {
 		case past:
 			s.flight[r.Bead] = "workflow " + r.Root + " past load-context"
-		case r.Formula != HoldingFormula:
+		case !gated:
 			if _, ok := s.unheld[r.Bead]; !ok {
 				s.unheld[r.Bead] = r
 			}
@@ -355,12 +351,11 @@ func (s *Snapshot) InFlight(id string) (string, error) {
 	return s.flight[id], nil
 }
 
-// AtLoadContext is the root of a live workflow poured for the bead on
-// HoldingFormula that has not passed load-context, the first in root order,
-// empty when none has or when the bead is in flight. Load-context's gate has
+// AtLoadContext is the root of a live workflow poured for the bead that has not
+// passed load-context and has an open step that runs the work gate, the first
+// in root order, empty when none has or when the bead is in flight. Its gate has
 // not let such a run through, so a wait that holds the bead now is one that
-// gate reads before the work starts. UnheldRun names a run of any other
-// formula.
+// gate reads before the work starts. UnheldRun names a run with no such step.
 func (s *Snapshot) AtLoadContext(id string) (string, error) {
 	if err := s.missing[id]; err != nil {
 		return "", err
@@ -374,10 +369,10 @@ func (s *Snapshot) AtLoadContext(id string) (string, error) {
 	return s.loading[id], nil
 }
 
-// UnheldRun is the first live run, in root order, poured for the bead on a
-// formula other than HoldingFormula that has not passed load-context, the zero
-// Run when none has or when the bead is in flight. No wait holds such a run:
-// its load-context reads none, so its work goes on whatever holds the bead.
+// UnheldRun is the first live run, in root order, poured for the bead that has
+// not passed load-context and has no open step that runs the work gate, the
+// zero Run when none has or when the bead is in flight. No wait holds such a
+// run: its load-context reads none, so its work goes on whatever holds the bead.
 func (s *Snapshot) UnheldRun(id string) (Run, error) {
 	if err := s.missing[id]; err != nil {
 		return Run{}, err

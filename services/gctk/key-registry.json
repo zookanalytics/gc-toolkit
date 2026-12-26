@@ -751,5 +751,13 @@
       "reaction"
     ],
     "doc": "The worktree a bead's work is built in, which work-setup.sh writes. The unmarked list passes over a bead that carries one, as work in flight."
+  },
+  {
+    "name": "work_gate",
+    "type": "string",
+    "readers": [
+      "waits"
+    ],
+    "doc": "A step reading true runs the work gate, which ends its run on a bead that still waits. A live run with such a step takes a wait on its bead, and one still at load-context with such a step open is held by a park on the bead or an ancestor. A run with no such step goes on past both."
   }
 ]

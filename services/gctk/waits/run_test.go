@@ -148,17 +148,17 @@ func TestRunsOfFailsForABeadTheStoreDoesNotHold(t *testing.T) {
 // A live run has passed load-context once none of its open steps is at
 // load-context, so the fixture's root-a1, whose load-context step is still in
 // progress, has not, and a root with no such step has.
-func TestPastLoadContextReadsTheRunsOpenSteps(t *testing.T) {
+func TestLoadContextReadsTheRunsOpenSteps(t *testing.T) {
 	s, _ := fixtureStore(t)
 	l := ledger.New(s)
-	if past, err := pastLoadContext(l, "root-a1"); err != nil || past {
+	if past, _, err := loadContext(l, "root-a1"); err != nil || past {
 		t.Errorf("root-a1, its load-context step in progress = %v, %v; want not past", past, err)
 	}
-	if past, err := pastLoadContext(l, "root-x"); err != nil || !past {
+	if past, _, err := loadContext(l, "root-x"); err != nil || !past {
 		t.Errorf("root-x, with no step at load-context = %v, %v; want past", past, err)
 	}
 	s.Put(fake.Bead{ID: "step-a1", Status: "closed", Metadata: map[string]string{"gc.root_bead_id": "root-a1", "gc.step_ref": "mol-polecat-work.load-context"}})
-	if past, err := pastLoadContext(l, "root-a1"); err != nil || !past {
+	if past, _, err := loadContext(l, "root-a1"); err != nil || !past {
 		t.Errorf("root-a1, its load-context step closed = %v, %v; want past", past, err)
 	}
 	for _, q := range s.Finds() {
@@ -214,5 +214,38 @@ func TestRunHoldersAreTheAssigneesOfItsLiveMembers(t *testing.T) {
 	s.FindErr = errors.New("the store did not answer")
 	if _, err := RunHolders(ledger.New(s), "root-1"); err == nil {
 		t.Fatal("a read that fails answered holders")
+	}
+}
+
+// A run runs the work gate when a step of it, open or closed, carries the mark
+// its formula gives that step, so a run past its gate still reads as one that
+// runs it, and a run whose steps carry no mark, or another value, does not.
+// While a run is at load-context, loadContext reads the mark on its open steps
+// alone.
+func TestRunsWorkGateReadsTheMarkOnAnyStep(t *testing.T) {
+	s := fake.New()
+	step := func(id, root, status string, meta map[string]string) {
+		m := map[string]string{"gc.root_bead_id": root, "gc.step_ref": "mol-x." + id}
+		for k, v := range meta {
+			m[k] = v
+		}
+		s.Put(fake.Bead{ID: id, Status: status, Metadata: m})
+	}
+	gate := map[string]string{"work_gate": "true"}
+	step("open.load-context", "r-open", "open", gate)
+	step("passed.load-context", "r-passed", "closed", gate)
+	step("passed.implement", "r-passed", "open", nil)
+	step("none.load-context", "r-none", "open", nil)
+	step("other.load-context", "r-other", "open", map[string]string{"work_gate": "false"})
+	l := ledger.New(s)
+	for root, want := range map[string]bool{"r-open": true, "r-passed": true, "r-none": false, "r-other": false} {
+		if got, err := RunsWorkGate(l, root); err != nil || got != want {
+			t.Errorf("RunsWorkGate(%s) = %v, %v; want %v", root, got, err, want)
+		}
+	}
+	for root, want := range map[string][2]bool{"r-open": {false, true}, "r-passed": {true, false}, "r-none": {false, false}} {
+		if past, gated, err := loadContext(l, root); err != nil || past != want[0] || gated != want[1] {
+			t.Errorf("loadContext(%s) = past %v, gated %v, %v; want past %v, gated %v", root, past, gated, err, want[0], want[1])
+		}
 	}
 }
