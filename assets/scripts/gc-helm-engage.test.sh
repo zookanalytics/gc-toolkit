@@ -181,10 +181,13 @@ mkdir -p "$TMP/bin" "$TMP/state"
 SNAME="s-gc-77"
 SID="gc-77"
 ST="$STATE_DIR"
-# A mkdir lock, so two concurrent engages see one atomic check-and-write: the
-# alias reservation below, and the compare-and-swap of a guarded bd update.
-stub_lock()   { _t=0; until mkdir "$1" 2>/dev/null; do sleep 0.02; _t=$((_t + 1)); [ "$_t" -lt 1500 ] || break; done; }
-stub_unlock() { rmdir "$1" 2>/dev/null || true; }
+# The lock is a file the shell creates under noclobber, which opens it with
+# O_EXCL, so two concurrent engages see one atomic check-and-write: the alias
+# reservation below, and the compare-and-swap of a guarded bd update. mkdir is
+# not a lock on every host: the uutils mkdir that Ubuntu 26.04 ships exits 0
+# when another process creates the directory between its check and its create.
+stub_lock()   { _t=0; until ( set -C; : > "$1" ) 2>/dev/null; do sleep 0.02; _t=$((_t + 1)); [ "$_t" -lt 1500 ] || break; done; }
+stub_unlock() { rm -f "$1"; }
 asg_of()  { cat "$ST/$1.assignee" 2>/dev/null || printf 'human'; }
 stat_of() { cat "$ST/$1.status" 2>/dev/null || printf 'open'; }
 subj_of() { cat "$ST/$1.subject" 2>/dev/null || printf 'tk-subj'; }

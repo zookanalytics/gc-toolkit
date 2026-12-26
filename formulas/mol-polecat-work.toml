@@ -37,6 +37,10 @@ with MERGE (never rebase or force-push), don't redo the work.
 formula = "mol-polecat-work"
 extends = ["mol-polecat-base"]
 
+[catalog]
+name = "mol-polecat-work"
+description = "Build a change as its order states it and hand it to the refinery as one pull request. Use it for work with one plain way to be done, such as a correction to existing behavior that adds nothing, or a mechanical change."
+
 [requires]
 formula_compiler = ">=2.0.0"
 

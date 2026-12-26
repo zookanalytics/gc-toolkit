@@ -30,19 +30,19 @@ waits on, and what should happen to it once that one lands:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then start --reason "<why it waits>"
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then start --on <formula> --reason "<why it waits>"
 ```
 
 `--then` says what happens once that bead lands:
 
-- **`start`**: the bead starts by itself, on its rig's polecat pool and that
-  pool's default formula. `--route <rig>/<pool>` and `--on <formula>` send it
-  elsewhere, such as on the formula the work skill's "Choose the formula" picks
-  for new work. The work skill's intake rule ("Send it now only when it is one
-  of these", in File new work) decides whether a bead may start by itself. The
-  command applies that rule. When the operator routed this work in a sitting,
-  add `--operator-routed`. The command refuses a bead the rule leaves for the
-  operator, and prints the `placement` call to run for it instead.
+- **`start`**: the bead starts by itself, on its rig's polecat pool or the pool
+  `--route <rig>/<pool>` names, and on the formula `--on <formula>` names, which
+  the `choose-formula` skill chooses. The work skill's intake rule ("Send it now
+  only when it is one of these", in File new work) decides whether a bead may
+  start by itself. The command applies that rule. When the operator routed this
+  work in a sitting, add `--operator-routed`. The command refuses a bead the
+  rule leaves for the operator, and prints the `placement` call to run for it
+  instead.
 - **`placement`**: the bead joins the operator's placement queue as well. The
   command refuses work the rule lets start by itself, such as an epic's member.
   Use `start` for such work. A bead held for placement starts once both of
@@ -195,12 +195,12 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 Record the sentence alone when work behind the question goes on once it is
 answered, such as the re-sling `await-ruling.sh` arms, a merge the gate holds
 or a pool that claims the bead, because the yes is then the whole act. Add
-`--formula <formula>`, chosen as the `work` skill's "Choose the formula" says,
-only when nothing behind the question carries the course on, because a yes
-then starts that formula on the bead. A bead with a route or an arm takes no
-formula. Record none when the course stops work, such as standing it down or
-retiring a PR: no formula carries it, and a yes to the sentence alone would
-free what the gate holds. Record none when no one course stands out either.
+`--formula <formula>`, chosen with the `choose-formula` skill, only when nothing
+behind the question carries the course on, because a yes then starts that
+formula on the bead. A bead with a route or an arm takes no formula. Record
+none when the course stops work, such as standing it down or retiring a PR: no
+formula carries it, and a yes to the sentence alone would free what the gate
+holds. Record none when no one course stands out either.
 
 ## Ask the operator for a conversation
 

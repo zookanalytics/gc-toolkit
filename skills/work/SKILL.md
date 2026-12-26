@@ -7,9 +7,10 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 # Work: file it, send it, stop it, or close it
 
 Use this skill to file new work, send a bead to a pool or a named agent, stand
-up an integration effort, take a recommended formula, choose a formula, stop or
-redirect work already sent, or close a bead that needs no work. The pool or
-agent you send a bead to does the work.
+up an integration effort, take a recommended formula, stop or redirect work
+already sent, or close a bead that needs no work. The pool or agent you send a
+bead to does the work. The `choose-formula` skill chooses the formula a pool
+does it on.
 
 Commands call the gc-toolkit pack's scripts as
 `"$(gc <binding> scripts-dir)/<script>"`, and only that way. The call looks up
@@ -243,14 +244,12 @@ conversation").
 
 ## Send a bead to a pool on a formula
 
-Choose the formula (below), then sling the bead to the pool:
+Choose the formula with the `choose-formula` skill, then sling the bead to the
+pool on it:
 
 ```bash
 gc sling <rig>/<pool> <bead> --on <formula>
 ```
-
-With no `--on`, the sling runs the pool's `default_sling_formula`, which for a
-polecat pool is `mol-polecat-work`.
 
 - **A held bead is placed, never slung.** A bead carrying `hold:mayor` waits
   for the operator's placement, and a sling reads no hold, so it would start
@@ -431,44 +430,6 @@ what Accept would do now and writes nothing. When an Accept stopped after its
 sling, run it again: it finds the run it started by the token in that run's
 title and only finishes it, where a sling of your own sends the work a second
 time once that run has finished.
-
-## Choose the formula
-
-Read the formulas the rig can run now, rather than recall them:
-
-```bash
-gc formula list --rig <rig>               # every formula the rig can run
-gc formula show <formula> --rig <rig>     # what one does, the variables that tune it, and its steps
-```
-
-Choose by what done looks like for the work:
-
-1. **Nothing to build.** A judgment or a decision the operator owns has nothing
-   to send. Ask the operator (the waits skill).
-2. **A change to a repository that lands as one pull request.** Send it to a
-   polecat pool on one of two formulas:
-   - `mol-polecat-research-first` researches the work and decides its approach
-     before the build, and the PR's summary opens with that approach. Send work
-     on it that adds or changes something people use, or something that must
-     be kept running. An approach its order names does not exempt the work,
-     whoever said go to that approach. When you cannot tell which kind of work
-     it is, send it on this formula.
-   - The pool's default formula, which a sling with no `--on` runs, builds the
-     order as it stands. Send work on it that has one plain way to be done: a
-     correction to existing behavior that adds nothing, a mechanical change, or
-     a rework of an open PR.
-
-   Work whose design the operator wants to settle before it is built goes to
-   neither: it is case 3's.
-3. **Any other kind of done**, such as findings with no change, a design
-   settled and reviewed before the build, or a demo. Read the descriptions of
-   the formulas whose names fit, and send it on the one whose description says
-   it produces that and fits work like this.
-
-Never send new work on a patrol, review or validation formula: the city's
-orders and review cadence start those. Set a formula's variables with
-`--var <name>=<value>` on the sling. When you put the choice to the operator,
-name the formula and why you chose it.
 
 ## Stop or redirect work already sent
 

@@ -13,9 +13,6 @@ default formula, mol-polecat-work, then builds it, self-reviews it and hands it
 to the refinery. That build's PR summary opens with the brief. No step waits
 for a person.
 
-Which work is sent on this formula, and which goes to the pool's default formula
-directly, is the work skill's "Choose the formula".
-
 load-context refuses a bead that still waits, is parked, is finished or is in
 another live run of this formula. A bead whose notes already carry a decided
 approach is not researched again: research closes at once, and decide only

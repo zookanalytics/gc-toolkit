@@ -213,8 +213,8 @@ For `recommend`, reason in the action and then name the mol that runs it —
 `--recommended-formula` is validated against `gc formula list`, so it must be a
 real formula:
 
-- do the work a bead describes → the builder formula the work skill's "Choose
-  the formula" picks for it: `mol-polecat-research-first` or `mol-polecat-work`
+- do the work a bead describes → the formula the `choose-formula` skill picks
+  for it
 - an operator-authority action → the mol on the roster that performs it
 
 If no formula runs the action, it is not a `recommend`. That alone does not make

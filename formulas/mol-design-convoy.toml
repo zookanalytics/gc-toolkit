@@ -35,6 +35,10 @@ operator first reviews them as one unit.
 """
 formula = "mol-design-convoy"
 
+[catalog]
+name = "mol-design-convoy"
+description = "Settle a design before its build and land both as one pull request, with the design approved by the operator in a pull request of its own before the build starts, unless they choose to review the two together. Use it for an initiative large or high-blast-radius enough that one review of design and build beats scattered pull requests."
+
 [requires]
 formula_compiler = ">=2.0.0"
 

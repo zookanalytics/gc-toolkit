@@ -86,11 +86,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   --reason "the refinery takes the effort's landing bead once its beads have landed" \
   || { echo "$LANDING's hand-off to the refinery is not armed; dispatching nothing" >&2; exit 1; }
 
-# 7. Sling each bead of the effort on the formula the work skill's "Choose the
-# formula" picks for it, and sling a stage with --merge mr. A bead that waits
-# on other work starts by itself once that lands (the waits skill), on that
-# formula with --on, and so does the summary task, on mol-polecat-report, once
-# the effort's beads have landed. Once it closes, the landing bead is handed to
+# 7. Sling each bead of the effort on the formula the choose-formula skill picks
+# for it, and sling a stage with --merge mr. A bead that waits on other work
+# starts by itself once that lands (the waits skill), on that formula with
+# --on, and so does the summary task, on mol-polecat-report, once the effort's
+# beads have landed. Once it closes, the landing bead is handed to
 # the refinery, which opens the PR with the summary it wrote. Each such wait
 # passes --operator-routed, because the operator routed the effort and a bead
 # with no epic shows it nowhere.
