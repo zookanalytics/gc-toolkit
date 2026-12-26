@@ -15,9 +15,6 @@ helps the operator see at a glance what the session is on.
 > operator asks for it. The agent's own judgment that the title is
 > stale or noisy is not a trigger; surface the suggestion in
 > conversation and let the operator decide.
->
-> The convention side of self-renaming — canonicals rotating as focus
-> shifts — lives in each agent's own prompt, not gated by this skill.
 
 ## Detect the form
 
@@ -152,22 +149,3 @@ Optimize for **future-self at a glance**:
   names (`session-title`, `seed-audit`), and verb-noun phrases all
   scan. Bare bead IDs (`tk-xxxxx`, `gc-yyyyy`) leave the operator
   with nothing to read at a glance.
-
-## When to self-rename (without being asked)
-
-This is the **convention side** of the skill, not a trigger to invoke
-it. The mode below is documented in its template fragment; this
-section cross-references rather than duplicating.
-
-### Canonical mode
-
-Canonical agents (the mechanik) **rotate** their title as focus
-shifts. The role-name default gives the operator no signal beyond "this
-agent is alive"; a rotating focus title — `skill rename audit`,
-`gc-toolkit PR #60 review triage` — makes `gc session list` scannable.
-Use a human-meaningful reference (a `<repo> PR #N` form or
-topic/verb-noun phrase) — a bare bead ID gives nothing to scan.
-
-The rotation is a single `gc session rename` per focus shift, run by
-the agent itself (not the operator); each agent's prompt states the
-trigger and the cadence.

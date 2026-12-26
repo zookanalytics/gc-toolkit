@@ -30,6 +30,12 @@ sleep_after_idle = "1h"
 # default formula, never runs sling_query.
 default_sling_formula = ""
 sling_query = 'echo "the po takes no slung work: send {} to a work pool with gc sling, or hold it for the po with gctk bead hold-for-placement {} --reason \"<why it waits for placement>\"" >&2; exit 1'
+# The second entry is the title line agents/converse-claude-opus/agent.toml
+# documents, with the name in place of the pane's title.
+session_live = [
+  '"${GC_BIN:-gc}" session rename "{{.Agent}}" "PO - {{.Rig}}"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}PO - {{.Rig}}"',
+]
 
 [env]
 # A memory file would carry one sitting's context into the next by another
