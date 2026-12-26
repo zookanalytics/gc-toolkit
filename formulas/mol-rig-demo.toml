@@ -43,6 +43,10 @@ NEVER commit the MP4, NEVER close or route a delivered PR's anchor.
 """
 formula = "mol-rig-demo"
 
+[catalog]
+name = "mol-rig-demo"
+description = "Capture a narrated video demo of a rig's app from a demo script or a bead's work, and attach it to a pull request or report where it is. Use it when someone wants to see a change or a feature working."
+
 [requires]
 formula_compiler = ">=2.0.0"
 
