@@ -200,6 +200,18 @@ offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix 
 OUT=$(run_check); RC=$?
 eq "$RC" "0" "…nor while work it also waits on holds it"
 clear_stores
+# A close is a yes that carries the bead on as well, by closing it, whether or
+# not Accept takes it now, as when the bead changed since the close was
+# recorded and the close is a conversation, which an arm would race.
+for offer in \
+    '{"bead":"a-1","recommendation":{"sentence":"close it as a duplicate of a-2","question":"x-0","act":{"name":"close","kind":"duplicate","successor":"a-2","digest":"5b186f9009556825ab0f972f18cdade48f213ba23c66163a188f7cc348ab1183"}},"question":"open","holding":[],"after_yes":"a-1 closes as a duplicate of a-2","carries_on":true,"takes":true}' \
+    '{"bead":"a-1","recommendation":{"sentence":"close it as a duplicate of a-2","question":"x-0","act":{"name":"close","kind":"duplicate","successor":"a-2","digest":"5b186f9009556825ab0f972f18cdade48f213ba23c66163a188f7cc348ab1183"}},"question":"open","holding":[],"after_yes":"a-1 closes as a duplicate of a-2","carries_on":true,"takes":false,"refused":"a-1 has changed since the close was recorded, in its title, description, notes or comments, so the close is a conversation on the bead as it is now"}'; do
+    blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
+    offer_store alpha a-1 "$offer"
+    OUT=$(run_check); RC=$?
+    eq "$RC" "0" "a bead whose recommendation closes it is not flagged ($(printf '%s' "$offer" | jq -r 'if .takes then "taken" else "refused now" end'))"
+    clear_stores
+done
 # A yes to an answer leaves the bead's next step to its own wait, so the work
 # still needs the arm that carries it on, which Accept takes beside it.
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
