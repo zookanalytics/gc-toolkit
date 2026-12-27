@@ -13,7 +13,7 @@ when its rule is adopted or its fix lands, as today.
 
 **The course it builds.** It is the course you answered "yes" to on 2026-12-20
 (conversation tk-hywmn52), as you changed it with your "yes" of 2026-12-21 and
-with your "yes" of 2026-12-27 to the three changes the sitting put to you.
+with your "yes" of 2026-12-27 to the changes the sitting put to you.
 
 - A fix for a lesson lands with a scenario: a small test written to trigger
   the lesson's mistake, which holds nothing private, is committed to this
