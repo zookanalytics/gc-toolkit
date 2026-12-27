@@ -730,7 +730,7 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 				return out, err
 			}
 		}
-		if _, err := r.Arm(arm.Request{ID: d.Bead, Target: d.Route, Formula: closer, Reason: "first reaction close: " + d.Reason}); err != nil {
+		if _, err := r.Arm(arm.Request{ID: d.Bead, Target: d.Route, Formula: Closer, Reason: "first reaction close: " + d.Reason}); err != nil {
 			return out, fmt.Errorf("the close brief, the headline and the holds stand on %s, but the validating closer was not armed (%v). A wait onto a bead another store holds is an edge that holds nothing, and the arm refuses a bead that carries one: remove it (gc bd dep remove %s <that bead>%s) and put %s's close to the operator with --disposition ruling. Otherwise clear the cause and re-run this command", d.Bead, err, d.Bead, r.dbFlag(), d.Bead)
 		}
 		return out, nil
@@ -740,7 +740,7 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 			return out, err
 		}
 	}
-	res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: d.Route, Bead: d.Bead, Formula: closer})
+	res := r.Runtime.Sling(gascity.Sling{Rig: r.Rig, Target: d.Route, Bead: d.Bead, Formula: Closer})
 	switch {
 	case res.Code == 3:
 		// gc sling exits 3 only when a live run of the same formula works the
@@ -748,7 +748,7 @@ func (r *Reactions) closeExit(d *Dispose, waiting []string, out Disposed, held b
 		// subject, since one live then lands the headline alone.
 		r.say("a validating closer already drives %s, so no second is slung: %s", d.Bead, oneLine(res.Output))
 	case res.Failure() != "":
-		return out, fmt.Errorf("could not sling %s to the validating closer %s (gc sling --on %s: %s). The close brief and the headline stand. When gc sling refused the route, as it refuses a pool the city does not configure and a store the pool does not read, run this exit again with --route naming a pool the city configures; otherwise clear the cause and re-run this command", d.Bead, d.Route, closer, res.Failure())
+		return out, fmt.Errorf("could not sling %s to the validating closer %s (gc sling --on %s: %s). The close brief and the headline stand. When gc sling refused the route, as it refuses a pool the city does not configure and a store the pool does not read, run this exit again with --route naming a pool the city configures; otherwise clear the cause and re-run this command", d.Bead, d.Route, Closer, res.Failure())
 	}
 	return out, nil
 }

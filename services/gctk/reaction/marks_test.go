@@ -41,14 +41,15 @@ func declaredIn(t *testing.T, formula string) waits.Marks {
 	return waits.DeclaredMarks(tables)
 }
 
-// A sling pours Formula and a close exit sends its subject to closer, and the
-// readers tell their runs and the closer's arm by the marks the formulas
-// declare, so Formula declares the first reaction's and closer the closer's.
+// A sling pours Formula, and a close exit and a wait's close send their bead
+// to Closer. The readers tell their runs and the closer's arm by the marks the
+// formulas declare, so Formula declares the first reaction's and Closer the
+// closer's.
 func TestTheFormulasAReactionSendsDeclareTheirMarks(t *testing.T) {
 	if m := declaredIn(t, Formula); !m.FirstReaction {
 		t.Errorf("a sling pours %s, whose steps declare no first_reaction mark (%+v), so its run reads as work in flight", Formula, m)
 	}
-	if m := declaredIn(t, closer); !m.Closer {
-		t.Errorf("a close exit sends its subject to %s, whose steps declare no validating_closer mark (%+v), so its arm and its run read as work", closer, m)
+	if m := declaredIn(t, Closer); !m.Closer {
+		t.Errorf("a close exit and a wait's close send their bead to %s, whose steps declare no validating_closer mark (%+v), so its arm and its run read as work", Closer, m)
 	}
 }

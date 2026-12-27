@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
 )
 
@@ -491,5 +492,27 @@ func TestTheHeadAPRsReviewFirstJudged(t *testing.T) {
 	rd = &review.LookRead{Step: &review.Step{Run: &review.Run{Head: gone}}}
 	if got := rd.FirstHead(repo.dir, next); got != next {
 		t.Errorf("with no run's head held, the first head = %s; want the round's head %s", got, next)
+	}
+}
+
+// A look reads the PR's earlier runs from the review runs the bead that owns
+// it waits on, each a root that judges its PR (review.Judges), whose tests
+// cross the formulas with the var. A run of another PR that the bead waits on
+// is none of them.
+func TestALookReadsThePRsEarlierRuns(t *testing.T) {
+	w := newWorld(t)
+	owner, _ := w.store.Row(prBead)
+	owner.Edges = append(owner.Edges, gcbd.Edge{ID: "tk-old", Type: gcbd.EdgeBlocks}, gcbd.Edge{ID: "tk-another", Type: gcbd.EdgeBlocks})
+	w.store.Put(owner)
+	w.store.Put(bead{ID: "tk-old", Status: "closed", IssueType: "task", Metadata: map[string]string{
+		"gc.kind": "workflow", "gc.var.pr_bead": prBead, "gc.var.head": "h0", "gc.var.target": target}})
+	w.store.Put(bead{ID: "tk-another", Status: "open", IssueType: "task", Metadata: map[string]string{
+		"gc.kind": "workflow", "gc.var.pr_bead": "tk-other", "gc.var.head": h1, "gc.var.target": target}})
+	rd, err := review.ReadLook(w.ledger(), w.step(1, "look"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rd.Earlier) != 1 || rd.Earlier[0].Root != "tk-old" || rd.Earlier[0].Head != "h0" {
+		t.Errorf("Earlier = %+v; want the PR's own earlier run tk-old alone", rd.Earlier)
 	}
 }

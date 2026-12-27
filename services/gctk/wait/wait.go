@@ -62,10 +62,6 @@ const (
 	HandOff   = "hand-off"
 )
 
-// closer is the formula the wait's close arms, the validating closer, which
-// checks a bead once the work it waits on lands and closes it or asks a person.
-const closer = "mol-validate-close"
-
 // liftNote opens the note the lift writes, which ends the close brief before it.
 const liftNote = "hold:mayor lifted at "
 
@@ -351,7 +347,7 @@ func (w *Waits) wait(req Request, again string) (Waited, error) {
 		}
 		said := pl.already
 		if pl.arm {
-			if said, err = w.Arm(arm.Request{ID: req.Bead, Target: pl.pool, Formula: closer, Reason: "waits for " + req.For + "; the validating closer checks it once that lands"}); err != nil {
+			if said, err = w.Arm(arm.Request{ID: req.Bead, Target: pl.pool, Formula: reaction.Closer, Reason: "waits for " + req.For + "; the validating closer checks it once that lands"}); err != nil {
 				return out, fmt.Errorf("%s waits on %s and carries its close brief, but the validating closer's arm did not land (%s), so nothing would check it. Run again once the cause is fixed: %s", req.Bead, on, strings.TrimPrefix(err.Error(), "refused: "), again)
 			}
 			wrote = true
@@ -607,7 +603,7 @@ func (w *Waits) plan(req Request, st state, again string) (plan, error) {
 		if err != nil {
 			unnamed = fmt.Errorf("%v, so no validating closer can check %s. Nothing was written. Run again once the roster names one polecat pool for rig %s: %s. A bead whose rig runs none, such as one in the city's own store, waits on a human gate that names %s instead (the waits skill, Wait on a person)", err, req.Bead, w.Rig, again, req.For)
 		}
-		target, formula = p, closer
+		target, formula = p, reaction.Closer
 	case HandOff:
 		target = strings.TrimSpace(req.To)
 		city, err := arm.InCityStore(w.Runtime, req.Bead)

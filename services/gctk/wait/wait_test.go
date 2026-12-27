@@ -18,6 +18,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/reaction"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
@@ -374,8 +375,8 @@ func TestStartOnWorkSentAlreadyWritesTheWaitAlone(t *testing.T) {
 			"the arm refuses a start: tk-new is dispatched already (status in_progress"},
 		"armed": {armed("tk-new", pool, "mol-polecat-work"),
 			"tk-new is already armed for " + pool + " on mol-polecat-work, so nothing was written"},
-		"armed for its closer": {armed("tk-new", pool, closer),
-			"the arm refuses a start: tk-new is already armed for " + pool + " on " + closer + ". Disarm it first if you mean to change where it goes"},
+		"armed for its closer": {armed("tk-new", pool, reaction.Closer),
+			"the arm refuses a start: tk-new is already armed for " + pool + " on " + reaction.Closer + ". Disarm it first if you mean to change where it goes"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			x := newWorld(t)
@@ -507,7 +508,7 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 		{Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
 			"it is held for the operator's placement (hold:mayor)"},
 		{Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "the blocker removes the flag"},
-			"armed tk-new for " + pool + " on " + closer},
+			"armed tk-new for " + pool + " on " + reaction.Closer},
 	} {
 		t.Run(c.req.Then, func(t *testing.T) {
 			x := newWorld(t)
@@ -530,7 +531,7 @@ func TestAFirstReactionBeginsNoWork(t *testing.T) {
 					t.Errorf("labels %v, arms %+v: want the hold and no arm", got.Labels, x.arms)
 				}
 			case Close:
-				if len(x.arms) != 1 || x.arms[0].Formula != closer || !strings.Contains(got.Notes, "## Close brief (held on tk-blocker, ") {
+				if len(x.arms) != 1 || x.arms[0].Formula != reaction.Closer || !strings.Contains(got.Notes, "## Close brief (held on tk-blocker, ") {
 					t.Errorf("notes %q, arms %+v: want the brief and the closer's arm", got.Notes, x.arms)
 				}
 			}
@@ -575,7 +576,7 @@ func TestALiveRunThatWouldNotWaitIsRefused(t *testing.T) {
 	}{
 		{"a start on its own formula", "mol-design-convoy", false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start, Formula: "mol-x"},
 			"gctk bead wait tk-member --for tk-blocker --then start --on mol-x --db"},
-		{"a start over a validating closer's run", closer, false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
+		{"a start over a validating closer's run", reaction.Closer, false, Request{Bead: "tk-member", For: "tk-blocker", Then: Start},
 			"gctk bead wait tk-member --for tk-blocker --then start --db"},
 		{"a placement", "mol-design-convoy", false, Request{Bead: "tk-new", For: "tk-blocker", Then: Placement},
 			"gctk bead wait tk-new --for tk-blocker --then placement --db"},
@@ -669,7 +670,7 @@ func TestTheWholeWaitIsMadeUnderTheBeadsLock(t *testing.T) {
 	}{
 		"an unarmed start": {"", Request{Bead: "tk-member", For: "tk-blocker", Then: Start}},
 		"a start":          {"mol-polecat-work", Request{Bead: "tk-member", For: "tk-blocker", Then: Start}},
-		"a closer's":       {closer, Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}},
+		"a closer's":       {reaction.Closer, Request{Bead: "tk-member", For: "tk-blocker", Then: Close, Brief: "x"}},
 		"a placement":      {"", Request{Bead: "tk-new", For: "tk-blocker", Then: Placement}},
 		"a close":          {"", Request{Bead: "tk-new", For: "tk-blocker", Then: Close, Brief: "x"}},
 	} {
@@ -768,7 +769,7 @@ func TestAPassWhileTheWaitHoldsTheLockLeavesTheBead(t *testing.T) {
 // with the wait's brief in the bead's notes.
 func TestAStartAfterACloseWaitReadsItsNewBrief(t *testing.T) {
 	x := newWorld(t)
-	x.put("tk-new", armed("tk-new", pool, closer))
+	x.put("tk-new", armed("tk-new", pool, reaction.Closer))
 	x.put("tk-new", func(b *fake.Bead) { b.Notes = "## Close brief (held on tk-old, 2026-11-29T20:00:00Z)\nold check" })
 	x.put("tk-blocker", func(b *fake.Bead) { b.Status = "closed"; b.ClosedAt = "2026-11-29T21:00:00Z" })
 	x.store.MakeReady("tk-new")
@@ -1011,7 +1012,7 @@ func TestNoPolecatPoolWritesNothing(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			x := newWorld(t)
 			x.store.Put(fake.Bead{ID: "tk-armed", Title: "armed work", Status: "open", IssueType: "task"})
-			x.put("tk-armed", armed("tk-armed", pool, closer))
+			x.put("tk-armed", armed("tk-armed", pool, reaction.Closer))
 			x.rt.Roster = nil
 			_, err := x.wait(req)
 			if err == nil || Refused(err) || !strings.Contains(err.Error(), "Nothing was written") {
@@ -1448,7 +1449,7 @@ func TestACloseRunAgainAfterTheOtherStoresBeadClosedKeepsItsBrief(t *testing.T) 
 	if n := strings.Count(x.row("tk-new").Notes, "## Close brief (held on tk-gate1, "); n != 1 || strings.Contains(x.row("tk-new").Notes, "held on ot-far") {
 		t.Errorf("notes %q, want the one brief held on the gate", x.row("tk-new").Notes)
 	}
-	if out.Gate != x.gate || len(x.arms) != 2 || x.arms[1].Formula != closer {
+	if out.Gate != x.gate || len(x.arms) != 2 || x.arms[1].Formula != reaction.Closer {
 		t.Errorf("out %+v, arms %+v, want the gate and the closer's arm tried by each run", out, x.arms)
 	}
 }
@@ -1472,7 +1473,7 @@ func TestStoppedWorkStartsAgain(t *testing.T) {
 				if _, err := x.wait(req); err != nil {
 					t.Fatalf("Wait: %v", err)
 				}
-				want := map[string]string{Start: "mol-polecat-work", Close: closer}[req.Then]
+				want := map[string]string{Start: "mol-polecat-work", Close: reaction.Closer}[req.Then]
 				r := x.row("tk-member")
 				if !waitsOn(r, "tk-blocker") || r.Metadata["gc.dispatch_when_ready"] != pool || !strings.Contains(r.Metadata["gc.dispatch_when_ready_args"], want) || r.Metadata["branch"] != "polecat/tk-member" {
 					t.Errorf("tk-member = %+v: want its wait, an arm on %s, and its branch kept", r, want)
