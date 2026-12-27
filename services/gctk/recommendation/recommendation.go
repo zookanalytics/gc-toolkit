@@ -6,7 +6,8 @@
 // yes makes. Each act is one definition (act.go): an answer, whose yes only
 // answers the question because the question already holds work that goes on
 // once it is answered, such as an arm behind it, a merge it holds or a run
-// parked on it, and a start, whose yes starts a formula on the bead.
+// parked on it, a start, whose yes starts a formula on the bead, and a close,
+// whose yes closes the bead through the pack's disposition writer (close.go).
 //
 // `gctk bead recommend` records one (Record), and `gctk bead accept` takes one
 // (Accept). Read is the rule Accept's live read and the board share: whether
@@ -20,9 +21,9 @@
 //
 // It asks waits what holds a bead and which runs work it, the arm's record
 // whether a bead is armed and whether a pour failed, the PR record which pull
-// request a bead anchors, conversation which tasks are conversations, and person
-// which beads are human gates. The reaction domain asks it to record a first
-// reaction's recommendation.
+// request a bead anchors and whether its merge landed, conversation which tasks
+// are conversations, and person which beads are human gates. The reaction
+// domain asks it to record a first reaction's recommendation.
 package recommendation
 
 import (

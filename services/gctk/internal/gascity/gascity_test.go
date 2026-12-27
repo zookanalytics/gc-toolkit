@@ -352,6 +352,36 @@ func TestAsActsAsItsActorInItsDirectory(t *testing.T) {
 	}
 }
 
+// A city With an environment runs every command with each of its values in
+// place of the process's own, beside its actor, a script and a bounded read
+// alike, and keeps them through In and As. The city it came from runs with the
+// process's own.
+func TestWithRunsItsCommandsWithItsEnvironment(t *testing.T) {
+	base := t.TempDir()
+	log := filepath.Join(base, "env")
+	stub := "#!/bin/sh\nprintf '%s %s %s\\n' \"${PR_RECORD_LOCK_WAIT_SECS:-none}\" \"${BEADS_ACTOR:-none}\" \"${HOME:+home}\" >> '" + log + "'\n"
+	if err := os.WriteFile(filepath.Join(base, "bead-rehome.sh"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PR_RECORD_LOCK_WAIT_SECS", "300")
+	t.Setenv("BEADS_ACTOR", "")
+	from := &City{scriptsDir: base}
+	with := from.With("PR_RECORD_LOCK_WAIT_SECS=30")
+	with.Script("bead-rehome.sh")
+	with.In(t.TempDir()).As("rig/gc-toolkit.refinery").Script("bead-rehome.sh")
+	from.Script("bead-rehome.sh")
+	script := filepath.Join(base, "bead-rehome.sh")
+	for _, c := range []*City{with, from.As("rig/gc-toolkit.refinery")} {
+		if _, err := c.readBounded(time.Minute, script, "a", "b"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw, _ := os.ReadFile(log)
+	if want := "30 none home\n30 rig/gc-toolkit.refinery home\n300 none home\n30 none home\n300 rig/gc-toolkit.refinery home\n"; string(raw) != want {
+		t.Fatalf("the commands ran with %q, want %q", raw, want)
+	}
+}
+
 // A cook passes its vars in their names' order, as --var flags, and reads the
 // root from the summary line it prints with --json (formulaCookJSONResult in
 // cmd/gc/cmd_formula.go at gastownhall/gascity 03f6fe825c). A cook that exits

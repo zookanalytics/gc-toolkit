@@ -61,7 +61,8 @@ import (
 // Priority, Labels, CreatedAt, UpdatedAt and CloseReason keep their JSON shapes
 // too, each read through its accessor, and so do Ephemeral, NoHistory and
 // IsTemplate, the columns that put a row in the store's ephemeral plane or make
-// it a template.
+// it a template, and CommentCount, the number of comments bd counts on the bead,
+// which a row carries in place of the comments themselves.
 type Bead struct {
 	ID           string         `json:"id"`
 	Title        string         `json:"title"`
@@ -83,6 +84,7 @@ type Bead struct {
 	Ephemeral    any            `json:"ephemeral"`
 	NoHistory    any            `json:"no_history"`
 	IsTemplate   any            `json:"is_template"`
+	CommentCount any            `json:"comment_count"`
 
 	DependencyType string `json:"dependency_type"`
 }
@@ -202,8 +204,16 @@ func (b *Bead) CloseReasonString() string { return jqString(b.CloseReason) }
 
 // PriorityInt returns the bead's priority, 0 when the row carries none or one
 // that is not a whole number.
-func (b *Bead) PriorityInt() int {
-	switch t := b.Priority.(type) {
+func (b *Bead) PriorityInt() int { return wholeNumber(b.Priority) }
+
+// CommentCountInt returns the number of comments bd counts on the bead, 0 when
+// the row carries none or one that is not a whole number.
+func (b *Bead) CommentCountInt() int { return wholeNumber(b.CommentCount) }
+
+// wholeNumber is a row's JSON number as an int, 0 for none or one that is not a
+// whole number.
+func wholeNumber(v any) int {
+	switch t := v.(type) {
 	case json.Number:
 		if n, err := t.Int64(); err == nil {
 			return int(n)

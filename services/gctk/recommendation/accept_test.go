@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
-	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 )
@@ -691,14 +690,10 @@ func TestAcceptSubject(t *testing.T) {
 			w.store.Put(fake.Bead{ID: "tk-conv", Status: "open", IssueType: "task", Assignee: "human",
 				Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-anc", Status: "open"}}})
 		}},
-		{"a closed bead", "tk-old", "tk-new", "", "", func(w *world) {
-			w.store.Put(fake.Bead{ID: "tk-old", Status: "closed", IssueType: "task"})
-			w.rt.OnScript = func(c rtfake.Call) gascity.Result {
-				if c.Name == "gc-helm.sh" && slices.Equal(c.Args, []string{"resolve", "tk-old"}) {
-					return gascity.Result{Output: "gc-helm: tk-old is closed and superseded\ntk-new\n"}
-				}
-				return gascity.Result{Code: 2}
-			}
+		{"a closed bead names itself, not the bead its disposition names", "tk-old", "tk-old", "", "", func(w *world) {
+			w.store.Put(fake.Bead{ID: "tk-old", Status: "closed", IssueType: "task",
+				Edges: []gcbd.Edge{{Type: "duplicates", ID: "tk-new", Status: "open"}}})
+			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task"})
 		}},
 		{"a bead the store does not hold", "tk-gone", "", "", "bead not found: tk-gone", nil},
 	} {

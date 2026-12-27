@@ -303,10 +303,11 @@
       "pr",
       "pr/prstatus",
       "reaction",
+      "recommendation",
       "review",
       "waits"
     ],
-    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. prstatus reads a blocker of a PR's bead whose kind is workflow, of the review formula, as a review run attached to it. The unmarked list passes over a bead whose kind is workflow, scope or spec, a topology root."
+    "doc": "The runtime's kind of a bead. A root reading workflow is a run's root. A close a recommendation records refuses a workflow root, which its own run closes. A review run's loop is the bead of its run that reads ralph, the control bead of its checked step. prstatus reads a blocker of a PR's bead whose kind is workflow, of the review formula, as a review run attached to it. The unmarked list passes over a bead whose kind is workflow, scope or spec, a topology root."
   },
   {
     "name": "gc.origin",
@@ -401,19 +402,21 @@
     "name": "gc.step_id",
     "type": "string",
     "readers": [
-      "reaction"
+      "reaction",
+      "recommendation"
     ],
-    "doc": "The id of the formula step a step bead carries out, which Gas City writes at the pour. The unmarked list passes over a step."
+    "doc": "A close a recommendation records refuses a step, which its own run closes. The id of the formula step a step bead carries out, which Gas City writes at the pour. The unmarked list passes over a step."
   },
   {
     "name": "gc.step_ref",
     "type": "string",
     "readers": [
       "reaction",
+      "recommendation",
       "review",
       "waits"
     ],
-    "doc": "The formula step a step bead carries out, as \u003cformula\u003e.\u003cstep\u003e. A live run with an open step whose ref ends in .load-context has not passed load-context. A review run's step's place in its formula. Its last part names the step, triage, rule-and-repair or lane, which says the output the step writes. The unmarked list passes over a bead that names the step it carries out."
+    "doc": "The formula step a step bead carries out, as \u003cformula\u003e.\u003cstep\u003e. A live run with an open step whose ref ends in .load-context has not passed load-context. A close a recommendation records refuses a step, which its own run closes. A review run's step's place in its formula. Its last part names the step, triage, rule-and-repair or lane, which says the output the step writes. The unmarked list passes over a bead that names the step it carries out."
   },
   {
     "name": "gc.takeaway_at",
@@ -474,16 +477,33 @@
     "doc": "A review run's target var: the branch the PR merges into, the target its result is for. A review run's target var, which Gas City stamps on its root at the pour: the target its result is for. The order counts a closed run for the record's target toward its re-offer. prstatus reads a review run's result as one for the target it was poured for."
   },
   {
+    "name": "gc.work_commit",
+    "type": "string",
+    "readers": [
+      "recommendation"
+    ],
+    "doc": "The commit a bead's work landed as. A close a recommendation records refuses a bead that carries one and reads no gc.work_outcome, as work it may hold."
+  },
+  {
+    "name": "gc.work_dir",
+    "type": "string",
+    "readers": [
+      "recommendation"
+    ],
+    "doc": "The worktree a run's work is built in. A close a recommendation records refuses a bead that carries one and reads no gc.work_outcome, as work it may hold."
+  },
+  {
     "name": "gc.work_outcome",
     "type": "string",
     "readers": [
       "listing",
-      "pr"
+      "pr",
+      "recommendation"
     ],
     "aliases": [
       "work_outcome"
     ],
-    "doc": "A work bead's self-reported disposition (lifecycle/lifecycle.toml, [metadata.runtime_owned]). A bead reading no-op put no work on its branch. A work bead's self-reported disposition, no-op or shipped, whose meaning is the runtime's (lifecycle/lifecycle.toml, [metadata.runtime_owned])."
+    "doc": "A close a recommendation records passes a bead that reads no-op, which shipped nothing, and refuses one that reads any other outcome. A work bead's self-reported disposition (lifecycle/lifecycle.toml, [metadata.runtime_owned]). A bead reading no-op put no work on its branch. A work bead's self-reported disposition, no-op or shipped, whose meaning is the runtime's (lifecycle/lifecycle.toml, [metadata.runtime_owned])."
   },
   {
     "name": "last_woke_at",
@@ -748,8 +768,9 @@
     "name": "work_dir",
     "type": "string",
     "readers": [
-      "reaction"
+      "reaction",
+      "recommendation"
     ],
-    "doc": "The worktree a bead's work is built in, which work-setup.sh writes. The unmarked list passes over a bead that carries one, as work in flight."
+    "doc": "A close a recommendation records refuses a bead that carries one and reads no gc.work_outcome, as work it may hold. The worktree a bead's work is built in, which work-setup.sh writes. The unmarked list passes over a bead that carries one, as work in flight."
   }
 ]

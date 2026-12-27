@@ -24,6 +24,7 @@ func TestOfRefusesARecordItsActsDoNotDefine(t *testing.T) {
 		{"an act no definition holds", `{"sentence":"s","question":"tk-g1","act":{"name":"stand-down"}}`, `its act "stand-down" is none of the acts`},
 		{"a key the act does not take", `{"sentence":"s","question":"tk-g1","act":{"name":"answer","formula":"mol-fix"}}`, `the act answer takes no key "formula"`},
 		{"a key the act requires, missing", `{"sentence":"s","question":"tk-g1","act":{"name":"start","vars":["a=1"]}}`, `the act start lacks its key "formula"`},
+		{"a close with no digest", `{"sentence":"s","question":"tk-g1","act":{"name":"close","kind":"duplicate","successor":"tk-b2"}}`, `the act close lacks its key "digest"`},
 		{"no question", `{"sentence":"s","act":{"name":"answer"}}`, "names no question"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -54,6 +55,8 @@ func TestEachActsRecordReadsBack(t *testing.T) {
 		{Answer(), `{"name":"answer"}`},
 		{Start("mol-fix"), `{"name":"start","formula":"mol-fix"}`},
 		{Start("mol-fix", "a=1", "b=2"), `{"name":"start","formula":"mol-fix","vars":["a=1","b=2"]}`},
+		{digested(Close("duplicate", "tk-b2")), `{"name":"close","kind":"duplicate","successor":"tk-b2","digest":"d1"}`},
+		{digested(Close("not-needed", "")), `{"name":"close","kind":"not-needed","digest":"d1"}`},
 	} {
 		t.Run(tc.act.Name, func(t *testing.T) {
 			rec := Recommendation{Sentence: "s", Question: "tk-g1", Act: tc.act}
@@ -71,6 +74,8 @@ func TestEachActsRecordReadsBack(t *testing.T) {
 		})
 	}
 }
+
+func digested(a Act) Act { a.Digest = "d1"; return a }
 
 // An acceptance from before acts were named records no act, so a finish of it
 // refuses and names the reopen and the Accept that take it again, and makes
@@ -151,12 +156,19 @@ func TestActFrom(t *testing.T) {
 	}{
 		{"an answer", "answer", nil, Answer(), ""},
 		{"a start", "start", map[string][]string{"formula": {"mol-fix"}, "var": {"a=1", "b=2"}}, Start("mol-fix", "a=1", "b=2"), ""},
-		{"no act", " ", nil, Act{}, "--act names the act the operator's yes makes, and it is empty: one of answer, start"},
-		{"an act no definition holds", "stand-down", nil, Act{}, "--act stand-down is none of the acts: answer, start"},
+		{"a close", "close", map[string][]string{"kind": {"duplicate"}, "successor": {"tk-b2"}}, Close("duplicate", "tk-b2"), ""},
+		{"a close as not needed, of the question", "close", map[string][]string{"kind": {"not-needed"}}, Close("not-needed", ""), ""},
+		{"no act", " ", nil, Act{}, "--act names the act the operator's yes makes, and it is empty: one of answer, start, close"},
+		{"an act no definition holds", "stand-down", nil, Act{}, "--act stand-down is none of the acts: answer, start, close"},
 		{"a flag the act does not take", "answer", map[string][]string{"formula": {"mol-fix"}}, Act{}, "--act answer takes no flag, not --formula"},
 		{"a var on an answer", "answer", map[string][]string{"var": {"a=1"}}, Act{}, "--act answer takes no flag, not --var"},
 		{"a start with no formula", "start", map[string][]string{"var": {"a=1"}}, Act{}, "--act start needs --formula <name>"},
 		{"a malformed var", "start", map[string][]string{"formula": {"mol-fix"}, "var": {"=1"}}, Act{}, "--var takes <key>=<value>"},
+		{"a close with no kind", "close", map[string][]string{"successor": {"tk-b2"}}, Act{}, "--act close needs --kind <kind>"},
+		{"a kind the writer does not make", "close", map[string][]string{"kind": {"stood-down"}}, Act{}, `--kind "stood-down" is none of the kinds bead-rehome.sh closes a bead as: re-homed, folded, fixed-upstream, duplicate or not-needed`},
+		{"a duplicate of no bead", "close", map[string][]string{"kind": {"duplicate"}}, Act{}, "--act close --kind duplicate needs --successor <bead>"},
+		{"a successor that is no bead", "close", map[string][]string{"kind": {"folded"}, "successor": {"tk b2"}}, Act{}, `--successor "tk b2" is no bead id`},
+		{"a formula on a close", "close", map[string][]string{"kind": {"duplicate"}, "successor": {"tk-b2"}, "formula": {"mol-fix"}}, Act{}, "--act close takes --kind and --successor, not --formula"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := ActFrom(tc.act, tc.given)
@@ -189,11 +201,14 @@ func TestActsAreTheDefinitions(t *testing.T) {
 	if want := []string{"--formula <name>, required", "--var <key>=<value>, repeatable"}; !reflect.DeepEqual(start.Flags, want) {
 		t.Errorf("start's flags %v, want %v", start.Flags, want)
 	}
+	if close, want := Acts()[2], []string{"--kind <kind>, required", "--successor <bead>"}; !reflect.DeepEqual(close.Flags, want) {
+		t.Errorf("close's flags %v, want %v: its digest is the command's, with no flag", close.Flags, want)
+	}
 	var flags []string
 	for _, f := range ActFlags() {
 		flags = append(flags, f.Name)
 	}
-	if want := []string{"formula", "var"}; !reflect.DeepEqual(flags, want) {
+	if want := []string{"formula", "var", "kind", "successor"}; !reflect.DeepEqual(flags, want) {
 		t.Errorf("flags %v, want %v", flags, want)
 	}
 }

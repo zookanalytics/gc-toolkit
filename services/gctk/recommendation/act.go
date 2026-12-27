@@ -30,6 +30,12 @@ type Act struct {
 	// bead, and each var of it the recommender chose, as <key>=<value>.
 	Formula string   `json:"formula,omitempty"`
 	Vars    []string `json:"vars,omitempty"`
+	// Kind, Successor and Digest are the close's keys: the kind of close the
+	// disposition writer makes, the bead the close names, and the digest of the
+	// bead as it stood when the close was recorded.
+	Kind      string `json:"kind,omitempty"`
+	Successor string `json:"successor,omitempty"`
+	Digest    string `json:"digest,omitempty"`
 }
 
 // Answer is the act of a yes that answers the question and does nothing more.
@@ -41,9 +47,16 @@ func Start(formula string, vars ...string) Act {
 	return Act{Name: "start", Formula: formula, Vars: vars}
 }
 
+// Close is the act of a yes that answers the question and closes the bead as
+// kind, naming successor, which under not-needed may be empty for the question.
+func Close(kind, successor string) Act {
+	return Act{Name: "close", Kind: kind, Successor: successor}
+}
+
 // key is one key an act takes beside its name: its name in the record, and the
 // flag an asker records it with, its argument and what it gives. A key that
-// takes many values takes the flag once for each.
+// takes many values takes the flag once for each. A key with no flag is one the
+// command computes, which a record needs when it is required.
 type key struct {
 	name, flag, arg, usage string
 	many, required         bool
@@ -78,16 +91,24 @@ type definition interface {
 	// it at the yes. An act that does not leaves the next step to the bead's
 	// own wait.
 	carriesOn() bool
+	// readsWaiters reports whether the offer of a reads the open beads that
+	// wait on the bead, as a close as not needed does, which frees them.
+	readsWaiters(a Act) bool
 	// validate refuses, with exit 2 and before anything is read, keys the act
 	// cannot take as given.
 	validate(a Act) error
-	// check refuses the act when recorded on the bead row, beyond the checks
-	// of the question every act shares.
-	check(r *Recommendations, row *ledger.Record, a Act) error
+	// check refuses rec's act when recorded on the bead row, beyond the checks
+	// of the question every act shares, and returns the act as the record
+	// holds it, with each key the command computes.
+	check(r *Recommendations, row *ledger.Record, rec Recommendation) (Act, error)
 	// takes decides whether Accept takes the recommendation now, once the
 	// checks of its question that every act shares have passed, and says why
 	// not in o.Refused.
-	takes(s *Snapshot, o *Offer, row *ledger.Record, rec *Recommendation, answering []string) error
+	takes(s *Snapshot, o *Offer, row *ledger.Record, rec *Recommendation, by asked) error
+	// atYes refuses the recommendation at the yes by the checks that read past
+	// the store, which Accept's live read and its dry run run once the offer
+	// takes it, and the board's offer does not.
+	atYes(r *Recommendations, row *ledger.Record, rec Recommendation) error
 	// afterYes says what a yes to the act does on the bead row.
 	afterYes(row *ledger.Record, a Act) string
 	// accepted is the act as Accept makes it on the bead, with the vars its
@@ -106,6 +127,7 @@ var acts = []struct {
 }{
 	{"answer", answerAct{}},
 	{"start", startAct{}},
+	{"close", closeAct{}},
 }
 
 // definitionOf is the definition of the act name names.
@@ -326,14 +348,20 @@ func (answerAct) yes() string {
 
 func (answerAct) carriesOn() bool { return false }
 
+func (answerAct) readsWaiters(Act) bool { return false }
+
 func (answerAct) validate(Act) error { return nil }
 
-func (answerAct) check(*Recommendations, *ledger.Record, Act) error { return nil }
+func (answerAct) check(_ *Recommendations, _ *ledger.Record, rec Recommendation) (Act, error) {
+	return rec.Act, nil
+}
 
-func (answerAct) takes(_ *Snapshot, o *Offer, _ *ledger.Record, _ *Recommendation, _ []string) error {
+func (answerAct) takes(_ *Snapshot, o *Offer, _ *ledger.Record, _ *Recommendation, _ asked) error {
 	o.Takes = true
 	return nil
 }
+
+func (answerAct) atYes(*Recommendations, *ledger.Record, Recommendation) error { return nil }
 
 func (answerAct) afterYes(row *ledger.Record, _ Act) string { return letsGoOn(row) }
 
@@ -362,6 +390,8 @@ func (startAct) yes() string { return "answers the question and starts the formu
 
 func (startAct) carriesOn() bool { return true }
 
+func (startAct) readsWaiters(Act) bool { return false }
+
 func (startAct) validate(a Act) error {
 	if strings.TrimSpace(a.Formula) == "" {
 		return stop(2, "--act start needs --formula <name>, the formula a yes starts on the bead")
@@ -375,19 +405,22 @@ func (startAct) validate(a Act) error {
 // check refuses a formula the city does not resolve, one given without a var
 // it requires, and a start on a bead with a route or an arm, whose dispatch
 // the question's answer would free beside Accept's own start.
-func (startAct) check(r *Recommendations, row *ledger.Record, a Act) error {
+func (startAct) check(r *Recommendations, row *ledger.Record, rec Recommendation) (Act, error) {
+	a := rec.Act
 	if err := r.checkFormula(a); err != nil {
-		return err
+		return a, err
 	}
 	if d := DispatchOn(row); d != "" {
-		return stop(4, "%s is %s, so the question's answer would free it to that dispatch beside Accept's own start of %s. Record --act answer, since that dispatch already carries the work once the operator answers, or remove the dispatch first. Nothing recorded", row.ID, d, a.Formula)
+		return a, stop(4, "%s is %s, so the question's answer would free it to that dispatch beside Accept's own start of %s. Record --act answer, since that dispatch already carries the work once the operator answers, or remove the dispatch first. Nothing recorded", row.ID, d, a.Formula)
 	}
-	return nil
+	return a, nil
 }
 
-func (startAct) takes(s *Snapshot, o *Offer, row *ledger.Record, rec *Recommendation, answering []string) error {
-	return s.carryOn(o, row, rec, answering, "Accept's own start of "+rec.Act.Formula, rec.Act.Formula+" starts")
+func (startAct) takes(s *Snapshot, o *Offer, row *ledger.Record, rec *Recommendation, by asked) error {
+	return s.carryOn(o, row, rec, by.answering, "Accept's own start of "+rec.Act.Formula, rec.Act.Formula+" starts")
 }
+
+func (startAct) atYes(*Recommendations, *ledger.Record, Recommendation) error { return nil }
 
 func (startAct) afterYes(row *ledger.Record, a Act) string {
 	return "starts " + a.Formula + " on " + row.ID

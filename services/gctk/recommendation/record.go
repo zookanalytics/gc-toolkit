@@ -25,7 +25,8 @@ type Recorded struct {
 // Record records the recommendation on the bead in one write, which replaces
 // any recommendation the bead carried. It refuses a question that is not an
 // open human gate blocking the bead and no other open bead, and whatever the
-// act's definition refuses when recorded (definition.check).
+// act's definition refuses when recorded (definition.check), and records the
+// act with each key its definition computes, such as a close's digest.
 func (r *Recommendations) Record(req RecordRequest) (Recorded, error) {
 	rec, err := req.Check()
 	if err != nil {
@@ -78,15 +79,17 @@ func (r *Recommendations) record(rec Recommendation, bead string) (Recorded, err
 		slices.Sort(others)
 		return out, stop(4, "the question %s also holds %s, so a yes would free each of them, and a recommendation is one bead's. Ask about each bead with a question of its own. Nothing recorded", rec.Question, strings.Join(others, " "))
 	}
-	if err := def.check(r, row, rec.Act); err != nil {
+	act, err := def.check(r, row, rec)
+	if err != nil {
 		return out, err
 	}
+	rec.Act = act
 	w := r.Ledger.Write(bead)
 	recommendationKey.Set(w, rec)
 	if err := r.Ledger.Commit(w); err != nil {
 		return out, stop(4, "the store refused the recommendation on %s (%v). Nothing recorded", bead, err)
 	}
-	out.AfterYes = def.afterYes(row, rec.Act)
+	out.Recommendation, out.AfterYes = rec, def.afterYes(row, rec.Act)
 	return out, nil
 }
 

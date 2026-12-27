@@ -1,6 +1,7 @@
 package recommendation
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -62,13 +63,27 @@ type Offer struct {
 
 // Snapshot is one read of the beads named, their recommendations' questions,
 // the open beads each question holds, what holds each bead and the beads
-// those waits are onto. Every Offer asked of it in a pass gets the same answer.
+// those waits are onto, and the open beads that wait on a bead whose
+// recommendation closes it. Every Offer asked of it in a pass gets the same
+// answer.
 type Snapshot struct {
 	rows    map[string]*ledger.Record
 	waiting map[string][]string
+	waiters map[string][]string
 	parents map[string][]string
 	holds   *waits.Snapshot
-	failed  map[string]error
+	// unread holds why a bead's recommendation does not decode, and failed why
+	// its edges do not, each by the bead.
+	unread map[string]error
+	failed map[string]error
+}
+
+// asked is who an offer answers: the questions answering names, which the
+// caller answers before Accept runs, and whether the yes is a sitting's, given
+// in a conversation on the bead.
+type asked struct {
+	answering []string
+	sitting   bool
 }
 
 // Read reads one snapshot of what Accept does with each bead's recommendation.
@@ -79,12 +94,12 @@ type Snapshot struct {
 // read for each.
 func Read(l *ledger.Ledger, ids ...string) (*Snapshot, error) {
 	ids = slices.Compact(slices.Sorted(slices.Values(ids)))
-	s := &Snapshot{rows: map[string]*ledger.Record{}, waiting: map[string][]string{}, parents: map[string][]string{}, failed: map[string]error{}}
+	s := &Snapshot{rows: map[string]*ledger.Record{}, waiting: map[string][]string{}, waiters: map[string][]string{}, parents: map[string][]string{}, unread: map[string]error{}, failed: map[string]error{}}
 	beads, err := l.Find(ledger.ByID(ids...).WithClosed())
 	if err != nil {
 		return nil, err
 	}
-	var gates []string
+	var gates, closing []string
 	for _, row := range beads {
 		if !slices.Contains(ids, row.ID) {
 			continue
@@ -93,9 +108,24 @@ func Read(l *ledger.Ledger, ids ...string) (*Snapshot, error) {
 		rec, err := Of(row)
 		switch {
 		case err != nil:
-			s.failed[row.ID] = err
-		case rec != nil && !slices.Contains(gates, rec.Question):
+			s.unread[row.ID] = err
+			continue
+		case rec == nil:
+			continue
+		case !slices.Contains(gates, rec.Question):
 			gates = append(gates, rec.Question)
+		}
+		if def, err := rec.Act.def(); err == nil && def.readsWaiters(rec.Act) {
+			closing = append(closing, row.ID)
+		}
+	}
+	for _, id := range closing {
+		on, err := l.LiveDependents(id, ledger.EdgeBlocks)
+		if err != nil {
+			return nil, err
+		}
+		for _, b := range on {
+			s.waiters[id] = append(s.waiters[id], b.ID)
 		}
 	}
 	if err := s.readMore(l, gates); err != nil {
@@ -181,12 +211,18 @@ func (s *Snapshot) readMore(l *ledger.Ledger, ids []string) error {
 // sign-off answers the questions its ruling answers, which the answer does not
 // count as holding the bead. A bead the snapshot did not read is an error.
 func (s *Snapshot) Offer(id string, answering ...string) (Offer, error) {
+	return s.offer(id, asked{answering: answering})
+}
+
+// offer is the offer to the caller by names, as Offer answers it.
+func (s *Snapshot) offer(id string, by asked) (Offer, error) {
+	answering := by.answering
 	o := Offer{Bead: id, Holding: []string{}}
 	row := s.rows[id]
 	if row == nil {
 		return o, fmt.Errorf("bead not found: %s, which its store does not hold", id)
 	}
-	if err := s.failed[id]; err != nil {
+	if err := cmp.Or(s.unread[id], s.failed[id]); err != nil {
 		return o, err
 	}
 	rec, _ := Of(row)
@@ -208,7 +244,7 @@ func (s *Snapshot) Offer(id string, answering ...string) (Offer, error) {
 	case !person.IsHumanGate(gate.IssueType(), gate.AwaitType()):
 		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s is no human gate", rec.Question)
 		return o, nil
-	case !blocks(row, rec.Question):
+	case !blocks(row, rec.Question) && !closedOnto(row, rec.Question):
 		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s no longer holds %s", rec.Question, id)
 		return o, nil
 	case gate.Status() == "closed":
@@ -221,9 +257,11 @@ func (s *Snapshot) Offer(id string, answering ...string) (Offer, error) {
 		// An acceptance an earlier Accept did not finish. Accept finishes it
 		// under its token, as the act's definition finishes one, which for an
 		// act that carries the bead on meets the checks that guard it unless
-		// its token proves it landed: the dispatch and the holds below.
+		// its token proves it landed: the dispatch and the holds below. A
+		// closed bead has nothing left to guard, and its finish clears the
+		// record.
 		o.Question, o.Token, o.Takes = QuestionAccepted, token, true
-		if o.CarriesOn {
+		if o.CarriesOn && row.Status() != "closed" {
 			if err := s.guards(&o, row, rec, answering); err != nil {
 				return o, err
 			}
@@ -239,7 +277,7 @@ func (s *Snapshot) Offer(id string, answering ...string) (Offer, error) {
 		o.Refused = fmt.Sprintf("its question %s also holds %s, so a yes would free each of them while the recommendation is %s's alone", rec.Question, strings.Join(others, " "), id)
 		return o, nil
 	}
-	return o, def.takes(s, &o, row, rec, answering)
+	return o, def.takes(s, &o, row, rec, by)
 }
 
 // carryOn takes an act that carries the bead on only while no route or arm is
@@ -354,6 +392,21 @@ func blocks(row *ledger.Record, gate string) bool {
 		return false
 	}
 	return slices.ContainsFunc(edges, func(e ledger.Edge) bool { return e.Type == ledger.EdgeBlocks && e.ID == gate })
+}
+
+// closedOnto reports whether the bead is closed with the question as its
+// evidence, by the supersedes edge the disposition writer leaves in place of
+// the bead's blocks edge onto it, as a close as not needed of the question
+// leaves it.
+func closedOnto(row *ledger.Record, gate string) bool {
+	if row.Status() != "closed" {
+		return false
+	}
+	edges, err := row.Edges()
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(edges, func(e ledger.Edge) bool { return e.Type == "supersedes" && e.ID == gate })
 }
 
 // DispatchOn names the route or the arm on the bead, which an act that carries

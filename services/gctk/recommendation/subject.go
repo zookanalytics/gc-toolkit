@@ -24,8 +24,9 @@ func IsPRReference(ref string) bool { return prReference.MatchString(strings.Tri
 // Resolve is the live bead a reference names, as gc-helm.sh resolve answers
 // it, the one subject resolver open and engage share: the anchor that owns a
 // pull request its number or URL names, or the successor a closed bead's
-// disposition names. It runs that script through the runtime, so it needs the
-// pack's scripts directory.
+// disposition names. An acceptance resolves only a pull request's reference
+// through it (Subject). It runs that script through the runtime, so it needs
+// the pack's scripts directory.
 func Resolve(rt gascity.Runtime, ref string) (string, error) {
 	res := rt.Script("gc-helm.sh", "resolve", ref)
 	if f := res.Failure(); f != "" {
@@ -43,9 +44,11 @@ func Resolve(rt gascity.Runtime, ref string) (string, error) {
 // takes (Offer.For). A human gate names the one open bead that waits on it,
 // and one that several wait on is refused, since its answer would free each of
 // them while a recommendation is one bead's. A conversation names the bead it
-// tracks. A closed bead that is neither names the live successor its
-// disposition names (Resolve). Any other bead names itself. The bead it names
-// may sit in another store, which the caller then reads.
+// tracks. Any other bead names itself, a closed one included: a yes to a closed
+// bead's question is no yes to the bead that carries its work now, so the
+// acceptance reads the closed bead's own recommendation, which finishes an
+// acceptance whose close landed before its clear and refuses any other. The
+// bead it names may sit in another store, which the caller then reads.
 func (r *Recommendations) Subject(ref string) (bead, question string, err error) {
 	row, err := r.readBead(ref)
 	switch {
@@ -87,13 +90,6 @@ func (r *Recommendations) Subject(ref string) (bead, question string, err error)
 		if subject, _, ok := conversation.Shape(convEdges(edges)); ok {
 			return subject, "", nil
 		}
-	}
-	if row.Status() == "closed" {
-		id, err := Resolve(r.Runtime, ref)
-		if err != nil {
-			return "", "", stop(4, "%s is closed, and the live bead its disposition names could not be read (%v). Pass the live bead's id. Nothing started", ref, err)
-		}
-		return id, "", nil
 	}
 	return ref, "", nil
 }

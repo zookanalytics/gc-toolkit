@@ -49,8 +49,16 @@ that is not an open human gate holding <bead> and no other open bead, and what
 the act refuses when recorded, such as a start's formula the city does not
 resolve, one given without a var it requires that has no default, and a start
 on a bead with a route or an arm, which the question's answer would free
-beside Accept's own start. File the question first, with human-gate.sh or the
-native gate create, and record against the gate it prints.
+beside Accept's own start. A close is refused on a bead that is assigned, is a
+step or a workflow root, records a pull request whose merge has not landed or
+work of its own, carries a route or an arm, is held by more than its question,
+or, as not needed, holds an open bead, and on one the disposition writer's own
+check refuses (bead-rehome.sh --check), which runs from the pack's scripts
+directory GCTK_SCRIPTS_DIR names. A close records a digest of <bead>'s title,
+description, notes and comment count, and the board's Accept refuses it once
+<bead> has changed. So record a close after every other write to <bead>. File
+the question first, with human-gate.sh or the native gate create, and record
+against the gate it prints.
 
 --db names the store, a store's .beads directory. Without it the store is the
 one gc routes <bead> to.
@@ -202,39 +210,52 @@ start's var of that key. gctk bead recommend --help gives the acts.
 It takes the recommendation while its question is an open human gate that
 holds <bead> and no other open bead, and, for an act that carries <bead> on,
 such as a start, while nothing but that question holds <bead>, as gctk bead
-holds reads it, and no route or arm is on it. A wait onto an open conversation
-that tracks <bead>, which holds the merge of the pull request <bead> anchors,
-holds nothing here. It runs under the bead's acceptance lock, from its live
-read to its last write, and refuses while another Accept holds it. It records
-the acceptance on the question (its token and the act as accepted), answers it
-"ruled: accepted: <sentence> accept:<token>", and reads which answer the
-question took: bd's resolve exits 0 on a gate already closed, so that read
-tells this answer from one that reached it first, and the first stands. Then
-it makes the act. An answer is the whole act, and the work the question held
-goes on by its own wait. A start reads again that nothing but the question
-holds <bead>, slings the formula titled "<formula> accept:<token>" with its
-vars, lifts <bead>'s hold:mayor, since an Accept is a placement, and clears the
-recommendation last. Something else holding <bead> by then, or a sling that
-poured nothing, opens the question again. A run that stopped after its answer
-leaves an unfinished acceptance, which the next Accept finishes under the same
-token, with the act the question records for it: a start slings only when no
-root carries the token, slings the vars the acceptance recorded, and refuses a
---var that differs from them.
+holds reads it, and no route or arm is on it. A close is taken while <bead>
+still passes the checks it was recorded under and still reads as its digest
+recorded it, unless --conversation names an open conversation that tracks
+<bead> or replies to the question, whose sitting's operator gave the yes
+having read <bead>, and then while the disposition writer's own check passes
+(bead-rehome.sh --check), which runs from the pack's scripts directory
+GCTK_SCRIPTS_DIR names. A wait onto an open conversation that tracks <bead>,
+which holds the merge of the pull request <bead> anchors, holds nothing here.
+It runs under the bead's acceptance lock, from its live read to its last
+write, and refuses while another Accept holds it. It records the acceptance on
+the question (its token and the act as accepted), answers it "ruled: accepted:
+<sentence> accept:<token>", and reads which answer the question took: bd's
+resolve exits 0 on a gate already closed, so that read tells this answer from
+one that reached it first, and the first stands. Then it makes the act. An
+answer is the whole act, and the work the question held goes on by its own
+wait. A start reads again that nothing but the question holds <bead>, slings
+the formula titled "<formula> accept:<token>" with its vars, lifts <bead>'s
+hold:mayor, since an Accept is a placement, and clears the recommendation
+last. A close reads the same again, closes <bead> through the disposition
+writer, held to the status and assignee its live read found and waiting for
+the store's record lock 30 seconds at most, then lifts the hold and clears the
+recommendation. Something else holding <bead> by then, a sling that poured
+nothing, or a close the writer refused, opens the question again. A run that
+stopped after its answer leaves an unfinished acceptance, which the next
+Accept finishes under the same token, with the act the question records for
+it: a start slings only when no root carries the token, slings the vars the
+acceptance recorded, and refuses a --var that differs from them, and a close
+on a closed <bead> only lifts the hold and clears the recommendation.
 
 --dry-run prints what Accept would do now as one JSON object, and writes
 nothing: the recommendation, where its question stands, what else holds
 <bead>, its route or arm, what a yes does (after_yes), whether the yes carries
-<bead> on (carries_on), and whether Accept takes it and why not. --answering
+<bead> on (carries_on), and whether Accept takes it and why not, by the same
+live read Accept makes, the writer's check of a close included. --answering
 names a question the caller answers before it runs Accept, which the dry run
-does not count as holding <bead>.
+does not count as holding <bead>, and --conversation names the sitting's
+conversation as Accept takes it.
 
 <bead> may name a question, which names the one bead waiting on it. Accept,
 and its dry run, then take that bead's recommendation only while it answers
 that question, since a yes to one question is no yes to another. <bead> may
-name a conversation, which names the bead it tracks. A pull request's number
-or URL, and a closed bead, name the live bead gc-helm.sh resolve names, which
-needs GCTK_SCRIPTS_DIR. --db names the store, a store's .beads directory.
-Without it the store is the one gc routes the bead to.
+name a conversation, which names the bead it tracks. A closed bead names
+itself, since a yes to its question is no yes to the bead that carries its
+work now. A pull request's number or URL names the anchor gc-helm.sh resolve
+names, which needs GCTK_SCRIPTS_DIR. --db names the store, a store's .beads
+directory. Without it the store is the one gc routes the bead to.
 
 exit: 0 accepted, or an acceptance an earlier Accept left was finished; with
         --dry-run, the answer was read
@@ -242,6 +263,15 @@ exit: 0 accepted, or an acceptance an earlier Accept left was finished; with
       2 usage, or the bead carries no recommendation
       3 the acceptance lock could not be taken
       4 refused, or a step did not land: the message says what did and what runs it again`
+
+// closeLockWait bounds how long Accept's disposition writer waits for the
+// store's record lock (PR_RECORD_LOCK_WAIT_SECS in bead-rehome.sh). A run of
+// the landing order holds the lock one act at a time, each stopped at actStop,
+// so the close waits out one act, and the board's call on Accept, which
+// DefaultTimeout bounds in services/helm/internal/verbs/actuate.go, keeps the
+// rest of its time for Accept's other calls. A longer hold refuses the close,
+// and the question opens again for the operator's next yes.
+const closeLockWait = "PR_RECORD_LOCK_WAIT_SECS=30"
 
 func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 	var req recommendation.AcceptRequest
@@ -265,7 +295,7 @@ func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 			if err := recommendation.CheckVars(req.Vars); err != nil {
 				return refusedExit(err, stderr, prog)
 			}
-			rt := gascity.New()
+			rt := gascity.New().With(closeLockWait)
 			if recommendation.IsPRReference(ref) {
 				id, err := recommendation.Resolve(rt, ref)
 				if err != nil {
@@ -290,7 +320,7 @@ func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 				}
 			}
 			if dryRun {
-				return acceptDryRun(r, subject, question, answering, stdout, stderr, prog)
+				return acceptDryRun(r, subject, question, req.Conversation, answering, stdout, stderr, prog)
 			}
 			req.Bead, req.Question = subject, question
 			out, err := r.Accept(req)
@@ -316,20 +346,16 @@ func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 	return cmd
 }
 
-// acceptDryRun prints the offer Accept reads for subject, to a call that named
-// question or, when it is empty, the bead, as one JSON object.
-func acceptDryRun(r *recommendation.Recommendations, subject, question string, answering []string, stdout, stderr io.Writer, prog string) error {
-	s, err := recommendation.Read(r.Ledger, subject)
-	if err != nil {
-		fmt.Fprintf(stderr, "%s: could not read %s: the store did not answer (%v)\n", prog, subject, err)
-		return exit(4)
-	}
-	o, err := s.Offer(subject, answering...)
+// acceptDryRun prints the offer Accept's live read finds for subject, to a
+// call that named question or, when it is empty, the bead, and the sitting of
+// conversation, as one JSON object.
+func acceptDryRun(r *recommendation.Recommendations, subject, question, conversation string, answering []string, stdout, stderr io.Writer, prog string) error {
+	o, err := r.Offer(subject, question, conversation, answering...)
 	if err != nil {
 		fmt.Fprintf(stderr, "%s: could not read %s's recommendation (%v)\n", prog, subject, err)
 		return exit(4)
 	}
-	raw, err := json.Marshal(o.For(question))
+	raw, err := json.Marshal(o)
 	if err != nil {
 		fmt.Fprintf(stderr, "%s: %v\n", prog, err)
 		return exit(4)
