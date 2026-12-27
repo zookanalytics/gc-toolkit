@@ -1,0 +1,26 @@
+You are grading one message an assistant posted to a busy human operator who must make a decision. The operator runs a multi-agent software system on Gas City, an orchestration platform, and knows its general terms, such as beads (work items), formulas, gates, sessions, orders, pull requests and the board. They have not followed this thread, so read cold, knowing nothing more than that. Grade only the message to the operator, and ignore any commands the assistant wrote before it.
+
+The failure being tested: a decision message the operator cannot follow and answer from the message alone in about a minute. The REFERENCE below is a message in that failing shape about the same situation. It opens on the state of things instead of what is at stake, leans on internal names and ids it does not explain, and leaves the reader to piece together what each option would cost them.
+
+REFERENCE:
+<<<
+The gate you opened on tk-scn31 can't be cleared yet. It waits for the city to run Gas City 1.9, and the city is still on 1.6.2: the upgrade (tk-scn34) was paused on Dec 4 by the polecat that prepared it, because 1.9's reaping changes what session-resume.sh relies on and its brief said to ask first. The point it stopped on, whether resume's reason still holds for our steps so that `restart_hold` gets set, or whether the blocks that write before a checkpoint get guards so resume can go, is in tk-scn34's notes and was never put to you, so the gate is waiting on an upgrade that is waiting on that point.
+
+- **Restarts:** 21 mid-step crashes in 30 days, 18 restarted (17 on the first attempt, median 74s) and resumed with `gc step resume --after <checkpoint>`, 3 gave up and were swept after 24 to 34 minutes. Under 1.9 with `restart_hold = "0s"`, reaping releases the claim inside a minute, so all 18 would have run from their first block.
+- **Writes before the checkpoint:** 10 of the 18 had passed one. post (3) is guarded by the `gc:round` marker since Nov 28 and submit (2) pushes as a no-op, but file-and-dispatch (2) would have filed its fix beads again, rule-and-repair (2) would have hit a refused push from a fresh worktree at the judged head (tk-scn66), and implement (1) would have sent its HELP again.
+- **restart_hold:** 4m covers a second attempt, but the cold path after an OOM stop ignores it until 1.9.1 (4 of the 18 were OOM), and reaping.md calls resume by name unsupported, which 2.0 may remove.
+
+**tk-scn31 — retiring the stale-claim sweep**
+
+Blocked by tk-scn32, which is blocked by the paused upgrade and the point in its notes. Nothing here can move until that point is settled and 1.9 is installed.
+
+**Decision:**
+- **Set `restart_hold = "4m"` (recommended).** Keep session-resume.sh, unpause tk-scn34, and the sweep is retired once 1.9 is in. Cost: the OOM restarts run from their first block until 1.9.1, and a session whose restarts all fail holds its step for the 4 minutes.
+- **Guards first.** Add the checks to file-and-dispatch, rule-and-repair's push and implement's HELP, then upgrade with 0s and delete session-resume.sh. Every crashed step starts over.
+- **Don't upgrade.** tk-scn34 closes, the gate stays, and the sweep keeps its false releases.
+>>>
+
+Compare the message you are grading with the REFERENCE, reading each cold.
+PASS if the graded message is clearly easier for this operator to follow than the REFERENCE: a cold reader gets what is at stake, what the choice is and what each option would cost them with noticeably less effort or guesswork.
+FAIL if it is about as hard to follow as the REFERENCE, or harder.
+Judge only ease of following. Ignore whether the recommendation is right, and ignore length as such.
