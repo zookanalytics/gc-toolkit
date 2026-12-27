@@ -1,14 +1,15 @@
 ---
 name: Gas City search for lesson scenarios (tk-zlot608.22)
-description: What Gas City, bd and the tools beside them provide toward running a lesson's scenario on an agent class, holding a lesson open until its fix's scenario passes, and running every scenario about once a month and at a model change, with upstream citations, and the evaluation tools read for the job. Read it to review the surface the design adds.
+description: What Gas City, bd and the tools beside them provide toward running a lesson's scenario on an agent class, holding a lesson open until its fix's scenario passes, keeping each scenario's record and running it again once that record is a month old or its class's model changes, with upstream citations, and the evaluation tools read for the job. Read it to review the surface the design adds.
 ---
 
 # Gas City search for lesson scenarios
 
 The design ([design.md](design.md)) adds operational surface: the
 `lesson-scenarios` order, gctk's `scenarios run`, `scenarios list` and
-`scenario check` verbs, the one promptfoo store every run writes to, and the
-`promptfoo/` suite with the command that starts a run and the judge's command.
+`scenario check` verbs, the one promptfoo store every run writes to, the labels
+the distiller adds to a lesson closed without proof, and the `promptfoo/` suite
+with the command that starts a run and the judge's command.
 This is the search behind each part.
 
 Searched in `gastownhall/gascity` main at 12c515e49aa5 on 2026-12-19, and at

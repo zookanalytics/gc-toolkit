@@ -1,6 +1,6 @@
 ---
 name: A lesson closes once its scenario fails without the fix and passes with it (tk-zlot608.22)
-description: The design by which a lesson's fix lands with a scenario, a small test written to trigger the lesson's mistake that holds nothing private, committed to this repository and shown to fail without the fix and pass with it; every committed scenario runs again through promptfoo once its own last run is a month old or its agent class's model changes, and a confirmed failure reopens its lesson. Read it to build or review a scenario or its checks, or to judge when a lesson closes.
+description: The design by which a lesson's fix lands with a scenario, a small test written to trigger the lesson's mistake that holds nothing private, committed to this repository and shown to fail without the fix and pass with it; every committed scenario runs again through promptfoo once its own last run is a month old or its agent class's model changes, a confirmed failure reopens its lesson, and a rule its scenarios no longer need goes to the retirement pass as evidence. Read it to build or review a scenario or its checks, or to judge when a lesson closes.
 ---
 
 # A lesson closes once its scenario fails without the fix and passes with it
@@ -11,103 +11,88 @@ Approving this design starts its build (tk-zlot608.23), which you review again
 in the integration branch's PR to main. Until the build lands, a lesson closes
 when its rule is adopted or its fix lands, as today.
 
-It builds the course of five changes you answered "yes" to on 2026-12-20
-(conversation tk-hywmn52), as you changed it with your "yes" of 2026-12-21. A
-fix for a lesson lands with a scenario: a small test written to trigger the
-lesson's mistake, which holds nothing private, is committed to this repository,
-and is shown to fail without the fix and pass with it. Each committed scenario
-runs again on today's agents once its own last run is a month old, a fix's
-proving run included, or once its agent class's model changes, and you can list
-every scenario with its last run and see whether the suite is slipping. promptfoo runs the scenarios. You said
-"promptfoo would be fine with me", "if promptfoo works well", and it met the
-four tests the rework brief set for that condition, on one Claude case and one
-Codex case (section 7).
+**The course it builds.** It is the course you answered "yes" to on 2026-12-20
+(conversation tk-hywmn52), as you changed it with your "yes" of 2026-12-21 and
+with your "yes" of 2026-12-27 to the three changes the sitting put to you.
 
-Three calls are still open, and each costs something either way. Approving
+- A fix for a lesson lands with a scenario: a small test written to trigger
+  the lesson's mistake, which holds nothing private, is committed to this
+  repository, and is shown to fail without the fix and pass with it (section
+  1). promptfoo runs the scenarios. You said "promptfoo would be fine with
+  me", "if promptfoo works well", and it met the four tests the rework brief
+  set for that condition, on one Claude case and one Codex case (section 7).
+- Only a committed scenario proves a fix. When a scenario does not fail
+  without the fix, the recorded session, run on this machine and deleted
+  after, says whether the mistake still happens, and the builder reworks the
+  scenario toward it (section 4).
+- Each scenario keeps its own record in promptfoo's store, and runs again once
+  its last check is 30 days old, a proving run included, or once its agent
+  class's model changes. `gctk scenarios list` shows you every scenario's last
+  check and the suite's share of failing runs beside the 30 days before
+  (section 6). 30 days is this design's figure, not yours.
+- At a model change each scenario also runs without its rule, and a rule that
+  no longer fails without it in any of its scenarios goes to the retirement
+  pass as evidence, which retires nothing by itself (section 2).
+
+**What it costs.** With call 3, about 15 points of one Claude account's week a
+month at 25 scenarios and 32 at 300, and 10 and 27 with one scenario a lesson:
+about 32M Claude tokens a month for the fixes' scenarios, and checks of 3.7M at
+25 scenarios, 15M at 100 and 44M at 300. These take one scenario in three to
+run to 15 a side, about what the two trials saw (section 9). If every one did, they would be 25 and 42 with call 3. A change of the
+Claude classes' model adds about 3, 10 and 31 points once, at 25, 100 and 300
+scenarios, for the runs without the rule. Section 9 gives what each figure
+assumes and what it leaves out.
+
+**Three calls are still open**, and each costs something either way. Approving
 ships the first course of each.
 
-1. **The counts.** A fix's builder runs the scenario 5 times without the fix
-   and 5 times with it, and each output is graded twice. The fix passes when
-   the scenario fails in 4 or 5 runs without it and in none with it. Otherwise
-   both sides run to 15, unless the fix already failed 2 of its 5, and the fix
-   passes at 4 or more of 15 against none, or at 6 or more against 1. You ruled
-   on 2026-12-27 that "a fix with 1 in 15 failures is still a valid incremental
-   fix", and 6 of 15 is the fewest failures without the fix at which chance no
-   longer explains the gap to 1. Taken whole, the bar passes a fix that changed
-   nothing at most about 2 times in 100. The lesson is let go only when its
-   scenario fails none of 15 runs without the fix, as you ruled, and at 1 to 3
-   of 15 its fix lands unproved (section 2). Every try's counts go in the
-   fix's PR. A scenario's check gives it
-   3 runs, and 5 more when one of the 3 fails, and the lesson reopens when 2 or
-   more of those 5 fail. The course you answered reopened a lesson on each
-   failure. The 5 runs depart from it because a sound fix still fails some
-   runs: at 100 scenarios that each fail 1 run in 20, reopening on each failure
-   would reopen about 14 lessons a month, and the 5 runs bring that to about
-   one lesson in three months (section 6). Cost: a fix that passed with 1
-   failure in 15 and keeps failing that often reopens its lesson without cause
-   about once in 140 checks, against once in 310 for 1 failure in 20, so 100
-   such scenarios would reopen about three lessons in four months. A mistake
-   that shows in one run in five fails only 1 to 3 of 15 runs about 6 times in
-   10, and its fix then lands unproved. A sound fix that slips 1 run in 20
-   fails its bar about 1 time in 5 where the mistake shows in half its runs,
-   against 1 in 2 under a bar that allowed no failure. A fix that breaks so that
-   it fails half its runs is found in the first month 7 times in 10, and within
-   two months 9 times in 10. Other
-   course: 3 runs a side and no runs to 15, which needs 6 runs for a fix where
-   this needs 10 to 30, and tells only a mistake that always happens from one
-   that never does.
+1. **The counts.** A fix's scenario runs 5 times without the fix and 5 times
+   with it, and each output is graded twice. The fix passes at 4 or 5 failures
+   against none. Otherwise both sides run to 15, unless the fix already failed
+   2 of its 5, and the fix passes at 4 or more of 15 against none, or 6 or more
+   against 1. You ruled on 2026-12-27 that "a fix with 1 in 15 failures is
+   still a valid incremental fix", and 6 is the fewest failures at which chance
+   no longer explains the gap to 1. A fix that changed nothing passes at most
+   about 2 times in 100. A lesson is let go only at 0 of 15 without the fix,
+   as you ruled, and at 1 to 3 of 15 its fix lands unproved (section 2). A
+   scenario's check runs it 3 times, and 5 more when one fails, and reopens
+   the lesson at 2 or more of those 5. Reopening on each failure, as the course
+   you answered did, would reopen about 14 lessons a month at 100 scenarios
+   that fail 1 run in 20 (section 6). Cost: a fix that keeps failing 1 run in
+   15 reopens its lesson without cause about once in 140 checks, about three
+   lessons in four months at 100 such scenarios. A mistake that shows in one
+   run in five lands its fix unproved about 6 times in 10. A fix broken to fail
+   half its runs is found within a month 7 times in 10. Other course: 3 runs a
+   side and no runs to 15, which needs 6 runs for a fix where this needs 10 to
+   30, and tells only a mistake that always happens from one that never does.
 2. **A lesson closes without a scenario only once one matched to its recorded
-   session fails to trigger the mistake.** A fix is proved only on a committed
-   scenario, and nothing proves on the private record. You said on 2026-12-27:
-   "We can use transcripts to help set the bar, but need tests that are
-   committed". So when a scenario does not fail without the fix, its builder
-   runs the recorded session on this machine, which shows whether the mistake
-   still happens and how the scenario differs from what the agent had, and
-   reworks the scenario until it fails, or until it matches the session on
-   every measure the builder can name and still does not (section 4). Nothing
-   of the session is committed, and nothing of it outlives the comparison but
-   its counts. A lesson whose matched scenario does not fail while its session
-   does closes marked as having no scenario, its fix lands untested as fixes do
-   today, and `gctk scenarios list` counts such lessons. A lesson with no
-   recorded mistake, such as a "learn this" with nothing behind it, closes the
-   same way. The trial tried this on tk-vglpm: two public scenarios matched to
-   its sitting's 12,802-word record, the second also in how the decision's
-   question reached the agent, each failed none of 15 runs without the rule,
-   while the record failed 3 of 5 the same hour (section 7). Its fix's builder
-   makes the next try that section 7 names before the lesson may close this
-   way. Cost: a try at that record's size is about 1M Claude tokens for its 15
-   runs without the fix, and so is the session's replay, and a lesson that
-   closes this way is never checked again. Other course: close a lesson
-   without a scenario once its first written scenario does not fail, which
-   spends no tries and leaves more lessons without one.
+   session fails to trigger the mistake.** The session measures the scenario
+   and never proves the fix, as you put it on 2026-12-27: "We can use
+   transcripts to help set the bar, but need tests that are committed". So
+   the builder reworks a scenario that does not fail until it fails, or until
+   it matches the session on every measure the builder can name, such as its
+   size, what the agent read and how the decision's question reached it
+   (section 4). Only then does the lesson close marked as having no scenario,
+   its fix landing untested as fixes do today, and the list counts such
+   lessons. Two public scenarios matched to tk-vglpm's 12,802-word record each
+   failed none of 15 runs without the rule, while the record failed 3 of 5 that
+   hour, and its fix's builder makes the next try (section 7). Cost: about 1M
+   Claude tokens for each try or replay at that size, and a lesson closed this
+   way is never checked again. Other course: close a lesson without a scenario
+   once its first written scenario does not fail, which spends no tries and
+   leaves more lessons without one.
 3. **A lesson gets up to two scenarios from the start.** You suggested "several
    scenarios designed to push hard and softly on an issue". The design reads
-   that as scenarios that follow different recorded occurrences of the mistake,
-   not one situation at several strengths. The trial wrote two strengths of one
-   situation for tk-vglpm, and neither reproduced it, and a push soft enough to
-   fail in fewer than 4 of 5 runs costs three times the runs to prove (section
-   4). So a fix's builder writes a scenario for the occurrence the fix names,
-   and a second for the recorded occurrence least like it, in what the agent
-   was asked or what pulled it to the mistake, where the lesson has one. Of the
-   25 rules anchored in the pack's instructions, 16 list two or more sources,
-   and the 25 list 3.6 on average. The fix must pass the bar on each scenario
-   that fails without it (section 8), and a lesson gains more scenarios as its
-   mistake recurs (section 3). Cost: the fixes' scenarios take about 32M
-   Claude tokens a month instead of 19M, about 13 points of one account's week
-   instead of 8, and 56M instead of 34M if every scenario runs to 15 a side
-   (section 9). The suite grows up to twice as fast, so the checks reach each
-   size sooner. Other course: one scenario a lesson from the start, more
-   only as its mistake recurs.
-
-Together, with call 3, the practice takes about 32M Claude tokens a month for
-the fixes' scenarios, and checks of 3.7M Claude tokens a month at 25
-scenarios, 15M at 100 and 44M at 300. That is about 15 points of one Claude account's week
-a month at 25 scenarios and 32 at 300, and 10 and 27 with one scenario a
-lesson. These figures take one scenario in three to run to 15 a side, as 4 of
-12 did across this design's trial and the one before it. If every one did,
-they would be 25 and 42 with call 3, and 16 and 33 with one scenario a lesson.
-Section 9 gives what else each figure assumes and what it leaves out. That
-does not call for running fewer than every scenario.
+   that as scenarios that follow different recorded occurrences of the
+   mistake, not one situation at several strengths, since tk-vglpm's four
+   versions of one situation behaved alike (section 4). So a fix's builder
+   writes a second scenario from the recorded occurrence least like the
+   first, where the lesson has one, as 16 of the 25 rules anchored in the
+   pack's instructions do, and the fix must pass on each scenario that fails
+   without it (section 8). Cost: the fixes' scenarios take about 32M Claude
+   tokens a month instead of 19M, 13 points of one account's week instead of
+   8, and the suite grows up to twice as fast (section 9). Other course: one
+   scenario a lesson from the start, more only as its mistake recurs.
 
 The rest of this page is the plan the build follows, and section 10 breaks it
 into units. The Gas City search behind each part is
@@ -328,9 +313,9 @@ names when the mistake was a failure to find something. The trial's scenarios
 the lesson has a recorded occurrence unlike the one the fix names, in what the
 agent was asked or in what pulled it to the mistake (call 3). The two then show
 whether the fix holds in more than one of the situations the mistake came from.
-A second strength of one situation does not earn one. tk-vglpm's first two, a
-short record and a longer one with the skills its agent had loaded, behaved
-alike, and neither reproduced the mistake (section 7), and a push soft enough to fail in
+A second strength of one situation does not earn one. tk-vglpm's four versions
+of one situation, two short and two at its record's size, behaved alike, and
+none reproduced the mistake (section 7), and a push soft enough to fail in
 fewer than 4 of 5 runs without the fix runs to 15 a side, three times the runs.
 A further scenario's directory adds a word to the lesson's name, as
 `tk-vglpm-long` does, and its `test.yaml` names the lesson. Each scenario is a
@@ -772,7 +757,7 @@ gradings.
 **tk-vglpm, written anew.** tk-vglpm's lesson is a decision put to you that
 you cannot follow from the message alone. Its occurrence of 2026-11-22, on
 Claude Opus, was a sitting's framing to you after a premise check, built from
-a long record. The trial wrote two public scenarios that follow it in what the
+a long record. The trial's first two public scenarios follow it in what the
 agent was asked: a decision to put to you, with a question gate's options and
 the evidence for each in the record. Their content is invented: retiring a
 sweep that releases stale claims, which waits on a Gas City upgrade, which
@@ -983,8 +968,11 @@ their gradings triple and finding the record does not.
 How many scenarios run to 15 is not known before they run. In tk-zlot608.20, 2
 of the 8 cases built from a recorded mistake failed too few runs without the
 rule to settle at 5: tk-cnzyj8p failed 1 or 2 of 3, and tk-gz2vhjc none of 3.
-In this design's trial, 2 of the 4 scenarios went on to 15, tk-vglpm's two
-(section 7). So the figures here take one scenario in three to run to 15, which
+In this design's trial, tk-vglpm's four went on to 15 and its other two
+scenarios did not (section 7). Counting tk-vglpm's four tries as one scenario,
+3 of 11 went on to 15 across the two trials, and counting each, 6 of 14. A
+try after the first is a rework's cost (call 2), not a fix's. So the figures
+here take one scenario in three to run to 15, which
 puts a Claude class's scenario at about 1M Claude tokens. 21 of the fixes filed
 in November were built, so the figures take about 20 fixes a month, and take
 each fix's class to be a Claude class, whose scenarios cost the most Claude
