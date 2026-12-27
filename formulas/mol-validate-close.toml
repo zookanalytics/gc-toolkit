@@ -134,7 +134,8 @@ yourself against the live bead and its slice:
 Two beads are never yours to close, however confident the reason reads. A bead
 carrying `metadata.merge_result` is the refinery's, closed on a verified merge —
 put it to the operator. A bead whose close needs a successor (a duplicate, a
-supersede) is `bead-rehome.sh`'s and the operator's — put it to the operator.
+supersede) is `bead-rehome.sh`'s and the operator's — put it to the operator,
+with the close recorded (2b).
 
 **2a. CLOSE — you confirmed the brief.** First add what you checked to the
 subject's comment thread, which stamps the comment's time: write
@@ -209,20 +210,26 @@ else
 fi
 # <<< validate-close-ask
 ```
-When the ask gives one course and a formula carries it, such as a fix sent to a
-polecat on `mol-polecat-work` (`gc formula list` names the rest), record it on
-the subject against the gate the block filed, as a start of that formula, so
-the board offers Accept beside the question and a yes starts that formula on
-the subject. The sentence says what the yes does, in at most 140 characters:
+When the ask gives one course, record it on the subject against the gate the
+block filed, so the board offers Accept beside the question. The sentence says
+what the yes does, in at most 140 characters, and `--act` names the act:
+- A close you may not make at 2a, such as a duplicate or a close as not needed
+  that is the operator's call, is `--act close --kind <kind>`, with
+  `--successor <the bead that carries the work>` under every kind but
+  not-needed.
+- Work a formula carries, such as a fix sent to a polecat on
+  `mol-polecat-work` (`gc formula list` names the rest), is
+  `--act start --formula <the formula>`.
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead recommend <the subject> --gate <the gate id the block printed> --sentence "<what a yes does>" --act start --formula <the formula>
+GCTK_SCRIPTS_DIR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)" "$GCTK" bead recommend <the subject> --gate <the gate id the block printed> --sentence "<what a yes does>" --act <the act> <its flags>
 ```
 `"$GCTK" bead recommend --help` prints each act, its flags, when to record it
-and what a yes to it does. A course no formula carries, such as a close as not
-needed, records none, and so does an ask for a conversation.
+and what a yes to it does. A refused record says why, and the ask stays a
+conversation. Any other course records none, and so does an ask for a
+conversation.
 
 When the ask is for a conversation and the block filed the gate, open the
 conversation on the gate whose id the block printed. It replies to the gate, so
