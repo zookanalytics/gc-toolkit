@@ -89,10 +89,11 @@ ships the first course of each.
    versions of one situation behaved alike (section 4). So a fix's builder
    writes a second scenario from the recorded occurrence least like the
    first, where the lesson has one, as 16 of the 25 rules anchored in the
-   pack's instructions do, and the fix must pass on each scenario that fails
-   without it (section 8). Cost: the fixes' scenarios take about 32M Claude
-   tokens a month instead of 19M, 13 points of one account's week instead of
-   8, and the suite grows up to twice as fast (section 9). Other course: one
+   pack's instructions do. The fix passes only when no scenario finds it not
+   fixed and at least one finds it fixed (section 8). Cost: the fixes'
+   scenarios take about 32M Claude tokens a month instead of 19M, 13 points of
+   one account's week instead of 8, and the suite grows up to twice as fast
+   (section 9). Other course: one
    scenario a lesson from the start, more only as its mistake recurs.
 
 The rest of this page is the plan the build follows, and section 10 breaks it
@@ -173,9 +174,10 @@ session fails more often, the builder first reworks the scenario toward it
 (section 4). When the scenario still fails 1 to 3 of 15, the fix lands
 unproved, as fixes land today, with the scenario committed beside it so
 that its checks still run it, and the distiller closes the lesson marked as
-unproved, with the counts. A mistake that shows in one run in three lands here
-about 1 time in 5, and one that shows in one run in five about 6 times in
-10.
+unproved, with the counts. A lesson whose other scenario finds the fix fixed
+closes proved instead, with this one committed beside the fix (section 8). A
+mistake that shows in one run in three lands here about 1 time in 5, and one
+that shows in one run in five about 6 times in 10.
 
 A scenario that fails none of 15 runs shows only that the mistake does not
 show in the scenario, because a scenario can lose what pulled the agent to it.
@@ -967,11 +969,25 @@ tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once in
 single-turn Codex run took under a minute in both trials.
 
 **A lesson with several scenarios.** Each scenario runs the bar's rows on its
-own, and the fix passes only when it is fixed on each scenario that fails
-without it. A scenario that does not reproduce proves nothing and is left out
-of the fix's PR, and when none reproduces, the lesson closes with no scenario
-(call 2). Chance alone passes a fix that changed nothing on two scenarios at
-most about once in 2,000.
+own and takes one of its verdicts, and the lesson's outcome follows from them:
+
+- When any scenario finds the fix not fixed, the fix does not pass, and its
+  builder changes it.
+- Otherwise, when one or more find it fixed, the fix passes and the lesson
+  closes proved. A scenario too rare to prove a fix, at 1 to 3 of 15 without
+  it, is committed beside the fix so that its checks run it.
+- When none finds it fixed or not fixed and one or more are too rare, the fix
+  lands unproved with those scenarios, and the lesson closes unproved (section
+  2).
+- When the mistake shows in none of them, the lesson closes as section 2 says
+  for one scenario: let go when its recorded session fails none of 15 too, or
+  with no scenario once a scenario matched to that session still does not fail
+  (call 2).
+
+A scenario in which the mistake does not show proves nothing and is left out
+of the fix's PR, and every scenario's counts go in the PR. Chance alone finds a
+fix that changed nothing fixed on two scenarios at most about once in 2,000,
+and on one at most 2.2 times in 100, as above.
 
 ## 9. What it costs
 
