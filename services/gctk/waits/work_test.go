@@ -315,10 +315,10 @@ func TestArmChecksReadsTheFormulaItsTargetResolves(t *testing.T) {
 		checks              bool
 	}{
 		{"tk-b", "gc-toolkit/gc-toolkit.polecat", "gc-toolkit", false},
-		{"tk-b", "signal-loom/gc-toolkit.polecat", "signal-loom", true},
+		{"tk-b", "rig-a/gc-toolkit.polecat", "rig-a", true},
 		{"tk-b", "gc-toolkit.mechanik", "", true},
-		{"lx-b", "gc-toolkit.mechanik", "", true},
-		{"lx-b", "gc-toolkit/gc-toolkit.polecat", "gc-toolkit", false},
+		{"hq-b", "gc-toolkit.mechanik", "", true},
+		{"hq-b", "gc-toolkit/gc-toolkit.polecat", "gc-toolkit", false},
 	} {
 		c := &city{
 			steps: map[string][]map[string]string{"mol-check": {{"gc.kind": "workflow"}, {"validating_closer": "true"}}},
