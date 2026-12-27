@@ -504,8 +504,9 @@ standing behavior, so attention is never spent twice:
 4. **Prove.** A lesson is real when a scenario written to trigger the mistake
    that taught it fails without its fix and passes with it, on the model the
    agent that made the mistake runs, not when its change is remembered or
-   merged. A fix in code proves itself by its own test. Every committed
-   scenario runs again periodically on today's agents. The distiller closes a
+   merged. A fix in code proves itself by its own test. Each committed
+   scenario runs again on today's agents once its own last run is a month old
+   or its agent class's model changes. The distiller closes a
    lesson on that proof, reopens it when its scenario fails again or its
    mistake is raised again, and lets it go when its mistake no longer happens
    even without a fix.
@@ -603,5 +604,5 @@ why a reader must know it, and the work that retires it.
 - **Lessons do not close on scenarios yet.** A lesson still closes when its
   rule is adopted or its fix lands, and no scenario is committed or run, so a
   closed lesson is no proof that its fix changed what agents do. tk-zlot608.23
-  builds the scenarios' suite, their periodic run and the distiller's use of
+  builds the scenarios' suite, their checks and the distiller's use of
   them.

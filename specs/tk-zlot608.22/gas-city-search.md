@@ -6,13 +6,13 @@ description: What Gas City, bd and the tools beside them provide toward running 
 # Gas City search for lesson scenarios
 
 The design ([design.md](design.md)) adds operational surface: the
-`lesson-scenarios` order, gctk's `scenarios due`, `scenarios run` and
+`lesson-scenarios` order, gctk's `scenarios run`, `scenarios list` and
 `scenario check` verbs, the one promptfoo store every run writes to, and the
 `promptfoo/` suite with the command that starts a run and the judge's command.
 This is the search behind each part.
 
 Searched in `gastownhall/gascity` main at 12c515e49aa5 on 2026-12-19, and at
-ceb401fc4e48 on 2026-12-20 for the order the periodic run starts on, read from
+ceb401fc4e48 on 2026-12-20 for the order that starts each day's pass, read from
 the city's checkout of Gas City as its `upstream/main`. The city runs gc 1.4.3
 and bd 1.4.0, and pins its core and bd packs at upstream e38ce9cc55d1
 (`packs.lock`). bd's own source is not checked out here, so bd's facts come
@@ -35,10 +35,11 @@ started by promptfoo's `exec:` provider.
 (`internal/config/config.go`). `gc config show --json` gives each agent's
 `Provider` and `OptionDefaults`, and `gc config explain --provider <name>
 --json` gives the provider's resolved `option_defaults`. This covers the need.
-The periodic run's check reads each class's model there on each call and keeps
+Each day's pass reads each class's model there on each call and keeps
 no copy of the config.
 
-**Start a run about once a month, and notice that a class's model changed.**
+**Run each scenario once its own last run is a month old, and notice that a
+class's model changed.**
 At ceb401fc4e48 the trigger kinds are cooldown, cron, condition, event, manual
 and webhook (`CheckTriggerWithOptions` in `internal/orders/triggers.go`). A
 cooldown or cron trigger keeps a month, and none fires on a config or model
@@ -52,13 +53,14 @@ in `internal/orders/triggers.go`, `CheckTimeout` in `internal/orders/order.go`),
 as the pack's own `gctk-build` order does for its binary. Gas City runs the
 check on each pass of its orders lane, at least once a patrol interval
 (`startOrdersLane` in `cmd/gc/orders_lane.go`), which this city sets to 30
-seconds (`patrol_interval` in its city.toml). So one condition order carries
-both: its check compares the classes' models with the last run's, and the last
-run's date with a month, in two reads. With a cooldown order for the month, a
-second order would carry the model change, and a run that one of them started
-would not move the other's clock. A daily cooldown order whose exec decided
-would notice both, and each day's dispatch would write a tracking bead
-(`labelOrderTracking` in `cmd/gc/order_dispatch.go`).
+seconds (`patrol_interval` in its city.toml). No trigger reads a
+date that each scenario keeps for itself, so no trigger picks the scenarios
+that are due. A condition check could, but it would read promptfoo's store on
+each pass, and each read starts promptfoo. So a cooldown order with a 24-hour
+interval starts a pass, and its exec picks the scenarios due from the store
+and the models Gas City resolves, which notices a model change within a day.
+Each day's dispatch writes a tracking bead (`labelOrderTracking` in
+`cmd/gc/order_dispatch.go`).
 
 **Run a long job once at a time.** At ceb401fc4e48 an exec order's dispatch
 runs up to its `timeout`, 300 seconds by default for an exec, and
