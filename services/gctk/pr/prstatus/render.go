@@ -58,7 +58,7 @@ func Render(a pr.Answer, f Facts) State {
 	case a.Ready:
 		return Merging
 	}
-	review := notRunAwaitsReview(a)
+	awaitsReview := notRunAwaitsReview(a)
 	var approval, city, unread, post, fixing bool
 	for _, c := range a.Conditions {
 		switch c.Kind {
@@ -70,7 +70,7 @@ func Render(a pr.Answer, f Facts) State {
 		case pr.KindCheckFailed:
 			city, fixing = true, true
 		case pr.KindCheckNotRun:
-			city = city || !review
+			city = city || !awaitsReview
 		case pr.KindApproval, pr.KindChangesRequested:
 			approval = true
 		case pr.KindGitHubUnread:
@@ -131,7 +131,7 @@ func Own(a pr.Answer, f Facts) State {
 			return b.ID == id && (person.IsHumanGate(b.IssueType, b.AwaitType) || person.Clears(b))
 		})
 	}
-	review := notRunAwaitsReview(a)
+	awaitsReview := notRunAwaitsReview(a)
 	var attention, approval, city bool
 	mergeState := ""
 	for _, c := range a.Conditions {
@@ -144,7 +144,7 @@ func Own(a pr.Answer, f Facts) State {
 		case c.Kind == pr.KindMergeState:
 			mergeState = c.Value
 		case c.Kind == pr.KindCheckNotRun:
-			city = city || !review
+			city = city || !awaitsReview
 		case c.Kind == pr.KindThread:
 		default:
 			city = true
