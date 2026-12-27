@@ -21,10 +21,11 @@ with your "yes" of 2026-12-27 to the changes the sitting put to you.
   1). promptfoo runs the scenarios. You said "promptfoo would be fine with
   me", "if promptfoo works well", and it met the four tests the rework brief
   set for that condition, on one Claude case and one Codex case (section 7).
-- Only a committed scenario proves a fix. When a scenario does not fail
-  without the fix, the recorded session, run on this machine and deleted
-  after, says whether the mistake still happens, and the builder reworks the
-  scenario toward it (section 4).
+- Only a committed scenario proves a fix. A scenario in which the mistake
+  does not show without the fix closes nothing. Its builder writes a better
+  one, and when they cannot, the lesson comes to you as a conversation, which
+  opens with what they tried and how the scenario differs from the real
+  situation, by kind. The fix waits on it (section 2).
 - Each scenario keeps its own record in promptfoo's store, and runs again once
   its last check is 30 days old, a proving run included, or once its agent
   class's model changes. `gctk scenarios list` shows you every scenario's last
@@ -34,16 +35,16 @@ with your "yes" of 2026-12-27 to the changes the sitting put to you.
   no longer fails without it in any of its scenarios goes to the retirement
   pass as evidence, which retires nothing by itself (section 2).
 
-**What it costs.** With call 3, about 15 points of one Claude account's week a
+**What it costs.** With call 2, about 15 points of one Claude account's week a
 month at 25 scenarios and 32 at 300, and 10 and 27 with one scenario a lesson:
 about 32M Claude tokens a month for the fixes' scenarios, and checks of 3.7M at
 25 scenarios, 15M at 100 and 44M at 300. These take one scenario in three to
-run to 15 a side, about what the two trials saw (section 9). If every one did, they would be 25 and 42 with call 3. A change of the
+run to 15 a side, about what the two trials saw (section 9). If every one did, they would be 25 and 42 with call 2. A change of the
 Claude classes' model adds about 3, 10 and 31 points once, at 25, 100 and 300
 scenarios, for the runs without the rule. Section 9 gives what each figure
 assumes and what it leaves out.
 
-**Three calls are still open**, and each costs something either way. Approving
+**Two calls are still open**, and each costs something either way. Approving
 ships the first course of each.
 
 1. **The counts.** A fix's scenario runs 5 times without the fix and 5 times
@@ -66,23 +67,7 @@ ships the first course of each.
    half its runs is found within a month 7 times in 10. Other course: 3 runs a
    side and no runs to 15, which needs 6 runs for a fix where this needs 10 to
    30, and tells only a mistake that always happens from one that never does.
-2. **A lesson closes without a scenario only once one matched to its recorded
-   session fails to trigger the mistake.** The session measures the scenario
-   and never proves the fix, as you put it on 2026-12-27: "We can use
-   transcripts to help set the bar, but need tests that are committed". So
-   the builder reworks a scenario that does not fail until it fails, or until
-   it matches the session on every measure the builder can name, such as its
-   size, what the agent read and how the decision's question reached it
-   (section 4). Only then does the lesson close marked as having no scenario,
-   its fix landing untested as fixes do today, and the list counts such
-   lessons. Two public scenarios matched to tk-vglpm's 12,802-word record each
-   failed none of 15 runs without the rule, while the record failed 3 of 5 that
-   hour, and its fix's builder makes the next try (section 7). Cost: about 1M
-   Claude tokens for each try or replay at that size, and a lesson closed this
-   way is never checked again. Other course: close a lesson without a scenario
-   once its first written scenario does not fail, which spends no tries and
-   leaves more lessons without one.
-3. **A lesson gets up to two scenarios from the start.** You suggested "several
+2. **A lesson gets up to two scenarios from the start.** You suggested "several
    scenarios designed to push hard and softly on an issue". The design reads
    that as scenarios that follow different recorded occurrences of the
    mistake, not one situation at several strengths, since tk-vglpm's four
@@ -153,39 +138,70 @@ call 2 says if none reproduces. The
 build disarms each closer whose fix has not landed, so that one path closes
 every lesson.
 
-## 2. Letting a lesson go
+## 2. When the mistake does not show without the fix
 
-A lesson is let go when its mistake no longer happens even without a fix. That
-shows at the fix's build when its scenario fails none of 15 runs without the
-fix (the bar, section 8), and its recorded session, run on this machine,
-fails none of 15 too, or no session is left (section 4). You ruled on
-2026-12-27: "gone only if 0 of 15 has it come back". Such a scenario cannot
-tell a working fix from a broken one, because the agent no
-longer makes the mistake in the situation that taught it. The builder declines
-the fix with the counts as the reason, and the distiller closes the lesson with
-a reason that says it was let go and gives the counts, the model and the date.
-A mistake that still shows in one run in three fails none of 15 about once in
-440 tries.
+A scenario in which the mistake shows in none of 15 runs without the fix
+closes nothing: not its lesson as gone, and not the lesson without a scenario.
+It shows only that the mistake does not show in that scenario. A scenario can
+lose what pulled the agent to the mistake, as each of tk-vglpm's did while its
+record still failed (section 7), and a scenario in which the agent no longer
+makes the mistake cannot tell a working fix from a broken one.
+
+**A better scenario.** The builder's answer is a better scenario. It compares
+the scenario with the occurrence's record on what pulled the agent to the
+mistake: its size, the kinds of material the agent read and in what order, the
+skills it loaded, how the facts the decision turns on reached it, the kind of
+question it answered, and the ask. It changes the scenario where they differ,
+names the measure each try changes, and runs the scenario's 15 runs without the
+fix again, and the fix's PR gives each try's counts. A recorded session, while
+one is on hand, shows the builder whether the mistake still happens in the real
+situation and what the agent had there (section 4). Nothing turns on whether
+one is. A builder whose transcript is gone works the same way from the bead's
+record, and no count from a session closes a lesson, lets it go or proves a
+fix.
+
+**A conversation, when no better scenario comes.** When the builder can name no
+difference left that a public scenario could close, the lesson comes to you as
+a conversation, and what happens to the lesson and its fix is settled there.
+You said in conversation tk-hywmn52 on 2026-12-27: "if we can't get a scenario
+close enough, that's probably a converse and we can figure out why we feel like
+we have to trim so much. It shouldn't be too hard to mirror without leaking
+data with a human helping." The builder declines its run with a human gate on
+the fix and the fix's re-sling armed behind it (`decline.sh`), and asks for the
+conversation on the fix with `gc-helm.sh open` (the waits skill, "Ask the
+operator for a conversation"). The conversation's body, which the sitting reads
+first, gives:
+
+- what the builder tried, with each try's counts, and the counts of a recorded
+  session it replayed;
+- each thing the scenario leaves out or changes from the real situation, and
+  why, each named by its kind and never by its content, such as "the record's
+  command output was real, where the scenario's was written for it".
+
+No count of tries decides when the builder asks. It asks once it cannot name
+the next change, so the judgment stays with the case: asking early spends a
+conversation that one more try might have saved, and asking late spends about
+1M Claude tokens a try at the size of tk-vglpm's record (section 9).
+
+While the conversation is open, the fix waits. The gate holds it, and the
+sitting's answer either clears the gate, which sends the fix on through the
+re-sling armed behind it, or stands the fix down. Landing the fix meanwhile
+would put a change nothing measured into every agent's instructions, which the
+conversation might then undo. Waiting costs the mistake itself, which goes on
+until the conversation is held. What the conversation settles is written in the
+lesson's notes, where the next builder of its fix reads it, and a point that
+holds for every scenario becomes a change to the scenario skill (section 10),
+so the same question does not reach you twice.
 
 A scenario that fails 1 to 3 of 15 runs without the fix shows that the mistake
 still happens, too rarely in the scenario for the bar to prove a fix: 3 of 15
-against none comes by chance once in 9. So the lesson is not let go. When its
-session fails more often, the builder first reworks the scenario toward it
-(section 4). When the scenario still fails 1 to 3 of 15, the fix lands
-unproved, as fixes land today, with the scenario committed beside it so
-that its checks still run it, and the distiller closes the lesson marked as
-unproved, with the counts. A lesson whose other scenario finds the fix fixed
-closes proved instead, with this one committed beside the fix (section 8). A
-mistake that shows in one run in three lands here about 1 time in 5, and one
-that shows in one run in five about 6 times in 10.
-
-A scenario that fails none of 15 runs shows only that the mistake does not
-show in the scenario, because a scenario can lose what pulled the agent to it.
-When its session still fails, the scenario is not good enough, and the builder
-reworks it (section 4). A scenario that still does not fail once it matches
-the session on every measure the builder can name closes its lesson with no
-scenario (call 2). When no session is left, the scenario alone decides, and a
-lesson let go wrongly reopens when its mistake is raised again (section 3).
+against none comes by chance once in 9. So its fix lands unproved, as fixes
+land today, with the scenario committed beside it so that its checks still run
+it, and the distiller closes the lesson marked as unproved, with the counts. A
+lesson whose other scenario finds the fix fixed closes proved instead, with
+this one committed beside the fix (section 8). A mistake that shows in one run
+in three lands here about 1 time in 5, and one that shows in one run in five
+about 6 times in 10.
 
 **Whether a rule is still needed.** A scenario's check runs today's
 instructions, the rule in them (section 6), so it shows whether the fix still
@@ -213,10 +229,8 @@ model change would pair with today's instructions. A retired rule's scenarios
 leave the suite with it, since the suite's test refuses a scenario whose
 anchor is gone.
 
-A let-go lesson is a closed lesson, so it reopens when its mistake is raised
-again (section 3). That also catches a kept scenario that stopped failing
-because its retelling lost what made the agent fail, rather than because
-agents improved.
+A lesson a conversation lets go is a closed lesson, so it reopens when its
+mistake is raised again (section 3).
 
 ## 3. A closed lesson whose mistake is raised again
 
@@ -358,35 +372,25 @@ rollout and the bead's record stay. A fix whose transcript is gone writes its
 scenario from the bead's record: the observation, the PR comment or bead turn
 it names, and the lesson's notes.
 
-**The recorded session as the measure.** A fix is proved only on a committed
-scenario. The recorded session tells a scenario that is not good enough from a
-mistake that is gone, and is never the test. When a scenario fails none of 15
-runs without the fix, or 1 to 3, its builder turns the session's record into a
-task the way the trial's control was made: each command and what it printed,
-in order, the skills it loaded at their places, and the words the agent
-answered. The builder runs it 15 times without the fix on this machine, on a
-promptfoo store of its own in a temporary directory, never the city's, since
-promptfoo keeps every prompt and output it runs. It deletes that directory and
-the task once the comparison ends, and only the counts go in the fix's PR.
-
-When the session fails and the scenario does not, the builder compares the two
-on what the session shows the agent had: its size, the kinds of material it
-read and in what order, the skills it loaded, how the facts the decision turns
-on reached it, and the ask. It changes the scenario where they differ, names
-the measure each try changes, and runs the scenario's 15 runs without the fix
-again, and the fix's PR gives each try's counts. The rework ends when the
-scenario fails at the bar, or when it matches the session on every measure the
-builder can name and still does not fail, and the lesson then closes with no
-scenario (call 2). A scenario that fails far more readily than its session can
-pass a weak fix (section 8).
+**A recorded session, while one is on hand.** A fix is proved only on a
+committed scenario, and a recorded session decides nothing about a lesson. It
+helps the builder of a scenario in which the mistake does not show (section 2).
+The builder turns the session's record into a task the way the trial's control
+was made: each command and what it printed, in order, the skills it loaded at
+their places, and the words the agent answered. It runs it 15 times without the
+fix on this machine, on a promptfoo store of its own in a temporary directory,
+never the city's, since promptfoo keeps every prompt and output it runs. The
+counts say whether the mistake still happens in the real situation, and the
+record shows what the agent had, which section 2's comparison reads. The
+builder deletes that directory and the task once the counts are in the fix's PR
+or the conversation's body, and only the counts leave the machine. A scenario
+that fails far more readily than its session can pass a weak fix (section 8).
 
 The trial shows that a written scenario can lose what pulled the agent, and
 that only the record could tell. tk-vglpm's first two scenarios were a tenth
 and a fifth of its record's size, and two written on 2026-12-27 to its size,
 its skills, and then how its question reached the agent also failed none of 15
-runs, while the record failed 3 of 5 the same hour (section 7). A builder
-whose transcript is gone cannot run the record, so its scenario alone decides
-(section 2).
+runs, while the record failed 3 of 5 the same hour (section 7).
 
 **Which scenarios keep their input.** The trial's nine cases, by kind:
 
