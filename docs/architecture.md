@@ -401,8 +401,8 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   cleared gate's answer from its resolve reason, so a gate holds what it blocks
   whoever filed it. The board folds each open gate onto the row of every bead
   it blocks. An agent that recommends one course on a question records it on
-  the bead the question holds, with the formula a yes starts, and the board
-  offers Accept from that record alone, never from the question's words.
+  the bead the question holds, with the act a yes makes, and the board offers
+  Accept from that record alone, never from the question's words.
 - **A conversation is a task about one subject.** It tracks its subject,
   replies to each human gate it answers through bd's `replies-to` edge, and
   blocks nothing but an open PR's anchor, whose merge it holds until it closes
@@ -465,7 +465,7 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   with the operator. The write verbs are gctk commands, which skills,
   prompts and the board's write routes call. Accept, which the board and a
   sitting's sign-off both call, answers a question with the operator's yes to
-  the recommendation its bead records and starts its formula. The po's
+  the recommendation its bead records and makes the act it names. The po's
   backlog refinement works the queue
   ([steering.md](steering.md#the-queue-the-po-works)). Everything
   works without the board: it spends no state, so it can never be wrong for
@@ -580,14 +580,19 @@ first. Either way the change is a decision on the record, not a drift.
   such as an iOS app, so the command keeps that app on fixture data. Any other
   rig's start command reaches what the rig's tests reach, the live city
   included.
-- **A formula only a yes may start runs from Accept, never from the gate's
-  close.** Any answer closes a gate, so a recommendation whose yes lets the
-  waiting work go on names no formula, and that work's own wait carries it on.
+- **What only a yes may do, Accept does, never the gate's close.** Any answer
+  closes a gate, so a recommendation whose yes lets the waiting work go on only
+  answers the question, and that work's own wait carries it on.
 
 ## Debt
 
 Each entry is a place where what is built falls short of the sections above,
 why a reader must know it, and the work that retires it.
+
+- **A recommendation names no act yet, and Accept makes no close.** The record
+  names a formula or none, and a question that recommends closing the bead it
+  holds records nothing, so the operator's yes to it still costs a
+  conversation. tk-3d1d6p0.15 builds the acts.
 
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
