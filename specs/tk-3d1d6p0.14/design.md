@@ -274,6 +274,21 @@ The first reaction's recommend exit (`services/gctk/reaction/dispose.go`)
 records its start through the start act's definition, as it records through the
 domain today.
 
+## 7. How the close reaches its writer from each caller
+
+Accept runs the disposition writer through gctk's script call, which runs the
+script from the directory `GCTK_SCRIPTS_DIR` names and refuses when it names
+none (`City.Script` in `services/gctk/internal/gascity/gascity.go`). Each caller
+hands gctk that directory:
+
+| Caller | How gctk gets the pack's scripts directory | The test |
+|---|---|---|
+| The board's Accept (`services/helm/internal/verbs/actuate.go`) | The actuator runs `gctk bead accept` with `GCTK_SCRIPTS_DIR` set to the directory of the `gc-helm.sh` it resolved, unless the service's own environment names one. The board's launcher names that script as its own sibling in the pack (`GC_HELM_OPEN_TOOL` in `assets/scripts/gc-helm-svc.sh`), and Gas City hands a service no pack directory (gas-city-search.md, section 5). | The actuator's test runs a stub gctk from a service environment with no `GCTK_SCRIPTS_DIR`, and the stub sees the resolved script's directory. |
+
+The writer stays the script every close in the city goes through. Moving it into
+gctk would be a domain move of its own, which no bead carries, and the board
+needs only the directory.
+
 ## 8. Who records a close
 
 | Asker | Where it asks | When it records a close |
@@ -384,8 +399,10 @@ so no file the units change is retiring.
    keys and the checks of section 3, its check at the yes with the digest, its
    line, its call through the disposition writer and its finish (section 4). The
    sign-off's dry run names its conversation, so a sitting's yes is not held to
-   the digest (section 5). Its tests run on the fake gc, and the writer's
-   answers they stand in for are taken from its real output. The doctor check's
+   the digest (section 5). The board's actuator hands gctk the pack's scripts
+   directory (section 7). Its tests run on the fake gc, and the writer's answers
+   they stand in for are taken from its real output. The actuator's test runs
+   from a service environment with no `GCTK_SCRIPTS_DIR`. The doctor check's
    suite gains a bead held by a question under a situation key other than
    `conversation.*`, `first-reaction` and `validate-close`, whose recommendation
    records a close and which the check passes, beside one whose recommendation

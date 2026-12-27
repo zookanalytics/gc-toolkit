@@ -125,6 +125,32 @@ whether it carries the bead on, are the domain's answers from the act's
 definition, which no primitive holds, so the offer carries them as `after_yes`
 and `carries_on`.
 
+## 5. The scripts directory the board's Accept needs
+
+Read at Gas City upstream main a389789c52.
+
+**Searched.**
+
+- The environment Gas City gives a service's process (the spawn in
+  `internal/workspacesvc/proxy_process.go`): the city's runtime variables
+  (`CityRuntimeEnvForRuntimeDir` in `internal/citylayout/runtime.go`, which
+  gives `GC_CITY`, `GC_CITY_PATH`, `GC_CITY_RUNTIME_DIR` and
+  `GC_CONTROL_DISPATCHER_TRACE_DEFAULT`), and `GC_SERVICE_NAME`,
+  `GC_SERVICE_STATE_ROOT`, `GC_SERVICE_SECRETS_DIR`, `GC_SERVICE_RUN_ROOT`,
+  `GC_SERVICE_SOCKET`, `GC_SERVICE_URL_PREFIX`, `GC_SERVICE_PUBLIC_URL`,
+  `GC_SERVICE_VISIBILITY` and `GC_PUBLISHED_SERVICES_DIR`.
+- The pack directory Gas City gives other pack code: an order's `PACK_DIR`
+  (`docs/tutorials/07-orders.md`, and `internal/orders/env.go`), and a pack
+  command's `GC_PACK_DIR` (`docs/reference/specs/pack-spec.md`).
+
+**Covers.** An order and a pack command, which name their pack's scripts from
+those variables, as the pack's orders do for gctk.
+
+**Leaves.** A service's pack directory, which no variable in its environment
+names. So the board's launcher finds its pack by its own location, as
+`assets/scripts/gc-helm-svc.sh` does for `gc-helm.sh`, and the actuator hands
+gctk the directory of the script it resolved.
+
 ## The behavior the design does not route through
 
 The design makes the close in Accept rather than in a formula, because Gas City
