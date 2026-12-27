@@ -25,8 +25,9 @@ From 2026-11-21 to 2026-12-25 the validating closer asked 15 questions, and 7
 recommended a close. The 4 you answered waited from 3.5 hours to 15 days, and
 each was carried out as recommended. The other 3 have waited since 2026-12-20.
 
-With this design, the asker records the close: its kind, such as a duplicate,
-and the bead it names. The board's row says "After your yes: <the bead> closes
+With this design, a recommendation names its act, and the asker records a close
+as one: its kind, such as a duplicate, and the bead it names. The board's row
+says "After your yes: <the bead> closes
 as a duplicate of <the other>", and one click answers the question and makes
 the close through the disposition writer (`bead-rehome.sh`), which makes every
 such close today. 6 of the 7 would have offered Accept.
@@ -38,10 +39,12 @@ recommendation:
    just a formula that acts as a close, or we need to figure out how to
    abstract it cleanly", and said the abstraction "needs to be done cleanly"
    (the mechanik's session, 2026-12-26T05:32Z). Recommended: a recommendation
-   names its act, a formula to start or a close to make, and Accept makes
-   either one under the guards it has today. It ships code in gctk's
-   recommendation domain and no new script, metadata key, formula or agent
-   step, and the close lands in your click (section 1). A formula that acts as
+   names its act, answer, start or close, each defined once in gctk's
+   recommendation domain, and Accept makes it under the guards it has today. It
+   ships that code, with today's two kinds of yes moved onto the definitions
+   first and the parts that read the record asking the domain instead, and no
+   new script, metadata key, formula or agent step, and the close lands in your
+   click (sections 1, 2 and 11). A formula that acts as
    a close leaves Accept as it is, but Gas City runs every formula step in an
    agent's session. Each close then costs a pool session, the bead stays open
    until a pool runs it, a close the writer refuses comes back later as a new
@@ -102,29 +105,70 @@ such as a stand-down, is one more definition, and none of those parts changes
 for it. A record whose act is missing or unknown is refused, never read as a yes
 that only answers (section 2).
 
-## 2. The close a recommendation records
+## 2. The record
 
-The record, `gc.recommendation`, gains `close`, which no record with `formula`
-or `vars` carries:
+`gc.recommendation` on the bead holds one object, `{sentence, gate, act}`:
+
+```json
+{"sentence": "Let the review run again", "gate": "tk-a1",
+ "act": {"name": "answer"}}
+{"sentence": "Send the fix to a polecat", "gate": "tk-a1",
+ "act": {"name": "start", "formula": "mol-polecat-work"}}
+{"sentence": "Close it as a duplicate of tk-b2", "gate": "tk-a1",
+ "act": {"name": "close", "kind": "duplicate", "successor": "tk-b2",
+         "digest": "<sha256>"}}
+```
+
+`sentence` and `gate` are as today: what the yes does, in one line of at most
+140 characters, and the question, an open human gate that holds the bead and no
+other open bead. `act` carries its act's name and the keys that act takes, and
+no others. The domain decodes a record through its act's definition, and refuses
+a record with no `act`, a name no definition holds, a key the act does not take,
+and a key it requires that is missing. Every reader gets a refused record as an
+error, as it gets a record that does not decode today: Accept refuses it and
+writes nothing, the board offers Discuss alone, and the sign-off's `--accept`
+stops before its first write.
+
+`gc.acceptance` on the question records `{token, act}`, the act as it was
+accepted, with a start's vars merged with those its caller settled. A finish
+reads the act from there, never from the record or its caller.
+
+An asker records with `--act` and the act's keys as their flags:
+
+```bash
+gctk bead recommend <bead> --gate <gate> --sentence "<what your yes does>" \
+  --act answer
+gctk bead recommend <bead> --gate <gate> --sentence "<what your yes does>" \
+  --act start --formula <name> [--var <key>=<value>]...
+gctk bead recommend <bead> --gate <gate> --sentence "<what your yes does>" \
+  --act close --kind <kind> [--successor <bead>]
+```
+
+The command refuses, before it reads anything, a call with no `--act`, a name no
+definition holds, and a flag the named act does not take. `--kind` and
+`--successor` are the disposition writer's own flags. cobra's flag groups
+constrain flags by which of them are present, never by another flag's value, so
+the definition checks its own flags (gas-city-search.md, section 4).
+
+`gctk bead recommend --help` prints the acts as a table built from the
+definitions: each act's name, its flags, when to record it and what a yes does.
+Each place that teaches recording points at that table rather than restating it
+(section 11).
+
+## 3. The close
+
+The close act's keys:
 
 - `kind` is a kind the disposition writer takes: re-homed, folded,
   fixed-upstream, duplicate or not-needed.
 - `successor` is the bead the close names. Under not-needed it is the
   evidence that ruled the bead out, and it defaults to the question, which
   carries your answer, as in `stand-down.sh`.
-- `digest` is a digest of the bead's title, description, notes and comments
-  when the close was recorded (section 4).
+- `digest` is a digest of the bead's title, description, notes and comments when
+  the close was recorded (section 5). The command computes it.
 
-An asker records it with the command it records with today:
-
-```bash
-gctk bead recommend <bead> --gate <gate> --sentence "<what your yes does>" \
-  --close <kind> [--successor <bead>]
-```
-
-The command keeps its checks of the question and its refusal of a formula
-beside a route or an arm. For a close it refuses `--formula` and `--var`, and
-it refuses the bead unless:
+Recording a close keeps the checks of the question that every act shares, and
+refuses the bead unless:
 
 - it passes the no-work test a sitting's own close applies (the
   Close-with-successor row of docs/authority-map.md): no PR record that has not
@@ -237,14 +281,15 @@ domain today.
 | An agent that asks through the waits skill | `human-gate.sh`, under the skill's "Wait on a person" | When its course closes the bead the question holds. A course that stands work down or retires a PR records none. |
 | A first reaction | Its exits, in the proactive prompt | Never. A close it proposes is its close exit to the validating closer, including a close whose call is yours, which the closer puts to you with the close recorded. A close is never its recommend, so it no longer recommends `mol-validate-close`. |
 
-Every other asker records as the Accept design's section 6 says.
+Each records the close with `--act close` (section 2). Every other asker records
+as the Accept design's section 6 says, naming the act its course takes.
 
 One open question in another rig's store is a first reaction's, filed before
-this design, whose record names `mol-validate-close` as the formula a yes
-starts on the bead it holds (tk-3d1d6p0.14's notes name both). It stays as
-recorded. Your yes starts the validating closer, which closes the bead itself
-when the no-work conclusion holds, and otherwise asks you again, then with the
-close recorded, so that second question costs a click.
+this design, whose record names `mol-validate-close` as the formula a yes starts
+on the bead it holds (tk-3d1d6p0.14's notes name both). Its record moves onto a
+start of that formula (section 9). Your yes starts the validating closer, which
+closes the bead itself when the no-work conclusion holds, and otherwise asks you
+again, then with the close recorded, so that second question costs a click.
 
 ## 9. The recommendations recorded before the change
 
@@ -306,25 +351,43 @@ accepted.
 
 ## 11. Units
 
-The implementation child, tk-3d1d6p0.15, builds three units. No script grows,
-and the deletion schedule names no stage
+The implementation child, tk-3d1d6p0.15, builds three units, in order. No script
+grows past a fix in place, and the deletion schedule names no stage
 ([built-once-target.md](../../docs/built-once-target.md#the-deletion-schedule)),
 so no file the units change is retiring.
 
-1. **The close act,** in `services/gctk/recommendation` and gctk's bead
-   commands: the record's `close`; `--close` and `--successor` on
-   `gctk bead recommend`, with the checks of section 2; Accept's close, its
-   reopen and its finish; the offer's refusals, digest and line after your yes.
-   Its tests run on the fake gc, and the writer's answers they stand in for are
-   taken from its real output. It updates the Accept section of
-   docs/human-engagement.md and three rows of the authority map:
-   Close-with-successor, which gains Accept on the operator's yes as a caller,
-   Record a recommendation, and Take a recommendation. The sign-off's dry run
-   names its conversation.
-2. **The board,** in `services/helm`: the line after your yes and the button's
-   title, from the offer, with the field renamed. It updates the Question row
-   of docs/bead-standing.md, which says what Accept does from the row.
-3. **Guidance:** step 2b of `mol-validate-close`, the waits skill's "Wait on a
-   person", and the proactive prompt's recommend and close exits, each as
-   section 6 says. It removes the Debt entry this design adds to
-   docs/architecture.md.
+1. **The acts, defined once, with today's two.** In
+   `services/gctk/recommendation`: the definitions of `answer` and `start`, the
+   record and `gc.acceptance` of section 2 with the decoder's refusals,
+   `recommend` and `accept` running every act through its definition, and the
+   offer's `after_yes` and `carries_on`. `gctk bead recommend` takes `--act`,
+   and its help prints the table from the definitions. The first reaction's
+   recommend exit records its start through the definition. The parts of section
+   6 ask the domain: the sign-off, the board's document and row, with `LetsGoOn`
+   and `lets_go_on` renamed `AfterYes` and `after_yes`, and gctk's own
+   printouts. It changes nothing either act does: each test of what a yes to an
+   answer or a start does still passes, with its records and calls in the new
+   layout. Each block that records a recommendation passes `--act` and points at
+   the help's table: `mol-validate-close` step 2b, the waits skill's "Wait on a
+   person" and its `approval.md`, and the review-ruling skill's question. It
+   updates the key registry, the Question row of docs/bead-standing.md, and each
+   page this lists where the page describes the record or what a yes does. It
+   files the follow-up of section 9.
+
+   ```bash
+   git grep -n -E 'gc\.recommendation|gc\.acceptance|bead recommend|bead accept|lets_go_on' \
+     -- . ':!specs/' ':!generated/'
+   ```
+
+2. **The close.** The `close` act's definition in the recommendation domain: its
+   keys and the checks of section 3, its check at the yes with the digest, its
+   line, its call through the disposition writer and its finish (section 4). The
+   sign-off's dry run names its conversation, so a sitting's yes is not held to
+   the digest (section 5). Its tests run on the fake gc, and the writer's
+   answers they stand in for are taken from its real output. It updates the
+   Close-with-successor row of docs/authority-map.md, which gains Accept on the
+   operator's yes as a caller.
+3. **The askers' guidance:** step 2b of `mol-validate-close`, the waits skill's
+   "Wait on a person", and the proactive prompt's recommend and close exits,
+   each as section 8 says, with each pointing at the help's table for what its
+   yes does. It removes the Debt entry this design adds to docs/architecture.md.

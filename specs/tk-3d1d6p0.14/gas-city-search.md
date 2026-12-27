@@ -62,7 +62,7 @@ on what only a yes may do keeps in Accept. bd's question commands close the
 question, never the bead it holds. So the close is Accept's, in gctk, under the
 lock and token Accept already holds for a start.
 
-## 2. Recording the close a yes makes
+## 2. Recording the act a yes makes
 
 **Searched.**
 
@@ -74,8 +74,8 @@ lock and token Accept already holds for a start.
   `bd update --set-metadata`, as the Accept design's search found for the
   record itself ([its section 2](../tk-3d1d6p0.3/gas-city-search.md#2-recording-one-recommendation-on-a-bead)).
 
-**Covers.** The place the close is recorded: the existing `gc.recommendation`
-key, which gains a field.
+**Covers.** The place the act is recorded: the existing `gc.recommendation` key,
+whose object names its act.
 
 **Leaves.** Nothing new. An edge cannot stand for a close not made, because a
 reader of the disposition chain would read the bead as disposed.
@@ -100,6 +100,30 @@ already holds the close to through `--if-status` and `--if-assignee`.
 on the bead, so its own write moves the revision and `updated_at`, and a
 comment moves neither. So the record carries a digest of the bead's title,
 description, notes and comments, which its own write does not change.
+
+## 4. Naming the act, and printing the acts
+
+**Searched.**
+
+- bd's metadata, which takes any JSON value under any key and checks nothing
+  (section 2), and bd's gate and `human` commands (section 1), which record a
+  question and its answer, and no course a yes would take.
+- cobra's generated help, which prints a command's `Long` text (`Command.Long`,
+  and `SetHelpTemplate` in `command.go`), and its flag groups
+  (`MarkFlagsRequiredTogether`, `MarkFlagsOneRequired` and
+  `MarkFlagsMutuallyExclusive` in `flag_groups.go`), which fail a call that
+  gives some but not all of a group's flags, none of them, or more than one.
+
+**Covers.** The help, which prints the table as text the command builds from the
+definitions when it is made. The record's place, as section 2 found.
+
+**Leaves.** The rule of which flags and keys go with which act. A flag group is
+set by which flags a call gives, never by another flag's value, so no group says
+that `--kind` goes with `--act close` alone, and bd checks no value it stores.
+So each act's definition checks its own flags and keys. What a yes does, and
+whether it carries the bead on, are the domain's answers from the act's
+definition, which no primitive holds, so the offer carries them as `after_yes`
+and `carries_on`.
 
 ## The behavior the design does not route through
 
