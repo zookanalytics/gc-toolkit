@@ -572,13 +572,18 @@ change.
   in the table below. The suite's earlier figures go with it. The counts that
   proved each fix stay in its PR's summary.
 
-**When a scenario is due.** A scenario's last check is its newest counted run
-with its rule: a result both gradings graded, in a run whose proofs held
-(below). A proving run's side with the fix is such a run, at the fix's commit.
-A scenario is due when:
+**When a scenario is due.** A scenario's last check is its newest complete
+check. A check is complete once every run it owes has a result that both
+gradings graded, in a run whose proofs held (below): its 3 runs, the 5
+confirming runs when one of the 3 failed, and at a model change the runs
+without its rule that section 2 gives it. A fix's proving run counts as a
+complete check once the bar gives it a verdict (section 8): its side with the
+fix, at the fix's commit. A result on its own completes nothing, so a check
+that stops part way leaves its scenario due. A scenario is due when:
 
-- it has no last check, such as a scenario new to the suite or one whose store
-  was lost;
+- it has no complete check, such as a scenario new to the suite or one whose
+  store was lost;
+- a check of it began and is not complete;
 - its last check is 30 days old;
 - its agent class now runs another model than its last check ran on, which the
   pass reads from the models Gas City resolves (gas-city-search.md); or
@@ -615,7 +620,8 @@ class's instructions at that commit.
    graded twice. A run passes only when both gradings pass it, which is
    promptfoo's own rule for a test with two assertions.
 3. Runs each scenario with a failing run 5 more times (`promptfoo eval
-   --filter-failing <results>`, which runs again each test that did not pass).
+   --filter-failing-only <results>`, which runs again each test whose run
+   failed its assertions and leaves out a run that errored).
 4. At a model change, runs each scenario of that class without its rule, 5
    times, and 10 more when none of the 5 fails (section 2).
 5. Applies one rule to each scenario's outcome.
@@ -632,7 +638,7 @@ kind, `check` or `rule`, and each CLI's version.
 | Fails 2 or more of the 5 | The pass files an observation that names the lesson, the scenario and the counts, and the distiller reopens the lesson as raised again (section 3). |
 | Void: its judge failed its proofs | The pass files a task in the pack's home rig to repair that scenario's judge, unless one is open. The repair changes the scenario's files, so it is due again once the repair lands. |
 | Fails none of 15 without its rule, at a model change | When every scenario of its rule did the same, the pass files an observation for the retirement pass (section 2). |
-| A run that errored, such as on a refused login | promptfoo keeps the error, which neither passes nor fails. It is no check, so the scenario stays due and the next day's pass runs it again. |
+| A run that errored, such as on a refused login | promptfoo keeps the error, which neither passes nor fails. The check still owes that run, so it is not complete: the scenario stays due, and the next day's pass runs the run again (How it fails, below). |
 
 A pass mails you (`gc mail send human`) only when nothing else would tell you:
 when every run it started errored, or when it could not read the store. A
@@ -642,7 +648,7 @@ task does.
 **The list.** `gctk scenarios list` prints each scenario with its last check,
 that check's date, commit, model, kind and counts, and whether the scenario is
 due and why. It ends with the suite's figure: the share of failing runs with
-the rule across every counted check of the last 30 days, beside the same share
+the rule across every complete check of the last 30 days, beside the same share
 for the 30 days before, each with the commits, models and CLI versions its runs
 span. A rise is a broad slip, which shows before any one scenario's failure is
 confirmed, and the commits and models it spans say where to look. The list
@@ -702,12 +708,26 @@ its class's scenarios due at once on any clock. You said on the PR: "We just
 want to make sure we do not regress broadly over time, and if we do, we can
 recover eventually." 30 days meets that, and is this design's figure.
 
-**How it fails.** A pass killed midway keeps each result promptfoo wrote before
-it stopped (the record, above), so the next pass finds due only what had not
-finished. A run that errors leaves its scenario due, and the next day's pass
-runs it again, so an expired login delays a check by the days it lasts, not by
-a month. A pass that cannot read the store exits non-zero and mails you, and
-the next day's pass tries again.
+**How it fails.** A pass that ends before a scenario's check is complete,
+because it was killed or timed out or a run errored, keeps each result
+promptfoo wrote before it ended (the record, above), and the scenario stays
+due. The next
+day's pass finishes that check rather than starting it again:
+
+- It resumes an eval that a kill or the order's timeout cut short with
+  `promptfoo eval --resume <id>`, which runs only the tests that eval had not
+  finished, under the eval's own id and tags. A probe on 2026-12-27, with a
+  stand-in provider and no model called, killed an eval after two of its four
+  tests, and the resumed eval ran the other two and held all four.
+- It runs again each run that errored, with `promptfoo eval
+  --filter-errors-only <id>`, so an expired login delays a check by the days
+  it lasts, not by a month.
+- It then runs the confirming runs or the runs without the rule that the
+  check's results still owe.
+
+A check whose agent class's model changed before it completed starts again on
+the new model. A pass that cannot read the store exits non-zero and mails you,
+and the next day's pass tries again.
 
 ## 7. promptfoo, tried on the trial's scenarios
 
@@ -1074,7 +1094,8 @@ because the others use the suite.
 **Unit 3: the checks.**
 
 - `orders/lesson-scenarios.toml`, a 24-hour cooldown order, with `gctk
-  scenarios run`, which picks the scenarios due from the store and runs them,
+  scenarios run`, which picks the scenarios due from the store and runs what
+  each one's check still owes,
   and `gctk scenarios list`, which prints each scenario's last check and the
   suite's figure. Their tests' fixtures are promptfoo exports recorded from
   real runs, such as the trial's, and from a store an eval was killed in.

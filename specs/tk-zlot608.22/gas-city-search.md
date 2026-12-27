@@ -81,7 +81,11 @@ promptfoo, which runs every scenario, already keeps each result in its own
 store as the result finishes, with its time, its side, the test's variables
 and the tags the run was started with, and gives them back through `promptfoo
 export eval` (design.md section 6, from a probe on 2026-12-27). That covers the
-record, so the pack keeps none of its own and adds no warrant entry. Two gaps
+record, so the pack keeps none of its own and adds no warrant entry. It also
+covers a check a pass left part way: `promptfoo eval --resume <id>` finishes an
+eval a kill cut short, running only the tests it had not finished, and
+`--filter-errors-only <id>` runs again the tests that errored (design.md
+section 6). Two gaps
 are left. Each agent home keeps a store of its own unless a run names one
 (`PROMPTFOO_CONFIG_DIR`, which the trial's runs set), so every run names the
 city's. And the model a result's variables name is the one the test asked for,
