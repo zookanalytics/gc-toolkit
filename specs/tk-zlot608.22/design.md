@@ -48,9 +48,10 @@ ships the first course of each.
 
 1. **The counts.** A fix's scenario runs 5 times without the fix and 5 times
    with it, and each output is graded twice. The fix passes at 4 or 5 failures
-   against none. Otherwise both sides run to 15, unless the fix already failed
-   2 of its 5, and the fix passes at 4 or more of 15 against none, or 6 or more
-   against 1. You ruled on 2026-12-27 that "a fix with 1 in 15 failures is
+   against none. A fix that fails 2 of its 5 is not fixed, since no count at 15
+   could pass it, and its builder changes it and runs it again. Otherwise both
+   sides run to 15, and the fix passes at 4 or more of 15 against none, or 6 or
+   more against 1. You ruled on 2026-12-27 that "a fix with 1 in 15 failures is
    still a valid incremental fix", and 6 is the fewest failures at which chance
    no longer explains the gap to 1. A fix that changed nothing passes at most
    about 2 times in 100. A lesson is let go only at 0 of 15 without the fix,
@@ -927,16 +928,26 @@ failures is still a valid incremental fix."
 
 | Without the fix | With the fix | Verdict |
 |---|---|---|
+| any | fails 2 or more of 5 | not fixed |
 | fails 4 or 5 of 5 | fails 0 of 5 | fixed |
 | fails 4 or 5 of 5 | fails 1 of 5 | both sides run to 15 |
-| fails 4 or 5 of 5 | fails 2 or more of 5 | not fixed |
-| fails 0 to 3 of 5 | | both sides run to 15 |
+| fails 0 to 3 of 5 | fails 0 or 1 of 5 | both sides run to 15 |
 | fails 4 or more of 15 | fails 0 of 15 | fixed |
 | fails 6 or more of 15 | fails 1 of 15 | fixed |
 | fails 4 or 5 of 15 | fails 1 of 15 | not fixed |
 | fails 4 or more of 15 | fails 2 or more of 15 | not fixed |
 | fails 1 to 3 of 15 | | too rare in the scenario to prove a fix: the fix lands unproved (section 2) |
 | fails 0 of 15 | | the mistake does not show without the fix (section 2) |
+
+A fix that fails 2 of its first 5 runs stops there, whatever the side without
+it shows, because no row at 15 finds a fix fixed with 2 failures. The mistake
+showing twice in 5 runs with the fix says the fix does not hold in the
+scenario, so it is not fixed rather than too rare. Its builder changes the fix
+and runs its side with the fix again, a further attempt of about 0.26M Claude
+tokens (section 9), and the side without it keeps its runs. A fix that changed
+nothing meets this most often: where the mistake shows in two runs in five,
+about 2 times in 3. A sound fix that slips one run in 20 meets it about 2 times
+in 100, and its next attempt can still pass.
 
 If the fix changed nothing, chance alone would give each split that passes at
 most once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against
