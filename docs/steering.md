@@ -357,9 +357,10 @@ A hold also lifts these ways:
 
 - `gctk bead takeaway --release` with `--route` or `--assign` lifts it in
   the release write, ahead of the sling or beside the assignee, and
-  `gctk bead accept` lifts it from a bead it starts a formula on, because
-  sending a held bead on is a placement and Gas City serves no bead a hold
-  label holds, assigned or not.
+  `gctk bead accept` lifts it from a bead whose yes carries it on
+  (`carries_on` in its dry run), because that yes is the operator's placement
+  of the bead, and Gas City serves no bead a hold label holds, assigned or
+  not.
 - `gctk reaction dispose` lifts it from a bead that arrived held when its exit
   sends the bead on, to the named agent whose work it is, a confirmed
   emergency's pool or its validating closer, because Gas City serves a held

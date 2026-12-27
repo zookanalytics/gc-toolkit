@@ -423,15 +423,13 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead accept <question>
   var the operator settles for the formula beside it as `--var <key>=<value>`;
   the formula's own description names the vars it takes.
 
-Never send a recommended formula with a sling of your own. Accept holds a lock
-on the bead while it answers the recommendation's question and nothing else,
-starts the formula and clears the recommendation. It refuses a formula while
-anything but its question holds the bead, or while the bead carries a route or
-an arm, because a sling reads no wait. `gctk bead accept <bead> --dry-run` says
-what Accept would do now and writes nothing. When an Accept stopped after its
-sling, run it again: it finds the run it started by the token in that run's
-title and only finishes it, where a sling of your own sends the work a second
-time once that run has finished.
+Never make a recommendation's act with a call of your own, such as a sling of
+its formula or a close of its bead through `bead-rehome.sh`.
+`gctk bead accept <bead> --dry-run` says what Accept would do now and writes
+nothing, and `gctk bead accept --help` what it does. When an Accept stopped
+partway, run it again: it finishes that acceptance and makes its act once,
+where a sling of your own sends the work a second time once Accept's run has
+finished.
 
 ## Choose the formula
 
