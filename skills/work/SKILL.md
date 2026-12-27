@@ -400,13 +400,14 @@ each file, and commit the merge with what collided and what you decided.
 
 An agent that asks the operator something with one course records it on the
 bead the question holds (`gctk bead recommend`): one sentence that says what
-the operator's yes does, and the formula that yes starts, or none when the
-question already holds work that goes on once it is answered. Take a
-recommendation only once the operator approves it, and only through
-`gctk bead accept`, the one writer that starts a recommendation:
+the operator's yes does, and the act that yes makes (`gctk bead recommend
+--help` gives each act). Take a recommendation only once the operator approves
+it, and only through `gctk bead accept`, the one writer that takes a
+recommendation:
 
 - **Outside a sitting:** name the question whose recommendation the operator
-  approved, the `gate` that `gctk bead accept <bead> --dry-run` prints. Accept
+  approved, the recommendation's `question` that
+  `gctk bead accept <bead> --dry-run` prints. Accept
   then takes nothing when the bead records another question's recommendation
   by the time it runs.
 ```bash

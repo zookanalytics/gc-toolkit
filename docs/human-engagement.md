@@ -1239,12 +1239,11 @@ rules must-fix with no send-back to the sitting.
 
 An agent that asks the operator something with one course records it on the
 bead the question holds, as a recommendation: one sentence that says what the
-operator's yes does, and the formula that yes starts, or none when the question
-already holds work that goes on once it is answered (`gctk bead recommend`). A
-first reaction's recommend exit is one such agent. Accept is the operator's yes
-to a recommendation, and `gctk bead accept` is its one writer: it answers the
-question the recommendation names, and nothing else, and starts its formula on
-the bead once. A recommendation acts only through its own question, so any
+operator's yes does, and the act that yes makes (`gctk bead recommend --help`
+gives each act). A first reaction's recommend exit is one such agent. Accept is
+the operator's yes to a recommendation, and `gctk bead accept` is its one
+writer: it answers the question the recommendation names, and nothing else, and
+makes its act once. A recommendation acts only through its own question, so any
 other answer to that question ends it, and an answer that reached the question
 first stands. `gctk bead accept --help` says what the command does, and
 [authority-map.md](authority-map.md) what it guarantees.
@@ -1252,18 +1251,17 @@ first stands. `gctk bead accept --help` says what the command does, and
 The operator takes a recommendation from the board or in a sitting. A question
 whose bead's recommendation Accept takes now shows its sentence on the
 question's row, with Accept beside Start the conversation, and one click runs
-Accept on the question. Beside a recommendation that names no formula, the row
-also says what the yes lets go on, such as the pool the bead's route sends it
-to, so the operator sees before the click when that disagrees with the sentence.
-The side panel shows Accept's answer: what it accepted and what it started, or
-why nothing started. In a sitting, Start the conversation opens one on the
-question, and when the operator rules to take the recommendation, the sitting's
-sign-off runs Accept with `--accept`.
-An agent carrying out the operator's approval runs the same command (the `work`
-skill). A var the ruling settles for the formula, such as a design convoy's
-`design_gated` ([design-convoy.md](design-convoy.md)), rides the sign-off's
-`--var` to Accept's sling. The `--accept` entry in `converse-signoff.sh`'s
-header says when the sign-off refuses it. A live sitting does not stop Accept.
+Accept on the question. The row also says what the yes does after it answers, as
+the act words it, so the operator sees before the click when that disagrees with
+the sentence. The side panel shows Accept's answer, or why it refused. In a
+sitting, Start the conversation opens one on the question, and when the operator
+rules to take the recommendation, the sitting's sign-off runs Accept with
+`--accept`. An agent carrying out the operator's approval runs the same command
+(the `work` skill). A var the ruling settles for a start's formula, such as a
+design convoy's `design_gated` ([design-convoy.md](design-convoy.md)), rides the
+sign-off's `--var` to Accept's sling. The `--accept` entry in
+`converse-signoff.sh`'s header says when the sign-off refuses it. A live sitting
+does not stop Accept.
 
 ## How a parked subject comes back
 

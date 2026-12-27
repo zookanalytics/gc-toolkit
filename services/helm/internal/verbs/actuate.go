@@ -3,9 +3,8 @@
 // It is a thin exec wrapper and nothing else. `gc-helm.sh` owns what open and
 // engage DO — open files a conversation in the operator's queue, engage starts
 // a Discuss sitting on a conversation — together with subject resolution and
-// rig resolution, and `gctk bead accept` owns what accept does: it answers a
-// question with the operator's yes to its bead's recommendation and starts its
-// formula, once.
+// rig resolution, and `gctk bead accept` owns what accept does (`gctk bead
+// accept --help`).
 // This package exists so the HTTP layer can reach that one copy rather than
 // grow a second, the same reuse discipline assets/scripts/operator-intake.sh
 // follows, for the same reason: a Go reimplementation would be a copy nothing

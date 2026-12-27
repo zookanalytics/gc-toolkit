@@ -633,8 +633,8 @@ accept to `gctk bead accept`:
   (`--no-input --no-attach`). Its message also names each open human gate that
   holds the bead and how to engage it, since that sitting answers none of them.
 - **accept** answers the question the row shows with the operator's yes to the
-  recommendation of the bead it holds, and starts the recommendation's formula
-  on that bead, once ([human-engagement.md](../../docs/human-engagement.md#accept)).
+  recommendation of the bead it holds, and makes the recommendation's act, once
+  ([human-engagement.md](../../docs/human-engagement.md#accept)).
 
 Where they surface: **Start the conversation** and **Rejoin the conversation**
 call engage, on a question and on a conversation, **Accept** calls accept, on a

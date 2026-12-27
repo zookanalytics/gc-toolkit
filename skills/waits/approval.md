@@ -8,8 +8,9 @@ say yes, no or let's talk in about a minute, with nothing else open.
 
 The approval is the message of the human gate you file, as Wait on a person in
 `SKILL.md` beside this file says, and its Accept line is the sentence you
-record there with `gctk bead recommend`. A writer whose command files the gate
-for it, such as a first reaction's exit, passes the same parts to that command.
+record there with `gctk bead recommend`, beside the act the yes makes. A writer
+whose command files the gate for it, such as a first reaction's exit, passes
+the same parts to that command.
 
 ## The template
 

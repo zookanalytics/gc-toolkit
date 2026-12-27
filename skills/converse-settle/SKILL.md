@@ -228,15 +228,16 @@ ROW=$(gc bd show "$SUBJECT" --json) \
 Then take the case that fits the ruling:
 
 - **The ruling sends the subject where its arm or route already sends it, by
-  the same method**, as a ruling that takes a recommendation with no formula
-  does. Keep the arm and the route, and send nothing yourself: once the gate
-  is answered, the arm or the route sends the subject.
-- **Any other ruling**, including one that takes a recommendation with a
-  formula. Withdraw the arm and the route before the answer. The block below
-  disarms the subject and clears a pool route. The disarm runs whatever the
-  read shows: it exits 0 once no arm remains, so an arm written after the read
-  is removed too. The block prints its `carries no arm and no pool route` line
-  only once each write has exited 0. Without that line, answer nothing:
+  the same method**, as a ruling that takes an answer's recommendation does.
+  Keep the arm and the route, and send nothing yourself: once the gate is
+  answered, the arm or the route sends the subject.
+- **Any other ruling**, including one that takes a recommendation whose yes
+  carries the subject on, such as a start. Withdraw the arm and the route before
+  the answer. The block below disarms the subject and clears a pool route. The
+  disarm runs whatever the read shows: it exits 0 once no arm remains, so an arm
+  written after the read is removed too. The block prints its
+  `carries no arm and no pool route` line only once each write has exited 0.
+  Without that line, answer nothing:
 
 ```bash
 WHY="<the ruling, one line>"
@@ -325,26 +326,25 @@ Take the case that fits the ruling:
   question, the human gate the subject's recommendation names, under whatever
   key its asker filed it, and sign off with `--ruled yes --no-wait --accept`.
   `gctk bead accept "$SUBJECT" --dry-run` prints the recommendation, its
-  question and whether Accept takes it now. Send nothing yourself: the
-  sign-off hands the question to `gctk bead accept`, the one writer that
-  starts a recommendation, which starts its formula once under the subject's
-  acceptance lock. A recommendation that names no formula is the operator's
-  yes alone, and the work its question held goes on by its own wait. A var the
-  operator settles rides beside `--accept` as `--var <key>=<value>`. On a
-  recommendation that names a formula, the sign-off refuses `--accept`,
-  writing nothing, while anything the ruling does not answer still holds the
-  subject, such as another gate or work it waits on, and when the ruling
-  itself leaves the subject waiting on work. Then either answer that gate in
-  the same ruling once the operator rules on it, or sign off without
-  `--accept` and with `--leave <the recommendation's question>`. That question
-  then stays on the operator's page as a question, and once nothing else holds
-  the subject, the sitting that answers it takes the recommendation with
-  `--accept`. Tell the operator that this is their next step: once the other
-  gate clears, Accept on that question's row takes the recommendation, or they
-  Start the conversation on it and rule there. A recommendation an epic's
-  member records is the member's, which this case does not take. A sitting
-  that stays makes this sign-off its stay, which promises the subject once
-  Accept has started its work (`converse-stay`).
+  question, what a yes does (`after_yes`), whether the yes carries the subject
+  on (`carries_on`) and whether Accept takes it now. Send nothing yourself: the
+  sign-off hands the question to `gctk bead accept`, the one writer that takes a
+  recommendation, which makes its act once under the subject's acceptance lock.
+  A var the operator settles for a start rides beside `--accept` as
+  `--var <key>=<value>`. On a recommendation whose yes carries the subject on,
+  the sign-off refuses `--accept`, writing nothing, while anything the ruling
+  does not answer still holds the subject, such as another gate or work it waits
+  on, and when the ruling itself leaves the subject waiting on work. Then either
+  answer that gate in the same ruling once the operator rules on it, or sign off
+  without `--accept` and with `--leave <the recommendation's question>`. That
+  question then stays on the operator's page as a question, and once nothing
+  else holds the subject, the sitting that answers it takes the recommendation
+  with `--accept`. Tell the operator that this is their next step: once the
+  other gate clears, Accept on that question's row takes the recommendation, or
+  they Start the conversation on it and rule there. A recommendation an epic's
+  member records is the member's, which this case does not take. A sitting that
+  stays makes this sign-off its stay, which promises the subject once Accept has
+  started its work (`converse-stay`).
 - **The work will not go on, and a human gate holds the subject.** Stand the
   subject down first, with the gate's `await_id` as the key:
   `"$CONV/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"`.
