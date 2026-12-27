@@ -250,12 +250,15 @@ conversation as Accept takes it.
 
 <bead> may name a question, which names the one bead waiting on it. Accept,
 and its dry run, then take that bead's recommendation only while it answers
-that question, since a yes to one question is no yes to another. <bead> may
-name a conversation, which names the bead it tracks. A closed bead names
-itself, since a yes to its question is no yes to the bead that carries its
-work now. A pull request's number or URL names the anchor gc-helm.sh resolve
-names, which needs GCTK_SCRIPTS_DIR. --db names the store, a store's .beads
-directory. Without it the store is the one gc routes the bead to.
+that question, since a yes to one question is no yes to another. An answered
+question that no open bead waits on names the closed bead whose recommendation
+still names it, so the Accept a stopped Accept names finishes an acceptance
+whose close landed before its clear. <bead> may name a conversation, which
+names the bead it tracks. A closed bead names itself, since a yes to its
+question is no yes to the bead that carries its work now. A pull request's
+number or URL names the anchor gc-helm.sh resolve names, which needs
+GCTK_SCRIPTS_DIR. --db names the store, a store's .beads directory. Without it
+the store is the one gc routes the bead to.
 
 exit: 0 accepted, or an acceptance an earlier Accept left was finished; with
         --dry-run, the answer was read
@@ -271,7 +274,7 @@ exit: 0 accepted, or an acceptance an earlier Accept left was finished; with
 // DefaultTimeout bounds in services/helm/internal/verbs/actuate.go, keeps the
 // rest of its time for Accept's other calls. A longer hold refuses the close,
 // and the question opens again for the operator's next yes.
-const closeLockWait = "PR_RECORD_LOCK_WAIT_SECS=30"
+var closeLockWait = fmt.Sprintf("PR_RECORD_LOCK_WAIT_SECS=%d", int(actStop/time.Second))
 
 func newBeadAcceptCmd(stdout, stderr io.Writer) *cobra.Command {
 	var req recommendation.AcceptRequest

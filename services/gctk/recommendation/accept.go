@@ -310,10 +310,10 @@ func (r *Recommendations) answer(t *taking) error {
 // finishes, lift included.
 func (r *Recommendations) landed(t *taking, note, did string) error {
 	if err := r.liftHold(t.bead); err != nil {
-		return stop(4, "%s (acceptance %s), but the write that lifts its hold:mayor did not land (%v), so the bead still waits in the placement queue. The next Accept finishes the lift and the clear without a second start: gctk bead accept %s", did, t.token, err, t.rec.Question)
+		return stop(4, "%s (acceptance %s), but the write that lifts its hold:mayor did not land (%v), so the bead still carries it. The next Accept finishes the lift and the clear without making its act again: gctk bead accept %s", did, t.token, err, t.rec.Question)
 	}
 	if err := r.spend(t.bead, t.rec, note); err != nil {
-		return stop(4, "%s (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear without a second start: gctk bead accept %s", did, t.token, err, t.rec.Question)
+		return stop(4, "%s (acceptance %s), but the clear of its recommendation did not land (%v). The next Accept finishes the clear without making its act again: gctk bead accept %s", did, t.token, err, t.rec.Question)
 	}
 	return nil
 }

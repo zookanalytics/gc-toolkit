@@ -43,10 +43,13 @@ func Resolve(rt gascity.Runtime, ref string) (string, error) {
 // a question, that question, the only one whose recommendation the acceptance
 // takes (Offer.For). A human gate names the one open bead that waits on it,
 // and one that several wait on is refused, since its answer would free each of
-// them while a recommendation is one bead's. A conversation names the bead it
-// tracks. Any other bead names itself, a closed one included: a yes to a closed
-// bead's question is no yes to the bead that carries its work now, so the
-// acceptance reads the closed bead's own recommendation, which finishes an
+// them while a recommendation is one bead's. An answered gate no open bead
+// waits on names the closed bead whose recommendation still names it
+// (closedUnder), so the Accept a stopped Accept's message names finishes an
+// acceptance whose close landed before its clear. A conversation names the
+// bead it tracks. Any other bead names itself, a closed one included: a yes to
+// a closed bead's question is no yes to the bead that carries its work now, so
+// the acceptance reads the closed bead's own recommendation, which finishes an
 // acceptance whose close landed before its clear and refuses any other. The
 // bead it names may sit in another store, which the caller then reads.
 func (r *Recommendations) Subject(ref string) (bead, question string, err error) {
@@ -74,6 +77,15 @@ func (r *Recommendations) Subject(ref string) (bead, question string, err error)
 		case 1:
 			return open[0], ref, nil
 		case 0:
+			if row.Status() == "closed" {
+				bead, err := r.closedUnder(ref, waiting)
+				if err != nil {
+					return "", "", stop(4, "could not read the beads closed onto gate %s (%v). Nothing started", ref, err)
+				}
+				if bead != "" {
+					return bead, ref, nil
+				}
+			}
 			was := ""
 			if len(closed) > 0 {
 				was = " (it was about " + strings.Join(closed, " ") + ", now closed)"
@@ -92,6 +104,31 @@ func (r *Recommendations) Subject(ref string) (bead, question string, err error)
 		}
 	}
 	return ref, "", nil
+}
+
+// closedUnder is the closed bead whose recommendation still names the answered
+// question, as an acceptance whose close landed before its clear leaves it:
+// one of the beads that waited on the question, or one a close as not needed
+// closed onto it, whose supersedes edge took the place of its wait. It names
+// none when no closed bead, or more than one, carries such a recommendation.
+func (r *Recommendations) closedUnder(question string, waited []*ledger.Record) (string, error) {
+	onto, err := r.Ledger.Dependents(question, "supersedes")
+	if err != nil {
+		return "", err
+	}
+	var carrying []string
+	for _, b := range append(slices.Clone(waited), onto...) {
+		if b.Status() != "closed" || slices.Contains(carrying, b.ID) {
+			continue
+		}
+		if rec, _ := Of(b); rec != nil && rec.Question == question {
+			carrying = append(carrying, b.ID)
+		}
+	}
+	if len(carrying) != 1 {
+		return "", nil
+	}
+	return carrying[0], nil
 }
 
 // warnLive says, when a live sitting holds a conversation on the bead or one

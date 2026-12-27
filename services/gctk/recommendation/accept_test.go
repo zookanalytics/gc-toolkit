@@ -686,6 +686,14 @@ func TestAcceptSubject(t *testing.T) {
 		{"a question nothing waits on", "tk-g1", "", "", "nothing waits on gate tk-g1", func(w *world) {
 			w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed" })
 		}},
+		{"an answered question whose closed bead's recommendation names it", "tk-g1", "tk-anc", "tk-g1", "", func(w *world) {
+			w.put("tk-g1", func(g *fake.Bead) { g.Status = "closed" })
+			w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed" })
+		}},
+		{"an answered question whose closed bead carries no recommendation", "tk-g1", "", "", "nothing waits on gate tk-g1 (it was about tk-anc, now closed)", func(w *world) {
+			w.put("tk-g1", func(g *fake.Bead) { g.Status = "closed" })
+			w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed"; delete(b.Metadata, "gc.recommendation") })
+		}},
 		{"a conversation", "tk-conv", "tk-anc", "", "", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-conv", Status: "open", IssueType: "task", Assignee: "human",
 				Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-anc", Status: "open"}}})

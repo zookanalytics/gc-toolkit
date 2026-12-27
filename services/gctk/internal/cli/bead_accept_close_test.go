@@ -135,38 +135,53 @@ func (c *closeCity) record() {
 }
 
 // An Accept whose close landed before its record was cleared is finished by
-// the next one, which names the closed bead: the bead names itself, not the
-// bead its disposition names, and the finish lifts the hold and clears the
-// record with no second close.
+// the next one, which names the question, as the stopped Accept's message
+// does, or the closed bead: the question names the closed bead whose
+// recommendation still names it, the bead names itself, not the bead its
+// disposition names, and the finish lifts the hold and clears the record with
+// no second close.
 func TestBeadAcceptFinishesACloseThatLandedBeforeItsClear(t *testing.T) {
-	c := newCloseCity(t)
-	c.record()
-	t.Setenv("STUB_UPDATE_FAIL_ON", "--remove-label hold:mayor")
-	code, _, errb := c.run("bead", "accept", "tk-g1")
-	if code != 4 || !strings.Contains(errb, "the write that lifts its hold:mayor did not land") {
-		t.Fatalf("the first Accept exited %d: %s; want 4, its lift refused after the close", code, errb)
-	}
-	if c.row("tk-anc")["status"] != "closed" || c.meta("tk-anc", "gc.recommendation") == "" {
-		t.Fatalf("tk-anc = %v; want it closed by the writer, its record kept", c.row("tk-anc"))
-	}
-	deps, _ := os.ReadFile(filepath.Join(c.db, "deps.txt"))
-	if !strings.Contains(string(deps), "tk-anc|duplicates|tk-b2") {
-		t.Fatalf("edges %q, want the writer's duplicates edge onto tk-b2", deps)
-	}
+	const printed = "the command the stopped Accept names"
+	for _, retry := range []string{printed, "tk-anc"} {
+		t.Run(retry, func(t *testing.T) {
+			c := newCloseCity(t)
+			c.record()
+			t.Setenv("STUB_UPDATE_FAIL_ON", "--remove-label hold:mayor")
+			code, _, errb := c.run("bead", "accept", "tk-g1")
+			if code != 4 || !strings.Contains(errb, "the write that lifts its hold:mayor did not land") {
+				t.Fatalf("the first Accept exited %d: %s; want 4, its lift refused after the close", code, errb)
+			}
+			if c.row("tk-anc")["status"] != "closed" || c.meta("tk-anc", "gc.recommendation") == "" {
+				t.Fatalf("tk-anc = %v; want it closed by the writer, its record kept", c.row("tk-anc"))
+			}
+			deps, _ := os.ReadFile(filepath.Join(c.db, "deps.txt"))
+			if !strings.Contains(string(deps), "tk-anc|duplicates|tk-b2") {
+				t.Fatalf("edges %q, want the writer's duplicates edge onto tk-b2", deps)
+			}
+			args := []string{"bead", "accept", retry}
+			if retry == printed {
+				_, named, ok := strings.Cut(errb, "The next Accept finishes the lift and the clear without making its act again: ")
+				if !ok || !strings.HasPrefix(named, "gctk bead accept ") {
+					t.Fatalf("the first Accept named no retry: %s", errb)
+				}
+				args = strings.Fields(strings.TrimPrefix(named, "gctk "))
+			}
 
-	t.Setenv("STUB_UPDATE_FAIL_ON", "")
-	mark := len(c.calls(0))
-	code, out, errb := c.run("bead", "accept", "tk-anc")
-	if code != 0 {
-		t.Fatalf("the retry exited %d: %s%s; want the acceptance finished", code, out, errb)
-	}
-	if c.meta("tk-anc", "gc.recommendation") != "" || slices.Contains(c.labels("tk-anc"), "hold:mayor") || c.row("tk-anc")["status"] != "closed" {
-		t.Errorf("tk-anc = %v; want it closed, its record cleared and its hold lifted", c.row("tk-anc"))
-	}
-	for _, call := range c.calls(mark) {
-		if strings.Contains(call, "close tk-anc") || strings.Contains(call, "tk-b2") && strings.Contains(call, "dep") {
-			t.Errorf("the retry made a second close: %s", call)
-		}
+			t.Setenv("STUB_UPDATE_FAIL_ON", "")
+			mark := len(c.calls(0))
+			code, out, errb := c.run(args...)
+			if code != 0 {
+				t.Fatalf("the retry gctk %s exited %d: %s%s; want the acceptance finished", strings.Join(args, " "), code, out, errb)
+			}
+			if c.meta("tk-anc", "gc.recommendation") != "" || slices.Contains(c.labels("tk-anc"), "hold:mayor") || c.row("tk-anc")["status"] != "closed" {
+				t.Errorf("tk-anc = %v; want it closed, its record cleared and its hold lifted", c.row("tk-anc"))
+			}
+			for _, call := range c.calls(mark) {
+				if strings.Contains(call, "close tk-anc") || strings.Contains(call, "tk-b2") && strings.Contains(call, "dep") {
+					t.Errorf("the retry made a second close: %s", call)
+				}
+			}
+		})
 	}
 }
 

@@ -404,7 +404,7 @@ $4" >/dev/null \
               gc --harness-write unset "$_s" metadata.gc.recommendation
               echo "gctk bead accept: $_s carries no recommendation, so it is a question to discuss. Nothing started." >&2; exit 2 ;;
       stuck)  gc --harness-write set "$_g" status=closed "close_reason=$_answer"
-              echo "gctk bead accept: started $_f at $_s (acceptance 0123456789abcdef), but the write that lifts its hold:mayor did not land. The next Accept finishes the lift and the clear without a second start: gctk bead accept $_g" >&2; exit 4 ;;
+              echo "gctk bead accept: started $_f at $_s (acceptance 0123456789abcdef), but the write that lifts its hold:mayor did not land, so the bead still carries it. The next Accept finishes the lift and the clear without making its act again: gctk bead accept $_g" >&2; exit 4 ;;
       *) [ -n "$_rec" ] || { echo "gctk bead accept: $_s carries no recommendation, so it is a question to discuss. Nothing started." >&2; exit 2; }
          _st=$(gc --harness-read status "$_s"); _who=$(gc --harness-read assignee "$_s")
          gc --harness-write set "$_g" status=closed "close_reason=$_answer"

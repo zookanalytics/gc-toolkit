@@ -462,8 +462,9 @@ func TestAcceptCloseThatDoesNotLandOpensTheQuestionAgain(t *testing.T) {
 // A run that stopped after its answer leaves an acceptance the next Accept
 // finishes: with the close when the bead is still open and the checks still
 // pass, whatever the digest reads, and with the lift and the clear alone when
-// the close landed before them, which a retry naming the closed bead reaches.
-// A finish whose checks no longer pass opens the question again.
+// the close landed before them, which a retry naming the question or the
+// closed bead reaches. A finish whose checks no longer pass opens the question
+// again.
 func TestAcceptFinishesAClose(t *testing.T) {
 	t.Run("the answer landed and the close did not", func(t *testing.T) {
 		w := closeWorld(t, &rehome{})
@@ -488,23 +489,33 @@ func TestAcceptFinishesAClose(t *testing.T) {
 		{"a close as not needed landed, its question's edge replaced", Close("not-needed", ""),
 			[]gcbd.Edge{{Type: "supersedes", ID: "tk-g1", Status: "closed"}}},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			w := closeWorld(t, &rehome{})
-			rec := w.recordClose(closeSentence, tc.act)
-			w.stopAfterAnswer(token, rec.Act)
-			w.put("tk-anc", func(b *fake.Bead) { b.Status, b.ClosedAt, b.Edges = "closed", "2026-12-16T05:30:00Z", tc.edges })
-			out, err := w.accept(AcceptRequest{Bead: "tk-anc"})
-			if err != nil || !out.Finished {
-				t.Fatalf("Accept = %+v, %v; want the acceptance finished", out, err)
-			}
-			b := w.row("tk-anc")
-			if len(w.closes()) != 0 || slices.Contains(b.Labels, "hold:mayor") || w.recOn("tk-anc") != nil {
-				t.Errorf("closes %+v, tk-anc %+v; want no second close, the hold lifted and the record cleared", w.closes(), b)
-			}
-			if again, err := w.accept(AcceptRequest{Bead: "tk-anc"}); code(t, err) != 2 || again.Act.Name != "" {
-				t.Errorf("a third Accept = %+v, %v; want it refused for no recommendation", again, err)
-			}
-		})
+		// A stopped Accept's message names the question, and a retry may name
+		// the closed bead.
+		for _, ref := range []string{"tk-g1", "tk-anc"} {
+			t.Run(tc.name+", retried naming "+ref, func(t *testing.T) {
+				w := closeWorld(t, &rehome{})
+				rec := w.recordClose(closeSentence, tc.act)
+				w.stopAfterAnswer(token, rec.Act)
+				w.put("tk-anc", func(b *fake.Bead) { b.Status, b.ClosedAt, b.Edges = "closed", "2026-12-16T05:30:00Z", tc.edges })
+				bead, question, err := w.r.Subject(ref)
+				if err != nil || bead != "tk-anc" {
+					t.Fatalf("Subject(%s) = %q, %q, %v; want tk-anc", ref, bead, question, err)
+				}
+				out, err := w.accept(AcceptRequest{Bead: bead, Question: question})
+				if err != nil || !out.Finished {
+					t.Fatalf("Accept = %+v, %v; want the acceptance finished", out, err)
+				}
+				b := w.row("tk-anc")
+				if len(w.closes()) != 0 || slices.Contains(b.Labels, "hold:mayor") || w.recOn("tk-anc") != nil {
+					t.Errorf("closes %+v, tk-anc %+v; want no second close, the hold lifted and the record cleared", w.closes(), b)
+				}
+				if again, err := w.accept(AcceptRequest{Bead: "tk-anc"}); code(t, err) != 2 || again.Act.Name != "" {
+					t.Errorf("a third Accept = %+v, %v; want it refused for no recommendation", again, err)
+				}
+				_, _, err = w.r.Subject("tk-g1")
+				wantStop(t, err, 4, "nothing waits on gate tk-g1")
+			})
+		}
 	}
 	t.Run("the bead was claimed meanwhile", func(t *testing.T) {
 		w := closeWorld(t, &rehome{})
