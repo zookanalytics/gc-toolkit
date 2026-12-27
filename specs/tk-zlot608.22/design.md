@@ -57,7 +57,7 @@ ships the first course of each.
    no longer explains the gap to 1. A fix that changed nothing passes at most
    about 2 times in 100. A scenario in which the mistake shows in none of 15
    runs without the fix closes nothing (section 2), and at 1 to 3 of 15 its
-   fix lands unproved. A
+   fix lands unproved when it fails at most 1 of its own 15. A
    scenario's check runs it 3 times, and 5 more when one fails, and reopens
    the lesson at 2 or more of those 5. Reopening on each failure, as the course
    you answered did, would reopen about 14 lessons a month at 100 scenarios
@@ -195,13 +195,15 @@ so the same question does not reach you twice.
 
 A scenario that fails 1 to 3 of 15 runs without the fix shows that the mistake
 still happens, too rarely in the scenario for the bar to prove a fix: 3 of 15
-against none comes by chance once in 9. So its fix lands unproved, as fixes
-land today, with the scenario committed beside it so that its checks still run
-it, and the distiller closes the lesson marked as unproved, with the counts. A
-lesson whose other scenario finds the fix fixed closes proved instead, with
-this one committed beside the fix (section 8). A mistake that shows in one run
-in three lands here about 1 time in 5, and one that shows in one run in five
-about 6 times in 10.
+against none comes by chance once in 9. So its fix lands unproved when it fails
+at most 1 of its own 15 runs, with the scenario committed beside it so that its
+checks still run it, and the distiller closes the lesson marked as unproved,
+with the counts. A fix that fails 2 or more of its 15 is not fixed, and its
+builder changes it and runs its side again (section 8). A lesson whose other
+scenario finds the fix fixed closes proved instead, with this one committed
+beside the fix (section 8). For a fix that never fails, a mistake that shows in
+one run in three lands here about 1 time in 5, and one that shows in one run in
+five about 6 times in 10.
 
 **Whether a rule is still needed.** A scenario's check runs today's
 instructions, the rule in them (section 6), so it shows whether the fix still
@@ -940,12 +942,12 @@ failures is still a valid incremental fix."
 | fails 4 or more of 15 | fails 0 of 15 | fixed |
 | fails 6 or more of 15 | fails 1 of 15 | fixed |
 | fails 4 or 5 of 15 | fails 1 of 15 | not fixed |
-| fails 4 or more of 15 | fails 2 or more of 15 | not fixed |
-| fails 1 to 3 of 15 | | too rare in the scenario to prove a fix: the fix lands unproved (section 2) |
+| fails 1 or more of 15 | fails 2 or more of 15 | not fixed |
+| fails 1 to 3 of 15 | fails 0 or 1 of 15 | too rare in the scenario to prove a fix: the fix lands unproved (section 2) |
 | fails 0 of 15 | | the mistake does not show without the fix (section 2) |
 
 A fix that fails 2 of its first 5 runs stops there, whatever the side without
-it shows, because no row at 15 finds a fix fixed with 2 failures. The mistake
+it shows, because no row at 15 lands a fix with 2 failures, proved or not. The mistake
 showing twice in 5 runs with the fix says the fix does not hold in the
 scenario, so it is not fixed rather than too rare. Its builder changes the fix
 and runs its side with the fix again, a further attempt of about 0.26M Claude
