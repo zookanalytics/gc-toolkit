@@ -36,10 +36,13 @@ when its rule is adopted or its fix lands, as today.
   failure reopens the lesson. Its counts are mailed to no one:
   `gctk scenarios list` shows them (section 6).
 - At a model change each scenario whose lesson closed proved also runs
-  without its rule. You asked the criteria to "prevent us from removing and
-  adding constantly", so only such a rule goes to the retirement pass, as
-  evidence, and a rule still needed goes up at most about 1.5 times in 100
-  model changes (section 2).
+  without its rule, and a rule whose scenarios all fail none of 15 goes to the
+  retirement pass as evidence. You asked the criteria to "prevent us from
+  removing and adding constantly", so a rule whose fix landed unproved does not
+  go up this way. A proved rule can still go up while its mistake shows in a
+  few runs: with one scenario, about 1 time in 9 model changes where it shows
+  in 2 runs in 15. Once retired and added back, it goes up again only if its
+  next fix is proved, about 1 time in 8 (section 2).
 
 **The framing lesson, tried on code.** The lesson that a decision put to you
 should be answerable in about a minute (tk-vglpm) got a public scenario whose
@@ -63,10 +66,14 @@ once, at 25, 100 and 300 scenarios (section 9).
    lesson go. The design leaves it out, because that rule turns on whether a
    session is left. Cost: a conversation for each lesson whose mistake has
    stopped. Other course: keep that rule.
-3. **A rule goes up for retirement only once its lesson closed proved.** Cost:
-   a rule whose fix landed unproved goes up only by the retirement pass's own
-   questions. Other course: count every scenario, which puts a rule whose
-   mistake shows in 2 runs in 15 up about once in 9 model changes.
+3. **A proved rule goes up for retirement on none of 15 runs without it.**
+   Cost: a rule whose fix landed unproved goes up only by the retirement pass's
+   own questions, and a proved rule with one scenario whose mistake still shows
+   in 2 runs in 15 goes up about 1 time in 9 model changes, for you to keep or
+   retire at its PR. Other course: confirm none of 15 with 15 more runs before
+   a rule goes up, which puts that rule up about 1 time in 73, for 15 more runs
+   of each scenario that reads none of 15, up to twice the runs a model change
+   takes.
 
 The rest of this page is the plan the build follows, and section 10 breaks it
 into units. The Gas City search behind each part is
@@ -208,20 +215,35 @@ that exists today, whose "Still binding?" question proposes retiring a rule when
 PR you review (the learning-distill skill, "Retirement questions", and
 [feedback-learning.md](../../docs/feedback-learning.md#retirement-and-hardening)).
 The observation retires nothing by itself, and the pass files it only for a
-lesson that closed proved (section 8), so a scenario that proved the fix is
-among those that must fail none of 15. A scenario that proved its fix failed 4
-or more of 15 runs without it, so a fall to none of 15 is one chance gives at
-most once in 20, the same test that proved the fix. A scenario that left its fix
-unproved failed 1 to 5 of 15, and one whose mistake shows in 2 runs in 15 fails
-none of 15 about 1 time in 9. Counted, it would put its rule up about once in
-nine model changes, to be removed and then added back once its mistake was
-raised again. Its lesson closed unproved, so its rule is put up only by the
-retirement pass's own questions. This is not perfect either: where a mistake
-still shows in about 3 runs in 20, its scenario proves its fix about 1 time in 6
-and then fails none of 15 about 1 time in 11, so a rule whose mistake still
-happens is put up at most about 1.5 times in 100 model changes of its class,
-against about 1 time in 9 when every scenario counted. Your review of the
-retirement's PR still reads the counts.
+lesson that closed proved (section 8). A scenario that left its fix unproved
+failed 1 to 5 of 15 runs without it, and one whose mistake shows in 2 runs in
+15 fails none of 15 about 1 time in 9. Counted, it would put its rule up about
+once in nine model changes, to be removed and then added back once its mistake
+was raised again, and again after each time. Its lesson closed unproved, so its
+rule is put up only by the retirement pass's own questions.
+
+This is not perfect either. A proved rule goes up whenever each of its
+scenarios fails none of 15 without it, a chance that turns on how often the new
+model makes the mistake and not on the counts that proved the fix. So a rule
+still needed can go up while its mistake shows in few runs: when a new model
+makes it less often than the model the fix was proved on, or when the proof
+drew more failures than the mistake usually gives. With one scenario, such a
+rule goes up about 1 time in 9 model changes of its class where the mistake
+shows in 2 runs in 15, about 1 time in 5 where it shows in 1 run in 10, and
+under 1 time in 100 where it shows in 4 runs in 15 or more. What keeps it from
+being removed and added back again and again is that only a proved lesson
+counts: once the rule is retired and its mistake is raised again, its next fix,
+on a scenario where the mistake shows in 2 runs in 15, is proved at most about
+1 time in 8, and otherwise its lesson closes unproved and the rule no longer
+goes up this way.
+
+The course you said yes to on 2026-12-27 (conversation tk-hywmn52) puts a rule
+up on none of 15 runs, and the design keeps that figure, because a rule that
+goes up is removed only by a PR you review, which reads the counts. Confirming
+none of 15 with 15 more runs would put a rule at 2 runs in 15 up about 1 time
+in 73, for 15 more runs of each scenario that reads none of 15, up to twice the
+runs a model change takes, as when the new model makes none of the mistakes
+(section 9).
 
 A scenario names its rule by its lesson: `vars.lesson` in its `test.yaml` is the
 rule's anchor id, the one the run without the rule takes out (section 4). A rule
@@ -1001,8 +1023,10 @@ regardless." They are not perfect, and the figures below say how often they
 are wrong. What they are for, in your words of the same turn: "Just prevent us
 from removing and adding constantly, etc." So they prove a fix only on a gap
 chance would give at most once in 20, and they put a rule up for retirement only
-when a scenario that proved its fix that way no longer shows the mistake. Each
-side starts with 5 runs, and a run fails when both gradings fail it (above).
+when a scenario that proved its fix that way no longer shows the mistake. A rule
+still needed can still go up, as section 2 says, and only its lesson's next
+proof lets it go up again. Each side starts with 5 runs, and a run fails when
+both gradings fail it (above).
 
 - **The limit.** A fix fails at most 1 of its own 15 runs, whether or not its
   scenario can prove it. A fix over the limit is not fixed: its builder changes
