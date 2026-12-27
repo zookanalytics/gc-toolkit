@@ -268,7 +268,8 @@ next fix runs on the scenario that failed.
 
 An occurrence raised by feedback checks that the distiller placed it rightly:
 the builder grades the output the agent recorded with a judge of the
-scenario's form, on this machine, and the judge must fail it (section 4).
+scenario's form, on this machine and on a store it deletes after, as section 4
+says for the judge's try on recorded outputs, and the judge must fail it.
 When the judge passes it instead, the occurrence was not this lesson's mistake.
 The fix's builder declines the fix with that finding, and the distiller closes
 the lesson again with its earlier reason and judges the observation apart. A
@@ -312,7 +313,11 @@ agents never make, and one that names the failing path steers the agent onto it
   judge tells apart two outputs its builder chose, so the builder also grades
   the recorded outputs on this machine with a judge of the same form written
   for the recorded situation. It must fail the output that made the mistake,
-  and pass one you accepted where the record holds one (section 7).
+  and pass one you accepted where the record holds one (section 7). That try
+  runs on a promptfoo store of its own in a temporary directory, never the
+  city's, and the builder deletes the directory, the try's judge and the
+  outputs it graded once the verdicts are in the fix's PR, as it does a
+  recorded session's replay (below).
   `proof-fail.txt` marks its failing
   passage between `<!-- failing -->` and `<!-- /failing -->`: the words the
   judge fails, or the whole output when its shape is the failure. Words the
@@ -549,8 +554,8 @@ each CLI cannot read a path outside the copy.
 
 **The raw record stays on this machine.** The builder reads it where it lies,
 and none of it is copied into the repository, a bead or a PR. A session's
-replay runs on a store of its own and is deleted once its counts are in the
-PR (section 4). Its content
+replay and the judge's try on recorded outputs run on a store of their own,
+which is deleted once their counts are in the PR (section 4). Its content
 leaves the machine only for the model providers the city's sessions already
 use.
 
@@ -592,8 +597,8 @@ change.
   only which scenarios are due and how the suite is doing (below). A result in
   it changes a lesson only through the observation a run files (section 3).
 - **What reaches it.** The committed scenarios and the instructions under
-  test, which are public, and the outputs of their runs. A recorded session is
-  never run on it (section 4).
+  test, which are public, and the outputs of their runs. A recorded session
+  and the judge's try on recorded outputs never run on it (section 4).
 - **What its loss costs.** A lost store makes every scenario read as never
   run, so the next pass finds the whole suite due and runs it once, at the cost
   in the table below. The suite's earlier figures go with it. The counts that
@@ -1171,7 +1176,8 @@ because the others use the suite.
   fix on it: finding the record, when a lesson earns a second scenario and how
   its directory is named, whether the task keeps the occurrence's input
   or is written anew, its neutral ask, the judge, its proofs and the try of its
-  form on the recorded outputs, tools, the check before the push, the runs, the
+  form on the recorded outputs on a store it deletes, tools, the check before
+  the push, the runs, the
   command that counts them, and the counts line of the PR summary. It also
   carries a scenario in which the mistake does not show (section 2): the
   measures a better scenario compares, a recorded session's replay on a store
