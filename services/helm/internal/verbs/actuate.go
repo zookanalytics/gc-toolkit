@@ -33,7 +33,8 @@ import (
 // rig-map.sh, bounded by GC_RIG_LIST_TIMEOUT), reads the subject, scans the
 // bead's conversations for one waiting in the queue, then creates a task and
 // files its edge; engage spawns a converse session; accept reads the bead and
-// what holds it, answers its question and slings a formula. Each of those is a
+// what holds it, answers its question and makes the act its recommendation
+// names (`gctk bead accept --help`). Each of those is a
 // `gc`/`bd` call against Dolt, and under city load the CLI startup cost alone is
 // seconds. Cutting a slow-but-working run short would report failure for a side
 // effect that then appears anyway — the worst outcome available, because the
@@ -186,7 +187,15 @@ func (o *Actuator) Run(ctx context.Context, verb, bead string) (server.ToolResul
 		if o.gctk == "" {
 			return server.ToolResult{}, fmt.Errorf("%w: no gctk resolved for accept (set GCTK_BIN, or run in a city)", server.ErrToolUnavailable)
 		}
-		return Exec(ctx, o.gctk, o.dir, o.timeout, "bead", "accept", bead)
+		// A close runs the pack's bead-rehome.sh, which gctk finds in the
+		// directory GCTK_SCRIPTS_DIR names. Gas City names no pack directory
+		// for a service, so unless this service's environment names one, it
+		// is the scripts beside the gc-helm.sh resolved above.
+		var env []string
+		if strings.TrimSpace(os.Getenv("GCTK_SCRIPTS_DIR")) == "" {
+			env = []string{"GCTK_SCRIPTS_DIR=" + filepath.Dir(o.script)}
+		}
+		return execIn(ctx, o.gctk, o.dir, o.timeout, env, "bead", "accept", bead)
 	}
 	args, ok := argvFor(verb, bead)
 	if !ok {
@@ -203,13 +212,22 @@ func (o *Actuator) Run(ctx context.Context, verb, bead string) (server.ToolResul
 // is a result, not an error; the errors are [server.ErrToolTimeout] and
 // [server.ErrToolUnavailable].
 func Exec(ctx context.Context, script, dir string, timeout time.Duration, args ...string) (server.ToolResult, error) {
+	return execIn(ctx, script, dir, timeout, nil, args...)
+}
+
+// execIn is Exec with env, each a <name>=<value>, in place of this process's
+// own value of that name.
+func execIn(ctx context.Context, script, dir string, timeout time.Duration, env []string, args ...string) (server.ToolResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, script, args...)
 	if dir != "" {
 		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "GC_CITY_PATH="+dir)
+		env = append([]string{"GC_CITY_PATH=" + dir}, env...)
+	}
+	if len(env) > 0 {
+		cmd.Env = append(os.Environ(), env...)
 	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

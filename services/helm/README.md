@@ -729,6 +729,7 @@ open and an engage on one row. Two different beads never contend.
 | `GC_HELM_OPEN_TOOL` | set by `gc-helm-svc.sh` to its sibling `gc-helm.sh` | path to the write tool (name is historical; it serves every verb) |
 | `GC_HELM_OPEN_TIMEOUT` | `120s` | bounds one write-verb run (Go duration or bare seconds) |
 | `GCTK_BIN` | the city's `.gc/services/gctk/bin/gctk` | the gctk accept runs (`resolveGctk` in `internal/verbs`) |
+| `GCTK_SCRIPTS_DIR` | the directory of the `gc-helm.sh` the service resolved | the pack's scripts the gctk accept runs reads, such as the `bead-rehome.sh` a close runs (`Actuator.Run` in `internal/verbs`) |
 
 The launcher resolves the tool as its own sibling rather than the binary
 guessing `rigs/<rig>/…`: gc-toolkit is rig-imported by four rigs, so there is no
