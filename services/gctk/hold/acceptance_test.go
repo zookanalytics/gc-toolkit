@@ -10,9 +10,9 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/hold"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/gcbdtest"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 // The hold's store acceptance cases run the verb and the bd the city runs
@@ -47,8 +47,8 @@ func holds(t *testing.T, s *gcbdtest.Store, self ...string) *hold.Holds {
 		t.Fatal(err)
 	}
 	a := &arm.Arms{Ledger: l, Runtime: gascity.New(), Locks: t.TempDir(), Now: time.Now, Actor: "acceptance", Wait: time.Second}
-	return &hold.Holds{Ledger: l, Locked: a.Locked, Declared: func(string) (waits.Marks, error) { return waits.Marks{}, nil },
-		Self: self, Actor: "acceptance", DB: s.DB(), Now: time.Now}
+	city := &rtfake.Runtime{Steps: map[string][]map[string]string{"mol-polecat-work": {{"work_gate": "true"}, nil}}}
+	return &hold.Holds{Ledger: l, Locked: a.Locked, Formulas: city, Rig: "ha", Self: self, Actor: "acceptance", DB: s.DB(), Now: time.Now}
 }
 
 func TestStoreAcceptance(t *testing.T) {

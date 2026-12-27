@@ -16,7 +16,6 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/park"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
 // `gctk bead park`, `gctk bead hold-for-placement` and `gctk bead place` are
@@ -177,13 +176,18 @@ func newBeadHoldForPlacementCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not reach %s's store and its dispatch lock (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
+			rig, _, err := rigOf(a.Runtime, req.Bead)
+			if err != nil {
+				fmt.Fprintf(stderr, "%s: %v. Nothing was written\n", prog, err)
+				return exit(4)
+			}
 			var self []string
 			for _, v := range []string{"GC_SESSION_NAME", "GC_SESSION_ID", "GC_AGENT", "GC_ALIAS"} {
 				if s := strings.TrimSpace(os.Getenv(v)); s != "" {
 					self = append(self, s)
 				}
 			}
-			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Declared: declaredMarks(req.Bead), Self: self, Actor: actor(), DB: db, Now: time.Now}
+			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Formulas: a.Runtime, Rig: rig, Self: self, Actor: actor(), DB: db, Now: time.Now}
 			out, err := h.Hold(req)
 			switch {
 			case hold.Refused(err):
@@ -298,24 +302,6 @@ func newBeadPlaceCmd(stdout, stderr io.Writer) *cobra.Command {
 	cmd.Flags().StringVar(&req.Formula, "on", "", "the formula the bead is poured on; the pool's default when unnamed")
 	cmd.Flags().StringVar(&db, "db", "", "the store, a store's .beads directory")
 	return cmd
-}
-
-// declaredMarks reads the marks a formula declares on its steps, as the city
-// resolves it for the rig whose store holds bead, which a run of it would
-// carry once poured.
-func declaredMarks(bead string) func(formula string) (waits.Marks, error) {
-	return func(formula string) (waits.Marks, error) {
-		rt := gascity.New()
-		rig, _, err := rigOf(rt, bead)
-		if err != nil {
-			return waits.Marks{}, err
-		}
-		steps, err := rt.FormulaSteps(rig, formula)
-		if err != nil {
-			return waits.Marks{}, err
-		}
-		return waits.DeclaredMarks(steps), nil
-	}
 }
 
 // rigOf is the rig whose bead prefix begins id, the longest when several do,

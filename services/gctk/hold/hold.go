@@ -30,15 +30,12 @@
 // than a first reaction's, which triages it and works none of it, since a hold
 // stops no run; and a bead another agent has claimed, which is theirs until
 // they give it back. A bead that carries hold:mayor and nothing the write would
-// remove is held already, and nothing is written. An arm says what it is by
-// the marks the formula it names declares as the city resolves it, which its
-// run would carry (waits.Marks). An arm that names no formula pours its
-// target's default, which the hold reads as work.
+// remove is held already, and nothing is written.
 //
 // It asks the arm's record for the bead's arm, waits which live runs are the
-// bead's work, Gas City for the marks an arm's formula declares, and the pr
-// record for its landing state. A first reaction's held exit writes its hold
-// through Write, and the verb's own write does too.
+// bead's work and whether its arm is a validating closer's, and the pr record
+// for its landing state. A first reaction's held exit writes its hold through
+// Write, and the verb's own write does too.
 package hold
 
 import (
@@ -76,15 +73,16 @@ func Write(w *ledger.Write, note string) {
 
 // Holds is the hold's verb over one store: its ledger; Locked, which runs the
 // hold's read and write under the bead's dispatch lock, as gctk bead disarm
-// takes it; Declared, which reads the marks a formula declares on its steps as
-// the city resolves it for the bead's rig (gascity's FormulaSteps, read by
-// waits.DeclaredMarks); the names the caller goes by, which tell its own claim;
-// who the note names as the holder; the store a remedy names, a store's .beads
-// directory; and the clock a note's time is read from.
+// takes it; the city's formulas and the bead's rig, which an arm's formula is
+// resolved for when waits asks whether the arm is a validating closer's; the
+// names the caller goes by, which tell its own claim; who the note names as
+// the holder; the store a remedy names, a store's .beads directory; and the
+// clock a note's time is read from.
 type Holds struct {
 	Ledger   *ledger.Ledger
 	Locked   func(id string, act func() error) error
-	Declared func(formula string) (waits.Marks, error)
+	Formulas waits.Formulas
+	Rig      string
 	Self     []string
 	Actor    string
 	DB       string
@@ -160,19 +158,17 @@ func (h *Holds) hold(req Request) (Held, error) {
 	}
 	spellings := gascity.Spellings(row.Labels(), gascity.HoldMayor)
 	armed := record.Of(row)
-	if armed != nil && armed.Formula() != "" {
-		declared, err := h.Declared(armed.Formula())
-		if err != nil {
-			return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Run again once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
+	checks, err := waits.ArmChecks(h.Formulas, h.Rig, row)
+	if err != nil {
+		return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Run again once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
+	}
+	if checks {
+		lift := "Leave it to its closer"
+		if len(spellings) > 0 {
+			lift = "Its hold keeps the closer from running, so lift it and keep the arm: " + liftCommand(req.Bead, spellings, h.dbFlag())
 		}
-		if declared.Closer {
-			lift := "Leave it to its closer"
-			if len(spellings) > 0 {
-				lift = "Its hold keeps the closer from running, so lift it and keep the arm: " + liftCommand(req.Bead, spellings, h.dbFlag())
-			}
-			return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place, and a hold keeps the closer from running. %s. To hold it as new work instead, remove the closer's arm, then run again: gctk bead disarm %s%s --reason %s && %s. Nothing was written",
-				req.Bead, armed.Formula(), armed.Target, lift, req.Bead, h.dbFlag(), shQuote("held for placement as new work"), again)
-		}
+		return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place, and a hold keeps the closer from running. %s. To hold it as new work instead, remove the closer's arm, then run again: gctk bead disarm %s%s --reason %s && %s. Nothing was written",
+			req.Bead, armed.Formula(), armed.Target, lift, req.Bead, h.dbFlag(), shQuote("held for placement as new work"), again)
 	}
 	work, err := waits.WorkOf(h.Ledger, req.Bead, "")
 	if err != nil {
