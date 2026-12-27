@@ -36,8 +36,8 @@ started by promptfoo's `exec:` provider.
 (`internal/config/config.go`). `gc config show --json` gives each agent's
 `Provider` and `OptionDefaults`, and `gc config explain --provider <name>
 --json` gives the provider's resolved `option_defaults`. This covers the need.
-Each day's pass reads each class's model there on each call and keeps
-no copy of the config.
+Each day's pass reads each class's model there on each call, gives it to that
+class's runs as the test's `model` variable, and keeps no copy of the config.
 
 **Run each scenario once its own last run is a month old, and notice that a
 class's model changed.**

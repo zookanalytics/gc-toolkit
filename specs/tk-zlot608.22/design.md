@@ -321,8 +321,10 @@ agents never make, and one that names the failing path steers the agent onto it
   agent wrote. The leak check reads the marks (section 8), and the `transform`
   in `proofs.yaml` takes them out before the judge reads the proof.
 - **The tests** (`test.yaml`, `proofs.yaml`): promptfoo's test case, which names
-  the lesson, the agent class, the model it runs, the instruction files and the
-  scenario's tools, and the case that grades the proofs.
+  the lesson, the agent class, the instruction files and the scenario's tools,
+  and the case that grades the proofs. It names no model: each run takes the
+  model Gas City resolves for the class when the run starts (section 6). The
+  trial's tests name one, because the trial ran with no pass.
 
 The task and the proofs are text files, as the judge is, because this
 repository's lints (`tools/lint-learned.d/`) hold its markdown to the rules for
@@ -616,6 +618,14 @@ that stops part way leaves its scenario due. A scenario is due when:
   the git tree of the scenario's directory as a variable, which promptfoo keeps
   with each result, and the pass compares it with the tree at origin/main.
 
+**Which model a run takes.** The model Gas City resolves for the scenario's
+class when the run starts. The pass runs one eval for each class it checks and
+gives it that model with `promptfoo eval --var model=<model>`, and a builder's
+proving run does the same. A scenario's `test.yaml` names no model, so a check
+after a model change runs the new model, and each result's variables name the
+model the run asked for, which the served-model check holds to the one that
+answered (section 7).
+
 No pass runs a scenario that is not due, so no pass takes the whole suite
 because a date came round, and a scenario proved last week waits three more
 weeks.
@@ -908,8 +918,8 @@ only public scenarios and public instructions.
   a run takes the city's account, and gives a scenario with tools its copy of
   the repository.
 - The served model. The command that starts a run refuses a Claude run whose
-  JSON result's `modelUsage` does not name the model its test asked for, so the
-  model a result records is the one that answered. The build reads what
+  JSON result's `modelUsage` does not name the model the run was given
+  (section 6), so the model a result records is the one that answered. The build reads what
   Codex's events report and checks the model there too where they name it.
 - The verdict. promptfoo gives a pass rate for each side, and the criteria
   (section 8) read both gradings of each run. The scenario skill gives the command that
@@ -1176,7 +1186,8 @@ because the others use the suite.
   and `gctk scenarios list`, which prints each scenario's last check and the
   suite's figure. Their tests' fixtures are promptfoo exports recorded from
   real runs, such as the trial's, and from a store an eval was killed in.
-- The tags each run gives its eval, the one store every home's run names, the
+- The tags each run gives its eval, the model Gas City resolves for each class,
+  which each eval takes (section 6), the one store every home's run names, the
   run's observations, its repair tasks and its mail (section 6), and the runs
   without the rule at a model change, with the observation they file for the
   retirement pass when the rule's lesson closed proved (section 2). The run keeps
