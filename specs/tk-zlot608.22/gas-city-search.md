@@ -7,8 +7,8 @@ description: What Gas City, bd and the tools beside them provide toward running 
 
 The design ([design.md](design.md)) adds operational surface: the
 `lesson-scenarios` order, gctk's `scenarios run`, `scenarios list` and
-`scenario check` verbs, the one promptfoo store every run writes to, the labels
-the distiller adds to a lesson closed without proof, and the `promptfoo/` suite
+`scenario check` verbs, the one promptfoo store every run writes to, the label
+the distiller adds to a lesson closed unproved, and the `promptfoo/` suite
 with the command that starts a run and the judge's command.
 This is the search behind each part.
 
@@ -93,11 +93,11 @@ so the command that starts a Claude run checks it against the model the CLI
 reports it served, the keys of `modelUsage` in its JSON result, which named
 `claude-haiku-5-5` for a run asked for it on 2026-12-27.
 
-**Count the lessons closed without proof.** bd's labels are the store's own
+**Count the lessons closed unproved.** bd's labels are the store's own
 mark for a bead a query should find (`gc bd list --label`, in the help of the
-bd 1.4.0 the city runs). The distiller adds `lesson:no-scenario` or
-`lesson:unproved` when it closes such a lesson, and `gctk scenarios list`
-counts by them. A close reason would cover it only as text the list parsed.
+bd 1.4.0 the city runs). The distiller adds `lesson:unproved` when it closes
+a lesson whose fix landed unproved, and `gctk scenarios list` counts by it.
+A close reason would cover it only as text the list parsed.
 
 **Find the record of the mistake.** `gc session logs <session> --json` returns
 a session's `transcript_path`, closed sessions included

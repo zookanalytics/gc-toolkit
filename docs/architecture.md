@@ -505,11 +505,12 @@ standing behavior, so attention is never spent twice:
    that taught it fails without its fix and passes with it, on the model the
    agent that made the mistake runs, not when its change is remembered or
    merged. A fix in code proves itself by its own test. The distiller closes a
-   lesson on that proof, reopens it when its scenario fails again on today's
-   agents or its mistake is raised again, and lets it go when its mistake no
-   longer happens even without a fix. A lesson's scenarios also give the
-   retirement pass evidence of whether its rule is still needed, which
-   retires nothing by itself.
+   lesson on that proof, and reopens it when its scenario fails again on
+   today's agents or its mistake is raised again. A scenario in which the
+   mistake does not show closes nothing, and when its builder cannot write a
+   better one, the lesson goes to the operator as a conversation. A lesson's
+   scenarios also give the retirement pass evidence of whether its rule is
+   still needed, which retires nothing by itself.
 
 Doctor is the same idea applied to structure: its checks assert invariants
 from [component-model.md](component-model.md) §3 against the live ledger and

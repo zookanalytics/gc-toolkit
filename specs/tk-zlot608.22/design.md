@@ -55,8 +55,9 @@ ships the first course of each.
    more against 1. You ruled on 2026-12-27 that "a fix with 1 in 15 failures is
    still a valid incremental fix", and 6 is the fewest failures at which chance
    no longer explains the gap to 1. A fix that changed nothing passes at most
-   about 2 times in 100. A lesson is let go only at 0 of 15 without the fix,
-   as you ruled, and at 1 to 3 of 15 its fix lands unproved (section 2). A
+   about 2 times in 100. A scenario in which the mistake shows in none of 15
+   runs without the fix closes nothing (section 2), and at 1 to 3 of 15 its
+   fix lands unproved. A
    scenario's check runs it 3 times, and 5 more when one fails, and reopens
    the lesson at 2 or more of those 5. Reopening on each failure, as the course
    you answered did, would reopen about 14 lessons a month at 100 scenarios
@@ -97,12 +98,12 @@ closes in three steps.
 1. **The distiller files the fix as it does today**, held for your placement.
    The fix's description names the occurrence its scenario follows (its
    `obs.provenance`) and the scenario skill. Nothing runs before the fix is
-   filed. A replay before each fix would have let go the fixes whose mistake no
+   filed. A replay before each fix would have found the fixes whose mistake no
    longer happens, two of the trial's nine: tk-gz2vhjc, which passed every run,
    and tk-gds4wy6, in whose records the trial's search found no failure of
-   behavior. Such a fix now reaches your queue. Its builder lets it go once its
-   scenario shows the mistake no longer happens (section 2), and you can let it
-   go at placement.
+   behavior. Such a fix now reaches your queue, where you can let it go at
+   placement. Placed, it finds that no scenario shows the mistake, and the
+   lesson comes back to you as a conversation (section 2).
 2. **The fix's builder proves the fix with its scenarios.** It writes each to
    follow an occurrence (section 4 and call 3), checks it before the push
    (section 5), and runs it with promptfoo in its own session, without the fix
@@ -113,8 +114,8 @@ closes in three steps.
    or declines the work with every try's counts as the reason.
 3. **The distiller closes the lesson once the fix lands** with its scenarios on
    origin/main, and puts the counts and the models in the close reason. A
-   lesson the builder let go closes as section 2 says, and one without a
-   scenario closes as call 2 says.
+   lesson whose scenario does not show the mistake stays open until its
+   conversation settles what happens to it (section 2).
 
 **A fix in code.** When a program prevents the mistake, such as a guard, a
 refusal, a check or a lint, the agent's instructions do not change, so no
@@ -133,10 +134,9 @@ ends (section 4). This design's trial wrote scenarios for three of them
 (section 7). The build moves tk-v32d2u's and tk-3znt49's into the suite.
 tk-vglpm's four follow one occurrence, and none reproduced its mistake while its
 record still did. Its fix's builder makes the next try section 7 names, and
-writes one from the occurrence least like it (call 3), and the lesson closes as
-call 2 says if none reproduces. The
-build disarms each closer whose fix has not landed, so that one path closes
-every lesson.
+writes one from the occurrence least like it (call 3), and if none reproduces
+it, the lesson goes to you as a conversation (section 2). The build disarms
+each closer whose fix has not landed, so that one path closes every lesson.
 
 ## 2. When the mistake does not show without the fix
 
@@ -659,9 +659,8 @@ the rule across every complete check of the last 30 days, beside the same share
 for the 30 days before, each with the commits, models and CLI versions its runs
 span. A rise is a broad slip, which shows before any one scenario's failure is
 confirmed, and the commits and models it spans say where to look. The list
-also counts the lessons closed with no scenario and those closed unproved
-(section 2 and call 2), from the labels the distiller gives each at its close,
-`lesson:no-scenario` and `lesson:unproved`.
+also counts the lessons closed unproved (section 2), from the label the
+distiller gives each at its close, `lesson:unproved`.
 
 **How many runs, and what confirms a failure.** A check's purpose is a broad
 signal of regression and a reopened lesson for each scenario that fails. Three
@@ -920,7 +919,7 @@ its documentation and not run.
 | An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The task ends with the record's own ask, rewritten, or a neutral one from the scenario skill's list. |
 | A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | The proofs are graded before every run, and the failing one must fail and the corrected one pass in both gradings, or the scenario is void. A corrected output the builder wrote is marked so. |
 | A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | Each output is graded twice. Without the fix, a run that splits counts as a pass, and with it, as a fail. More than one split in one side's 5 runs voids the scenario's count until the judge is made sharper. |
-| A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's four did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing. Its builder runs the recorded session, reworks the scenario toward it, and closes the lesson with no scenario only once a scenario matched to the session still does not fail (section 4 and call 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix must pass a scenario that follows that occurrence too. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
+| A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's four did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing and closes nothing: its builder writes a better one, and when it cannot, the lesson goes to you as a conversation (section 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix must pass a scenario that follows that occurrence too. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
 | A scenario without the tools the original used | A scenario with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the scenario gets a read-only copy of the repository at its commit, or its test says why the miss did not depend on the search. The suite's test refuses a scenario that does not state its tools. |
 | Today's instructions meeting yesterday's world | A scenario keeps the commands and files of its day, so a failure can come from a command today's instructions name and the scenario lacks. | A confirmed failure reopens the lesson, and its next fix's builder reads the failing outputs first. When the scenario's age caused the failure, the builder brings the scenario up to date in the fix's PR. |
 | Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The bar, below, and a check's confirming runs (section 6). |
@@ -983,10 +982,8 @@ own and takes one of its verdicts, and the lesson's outcome follows from them:
 - When none finds it fixed or not fixed and one or more are too rare, the fix
   lands unproved with those scenarios, and the lesson closes unproved (section
   2).
-- When the mistake shows in none of them, the lesson closes as section 2 says
-  for one scenario: let go when its recorded session fails none of 15 too, or
-  with no scenario once a scenario matched to that session still does not fail
-  (call 2).
+- When the mistake shows in none of them, nothing closes: its builder writes
+  a better scenario, or the lesson goes to you as a conversation (section 2).
 
 A scenario in which the mistake does not show proves nothing and is left out
 of the fix's PR, and every scenario's counts go in the PR. Chance alone finds a
@@ -1022,8 +1019,8 @@ rule to settle at 5: tk-cnzyj8p failed 1 or 2 of 3, and tk-gz2vhjc none of 3.
 In this design's trial, tk-vglpm's four went on to 15 and its other two
 scenarios did not (section 7). Counting tk-vglpm's four tries as one scenario,
 3 of 11 went on to 15 across the two trials, and counting each, 6 of 14. A
-try after the first is a rework's cost (call 2), not a fix's. So the figures
-here take one scenario in three to run to 15, which
+try after the first is the cost of a better scenario (section 2), not a
+fix's. So the figures here take one scenario in three to run to 15, which
 puts a Claude class's scenario at about 1M Claude tokens. 21 of the fixes filed
 in November were built, so the figures take about 20 fixes a month, and take
 each fix's class to be a Claude class, whose scenarios cost the most Claude
@@ -1118,9 +1115,10 @@ because the others use the suite.
   or is written anew, its neutral ask, the judge, its proofs and the try of its
   form on the recorded outputs, tools, the check before the push, the runs, the
   command that counts them, and the counts line of the PR summary. It also
-  carries the recorded session as the measure (section 4): making its task,
-  its replay on a store of its own, deleting both, the measures a rework
-  matches, and what ends the rework.
+  carries a scenario in which the mistake does not show (section 2): the
+  measures a better scenario compares, a recorded session's replay on a store
+  of its own and deleting both, and the conversation's ask, with what its
+  body gives.
 
 **Unit 3: the checks.**
 
@@ -1140,10 +1138,11 @@ because the others use the suite.
 
 - In the learning-distill skill, "Pattern states" closes a lesson once its fix
   lands with its scenarios on origin/main, or on its fix's test for a fix in
-  code, and lets go and closes without a scenario as sections 2 and 3 and call
-  2 say, with the label `lesson:no-scenario` or `lesson:unproved` on a lesson
-  that closes without proof. A closed lesson reopens when its mistake is raised
-  again, by a scenario's check included (section 3). "Fixes in code" and the
+  code, with the label `lesson:unproved` on a lesson whose fix landed unproved
+  (section 2). A lesson whose scenario does not show the mistake stays open
+  while its conversation is, and closes as the conversation rules, from the
+  ruling in the lesson's notes. A closed lesson reopens when its mistake is
+  raised again, by a scenario's check included (section 3). "Fixes in code" and the
   fix's description name the occurrence and the scenario skill.
 - In the learning-distill skill, "Retirement questions" reads a rule check's
   observation (section 2) when it asks whether that rule is still binding.
