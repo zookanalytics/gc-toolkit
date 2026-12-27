@@ -184,8 +184,7 @@
 #     [--rework [--check <check> ...] [--rework-waiting-on <bead> ...] | --no-rework | --retire <kind> [--successor <bead>]] \
 #     [--pr-anchor <bead>] [--accept [--var <key>=<value> ...]] [--stay "<text>"]
 #   --outcome is the subject's headline, and the close reason the sittings card
-#   falls back to. A PR the ruling leaves standing with no Approve review adds a
-#   clause saying so, which counts toward the cap. --ruled defaults to `no`.
+#   falls back to. --ruled defaults to `no`.
 #   --ruled yes requires --ruling, the answer each gate resolves with.
 #   --subject, when given, must be the bead the conversation tracks.
 #   --leave (with --ruled yes) names a gate the conversation replies to that the
