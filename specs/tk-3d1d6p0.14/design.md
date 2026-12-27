@@ -77,61 +77,30 @@ The Accept design's three decisions stand (section 7). Approving the design's
 PR lands it on `integration/tk-3d1d6p0.13` and releases its build,
 tk-3d1d6p0.15.
 
-## 1. The approach
+## 1. The acts
 
-### A recommendation names its act (recommended)
+A recommendation names the act the operator's yes makes, and each act is one
+definition in gctk's recommendation domain (`services/gctk/recommendation`). The
+definition holds the whole act, and this table is the definitions:
 
-A recommendation names the act a yes makes. `formula` starts a formula, as
-today, and `close` makes a close. Accept makes either act under its guards of
-today, and the act decides only which writer it calls: `gc sling` for a start,
-the disposition writer for a close. What keeps it clean:
+| | `answer` | `start` | `close` |
+|---|---|---|---|
+| **A yes** | answers the question, and the work it holds goes on by the wait it already has | answers the question and starts a formula on the bead | answers the question and closes the bead |
+| **Its keys, and their flags** | none | `formula` (`--formula`), and `vars` (`--var`), each var of it the recommender chose | `kind` (`--kind`) and `successor` (`--successor`), and `digest`, which the command computes (section 3) |
+| **Record it when** | the question already holds work that goes on once it is answered, such as an arm behind it, a merge it holds or a run parked on it | a formula carries the course on, and nothing behind the question does | the course closes the bead the question holds |
+| **Refused when recorded** | only by the checks of the question that every act shares | for a formula the city does not resolve or one given without a var it requires, and on a bead with a route or an arm | by each check of section 3 |
+| **Accept takes it when** | its question is open and holds the bead and no other open bead | as for `answer`, and nothing but its question holds the bead, and no route or arm is on it | as for `start`, and section 3's checks and the digest still pass (section 5), and so does the writer's check |
+| **After your yes, the board says** | what the bead's own wait lets go on: its arm, its route, its assignee or a merge the question holds, and otherwise that nothing starts | starts `<formula>` on `<bead>` | `<bead>` closes as a duplicate of `<the other>`, or as not needed |
+| **The one call that makes it** | none, since the answer is the act | `gc sling` of the formula at the bead, titled `<formula> accept:<token>`, with the acceptance's vars | the disposition writer (`bead-rehome.sh`), held to the status and assignee the live read found |
+| **An acceptance left unfinished is finished by** | clearing the record | searching for the root its token titled, slinging the acceptance's vars when none landed, then lifting `hold:mayor` and clearing the record | making the close if section 3's checks still pass, and reopening the question otherwise, then lifting `hold:mayor` and clearing the record |
+| **The yes carries the bead on** | no | yes | yes |
 
-- **One record, at most one act.** A record names a formula, a close, or
-  neither. One that names neither is a sentence alone, whose yes only answers
-  the question.
-- **One Accept.** The acceptance lock, the token, the answer before the act,
-  the read of which answer the question took, the reopen when the act does not
-  land, the finish of an acceptance left unfinished, and the clear last are
-  the same for both acts.
-- **One reader.** Accept's live read and the board's row both take the offer
-  from the one function in gctk's recommendation domain, so the board offers a
-  close only where Accept would take it.
-- **Nothing else learns the acts.** Each asker records through
-  `gctk bead recommend`, and the board and a sitting's sign-off call Accept.
-- **No new script, metadata key, bead kind, formula, order or agent step.**
-  Accept runs the disposition writer unchanged, through the runtime's script
-  call, as gctk runs `human-gate.sh`.
-
-An act is never a command the record carries. A new act is code in the
-recommendation domain, composed from the writer that already makes it, with
-its own guards. A stand-down or a PR's retirement would be one, if the epic's
-checkpoint finds such answers worth it (section 7).
-
-It asks a close act in gctk's recommendation domain, two flags on
-`gctk bead recommend`, a line on the board, and guidance in the three askers'
-steps and prompt (section 8). It serves the foundation's "Code does what needs
-no judgment": your yes is the judgment, and a close needs none after it.
-
-### A formula that acts as a close
-
-One new formula, whose one step runs the disposition writer with the kind and
-successor its vars carry. A recommendation names that formula and its vars,
-and Accept, the record's shape and the board stay as they are. It revisits
-nothing in the Accept design, whose section 1 named a formula as how a
-stopping yes would become acceptable.
-
-It asks an agent for each close. Gas City's orchestrator runs only control
-beads, which a formula cannot author, and every authored step is an agent's
-work (gas-city-search.md, section 1). The cheapest polecat sessions measured
-in this city cost about 0.6 million tokens and a minute and a half each
-(sitting tk-9p5oh6j, 2026-11-15). The bead stays open, its question answered,
-until a pool in its rig claims the step, and later when that pool is
-suspended. A close the writer refuses at run time is a decline, which files a
-second question for the same yes. A pool worker gains a step that closes a
-bead under any kind, where the authority map lets a polecat close one only as
-a duplicate (the Close-with-successor row of docs/authority-map.md). It also
-cannot carry a stand-down later: Accept refuses a formula on a bead with an
-arm, and a declined run's work is armed behind its question.
+`gctk bead recommend` and `gctk bead accept` look an act up by the name the
+record carries and run it through its definition. No other code reads an act's
+name or keys: each part asks the domain the questions of section 6. A new act,
+such as a stand-down, is one more definition, and none of those parts changes
+for it. A record whose act is missing or unknown is refused, never read as a yes
+that only answers (section 2).
 
 ## 2. The close a recommendation records
 
@@ -173,29 +142,28 @@ ss-y6ytl, which a `tracks` edge joined to the bead it duplicated, since bd keeps
 one edge per pair of beads. Its sitting removed that edge by hand before the
 close.
 
-## 3. Accept's close
+## 4. Accept
 
-Accept takes a close in the order it takes a start, under the bead's
-acceptance lock ([warrants.md](../../docs/warrants.md#accepts-lock)):
+Accept takes every act in one order, under the bead's acceptance lock
+([warrants.md](../../docs/warrants.md#accepts-lock)):
 
-1. **The live read.** The offer refuses by the checks of section 2 and by the
-   digest (section 4), and Accept runs the writer's check. A refusal here
-   writes nothing, and the question stays open.
-2. **The acceptance,** recorded on the question with its token and the close.
+1. **The live read.** The act's check at the yes, which the board's offer calls
+   too. A refusal here writes nothing, and the question stays open.
+2. **The acceptance,** recorded on the question with its token and its act.
 3. **The answer,** `ruled: accepted: <sentence> accept:<token>`, and the read
    of which answer the question took.
-4. **The close,** by the disposition writer, held to the status and the
-   assignee the live read found (`--if-status`, `--if-assignee`), with a note
-   that names the acceptance and its sentence. The writer's close refuses a
-   bead an open gate holds (the header of `bead-rehome.sh`), so the close
-   follows the answer, as it does in `stand-down.sh`.
-5. **The finish,** as for a start: the lift of `hold:mayor`, then the clear of
-   the record.
+4. **The act's call.** An answer has none. A start slings its formula. A close
+   runs the disposition writer, held to the status and the assignee the live
+   read found (`--if-status`, `--if-assignee`), with a note that names the
+   acceptance and its sentence. The writer's close refuses a bead an open gate
+   holds (the header of `bead-rehome.sh`), so the close follows the answer, as
+   it does in `stand-down.sh`.
+5. **The act's finish,** as section 1 gives it.
 
-A close that does not land reopens the question, and the click's answer names
-what refused it. The writer refuses when its evidence fails, when the bead's
-status or assignee changes between the live read and the close, and when
-another writer holds its store's record lock. Accept runs the writer with a
+A start or a close that does not land reopens the question, and the click's
+answer names what refused it. The writer refuses when its evidence fails, when
+the bead's status or assignee changes between the live read and the close, and
+when another writer holds its store's record lock. Accept runs the writer with a
 wait for that lock shorter than the board route's limit on a call
 (`PR_RECORD_LOCK_WAIT_SECS` in `bead-rehome.sh`, `DefaultTimeout` in
 `services/helm/internal/verbs/actuate.go`), so a held lock refuses the close
@@ -203,16 +171,18 @@ rather than ending Accept partway.
 
 An acceptance left unfinished, its question answered under Accept's token and
 its bead still open, is finished by the next Accept under that token, which
-makes the close if the checks of section 2 still pass and reopens the question
-otherwise. The digest does not stop a finish, because your yes was given
-against the bead as it then stood. A bead the close already reached is only
-finished.
+makes the close if the checks of section 3 still pass and reopens the question
+otherwise. The digest does not stop a finish, because your yes was given against
+the bead as it then stood. A close that landed before its clear leaves the
+record on a closed bead, where it is inert: Accept and the board refuse a closed
+bead, and an Accept that names the question finds no open bead behind it
+(`Subject` in `services/gctk/recommendation/subject.go`).
 
 The board does not run the writer's check on each render. A close the writer
 has come to refuse since the record was written shows Accept until a click
 reports the refusal, at once, and leaves the question open for Discuss.
 
-## 4. Each guard and the failure it prevents
+## 5. Each guard and the failure it prevents
 
 The guards Accept keeps for a start stand for a close (the Accept design's
 section 4). These are the close's own.
@@ -229,19 +199,37 @@ A sitting's sign-off takes a close that the digest refuses on the board, since
 you gave that yes in the conversation, having read the bead. The sign-off names
 its conversation to Accept today (`--conversation` in
 `assets/scripts/converse-signoff.sh`). Its dry run, which reads the offer before
-the sign-off writes anything, names none today, and unit 1 has it name the
+the sign-off writes anything, names none today, and unit 2 has it name the
 conversation too.
 
-## 5. The board
+## 6. What the other parts ask the domain
 
-The row's line after your yes, which today says what a sentence alone lets go
-on, says the close: "<the bead> closes as a duplicate of <the other>", or
-"<the bead> closes as not needed" under not-needed. Accept's button title says
-the same. The line comes from the offer, as it does today, and its field,
-`LetsGoOn` in the offer and `lets_go_on` on the board's document, is renamed
-`AfterYes` and `after_yes`, for what it now says.
+The offer, which Accept's live read, its dry run (`gctk bead accept --dry-run`)
+and the board's document share, carries the domain's answers:
 
-## 6. Who records a close
+- **Whether Accept takes the recommendation now** (`takes`, and `refused` when
+  it does not), as today.
+- **What a yes does** (`after_yes`): the act's line from section 1. It takes the
+  place of `lets_go_on`, which said what a yes with no formula lets go on and
+  was empty beside a formula.
+- **Whether the yes carries the bead on** (`carries_on`): true where Accept
+  makes the bead's next step itself, a start or a close, so the bead needs no
+  arm of its own and nothing but its question may hold it at the yes. An answer
+  leaves the next step to the bead's own wait.
+
+Each part that reads the record today asks one of them instead:
+
+| Part | What it reads today | What it asks instead |
+|---|---|---|
+| A sitting's sign-off (`assets/scripts/converse-signoff.sh`) | `.recommendation.formula` from Accept's dry run, to refuse `--accept` when the ruling leaves the subject waiting on work, and to say what it took | `carries_on`, to refuse `--accept` beside such a wait, and `after_yes`, to say what the yes did |
+| The board's document and row (`services/helm/internal/rigboard/accept.go`, `services/helm/web/src/rigboard/rows.tsx`) | the formula and `lets_go_on`: the row says what a yes lets go on only beside a recommendation with no formula, and the button's title names the formula | `after_yes`: the row says "After your yes: <after_yes>" for every act, and the button's title says the same. The document's `Accept` carries `after_yes` in place of `formula` and `lets_go_on`. |
+| gctk's own commands (`services/gctk/internal/cli/bead_recommend.go`) | the formula, to word what `recommend` recorded and what `accept` did | the act's line |
+
+The first reaction's recommend exit (`services/gctk/reaction/dispose.go`)
+records its start through the start act's definition, as it records through the
+domain today.
+
+## 8. Who records a close
 
 | Asker | Where it asks | When it records a close |
 |---|---|---|
@@ -258,7 +246,43 @@ recorded. Your yes starts the validating closer, which closes the bead itself
 when the no-work conclusion holds, and otherwise asks you again, then with the
 close recorded, so that second question costs a click.
 
-## 7. What this changes in the Accept design
+## 9. The recommendations recorded before the change
+
+On 2026-12-27, 8 open beads carried a recommendation, read in every rig's store
+and the city's. Each names a formula, `mol-polecat-work` on 7 and
+`mol-validate-close` on 1, none is a sentence alone, and none of their questions
+is mid-acceptance. One closed bead carries one too.
+
+They move once. The build files a store-only follow-up, armed to start once the
+effort's PR reaches main (the landing, tk-3d1d6p0.13), as the Accept design's
+one data move was (tk-3d1d6p0.9). It first checks that the city runs the
+change's gctk, whose `gctk bead recommend --help` prints the acts, because
+today's gctk reads a record that names an act as a sentence alone, whose yes
+only answers. It then rewrites each open bead's record that names no act onto
+the act its fields name: a formula onto `start` with its vars, and a sentence
+alone onto `answer`, which is what today's Accept makes of it. It clears the
+record from each closed bead that carries one. The follow-up reads the records
+when it runs, so it carries those recorded after this count too.
+
+Until the move, the domain refuses a record with no act (section 2). Accept
+refuses it and writes nothing, the board offers Discuss alone on its question,
+the sign-off's `--accept` stops before its first write, and the doctor check
+says it could not read the offer, without saying to arm the bead. The domain
+keeps no second way to read a record. Reading a record with a formula and no act
+as a start until the move would keep Accept on those questions through that
+window, at the cost of a second reader in the domain and a bead to remove it.
+
+Until the board rebuilds onto the change, at the next pass of its build order
+(`orders/helm-build.toml`), it reads a record that names an act as a sentence
+alone and words its row so, while its click runs the city's gctk, which makes
+the recorded act.
+
+An acceptance left unfinished across the change records no act, so its finish
+refuses it and names the reopen and the Accept that take it again, as a finish
+does today when the question records no input for its token (`recorded` in
+`services/gctk/recommendation/accept.go`). None is unfinished now.
+
+## 10. What this changes in the Accept design
 
 The Accept design's three decisions stand. Accept acts only on a recorded
 recommendation, and a close is recorded, never read from the question's words.
@@ -280,7 +304,7 @@ accepted.
   that stood work down or retired a PR, which tells whether those acts are
   worth building.
 
-## 8. Units
+## 11. Units
 
 The implementation child, tk-3d1d6p0.15, builds three units. No script grows,
 and the deletion schedule names no stage
