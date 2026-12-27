@@ -85,8 +85,8 @@ type Reactions struct {
 	// Arm arms a bead, as `gctk bead arm` does.
 	Arm func(arm.Request) (string, error)
 	// Recommend records a recommend exit's recommendation on its subject, as
-	// `gctk bead recommend` does.
-	Recommend func(recommendation.RecordRequest) (recommendation.Recommendation, error)
+	// `gctk bead recommend` does: a start of the formula the exit recommends.
+	Recommend func(recommendation.RecordRequest) (recommendation.Recorded, error)
 	// Takeaway writes a bead's headline, and with a release takes the bead out
 	// of play or sends it on, as `gctk bead takeaway` does, and says what
 	// landed.

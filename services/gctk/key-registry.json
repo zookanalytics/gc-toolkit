@@ -164,7 +164,7 @@
     "name": "gc.acceptance",
     "type": "json",
     "owner": "recommendation",
-    "doc": "On the question a recommendation names, the input of the acceptance that answers it: a JSON object {token, formula, vars}, with vars the \u003ckey\u003e=\u003cvalue\u003e strings its sling carries. gctk bead accept writes it before the answer that names the token, and a run that finishes that acceptance slings the vars recorded under the token, so a finishing run given no var starts what the operator accepted. A record whose token no answer on the question names binds nothing, and the next acceptance overwrites it. Never cleared."
+    "doc": "On the question a recommendation names, the acceptance that answers it: a JSON object {token, act}, with act the act as accepted, a start's vars merged with those its caller settled. gctk bead accept writes it before the answer that names the token, and a run that finishes that acceptance reads the act from it, never from the recommendation or its caller, so a finishing run given no var makes what the operator accepted. A record whose token no answer on the question names binds nothing, and the next acceptance overwrites it. Never cleared."
   },
   {
     "name": "gc.attempt",
@@ -360,7 +360,7 @@
     "name": "gc.recommendation",
     "type": "json",
     "owner": "recommendation",
-    "doc": "The one course recommended on a question the bead puts to the operator: a JSON object {sentence, formula, vars, gate}. sentence says in one line what the operator's yes does; formula is the formula a yes starts on the bead, empty when the question already holds work that goes on once it is answered; vars are the \u003ckey\u003e=\u003cvalue\u003e vars of the formula its recommender chose; gate is the question, an open human gate that blocks the bead and no other open bead. gctk bead recommend writes it, replacing any record the bead carried, and gctk bead accept clears it once its formula has started, or once its answer stands when it names none. Accept and the board act on it only through its own question, so a record whose question another answer closed is inert. Absent, the bead carries no recommendation."
+    "doc": "The one course recommended on a question the bead puts to the operator: a JSON object {sentence, question, act}. sentence says in one line what the operator's yes does; question is the question, an open human gate that blocks the bead and no other open bead; act is the act the yes makes, {name, ...}, with the keys that act takes and no others, as gctk bead recommend --help gives each act. A record with no act, a field or key it does not take, or an act no definition holds does not decode, and Accept, the board and a sign-off refuse it. gctk bead recommend writes it, replacing any record the bead carried, and gctk bead accept clears it once its act is made. Accept and the board act on it only through its own question, so a record whose question another answer closed is inert. Absent, the bead carries no recommendation."
   },
   {
     "name": "gc.root_bead_id",
@@ -387,7 +387,7 @@
       "recommendation",
       "review"
     ],
-    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A hold for placement clears the route of the bead it holds, so its placement alone decides where it goes. The pool queue a bead is routed to. A recommendation with a formula is refused on a routed bead, because the answer would free it to that pool beside Accept's own sling. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). The pool or agent a bead is routed to, which gctk bead read shows in the bead's core. A first reaction takes no bead routed anywhere, which has a dispatch path."
+    "doc": "gctk bead arm refuses a routed bead, which is dispatched already. A hold for placement clears the route of the bead it holds, so its placement alone decides where it goes. The pool queue a bead is routed to. A recommendation whose act carries the bead on is refused on a routed bead, because the answer would free it to that pool beside Accept's own act. A placement clears the route of a held bead, which gctk bead arm refuses, before it dispatches it. An ask carries none, so no pool claims it and the review run is the one that works it. The pool, agent or person a bead is routed to (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). A bead on a branch that a pool still holds has not pushed its work. The pool or agent a bead is routed to, written by lifecycle.sh's --route and by the script or formula that owns the bead's dispatch (lifecycle/lifecycle.toml, ROUTE and [metadata.runtime_owned]). The pool or agent a bead is routed to, which gctk bead read shows in the bead's core. A first reaction takes no bead routed anywhere, which has a dispatch path."
   },
   {
     "name": "gc.session_id",

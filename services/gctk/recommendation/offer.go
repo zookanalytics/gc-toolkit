@@ -18,7 +18,7 @@ const (
 	// QuestionOpen is a question still open.
 	QuestionOpen = "open"
 	// QuestionAccepted is a question Accept's own answer closed, an acceptance
-	// that is finished once its formula has started and its record is cleared.
+	// that is finished once its act is made and its record is cleared.
 	QuestionAccepted = "accepted"
 	// QuestionAnswered is a question another answer closed, which leaves the
 	// recommendation inert.
@@ -38,13 +38,22 @@ type Offer struct {
 	Question string `json:"question,omitempty"`
 	Token    string `json:"token,omitempty"`
 	// Holding names each bead that holds the bead besides its question, which
-	// keeps a formula from starting.
+	// keeps an act that carries the bead on from being made.
 	Holding []string `json:"holding"`
-	// Dispatch names the route or the arm on the bead, which a formula is
-	// refused beside.
+	// Dispatch names the route or the arm on the bead, which an act that
+	// carries the bead on is refused beside.
 	Dispatch string `json:"dispatch,omitempty"`
-	// LetsGoOn says what a yes to a recommendation with no formula lets go on.
-	LetsGoOn string `json:"lets_go_on,omitempty"`
+	// AfterYes says what a yes does, as the act's definition words it: for an
+	// answer, what the bead's own wait lets go on, and for a start, the formula
+	// it starts on the bead.
+	AfterYes string `json:"after_yes,omitempty"`
+	// CarriesOn reports whether the yes carries the bead on: Accept makes the
+	// bead's next step itself, as a start does, so the bead needs no arm of its
+	// own and nothing but its question may hold it at the yes. An answer leaves
+	// the next step to the bead's own wait. A recommendation that does not
+	// decode gives no offer at all, so a reader that finds no carries_on read
+	// an offer it cannot take.
+	CarriesOn bool `json:"carries_on"`
 	// Takes reports whether Accept takes the recommendation now, and Refused
 	// says why not when it does not.
 	Takes   bool   `json:"takes"`
@@ -85,8 +94,8 @@ func Read(l *ledger.Ledger, ids ...string) (*Snapshot, error) {
 		switch {
 		case err != nil:
 			s.failed[row.ID] = err
-		case rec != nil && !slices.Contains(gates, rec.Gate):
-			gates = append(gates, rec.Gate)
+		case rec != nil && !slices.Contains(gates, rec.Question):
+			gates = append(gates, rec.Question)
 		}
 	}
 	if err := s.readMore(l, gates); err != nil {
@@ -185,34 +194,36 @@ func (s *Snapshot) Offer(id string, answering ...string) (Offer, error) {
 		o.Refused = id + " carries no recommendation, so it is a question to discuss"
 		return o, nil
 	}
-	o.Recommendation = rec
-	if rec.Formula == "" {
-		o.LetsGoOn = letsGoOn(row)
+	def, err := rec.Act.def()
+	if err != nil {
+		return o, err
 	}
-	gate := s.rows[rec.Gate]
+	o.Recommendation = rec
+	o.AfterYes, o.CarriesOn = def.afterYes(row, rec.Act), def.carriesOn()
+	gate := s.rows[rec.Question]
 	switch {
 	case gate == nil:
-		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s is not in %s's store", rec.Gate, id)
+		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s is not in %s's store", rec.Question, id)
 		return o, nil
 	case !person.IsHumanGate(gate.IssueType(), gate.AwaitType()):
-		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s is no human gate", rec.Gate)
+		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s is no human gate", rec.Question)
 		return o, nil
-	case !blocks(row, rec.Gate):
-		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s no longer holds %s", rec.Gate, id)
+	case !blocks(row, rec.Question):
+		o.Question, o.Refused = QuestionGone, fmt.Sprintf("its question %s no longer holds %s", rec.Question, id)
 		return o, nil
 	case gate.Status() == "closed":
 		token, ok := AcceptToken(gate.CloseReason())
 		if !ok {
 			o.Question = QuestionAnswered
-			o.Refused = fmt.Sprintf("its question %s was answered: %q, and that answer stands", rec.Gate, nonBlank(gate.CloseReason(), "no reason"))
+			o.Refused = fmt.Sprintf("its question %s was answered: %q, and that answer stands", rec.Question, nonBlank(gate.CloseReason(), "no reason"))
 			return o, nil
 		}
 		// An acceptance an earlier Accept did not finish. Accept finishes it
-		// under its token: a start its token proves is finished whatever holds
-		// the bead, and a start that did not land meets the checks that guard a
-		// start, which the dispatch and the holds below give it.
+		// under its token, as the act's definition finishes one, which for an
+		// act that carries the bead on meets the checks that guard it unless
+		// its token proves it landed: the dispatch and the holds below.
 		o.Question, o.Token, o.Takes = QuestionAccepted, token, true
-		if rec.Formula != "" {
+		if o.CarriesOn {
 			if err := s.guards(&o, row, rec, answering); err != nil {
 				return o, err
 			}
@@ -224,26 +235,30 @@ func (s *Snapshot) Offer(id string, answering ...string) (Offer, error) {
 		o.Refused = id + " is closed"
 		return o, nil
 	}
-	if others := slices.DeleteFunc(slices.Clone(s.waiting[rec.Gate]), func(b string) bool { return b == id }); len(others) > 0 {
-		o.Refused = fmt.Sprintf("its question %s also holds %s, so a yes would free each of them while the recommendation is %s's alone", rec.Gate, strings.Join(others, " "), id)
+	if others := slices.DeleteFunc(slices.Clone(s.waiting[rec.Question]), func(b string) bool { return b == id }); len(others) > 0 {
+		o.Refused = fmt.Sprintf("its question %s also holds %s, so a yes would free each of them while the recommendation is %s's alone", rec.Question, strings.Join(others, " "), id)
 		return o, nil
 	}
-	if rec.Formula == "" {
-		o.Takes = true
-		return o, nil
-	}
-	if err := s.guards(&o, row, rec, answering); err != nil {
-		return o, err
+	return o, def.takes(s, &o, row, rec, answering)
+}
+
+// carryOn takes an act that carries the bead on only while no route or arm is
+// on the bead and nothing but its question, and the questions answering names,
+// holds it. beside names Accept's own move, which a dispatch would race, and
+// moves says what waits for the question alone.
+func (s *Snapshot) carryOn(o *Offer, row *ledger.Record, rec *Recommendation, answering []string, beside, moves string) error {
+	if err := s.guards(o, row, rec, answering); err != nil {
+		return err
 	}
 	switch {
 	case o.Dispatch != "":
-		o.Refused = fmt.Sprintf("%s is %s, so a yes would free it to that dispatch beside Accept's own start of %s", id, o.Dispatch, rec.Formula)
+		o.Refused = fmt.Sprintf("%s is %s, so a yes would free it to that dispatch beside %s", row.ID, o.Dispatch, beside)
 	case len(o.Holding) > 0:
-		o.Refused = fmt.Sprintf("%s still waits on %s, and %s starts only once nothing but its question holds it", id, strings.Join(o.Holding, " "), rec.Formula)
+		o.Refused = fmt.Sprintf("%s still waits on %s, and %s only once nothing but its question holds it", row.ID, strings.Join(o.Holding, " "), moves)
 	default:
 		o.Takes = true
 	}
-	return o, nil
+	return nil
 }
 
 // For is the offer to an acceptance that names question, as the board's Accept
@@ -262,17 +277,17 @@ func (o Offer) For(question string) Offer {
 // rec, or when the acceptance names no question.
 func otherQuestion(rec *Recommendation, question string) string {
 	question = strings.TrimSpace(question)
-	if question == "" || rec == nil || rec.Gate == question {
+	if question == "" || rec == nil || rec.Question == question {
 		return ""
 	}
-	return fmt.Sprintf("its recommendation answers the question %s, not %s, which the call names", rec.Gate, question)
+	return fmt.Sprintf("its recommendation answers the question %s, not %s, which the call names", rec.Question, question)
 }
 
-// guards reads what guards the start of the recommendation's formula on the
-// bead: its route or arm, and what holds it besides its question.
+// guards reads what guards an act that carries the bead on: its route or arm,
+// and what holds it besides its question.
 func (s *Snapshot) guards(o *Offer, row *ledger.Record, rec *Recommendation, answering []string) error {
 	o.Dispatch = DispatchOn(row)
-	holding, err := s.holding(row.ID, rec.Gate, answering)
+	holding, err := s.holding(row.ID, rec.Question, answering)
 	if err != nil {
 		return err
 	}
@@ -341,8 +356,8 @@ func blocks(row *ledger.Record, gate string) bool {
 	return slices.ContainsFunc(edges, func(e ledger.Edge) bool { return e.Type == ledger.EdgeBlocks && e.ID == gate })
 }
 
-// DispatchOn names the route or the arm on the bead, which a recommendation's
-// formula is refused beside, empty for neither.
+// DispatchOn names the route or the arm on the bead, which an act that carries
+// the bead on is refused beside, empty for neither.
 func DispatchOn(row *ledger.Record) string {
 	var out []string
 	if to, _, _ := routedToKey.Get(row); strings.TrimSpace(to) != "" {
@@ -354,9 +369,9 @@ func DispatchOn(row *ledger.Record) string {
 	return strings.Join(out, " and ")
 }
 
-// letsGoOn says what a yes to a recommendation with no formula lets go on once
-// the question no longer holds the bead: the formula its arm slings, the pool
-// its route sends it to, the agent it is assigned to, or the pull request whose
+// letsGoOn says what a yes that only answers the question lets go on once the
+// question no longer holds the bead: the formula its arm slings, the pool its
+// route sends it to, the agent it is assigned to, or the pull request whose
 // merge the question holds, and otherwise that nothing starts.
 func letsGoOn(row *ledger.Record) string {
 	var out []string

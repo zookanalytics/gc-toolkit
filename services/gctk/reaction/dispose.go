@@ -527,7 +527,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 			if r.Recommend == nil {
 				return out, fmt.Errorf("the gate %s is filed, and this exit has no way to record its recommendation on %s, so the gate offers only Discuss; re-run this command where gctk records one", gate, d.Bead)
 			}
-			if _, err := r.Recommend(recommendation.RecordRequest{Bead: d.Bead, Gate: gate, Sentence: oneLine(d.Sentence), Formula: d.RecommendedFormula}); err != nil {
+			if _, err := r.Recommend(recommendation.RecordRequest{Bead: d.Bead, Question: gate, Sentence: oneLine(d.Sentence), Act: recommendation.Start(d.RecommendedFormula)}); err != nil {
 				return out, fmt.Errorf("the gate %s is filed, and the recommendation of %s on %s did not land (%v), so the gate offers only Discuss; clear the cause and re-run this command, which finds the gate that landed", gate, d.RecommendedFormula, d.Bead, err)
 			}
 		}
