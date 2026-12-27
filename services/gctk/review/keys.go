@@ -30,7 +30,8 @@ var (
 	rootBeadKey = ledger.ReadOnly("gc.root_bead_id", ledger.String,
 		"A review run's outputs are on the beads that name its root.")
 	kindKey = ledger.ReadOnly("gc.kind", ledger.String,
-		"A review run's loop is the bead of its run that reads ralph, the control bead of its checked step.")
+		"A review run's root reads workflow. A review run's loop is the bead of its run that reads ralph, the "+
+			"control bead of its checked step.")
 	outcomeKey = ledger.ReadOnly("gc.outcome", ledger.String,
 		"The terminal disposition a step records. A review run's loop that closed reading pass passed its check.")
 	dispositionKey = ledger.ReadOnly("gc.final_disposition", ledger.String,
@@ -49,7 +50,8 @@ var (
 		"A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and "+
 			"carries one, such as a rework child, is work of its own on the branch.")
 	prBeadVar = ledger.ReadOnly("gc.var.pr_bead", ledger.String,
-		"A review run's pr_bead var: the bead that owns the PR the run judges.")
+		"A review run's pr_bead var: the bead that owns the PR the run judges. A workflow root that a bead waits "+
+			"on and whose pr_bead names that bead is a review run of the bead's PR, whatever its formula.")
 	headVar = ledger.ReadOnly("gc.var.head", ledger.String,
 		"A review run's head var: the head the refinery validated, the run's first head.")
 	targetVar = ledger.ReadOnly("gc.var.target", ledger.String,

@@ -10,9 +10,9 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
 
-// A review run judges one head of one PR: a root of the review formula,
-// attached to the bead that owns the PR, whose vars name that bead, the head
-// and the target. Its loop is a checked template step, one iteration per head
+// A review run judges one head of one PR: a workflow root attached to the bead
+// that owns the PR, whose vars name that bead, the head and the target
+// (Judges). Its loop is a checked template step, one iteration per head
 // it judges. In each iteration triage picks the checks the head needs, one lane
 // runs each, and rule-and-repair rules every finding and every ask it takes
 // and makes the round's fixes as one push. When the run's account calls for one
@@ -309,6 +309,14 @@ type Iteration struct {
 type NotARun struct{ ID, Why string }
 
 func (e *NotARun) Error() string { return e.ID + " is not a review run: " + e.Why }
+
+// Judges reports whether root is the root of a review run that judges the PR
+// bead owns: a workflow root whose pr_bead var names bead, the var ReadRun
+// reads a run's PR from. It reads no formula's name, so a review run of any
+// formula that takes the var is one.
+func Judges(root *ledger.Record, bead string) bool {
+	return root != nil && bead != "" && str(kindKey, root) == "workflow" && str(prBeadVar, root) == bead
+}
 
 // ReadRun reads the review run id names: its root, or any bead poured under
 // it, such as the iteration its loop's check runs for. A read that fails

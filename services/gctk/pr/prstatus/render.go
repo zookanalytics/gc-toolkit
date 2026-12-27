@@ -30,7 +30,8 @@ import (
 //     such as a check still running, the review loop's result, a wait on work
 //     on its branch, or a review thread that work acts on, or with only the
 //     merge state GitHub has yet to compute (UNKNOWN), which the next read
-//     settles.
+//     settles, or BLOCKED, whose merge the landing order asks GitHub for
+//     (services/gctk/pr/redchecks.go).
 //   - working: the PR waits on the city's work and on an approval, or a bead
 //     that waits on work of its own first holds it, approved or not, as Derive
 //     reads it ([Facts.Staying]). A PR whose GitHub side is not read at
@@ -61,7 +62,8 @@ func Render(a pr.Answer, f Facts) State {
 		case pr.KindHold, pr.KindRecord, pr.KindOpen, pr.KindMergeState:
 			// Each is a reason whenever it holds the PR, so it is left only
 			// where the city's work clears it: a merge state on a PR with
-			// the city's work left, or one GitHub has yet to compute.
+			// the city's work left, one GitHub has yet to compute, or
+			// BLOCKED, whose merge the landing order asks for (heldByState).
 		case pr.KindCheckFailed:
 			city, fixing = true, true
 		case pr.KindApproval, pr.KindChangesRequested:
@@ -103,12 +105,13 @@ func Render(a pr.Answer, f Facts) State {
 //     record does not read or the PR is not open, a required check failed, a
 //     review run ended with no result, a review thread waits on the city's
 //     answer and nothing acts on it, or an approved PR with nothing else left
-//     is in a merge state that holds it.
+//     is in a merge state that holds it ([heldByState]).
 //   - working: the city still has something to do, approved or not, such as a
 //     draft, GitHub unread at its head, a pending check, no passed review at
 //     its head, a wait on work, or anything else the evaluator lists.
-//   - merging: an approval stands and nothing of its own is left, or only the
-//     merge state GitHub has yet to compute (UNKNOWN).
+//   - merging: an approval stands and nothing of its own is left, or only a
+//     merge state that holds no PR for a person: UNKNOWN, which GitHub has yet
+//     to compute, or BLOCKED, whose merge the landing order asks GitHub for.
 //   - needs-review: only an approval is left, or a request for changes its
 //     author has to lift.
 func Own(a pr.Answer, f Facts) State {
@@ -143,7 +146,7 @@ func Own(a pr.Answer, f Facts) State {
 		return NeedsAttention
 	case city:
 		return Working
-	case !approval && mergeState != "" && mergeState != "UNKNOWN":
+	case !approval && heldByState(mergeState):
 		return NeedsAttention
 	case !approval:
 		return Merging
@@ -207,27 +210,30 @@ func checkFailed(c pr.Condition, head string) string {
 }
 
 // mergeStateHeld reports whether a merge state the evaluator names holds the PR
-// for a person: GitHub reports one other than UNKNOWN, which the next read
-// settles, on an approved PR that none of the city's work is left on, so
-// nothing of the city's changes it, such as a conflict, a branch behind a base
-// that requires it current or a rule the evaluator does not read. GitHub reads
-// a failing required check as BLOCKED, so a failed check explains that state
-// and is named for itself.
+// for a person (heldByState) on an approved PR that none of the city's work is
+// left on, so nothing of the city's changes it, such as a conflict or a branch
+// behind a base that requires it current.
 func mergeStateHeld(a pr.Answer) bool {
-	state, failed := "", false
+	state := ""
 	for _, c := range a.Conditions {
 		switch c.Kind {
 		case pr.KindMergeState:
 			state = c.Value
-		case pr.KindCheckFailed:
-			failed = true
-		case pr.KindHold, pr.KindRecord, pr.KindOpen, pr.KindGitHubUnread:
+		case pr.KindHold, pr.KindRecord, pr.KindOpen, pr.KindGitHubUnread, pr.KindCheckFailed:
 		default:
 			return false
 		}
 	}
-	return state != "" && state != "UNKNOWN" && (state != "BLOCKED" || !failed)
+	return heldByState(state)
 }
+
+// heldByState reports whether GitHub's merge state, as the evaluator names it,
+// holds an approved PR for a person. UNKNOWN does not, since the next read
+// settles it, and BLOCKED does not, since GitHub checks every rule of the base
+// as it merges and the landing order asks it for the merge, filing a question
+// with GitHub's words where GitHub refuses (services/gctk/pr/redchecks.go). A
+// failed required check is named for itself, and GitHub reads one as BLOCKED.
+func heldByState(state string) bool { return state != "" && state != "UNKNOWN" && state != "BLOCKED" }
 
 // runFailed is the reason a review run that ended without a result holds the
 // PR, the machine's fault: the evaluator finds no passed result at the head it

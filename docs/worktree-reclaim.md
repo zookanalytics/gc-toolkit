@@ -9,7 +9,9 @@ it off). Its hand-off to the refinery removes the tree and deletes the tree's
 local branch. A tree the hand-off leaves is the controller's: Gas City's
 closed-bead reaper removes it once its bead has closed, the tree reads clean,
 and a ref reaches every commit in it. Every checkout is a full working tree, so
-a tree that nothing removes stays as a floor under the disk.
+a tree that nothing removes stays as a floor under the disk. What makes and
+removes each other kind of worktree is in
+[worktree-ownership.md](worktree-ownership.md).
 
 ## Scope
 

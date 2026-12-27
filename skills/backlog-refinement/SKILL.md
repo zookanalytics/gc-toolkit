@@ -81,21 +81,22 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 
   A list that printed no JSON array did not answer: file nothing, and tell the
   operator their words wait for the store.
-- **Send the request on**, so a normal PR writes the page. A request already
-  routed or in progress is on its way, so send it nothing. While `hold:mayor`
-  holds it, place it, which sends it and lifts the hold, and otherwise sling it
-  (`gc sling <rig>/<binding>.polecat <bead>`):
+- **Send the request on**, so a normal PR writes the page, on the formula the
+  `choose-formula` skill picks. A request already routed or in progress is on
+  its way, so send it nothing. While `hold:mayor` holds it, place it, which
+  sends it and lifts the hold, and otherwise sling it
+  (`gc sling <rig>/<binding>.polecat <bead> --on <formula>`):
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --standalone
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --standalone --on <formula>
 ```
 
 When the operator changes goals the rig already keeps, file the change once they
 agree on its words, with
 `gc bd --rig <rig> create "docs: <the change> in the rig's product goals" -t task -d "<their words>" --json`,
-and send it with `gc sling <rig>/<binding>.polecat <bead>`.
+and send it the same way, with `gc sling <rig>/<binding>.polecat <bead> --on <formula>`.
 
 ## 2. Sort by outcome, then propose one disposition for each bead
 
@@ -162,9 +163,8 @@ Check before you propose:
   - graduate it into a new epic for its theme;
   - set it aside, when its check below holds;
   - ask, with the design or product question in the reason.
-- **Any placement:** name the formula the `work` skill's "Choose the formula"
-  picks for the bead. The placement passes it as `--on <formula>`. The pool's
-  default formula needs no `--on`.
+- **Any placement:** name the formula the `choose-formula` skill picks for the
+  bead, and why it fits. The placement passes it as `--on <formula>`.
 - **Wait on a bead:** propose it in one of these cases:
   - it cannot start until another bead lands;
   - another bead's landing may end its job;

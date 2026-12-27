@@ -342,7 +342,9 @@ func (c *Client) PullRequest(repo string, number int) (*PullRequest, error) {
 // GitHub writes a headline it is given as it stands, without the PR number its
 // own default adds. An error is a request GitHub refused, such as one a push
 // since the caller's read made stale, or one whose answer did not arrive, which
-// may still take effect: the caller reads the PR again to learn which.
+// may still take effect: the caller reads the PR again to learn which. GitHub
+// checks the rules of the PR's base as it merges, and a request it refuses on
+// them is a *Rejection, which carries GitHub's own words.
 func (c *Client) MergePullRequest(id, head, headline string) error {
 	if strings.TrimSpace(headline) == "" {
 		return errors.New("github: a merge request names no commit headline")
@@ -357,7 +359,9 @@ func (c *Client) EnqueuePullRequest(id, head string) error {
 }
 
 // mutate runs a request that names a PR by its node id and pins it to head,
-// with vars, the request's other variables, after them.
+// with vars, the request's other variables, after them. An answer that gives
+// the request's field an error is GitHub's rejection of it (rejectionIn),
+// whatever gh's exit says.
 func (c *Client) mutate(query, id, head string, vars ...string) error {
 	if id == "" {
 		return errors.New("github: a merge request names no pull request")
@@ -365,8 +369,59 @@ func (c *Client) mutate(query, id, head string, vars ...string) error {
 	if head == "" {
 		return errors.New("github: a merge request names no head to pin it to")
 	}
-	return c.graphql(query, append([]string{"-f", "id=" + id, "-f", "head=" + head}, vars...), false,
-		func(json.RawMessage) error { return nil })
+	raw, err := c.call(c.graphqlArgs(query, append([]string{"-f", "id=" + id, "-f", "head=" + head}, vars...), false)...)
+	if r := rejectionIn(raw); r != nil {
+		return r
+	}
+	if err != nil {
+		return err
+	}
+	return graphqlPages(raw, func(json.RawMessage) error { return nil })
+}
+
+// Rejection is GitHub's refusal of a request it answered, in its own words:
+// the message of each error its GraphQL answer gives a field of the request,
+// such as "Pull Request is not mergeable". gh writes such an answer to stdout
+// and exits non-zero. Refused reads a rejection as a refusal.
+type Rejection struct{ Messages []string }
+
+func (r *Rejection) Error() string { return "github: " + r.Reason() }
+
+// Reason is GitHub's words on one line: each message with its runs of white
+// space as one space, joined by "; ".
+func (r *Rejection) Reason() string {
+	var out []string
+	for _, m := range r.Messages {
+		out = append(out, strings.Join(strings.Fields(m), " "))
+	}
+	return strings.Join(out, "; ")
+}
+
+// rejectionIn is the rejection raw, a GraphQL answer, carries: the message of
+// each error GitHub gives a field of the request, which names that field as
+// its path, nil when no error does. An error that names no field is the whole
+// query's, such as a timeout or a rate limit, which a later request may pass,
+// so it rejects nothing.
+func rejectionIn(raw []byte) *Rejection {
+	var answer struct {
+		Errors []struct {
+			Path    []json.RawMessage `json:"path"`
+			Message string            `json:"message"`
+		} `json:"errors"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &answer) != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range answer.Errors {
+		if msg := strings.TrimSpace(e.Message); len(e.Path) > 0 && msg != "" {
+			out = append(out, msg)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return &Rejection{Messages: out}
 }
 
 // MarkReady marks the PR whose node id is id ready for review. An error is a
@@ -470,16 +525,16 @@ func (c *Client) DismissReview(repo string, number int, id int64, message string
 var httpStatus = regexp.MustCompile(`\(HTTP ([0-9]{3})\)`)
 
 // Refused reports whether err is GitHub's refusal of a request it answered: an
-// HTTP status from 400 to 499, other than a rate limit. A request the client
-// refused before asking, because GitHub takes no such request, is refused too.
-// Any other error, such as a connection that failed, a server error or a rate
-// limit, is a request whose answer did not arrive, which a later try may still
-// see taken.
+// HTTP status from 400 to 499, other than a rate limit, or a *Rejection. A
+// request the client refused before asking, because GitHub takes no such
+// request, is refused too. Any other error, such as a connection that failed, a
+// server error or a rate limit, is a request whose answer did not arrive, which
+// a later try may still see taken.
 func Refused(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.As(err, new(refusal)) {
+	if errors.As(err, new(refusal)) || errors.As(err, new(*Rejection)) {
 		return true
 	}
 	code := httpCode(err)
@@ -903,16 +958,28 @@ func databaseID(s string) (int64, error) {
 // or every page when paginate is set. A page that carries GraphQL errors, holds
 // no data or does not decode fails the read.
 func (c *Client) graphql(query string, vars []string, paginate bool, take func(json.RawMessage) error) error {
+	raw, err := c.call(c.graphqlArgs(query, vars, paginate)...)
+	if err != nil {
+		return err
+	}
+	return graphqlPages(raw, take)
+}
+
+// graphqlArgs is gh's arguments for query with vars on the client's host,
+// paged to its end when paginate is set.
+func (c *Client) graphqlArgs(query string, vars []string, paginate bool) []string {
 	args := []string{"api", "--hostname", c.host, "graphql"}
 	if paginate {
 		args = append(args, "--paginate")
 	}
 	args = append(args, "-f", "query="+query)
-	args = append(args, vars...)
-	raw, err := c.call(args...)
-	if err != nil {
-		return err
-	}
+	return append(args, vars...)
+}
+
+// graphqlPages hands the data of each page in raw, gh's answer, to take. A
+// page that carries GraphQL errors, holds no data or does not decode fails the
+// read, as does an answer with no page.
+func graphqlPages(raw []byte, take func(json.RawMessage) error) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	pages := 0
 	for {

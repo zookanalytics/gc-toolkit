@@ -30,19 +30,19 @@ waits on, and what should happen to it once that one lands:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then start --reason "<why it waits>"
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <the bead it waits on> --then start --on <formula> --reason "<why it waits>"
 ```
 
 `--then` says what happens once that bead lands:
 
-- **`start`**: the bead starts by itself, on its rig's polecat pool and that
-  pool's default formula. `--route <rig>/<pool>` and `--on <formula>` send it
-  elsewhere, such as on the formula the work skill's "Choose the formula" picks
-  for new work. The work skill's intake rule ("Send it now only when it is one
-  of these", in File new work) decides whether a bead may start by itself. The
-  command applies that rule. When the operator routed this work in a sitting,
-  add `--operator-routed`. The command refuses a bead the rule leaves for the
-  operator, and prints the `placement` call to run for it instead.
+- **`start`**: the bead starts by itself, on its rig's polecat pool or the pool
+  `--route <rig>/<pool>` names, and on the formula `--on <formula>` names, which
+  the `choose-formula` skill chooses. The work skill's intake rule ("Send it now
+  only when it is one of these", in File new work) decides whether a bead may
+  start by itself. The command applies that rule. When the operator routed this
+  work in a sitting, add `--operator-routed`. The command refuses a bead the
+  rule leaves for the operator, and prints the `placement` call to run for it
+  instead.
 - **`placement`**: the bead joins the operator's placement queue as well. The
   command refuses work the rule lets start by itself, such as an epic's member.
   Use `start` for such work. A bead held for placement starts once both of
@@ -195,15 +195,15 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead recommend <bead> --g
 ```
 
 `"$GCTK" bead recommend --help` prints the acts as a table: each act's flags,
-when to record it and what a yes to it does. Choose a start's formula as the
-`work` skill's "Choose the formula" says. A course that closes the bead the
-gate holds, such as closing it as a duplicate of another, records
-`--act close`. Record it after every other write to the bead, since the
-board's Accept refuses a close once the bead has changed. Record none when the
-course stops work instead, such as standing it down or retiring a PR: no act
-carries it, and a yes that only answers would free what the gate holds. Record
-none when no one course stands out either. A record the command refuses says
-why, and the question stays a conversation.
+when to record it and what a yes to it does. Choose a start's formula with the
+`choose-formula` skill. A course that closes the bead the gate holds, such as
+closing it as a duplicate of another, records `--act close`. Record it after
+every other write to the bead, since the board's Accept refuses a close once
+the bead has changed. Record none when the course stops work instead, such as
+standing it down or retiring a PR: no act carries it, and a yes that only
+answers would free what the gate holds. Record none when no one course stands
+out either. A record the command refuses says why, and the question stays a
+conversation.
 
 ## Ask the operator for a conversation
 

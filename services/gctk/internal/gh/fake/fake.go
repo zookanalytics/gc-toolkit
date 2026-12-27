@@ -25,6 +25,8 @@ import (
 // its base's tip, and its head's check rollup state and the commit statuses
 // there, counted by state. Requested is each account a review request asked to
 // review it. TestMerge is the merge GitHub tested for it, nil for none.
+// CanBypass is whether the account the reads run as can merge it past its
+// base's rules.
 type PR struct {
 	Facts          gh.PullRequest
 	Title, Body    string
@@ -40,6 +42,7 @@ type PR struct {
 	Statuses       map[string]int
 	Requested      []string
 	TestMerge      *gh.TestMerge
+	CanBypass      bool
 }
 
 // GitHub is an in-memory GitHub. Self is the login the reads run as. Fail
@@ -242,8 +245,8 @@ func (g *GitHub) byID(id string) *PR {
 }
 
 // MergePullRequest records the request and answers it: by OnMerge when set,
-// else by refusing a head that is not the PR's and otherwise merging the PR,
-// with a merge commit named after its head.
+// else by rejecting a head that is not the PR's, as GitHub does, and otherwise
+// merging the PR, with a merge commit named after its head.
 func (g *GitHub) MergePullRequest(id, head, headline string) error {
 	return g.ask(Ask{Method: "MergePullRequest", ID: id, Head: head, Headline: headline}, func(p *PR) {
 		p.Facts.State, p.Facts.MergedAt = "MERGED", "2026-11-12T08:00:00Z"
@@ -273,7 +276,7 @@ func (g *GitHub) ask(a Ask, take func(*PR)) error {
 		return g.OnMerge(a.Method, p, a.Head)
 	}
 	if p.Facts.HeadRefOid != a.Head {
-		return fmt.Errorf("github: Head branch was modified. Review and try the merge again")
+		return &gh.Rejection{Messages: []string{"Head branch was modified. Review and try the merge again."}}
 	}
 	take(p)
 	return nil
@@ -800,6 +803,17 @@ func (g *GitHub) StatusContexts(repo, oid string) ([]gh.StatusContext, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return append([]gh.StatusContext{}, r.Statuses[oid]...), nil
+}
+
+// CanBypass answers the PR's CanBypass, failing as Fail["CanBypass"] says.
+func (g *GitHub) CanBypass(repo string, number int) (bool, error) {
+	p, err := g.pr("CanBypass", repo, number)
+	if err != nil {
+		return false, err
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return p.CanBypass, nil
 }
 
 // TestMerge answers the PR's TestMerge, whatever directory it is asked for,

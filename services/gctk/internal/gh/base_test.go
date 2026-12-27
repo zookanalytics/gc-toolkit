@@ -235,3 +235,28 @@ func TestTheBranchesHoldingAFileHoldItsContents(t *testing.T) {
 		t.Fatalf("no file to find read %v, %v and made %d calls", got, err, len(r.calls))
 	}
 }
+
+// Whether the city's login may merge a PR past its base's rules is GitHub's
+// viewerCanMergeAsAdmin on the PR, read by its number, as GitHub answered it
+// for an account that may write to the repository and is no admin. A PR the
+// repository does not hold is an error.
+func TestWhetherTheLoginMayBypassTheRulesIsGitHubsWord(t *testing.T) {
+	c, r := client([2]string{"viewerCanMergeAsAdmin", fixture(t, "can-bypass.json")})
+	if bypass, err := c.CanBypass("acme/widgets", 7); err != nil || bypass {
+		t.Fatalf("a login held to the rules read as %v, %v", bypass, err)
+	}
+	args := strings.Join(r.calls[0].args, " ")
+	for _, want := range []string{"api --hostname github.com graphql", "-f owner=acme", "-f name=widgets", "-F number=7"} {
+		if !strings.Contains(args, want) {
+			t.Errorf("the read asks %q without %q", args, want)
+		}
+	}
+	admin, _ := client([2]string{"viewerCanMergeAsAdmin", strings.Replace(fixture(t, "can-bypass.json"), "false", "true", 1)})
+	if bypass, err := admin.CanBypass("acme/widgets", 7); err != nil || !bypass {
+		t.Fatalf("a login that may bypass the rules read as %v, %v", bypass, err)
+	}
+	missing, _ := client([2]string{"viewerCanMergeAsAdmin", "PARTIAL:" + fixture(t, "can-bypass-missing.json")})
+	if _, err := missing.CanBypass("acme/widgets", 7); err == nil {
+		t.Fatal("a PR the repository does not hold read as one")
+	}
+}

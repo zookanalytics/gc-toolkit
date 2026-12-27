@@ -64,6 +64,12 @@ func newWorld(t *testing.T) *world {
 			{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
 			{QualifiedName: "other/gc-toolkit.polecat", Name: "polecat", Dir: "other", Scope: "rig"},
 		},
+		// The pack's build formula declares no closer's mark and its validating
+		// closer declares one on validate-and-resolve, as their files do.
+		Steps: map[string][]map[string]string{
+			"mol-polecat-work":   {{"gc.kind": "workflow"}, {"work_gate": "true"}, nil},
+			"mol-validate-close": {{"gc.kind": "workflow"}, {"gc.continuation_group": "main"}, {"validating_closer": "true"}},
+		},
 	}
 	w.rt.OnScript = func(c rtfake.Call) gascity.Result {
 		w.add("SCRIPT " + c.Name + " " + strings.Join(c.Args, " "))
@@ -384,6 +390,27 @@ func liveRun(s *fake.Store, bead, root, formula string) {
 	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: meta})
 }
 
+// An arm for another pool is a wait's check when it is its validating
+// closer's, which the placement refuses to replace with the lift that lets it
+// run, and another course otherwise, which it refuses with the disarm (the
+// refusals above). waits tells which (waits.ArmChecks), and its tests cross the
+// formulas with the closer's mark. A formula the city does not resolve leaves
+// it untold, so the placement fails, names what it could not tell and writes
+// nothing.
+func TestPlaceOfAnArmWhoseFormulaDoesNotResolve(t *testing.T) {
+	w := newWorld(t)
+	w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
+		Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t",
+			"gc.dispatch_when_ready_args": `["--on","mol-gone"]`}})
+	_, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"})
+	if err == nil || Refused(err) || !strings.Contains(err.Error(), "whether the arm is its validating closer's cannot be told") {
+		t.Fatalf("Place = %v, want an error that names what it could not tell", err)
+	}
+	if len(w.store.Writes())+len(w.rt.Slings())+len(w.arms) != 0 {
+		t.Errorf("an error acted: %v", w.lines())
+	}
+}
+
 // A held bead with a live run is dispatched already: the next placement lifts
 // its hold and dispatches nothing more.
 func TestPlaceReadsALiveRunAsTheDispatch(t *testing.T) {
@@ -592,11 +619,12 @@ func (w *world) reactions() *rx.Reactions {
 }
 
 // reacting puts a first reaction's live run on tk-new as its sling pours it on
-// a held bead, with the run's step claimed by the reaction's session.
+// a held bead, with the run's step claimed by the reaction's session and
+// carrying the first reaction's mark.
 func (w *world) reacting() {
 	liveRun(w.store, "tk-new", "tk-react", "mol-first-reaction")
 	w.store.Put(fake.Bead{ID: "tk-react-step", Status: "in_progress", Assignee: "reaction-session",
-		Metadata: map[string]string{"gc.root_bead_id": "tk-react", "gc.step_ref": "mol-first-reaction.react"}})
+		Metadata: map[string]string{"gc.root_bead_id": "tk-react", "gc.step_ref": "mol-first-reaction.react", "first_reaction": "true"}})
 }
 
 // A placement and a first reaction's exit both hold the bead's acceptance

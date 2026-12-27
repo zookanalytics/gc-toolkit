@@ -15,15 +15,11 @@ var anchorKey = ledger.ReadOnly("anchor_bead", ledger.String,
 	"prstatus counts each live bead that names a PR's bead, at a live status and shown by bd's listing, "+
 		"in the PR's in-flight set.")
 
-// The runtime's stamps on a workflow root, which tell a review run among the
-// beads a PR's bead waits on, and the head and the target it was poured at
-// (lifecycle/lifecycle.toml, [metadata.runtime_owned]).
+// The runtime's stamps on a review run's root, the head and the target it was
+// poured at (lifecycle/lifecycle.toml, [metadata.runtime_owned]), which
+// prstatus reads on each run that review.Judges finds among the beads a PR's
+// bead waits on.
 var (
-	kindKey = ledger.ReadOnly("gc.kind", ledger.String,
-		"prstatus reads a blocker of a PR's bead whose kind is workflow, of the review formula, as a review run "+
-			"attached to it.")
-	formulaNameKey = ledger.ReadOnly("gc.formula_name", ledger.String,
-		"prstatus reads a workflow root of mol-pr-review that a PR's bead waits on as a review run attached to it.")
 	runHeadVar = ledger.ReadOnly("gc.var.head", ledger.String,
 		"prstatus names a closed review run at the head the pr evaluator judged when the run ended without a "+
 			"result there.")

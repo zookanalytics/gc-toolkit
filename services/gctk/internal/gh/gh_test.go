@@ -2,6 +2,7 @@ package gh_test
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -125,8 +126,13 @@ func TestAMergeRequestIsPinnedToTheHeadItNames(t *testing.T) {
 
 func TestAMergeRequestGitHubRefusesIsAnError(t *testing.T) {
 	c, _ := client([2]string{"mergePullRequest", `{"data":null,"errors":[{"message":"Head branch was modified. Review and try the merge again."}]}`})
-	if err := c.MergePullRequest("PR_kw1", "abc", "fix: name the work (tk-1) (#7)"); err == nil || !strings.Contains(err.Error(), "Head branch was modified") {
+	err := c.MergePullRequest("PR_kw1", "abc", "fix: name the work (tk-1) (#7)")
+	if err == nil || !strings.Contains(err.Error(), "Head branch was modified") {
 		t.Fatalf("a refused merge request read as %v", err)
+	}
+	// An error that names no field of the request is the whole query's.
+	if errors.As(err, new(*gh.Rejection)) || gh.Refused(err) {
+		t.Fatalf("an error that names no field read as GitHub's refusal of the merge: %v", err)
 	}
 	c, r := client()
 	if err := c.MergePullRequest("", "abc", "fix: name the work (tk-1) (#7)"); err == nil {
@@ -139,6 +145,29 @@ func TestAMergeRequestGitHubRefusesIsAnError(t *testing.T) {
 	}
 	if len(r.calls) != 0 {
 		t.Fatalf("a request that names no PR or no headline reached gh: %v", r.calls)
+	}
+}
+
+// GitHub checks the rules of a PR's base as it merges, and a merge it refuses
+// carries GitHub's words: gh writes GitHub's answer, which gives the request's
+// field the error, to stdout and exits non-zero. The answer is the one GitHub
+// gave a merge of a PR that had merged already, recorded.
+func TestAMergeGitHubRefusesCarriesItsWords(t *testing.T) {
+	answer := fixture(t, "merge-not-mergeable.json")
+	c := gh.NewWithRunner("github.com", func(...string) ([]byte, error) {
+		return []byte(answer), errors.New("gh: gh: Pull Request is not mergeable")
+	})
+	err := c.MergePullRequest("PR_kw1", "abc", "fix: name the work (tk-1) (#7)")
+	var r *gh.Rejection
+	if !errors.As(err, &r) || r.Reason() != "Pull Request is not mergeable" || !gh.Refused(err) {
+		t.Fatalf("a merge GitHub refused read as %v", err)
+	}
+	if got := err.Error(); got != "github: Pull Request is not mergeable" {
+		t.Errorf("the refusal reads %q", got)
+	}
+	several := &gh.Rejection{Messages: []string{"Rules hold the merge:\n\n  one is unmet.\n", "another"}}
+	if got := several.Reason(); got != "Rules hold the merge: one is unmet.; another" {
+		t.Errorf("a refusal over several lines reads %q, want one line", got)
 	}
 }
 
@@ -360,6 +389,9 @@ func TestRefusedTellsARefusalFromNoAnswer(t *testing.T) {
 	}
 	if gh.Refused(nil) {
 		t.Error("no error read as a refusal")
+	}
+	if !gh.Refused(fmt.Errorf("the merge: %w", &gh.Rejection{Messages: []string{"Pull Request is not mergeable"}})) {
+		t.Error("GitHub's rejection of a request read as no answer")
 	}
 }
 

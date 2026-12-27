@@ -21,12 +21,12 @@ branch cut it performs, the operator gates the unit passes through on its way to
 the default branch, and the choice between design-gated and all-in-one.
 
 **Boundaries.** Which work a design-convoy fits is stated in its formula's own
-description (`formulas/mol-design-convoy.toml`), which the `work` skill's
-formula choice reads. How any integration effort is stood up, and how its beads
-branch and land, is the `work` skill's effort recipe
-(`skills/work/integration-effort.md`). How a summary task writes its PR summary
-is the polecat doctrine's (`template-fragments/polecat-doctrine.template.md`).
-The merge rule the gates apply is the pack's approval contract.
+catalog entry and description (`formulas/mol-design-convoy.toml`). How any
+integration effort is stood up, and how its beads branch and land, is the
+`work` skill's effort recipe (`skills/work/integration-effort.md`). How a
+summary task writes its PR summary is the polecat doctrine's
+(`template-fragments/polecat-doctrine.template.md`). The merge rule the gates
+apply is the pack's approval contract.
 [state-machine.md](state-machine.md#checks) states it in its Approval paragraph,
 and the evaluator in `gctk`'s pr domain applies it for the landing order
 ([refinery-merge-cadence.md](refinery-merge-cadence.md)). This page says how the

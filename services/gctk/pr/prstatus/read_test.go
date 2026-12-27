@@ -266,11 +266,13 @@ func TestReasons(t *testing.T) {
 
 // Read gathers the review runs an anchor's own blocks edges name, open and
 // closed, with the head and the target each was poured at, which Render reads
-// the run's state from. A blocker that is no review run's root is no run.
+// the run's state from. A blocker that judges no PR of the anchor is no run. A
+// root judges a PR as review.Judges reads it, and its tests cross the formulas
+// with the var.
 func TestReadGathersTheReviewRunsAttachedToTheAnchor(t *testing.T) {
 	root := func(id, status, head string) person.Blocker {
 		return person.Blocker{ID: id, Status: status, ClosedAt: map[string]string{"closed": "2026-11-12T09:10:00Z"}[status],
-			Record: row(id, map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review",
+			Record: row(id, map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": "a",
 				"gc.var.head": head, "gc.var.target": "main"})}
 	}
 	other := person.Blocker{ID: "w", Status: "open", Record: row("w", map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-polecat-work"})}

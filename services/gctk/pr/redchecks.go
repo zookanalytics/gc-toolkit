@@ -28,8 +28,9 @@ import (
 // that files work or a gate is skipped while a hold set by hand or a human gate
 // holds the bead, since bringing the branch current or sending a fix performs
 // one horn of what a person may be deciding. A conversation holds only the PR's
-// merge, so it holds none of these. The withdrawal of a red-check gate is never
-// skipped.
+// merge, so it holds none of these but the step of a PR GitHub reads BLOCKED,
+// which can end in the merge (blocked). The withdrawal of a red-check gate is
+// never skipped.
 //
 // Each act reads a required check by its newest result at the head: the result
 // in the newest check suite that holds one for it, a skip aside. A suite keeps
@@ -39,16 +40,20 @@ import (
 // none: a failure no code change fixes, and a check that never starts, each
 // file a gate for a person.
 //
-// An approved PR GitHub reads BLOCKED, with no required check failing and
-// nothing still running at its head, files a gate that says why. It is the one
-// act here that reads GitHub before it acts, under the record lock, and it
-// reads only once nothing holds the bead, so a PR whose gate is open costs no
-// read. It reads the check suites and the commit statuses at the head and
-// decides again on them (readHead), since the saved checks part can be older
-// than the PR part that reads BLOCKED (moved). Then it reads what the PR's
-// base asks of the merge (readBase), and names the required check that has not
-// reported (pr-check-unreported), or what else holds the merge
-// (pr-merge-blocked).
+// An approved PR GitHub reads BLOCKED, with nothing failing or still running
+// at its head and nothing else the evaluator finds unmet, lands or files a
+// gate that says why. It is the one act here that reads GitHub before it acts,
+// and it reads only once nothing holds the bead, so a PR whose gate is open
+// costs no read. The one-PR update re-reads the PR first, with the record lock
+// free, as it does before every merge, and the act decides again on what that
+// read saved. Under the lock, it reads the check suites and the commit
+// statuses at the head and decides again on them (readHead). Then it reads
+// what the PR's base asks of the merge (readBase), and names the required
+// check that has not reported (pr-check-unreported), or what else holds the
+// merge (pr-merge-blocked). Where it finds nothing, it asks GitHub to merge
+// the PR, since GitHub checks every rule of the base as it merges and names
+// the one a merge it refuses fails, and a refusal files pr-merge-blocked with
+// GitHub's words (tryMerge).
 //
 // A gate for a failing check is withdrawn once every required check passes at
 // the head, or once GitHub reads the PR CLEAN or UNSTABLE with no required
@@ -197,7 +202,9 @@ var redAskReason = regexp.MustCompile(`^Required check\(s\) failing on PR#([0-9]
 // bead under each red-check key, the red-check asks on it, its other open
 // asks, the open beads other than its asks that name its branch, read only for
 // a PR GitHub reads as conflicting, whether the review loop passed at the head
-// the refinery validated, and the clock.
+// the refinery validated, the bead's side the evaluator reads (answer) and the
+// open gates of stays that name the bead, both read only for a PR GitHub reads
+// BLOCKED, and the clock.
 type redState struct {
 	o       owned
 	held    string
@@ -206,18 +213,34 @@ type redState struct {
 	others  []string
 	writers []string
 	passed  bool
+	side    *side
+	stays   []string
 	now     time.Time
+}
+
+// answer is the evaluator's answer on the read the state holds (decideOver),
+// nil when the bead's side was not read. It is decided from that read each
+// time, since readHead replaces the read's checks with those it reads at the
+// head, and the evaluator's rule for required checks then judges those.
+func (s redState) answer() *Answer {
+	if s.side == nil {
+		return nil
+	}
+	read, why := s.o.saved.view()
+	a := decideOver(*s.side, read, why)
+	return &a
 }
 
 // The steps an act takes. stepRead is the read of the checks at the PR's head
 // and of its base, which decides whether a PR GitHub holds back files a gate,
-// and which (readHead, readBase).
+// and which (readHead, readBase), or asks GitHub for its merge (stepMerge).
 const (
 	stepNone     = ""
 	stepWithdraw = "withdraw"
 	stepAsk      = "ask"
 	stepGate     = "gate"
 	stepRead     = "read"
+	stepMerge    = "merge"
 )
 
 // redStep is what the acts owe one PR in a run: one step, with what it acts on,
@@ -408,11 +431,15 @@ func (s redState) noncodeFailure(failing []headCheck) redStep {
 
 // blocked is the step for a PR GitHub reads BLOCKED with no required check's
 // newest result failed at its head: the reads of its head's checks and of its
-// base, which decide whether it files a gate and which (stepRead), once it is
-// approved and ready, its review result passed at the head the refinery
-// validated, the city owes it nothing, neither an open ask on the bead nor an
-// answer to a post or a thread on the PR, and its checks have settled
-// (settled). Any other PR owes nothing, with why.
+// base, which decide whether it files a gate and which, or asks GitHub for its
+// merge (stepRead), once it is approved and ready, its review result passed at
+// the head the refinery validated, the city owes it nothing, neither an open
+// ask on the bead nor an answer to a post or a thread on the PR, its checks
+// have settled (settled), the evaluator finds nothing else unmet (besides),
+// no stay's gate names the bead, and the PR is not in its base's merge queue,
+// since the step can end in the merge's request, and every merge waits for the
+// evaluator and a stay's gate and leaves a queued PR to its queue
+// (decideAtHead). Any other PR owes nothing, with why.
 func (s redState) blocked() redStep {
 	p, conv := s.pr(), s.o.saved.Conversation
 	var open []string
@@ -426,6 +453,8 @@ func (s redState) blocked() redStep {
 	case p.MergeState != "BLOCKED":
 		return s.none(fmt.Sprintf("no required check's newest result failed at head %s, and GitHub reads the PR %s",
 			p.Head, p.MergeState))
+	case p.InMergeQueue:
+		return s.none("GitHub reads the PR BLOCKED, and it is in its base's merge queue, which holds its merge request")
 	case p.Draft:
 		return s.none("GitHub reads the PR BLOCKED, and it is a draft")
 	case !s.approved():
@@ -441,8 +470,33 @@ func (s redState) blocked() redStep {
 	if why := settled(s.o.saved.Checks, s.now); why != "" {
 		return s.none("GitHub reads the PR BLOCKED, and " + why)
 	}
+	if besides := s.besides(); len(besides) > 0 {
+		return s.none("GitHub reads the PR BLOCKED, and its merge waits for what else the evaluator finds unmet: " +
+			strings.Join(besides, "; "))
+	}
+	if len(s.stays) > 0 {
+		return s.none(fmt.Sprintf("GitHub reads the PR BLOCKED, and the gate %s of a stay names the bead, which the "+
+			"record's act resolves before any merge", strings.Join(s.stays, ", ")))
+	}
 	return redStep{kind: stepRead, why: fmt.Sprintf("GitHub reads the approved PR BLOCKED at head %s, with nothing "+
-		"failing or still running there", p.Head)}
+		"failing or still running there and nothing else unmet", p.Head)}
+}
+
+// besides is what the evaluator's answer on the state's read finds unmet other
+// than GitHub's BLOCKED, each as the evaluator says it, or that no answer was
+// read.
+func (s redState) besides() []string {
+	ans := s.answer()
+	if ans == nil {
+		return []string{"the evaluator's answer was not read"}
+	}
+	var out []string
+	for _, c := range ans.Conditions {
+		if c.Kind != KindMergeState || c.Value != "BLOCKED" {
+			out = append(out, c.Detail)
+		}
+	}
+	return out
 }
 
 // settled says what at the head may still report, and is empty when nothing
@@ -647,16 +701,24 @@ func workflowNames(files []gh.TreeFile) string {
 	return strings.Join(out, ", ")
 }
 
-// diagnose is the gate the PR the state s holds files, which GitHub reads
+// diagnose is the step the PR the state s holds owes, which GitHub reads
 // BLOCKED with nothing at its head failing or still running, on what the act
 // read of its base: pr-check-unreported for a check the base requires that has
-// not reported there, and pr-merge-blocked with whatever else it found holding
-// the merge, or with what it checked when it found nothing.
+// not reported there, pr-merge-blocked naming whatever else it found holding
+// the merge (holding), and the merge's request when it found nothing
+// (stepMerge).
 func (s redState) diagnose(b baseRead) redStep {
 	if missing := b.missing(s.o.saved.Checks.Runs); len(missing) > 0 {
 		return s.unreported(missing)
 	}
-	return s.mergeBlocked(b)
+	head := s.pr().Head
+	causes, advice := s.holding(b)
+	if len(causes) == 0 {
+		return redStep{kind: stepMerge, why: "GitHub reads the approved PR BLOCKED at head " + head +
+			", with everything the city checked met"}
+	}
+	return s.blockedGate(b, fmt.Sprintf("What holds it: %s. To land it, %s.", strings.Join(causes, "; "),
+		strings.Join(advice, ", or ")), "GitHub reads the approved PR BLOCKED at head "+head+": "+strings.Join(causes, "; "))
 }
 
 // unreported is the pr-check-unreported step for the checks the base requires
@@ -684,17 +746,15 @@ func (s redState) unreported(missing []gh.RequiredCheck) redStep {
 		fmt.Sprintf("the check(s) %s, which the base requires, have no run at head %s%s", names, p.Head, cause))
 }
 
-// mergeBlocked is the pr-merge-blocked step for a PR GitHub reads BLOCKED
-// with every check the base requires reported at the head. It names each cause
-// the act found, with what a person can do about it: a required commit status
-// that failed, a review decision other than an approval, review threads left
-// unresolved where a rule requires them resolved, and a merge that would write
-// a workflow file no branch holds with a token that lacks GitHub's workflow
-// scope, which GitHub refuses. Then it says what the act checked, the base's
-// rules it does not check, and what did not read.
-func (s redState) mergeBlocked(b baseRead) redStep {
-	p, conv := s.pr(), s.o.saved.Conversation
-	var causes, advice []string
+// holding is each cause the act found holding the merge of the PR the state s
+// holds, which GitHub reads BLOCKED with every check the base requires
+// reported at the head, each with what a person can do about it: a required
+// commit status that failed, a review decision other than an approval, review
+// threads left unresolved where a rule requires them resolved, and a merge
+// that would write a workflow file no branch holds with a token that lacks
+// GitHub's workflow scope, which GitHub refuses.
+func (s redState) holding(b baseRead) (causes, advice []string) {
+	conv := s.o.saved.Conversation
 	required := b.required()
 	for _, x := range b.statuses {
 		if (x.State == "FAILURE" || x.State == "ERROR") &&
@@ -704,35 +764,82 @@ func (s redState) mergeBlocked(b baseRead) redStep {
 			advice = append(advice, "fix or re-run what posts "+x.Context)
 		}
 	}
-	decision := ""
-	if conv != nil {
-		decision = conv.ReviewDecision
-	}
-	if decision == "REVIEW_REQUIRED" || decision == "CHANGES_REQUESTED" {
+	if decision := s.decision(); decision == "REVIEW_REQUIRED" || decision == "CHANGES_REQUESTED" {
 		causes = append(causes, fmt.Sprintf("GitHub's review decision is %s, though the city counts an approval and "+
 			"no request for changes", decision))
 		advice = append(advice, "give the review GitHub asks for on the PR's page")
 	}
-	threads := slices.ContainsFunc(b.rules, func(r gh.BranchRule) bool { return r.ThreadResolution })
-	if threads && conv != nil && len(conv.Unresolved) > 0 {
+	if b.threads() && conv != nil && len(conv.Unresolved) > 0 {
 		causes = append(causes, fmt.Sprintf("a rule requires every review thread resolved, and %d are not",
 			len(conv.Unresolved)))
 		advice = append(advice, "resolve the threads")
 	}
-	var unheld []gh.TreeFile
-	for _, f := range slices.SortedFunc(maps.Keys(b.writes), func(x, y gh.TreeFile) int { return strings.Compare(x.Path, y.Path) }) {
-		if len(b.writes[f]) == 0 {
-			unheld = append(unheld, f)
-		}
-	}
-	if len(unheld) > 0 {
+	if unheld := b.unheld(); len(unheld) > 0 {
 		causes = append(causes, fmt.Sprintf("the city's GitHub token lacks the workflow scope (it has %s), and the merge "+
 			"would write %s with contents no branch holds, which GitHub refuses such a token", scopeList(b.scopes),
 			workflowNames(unheld)))
 		advice = append(advice, "merge the PR yourself, which no OAuth scope limits, or give the city's login the "+
 			"workflow scope")
 	}
+	return causes, advice
+}
 
+// decision is GitHub's review decision on the PR, as the saved read's
+// conversation holds it, empty for none.
+func (s redState) decision() string {
+	if conv := s.o.saved.Conversation; conv != nil {
+		return conv.ReviewDecision
+	}
+	return ""
+}
+
+// threads reports whether a rule of the base requires every review thread
+// resolved.
+func (b baseRead) threads() bool {
+	return slices.ContainsFunc(b.rules, func(r gh.BranchRule) bool { return r.ThreadResolution })
+}
+
+// unheld is each workflow file the merge would write that no branch holds, by
+// its path.
+func (b baseRead) unheld() []gh.TreeFile {
+	var out []gh.TreeFile
+	for _, f := range slices.SortedFunc(maps.Keys(b.writes), func(x, y gh.TreeFile) int { return strings.Compare(x.Path, y.Path) }) {
+		if len(b.writes[f]) == 0 {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// refused is the pr-merge-blocked step for a PR whose merge GitHub refused,
+// with nothing the act checked holding it, which quotes reason, GitHub's
+// words, for the method the request asked for.
+func (s redState) refused(b baseRead, method, reason string) redStep {
+	return s.blockedGate(b, fmt.Sprintf("The city found nothing it checked holding the merge, so it asked GitHub to "+
+		"%s the PR, and GitHub refused: \"%s\". To land it, meet the rule GitHub's refusal or the PR's page names, or "+
+		"merge the PR yourself.", method, reason), fmt.Sprintf("GitHub refused to %s the approved PR it reads BLOCKED at "+
+		"head %s: %s", method, s.pr().Head, reason))
+}
+
+// bypassing is the pr-merge-blocked step for a PR with nothing the act
+// checked holding it, which the city's login may merge past the base's rules,
+// so the act asks for no merge, which GitHub would not hold to the rule that
+// holds the PR.
+func (s redState) bypassing(b baseRead) redStep {
+	return s.blockedGate(b, "The city found nothing it checked holding the merge, and its GitHub login may merge the "+
+		"PR past the base's rules, so it asked for no merge, which GitHub would not hold to them. To land it, meet the "+
+		"rule the PR's page names, or merge the PR yourself.", "GitHub reads the approved PR BLOCKED at head "+
+		s.pr().Head+", with everything the city checked met, and the city's login may merge it past the base's rules")
+}
+
+// blockedGate is the pr-merge-blocked step for the PR the state s holds, which
+// GitHub reads BLOCKED with every check the base requires reported at the
+// head, with held, the sentences that say what holds the merge and what a
+// person can do, and why, the act's account. Its message then says what the
+// act checked, the base's rules it does not check, and what did not read.
+func (s redState) blockedGate(b baseRead, held, why string) redStep {
+	p := s.pr()
+	required, decision, threads := b.required(), s.decision(), b.threads()
 	var checked []string
 	if names := contexts(required); names != "" {
 		checked = append(checked, "the checks the base requires, "+names+", each of which has reported")
@@ -754,7 +861,7 @@ func (s redState) mergeBlocked(b baseRead) redStep {
 	case b.merge == "":
 		checked = append(checked, "the token's scopes, which lack workflow, though GitHub holds no test merge of the "+
 			"PR that says what its merge would write")
-	case len(unheld) == 0:
+	case len(b.unheld()) == 0:
 		checked = append(checked, "the token's scopes, which lack workflow, and the files the merge would write under "+
 			workflows+", which a branch already holds")
 	default:
@@ -777,16 +884,7 @@ func (s redState) mergeBlocked(b baseRead) redStep {
 	}
 	var m strings.Builder
 	fmt.Fprintf(&m, "PR #%d (%s) is approved and its review passed at head %s%s, but GitHub reads it BLOCKED to the "+
-		"city.", p.Number, p.URL, p.Head, reported)
-	why := "GitHub reads the approved PR BLOCKED at head " + p.Head
-	if len(causes) > 0 {
-		fmt.Fprintf(&m, " What holds it: %s. To land it, %s.", strings.Join(causes, "; "), strings.Join(advice, ", or "))
-		why += ": " + strings.Join(causes, "; ")
-	} else {
-		m.WriteString(" The city found nothing it checked unmet, so read what GitHub says holds the merge on the " +
-			"PR's page.")
-		why += ", with everything the city checked met"
-	}
+		"city. %s", p.Number, p.URL, p.Head, reported, held)
 	fmt.Fprintf(&m, " The city checked %s.", strings.Join(checked, "; "))
 	if len(unchecked) > 0 {
 		fmt.Fprintf(&m, " It does not check the base's rules %s.", strings.Join(unchecked, ", "))
@@ -816,7 +914,9 @@ func (s redState) gate(key, message, why string) redStep {
 	if !slices.Contains(fixKeys, key) {
 		when = "This gate is withdrawn once GitHub reads the PR CLEAN or UNSTABLE, once it reads the PR DIRTY, in " +
 			"conflict with its base, which the city then brings current, or once the PR merges or closes. While GitHub " +
-			"reads the PR BLOCKED, a gate cleared or withdrawn is filed again, naming what holds it then."
+			"reads the PR BLOCKED, the city checks again once the gate is cleared or withdrawn: it files the gate " +
+			"again, naming what holds the merge then, or, where it finds nothing, asks GitHub to merge the PR, and " +
+			"files the gate again with GitHub's words if GitHub refuses."
 	}
 	return redStep{kind: stepGate, key: fmt.Sprintf("%s.%d", key, s.pr().Number), why: why, message: message + " " + when}
 }
@@ -959,6 +1059,20 @@ func (u *run) redOn(l *ledger.Ledger, r *ledger.Record, o owned) (redState, stri
 		return redState{}, "the review results did not read: " + err.Error()
 	}
 	s.passed = passedAt(results, o.rec.Head, o.rec.Target)
+	if saved.PR.MergeState == "BLOCKED" {
+		b, _, err := readSide(l, o.id)
+		if err != nil {
+			return redState{}, "the evaluator's read of the store did not answer: " + err.Error()
+		}
+		s.side = &b
+		stays, err := openGates(l, o.id)
+		if err != nil {
+			return redState{}, "the store's open gates did not read: " + err.Error()
+		}
+		for _, g := range stays {
+			s.stays = append(s.stays, g.ID)
+		}
+	}
 	if saved.PR.MergeState == "DIRTY" {
 		rows, err := l.Find(record.OnBranch(o.branch))
 		if err != nil {
@@ -995,12 +1109,22 @@ func gateOrder(a, b *ledger.Record) int {
 
 // red is the act's turn, which ends stop after it starts: under the record
 // lock it reads the bead again, decides it again, and takes the step it owes
-// (redLocked). A step that does not complete makes it a retry, and the next
-// run decides it again.
+// (redLocked). A step that reads GitHub first has the one-PR update re-read
+// the PR with the lock free (rereadThen), and the act is decided again on what
+// that read saved. A step that does not complete makes it a retry, and the
+// next run decides it again.
 func (u *run) red(t redOf, stop time.Duration) RunOutcome {
 	ctx, cancel := bounded(stop)
 	defer cancel()
+	u.rereadDue, u.reread = "", ""
 	out := u.redLocked(ctx, t)
+	if url := u.rereadDue; url != "" {
+		out = u.rereadThen(ctx, t.bead, url, func(why string) RunOutcome {
+			return RunOutcome{Bead: t.bead, Action: ActRetry, Detail: t.of() + " finds the approved PR BLOCKED on the " +
+				"saved read, and " + why + ", so it reads nothing further and no merge is requested; the next run " +
+				"decides again"}
+		}, func() RunOutcome { return u.redLocked(ctx, t) })
+	}
 	if ctx.Err() != nil && (out.Action == ActRetry || out.Action == ActFailed) {
 		out.Action = ActRetry
 		out.Detail = fmt.Sprintf("the act was stopped at its %s: %s", stop, out.Detail)
@@ -1071,6 +1195,10 @@ func (u *run) redLocked(ctx context.Context, t redOf) RunOutcome {
 	case stepGate:
 		return u.redGate(ctx, o, step, said)
 	case stepRead:
+		if u.reread != o.id {
+			u.rereadDue = t.url
+			return said(ActChecked, "has the one-PR update re-read the PR before it reads GitHub further: "+step.why)
+		}
 		hub := u.Hub(ctx, o.host)
 		now, statuses, err := readHead(hub, s)
 		if err != nil {
@@ -1085,9 +1213,61 @@ func (u *run) redLocked(ctx context.Context, t redOf) RunOutcome {
 		if err != nil {
 			return said(ActRetry, fmt.Sprintf("did not read the PR's base (%s), and the next run reads it: %v", step.why, err))
 		}
-		return u.redGate(ctx, o, now.diagnose(b), said)
+		if next := now.diagnose(b); next.kind != stepMerge {
+			return u.redGate(ctx, o, next, said)
+		}
+		return u.tryMerge(ctx, o, now, b, hub, said)
 	}
 	return said(ActFailed, "decided a step it does not know, "+step.kind)
+}
+
+// tryMerge asks GitHub to merge the PR the state s holds, which GitHub reads
+// BLOCKED with nothing the act read of its base, b, holding it and nothing else
+// the evaluator finds unmet on the one-PR update's re-read, with the checks
+// read at the head in place of the re-read's (readHead). GitHub checks every
+// rule of the base as it merges, and its refusal names the rule a merge fails,
+// which no read the act makes names. The request is the record's (askMerge),
+// pinned to the head the evaluator judged, and is made only once GitHub says
+// the city's login is held to the base's rules (CanBypass): a login that may
+// bypass them would merge past the rule that holds the PR, which no run takes
+// back, so such a login files pr-merge-blocked in place of the request. A
+// merge GitHub refuses (gh.Rejection) files pr-merge-blocked with GitHub's
+// words, unless a read of the PR finds it merged, closed or at another head
+// since, which the next run decides on. A request whose answer did not
+// arrive, which may still take effect, is a retry, as the record's is.
+func (u *run) tryMerge(ctx context.Context, o owned, s redState, b baseRead, hub Hub, said func(string, string) RunOutcome) RunOutcome {
+	p, head := s.pr(), s.answer().Head
+	bypass, err := hub.CanBypass(p.Repository, p.Number)
+	if err != nil {
+		return said(ActRetry, fmt.Sprintf("did not read whether the city's login may merge the PR past its base's rules, "+
+			"so no merge is requested, and the next run reads it: %v", err))
+	}
+	if bypass {
+		return u.redGate(ctx, o, s.bypassing(b), said)
+	}
+	a := u.askMerge(ctx, o.id, o.status, o.assignee, o.host, p.pullRequest(), head)
+	var refused *gh.Rejection
+	switch {
+	case a.stopped != nil:
+		return said(a.stopped.Action, "asks GitHub for no merge: "+a.stopped.Detail)
+	case a.err == nil:
+		return said(ActRequested, fmt.Sprintf("asked GitHub to %s the PR at %s into %s%s, since nothing the city checks "+
+			"holds it and GitHub holds the merge to the base's rules", a.method, head, p.Base, a.under))
+	case !errors.As(a.err, &refused):
+		return said(ActRetry, fmt.Sprintf("did not hear GitHub answer its %s request at %s, and the next run decides "+
+			"again: %v", a.method, head, a.err))
+	}
+	now, err := hub.PullRequest(p.Repository, p.Number)
+	switch {
+	case err != nil:
+		return said(ActRetry, fmt.Sprintf("saw GitHub refuse its %s request at %s (%s), and the PR did not read again, so "+
+			"no gate is filed; the next run decides again: %v", a.method, head, refused.Reason(), err))
+	case now.State != "OPEN" || now.HeadRefOid != head:
+		return said(ActChecked, fmt.Sprintf("saw GitHub refuse its %s request at %s (%s), and the PR reads %s at head %s "+
+			"now, so no gate is filed; the next run decides on what the PR watch saves", a.method, head, refused.Reason(),
+			strings.ToLower(now.State), now.HeadRefOid))
+	}
+	return u.redGate(ctx, o, s.refused(b, a.method, refused.Reason()), said)
 }
 
 // redGate files the red-check gate the step names on the bead. human-gate.sh

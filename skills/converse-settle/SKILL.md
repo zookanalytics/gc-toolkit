@@ -78,9 +78,9 @@ resolve reason.
 When the ruling needs work, file the work and send it before the sign-off, then
 name it in the sign-off's `--waiting-on`, with a `--close-brief` when the
 sign-off arms the subject's validating closer (Sign off, below). The `work`
-skill says which bead carries the work, what its description holds and how to
-choose its formula. Write what was agreed into the order as a list of items.
-Each item is a thing the result either covers or does not.
+skill says which bead carries the work and what its description holds, and the
+`choose-formula` skill chooses its formula. Write what was agreed into the order
+as a list of items. Each item is a thing the result either covers or does not.
 
 Record a ruling that changes what the work on a bead should do as a note on
 that bead, with `--notify` (the `records` skill). Add the flag whether or not

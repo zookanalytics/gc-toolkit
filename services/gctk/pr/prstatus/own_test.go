@@ -49,6 +49,8 @@ func TestOwnReadsThePRsOwnConditions(t *testing.T) {
 		{"an approved PR with nothing of its own left is merging", false, nil, prstatus.Facts{}, prstatus.Merging},
 		{"an approved PR GitHub has not computed yet is merging", false, []pr.Condition{cond(pr.KindMergeState, "UNKNOWN")}, prstatus.Facts{}, prstatus.Merging},
 		{"an approved PR that conflicts with nothing else left needs attention", false, []pr.Condition{cond(pr.KindMergeState, "DIRTY")}, prstatus.Facts{}, prstatus.NeedsAttention},
+		{"an approved PR GitHub reads BLOCKED with nothing else left is merging, since the landing order asks GitHub for its merge",
+			false, []pr.Condition{cond(pr.KindMergeState, "BLOCKED")}, prstatus.Facts{}, prstatus.Merging},
 		{"a PR that waits only on an approval needs review", false, []pr.Condition{cond(pr.KindApproval, "")}, prstatus.Facts{}, prstatus.NeedsReview},
 		{"a request for changes its author has to lift needs review", false, []pr.Condition{cond(pr.KindChangesRequested, "operator")}, prstatus.Facts{}, prstatus.NeedsReview},
 		{"a review thread nothing acts on needs attention", false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindThread, "T1")}, prstatus.Facts{}, prstatus.NeedsAttention},

@@ -194,7 +194,7 @@ func TestARigsPrefixAndASubjectsSuspendedRigAreRead(t *testing.T) {
 // session, or none.
 func TestTheSeatsAreReadWithTheirSessions(t *testing.T) {
 	s, _ := stubHelm(t, `{"conversations":[],"rigs":[{"name":"gc-toolkit","prefix":"tk","converse":true,"suspended":false}],`+
-		`"seats":[{"seat":"mechanik","rig":"","session":{"id":"lx-m","name":"gc-toolkit__mechanik","state":"active","attached":true,"created_at":"2026-08-31T04:11:47Z"}},`+
+		`"seats":[{"seat":"mechanik","rig":"","session":{"id":"hq-m","name":"gc-toolkit__mechanik","state":"active","attached":true,"created_at":"2026-08-31T04:11:47Z"}},`+
 		`{"seat":"po","rig":"gc-toolkit","session":null}],"unread":[]}`+"\n", "", 0)
 	c, err := s.City(context.Background())
 	if err != nil || len(c.Seats) != 2 || c.RosterUnread {

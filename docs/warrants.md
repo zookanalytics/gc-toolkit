@@ -77,7 +77,8 @@ no warrant.
     cancelling it with what releases the work on the work bead. Upstream's has no
     such gate. `gc sling` keeps one live run of a formula on a bead, and the gate
     reads the same record for what gets past it, a forced relaunch, so it adds no
-    key and writes nothing to let a run through.
+    key and writes nothing to let a run through. The step carries the
+    `work_gate` mark, which `lifecycle/lifecycle.toml` defines.
   - `workspace-setup` cuts the tree at `.gc/worktrees/<rig>/<bead>`, beside the
     agents' homes, where Gas City's claim cuts a bead's tree. Core's variants cut
     it in the agent's home, and Gas Town's under
@@ -162,9 +163,9 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5, with
+- **Verified.** 2026-12-27, at `gastownhall/gascity` main 8b95cd96fbcf, with
   #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
-  003b0da0707a.
+  d2eca32560b1.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup` retires
   in two parts:
@@ -452,7 +453,9 @@ no warrant.
   `decideAtHead` in `services/gctk/pr/landing.go`, through `Reconcile` for
   `gctk pr reconcile`, from `orders/pr-reconcile.toml`), decides a merge on
   what the one-PR update saves once it has re-read the PR in full
-  (`rereadAndDecide` there, through `Reread` in `services/gctk/pr/refresh.go`),
+  (`rereadAndDecide` there, and `red` in `services/gctk/pr/redchecks.go` for
+  an approved PR GitHub reads `BLOCKED`, each through `rereadThen` in
+  `services/gctk/pr/landing.go` and `Reread` in `services/gctk/pr/refresh.go`),
   takes each post the conversation keeps untaken (`takePlans`,
   `untakenOn` and `take` in `services/gctk/pr/take.go`, which has the update
   read the conversation again through `RefreshConversation` in `refresh.go`),
@@ -523,7 +526,7 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 2fce15038bd8,
+- **Verified.** 2026-12-21, at `gastownhall/gascity` main 7d8f39810b57,
   `gastownhall/gascity-packs` main 003b0da0707a, and `gastownhall/beads` main
   d021f43ba033.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
@@ -642,9 +645,9 @@ no warrant.
     and never the role key `task_kind` that a rework child carries. The search
     is asks in
     [specs/tk-1tfzr71.108/gas-city-search.md](../specs/tk-1tfzr71.108/gas-city-search.md).
-- **Verified.** 2026-11-30, at `gastownhall/gascity` main 141b2f8bf5b2, with
+- **Verified.** 2026-12-26, at `gastownhall/gascity` main ed1c7c63551d, with
   the `gastown` pack it bundles at 66897e7132c9, `gastownhall/gascity-packs`
-  main 44b9db7168f6, and `gastownhall/beads` v1.3.4 (7ef2fd05eb0c), the bd
+  main d2eca32560b1, and `gastownhall/beads` v1.4.0 (98652e20e06d), the bd
   the city runs.
 - **Retires when.** Gas City files a request for a pull request's branch that
   the run already attached to the PR's bead works, with no pool to claim it,
@@ -818,7 +821,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48, with
+- **Verified.** 2026-12-27, at `gastownhall/gascity` main 57a9ab581524, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
