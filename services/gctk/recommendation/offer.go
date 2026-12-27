@@ -50,9 +50,9 @@ type Offer struct {
 	// CarriesOn reports whether the yes carries the bead on: Accept makes the
 	// bead's next step itself, as a start does, so the bead needs no arm of its
 	// own and nothing but its question may hold it at the yes. An answer leaves
-	// the next step to the bead's own wait. A recommendation that does not
-	// decode gives no offer at all, so a reader that finds no carries_on read
-	// an offer it cannot take.
+	// the next step to the bead's own wait. Every offer carries it, false
+	// included, so a reader refuses a dry run that names none as one it could
+	// not read.
 	CarriesOn bool `json:"carries_on"`
 	// Takes reports whether Accept takes the recommendation now, and Refused
 	// says why not when it does not.

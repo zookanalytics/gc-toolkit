@@ -818,9 +818,12 @@ in_target_rig() { ( cd "$TARGET_PATH" && GC_RIG="$TARGET_RIG" GC_RIG_ROOT="$TARG
 # while the sign-off runs. A recommendation an earlier attempt's Accept took is
 # gone from the subject, and its question, a gate that holds the subject,
 # carries Accept's answer, so a re-run that finds that answer on such a
-# question the ruling answers goes on.
+# question the ruling answers goes on. A dry run that names no carries_on cannot
+# say whether the yes carries the subject on, so the sign-off takes it as one it
+# could not read.
 REC_GATE=""
-REC_FORMULA=""
+REC_CARRIES_ON=""
+REC_AFTER_YES=""
 REC_TAKEN=""
 if [ -n "$ACCEPT" ]; then
   ANSWERED_GATES=""
@@ -835,8 +838,11 @@ if [ -n "$ACCEPT" ]; then
   OFFER=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run "${ANSWERING_ARGS[@]+"${ANSWERING_ARGS[@]}"}" 2>/dev/null | scrub)
   printf '%s' "$OFFER" | jq -e 'type == "object"' >/dev/null 2>&1 \
     || stopped "$SUBJECT's recommendation could not be read (gctk bead accept $SUBJECT --dry-run says why), and it is taken only through its own question; nothing was written"
-  REC_GATE=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).gate // ""')
-  REC_FORMULA=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).formula // ""')
+  printf '%s' "$OFFER" | jq -e 'has("carries_on")' >/dev/null 2>&1 \
+    || stopped "$SUBJECT's recommendation could not be read: gctk bead accept $SUBJECT --dry-run names no carries_on, so it cannot say whether the yes carries $SUBJECT on, and the gctk at $GCTK is older than this script; nothing was written"
+  REC_GATE=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).question // ""')
+  REC_CARRIES_ON=$(printf '%s' "$OFFER" | jq -r '.carries_on')
+  REC_AFTER_YES=$(printf '%s' "$OFFER" | jq -r '.after_yes // ""')
   if [ -z "$REC_GATE" ]; then
     for g in $ANSWERED_GATES; do
       WHY=$(printf '%s' "$GATES_JSON" | jq -r --arg g "$g" 'map(select(.id == $g)) | .[0].close_reason // ""')
@@ -856,33 +862,33 @@ if [ -n "$ACCEPT" ]; then
     esac
     if [ "$(printf '%s' "$OFFER" | jq -r '.question // ""')" != answered ]; then
       # The ruling's own wait holds the subject once its headline lands, which
-      # the read above cannot see yet, and a formula starts only once nothing
-      # but its question holds the subject.
-      [ -z "$REC_FORMULA" ] || [ -z "$WAIT_IDS" ] \
-        || die "Accept starts $REC_FORMULA only once nothing but its question holds $SUBJECT, and this ruling leaves $SUBJECT waiting on $WAIT_IDS; nothing was written. Leave the question owed with --leave $REC_GATE and without --accept, and its Accept is offered once that work lands"
+      # the read above cannot see yet, and a yes that carries the subject on is
+      # made only once nothing but its question holds the subject.
+      [ "$REC_CARRIES_ON" != true ] || [ -z "$WAIT_IDS" ] \
+        || die "A yes to $SUBJECT's recommendation ${REC_AFTER_YES:-carries it on}, which Accept does only once nothing but its question holds $SUBJECT, and this ruling leaves $SUBJECT waiting on $WAIT_IDS; nothing was written. Leave the question owed with --leave $REC_GATE and without --accept, and its Accept is offered once that work lands"
       printf '%s' "$OFFER" | jq -e '.takes == true' >/dev/null 2>&1 \
         || die "Accept would not take $SUBJECT's recommendation: $(printf '%s' "$OFFER" | jq -r '.refused // "it gave no reason"'); nothing was written. Answer each gate that holds $SUBJECT in the same ruling once the operator rules on it, or sign off without --accept and with --leave $REC_GATE. The question then stays on the operator's page, and once nothing else holds $SUBJECT, the board's Accept or the sitting that answers it takes the recommendation"
     fi
   fi
 fi
 # The subject's validating closer. A ruling that leaves the subject waiting on
-# work arms it, so the subject is checked and closed once that work lands.
-# Work is a wait in the subject's own store that is no gate: a gate is what a
-# person owes, and a wait in another store is no edge, which the headline
-# refuses. Each wait is read here, with the other reads, because one that does
-# not read could be work. Something else sends the subject on once its wait
-# clears when it is an epic, whose members carry it, or an anchor (a
-# merge_result), which the refinery closes on its merge, and when it is
-# assigned, has a dispatch path (a route, or an arm of another dispatch, as
-# dispatch-path.sh defines one), or is at a status other than open, which is
-# set deliberately. Then no closer is armed. Taking the subject's
-# recommendation is not one of them: the sign-off refuses a recommendation with
-# a formula above when the ruling leaves the subject waiting on work, and Accept
-# only answers the question of a recommendation with none. The closer's own arm
-# is no other dispatch path. A closer an earlier attempt armed is this one, so a
+# work arms it, so the subject is checked and closed once that work lands. Work
+# is a wait in the subject's own store that is no gate: a gate is what a person
+# owes, and a wait in another store is no edge, which the headline refuses. Each
+# wait is read here, with the other reads, because one that does not read could
+# be work. Something else sends the subject on once its wait clears when it is
+# an epic, whose members carry it, or an anchor (a merge_result), which the
+# refinery closes on its merge, and when it is assigned, has a dispatch path (a
+# route, or an arm of another dispatch, as dispatch-path.sh defines one), or is
+# at a status other than open, which is set deliberately. Then no closer is
+# armed. Taking the subject's recommendation is not one of them: above, the
+# sign-off refuses a take whose yes carries the subject on (the dry run's
+# carries_on) when the ruling leaves the subject waiting on work, and any other
+# yes leaves the subject's next step to its own wait. The closer's own arm is no
+# other dispatch path. A closer an earlier attempt armed is this one, so a
 # re-run arms it no second time. Once the arm has sent the closer, the arm is
-# gone, so a ruling made while the closer's run works the subject arms it
-# again. Gas City refuses that second launch while the run is live.
+# gone, so a ruling made while the closer's run works the subject arms it again.
+# Gas City refuses that second launch while the run is live.
 CLOSER_WAITS=""
 CLOSER_RIG=""
 CLOSER_PATH=""
@@ -1062,8 +1068,8 @@ take_recommendation() {
     "${ACCEPT_VARS[@]+"${ACCEPT_VARS[@]}"}" 2>&1); rc=$?
   [ -z "$out" ] || printf '%s\n' "$out"
   if [ "$rc" -eq 0 ]; then
-    echo "took the recommendation${REC_FORMULA:+: started $REC_FORMULA at $SUBJECT}, through Accept"
-    record_action "Took the recommendation${REC_FORMULA:+ and started its work}."
+    echo "took the recommendation, through Accept${REC_AFTER_YES:+. After the yes: $REC_AFTER_YES}"
+    record_action "Took the recommendation.${REC_AFTER_YES:+ After the yes: $REC_AFTER_YES.}"
     return 0
   fi
   row=$(show_row "$REC_GATE") \
@@ -1078,7 +1084,7 @@ take_recommendation() {
     left=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run 2>/dev/null | scrub)
     printf '%s' "$left" | jq -e 'type == "object"' >/dev/null 2>&1 \
       || stopped "gctk bead accept exited $rc after answering $REC_GATE, and $SUBJECT's recommendation could not be read back to tell whether that acceptance finished; the conversation is not closed. Re-run once the store answers, which finishes an acceptance Accept left unfinished without starting it twice"
-    if [ "$(printf '%s' "$left" | jq -r '(.recommendation // {}).gate // ""')" != "$REC_GATE" ]; then
+    if [ "$(printf '%s' "$left" | jq -r '(.recommendation // {}).question // ""')" != "$REC_GATE" ]; then
       echo "the recommendation was already taken: an Accept answered $REC_GATE and cleared it${ACCEPT_VARS[*]:+. Its start keeps the vars it was made with, so the --var given here does not reach it}"
       return 0
     fi

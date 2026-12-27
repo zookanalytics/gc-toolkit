@@ -7,13 +7,15 @@
 # worked by a live run, merge anchor, an ask its PR's bead waits on, held by
 # either hold label in any case, held by a converse sitting's gate, a first
 # reaction's question or the validating closer's, or the question its
-# recommendation names with a formula, step/workflow metadata, a feedback
-# pattern, decision/epic/infra types), a bead whose recommendation names no
-# formula or a question answered or gone, a task shaped like an ask that no PR
+# recommendation names with a yes that carries it on, step/workflow metadata, a
+# feedback pattern, decision/epic/infra types), a bead whose recommendation's
+# yes leaves it to its own wait or whose question was answered or gone, a task
+# shaped like an ask that no PR
 # bead on its branch waits on or that only a parked rework child waits on, a
 # bead carrying only the retired placement marker, the per-rig labelling, the
 # remedy string, the fail-closed probes (unreadable blocked listing, unreadable
-# runs, unreadable gate listing, unreadable recommendation, unreadable rig
+# runs, unreadable gate listing, unreadable recommendation, a dry run that
+# names no carries_on, unreadable rig
 # list), a raw control byte in a listing's row, and the quiet paths (empty
 # store, all-armed store).
 set -uo pipefail
@@ -90,7 +92,7 @@ printf '%s %s\n' "$name" "$bead" >> "$STORES/gctk.calls"
 [ "$name" = "${GCTK_FAIL:-}" ] && { echo "gctk bead accept: could not read $bead: the store did not answer" >&2; exit 4; }
 f="$STORES/$name.offer.$bead.json"
 if [ -f "$f" ]; then cat "$f"
-else printf '{"bead":"%s","recommendation":null,"holding":[],"takes":false,"refused":"%s carries no recommendation, so it is a question to discuss"}\n' "$bead" "$bead"; fi
+else printf '{"bead":"%s","recommendation":null,"holding":[],"carries_on":false,"takes":false,"refused":"%s carries no recommendation, so it is a question to discuss"}\n' "$bead" "$bead"; fi
 GCTK
 chmod +x "$TMP/bin/gc" "$TMP/bin/bd" "$TMP/bin/gctk"
 # The liveness step asks run-lib.sh's map, which run-lib.stub.sh answers from
@@ -181,39 +183,40 @@ has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
 eq "$(gctk_calls)" "alpha a-1" "…once its recommendation is read in its own store"
 clear_stores
 # Such a question is answered by Accept when the bead's recommendation names it
-# with a formula: Accept starts that formula on a yes and refuses it beside an
-# arm, so the bead owes none. Each answer below is what Accept's dry run
-# printed for a bead of that shape.
+# and a yes to it carries the bead on: Accept makes the bead's next step on a
+# yes and refuses that yes beside an arm, so the bead owes none. Each answer
+# below is one Accept's dry run printed for a bead of that shape, with the
+# bead, its question and its formula put in this suite's.
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
-offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","formula":"mol-polecat-work","gate":"x-0"},"question":"open","holding":[],"takes":true}'
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","question":"x-0","act":{"name":"start","formula":"mol-polecat-work"}},"question":"open","holding":[],"after_yes":"starts mol-polecat-work on a-1","carries_on":true,"takes":true}'
 OUT=$(run_check); RC=$?
-eq "$RC" "0" "a bead whose recommendation names the question that holds it, with a formula, is not flagged"
+eq "$RC" "0" "a bead whose recommendation names the question that holds it, with a yes that carries it on, is not flagged"
 clear_stores
 # Accept takes it once nothing else holds the bead, so other work it waits on
 # changes nothing.
 blocked_store alpha '{"id":"a-1","status":"open","assignee":"","issue_type":"task","title":"do the thing","blocked_by":["x-0","w-1"],"metadata":{}}'
 gates_store alpha "$(hgate x-0 waits-for-x)"
-offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","formula":"mol-polecat-work","gate":"x-0"},"question":"open","holding":["w-1"],"takes":false,"refused":"a-1 still waits on w-1, and mol-polecat-work starts only once nothing but its question holds it"}'
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","question":"x-0","act":{"name":"start","formula":"mol-polecat-work"}},"question":"open","holding":["w-1"],"after_yes":"starts mol-polecat-work on a-1","carries_on":true,"takes":false,"refused":"a-1 still waits on w-1, and mol-polecat-work starts only once nothing but its question holds it"}'
 OUT=$(run_check); RC=$?
 eq "$RC" "0" "…nor while work it also waits on holds it"
 clear_stores
-# A recommendation that names no formula starts nothing, so the work still
-# needs the arm that carries it on, which Accept takes beside it.
+# A yes to an answer leaves the bead's next step to its own wait, so the work
+# still needs the arm that carries it on, which Accept takes beside it.
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
-offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Yes: the deploy carries the fix","gate":"x-0"},"question":"open","holding":[],"lets_go_on":"nothing starts","takes":true}'
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Yes: the deploy carries the fix","question":"x-0","act":{"name":"answer"}},"question":"open","holding":[],"after_yes":"nothing starts","carries_on":false,"takes":true}'
 OUT=$(run_check); RC=$?
-eq "$RC" "1" "a bead whose recommendation names no formula is flagged"
+eq "$RC" "1" "a bead whose recommendation is an answer is flagged"
 has "$OUT" "gctk bead arm a-1" "…with the arm remedy"
 clear_stores
 # A recommendation whose question was answered, or no longer holds the bead,
 # decides nothing.
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 polecat-blocked)"
-offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send it","formula":"mol-polecat-work","gate":"x-9"},"question":"answered","holding":[],"takes":false,"refused":"its question x-9 was answered: \"ruled: no, close it\", and that answer stands"}'
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send it","question":"x-9","act":{"name":"start","formula":"mol-polecat-work"}},"question":"answered","holding":[],"after_yes":"starts mol-polecat-work on a-1","carries_on":true,"takes":false,"refused":"its question x-9 was answered: \"ruled: no, close it\", and that answer stands"}'
 OUT=$(run_check); RC=$?
 eq "$RC" "1" "a bead whose recommendation's question was answered is flagged"
 clear_stores
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 polecat-blocked)"
-offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send it","formula":"mol-polecat-work","gate":"x-9"},"question":"gone","holding":[],"takes":false,"refused":"its question x-9 no longer holds a-1"}'
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send it","question":"x-9","act":{"name":"start","formula":"mol-polecat-work"}},"question":"gone","holding":[],"after_yes":"starts mol-polecat-work on a-1","carries_on":true,"takes":false,"refused":"its question x-9 no longer holds a-1"}'
 OUT=$(run_check); RC=$?
 eq "$RC" "1" "a bead whose recommendation's question no longer holds it is flagged"
 clear_stores
@@ -222,7 +225,18 @@ clear_stores
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
 OUT=$(GCTK_FAIL=alpha run_check); RC=$?
 eq "$RC" "1" "an unreadable recommendation warns (exit 1)"
-has "$OUT" "whether its recommendation names that question with a formula could not be read" "…naming what could not be read"
+has "$OUT" "whether a yes to its recommendation carries it on could not be read" "…naming what could not be read"
+hasnt "$OUT" "gctk bead arm a-1" "…and flags nothing"
+clear_stores
+# A dry run that names no carries_on cannot say whether the yes carries the bead
+# on, so it is read as unreadable. This one is what a gctk that names no acts
+# printed for a start's recommendation, with the bead, its question and its
+# formula put in this suite's.
+blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","formula":"mol-polecat-work","gate":"x-0"},"question":"open","holding":[],"takes":true}'
+OUT=$(run_check); RC=$?
+eq "$RC" "1" "a dry run that names no carries_on warns (exit 1)"
+has "$OUT" "gctk bead accept a-1 --dry-run names no carries_on" "…naming what could not be read"
 hasnt "$OUT" "gctk bead arm a-1" "…and flags nothing"
 clear_stores
 # Only a question asks for the read: a bead that waits on work alone is judged
@@ -589,9 +603,9 @@ OUT=$(no_temp_files run_check); RC=$?
 eq "$RC" "0" "a bead a converse sitting's gate holds is still not flagged when no temp file can be written"
 clear_stores
 blocked_store alpha "$(bwork a-1)"; gates_store alpha "$(hgate x-0 waits-for-x)"
-offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","formula":"mol-polecat-work","gate":"x-0"},"question":"open","holding":[],"takes":true}'
+offer_store alpha a-1 '{"bead":"a-1","recommendation":{"sentence":"Send the fix to a polecat on mol-polecat-work","question":"x-0","act":{"name":"start","formula":"mol-polecat-work"}},"question":"open","holding":[],"after_yes":"starts mol-polecat-work on a-1","carries_on":true,"takes":true}'
 OUT=$(no_temp_files run_check); RC=$?
-eq "$RC" "0" "a bead whose recommendation names its question with a formula is still not flagged when no temp file can be written"
+eq "$RC" "0" "a bead whose recommendation names its question with a yes that carries it on is still not flagged when no temp file can be written"
 clear_stores
 blocked_store alpha "$(bexec a-1)"
 alive_store  alpha "$(broot root-1 convoy-1)"
