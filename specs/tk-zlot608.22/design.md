@@ -110,8 +110,10 @@ closes in three steps.
    and with it, as the criteria say (section 8). It commits the scenario in the fix's
    PR, whose summary gives the counts of every try: each version of the fix and
    of the scenario, each side's runs and failures, and the model and date. A
-   fix that does not pass is not done: the builder changes it until it passes,
-   or declines the work with every try's counts as the reason.
+   fix over the criteria's limit is not done: the builder changes it until it
+   is within the limit, or declines the work with every try's counts as the
+   reason. A fix within the limit lands, proved or unproved as the criteria
+   say.
 3. **The distiller closes the lesson once the fix lands** with its scenarios on
    origin/main, and puts the counts and the models in the close reason. A
    lesson whose scenario does not show the mistake stays open until its
@@ -245,11 +247,11 @@ failure in a scenario's check is such an event, which the pass files as an
 observation naming the lesson (section 6). A lesson closed before 2026-12-19
 gets its first scenario this way, from the occurrence that reopens it.
 
-The reopened lesson's next fix is proved on a scenario written to follow the
-new occurrence, beside any scenario the lesson already has, and must pass each
-of them, since the mistake has shown up in another situation. A reopen from a
-check brings no new occurrence, so the next fix is proved on the scenario
-that failed.
+The reopened lesson's next fix runs on a scenario written to follow the new
+occurrence, beside any scenario the lesson already has, since the mistake has
+shown up in another situation, and the criteria take the lesson's result from
+all of them (section 8). A reopen from a check brings no new occurrence, so the
+next fix runs on the scenario that failed.
 
 An occurrence raised by feedback checks that the distiller placed it rightly:
 the builder grades the output the agent recorded with a judge of the
@@ -921,7 +923,7 @@ its documentation and not run.
 | An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The task ends with the record's own ask, rewritten, or a neutral one from the scenario skill's list. |
 | A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | The proofs are graded before every run, and the failing one must fail and the corrected one pass in both gradings, or the scenario is void. A corrected output the builder wrote is marked so. |
 | A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | Each output is graded twice. Without the fix, a run that splits counts as a pass, and with it, as a fail. More than one split in one side's 5 runs voids the scenario's count until the judge is made sharper. |
-| A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's four did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing and closes nothing: its builder writes a better one, and when it cannot, the lesson goes to you as a conversation (section 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix must pass a scenario that follows that occurrence too. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
+| A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's four did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing and closes nothing: its builder writes a better one, and when it cannot, the lesson goes to you as a conversation (section 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix runs on a scenario that follows that occurrence too, under the same criteria. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
 | A scenario without the tools the original used | A scenario with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the scenario gets a read-only copy of the repository at its commit, or its test says why the miss did not depend on the search. The suite's test refuses a scenario that does not state its tools. |
 | Today's instructions meeting yesterday's world | A scenario keeps the commands and files of its day, so a failure can come from a command today's instructions name and the scenario lacks. | A confirmed failure reopens the lesson, and its next fix's builder reads the failing outputs first. When the scenario's age caused the failure, the builder brings the scenario up to date in the fix's PR. |
 | Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The criteria, below, and a check's confirming runs (section 6). |
