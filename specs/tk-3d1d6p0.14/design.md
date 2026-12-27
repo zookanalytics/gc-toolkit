@@ -92,7 +92,7 @@ definition holds the whole act, and this table is the definitions:
 | **Its keys, and their flags** | none | `formula` (`--formula`), and `vars` (`--var`), each var of it the recommender chose | `kind` (`--kind`) and `successor` (`--successor`), and `digest`, which the command computes (section 3) |
 | **Record it when** | the question already holds work that goes on once it is answered, such as an arm behind it, a merge it holds or a run parked on it | a formula carries the course on, and nothing behind the question does | the course closes the bead the question holds |
 | **Refused when recorded** | only by the checks of the question that every act shares | for a formula the city does not resolve or one given without a var it requires, and on a bead with a route or an arm | by each check of section 3 |
-| **Accept takes it when** | its question is open and holds the bead and no other open bead | as for `answer`, and nothing but its question holds the bead, and no route or arm is on it | as for `start`, and section 3's checks and the digest still pass (section 5), and so does the writer's check |
+| **Accept takes it when** | its question is open and holds the bead and no other open bead | as for `answer`, and nothing but its question holds the bead, and no route or arm is on it | as for `start`, and section 3's checks and the digest still pass (section 5), and so does the writer's check, which runs from the pack's scripts directory (section 7) |
 | **After your yes, the board says** | what the bead's own wait lets go on: its arm, its route, its assignee or a merge the question holds, and otherwise that nothing starts | starts `<formula>` on `<bead>` | `<bead>` closes as a duplicate of `<the other>`, or as not needed |
 | **The one call that makes it** | none, since the answer is the act | `gc sling` of the formula at the bead, titled `<formula> accept:<token>`, with the acceptance's vars | the disposition writer (`bead-rehome.sh`), held to the status and assignee the live read found |
 | **An acceptance left unfinished is finished by** | clearing the record | searching for the root its token titled, slinging the acceptance's vars when none landed, then lifting `hold:mayor` and clearing the record | making the close if section 3's checks still pass, and reopening the question otherwise, then lifting `hold:mayor` and clearing the record |
@@ -284,6 +284,14 @@ hands gctk that directory:
 | Caller | How gctk gets the pack's scripts directory | The test |
 |---|---|---|
 | The board's Accept (`services/helm/internal/verbs/actuate.go`) | The actuator runs `gctk bead accept` with `GCTK_SCRIPTS_DIR` set to the directory of the `gc-helm.sh` it resolved, unless the service's own environment names one. The board's launcher names that script as its own sibling in the pack (`GC_HELM_OPEN_TOOL` in `assets/scripts/gc-helm-svc.sh`), and Gas City hands a service no pack directory (gas-city-search.md, section 5). | The actuator's test runs a stub gctk from a service environment with no `GCTK_SCRIPTS_DIR`, and the stub sees the resolved script's directory. |
+| A sitting's sign-off (`assets/scripts/converse-signoff.sh`) | The sign-off passes its own directory on its dry run and on Accept, as it does today. | The sign-off suite takes a close through `--accept`, and its Accept runs a stand-in writer from that directory. |
+| The command line, from a skill or a formula step | Each block that records a close or runs `gctk bead accept` passes `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)"`, as the work skill's Accept block does today. | A command test runs `gctk bead accept` on a close with no `GCTK_SCRIPTS_DIR`, and it refuses and writes nothing. |
+
+The live read runs the writer's check, so a close with no scripts directory is
+refused there, before the acceptance or the answer, by a message that names
+`GCTK_SCRIPTS_DIR`. `gctk bead recommend --act close` runs the same check and
+refuses the same way. So no caller answers a question it then cannot close. An
+answer and a start need no scripts directory, as today.
 
 The writer stays the script every close in the city goes through. Moving it into
 gctk would be a domain move of its own, which no bead carries, and the board
@@ -402,8 +410,10 @@ so no file the units change is retiring.
    the digest (section 5). The board's actuator hands gctk the pack's scripts
    directory (section 7). Its tests run on the fake gc, and the writer's answers
    they stand in for are taken from its real output. The actuator's test runs
-   from a service environment with no `GCTK_SCRIPTS_DIR`. The doctor check's
-   suite gains a bead held by a question under a situation key other than
+   from a service environment with no `GCTK_SCRIPTS_DIR`. The sign-off suite
+   takes a close through `--accept`, and a command test runs `gctk bead accept`
+   on a close with no scripts directory (section 7). The doctor check's suite
+   gains a bead held by a question under a situation key other than
    `conversation.*`, `first-reaction` and `validate-close`, whose recommendation
    records a close and which the check passes, beside one whose recommendation
    is an answer and which carries no arm, which it reports. It updates the
