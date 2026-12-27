@@ -163,9 +163,9 @@ no warrant.
   `workspace-setup`, `self-review` and `submit-and-exit`, cuts its tree at
   `.gc/worktrees/<rig>/artifacts/worktrees/<bead>` and records it as
   `artifact_dir`, and at the handoff detaches the tree and deletes its branch.
-- **Verified.** 2026-12-22, at `gastownhall/gascity` main 0b4d19740274, with
+- **Verified.** 2026-12-27, at `gastownhall/gascity` main 8b95cd96fbcf, with
   #5188, #6442 and #9483 open, and `gastownhall/gascity-packs` main
-  003b0da0707a.
+  d2eca32560b1.
 - **Retires when.** A step at a time. `load-context`: core's gate refuses finished,
   parked and held work and ends a run by cancelling it. `workspace-setup` retires
   in two parts:

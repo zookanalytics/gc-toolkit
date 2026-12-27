@@ -196,9 +196,18 @@ call prints for the ruling:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/review-run.sh" question --key "<a slug for the point>" --message "<the question, what it asks about (a post by its URL, else what the ask names), and what each answer means>"`
 
 **4. Push the round's fixes** in every round, a round with nothing to push
-included. The call brings the PR's title and body to what `{{pr_bead}}`
-records. With commits to push, it returns the PR to draft first, and pushes
-onto the branch only while it is at the head the round judged:
+included. First, in the run's worktree, list each mention of another rig in
+what the push publishes: the lines the PR adds, the messages of the round's
+commits, and the PR's title and body as `{{pr_bead}}` records them:
+`"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/rig-mentions.sh" --branch origin/{{target}} --bead {{pr_bead}}`
+Fix each mention it lists before you push. Amend the round's commit that
+carries one, and name the amended commit in its ruling. A line an earlier push
+added takes a commit of its own, which no ruling names. Fix a mention in the
+PR's title or body where `{{pr_bead}}` records it, such as by recording the
+summary again. A line that uses a rig's name only as an ordinary word needs no
+fix. The push brings the PR's title and body to what `{{pr_bead}}` records.
+With commits to push, it returns the PR to draft first, and pushes onto the
+branch only while it is at the head the round judged:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/review-run.sh" push`
 It prints the head it pushed, and prints it too when an earlier push of these
 commits already landed. Exit 1: the branch on origin moved from the head the

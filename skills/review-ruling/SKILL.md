@@ -40,9 +40,15 @@ the purpose its row in the check index states.
 - **A finding that rule does not block** is ruled as the rule says. On the
   correctness method's scale, a P2 of a lane that requested changes is must-fix
   when its fix is low-risk and net-positive and declined when it is risky or
-  marginal, and a P2 of a lane that approved is answered and not fixed.
-- **Every finding is ruled**, so a finding you do not act on is still answered
-  where the PR shows its lane's verdict.
+  marginal. A P2 of a lane that approved is declined, since that method
+  neither files nor fixes the P2s an approving verdict records. A requirement
+  the change promises, below, still makes such a P2 must-fix when it shows the
+  change falls short of a stated requirement, or when it is about something
+  only the PR's summary says the change does. Fix a P2 about the summary in
+  the summary alone, with `"summary": true`, and leave the code as it is, with
+  no bead for it.
+- **Every finding is ruled**, so a finding you do not act on still gets its
+  reason where the PR shows its lane's verdict.
 
 ## Each fix is a commit of its own
 
@@ -365,6 +371,22 @@ A closed gate holds the person's answer in its `close_reason`. When a
 question's gate is closed, rule the question's own ask, the one its message
 names, by that answer.
 
+A round can name a gate an earlier round filed that is still open:
+`review-run.sh question` prints the open gate under the point's key and files
+nothing, and a comment that settles nothing leaves its question's gate open
+(below). The gate still says what the earlier round wrote. Before you name it,
+read it with `gc bd show <the gate id>` against the head the round pushes, and
+rewrite each sentence that head made untrue, such as one about code a fix
+changed or an ask the lane has since narrowed. Write the message whole to the
+same template in a file, and record it with its first line as the gate's title:
+
+```bash
+gc bd update <the gate id> --title "<the message's first line>" --body-file "<the file holding the message>"
+```
+
+When the answer a yes gives has changed too, record it again with the
+`gctk bead recommend` call above. Name each correction in the ruling's reason.
+
 ## A comment made while a question is open
 
 A person may comment while a question the run put to them is open in that
@@ -376,7 +398,8 @@ the comment settles the question:
 - Rule the question's own ask by what the comment says.
 
 When the comment settles nothing, rule the question's own ask a question
-again, naming the same gate.
+again, and name the same gate once it says what is true at the head the round
+pushes (A question only a person can answer, above).
 
 ## A decline stands
 

@@ -207,7 +207,7 @@ sessions, of which 107 sittings were created since 2026-11-12.
   whichever command made it, so each new `wake_requested_at` counts one explicit
   wake. An attach also records an `attach` operation in the event log, with the
   time it started. An attach that woke a stopped session attaches through the
-  session's runtime name, such as `s-lx-wisp-1xrd9`, once the controller has
+  session's runtime name, such as `s-<session id>`, once the controller has
   started it. Two converse sittings had an explicit wake in the window, and each
   was an attach's: an attach on the woken session's runtime started 21 seconds
   after one wake and 7 seconds after the other. One of the two came during a
