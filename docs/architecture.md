@@ -463,10 +463,8 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   It reads no store of its own. Its city page counts the messages waiting in
   Gas City's `human` mailbox and lists none, since the mayor works through them
   with the operator. The write verbs are gctk commands, which skills,
-  prompts and the board's write routes call. Accept, which the board and a
-  sitting's sign-off both call, answers a question with the operator's yes to
-  the recommendation its bead records and makes the act it names. The po's
-  backlog refinement works the queue
+  prompts and the board's write routes call. The po's backlog refinement
+  works the queue
   ([steering.md](steering.md#the-queue-the-po-works)). Everything
   works without the board: it spends no state, so it can never be wrong for
   longer than one render.
