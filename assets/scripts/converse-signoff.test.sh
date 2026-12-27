@@ -101,8 +101,9 @@
 #             retirement and the later ones act on the PR it recorded, and the
 #             subject's gate, which holds the merge, waits for the sign-off, or
 #             on a close that retires the PR, for a call of its own; a call
-#             under another PR's ruling leaves the subject's PR standing, and
-#             its headline stays as given
+#             under another PR's ruling leaves the subject's PR standing, with
+#             its headline as given, and asks for no Approve while the
+#             subject's gate holds its merge
 #   (CUT-SHORT*) the hand-back is one write guarded on the holder and the
 #             status, and a conversation that reads closed, before that write or
 #             because a dismiss closed it first, stays closed
@@ -153,11 +154,12 @@
 #             do not read, write nothing
 #   (APPROVE*) a PR a ruling leaves standing whose status (gctk pr status)
 #             reads needs-review with no approval standing, or does not read, is
-#             printed with its link, read once the conversation has closed and
-#             from the bead as it stands, past a supervisor's copy that trails
-#             it, while the headline and the close reason stay as given; one
-#             that needs attention only while the signing conversation holds
-#             its merge asks for the Approve; one merging, working or needing
+#             printed with its link, read once every write the ruling makes has
+#             landed and from the bead as it stands, past a supervisor's copy
+#             that trails it, while the headline and the close reason stay as
+#             given; one that needs attention only while the signing
+#             conversation holds its merge asks for the Approve once the
+#             conversation has closed; one merging, working or needing
 #             attention asks for no Approve yet; a PR on the pending record is
 #             answered for and read the same way; one whose status names an
 #             approval standing beside a request for changes asks for no
@@ -165,8 +167,9 @@
 #             beside no approval is named on the line that asks for it; a
 #             status with no conditions asks for it; several each print a line;
 #             a host with no timeout tool makes no status read; a turn that
-#             leaves the conversation open reads no status and prints no line;
-#             a PR the ruling reworks or retires is not named
+#             answers or stays, leaving the conversation open, asks for it
+#             only for a PR whose merge the conversation does not hold; a PR
+#             the ruling reworks or retires is not named
 #
 # Runs the REAL converse-signoff.sh over the compiled fake gc of
 # test-harness.sh, linked into a stub pack beside the libraries it sources and
@@ -226,13 +229,14 @@ GH
 # $ST/conditions-<bead> holds, as a PR on the pending record carries them,
 # with no conditions key when none is set, as on the old record. A
 # conversation $ST/held-by-<bead> names holds the PR's merge, and the PR has no
-# approval. While that conversation reads anything but closed, the answer is
-# what gctk pr status answers for such a PR: needs-attention, with the
-# conversation as its reason and a wait on it among the conditions. Once it
-# has closed, the status walk passes over it (Holding in
-# services/gctk/pr/prstatus/gates.go), so the answer is needs-review. Every call
-# is logged to $GCTK_CALLS with how many writes came before it, and GCTK_DOWN
-# fails every status read.
+# approval. The answer is what gctk pr status answers for such a PR, with a wait
+# on the conversation among the conditions while it is open: needs-attention,
+# with the conversation as its reason, while its sitting holds it; working once
+# it stays, open under its sitting with an open wait of its own
+# (conversation.Staying in services/gctk/conversation); and needs-review once it
+# has closed, since the status walk passes over a closed blocker (Holding in
+# services/gctk/pr/prstatus/gates.go). Every call is logged to $GCTK_CALLS with
+# how many writes came before it, and GCTK_DOWN fails every status read.
 #
 # `bead accept --dry-run` reads the subject's recommendation as the verb does
 # and logs no write. `bead accept` leaves the store as Accept's writer would,
@@ -295,6 +299,12 @@ $4" >/dev/null \
       if [ "$_cs" != closed ]; then
         _s=needs-attention; _h='["blocked"]'
         _r=$(jq -nc --arg id "$_cv" --arg t "$_ct" '[{held: "blocked", id: $id, title: $t}]')
+        _ca=$(gc --harness-read assignee "$_cv")
+        if [ "$_cs" = open ] && [ -n "$_ca" ] && [ "$_ca" != human ]; then
+          for _w in $(gc --harness-read edges "$_cv" blocks); do
+            [ "$(gc --harness-read status "$_w")" = closed ] || { _s=working; _h='[]'; _r='[]'; break; }
+          done
+        fi
         _c="$_c,$(jq -nc --arg id "$_cv" --arg t "$_ct" --arg st "$_cs" '{kind: "wait", detail: "the bead waits on \($id) (blocks, \($st)): \($t)", id: $id}')"
       fi
       _c="$_c]"
@@ -1614,8 +1624,9 @@ has "$OUT" "tk-anc, the PR an earlier attempt of this ruling recorded for its --
 hasnt "$(calls)" "pr-dispose" "(REVIEW-PR-RETIRE) …and disposing nothing again"
 # A PR in flight beside the subject is retired on a call of its own, under its
 # own ruling. That call reaches the subject's open PR too and leaves it
-# standing. The conversation stays open, so the call prints no Approve line.
-review_pr; bead tk-pr3; setm tk-pr3 merge_result pull_request_pending; setm tk-pr3 pr_number 53
+# standing, held by the subject's gate, which the call leaves open, so the PR's
+# status needs attention and the call prints no Approve line.
+review_pr; printf needs-attention > "$ST/status-tk-anc"; bead tk-pr3; setm tk-pr3 merge_result pull_request_pending; setm tk-pr3 pr_number 53
 edge tk-pr3 parent-child tk-epic; gate tk-g3 epic-review.tk-pr3; edge tk-pr3 blocks tk-g3; edge tk-conv replies-to tk-g3
 run_signoff --conversation tk-conv --answer tk-g3 --ruling "close: the hypothesis held; it retires PR #53 (tk-pr3)" \
     --pr-anchor tk-pr3 --retire not-needed --outcome "the epic is closed" --no-wait
@@ -1623,7 +1634,8 @@ eq "$RC/$(field tk-g3 status)/$(field tk-rev status)" "0/closed/open" "(REVIEW-P
 has "$(calls)" "pr-dispose --anchor tk-pr3 --successor tk-conv --kind not-needed" "(REVIEW-PR-OTHER) …retiring the PR it names"
 has "$OUT" "the ruling leaves the branch of tk-anc as it stands" "(REVIEW-PR-OTHER) …and leaving the subject's PR standing"
 eq "$(headline tk-anc)" "the epic is closed" "(REVIEW-PR-OTHER) …with its headline as given"
-hasnt "$OUT" "Approve review" "(REVIEW-PR-OTHER) …and no Approve line, since the conversation stays open"
+has "$(cat "$GCTK_CALLS")" "pr status tk-anc --json" "(REVIEW-PR-OTHER) …reading its status"
+hasnt "$OUT" "Approve review" "(REVIEW-PR-OTHER) …and printing no Approve line, since the subject's gate still holds its merge"
 
 echo "# cut short: the conversation goes back to the operator's queue"
 acceptance; run_signoff --conversation tk-conv --outcome "cut short: the rollout question is still owed" --ruled no
@@ -2103,17 +2115,25 @@ has "$OUT" "PR #1011 still needs the operator's Approve review" "(APPROVE-MANY) 
 has "$OUT" "link it: https://github.com/acme/widgets/pull/1011" "(APPROVE-MANY) …with its link"
 eq "$(field tk-sg status)" "closed" "(APPROVE-MANY) …and the ruling answers the gate"
 
-# A turn that leaves the conversation open leaves its hold on the merge
-# standing, so the Approve waits for the sign-off that ends the conversation.
+# A turn that answers reads each PR's status once its own writes have landed,
+# and leaves the conversation open. A PR whose merge the conversation holds
+# asks for no Approve until the sign-off that ends the conversation.
 open_pr; pr_at tk-anc 77; held_by tk-anc tk-conv
 run_signoff --conversation tk-conv --answer tk-rev --ruling "design approved" --outcome "design approved" --no-rework
 eq "$RC" 0 "(APPROVE-ANSWER) an answer that leaves the PR standing exits 0"
 said "(APPROVE-ANSWER) the conversation still holds the merge, so:" landed
-hasnt "$(cat "$GCTK_CALLS")" "pr status" "(APPROVE-ANSWER) …and no status is read"
+eq "$(sed -n 's/^writes=\([0-9]*\) pr status .*/\1/p' "$GCTK_CALLS")" "$(writes)" "(APPROVE-ANSWER) …though the status is read, after every write the answer makes"
 eq "$(field tk-conv status)" "in_progress" "(APPROVE-ANSWER) …and the conversation stays open"
 run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-ANSWER) the sign-off that ends the conversation exits 0"
 said "(APPROVE-ANSWER) the sign-off that ends the conversation:" owed
+# A PR whose merge the conversation does not hold, such as one whose hold the
+# sitting lifted, asks for the Approve on the turn that answers.
+open_pr; pr_at tk-anc 77
+run_signoff --conversation tk-conv --answer tk-rev --ruling "design approved" --outcome "design approved" --no-rework
+eq "$RC" 0 "(APPROVE-ANSWER-FREE) an answer that leaves standing a PR whose merge the conversation does not hold exits 0"
+said "(APPROVE-ANSWER-FREE)" owed
+eq "$(field tk-conv status)" "in_progress" "(APPROVE-ANSWER-FREE) …and the conversation stays open"
 
 echo "# a sitting the operator asked to stay waits on one gate"
 # The sitting runs its sign-off under the alias its conversation is assigned
@@ -2176,6 +2196,20 @@ run_signoff --conversation tk-conv --outcome "staying — the cleanup runs" --ru
 eq "$RC/$(filed)" "0/0" "(STAY-NO-PR) a stay on work that opens no PR, whose gate the sitting filed, exits 0 and files no gate"
 has "$(field tk-conv notes)" "staying: the cleanup leaves the queue empty (waits on tk-promise)" "(STAY-NO-PR) …naming that gate"
 eq "$(field tk-conv status)" "open" "(STAY-NO-PR) …with the conversation open"
+# A stay reads each PR the ruling leaves standing once its own writes have
+# landed, as a sign-off does. A PR whose hold the sitting lifted, as on a return
+# that settles it and stays for another piece, asks for the Approve now. One
+# whose merge the staying conversation still holds waits for the return.
+STAY_ON_PR=(--conversation tk-conv --outcome "design approved" --ruled yes --ruling "run the cleanup" --no-wait --no-rework --stay "the cleanup leaves the queue empty")
+open_pr; pr_at tk-anc 77; bead tk-chore; promised tk-promise tk-chore
+run_signoff "${STAY_ON_PR[@]}"
+eq "$RC/$(field tk-conv status)" "0/open" "(APPROVE-STAY) a stay that leaves standing a PR whose merge the conversation does not hold exits 0, with the conversation open"
+said "(APPROVE-STAY)" owed
+open_pr; pr_at tk-anc 77; held_by tk-anc tk-conv; bead tk-chore; promised tk-promise tk-chore
+run_signoff "${STAY_ON_PR[@]}"
+eq "$RC/$(field tk-conv status)" "0/open" "(APPROVE-STAY-HELD) a stay on a PR whose merge the conversation holds exits 0, with the conversation open"
+has "$(cat "$GCTK_CALLS")" "pr status tk-anc --json" "(APPROVE-STAY-HELD) …reading the PR's status"
+said "(APPROVE-STAY-HELD) the staying conversation holds the merge, so:" landed
 
 # A call that sends nothing itself, on a conversation with no open gate, has
 # nothing to come back for.

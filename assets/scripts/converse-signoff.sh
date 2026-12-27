@@ -62,26 +62,26 @@
 # each open PR the ruling leaves standing that still needs one, with its link.
 # The headline says nothing of it, since a headline keeps its words after the
 # Approve. Whether one is still needed is read from the PR's status, the one its
-# status: label shows (`gctk pr status`), once the conversation has closed:
-# until then the conversation's own hold on the merge counts as a move a person
-# owes (`Holds.Owed` in services/gctk/pr/prstatus/gates.go), so the PR reads
-# needs-attention. A sitting that stays, and a ruling given on a turn that does
-# not sign off, leave that hold standing and print no line. The sign-off that
-# ends the conversation prints it. needs-review means a person's review is
-# all that is left: an Approve, or a request for changes, which holds the merge
-# whatever approval stands until its author approves or it is dismissed. A PR
-# the city is still changing or landing, or one a person must clear first, asks
-# for no Approve yet. For a PR on the pending record the status also carries the
-# evaluator's conditions, which say whether an approval stands and name the
-# account behind each standing request for changes. A PR whose approval stands
-# needs no Approve, and its line names whose request holds its merge. A request
-# beside no approval is named on the line too. The sign-off cannot tell which
-# login is the operator's, so each line reads true whichever it is. A status
-# with no conditions, as on the old record, does not say whether an approval
-# stands, so needs-review there asks for one. Each read is bounded at 20
-# seconds, and comes after every write the ruling makes. A PR whose status does
-# not read counts as needing one: a needless ask costs a glance, and a missed
-# one leaves the PR unmerged.
+# status: label shows (`gctk pr status`), once every write the ruling makes has
+# landed, so it is the status the ruling leaves. A conversation's hold on its
+# PR's merge stands until the conversation closes or its sitting lifts it, and
+# the status counts that hold (`Holds` in services/gctk/pr/prstatus/gates.go),
+# so a turn that leaves the conversation open (--answer, --stay) prints no line
+# for a PR it holds. The sign-off that ends the conversation reads that PR
+# again. needs-review means a person's review is all that is left: an Approve,
+# or a request for changes, which holds the merge whatever approval stands until
+# its author approves or it is dismissed. A PR the city is still changing or
+# landing, or one a person must clear first, asks for no Approve yet. For a PR
+# on the pending record the status also carries the evaluator's conditions,
+# which say whether an approval stands and name the account behind each
+# standing request for changes. A PR whose approval stands needs no Approve, and
+# its line names whose request holds its merge. A request beside no approval is
+# named on the line too. The sign-off cannot tell which login is the operator's,
+# so each line reads true whichever it is. A status with no conditions, as on
+# the old record, does not say whether an approval stands, so needs-review there
+# asks for one. Each read is bounded at 20 seconds. A PR whose status does not
+# read counts as needing one: a needless ask costs a glance, and a missed one
+# leaves the PR unmerged.
 #
 # A sitting that stays for the return (--stay) runs steps 1 to 4 as a sign-off
 # does, so the record is as complete as a sign-off leaves it: the subject's
@@ -996,10 +996,10 @@ pr_status() {
   done
   return 1
 }
-# tell_approval — once the conversation has closed, one line for each open PR
-# the ruling leaves standing whose merge still needs the operator's Approve
-# review, or names whose request for changes holds it, or whose status did not
-# read, each with its link.
+# tell_approval — once every write the ruling makes has landed, one line for
+# each open PR the ruling leaves standing whose merge still needs the operator's
+# Approve review, or names whose request for changes holds it, or whose status
+# did not read, each with its link.
 tell_approval() {
   local p PROW P_URL P_NUM P_READ P_WORDS P_NAME P_SAYS P_I
   for p in "${STANDS[@]+"${STANDS[@]}"}"; do
@@ -1382,6 +1382,7 @@ if [ "$RULED" = yes ]; then
   if [ -n "$ANSWERING" ]; then
     [ -z "$ACCEPT" ] || take_recommendation
     echo "ANSWERED $TO_ANSWER for conversation $CONVERSATION on $SUBJECT; the conversation stays open, and its sign-off reads each of those gates as already cleared"
+    tell_approval
     exit 0
   fi
 
@@ -1463,6 +1464,7 @@ if [ "$RULED" = yes ]; then
     else
       echo "STAYING conversation $CONVERSATION on $SUBJECT under $HOLDER: it waits on the gate $STAY_ON, which the landing order resolves once $STAY_FOR's PR reads needs-review or merging in its own right, or once $STAY_FOR closes. Run the entry now: it reads waiting while that gate is open, and returned once it has closed, which the sitting then carries out at once"
     fi
+    tell_approval
     exit 0
   fi
 
