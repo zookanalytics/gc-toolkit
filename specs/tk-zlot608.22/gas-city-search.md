@@ -101,6 +101,14 @@ the pass reads it to leave such a lesson's rule out of the evidence it files for
 the retirement pass. A close reason would cover it only as text each reader
 parsed.
 
+**Ask the operator when no scenario shows the mistake.** Searched for what
+puts a question to a person and holds work until it is answered. bd's human
+gate holds a bead (`gc bd gate create --help`), and the pack already composes
+it with a conversation: the waits skill's "Ask the operator for a
+conversation" opens one with `gc-helm.sh open`, and a polecat's `decline.sh`
+files the gate on the fix and arms the fix's re-sling behind it. The design
+uses both as they are and adds no surface for this.
+
 **Find the record of the mistake.** `gc session logs <session> --json` returns
 a session's `transcript_path`, closed sessions included
 (`cmd/gc/cmd_session_logs.go`, with `FindSessionFileByID` in

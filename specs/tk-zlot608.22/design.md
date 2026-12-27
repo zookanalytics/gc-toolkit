@@ -1,6 +1,6 @@
 ---
 name: A lesson closes once its scenario fails without the fix and passes with it (tk-zlot608.22)
-description: The design by which a lesson's fix lands with a scenario, a small test written to trigger the lesson's mistake that holds nothing private, committed to this repository and shown to fail without the fix and pass with it; every committed scenario runs again through promptfoo once its own last run is a month old or its agent class's model changes, a confirmed failure reopens its lesson, and a rule its scenarios no longer need goes to the retirement pass as evidence. Read it to build or review a scenario or its checks, or to judge when a lesson closes.
+description: The design by which a lesson's fix lands with a scenario, a small test written to trigger the lesson's mistake that holds nothing private, committed to this repository and run without the fix and with it under one set of criteria that proves the fix or lands it unproved; a scenario that does not trigger the mistake closes nothing, and its builder writes a better one or brings the lesson to the operator as a conversation; every committed scenario runs again through promptfoo once its own last run is a month old or its agent class's model changes, a confirmed failure reopens its lesson, and a rule its proving scenarios no longer need goes to the retirement pass as evidence. Read it to build or review a scenario or its checks, or to judge when a lesson closes.
 ---
 
 # A lesson closes once its scenario fails without the fix and passes with it
@@ -33,8 +33,8 @@ when its rule is adopted or its fix lands, as today.
   how the scenario differs from the real situation, by kind (section 2).
 - A pass runs daily. It runs a scenario again once its last check is 30 days
   old, this design's figure, or its class's model changes, and a confirmed
-  failure reopens the lesson. Its counts are mailed to no one: `gctk scenarios list` shows them
-  (section 6).
+  failure reopens the lesson. Its counts are mailed to no one:
+  `gctk scenarios list` shows them (section 6).
 - At a model change each scenario whose lesson closed proved also runs
   without its rule. You asked the criteria to "prevent us from removing and
   adding constantly", so only such a rule goes to the retirement pass, as
@@ -51,8 +51,8 @@ they leave out opens.
 
 **What it costs.** About 15 points of one Claude account's week a month at 25
 scenarios and 32 at 300, and 25 and 42 if every scenario runs to 15 a side. A
-change of the Claude classes' model adds about 3, 10 and 31 points once, at 25,
-100 and 300 scenarios (section 9).
+change of the Claude classes' model adds at most about 3, 10 and 31 points
+once, at 25, 100 and 300 scenarios (section 9).
 
 **Three choices you can turn down.** Approving ships each.
 
@@ -88,13 +88,13 @@ closes in three steps.
    longer happens, two of the trial's nine: tk-gz2vhjc, which passed every run,
    and tk-gds4wy6, in whose records the trial's search found no failure of
    behavior. Such a fix now reaches your queue, where you can let it go at
-   placement. Placed, it finds that no scenario shows the mistake, and the
-   lesson comes back to you as a conversation (section 2).
+   placement. Placed, its builder finds that no scenario shows the mistake,
+   and the lesson comes back to you as a conversation (section 2).
 2. **The fix's builder proves the fix with its scenarios.** It writes each to
-   follow an occurrence (section 4), checks it before the push
-   (section 5), and runs it with promptfoo in its own session, without the fix
-   and with it, as the criteria say (section 8). It commits the scenario in the fix's
-   PR, whose summary gives the counts of every try: each version of the fix and
+   follow an occurrence (section 4), checks it before the push (section 5), and
+   runs it with promptfoo in its own session, without the fix and with it, as
+   the criteria say (section 8). It commits the scenario in the fix's PR, whose
+   summary gives the counts of every try: each version of the fix and
    of the scenario, each side's runs and failures, and the model and date. A
    fix over the criteria's limit is not done: the builder changes it until it
    is within the limit, or declines the work with every try's counts as the
@@ -117,15 +117,15 @@ lessons, each waiting on a fix with a validating closer armed behind it, and
 gave two waiting wording changes the same test. Each fix's builder writes its
 scenario to follow the trial's case on this machine
 (`~/.cache/tk-zlot608.20/cases/`, and tk-vglpm's copy of its record in
-`~/.cache/tk-zlot608.22/round2/`), and deletes that copy once its comparison
-ends (section 4). This design's trial wrote scenarios for three of them
-(section 7). The build moves tk-v32d2u's and tk-3znt49's into the suite.
-tk-vglpm's five follow one occurrence, and none reproduced its mistake while its
-record still did, the last with a question about the inside of code, as the
-record's is (section 7). Its fix's builder can write one from the occurrence
-least like it (section 4), and otherwise the lesson goes to you as a conversation
-(section 2), which section 7's list of what its scenarios leave out or change
-opens. The build disarms
+`~/.cache/tk-zlot608.22/round2/`), and deletes that copy once the scenario is
+committed or the lesson's conversation settles (section 2). This design's trial
+wrote scenarios for three of them (section 7). The build moves tk-v32d2u's and
+tk-3znt49's into the suite. tk-vglpm's five follow one occurrence, and none
+reproduced its mistake while its record still did, the last with a question
+about the inside of code, as the record's is (section 7). So tk-vglpm comes to
+you as a conversation (section 2), which section 7's list of what its scenarios
+leave out or change opens, and a scenario its fix's builder writes from the
+occurrence least like it (section 4) can still prove its fix. The build disarms
 each closer whose fix has not landed, so that one path closes every lesson.
 
 ## 2. When the mistake does not show without the fix
@@ -188,49 +188,49 @@ still happens, too rarely in the scenario for the criteria to prove a fix: 3 of
 15 against none comes by chance once in 9. So its fix lands unproved when it
 fails at most 1 of its own 15 runs, with the scenario committed beside it so
 that its checks still run it, and the distiller closes the lesson marked as
-unproved, with the counts. A fix that fails 2 or more of its 15 is not fixed, and its
-builder changes it and runs its side again (section 8). A lesson whose other
-scenario finds the fix fixed closes proved instead, with this one committed
-beside the fix (section 8). For a fix that never fails, a mistake that shows in
-one run in three lands here about 1 time in 5, and one that shows in one run in
-five about 6 times in 10.
+unproved, with the counts. A fix that fails 2 or more of its 15 is not fixed,
+and its builder changes it and runs its side again (section 8). A lesson whose
+other scenario finds the fix fixed closes proved instead, with this one
+committed beside the fix (section 8). For a fix that never fails, a mistake that
+shows in one run in three lands here about 1 time in 5, and one that shows in
+one run in five about 6 times in 10.
 
 **Whether a rule is still needed.** A scenario's check runs today's
 instructions, the rule in them (section 6), so it shows whether the fix still
 holds, not whether it is still needed. So when an agent class's model changes,
 each of its scenarios whose lesson closed proved also runs without its rule: 5
-runs, and 10 more when none of the 5 fails. A scenario that fails none of 15 without its rule shows
-that the new model no longer makes the mistake in it. When every scenario of a
-rule shows that, the pass files an observation for the distiller with the
-counts and the model. It is evidence for the retirement path that exists
-today, whose "Still binding?" question proposes retiring a rule when "current
-models plausibly behave correctly untold", and whose retirement rides a PR you
-review (the learning-distill skill, "Retirement questions", and
+runs, and 10 more when none of the 5 fails. A scenario that fails none of 15
+without its rule shows that the new model no longer makes the mistake in it.
+When every scenario of a rule shows that, the pass files an observation for the
+distiller with the counts and the model. It is evidence for the retirement path
+that exists today, whose "Still binding?" question proposes retiring a rule when
+"current models plausibly behave correctly untold", and whose retirement rides a
+PR you review (the learning-distill skill, "Retirement questions", and
 [feedback-learning.md](../../docs/feedback-learning.md#retirement-and-hardening)).
 The observation retires nothing by itself, and the pass files it only for a
 lesson that closed proved (section 8), so a scenario that proved the fix is
 among those that must fail none of 15. A scenario that proved its fix failed 4
 or more of 15 runs without it, so a fall to none of 15 is one chance gives at
-most once in 20, the same test that proved the fix. A scenario that left its
-fix unproved failed 1 to 5 of 15, and one whose mistake shows in 2 runs in 15
-fails none of 15 about 1 time in 9. Counted, it would put its rule up about
-once in nine model changes, to be removed and then added back once its mistake
-was raised again. Its lesson closed unproved, so its rule is put up only by the retirement
-pass's own questions. This is not perfect either: where a mistake still shows
-in about 3 runs in 20, its scenario proves its fix about 1 time in 6 and then
-fails none of 15 about 1 time in 11, so a rule whose mistake still happens is
-put up at most about 1.5 times in 100 model changes of its class, against about
-1 time in 9 when every scenario counted. Your review of the retirement's PR
-still reads the counts.
+most once in 20, the same test that proved the fix. A scenario that left its fix
+unproved failed 1 to 5 of 15, and one whose mistake shows in 2 runs in 15 fails
+none of 15 about 1 time in 9. Counted, it would put its rule up about once in
+nine model changes, to be removed and then added back once its mistake was
+raised again. Its lesson closed unproved, so its rule is put up only by the
+retirement pass's own questions. This is not perfect either: where a mistake
+still shows in about 3 runs in 20, its scenario proves its fix about 1 time in 6
+and then fails none of 15 about 1 time in 11, so a rule whose mistake still
+happens is put up at most about 1.5 times in 100 model changes of its class,
+against about 1 time in 9 when every scenario counted. Your review of the
+retirement's PR still reads the counts.
 
-A scenario names its rule by its lesson: `vars.lesson` in its `test.yaml` is
-the rule's anchor id, the one the run without the rule takes out (section 4).
-A rule with several scenarios is put up only when each of them fails none of
-15 without it and its lesson closed proved. A fix that is not an anchored rule is left out, because its run
-without the fix reads the files it changed at its base commit, which a later
-model change would pair with today's instructions. A retired rule's scenarios
-leave the suite with it, since the suite's test refuses a scenario whose
-anchor is gone.
+A scenario names its rule by its lesson: `vars.lesson` in its `test.yaml` is the
+rule's anchor id, the one the run without the rule takes out (section 4). A rule
+with several scenarios is put up only when each of them fails none of 15 without
+it and its lesson closed proved. A fix that is not an anchored rule is left out,
+because its run without the fix reads the files it changed at its base commit,
+which a later model change would pair with today's instructions. A retired
+rule's scenarios leave the suite with it, since the suite's test refuses a
+scenario whose anchor is gone.
 
 A lesson a conversation lets go is a closed lesson, so it reopens when its
 mistake is raised again (section 3).
@@ -253,13 +253,14 @@ all of them (section 8). A reopen from a check brings no new occurrence, so the
 next fix runs on the scenario that failed.
 
 An occurrence raised by feedback checks that the distiller placed it rightly:
-the builder grades the output the agent recorded with a judge of the
-scenario's form, on this machine and on a store it deletes after, as section 4
-says for the judge's try on recorded outputs, and the judge must fail it.
-When the judge passes it instead, the occurrence was not this lesson's mistake.
-The fix's builder declines the fix with that finding, and the distiller closes
-the lesson again with its earlier reason and judges the observation apart. A
-second reader matched the distiller's sorting on only 4 of 12 supposed repeats
+the builder grades the output the feedback was about, from the PR or the bead
+turn its `obs.provenance` names, with a judge of the scenario's form, on this
+machine and on a store it deletes after, as section 4 says for the judge's try
+on recorded outputs, and the judge must fail it. When the judge passes it
+instead, the occurrence was not this lesson's mistake. The fix's builder
+declines the fix with that finding, and the distiller closes the lesson again
+with its earlier reason and judges the observation apart. A second reader
+matched the distiller's sorting on only 4 of 12 supposed repeats
 (tk-zlot608.19's notes), so this check does real work.
 
 The skill's other reasons to reopen stay as they are: evidence that contradicts
@@ -303,8 +304,7 @@ agents never make, and one that names the failing path steers the agent onto it
   runs on a promptfoo store of its own in a temporary directory, never the
   city's, and the builder deletes the directory, the try's judge and the
   outputs it graded once the verdicts are in the fix's PR, as it does a
-  recorded session's replay (below).
-  `proof-fail.txt` marks its failing
+  recorded session's replay (below). `proof-fail.txt` marks its failing
   passage between `<!-- failing -->` and `<!-- /failing -->`: the words the
   judge fails, or the whole output when its shape is the failure. Words the
   output repeats from what its agent read stay outside the marks, such as the
@@ -767,11 +767,11 @@ we use it in some other repos", and "if promptfoo works well". The trial ran
 promptfoo 0.128.0 on two of tk-zlot608.20's cases in their committed form:
 tk-v32d2u, a polecat's README paragraph, on Claude Opus (claude-opus-5-5), and
 tk-3znt49, a sitting's message to you, on Codex (gpt-6.1-sol). On 2026-12-21 and
-2026-12-27 it also ran five scenarios written anew for tk-vglpm (below). The configuration,
-the two commands and the scenarios are in [promptfoo/](promptfoo/). The
-outputs, with every grading's reasons, are in `~/.cache/tk-zlot608.22/trial/`
-on this machine, and tk-vglpm's in `~/.cache/tk-zlot608.22/round2/runs/`,
-`round3/runs/` and `round4/runs/`.
+2026-12-27 it also ran five scenarios written anew for tk-vglpm (below). The
+configuration, the two commands and the scenarios are in
+[promptfoo/](promptfoo/). The outputs, with every grading's reasons, are in
+`~/.cache/tk-zlot608.22/trial/` on this machine, and tk-vglpm's in
+`~/.cache/tk-zlot608.22/round2/runs/`, `round3/runs/` and `round4/runs/`.
 
 **The four tests the rework brief set for "works well", and what the trial
 showed.**
@@ -954,12 +954,12 @@ only public scenarios and public instructions.
   a run takes the city's account, and gives a scenario with tools its copy of
   the repository.
 - The served model. The command that starts a run refuses a Claude run whose
-  JSON result's `modelUsage` does not name the model the run was given
-  (section 6), so the model a result records is the one that answered. The build reads what
-  Codex's events report and checks the model there too where they name it.
+  JSON result's `modelUsage` does not name the model the run was given (section
+  6), so the model a result records is the one that answered. The build reads
+  what Codex's events report and checks the model there too where they name it.
 - The verdict. promptfoo gives a pass rate for each side, and the criteria
-  (section 8) read both gradings of each run. The scenario skill gives the command that
-  counts a result file's runs by side.
+  (section 8) read both gradings of each run. The scenario skill gives the
+  command that counts a result file's runs by side.
 - The scenario check before the push, `gctk scenario check` (section 5).
 - A test of the suite among the repository's own checks: each scenario's files
   are present, its failing proof marks a passage, its anchor or named files
@@ -1054,16 +1054,16 @@ two scenarios is proved by such a fix no more often, at most 2.2 times in 100,
 because it closes proved on one scenario only when the fix is within the limit
 on the other too. Each further attempt at a fix that still changes nothing adds
 about 2 in 100, since the side without the fix keeps its runs: at most 4 in 100
-over two attempts and about 6 over three. A sound fix that slips one run in 20 is proved 78
-times in 100 where the mistake shows in half its runs, 51 where it shows in a
-third and 88 where in four of five, against 51, 38 and 69 under criteria that
-allowed no failure with the fix. It lands unproved 6, 32 and 0 times in 100 and
-goes over the limit 16, 17 and 12 times. A fix that fails 1 of its first 5 runs
-goes on to 15, where it can still be proved. These figures were computed on
-2026-12-27 from the binomial counts of every path through the criteria.
-tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once in
-20, and 3 of 5 against none once in 12. Codex takes the same counts, since a
-single-turn Codex run took under a minute in both trials.
+over two attempts and about 6 over three. A sound fix that slips one run in 20
+is proved 78 times in 100 where the mistake shows in half its runs, 51 where it
+shows in a third and 88 where in four of five, against 51, 38 and 69 under
+criteria that allowed no failure with the fix. It lands unproved 6, 32 and 0
+times in 100 and goes over the limit 16, 17 and 12 times. A fix that fails 1 of
+its first 5 runs goes on to 15, where it can still be proved. These figures were
+computed on 2026-12-27 from the binomial counts of every path through the
+criteria. tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance
+once in 20, and 3 of 5 against none once in 12. Codex takes the same counts,
+since a single-turn Codex run took under a minute in both trials.
 
 **A lesson with several scenarios.** The criteria hold on each scenario, and the
 lesson's result follows from theirs:
@@ -1127,12 +1127,19 @@ list two or more sources.
 These count one attempt at each fix. A fix over the criteria's limit is changed
 and its side with the fix runs again, about 0.26M Claude tokens at 5 runs and
 0.8M at 15 for each further attempt, and the fix's PR gives every attempt's
-counts.
-Neither trial built a fix, so neither measured how many attempts one takes. A
-fix that fails 1 of its first 5 runs now goes on to 15 instead of failing, so
-a fix that slips one run in 20, against a mistake that shows in four runs in
-five, goes to 15 about 4 times in 10, against about 1 in 4 for a fix that
-never slips.
+counts. Neither trial built a fix, so neither measured how many attempts one
+takes. A fix that fails 1 of its first 5 runs goes on to 15, so a fix that
+slips one run in 20, against a mistake that shows in four runs in five, goes to
+15 about 4 times in 10, against about 1 in 4 for a fix that never slips, and
+it goes over the limit about 1 time in 6 when it runs to 15 (section 8).
+
+**A better scenario.** Each try at a better scenario runs its 15 runs without
+the fix again (section 2). At the size of tk-vglpm's record that is about 1M
+Claude tokens with their gradings, measured from `tk-vglpm-code`'s runs on
+2026-12-27, about 55,000 tokens a run with its output, and a recorded session's
+replay takes about the same. tk-vglpm took five tries, three of them at its
+record's size. A lesson that comes to you as a conversation takes a sitting of
+yours.
 
 **For the checks**, the table in section 6. It assumes six scenarios in
 ten on Claude classes and four on Codex, as in tk-zlot608.20's ten mistakes, the
@@ -1140,8 +1147,9 @@ polecat's large prompt and task for every Claude run, and one scenario in seven
 confirming a failure.
 
 **At a model change**, each scenario of the class whose lesson closed proved
-also runs without its rule (section 2): 5 runs, about 0.25M Claude tokens for a Claude class's scenario
-at the polecat's size, and 15 when none of the 5 fails, about 0.75M. If one
+also runs without its rule (section 2): 5 runs, about 0.25M Claude tokens for a
+Claude class's scenario at the polecat's size, and 15 when none of the 5 fails,
+about 0.75M. If one
 scenario in three goes on to 15, a change of a Claude class's model takes
 about 6M Claude tokens at 25 scenarios, 25M at 100 and 75M at 300, with six
 scenarios in ten on Claude classes as below: about 3, 10 and 31 points of one
@@ -1161,11 +1169,11 @@ tk-y9alp58): 1,717 clean `claude -p` calls, 1,645 of them on Opus 5.5, used
 14.2M tokens and moved their account from 22% to 28% of its week, with the
 account's other sessions running too. So a point of one account's week is at
 least about 2.4M tokens, and each share here is the most its tokens take. With
-one scenario in three running to 15, the fixes' scenarios take about 13 points
-a month with up to two scenarios a lesson and 8 with one, and if every one
-runs to 15, 24 and 14. A month's checks take at most 1.5 points at 25
-scenarios, 6 at 100 and 19 at 300. On Codex, tk-zlot608.20's 16.3M input
-tokens, most of them from the cache, moved its account from 67% to 69%, so a month's checks at 300
+one scenario in three running to 15, the fixes' scenarios take about 13 points a
+month with up to two scenarios a lesson and 8 with one, and if every one runs to
+15, 24 and 14. A month's checks take at most 1.5 points at 25 scenarios, 6 at
+100 and 19 at 300. On Codex, tk-zlot608.20's 16.3M input tokens, most of them
+from the cache, moved its account from 67% to 69%, so a month's checks at 300
 scenarios take at most about 1.3 points. A model change makes its class's
 scenarios due at once, which adds up to one month of that class's checks.
 
@@ -1227,8 +1235,8 @@ because the others use the suite.
   which each eval takes (section 6), the one store every home's run names, the
   run's observations, its repair tasks and its mail (section 6), and the runs
   without the rule at a model change, with the observation they file for the
-  retirement pass when the rule's lesson closed proved (section 2). The run keeps
-  no record of its own, so the build adds no warrant entry for one.
+  retirement pass when the rule's lesson closed proved (section 2). The run
+  keeps no record of its own, so the build adds no warrant entry for one.
 
 **Unit 4: the distiller.**
 
@@ -1238,8 +1246,8 @@ because the others use the suite.
   (section 2). A lesson whose scenario does not show the mistake stays open
   while its conversation is, and closes as the conversation rules, from the
   ruling in the lesson's notes. A closed lesson reopens when its mistake is
-  raised again, by a scenario's check included (section 3). "Fixes in code" and the
-  fix's description name the occurrence and the scenario skill.
+  raised again, by a scenario's check included (section 3). "Fixes in code" and
+  the fix's description name the occurrence and the scenario skill.
 - In the learning-distill skill, "Retirement questions" reads a rule check's
   observation (section 2) when it asks whether that rule is still binding.
 - In `mol-feedback-distiller`, file-and-dispatch writes that description, and

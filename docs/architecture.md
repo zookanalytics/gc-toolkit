@@ -505,7 +505,8 @@ standing behavior, so attention is never spent twice:
    that taught it fails without its fix and passes with it, on the model the
    agent that made the mistake runs, not when its change is remembered or
    merged. A fix in code proves itself by its own test. The distiller closes a
-   lesson on that proof, and reopens it when its scenario fails again on
+   lesson on that proof, or as unproved when its scenario shows the mistake too
+   rarely to prove the fix, and reopens it when its scenario fails again on
    today's agents or its mistake is raised again. A scenario in which the
    mistake does not show closes nothing, and when its builder cannot write a
    better one, the lesson goes to the operator as a conversation. The
