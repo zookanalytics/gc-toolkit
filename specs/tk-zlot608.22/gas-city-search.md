@@ -96,8 +96,10 @@ reports it served, the keys of `modelUsage` in its JSON result, which named
 **Count the lessons closed unproved.** bd's labels are the store's own
 mark for a bead a query should find (`gc bd list --label`, in the help of the
 bd 1.4.0 the city runs). The distiller adds `lesson:unproved` when it closes
-a lesson whose fix landed unproved, and `gctk scenarios list` counts by it.
-A close reason would cover it only as text the list parsed.
+a lesson whose fix landed unproved, `gctk scenarios list` counts by it, and
+the pass reads it to leave such a lesson's rule out of the evidence it files for
+the retirement pass. A close reason would cover it only as text each reader
+parsed.
 
 **Find the record of the mistake.** `gc session logs <session> --json` returns
 a session's `transcript_path`, closed sessions included

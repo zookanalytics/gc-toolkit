@@ -508,9 +508,10 @@ standing behavior, so attention is never spent twice:
    lesson on that proof, and reopens it when its scenario fails again on
    today's agents or its mistake is raised again. A scenario in which the
    mistake does not show closes nothing, and when its builder cannot write a
-   better one, the lesson goes to the operator as a conversation. A lesson's
-   scenarios also give the retirement pass evidence of whether its rule is
-   still needed, which retires nothing by itself.
+   better one, the lesson goes to the operator as a conversation. The
+   scenarios of a lesson closed on that proof also give the retirement pass
+   evidence of whether its rule is still needed, which retires nothing by
+   itself.
 
 Doctor is the same idea applied to structure: its checks assert invariants
 from [component-model.md](component-model.md) §3 against the live ledger and

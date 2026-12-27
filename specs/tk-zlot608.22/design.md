@@ -210,8 +210,8 @@ five about 6 times in 10.
 **Whether a rule is still needed.** A scenario's check runs today's
 instructions, the rule in them (section 6), so it shows whether the fix still
 holds, not whether it is still needed. So when an agent class's model changes,
-each of its scenarios also runs without its rule: 5 runs, and 10 more when
-none of the 5 fails. A scenario that fails none of 15 without its rule shows
+each of its scenarios whose lesson closed proved also runs without its rule: 5
+runs, and 10 more when none of the 5 fails. A scenario that fails none of 15 without its rule shows
 that the new model no longer makes the mistake in it. When every scenario of a
 rule shows that, the pass files an observation for the distiller with the
 counts and the model. It is evidence for the retirement path that exists
@@ -219,15 +219,26 @@ today, whose "Still binding?" question proposes retiring a rule when "current
 models plausibly behave correctly untold", and whose retirement rides a PR you
 review (the learning-distill skill, "Retirement questions", and
 [feedback-learning.md](../../docs/feedback-learning.md#retirement-and-hardening)).
-The observation retires nothing by itself. A rule whose mistake still shows in
-one run in five on the new model fails none of 15 about once in 28 tries, and
-one that shows in one run in twenty about half the time, so the evidence can be
-wrong, and your review of the retirement is where that stops.
+The observation retires nothing by itself, and the pass files it only for a
+lesson that closed proved (section 8), so a scenario that proved the fix is
+among those that must fail none of 15. A scenario that proved its fix failed 4
+or more of 15 runs without it, so a fall to none of 15 is one chance gives at
+most once in 20, the same test that proved the fix. A scenario that left its
+fix unproved failed 1 to 5 of 15, and one whose mistake shows in 2 runs in 15
+fails none of 15 about 1 time in 9. Counted, it would put its rule up about
+once in nine model changes, to be removed and then added back once its mistake
+was raised again. Its lesson closed unproved, so its rule is put up only by the retirement
+pass's own questions. This is not perfect either: where a mistake still shows
+in about 3 runs in 20, its scenario proves its fix about 1 time in 6 and then
+fails none of 15 about 1 time in 11, so a rule whose mistake still happens is
+put up at most about 1.5 times in 100 model changes of its class, against about
+1 time in 9 when every scenario counted. Your review of the retirement's PR
+still reads the counts.
 
 A scenario names its rule by its lesson: `vars.lesson` in its `test.yaml` is
 the rule's anchor id, the one the run without the rule takes out (section 4).
 A rule with several scenarios is put up only when each of them fails none of
-15 without it. A fix that is not an anchored rule is left out, because its run
+15 without it and its lesson closed proved. A fix that is not an anchored rule is left out, because its run
 without the fix reads the files it changed at its base commit, which a later
 model change would pair with today's instructions. A retired rule's scenarios
 leave the suite with it, since the suite's test refuses a scenario whose
@@ -633,8 +644,9 @@ class's instructions at that commit.
 3. Runs each scenario with a failing run 5 more times (`promptfoo eval
    --filter-failing-only <results>`, which runs again each test whose run
    failed its assertions and leaves out a run that errored).
-4. At a model change, runs each scenario of that class without its rule, 5
-   times, and 10 more when none of the 5 fails (section 2).
+4. At a model change, runs each scenario of that class whose lesson closed
+   proved without its rule, 5 times, and 10 more when none of the 5 fails
+   (section 2).
 5. Applies one rule to each scenario's outcome.
 
 Every run of a pass goes to the one store, tagged with the commit, the run's
@@ -648,7 +660,7 @@ kind, `check` or `rule`, and each CLI's version.
 | Fails 1 or more of its 3 runs, then fewer than 2 of 5 | Nothing. The list shows it as not confirmed. |
 | Fails 2 or more of the 5 | The pass files an observation that names the lesson, the scenario and the counts, and the distiller reopens the lesson as raised again (section 3). |
 | Void: its judge failed its proofs | The pass files a task in the pack's home rig to repair that scenario's judge, unless one is open. The repair changes the scenario's files, so it is due again once the repair lands. |
-| Fails none of 15 without its rule, at a model change | When every scenario of its rule did the same, the pass files an observation for the retirement pass (section 2). |
+| Fails none of 15 without its rule, at a model change | When every scenario of its rule did the same and its lesson closed proved, the pass files an observation for the retirement pass (section 2). |
 | A run that errored, such as on a refused login | promptfoo keeps the error, which neither passes nor fails. The check still owes that run, so it is not complete: the scenario stays due, and the next day's pass runs the run again (How it fails, below). |
 
 A pass mails you (`gc mail send human`) only when nothing else would tell you:
@@ -936,8 +948,11 @@ every lesson whatever the severity of its mistake, and the rest of this design
 points here. You said in conversation tk-hywmn52 on 2026-12-27: "Let's have a
 single standard set of criteria and know they aren't going to be perfect
 regardless." They are not perfect, and the figures below say how often they
-are wrong. Each side starts with 5 runs, and a run fails when both gradings
-fail it (above).
+are wrong. What they are for, in your words of the same turn: "Just prevent us
+from removing and adding constantly, etc." So they prove a fix only on a gap
+chance would give at most once in 20, and they put a rule up for retirement only
+when a scenario that proved its fix that way no longer shows the mistake. Each
+side starts with 5 runs, and a run fails when both gradings fail it (above).
 
 - **The limit.** A fix fails at most 1 of its own 15 runs, whether or not its
   scenario can prove it. A fix over the limit is not fixed: its builder changes
@@ -953,6 +968,9 @@ fail it (above).
   labeled `lesson:unproved` (section 2).
 - **Not shown.** A scenario in which the mistake shows in none of 15 runs
   without the fix closes nothing (section 2).
+- **Put up for retirement.** At a model change, a rule goes to the retirement
+  pass as evidence only when its lesson closed proved and every scenario of it
+  fails none of 15 runs without it (section 2).
 
 | Without the fix | With the fix | Result |
 |---|---|---|
@@ -1068,14 +1086,16 @@ ten on Claude classes and four on Codex, as in tk-zlot608.20's ten mistakes, the
 polecat's large prompt and task for every Claude run, and one scenario in seven
 confirming a failure.
 
-**At a model change**, each scenario of the class also runs without its rule
-(section 2): 5 runs, about 0.25M Claude tokens for a Claude class's scenario
+**At a model change**, each scenario of the class whose lesson closed proved
+also runs without its rule (section 2): 5 runs, about 0.25M Claude tokens for a Claude class's scenario
 at the polecat's size, and 15 when none of the 5 fails, about 0.75M. If one
 scenario in three goes on to 15, a change of a Claude class's model takes
 about 6M Claude tokens at 25 scenarios, 25M at 100 and 75M at 300, with six
 scenarios in ten on Claude classes as below: about 3, 10 and 31 points of one
 account's week, once for each such change. If the new model makes none of the
 mistakes, every scenario goes to 15, and the figures are 11M, 45M and 135M.
+These count every scenario, a lesson closed unproved included, so they are the
+most a model change takes.
 
 **A scenario with tools** is left out of these figures. A run that gives its
 agent a read-only copy of the repository took 0.5M to 1.5M input tokens in
@@ -1152,7 +1172,7 @@ because the others use the suite.
 - The tags each run gives its eval, the one store every home's run names, the
   run's observations, its repair tasks and its mail (section 6), and the runs
   without the rule at a model change, with the observation they file for the
-  retirement pass (section 2). The run keeps
+  retirement pass when the rule's lesson closed proved (section 2). The run keeps
   no record of its own, so the build adds no warrant entry for one.
 
 **Unit 4: the distiller.**
