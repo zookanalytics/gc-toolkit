@@ -1,6 +1,6 @@
 ---
 name: Design — accept a question that recommends a close
-description: The design record for tk-3d1d6p0.14, the design child of initiative tk-3d1d6p0.13 under the epic Easy approvals on the board (tk-3d1d6p0). It decides how the operator's yes to a question that recommends closing the bead it holds makes that close from Accept, on the board, through a sitting's sign-off or from the command line. A recommendation names the act a yes makes, answer, start or close, and each act is defined once in gctk's recommendation domain, which every other part asks what a yes does. It covers the acts, the record that names one, the close and its guards, Accept's one order for every act, what the other parts ask the domain, how the close reaches its writer from each caller, what each asker records, the recommendations recorded before the change, what it changes in the Accept design (specs/tk-3d1d6p0.3), and the units the implementation child (tk-3d1d6p0.15) builds. Read it to approve the design at its gate, or to build one of its units.
+description: The design record for tk-3d1d6p0.14, the design child of initiative tk-3d1d6p0.13 under the epic Easy approvals on the board (tk-3d1d6p0). It decides how the operator's yes to a question that recommends closing the bead it holds makes that close from Accept, on the board, through a sitting's sign-off or from the command line. A recommendation names the act a yes makes, answer, start or close, and each act is defined once in gctk's recommendation domain, which every other part asks what a yes does. It covers the acts, the record that names one, the close and its guards, Accept's one order for every act, what the other parts ask the domain, how the close reaches its writer from each caller, what each asker records, the records and the builds from before the change, what it changes in the Accept design (specs/tk-3d1d6p0.3), and the units the implementation child (tk-3d1d6p0.15) builds. Read it to approve the design at its gate, or to build one of its units.
 ---
 
 # Design: accept a question that recommends a close
@@ -81,12 +81,13 @@ approving takes each recommendation:
    closes the closer would have made without you.
 6. **The 8 recommendations recorded today move onto named acts once, after the
    effort reaches main, and nothing keeps a second way to read a record.** Each
-   is a start. From the city's rebuild until the move runs, their questions
-   offer Discuss alone, and the doctor says it cannot read them rather than
-   asking for an arm. The other course reads a record with a formula and no act
-   as a start until the move, which keeps their Accept through that window at
-   the cost of a second way to read a record and a bead to remove it (section
-   9).
+   is a start. From gctk's rebuild until the move runs, Accept refuses them and
+   writes nothing. Their questions offer Discuss alone, or, on a board not yet
+   rebuilt, an Accept whose click is refused, and the doctor says it cannot read
+   them rather than asking for an arm. The other course reads a record with a
+   formula and no act as a start until the move, which keeps their Accept
+   through that window at the cost of a second way to read a record and a bead
+   to remove it (section 9).
 
 The Accept design's three decisions stand (section 10). Approving the design's
 PR lands it on `integration/tk-3d1d6p0.13` and releases its build
@@ -125,27 +126,30 @@ line it cannot read, and the board could not say what a yes to it does.
 
 ## 2. The record
 
-`gc.recommendation` on the bead holds one object, `{sentence, gate, act}`:
+`gc.recommendation` on the bead holds one object, `{sentence, question, act}`:
 
 ```json
-{"sentence": "Let the review run again", "gate": "tk-a1",
+{"sentence": "Let the review run again", "question": "tk-a1",
  "act": {"name": "answer"}}
-{"sentence": "Send the fix to a polecat", "gate": "tk-a1",
+{"sentence": "Send the fix to a polecat", "question": "tk-a1",
  "act": {"name": "start", "formula": "mol-polecat-work"}}
-{"sentence": "Close it as a duplicate of tk-b2", "gate": "tk-a1",
+{"sentence": "Close it as a duplicate of tk-b2", "question": "tk-a1",
  "act": {"name": "close", "kind": "duplicate", "successor": "tk-b2",
          "digest": "<sha256>"}}
 ```
 
-`sentence` and `gate` are as today: what the yes does, in one line of at most
-140 characters, and the question, an open human gate that holds the bead and no
-other open bead. `act` carries its act's name and the keys that act takes, and
-no others. The domain decodes a record through its act's definition, and refuses
-a record with no `act`, a name no definition holds, a key the act does not take,
-and a key it requires that is missing. Every reader gets a refused record as an
-error, as it gets a record that does not decode today: Accept refuses it and
-writes nothing, the board offers Discuss alone, and the sign-off's `--accept`
-stops before its first write.
+`sentence` is as today: what the yes does, in one line of at most 140
+characters. `question` holds what today's record calls `gate`: the question, an
+open human gate that holds the bead and no other open bead, which `--gate`
+names. The record names it `question` so that a board or a gctk built before the
+change refuses a record in this layout (section 9). `act` carries its act's name
+and the keys that act takes, and no others. The domain decodes a record through
+its act's definition, and refuses a record with no `act`, a field other than
+`sentence`, `question` and `act`, a name no definition holds, a key the act does
+not take, and a key it requires that is missing. Every reader gets a refused
+record as an error, as it gets a record that does not decode today: Accept
+refuses it and writes nothing, the board offers Discuss alone, and the
+sign-off's `--accept` stops before its first write.
 
 `gc.acceptance` on the question records `{token, act}`, the act as it was
 accepted, with a start's vars merged with those its caller settled. A finish
@@ -333,7 +337,7 @@ start of that formula (section 9). Your yes starts the validating closer, which
 closes the bead itself when the no-work conclusion holds, and otherwise asks you
 again, then with the close recorded, so that second question costs a click.
 
-## 9. The recommendations recorded before the change
+## 9. The records and the builds from before the change
 
 On 2026-12-27, 8 open beads carried a recommendation, read in every rig's store
 and the city's. Each names a formula, `mol-polecat-work` on 7 and
@@ -343,26 +347,44 @@ is mid-acceptance. One closed bead carries one too.
 They move once. The build files a store-only follow-up, armed to start once the
 effort's PR reaches main (the landing, tk-3d1d6p0.13), as the Accept design's
 one data move was (tk-3d1d6p0.9). It first checks that the city runs the
-change's gctk, whose `gctk bead recommend --help` prints the acts, because
-today's gctk reads a record that names an act as a sentence alone, whose yes
-only answers. It then rewrites each open bead's record that names no act onto
-the act its fields name: a formula onto `start` with its vars, and a sentence
-alone onto `answer`, which is what today's Accept makes of it. It clears the
-record from each closed bead that carries one. The follow-up reads the records
-when it runs, so it carries those recorded after this count too.
+change's gctk, whose `gctk bead recommend --help` prints the acts, since today's
+gctk refuses a record in the new layout. It then rewrites each open bead's
+record that names no act onto the act its fields name: a formula onto `start`
+with its vars, and a sentence alone onto `answer`, which is what today's Accept
+makes of it. It clears the record from each closed bead that carries one. The
+follow-up reads the records when it runs, so it carries those recorded after
+this count too.
 
 Until the move, the domain refuses a record with no act (section 2). Accept
-refuses it and writes nothing, the board offers Discuss alone on its question,
-the sign-off's `--accept` stops before its first write, and the doctor check
-says it could not read the offer, without saying to arm the bead. The domain
-keeps no second way to read a record. Reading a record with a formula and no act
-as a start until the move would keep Accept on those questions through that
-window, at the cost of a second reader in the domain and a bead to remove it.
+refuses it and writes nothing, a board built with the change offers Discuss
+alone on its question, the sign-off's `--accept` stops before its first write,
+and the doctor check says it could not read the offer, without saying to arm
+the bead. The domain keeps no second way to read a record. Reading a record
+with a formula and no act as a start until the move would keep Accept on those
+questions through that window, at the cost of a second reader in the domain
+and a bead to remove it.
 
-Until the board rebuilds onto the change, at the next pass of its build order
-(`orders/helm-build.toml`), it reads a record that names an act as a sentence
-alone and words its row so, while its click runs the city's gctk, which makes
-the recorded act.
+The parts do not take the change at one moment. The pack's scripts and skills
+are read from the checkout as soon as it moves. gctk takes the change at the
+next pass of its build order (`orders/gctk-build.toml`), the board at the next
+pass of its own (`orders/helm-build.toml`), and a build that fails keeps the
+binary that was serving. The board words a row through the recommendation code
+built into it, while its click runs the city's gctk (`resolveGctk` in
+`services/helm/internal/verbs/actuate.go`). So for a while a part that runs the
+code from before the change works beside one that runs the change. No such
+pairing makes an act its row does not show. In each, the two parts agree on what
+a yes does, or one of them refuses and nothing is written:
+
+| Running | It meets | What happens |
+|---|---|---|
+| A board built before the change, beside the change's gctk | a record in the new layout | Today's decoder ignores a field it does not know and refuses a record that names no `gate` (`Of` in `services/gctk/recommendation/recommendation.go`), and the board gives a record it refuses no offer (`Offers` in `services/gctk/listing/recommendation.go`). The record names no `gate`, so its question offers Discuss alone. Were the field still `gate`, that board would offer Accept on a start with the line "nothing starts" while its click started the formula. |
+| The same board | a record the move has not reached | The board offers Accept, worded as today, and its click runs the change's gctk, which refuses the record and writes nothing. The click's answer says why, and the question stays for Discuss. |
+| The change's scripts, beside a gctk built before the change | Accept's dry run, which carries no `carries_on` | The sign-off and the doctor check take a dry run with no `carries_on` as an offer they could not read. The sign-off's `--accept` stops before its first write, and the doctor check says it could not read the offer, without saying to arm the bead. Today's gctk refuses `--act` as a flag it does not know, so a block that records a recommendation fails, and its question stays a conversation. |
+| A board built with the change, beside a gctk built before it | a record the move has not reached | The board refuses the record and offers Discuss alone. No record in the new layout exists yet, since only the change's gctk writes one. |
+
+The decoder's refusal of a field, an act or a key it does not take (section 2)
+closes the same window at a later change that adds one: a board built before
+that change refuses the records that use it.
 
 An acceptance left unfinished across the change records no act, so its finish
 refuses it and names the reopen and the Accept that take it again, as a finish
@@ -412,7 +434,15 @@ so no file the units change is retiring.
    recommend exit records its start through the definition. The parts of section
    6 ask the domain: the sign-off, the board's document and row, with `LetsGoOn`
    and `lets_go_on` renamed `AfterYes` and `after_yes`, the doctor check, and
-   gctk's own printouts. It changes nothing either act does: each test of what a
+   gctk's own printouts. Each reader of the record's `gate`, such as the
+   sign-off's reads of the dry run, reads `question`. The sign-off and the
+   doctor check take a dry run with no `carries_on` as one they could not read
+   (section 9), and each one's suite gains a case whose dry run is one today's
+   gctk printed. Its PR shows section 9's first row on the code the board runs
+   until the effort lands: in a scratch worktree of the default branch,
+   `Offers` gives no offer to a record of each act the unit defines, as the
+   change's `gctk bead recommend` writes it.
+   It changes nothing either act does: each test of what a
    yes to an answer or a start does still passes, with its records and calls in
    the new layout. Each block that records a recommendation passes `--act` and
    points at the help's table: `mol-validate-close` step 2b, the waits skill's
@@ -439,7 +469,8 @@ so no file the units change is retiring.
    gains a bead held by a question under a situation key other than
    `conversation.*`, `first-reaction` and `validate-close`, whose recommendation
    records a close and which the check passes, beside one whose recommendation
-   is an answer and which carries no arm, which it reports. It updates the
+   is an answer and which carries no arm, which it reports. Its PR runs unit
+   1's check of section 9's first row on a close record too. It updates the
    Close-with-successor row of docs/authority-map.md, which gains Accept on the
    operator's yes as a caller.
 3. **The askers' guidance:** step 2b of `mol-validate-close`, the waits skill's

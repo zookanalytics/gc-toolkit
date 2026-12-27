@@ -7,9 +7,9 @@ description: The search for the bd, Gas City and cobra primitives behind what th
 
 The design ([design.md](design.md)) adds these elements:
 
-- the act a `gc.recommendation` record names, `{sentence, gate, act}`, and the
-  act `gc.acceptance` records, with the close act's `kind`, `successor` and
-  `digest`;
+- the act a `gc.recommendation` record names, `{sentence, question, act}`,
+  and the act `gc.acceptance` records, with the close act's `kind`,
+  `successor` and `digest`;
 - `--act`, `--kind` and `--successor` on `gctk bead recommend`, which writes the
   record, and the table of acts its help prints;
 - `after_yes` and `carries_on` in the offer that `gctk bead accept --dry-run`
