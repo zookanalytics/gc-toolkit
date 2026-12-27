@@ -18,11 +18,16 @@ import (
 // (review.Judges), and never by its formula's name, since a city runs any
 // formula it resolves. A formula's name stands in gctk's code as what a pour, a
 // sling or an arm takes. This test refuses a compare of a formula's name with
-// a value: a string literal that starts with mol-, or a const that holds one,
-// as an operand of == or !=, as a switch's case, as an argument of a strings or
-// slices compare, or as an argument of the ledger.Matching find, which compares
-// a key with it in the store. A compare a pour makes of its own formula stands
-// only where formulaNameCompares names it with its reason.
+// a value. A formula's name is a string literal that starts with mol-, a
+// concatenation that starts with one, or a const whose declaration holds one:
+// such a literal, another such const of its package or of a gctk package it
+// imports, or the value its const block repeats from a line above. A compare is
+// an operand of == or !=, a switch's case, an argument of a strings or slices
+// compare, or an argument of the ledger.Matching find, which compares a key
+// with it in the store. The scan tells each of those packages by the path the
+// file imports it from, whatever name the file gives it. A compare a pour makes
+// of its own formula stands only where formulaNameCompares names it with its
+// reason.
 
 // formulaNameCompares is each compare the test lets stand, by its file and the
 // function it sits in, with why the compare is a pour's own.
@@ -32,11 +37,13 @@ var formulaNameCompares = map[string]string{
 		"run of a formula on a bead does not hold it.",
 }
 
-// compareCalls is the functions of each package that compare their arguments.
+// compareCalls is the functions of each package that compare their arguments,
+// by the package as a namer names an import: a standard package by external:
+// and its path, and a gctk package by its dir.
 var compareCalls = map[string][]string{
-	"strings": {"Compare", "Contains", "EqualFold", "HasPrefix", "HasSuffix", "Index"},
-	"slices":  {"Contains", "Index"},
-	"ledger":  {"Matching"},
+	"external:strings": {"Compare", "Contains", "EqualFold", "HasPrefix", "HasSuffix", "Index"},
+	"external:slices":  {"Contains", "Index"},
+	"internal/ledger":  {"Matching"},
 }
 
 // formulaCompare is a compare the scan found: where it is, the function it sits
@@ -48,17 +55,38 @@ type formulaCompare struct {
 }
 
 // namer reads a file's expressions with the formula consts of each package by
-// its dir, the dir of the file's package, and the dir of each gctk package the
-// file imports by the name the file gives it.
+// its dir, the dir of the file's package, and each package the file imports by
+// the name the file gives it: a gctk package by its dir, and any other by
+// external: and its path.
 type namer struct {
 	consts  map[string]map[string]bool
 	dir     string
 	imports map[string]string
 }
 
+// namerOf is the namer of f, a file of the package at dir, with module the
+// import path gctk's packages share. It names each import by the name f gives
+// it, or by the last element of its path.
+func namerOf(f *ast.File, dir, module string, consts map[string]map[string]bool) namer {
+	n := namer{consts: consts, dir: dir, imports: map[string]string{}}
+	for _, imp := range f.Imports {
+		path, _ := strconv.Unquote(imp.Path.Value)
+		local := filepath.Base(path)
+		if imp.Name != nil {
+			local = imp.Name.Name
+		}
+		if rel, ok := strings.CutPrefix(path, module); ok {
+			n.imports[local] = rel
+		} else {
+			n.imports[local] = "external:" + path
+		}
+	}
+	return n
+}
+
 // names reports whether e is a formula's name as the scan reads one: a string
-// literal that starts with mol-, or a const of the file's package, or of a gctk
-// package it imports, that holds one.
+// literal that starts with mol-, a concatenation whose first part is one, or a
+// const of the file's package, or of a gctk package it imports, that holds one.
 func (n namer) names(e ast.Expr) bool {
 	switch e := e.(type) {
 	case *ast.ParenExpr:
@@ -66,6 +94,8 @@ func (n namer) names(e ast.Expr) bool {
 	case *ast.BasicLit:
 		v, err := strconv.Unquote(e.Value)
 		return e.Kind == token.STRING && err == nil && strings.HasPrefix(v, "mol-")
+	case *ast.BinaryExpr:
+		return e.Op == token.ADD && n.names(e.X)
 	case *ast.Ident:
 		return n.consts[n.dir][e.Name]
 	case *ast.SelectorExpr:
@@ -78,28 +108,51 @@ func (n namer) names(e ast.Expr) bool {
 	return false
 }
 
-// formulaConsts is each const, by package dir, whose value is a string literal
-// that starts with mol-.
-func formulaConsts(files map[string][]*ast.File) map[string]map[string]bool {
+// formulaConsts is each const, by package dir, whose declaration holds a
+// formula's name as names reads one, with module the import path gctk's
+// packages share. A const with no value of its own on its line takes the value
+// its const block gives the line above, as Go repeats it. A const that holds
+// another such const is one once that one is, so the scan reads the
+// declarations again until a pass adds none.
+func formulaConsts(files map[string][]*ast.File, module string) map[string]map[string]bool {
+	type declared struct {
+		n     namer
+		name  string
+		value ast.Expr
+	}
 	out := map[string]map[string]bool{}
+	var decls []declared
 	for dir, fs := range files {
 		out[dir] = map[string]bool{}
 		for _, f := range fs {
+			n := namerOf(f, dir, module, out)
 			ast.Inspect(f, func(node ast.Node) bool {
 				d, ok := node.(*ast.GenDecl)
 				if !ok || d.Tok != token.CONST {
 					return true
 				}
+				var values []ast.Expr
 				for _, spec := range d.Specs {
 					vs := spec.(*ast.ValueSpec)
+					if len(vs.Values) > 0 {
+						values = vs.Values
+					}
 					for i, name := range vs.Names {
-						if i < len(vs.Values) && (namer{}).names(vs.Values[i]) {
-							out[dir][name.Name] = true
+						if i < len(values) {
+							decls = append(decls, declared{n, name.Name, values[i]})
 						}
 					}
 				}
 				return true
 			})
+		}
+	}
+	for added := true; added; {
+		added = false
+		for _, d := range decls {
+			if !out[d.n.dir][d.name] && d.n.names(d.value) {
+				out[d.n.dir][d.name], added = true, true
+			}
 		}
 	}
 	return out
@@ -109,23 +162,11 @@ func formulaConsts(files map[string][]*ast.File) map[string]map[string]bool {
 // files holds by package dir, with module the import path gctk's packages
 // share.
 func formulaCompares(fset *token.FileSet, files map[string][]*ast.File, module string) []formulaCompare {
-	consts := formulaConsts(files)
+	consts := formulaConsts(files, module)
 	var out []formulaCompare
 	for dir, fs := range files {
 		for _, f := range fs {
-			n := namer{consts: consts, dir: dir, imports: map[string]string{}}
-			for _, imp := range f.Imports {
-				path, _ := strconv.Unquote(imp.Path.Value)
-				local := filepath.Base(path)
-				if imp.Name != nil {
-					local = imp.Name.Name
-				}
-				if rel, ok := strings.CutPrefix(path, module); ok {
-					n.imports[local] = rel
-				} else {
-					n.imports[local] = "external:" + path
-				}
-			}
+			n := namerOf(f, dir, module, consts)
 			file := fset.Position(f.Pos()).Filename
 			for _, decl := range f.Decls {
 				fn := ""
@@ -158,10 +199,7 @@ func formulaCompares(fset *token.FileSet, files map[string][]*ast.File, module s
 							return true
 						}
 						pkg, ok := sel.X.(*ast.Ident)
-						if !ok || !slices.Contains(compareCalls[pkg.Name], sel.Sel.Name) {
-							return true
-						}
-						if !strings.HasPrefix(n.imports[pkg.Name], "external:") && n.imports[pkg.Name] != "internal/ledger" {
+						if !ok || !slices.Contains(compareCalls[n.imports[pkg.Name]], sel.Sel.Name) {
 							return true
 						}
 						for _, arg := range node.Args {
@@ -222,8 +260,8 @@ func TestNoCodeComparesAFormulasName(t *testing.T) {
 			matched[key] = true
 			continue
 		}
-		t.Errorf("%s: %s compares a formula's name. Read what the run or the arm is from what it carries, such as "+
-			"its steps' marks (waits.ReadMarks, waits.DeclaredMarks) or its root's vars (review.Judges); a formula's "+
+		t.Errorf("%s: %s compares a formula's name. Read what the run or the arm is from what it carries, as "+
+			"waits.WorkOf and waits.ArmChecks read its steps' marks and review.Judges its root's vars; a formula's "+
 			"name stands only as what a pour, a sling or an arm takes", c.pos, c.expr)
 	}
 	for key := range formulaNameCompares {
@@ -235,7 +273,11 @@ func TestNoCodeComparesAFormulasName(t *testing.T) {
 
 // The scan finds each form of compare it refuses, of a literal and of a const
 // of the package or of a package it imports, and passes over a formula's name
-// given to a pour.
+// given to a pour. It reads a const through its declaration, so it finds a
+// const that holds another, one its block repeats, one a concatenation gives,
+// and one that holds an imported package's. It tells a compare's package by
+// its import path, so it finds one the file imports under another name and
+// passes over a package of another path that the file calls strings.
 func TestTheFormulaNameScanFindsEachCompare(t *testing.T) {
 	const mod = "example.com/m/"
 	sources := map[string]string{
@@ -274,6 +316,42 @@ func pours(pour func(string)) {
 
 const Formula = "mol-b"
 `,
+		"c/c.go": `package c
+
+import (
+	sl "slices"
+	str "strings"
+
+	bb "example.com/m/b"
+	led "example.com/m/internal/ledger"
+	strings "example.com/m/notstrings"
+)
+
+const first = "mol-first"
+
+const alias = first
+
+const (
+	once = "mol-once"
+	again
+)
+
+const joined = "mol-" + "joined"
+
+const fromB = bb.Formula
+
+func aliases(name string, names []string) {
+	_ = name == alias
+	_ = again != name
+	_ = name == joined
+	_ = name == fromB
+	_ = str.EqualFold(name, first)
+	_ = sl.Index(names, alias)
+	_ = led.Matching(nil, once)
+	_ = strings.Contains(name, first)
+	_ = str.ToUpper(alias)
+}
+`,
 	}
 	fset := token.NewFileSet()
 	files := map[string][]*ast.File{}
@@ -296,6 +374,13 @@ const Formula = "mol-b"
 		`compares: strings.HasPrefix(name, own)`,
 		`compares: slices.Contains(names, b.Formula)`,
 		`compares: ledger.Matching(nil, "mol-z")`,
+		`aliases: name == alias`,
+		`aliases: again != name`,
+		`aliases: name == joined`,
+		`aliases: name == fromB`,
+		`aliases: str.EqualFold(name, first)`,
+		`aliases: sl.Index(names, alias)`,
+		`aliases: led.Matching(nil, once)`,
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("the scan found\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
