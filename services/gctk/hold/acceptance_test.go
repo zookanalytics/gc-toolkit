@@ -48,7 +48,7 @@ func holds(t *testing.T, s *gcbdtest.Store, self ...string) *hold.Holds {
 	}
 	a := &arm.Arms{Ledger: l, Runtime: gascity.New(), Locks: t.TempDir(), Now: time.Now, Actor: "acceptance", Wait: time.Second}
 	city := &rtfake.Runtime{Steps: map[string][]map[string]string{"mol-polecat-work": {{"work_gate": "true"}, nil}}}
-	return &hold.Holds{Ledger: l, Locked: a.Locked, Formulas: city, Rig: "ha", Self: self, Actor: "acceptance", DB: s.DB(), Now: time.Now}
+	return &hold.Holds{Ledger: l, Locked: a.Locked, Formulas: city, Self: self, Actor: "acceptance", DB: s.DB(), Now: time.Now}
 }
 
 func TestStoreAcceptance(t *testing.T) {

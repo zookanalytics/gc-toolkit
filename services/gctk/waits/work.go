@@ -43,10 +43,10 @@ func DeclaredMarks(steps []map[string]string) Marks {
 	return m
 }
 
-// Formulas is how the city resolves a formula by name for a rig: the metadata
-// table each of its steps declares, which a pour copies onto the step's bead,
-// as gascity.Runtime's FormulaSteps reads it. A formula it does not resolve is
-// an error.
+// Formulas is how the city resolves a formula by name for a rig, or for the
+// city itself when the rig is empty: the metadata table each of its steps
+// declares, which a pour copies onto the step's bead, as gascity.Runtime's
+// FormulaSteps reads it. A formula it does not resolve is an error.
 type Formulas interface {
 	FormulaSteps(rig, name string) ([]map[string]string, error)
 }
@@ -54,15 +54,25 @@ type Formulas interface {
 // ArmChecks reports whether the arm on row is a validating closer's, which
 // checks the bead once the work it waits on has landed and starts no work on
 // it: whether the formula the arm names declares the closer's mark on a step,
-// as f resolves it for rig, the rig whose store holds the bead, so a run of it
-// carries the mark once poured. A bead with no arm, an arm that names no
+// as f resolves it for the arm's target, so a run of it carries the mark once
+// poured. The scope is the one Gas City's sling resolves the formula in for
+// that target (SlingFormulaSearchPaths in internal/sling/sling.go, at
+// gastownhall/gascity main 87b5ad1df1a6): the rig the target's directory
+// names, as config.ParseQualifiedName splits an agent's name, such as
+// gc-toolkit in gc-toolkit/gc-toolkit.polecat, or the city's own for a target
+// with no directory, a city agent. A bead with no arm, an arm that names no
 // formula, which pours its target's default, and a hand-off, which pours
-// nothing, check nothing. A formula f does not resolve is an error, since
-// whether the arm checks cannot be told.
-func ArmChecks(f Formulas, rig string, row *ledger.Record) (bool, error) {
+// nothing, check nothing. A formula f does not resolve, in a scope the city
+// names no rig by among them, is an error, since whether the arm checks cannot
+// be told.
+func ArmChecks(f Formulas, row *ledger.Record) (bool, error) {
 	a := record.Of(row)
 	if a == nil || a.Formula() == "" {
 		return false, nil
+	}
+	rig := ""
+	if i := strings.LastIndex(a.Target, "/"); i >= 0 {
+		rig = a.Target[:i]
 	}
 	steps, err := f.FormulaSteps(rig, a.Formula())
 	if err != nil {

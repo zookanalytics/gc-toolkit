@@ -73,16 +73,15 @@ func Write(w *ledger.Write, note string) {
 
 // Holds is the hold's verb over one store: its ledger; Locked, which runs the
 // hold's read and write under the bead's dispatch lock, as gctk bead disarm
-// takes it; the city's formulas and the bead's rig, which an arm's formula is
-// resolved for when waits asks whether the arm is a validating closer's; the
-// names the caller goes by, which tell its own claim; who the note names as
-// the holder; the store a remedy names, a store's .beads directory; and the
-// clock a note's time is read from.
+// takes it; the city's formulas, which waits resolves an arm's formula with
+// when it asks whether the arm is a validating closer's; the names the caller
+// goes by, which tell its own claim; who the note names as the holder; the
+// store a remedy names, a store's .beads directory; and the clock a note's
+// time is read from.
 type Holds struct {
 	Ledger   *ledger.Ledger
 	Locked   func(id string, act func() error) error
 	Formulas waits.Formulas
-	Rig      string
 	Self     []string
 	Actor    string
 	DB       string
@@ -158,7 +157,7 @@ func (h *Holds) hold(req Request) (Held, error) {
 	}
 	spellings := gascity.Spellings(row.Labels(), gascity.HoldMayor)
 	armed := record.Of(row)
-	checks, err := waits.ArmChecks(h.Formulas, h.Rig, row)
+	checks, err := waits.ArmChecks(h.Formulas, row)
 	if err != nil {
 		return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Run again once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
 	}

@@ -433,12 +433,17 @@ esac
 }
 
 // FormulaSteps reads each step's metadata table from gc formula show's JSON as
-// Gas City prints it, for the rig named: mol-marked is mol-polecat-work's answer
-// as the city printed it, its root's table, the gate's mark on load-context, a
-// step with a null table and the runtime's finalize, with the other steps left
-// out. A formula the city does not resolve, and an answer that does not read as
-// a formula, are errors.
+// Gas City prints it, for the rig named, or for the city's root when it names
+// none: mol-marked is mol-polecat-work's answer as the city printed it, its
+// root's table, the gate's mark on load-context, a step with a null table and
+// the runtime's finalize, with the other steps left out. A formula the city
+// does not resolve, and an answer that does not read as a formula, are errors.
 func TestFormulaStepsReadsEachStepsTable(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".gc"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GC_CITY_PATH", root)
 	c, log := stubGC(t, `case "$3" in
 mol-marked) printf '%s\n' '{"schema_version":"1","ok":true,"name":"mol-marked","steps":[{"id":"mol-marked","metadata":{"gc.formula_contract":"graph.v2","gc.formula_name":"mol-marked","gc.kind":"workflow"}},{"id":"mol-marked.load-context","metadata":{"gc.continuation_group":"main","gc.session_affinity":"require","work_gate":"true"}},{"id":"mol-marked.implement","metadata":null},{"id":"mol-marked.workflow-finalize","metadata":{"gc.kind":"workflow-finalize"}}]}' ;;
 mol-garbled) echo 'not json' ;;
@@ -452,6 +457,12 @@ esac
 	}
 	if got := strings.Join(log(), " "); got != "formula show mol-marked --json --rig rig-a" {
 		t.Errorf("gc ran with %q", got)
+	}
+	if steps, err := c.FormulaSteps("", "mol-marked"); err != nil || len(steps) != 4 {
+		t.Fatalf("mol-marked's steps for the city = %v, %v; want four tables", steps, err)
+	}
+	if got := strings.Join(log()[6:], " "); got != "formula show mol-marked --json --city "+root {
+		t.Errorf("gc ran for the city with %q, want the city's scope pinned by its root", got)
 	}
 	if _, err := c.FormulaSteps("", "mol-none"); err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Errorf("a formula the city does not resolve read as %v", err)

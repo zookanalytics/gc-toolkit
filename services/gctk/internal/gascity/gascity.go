@@ -61,9 +61,10 @@ type Runtime interface {
 	// ShowFormula runs one `gc formula show <name>`.
 	ShowFormula(name string) Result
 	// FormulaSteps reads the formula the city resolves by name, for rig when it
-	// names one, and returns the metadata table each of its steps declares, the
-	// table a pour copies onto the step's bead. A formula the city does not
-	// resolve, or an answer that does not read, is an error.
+	// names one and for the city itself when it names none, and returns the
+	// metadata table each of its steps declares, the table a pour copies onto
+	// the step's bead. A formula the city does not resolve, or an answer that
+	// does not read, is an error.
 	FormulaSteps(rig, name string) ([]map[string]string, error)
 	// Agents reads the city's roster. A read that does not answer is an error.
 	Agents() ([]Agent, error)

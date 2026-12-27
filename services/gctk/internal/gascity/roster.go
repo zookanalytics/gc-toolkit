@@ -331,17 +331,28 @@ func (c *City) RequiredVars(name string) ([]string, error) {
 
 // FormulaSteps reads the formula from one `gc formula show <name> --json`,
 // with --rig when rig names one, so the formula is the one that rig's pours
-// resolve, a pack's same-named formula included, and returns the metadata
-// table each of its steps declares (formulaStepJSON's metadata, in
-// cmd/gc/cmd_formula.go at gastownhall/gascity ed1c7c6355), which a pour copies
-// onto each step's bead (stepToBead in internal/molecule/molecule.go). A step
-// that declares none has a nil table. A formula the city does not resolve, or
-// an answer that does not read as a formula, is an error. The read is bounded
-// by RosterWait.
+// resolve, a pack's same-named formula included, and with --city naming the
+// city's root when it names none, so the formula is the city's own. gc reads
+// GC_RIG, which every agent the controller starts carries, or the directory it
+// runs in for a rig when neither flag is given, and --city pins the city's
+// scope (resolveFormulaScope in cmd/gc/cmd_formula.go, at gastownhall/gascity
+// main 87b5ad1df1a6). It returns the metadata table each of the formula's steps
+// declares (formulaStepJSON's metadata, in cmd/gc/cmd_formula.go at
+// gastownhall/gascity ed1c7c6355), which a pour copies onto each step's bead
+// (stepToBead in internal/molecule/molecule.go). A step that declares none has
+// a nil table. A formula the city does not resolve, a city root that cannot be
+// named, or an answer that does not read as a formula, is an error. The read
+// is bounded by RosterWait.
 func (c *City) FormulaSteps(rig, name string) ([]map[string]string, error) {
 	args := []string{"formula", "show", name, "--json"}
 	if rig != "" {
 		args = append(args, "--rig", rig)
+	} else {
+		root, err := c.CityRoot()
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, "--city", root)
 	}
 	out, err := c.readBounded(RosterWait, c.bin, args...)
 	if err != nil {

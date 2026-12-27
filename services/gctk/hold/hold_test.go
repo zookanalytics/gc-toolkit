@@ -62,7 +62,6 @@ func newWorld(t *testing.T, b fake.Bead) *world {
 			return act()
 		},
 		Formulas: w.rt,
-		Rig:      "gc-toolkit",
 		Self:     []string{"gc-toolkit/gc-toolkit.refinery", "lx-refinery"},
 		Actor:    "gc-toolkit/gc-toolkit.po",
 		DB:       "/rig/.beads",

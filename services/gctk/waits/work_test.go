@@ -192,15 +192,21 @@ func TestWorkOfReadsWhereEachRunStands(t *testing.T) {
 }
 
 // city is the formulas a test's city resolves, each by the metadata table its
-// steps declare as Gas City shows them, and the rig and name of each read. A
-// formula it does not hold fails the read, as one the city does not resolve.
+// steps declare as Gas City shows them, by name in every scope, and in rigs a
+// rig's own formula of a name, which that rig resolves in its place, and the
+// rig and name of each read. A formula it does not hold fails the read, as one
+// the city does not resolve.
 type city struct {
 	steps map[string][]map[string]string
+	rigs  map[string]map[string][]map[string]string
 	reads []string
 }
 
 func (c *city) FormulaSteps(rig, name string) ([]map[string]string, error) {
 	c.reads = append(c.reads, rig+" "+name)
+	if steps, ok := c.rigs[rig][name]; ok {
+		return steps, nil
+	}
 	steps, ok := c.steps[name]
 	if !ok {
 		return nil, fmt.Errorf("gc formula show %s printed no formula that reads: formula %s not found", name, name)
@@ -212,14 +218,21 @@ func (c *city) FormulaSteps(rig, name string) ([]map[string]string, error) {
 // for the rig's polecat pool, or a bead with no arm when args is empty.
 func armedWith(t *testing.T, args string) *ledger.Record {
 	t.Helper()
+	return armedTo(t, "tk-b", "gc-toolkit/gc-toolkit.polecat", args)
+}
+
+// armedTo is the row of the bead id whose arm sends it to target with the sling
+// arguments args, or of a bead with no arm when args is empty.
+func armedTo(t *testing.T, id, target, args string) *ledger.Record {
+	t.Helper()
 	meta := map[string]string{}
 	if args != "" {
-		meta = map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat",
+		meta = map[string]string{"gc.dispatch_when_ready": target,
 			"gc.dispatch_when_ready_args": args, "gc.dispatch_when_ready_armed_at": "2026-12-27T08:00:00.000000000Z"}
 	}
 	s := fake.New()
-	s.Put(fake.Bead{ID: "tk-b", Status: "open", Metadata: meta})
-	rows, err := ledger.New(s).Find(ledger.ByID("tk-b"))
+	s.Put(fake.Bead{ID: id, Status: "open", Metadata: meta})
+	rows, err := ledger.New(s).Find(ledger.ByID(id))
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("the armed bead did not read: %v, %v", rows, err)
 	}
@@ -227,11 +240,11 @@ func armedWith(t *testing.T, args string) *ledger.Record {
 }
 
 // An arm is a validating closer's when the formula it names declares the
-// closer's mark on a step, as the city resolves it for the bead's rig, and its
-// formula's name decides nothing: an arm for the pack's closer, for its build
-// formula and for a formula from another pack checks with the mark and is work
-// without it. The read names the bead's rig, so a pack's same-named formula in
-// that rig is the one read.
+// closer's mark on a step, as the city resolves it for the arm's target, and
+// its formula's name decides nothing: an arm for the pack's closer, for its
+// build formula and for a formula from another pack checks with the mark and
+// is work without it. The read names the target's rig, so a pack's same-named
+// formula in that rig is the one read.
 func TestArmChecksByTheMarkItsFormulaDeclares(t *testing.T) {
 	for _, formula := range []string{"mol-validate-close", "mol-polecat-work", "mol-check-from-another-pack"} {
 		for _, marked := range []bool{true, false} {
@@ -241,12 +254,12 @@ func TestArmChecksByTheMarkItsFormulaDeclares(t *testing.T) {
 					steps[1]["validating_closer"] = "true"
 				}
 				c := &city{steps: map[string][]map[string]string{formula: steps}}
-				checks, err := ArmChecks(c, "gc-toolkit", armedWith(t, `["--on","`+formula+`"]`))
+				checks, err := ArmChecks(c, armedWith(t, `["--on","`+formula+`"]`))
 				if err != nil || checks != marked {
 					t.Errorf("ArmChecks = %v, %v; want %v", checks, err, marked)
 				}
 				if !slices.Equal(c.reads, []string{"gc-toolkit " + formula}) {
-					t.Errorf("the city was asked %v, want the formula read once for the bead's rig", c.reads)
+					t.Errorf("the city was asked %v, want the formula read once for the target's rig", c.reads)
 				}
 			})
 		}
@@ -268,7 +281,7 @@ func TestArmChecksReadsTheMarkFromTrueAlone(t *testing.T) {
 		{"another mark", []map[string]string{{"work_gate": "true", "first_reaction": "true"}}, false},
 	} {
 		c := &city{steps: map[string][]map[string]string{"mol-x": tc.steps}}
-		if checks, err := ArmChecks(c, "gc-toolkit", armedWith(t, `["--on","mol-x"]`)); err != nil || checks != tc.want {
+		if checks, err := ArmChecks(c, armedWith(t, `["--on","mol-x"]`)); err != nil || checks != tc.want {
 			t.Errorf("%s: ArmChecks = %v, %v; want %v", tc.name, checks, err, tc.want)
 		}
 	}
@@ -281,11 +294,42 @@ func TestArmChecksReadsTheMarkFromTrueAlone(t *testing.T) {
 func TestArmChecksAsksTheCityOnlyForAFormulaTheArmNames(t *testing.T) {
 	for _, args := range []string{"", "[]", `["--no-formula"]`, `["--on"]`} {
 		c := &city{}
-		if checks, err := ArmChecks(c, "gc-toolkit", armedWith(t, args)); err != nil || checks || len(c.reads) != 0 {
+		if checks, err := ArmChecks(c, armedWith(t, args)); err != nil || checks || len(c.reads) != 0 {
 			t.Errorf("arm args %q: ArmChecks = %v, %v, reads %v; want no check and no read", args, checks, err, c.reads)
 		}
 	}
-	if checks, err := ArmChecks(&city{}, "gc-toolkit", armedWith(t, `["--on","mol-gone"]`)); err == nil || checks {
+	if checks, err := ArmChecks(&city{}, armedWith(t, `["--on","mol-gone"]`)); err == nil || checks {
 		t.Errorf("ArmChecks on a formula the city does not resolve = %v, %v; want an error", checks, err)
+	}
+}
+
+// An arm's formula is the one Gas City's sling resolves for the arm's target,
+// whatever store holds the bead: a rig agent's rig, the part of its name before
+// the last slash, or the city itself for a city agent, whose name has none. So
+// where a rig gives a formula's name a formula of its own, an arm reads the
+// formula its target's run would be poured from, and a bead in the city's own
+// store reads its arm as a rig's bead does.
+func TestArmChecksReadsTheFormulaItsTargetResolves(t *testing.T) {
+	for _, tc := range []struct {
+		bead, target, scope string
+		checks              bool
+	}{
+		{"tk-b", "gc-toolkit/gc-toolkit.polecat", "gc-toolkit", false},
+		{"tk-b", "signal-loom/gc-toolkit.polecat", "signal-loom", true},
+		{"tk-b", "gc-toolkit.mechanik", "", true},
+		{"lx-b", "gc-toolkit.mechanik", "", true},
+		{"lx-b", "gc-toolkit/gc-toolkit.polecat", "gc-toolkit", false},
+	} {
+		c := &city{
+			steps: map[string][]map[string]string{"mol-check": {{"gc.kind": "workflow"}, {"validating_closer": "true"}}},
+			rigs:  map[string]map[string][]map[string]string{"gc-toolkit": {"mol-check": {{"gc.kind": "workflow"}}}},
+		}
+		checks, err := ArmChecks(c, armedTo(t, tc.bead, tc.target, `["--on","mol-check"]`))
+		if err != nil || checks != tc.checks {
+			t.Errorf("%s armed for %s: ArmChecks = %v, %v; want %v", tc.bead, tc.target, checks, err, tc.checks)
+		}
+		if !slices.Equal(c.reads, []string{tc.scope + " mol-check"}) {
+			t.Errorf("%s armed for %s: the city was asked %q, want the formula read once for %q", tc.bead, tc.target, c.reads, tc.scope)
+		}
 	}
 }

@@ -176,18 +176,13 @@ func newBeadHoldForPlacementCmd(stdout, stderr io.Writer) *cobra.Command {
 				fmt.Fprintf(stderr, "%s: could not reach %s's store and its dispatch lock (%v). Nothing was written\n", prog, req.Bead, err)
 				return exit(4)
 			}
-			rig, _, err := rigOf(a.Runtime, req.Bead)
-			if err != nil {
-				fmt.Fprintf(stderr, "%s: %v. Nothing was written\n", prog, err)
-				return exit(4)
-			}
 			var self []string
 			for _, v := range []string{"GC_SESSION_NAME", "GC_SESSION_ID", "GC_AGENT", "GC_ALIAS"} {
 				if s := strings.TrimSpace(os.Getenv(v)); s != "" {
 					self = append(self, s)
 				}
 			}
-			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Formulas: a.Runtime, Rig: rig, Self: self, Actor: actor(), DB: db, Now: time.Now}
+			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Formulas: a.Runtime, Self: self, Actor: actor(), DB: db, Now: time.Now}
 			out, err := h.Hold(req)
 			switch {
 			case hold.Refused(err):

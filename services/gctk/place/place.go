@@ -313,7 +313,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			}
 		}
 		if !same {
-			checks, err := waits.ArmChecks(p.Runtime, p.Rig, row)
+			checks, err := waits.ArmChecks(p.Runtime, row)
 			if err != nil {
 				return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Re-run once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
 			}

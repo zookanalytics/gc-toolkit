@@ -53,10 +53,24 @@ metadata. They are no pack noun, so they take no warrant.
 starts, and no run of it exists until the start. `gc formula show` prints each
 step of the formula as the city resolves it, with each step's `metadata`
 (`formulaShowJSON` and `formulaStepJSON` in `cmd/gc/cmd_formula.go`), for the
-rig its `--rig` flag names (`resolveFormulaScope` there). `City.FormulaSteps`
-runs that command and decodes the steps' tables, the same tables the pour
-copies, so an arm reads as a closer's exactly when its run would carry the
-mark.
+rig its `--rig` flag names, or for the city itself under `--city`
+(`resolveFormulaScope` there). With neither flag it takes a rig from `GC_RIG`,
+which every agent the controller starts carries, or from the directory it runs
+in, so the city's own scope needs `--city`. `City.FormulaSteps` runs that
+command and decodes the steps' tables, the same tables the pour copies.
+
+A sling resolves the formula for its target agent's rig, or for the city when
+the agent is the city's (`SlingFormulaSearchPaths` and `rigNameForAgent` in
+`internal/sling/sling.go`, at gastownhall/gascity main 87b5ad1df1a6). An
+agent's name carries that rig before its last slash (`QualifiedName` and
+`ParseQualifiedName` in `internal/config/config.go`, there), so
+`waits.ArmChecks` reads the formula for the rig its arm's target names, or
+for the city when the target names none. An arm then reads as a closer's
+exactly when the run its target would be poured carries the mark. A target
+whose directory is a path rather than a rig's name, which `rigNameForAgent`
+also matches, fails the read, so the hold and the placement write nothing.
+On 2026-12-27 each of the 193 open arms in the city's seven stores targeted
+an agent whose name began with its bead's own rig.
 
 The supervisor API's formula detail, `GET /v0/city/{city}/formulas/{name}`
 (`humaHandleFormulaDetail` in `internal/api/huma_handlers_formulas.go`),
