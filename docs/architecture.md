@@ -509,7 +509,9 @@ standing behavior, so attention is never spent twice:
    or its agent class's model changes. The distiller closes a
    lesson on that proof, reopens it when its scenario fails again or its
    mistake is raised again, and lets it go when its mistake no longer happens
-   even without a fix.
+   even without a fix. At a model change each scenario also runs without its
+   rule, and a rule whose scenarios all stop failing without it is put to the
+   retirement pass.
 
 Doctor is the same idea applied to structure: its checks assert invariants
 from [component-model.md](component-model.md) §3 against the live ledger and

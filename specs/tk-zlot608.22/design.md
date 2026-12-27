@@ -199,9 +199,31 @@ the session on every measure the builder can name closes its lesson with no
 scenario (call 2). When no session is left, the scenario alone decides, and a
 lesson let go wrongly reopens when its mistake is raised again (section 3).
 
-A scenario's check runs today's instructions only (section 6), so it never
-lets a lesson go. Whether a closed lesson's rule is still needed stays the retirement
-pass's question.
+**Whether a rule is still needed.** A scenario's check runs today's
+instructions, the rule in them (section 6), so it shows whether the fix still
+holds, not whether it is still needed. So when an agent class's model changes,
+each of its scenarios also runs without its rule: 5 runs, and 10 more when
+none of the 5 fails. A scenario that fails none of 15 without its rule shows
+that the new model no longer makes the mistake in it. When every scenario of a
+rule shows that, the pass files an observation for the distiller with the
+counts and the model. It is evidence for the retirement path that exists
+today, whose "Still binding?" question proposes retiring a rule when "current
+models plausibly behave correctly untold", and whose retirement rides a PR you
+review (the learning-distill skill, "Retirement questions", and
+[feedback-learning.md](../../docs/feedback-learning.md#retirement-and-hardening)).
+The observation retires nothing by itself. A rule whose mistake still shows in
+one run in five on the new model fails none of 15 about once in 28 tries, and
+one that shows in one run in twenty about half the time, so the evidence can be
+wrong, and your review of the retirement is where that stops.
+
+A scenario names its rule by its lesson: `vars.lesson` in its `test.yaml` is
+the rule's anchor id, the one the run without the rule takes out (section 4).
+A rule with several scenarios is put up only when each of them fails none of
+15 without it. A fix that is not an anchored rule is left out, because its run
+without the fix reads the files it changed at its base commit, which a later
+model change would pair with today's instructions. A retired rule's scenarios
+leave the suite with it, since the suite's test refuses a scenario whose
+anchor is gone.
 
 A let-go lesson is a closed lesson, so it reopens when its mistake is raised
 again (section 3). That also catches a kept scenario that stopped failing
@@ -609,10 +631,12 @@ class's instructions at that commit.
    promptfoo's own rule for a test with two assertions.
 3. Runs each scenario with a failing run 5 more times (`promptfoo eval
    --filter-failing <results>`, which runs again each test that did not pass).
-4. Applies one rule to each scenario's outcome.
+4. At a model change, runs each scenario of that class without its rule, 5
+   times, and 10 more when none of the 5 fails (section 2).
+5. Applies one rule to each scenario's outcome.
 
-Every run of a pass goes to the one store, tagged with the commit,
-`kind=check` and each CLI's version.
+Every run of a pass goes to the one store, tagged with the commit, the run's
+kind, `check` or `rule`, and each CLI's version.
 
 **One rule for each outcome.**
 
@@ -622,6 +646,7 @@ Every run of a pass goes to the one store, tagged with the commit,
 | Fails 1 or more of its 3 runs, then fewer than 2 of 5 | Nothing. The list shows it as not confirmed. |
 | Fails 2 or more of the 5 | The pass files an observation that names the lesson, the scenario and the counts, and the distiller reopens the lesson as raised again (section 3). |
 | Void: its judge failed its proofs | The pass files a task in the pack's home rig to repair that scenario's judge, unless one is open. The repair changes the scenario's files, so it is due again once the repair lands. |
+| Fails none of 15 without its rule, at a model change | When every scenario of its rule did the same, the pass files an observation for the retirement pass (section 2). |
 | A run that errored, such as on a refused login | promptfoo keeps the error, which neither passes nor fails. It is no check, so the scenario stays due and the next day's pass runs it again. |
 
 A pass mails you (`gc mail send human`) only when nothing else would tell you:
@@ -986,6 +1011,15 @@ ten on Claude classes and four on Codex, as in tk-zlot608.20's ten mistakes, the
 polecat's large prompt and task for every Claude run, and one scenario in seven
 confirming a failure.
 
+**At a model change**, each scenario of the class also runs without its rule
+(section 2): 5 runs, about 0.25M Claude tokens for a Claude class's scenario
+at the polecat's size, and 15 when none of the 5 fails, about 0.75M. If one
+scenario in three goes on to 15, a change of a Claude class's model takes
+about 6M Claude tokens at 25 scenarios, 25M at 100 and 75M at 300, with six
+scenarios in ten on Claude classes as below: about 3, 10 and 31 points of one
+account's week, once for each such change. If the new model makes none of the
+mistakes, every scenario goes to 15, and the figures are 11M, 45M and 135M.
+
 **A scenario with tools** is left out of these figures. A run that gives its
 agent a read-only copy of the repository took 0.5M to 1.5M input tokens in
 tk-zlot608.20, 83 to 94% of them read from the cache, against about 41k for
@@ -1057,7 +1091,9 @@ because the others use the suite.
   suite's figure. Their tests' fixtures are promptfoo exports recorded from
   real runs, such as the trial's, and from a store an eval was killed in.
 - The tags each run gives its eval, the one store every home's run names, the
-  run's observations, its repair tasks and its mail (section 6). The run keeps
+  run's observations, its repair tasks and its mail (section 6), and the runs
+  without the rule at a model change, with the observation they file for the
+  retirement pass (section 2). The run keeps
   no record of its own, so the build adds no warrant entry for one.
 
 **Unit 4: the distiller.**
@@ -1069,6 +1105,8 @@ because the others use the suite.
   that closes without proof. A closed lesson reopens when its mistake is raised
   again, by a scenario's check included (section 3). "Fixes in code" and the
   fix's description name the occurrence and the scenario skill.
+- In the learning-distill skill, "Retirement questions" reads a rule check's
+  observation (section 2) when it asks whether that rule is still binding.
 - In `mol-feedback-distiller`, file-and-dispatch writes that description, and
   judge-and-cluster's step 7 checks for the scenario on origin/main before it
   closes a lesson. Each step stays within the bound `formula-step-size.test.sh`
@@ -1092,8 +1130,9 @@ because the others use the suite.
   description, item 3).
 - It does not test a fix on agent classes other than the one that made the
   mistake, until a recurrence there brings that class's occurrence.
-- It does not tell when a rule stopped being needed, because a scenario's check
-  does not run without the fix (section 2).
+- It does not retire a rule. A rule check at a model change gives the
+  retirement pass evidence, and a retirement still rides the PR you review
+  (section 2).
 - It does not test the opposite case, a situation in which the behavior a rule
   asks for should not happen. Anthropic's guide to agent evals asks for it:
   "Test both the cases where a behavior should occur and where it shouldn't"
