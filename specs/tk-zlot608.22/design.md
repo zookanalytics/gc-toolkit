@@ -53,9 +53,12 @@ mistake, so it comes to you as a conversation, which section 7's list of what
 they leave out opens.
 
 **What it costs.** About 15 points of one Claude account's week a month at 25
-scenarios and 32 at 300, and 25 and 42 if every scenario runs to 15 a side. A
-change of the Claude classes' model adds at most about 3, 10 and 31 points
-once, at 25, 100 and 300 scenarios (section 9).
+scenarios and 32 at 300, and 25 and 42 if every scenario runs to 15 a side. At
+a change of the Claude classes' model, the runs without the rule take, once,
+about 3, 10 and 31 points at 25, 100 and 300 scenarios where one scenario in
+three runs to 15, and about 5, 19 and 56 where every one does, as when the new
+model makes none of the mistakes. The change also brings the classes' checks
+forward, up to a month of them (section 9).
 
 **Three choices you can turn down.** Approving ships each.
 
@@ -1173,14 +1176,16 @@ confirming a failure.
 **At a model change**, each scenario of the class whose lesson closed proved
 also runs without its rule (section 2): 5 runs, about 0.25M Claude tokens for a
 Claude class's scenario at the polecat's size, and 15 when none of the 5 fails,
-about 0.75M. If one
-scenario in three goes on to 15, a change of a Claude class's model takes
-about 6M Claude tokens at 25 scenarios, 25M at 100 and 75M at 300, with six
-scenarios in ten on Claude classes as below: about 3, 10 and 31 points of one
-account's week, once for each such change. If the new model makes none of the
-mistakes, every scenario goes to 15, and the figures are 11M, 45M and 135M.
-These count every scenario, a lesson closed unproved included, so they are the
-most a model change takes.
+about 0.75M. How many go on to 15 turns on the new model, since a scenario
+goes on when the model makes its mistake in none of the 5. If one scenario in
+three goes on to 15, a change of a Claude class's model takes about 6M Claude
+tokens at 25 scenarios, 25M at 100 and 75M at 300, with six scenarios in ten on
+Claude classes as below: about 3, 10 and 31 points of one account's week, once
+for each such change. If the new model makes none of the mistakes, every
+scenario goes to 15: about 11M, 45M and 135M Claude tokens, or 5, 19 and 56
+points. Both count every scenario of the class as though its lesson closed
+proved, so they run high where some closed unproved. The change also makes the
+class's checks due at once (below).
 
 **A scenario with tools** is left out of these figures. A run that gives its
 agent a read-only copy of the repository took 0.5M to 1.5M input tokens in
