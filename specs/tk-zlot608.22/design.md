@@ -28,9 +28,11 @@ with your "yes" of 2026-12-27 to the changes the sitting put to you.
   situation, by kind. The fix waits on it (section 2).
 - Each scenario keeps its own record in promptfoo's store, and runs again once
   its last check is 30 days old, a proving run included, or once its agent
-  class's model changes. `gctk scenarios list` shows you every scenario's last
-  check and the suite's share of failing runs beside the 30 days before
-  (section 6). 30 days is this design's figure, not yours.
+  class's model changes. A pass runs daily and runs only the scenarios that
+  are due. Its counts are mailed to no one: `gctk scenarios list` shows you
+  every scenario's last check and the suite's share of failing runs beside the
+  30 days before, and a pass mails you only when it could not run (section 6).
+  30 days is this design's figure, not yours.
 - At a model change each scenario also runs without its rule, and a rule that
   no longer fails without it in any of its scenarios goes to the retirement
   pass as evidence, which retires nothing by itself (section 2).
@@ -742,7 +744,8 @@ which adds up to that class's share of one month's checks.
 **The clock.** A regression a change brings waits until the scenarios that
 show it come due: 15 days on average and 30 at most, and 30 more for a
 scenario whose check misses it. A 7-day clock costs four times as much and
-finds a regression about three weeks sooner. A 90-day clock costs a third as
+finds a regression sooner by about a week and a half on average, 3.5 days
+against 15, and by about three weeks at most. A 90-day clock costs a third as
 much and lets a regression stand for up to three months. A model change makes
 its class's scenarios due at once on any clock. You said on the PR: "We just
 want to make sure we do not regress broadly over time, and if we do, we can

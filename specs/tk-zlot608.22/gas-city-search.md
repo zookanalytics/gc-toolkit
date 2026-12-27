@@ -175,7 +175,7 @@ sources.
 | Tool | What it is | Why it is set aside |
 |---|---|---|
 | LangSmith | LangChain's hosted service for tracing, datasets and experiments. An SDK evaluation runs its target and evaluators as functions on the user's machine, `upload_results=False` keeps a run local in Python only, and self-hosting is an Enterprise add-on. | The operator: "hosted and less useful for that reason for our purposes". |
-| Inspect AI | An evaluation framework. | It needs API-key providers and Docker. |
+| Inspect AI | An evaluation framework. | It needs API-key providers. |
 | OpenAI Evals | OpenAI's hosted evaluation product. | It shut on 2026-11-30, and points to promptfoo. |
 | Langfuse, Arize Phoenix | Tracing and evaluation platforms. | They keep results in a database of their own, which is a service to run. |
 | DeepEval, Braintrust | Evaluation frameworks. | They need the session written as code. |
