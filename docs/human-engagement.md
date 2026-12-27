@@ -1063,13 +1063,18 @@ so the pane stays live under the tab, with a title that leads with `done`
 (*How a pane dies when no sitting is live*, below), and the session stops
 within about five minutes of the detach. Its record then
 reads drained, and the core reaper's `gc session prune --state drained --before
-24h` closes it a day later. A sitting that holds no open conversation, such as
-one whose conversation was closed by hand, is stopped by its template's idle
+24h` closes it a day later. At that close Gas City removes the sitting's home,
+as the template's `prune_worker_dir` asks, unless one of the removal's checks
+keeps it, such as one that finds uncommitted work in it
+([gascity/human-engagement.md](gascity/human-engagement.md#a-closed-sessions-folder-goes-where-its-agent-sets-prune_worker_dir)).
+A sitting that holds no open conversation, such as one whose conversation was
+closed by hand, is stopped by its template's idle
 sleep, `sleep_after_idle = "10m"`: Gas City sleeps a session that holds no
 claimed or assigned work and has no client attached once ten minutes have
 passed since its last detach or terminal output
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-manual-session-stays-up-until-it-is-closed)).
-That record stays asleep, holding no process, until something closes it.
+That record stays asleep, holding no process, until something closes it, and
+the sitting's home stays as long as the record.
 
 **Iterating on a document.** A worker sent on a short ruling makes every call
 the ruling left open. So when more than one call stands between a document's

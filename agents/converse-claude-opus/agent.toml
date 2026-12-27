@@ -27,7 +27,9 @@ option_defaults = { model = "claude-opus-5-5" }
 # directory and leaves the prompt the others read in place, once no open
 # sitting runs on it: Gas City's reconciler wakes no session whose template is
 # not configured, drains one that holds no work, and closes one whose process
-# is gone, releasing the conversation it held.
+# is gone, releasing the conversation it held. A record that closes once its
+# template is gone keeps the sitting's home, because Gas City reads
+# prune_worker_dir (below) from the template when the record closes.
 prompt_template = "agents/_converse/prompt.template.md"
 # A rig worktree, not a plain dir under the city tree: the sitting shells gh/git
 # to inspect the rig's PRs and branches, and those tools resolve the repo from
@@ -36,6 +38,13 @@ prompt_template = "agents/_converse/prompt.template.md"
 # checkout from the rig root, as the polecat/proactive/refinery pools already do.
 work_dir = ".gc/worktrees/{{.Rig}}/converse-claude-opus/{{.AgentBase}}"
 pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
+# A sitting's home serves one conversation, so this has Gas City remove it when
+# the sitting's session record closes (How a sitting ends, below). Unset, Gas
+# City keeps a manual session's folder. The home is the sitting's alone:
+# {{.AgentBase}} carries the session's alias, the conversation engage names it
+# for, and Gas City refuses a second open session under one alias. What the
+# removal checks first is in docs/gascity/human-engagement.md.
+prune_worker_dir = true
 # resume carries the conversation across suspend, pin, and every wake; a fresh
 # session per conversation is what makes each sitting new, so the thread lives
 # here.

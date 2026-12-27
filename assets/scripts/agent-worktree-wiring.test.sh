@@ -8,7 +8,7 @@
 # pools already do. This test holds that wiring so a rig-scoped agent cannot
 # silently be added — or reverted — onto a city-tree path again.
 #
-# Two invariants, checked over every agent TOML in the pack:
+# Its invariants, checked over every agent TOML in the pack:
 #
 #   1. Wiring agreement. A work_dir under .gc/worktrees/ needs a worktree-setup
 #      pre_start to create it, and a worktree-setup pre_start needs a
@@ -21,6 +21,14 @@
 #      call (gh --repo, git -C <root>) — and then declares a `# worktree-exempt:`
 #      marker naming why. The marker makes the exception deliberate and visible;
 #      its absence on a city-tree rig agent is the bug this test exists to catch.
+#
+#   3. Home lifetime. A sitting's home serves one conversation, so every
+#      converse-<model> template sets prune_worker_dir = true, and Gas City
+#      removes the home when the sitting's session record closes. Without it
+#      Gas City keeps a manual session's folder, one more per conversation.
+#      An agent that prunes gives each session a folder of its own, a work_dir
+#      ending in {{.AgentBase}}, because Gas City deletes a pruned folder with
+#      everything git ignores in it whenever no other session has it open.
 #
 # run-tests-scope: tree
 set -u
@@ -92,6 +100,21 @@ for TOML in "${TOMLS[@]}"; do
     else
       bad "$NAME: rig-scoped but work_dir ($WORK_DIR) is not a rig worktree and no '# worktree-exempt:' marker explains why — its gh/git resolve to the city repo, not the rig it serves"
     fi
+  fi
+
+  # 3. Home lifetime.
+  PRUNE=$(toplevel "$TOML" prune_worker_dir)
+  case "$NAME" in
+    converse-*)
+      [ "$PRUNE" = true ] \
+        && ok "$NAME: prune_worker_dir = true, so Gas City removes a sitting's home when its record closes" \
+        || bad "$NAME: prune_worker_dir must be true (got '${PRUNE:-unset}'); Gas City keeps a manual session's folder otherwise, one more per conversation" ;;
+  esac
+  if [ "$PRUNE" = true ]; then
+    case "$WORK_DIR" in
+      *'/{{.AgentBase}}') ok "$NAME: prunes a work_dir that ends in {{.AgentBase}}, a folder of each session's own" ;;
+      *) bad "$NAME: sets prune_worker_dir = true but its work_dir ($WORK_DIR) does not end in {{.AgentBase}}, so its sessions can share the folder Gas City deletes" ;;
+    esac
   fi
 done
 

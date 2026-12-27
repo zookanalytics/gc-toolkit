@@ -1,6 +1,6 @@
 ---
 name: Gas City and human engagement (platform facts)
-description: What Gas City offers for engaging a person, and how a session and its pane end, where upstream's docs leave it unsaid — human gates and the core orders that surface them, the primitives a conversation rides, where a question surfaces, the gc-roles worker contract, the idle ladder, max age, manual sessions, the stop, the drain flag a drain-ack writes, the no-wake-reason drain, the backstops, the claim releases that keep a bead routed to `human`, where a failed start is recorded, and what an attach does to a session that is not running — each cited and dated. gc-toolkit's own model on these is human-engagement.md.
+description: What Gas City offers for engaging a person, and how a session and its pane end, where upstream's docs leave it unsaid — human gates and the core orders that surface them, the primitives a conversation rides, where a question surfaces, the gc-roles worker contract, the idle ladder, max age, manual sessions, the folder a closed session leaves, the stop, the drain flag a drain-ack writes, the no-wake-reason drain, the backstops, the claim releases that keep a bead routed to `human`, where a failed start is recorded, and what an attach does to a session that is not running — each cited and dated. gc-toolkit's own model on these is human-engagement.md.
 ---
 
 # Gas City and human engagement
@@ -428,6 +428,41 @@ model says manual sessions may soft-exceed the cap. The idle sleep:
 (`internal/session/manager.go`), read at upstream `9f807760c` on 2026-11-08,
 and run in the scratch city of
 [specs/tk-7w7qdls/idle-sleep-probe.md](../../specs/tk-7w7qdls/idle-sleep-probe.md).
+
+### A closed session's folder goes where its agent sets `prune_worker_dir`
+
+On the city's fork, an agent's `prune_worker_dir` decides whether Gas City
+removes a session's folder, the `worker_dir` its `work_dir` gives it, when the
+session's record closes. Unset, only an unnamed pool seat's folder goes, so a
+manual session keeps its folder unless its agent sets the key to true. Gas City
+reads the key from the session's template when the record closes, so the key
+reaches a session created before it was set, and a template the config no
+longer has sets nothing.
+
+The controller's bead event watcher sees each close of a session record,
+whether a command, a reconciler or an API call wrote it, and the controller
+then removes the folder. So a record that closes while no controller runs keeps
+its folder, and so does a record that never closes, such as an idle-slept
+manual session's (*A manual session stays up until it is closed*, above). The
+removal first checks the folder as the fork's config reference describes under
+`[daemon] auto_prune_worker_dir`: among other checks, the tree must be clean,
+no process or other open session may work in it, and no checkout beneath it may
+hold uncommitted changes or commits no ref reaches. That switch set to false
+keeps every folder. A folder that fails a check stays, since the controller
+tries the removal only at the close.
+
+Upstream has no per-agent key. Its `auto_prune_worker_dir` removes the folder of
+a pool-managed session alone.
+
+*Evidence:* the fork's `docs/reference/config.md` (`Agent`'s
+`prune_worker_dir` and `DaemonConfig`'s `auto_prune_worker_dir`),
+`reclaimClosedSessionWorkerDir`, `reclaimClosedWorkerDir`,
+`closedSessionPrunesWorkerDir` and `worktreeLivenessBlocksPrune`
+(`cmd/gc/session_worktree_prune.go`) and `CheckNestedWork`
+(`internal/worktree/nested.go`), read at the fork's `b144e85f40`, the city's gc
+build, on 2026-12-27. The key came in with the fork's `61c1876a72`. Upstream
+main at `20c6eb34ad`, read the same day, documents only
+`auto_prune_worker_dir`.
 
 ### Stopping a session destroys its pane
 
