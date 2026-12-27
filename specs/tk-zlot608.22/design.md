@@ -28,19 +28,31 @@ ships the first course of each.
 
 1. **The counts.** A fix's builder runs the scenario 5 times without the fix
    and 5 times with it, and each output is graded twice. The fix passes when
-   the scenario fails in 4 or 5 runs without it and in none with it. When it
-   fails in fewer than 4 of the 5 without the fix, both sides run to 15, and
-   the fix passes at 4 or more of 15 against none. Chance alone passes a fix
-   that changed nothing at most once in 20. A scenario's check gives it
+   the scenario fails in 4 or 5 runs without it and in none with it. Otherwise
+   both sides run to 15, unless the fix already failed 2 of its 5, and the fix
+   passes at 4 or more of 15 against none, or at 6 or more against 1. You ruled
+   on 2026-12-27 that "a fix with 1 in 15 failures is still a valid incremental
+   fix", and 6 of 15 is the fewest failures without the fix at which chance no
+   longer explains the gap to 1. Taken whole, the bar passes a fix that changed
+   nothing at most about 2 times in 100. The lesson is let go only when its
+   scenario fails none of 15 runs without the fix, as you ruled, and at 1 to 3
+   of 15 its fix lands unproved (section 2). Every try's counts go in the
+   fix's PR. A scenario's check gives it
    3 runs, and 5 more when one of the 3 fails, and the lesson reopens when 2 or
    more of those 5 fail. The course you answered reopened a lesson on each
    failure. The 5 runs depart from it because a sound fix still fails some
    runs: at 100 scenarios that each fail 1 run in 20, reopening on each failure
    would reopen about 14 lessons a month, and the 5 runs bring that to about
-   one lesson in three months (section 6). Cost: a mistake that happens in under
-   about a quarter of its runs closes, let go or with no scenario, until it is
-   raised again, and a fix that breaks so that it fails half its runs is found
-   in the first month 7 times in 10, and within two months 9 times in 10. Other
+   one lesson in three months (section 6). Cost: a fix that passed with 1
+   failure in 15 and keeps failing that often reopens its lesson without cause
+   about once in 140 checks, against once in 310 for 1 failure in 20, so 100
+   such scenarios would reopen about three lessons in four months. A mistake
+   that shows in one run in five fails only 1 to 3 of 15 runs about 6 times in
+   10, and its fix then lands unproved. A sound fix that slips 1 run in 20
+   fails its bar about 1 time in 5 where the mistake shows in half its runs,
+   against 1 in 2 under a bar that allowed no failure. A fix that breaks so that
+   it fails half its runs is found in the first month 7 times in 10, and within
+   two months 9 times in 10. Other
    course: 3 runs a side and no runs to 15, which needs 6 runs for a fix where
    this needs 10 to 30, and tells only a mistake that always happens from one
    that never does.
@@ -112,9 +124,10 @@ closes in three steps.
    follow an occurrence (section 4 and call 3), checks it before the push
    (section 5), and runs it with promptfoo in its own session, without the fix
    and with it, at the counts of call 1. It commits the scenario in the fix's
-   PR, whose summary gives the counts. A fix that does not pass is not done:
-   the builder changes it until it passes, or declines the work with the
-   counts as the reason.
+   PR, whose summary gives the counts of every try: each version of the fix and
+   of the scenario, each side's runs and failures, and the model and date. A
+   fix that does not pass is not done: the builder changes it until it passes,
+   or declines the work with every try's counts as the reason.
 3. **The distiller closes the lesson once the fix lands** with its scenarios on
    origin/main, and puts the counts and the models in the close reason. A
    lesson the builder let go closes as section 2 says, and one without a
@@ -143,11 +156,23 @@ every lesson.
 
 A lesson is let go when its mistake no longer happens even without a fix. That
 shows at the fix's build when a scenario that keeps the occurrence's input
-(section 4) fails in fewer than 4 of 15 runs without the fix (the bar, section
-8). It cannot tell a working fix from a broken one, because the agent no longer
-makes the mistake in the situation that taught it. The builder declines the fix
-with the counts as the reason, and the distiller closes the lesson with a
-reason that says it was let go and gives the counts, the model and the date.
+(section 4) fails none of 15 runs without the fix (the bar, section 8). You
+ruled that on 2026-12-27: "gone only if 0 of 15 has it come back". Such a
+scenario cannot tell a working fix from a broken one, because the agent no
+longer makes the mistake in the situation that taught it. The builder declines
+the fix with the counts as the reason, and the distiller closes the lesson with
+a reason that says it was let go and gives the counts, the model and the date.
+A mistake that still shows in one run in three fails none of 15 about once in
+440 tries.
+
+A scenario that fails 1 to 3 of 15 runs without the fix shows that the mistake
+still happens, too rarely in the scenario for the bar to prove a fix: 3 of 15
+against none comes by chance once in 9. So the lesson is not let go. Its fix
+lands unproved, as fixes land today, with the scenario committed beside it so
+that its checks still run it, and the distiller closes the lesson marked as
+unproved, with the counts. A mistake that shows in one run in three lands here
+about 1 time in 5, and one that shows in one run in five about 6 times in
+10.
 
 A scenario written anew that does not fail shows less, because it can lose
 what pulled the agent to the mistake. The two written for tk-vglpm failed none
@@ -572,8 +597,9 @@ scenario's chance of reopening its lesson in one check:
 
 | A scenario's chance of failing one run | Its lesson reopens in a check |
 |---|---|
-| 2% | 1 time in 5,000 |
-| 5% | 1 time in 300 |
+| 2% | 1 time in 4,400 |
+| 5% | 1 time in 310 |
+| 1 in 15, which the bar lets a fix pass with | 1 time in 140 |
 | 10% | 1 time in 45 |
 | 30% | 1 time in 3 |
 | 50% | 7 times in 10 |
@@ -581,8 +607,9 @@ scenario's chance of reopening its lesson in one check:
 
 A sound fix still fails some runs through the judge's noise or a rare slip. At
 100 scenarios that each fail 5% of their runs, a lesson reopens without cause
-about once in three months. Without the 5 confirming runs, the same set would
-reopen about 14 lessons a month.
+about once in three months, and at 1 run in 15 about three times in four
+months. Without the 5 confirming runs, the 5% set would reopen about 14 lessons
+a month.
 
 **What it costs**, with section 9's figures. Each scenario takes one check a
 month, so a month's checks cost what one run of the whole suite would:
@@ -792,22 +819,38 @@ its documentation and not run.
 | A publication | A scenario that holds private text publishes it at its push, which cannot be taken back. | The check before the push (section 5) refuses each run of eight words that the scenario shares with what its builder read and that no public source it names holds. |
 | An answer from the cache | A run after a change reports the earlier answer as a pass. | `cache: false` in the configuration (section 7). |
 
-**The bar** for a fix. Each side starts with 5 runs.
+**The bar** for a fix. Each side starts with 5 runs. You ruled on 2026-12-27:
+"Yes, gone only if 0 of 15 has it come back. And yes, a fix with 1 in 15
+failures is still a valid incremental fix."
 
 | Without the fix | With the fix | Verdict |
 |---|---|---|
 | fails 4 or 5 of 5 | fails 0 of 5 | fixed |
-| fails 4 or 5 of 5 | fails 1 or more of 5 | not fixed |
+| fails 4 or 5 of 5 | fails 1 of 5 | both sides run to 15 |
+| fails 4 or 5 of 5 | fails 2 or more of 5 | not fixed |
 | fails 0 to 3 of 5 | | both sides run to 15 |
 | fails 4 or more of 15 | fails 0 of 15 | fixed |
-| fails 4 or more of 15 | fails 1 or more of 15 | not fixed |
-| fails 0 to 3 of 15 | | does not reproduce: the lesson is let go when the scenario keeps the occurrence's input, and otherwise closes with no scenario (section 2) |
+| fails 6 or more of 15 | fails 1 of 15 | fixed |
+| fails 4 or 5 of 15 | fails 1 of 15 | not fixed |
+| fails 4 or more of 15 | fails 2 or more of 15 | not fixed |
+| fails 1 to 3 of 15 | | too rare in the scenario to prove a fix: the fix lands unproved (section 2) |
+| fails 0 of 15 | | the mistake does not show without the fix (section 2) |
 
-If the fix changed nothing, chance alone would give the splits that pass at
+If the fix changed nothing, chance alone would give each split that passes at
 most once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against
-none, once in 42 for 4 of 5 against none, and once in 20 for 4 of 15 against
-none. tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once
-in 20, and 3 of 5 against none once in 12. Codex takes the same counts, since a
+none, once in 42 for 4 of 5 against none, once in 20 for 4 of 15 against none,
+and once in 25 for 6 of 15 against 1. 5 of 15 against 1 comes by chance once in
+12 and 4 of 15 against 1 once in 6, so those do not pass. Taken whole, with its
+look at 5 runs and its look at 15, the bar passes a fix that changed nothing at
+most 2.2 times in 100, where the mistake shows in about one run in five, and
+less often for a mistake that shows more often. A sound fix that slips one run
+in 20 passes 78 times in 100 where the mistake shows in half its runs, 51 where
+it shows in a third and 88 where in four of five, against 51, 38 and 69 under a
+bar that allowed no failure with the fix. A fix that fails 1 of its first 5
+runs goes on to 15, where it can still pass. These figures were computed on
+2026-12-27 from the binomial counts of every path through the bar.
+tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once in
+20, and 3 of 5 against none once in 12. Codex takes the same counts, since a
 single-turn Codex run took under a minute in both trials.
 
 **A lesson with several scenarios.** Each scenario runs the bar's rows on its
@@ -815,7 +858,7 @@ own, and the fix passes only when it is fixed on each scenario that fails
 without it. A scenario that does not reproduce proves nothing and is left out
 of the fix's PR, and when none reproduces, the lesson closes with no scenario
 (call 2). Chance alone passes a fix that changed nothing on two scenarios at
-most once in 400.
+most about once in 2,000.
 
 ## 9. What it costs
 
@@ -859,8 +902,12 @@ two or more sources.
 
 These count one attempt at each fix. A fix that fails its bar is changed and
 its side with the fix runs again, about 0.26M Claude tokens at 5 runs and 0.8M
-at 15 for each further attempt. Neither trial built a fix, so neither measured
-how many attempts one takes.
+at 15 for each further attempt, and the fix's PR gives every attempt's counts.
+Neither trial built a fix, so neither measured how many attempts one takes. A
+fix that fails 1 of its first 5 runs now goes on to 15 instead of failing, so
+a fix that slips one run in 20, against a mistake that shows in four runs in
+five, goes to 15 about 4 times in 10, against about 1 in 4 for a fix that
+never slips.
 
 **For the checks**, the table in section 6. It assumes six scenarios in
 ten on Claude classes and four on Codex, as in tk-zlot608.20's ten mistakes, the
