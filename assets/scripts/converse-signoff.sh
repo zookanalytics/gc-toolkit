@@ -33,13 +33,10 @@
 #      person at the command line. The first answer wins, and the sign-off
 #      reports it;
 #   4. takes the subject's recommendation when the ruling takes it (--accept),
-#      through gctk bead accept, the one writer that starts a recommendation,
-#      named with the question the sign-off read, so a recommendation recorded
-#      since for another question is refused rather than taken: under the
-#      subject's acceptance lock it answers the recommendation's question,
-#      which step 3 leaves to it, starts the recommended formula at the
-#      subject and clears the recommendation, or finishes an acceptance an
-#      earlier Accept left unfinished without starting it again;
+#      through gctk bead accept (`gctk bead accept --help`), named with the
+#      question the sign-off read, which step 3 leaves to it, so a
+#      recommendation recorded since for another question is refused rather
+#      than taken, and with the sitting's own conversation;
 #   5. closes the conversation, or, when the operator agreed that the sitting
 #      stays (--stay), leaves it open, waiting for the work the stay comes
 #      back for;
@@ -256,11 +253,9 @@
 #     ruling answers: the conversation replies to it, and on a turn that does
 #     not sign off --answer names it. A recommendation another bead records,
 #     such as an epic's member's, is that bead's, which --accept does not take.
-#     Step 3 leaves the question to step 4, which runs gctk bead accept, the one
-#     writer that starts a recommendation, so the sitting never slings it
-#     itself. Under Accept's lock and its token, a start an earlier Accept
-#     already poured is finished and not sent again, even when that Accept
-#     stopped before it finished, and a recommendation an earlier attempt's
+#     Step 3 leaves the question to step 4, which runs gctk bead accept
+#     (`gctk bead accept --help`), so the sitting never makes the
+#     recommendation's act itself. A recommendation an earlier attempt's
 #     Accept took and cleared is read as taken. Refused before any write when
 #     Accept would not take the recommendation once the ruling's other answers
 #     land, such as while a hold the ruling does not answer holds the subject.
@@ -809,9 +804,10 @@ in_target_rig() { ( cd "$TARGET_PATH" && GC_RIG="$TARGET_RIG" GC_RIG_ROOT="$TARG
 # under any situation key, an open human gate that holds the subject. The
 # question must be one the ruling answers, so the conversation's reply on it
 # records which conversation took it up. Step 3 leaves it, and step 4 hands it
-# to gctk bead accept, the one writer that starts a recommendation. The sign-off
-# reads the recommendation through Accept's dry run, which answers what Accept
-# would do once the ruling's other answers land, so a hold the ruling does not
+# to gctk bead accept (`gctk bead accept --help`). The sign-off reads the
+# recommendation through Accept's dry run, which answers what Accept would do
+# once the ruling's other answers land and names the sitting's conversation as
+# Accept does, so a hold the ruling does not
 # answer refuses the take here, before any write, rather than after step 3 has
 # answered the others. A question another answer closed first is step 4's to
 # report, as the answer that stands, whether it closed before this read or
@@ -835,7 +831,7 @@ if [ -n "$ACCEPT" ]; then
   for g in $ANSWERED_GATES; do ANSWERING_ARGS+=(--answering "$g"); done
   [ -x "$GCTK" ] \
     || stopped "no gctk binary at '$GCTK' (GCTK_BIN names one, or GC_CITY_PATH the city whose build it is), so $SUBJECT's recommendation cannot be read; nothing was written"
-  OFFER=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run "${ANSWERING_ARGS[@]+"${ANSWERING_ARGS[@]}"}" 2>/dev/null | scrub)
+  OFFER=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run "${ANSWERING_ARGS[@]+"${ANSWERING_ARGS[@]}"}" --conversation "$CONVERSATION" 2>/dev/null | scrub)
   printf '%s' "$OFFER" | jq -e 'type == "object"' >/dev/null 2>&1 \
     || stopped "$SUBJECT's recommendation could not be read (gctk bead accept $SUBJECT --dry-run says why), and it is taken only through its own question; nothing was written"
   printf '%s' "$OFFER" | jq -e 'has("carries_on")' >/dev/null 2>&1 \
@@ -1050,10 +1046,9 @@ tell_approval() {
 }
 
 # take_recommendation — step 4: hand the recommendation's question to gctk
-# bead accept, the one writer that starts a recommendation, and read back what
-# it left. Accept exits 0 once it has answered the question and started the
-# formula, or finished an acceptance an earlier Accept left. Any other exit is
-# read off the question and the subject. An answer that reached the question
+# bead accept (`gctk bead accept --help`), and read back what it left. Its exit
+# 0 is the recommendation taken. Any other exit is read off the question and
+# the subject. An answer that reached the question
 # first stands, as in step 3, and so does Accept's own answer once the
 # recommendation is gone from the subject. Anything else stops the sign-off
 # here, before the conversation closes, so a re-run takes the recommendation
@@ -1083,13 +1078,13 @@ take_recommendation() {
   if [ "$st" = closed ]; then
     left=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run 2>/dev/null | scrub)
     printf '%s' "$left" | jq -e 'type == "object"' >/dev/null 2>&1 \
-      || stopped "gctk bead accept exited $rc after answering $REC_GATE, and $SUBJECT's recommendation could not be read back to tell whether that acceptance finished; the conversation is not closed. Re-run once the store answers, which finishes an acceptance Accept left unfinished without starting it twice"
+      || stopped "gctk bead accept exited $rc after answering $REC_GATE, and $SUBJECT's recommendation could not be read back to tell whether that acceptance finished; the conversation is not closed. Re-run once the store answers, which finishes an acceptance Accept left unfinished without making its act twice"
     if [ "$(printf '%s' "$left" | jq -r '(.recommendation // {}).question // ""')" != "$REC_GATE" ]; then
       echo "the recommendation was already taken: an Accept answered $REC_GATE and cleared it${ACCEPT_VARS[*]:+. Its start keeps the vars it was made with, so the --var given here does not reach it}"
       return 0
     fi
   fi
-  stopped "the recommendation was not taken: gctk bead accept exited $rc, and its output above says why${st:+, and its question $REC_GATE is $st}. The conversation is not closed. Repair what Accept names, then re-run, which finishes an acceptance Accept left unfinished without starting it twice"
+  stopped "the recommendation was not taken: gctk bead accept exited $rc, and its output above says why${st:+, and its question $REC_GATE is $st}. The conversation is not closed. Repair what Accept names, then re-run, which finishes an acceptance Accept left unfinished without making its act twice"
 }
 
 # What a sitting that stays waits on, read now. A stay keeps the conversation

@@ -320,7 +320,9 @@ $4" >/dev/null \
     # clear, leaving the recommendation; asked has an asker record a
     # recommendation for another question, tk-late, before Accept reads it. A
     # question named in place of the bead names the bead that waits on it, and
-    # Accept refuses a recommendation that answers another question.
+    # Accept refuses a recommendation that answers another question. A close's
+    # yes says how the subject closes, and Accept makes it through the
+    # bead-rehome.sh in the scripts directory it was given, after its answer.
     printf '%s\n' "${GCTK_SCRIPTS_DIR:-unset}" >> "$ST/accept-scripts-dir"
     _s="$3"; _q=""; _dry=""; _ans=" "; _p=""
     if [ "$(gc --harness-read field "$_s" issue_type)" = gate ]; then
@@ -337,10 +339,15 @@ $4" >/dev/null \
     _rec=$(gc --harness-read meta "$_s" gc.recommendation); [ "$_rec" != "<absent>" ] || _rec=""
     _g=$(printf '%s' "$_rec" | jq -r '.question // ""' 2>/dev/null)
     _f=$(printf '%s' "$_rec" | jq -r '.act.formula // ""' 2>/dev/null)
+    _k=$(printf '%s' "$_rec" | jq -r 'if .act.name == "close" then .act.kind else "" end' 2>/dev/null)
+    _su=$(printf '%s' "$_rec" | jq -r '.act.successor // ""' 2>/dev/null)
     _sen=$(printf '%s' "$_rec" | jq -r '.sentence // ""' 2>/dev/null)
-    _co=false; _ay=""
+    _co=false; _ay=""; _moves="$_f starts"
     if [ -n "$_f" ]; then
       _co=true; _ay="starts $_f on $_s"
+    elif [ -n "$_k" ]; then
+      _co=true; _moves="the close is made"
+      case "$_k" in duplicate) _ay="$_s closes as a duplicate of $_su" ;; *) _ay="$_s closes as not needed" ;; esac
     else
       _to=$(gc --harness-read meta "$_s" gc.routed_to); [ "$_to" != "<absent>" ] || _to=""
       _who=$(gc --harness-read field "$_s" assignee)
@@ -371,7 +378,7 @@ $4" >/dev/null \
           *) _q=answered; _takes=false; _why="its question $_g was answered" ;;
         esac
       elif [ "$_co" = true ] && [ "${#_hold[@]}" -gt 0 ]; then
-        _takes=false; _why="$_s still waits on ${_hold[*]}, and $_f starts only once nothing but its question holds it"
+        _takes=false; _why="$_s still waits on ${_hold[*]}, and $_moves only once nothing but its question holds it"
       fi
       jq -nc --arg b "$_s" --argjson r "$_rec" --arg q "$_q" --argjson t "$_takes" --arg w "$_why" --arg h "${_hold[*]:-}" \
         --arg ay "$_ay" --argjson co "$_co" \
@@ -399,7 +406,14 @@ $4" >/dev/null \
       stuck)  gc --harness-write set "$_g" status=closed "close_reason=$_answer"
               echo "gctk bead accept: started $_f at $_s (acceptance 0123456789abcdef), but the write that lifts its hold:mayor did not land. The next Accept finishes the lift and the clear without a second start: gctk bead accept $_g" >&2; exit 4 ;;
       *) [ -n "$_rec" ] || { echo "gctk bead accept: $_s carries no recommendation, so it is a question to discuss. Nothing started." >&2; exit 2; }
+         _st=$(gc --harness-read status "$_s"); _who=$(gc --harness-read assignee "$_s")
          gc --harness-write set "$_g" status=closed "close_reason=$_answer"
+         if [ -n "$_k" ]; then
+           "${GCTK_SCRIPTS_DIR:-/nowhere}/bead-rehome.sh" --origin "$_s" --successor "${_su:-$_g}" --kind "$_k" \
+             --note "Accept closed it on the operator's yes (acceptance 0123456789abcdef): $_sen" --if-status "$_st" --if-assignee "$_who" \
+             || { gc --harness-write set "$_g" status=open close_reason=
+                  echo "gctk bead accept: bead-rehome.sh refused to close $_s. Nothing is closed. The question $_g is open again, back on the board." >&2; exit 4; }
+         fi
          gc --harness-write unset "$_s" metadata.gc.recommendation
          echo "gctk bead accept: answered $_g with the operator's yes to $_s's recommendation (acceptance 0123456789abcdef): $_sen. After the yes: $_ay" ;;
     esac ;;
@@ -530,6 +544,26 @@ cat > "$S/pr-sitting-comment.sh" <<'P'
 #!/usr/bin/env bash
 printf 'pr-sitting-comment %s\n' "$*" >> "$CALLS"
 P
+# The disposition writer's stand-in, which the gctk stub's Accept runs from the
+# scripts directory the sign-off names, makes the close's writes as the real
+# bead-rehome.sh makes them, recorded from a run of it on the fake gc: the edge
+# onto the successor, duplicates under a duplicate and supersedes under any
+# other kind, then one update held to --if-status and --if-assignee that closes
+# the origin, records gc.work_outcome=no-op and appends its Disposition note.
+cat > "$S/bead-rehome.sh" <<'B'
+#!/usr/bin/env bash
+_o=""; _s=""; _k=""; _n=""; _is=""; _ia=""; _p=""
+for a in "$@"; do
+  case "$_p" in --origin) _o="$a" ;; --successor) _s="$a" ;; --kind) _k="$a" ;; --note) _n="$a" ;; --if-status) _is="$a" ;; --if-assignee) _ia="$a" ;; esac
+  _p="$a"
+done
+_t=supersedes; [ "$_k" != duplicate ] || _t=duplicates
+case "$_k" in duplicate) _as="duplicate of" ;; not-needed) _as="not needed, per" ;; *) _as="$_k" ;; esac
+gc bd dep add "$_o" "$_s" --type "$_t" >/dev/null || exit 4
+gc bd update "$_o" "--if-status=$_is" "--if-assignee=$_ia" --status=closed --set-metadata gc.work_outcome=no-op \
+  --append-notes "Disposition 2026-11-09T12:00Z: $_as $_s in rig:rig-a — $_n." >/dev/null || exit 4
+echo "bead-rehome: $_o closed in rig:rig-a — $_as $_s in rig:rig-a — $_n ($_t $_s)"
+B
 chmod +x "$S"/*.sh
 # Linked after the chmod, which would otherwise follow each link and change the
 # mode of the pack's own file.
@@ -1700,6 +1734,19 @@ eq "$RC" 0 "(ACCEPT-RERUN) a re-run of a sign-off that took the recommendation e
 has "$OUT" "the recommendation was already taken" "(ACCEPT-RERUN) …finding it already taken"
 eq "$(acts tk-conv)" "Ruled: take the reaction's mol-fix|Took the recommendation. After the yes: starts mol-fix on tk-anc." "(ACCEPT-RERUN) …recording nothing again, so the conversation lists the take once"
 eq "$(grep -c '^bd close' "$CALLS")" "$(printf '%s\n' "$TAKEN" | grep -c '^bd close')" "(ACCEPT-RERUN) …and closing nothing again"
+
+CLOSE_TAKE=(--ruled yes --ruling "close it as a duplicate of tk-b2" --no-wait --accept)
+echo "# a ruling that takes a close's recommendation closes the subject through Accept"
+recommend; bead tk-b2
+setm tk-anc gc.recommendation '{"sentence":"close it as a duplicate of tk-b2","question":"tk-rec","act":{"name":"close","kind":"duplicate","successor":"tk-b2","digest":"5b186f9009556825ab0f972f18cdade48f213ba23c66163a188f7cc348ab1183"}}'
+run_signoff --conversation tk-conv --outcome "closed it as a duplicate of tk-b2" "${CLOSE_TAKE[@]}"
+eq "$RC" 0 "(ACCEPT-CLOSE) a sign-off that takes a close's recommendation exits 0"
+has "$(cat "$ST/accept-reads" 2>/dev/null)" "read bead accept tk-anc --dry-run --answering tk-rec --conversation tk-conv" "(ACCEPT-CLOSE) …after a dry run that names its own conversation, whose yes the close's digest of the subject does not hold against the sitting's own writes"
+has "$(calls)" "gctk bead accept tk-rec --conversation tk-conv --reason close it as a duplicate of tk-b2" "(ACCEPT-CLOSE) …running Accept on the question, naming its own conversation"
+eq "$(field tk-anc status)/$(bedge tk-anc tk-b2)/$(meta tk-anc gc.work_outcome)" "closed/duplicates/no-op" "(ACCEPT-CLOSE) the subject closes as a duplicate of tk-b2, through the writer in the scripts directory the sign-off named"
+eq "$(meta tk-anc gc.recommendation)" "" "(ACCEPT-CLOSE) …and the recommendation is cleared"
+eq "$(field tk-conv status)" "closed" "(ACCEPT-CLOSE) the conversation closes"
+has "$OUT" "took the recommendation, through Accept. After the yes: tk-anc closes as a duplicate of tk-b2" "(ACCEPT-CLOSE) the take is reported, with what the yes did"
 
 echo "# the acceptance case in one sitting: the review gate first, then the recommendation"
 recommend; gate tk-rev review-needs-you.tk-find; edge tk-anc blocks tk-rev; edge tk-conv replies-to tk-rev
