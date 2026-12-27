@@ -1,23 +1,30 @@
 ---
 name: Gas City search — accepting a question that recommends a close
-description: The search for the bd and Gas City primitives behind what the design for tk-3d1d6p0.14 adds (the close a gc.recommendation record names, gctk bead recommend's --close and --successor, and the close Accept makes on the operator's yes), read at bd v1.4.0 and Gas City upstream main 011548c7b8, with the reason Gas City gives for running every formula step in an agent's session, which the design's choice of a close made by Accept rests on. Read it to check what the design composes and why each element it adds exists.
+description: The search for the bd, Gas City and cobra primitives behind what the design for tk-3d1d6p0.14 adds: the act a gc.recommendation record names and gc.acceptance records, with the close act's kind, successor and digest, gctk bead recommend's --act, --kind and --successor and the table of acts its help prints, the offer's after_yes and carries_on, the close gctk bead accept makes on the operator's yes, and the scripts directory the board's Accept hands gctk. It is read at bd v1.4.0, Gas City upstream main 011548c7b8 and a389789c52, and cobra v1.10.2, with the reason Gas City gives for running every formula step in an agent's session, which the design's choice of a close made by Accept rests on. Read it to check what the design composes and why each element it adds exists.
 ---
 
 # Gas City search: accepting a question that recommends a close
 
 The design ([design.md](design.md)) adds these elements:
 
-- `close` in the `gc.recommendation` record on a bead, with its `kind`,
-  `successor` and `digest`;
-- `--close` and `--successor` on `gctk bead recommend`, which writes it;
-- the close `gctk bead accept` makes on the operator's yes.
+- the act a `gc.recommendation` record names, `{sentence, gate, act}`, and the
+  act `gc.acceptance` records, with the close act's `kind`, `successor` and
+  `digest`;
+- `--act`, `--kind` and `--successor` on `gctk bead recommend`, which writes the
+  record, and the table of acts its help prints;
+- `after_yes` and `carries_on` in the offer that `gctk bead accept --dry-run`
+  prints;
+- the close `gctk bead accept` makes on the operator's yes;
+- the scripts directory the board's actuator hands `gctk bead accept`.
 
-It adds no script, order, formula, bead kind, metadata key or state, so no noun
-of the pack's needs a warrant. Accept's lock keeps its warrant
+It adds no script, order, formula, bead kind, metadata key or state. The acts
+are values of the record the pack already keeps, so no noun of the pack's needs
+a warrant. Accept's lock keeps its warrant
 ([warrants.md](../../docs/warrants.md#accepts-lock)), and the close is made
 under it. Each section below names a need, the primitives searched for it, and
-what they leave. bd is cited by symbol at v1.4.0, the version the city runs,
-and Gas City by symbol at upstream main 011548c7b8.
+what they leave. bd is cited by symbol at v1.4.0, the version the city runs, Gas
+City by symbol at upstream main 011548c7b8, or at a389789c52 where a section
+says so, and cobra at v1.10.2, the version the repository's go.mod pins.
 
 ## 1. Making a close on the operator's yes
 

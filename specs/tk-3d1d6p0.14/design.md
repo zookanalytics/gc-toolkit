@@ -105,6 +105,12 @@ such as a stand-down, is one more definition, and none of those parts changes
 for it. A record whose act is missing or unknown is refused, never read as a yes
 that only answers (section 2).
 
+The commands stay `recommend` and `accept`, and no `act` command is added.
+Accept reads the act from the record and never from its caller, so a yes can
+only make the act its question showed. The record carries no command to run,
+such as a `gc sling` line, because Accept could neither check nor describe a
+line it cannot read, and the board could not say what a yes to it does.
+
 ## 2. The record
 
 `gc.recommendation` on the bead holds one object, `{sentence, gate, act}`:
@@ -354,17 +360,22 @@ does today when the question records no input for its token (`recorded` in
 ## 10. What this changes in the Accept design
 
 The Accept design's three decisions stand. Accept acts only on a recorded
-recommendation, and a close is recorded, never read from the question's words.
-A yes with one change stays a conversation. A sentence alone is still
-accepted.
+recommendation, and every act is recorded, never read from the question's words.
+A yes with one change stays a conversation. A sentence alone is still accepted,
+as the `answer` act, which its record now names.
 
-- **Section 1** said a recommendation names no kind of act, and that a formula
-  is how a yes that stops work would become acceptable. A recommendation now
-  names its act, a start or a close. A stand-down or a retirement would become
-  acceptable as an act of its own, since Accept refuses a formula beside an
-  arm.
-- **Section 4's** refusal of a route or an arm beside a formula extends to a
-  close, with the no-work test and the waits a not-needed close ends.
+- **Section 1** gave the record `{sentence, formula, vars, gate}` and said a
+  recommendation names no kind of act. That shape came from conversation
+  tk-dix3dhk (closed 2026-12-15), which asked why the design then had four acts.
+  The record now names one of three acts, each defined once (sections 1 and 2),
+  and a stand-down or a retirement would become acceptable as an act of its own,
+  since Accept refuses a formula beside an arm.
+- **Section 3's** Accept takes every act in one order, and `gc.acceptance`
+  records the act it makes in place of a formula and its vars.
+- **Section 4's** refusal of a route or an arm beside a formula is the start's
+  check, and the close's checks stand beside it.
+- **Section 5's** line beside a recommendation with no formula is said for every
+  act, from the act's definition.
 - **Section 6's** validating closer, which recorded nothing for a close as not
   needed, records the close.
 - **Section 9's** first indicator counts a close accepted from the board as a
