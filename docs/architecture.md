@@ -589,11 +589,6 @@ first. Either way the change is a decision on the record, not a drift.
 Each entry is a place where what is built falls short of the sections above,
 why a reader must know it, and the work that retires it.
 
-- **Accept makes no close yet.** No act closes the bead a question holds, so a
-  question that recommends a close records nothing, and the operator's yes to
-  it still costs a conversation. tk-3d1d6p0.17 adds the close act, and
-  tk-3d1d6p0.18 tells each agent that asks when to record it.
-
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
