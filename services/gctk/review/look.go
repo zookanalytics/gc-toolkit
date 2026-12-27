@@ -65,7 +65,7 @@ func ReadLook(l *ledger.Ledger, id string) (*LookRead, error) {
 		if err != nil {
 			return nil, err
 		}
-		if str(prBeadVar, b) != owner.ID || (str(rootBeadKey, b) != "" && str(rootBeadKey, b) != b.ID) {
+		if !Judges(b, owner.ID) {
 			continue
 		}
 		run, err := ReadRun(l, b.ID)

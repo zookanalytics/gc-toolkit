@@ -22,12 +22,12 @@
 //  3. It settles the bead's priority (queue-priority.sh settle), because a
 //     pour copies the priority once.
 //  4. It dispatches, unless an assignee, a merge_result, a live run or an arm
-//     shows that an earlier dispatch did. A run of mol-first-reaction shows
-//     none, since a first reaction triages the bead and works none of it. A
-//     bead a wait holds, its own or a parent's above it such as a park, is
-//     armed, so the wait keeps holding it, and so is one whose holds could not
-//     be read. Any other is slung, and gc sling's exit 3 says a live run of the
-//     formula already works the bead.
+//     shows that an earlier dispatch did. A first reaction's run shows none,
+//     since a first reaction triages the bead and works none of it
+//     (waits.WorkOf). A bead a wait holds, its own or a parent's
+//     above it such as a park, is armed, so the wait keeps holding it, and so
+//     is one whose holds could not be read. Any other is slung, and gc sling's
+//     exit 3 says a live run of the formula already works the bead.
 //  5. It lifts the hold with its note in one write.
 //
 // The dispatch comes before the lift, so a dispatch that fails leaves the bead
@@ -38,11 +38,11 @@
 // nothing a placement reads as the dispatch, and a stop at the lift names the
 // lift by hand, which dispatches nothing.
 //
-// It asks waits what holds the bead and which runs work it, the queue whether
-// it is set aside, the arm to arm one and the arm's record whether one is
-// armed, the pr record whether it carries a merge_result, and the runtime for
-// the rig's polecat pool, the sling, and the pack's priority writer,
-// queue-priority.sh. No domain asks it.
+// It asks waits what holds the bead, which live runs are its work and whether
+// its arm is a validating closer's, the queue whether it is set aside, the arm
+// to arm one and the arm's record whether one is armed, the pr record whether
+// it carries a merge_result, and the runtime for the rig's polecat pool, the
+// sling, and the pack's priority writer, queue-priority.sh. No domain asks it.
 package place
 
 import (
@@ -76,13 +76,6 @@ var (
 // hold is the hold a placement lifts: Gas City's hold for a bead whose next
 // actor is the coordinator, which intake holds new work with.
 const hold = "hold:mayor"
-
-// reaction is the formula of a first reaction, whose run is no dispatch.
-const reaction = "mol-first-reaction"
-
-// closer is the formula of a validating closer, whose arm is a wait on another
-// bead rather than work to place.
-const closer = "mol-validate-close"
 
 // Places is the placement's verb over one store: its ledger, the Gas City it
 // slings through and asks for the pack's scripts, the arm it arms through, the
@@ -221,7 +214,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	if a := value(anchorKey, row); a != "" {
 		return out, refuse("%s is PR-finishing work of %s (anchor_bead), which follows its anchor and is never a member of an epic. Nothing was written", req.Bead, a)
 	}
-	runs, err := waits.RunsOf(p.Ledger, req.Bead)
+	work, err := waits.WorkOf(p.Ledger, req.Bead, "")
 	if err != nil {
 		return out, fmt.Errorf("could not read the runs that work %s (%v), so whether an earlier dispatch already started one cannot be told. Re-run once the store answers. Nothing was written", req.Bead, err)
 	}
@@ -233,10 +226,8 @@ func (p *Places) Place(req Request) (Placed, error) {
 		shown = append(shown, "merge_result="+m)
 	}
 	var live []string
-	for _, r := range runs {
-		if r.Live && r.Formula != reaction {
-			live = append(live, r.Root)
-		}
+	for _, r := range work.Runs {
+		live = append(live, r.Root)
 	}
 	if len(live) > 0 {
 		shown = append(shown, "live run "+strings.Join(live, " "))
@@ -309,6 +300,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	// such arm, so it goes to the arm verb too, which refuses it. An arm for the
 	// validating closer is a wait on another bead, which the closer checks once
 	// that bead lands, so its refusal names the lift that lets the closer run.
+	// waits tells whether the arm is the closer's (waits.ArmChecks).
 	var keptArm *record.Arm
 	if dispatched == "" && armed != nil {
 		same := armed.Malformed() == "" && armed.Target == pool && armed.Formula() == req.Formula
@@ -321,9 +313,13 @@ func (p *Places) Place(req Request) (Placed, error) {
 			}
 		}
 		if !same {
-			if armed.Formula() == closer {
+			checks, err := waits.ArmChecks(p.Runtime, row)
+			if err != nil {
+				return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Re-run once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
+			}
+			if checks {
 				return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place. Lift its hold and keep the arm: %s. To place it as work instead, disarm it, then run again: %s && %s. Nothing was written",
-					req.Bead, closer, armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
+					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
 			}
 			why := ""
 			if said != "" {

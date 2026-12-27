@@ -28,7 +28,7 @@ func holdSubject(w *world, labels ...string) {
 // bead held for placement: a live root of the formula whose vars, the JSON
 // object Gas City writes on a graph.v2 root, carry arrival=held.
 func arrive(w *world) {
-	w.run(root, Formula, "tk-sub", "in_progress")
+	w.reaction(root, Formula, "tk-sub", "in_progress")
 	r, _ := w.store.Row(root)
 	r.Metadata["gc.graphv2_vars.v1"] = `{"arrival":"held","binding_prefix":"gc-toolkit."}`
 	w.store.Put(r)
@@ -279,7 +279,7 @@ func TestAHoldLiftedWhileTheReactionReadsStaysLifted(t *testing.T) {
 	// With no arrival on its run, the same subject is new work, which intake
 	// holds for placement.
 	w := newWorld(t)
-	w.run(root, Formula, "tk-sub", "in_progress")
+	w.reaction(root, Formula, "tk-sub", "in_progress")
 	w.subject(func(b *fake.Bead) { b.Edges = nil })
 	code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
 	wantCode(t, code, 0, err, "(LIFTED) a run that records no arrival")
@@ -453,9 +453,48 @@ func TestAnArrivalsCloseLiftsItsHold(t *testing.T) {
 	w.hasnt("--remove-label", "(CLOSE) lifts nothing")
 }
 
+// Another first reaction's live run beside the reaction's own is no dispatch,
+// so the exit goes on as on an arrival nothing sent on, which stays held for
+// placement.
+func TestAnExitPassesOverAnotherFirstReactionsRun(t *testing.T) {
+	w := newWorld(t)
+	holdSubject(w)
+	w.reaction("tk-other-react", Formula, "tk-sub", "in_progress")
+	code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition", "--takeaway", "ready to build",
+		"--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+	wantCode(t, code, 0, err, "(SENT-ON-MARK)")
+	w.saidHas("intake leaves tk-sub held for placement instead of gc-toolkit/gc-toolkit.polecat: it arrived held", "(SENT-ON-MARK) the exit goes on as on an arrival nothing sent on")
+	for _, l := range w.said {
+		if strings.Contains(l, "was sent on while this reaction read it") {
+			t.Errorf("(SENT-ON-MARK) the exit read a first reaction's run as a dispatch: %q", l)
+		}
+	}
+}
+
+// The exiting reaction's own run sent nothing on, whatever its steps carry,
+// so the exit of a run poured before its formula gave the first reaction's
+// mark goes on as on an arrival nothing sent on.
+func TestAnExitPassesOverItsOwnRunWithNoMark(t *testing.T) {
+	w := newWorld(t)
+	w.subject(func(b *fake.Bead) { b.Labels = []string{"hold:mayor"} })
+	w.run(root, Formula, "tk-sub", "in_progress")
+	r, _ := w.store.Row(root)
+	r.Metadata["gc.graphv2_vars.v1"] = `{"arrival":"held","binding_prefix":"gc-toolkit."}`
+	w.store.Put(r)
+	code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition", "--takeaway", "ready to build",
+		"--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
+	wantCode(t, code, 0, err, "(OWN-NO-MARK)")
+	w.saidHas("intake leaves tk-sub held for placement instead of gc-toolkit/gc-toolkit.polecat: it arrived held", "(OWN-NO-MARK) the exit goes on as on an arrival nothing sent on")
+	for _, l := range w.said {
+		if strings.Contains(l, "was sent on while this reaction read it") {
+			t.Errorf("(OWN-NO-MARK) the exit read its own run as a dispatch: %q", l)
+		}
+	}
+}
+
 // A subject a placement or an Accept sent on while its first reaction ran
-// carries a dispatch the check took it without: a live run of another
-// formula, a route, an arm or an assignee. The exit then lands the headline
+// carries a dispatch the check took it without: a live run that is no first
+// reaction, a route, an arm or an assignee. The exit then lands the headline
 // alone, since a release would end that run, remove that arm and park the
 // bead, and it writes no hold, route or arm of its own. The reaction's own run
 // is no such dispatch.

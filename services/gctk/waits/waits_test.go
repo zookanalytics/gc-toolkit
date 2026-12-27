@@ -436,8 +436,9 @@ func TestInFlight(t *testing.T) {
 // reacting pours a live first reaction on b in the shape the store records one
 // in, sampled from a run of mol-first-reaction: an input convoy that tracks the
 // bead, the graph.v2 root poured over it, which names no issue, and its steps,
-// react and the runtime's workflow-finalize, with no load-context step. Its
-// root, react, sorts before root, so a read in root order meets it first.
+// react, which carries the first reaction's mark, and the runtime's
+// workflow-finalize, with no load-context step. Its root, react, sorts before
+// root, so a read in root order meets it first.
 func reacting(s *fake.Store, b string) {
 	s.Put(bead{ID: "rcv", Title: "input convoy for " + b, Status: "open", IssueType: "convoy",
 		Metadata: map[string]string{"gc.synthetic": "true"}, Edges: []gcbd.Edge{edge("tracks", b, "open")}})
@@ -446,7 +447,7 @@ func reacting(s *fake.Store, b string) {
 			"gc.formula_name": "mol-first-reaction", "gc.input_convoy_id": "rcv", "gc.var.convoy_id": "rcv"}})
 	s.Put(bead{ID: "react1", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
 		Metadata: map[string]string{"gc.root_bead_id": "react", "gc.step_id": "mol-first-reaction.react",
-			"gc.step_ref": "mol-first-reaction.react"}})
+			"gc.step_ref": "mol-first-reaction.react", "first_reaction": "true"}})
 	s.Put(bead{ID: "react2", Title: "Finalize workflow", Status: "open", IssueType: "task",
 		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": "react",
 			"gc.step_id": "mol-first-reaction.workflow-finalize", "gc.step_ref": "mol-first-reaction.workflow-finalize"}})
@@ -455,7 +456,8 @@ func reacting(s *fake.Store, b string) {
 // A first reaction triages a bead and works none of it, so its live run puts
 // no bead in flight and holds none at load-context. Alone, it leaves the bead
 // work not started, which its ancestor's wait holds. Beside it, a polecat's
-// run reads as it reads alone.
+// run reads as it reads alone. WorkOf tells a first reaction's run from work,
+// and its tests cross the formulas with the mark.
 func TestAFirstReactionBeginsNoWork(t *testing.T) {
 	for _, tc := range []struct {
 		name string

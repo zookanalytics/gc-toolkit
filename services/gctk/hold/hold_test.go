@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -25,17 +26,25 @@ func armed(formula string) map[string]string {
 	}
 }
 
-// world is a hold's surroundings: a store holding the bead tk-new, and the
-// dispatch lock, which records each bead it was taken for.
+// world is a hold's surroundings: a store holding the bead tk-new, the
+// dispatch lock, which records each bead it was taken for, and the formulas the
+// city resolves, each by the metadata tables its steps declare, as Gas City
+// shows them. The pack's build formula declares no closer's mark and its
+// validating closer declares one on validate-and-resolve, as their files do.
+// A formula the city does not resolve fails the read.
 type world struct {
 	store  *fake.Store
 	h      *Holds
 	locked []string
+	rt     *rtfake.Runtime
 }
 
 func newWorld(t *testing.T, b fake.Bead) *world {
 	t.Helper()
-	w := &world{store: fake.New()}
+	w := &world{store: fake.New(), rt: &rtfake.Runtime{Steps: map[string][]map[string]string{
+		"mol-polecat-work":   {{"gc.kind": "workflow"}, {"work_gate": "true"}, nil},
+		"mol-validate-close": {{"gc.kind": "workflow"}, {"gc.continuation_group": "main"}, {"validating_closer": "true"}},
+	}}}
 	if b.ID == "" {
 		b.ID = "tk-new"
 	}
@@ -52,10 +61,11 @@ func newWorld(t *testing.T, b fake.Bead) *world {
 			w.locked = append(w.locked, id)
 			return act()
 		},
-		Self:  []string{"gc-toolkit/gc-toolkit.refinery", "hq-refinery"},
-		Actor: "gc-toolkit/gc-toolkit.po",
-		DB:    "/rig/.beads",
-		Now:   func() time.Time { return time.Date(2026, 11, 29, 22, 0, 0, 0, time.UTC) },
+		Formulas: w.rt,
+		Self:     []string{"gc-toolkit/gc-toolkit.refinery", "hq-refinery"},
+		Actor:    "gc-toolkit/gc-toolkit.po",
+		DB:       "/rig/.beads",
+		Now:      func() time.Time { return time.Date(2026, 11, 29, 22, 0, 0, 0, time.UTC) },
 	}
 	return w
 }
@@ -108,7 +118,10 @@ func TestHoldRemovesTheArmAndKeepsTheOtherHold(t *testing.T) {
 
 // A bead armed for its validating closer waits on another bead, so the verb
 // never removes that arm: it refuses with the reason and the next step, and
-// writes nothing, whether or not the bead is held already.
+// writes nothing, whether or not the bead is held already. waits tells whether
+// an arm is its closer's (waits.ArmChecks), and its tests cross the formulas
+// with the closer's mark. A formula the city does not resolve leaves it
+// untold, so the hold fails and writes nothing.
 func TestHoldRefusesTheValidatingClosersArm(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -135,6 +148,13 @@ func TestHoldRefusesTheValidatingClosersArm(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a formula that does not resolve", func(t *testing.T) {
+		w := newWorld(t, fake.Bead{Metadata: armed("mol-gone")})
+		_, err := w.h.Hold(Request{Bead: "tk-new", Reason: "new work"})
+		if err == nil || Refused(err) || !strings.Contains(err.Error(), "whether the arm is its validating closer's cannot be told") || len(w.store.Writes()) != 0 {
+			t.Fatalf("Hold = %v, writes %v; want an error and nothing written", err, w.store.Writes())
+		}
+	})
 }
 
 // A hold written over an older arm, by a label alone, is finished by the
@@ -208,26 +228,33 @@ func TestHoldOfAClaimedBead(t *testing.T) {
 	}
 }
 
-// liveRun pours a live run of formula for bead.
-func liveRun(s *fake.Store, bead, root, formula string) {
+// liveRun pours a live run of formula for bead, whose step carries the first
+// reaction's mark when reacts says its formula gives it.
+func liveRun(s *fake.Store, bead, root, formula string, reacts bool) {
 	s.Put(fake.Bead{ID: root + "-cv", Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: bead, Status: "open"}}})
 	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: map[string]string{
 		"gc.kind": "workflow", "gc.input_convoy_id": root + "-cv", "gc.formula_name": formula}})
+	step := map[string]string{"gc.root_bead_id": root, "gc.step_ref": formula + ".react"}
+	if reacts {
+		step["first_reaction"] = "true"
+	}
+	s.Put(fake.Bead{ID: root + ".react", Status: "in_progress", Metadata: step})
 }
 
 // A hold stops no run, so a bead a live run works is refused. A first
 // reaction's run triages the bead and works none of it, so it holds nothing
-// back.
+// back. waits tells the two apart (waits.WorkOf), and its tests cross the
+// formulas with the mark.
 func TestHoldOfABeadALiveRunWorks(t *testing.T) {
 	w := newWorld(t, fake.Bead{})
-	liveRun(w.store, "tk-new", "tk-r1", "mol-polecat-work")
+	liveRun(w.store, "tk-new", "tk-r1", "mol-polecat-work", false)
 	_, err := w.h.Hold(Request{Bead: "tk-new", Reason: "x"})
 	if !Refused(err) || !strings.Contains(err.Error(), "worked by the live run tk-r1") || len(w.store.Writes()) != 0 {
 		t.Fatalf("Hold = %v, writes %v; want a refusal naming the run", err, w.store.Writes())
 	}
 
 	w = newWorld(t, fake.Bead{})
-	liveRun(w.store, "tk-new", "tk-r2", "mol-first-reaction")
+	liveRun(w.store, "tk-new", "tk-r2", "mol-first-reaction", true)
 	if _, err := w.h.Hold(Request{Bead: "tk-new", Reason: "x"}); err != nil || !slices.Contains(w.row("tk-new").Labels, "hold:mayor") {
 		t.Fatalf("Hold of a bead a first reaction runs on: %v, row %+v; want it held", err, w.row("tk-new"))
 	}

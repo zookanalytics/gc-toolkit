@@ -27,17 +27,29 @@ var (
 	rootBeadKey = ledger.ReadOnly("gc.root_bead_id", ledger.String,
 		"The workflow root a step was poured under.")
 	formulaNameKey = ledger.ReadOnly("gc.formula_name", ledger.String,
-		"The run link reports a run's formula as its root's. A live run of mol-first-reaction puts no bead "+
-			"in flight, since it triages the bead and works none of it.")
+		"The run link reports a run's formula as its root's, which names the run where a reader is told of it.")
 	stepRefKey = ledger.ReadOnly("gc.step_ref", ledger.String,
 		"The formula step a step bead carries out, as <formula>.<step>. A live run with an open step whose "+
 			"ref ends in .load-context has not passed load-context.")
 )
 
-// The mark a formula gives the step that runs the work gate,
-// assets/scripts/work-gate.sh, in that step's metadata table, which the pour
-// copies onto the step's bead (lifecycle/lifecycle.toml, [metadata.work_gate]).
-var workGateKey = ledger.ReadOnly("work_gate", ledger.String,
-	"A step reading true runs the work gate, which ends its run on a bead that still waits. A live run with "+
-		"such a step takes a wait on its bead, and one still at load-context with such a step open is held by "+
-		"a park on the bead or an ancestor. A run with no such step goes on past both.")
+// The marks a formula gives a step in that step's metadata table, which the
+// pour copies onto the step's bead, so a run says what it is by its own steps
+// and a reader names no formula (lifecycle/lifecycle.toml, [metadata.work_gate],
+// [metadata.first_reaction] and [metadata.validating_closer]).
+var (
+	workGateKey = ledger.ReadOnly("work_gate", ledger.String,
+		"A step reading true runs the work gate, which ends its run on a bead that still waits. A live run with "+
+			"such a step takes a wait on its bead, and one still at load-context with such a step open is held by "+
+			"a park on the bead or an ancestor. A run with no such step goes on past both.")
+	firstReactionKey = ledger.ReadOnly("first_reaction", ledger.String,
+		"A step reading true makes its run a first reaction, which reads its bead once and disposes it, and works "+
+			"none of it. Such a live run puts no bead in flight and is no dispatch, so a wait, a hold for placement "+
+			"and a placement go on as on a bead no run works, and gctk reaction counts it as a reaction already "+
+			"running.")
+	closerKey = ledger.ReadOnly("validating_closer", ledger.String,
+		"A step reading true makes its run a validating closer, which checks its bead once the work the bead "+
+			"waited on has landed, and closes it or asks a person, so it starts no work on the bead. A wait's "+
+			"retry of a start takes no such run's formula, and an arm whose formula declares the mark is a check, "+
+			"which gctk bead hold-for-placement and gctk bead place leave in place.")
+)

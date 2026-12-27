@@ -57,9 +57,10 @@ const (
 	Ruling     = "ruling"
 )
 
-// closer is the formula the close exit hands its subject to, which re-checks
-// the call and closes the subject or asks the operator.
-const closer = "mol-validate-close"
+// Closer is the pack's validating closer, which re-checks the call and closes
+// the subject or asks a person. The close exit hands its subject to it, and a
+// wait's close arms it.
+const Closer = "mol-validate-close"
 
 // defaultPool is the template of the pool, in the caller's rig, an actionable
 // or a close exit routes to when it names none (rigPool names the pool).

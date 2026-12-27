@@ -10,6 +10,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
 )
 
 // The approval withdrawal (specs/tk-1tfzr71.108/design.md, section 4). When
@@ -33,10 +34,6 @@ import (
 // withdrawRefusedKey keys the human gate a withdrawal files on the bead when
 // GitHub refuses to dismiss an approval it withdraws.
 const withdrawRefusedKey = "approval-withdraw-refused"
-
-// reviewFormula is the formula of a review run. A live root of it that a blocks
-// edge of the bead names is a run attached to the bead.
-const reviewFormula = "mol-pr-review"
 
 // Withdrawn is the withdrawal Withdraw found or filed: its bead, and whether
 // this call filed it.
@@ -249,27 +246,16 @@ func withdrawalsIn(rows []*ledger.Record) ([]withdrawal, error) {
 	return out, nil
 }
 
-// runsIn names the review runs among rows: the live roots of the review
-// formula.
-func runsIn(rows []*ledger.Record) ([]string, error) {
+// runsIn names the review runs among rows, the beads bead waits on: the live
+// roots of review runs that judge bead's PR (review.Judges).
+func runsIn(rows []*ledger.Record, bead string) []string {
 	var out []string
 	for _, b := range rows {
-		if b.Status() == "closed" {
-			continue
-		}
-		kind, _, err := kindKey.Get(b)
-		if err != nil {
-			return nil, err
-		}
-		name, _, err := formulaNameKey.Get(b)
-		if err != nil {
-			return nil, err
-		}
-		if strings.TrimSpace(kind) == "workflow" && strings.TrimSpace(name) == reviewFormula {
+		if b.Status() != "closed" && review.Judges(b, bead) {
 			out = append(out, b.ID)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // approvalsIn is each review among reviews that approves the PR and has not

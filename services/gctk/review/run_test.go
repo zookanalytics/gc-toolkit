@@ -931,3 +931,39 @@ func TestAnAskOnABeadWithNoPRIsRefused(t *testing.T) {
 		t.Fatalf("an ask on a bead with no PR on the record: %v; want it refused with nothing filed", err)
 	}
 }
+
+// A review run is told by its root, a workflow whose pr_bead var names the
+// bead that owns the PR, and never by its formula's name: a root of a formula
+// the pack does not ship that names the bead judges it, and a root of the
+// pack's review formula that names no pr_bead, or another bead's, does not.
+func TestJudgesReadsTheRootsPRBeadVar(t *testing.T) {
+	for _, formula := range []string{"mol-pr-review", "mol-review-from-another-pack"} {
+		for _, tc := range []struct {
+			name, kind, prBead string
+			want               bool
+		}{
+			{"a workflow root naming the bead", "workflow", "tk-pr", true},
+			{"a workflow root naming another bead", "workflow", "tk-other", false},
+			{"a workflow root naming no pr_bead", "workflow", "", false},
+			{"a step naming the bead", "ralph", "tk-pr", false},
+		} {
+			s := fake.New()
+			meta := map[string]string{"gc.kind": tc.kind, "gc.formula_name": formula, "gc.formula_contract": "graph.v2",
+				"gc.var.head": "8bf86b67f636a8f45041d733f16978bd50f82641", "gc.var.target": "main"}
+			if tc.prBead != "" {
+				meta["gc.var.pr_bead"] = tc.prBead
+			}
+			s.Put(fake.Bead{ID: "tk-root", Title: formula, Status: "closed", IssueType: "task", Metadata: meta})
+			recs, err := ledger.New(s).Find(ledger.ByID("tk-root").WithClosed())
+			if err != nil || len(recs) != 1 {
+				t.Fatalf("the root read %v, %v", recs, err)
+			}
+			if got := review.Judges(recs[0], "tk-pr"); got != tc.want {
+				t.Errorf("%s of %s: Judges = %v, want %v", tc.name, formula, got, tc.want)
+			}
+		}
+	}
+	if review.Judges(nil, "tk-pr") {
+		t.Error("no record judges a bead")
+	}
+}

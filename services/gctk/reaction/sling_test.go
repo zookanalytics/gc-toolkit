@@ -224,9 +224,9 @@ func TestALiveRunIsRefused(t *testing.T) {
 		w.put(input(id, nil))
 	}
 	w.run("tk-root-building", "mol-polecat-work", "tk-building", "in_progress")
-	w.run("tk-root-reacting", Formula, "tk-reacting", "in_progress")
+	w.reaction("tk-root-reacting", Formula, "tk-reacting", "in_progress")
 	w.run("tk-root-both-b", "mol-polecat-work", "tk-both", "in_progress")
-	w.run("tk-root-both-r", Formula, "tk-both", "in_progress")
+	w.reaction("tk-root-both-r", Formula, "tk-both", "in_progress")
 	w.run("tk-root-built", "mol-polecat-work", "tk-built", "closed")
 	w.put(fake.Bead{ID: "tk-cv-retired", Status: "closed", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-retired"}}})
 	code, said := w.sling("tk-building")
@@ -240,6 +240,21 @@ func TestALiveRunIsRefused(t *testing.T) {
 		code, said = w.sling(b)
 		w.wantSling(0, "", code, said, "(LIVE-NONE) "+b)
 	}
+}
+
+// The check passes over the asking reaction's own run whatever its steps
+// carry, so a reaction poured before its formula gave the first reaction's
+// mark still takes its subject, which a sling refuses for that run as work in
+// flight. waits tells a reaction from work (waits.WorkFrom), and its tests
+// cross the formulas with the mark.
+func TestTheCheckPassesOverItsOwnRunWithNoMark(t *testing.T) {
+	w := newWorld(t)
+	w.put(input("tk-sub", nil))
+	w.run("tk-root", Formula, "tk-sub", "in_progress")
+	got, said := w.sling("tk-sub")
+	w.wantSling(Driven, "a live workflow already works it (tk-root ("+Formula+")), and a reaction would race work in flight", got, said, "(SLING-OWN)")
+	got, said = w.check("tk-sub", "tk-root")
+	w.wantSling(0, "", got, said, "(CHECK-OWN) its own run passed over")
 }
 
 // A read that does not answer decides nothing: the sling fails, nothing is
@@ -367,10 +382,10 @@ func TestASlingInNoRigFailsClosed(t *testing.T) {
 func TestTheCheckPassesOverItsOwnRun(t *testing.T) {
 	w := newWorld(t)
 	w.put(input("tk-reacting", nil), input("tk-both", nil), input("tk-done", func(b *fake.Bead) { b.Status = "closed" }))
-	w.run("tk-root-reacting", Formula, "tk-reacting", "in_progress")
-	w.run("tk-root-both-r", Formula, "tk-both", "in_progress")
+	w.reaction("tk-root-reacting", Formula, "tk-reacting", "in_progress")
+	w.reaction("tk-root-both-r", Formula, "tk-both", "in_progress")
 	w.run("tk-root-both-b", "mol-polecat-work", "tk-both", "in_progress")
-	w.run("tk-root-done", Formula, "tk-done", "in_progress")
+	w.reaction("tk-root-done", Formula, "tk-done", "in_progress")
 	w.reset()
 	code, said := w.check("tk-reacting", "tk-root-reacting")
 	w.wantSling(0, "", code, said, "(CHECK-OWN)")
@@ -406,7 +421,7 @@ func TestTheCheckRefusesASubjectUnderAPersonsGate(t *testing.T) {
 			b.Edges = []gcbd.Edge{{Type: gcbd.EdgeParentChild, ID: "tk-gepic", Status: "open"}}
 		}))
 	w.store.List("tk-under", "tk-gepic")
-	w.run("tk-root-under", Formula, "tk-under", "in_progress")
+	w.reaction("tk-root-under", Formula, "tk-under", "in_progress")
 	w.reset()
 	code, said := w.check("tk-under", "tk-root-under")
 	w.wantSling(Decided, "open human gate tk-gate-up on tk-gepic", code, said, "(CHECK-GATE) on the epic")
@@ -482,7 +497,7 @@ func TestTheCheckPassesOverItsOwnRunsHeadline(t *testing.T) {
 		read("tk-longer", "# First reaction · run tk-root-r2 · a bug in the sweep"),
 		read("tk-quoted", "the sitting quoted # First reaction · run tk-root-r · a bug in the sweep"),
 		read("tk-none", ""))
-	w.run("tk-root-r", Formula, "tk-own", "in_progress")
+	w.reaction("tk-root-r", Formula, "tk-own", "in_progress")
 	for _, b := range []string{"tk-own", "tk-bare"} {
 		code, said := w.check(b, "tk-root-r")
 		w.wantSling(0, "", code, said, "(CHECK-OWN-HEADLINE) "+b)

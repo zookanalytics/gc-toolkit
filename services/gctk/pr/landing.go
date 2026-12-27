@@ -1133,7 +1133,7 @@ func (u *run) state(l *ledger.Ledger, r *ledger.Record) (state, *RunOutcome) {
 		s.withdrawals, err = withdrawalsIn(rows)
 	}
 	if err == nil {
-		s.runs, err = runsIn(rows)
+		s.runs = runsIn(rows, id)
 	}
 	if err != nil {
 		return failed("what holds the bead", err)

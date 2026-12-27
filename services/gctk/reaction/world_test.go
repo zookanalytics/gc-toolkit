@@ -552,6 +552,16 @@ func (w *world) run(root, formula, bead, status string) {
 			Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": formula, "gc.input_convoy_id": convoy}})
 }
 
+// reaction puts a first reaction's run of formula as run puts one, with its
+// react step, which carries the first reaction's mark as the formula gives it
+// and closes with the run.
+func (w *world) reaction(root, formula, bead, status string) {
+	w.t.Helper()
+	w.run(root, formula, bead, status)
+	w.put(fake.Bead{ID: root + ".react", Status: status, IssueType: "task", Metadata: map[string]string{
+		"gc.root_bead_id": root, "gc.step_ref": formula + ".react", "first_reaction": "true"}})
+}
+
 // sling runs the sling as the command does, and returns the code it would
 // exit with and what it says: 0 slung, a refusal's code, or 1 for an error.
 func (w *world) sling(bead string) (int, string) {

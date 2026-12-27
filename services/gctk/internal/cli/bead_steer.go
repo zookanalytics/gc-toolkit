@@ -182,7 +182,7 @@ func newBeadHoldForPlacementCmd(stdout, stderr io.Writer) *cobra.Command {
 					self = append(self, s)
 				}
 			}
-			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Self: self, Actor: actor(), DB: db, Now: time.Now}
+			h := &hold.Holds{Ledger: a.Ledger, Locked: a.Locked, Formulas: a.Runtime, Self: self, Actor: actor(), DB: db, Now: time.Now}
 			out, err := h.Hold(req)
 			switch {
 			case hold.Refused(err):
