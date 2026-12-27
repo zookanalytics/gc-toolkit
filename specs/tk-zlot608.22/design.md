@@ -26,7 +26,7 @@ when its rule is adopted or its fix lands, as today.
   without it: 4 or 5 of 5 runs against none, or of 15, 4 or more against none
   or 6 or more against 1. Otherwise it lands unproved, with its scenario. The
   criteria are not perfect: a fix that changed nothing is proved at most about
-  2 times in 100.
+  2 times in 100 on one attempt, and each further attempt adds about 2.
 - A scenario in which the mistake shows in none of 15 runs without the fix
   closes nothing. Its builder writes a better one, and when they cannot, the
   lesson comes to you as a conversation, which opens with what they tried and
