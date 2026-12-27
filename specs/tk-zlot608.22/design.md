@@ -54,8 +54,10 @@ ships the first course of each.
    sides run to 15, and the fix passes at 4 or more of 15 against none, or 6 or
    more against 1. You ruled on 2026-12-27 that "a fix with 1 in 15 failures is
    still a valid incremental fix", and 6 is the fewest failures at which chance
-   no longer explains the gap to 1. A fix that changed nothing passes at most
-   about 2 times in 100. A scenario in which the mistake shows in none of 15
+   no longer explains the gap to 1. A fix that changed nothing is proved at
+   most about 2 times in 100 on one scenario and one attempt, no more often on
+   a lesson's two scenarios, and at most about 4 and 6 times in 100 over two
+   and three attempts. A scenario in which the mistake shows in none of 15
    runs without the fix closes nothing (section 2), and at 1 to 3 of 15 its
    fix lands unproved when it fails at most 1 of its own 15. A
    scenario's check runs it 3 times, and 5 more when one fails, and reopens
@@ -998,10 +1000,15 @@ once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against none,
 once in 42 for 4 of 5 against none, once in 20 for 4 of 15 against none, and
 once in 25 for 6 of 15 against 1. 5 of 15 against 1 comes by chance once in 12
 and 4 of 15 against 1 once in 6, so those do not prove a fix, and a fix within
-the limit there lands unproved. Taken whole, with its look at 5 runs and its
-look at 15, the criteria prove a fix that changed nothing at most 2.2 times in
-100, where the mistake shows in about one run in five, and less often for a
-mistake that shows more often. A sound fix that slips one run in 20 is proved 78
+the limit there lands unproved. For one scenario and one attempt, taken whole
+with its look at 5 runs and its look at 15, the criteria prove a fix that
+changed nothing at most 2.2 times in 100, where the mistake shows in about one
+run in five, and less often for a mistake that shows more often. A lesson with
+two scenarios is proved by such a fix no more often, at most 2.2 times in 100,
+because it closes proved on one scenario only when the fix is within the limit
+on the other too. Each further attempt at a fix that still changes nothing adds
+about 2 in 100, since the side without the fix keeps its runs: at most 4 in 100
+over two attempts and about 6 over three. A sound fix that slips one run in 20 is proved 78
 times in 100 where the mistake shows in half its runs, 51 where it shows in a
 third and 88 where in four of five, against 51, 38 and 69 under criteria that
 allowed no failure with the fix. It lands unproved 6, 32 and 0 times in 100 and
@@ -1026,9 +1033,7 @@ lesson's result follows from theirs:
   a better scenario, or the lesson goes to you as a conversation (section 2).
 
 A scenario in which the mistake does not show proves nothing and is left out
-of the fix's PR, and every scenario's counts go in the PR. Chance alone finds a
-fix that changed nothing fixed on two scenarios at most about once in 2,000,
-and on one at most 2.2 times in 100, as above.
+of the fix's PR, and every scenario's counts go in the PR.
 
 ## 9. What it costs
 
