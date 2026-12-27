@@ -83,12 +83,14 @@ finding, raised under the angle that names its cause.
   every path the old line covered. An invariant that is gone is a finding,
   unless the change says why it goes and nothing still relies on it.
 - **Cross-file trace** — follow what the change touches to its callers and
-  its callees, and find the other sites of anything it changed. Does it break
-  a caller, a stored format, or anything that reads the old shape? A rule the
-  diff writes where existing code already defines it, or one edit repeated
-  across copies of a code path, is a finding until one definition serves every
-  site. So is a fact the change works out from a path, a name or a format when
-  another component records it.
+  its callees. Does it break a caller, a stored format, or anything that reads
+  the old shape? For each rule the diff changes, list every site that decides
+  it. Two or more sites where the diff makes the same edit are copies of one
+  code path, even when that edit calls a shared helper. A site where the diff
+  writes a rule that existing code already defines is a copy too. The copies
+  of one rule are one finding, which names each site and the one definition
+  that would serve them all. A fact the change works out from a path, a name
+  or a format when another component records it is a finding as well.
 - **Language pitfalls** — hunt the defects each language and framework in the
   diff is known for: how it splits, quotes and expands, how it treats a
   missing value, what it converts silently, what it does by default on an
@@ -202,7 +204,8 @@ along its trigger's path again rather than recall it. The question is whether
 the trigger reaches the failure on the tree as merged, not whether the
 argument that raised the candidate holds, so look first for the line that
 would rule it out. On prose, read each claim against the files it is about,
-and trace each instruction one step at a time as it is written.
+and trace each instruction one step at a time as it is written. On a copy,
+read the sites it lists side by side: the same decision at each confirms it.
 
 The check returns one of these results:
 
@@ -258,6 +261,11 @@ costs, and how likely its trigger is.
 Grade honestly: a P2 inflated to P1 costs a whole rework round; a P1
 discounted to P2 merges the bug. When you can't tell whether something is
 reachable, say what you checked and grade on what you know.
+
+A copy that Cross-file trace finds is a P1 wherever one definition could serve
+its sites. Its failure scenario is the next change to the rule, which has to
+find every site, and leaves them deciding differently where it misses one. A
+diff that makes one edit at each site is such a change itself.
 
 On prose, a finding blocks when its failure scenario is one of these:
 
