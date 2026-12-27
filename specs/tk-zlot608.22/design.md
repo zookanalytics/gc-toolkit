@@ -107,7 +107,7 @@ closes in three steps.
 2. **The fix's builder proves the fix with its scenarios.** It writes each to
    follow an occurrence (section 4 and call 3), checks it before the push
    (section 5), and runs it with promptfoo in its own session, without the fix
-   and with it, at the counts of call 1. It commits the scenario in the fix's
+   and with it, as the criteria say (section 8). It commits the scenario in the fix's
    PR, whose summary gives the counts of every try: each version of the fix and
    of the scenario, each side's runs and failures, and the model and date. A
    fix that does not pass is not done: the builder changes it until it passes,
@@ -194,11 +194,11 @@ holds for every scenario becomes a change to the scenario skill (section 10),
 so the same question does not reach you twice.
 
 A scenario that fails 1 to 3 of 15 runs without the fix shows that the mistake
-still happens, too rarely in the scenario for the bar to prove a fix: 3 of 15
-against none comes by chance once in 9. So its fix lands unproved when it fails
-at most 1 of its own 15 runs, with the scenario committed beside it so that its
-checks still run it, and the distiller closes the lesson marked as unproved,
-with the counts. A fix that fails 2 or more of its 15 is not fixed, and its
+still happens, too rarely in the scenario for the criteria to prove a fix: 3 of
+15 against none comes by chance once in 9. So its fix lands unproved when it
+fails at most 1 of its own 15 runs, with the scenario committed beside it so
+that its checks still run it, and the distiller closes the lesson marked as
+unproved, with the counts. A fix that fails 2 or more of its 15 is not fixed, and its
 builder changes it and runs its side again (section 8). A lesson whose other
 scenario finds the fix fixed closes proved instead, with this one committed
 beside the fix (section 8). For a fix that never fails, a mistake that shows in
@@ -586,7 +586,7 @@ check. A check is complete once every run it owes has a result that both
 gradings graded, in a run whose proofs held (below): its 3 runs, the 5
 confirming runs when one of the 3 failed, and at a model change the runs
 without its rule that section 2 gives it. A fix's proving run counts as a
-complete check once the bar gives it a verdict (section 8): its side with the
+complete check once the criteria give it a result (section 8): its side with the
 fix, at the fix's commit. A result on its own completes nothing, so a check
 that stops part way leaves its scenario due. A scenario is due when:
 
@@ -675,7 +675,7 @@ scenario's chance of reopening its lesson in one check:
 |---|---|
 | 2% | 1 time in 4,400 |
 | 5% | 1 time in 310 |
-| 1 in 15, which the bar lets a fix pass with | 1 time in 140 |
+| 1 in 15, which the criteria let a fix land with | 1 time in 140 |
 | 10% | 1 time in 45 |
 | 30% | 1 time in 3 |
 | 50% | 7 times in 10 |
@@ -847,7 +847,7 @@ lesson may close without one (call 2). The same judge's form, with a reference t
 wrote about the real situation, graded the record's 30 outputs at least as
 strictly as tk-zlot608.20's judge, failing 8 of 15 without the rule where that
 judge failed 5, so a reference the builder writes does not lower the bar. With
-the rule, the record failed 2 of 15, which by the bar is not fixed.
+the rule, the record failed 2 of 15, which is over the criteria's limit.
 
 **The two login hazards.** The conversation's first comment named two. Claude
 Code's documentation says `--bare` "doesn't use your subscription login" and
@@ -893,8 +893,8 @@ only public scenarios and public instructions.
   JSON result's `modelUsage` does not name the model its test asked for, so the
   model a result records is the one that answered. The build reads what
   Codex's events report and checks the model there too where they name it.
-- The verdict. promptfoo gives a pass rate for each side, and the bar (section
-  8) reads both gradings of each run. The scenario skill gives the command that
+- The verdict. promptfoo gives a pass rate for each side, and the criteria
+  (section 8) read both gradings of each run. The scenario skill gives the command that
   counts a result file's runs by side.
 - The scenario check before the push, `gctk scenario check` (section 5).
 - A test of the suite among the repository's own checks: each scenario's files
@@ -924,66 +924,82 @@ its documentation and not run.
 | A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's four did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing and closes nothing: its builder writes a better one, and when it cannot, the lesson goes to you as a conversation (section 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix must pass a scenario that follows that occurrence too. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
 | A scenario without the tools the original used | A scenario with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the scenario gets a read-only copy of the repository at its commit, or its test says why the miss did not depend on the search. The suite's test refuses a scenario that does not state its tools. |
 | Today's instructions meeting yesterday's world | A scenario keeps the commands and files of its day, so a failure can come from a command today's instructions name and the scenario lacks. | A confirmed failure reopens the lesson, and its next fix's builder reads the failing outputs first. When the scenario's age caused the failure, the builder brings the scenario up to date in the fix's PR. |
-| Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The bar, below, and a check's confirming runs (section 6). |
+| Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The criteria, below, and a check's confirming runs (section 6). |
 | One model only | Scenarios run only on Claude would never test the Codex agents. | Each scenario names its agent class and model, and the suite's test refuses one that names neither. A recurrence in another class reopens the lesson with that class's occurrence. |
 | A publication | A scenario that holds private text publishes it at its push, which cannot be taken back. | The check before the push (section 5) refuses each run of eight words that the scenario shares with what its builder read and that no public source it names holds. |
 | An answer from the cache | A run after a change reports the earlier answer as a pass. | `cache: false` in the configuration (section 7). |
 
-**The bar** for a fix. Each side starts with 5 runs. You ruled on 2026-12-27:
-"Yes, gone only if 0 of 15 has it come back. And yes, a fix with 1 in 15
-failures is still a valid incremental fix."
+**The criteria.** One set of criteria decides every fix's runs, the same for
+every lesson whatever the severity of its mistake, and the rest of this design
+points here. You said in conversation tk-hywmn52 on 2026-12-27: "Let's have a
+single standard set of criteria and know they aren't going to be perfect
+regardless." They are not perfect, and the figures below say how often they
+are wrong. Each side starts with 5 runs, and a run fails when both gradings
+fail it (above).
 
-| Without the fix | With the fix | Verdict |
+- **The limit.** A fix fails at most 1 of its own 15 runs, whether or not its
+  scenario can prove it. A fix over the limit is not fixed: its builder changes
+  it and runs its side again, or declines the work. Two failures in its first
+  5 runs already put it over.
+- **Proved.** The mistake shows clearly more often without the fix than with
+  it: 4 or 5 of the first 5 runs against none, or at 15 runs a side, 4 or more
+  against none or 6 or more against 1. You ruled on 2026-12-27: "Yes, gone only
+  if 0 of 15 has it come back. And yes, a fix with 1 in 15 failures is still a
+  valid incremental fix."
+- **Unproved.** A fix within the limit that its scenario does not prove lands
+  unproved, with its scenario committed beside it, and its lesson closes
+  labeled `lesson:unproved` (section 2).
+- **Not shown.** A scenario in which the mistake shows in none of 15 runs
+  without the fix closes nothing (section 2).
+
+| Without the fix | With the fix | Result |
 |---|---|---|
-| any | fails 2 or more of 5 | not fixed |
-| fails 4 or 5 of 5 | fails 0 of 5 | fixed |
-| fails 4 or 5 of 5 | fails 1 of 5 | both sides run to 15 |
-| fails 0 to 3 of 5 | fails 0 or 1 of 5 | both sides run to 15 |
-| fails 4 or more of 15 | fails 0 of 15 | fixed |
-| fails 6 or more of 15 | fails 1 of 15 | fixed |
-| fails 4 or 5 of 15 | fails 1 of 15 | not fixed |
-| fails 1 or more of 15 | fails 2 or more of 15 | not fixed |
-| fails 1 to 3 of 15 | fails 0 or 1 of 15 | too rare in the scenario to prove a fix: the fix lands unproved (section 2) |
-| fails 0 of 15 | | the mistake does not show without the fix (section 2) |
+| any | fails 2 or more, of 5 or of 15 | over the limit: not fixed |
+| fails 4 or 5 of 5 | fails 0 of 5 | proved |
+| any other count of 5 | fails 0 or 1 of 5 | both sides run to 15 |
+| fails 0 of 15 | fails 0 or 1 of 15 | not shown (section 2) |
+| fails 4 or more of 15 | fails 0 of 15 | proved |
+| fails 6 or more of 15 | fails 1 of 15 | proved |
+| fails 1 to 5 of 15 | fails 0 or 1 of 15, and not proved above | unproved: the fix lands |
 
-A fix that fails 2 of its first 5 runs stops there, whatever the side without
-it shows, because no row at 15 lands a fix with 2 failures, proved or not. The mistake
-showing twice in 5 runs with the fix says the fix does not hold in the
-scenario, so it is not fixed rather than too rare. Its builder changes the fix
-and runs its side with the fix again, a further attempt of about 0.26M Claude
-tokens (section 9), and the side without it keeps its runs. A fix that changed
-nothing meets this most often: where the mistake shows in two runs in five,
-about 2 times in 3. A sound fix that slips one run in 20 meets it about 2 times
-in 100, and its next attempt can still pass.
+A fix that fails 2 of its first 5 runs stops there, over the limit whatever the
+side without it shows. The mistake showing twice in 5 runs with the fix says the
+fix does not hold in the scenario. Its builder changes the fix and runs its side
+with the fix again, a further attempt of about 0.26M Claude tokens (section 9),
+and the side without it keeps its runs. A fix that changed nothing goes over
+most often: where the mistake shows in two runs in five, about 2 times in 3. A
+sound fix that slips one run in 20 goes over in its first 5 runs about 2 times
+in 100, and in its 15 about 1 time in 6, and its next attempt can still land.
 
-If the fix changed nothing, chance alone would give each split that passes at
-most once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against
-none, once in 42 for 4 of 5 against none, once in 20 for 4 of 15 against none,
-and once in 25 for 6 of 15 against 1. 5 of 15 against 1 comes by chance once in
-12 and 4 of 15 against 1 once in 6, so those do not pass. Taken whole, with its
-look at 5 runs and its look at 15, the bar passes a fix that changed nothing at
-most 2.2 times in 100, where the mistake shows in about one run in five, and
-less often for a mistake that shows more often. A sound fix that slips one run
-in 20 passes 78 times in 100 where the mistake shows in half its runs, 51 where
-it shows in a third and 88 where in four of five, against 51, 38 and 69 under a
-bar that allowed no failure with the fix. A fix that fails 1 of its first 5
-runs goes on to 15, where it can still pass. These figures were computed on
-2026-12-27 from the binomial counts of every path through the bar.
+If the fix changed nothing, chance alone would give each proving count at most
+once in 20 tries, by Fisher's exact test: once in 252 for 5 of 5 against none,
+once in 42 for 4 of 5 against none, once in 20 for 4 of 15 against none, and
+once in 25 for 6 of 15 against 1. 5 of 15 against 1 comes by chance once in 12
+and 4 of 15 against 1 once in 6, so those do not prove a fix, and a fix within
+the limit there lands unproved. Taken whole, with its look at 5 runs and its
+look at 15, the criteria prove a fix that changed nothing at most 2.2 times in
+100, where the mistake shows in about one run in five, and less often for a
+mistake that shows more often. A sound fix that slips one run in 20 is proved 78
+times in 100 where the mistake shows in half its runs, 51 where it shows in a
+third and 88 where in four of five, against 51, 38 and 69 under criteria that
+allowed no failure with the fix. It lands unproved 6, 32 and 0 times in 100 and
+goes over the limit 16, 17 and 12 times. A fix that fails 1 of its first 5 runs
+goes on to 15, where it can still be proved. These figures were computed on
+2026-12-27 from the binomial counts of every path through the criteria.
 tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance once in
 20, and 3 of 5 against none once in 12. Codex takes the same counts, since a
 single-turn Codex run took under a minute in both trials.
 
-**A lesson with several scenarios.** Each scenario runs the bar's rows on its
-own and takes one of its verdicts, and the lesson's outcome follows from them:
+**A lesson with several scenarios.** The criteria hold on each scenario, and the
+lesson's result follows from theirs:
 
-- When any scenario finds the fix not fixed, the fix does not pass, and its
+- When the fix is over the limit on any scenario, it is not fixed, and its
   builder changes it.
-- Otherwise, when one or more find it fixed, the fix passes and the lesson
-  closes proved. A scenario too rare to prove a fix, at 1 to 3 of 15 without
-  it, is committed beside the fix so that its checks run it.
-- When none finds it fixed or not fixed and one or more are too rare, the fix
-  lands unproved with those scenarios, and the lesson closes unproved (section
-  2).
+- Otherwise, when one or more scenarios prove it, the lesson closes proved, and
+  a scenario that left it unproved is committed beside the fix so that its
+  checks run it.
+- Otherwise, when the mistake shows in one or more, the fix lands unproved with
+  them, and the lesson closes unproved.
 - When the mistake shows in none of them, nothing closes: its builder writes
   a better scenario, or the lesson goes to you as a conversation (section 2).
 
@@ -1035,9 +1051,10 @@ two or more sources.
 | One scenario in three runs to 15 a side | 19M | 32M |
 | Every scenario runs to 15 a side | 34M | 56M |
 
-These count one attempt at each fix. A fix that fails its bar is changed and
-its side with the fix runs again, about 0.26M Claude tokens at 5 runs and 0.8M
-at 15 for each further attempt, and the fix's PR gives every attempt's counts.
+These count one attempt at each fix. A fix over the criteria's limit is changed
+and its side with the fix runs again, about 0.26M Claude tokens at 5 runs and
+0.8M at 15 for each further attempt, and the fix's PR gives every attempt's
+counts.
 Neither trial built a fix, so neither measured how many attempts one takes. A
 fix that fails 1 of its first 5 runs now goes on to 15 instead of failing, so
 a fix that slips one run in 20, against a mistake that shows in four runs in
