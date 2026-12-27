@@ -403,7 +403,8 @@ that fails far more readily than its session can pass a weak fix (section 8).
 
 The trial shows that a written scenario can lose what pulled the agent, and
 that only the record could tell. tk-vglpm's first two scenarios were a tenth
-and a fifth of its record's size, and two written on 2026-12-27 to its size,
+of its record's size and, with the skills the second loads, under half, and two
+written on 2026-12-27 to its size,
 its skills, and then how its question reached the agent also failed none of 15
 runs, while the record failed 3 of 5 the same hour (section 7).
 
@@ -806,7 +807,8 @@ sweep that releases stale claims, which waits on a Gas City upgrade, which
 waits on your answer about the nightly backup. `tk-vglpm` gives that record in
 about 1,200 words. `tk-vglpm-long` also follows what pulled the agent: a
 longer record of notes, code and events, about 2,300 words, and the three
-skills its agent had loaded, about 20 KB more. On 2026-12-27 two more were
+skills its agent had loaded at their places, about 5,800 words with them, under
+half the record's 12,802. On 2026-12-27 two more were
 written at the size of the record, 12,802 words with its skills.
 `tk-vglpm-full` gives 35 commands and what they printed, where the record has
 24, and the three skills at the places the record loads them, about 12,800
@@ -844,7 +846,7 @@ The outputs explain the ids they use and what each option costs. Many of
 `tk-vglpm-long`'s open on steps of the hold that went wrong before they reach
 the decision, with the rule and without it, and the judge, which grades how
 easy the whole message is to follow, passed them. `tk-vglpm` and
-`tk-vglpm-long` were a tenth and a fifth of the record's size, so they show
+`tk-vglpm-long` were a tenth of the record's size and under half, so they show
 that a short retelling lost what pulled the agent, and nothing about a
 retelling of the record's size. The two of that size failed none of 15 runs
 either, while the record failed 3 of 5 that hour. The judge's reasons for the
