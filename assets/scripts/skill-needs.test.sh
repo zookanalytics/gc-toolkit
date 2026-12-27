@@ -1961,11 +1961,9 @@ echo "── a review of an epic gates what waits on its ruling, records it, and
 # its gate waits for the sign-off unless a close retires the PR, whose bead must
 # close before the beads above it can. A re-home into another store names the
 # new bead on each of those calls, so it is filed before the first. A call under
-# another PR's ruling leaves the subject's PR standing, so the writer adds its
-# Approve clause to that call's outcome too, and what the call prints about it
-# answers nothing. A park's gate can hold other beads, so a release closes it
-# only once nothing else waits on it, and never closes a blocker that is not a
-# park's own gate.
+# another PR's ruling leaves the subject's PR standing. A park's gate can hold
+# other beads, so a release closes it only once nothing else waits on it, and
+# never closes a blocker that is not a park's own gate.
 have "the action table sends a sitting that reviews an epic to its skill" '**Review an epic**' "$PROMPT"
 have "…by name" '`converse-epic-review` |' "$PROMPT"
 have "the prompt sends a review's closes to its skill, none of them forced" \

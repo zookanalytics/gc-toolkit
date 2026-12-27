@@ -102,7 +102,7 @@
 #             subject's gate, which holds the merge, waits for the sign-off, or
 #             on a close that retires the PR, for a call of its own; a call
 #             under another PR's ruling leaves the subject's PR standing, and
-#             its outcome carries the subject's Approve clause
+#             its headline stays as given
 #   (CUT-SHORT*) the hand-back is one write guarded on the holder and the
 #             status, and a conversation that reads closed, before that write or
 #             because a dismiss closed it first, stays closed
@@ -153,18 +153,20 @@
 #             do not read, write nothing
 #   (APPROVE*) a PR a ruling leaves standing whose status (gctk pr status)
 #             reads needs-review with no approval standing, or does not read, is
-#             named in the headline, the close reason and the reminder, and
-#             printed with its link, read before the first write and from the
-#             bead as it stands, past a supervisor's copy that trails it; one
-#             merging, working or needing attention asks for no Approve yet; a
-#             PR on the pending record is answered for and read the same way;
-#             one whose status names an approval standing beside a request for
-#             changes asks for no Approve, and its line names whose request
-#             holds it; a request beside no approval is named on the line that
-#             asks for it; a status with no conditions asks for it; several are
-#             counted in the headline and named in the reminder's actions, so it
-#             stays under the real cap; a host with no timeout tool makes no
-#             status read; a PR the ruling reworks or retires is not named
+#             printed with its link, read once the conversation has closed and
+#             from the bead as it stands, past a supervisor's copy that trails
+#             it, while the headline and the close reason stay as given; one
+#             that needs attention only while the signing conversation holds
+#             its merge asks for the Approve; one merging, working or needing
+#             attention asks for no Approve yet; a PR on the pending record is
+#             answered for and read the same way; one whose status names an
+#             approval standing beside a request for changes asks for no
+#             Approve, and its line names whose request holds it; a request
+#             beside no approval is named on the line that asks for it; a
+#             status with no conditions asks for it; several each print a line;
+#             a host with no timeout tool makes no status read; a turn that
+#             leaves the conversation open reads no status and prints no line;
+#             a PR the ruling reworks or retires is not named
 #
 # Runs the REAL converse-signoff.sh over the compiled fake gc of
 # test-harness.sh, linked into a stub pack beside the libraries it sources and
@@ -222,9 +224,15 @@ GH
 # `pr status <bead> --json` answers the status $ST/status-<bead> holds, or
 # needs-review when none is set, and the conditions array
 # $ST/conditions-<bead> holds, as a PR on the pending record carries them,
-# with no conditions key when none is set, as on the old record. Every call is
-# logged to $GCTK_CALLS with how many writes came before it, and GCTK_DOWN fails
-# every status read.
+# with no conditions key when none is set, as on the old record. A
+# conversation $ST/held-by-<bead> names holds the PR's merge, and the PR has no
+# approval. While that conversation reads anything but closed, the answer is
+# what gctk pr status answers for such a PR: needs-attention, with the
+# conversation as its reason and a wait on it among the conditions. Once it
+# has closed, the status walk passes over it (Holding in
+# services/gctk/pr/prstatus/gates.go), so the answer is needs-review. Every call
+# is logged to $GCTK_CALLS with how many writes came before it, and GCTK_DOWN
+# fails every status read.
 #
 # `bead accept --dry-run` reads the subject's recommendation as the verb does
 # and logs no write. `bead accept` leaves the store as Accept's writer would,
@@ -280,7 +288,18 @@ $4" >/dev/null \
   "pr status")
     _s=needs-review; [ -f "$ST/status-$3" ] && _s=$(<"$ST/status-$3")
     _c=""; [ -f "$ST/conditions-$3" ] && _c=",\"conditions\":$(<"$ST/conditions-$3")"
-    printf '{"status":"%s","held":[],"reasons":[]%s}\n' "$_s" "$_c" ;;
+    _h='[]'; _r='[]'
+    if [ -f "$ST/held-by-$3" ]; then
+      _cv=$(<"$ST/held-by-$3"); _cs=$(gc --harness-read status "$_cv"); _ct=$(gc --harness-read field "$_cv" title)
+      _c=',"conditions":[{"kind":"approval","detail":"no approval stands from an account that can push to the repository"}'
+      if [ "$_cs" != closed ]; then
+        _s=needs-attention; _h='["blocked"]'
+        _r=$(jq -nc --arg id "$_cv" --arg t "$_ct" '[{held: "blocked", id: $id, title: $t}]')
+        _c="$_c,$(jq -nc --arg id "$_cv" --arg t "$_ct" --arg st "$_cs" '{kind: "wait", detail: "the bead waits on \($id) (blocks, \($st)): \($t)", id: $id}')"
+      fi
+      _c="$_c]"
+    fi
+    printf '{"status":"%s","held":%s,"reasons":%s%s}\n' "$_s" "$_h" "$_r" "$_c" ;;
   "bead disarm")
     printf 'gctk %s\n' "$*" >> "$CALLS"
     gc bd update "$3" --unset-metadata gc.dispatch_when_ready --unset-metadata gc.dispatch_when_ready_args \
@@ -1595,7 +1614,7 @@ has "$OUT" "tk-anc, the PR an earlier attempt of this ruling recorded for its --
 hasnt "$(calls)" "pr-dispose" "(REVIEW-PR-RETIRE) …and disposing nothing again"
 # A PR in flight beside the subject is retired on a call of its own, under its
 # own ruling. That call reaches the subject's open PR too and leaves it
-# standing, so the writer adds the subject's Approve clause to its outcome.
+# standing. The conversation stays open, so the call prints no Approve line.
 review_pr; bead tk-pr3; setm tk-pr3 merge_result pull_request_pending; setm tk-pr3 pr_number 53
 edge tk-pr3 parent-child tk-epic; gate tk-g3 epic-review.tk-pr3; edge tk-pr3 blocks tk-g3; edge tk-conv replies-to tk-g3
 run_signoff --conversation tk-conv --answer tk-g3 --ruling "close: the hypothesis held; it retires PR #53 (tk-pr3)" \
@@ -1603,7 +1622,8 @@ run_signoff --conversation tk-conv --answer tk-g3 --ruling "close: the hypothesi
 eq "$RC/$(field tk-g3 status)/$(field tk-rev status)" "0/closed/open" "(REVIEW-PR-OTHER) another PR retired on its own call resolves only that PR's gate"
 has "$(calls)" "pr-dispose --anchor tk-pr3 --successor tk-conv --kind not-needed" "(REVIEW-PR-OTHER) …retiring the PR it names"
 has "$OUT" "the ruling leaves the branch of tk-anc as it stands" "(REVIEW-PR-OTHER) …and leaving the subject's PR standing"
-eq "$(headline tk-anc)" "the epic is closed; PR #52 still needs your Approve on GitHub" "(REVIEW-PR-OTHER) …so the headline carries the subject's Approve clause after the outcome"
+eq "$(headline tk-anc)" "the epic is closed" "(REVIEW-PR-OTHER) …with its headline as given"
+hasnt "$OUT" "Approve review" "(REVIEW-PR-OTHER) …and no Approve line, since the conversation stays open"
 
 echo "# cut short: the conversation goes back to the operator's queue"
 acceptance; run_signoff --conversation tk-conv --outcome "cut short: the rollout question is still owed" --ruled no
@@ -1821,13 +1841,13 @@ pr_at() { setm "$1" pr_number "$2"; setm "$1" pr_url "https://github.com/acme/wi
 pr_status() { printf '%s' "$2" > "$ST/status-$1"; }
 pr_conditions() { printf '%s' "$2" > "$ST/conditions-$1"; }
 # said <label> <owed|landed> — what a sign-off outcome "design approved" on PR #77
-# wrote and printed: the Approve still owed, or nothing of it.
+# wrote and printed: the headline as given, since a headline keeps its words
+# after the Approve, and the Approve still owed, or nothing of it.
 said() {
+    eq "$(headline tk-anc)" "design approved" "$1 the headline stays as given"
     if [ "$2" = owed ]; then
-        eq "$(headline tk-anc)" "design approved; PR #77 still needs your Approve on GitHub" "$1 the headline says the Approve is owed"
-        has "$OUT" "PR #77 still needs the operator's Approve review on GitHub" "$1 …and the sitting is told"
+        has "$OUT" "PR #77 still needs the operator's Approve review on GitHub" "$1 …and the sitting is told the Approve is owed"
     else
-        eq "$(headline tk-anc)" "design approved" "$1 the headline stays as given"
         hasnt "$OUT" "Approve" "$1 …and the sitting is told nothing about an Approve"
     fi
 }
@@ -1837,7 +1857,7 @@ open_pr; pr_at tk-anc 77
 run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-OWED) a ruling that leaves a PR needing review standing signs off"
 said "(APPROVE-OWED)" owed
-eq "$(field tk-conv close_reason)" "design approved; PR #77 still needs your Approve on GitHub" "(APPROVE-OWED) the close reason says so"
+eq "$(field tk-conv close_reason)" "design approved" "(APPROVE-OWED) the close reason stays as given"
 eq "$(grep '^pr-sitting-comment' "$CALLS")" "pr-sitting-comment refresh --sitting tk-conv" "(APPROVE-OWED) …and the comment on the PR is drawn again from the conversation"
 has "$OUT" "this ruling does not count as one" "(APPROVE-OWED) the sitting is told the ruling is not the approval"
 has "$OUT" "link it: https://github.com/acme/widgets/pull/77" "(APPROVE-OWED) …with the PR's link"
@@ -1849,15 +1869,21 @@ case "$OUT" in
 esac
 eq "$(field tk-rev status)" "closed" "(APPROVE-OWED) the ruling still answers the gate"
 has "$(cat "$GCTK_CALLS")" "pr status tk-anc --json" "(APPROVE-OWED) the status is read for the PR's anchor"
-eq "$(grep -E '^writes=[0-9]+ pr status ' "$GCTK_CALLS" | grep -cv '^writes=0 ' || true)" 0 "(APPROVE-OWED) …before the first write"
+eq "$(sed -n 's/^writes=\([0-9]*\) pr status .*/\1/p' "$GCTK_CALLS")" "$(writes)" "(APPROVE-OWED) …after every write the sign-off makes, the conversation's close among them"
 has "$(cat "$ST/timeout-args")" "-k 5 20 $GCTK_BIN pr status tk-anc --json" "(APPROVE-OWED) the read gives up after 20 seconds"
 run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-RERUN) a re-run exits 0"
 said "(APPROVE-RERUN)" owed
 
-open_pr; pr_at tk-anc 77
-run_signoff --conversation tk-conv --outcome "design approved." "${RULED[@]}" --no-rework
-said "(APPROVE-PERIOD)" owed
+# held_by <anchor> <conversation> — the conversation holds the anchor's merge,
+# by the anchor's blocks edge onto it, as conversation_hold_merge in gc-helm.sh
+# writes it, and the stub's status reads it as gctk pr status does.
+held_by() { edge "$1" blocks "$2"; printf '%s' "$2" > "$ST/held-by-$1"; }
+open_pr; pr_at tk-anc 77; held_by tk-anc tk-conv
+run_signoff "${STAND[@]}"
+eq "$RC" 0 "(APPROVE-HELD) a ruling on a PR whose merge the signing conversation holds signs off"
+said "(APPROVE-HELD) a PR that needs attention only while the signing conversation holds its merge:" owed
+eq "$(field tk-conv status)" "closed" "(APPROVE-HELD) …and the conversation is closed"
 
 for _st in merging working needs-attention; do
     open_pr; pr_at tk-anc 77; pr_status tk-anc "$_st"
@@ -1939,7 +1965,8 @@ hasnt "$OUT" "An approval stands" "(APPROVE-PENDING-UNNAMED) …and does not say
 open_pr; pr_at tk-anc 77
 GCTK_DOWN=1 run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-UNREAD) a status that does not read does not stop the sign-off"
-eq "$(headline tk-anc)" "design approved; PR #77 still needs your Approve on GitHub" "(APPROVE-UNREAD) …and the PR counts as needing one"
+has "$OUT" "so its merge may still need the operator's Approve review on GitHub" "(APPROVE-UNREAD) …and the PR counts as needing one"
+eq "$(headline tk-anc)" "design approved" "(APPROVE-UNREAD) …while the headline stays as given"
 has "$OUT" "The status of PR #77 could not be read" "(APPROVE-UNREAD) …and the sitting is told it did not read"
 has "$OUT" "link it: https://github.com/acme/widgets/pull/77" "(APPROVE-UNREAD) …with the PR's link"
 eq "$(field tk-conv status)" "closed" "(APPROVE-UNREAD) …and the conversation closes"
@@ -1956,7 +1983,7 @@ open_pr; pr_at tk-anc 77; pr_status tk-anc merging
 GCTK_STALL=1 run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-STALL) a status read that runs out of time does not stop the sign-off"
 has "$OUT" "The status of PR #77 could not be read" "(APPROVE-STALL) …and reads as a status that did not read"
-eq "$(headline tk-anc)" "design approved; PR #77 still needs your Approve on GitHub" "(APPROVE-STALL) …so the PR counts as needing one"
+has "$OUT" "so its merge may still need the operator's Approve review on GitHub" "(APPROVE-STALL) …so the PR counts as needing one"
 eq "$(field tk-rev status)" "closed" "(APPROVE-STALL) …and the ruling answers the gate"
 
 # A host with no timeout tool: PATH holds only links to what the sign-off and its
@@ -1972,7 +1999,7 @@ PATH="$TMP/no-timeout" run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-NO-TIMEOUT) a host with no timeout tool still signs off"
 hasnt "$(cat "$GCTK_CALLS")" "pr status" "(APPROVE-NO-TIMEOUT) …making no status read it could not bound"
 has "$OUT" "The status of PR #77 could not be read" "(APPROVE-NO-TIMEOUT) …so the PR reads as one whose status did not read, a merging one included"
-eq "$(headline tk-anc)" "design approved; PR #77 still needs your Approve on GitHub" "(APPROVE-NO-TIMEOUT) …and counts as needing one"
+has "$OUT" "so its merge may still need the operator's Approve review on GitHub" "(APPROVE-NO-TIMEOUT) …and counts as needing one"
 eq "$(field tk-rev status)" "closed" "(APPROVE-NO-TIMEOUT) …and the ruling answers the gate"
 eq "$(field tk-conv status)" "closed" "(APPROVE-NO-TIMEOUT) …and the conversation closes"
 ln -sf "$BIN/timeout" "$TMP/no-timeout/gtimeout"
@@ -1982,20 +2009,21 @@ said "(APPROVE-GTIMEOUT) a host with gtimeout alone reads through it:" landed
 
 open_pr; pr_at tk-anc 77
 STUB_HOOK_AT="show tk-anc" STUB_HOOK="$TMP/second-fails" run_signoff "${STAND[@]}"
-eq "$RC" 1 "(APPROVE-ROW-UNREAD) a PR left standing whose row does not read stops the sign-off"
-has "$OUT" "NOT SIGNED OFF" "(APPROVE-ROW-UNREAD) …saying not to post the sign-off"
-eq "$(writes)" 0 "(APPROVE-ROW-UNREAD) …and writes nothing"
+eq "$RC" 0 "(APPROVE-ROW-UNREAD) a PR left standing whose row does not read once the conversation has closed still signs off"
+has "$OUT" "tk-anc's PR still needs the operator's Approve review on GitHub" "(APPROVE-ROW-UNREAD) …naming the PR by its anchor"
+hasnt "$OUT" "link it" "(APPROVE-ROW-UNREAD) …with no link to give"
 
 open_pr; setm tk-anc pr_url "https://github.com/acme/widgets/pull/78"
 run_signoff "${STAND[@]}"
-eq "$(headline tk-anc)" "design approved; PR #78 still needs your Approve on GitHub" "(APPROVE-URL-ONLY) a PR's number comes from its url when none is recorded"
+has "$OUT" "PR #78 still needs the operator's Approve review on GitHub" "(APPROVE-URL-ONLY) a PR's number comes from its url when none is recorded"
 open_pr; setm tk-anc existing_pr "https://github.com/acme/widgets/pull/79"
 run_signoff "${STAND[@]}"
-eq "$(headline tk-anc)" "design approved; PR #79 still needs your Approve on GitHub" "(APPROVE-URL-ONLY) …and its url from existing_pr when no pr_url is"
+has "$OUT" "PR #79 still needs the operator's Approve review on GitHub" "(APPROVE-URL-ONLY) …and its url from existing_pr when no pr_url is"
+has "$OUT" "link it: https://github.com/acme/widgets/pull/79" "(APPROVE-URL-ONLY) …which the line links"
 open_pr
 run_signoff "${STAND[@]}"
 eq "$RC" 0 "(APPROVE-NO-URL) an anchor that records no PR identity signs off"
-eq "$(headline tk-anc)" "design approved; tk-anc's PR still needs your Approve on GitHub" "(APPROVE-NO-URL) …naming the PR by its anchor"
+has "$OUT" "tk-anc's PR still needs the operator's Approve review on GitHub" "(APPROVE-NO-URL) …naming the PR by its anchor"
 hasnt "$OUT" "link it" "(APPROVE-NO-URL) …with no link to give"
 has "$(cat "$GCTK_CALLS")" "pr status tk-anc --json" "(APPROVE-NO-URL) …its status read by its anchor"
 
@@ -2020,14 +2048,14 @@ hasnt "$(cat "$GCTK_CALLS")" "pr status" "(APPROVE-CUT-SHORT) …and reads no st
 
 epic_pr; pr_at tk-mem 78
 run_signoff --conversation tk-conv --outcome "the epic takes option B" "${RULED[@]}" --no-rework
-eq "$(headline tk-epic)" "the epic takes option B; PR #78 still needs your Approve on GitHub" "(APPROVE-EPIC) the epic's headline names the member's PR"
-has "$OUT" "PR #78 still needs the operator's Approve review on GitHub" "(APPROVE-EPIC) …and the sitting is told"
+eq "$(headline tk-epic)" "the epic takes option B" "(APPROVE-EPIC) the epic's headline stays as given"
+has "$OUT" "PR #78 still needs the operator's Approve review on GitHub" "(APPROVE-EPIC) …and the sitting is told of the member's PR"
 eq "$(headline tk-mem)" "" "(APPROVE-EPIC) …and the member carries no headline"
 
 shared_pr; pr_at tk-anc 77; pr_at tk-pr2 78
 run_signoff --conversation tk-conv --outcome "the approach stands" "${RULED[@]}" --no-rework
-eq "$(headline tk-anc)" "the approach stands; 2 PRs still need your Approve on GitHub" "(APPROVE-TWO) two PRs left standing are counted in the headline"
-eq "$(field tk-conv close_reason)" "the approach stands; 2 PRs still need your Approve on GitHub" "(APPROVE-TWO) …and the close reason"
+eq "$(headline tk-anc)" "the approach stands" "(APPROVE-TWO) two PRs left standing leave the headline as given"
+eq "$(field tk-conv close_reason)" "the approach stands" "(APPROVE-TWO) …and the close reason"
 eq "$(grep '^pr-sitting-comment' "$CALLS")" "pr-sitting-comment refresh --sitting tk-conv" "(APPROVE-TWO) …and the comment on the PR is drawn again from the conversation"
 hasnt "$(grep '^bd comment' "$CALLS")" "Approve" "(APPROVE-TWO) …with no action recorded on the conversation naming them, since the lines the sitting passes on do"
 has "$OUT" "PR #77 still needs the operator's Approve review" "(APPROVE-TWO) …and the sitting is told of the first"
@@ -2036,20 +2064,19 @@ has "$OUT" "PR #78 still needs the operator's Approve review" "(APPROVE-TWO) …
 has "$OUT" "link it: https://github.com/acme/widgets/pull/78" "(APPROVE-TWO) …with its link"
 shared_pr; pr_at tk-anc 77; pr_at tk-pr2 78; pr_status tk-anc merging
 run_signoff --conversation tk-conv --outcome "the approach stands" "${RULED[@]}" --no-rework
-eq "$(headline tk-anc)" "the approach stands; PR #78 still needs your Approve on GitHub" "(APPROVE-TWO) only the one needing review is named"
-has "$OUT" "PR #78 still needs the operator's Approve review" "(APPROVE-TWO) …and the sitting is told of it"
+has "$OUT" "PR #78 still needs the operator's Approve review" "(APPROVE-TWO) only the one needing review is named"
 hasnt "$OUT" "PR #77 still needs" "(APPROVE-TWO) …and not of the merging one"
 shared_pr; pr_at tk-anc 77; pr_at tk-pr2 78
 run_signoff --conversation tk-conv --outcome "fix the retry" "${RULED[@]}" --rework --pr-anchor tk-anc
-eq "$(headline tk-anc)" "fix the retry; PR #78 still needs your Approve on GitHub" "(APPROVE-TWO) a PR reworked beside one left standing is not named"
+has "$OUT" "PR #78 still needs the operator's Approve review" "(APPROVE-TWO) a PR left standing beside one reworked is named"
+hasnt "$OUT" "PR #77 still needs" "(APPROVE-TWO) …and the reworked one is not"
 shared_pr; pr_at tk-anc 77; pr_at tk-pr2 78; pr_status tk-anc needs-attention
 run_signoff --conversation tk-conv --outcome "the approach stands" "${RULED[@]}" --no-rework
-eq "$(headline tk-anc)" "the approach stands; PR #78 still needs your Approve on GitHub" "(APPROVE-TWO) a PR a person must clear first is not counted as owing one"
-hasnt "$OUT" "PR #77 still needs" "(APPROVE-TWO) …and is not named"
+hasnt "$OUT" "PR #77 still needs" "(APPROVE-TWO) a PR a person must clear first is not named as owing one"
 has "$OUT" "PR #78 still needs the operator's Approve review" "(APPROVE-TWO) …beside the other PR's line"
 shared_pr; pr_at tk-anc 77; pr_at tk-pr2 78; setm tk-anc merge_result pull_request_pending; setf tk-anc status blocked; pr_conditions tk-anc "[$(requested maintainer)]"
 run_signoff --conversation tk-conv --outcome "the approach stands" "${RULED[@]}" --no-rework
-eq "$(headline tk-anc)" "the approach stands; PR #78 still needs your Approve on GitHub" "(APPROVE-TWO) an approval beside a request for changes is not counted as owing one"
+hasnt "$OUT" "PR #77 still needs" "(APPROVE-TWO) an approval beside a request for changes is not named as owing one"
 has "$OUT" "a request for changes from maintainer holds its merge" "(APPROVE-TWO) …and its line still prints"
 has "$OUT" "PR #78 still needs the operator's Approve review" "(APPROVE-TWO) …beside the other PR's"
 
@@ -2066,40 +2093,27 @@ many_prs() {
         _i=$((_i + 1))
     done
 }
-# under_cap <label> <text> — within the cap gctk bead takeaway refuses past. The
-# suite stubs that writer, so the number is read from the constant it applies.
-TAKEAWAY_CAP=$(sed -n 's/^const TakeawayMax = \([0-9][0-9]*\).*/\1/p' "$HERE/../../services/gctk/internal/lifecycle/headline.go" | head -1)
-under_cap() { [ "${#2}" -le "${TAKEAWAY_CAP:?}" ] && ok "$1" || bad "$1 (${#2} chars, the cap is $TAKEAWAY_CAP: $2)"; }
 many_prs 12
 run_signoff --conversation tk-conv --outcome x "${RULED[@]}" --no-rework
 eq "$RC" 0 "(APPROVE-MANY) a ruling that leaves twelve unapproved PRs standing signs off"
-eq "$(headline tk-anc)" "x; 12 PRs still need your Approve on GitHub" "(APPROVE-MANY) …counting them in the headline"
-under_cap "(APPROVE-MANY) …which stays under the headline's cap" "$(headline tk-anc)"
+eq "$(headline tk-anc)" "x" "(APPROVE-MANY) …with its headline as given"
 eq "$(printf '%s\n' "$OUT" | grep -c "still needs the operator's Approve review")" 12 "(APPROVE-MANY) …and the sitting is told of each"
 has "$OUT" "PR #1000 still needs the operator's Approve review" "(APPROVE-MANY) the sitting is told of the first"
 has "$OUT" "PR #1011 still needs the operator's Approve review" "(APPROVE-MANY) …and of the last"
 has "$OUT" "link it: https://github.com/acme/widgets/pull/1011" "(APPROVE-MANY) …with its link"
 eq "$(field tk-sg status)" "closed" "(APPROVE-MANY) …and the ruling answers the gate"
-many_prs 12
-_FILL=$(printf 'o%.0s' $(seq 1 90))
-run_signoff --conversation tk-conv --outcome "$_FILL" "${RULED[@]}" --no-rework
-eq "$RC" 0 "(APPROVE-MANY) a shorter --outcome makes room whatever the count"
-under_cap "(APPROVE-MANY) …and a 90-character one stays under the cap" "$(headline tk-anc)"
 
-open_pr; pr_at tk-anc 77
-TAKEAWAY_FAIL=1 run_signoff "${STAND[@]}"
-eq "$RC" 1 "(APPROVE-CAP) a headline refused with the clause on it stops the sign-off"
-has "$OUT" "after --outcome, which counts toward the cap" "(APPROVE-CAP) …saying a shorter --outcome makes room"
-eq "$(field tk-rev status)" "open" "(APPROVE-CAP) …before any gate is resolved"
-open_pr; pr_at tk-anc 77; pr_status tk-anc merging
-TAKEAWAY_FAIL=1 run_signoff "${STAND[@]}"
-hasnt "$OUT" "counts toward the cap" "(APPROVE-CAP) a headline with no clause on it says nothing of one"
-
-open_pr; pr_at tk-anc 77
+# A turn that leaves the conversation open leaves its hold on the merge
+# standing, so the Approve waits for the sign-off that ends the conversation.
+open_pr; pr_at tk-anc 77; held_by tk-anc tk-conv
 run_signoff --conversation tk-conv --answer tk-rev --ruling "design approved" --outcome "design approved" --no-rework
 eq "$RC" 0 "(APPROVE-ANSWER) an answer that leaves the PR standing exits 0"
-said "(APPROVE-ANSWER)" owed
+said "(APPROVE-ANSWER) the conversation still holds the merge, so:" landed
+hasnt "$(cat "$GCTK_CALLS")" "pr status" "(APPROVE-ANSWER) …and no status is read"
 eq "$(field tk-conv status)" "in_progress" "(APPROVE-ANSWER) …and the conversation stays open"
+run_signoff "${STAND[@]}"
+eq "$RC" 0 "(APPROVE-ANSWER) the sign-off that ends the conversation exits 0"
+said "(APPROVE-ANSWER) the sign-off that ends the conversation:" owed
 
 echo "# a sitting the operator asked to stay waits on one gate"
 # The sitting runs its sign-off under the alias its conversation is assigned
