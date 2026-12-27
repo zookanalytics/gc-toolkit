@@ -444,12 +444,12 @@ whether a command, a reconciler or an API call wrote it, and the controller
 then removes the folder. So a record that closes while no controller runs keeps
 its folder, and so does a record that never closes, such as an idle-slept
 manual session's (*A manual session stays up until it is closed*, above). The
-removal first checks the folder as the fork's config reference describes under
-`[daemon] auto_prune_worker_dir`: among other checks, the tree must be clean,
-no process or other open session may work in it, and no checkout beneath it may
-hold uncommitted changes or commits no ref reaches. That switch set to false
-keeps every folder. A folder that fails a check stays, since the controller
-tries the removal only at the close.
+removal checks the folder first. Among other checks, the tree must be clean, no
+process or other open session may work in it, and no checkout beneath it may
+hold uncommitted changes or commits no ref reaches. The fork's config reference
+lists most of these under `[daemon] auto_prune_worker_dir`, and that switch set
+to false keeps every folder. A folder that fails a check stays, since the
+controller tries the removal only at the close.
 
 Upstream has no per-agent key. Its `auto_prune_worker_dir` removes the folder of
 a pool-managed session alone.
