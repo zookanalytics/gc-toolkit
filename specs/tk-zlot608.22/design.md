@@ -481,8 +481,7 @@ class's instructions at that commit.
    promptfoo's own rule for a test with two assertions.
 3. Runs each scenario with a failing run 5 more times (`promptfoo eval
    --filter-failing <results>`, which runs again each test that did not pass).
-4. Applies one rule to each scenario's outcome, writes the run's record, and
-   mails you its counts.
+4. Applies one rule to each scenario's outcome and mails you its counts.
 
 **One rule for each outcome.**
 
@@ -494,8 +493,40 @@ class's instructions at that commit.
 | Void: its judge failed its proofs | The run files a task in the pack's home rig to repair that scenario's judge, unless one is open. The scenario counts again once the repair lands. |
 | A run that errored, such as on a refused login | The run neither passes nor fails. The mail gives the count, and a scenario with no counted run shows as not run. |
 
-The record is a closed bead in the pack's home rig that carries the date, the
-commit, each class's model and the counts, and the check reads the newest one.
+**The record is promptfoo's own store.** promptfoo writes each result to its
+database as the result finishes: its time, its side (the provider's label),
+the test's variables, which name the scenario's lesson, agent class and model,
+each grading's verdict and reasons, and the tags the run was started with.
+Every run of a scenario starts promptfoo with `--tag commit=<the commit under
+test>` and `--tag kind=<proof, check or rule>`, so each result carries what a
+scenario's record needs: when, which commit, which model, and its verdict,
+from which the counts follow. A probe on this machine on 2026-12-27, with a
+stand-in provider and no model called, killed an eval after two of its four
+tests, and the store held both finished results and the eval's tag, which
+`promptfoo export eval` returned. gctk reads the store only through
+promptfoo's own commands, `promptfoo list evals --ids-only` and `promptfoo
+export eval <id>`, whose JSON is the result format the trial's counts were read
+from, and never through the database's tables, which promptfoo's migrations
+change.
+
+- **Where it lives.** One store for the city. The command that starts a run
+  sets `PROMPTFOO_CONFIG_DIR` to `.gc/scenarios/` under the city's root,
+  outside any git checkout, so a builder's proving run in any agent home and
+  the periodic run write to the same store. Without it each home keeps a store
+  of its own. The sitting of 2026-12-27 ran six evals at once on one store,
+  with stand-in providers, and each was recorded whole.
+- **Who owns it.** promptfoo writes it, and nothing else does. It is evidence,
+  not workflow state: the beads hold each lesson's state, and the store answers
+  only which scenarios are due and how the suite is doing (below). A result in
+  it changes a lesson only through the observation a run files (section 3).
+- **What reaches it.** The committed scenarios and the instructions under
+  test, which are public, and the outputs of their runs. A recorded session is
+  never run on it (section 4).
+- **What its loss costs.** A lost store makes every scenario read as never
+  run, so the next pass finds the whole suite due and runs it once, at the cost
+  in the table below. The suite's earlier figures go with it. The counts that
+  proved each fix stay in its PR's summary.
+
 The mail is one message to you (`gc mail send human`): how many scenarios
 passed of how many ran, the lessons it reopened, and the scenarios not
 confirmed, void or not run.
@@ -548,8 +579,9 @@ change starts a run at once at any interval. You said on the PR: "We just want
 to make sure we do not regress broadly over time, and if we do, we can recover
 eventually." A monthly run meets that.
 
-**How it fails.** A run killed midway writes no record, so the next check finds
-the run due and starts it again. A run whose every run errors, such as on an
+**How it fails.** A run killed midway keeps each result promptfoo wrote before
+it stopped (the record, above), so the next check finds due only what had not
+finished. A run whose every run errors, such as on an
 expired login, still writes its record, and its mail says that nothing ran, so
 it waits for the next month or model change instead of retrying on each pass.
 `gc order run lesson-scenarios` starts one at once. A store that does not
@@ -687,6 +719,10 @@ only public scenarios and public instructions.
   build starts Claude through the command the class's provider names, so that
   a run takes the city's account, and gives a scenario with tools its copy of
   the repository.
+- The served model. The command that starts a run refuses a Claude run whose
+  JSON result's `modelUsage` does not name the model its test asked for, so the
+  model a result records is the one that answered. The build reads what
+  Codex's events report and checks the model there too where they name it.
 - The verdict. promptfoo gives a pass rate for each side, and the bar (section
   8) reads both gradings of each run. The scenario skill gives the command that
   counts a result file's runs by side.
@@ -862,11 +898,9 @@ because the others use the suite.
 - `orders/lesson-scenarios.toml`, with `gctk scenarios due` and `gctk scenarios
   run`, whose tests' fixtures are promptfoo result files recorded from real
   runs, such as the trial's.
-- The run's record bead, its observations, its repair tasks and its mail
-  (section 6).
-- The warrant entry for the run's record in
-  [warrants.md](../../docs/warrants.md), which cites
-  [gas-city-search.md](gas-city-search.md).
+- The tags each run gives its eval, the one store every home's run names, the
+  run's observations, its repair tasks and its mail (section 6). The run keeps
+  no record of its own, so the build adds no warrant entry for one.
 
 **Unit 4: the distiller.**
 

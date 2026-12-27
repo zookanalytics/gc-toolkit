@@ -7,9 +7,9 @@ description: What Gas City, bd and the tools beside them provide toward running 
 
 The design ([design.md](design.md)) adds operational surface: the
 `lesson-scenarios` order, gctk's `scenarios due`, `scenarios run` and
-`scenario check` verbs, the periodic run's record bead, and the `promptfoo/`
-suite with the command that starts a run and the judge's command. This is the
-search behind each part.
+`scenario check` verbs, the one promptfoo store every run writes to, and the
+`promptfoo/` suite with the command that starts a run and the judge's command.
+This is the search behind each part.
 
 Searched in `gastownhall/gascity` main at 12c515e49aa5 on 2026-12-19, and at
 ceb401fc4e48 on 2026-12-20 for the order the periodic run starts on, read from
@@ -69,12 +69,22 @@ only once the last dispatch's tracking bead and work have closed (`hasOpenWork`,
 "the strict single-flight gate", in `cmd/gc/order_dispatch.go`), so a run in
 progress is never started twice.
 
-**Keep the run's record.** Gas City keeps a tracking bead for each dispatch,
-and the dispatcher reads from those beads only whether one is open and when the
-last ran (`orderTrackingSummary` in `cmd/gc/order_dispatch.go`). Nothing there
-carries what an exec found, so the run writes a closed bead of its own with the
-models and the counts, which the check reads. The build lands that record's
-warrant entry.
+**Keep each scenario's record.** Gas City keeps a tracking bead for each
+dispatch, and the dispatcher reads from those beads only whether one is open
+and when the last ran (`orderTrackingSummary` in `cmd/gc/order_dispatch.go`).
+Nothing there carries what an exec found, and a run no order started, such as a
+fix's proving run in its builder's session, leaves no tracking bead at all.
+promptfoo, which runs every scenario, already keeps each result in its own
+store as the result finishes, with its time, its side, the test's variables
+and the tags the run was started with, and gives them back through `promptfoo
+export eval` (design.md section 6, from a probe on 2026-12-27). That covers the
+record, so the pack keeps none of its own and adds no warrant entry. Two gaps
+are left. Each agent home keeps a store of its own unless a run names one
+(`PROMPTFOO_CONFIG_DIR`, which the trial's runs set), so every run names the
+city's. And the model a result's variables name is the one the test asked for,
+so the command that starts a Claude run checks it against the model the CLI
+reports it served, the keys of `modelUsage` in its JSON result, which named
+`claude-haiku-5-5` for a run asked for it on 2026-12-27.
 
 **Find the record of the mistake.** `gc session logs <session> --json` returns
 a session's `transcript_path`, closed sessions included
