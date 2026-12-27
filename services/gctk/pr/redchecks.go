@@ -347,8 +347,8 @@ func (s redState) conflict() redStep {
 	p := s.pr()
 	switch {
 	case !s.approved():
-		return s.none(fmt.Sprintf("GitHub reads the PR %s, and no approval stands, so the city brings nothing current "+
-			"and the PR's label shows the conflict", p.MergeState))
+		return s.none(fmt.Sprintf("GitHub reads the PR %s, and no approval stands, so the city brings nothing current",
+			p.MergeState))
 	case len(s.writers) > 0:
 		return s.none(fmt.Sprintf("GitHub reads the PR %s, and %s works %s, so no conflict ask is filed beside it",
 			p.MergeState, strings.Join(s.writers, ", "), p.HeadBranch))

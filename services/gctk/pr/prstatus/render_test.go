@@ -15,7 +15,8 @@ import (
 // then a person's post the city works or a failed check the city's work acts
 // on, then an approved PR the city lands unless a conversation stays for work,
 // then the city's work, a side of GitHub's the landing order has yet to read
-// among it, then the approval alone.
+// among it, then the approval alone. A required check that has not run on an
+// unapproved PR that conflicts is left to the approval.
 func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 	cond := func(k pr.Kind, value string) pr.Condition { return pr.Condition{Kind: k, Value: value} }
 	const post = "https://github.com/acme/widgets/pull/7#issuecomment-700"
@@ -54,6 +55,26 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 			false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindMergeState, "BLOCKED")}, prstatus.Facts{}, prstatus.NeedsReview},
 		{"a PR whose request for changes stands needs review",
 			false, []pr.Condition{cond(pr.KindChangesRequested, "operator")}, prstatus.Facts{}, prstatus.NeedsReview},
+		{"an unapproved PR that conflicts, whose required checks have not run, needs review, since no run comes before an approval",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckNotRun, "lint"), cond(pr.KindCheckNotRun, "test"),
+				cond(pr.KindApproval, "")}, prstatus.Facts{}, prstatus.NeedsReview},
+		{"a PR that conflicts, whose request for changes stands and whose required checks have not run, needs review",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckNotRun, "test"),
+				cond(pr.KindChangesRequested, "operator")}, prstatus.Facts{}, prstatus.NeedsReview},
+		{"an unapproved PR that conflicts, with a required check still running, is working",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckPending, "test"), cond(pr.KindApproval, "")},
+			prstatus.Facts{}, prstatus.Working},
+		{"an unapproved PR that conflicts, whose required checks have not run, with the city's other work left, is working",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckNotRun, "test"), cond(pr.KindApproval, ""),
+				cond(pr.KindReview, "")}, prstatus.Facts{}, prstatus.Working},
+		{"an approved PR that conflicts, whose required checks have not run, is merging, since the city brings it current",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckNotRun, "test")}, prstatus.Facts{},
+			prstatus.Merging},
+		{"an unapproved PR that does not conflict, whose required checks have not run, is working",
+			false, []pr.Condition{cond(pr.KindCheckNotRun, "test"), cond(pr.KindApproval, "")}, prstatus.Facts{}, prstatus.Working},
+		{"an unapproved PR GitHub reads BLOCKED, whose required checks have not run, is working",
+			false, []pr.Condition{cond(pr.KindMergeState, "BLOCKED"), cond(pr.KindCheckNotRun, "test"), cond(pr.KindApproval, "")},
+			prstatus.Facts{}, prstatus.Working},
 		{"a hold set by hand needs attention",
 			false, []pr.Condition{cond(pr.KindHold, "")}, prstatus.Facts{}, prstatus.NeedsAttention},
 		{"a failed required check needs attention",
@@ -171,7 +192,7 @@ func TestRenderTheEvaluatorsAnswer(t *testing.T) {
 func TestNeedsAttentionAlwaysNamesWhatItNeeds(t *testing.T) {
 	const at = "1111111111111111111111111111111111111111"
 	kinds := []pr.Kind{pr.KindRecord, pr.KindGitHubUnread, pr.KindOpen, pr.KindDraft, pr.KindHead, pr.KindMergeState,
-		pr.KindCheckFailed, pr.KindCheckPending, pr.KindApproval, pr.KindChangesRequested, pr.KindReview, pr.KindHold,
+		pr.KindCheckFailed, pr.KindCheckPending, pr.KindCheckNotRun, pr.KindApproval, pr.KindChangesRequested, pr.KindReview, pr.KindHold,
 		pr.KindAssigned, pr.KindWait, pr.KindFeedback, pr.KindThread}
 	values := map[pr.Kind][]string{pr.KindMergeState: {"BLOCKED", "DIRTY", "BEHIND", "UNKNOWN"}, pr.KindWait: {"", "post"}}
 	condsOf := func(k pr.Kind) []pr.Condition {

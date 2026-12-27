@@ -34,6 +34,17 @@ func TestOwnReadsThePRsOwnConditions(t *testing.T) {
 		{"a draft is working", false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindDraft, "")}, prstatus.Facts{}, prstatus.Working},
 		{"a PR GitHub has not read at its head is working", false, []pr.Condition{cond(pr.KindGitHubUnread, "")}, prstatus.Facts{}, prstatus.Working},
 		{"a pending required check is working", false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindCheckPending, "test")}, prstatus.Facts{}, prstatus.Working},
+		{"a required check that has not run is working", false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindCheckNotRun, "test")}, prstatus.Facts{}, prstatus.Working},
+		{"a required check that has not run, on an unapproved PR GitHub reads BLOCKED, is working",
+			false, []pr.Condition{cond(pr.KindMergeState, "BLOCKED"), cond(pr.KindCheckNotRun, "test"), cond(pr.KindApproval, "")}, prstatus.Facts{}, prstatus.Working},
+		{"a required check that has not run, on an unapproved PR that conflicts, needs review, since no run comes before an approval",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckNotRun, "test"), cond(pr.KindApproval, "")}, prstatus.Facts{}, prstatus.NeedsReview},
+		{"…and on one that conflicts whose request for changes stands",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckNotRun, "test"), cond(pr.KindChangesRequested, "operator")}, prstatus.Facts{}, prstatus.NeedsReview},
+		{"a required check still running, on an unapproved PR that conflicts, is working",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckPending, "test"), cond(pr.KindApproval, "")}, prstatus.Facts{}, prstatus.Working},
+		{"a required check that has not run, on an approved PR that conflicts, is working, since the city brings it current",
+			false, []pr.Condition{cond(pr.KindMergeState, "DIRTY"), cond(pr.KindCheckNotRun, "test")}, prstatus.Facts{}, prstatus.Working},
 		{"a failed required check needs attention", false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindCheckFailed, "test")}, prstatus.Facts{}, prstatus.NeedsAttention},
 		{"no passed review at its head is working", false, []pr.Condition{cond(pr.KindApproval, ""), cond(pr.KindReview, "")}, prstatus.Facts{}, prstatus.Working},
 		{"a review run that ended with no result needs attention",
@@ -106,6 +117,11 @@ func TestOwnDiffersFromTheLabelWhereTheDesignSays(t *testing.T) {
 	approvedChanging := pr.Answer{Bead: "tk-pr", Head: "h1", Target: "main", Conditions: []pr.Condition{{Kind: pr.KindCheckPending, Value: "test"}}}
 	if label, own := prstatus.Render(approvedChanging, prstatus.Facts{}), prstatus.Own(approvedChanging, prstatus.Facts{}); label != prstatus.Merging || own != prstatus.Working {
 		t.Errorf("an approved PR with a check running: label %s, own %s; want merging and working", label, own)
+	}
+	approvedConflicting := pr.Answer{Bead: "tk-pr", Head: "h1", Target: "main", Conditions: []pr.Condition{
+		{Kind: pr.KindMergeState, Value: "DIRTY"}, {Kind: pr.KindCheckNotRun, Value: "test"}}}
+	if label, own := prstatus.Render(approvedConflicting, prstatus.Facts{}), prstatus.Own(approvedConflicting, prstatus.Facts{}); label != prstatus.Merging || own != prstatus.Working {
+		t.Errorf("an approved PR that conflicts, whose check has not run: label %s, own %s; want merging and working", label, own)
 	}
 	held := pr.Answer{Bead: "tk-pr", Head: "h1", Target: "main", Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-conv"}}}
 	facts := prstatus.Facts{Owed: []person.Blocker{heldBy}}
