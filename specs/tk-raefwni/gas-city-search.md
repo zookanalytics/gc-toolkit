@@ -183,9 +183,9 @@ on its PR (tk-zf88rdo) held its rule-and-repair step in this session:
 - `gctk bead note tk-raefwni "<probe>"` printed `noted tk-raefwni` and exited 0
   in half a second, and no nudge reached any session.
 - `gctk bead note --notify tk-raefwni "<probe>"` printed `noted tk-raefwni`,
-  then `sent to lx-wisp-qgkjrj: Nudged lx-wisp-qgkjrj`, found through the run's
-  step. The call ran from 19:52:59Z to 19:53:09.9Z. Claude Code queued the typed
-  nudge at 19:53:07.5Z and handed it to the model at 19:53:09.97Z with the
-  result of that call, inside the running turn.
+  then `sent to <session>: Nudged <session>` with this session's id, found
+  through the run's step. The call ran from 19:52:59Z to 19:53:09.9Z. Claude
+  Code queued the typed nudge at 19:53:07.5Z and handed it to the model at
+  19:53:09.97Z with the result of that call, inside the running turn.
 
 Both probe notes say they ask for no change to the work.

@@ -52,7 +52,7 @@ func newWorld(t *testing.T, b fake.Bead) *world {
 			w.locked = append(w.locked, id)
 			return act()
 		},
-		Self:  []string{"gc-toolkit/gc-toolkit.refinery", "lx-refinery"},
+		Self:  []string{"gc-toolkit/gc-toolkit.refinery", "hq-refinery"},
 		Actor: "gc-toolkit/gc-toolkit.po",
 		DB:    "/rig/.beads",
 		Now:   func() time.Time { return time.Date(2026, 11, 29, 22, 0, 0, 0, time.UTC) },
@@ -164,7 +164,7 @@ func TestHoldOfABeadHeldAlready(t *testing.T) {
 // hold's write, with the session pins, so no pool or agent is offered it again.
 func TestHoldClearsARouteAndAnAssignment(t *testing.T) {
 	w := newWorld(t, fake.Bead{Assignee: "gc-toolkit/gc-toolkit.po", Metadata: map[string]string{
-		"gc.routed_to": "gc-toolkit/gc-toolkit.po", "gc.session_name": "po-1", "gc.session_id": "lx-po"}})
+		"gc.routed_to": "gc-toolkit/gc-toolkit.po", "gc.session_name": "po-1", "gc.session_id": "hq-po"}})
 	out, err := w.h.Hold(Request{Bead: "tk-new", Reason: "the po takes no assigned work"})
 	if err != nil {
 		t.Fatalf("Hold: %v", err)

@@ -30,10 +30,6 @@
 # The list is advice. It cannot tell a rig used for data from a word that
 # happens to be a rig's name, so the reader decides what to change.
 #
-# Callers: the self-review of formulas/mol-polecat-work.toml, on the branch and
-# the work bead, and its submit-and-exit, on the summary it composes. Each
-# reads the list and fixes what it finds, and neither stops on it.
-#
 # Exit: 0 no other rig named · 1 mentions printed, one per line, then the
 #       advice · 2 usage, or the rig list, a bead or its summary, a file or the
 #       repository could not be read, so nothing was checked
