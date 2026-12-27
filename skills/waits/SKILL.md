@@ -185,21 +185,25 @@ the operator's answer needs.
 When one course stands out and the operator's yes settles the question, record
 it on the bead the gate holds once the gate is filed, so the board offers
 Accept beside the question. The sentence is the approval's Accept line, and
-`--act` names the act the yes makes, with that act's own flags:
+`--act` names the act the course takes, with that act's own flags:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead recommend <bead> --gate <gate> --sentence "<what a yes does>" --act <act> [<its flags>]
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead recommend <bead> --gate <gate> --sentence "<what a yes does>" --act <act> [<its flags>]
 ```
 
 `"$GCTK" bead recommend --help` prints the acts as a table: each act's flags,
 when to record it and what a yes to it does. Choose a start's formula as the
-`work` skill's "Choose the formula" says. Record none when the course stops
-work, such as standing it down or retiring a PR: no act carries it, and a yes
-that only answers would free what the gate holds. Record none when no one
-course stands out either.
+`work` skill's "Choose the formula" says. A course that closes the bead the
+gate holds, such as closing it as a duplicate of another, records
+`--act close`. Record it after every other write to the bead, since the
+board's Accept refuses a close once the bead has changed. Record none when the
+course stops work instead, such as standing it down or retiring a PR: no act
+carries it, and a yes that only answers would free what the gate holds. Record
+none when no one course stands out either. A record the command refuses says
+why, and the question stays a conversation.
 
 ## Ask the operator for a conversation
 
