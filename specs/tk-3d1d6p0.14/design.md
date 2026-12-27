@@ -268,6 +268,7 @@ Each part that reads the record today asks one of them instead:
 | A sitting's sign-off (`assets/scripts/converse-signoff.sh`) | `.recommendation.formula` from Accept's dry run, to refuse `--accept` when the ruling leaves the subject waiting on work, and to say what it took | `carries_on`, to refuse `--accept` beside such a wait, and `after_yes`, to say what the yes did |
 | The board's document and row (`services/helm/internal/rigboard/accept.go`, `services/helm/web/src/rigboard/rows.tsx`) | the formula and `lets_go_on`: the row says what a yes lets go on only beside a recommendation with no formula, and the button's title names the formula | `after_yes`: the row says "After your yes: <after_yes>" for every act, and the button's title says the same. The document's `Accept` carries `after_yes` in place of `formula` and `lets_go_on`. |
 | gctk's own commands (`services/gctk/internal/cli/bead_recommend.go`) | the formula, to word what `recommend` recorded and what `accept` did | the act's line |
+| The doctor check for blocked work with no dispatch path (`doctor/check-blocked-work-armed/run.sh`) | an open question and a formula in Accept's dry run, to pass a bead held by a question under a situation key other than `conversation.*`, `first-reaction` and `validate-close` | an open question and `carries_on`, so a bead whose yes carries it on owes no arm, a start's as today and a close's too |
 
 The first reaction's recommend exit (`services/gctk/reaction/dispose.go`)
 records its start through the start act's definition, as it records through the
@@ -364,15 +365,15 @@ so no file the units change is retiring.
    and its help prints the table from the definitions. The first reaction's
    recommend exit records its start through the definition. The parts of section
    6 ask the domain: the sign-off, the board's document and row, with `LetsGoOn`
-   and `lets_go_on` renamed `AfterYes` and `after_yes`, and gctk's own
-   printouts. It changes nothing either act does: each test of what a yes to an
-   answer or a start does still passes, with its records and calls in the new
-   layout. Each block that records a recommendation passes `--act` and points at
-   the help's table: `mol-validate-close` step 2b, the waits skill's "Wait on a
-   person" and its `approval.md`, and the review-ruling skill's question. It
-   updates the key registry, the Question row of docs/bead-standing.md, and each
-   page this lists where the page describes the record or what a yes does. It
-   files the follow-up of section 9.
+   and `lets_go_on` renamed `AfterYes` and `after_yes`, the doctor check, and
+   gctk's own printouts. It changes nothing either act does: each test of what a
+   yes to an answer or a start does still passes, with its records and calls in
+   the new layout. Each block that records a recommendation passes `--act` and
+   points at the help's table: `mol-validate-close` step 2b, the waits skill's
+   "Wait on a person" and its `approval.md`, and the review-ruling skill's
+   question. It updates the key registry, the Question row of
+   docs/bead-standing.md, and each page this lists where the page describes the
+   record or what a yes does. It files the follow-up of section 9.
 
    ```bash
    git grep -n -E 'gc\.recommendation|gc\.acceptance|bead recommend|bead accept|lets_go_on' \
@@ -384,7 +385,11 @@ so no file the units change is retiring.
    line, its call through the disposition writer and its finish (section 4). The
    sign-off's dry run names its conversation, so a sitting's yes is not held to
    the digest (section 5). Its tests run on the fake gc, and the writer's
-   answers they stand in for are taken from its real output. It updates the
+   answers they stand in for are taken from its real output. The doctor check's
+   suite gains a bead held by a question under a situation key other than
+   `conversation.*`, `first-reaction` and `validate-close`, whose recommendation
+   records a close and which the check passes, beside one whose recommendation
+   is an answer and which carries no arm, which it reports. It updates the
    Close-with-successor row of docs/authority-map.md, which gains Accept on the
    operator's yes as a caller.
 3. **The askers' guidance:** step 2b of `mol-validate-close`, the waits skill's
