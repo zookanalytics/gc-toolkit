@@ -17,8 +17,8 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
 )
 
-// Formula is the formula Sling pours a first reaction from. A run is told as
-// a first reaction by its steps' mark (waits.Marks), not by this name.
+// Formula is the formula Sling pours a first reaction from. waits tells a
+// first reaction's run by its steps' mark (waits.WorkOf), not by this name.
 const Formula = "mol-first-reaction"
 
 // proactivePool is the template of the pool, in the caller's rig, a first
@@ -175,14 +175,13 @@ func (r *Reactions) proactiveTarget() (string, error) {
 
 // refusal is the first refusal that holds on bead, in their order: the kind,
 // then the row's status, assignee, dispatch path and dispatch hold, then an open
-// conversation, a live reaction, a live run that is no reaction and an open
-// human gate. A run is a reaction when its steps carry the first reaction's
-// mark (waits.Marks), whatever its formula. run is the asking reaction's run
-// under the check, passed over whatever its steps carry, since the reaction
-// that asks is none of what refuses its subject, and empty for a sling. It
-// reads bead's row and the beads that track it once each, for every question
-// it asks of them, and returns the row. A read that does not answer decides
-// nothing, so it returns an error and no refusal.
+// conversation, a live reaction, a live run that is the bead's work and an open
+// human gate. waits tells a reaction from work (waits.WorkFrom). run is the
+// asking reaction's run under the check, which waits passes over whatever its
+// steps carry, since the reaction that asks is none of what refuses its
+// subject, and empty for a sling. It reads bead's row and the beads that track
+// it once each, for every question it asks of them, and returns the row. A read
+// that does not answer decides nothing, so it returns an error and no refusal.
 func (r *Reactions) refusal(bead, run string) (*Refusal, *ledger.Record, error) {
 	rows, err := r.Ledger.Find(ledger.ByID(bead).WithClosed())
 	if err != nil {
@@ -208,29 +207,20 @@ func (r *Reactions) refusal(bead, run string) (*Refusal, *ledger.Record, error) 
 		return &Refusal{Code: Reacting, Why: "an open conversation tracks it (" + strings.Join(convs, ", ") + "), which puts it to the operator already"}, rows[i], nil
 	}
 
-	runs, err := waits.LiveRunsOf(r.Ledger, bead, up)
+	work, err := waits.WorkFrom(r.Ledger, bead, up, run)
 	if err != nil {
 		return nil, nil, fmt.Errorf("could not read the runs that work %s (%v), and a reaction that raced one could dispose of work in flight", bead, err)
 	}
 	var reacting, driven []string
-	for _, w := range runs {
-		if w.Root == run {
-			continue
+	for _, w := range work.Reactions {
+		reacting = append(reacting, w.Root)
+	}
+	for _, w := range work.Runs {
+		formula := w.Formula
+		if formula == "" {
+			formula = "unknown formula"
 		}
-		marks, err := waits.ReadMarks(r.Ledger, w.Root)
-		if err != nil {
-			return nil, nil, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether it is a first reaction cannot be told", bead, w.Root, err)
-		}
-		switch {
-		case marks.FirstReaction:
-			reacting = append(reacting, w.Root)
-		default:
-			formula := w.Formula
-			if formula == "" {
-				formula = "unknown formula"
-			}
-			driven = append(driven, w.Root+" ("+formula+")")
-		}
+		driven = append(driven, w.Root+" ("+formula+")")
 	}
 	if len(reacting) > 0 {
 		return &Refusal{Code: Reacting, Why: "a first reaction already runs on it (" + strings.Join(reacting, ", ") + ")"}, rows[i], nil

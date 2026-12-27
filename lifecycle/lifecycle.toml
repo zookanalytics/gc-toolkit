@@ -472,7 +472,7 @@ keys = ["first_reaction"]
 #   which reads its bead once and disposes it, and works none of it. A formula
 #   writes it in the step's metadata table, and Gas City copies that table onto
 #   the step's bead when it pours the run. gctk reads it from a run's steps,
-#   open or closed (waits.Marks), so it tells a first reaction's run by the
+#   open or closed (waits.WorkOf), so it tells a first reaction's run by the
 #   run's own steps and names no formula. Absent from every step of a run, or
 #   any other value, means the run is no first reaction. Never cleared: a
 #   poured step keeps the metadata its formula gave it. A string.

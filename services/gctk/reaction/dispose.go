@@ -825,31 +825,23 @@ func (r *Reactions) arrivedHeld(run string) (bool, error) {
 }
 
 // sentBy names what has sent the subject on, empty when nothing has: an
-// assignee, a route, an arm and a live run that is no first reaction, which
-// its steps' mark tells (waits.Marks). The check took an arrival with none of
-// them, so one it carries at its exit came while the reaction read it. own is
-// the exiting reaction's run, which sent nothing on whatever its steps carry.
+// assignee, a route, an arm and a live run that is its work, as waits tells it
+// (waits.WorkOf). The check took an arrival with none of them, so one it
+// carries at its exit came while the reaction read it. own is the exiting
+// reaction's run, which waits passes over whatever its steps carry, since it
+// sent nothing on.
 func (r *Reactions) sentBy(subject *ledger.Record, own string) (string, error) {
 	var by []string
 	if a := strings.TrimSpace(subject.Assignee()); a != "" {
 		by = append(by, "assigned to "+a)
 	}
 	by = append(by, dispatchPaths(subject)...)
-	runs, err := waits.RunsOf(r.Ledger, subject.ID)
+	work, err := waits.WorkOf(r.Ledger, subject.ID, own)
 	if err != nil {
 		return "", err
 	}
-	for _, run := range runs {
-		if !run.Live || run.Root == own {
-			continue
-		}
-		marks, err := waits.ReadMarks(r.Ledger, run.Root)
-		if err != nil {
-			return "", err
-		}
-		if !marks.FirstReaction {
-			by = append(by, "live run "+run.Root)
-		}
+	for _, run := range work.Runs {
+		by = append(by, "live run "+run.Root)
 	}
 	return strings.Join(by, ", "), nil
 }

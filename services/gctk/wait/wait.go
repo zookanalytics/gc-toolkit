@@ -27,10 +27,11 @@
 // lock, so none of them reads or writes the bead between the wait's read and
 // its writes, and a start that takes the lock after the wait reads the wait.
 //
-// It asks waits what holds the bead and which runs work it, the arm whether it
-// takes an arm and to arm it, reaction whether intake admits the bead, place for
-// the rig's polecat pool, hold for the write that holds a bead for placement,
-// and the runtime for human-gate.sh and the city's rigs. No domain asks it.
+// It asks waits what holds the bead and which live runs are its work, the arm
+// whether it takes an arm and to arm it, reaction whether intake admits the
+// bead, place for the rig's polecat pool, hold for the write that holds a bead
+// for placement, and the runtime for human-gate.sh and the city's rigs. No
+// domain asks it.
 package wait
 
 import (
@@ -218,7 +219,7 @@ func (req Request) Command() string {
 
 // state is what the wait read of the bead before its first write: its row, the
 // type of the edge it has onto the bead it waits on, if any, the first live run
-// in root order that works it and runs the work gate (waits.Marks), each
+// in root order that works it and runs the work gate (waits.WorkRun), each
 // live run the wait does not stop on a bead that owns a PR open on the record,
 // by its root and formula, and whether it carries an arm, as gctk bead holds
 // reads one.
@@ -440,7 +441,7 @@ func (w *Waits) read(req Request) (state, error) {
 	if row.Status() == "pinned" {
 		return st, refuse("%s is pinned, a bead that stays open indefinitely, and bd holds no pinned bead on a wait, so a wait on it would hold nothing. Nothing was written", req.Bead)
 	}
-	runs, err := waits.RunsOf(w.Ledger, req.Bead)
+	work, err := waits.WorkOf(w.Ledger, req.Bead, "")
 	if err != nil {
 		return st, fmt.Errorf("could not read the runs that work %s (%v), so whether one would go on past the wait cannot be told. Nothing was written", req.Bead, err)
 	}
@@ -448,27 +449,17 @@ func (w *Waits) read(req Request) (state, error) {
 	if err != nil {
 		return st, fmt.Errorf("%s's merge_result did not decode (%v), so whether it owns an open PR cannot be told. Nothing was written", req.Bead, err)
 	}
-	// A live run with no step that runs the work gate goes on past the wait. The
-	// wait still holds what is left of the bead's course when that respects a
-	// wait: a PR open on the record, which the landing order does not merge while
-	// a wait of the bead's own stands (pr.KindWait).
+	// A live run that is the bead's work and has no step that runs the work gate
+	// goes on past the wait. A first reaction is none of its work, so the outcome
+	// named applies as on a bead no run works. The wait still holds what is left
+	// of the bead's course when that respects a wait: a PR open on the record,
+	// which the landing order does not merge while a wait of the bead's own
+	// stands (pr.KindWait).
 	openPR := prrecord.OnRecord(strings.TrimSpace(result))
-	for _, r := range runs {
-		if !r.Live {
-			continue
-		}
-		marks, err := waits.ReadMarks(w.Ledger, r.Root)
-		if err != nil {
-			return st, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether it would wait cannot be told. Nothing was written", req.Bead, r.Root, err)
-		}
-		// A first reaction triages the bead and works none of it, so the outcome
-		// named applies as on a bead no run works.
-		if marks.FirstReaction {
-			continue
-		}
-		if marks.WorkGate {
+	for _, r := range work.Runs {
+		if r.WorkGate {
 			if st.run.Root == "" {
-				st.run = r
+				st.run = r.Run
 			}
 			continue
 		}
@@ -486,10 +477,10 @@ func (w *Waits) read(req Request) (state, error) {
 			req.Bead, r.Root, onFormula(r.Formula), req.For, req.Bead)
 		if slices.ContainsFunc(holders, func(h string) bool { return slices.Contains(w.Self, h) }) {
 			return st, refuse("%s. This session holds a step of that run, so that run is its own to finish. To have the work wait, file it again as a new bead and make the new bead wait: %s. Nothing was written",
-				why, w.printed(retry(fresh, r.Formula, marks.Closer)))
+				why, w.printed(retry(fresh, r.Formula, r.Closer)))
 		}
 		return st, refuse("%s. To stop that run and have %s wait, run: %s && %s. To leave that run be, file the work again as a new bead and make the new bead wait: %s. Nothing was written",
-			why, req.Bead, w.stop(req.Bead), w.printed(retry(req, r.Formula, marks.Closer)), w.printed(retry(fresh, r.Formula, marks.Closer)))
+			why, req.Bead, w.stop(req.Bead), w.printed(retry(req, r.Formula, r.Closer)), w.printed(retry(fresh, r.Formula, r.Closer)))
 	}
 	edges, err := row.Edges()
 	if err != nil {

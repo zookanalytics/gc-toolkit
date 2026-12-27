@@ -30,16 +30,15 @@
 // than a first reaction's, which triages it and works none of it, since a hold
 // stops no run; and a bead another agent has claimed, which is theirs until
 // they give it back. A bead that carries hold:mayor and nothing the write would
-// remove is held already, and nothing is written. A run and an arm say what
-// they are by the marks a formula gives its steps (waits.Marks): a run by the
-// marks its steps carry, and an arm by the marks the formula it names declares
-// as the city resolves it, which its run would carry. An arm that names no
-// formula pours its target's default, which the hold reads as work.
+// remove is held already, and nothing is written. An arm says what it is by
+// the marks the formula it names declares as the city resolves it, which its
+// run would carry (waits.Marks). An arm that names no formula pours its
+// target's default, which the hold reads as work.
 //
-// It asks the arm's record for the bead's arm, waits for the runs that work
-// it and the marks they carry, Gas City for the marks an arm's formula
-// declares, and the pr record for its landing state. A first reaction's held
-// exit writes its hold through Write, and the verb's own write does too.
+// It asks the arm's record for the bead's arm, waits which live runs are the
+// bead's work, Gas City for the marks an arm's formula declares, and the pr
+// record for its landing state. A first reaction's held exit writes its hold
+// through Write, and the verb's own write does too.
 package hold
 
 import (
@@ -175,22 +174,13 @@ func (h *Holds) hold(req Request) (Held, error) {
 				req.Bead, armed.Formula(), armed.Target, lift, req.Bead, h.dbFlag(), shQuote("held for placement as new work"), again)
 		}
 	}
-	runs, err := waits.RunsOf(h.Ledger, req.Bead)
+	work, err := waits.WorkOf(h.Ledger, req.Bead, "")
 	if err != nil {
 		return out, fmt.Errorf("could not read the runs that work %s (%v), so whether a run is working it cannot be told. Run again once the store answers. Nothing was written", req.Bead, err)
 	}
 	var live []string
-	for _, r := range runs {
-		if !r.Live {
-			continue
-		}
-		marks, err := waits.ReadMarks(h.Ledger, r.Root)
-		if err != nil {
-			return out, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether it works %s cannot be told. Run again once the store answers. Nothing was written", req.Bead, r.Root, err, req.Bead)
-		}
-		if !marks.FirstReaction {
-			live = append(live, r.Root)
-		}
+	for _, r := range work.Runs {
+		live = append(live, r.Root)
 	}
 	if len(live) > 0 {
 		return out, refuse("%s is worked by the live run %s, which a hold does not stop. To take it back for placement, end its work first, then run again: %s && %s. Nothing was written",

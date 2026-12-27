@@ -267,9 +267,9 @@ func foreignOf(listed, shown []ledger.Edge, held map[string]bool) []Foreign {
 // none. The work gate ends its run on a bead that still waits and arms it to be
 // sent again once nothing holds it (the work skill, "Release its wait first"),
 // and a run whose formula marks no step as running it reads nothing that holds
-// the bead. A run whose steps mark it a first reaction neither puts its bead in
-// flight nor is named as a run at load-context, since it begins none of the
-// bead's work.
+// the bead. Each run is told as WorkOf tells it (tell), so a first reaction
+// neither puts its bead in flight nor is named as a run at load-context, since
+// it begins none of the bead's work.
 func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
@@ -295,15 +295,15 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 		if r.Bead == "" || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
 			continue
 		}
-		past, gated, marks, err := loadContext(l, r.Root)
+		run, reacts, err := tell(l, r)
 		if err != nil {
 			return err
 		}
 		switch {
-		case marks.FirstReaction:
-		case past:
+		case reacts:
+		case run.past:
 			s.flight[r.Bead] = "workflow " + r.Root + " past load-context"
-		case !gated:
+		case !run.gated:
 			if _, ok := s.unheld[r.Bead]; !ok {
 				s.unheld[r.Bead] = r
 			}

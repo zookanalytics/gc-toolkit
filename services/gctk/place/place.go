@@ -22,9 +22,9 @@
 //  3. It settles the bead's priority (queue-priority.sh settle), because a
 //     pour copies the priority once.
 //  4. It dispatches, unless an assignee, a merge_result, a live run or an arm
-//     shows that an earlier dispatch did. A run whose steps mark it a first
-//     reaction shows none, since a first reaction triages the bead and works
-//     none of it (waits.Marks). A bead a wait holds, its own or a parent's
+//     shows that an earlier dispatch did. A first reaction's run shows none,
+//     since a first reaction triages the bead and works none of it
+//     (waits.WorkOf). A bead a wait holds, its own or a parent's
 //     above it such as a park, is armed, so the wait keeps holding it, and so
 //     is one whose holds could not be read. Any other is slung, and gc sling's
 //     exit 3 says a live run of the formula already works the bead.
@@ -38,8 +38,8 @@
 // nothing a placement reads as the dispatch, and a stop at the lift names the
 // lift by hand, which dispatches nothing.
 //
-// It asks waits what holds the bead, which runs work it and the marks they
-// carry, the queue whether it is set aside, the arm to arm one and the arm's
+// It asks waits what holds the bead and which live runs are its work, the
+// queue whether it is set aside, the arm to arm one and the arm's
 // record whether one is armed, the pr record whether it carries a merge_result,
 // and the runtime for the rig's polecat pool, the marks an arm's formula
 // declares, the sling, and the pack's priority writer, queue-priority.sh. No
@@ -215,7 +215,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	if a := value(anchorKey, row); a != "" {
 		return out, refuse("%s is PR-finishing work of %s (anchor_bead), which follows its anchor and is never a member of an epic. Nothing was written", req.Bead, a)
 	}
-	runs, err := waits.RunsOf(p.Ledger, req.Bead)
+	work, err := waits.WorkOf(p.Ledger, req.Bead, "")
 	if err != nil {
 		return out, fmt.Errorf("could not read the runs that work %s (%v), so whether an earlier dispatch already started one cannot be told. Re-run once the store answers. Nothing was written", req.Bead, err)
 	}
@@ -227,17 +227,8 @@ func (p *Places) Place(req Request) (Placed, error) {
 		shown = append(shown, "merge_result="+m)
 	}
 	var live []string
-	for _, r := range runs {
-		if !r.Live {
-			continue
-		}
-		marks, err := waits.ReadMarks(p.Ledger, r.Root)
-		if err != nil {
-			return out, fmt.Errorf("could not read the steps of %s's run %s (%v), so whether an earlier dispatch already started it cannot be told. Re-run once the store answers. Nothing was written", req.Bead, r.Root, err)
-		}
-		if !marks.FirstReaction {
-			live = append(live, r.Root)
-		}
+	for _, r := range work.Runs {
+		live = append(live, r.Root)
 	}
 	if len(live) > 0 {
 		shown = append(shown, "live run "+strings.Join(live, " "))
