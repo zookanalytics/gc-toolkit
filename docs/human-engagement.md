@@ -1004,10 +1004,9 @@ the sign-off.
 A ruling is not an approval. The merge counts only an Approve review on GitHub
 from an account other than the city's (the merge condition in
 [state-machine.md](state-machine.md)), and nothing the sign-off writes is one.
-So once a ruling's writes have landed, `converse-signoff.sh` prints a line,
-with the PR's link, for each open PR the ruling leaves standing that still
-waits on a person's review, and the sitting passes each line on. The script's
-header says which statuses ask for the Approve.
+So the sitting passes on to the operator each line the sign-off prints about
+what a PR's merge still needs. The header of `converse-signoff.sh` says when it
+prints one and what the line says.
 
 A request for changes holds the merge whatever approval stands, until its
 author approves or the request is dismissed, and the status reads needs-review
