@@ -1,15 +1,16 @@
 ---
 name: Design — accept a question that recommends a close
-description: The design record for tk-3d1d6p0.14, the design child of initiative tk-3d1d6p0.13 under the epic Easy approvals on the board (tk-3d1d6p0). It decides how the operator's yes to a question that recommends closing the bead it holds makes that close from Accept, on the board or through a sitting's sign-off. It covers the approach, the close a recommendation records, Accept's close and the guards that keep a yes from letting held work go on, the re-check at the yes, what each asker records, what becomes of the questions already open, what it changes in the Accept design (specs/tk-3d1d6p0.3), and the units the implementation child (tk-3d1d6p0.15) builds. Read it to approve the design at its gate, or to build one of its units.
+description: The design record for tk-3d1d6p0.14, the design child of initiative tk-3d1d6p0.13 under the epic Easy approvals on the board (tk-3d1d6p0). It decides how the operator's yes to a question that recommends closing the bead it holds makes that close from Accept, on the board, through a sitting's sign-off or from the command line. A recommendation names the act a yes makes, answer, start or close, and each act is defined once in gctk's recommendation domain, which every other part asks what a yes does. It covers the acts, the record that names one, the close and its guards, Accept's one order for every act, what the other parts ask the domain, how the close reaches its writer from each caller, what each asker records, the recommendations recorded before the change, what it changes in the Accept design (specs/tk-3d1d6p0.3), and the units the implementation child (tk-3d1d6p0.15) builds. Read it to approve the design at its gate, or to build one of its units.
 ---
 
 # Design: accept a question that recommends a close
 
 This is the design record for tk-3d1d6p0.14, the design child of the initiative
-tk-3d1d6p0.13. The pack was read at `integration/tk-3d1d6p0.13` b02b33a46. bd
-is cited by symbol at v1.4.0, the version the city runs, and Gas City by symbol
-at upstream main 011548c7b8. The counts read the human gates created from
-2026-11-21 to 2026-12-25 in every rig's store.
+tk-3d1d6p0.13. The pack was read at `integration/tk-3d1d6p0.13` b02b33a46. bd is
+cited by symbol at v1.4.0, the version the city runs, and Gas City by symbol at
+upstream main 011548c7b8, or at a389789c52 where a section says so. The counts
+read the human gates created from 2026-11-21 to 2026-12-25 in every rig's store,
+and the recommendations recorded in every store on 2026-12-27.
 [gas-city-search.md](gas-city-search.md) holds the search for what the design
 adds.
 
@@ -17,38 +18,41 @@ adds.
 
 A question that asks you to close the bead it holds, such as a report that
 duplicates another, shows no Accept on the board, so even a plain yes to it
-costs a conversation. A yes to a recommendation can start a formula or let the
-work its question holds go on, and neither closes the bead. This is the gap
-behind your question of 2026-12-21 about why a question that recommended
-closing an idea had no Accept (gc-jg4qii, the mechanik's session, 17:34Z).
-From 2026-11-21 to 2026-12-25 the validating closer asked 15 questions, and 7
-recommended a close. The 4 you answered waited from 3.5 hours to 15 days, and
-each was carried out as recommended. The other 3 have waited since 2026-12-20.
+costs a conversation. This is the gap behind your question of 2026-12-21 about
+why a question that recommended closing an idea had no Accept (gc-jg4qii, the
+mechanik's session, 17:34Z). From 2026-11-21 to 2026-12-25 the validating closer
+asked 15 questions, and 7 recommended a close. The 4 you answered waited from
+3.5 hours to 15 days, and each was carried out as recommended. The other 3 have
+waited since 2026-12-20.
 
-With this design, a recommendation names its act, and the asker records a close
-as one: its kind, such as a duplicate, and the bead it names. The board's row
-says "After your yes: <the bead> closes
-as a duplicate of <the other>", and one click answers the question and makes
-the close through the disposition writer (`bead-rehome.sh`), which makes every
-such close today. 6 of the 7 would have offered Accept.
+With this design, a recommendation names the act your yes makes: answer the
+question, start a formula, or close the bead. Each act is defined once, in
+gctk's recommendation code, which says what a yes to it does, and the board, a
+sitting's sign-off and the doctor ask that code instead of reading the record. A
+close records its kind, such as a duplicate, and the bead it names. The board's
+row says "After your yes: <the bead> closes as a duplicate of <the other>", and
+one click answers the question and makes the close. 6 of the 7 would have
+offered Accept. `gctk bead recommend --help` prints a table of the acts and the
+flags each takes.
 
-These calls are the design's until you approve it, and approving takes each
-recommendation:
+You sent the first draft back (conversation tk-j038eya, 2026-12-27). Your
+inclination there was a shape that "gives clear guards, while ensuring it's also
+all in one logical place to manage", with "a super simple table" of the kinds of
+recommendation and the keys each takes. You then said yes to that sitting's
+recommendation to re-cut the design around a named act, defined once, with the
+commands kept as `recommend` and `accept`.
 
-1. **Accept makes the close itself.** You framed the choice as "whether this is
-   just a formula that acts as a close, or we need to figure out how to
-   abstract it cleanly", and said the abstraction "needs to be done cleanly"
-   (the mechanik's session, 2026-12-26T05:32Z). Recommended: a recommendation
-   names its act, answer, start or close, each defined once in gctk's
-   recommendation domain, and Accept makes it under the guards it has today. It
-   ships that code, with today's two kinds of yes moved onto the definitions
-   first and the parts that read the record asking the domain instead, and no
-   new script, metadata key, formula or agent step, and the close lands in your
-   click (sections 1, 2 and 11). A formula that acts as
-   a close leaves Accept as it is, but Gas City runs every formula step in an
-   agent's session. Each close then costs a pool session, the bead stays open
-   until a pool runs it, a close the writer refuses comes back later as a new
-   question, and a pool worker gains a step that closes a bead under any kind.
+Call 1 is ruled. Calls 2 to 6 are the design's until you approve it, and
+approving takes each recommendation:
+
+1. **Accept makes the close in code, through acts defined once** (ruled in
+   conversation tk-j038eya). It takes the abstraction path, which you said
+   "needs to be done cleanly" (the mechanik's session, 2026-12-26T05:32Z),
+   rather than a formula that acts as a close, which would cost a pool session
+   for each close and leave the bead open until a pool ran it. The build is
+   larger than the first draft's. Today's two kinds of yes move onto the
+   definitions first, with no change to what either does, and the four parts
+   that read the record today ask the code instead (sections 6 and 11).
 2. **Closes only, on a bead nothing else would carry on.** The bead passes the
    no-work test a sitting's own close applies, carries no arm or route, and
    under a not-needed close has nothing waiting on it. None of the 7 failed
@@ -75,10 +79,18 @@ recommendation:
    to the validating closer, which makes it or asks you with it recorded.
    Letting a first reaction ask you skips the closer's check, and brings you
    closes the closer would have made without you.
+6. **The 8 recommendations recorded today move onto named acts once, after the
+   effort reaches main, and nothing keeps a second way to read a record.** Each
+   is a start. From the city's rebuild until the move runs, their questions
+   offer Discuss alone, and the doctor says it cannot read them rather than
+   asking for an arm. The other course reads a record with a formula and no act
+   as a start until the move, which keeps their Accept through that window at
+   the cost of a second way to read a record and a bead to remove it (section
+   9).
 
-The Accept design's three decisions stand (section 7). Approving the design's
-PR lands it on `integration/tk-3d1d6p0.13` and releases its build,
-tk-3d1d6p0.15.
+The Accept design's three decisions stand (section 10). Approving the design's
+PR lands it on `integration/tk-3d1d6p0.13` and releases its build
+(tk-3d1d6p0.15).
 
 ## 1. The acts
 
