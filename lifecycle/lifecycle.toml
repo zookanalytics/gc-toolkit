@@ -485,8 +485,8 @@ keys = ["validating_closer"]
 #   writes it in the step's metadata table, and Gas City copies that table onto
 #   the step's bead when it pours the run. gctk reads it from a run's steps, and
 #   from the steps of the formula an arm names as the city resolves it
-#   (waits.Marks), so it tells a closer's run and a closer's arm from work and
-#   names no formula. Absent from every step, or any other value, means no
+#   (waits.WorkOf, waits.ArmChecks), so it tells a closer's run and a closer's
+#   arm from work and names no formula. Absent from every step, or any other value, means no
 #   validating closer. Never cleared: a poured step keeps the metadata its
 #   formula gave it. A string.
 

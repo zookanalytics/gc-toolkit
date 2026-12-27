@@ -38,12 +38,11 @@
 // nothing a placement reads as the dispatch, and a stop at the lift names the
 // lift by hand, which dispatches nothing.
 //
-// It asks waits what holds the bead and which live runs are its work, the
-// queue whether it is set aside, the arm to arm one and the arm's
-// record whether one is armed, the pr record whether it carries a merge_result,
-// and the runtime for the rig's polecat pool, the marks an arm's formula
-// declares, the sling, and the pack's priority writer, queue-priority.sh. No
-// domain asks it.
+// It asks waits what holds the bead, which live runs are its work and whether
+// its arm is a validating closer's, the queue whether it is set aside, the arm
+// to arm one and the arm's record whether one is armed, the pr record whether
+// it carries a merge_result, and the runtime for the rig's polecat pool, the
+// sling, and the pack's priority writer, queue-priority.sh. No domain asks it.
 package place
 
 import (
@@ -301,8 +300,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	// such arm, so it goes to the arm verb too, which refuses it. An arm for the
 	// validating closer is a wait on another bead, which the closer checks once
 	// that bead lands, so its refusal names the lift that lets the closer run.
-	// The arm is the closer's when the formula it names declares the closer's
-	// mark as the city resolves it for the rig, the mark its run would carry.
+	// waits tells whether the arm is the closer's (waits.ArmChecks).
 	var keptArm *record.Arm
 	if dispatched == "" && armed != nil {
 		same := armed.Malformed() == "" && armed.Target == pool && armed.Formula() == req.Formula
@@ -315,15 +313,11 @@ func (p *Places) Place(req Request) (Placed, error) {
 			}
 		}
 		if !same {
-			declared := waits.Marks{}
-			if armed.Formula() != "" {
-				steps, err := p.Runtime.FormulaSteps(p.Rig, armed.Formula())
-				if err != nil {
-					return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Re-run once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
-				}
-				declared = waits.DeclaredMarks(steps)
+			checks, err := waits.ArmChecks(p.Runtime, p.Rig, row)
+			if err != nil {
+				return out, fmt.Errorf("could not read the formula %s's arm names, %s (%v), so whether the arm is its validating closer's cannot be told. Re-run once Gas City answers. Nothing was written", req.Bead, armed.Formula(), err)
 			}
-			if declared.Closer {
+			if checks {
 				return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place. Lift its hold and keep the arm: %s. To place it as work instead, disarm it, then run again: %s && %s. Nothing was written",
 					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
 			}

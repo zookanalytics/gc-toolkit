@@ -191,24 +191,101 @@ func TestWorkOfReadsWhereEachRunStands(t *testing.T) {
 	}
 }
 
-// A formula declares a mark in a step's metadata table, so the marks Gas City
-// shows on its steps are the marks a run of it carries once poured. A mark
-// reads only from the value true, and a step with no table declares none.
-func TestDeclaredMarksReadTheStepsATableGives(t *testing.T) {
+// city is the formulas a test's city resolves, each by the metadata table its
+// steps declare as Gas City shows them, and the rig and name of each read. A
+// formula it does not hold fails the read, as one the city does not resolve.
+type city struct {
+	steps map[string][]map[string]string
+	reads []string
+}
+
+func (c *city) FormulaSteps(rig, name string) ([]map[string]string, error) {
+	c.reads = append(c.reads, rig+" "+name)
+	steps, ok := c.steps[name]
+	if !ok {
+		return nil, fmt.Errorf("gc formula show %s printed no formula that reads: formula %s not found", name, name)
+	}
+	return steps, nil
+}
+
+// armedWith is the row of a bead whose arm's sling arguments are args, an arm
+// for the rig's polecat pool, or a bead with no arm when args is empty.
+func armedWith(t *testing.T, args string) *ledger.Record {
+	t.Helper()
+	meta := map[string]string{}
+	if args != "" {
+		meta = map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat",
+			"gc.dispatch_when_ready_args": args, "gc.dispatch_when_ready_armed_at": "2026-12-27T08:00:00.000000000Z"}
+	}
+	s := fake.New()
+	s.Put(fake.Bead{ID: "tk-b", Status: "open", Metadata: meta})
+	rows, err := ledger.New(s).Find(ledger.ByID("tk-b"))
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("the armed bead did not read: %v, %v", rows, err)
+	}
+	return rows[0]
+}
+
+// An arm is a validating closer's when the formula it names declares the
+// closer's mark on a step, as the city resolves it for the bead's rig, and its
+// formula's name decides nothing: an arm for the pack's closer, for its build
+// formula and for a formula from another pack checks with the mark and is work
+// without it. The read names the bead's rig, so a pack's same-named formula in
+// that rig is the one read.
+func TestArmChecksByTheMarkItsFormulaDeclares(t *testing.T) {
+	for _, formula := range []string{"mol-validate-close", "mol-polecat-work", "mol-check-from-another-pack"} {
+		for _, marked := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s declaring the mark %v", formula, marked), func(t *testing.T) {
+				steps := []map[string]string{{"gc.kind": "workflow"}, {"gc.continuation_group": "main"}}
+				if marked {
+					steps[1]["validating_closer"] = "true"
+				}
+				c := &city{steps: map[string][]map[string]string{formula: steps}}
+				checks, err := ArmChecks(c, "gc-toolkit", armedWith(t, `["--on","`+formula+`"]`))
+				if err != nil || checks != marked {
+					t.Errorf("ArmChecks = %v, %v; want %v", checks, err, marked)
+				}
+				if !slices.Equal(c.reads, []string{"gc-toolkit " + formula}) {
+					t.Errorf("the city was asked %v, want the formula read once for the bead's rig", c.reads)
+				}
+			})
+		}
+	}
+}
+
+// A mark reads only from the value true, and a step with no table declares
+// none.
+func TestArmChecksReadsTheMarkFromTrueAlone(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		steps []map[string]string
-		want  Marks
+		want  bool
 	}{
-		{"no steps", nil, Marks{}},
-		{"a step with no table", []map[string]string{nil}, Marks{}},
-		{"a closer's step", []map[string]string{{"gc.continuation_group": "main"}, {"validating_closer": "true"}}, Marks{Closer: true}},
-		{"a first reaction's step", []map[string]string{{"first_reaction": " true "}}, Marks{FirstReaction: true}},
-		{"a gated load-context", []map[string]string{{"work_gate": "true"}, {}}, Marks{WorkGate: true}},
-		{"another value", []map[string]string{{"validating_closer": "yes", "first_reaction": "false"}}, Marks{}},
+		{"no steps", nil, false},
+		{"a step with no table", []map[string]string{nil}, false},
+		{"the mark padded", []map[string]string{{"validating_closer": " true "}}, true},
+		{"another value", []map[string]string{{"validating_closer": "yes"}}, false},
+		{"another mark", []map[string]string{{"work_gate": "true", "first_reaction": "true"}}, false},
 	} {
-		if got := DeclaredMarks(tc.steps); got != tc.want {
-			t.Errorf("%s: DeclaredMarks = %+v, want %+v", tc.name, got, tc.want)
+		c := &city{steps: map[string][]map[string]string{"mol-x": tc.steps}}
+		if checks, err := ArmChecks(c, "gc-toolkit", armedWith(t, `["--on","mol-x"]`)); err != nil || checks != tc.want {
+			t.Errorf("%s: ArmChecks = %v, %v; want %v", tc.name, checks, err, tc.want)
 		}
+	}
+}
+
+// A bead with no arm, an arm that names no formula, which pours its target's
+// default, a hand-off, which pours nothing, and an arm whose record does not
+// decode check nothing, and the city is not asked. A formula the city does not
+// resolve leaves whether the arm checks untold, so it is an error.
+func TestArmChecksAsksTheCityOnlyForAFormulaTheArmNames(t *testing.T) {
+	for _, args := range []string{"", "[]", `["--no-formula"]`, `["--on"]`} {
+		c := &city{}
+		if checks, err := ArmChecks(c, "gc-toolkit", armedWith(t, args)); err != nil || checks || len(c.reads) != 0 {
+			t.Errorf("arm args %q: ArmChecks = %v, %v, reads %v; want no check and no read", args, checks, err, c.reads)
+		}
+	}
+	if checks, err := ArmChecks(&city{}, "gc-toolkit", armedWith(t, `["--on","mol-gone"]`)); err == nil || checks {
+		t.Errorf("ArmChecks on a formula the city does not resolve = %v, %v; want an error", checks, err)
 	}
 }

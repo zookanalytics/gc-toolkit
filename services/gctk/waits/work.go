@@ -4,14 +4,17 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
 
 // A run says what it is to its bead by the marks its formula gives its steps
-// (keys.go), which the pour copies onto each step's bead, so a reader names no
-// formula. Which live runs on a bead are its work is decided here alone: a
-// command asks WorkOf and acts on the answer, and the flight read tells each run
-// it reads the same way.
+// (keys.go), which the pour copies onto each step's bead, and an arm by the
+// marks the formula it names declares, which its run would carry, so a reader
+// names no formula. Which live runs on a bead are its work, and whether its arm
+// is a validating closer's, are decided here alone: a command asks WorkOf and
+// ArmChecks and acts on the answer, and the flight read tells each run it reads
+// as WorkOf does.
 
 // Marks is what a run is, by the marks its formula gives its steps (keys.go),
 // each true when a step of the run carries it. WorkGate is a step that runs the
@@ -38,6 +41,34 @@ func DeclaredMarks(steps []map[string]string) Marks {
 		m.Closer = m.Closer || marked(md[closerKey.Name()])
 	}
 	return m
+}
+
+// Formulas is how the city resolves a formula by name for a rig: the metadata
+// table each of its steps declares, which a pour copies onto the step's bead,
+// as gascity.Runtime's FormulaSteps reads it. A formula it does not resolve is
+// an error.
+type Formulas interface {
+	FormulaSteps(rig, name string) ([]map[string]string, error)
+}
+
+// ArmChecks reports whether the arm on row is a validating closer's, which
+// checks the bead once the work it waits on has landed and starts no work on
+// it: whether the formula the arm names declares the closer's mark on a step,
+// as f resolves it for rig, the rig whose store holds the bead, so a run of it
+// carries the mark once poured. A bead with no arm, an arm that names no
+// formula, which pours its target's default, and a hand-off, which pours
+// nothing, check nothing. A formula f does not resolve is an error, since
+// whether the arm checks cannot be told.
+func ArmChecks(f Formulas, rig string, row *ledger.Record) (bool, error) {
+	a := record.Of(row)
+	if a == nil || a.Formula() == "" {
+		return false, nil
+	}
+	steps, err := f.FormulaSteps(rig, a.Formula())
+	if err != nil {
+		return false, err
+	}
+	return DeclaredMarks(steps).Closer, nil
 }
 
 // Work is the live runs that work one bead, told apart by the marks their

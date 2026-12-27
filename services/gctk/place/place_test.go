@@ -390,17 +390,12 @@ func liveRun(s *fake.Store, bead, root, formula string) {
 	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: meta})
 }
 
-// A run and an arm say what they are by the marks a formula gives its steps,
-// and their formula's name decides nothing. A live run whose step carries the
-// first reaction's mark is no dispatch, so the placement slings the bead, and
-// a run without it is the dispatch, so the placement sends nothing more. An
-// arm for another pool whose formula declares the closer's mark, as the city
-// resolves it, is a wait's check, which the placement refuses to replace with
-// the lift that lets it run, and one whose formula declares none is another
-// course, which it refuses with the disarm. Each pairs a formula the pack ships
-// with one it does not. A formula the city does not resolve leaves whether the
-// arm is a closer's untold, and nothing is written.
-func TestPlaceReadsRunsAndArmsByTheirMarks(t *testing.T) {
+// A run says what it is by the marks a formula gives its steps, and its
+// formula's name decides nothing. A live run whose step carries the first
+// reaction's mark is no dispatch, so the placement slings the bead, and a run
+// without it is the dispatch, so the placement sends nothing more. Each pairs a
+// formula the pack ships with one it does not.
+func TestPlaceReadsARunByItsMark(t *testing.T) {
 	for _, formula := range []string{"mol-first-reaction", "mol-triage-from-another-pack"} {
 		for _, marked := range []bool{true, false} {
 			t.Run(fmt.Sprintf("a live run of %s marked %v", formula, marked), func(t *testing.T) {
@@ -421,44 +416,27 @@ func TestPlaceReadsRunsAndArmsByTheirMarks(t *testing.T) {
 			})
 		}
 	}
-	for _, formula := range []string{"mol-validate-close", "mol-check-from-another-pack"} {
-		for _, marked := range []bool{true, false} {
-			t.Run(fmt.Sprintf("an arm for %s declaring the closer's mark %v", formula, marked), func(t *testing.T) {
-				w := newWorld(t)
-				w.rt.Steps[formula] = []map[string]string{{"gc.kind": "workflow"}, {"gc.continuation_group": "main"}}
-				if marked {
-					w.rt.Steps[formula][1]["validating_closer"] = "true"
-				}
-				w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
-					Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t",
-						"gc.dispatch_when_ready_args": `["--on","` + formula + `"]`}})
-				_, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"})
-				want := "is already armed for gc-toolkit/gc-toolkit.other on " + formula + ", and this placement would send it to " + pool
-				if marked {
-					want = "is armed for its validating closer (" + formula + ") on gc-toolkit/gc-toolkit.other"
-				}
-				if !Refused(err) || !strings.Contains(err.Error(), want) {
-					t.Fatalf("Place = %v, want a refusal naming %q", err, want)
-				}
-				if len(w.store.Writes())+len(w.rt.Slings())+len(w.arms) != 0 {
-					t.Errorf("a refusal acted: %v", w.lines())
-				}
-			})
-		}
+}
+
+// An arm for another pool is a wait's check when it is its validating
+// closer's, which the placement refuses to replace with the lift that lets it
+// run, and another course otherwise, which it refuses with the disarm (the
+// refusals above). waits tells which (waits.ArmChecks), and its tests cross the
+// formulas with the closer's mark. A formula the city does not resolve leaves
+// it untold, so the placement fails, names what it could not tell and writes
+// nothing.
+func TestPlaceOfAnArmWhoseFormulaDoesNotResolve(t *testing.T) {
+	w := newWorld(t)
+	w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
+		Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t",
+			"gc.dispatch_when_ready_args": `["--on","mol-gone"]`}})
+	_, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"})
+	if err == nil || Refused(err) || !strings.Contains(err.Error(), "whether the arm is its validating closer's cannot be told") {
+		t.Fatalf("Place = %v, want an error that names what it could not tell", err)
 	}
-	t.Run("an arm for a formula that does not resolve", func(t *testing.T) {
-		w := newWorld(t)
-		w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
-			Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.other", "gc.dispatch_when_ready_armed_at": "t",
-				"gc.dispatch_when_ready_args": `["--on","mol-gone"]`}})
-		_, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"})
-		if err == nil || Refused(err) || !strings.Contains(err.Error(), "whether the arm is its validating closer's cannot be told") {
-			t.Fatalf("Place = %v, want an error that names what it could not tell", err)
-		}
-		if len(w.store.Writes())+len(w.rt.Slings())+len(w.arms) != 0 {
-			t.Errorf("an error acted: %v", w.lines())
-		}
-	})
+	if len(w.store.Writes())+len(w.rt.Slings())+len(w.arms) != 0 {
+		t.Errorf("an error acted: %v", w.lines())
+	}
 }
 
 // A held bead with a live run is dispatched already: the next placement lifts
