@@ -453,13 +453,13 @@ func TestAnArrivalsCloseLiftsItsHold(t *testing.T) {
 	w.hasnt("--remove-label", "(CLOSE) lifts nothing")
 }
 
-// A live run beside the reaction's own whose steps carry the first reaction's
-// mark is no dispatch, whatever its formula, so the exit goes on as on an
-// arrival nothing sent on, which stays held for placement.
-func TestAnExitPassesOverAFirstReactionsRunOfAnyFormula(t *testing.T) {
+// Another first reaction's live run beside the reaction's own is no dispatch,
+// so the exit goes on as on an arrival nothing sent on, which stays held for
+// placement.
+func TestAnExitPassesOverAnotherFirstReactionsRun(t *testing.T) {
 	w := newWorld(t)
 	holdSubject(w)
-	w.reaction("tk-other-react", "mol-triage-from-another-pack", "tk-sub", "in_progress")
+	w.reaction("tk-other-react", Formula, "tk-sub", "in_progress")
 	code, _, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "states a done condition", "--takeaway", "ready to build",
 		"--route", "gc-toolkit/gc-toolkit.polecat", "--run", root)
 	wantCode(t, code, 0, err, "(SENT-ON-MARK)")
@@ -497,8 +497,7 @@ func TestAnExitPassesOverItsOwnRunWithNoMark(t *testing.T) {
 // reaction, a route, an arm or an assignee. The exit then lands the headline
 // alone, since a release would end that run, remove that arm and park the
 // bead, and it writes no hold, route or arm of its own. The reaction's own run
-// is no such dispatch. A run is a first reaction by its steps' mark, so a run
-// of the reaction's formula poured without it is one.
+// is no such dispatch.
 func TestAnExitLeavesADispatchMadeWhileItRan(t *testing.T) {
 	arm := map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat", "gc.dispatch_when_ready_args": "[]",
 		"gc.dispatch_when_ready_armed_by": "gc-toolkit/gc-toolkit.mechanik", "gc.dispatch_when_ready_armed_at": "2026-10-01T00:00:00Z"}
@@ -522,9 +521,6 @@ func TestAnExitLeavesADispatchMadeWhileItRan(t *testing.T) {
 		"an assignee": {func(w *world) {
 			w.subject(func(b *fake.Bead) { b.Assignee = "gc-toolkit.mechanik" })
 		}, "assigned to gc-toolkit.mechanik"},
-		"a run of the reaction's formula with no mark": {func(w *world) {
-			w.run("tk-unmarked", Formula, "tk-sub", "in_progress")
-		}, "live run tk-unmarked"},
 	} {
 		w := newWorld(t)
 		holdSubject(w)

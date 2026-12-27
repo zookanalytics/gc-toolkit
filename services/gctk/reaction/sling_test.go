@@ -2,7 +2,6 @@ package reaction
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -243,32 +242,19 @@ func TestALiveRunIsRefused(t *testing.T) {
 	}
 }
 
-// A live run is a first reaction by the mark its steps carry, whatever its
-// formula: a run of a formula the pack does not ship that carries the mark
-// refuses the bead with 3 as a reaction already running, and a run of the
-// reaction's own formula poured without it refuses with 4 as work in flight.
-// The check passes over the asking run whatever its steps carry, so a reaction
-// poured before its formula gave the mark still takes its subject.
-func TestALiveRunIsAReactionByItsMark(t *testing.T) {
-	for _, formula := range []string{Formula, "mol-triage-from-another-pack"} {
-		for _, marked := range []bool{true, false} {
-			t.Run(fmt.Sprintf("%s marked %v", formula, marked), func(t *testing.T) {
-				w := newWorld(t)
-				w.put(input("tk-sub", nil))
-				code, want := Driven, "a live workflow already works it (tk-root ("+formula+")), and a reaction would race work in flight"
-				if marked {
-					w.reaction("tk-root", formula, "tk-sub", "in_progress")
-					code, want = Reacting, "a first reaction already runs on it (tk-root)"
-				} else {
-					w.run("tk-root", formula, "tk-sub", "in_progress")
-				}
-				got, said := w.sling("tk-sub")
-				w.wantSling(code, want, got, said, "(LIVE-MARK)")
-				got, said = w.check("tk-sub", "tk-root")
-				w.wantSling(0, "", got, said, "(CHECK-MARK) its own run passed over")
-			})
-		}
-	}
+// The check passes over the asking reaction's own run whatever its steps
+// carry, so a reaction poured before its formula gave the first reaction's
+// mark still takes its subject, which a sling refuses for that run as work in
+// flight. waits tells a reaction from work (waits.WorkFrom), and its tests
+// cross the formulas with the mark.
+func TestTheCheckPassesOverItsOwnRunWithNoMark(t *testing.T) {
+	w := newWorld(t)
+	w.put(input("tk-sub", nil))
+	w.run("tk-root", Formula, "tk-sub", "in_progress")
+	got, said := w.sling("tk-sub")
+	w.wantSling(Driven, "a live workflow already works it (tk-root ("+Formula+")), and a reaction would race work in flight", got, said, "(SLING-OWN)")
+	got, said = w.check("tk-sub", "tk-root")
+	w.wantSling(0, "", got, said, "(CHECK-OWN) its own run passed over")
 }
 
 // A read that does not answer decides nothing: the sling fails, nothing is

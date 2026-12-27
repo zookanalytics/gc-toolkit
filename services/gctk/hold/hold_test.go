@@ -2,7 +2,6 @@ package hold
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -245,28 +244,20 @@ func liveRun(s *fake.Store, bead, root, formula string, reacts bool) {
 
 // A hold stops no run, so a bead a live run works is refused. A first
 // reaction's run triages the bead and works none of it, so it holds nothing
-// back. The first reaction's mark on the run's steps decides and the formula's
-// name does not: a run of a formula the pack does not ship that carries it
-// holds nothing back, and a run of mol-first-reaction poured without it works
-// the bead.
+// back. waits tells the two apart (waits.WorkOf), and its tests cross the
+// formulas with the mark.
 func TestHoldOfABeadALiveRunWorks(t *testing.T) {
-	for _, formula := range []string{"mol-polecat-work", "mol-first-reaction", "mol-triage-from-another-pack"} {
-		for _, reacts := range []bool{true, false} {
-			t.Run(fmt.Sprintf("%s marked %v", formula, reacts), func(t *testing.T) {
-				w := newWorld(t, fake.Bead{})
-				liveRun(w.store, "tk-new", "tk-r1", formula, reacts)
-				_, err := w.h.Hold(Request{Bead: "tk-new", Reason: "x"})
-				if reacts {
-					if err != nil || !slices.Contains(w.row("tk-new").Labels, "hold:mayor") {
-						t.Fatalf("Hold of a bead a first reaction runs on: %v, row %+v; want it held", err, w.row("tk-new"))
-					}
-					return
-				}
-				if !Refused(err) || !strings.Contains(err.Error(), "worked by the live run tk-r1") || len(w.store.Writes()) != 0 {
-					t.Fatalf("Hold = %v, writes %v; want a refusal naming the run", err, w.store.Writes())
-				}
-			})
-		}
+	w := newWorld(t, fake.Bead{})
+	liveRun(w.store, "tk-new", "tk-r1", "mol-polecat-work", false)
+	_, err := w.h.Hold(Request{Bead: "tk-new", Reason: "x"})
+	if !Refused(err) || !strings.Contains(err.Error(), "worked by the live run tk-r1") || len(w.store.Writes()) != 0 {
+		t.Fatalf("Hold = %v, writes %v; want a refusal naming the run", err, w.store.Writes())
+	}
+
+	w = newWorld(t, fake.Bead{})
+	liveRun(w.store, "tk-new", "tk-r2", "mol-first-reaction", true)
+	if _, err := w.h.Hold(Request{Bead: "tk-new", Reason: "x"}); err != nil || !slices.Contains(w.row("tk-new").Labels, "hold:mayor") {
+		t.Fatalf("Hold of a bead a first reaction runs on: %v, row %+v; want it held", err, w.row("tk-new"))
 	}
 }
 

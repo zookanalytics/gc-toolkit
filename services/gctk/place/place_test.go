@@ -390,34 +390,6 @@ func liveRun(s *fake.Store, bead, root, formula string) {
 	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: meta})
 }
 
-// A run says what it is by the marks a formula gives its steps, and its
-// formula's name decides nothing. A live run whose step carries the first
-// reaction's mark is no dispatch, so the placement slings the bead, and a run
-// without it is the dispatch, so the placement sends nothing more. Each pairs a
-// formula the pack ships with one it does not.
-func TestPlaceReadsARunByItsMark(t *testing.T) {
-	for _, formula := range []string{"mol-first-reaction", "mol-triage-from-another-pack"} {
-		for _, marked := range []bool{true, false} {
-			t.Run(fmt.Sprintf("a live run of %s marked %v", formula, marked), func(t *testing.T) {
-				w := newWorld(t)
-				liveRun(w.store, "tk-new", "tk-r1", formula)
-				step := map[string]string{"gc.root_bead_id": "tk-r1", "gc.step_ref": formula + ".react"}
-				if marked {
-					step["first_reaction"] = "true"
-				}
-				w.store.Put(fake.Bead{ID: "tk-r1.react", Status: "in_progress", Metadata: step})
-				out, err := w.p.Place(Request{Bead: "tk-new", Under: "tk-epic"})
-				if err != nil {
-					t.Fatalf("Place: %v", err)
-				}
-				if marked != (len(w.rt.Slings()) == 1) || marked == strings.Contains(out.How, "live run tk-r1") {
-					t.Errorf("Place = %+v, slings %v; want a sling %v", out, w.rt.Slings(), marked)
-				}
-			})
-		}
-	}
-}
-
 // An arm for another pool is a wait's check when it is its validating
 // closer's, which the placement refuses to replace with the lift that lets it
 // run, and another course otherwise, which it refuses with the disarm (the
