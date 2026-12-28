@@ -30,7 +30,7 @@
 # names the record to write by hand, because a bead an ask blocks is no ready
 # work that brings the refinery back to it.
 #
-# Any other bead, a rework child among them, goes back itself, in four steps
+# Any other bead, a rework child among them, goes back itself, in five steps
 # taken in this order:
 #
 #   1. A write, guarded on the assignee and status it read, reopens the bead
@@ -51,17 +51,23 @@
 #      nothing (bd's guard).
 #   4. `gc sling` pours mol-polecat-work on it. A park on its epic does not
 #      hold the pour, as it would hold the arm (docs/steering.md, "In flight").
-#      A sling that fails leaves the arm to pour it. An arm left beside the
-#      sling's run retires on the deferred-dispatch order's next pass, whose
-#      sling Gas City refuses while that run is live. A run that ends before
-#      that pass, as one declined with no gate can, leaves the bead open and
-#      armed, so the arm pours it once more and then clears.
+#      A sling that fails leaves the arm to pour it.
+#   5. Once the sling lands, `gctk bead disarm` removes the arm. Left beside
+#      the run, the arm would stay as long as anything holds the bead, such as
+#      a park on its epic, since the order sends only a bead bd reports ready.
+#      A run declined with no gate would then be poured once more, and the arm
+#      verb would refuse any other arm on the bead, such as the one a store-only
+#      exit makes for its validating closer.
 #
 # Its branch, target and existing_pr stay, so the rework reuses the PR it may
 # have. A cut-off before step 3 leaves the bead assigned to this refinery,
 # whose next session takes it again (gctk refinery next) and retries the
 # requeue, and the retry's arm finds the one step 2 made and writes nothing. A
-# cut-off after step 3 leaves it open, unassigned and armed for the pool.
+# cut-off after step 3 leaves it open, unassigned and armed for the pool. A
+# cut-off after step 4, or a disarm that does not land, leaves the arm beside
+# the run, as step 5 describes. The first deferred-dispatch pass that finds the
+# bead ready while the run is live retires it, because Gas City refuses that
+# pass's sling.
 #
 # An arm that does not land files a human gate keyed refinery-requeue-failed,
 # which holds the bead with the refinery until a person clears it, once what
@@ -193,5 +199,7 @@ if [ "$SRC" != 0 ]; then
   echo "$PROG: $BEAD went back unassigned, and gc sling exited $SRC, so its arm for $ROUTE pours it on the deferred-dispatch order's next pass once nothing holds it: $REASON"
   exit 0
 fi
+"$GCTK" bead disarm "$BEAD" --reason "refinery requeue: slung to $ROUTE on $FORMULA" </dev/null >&2 \
+  || echo "$PROG: the arm on $BEAD was not removed, so it stays beside the run, and a deferred-dispatch pass that finds $BEAD ready while the run is live retires it" >&2
 echo "$PROG: $BEAD went back to $ROUTE, unassigned: $REASON"
 exit 0

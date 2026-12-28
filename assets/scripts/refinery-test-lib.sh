@@ -18,7 +18,11 @@
 #     arm for the same target and formula as a success that writes nothing,
 #     and otherwise writes the arm's keys and note as the real one does. When
 #     $STUB_ARM_RC is set to a non-zero exit, it says the store did not answer,
-#     writes nothing and exits that. The fake
+#     writes nothing and exits that. The fake `gctk bead disarm` removes the
+#     arm's keys with the note the real one leaves, answers a bead that carries
+#     no arm as a success that writes nothing, and, when $STUB_DISARM_RC is set
+#     to a non-zero exit, says the store did not answer, writes nothing and
+#     exits that. The fake
 #     `gctk pr record` keeps the real one's guard: it writes nothing on a bead
 #     that is closed or assigned to anyone but the refinery, and exits 3, and
 #     it leaves a bead it records blocked and assigned to nobody. The
@@ -445,6 +449,24 @@ case "$1 $2" in
     else
       echo "armed $id for $target on $formula. Nothing holds it now, so the next pass of the deferred-dispatch order sends it."
     fi ;;
+  "bead disarm")
+    [ "${STUB_DISARM_RC:-0}" = 0 ] || { echo "gctk bead disarm: could not read $3: the store did not answer" >&2; exit "$STUB_DISARM_RC"; }
+    id="$3"; reason=""; shift 3
+    while [ $# -gt 0 ]; do
+      case "$1" in --reason) reason="$2"; shift ;; esac
+      shift
+    done
+    row=$(jq -c --arg id "$id" '[ .[] | select(.id == $id) ][0] // empty' "$STORE")
+    [ -n "$row" ] || { echo "gctk bead disarm: $id does not resolve in this store" >&2; exit 1; }
+    # The arm's keys, as services/gctk/arm/record declares them.
+    keys='["gc.dispatch_when_ready", "gc.dispatch_when_ready_args", "gc.dispatch_when_ready_armed_by",
+      "gc.dispatch_when_ready_armed_at", "gc.dispatch_when_ready_reason", "gc.dispatch_when_ready_fail_count"]'
+    printf '%s' "$row" | jq -e --argjson k "$keys" '.metadata // {} | keys | any(IN($k[]))' >/dev/null \
+      || { echo "$id carries no arm, so nothing was written"; exit 0; }
+    jq --arg id "$id" --argjson k "$keys" --arg n "deferred-dispatch: dispatch record cleared at 2026-11-12T02:00:00Z: $reason" \
+      'map(if .id == $id then .metadata |= with_entries(select(.key | IN($k[]) | not))
+         | .notes = ((.notes // "") + "\n" + $n) else . end)' "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"
+    echo "disarmed $id" ;;
   "bead holds")
     shift 2
     case " $* " in *" ${STUB_HOLDS_FAIL:-<none>} "*) echo "gctk: the store did not answer" >&2; exit 1 ;; esac
