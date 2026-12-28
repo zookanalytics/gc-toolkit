@@ -58,26 +58,30 @@
 # question of that PR to the ruling just as an open-PR subject does.
 #
 # A ruling is not an approval: the merge counts only an Approve review on GitHub
-# from an account other than the city's. So the headline says when an open PR
-# the ruling leaves standing still needs one, naming one PR and counting several
-# so the clause fits the cap, and a printed line gives the sitting each PR's
-# link. Whether one is still needed is read from the PR's status, the one its
-# status: label shows (`gctk pr status`). needs-review means a person's review is
-# all that is left: an Approve, or a request for changes, which holds the merge
-# whatever approval stands until its author approves or it is dismissed. A PR
-# the city is still changing or landing, or one a person must clear first, asks
-# for no Approve yet. For a PR on the pending record the status also carries the
-# evaluator's conditions, which say whether an approval stands and name the
-# account behind each standing request for changes. A PR whose approval stands
-# needs no Approve, and its line names whose request holds its merge. A request
-# beside no approval is named on the line too. The sign-off cannot tell which
-# login is the operator's, so each line reads true whichever it is. A status
-# with no conditions, as on the old record, does not say whether an approval
-# stands, so needs-review there asks for one. The statuses are read before the
-# first write, each call bounded at 20 seconds, since a PR on the pending record
-# is read from GitHub, so a stalled read cannot hold the ruling's writes. A PR
-# whose status does not read counts as needing one: a needless ask costs a
-# glance, and a missed one leaves the PR unmerged.
+# from an account other than the city's. So a printed line gives the sitting
+# each open PR the ruling leaves standing that still needs one, with its link.
+# The headline says nothing of it, since a headline keeps its words after the
+# Approve. Whether one is still needed is read from the PR's status, the one its
+# status: label shows (`gctk pr status`), once every write the ruling makes has
+# landed, so it is the status the ruling leaves. A conversation's hold on its
+# PR's merge stands until the conversation closes or its sitting lifts it, and
+# the status counts that hold (`Holds` in services/gctk/pr/prstatus/gates.go),
+# so a turn that leaves the conversation open (--answer, --stay) prints no line
+# for a PR it holds. The sign-off that ends the conversation reads that PR
+# again. needs-review means a person's review is all that is left: an Approve,
+# or a request for changes, which holds the merge whatever approval stands until
+# its author approves or it is dismissed. A PR the city is still changing or
+# landing, or one a person must clear first, asks for no Approve yet. For a PR
+# on the pending record the status also carries the evaluator's conditions,
+# which say whether an approval stands and name the account behind each
+# standing request for changes. A PR whose approval stands needs no Approve, and
+# its line names whose request holds its merge. A request beside no approval is
+# named on the line too. The sign-off cannot tell which login is the operator's,
+# so each line reads true whichever it is. A status with no conditions, as on
+# the old record, does not say whether an approval stands, so needs-review there
+# asks for one. Each read is bounded at 20 seconds. A PR whose status does not
+# read counts as needing one: a needless ask costs a glance, and a missed one
+# leaves the PR unmerged.
 #
 # A sitting that stays for the return (--stay) runs steps 1 to 4 as a sign-off
 # does, so the record is as complete as a sign-off leaves it: the subject's
@@ -180,8 +184,7 @@
 #     [--rework [--check <check> ...] [--rework-waiting-on <bead> ...] | --no-rework | --retire <kind> [--successor <bead>]] \
 #     [--pr-anchor <bead>] [--accept [--var <key>=<value> ...]] [--stay "<text>"]
 #   --outcome is the subject's headline, and the close reason the sittings card
-#   falls back to. A PR the ruling leaves standing with no Approve review adds a
-#   clause saying so, which counts toward the cap. --ruled defaults to `no`.
+#   falls back to. --ruled defaults to `no`.
 #   --ruled yes requires --ruling, the answer each gate resolves with.
 #   --subject, when given, must be the bead the conversation tracks.
 #   --leave (with --ruled yes) names a gate the conversation replies to that the
@@ -973,9 +976,8 @@ fi
 # pending record. The call is stopped after 20 seconds, and one stopped that way
 # exits non-zero, as one that failed does. A host with neither timeout tool
 # makes no call and exits non-zero too, so every PR left standing reads as one
-# whose status did not read: the sign-off exists to get a ruling's writes down,
-# and an unbounded call ahead of them could hold them. Prints nothing when the
-# status does not read.
+# whose status did not read, since an unbounded call could hang the sign-off
+# before it reports. Prints nothing when the status does not read.
 pr_status() {
   local t
   [ -x "$GCTK" ] || return 1
@@ -993,54 +995,45 @@ pr_status() {
   done
   return 1
 }
-APPROVE_OWED=()
-APPROVE_TELL=()
-for p in "${STANDS[@]+"${STANDS[@]}"}"; do
-  reaches_pr "$p" || continue
-  PROW=$(show_row "$p") \
-    || stopped "$p, an open PR this ruling leaves standing, could not be read to tell whether its merge still needs an Approve review; nothing was written"
-  P_URL=$(printf '%s' "$PROW" | jq -r '.metadata.pr_url // .metadata.existing_pr // ""')
-  P_NUM=$(printf '%s' "$PROW" | jq -r '.metadata.pr_number // "" | tostring')
-  [ -n "$P_NUM" ] || P_NUM=$(printf '%s' "$P_URL" | sed -n 's#.*/pull/\([0-9][0-9]*\).*#\1#p')
-  P_READ=$(pr_status "$p") || P_READ=""
-  P_WORDS=()
-  [ -z "$P_READ" ] || read -r -a P_WORDS <<<"$P_READ"
-  case "${P_WORDS[0]:-}" in ""|needs-review) ;; *) continue ;; esac
-  P_NAME="PR #$P_NUM"
-  [ -n "$P_NUM" ] || P_NAME="$p's PR"
-  if [ -z "${P_WORDS[0]:-}" ]; then
-    APPROVE_OWED+=("$P_NAME")
-    P_SAYS="The status of $P_NAME could not be read, so its merge may still need the operator's Approve review on GitHub, and this ruling does not count as one."
-  elif [ "${P_WORDS[1]:-}" = stands ] && [ "${#P_WORDS[@]}" -gt 2 ]; then
-    # An approval stands, and each request for changes the status names holds
-    # the merge until its author approves or it is dismissed.
-    P_SAYS="An approval stands on $P_NAME, and a request for changes from ${P_WORDS[2]} holds its merge until ${P_WORDS[2]} approves or the request is dismissed."
-    for ((P_I = 3; P_I < ${#P_WORDS[@]}; P_I++)); do
-      P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also holds it until ${P_WORDS[$P_I]} approves or the request is dismissed."
-    done
-    P_SAYS="$P_SAYS This ruling does neither."
-  else
-    # No approval stands, or the status does not say whether one does, so the
-    # Approve is asked. A request the status names beside it is the operator's
-    # to replace only when it is their own.
-    APPROVE_OWED+=("$P_NAME")
-    P_SAYS="$P_NAME still needs the operator's Approve review on GitHub before it can merge, and this ruling does not count as one."
-    for ((P_I = 2; P_I < ${#P_WORDS[@]}; P_I++)); do
-      P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also stands: the operator's Approve replaces it only if ${P_WORDS[$P_I]} is their own account, and otherwise it holds the merge until ${P_WORDS[$P_I]} approves or the request is dismissed."
-    done
-  fi
-  APPROVE_TELL+=("$P_SAYS Tell them so in plain words${P_URL:+ and link it: $P_URL}")
-done
-APPROVE_CLAUSE=""
-case "${#APPROVE_OWED[@]}" in
-  0) ;;
-  1) APPROVE_CLAUSE="${APPROVE_OWED[0]} still needs your Approve on GitHub" ;;
-  *) APPROVE_CLAUSE="${#APPROVE_OWED[@]} PRs still need your Approve on GitHub" ;;
-esac
-[ -z "$APPROVE_CLAUSE" ] || OUTCOME="${OUTCOME%.}; $APPROVE_CLAUSE"
+# tell_approval — once every write the ruling makes has landed, one line for
+# each open PR the ruling leaves standing whose merge still needs the operator's
+# Approve review, or names whose request for changes holds it, or whose status
+# did not read, each with its link.
 tell_approval() {
-  local line
-  for line in "${APPROVE_TELL[@]+"${APPROVE_TELL[@]}"}"; do echo "$line"; done
+  local p PROW P_URL P_NUM P_READ P_WORDS P_NAME P_SAYS P_I
+  for p in "${STANDS[@]+"${STANDS[@]}"}"; do
+    reaches_pr "$p" || continue
+    PROW=$(show_row "$p") || PROW=""
+    P_URL=$(printf '%s' "$PROW" | jq -r '.metadata.pr_url // .metadata.existing_pr // ""' 2>/dev/null)
+    P_NUM=$(printf '%s' "$PROW" | jq -r '.metadata.pr_number // "" | tostring' 2>/dev/null)
+    [ -n "$P_NUM" ] || P_NUM=$(printf '%s' "$P_URL" | sed -n 's#.*/pull/\([0-9][0-9]*\).*#\1#p')
+    P_READ=$(pr_status "$p") || P_READ=""
+    P_WORDS=()
+    [ -z "$P_READ" ] || read -r -a P_WORDS <<<"$P_READ"
+    case "${P_WORDS[0]:-}" in ""|needs-review) ;; *) continue ;; esac
+    P_NAME="PR #$P_NUM"
+    [ -n "$P_NUM" ] || P_NAME="$p's PR"
+    if [ -z "${P_WORDS[0]:-}" ]; then
+      P_SAYS="The status of $P_NAME could not be read, so its merge may still need the operator's Approve review on GitHub, and this ruling does not count as one."
+    elif [ "${P_WORDS[1]:-}" = stands ] && [ "${#P_WORDS[@]}" -gt 2 ]; then
+      # An approval stands, and each request for changes the status names holds
+      # the merge until its author approves or it is dismissed.
+      P_SAYS="An approval stands on $P_NAME, and a request for changes from ${P_WORDS[2]} holds its merge until ${P_WORDS[2]} approves or the request is dismissed."
+      for ((P_I = 3; P_I < ${#P_WORDS[@]}; P_I++)); do
+        P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also holds it until ${P_WORDS[$P_I]} approves or the request is dismissed."
+      done
+      P_SAYS="$P_SAYS This ruling does neither."
+    else
+      # No approval stands, or the status does not say whether one does, so the
+      # Approve is asked. A request the status names beside it is the operator's
+      # to replace only when it is their own.
+      P_SAYS="$P_NAME still needs the operator's Approve review on GitHub before it can merge, and this ruling does not count as one."
+      for ((P_I = 2; P_I < ${#P_WORDS[@]}; P_I++)); do
+        P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also stands: the operator's Approve replaces it only if ${P_WORDS[$P_I]} is their own account, and otherwise it holds the merge until ${P_WORDS[$P_I]} approves or the request is dismissed."
+      done
+    fi
+    echo "$P_SAYS Tell them so in plain words${P_URL:+ and link it: $P_URL}"
+  done
 }
 
 # take_recommendation — step 4: hand the recommendation's question to gctk
@@ -1259,7 +1252,7 @@ for p in "${STANDS[@]+"${STANDS[@]}"}"; do echo "the ruling leaves the branch of
 # its own argument, and nothing when it is empty. The resolves, the release and
 # the close below cannot be undone, so they wait on the takeaway's exit.
 "$GCTK" bead takeaway "$SUBJECT" "$OUTCOME" --by converse "${WAIT[@]+"${WAIT[@]}"}" \
-  || stopped "gctk bead takeaway did not finish on $SUBJECT, and its message above says which write it could not make${APPROVE_CLAUSE:+. It carries \"; $APPROVE_CLAUSE\" after --outcome, which counts toward the cap, so a shorter --outcome makes room}; no gate was resolved and the conversation is not closed"
+  || stopped "gctk bead takeaway did not finish on $SUBJECT, and its message above says which write it could not make; no gate was resolved and the conversation is not closed"
 # The subject's validating closer, once the headline's edges hold the subject
 # on the work: first the close brief the closer checks, then its arm, then the
 # lift of a hold that would keep the arm from sending it, all in the subject's
@@ -1534,4 +1527,4 @@ if [ "$SIGNED" = closed ]; then
   REMINDER=$(pack_script pr-sitting-comment.sh) && { "$REMINDER" refresh --sitting "$CONVERSATION" || true; }
 fi
 echo "SIGNED OFF conversation $CONVERSATION on $SUBJECT ($SIGNED)"
-tell_approval
+[ "$SIGNED" != closed ] || tell_approval

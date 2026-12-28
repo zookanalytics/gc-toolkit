@@ -30,9 +30,7 @@ import (
 //
 // The pass reads the store and never the supervisor's copy, whose rows carry
 // no await type, await id or close time (beads.Bead in Gas City's
-// internal/beads/beads.go), and a sign-off words the Approve clause of its
-// headline from this status (converse-signoff.sh), which no later read
-// corrects.
+// internal/beads/beads.go).
 
 const prStatusProg = "gctk pr status"
 

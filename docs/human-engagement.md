@@ -1004,15 +1004,9 @@ the sign-off.
 A ruling is not an approval. The merge counts only an Approve review on GitHub
 from an account other than the city's (the merge condition in
 [state-machine.md](state-machine.md)), and nothing the sign-off writes is one.
-So when a ruling leaves standing an open PR whose status reads needs-review
-(`gctk pr status`, the status its `status:` label shows) and does not show an
-approval standing, the headline ends by saying the PR still needs the
-operator's Approve on GitHub, and keeps saying so after the operator approves,
-until the PR merges or another headline replaces it. The sitting also passes on
-a line the sign-off prints with the PR's link. A PR the city is still changing
-or landing, or one a person must clear first, asks for no Approve yet. A PR
-whose status cannot be read counts as needing one, and on a host with neither
-`timeout` nor `gtimeout` no PR's status can be.
+So the sitting passes on to the operator each line the sign-off prints about
+what a PR's merge still needs. The header of `converse-signoff.sh` says when it
+prints one and what the line says.
 
 A request for changes holds the merge whatever approval stands, until its
 author approves or the request is dismissed, and the status reads needs-review
