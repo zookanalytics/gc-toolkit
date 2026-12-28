@@ -449,14 +449,15 @@ WIRED='. + ['"$SUMMARY_ROW"'] | map(if .id == "dz-sub" then ._deps += [{id: "dz-
 # wired [<jq edit>]: fixture with the whole design-gated setup in place, then the edit.
 wired() { fixture "$WIRED${1:+ | $1}"; subject_json; export SUMMARY_TASK=dz-sum DESIGN_GATED=true; }
 
-# run_block <marker> <shell>: runs the marked block with the step's variables
-# in the environment and the stubs first on PATH. Sets RC; the call log is
-# $GC_LOG. A sentinel after the block records whether execution ran past it:
-# the step's contract is that a failed write stops it, not merely that the
-# block's last command happened to fail.
+# run_block <marker> <shell>: runs the marked block, its binding_prefix filled
+# in as a pour fills it, with the step's variables in the environment and the
+# stubs first on PATH. Sets RC; the call log is $GC_LOG. A sentinel after the
+# block records whether execution ran past it: the step's contract is that a
+# failed write stops it, not merely that the block's last command happened to
+# fail.
 run_block() {
   local m="$1" sh="$2"
-  { extract_copy "$m" 1; printf 'printf "past\\n" > "%s"\n' "$TMP/past.flag"; } > "$TMP/block.sh"
+  { extract_copy "$m" 1 | sed 's/{{binding_prefix}}/gc-toolkit./g'; printf 'printf "past\\n" > "%s"\n' "$TMP/past.flag"; } > "$TMP/block.sh"
   run_file "$sh"
 }
 # run_file <shell>: runs $TMP/block.sh as run_block does.
@@ -677,6 +678,9 @@ for sh in "${SHELLS[@]}"; do
   eq "$(meta dz-sum target)" "<absent>" "[$sh] summary create: it carries no target"
   says dz-sum "PR summary of dz-sub" && ok "[$sh] summary create: its description names the subject it writes for" \
     || bad "[$sh] summary create: its description does not name the subject"
+  says dz-sum "'$SCRIPTS/rig-mentions.sh' --bead dz-sub" \
+    && ok "[$sh] summary create: its description lists other rigs' names in what it records, by the pack's own script" \
+    || bad "[$sh] summary create: its description gives no rig-mentions.sh call on the subject"
   eq "$(meta dz-sub gc.summary_task)" "dz-sum" "[$sh] summary create: gc.summary_task is recorded on the subject"
 
   fixture '.[1]._deps = []'; subject_json; export NEXT_ID=dz-sum
@@ -878,6 +882,9 @@ for sh in "${SHELLS[@]}"; do
   eq "$(waits_on land-1 work-1) $(waits_on land-1 dz-sum) $(waits_on dz-sum work-1)" "1 1 1" \
     "[$sh] recipe: the landing bead waits on the bead and the summary task, and the summary task on the bead"
   eq "$(meta dz-sum target)" "<absent>" "[$sh] recipe: the summary task carries no target"
+  says dz-sum "'$SCRIPTS/rig-mentions.sh' --bead land-1" \
+    && ok "[$sh] recipe: the summary task's description lists other rigs' names in what it records, by the pack's own script" \
+    || bad "[$sh] recipe: the summary task's description gives no rig-mentions.sh call on the landing bead"
   eq "$(meta land-1 gc.dispatch_when_ready) $(field land-1 assignee)" "rig/gc-toolkit.refinery " "[$sh] recipe: the landing bead's hand-off to the refinery is armed, and nobody holds it yet"
   not_logged "notify" && not_logged "session nudge" \
     && ok "[$sh] recipe: …and nothing tells the refinery of it while it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the arm"
