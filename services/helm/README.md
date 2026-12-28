@@ -487,9 +487,9 @@ settled, and `specs/tk-yhquh93.14/gas-city-search.md` the search behind it.
 
 **How it is cached.** The document depends on the store's answers alone, so it
 is cached whole per rig, the work's order with it, since the order is a function
-of the rig's one read. The cache keeps the board's rule: a minute's time to
-live (`server.RigBoardTTL`, from a measured 2.9 s read of gc-toolkit), one
-gather of a rig at a time however many requests wait on it, and every rig
+of the rig's one read. The cache keeps the board's rule: a time to live
+(`server.RigBoardTTL`), one gather of a rig at a time however many requests
+wait on it, and every rig
 dropped by the write routes (`Server.invalidate`). The drop also lets the next
 request gather at once, beside a gather that began before the write, and that
 gather's answer stays out of the cache. A gather has thirty seconds. When they

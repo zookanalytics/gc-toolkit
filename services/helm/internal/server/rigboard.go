@@ -21,9 +21,9 @@ import (
 // answer stays out of the cache.
 
 // RigBoardTTL is how long one rig's document is served before the next read
-// gathers again. One read of the gc-toolkit rig, the city's largest store,
-// measured 2.9 s, so a minute keeps the read under a tenth of the time while a
-// page is open.
+// gathers again, however many pages poll the rig. An open page shows a change
+// made outside the board at most this long plus its read interval (REFRESH_MS
+// in web/src/rigboard/useRigDocument.ts) after the change.
 const RigBoardTTL = 60 * time.Second
 
 // errNoRig answers a rig the city does not list.
