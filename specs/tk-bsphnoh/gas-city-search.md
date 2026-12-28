@@ -25,6 +25,13 @@ the session's first turn. Symbols are cited at `gastownhall/gascity` main
 - `Agent.Nudge`'s documentation in `internal/config/config.go` gives the
   nudge's purpose: "Used for CLI agents that don't accept command-line
   prompts." Codex accepts one.
+- Past the start, an empty nudge also silences the legacy claim backstop,
+  which sends its claim nudge only to an agent whose nudge is not empty
+  (`claimNudgeFor` in `cmd/gc/idle_nudge.go`). That backstop runs only with
+  `[daemon] work_ladder = "off"` (`workLadder` in
+  `cmd/gc/reconcile_steps_nudges.go`). This city runs the v2 reconciler with
+  the ladder at its default, on, and the same documentation says claim
+  recovery sends Gas City's own instruction "whatever Nudge says".
 - Gas City knows that typed input aborts a running Codex turn. The codex
   profile says "Input typed into a running Codex turn aborts it (the
   2026-11-03 shadow: 18 of 20 mid-turn deliveries aborted their turn), so it

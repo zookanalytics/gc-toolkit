@@ -16,8 +16,9 @@
 #      assets/scripts/hand-back.sh's header names.
 #   2. The polecat-codex agent sets no nudge, and its prompt template carries
 #      the polecat nudge's text, read with its line breaks joined, as both
-#      agent files say. The polecat nudge carries the hand-back, so checks 1
-#      and 4 reach the prompt's copy through it.
+#      agent files say. The polecat nudge carries the hand-back, and the
+#      prompt holds that command whole on one line, so checks 1 and 4 reach
+#      the prompt's copy through it.
 #   3. No tracked file under agents/, formulas/, template-fragments/, skills/,
 #      packs/, assets/scripts/, doctor/, tools/ or overlays/, tests aside,
 #      tells its reader to clear its assignee in those words, and no `bd
@@ -112,24 +113,29 @@ for path in paths:
         print("bad|%s: the nudge tells the worker what to do with its assignee but names no backticked gc bd update hand-back" % name)
 
 # --- 2. The two pools' startup instructions. ---
-# The prompt is compared with its line breaks joined, so re-wrapping it passes
-# and rewording it fails. Gas City types any nudge that is not empty, a blank
-# one included.
+# The prompt is compared with its line breaks joined, so re-wrapping its prose
+# passes and rewording it fails. The hand-back command is held to its exact
+# form instead, because a line break ends a shell command. Gas City types any
+# nudge that is not empty, a blank one included.
 pool, codex = "agents/polecat", "agents/polecat-codex"
 if pool in nudges and codex in nudges:
     silent = nudges[codex] == ""
     print(("ok|" if silent else "bad|") + "the polecat-codex agent %s" % ("sets no nudge" if silent else "sets a nudge"))
     try:
         with open(os.path.join(root, codex, "prompt.template.md"), encoding="utf-8") as f:
-            prompt = " ".join(f.read().split())
+            raw = f.read()
     except OSError as e:
-        prompt = ""
+        raw = ""
         print("bad|%s/prompt.template.md does not read: %s" % (codex, e))
+    prompt = " ".join(raw.split())
     want = " ".join(nudges[pool].split())
     carries = bool(want) and want in prompt
     print(("ok|" if carries else "bad|") + "the polecat-codex prompt %s the polecat nudge's text" % ("carries" if carries else "does not carry"))
     carries = pool in handbacks
     print(("ok|" if carries else "bad|") + "the polecat nudge %s the hand-back" % ("carries" if carries else "does not carry"))
+    if carries:
+        whole = ("`%s`" % handbacks[pool]) in raw
+        print(("ok|" if whole else "bad|") + "the polecat-codex prompt %s the hand-back command whole on one line, as check 4 runs it" % ("holds" if whole else "does not hold"))
 else:
     print("bad|the polecat-codex prompt is not checked against the polecat nudge: agents/polecat or agents/polecat-codex has no agent.toml")
 
