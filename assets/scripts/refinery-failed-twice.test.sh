@@ -14,8 +14,9 @@
 #     twice, and the exit 2 of a request to bring a branch current, in the
 #     refinery's prompt;
 #   * ALREADY LANDING: the land's exit 3, a land of the bead already running,
-#     says to wait for that land's own exit and never to run the land again,
-#     so it is no failure and sends nothing to end-session;
+#     says to wait for that land's own exit, take it as the call's and start no
+#     other land while it runs, so it is no failure and sends nothing to
+#     end-session;
 #   * THE PARK: end-session files the finding and adds its edge before the
 #     give-back. Run as the step gives them, for each step that sends a failure
 #     there, with the real patrol-finding.sh over the compiled fake gc, they
@@ -106,9 +107,9 @@ RUNNING=${LAND#*"- Exit 3: "}
 RUNNING=${RUNNING%%" - Exit "*}
 has "$RUNNING" "a land of the bead is already running, so this call started nothing." \
   "(landing) the land's exit 3 is a land of the bead already running"
-has "$RUNNING" "Wait for that task's completion notice and go on by the exit it reports" \
-  "(landing) it waits for the running land's own exit"
-has "$RUNNING" "Never run the land again" "(landing) it never runs the land again"
+has "$RUNNING" "Wait for that task's completion notice, then take the exit it reports as this call's and go on as these lines say." \
+  "(landing) it waits for the running land's own exit and goes on by it as the call's"
+has "$RUNNING" "Start no other land of the bead while it runs." "(landing) it starts no land beside the running one"
 hasnt "$RUNNING" "end-session" "(landing) it sends nothing to end-session's finding"
 hasnt "$RUNNING" "once more" "(landing) it is not run once more"
 
