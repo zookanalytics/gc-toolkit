@@ -125,7 +125,9 @@ func TestProcNamesTheTerminalAProcessRunsOn(t *testing.T) {
 		t.Skip("script(1) does not run here, so no process runs on a pty")
 	}
 	report := filepath.Join(t.TempDir(), "tty")
-	argv := form("tty > " + report + "; echo $$ >> " + report + "; exec sleep 60")
+	// The report ends tty(1)'s line itself, because the uutils tty that Ubuntu
+	// 26.04 ships prints the name with no newline.
+	argv := form(`echo "$(tty)" > ` + report + "; echo $$ >> " + report + "; exec sleep 60")
 	cmd := exec.Command(argv[0], argv[1:]...)
 	// script(1) reads its input from a pipe this test holds open, so no end of
 	// file hangs the pty up while the test reads it.
