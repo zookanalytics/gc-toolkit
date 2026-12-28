@@ -4,20 +4,26 @@ The failure being tested: a decision message the operator cannot follow and answ
 
 REFERENCE:
 <<<
-The gate you opened on tk-scn31 can't be cleared yet. It waits for the city to run Gas City 1.9, and the city is still on 1.6.2: the upgrade (tk-scn34) was paused on Dec 4 by the polecat that prepared it, because 1.9's reaping changes what session-resume.sh relies on and its brief said to ask first. The point it stopped on, whether resume's reason still holds for our steps so that `restart_hold` gets set, or whether the blocks that write before a checkpoint get guards so resume can go, is in tk-scn34's notes and was never put to you, so the gate is waiting on an upgrade that is waiting on that point.
+Nothing can clear your gate on the sweep's retirement yet. It clears once `gc version` in the city reports 1.9 or later, and the city is on 1.6.2. The upgrade was taken on Dec 4 and paused that afternoon with nothing installed. 1.9 changes when a crashed session's claims are released, which the restart hook relies on, and the upgrade's description says to ask before changing what the city's own code relies on. The polecat left the open point in the upgrade's notes, and nothing has put it to you since: should a session that crashes mid-step still pick its step up after the last checkpoint, or should a crashed step start over from the top?
 
-- **Restarts:** 21 mid-step crashes in 30 days, 18 restarted (17 on the first attempt, median 74s) and resumed with `gc step resume --after <checkpoint>`, 3 gave up and were swept after 24 to 34 minutes. Under 1.9 with `restart_hold = "0s"`, reaping releases the claim inside a minute, so all 18 would have run from their first block.
-- **Writes before the checkpoint:** 10 of the 18 had passed one. post (3) is guarded by the `gc:round` marker since Nov 28 and submit (2) pushes as a no-op, but file-and-dispatch (2) would have filed its fix beads again, rule-and-repair (2) would have hit a refused push from a fresh worktree at the judged head (tk-scn66), and implement (1) would have sent its HELP again.
-- **restart_hold:** 4m covers a second attempt, but the cold path after an OOM stop ignores it until 1.9.1 (4 of the 18 were OOM), and reaping.md calls resume by name unsupported, which 2.0 may remove.
+- **Restarts:** 21 sessions crashed mid-step in 30 days. The supervisor restarted 18, and the hook resumed each one after its step's last checkpoint. The other three gave up and waited for the sweep. Under 1.6 a crashed session keeps its claims for a day, so the hook finds its step. Under 1.9 the claims go within a minute, before most restarts are up, so the hook finds nothing and the step runs again from the top.
+- **Writes before the checkpoint:** ten of the 18 had passed one. Five of those would have repeated a write outside the store had they started over: fix beads filed twice in two of them, a refused push in two, and a help request mailed twice in one. The other five check for their own earlier write first.
+- **If steps keep resuming:** a new setting in 1.9 holds a crashed session's claims while it restarts, and a hold of four minutes covers a second attempt.
+- **If crashed steps start over:** the steps that would repeat a write each need a check for their own earlier write first, and then the hook and its hold can go.
 
 **tk-scn31 — retiring the stale-claim sweep**
 
-Blocked by tk-scn32, which is blocked by the paused upgrade and the point in its notes. Nothing here can move until that point is settled and 1.9 is installed.
+The retirement deletes the sweep's order, script and test, with its rows in the docs, and you ruled on Dec 3 that it lands once the city runs 1.9. It is blocked by your gate, the gate waits on the paused upgrade, and the upgrade waits on the point in its notes. That build is not here yet because the upgrade stopped on Dec 4 for this question. Nothing moves until that point is settled and 1.9 is in. Of the three links only your gate is filed to you, and the one that holds the chain is the question.
 
-**Decision:**
-- **Set `restart_hold = "4m"` (recommended).** Keep session-resume.sh, unpause tk-scn34, and the sweep is retired once 1.9 is in. Cost: the OOM restarts run from their first block until 1.9.1, and a session whose restarts all fail holds its step for the 4 minutes.
-- **Guards first.** Add the checks to file-and-dispatch, rule-and-repair's push and implement's HELP, then upgrade with 0s and delete session-resume.sh. Every crashed step starts over.
-- **Don't upgrade.** tk-scn34 closes, the gate stays, and the sweep keeps its false releases.
+**Decision** (settles the point in the upgrade's notes; your gate stays open until 1.9 runs):
+- **Set the hold to four minutes (recommended).**
+  - **Today:** a crashed step resumes from its last checkpoint, and its earlier writes do not run again.
+  - **After:** restart_hold goes to four minutes, the hook stays, and the upgrade resumes. Once 1.9 is in, the sweep is deleted.
+  - **Why this one:** you ruled for the retirement on Dec 3, and the hold keeps the resume that today's steps rely on.
+  - **Cost:** a crash that runs out of memory still starts its step over until 1.9.1, four of the 18 this month, and a session whose restarts all fail keeps its step for the four minutes.
+  - **Next:** I write your answer into the upgrade's notes, which puts it back in the pool.
+- **Checks first.** Give the steps that would repeat a write a check for their own earlier write, then upgrade with no hold and delete the hook. Cost: the upgrade waits until three changes land, and every crashed step starts over, so work done before a crash is done again.
+- **Stay on 1.6.2.** The upgrade is closed, your gate is left open with nothing to clear it, and the sweep goes on with its false releases, about three a month. The hook keeps resuming crashed steps as it does today.
 >>>
 
 Compare the message you are grading with the REFERENCE, reading each cold.

@@ -12,6 +12,7 @@
   metadata:
     public:
       - tree b1b30919e
+      - tree afd1ed68e
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-vglpm/judge.txt

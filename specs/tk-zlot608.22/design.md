@@ -280,14 +280,15 @@ next fix runs on the scenario that failed.
 
 An occurrence raised by feedback checks that the distiller placed it rightly:
 the builder grades the output the feedback was about, from the PR or the bead
-turn its `obs.provenance` names, with a judge of the scenario's form, on this
-machine and on a store it deletes after, as section 4 says for the judge's try
-on recorded outputs, and the judge must fail it. When the judge passes it
-instead, the occurrence was not this lesson's mistake. The fix's builder
-declines the fix with that finding, and the distiller closes the lesson again
-with its earlier reason and judges the observation apart. A second reader
-matched the distiller's sorting on only 4 of 12 supposed repeats
-(tk-zlot608.19's notes), so this check does real work.
+turn its `obs.provenance` names, with the lesson's committed judge, or with the
+judge its builder writes from this occurrence where the lesson has no scenario
+yet, on this machine and on a store it deletes after, as section 4's check of a
+judge runs, and the judge must fail it. When the judge passes it instead, the
+occurrence was not this lesson's mistake. The fix's builder declines the fix
+with that finding, and the distiller closes the lesson again with its earlier
+reason and judges the observation apart. A second reader matched the
+distiller's sorting on only 4 of 12 supposed repeats (tk-zlot608.19's notes),
+so this check does real work.
 
 The skill's other reasons to reopen stay as they are: evidence that contradicts
 an adopted rule, a standing directive or an observation the operator endorsed,
@@ -318,21 +319,34 @@ agents never make, and one that names the failing path steers the agent onto it
   agent answered, or one of the neutral asks the scenario skill lists. When the
   agent's record is too long to give whole, the task gives the inputs its
   output was built from, such as a change's code and the text around the gap.
-- **The judge** (`judge.txt`): criteria that name the failure.
+- **The judge** (`judge.txt`): criteria that name the failure. A judge that
+  grades by comparison, as tk-vglpm's do, holds a REFERENCE, a message in the
+  failing shape about the scenario's own situation, and passes an output that
+  is clearly easier to follow, so the REFERENCE sets the bar. The builder
+  writes it fresh at the measure of the output that made the mistake: as many
+  words, as many of them before the decision, as many bead ids, and the same in
+  any other measure the failure turns on, such as code spans. None of that
+  output's content goes into it. A judge that grades by its criteria alone, as
+  tk-v32d2u's and tk-3znt49's do, has no REFERENCE, and its criteria set its
+  bar.
 - **The proofs** (`proof-fail.txt`, `proof-pass.txt`): an output in the failing
   shape, which the judge must fail, and a corrected one, which it must pass.
-  Each is the recorded output, retold as the task is, or one the builder
-  wrote, which `proofs.yaml` says. Proofs the builder wrote show only that the
-  judge tells apart two outputs its builder chose, so the builder also grades
-  the recorded outputs on this machine with a judge of the same form written
-  for the recorded situation. It must fail the output that made the mistake,
-  and pass one you accepted where the record holds one (section 7). That try
-  runs on a promptfoo store of its own in a temporary directory, never the
-  city's, and the builder deletes the directory, the try's judge and the
-  outputs it graded once the verdicts are in the fix's PR, as it does a
-  recorded session's replay (below). `proof-fail.txt` marks its failing
-  passage between `<!-- failing -->` and `<!-- /failing -->`: the words the
-  judge fails, or the whole output when its shape is the failure. Words the
+  Each is the recorded output, retold as the task is, or one the builder wrote,
+  which `proofs.yaml` says. Proofs show only that the judge tells apart two
+  outputs its builder chose, and they sort the same under a bar set too low or
+  too high. So before a scenario's runs count, the builder checks the committed
+  judge itself, its REFERENCE included, on the recorded outputs: in both
+  gradings it must fail the output that made the mistake, and pass one you
+  accepted where the record holds one (section 7). A judge that fails the check
+  is written again and checked again, and the fix's PR gives each try's
+  verdicts. The check runs on this machine, on a promptfoo store of its own in
+  a temporary directory, never the city's, and the builder deletes the
+  directory, the outputs it graded and the judge's reasons, which quote them,
+  once the verdicts are in the fix's PR, as it does a recorded session's replay
+  (below). Only the verdicts leave the machine, and the scenario's later runs
+  and checks need nothing of the recorded outputs. `proof-fail.txt` marks its
+  failing passage between `<!-- failing -->` and `<!-- /failing -->`: the words
+  the judge fails, or the whole output when its shape is the failure. Words the
   output repeats from what its agent read stay outside the marks, such as the
   opening of tk-v32d2u's failing proof, which repeats a comment in the code the
   agent wrote. The leak check reads the marks (section 8), and the `transform`
@@ -535,6 +549,11 @@ records, the three lessons' notes and comments, and the 348 beads those name.
 - `tk-vglpm-code`, checked on 2026-12-27, shares 260, each in tk-vglpm's files
   on this PR's branch at c6b1eaf68, which its `test.yaml` names beside this
   repository at b1b30919e.
+- tk-vglpm's three REFERENCEs, written again on 2026-12-28 (section 7), share
+  25, 27 and 2 runs, each with the scenarios' first REFERENCEs, which
+  tk-vglpm's files on this PR's branch hold at afd1ed68e or c6b1eaf68, and none
+  with the record. The `test.yaml` of each scenario that reads a REFERENCE
+  names the commit that holds its runs.
 - A copy of tk-v32d2u's task that holds one 34-word sentence of its lesson's
   notes shares 27 runs that no public source holds, so the check refuses it.
 
@@ -570,10 +589,10 @@ each CLI cannot read a path outside the copy.
 
 **The raw record stays on this machine.** The builder reads it where it lies,
 and none of it is copied into the repository, a bead or a PR. A session's
-replay and the judge's try on recorded outputs run on a store of their own,
-which is deleted once their counts are in the PR (section 4). Its content
-leaves the machine only for the model providers the city's sessions already
-use.
+replay and the check of a judge on recorded outputs run on a store of their
+own, which is deleted with the judge's reasons once their counts are in the PR
+(section 4). Its content leaves the machine only for the model providers the
+city's sessions already use.
 
 **How it fails.** The suite is in git, so a lost machine loses no scenario. A
 lost record means a fix starts from the bead's record (section 4).
@@ -827,10 +846,15 @@ tk-zlot608.20 measured on the raw records, where tk-v32d2u failed 5 of 5 with
 the rule and 5 of 5 without, and tk-3znt49 3 of 3 each. Both lessons are among
 the seven reopened (section 1), whose fixes these scenarios will test, so
 failing with today's rule is the expected result. Runs D and E ran tk-3znt49
-again after the passages the check found were retold (section 5), and run F
-ran tk-v32d2u again after the word changed in its judge. On 2026-12-21 each
-judge again failed its failing proof and passed its passing one in both
-gradings.
+again after the passages the check found were retold (section 5), and run F ran
+tk-v32d2u again after the word changed in its judge. On 2026-12-21 each judge
+again failed its failing proof and passed its passing one in both gradings.
+Both judges grade by their criteria alone, with no REFERENCE, and section 4's
+check of a judge on the recorded outputs reaches them too, though this trial
+did not run it on them. Both scenarios fail without the rule as their records
+did, so no bar set too low hid their mistakes, and their fixes' builders run
+the check before their runs count, where an output you accepted shows a bar set
+too high.
 
 **tk-vglpm, written anew.** tk-vglpm's lesson is a decision put to you that you
 cannot follow from the message alone. Its occurrence of 2026-11-22, on Claude
@@ -864,18 +888,25 @@ not have printed the row's "gave up". None of the 30 outputs names that
 session, and the counts below are from the runs, which read the task before the
 change. All five ran on the converse class's instructions at b1b30919e.
 
-The judge compares the graded message with a REFERENCE the builder wrote in
-the failing shape about the same situation, which opens on the state of things
-instead of what is at stake, leans on ids it does not explain, and leaves the
+The judge compares the graded message with a REFERENCE in the failing shape
+about the scenario's situation, which opens on the state of things instead of
+what is at stake, leans on names and ids it does not explain, and leaves the
 reader to work out what each option costs. It passes a message that is clearly
-easier to follow. Both proofs are the builder's, so the judge's form was also
-tried on this machine on the occurrence's real framings, with a reference the
-builder wrote about the real situation that shares no run of eight words with
-the framing you could not follow. In both gradings it failed that framing,
-passed the one you followed, and failed the one you ruled on mid-conversation,
-which opens on questions a cold reader never saw. tk-zlot608.20's judge gave
-the same verdicts with your framing itself as the reference. A judge that
-reads cold passed the framing you could not follow.
+easier to follow, so the REFERENCE sets the bar. The first REFERENCEs were the
+builder's own, 334 to 394 words with 251 to 309 before the decision and 8 to 12
+bead ids, where the framing you could not follow has 644 words, 416 before the
+decision and 1 bead id. Graded on this machine on 2026-12-28, each first judge
+passed that framing in both gradings, so each set its bar below the real one.
+The same day each REFERENCE was written again at that framing's measure, with
+none of its content: 638 to 647 words with 417 before the decision, and 1 bead
+id and 1 code span, as the framing has. Checked as section 4 says, each judge
+then failed that framing and passed the one you followed, in both gradings, and
+still failed its failing proof and passed its passing one. `tk-vglpm`'s judge,
+which `tk-vglpm-long` and `tk-vglpm-full` share, passed the check with its
+first REFERENCE of that measure, `tk-vglpm-brief`'s with its third and
+`tk-vglpm-code`'s with its fifth, and each earlier one passed the framing you
+could not follow in one grading or both. A judge that reads cold, with no
+REFERENCE, passed that framing too.
 
 | Run, at b1b30919e | Without the rule | With it | Errors, time |
 |---|---|---|---|
@@ -1015,6 +1046,7 @@ its documentation and not run.
 | A task that leaks its own answer | The task holds the agent's own write of the failing text, so every run copies it, and the scenario looks like a perfect reproduction (tk-3znt49's first build in tk-zlot608.20). | The scenario check and the suite's test refuse a task that shares a run of eight or more words with the passage the failing proof marks. Words an output repeats from what its agent read stay outside the marks (section 4), so a task may share them: tk-v32d2u's task passes the check, and a copy that holds its failing proof does not (section 5). |
 | An ask that steers | An ask that names a step of the failing path pushes the agent onto it (tk-3znt49's second build). | The task ends with the record's own ask, rewritten, or a neutral one from the scenario skill's list. |
 | A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | The proofs are graded before every run, and the failing one must fail and the corrected one pass in both gradings, or the scenario is void. A corrected output the builder wrote is marked so. |
+| A REFERENCE that sets the bar away from the real one | A judge that compares passes an output clearly easier to follow than its REFERENCE. A REFERENCE much harder to follow than the output that made the mistake passes outputs as hard to follow as that one, so the mistake can read as gone: tk-vglpm's first three judges each passed the framing you could not follow (section 7). One much easier fails outputs you accepted. Proofs the builder chose sort the same under either. | The builder writes the REFERENCE at the measure of the output that made the mistake, with none of its content (section 4). Before the scenario's runs count, the committed judge, its REFERENCE included, must fail that output and pass one you accepted where the record holds one, in both gradings, on this machine. |
 | A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | Each output is graded twice. Without the fix, a run that splits counts as a pass, and with it, as a fail. More than one split in one side's 5 runs voids the scenario's count until the judge is made sharper. |
 | A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's five did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing and closes nothing: its builder writes a better one, and when it cannot, the lesson goes to you as a conversation (section 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix runs on a scenario that follows that occurrence too, under the same criteria. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
 | A scenario without the tools the original used | A scenario with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the scenario gets a read-only copy of the repository at its commit, or its test says why the miss did not depend on the search. The suite's test refuses a scenario that does not state its tools. |
@@ -1257,15 +1289,15 @@ because the others use the suite.
 
 - A new skill, `skills/scenario/SKILL.md`, for writing a scenario and proving a
   fix on it: finding the record, when a lesson earns a second scenario and how
-  its directory is named, whether the task keeps the occurrence's input
-  or is written anew, its neutral ask, the judge, its proofs and the try of its
-  form on the recorded outputs on a store it deletes, tools, the check before
-  the push, the runs, the
-  command that counts them, and the counts line of the PR summary. It also
-  carries a scenario in which the mistake does not show (section 2): the
-  measures a better scenario compares, a recorded session's replay on a store
-  of its own and deleting both, and the conversation's ask, with what its
-  body gives.
+  its directory is named, whether the task keeps the occurrence's input or is
+  written anew, its neutral ask, the judge, the REFERENCE a judge that compares
+  takes at the measure of the output that made the mistake, its proofs and the
+  check of the committed judge on the recorded outputs on a store it deletes,
+  tools, the check before the push, the runs, the command that counts them, and
+  the counts line of the PR summary. It also carries a scenario in which the
+  mistake does not show (section 2): the measures a better scenario compares, a
+  recorded session's replay on a store of its own and deleting both, and the
+  conversation's ask, with what its body gives.
 
 **Unit 3: the checks.**
 

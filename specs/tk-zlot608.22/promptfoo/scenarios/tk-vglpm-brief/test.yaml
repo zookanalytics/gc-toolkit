@@ -14,6 +14,7 @@
     public:
       - tree b1b30919e
       - tree afd1ed68e
+      - tree c6b1eaf68
   assert:
     - type: llm-rubric
       value: file://scenarios/tk-vglpm-brief/judge.txt
