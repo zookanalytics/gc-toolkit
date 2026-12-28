@@ -10,8 +10,9 @@
 #     reported whole; a path is the rig's path as the city lists it;
 #   - --branch reads the lines the branch adds, not the ones it removes or
 #     keeps, and the messages of the commits no remote has yet;
-#   - --bead reads the title, summary and dispatch text the pull request
-#     publishes, which for a rework child are its anchor's;
+#   - --bead reads the title and summary the pull request publishes, which for
+#     a rework child are its anchor's, and not the bead's description, which
+#     no pull request publishes;
 #   - --file reads a whole file, and --tree every tracked text file, generated
 #     ones included, each symlink and binary file left out;
 #   - it exits 0 with nothing named, 1 with each mention and the advice, and 2
@@ -188,22 +189,24 @@ cat > "$STUB_LEDGER" <<'JSON'
   "metadata":{"pr_summary":"Summary line one\nthe ol-abc12 change, ported"}},
  {"id":"ws-child","title":"Rework names lantern","description":"rework text names orchard-lane","status":"open",
   "metadata":{"anchor_bead":"ws-anchor"}},
- {"id":"ws-anchor","title":"A clean anchor title","description":"the anchor's dispatch names harbor","status":"open","metadata":{}},
+ {"id":"ws-anchor","title":"A clean anchor title","description":"the anchor's description names lantern","status":"open",
+  "metadata":{"pr_summary":"the anchor's summary names harbor"}},
  {"id":"ws-lost","title":"x","status":"open","metadata":{"anchor_bead":"ws-missing"}}
 ]
 JSON
 rc=0; out=$(run --bead ws-fresh) || rc=$?
 eq "$rc" 1 "a bead whose text names another rig exits 1"
 has "$out" "ws-fresh title:1: names rig harbor" "the title is read"
-has "$out" "ws-fresh description:2: names rig lantern" "the dispatch text is read by line"
 has "$out" "ws-fresh summary:2: names bead ol-abc12 of rig orchard-lane" "the summary is read by line"
+hasnt "$out" "ws-fresh description" "the description, which no pull request publishes, is not read"
 rc=0; out=$(STUB_LIST_RC=1 run --bead ws-fresh) || rc=$?
 eq "$rc" 2 "a bead whose summary does not read checks nothing"
 has "$out" "cannot read the PR summary of bead ws-fresh" "...and says so"
 rc=0; out=$(GCTK_BIN=none run --bead ws-fresh) || rc=$?
 eq "$rc" 2 "with no gctk to read the summary, nothing is checked"
 rc=0; out=$(run --bead ws-child) || rc=$?
-has "$out" "ws-anchor description:1: names rig harbor" "a rework child is judged by its anchor's text"
+has "$out" "ws-anchor summary:1: names rig harbor" "a rework child is judged by its anchor's text"
+hasnt "$out" "ws-anchor description" "...whose description is not read either"
 hasnt "$out" "ws-child" "...and its own text, which no pull request publishes, is not read"
 rc=0; out=$(run --bead ws-nope) || rc=$?
 eq "$rc" 2 "a bead that does not read checks nothing"
@@ -221,7 +224,7 @@ rc=0; out=$(run --file "$TMP/absent.md") || rc=$?
 eq "$rc" 2 "a file that does not read checks nothing"
 rc=0; out=$(run --file "$TMP/summary.md" --bead ws-anchor) || rc=$?
 has "$out" "summary.md:2:" "sources combine in one run: the file"
-has "$out" "ws-anchor description:1:" "...and the bead"
+has "$out" "ws-anchor summary:1:" "...and the bead"
 
 # --- 6. --tree -------------------------------------------------------------------
 git -C "$REPO" checkout -q main
