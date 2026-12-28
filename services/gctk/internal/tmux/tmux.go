@@ -17,7 +17,8 @@ import (
 	"strings"
 )
 
-// Session is the tmux session of the pane a process runs in.
+// Session is the tmux session of the pane a process runs in. A write ends once
+// its ctx does, and a write whose ctx is already done fails and changes nothing.
 type Session interface {
 	// SetOption sets the session's user option name, such as @name, to value.
 	SetOption(ctx context.Context, name, value string) error

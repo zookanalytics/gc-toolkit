@@ -9,7 +9,9 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/tmux"
 )
 
-// Session is an in-memory tmux.Session, safe for concurrent use.
+// Session is an in-memory tmux.Session, safe for concurrent use. A write whose
+// context is done fails with the context's error and changes nothing, as the
+// adapter's does.
 type Session struct {
 	// Err, when set, fails every write with it, and the write changes nothing.
 	Err error
@@ -31,27 +33,35 @@ func New(options map[string]string) *Session {
 }
 
 // SetOption sets name to value.
-func (s *Session) SetOption(_ context.Context, name, value string) error {
+func (s *Session) SetOption(ctx context.Context, name, value string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.writes++
-	if s.Err != nil {
-		return s.Err
+	if err := s.refusal(ctx); err != nil {
+		return err
 	}
 	s.options[name] = value
 	return nil
 }
 
 // UnsetOption removes name.
-func (s *Session) UnsetOption(_ context.Context, name string) error {
+func (s *Session) UnsetOption(ctx context.Context, name string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.writes++
-	if s.Err != nil {
-		return s.Err
+	if err := s.refusal(ctx); err != nil {
+		return err
 	}
 	delete(s.options, name)
 	return nil
+}
+
+// refusal is the error a write fails with, nil when it lands.
+func (s *Session) refusal(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return s.Err
 }
 
 // Option is name's value, and whether the session holds it.

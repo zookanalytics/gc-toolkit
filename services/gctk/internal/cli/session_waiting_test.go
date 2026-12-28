@@ -147,8 +147,9 @@ func TestSessionWaitingOnUnreadStore(t *testing.T) {
 		sess := tmuxfake.New(map[string]string{"@waiting_on": "work"})
 		var out, errb bytes.Buffer
 		code := sessionWaitingOn(sitEnv(recordedAlias), openHere, func(func(string) string) (tmux.Session, bool) { return sess, true }, &out, &errb)
-		if _, held := sess.Option("@waiting_on"); code != 0 || held || !strings.Contains(errb.String(), "what gc-toolkit/gc-toolkit.tk-c1 holds did not read: ") {
-			t.Errorf("exit %d, option held %v, stderr %q; want 0, removed, and the read's error", code, held, errb.String())
+		if _, held := sess.Option("@waiting_on"); code != 0 || held || !strings.Contains(errb.String(), "what gc-toolkit/gc-toolkit.tk-c1 holds did not read: ") ||
+			out.String() != unreadOut {
+			t.Errorf("exit %d, option held %v, stdout %q, stderr %q; want 0, removed, %q, and the read's error", code, held, out.String(), errb.String(), unreadOut)
 		}
 	})
 	t.Run("too slow", func(t *testing.T) {
@@ -164,11 +165,15 @@ func TestSessionWaitingOnUnreadStore(t *testing.T) {
 		if took := time.Since(start); took > 10*time.Second {
 			t.Errorf("the mark took %s against a store that never answers", took)
 		}
-		if _, held := sess.Option("@waiting_on"); code != 0 || held || !strings.Contains(errb.String(), "did not read") {
-			t.Errorf("exit %d, option held %v, stderr %q; want 0, removed, and the read's error", code, held, errb.String())
+		if _, held := sess.Option("@waiting_on"); code != 0 || held || !strings.Contains(errb.String(), "did not read") || out.String() != unreadOut {
+			t.Errorf("exit %d, option held %v, stdout %q, stderr %q; want 0, removed, %q, and the read's error", code, held, out.String(), errb.String(), unreadOut)
 		}
 	})
 }
+
+// unreadOut is what the mark prints once it has removed the option for a read
+// that failed.
+const unreadOut = "@waiting_on removed: what gc-toolkit/gc-toolkit.tk-c1 holds did not read\n"
 
 // A process that is no sitting's, with no alias or outside tmux, reads nothing
 // and writes nothing, and a write that fails is exit 1.

@@ -43,13 +43,13 @@ exit: 0 set the option, removed it, or had nothing to mark
       1 the tmux write failed, and stderr says why
       2 usage`
 
-// waitingOnBound is how long a mark's reads and its write may take. A read of
-// the store took one to two and a half seconds on this host at a load average
-// of about 107 (specs/tk-tpjra28/gas-city-search.md), and a mark makes three,
-// so a slow store still answers within it. Past it the reads' processes are killed and the option is
-// removed, as for any read that fails, so a store that does not answer leaves
-// nothing of the hook running. Set too low, a loaded host's tab loses a mark
-// the record holds. A variable so a test can shorten it.
+// waitingOnBound is how long a mark's reads may take. A read of the store took
+// one to two and a half seconds on this host at a load average of about 107
+// (specs/tk-tpjra28/gas-city-search.md), and a mark makes three, so a slow store
+// still answers within it. Past it the reads' processes are killed and the
+// option is removed, as for any read that fails, so a store that does not
+// answer leaves nothing of the hook running. Set too low, a loaded host's tab
+// loses a mark the record holds. A variable so a test can shorten it.
 var waitingOnBound = 30 * time.Second
 
 func newSessionWaitingOnCmd(stdout, stderr io.Writer) *cobra.Command {
@@ -88,6 +88,8 @@ func sessionWaitingOn(getenv func(string) string, open func(context.Context) (*l
 		return 1
 	}
 	switch {
+	case m.ReadErr != nil:
+		fmt.Fprintf(stdout, "%s removed: what %s holds did not read\n", session.WaitingOnOption, alias)
 	case m.WaitingOn != "":
 		fmt.Fprintf(stdout, "%s %s: conversation %s under %s\n", session.WaitingOnOption, m.WaitingOn, m.Conversation, alias)
 	case m.Conversation != "":

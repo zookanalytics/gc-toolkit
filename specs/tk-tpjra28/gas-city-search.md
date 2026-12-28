@@ -1,6 +1,6 @@
 ---
 name: Gas City search for who a sitting waits on (tk-tpjra28)
-description: The primitives searched in Gas City and Claude Code for marking a converse sitting's tmux session with who it waits on, the operator or work, a probe of the Stop hook that runs the mark in a real Claude Code session, the read costs that set its bound, and the one measured lag after a return. Read it when reviewing gctk session waiting-on, gctk's tmux adapter, the Stop hook the converse overlay registers, or the title line the converse templates set, as AGENTS.md asks of a change that adds operational surface.
+description: The primitives searched in Gas City and Claude Code for marking a converse sitting's tmux session with who it waits on, the operator or work, a probe of the Stop hook that runs the mark in a real Claude Code session, the read and write costs that set its bounds, and the one measured lag after a return. Read it when reviewing gctk session waiting-on, gctk's tmux adapter, the Stop hook the converse overlay registers, or the title line the converse templates set, as AGENTS.md asks of a change that adds operational surface.
 ---
 
 # Gas City search for who a sitting waits on
@@ -146,7 +146,7 @@ each turn's end. No line the verb printed reached the model: the transcript of
 the four turns holds no `waiting_on`. The transcript and the call log are kept
 in `~/.cache/tk-tpjra28/probe/` on the host.
 
-## What a mark costs, and the bound
+## What a mark costs, and its bounds
 
 A read of the store took one to two and a half seconds on this host at a load
 average of about 107: `gc bd show` 1.0 s, `gc bd list --id` 2.4 s and
@@ -156,6 +156,17 @@ assignee listing 0.28 s. A mark makes three reads, `gc bd where`, the assignee
 listing and, for an open conversation, the listing by id. Its bound,
 `waitingOnBound` in `services/gctk/internal/cli/session_waiting.go`, leaves a
 loaded store several times that.
+
+The write comes after the read however the read ended, so it has a bound of
+its own, `markWriteBound` in `services/gctk/session/waiting.go`. A write that
+shared the read's bound could not start once a read had used it up: Go's
+`exec.Cmd.Start` returns the context's error for a context already done
+(`os/exec/exec.go`, Go 1.27), so the option would keep its last value. Timed on
+2026-12-28 at a load average of about 29, a read-only `tmux display-message`
+round trip to the city's tmux server, which held 28 sessions, took a median of
+151 ms and at most 482 ms over 40 runs, and a `tmux set-option` or
+`set-option -u` on a private server with one session took a median of 9.8 ms and
+at most 52 ms over 80.
 
 ## The lag after a return
 

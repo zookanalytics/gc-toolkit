@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
@@ -214,6 +215,16 @@ func TestMark(t *testing.T) {
 	m, err := Mark(ctx, opener(store(conv("in_progress")), &gcbd.ReadError{Reason: "gc bd where named no store"}), sitAlias, sess)
 	if _, held := sess.Option(WaitingOnOption); err != nil || held || m.ReadErr == nil {
 		t.Errorf("a store that does not open gave %+v, %v, the option held %v; want it removed and the read's error", m, err, held)
+	}
+
+	// The write has a bound of its own, so a read that ran out of time still
+	// removes the option.
+	late, cancel := context.WithDeadline(ctx, time.Now().Add(-time.Second))
+	defer cancel()
+	sess = tmuxfake.New(map[string]string{WaitingOnOption: WaitingOnWork})
+	m, err = Mark(late, opener(store(conv("open", "tk-g3"), gate("tk-g3", "open")), late.Err()), sitAlias, sess)
+	if _, held := sess.Option(WaitingOnOption); err != nil || held || m.ReadErr == nil {
+		t.Errorf("a read that ran out of time gave %+v, %v, the option held %v; want it removed and the read's error", m, err, held)
 	}
 
 	sess = tmuxfake.New(nil)

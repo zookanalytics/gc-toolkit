@@ -1834,8 +1834,9 @@ So after a sign-off or a dismiss the pane stays live under the operator's tab,
 and the tab's title leads with `done`. That title is the `set-titles-string`
 each `converse-<model>` template's `session_live` sets, which tmux sends an
 attached client: the pane's own title, led by `done · ` while the session's
-tmux environment holds `GC_DRAIN_ACK`. Gas City sets that flag at every `gc runtime drain-ack` of the
-session, the sitting's own and an operator's alike
+tmux environment holds `GC_DRAIN_ACK`. Gas City sets that flag at every
+`gc runtime drain-ack` of the session, the sitting's own and an operator's
+alike
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-drain-ack-sets-gc_drain_ack-in-the-sessions-tmux-environment)),
 so nothing in the pack writes the title at the ending, and a tab reads done
 once its sitting has drained, whichever way the sitting ended: its

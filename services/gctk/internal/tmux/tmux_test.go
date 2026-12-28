@@ -57,8 +57,9 @@ func TestOwnOutsideTmux(t *testing.T) {
 
 // The session reached is the one that holds the pane TMUX_PANE names, on the
 // server TMUX names: its user option is set and removed there, another
-// session's is left alone, and a second removal succeeds. A pane the server
-// does not hold fails the write with tmux's own words.
+// session's is left alone, and a second removal succeeds. A write whose
+// context is done changes nothing, which the fake's writes copy. A pane the
+// server does not hold fails the write with tmux's own words.
 func TestOwnSessionOnAServer(t *testing.T) {
 	tm, env := server(t)
 	s, ok := Own(func(k string) string { return env[k] })
@@ -86,6 +87,15 @@ func TestOwnSessionOnAServer(t *testing.T) {
 	}
 	if err := s.UnsetOption(ctx, "@probe"); err != nil {
 		t.Errorf("a second removal failed: %v", err)
+	}
+
+	done, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := s.SetOption(done, "@probe", "work"); err == nil {
+		t.Error("a write whose context is done succeeded")
+	}
+	if got := tm("display-message", "-p", "-t", "=sit:", "#{?#{@probe},set,unset}"); got != "unset" {
+		t.Errorf("a write whose context is done left @probe %q, want unset", got)
 	}
 
 	gone, _ := Own(func(k string) string {

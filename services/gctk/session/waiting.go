@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -129,11 +130,22 @@ type Marked struct {
 	ReadErr error
 }
 
+// markWriteBound is how long Mark's one tmux write may take. The city's tmux
+// server answered a read-only round trip in at most half a second at a load
+// average of about 29 (specs/tk-tpjra28/gas-city-search.md), so a write still
+// unanswered at the bound is a server that does not answer, and it fails with
+// the option as it was. Set too low, a loaded server's write fails and the
+// option keeps the last turn's value until the next turn ends. Set too high, a
+// server that does not answer keeps the hook's gctk running that long.
+const markWriteBound = 10 * time.Second
+
 // Mark writes who the sitting whose alias is alias waits on to s, the tmux
 // session its pane runs in: WaitingOnOption set to what [ReadSitting] reads in
 // the store open gives, and removed when that reads neither or the store does
-// not open or answer, so the option never says more than the record. The error
-// is the write's.
+// not open or answer, so the option never says more than the record. ctx bounds
+// the read alone. The write comes after the read however the read ended, so it
+// has markWriteBound of its own, and a read that ran out of time still removes
+// the option. The error is the write's.
 func Mark(ctx context.Context, open func(context.Context) (*ledger.Ledger, error), alias string, s tmux.Session) (Marked, error) {
 	sit, err := func() (Sitting, error) {
 		l, err := open(ctx)
@@ -146,8 +158,10 @@ func Mark(ctx context.Context, open func(context.Context) (*ledger.Ledger, error
 		sit = Sitting{}
 	}
 	m := Marked{Sitting: sit, ReadErr: err}
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), markWriteBound)
+	defer cancel()
 	if sit.WaitingOn == "" {
-		return m, s.UnsetOption(ctx, WaitingOnOption)
+		return m, s.UnsetOption(wctx, WaitingOnOption)
 	}
-	return m, s.SetOption(ctx, WaitingOnOption, sit.WaitingOn)
+	return m, s.SetOption(wctx, WaitingOnOption, sit.WaitingOn)
 }
