@@ -34,7 +34,7 @@ type step struct {
 	stdin    string
 	settings []string
 	actor    string
-	answer   string // "", "exit", "rows", "edges", "listed-edges", "shown-edges", "dependents", "texts", "labels", "json", "preview", "null-or-ids" or "count:<title>"
+	answer   string // "", "exit", "rows", "edges", "listed-edges", "shown-edges", "dependents", "children", "texts", "labels", "json", "preview", "null-or-ids" or "count:<title>"
 }
 
 type contractCase struct {
@@ -280,6 +280,26 @@ func contractCases() []contractCase {
 				{args: []string{"ready", "--json", "--limit", "0"}, answer: "null-or-ids"},
 				{args: []string{"ready", "--has-metadata-key", "key", "--json", "--limit", "0"}, answer: "null-or-ids"},
 			}},
+		{name: "the children query names each closed bead with a parent-child edge onto a bead it names", beads: []string{"p", "q", "x"},
+			more: [][]string{{"live", "--parent", "{p}"}, {"done", "--parent", "{p}"}, {"twice", "--parent", "{p}"},
+				{"other", "--parent", "{q}"}, {"wisp", "--ephemeral", "--parent", "{p}"}, {"far", "--parent", "{x}"}}, steps: []step{
+				{args: []string{"dep", "add", "{twice}", "{q}", "--type", "parent-child"}},
+				{args: []string{"close", "{done}"}},
+				{args: []string{"close", "{twice}"}},
+				{args: []string{"close", "{other}"}},
+				{args: []string{"close", "{wisp}"}},
+				{args: []string{"close", "{far}"}},
+				{args: []string{"sql", "--json", "SELECT d.issue_id AS id, " +
+					"COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external) AS parent " +
+					"FROM dependencies d JOIN issues i ON i.id = d.issue_id " +
+					"WHERE d.type = 'parent-child' AND i.status = 'closed' " +
+					"AND COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external) IN ('{p}','{q}') " +
+					"UNION ALL SELECT d.issue_id AS id, " +
+					"COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external) AS parent " +
+					"FROM wisp_dependencies d JOIN wisps w ON w.id = d.issue_id " +
+					"WHERE d.type = 'parent-child' AND w.status = 'closed' " +
+					"AND COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external) IN ('{p}','{q}')"}, answer: "children"},
+			}},
 		{name: "a guard that no longer holds writes nothing", beads: []string{"a"}, state: []string{"a"}, steps: []step{
 			{args: []string{"update", "{a}", "--assignee", "bob"}},
 			{args: []string{"update", "{a}", "--if-assignee", "carol", "--assignee", "dan"}},
@@ -458,6 +478,14 @@ func (s side) call(t *testing.T, st step, args []string, nm map[string]string) o
 				rows = append(rows, fmt.Sprintf("%s<-%s:%v %v %v %v %v", nameOf(nm, m["id"]), nameOf(nm, e["id"]), e["dependency_type"],
 					e["title"], e["status"], e["priority"], e["issue_type"]))
 			}
+		}
+		sort.Strings(rows)
+		o.answer = rows
+	case st.answer == "children":
+		var rows []string
+		for _, r := range asList(v) {
+			m := r.(map[string]any)
+			rows = append(rows, fmt.Sprintf("%s<-%s", nameOf(nm, m["parent"]), nameOf(nm, m["id"])))
 		}
 		sort.Strings(rows)
 		o.answer = rows

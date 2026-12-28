@@ -81,12 +81,12 @@ type Store struct {
 	// lastWriteReads is the actors each LastWrites read named.
 	lastWriteReads [][]string
 
-	// RowsErr, BlockedErr, FindErr, ReadyErr, LastWritesErr and DependentsErr
-	// fail the matching read when set, ReadyErr failing ReadyIDs too.
-	// UpdateErr fails every update, CreateErr every create and EdgeErr every
-	// edge write.
+	// RowsErr, BlockedErr, FindErr, ReadyErr, LastWritesErr, DependentsErr and
+	// ChildrenErr fail the matching read when set, ReadyErr failing ReadyIDs
+	// too. UpdateErr fails every update, CreateErr every create and EdgeErr
+	// every edge write.
 	RowsErr, BlockedErr, FindErr, ReadyErr, LastWritesErr, UpdateErr, CreateErr error
-	EdgeErr, DependentsErr                                                      error
+	EdgeErr, DependentsErr, ChildrenErr                                         error
 
 	// OnWrite, when set, runs after each write the store takes, outside the
 	// store's lock: its kind, such as update, create, dep-add or comment, the
@@ -146,6 +146,8 @@ type Store struct {
 	WorkRecordGate bool
 
 	finds []gcbd.Query
+	// childReads is the parents each ClosedChildIDs read named.
+	childReads [][]string
 }
 
 var _ gcbd.Store = (*Store)(nil)
@@ -392,6 +394,38 @@ func (s *Store) Finds() []gcbd.Query {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.finds)
+}
+
+// ClosedChildIDs returns, for each parent named, the id of each closed bead
+// whose own parent-child edge names it, in id order, and leaves out a parent
+// with none, as the store's children query answers.
+func (s *Store) ClosedChildIDs(parents []string) (map[string][]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.childReads = append(s.childReads, slices.Clone(parents))
+	if s.ChildrenErr != nil {
+		return nil, s.ChildrenErr
+	}
+	out := map[string][]string{}
+	for _, id := range slices.Sorted(maps.Keys(s.rows)) {
+		b := s.rows[id]
+		if !strings.EqualFold(b.Status, "closed") {
+			continue
+		}
+		for _, e := range b.Edges {
+			if e.Type == gcbd.EdgeParentChild && slices.Contains(parents, e.ID) && !slices.Contains(out[e.ID], id) {
+				out[e.ID] = append(out[e.ID], id)
+			}
+		}
+	}
+	return out, nil
+}
+
+// ChildReads returns the parents each ClosedChildIDs read named, in order.
+func (s *Store) ChildReads() [][]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.childReads)
 }
 
 // Blocked returns the listing and the marks the test set.

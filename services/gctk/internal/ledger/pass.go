@@ -90,6 +90,13 @@ func (p *pass) ReadyIDs() ([]string, error) { return p.store.ReadyIDs() }
 // edges, so the pass keeps none of them in place of a listing's row.
 func (p *pass) Dependents(id, typ string) ([]gcbd.Bead, error) { return p.store.Dependents(id, typ) }
 
+// ClosedChildIDs reads the store afresh each time it is asked: its answer is
+// ids and no row, and no row the pass keeps names a closed bead it has not
+// read.
+func (p *pass) ClosedChildIDs(parents []string) (map[string][]string, error) {
+	return p.store.ClosedChildIDs(parents)
+}
+
 // liveDependents is each live row with an edge of type typ onto id, in the
 // order the pass kept them, once the pass holds every live bead's row. It
 // reports false while the pass does not, and for a live row whose edges do

@@ -51,12 +51,15 @@
 #                an edge of that type onto <id>, in the dependents shape, its
 #                own fields and the edge's type and none of its edges; a bead
 #                no row has is bd's refusal to resolve it
-#         sql    the ids the store marks blocked, the beads `blocked` judges so
+#         sql    for the children query, each closed row's parent-child edge
+#                onto a parent its IN list names, as {id, parent}; for any
+#                other query, the ids the store marks blocked, the beads
+#                `blocked` judges so
 #         where  the store gc resolves, $HOLDS_WHERE or /stub/.beads, which
 #                gctk pins every read to when the script names none
 #       $HOLDS_BLOCKED and $HOLDS_MARKS, when set, are answered for `blocked` and
-#       `sql` verbatim, the store's answers set by the test. $HOLDS_FAIL names a
-#       verb, or "all", whose read fails at exit 1.
+#       the marks query verbatim, the store's answers set by the test.
+#       $HOLDS_FAIL names a verb, or "all", whose read fails at exit 1.
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -195,6 +198,18 @@ case "$verb" in
                 else empty end ]' "$store"
     ;;
   sql)
+    query="${*: -1}"
+    case "$query" in
+      "SELECT d.issue_id AS id, COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external) AS parent "*)
+        [[ $query =~ \ IN\ \(([^\)]*)\) ]] || { echo "gc bd sql: the children query names no parents" >&2; exit 2; }
+        jq -c --rawfile d "$deps" --arg ps "$(printf '%s' "${BASH_REMATCH[1]}" | tr -d "'")" "$EDGES"'
+          ($ps | split(",")) as $ps
+          | rows($d)
+          | [ .[] | select((.status // "open") == "closed") | .id as $id
+              | ._edges[] | select(.type == "parent-child") | select(.id as $p | $ps | index($p))
+              | {id: $id, parent: .id} ]' "$store"
+        exit $? ;;
+    esac
     if [ -n "${HOLDS_MARKS:-}" ]; then printf '%s\n' "$HOLDS_MARKS"; exit 0; fi
     jq -c --rawfile d "$deps" "$EDGES"'rows($d) | blocked_map | keys | map({id: .})' "$store"
     ;;

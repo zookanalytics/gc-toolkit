@@ -94,7 +94,7 @@ func TestFindAsksTheListing(t *testing.T) {
 // refuses, and the rows of every batch come back together.
 func TestFindReadsManyIDsInBatches(t *testing.T) {
 	var ids []string
-	for i := range idBatch + 1 {
+	for i := range IDBatch + 1 {
 		ids = append(ids, fmt.Sprintf("b-%03d", i))
 	}
 	log := findStub(t, `[{"id":"b-000","status":"open"}]`)
@@ -106,8 +106,8 @@ func TestFindReadsManyIDsInBatches(t *testing.T) {
 	if len(got) != 2 || len(rows) != 2 {
 		t.Fatalf("%d reads returned %d rows; want 2 reads, one row each", len(got), len(rows))
 	}
-	if n := strings.Count(strings.Fields(got[0])[3], ","); n != idBatch-1 {
-		t.Errorf("the first read names %d ids, want %d", n+1, idBatch)
+	if n := strings.Count(strings.Fields(got[0])[3], ","); n != IDBatch-1 {
+		t.Errorf("the first read names %d ids, want %d", n+1, IDBatch)
 	}
 }
 

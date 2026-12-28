@@ -40,9 +40,9 @@ func (q Query) selects() bool {
 		q.Assignee != "" || len(q.Statuses) > 0 || q.Every
 }
 
-// idBatch is how many ids one list read names, so a read of many beads never
-// builds an argument the store refuses.
-const idBatch = 200
+// IDBatch is how many ids one read names, so a read of many beads never builds
+// an argument the store refuses.
+const IDBatch = 200
 
 // args is the list's arguments, less the ids.
 func (q Query) args() []string {
@@ -82,7 +82,7 @@ func (q Query) args() []string {
 
 // Find reads the beads q selects through `gc bd list`, under Blocked's strict
 // contract: a non-zero exit, or a reply that is not one JSON array, fails the
-// read with a *ReadError. The ids q names are read in batches of idBatch, and a
+// read with a *ReadError. The ids q names are read in batches of IDBatch, and a
 // query that selects nothing is refused before any read.
 func (c *Client) Find(q Query) ([]Bead, error) {
 	if !q.selects() {
@@ -93,7 +93,7 @@ func (c *Client) Find(q Query) ([]Bead, error) {
 	}
 	ids := slices.Compact(slices.Sorted(slices.Values(q.IDs)))
 	var out []Bead
-	for batch := range slices.Chunk(ids, idBatch) {
+	for batch := range slices.Chunk(ids, IDBatch) {
 		rows, err := c.findOnce(append([]string{"--id", strings.Join(batch, ",")}, q.args()...))
 		if err != nil {
 			return nil, err

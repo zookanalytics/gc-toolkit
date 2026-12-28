@@ -174,7 +174,7 @@ func rowIDs(g *gathered) []string {
 // then the closed members of each closed epic among them, such as a Delivery
 // that landed while its epic stays open, and so on until a round reads no
 // closed epic it had not read. Closed work beneath a bead that is not an epic
-// stays unread, since reading it would take one read per parent.
+// stays unread.
 func readClosedMembers(ls *listing.Listing, open []bead) ([]bead, error) {
 	var next []string
 	for _, b := range open {

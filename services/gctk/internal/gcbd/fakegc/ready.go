@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -214,18 +215,33 @@ func (c *Call) blocked(s, d string) error {
 	return nil
 }
 
-// marksQuery is the one `bd sql` query the fake answers: the ids bd's blocked
-// rule marks, which gctk reads beside `bd blocked`.
-const marksQuery = "SELECT id FROM issues WHERE is_blocked = 1"
+// The `bd sql` queries the fake answers, each known by how it starts:
+// marksQuery, the ids bd's blocked rule marks, which gctk reads beside `bd
+// blocked`, and childrenQuery, the closed beads with a parent-child edge onto
+// the beads it names, which gctk reads for the closed beads under its parents.
+const (
+	marksQuery    = "SELECT id FROM issues WHERE is_blocked = 1"
+	childrenQuery = "SELECT d.issue_id AS id, COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external) AS parent "
+)
+
+// childrenList is the first list of quoted ids the children query holds, the
+// beads it names, and quotedID one id in that list.
+var (
+	childrenList = regexp.MustCompile(`IN \(('[^']*'(?:,'[^']*')*)\)`)
+	quotedID     = regexp.MustCompile(`'([^']*)'`)
+)
 
 // sql answers the marks query with the id of each bead the blocked rule
-// holds, in id order, and refuses any other query.
+// holds, in id order, answers the children query, and refuses any other query.
 func (c *Call) sql(s, d string, args []string) error {
 	var query string
 	for _, a := range args {
 		if !strings.HasPrefix(a, "--") {
 			query = a
 		}
+	}
+	if strings.HasPrefix(query, childrenQuery) {
+		return c.closedChildren(s, d, query)
 	}
 	if !strings.HasPrefix(query, marksQuery) {
 		return c.fail(2, "gc bd stub: unsupported sql '"+query+"'")
@@ -245,6 +261,42 @@ func (c *Call) sql(s, d string, args []string) error {
 		o := NewObject()
 		o.Set("id", id)
 		out = append(out, o)
+	}
+	c.out(Compact(out) + "\n")
+	return nil
+}
+
+// closedChildren answers the children query: each closed bead with a
+// parent-child edge onto a bead the query names, with that bead, in the
+// store's order. A bead's edges are the ones a listing reads (linksOf), and a
+// wisp's count as any other bead's, since the query reads both of bd's planes.
+func (c *Call) closedChildren(s, d, query string) error {
+	m := childrenList.FindStringSubmatch(query)
+	if m == nil {
+		return c.fail(2, "gc bd stub: the children query names no beads '"+query+"'")
+	}
+	var parents []string
+	for _, q := range quotedID.FindAllStringSubmatch(m[1], -1) {
+		parents = append(parents, q[1])
+	}
+	rows, edges, err := readStore(s, d)
+	if err != nil {
+		return err
+	}
+	out := []Value{}
+	for _, r := range rows {
+		if !strEq(get(r, "status"), "closed") {
+			continue
+		}
+		id, _ := get(r, "id").(string)
+		for _, l := range linksOf(r, edges) {
+			if l.typ == "parent-child" && contains(parents, l.id) {
+				o := NewObject()
+				o.Set("id", id)
+				o.Set("parent", l.id)
+				out = append(out, o)
+			}
+		}
 	}
 	c.out(Compact(out) + "\n")
 	return nil
