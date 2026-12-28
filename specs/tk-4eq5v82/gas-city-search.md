@@ -150,6 +150,9 @@ One row joins the table in
   the last is refused and reported, as every such home was before.
 - A session's commit that another local branch also holds leaves the home's
   branch with no report once the home is pruned and made again. The other branch
-  keeps it. No per-target branch in any rig holds a commit no other local branch
-  or tag holds (the census above).
+  keeps it. No per-target branch holds a session's commit today. In the five
+  other rigs, the tip contains every per-target branch (the census above). In
+  the fork's rig, read again at 2026-12-28T07:27Z, the `backup/pre-sync-<date>`
+  refs its syncs leave on main's old tips hold every commit the tip lacks on the
+  59 branches it does not contain.
 - The census is one moment.
