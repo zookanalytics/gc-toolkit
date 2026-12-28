@@ -2,7 +2,9 @@ package tmux
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"strings"
@@ -32,7 +34,10 @@ func server(t *testing.T) (tm func(args ...string) string, env map[string]string
 	sock := tm("display-message", "-p", "-t", "=sit:", "#{socket_path}")
 	t.Cleanup(func() {
 		tm("kill-server")
-		os.Remove(sock)
+		// kill-server leaves the socket file behind.
+		if err := os.Remove(sock); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("the private server's socket was not removed: %v", err)
+		}
 	})
 	env = map[string]string{
 		"TMUX":      sock + "," + tm("display-message", "-p", "-t", "=sit:", "#{pid}") + ",0",
