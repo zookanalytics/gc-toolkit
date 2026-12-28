@@ -78,6 +78,35 @@ func TestStayingIsOpenUnderItsSittingWithAWaitOfItsOwn(t *testing.T) {
 	}
 }
 
+// TestEndedIsClosedOrBackInTheQueue pins the two endings of a sitting: the
+// conversation closed, whoever it names, or open and assigned to `human`.
+// One its sitting holds, in progress or open under its alias, has not ended,
+// and neither has one whose status is anything else.
+func TestEndedIsClosedOrBackInTheQueue(t *testing.T) {
+	sitting := "gc-toolkit/gc-toolkit.tk-c1"
+	for _, tc := range []struct {
+		status, assignee string
+		want             bool
+	}{
+		{"closed", sitting, true},
+		{"closed", "human", true},
+		{"closed", "", true},
+		{" Closed ", sitting, true},
+		{"open", "human", true},
+		{"open", " human ", true},
+		{"open", sitting, false},
+		{"open", "", false},
+		{"in_progress", sitting, false},
+		{"in_progress", "human", false},
+		{"blocked", "human", false},
+		{"", "human", false},
+	} {
+		if got := Ended(tc.status, tc.assignee); got != tc.want {
+			t.Errorf("Ended(%q, %q) = %v, want %v", tc.status, tc.assignee, got, tc.want)
+		}
+	}
+}
+
 // TestShapeIsOneTracksEdgeAndItsReplies pins the edge half: exactly one bead a
 // `tracks` edge names, which is the subject, and the beads its `replies-to`
 // edges name, each once and sorted. Every other edge is read past.

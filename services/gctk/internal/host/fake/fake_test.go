@@ -87,6 +87,47 @@ func TestFakeStartPlacesAProcessInAGroupAsTheHostDoes(t *testing.T) {
 	})
 }
 
+// The table names the machine's terminal for each process on it, and none for
+// a process that leads a session of its own or descends from one, as a real
+// start with Session leaves it, since setsid(2) drops the terminal.
+func TestFakeProcessesRunOnTheMachinesTerminal(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		m := machine(t, map[string]Program{"block": blocks,
+			"parent": func(p *Process) int {
+				if _, err := p.Start(host.Spec{Argv: []string{"block"}}); err != nil {
+					return 1
+				}
+				<-p.Done()
+				return 0
+			}})
+		m.Terminal = "ttys036"
+		me := m.Caller()
+		if p, _ := me.Proc(me.Pid()); p.Terminal != "ttys036" {
+			t.Errorf("the caller reads terminal %q, want the machine's", p.Terminal)
+		}
+		kid, err := me.Start(host.Spec{Argv: []string{"block"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p, _ := me.Proc(kid.Pid()); p.Terminal != "ttys036" {
+			t.Errorf("a child in the caller's session reads terminal %q, want the machine's", p.Terminal)
+		}
+		leader, err := me.Start(host.Spec{Argv: []string{"parent"}, Session: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		starts := m.Starts()
+		grandchild := starts[len(starts)-1].Pid
+		if p, _ := me.Proc(leader.Pid()); p.Terminal != "" {
+			t.Errorf("a session's leader reads terminal %q, want none", p.Terminal)
+		}
+		if p, _ := me.Proc(grandchild); p.Terminal != "" {
+			t.Errorf("a process in a session of its own reads terminal %q, want none", p.Terminal)
+		}
+	})
+}
+
 // A signal acts as its disposition says: a default SIGTERM ends a process with
 // 143, a notified one reaches its channel, an ignored one does nothing, and
 // SIGKILL ends a process whatever it set.

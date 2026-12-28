@@ -75,8 +75,8 @@ func TestStartInASessionOfItsOwnLeadsAGroupWithTheCallersEnvironment(t *testing.
 		t.Fatalf("the process's environment never showed: %q", environ(pid))
 	}
 	p, ok := h.Proc(pid)
-	if !ok || p.Group != pid || p.Parent != os.Getpid() || p.Started == "" {
-		t.Errorf("Proc = %+v, %v: want it leading group %d, this process's child, with a start", p, ok, pid)
+	if !ok || p.Group != pid || p.Parent != os.Getpid() || p.Started == "" || p.Terminal != "" {
+		t.Errorf("Proc = %+v, %v: want it leading group %d, this process's child, with a start and no terminal", p, ok, pid)
 	}
 	if s := stat(pid); !strings.Contains(s, "s") {
 		t.Errorf("the process leads no session of its own: stat %q", s)
@@ -102,6 +102,68 @@ func TestStartInASessionOfItsOwnLeadsAGroupWithTheCallersEnvironment(t *testing.
 	}
 	if _, ok := h.Proc(pid); ok || !h.GroupGone(pid) {
 		t.Errorf("an ended process reads as running (%v), or its group as left (%v)", ok, !h.GroupGone(pid))
+	}
+}
+
+// Proc names the terminal a process runs on as tty(1) names it there, without
+// its /dev/, and a ps column that names none reads as no terminal. script(1)
+// runs the process on a pty: util-linux's on Linux, BSD's on darwin.
+func TestProcNamesTheTerminalAProcessRunsOn(t *testing.T) {
+	for col, want := range map[string]string{"ttys036": "ttys036", "pts/3": "pts/3", "/dev/pts/3": "pts/3", "??": "", "?": "", "-": ""} {
+		if got := terminal(col); got != want {
+			t.Errorf("terminal(%q) = %q, want %q", col, got, want)
+		}
+	}
+
+	var form func(inner string) []string
+	switch {
+	case exec.Command("script", "-qec", "true", "/dev/null").Run() == nil:
+		form = func(inner string) []string { return []string{"script", "-qec", "sh -c '" + inner + "'", "/dev/null"} }
+	case exec.Command("script", "-q", "/dev/null", "true").Run() == nil:
+		form = func(inner string) []string { return []string{"script", "-q", "/dev/null", "sh", "-c", inner} }
+	default:
+		t.Skip("script(1) does not run here, so no process runs on a pty")
+	}
+	report := filepath.Join(t.TempDir(), "tty")
+	argv := form("tty > " + report + "; echo $$ >> " + report + "; exec sleep 60")
+	cmd := exec.Command(argv[0], argv[1:]...)
+	// script(1) reads its input from a pipe this test holds open, so no end of
+	// file hangs the pty up while the test reads it.
+	in, keep, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.Stdin = in
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	var inner int
+	t.Cleanup(func() {
+		if inner > 0 {
+			_ = syscall.Kill(inner, syscall.SIGKILL)
+		}
+		_ = keep.Close()
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		_ = in.Close()
+	})
+	var lines []string
+	if !waitFor(10*time.Second, func() bool {
+		raw, _ := os.ReadFile(report)
+		lines = strings.Fields(string(raw))
+		return len(lines) == 2
+	}) {
+		t.Fatalf("the process on the pty never reported its terminal and pid: %q", lines)
+	}
+	inner, err = strconv.Atoi(lines[1])
+	if err != nil {
+		t.Fatalf("the process on the pty reported pid %q", lines[1])
+	}
+	if !strings.HasPrefix(lines[0], "/dev/") {
+		t.Fatalf("tty(1) on the pty printed %q, not a terminal under /dev", lines[0])
+	}
+	if p, ok := Local().Proc(inner); !ok || p.Terminal != strings.TrimPrefix(lines[0], "/dev/") {
+		t.Errorf("Proc(%d) = %+v, %v: want terminal %s, the one tty(1) printed there", inner, p, ok, strings.TrimPrefix(lines[0], "/dev/"))
 	}
 }
 

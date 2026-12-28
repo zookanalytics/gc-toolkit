@@ -73,6 +73,22 @@ func Staying(status, assignee string, waiting bool) bool {
 	return waiting && strings.EqualFold(strings.TrimSpace(status), "open") && a != "" && a != "human"
 }
 
+// Ended reports whether the sitting that held a conversation has ended, by the
+// conversation's status and assignee: the conversation closed, or it is back
+// in the operator's queue, open and assigned to `human`, where a sitting cut
+// short hands it back. A sitting still going holds it in progress, or open
+// under its alias while it stays ([Staying]). These are the two endings
+// gc-helm.sh's engage_after_attach prints once a tab's attach returns.
+func Ended(status, assignee string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "closed":
+		return true
+	case "open":
+		return strings.TrimSpace(assignee) == "human"
+	}
+	return false
+}
+
 // Edge is one of a task's own dependency edges: its type, and the bead it
 // names.
 type Edge struct {

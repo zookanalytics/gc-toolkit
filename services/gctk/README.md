@@ -62,6 +62,7 @@ through `gc bd` and the supervisor's API.
 | `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
 | `session kill-guard` | the `PreToolUse` hook every agent's provider runs before a shell call: a call that runs `pkill` or `killall`, which pick processes by their name or command line, is refused with a reason that names the ways to stop a process the agent started | `gctk session kill-guard --help`, `internal/cli/session_killguard.go`, `session` |
 | `session beacon` | the `SessionStart` hook each Claude agent's overlay runs after a compaction: the session's beacon, the line Gas City's own SessionStart hook opens a session's context with, printed as that hook's context | `gctk session beacon --help`, `internal/cli/session_beacon.go`, `session` |
+| `session detach-when-ended` | gc-helm's engage, beside each attach of its tab to a converse sitting: the client on the terminal it runs on, detached from the city's tmux server once the sitting has ended, with its stop acknowledged and its conversation closed or back in the operator's queue | `gctk session detach-when-ended --help`, `internal/cli/session_detach.go`, `session`, `internal/tmux` |
 | `version` | the revision the binary was built from | `cmd/gctk` |
 
 Logic gctk does not hold runs as shell scripts.
@@ -204,10 +205,14 @@ internal/ledger/     typed bead records: each key's declaration, one write per a
 internal/host/       the host adapter: the processes gctk starts and signals, the process
                      table, and the loopback ports and their listeners
 internal/host/fake/  the host adapter's in-memory fake, for the domains' tests
+internal/tmux/       the tmux adapter: the clients on the city's tmux server, each with its
+                     terminal, its session and that session's metadata, and the detach of one
+internal/tmux/fake/  the tmux adapter's in-memory fake, for the domains' tests
 internal/gascity/    the runtime adapter: gc sling, an agent's default formula from the city's
-                     config, the city's root and its name, its rigs, the settings file its
-                     Claude sessions start with, the pack's scripts that ask a person or file
-                     a finding, and the one that ends a run
+                     config, the city's root, its name and the socket its tmux sessions run
+                     on, its rigs, the settings file its Claude sessions start with, the
+                     pack's scripts that ask a person or file a finding, and the one that
+                     ends a run
 internal/gascity/fake/  the runtime adapter's fake, which records each call and answers as a test says
 internal/gcbd/       the store adapter: bead reads and writes through `gc bd` and the
                      supervisor API, the store's listing, and its blocked set
