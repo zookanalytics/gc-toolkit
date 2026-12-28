@@ -715,13 +715,10 @@ prefix its create mints an id from. The domains' tests run on the fake.
 
 The host adapter's own tests start real processes, so they pin what its fake
 stands in for: a group that ends whole, a start that leads a session of its own
-with its caller's environment and no terminal, the terminal a process on a pty
-runs on, a port's listeners as `lsof` reads them, and a start through the
-library that runs it as a demo capture does. The tmux adapter's own tests run a
-private server whose clients `script(1)` runs on ptys, so they pin what its fake
-stands in for: the metadata a session was started with or given later, read on
-each of its clients' rows, a key no session set read as empty, and a detach
-that takes one client and leaves the rest. A domain's tests run on its fake inside a
+with its caller's environment, a port's listeners as `lsof` reads them, and a
+start through the library that runs it as a demo capture does. The tmux
+adapter's own tests start a tmux server of their own, so they pin what its fake
+stands in for. A domain's tests run on its fake inside a
 `testing/synctest` bubble, so a wait or a grace a rule sets passes on the
 bubble's clock, and no rule's test needs a tool on the machine.
 
