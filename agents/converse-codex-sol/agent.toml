@@ -13,6 +13,7 @@ work_dir = ".gc/worktrees/{{.Rig}}/converse-codex-sol/{{.AgentBase}}"
 # Codex reads no .claude overlay, so the gh origin guard is registered in the
 # Codex home before the session starts (docs/gh-origin-guard.md, "Codex").
 pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync", "{{.ConfigDir}}/assets/scripts/gh-origin-guard-codex.sh"]
+prune_worker_dir = true
 wake_mode = "resume"
 attach = true
 session_live = [
