@@ -1,6 +1,6 @@
 ---
 name: Gas City search for lesson scenarios (tk-zlot608.22)
-description: What Gas City, bd and the tools beside them provide toward running a lesson's scenario on an agent class, holding a lesson open until its fix's scenario passes, keeping each scenario's record and running it again once that record is a month old or its class's model changes, with upstream citations, and the evaluation tools read for the job. Read it to review the surface the design adds.
+description: What Gas City, bd and the tools beside them provide toward running a lesson's scenario on an agent class, holding a lesson open until its fix lands with its scenarios, keeping each scenario's record and running it again once that record is a month old or its class's model changes, with upstream citations, and the evaluation tools read for the job. Read it to review the surface the design adds.
 ---
 
 # Gas City search for lesson scenarios
@@ -121,8 +121,8 @@ ambiguous. The scenario skill tries the command first and searches the
 transcripts and rollouts when it returns nothing, so the design depends on no
 answer from it.
 
-**Hold a lesson open until its fix's scenario passes.** Searched for a close
-guard, a gate that reads a result, and a hook that runs before a close. bd
+**Hold a lesson open until its fix lands with its scenarios.** Searched for a
+close guard, a gate that reads a result, and a hook that runs before a close. bd
 refuses to close an issue with a live `blocks` blocker unless forced
 (`bd close --help`, `bd update --help`). `bd gate` has the types human, timer,
 gh:run, gh:pr and bead, none of which reads a test's result. bd has no hook
