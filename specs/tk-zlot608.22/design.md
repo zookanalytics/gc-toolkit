@@ -26,7 +26,8 @@ when its rule is adopted or its fix lands, as today.
   without it: 4 or 5 of 5 runs against none, or of 15, 4 or more against none
   or 6 or more against 1. Otherwise it lands unproved, with its scenario. The
   criteria are not perfect: a fix that changed nothing is proved at most about
-  2 times in 100 on one attempt, and each further attempt adds about 2.
+  2 times in 100 on one attempt, and each further attempt adds about 2, with
+  nothing to cap the attempts.
 - A scenario in which the mistake shows in none of 15 runs without the fix
   closes nothing. Its builder writes a better one, and when they cannot, the
   lesson comes to you as a conversation, which opens with what they tried and
@@ -1083,18 +1084,21 @@ changed nothing at most 2.2 times in 100, where the mistake shows in about one
 run in five, and less often for a mistake that shows more often. A lesson with
 two scenarios is proved by such a fix no more often, at most 2.2 times in 100,
 because it closes proved on one scenario only when the fix is within the limit
-on the other too. Each further attempt at a fix that still changes nothing adds
-about 2 in 100, since the side without the fix keeps its runs: at most 4 in 100
-over two attempts and about 6 over three. A sound fix that slips one run in 20
-is proved 78 times in 100 where the mistake shows in half its runs, 51 where it
-shows in a third and 88 where in four of five, against 51, 38 and 69 under
-criteria that allowed no failure with the fix. It lands unproved 6, 32 and 0
-times in 100 and goes over the limit 16, 17 and 12 times. A fix that fails 1 of
-its first 5 runs goes on to 15, where it can still be proved. These figures were
-computed on 2026-12-27 from the binomial counts of every path through the
-criteria. tk-zlot608.20's 3 of 3 against none, its Codex count, comes by chance
-once in 20, and 3 of 5 against none once in 12. Codex takes the same counts,
-since a single-turn Codex run took under a minute in both trials.
+on the other too. Nothing caps the attempts, and each further attempt at a fix
+that still changes nothing adds about 2 in 100, since the side without the fix
+keeps its runs: at most 4 in 100 over two attempts, about 6 over three, and
+about 2 more for each one after. The fix's PR gives every attempt's counts
+(section 9), so a fix proved on a later attempt shows how many it took. A sound
+fix that slips one run in 20 is proved 78 times in 100 where the mistake shows
+in half its runs, 51 where it shows in a third and 88 where in four of five,
+against 51, 38 and 69 under criteria that allowed no failure with the fix. It
+lands unproved 6, 32 and 0 times in 100 and goes over the limit 16, 17 and 12
+times. A fix that fails 1 of its first 5 runs goes on to 15, where it can still
+be proved. These figures were computed on 2026-12-27 from the binomial counts
+of every path through the criteria. tk-zlot608.20's 3 of 3 against none, its
+Codex count, comes by chance once in 20, and 3 of 5 against none once in 12.
+Codex takes the same counts, since a single-turn Codex run took under a minute
+in both trials.
 
 **A lesson with several scenarios.** The criteria hold on each scenario, and the
 lesson's result follows from theirs:
