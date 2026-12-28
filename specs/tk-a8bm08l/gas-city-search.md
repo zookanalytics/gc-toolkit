@@ -9,9 +9,10 @@ This change adds one gctk verb, `gctk refinery land <bead>`, with an exit
 status of its own (3) and a lock file per bead while it lands,
 `land-<bead>.lock` in the city's `.gc/runtime/packs/gc-toolkit`. The merge-push
 step of `mol-refinery-patrol` calls the verb in place of `refinery-land.sh`,
-which the verb runs. It adds no order, no bead key and no lifecycle state.
+which the verb runs. The lock is a pack noun, so the change lands its warrant.
+It adds no order, no bead key and no lifecycle state.
 Each need names the primitive searched, at `gastownhall/gascity` main
-409386182ee6 (2026-12-28), `gastownhall/gascity-packs` 66897e7132c9 (the
+a1ee88afd306 (2026-12-28), `gastownhall/gascity-packs` 66897e7132c9 (the
 version that gascity commit pins in its `go.mod` and bundles as the gastown
 pack), and Claude Code 2.1.358 as installed on this host, with its
 documentation read on 2026-12-28.
@@ -71,7 +72,8 @@ asked for too short a timeout.
 So the verb holds the refusal itself: a flock(2) on the bead's lock file,
 taken without waiting and held while `refinery-land.sh` runs, which the kernel
 frees when its holder ends, however it ends. It follows the gctk locks that
-already guard one act per bead or per start, the dispatch lock
+already guard one act per bead or per start, the acceptance lock
+(`services/gctk/recommendation/lock.go`), the dispatch lock
 (`services/gctk/arm/lock.go`) and the distiller's start lock
 (`services/gctk/distiller/lock.go`).
 
@@ -100,11 +102,11 @@ works").
 
 ## A warrant
 
-**None.** A pack noun is a state or a mechanism the pack keeps in the
-platform's place ([review-arch.md](../../docs/review-arch.md#the-checks), check
-2). The land lock stands in for no Gas City primitive: Gas City's claim, the
-bead's assignee and status, stays the one record of who works the bead, and
-the lock only keeps the claim's holder from running its own land twice. It is
-the land's guard, as `detached-job.sh`'s refusal of a second start is the
-gate's, and it is named as a difference from Gas Town's refinery in
-[built-once-target.md](../../docs/built-once-target.md#merge).
+**[The land lock](../../docs/warrants.md#the-land-lock).** A pack noun is a
+state or a mechanism the pack keeps in the platform's place
+([review-arch.md](../../docs/review-arch.md#the-checks), check 2). A lock a
+caller holds on a bead is one, as the acceptance lock's warrant records
+([Accept's lock](../../docs/warrants.md#accepts-lock)): Gas City keeps its
+per-bead lock inside its own launches. The land lock leaves Gas City's claim,
+the bead's assignee and status, the one record of who works the bead. It keeps
+the claim's holder from running its own land twice.
