@@ -20,10 +20,12 @@ import (
 // next request gather beside a gather that began before the write, whose
 // answer stays out of the cache.
 
-// RigBoardTTL is how long one rig's document is served before the next read
-// gathers again, however many pages poll the rig. An open page shows a change
-// made outside the board at most this long plus its read interval (REFRESH_MS
-// in web/src/rigboard/useRigDocument.ts) after the change.
+// RigBoardTTL is how long one rig's document is served, counted from the end of
+// the gather that built it, before the next read gathers again, however many
+// pages poll the rig. An open page shows a change made outside the board at
+// most this long after the change, plus its read interval (REFRESH_MS in
+// web/src/rigboard/useRigDocument.ts) and the time of two gathers: the one
+// already reading the store when the change landed, and the one that reads it.
 const RigBoardTTL = 60 * time.Second
 
 // errNoRig answers a rig the city does not list.

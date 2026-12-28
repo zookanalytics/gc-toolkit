@@ -106,8 +106,8 @@ type Listing struct {
 	prs  prstatus.Store
 	live []*ledger.Record
 	// beads is each bead decoded, by id, and closed each parent's closed beads
-	// as closedUnder read them, which the store answers only by a read of its
-	// own.
+	// as readClosedUnder kept them, which the store answers only by a read of
+	// its own.
 	mu     sync.Mutex
 	beads  map[string]Bead
 	closed map[string][]Bead

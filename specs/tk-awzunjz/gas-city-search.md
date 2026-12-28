@@ -41,8 +41,9 @@ Each was read on 2026-12-28:
   status, type, label, assignee and rig (`BeadListInput`,
   `internal/api/huma_types_beads.go`). Its handler says "all=true reads bypass
   the CachingStore (closed history lives only in the backing store) and are
-  O(full history) per rig — seconds on a large city". `GET /v0/bead/{id}/deps`
-  (`humaHandleBeadDeps`) lists one bead's children per request.
+  O(full history) per rig — seconds on a large city".
+  `GET /v0/city/{city}/bead/{id}/deps` (`humaHandleBeadDeps`) lists one bead's
+  children per request.
 - **bd's SQL read covers what its filters do not.** `bd sql --json` answers a
   query against the store. gctk's adapter already reads through it for the
   blocked marks (`marksQuery`, `services/gctk/internal/gcbd/blocked.go`)
