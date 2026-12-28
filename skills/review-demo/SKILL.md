@@ -276,12 +276,12 @@ shows the change is the fallback where it can be produced. Otherwise the note
 stands. The verdict records a delivered fallback as one: its visual names the
 modality delivered, and its visual fallback names the one that fits.
 
-Give a city you make for the demo a tmux socket that no session on this host
-uses, one for which `tmux -L <the socket> ls` exits non-zero. A city's socket
-is the `socket` its `[session]` table sets, or else its name. The stop below
-ends every session on its socket's server, whoever started it, so stopping a
-city that shares the socket of the city you work in stops that city's sessions
-too.
+Give a city you make for the demo a tmux socket of its own before you run a
+`gc` command against it: set `socket = "demo-<the value of $GC_SESSION_ID>"`
+in the `[session]` table of its `city.toml`. No other session's city has that
+socket, since your session's id is yours alone. A city's socket is otherwise
+its name, and the stop below ends every session on the tmux server of the
+city's socket, whoever started it.
 
 A `gc` command you run against a city you made for the demo can start that
 city's Dolt server, which runs on after the command ends and keeps the review's
