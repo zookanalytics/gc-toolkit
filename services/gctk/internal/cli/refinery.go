@@ -11,20 +11,81 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/host"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/refinery"
 )
 
-// gctk refinery stuck is the refinery-queue-detect order's verb
-// (docs/gctk-architecture.md, "The surface"), through the refinery package.
+// gctk refinery stuck is the refinery-queue-detect order's verb, and gctk
+// refinery land the merge-push step's (docs/gctk-architecture.md, "The
+// surface"), each through the refinery package.
 
 func newRefineryCmd(stdout, stderr io.Writer) *cobra.Command {
 	return group("refinery", "a rig's refinery queue",
 		`A rig's refinery queue: the one item a refinery session takes next (refinery
-next), and each handoff that has sat there unprepared, held by nothing, past
-the time a handoff takes to turn over (refinery stuck).`,
-		newRefineryNextCmd(stdout, stderr), newRefineryStuckCmd(stdout, stderr))
+next), the land of an item, one at a time for each bead (refinery land), and
+each handoff that has sat there unprepared, held by nothing, past the time a
+handoff takes to turn over (refinery stuck).`,
+		newRefineryNextCmd(stdout, stderr), newRefineryLandCmd(stdout, stderr), newRefineryStuckCmd(stdout, stderr))
+}
+
+const refineryLandLong = `The refinery's land of a bead it prepared and gated, which the merge-push
+step of mol-refinery-patrol runs. It runs the pack's refinery-land.sh --bead
+<bead> from the scripts directory GCTK_SCRIPTS_DIR names, with this process's
+environment, standard output and standard error, and exits with the script's
+own status (refinery-land.sh --help).
+
+A land runs under a lock on its bead, land-<bead>.lock in the city's
+.gc/runtime/packs/gc-toolkit, which it takes without waiting and holds until
+refinery-land.sh ends. While another land of the bead holds it, this call
+starts nothing and exits 3, naming that land by the process that runs it and
+when it took the lock. That land's own exit is the bead's result, so wait for
+it to end, and never start another land of the bead. The kernel releases the
+lock when its holder ends, however it ends, so a land that crashed holds
+nothing. A SIGTERM, SIGINT or SIGHUP that reaches this process while the land
+runs goes on to the land's process group, and the lock is held until the land
+ends.
+
+exit: refinery-land.sh's own status when the land ran, or 128+N when signal N
+      ended it, and when no land ran:
+      3 refused: another land of the bead runs
+      1 GCTK_SCRIPTS_DIR names no directory, the lock could not be taken, or
+        refinery-land.sh did not start
+      2 usage`
+
+func newRefineryLandCmd(stdout, stderr io.Writer) *cobra.Command {
+	return &cobra.Command{
+		Use:   "land <bead>",
+		Short: "land the bead the refinery prepared, through refinery-land.sh, refusing while another land of the bead runs",
+		Long:  refineryLandLong,
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			say := func(format string, a ...any) { fmt.Fprintf(stderr, "gctk refinery land: "+format+"\n", a...) }
+			bead := strings.TrimSpace(args[0])
+			if bead == "" {
+				say("name the bead to land")
+				return exit(2)
+			}
+			locks, err := arm.LockDir(gascity.New())
+			if err != nil {
+				say("nothing started: %v", err)
+				return exit(1)
+			}
+			land := &refinery.Land{Host: host.Local(), Locks: locks, Scripts: os.Getenv("GCTK_SCRIPTS_DIR")}
+			res := land.Run(bead, stdout, stderr)
+			switch {
+			case res.Failure != nil:
+				say("nothing started: %v", res.Failure)
+				return exit(1)
+			case res.Running != "":
+				say("a land of %s is already running (%s), so this call started nothing. That land's own exit is %s's result: wait for it to end and go on by it, and never start another land of %s.", bead, res.Running, bead, bead)
+				return exit(3)
+			}
+			return exit(res.Status)
+		},
+	}
 }
 
 const refineryNextLong = `The refinery's search, which a refinery session's gc hook --claim runs as
