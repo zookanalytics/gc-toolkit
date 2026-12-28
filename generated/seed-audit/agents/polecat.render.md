@@ -396,7 +396,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 | `work_dir` | you (workspace-setup) | absolute worktree path — enables crash recovery |
 | `branch` | you (workspace-setup) | source branch; the refinery merges exactly this |
 | `target` | you (submit) / caller | landing branch; a caller-set target wins, and `work-submit.sh` resolves it once |
-| PR summary (`gctk pr summary`) | you (submit), or an effort's summary task | what the diff does; the PR's `## Summary`, absent falls back to the dispatch text. Recorded on the ANCHOR, which on a child is not the bead you claimed; a summary task records it on its landing bead |
+| PR summary (`gctk pr summary`) | you (submit), or an effort's summary task | what the diff does; the PR's `## Summary`. Recorded on the ANCHOR, which on a child is not the bead you claimed; a summary task records it on its landing bead |
 | `rejection_reason` | refinery | why the last attempt bounced; resume, don't redo |
 | `existing_pr` | caller/refinery | PR to reuse — leave for the refinery to validate |
 
