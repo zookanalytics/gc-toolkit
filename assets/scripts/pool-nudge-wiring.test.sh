@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A pool worker that cannot finish its claim hands the bead back the way its
-# agent's nudge says, and the nudge is all a woken slot has read before it loads
-# its prompt. A hand-back that clears the assignee alone leaves the bead
+# startup instruction says: its agent's nudge, or the polecat-codex prompt,
+# which carries the polecat nudge's text because that pool starts with no
+# nudge. A hand-back that clears the assignee alone leaves the bead
 # in_progress, which no pool's work query serves, so the bead sits stranded
 # until a person finds it. This test holds the pack's instructions to the one
 # guarded write that reopens the bead and releases the claim together, and every
@@ -13,8 +14,10 @@
 #      (--status=open), the cleared assignee (--assignee="") and both session
 #      pins unset. No nudge names gc bd release-if-current, whose gaps
 #      assets/scripts/hand-back.sh's header names.
-#   2. The polecat and polecat-codex nudges are identical, as both agent files
-#      say they are, and they carry the hand-back.
+#   2. The polecat-codex agent sets no nudge, and its prompt template carries
+#      the polecat nudge's text, read with its line breaks joined, as both
+#      agent files say. The polecat nudge carries the hand-back, so checks 1
+#      and 4 reach the prompt's copy through it.
 #   3. No tracked file under agents/, formulas/, template-fragments/, skills/,
 #      packs/, assets/scripts/, doctor/, tools/ or overlays/, tests aside,
 #      tells its reader to clear its assignee in those words, and no `bd
@@ -108,15 +111,27 @@ for path in paths:
     else:
         print("bad|%s: the nudge tells the worker what to do with its assignee but names no backticked gc bd update hand-back" % name)
 
-# --- 2. The two pool nudges. ---
-pool = ["agents/polecat", "agents/polecat-codex"]
-if all(p in nudges for p in pool):
-    a, b = (nudges[p] for p in pool)
-    print(("ok|" if a == b else "bad|") + "the polecat and polecat-codex nudges are %s" % ("identical" if a == b else "different"))
-    carries = pool[0] in handbacks
+# --- 2. The two pools' startup instructions. ---
+# The prompt is compared with its line breaks joined, so re-wrapping it passes
+# and rewording it fails. Gas City types any nudge that is not empty, a blank
+# one included.
+pool, codex = "agents/polecat", "agents/polecat-codex"
+if pool in nudges and codex in nudges:
+    silent = nudges[codex] == ""
+    print(("ok|" if silent else "bad|") + "the polecat-codex agent %s" % ("sets no nudge" if silent else "sets a nudge"))
+    try:
+        with open(os.path.join(root, codex, "prompt.template.md"), encoding="utf-8") as f:
+            prompt = " ".join(f.read().split())
+    except OSError as e:
+        prompt = ""
+        print("bad|%s/prompt.template.md does not read: %s" % (codex, e))
+    want = " ".join(nudges[pool].split())
+    carries = bool(want) and want in prompt
+    print(("ok|" if carries else "bad|") + "the polecat-codex prompt %s the polecat nudge's text" % ("carries" if carries else "does not carry"))
+    carries = pool in handbacks
     print(("ok|" if carries else "bad|") + "the polecat nudge %s the hand-back" % ("carries" if carries else "does not carry"))
 else:
-    print("bad|the polecat and polecat-codex nudges are missing: agents/polecat or agents/polecat-codex has no agent.toml")
+    print("bad|the polecat-codex prompt is not checked against the polecat nudge: agents/polecat or agents/polecat-codex has no agent.toml")
 
 # --- 3. No instruction to clear an assignee alone. ---
 # An empty assignee value: "" or '' or nothing before a space, a backtick or
@@ -171,8 +186,8 @@ harness_init
 # A reader that dies reports nothing, which would otherwise read as no finding.
 [ "$PY_RC" -eq 0 ] || bad "the reader exited $PY_RC"
 case "$RESULTS" in
-  *"polecat and polecat-codex nudges are"*) ;;
-  *) bad "the reader reported nothing about the polecat and polecat-codex nudges" ;;
+  *"polecat-codex prompt"*) ;;
+  *) bad "the reader reported nothing about the polecat-codex prompt and the polecat nudge" ;;
 esac
 case "$RESULTS" in
   *"tells its reader to clear its assignee"*) ;;
