@@ -205,8 +205,10 @@ carries no reason, and draws the comment that shows the visit on the subject's
 PR again. It then stops the converse session that held the conversation with
 `gc runtime drain-ack`, so the controller ends the session outside this
 process: the session dismiss runs in acks itself, last, and any other is acked
-as an operator. Gas City holds that stop while a client is attached, so the
-pane stays live under a tab until it detaches. The ack sets the session's
+as an operator. Gas City holds that stop while a client is attached. A tab
+engage or attach opened on the sitting leaves by itself once the stop is
+acknowledged and the conversation reads closed, and any other client holds the
+stop until it detaches. The ack sets the session's
 drain flag, which the converse templates' title reads, so the tab's title
 leads with "done" by tmux's next status refresh. --operator says the caller is
 outside the sitting even when it runs under the sitting's identity to infer
@@ -1848,9 +1850,11 @@ operator_drain_ack() {
 # killed half done. The session this verb runs in acks itself, last of all;
 # any other is acked as an operator. Under --operator the caller is outside
 # every sitting, whatever identity it runs under, so no session acks itself.
-# Gas City holds that stop while a client is attached, so the pane stays live
-# under the tab until the tab detaches, and the ack's drain flag puts "done"
-# at the head of the tab's title (the converse templates' session_live). A
+# Gas City holds that stop while a client is attached. A tab engage attached
+# leaves by itself once the conversation is closed and the ack is in
+# (engage_attach_watched), and any other client holds the stop until it
+# detaches. The ack's drain flag puts "done" at the head of the tab's title
+# (the converse templates' session_live). A
 # session whose stop does not take holds no conversation any more, so its
 # template's idle sleep stops it once no client is attached.
 cmd_dismiss() {
@@ -2990,8 +2994,9 @@ cmd_engage() {
     # next is the operator's only account of the sitting it left: nothing of the
     # pane survives it. tmux shows [exited] when the sitting's session ended
     # (each converse template sets detach-on-destroy on its own session) and
-    # [detached] when the operator left it, and both exit 0, so the
-    # conversation says which. A closed conversation is a sitting that ended,
+    # [detached] when the tab left it, by the operator's detach or by the watch
+    # engage_attach_watched runs once the sitting ended, and both exit 0, so
+    # the conversation says which. A closed conversation is a sitting that ended,
     # and the tab prints how the conversation closed and the last hand-back the
     # sitting recorded on it (cmd_handback). A conversation back in the
     # operator's queue is a sitting cut short, which handed it back and drained,
@@ -3021,16 +3026,64 @@ cmd_engage() {
             _aa_reason=$(printf '%s' "$_aa_row" | jq -r '.close_reason // "" | tostring' 2>/dev/null || true)
             printf '\nThe sitting on %s has ended: conversation %s closed%s.\n' "$bead" "$CONV" "${_aa_reason:+ ($_aa_reason)}"
             engage_print_handback "$_aa_row"
+            engage_watch_report "$1"
         elif [ "$_aa_status" = "open" ] && [ "$_aa_holder" = "human" ]; then
             printf '\nThe sitting on %s has ended: conversation %s is back in your queue. Take it up again: %s engage %s\n' "$bead" "$CONV" "$PROG" "$bead"
             engage_print_handback "$_aa_row"
+            engage_watch_report "$1"
         elif [ "$1" -ne 0 ]; then
             echo "$PROG: engage: could not attach to $sid — attach when ready: gc session attach $sid" >&2
         elif [ -z "$_aa_status" ]; then
             printf '\nCould not read conversation %s, so whether its sitting has ended is unknown: gc bd show %s\n' "$CONV" "$CONV"
         else
-            printf '\nThe sitting on %s is still open (conversation %s). Re-attach: gc session attach %s\n' "$bead" "$CONV" "$sid"
+            printf '\nThe sitting on %s is still open (conversation %s). Re-attach: %s attach %s\n' "$bead" "$CONV" "$PROG" "$CONV"
         fi
+    }
+
+    # engage_attach_watched — gc session attach the tab to $sid, with gctk's
+    # watch of the sitting running beside it, which detaches this tab once the
+    # sitting has ended, so Gas City's stop of the session goes ahead (gctk
+    # session detach-when-ended --help). The seats' attach and an attach the
+    # operator runs by hand carry no watch. The watch finds the tab by the
+    # terminal it shares with the attach, and writes nothing to it. Without
+    # gctk, or with a watch that failed, the attach runs as it would alone, and
+    # engage_watch_why keeps the reason, which engage_after_attach prints once
+    # the sitting reads ended. A watch still running when the attach returns is
+    # stopped. Leaves the attach's status in attach_rc.
+    engage_attach_watched() {
+        attach_rc=0
+        engage_watch_why=""
+        _ea_pid=""
+        _ea_log=""
+        if _ea_bin=$(helm_gctk); then
+            _ea_log=$(mktemp "${TMPDIR:-/tmp}/gc-helm-watch.XXXXXX" 2>/dev/null || printf '')
+            "$_ea_bin" session detach-when-ended "$CONV" --session "$sid" >"${_ea_log:-/dev/null}" 2>&1 &
+            _ea_pid=$!
+        else
+            engage_watch_why="no gctk binary was found to watch it (\$GCTK_BIN, else the city's .gc/services/gctk/bin/gctk)"
+        fi
+        gc session attach "$sid" || attach_rc=$?
+        if [ -n "$_ea_pid" ]; then
+            kill "$_ea_pid" 2>/dev/null || true
+            _ea_rc=0
+            # sh reports a job a signal ended on stderr, which is the tab.
+            wait "$_ea_pid" 2>/dev/null || _ea_rc=$?
+            case "$_ea_rc" in
+                0|143) ;;
+                *) [ -z "$_ea_log" ] || engage_watch_why=$(tail -n 1 "$_ea_log" 2>/dev/null \
+                       | tr -d '\000-\010\013-\037\177' | cut -c1-300 || true)
+                   [ -n "$engage_watch_why" ] || engage_watch_why="its watch exited $_ea_rc" ;;
+            esac
+        fi
+        [ -z "$_ea_log" ] || rm -f "$_ea_log" 2>/dev/null || true
+    }
+
+    # engage_watch_report <attach-status> — once an attach that returned finds
+    # the sitting ended, say why the tab could not leave by itself, when it
+    # could not.
+    engage_watch_report() {
+        [ "$1" -eq 0 ] && [ -n "$engage_watch_why" ] || return 0
+        echo "$PROG: engage: this tab could not leave by itself once the sitting ended: $engage_watch_why" >&2
     }
 
     # engage_attach_held — attach the operator to the sitting that holds the
@@ -3053,8 +3106,7 @@ cmd_engage() {
         [ "$engage_attach" = "1" ] || return 0
         engage_wait
         case "$start_rc" in
-            0) attach_rc=0
-               gc session attach "$sid" || attach_rc=$?
+            0) engage_attach_watched
                engage_after_attach "$attach_rc" ;;
             2) echo "$PROG: engage: the sitting $sname that holds conversation $CONV ended before the reconciler started it (its state in 'gc session list': $start_state), so there is nothing to attach. Re-run to start a new sitting on conversation $CONV: $PROG attach $CONV" >&2
                exit 4 ;;
@@ -3422,8 +3474,7 @@ cmd_engage() {
     # the bound means.
     if [ "$engage_attach" = "1" ]; then
         if [ "$start_rc" -eq 0 ]; then
-            attach_rc=0
-            gc session attach "$sid" || attach_rc=$?
+            engage_attach_watched
             engage_after_attach "$attach_rc"
         else
             echo "$PROG: engage: the reconciler has not started $sname after $(engage_dur "$ENGAGE_WAIT_TIMEOUT") (its state in 'gc session list': ${start_state:-unreadable}), so it was not attached; an attach now would launch it without its prompt. Attach once it reads active there: gc session attach $sid" >&2
