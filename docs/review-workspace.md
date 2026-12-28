@@ -94,9 +94,9 @@ rigs cannot be read, the pass removes nothing and exits 1.
 
 A process that outlives its review keeps the review's directory for as long as
 it runs. The Dolt server of a city that a lane made for its demo can be such a
-process, and the demo method (`skills/review-demo/SKILL.md`) has the lane stop
-that city. Gas City's `mol-dog-stale-db` order finds a server left running
-anyway at its next run.
+process, and the demo method (`skills/review-demo/SKILL.md`) has its lane stop
+each process its demo leaves running. Gas City's `mol-dog-stale-db` order finds
+a Dolt server left running anyway at its next run.
 
 ## How a directory is removed
 

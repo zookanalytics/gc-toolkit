@@ -127,17 +127,13 @@
 #     status, never an earlier one, says whether it is up, and no status says
 #     which commit its address serves. Its verdict says what a clip or a
 #     screenshot was recorded from, and for a preview, why.
-#   - The demo method has its lane stop each city it made for the demo before
-#     it writes its verdict, since the city's Dolt server runs on after the
-#     command that started it. The lane stops it with the gc it ran against it,
-#     naming the city's directory, since a stop that names none stops the city
-#     it works in. It checks the stop with lsof, since the stop can exit
-#     non-zero and still stop the server, and kills each process still listed.
-#     It gives each such city a tmux socket named for its own session before
-#     any gc command runs against it, since the stop ends every session on the
-#     server of the city's socket. No check of a socket's name stands in for
-#     that, since inside a tmux session gc reaches that session's own server
-#     for a city whose socket has the server's name, whatever TMUX_TMPDIR says.
+#   - The demo method has its lane stop each process its demo left running
+#     before it writes its verdict, since such a process can run on after the
+#     review closes. It finds them with lsof on each directory it made for the
+#     demo, since a command can start one without saying so, and runs lsof from
+#     outside that directory, since lsof run inside it lists the lane's own
+#     shell. It kills each process listed and each other one it started, and
+#     runs lsof again until it prints nothing.
 #   - Each gctk call in the fresh look's step, its read, its record and its
 #     post, names the scripts directory of the binding the look is poured with,
 #     since gctk runs human-gate.sh and pr-post.sh from the directory
@@ -585,22 +581,15 @@ hasF "$TMP/verdict.demo" "and what it was recorded from: the reviewed commit ser
 hasF "$TMP/verdict.demo" "what it was rendered from: the reviewed commit and any fixture that stands in for live data, or the draft's preview and why." \
   "…and what a screenshot was rendered from"
 
-echo "# the demo method has its lane stop each city it made for the demo before it writes its verdict"
-hasF "$TMP/demo.produce" "and before you write the verdict, stop each such city with the \`gc\` you ran against it." \
-  "the demo lane stops each city it made, with the gc it ran against it, before it writes its verdict"
-hasF "$TMP/demo.produce" "Name the city's directory, since a \`gc stop\` that names none stops the city you work in:" \
-  "…naming the city's directory, since a stop that names none stops the city it works in"
-hasF "$TMP/demo.produce" "<the gc you ran> stop <the directory of the city>" "…by the command the method gives"
-hasF "$TMP/demo.produce" "check with \`lsof +D <the directory of the city>\`, which prints nothing once no process holds the city's files. Stop each process it lists with \`kill <its PID>\`." \
-  "…and checks the stop with lsof, killing each process still listed"
-hasF "$TMP/demo.produce" "Give a city you make for the demo a tmux socket of its own before you run a \`gc\` command against it: set \`socket = \"demo-<the value of \$GC_SESSION_ID>\"\` in the \`[session]\` table of its \`city.toml\`." \
-  "…and gives each city it makes a tmux socket named for its own session, before it runs a gc command against it"
-hasF "$TMP/demo.produce" "No other session's city has that socket, since your session's id is yours alone." \
-  "…which no other session's city has"
-hasF "$TMP/demo.produce" "A city's socket is otherwise its name, and the stop below ends every session on the tmux server of the city's socket, whoever started it." \
-  "…since a city's socket is otherwise its name, and the stop ends every session on that socket's server"
-notF "$TMP/demo.produce" "tmux -L" \
-  "…and takes no check of a socket's name as proof that no session uses it"
+echo "# the demo method has its lane stop each process its demo left running before it writes its verdict"
+hasF "$TMP/demo.produce" "Such a process can run on after the review closes, until someone stops it, and a command can start one without saying so." \
+  "a process a demo command leaves running can outlive the review, and a command can start one without saying so"
+hasF "$TMP/demo.produce" "and before you write the verdict, run \`lsof +D <the directory>\` on each directory you made for the demo, such as a fixture's, from a shell whose working directory is outside it." \
+  "…so before its verdict the demo lane runs lsof on each directory it made for the demo, from outside that directory"
+hasF "$TMP/demo.produce" "and your own shell too when that shell works inside it." \
+  "…since lsof run inside the directory lists the lane's own shell"
+hasF "$TMP/demo.produce" "Stop each process it lists, and each other one you started, with \`kill <its PID>\`, and run \`lsof\` again until it prints nothing." \
+  "…and kills each process listed and each other one it started, until lsof prints nothing"
 
 echo "# the pm method says when triage adds it, and asks a rig once for missing product goals"
 PM="$ROOT/skills/review-pm/SKILL.md"
