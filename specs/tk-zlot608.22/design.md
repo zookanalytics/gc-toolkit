@@ -808,7 +808,8 @@ showed.**
 | The judge's verdict and reasons are kept in result files | Each result in `results.json` holds both gradings, each with its pass or fail and its reasons. |
 | A run after a model or an instruction change gives a fresh answer, with the cache off in the config | With `cache: false` in the config, a run on the instructions of an older commit, 683db406c, gave 8 fresh answers, each taking 17.7 to 34.1 seconds. With the cache on, a copy of the config returned all 4 answers from its cache in 1 to 4 ms after the instructions changed, and again after both models changed. promptfoo's key for a command's answer holds the command, the files it names, the prompt and the provider's options, and neither the model nor the commit is among them. |
 
-**Counts**, 2026-12-20. A run fails when both gradings fail it.
+**Counts**, 2026-12-20, as the criteria count them (section 8): without the rule
+a run fails when both gradings fail it, and with the rule when either does.
 
 | Run | tk-v32d2u without the rule | tk-v32d2u with it | tk-3znt49 without the rule | tk-3znt49 with it | Errors, time |
 |---|---|---|---|---|---|
@@ -1028,8 +1029,10 @@ from removing and adding constantly, etc." So they prove a fix only on a gap
 chance would give at most once in 20, and they put a rule up for retirement only
 when a scenario that proved its fix that way no longer shows the mistake. A rule
 still needed can still go up, as section 2 says, and only its lesson's next
-proof lets it go up again. Each side starts with 5 runs, and a run fails when
-both gradings fail it (above).
+proof lets it go up again. Each side starts with 5 runs. Each run is graded
+twice, and a run that splits counts against the fix, as the table above says:
+without the fix a run fails when both gradings fail it, and with the fix when
+either does.
 
 - **The limit.** A fix fails at most 1 of its own 15 runs, whether or not its
   scenario can prove it. A fix over the limit is not fixed: its builder changes
