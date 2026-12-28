@@ -14,8 +14,9 @@
 #   (PO, MK, PM)  a seat's verb reads its session's name from the agent roster
 #                 and makes one `gc session attach` on it, which starts a seat
 #                 that is not running, and nothing else: no session listing, no
-#                 nudge and no wake of its own; once the attach comes back it
-#                 names how to return
+#                 nudge, no wake of its own and no gctk watch beside the attach,
+#                 as engage runs beside a sitting's; once the attach comes back
+#                 it names how to return
 #   (KIT)         under a city that imports the pack as kit, each verb attaches
 #                 to the session the roster names, kit.mechanik,
 #                 kit.mayor and <rig>/kit.po
@@ -107,6 +108,15 @@ cat > "$TMP/fixture/agents-kit.json" <<'AGENTS'
  {"name":"po","qualified_name":"gc-toolkit/kit.po","dir":"gc-toolkit","scope":"rig"},
  {"name":"po","qualified_name":"paused/kit.po","dir":"paused","scope":"rig"}]}
 AGENTS
+
+# gctk records each call among gc's, so a seat's pinned calls show that its
+# attach runs no gctk beside it.
+cat > "$TMP/bin/gctk" <<'STUB'
+#!/usr/bin/env bash
+printf 'gctk %s\n' "$*" >> "$CALLS"
+STUB
+chmod +x "$TMP/bin/gctk"
+export GCTK_BIN="$TMP/bin/gctk"
 
 # reset — no calls recorded and no form run.
 reset() { : > "$CALLS"; rm -f "$FORM_ARGV_FILE"; }

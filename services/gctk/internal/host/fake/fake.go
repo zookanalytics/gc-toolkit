@@ -38,6 +38,10 @@ type Machine struct {
 	Programs func(s host.Spec) Program
 	// FreePortErr, when set, fails FreePort.
 	FreePortErr error
+	// Terminal is the controlling terminal of the machine's processes, as the
+	// process table names it, empty for none. A process that leads a session
+	// of its own, or descends from one, has none, as setsid(2) leaves it.
+	Terminal string
 
 	mu      sync.Mutex
 	procs   map[int]*Process
@@ -86,6 +90,9 @@ type Process struct {
 	// outCut and stdoutCut are set once the writer of a relayed stream, Out's
 	// or Stdout's own, refused a write, where the relay's copy stops.
 	outCut, stdoutCut bool
+	// detached is set for a process that leads a session of its own, or
+	// descends from one, which has no controlling terminal.
+	detached bool
 }
 
 var (
@@ -304,6 +311,7 @@ func (p *Process) Start(s host.Spec) (host.Child, error) {
 		group = m.lastPid
 	}
 	q := m.add(m.lastPid, group, p.pid, s)
+	q.detached = p.detached || s.Session
 	q.out, q.stdout = s.Out, s.Stdout
 	if file != nil {
 		q.out, q.file = file, file
@@ -363,7 +371,11 @@ func (p *Process) Proc(pid int) (host.Proc, bool) {
 	if !ok || q.ended {
 		return host.Proc{}, false
 	}
-	return host.Proc{Group: q.group, Parent: q.parent, Started: fmt.Sprintf("start-%d", q.pid)}, true
+	proc := host.Proc{Group: q.group, Parent: q.parent, Started: fmt.Sprintf("start-%d", q.pid)}
+	if !q.detached {
+		proc.Terminal = m.Terminal
+	}
+	return proc, true
 }
 
 func (p *Process) Members(pgid int) []int {

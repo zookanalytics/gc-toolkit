@@ -1145,7 +1145,36 @@ no warrant.
     (`primeHookLiveManagedSession`).
   - The search is
     [specs/tk-j43p5ye/gas-city-search.md](../specs/tk-j43p5ye/gas-city-search.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5, with
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
   Claude Code's hooks reference and guide read the same day.
 - **Retires when.** Gas City's Claude hooks print the beacon after a compaction
   (upstream finding tk-6kcn7au). The verb and the overlays' hook then retire.
+
+## The detach once a sitting has ended
+
+- **Covers.** `services/gctk/session/detach.go`,
+  `services/gctk/internal/cli/session_detach.go`,
+  `services/gctk/internal/tmux/`, and the `engage_attach_watched` name, the
+  helper gc-helm's engage runs the watch beside each attach with.
+- **Stands in for.** A Gas City attach that leaves its session once the session
+  has acknowledged its stop. Gas City holds that stop while a client is
+  attached, so with no such attach a tab holds a finished sitting up until a
+  person detaches it.
+- **Evidence.** In `gastownhall/gascity`:
+  - `gc session` has no verb that detaches a client, and `gc session attach`
+    takes `--no-start` and `--wait-timeout` alone. The tmux provider's attach is
+    a plain `tmux attach-session` on the caller's terminal (`Provider.Attach` in
+    `internal/runtime/tmux/adapter.go`, `attachCommandArgs` in
+    `internal/runtime/tmux/server_socket_probe.go`).
+  - `gc runtime drain-ack` writes the acknowledgement, mirrors it to
+    `GC_DRAIN_ACK` in the session's tmux environment and pokes the controller,
+    and detaches nothing (`setDrainAck` and `finishRuntimeDrainAck` in
+    `cmd/gc/cmd_runtime_drain.go`).
+  - The stop waits while a client is attached (`stopFenced` and `attachLeg` in
+    `cmd/gc/reconcile_session_fence.go`, pinned as GUAR-006).
+  - The search is
+    [specs/tk-v37wefz/gas-city-search.md](../specs/tk-v37wefz/gas-city-search.md).
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
+- **Retires when.** Gas City's attach leaves a session once the session has
+  acknowledged its stop, or `gc session` detaches one client. Engage then runs
+  that form, and the watch, its verb and the tmux adapter retire.
