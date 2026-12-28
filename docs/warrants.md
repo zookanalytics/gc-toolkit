@@ -526,9 +526,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-27, at `gastownhall/gascity` main 8b95cd96fbcf,
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main 7a0748883a13,
   `gastownhall/gascity-packs` main d2eca32560b1, and `gastownhall/beads` main
-  eaf5b2b835d5.
+  2a5d6897542d.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
