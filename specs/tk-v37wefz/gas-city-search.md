@@ -9,7 +9,10 @@ This change adds one gctk verb, `gctk session detach-when-ended`, a tmux
 adapter in gctk, the terminal a process runs on to the host adapter's process
 table, and one read to gctk's runtime adapter, `SessionSocket`. gc-helm's
 engage runs the verb beside each attach of its tab to a converse sitting. The
-change adds no order, script, metadata key, bead kind or state. Each need below
+change adds no order, script, metadata key, bead kind or state. The watch stands
+in for an attach Gas City does not ship, and its warrant is
+[warrants.md](../../docs/warrants.md#the-detach-once-a-sitting-has-ended)'s
+*The detach once a sitting has ended*. Each need below
 names the primitive searched, at `gastownhall/gascity`
 [a389789c52](https://github.com/gastownhall/gascity/tree/a389789c5255f9262bc4fe39695c03d2efab9641)
 (2026-12-27), the merge-base of the fork build this city runs, and in gc 1.4.3
