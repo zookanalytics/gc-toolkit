@@ -70,8 +70,8 @@ attach = true
 # so the entry reaches the sitting's session alone and leaves the server's
 # global value as it is. The title leads with "done · " once the session's tmux
 # environment holds GC_DRAIN_ACK, which every `gc runtime drain-ack` of the
-# session sets, its own or an operator's, so a tab on a sitting that has
-# drained reads done while the pane stays live under it. tmux reads the flag
+# session sets, its own or an operator's, so a tab still attached to a sitting
+# that has drained reads done. tmux reads the flag
 # when it next draws the title: at once when the pane prints, and otherwise at
 # its next status refresh, every 15 seconds by default. A restart starts the
 # session without the flag.
@@ -113,8 +113,9 @@ context_advisory = { enabled = false }
 # or the operator's bare `gc-helm dismiss` (it infers the conversation) closes
 # it, and each then runs `gc runtime drain-ack`, whose flag marks the tab done
 # (session_live above). The v2 reconciler holds that stop while a client is
-# attached, so the pane stays live while the operator watches, and stops the
-# agent within about five minutes of the detach. The record then reads drained,
+# attached. A tab gc-helm engage opened detaches itself once the sitting has
+# ended (gctk session detach-when-ended), and any other client holds the stop
+# until it detaches. The record then reads drained,
 # and the core reaper closes it a day later. A sitting the operator walks away
 # from before any sign-off keeps running, holding its conversation, until they
 # re-attach or dismiss it, and one the operator asks to end before they rule
