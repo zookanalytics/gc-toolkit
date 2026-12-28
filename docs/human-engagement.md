@@ -1052,12 +1052,13 @@ whose caller names the session it stops.
 when its work closes, so once a sitting's conversation has closed, or its
 sign-off has handed the conversation back, its last act is
 `gc runtime drain-ack`. Gas City holds that stop while a client is attached
-([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)),
-so the pane stays live under the tab, with a title that leads with `done`
-(*How a pane dies when no sitting is live*, below), and the session stops
-within about five minutes of the detach. Its record then
-reads drained, and the core reaper's `gc session prune --state drained --before
-24h` closes it a day later. At that close Gas City removes the sitting's home,
+([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
+A tab `gc-helm engage` opened detaches itself once the sitting has ended, and
+any other client holds the pane live, with a title that leads with `done`,
+until it detaches (*How a pane dies when no sitting is live*, below). Once the
+session stops, its record reads drained, and the core reaper's
+`gc session prune --state drained --before 24h` closes it a day later. At that
+close Gas City removes the sitting's home,
 as the template's `prune_worker_dir` asks, unless one of the removal's checks
 keeps it, such as one that finds uncommitted work in it
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-closed-sessions-folder-goes-where-its-agent-sets-prune_worker_dir)).
@@ -1338,8 +1339,8 @@ conversation has no next turn in that session. `gc-helm dismiss` closes the
 conversation and then stops the session that held it, also through
 `drain-ack`, so the controller ends the session outside the verb's process; a
 dismiss typed into the sitting's own pane acks its own session last. Either
-stop waits while a client is attached, so a sitting the operator is watching
-stays live under the tab until it detaches (*How a pane dies when no sitting
+stop waits while a client is attached, and a tab `gc-helm engage` opened
+detaches itself once the sitting has ended (*How a pane dies when no sitting
 is live*, below). The idle sleep is the backstop for a sitting that holds no
 open conversation, such as one whose conversation was closed by hand. A
 sitting whose conversation is still open, because the operator walked away
@@ -1795,8 +1796,11 @@ its last detach or terminal output.
 **Viewing a sitting holds its stop.** The v2 reconciler holds a stop while a
 client is attached to the session, the stop a drain-ack asks for included
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
-So after a sign-off or a dismiss the pane stays live under the operator's tab,
-and the tab's title leads with `done`. That title is the `set-titles-string`
+So after a sign-off or a dismiss the pane stays live while any client is
+attached to it. A tab `gc-helm engage` opened detaches itself once the sitting
+has ended: engage runs `gctk session detach-when-ended` beside its attach,
+whose help says when it detaches. Any other client stays, and its title leads
+with `done`. That title is the `set-titles-string`
 each `converse-<model>` template's `session_live` sets,
 `#{?#{GC_DRAIN_ACK},done · ,}#T`, which tmux sends an attached client: the
 pane's own title, led by `done · ` while the session's tmux environment holds
@@ -1826,16 +1830,18 @@ not landed two minutes later
 One that lands while an attached operator has typed in the box goes onto that
 text, and both go to the model as one message. At a dismiss, a submit to a
 sitting that is not running resumes it.
-The session stops within about five minutes of the
-detach, because the held stop retries with a backoff from ten seconds, doubling,
-to five minutes. The city's tmux server carries several clients at once: the
+The session stops at the held stop's first attempt after the last client
+detaches
+([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
+The city's tmux server carries several clients at once: the
 operator's main connection, and a terminal tab on each sitting the operator
 opened with `gc-helm engage`. The server's global `detach-on-destroy` is off,
 which moves every client of a destroyed session to the most recently active
 other session. Each `converse-<model>` template sets the option on for its own
 session (`session_live` in its `agent.toml`), so a plain client on a sitting
 exits when the sitting's session is destroyed under it, and tmux shows
-`[exited]`; a detach exits it with `[detached]`. A client attached with
+`[exited]`; a detach exits it with `[detached]`, whether the operator or
+engage's watch made it. A client attached with
 `-f no-detach-on-destroy`, as the operator's main connection is, and every
 client on any other session still move on. `gc-helm engage` runs its attach
 as a child, so when the tab's client exits it reads the conversation. A
@@ -1874,8 +1880,9 @@ Three things about that path are worth knowing before trusting a pane:
 it, at its sign-off or at a moot or benign close before any framing, or when
 the operator dismisses it. Neither a stop nor the idle sleep closes one. The
 agent runs while its sitting holds an open conversation or a client is
-attached, and stops otherwise: the drain-ack's stop once the tab detaches, and
-the idle sleep for a sitting that holds nothing. A tab reads done once its
+attached, and stops otherwise: the drain-ack's stop once no client is
+attached, and the idle sleep for a sitting that holds nothing. A tab
+`gc-helm engage` opened detaches itself once its sitting has ended. A tab reads done once its
 sitting has drained, from Gas City's own drain flag. Attaching to a stopped
 sitting resumes its thread. Nothing copies the pane, and no pane, live or
 dead, stays on screen after its session ends, so what a tab prints is the

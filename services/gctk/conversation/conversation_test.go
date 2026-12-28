@@ -1,7 +1,10 @@
 package conversation
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -75,6 +78,34 @@ func TestStayingIsOpenUnderItsSittingWithAWaitOfItsOwn(t *testing.T) {
 		if got := Staying(tc.status, tc.assignee, tc.waiting); got != tc.want {
 			t.Errorf("Staying(%q, %q, %v) = %v, want %v", tc.status, tc.assignee, tc.waiting, got, tc.want)
 		}
+	}
+}
+
+// TestEndedIsTheTableConversationShRuns pins the two endings of a sitting
+// over testdata/endings.txt, the table conversation.test.sh runs
+// conversation.sh's conversation_ending over: a case with an ending has
+// ended, and one without has not.
+func TestEndedIsTheTableConversationShRuns(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("testdata", "endings.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := 0
+	for _, line := range strings.Split(string(data), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		f := strings.Split(line, "|")
+		if len(f) != 4 {
+			t.Fatalf("testdata/endings.txt: %q is not status|assignee|ending|why", line)
+		}
+		cases++
+		if got, want := Ended(f[0], f[1]), f[2] != ""; got != want {
+			t.Errorf("Ended(%q, %q) = %v, want %v: %s", f[0], f[1], got, want, f[3])
+		}
+	}
+	if cases == 0 {
+		t.Fatal("testdata/endings.txt holds no case")
 	}
 }
 

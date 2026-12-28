@@ -85,6 +85,6 @@ compaction came while the hold stood. Take the case that fits:
 The sitting ends once the conversation closes, by your sign-off or the
 operator's dismiss. Run `gc runtime drain-ack` once every write after the close
 has landed, and run nothing after it. A dismiss stops this session itself. A
-tab still attached holds that stop until the tab detaches. Until then the tab's
-title leads with `done`, and once it detaches, the tab prints the last
-hand-back recorded on the conversation.
+tab `gc-helm engage` opened then detaches itself and prints the last hand-back
+recorded on the conversation. Any other client holds the stop until it
+detaches, and its title leads with `done` until then.
