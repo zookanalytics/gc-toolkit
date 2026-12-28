@@ -52,8 +52,10 @@
 #   4. `gc sling` pours mol-polecat-work on it. A park on its epic does not
 #      hold the pour, as it would hold the arm (docs/steering.md, "In flight").
 #      A sling that fails leaves the arm to pour it. An arm left beside the
-#      sling's run retires with no second pour, since gc sling refuses a second
-#      live run of the formula on the bead.
+#      sling's run retires on the deferred-dispatch order's next pass, whose
+#      sling Gas City refuses while that run is live. A run that ends before
+#      that pass, as one declined with no gate can, leaves the bead open and
+#      armed, so the arm pours it once more and then clears.
 #
 # Its branch, target and existing_pr stay, so the rework reuses the PR it may
 # have. A cut-off before step 3 leaves the bead assigned to this refinery,
