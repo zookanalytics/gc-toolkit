@@ -276,6 +276,22 @@ shows the change is the fallback where it can be produced. Otherwise the note
 stands. The verdict records a delivered fallback as one: its visual names the
 modality delivered, and its visual fallback names the one that fits.
 
+A `gc` command you run against a city you made for the demo can start that
+city's Dolt server, which runs on after the command ends and keeps the review's
+workspace on the host after the review closes. So once your captures are done,
+and before you write the verdict, stop each such city with the `gc` you ran
+against it. Name the city's directory, since a `gc stop` that names none stops
+the city you work in:
+
+```bash
+<the gc you ran> stop <the directory of the city>
+```
+
+It can exit non-zero for a city with no bead store of its own and still stop
+the server, so check with `lsof +D <the directory of the city>`, which prints
+nothing once no process holds the city's files. Stop each process it lists with
+`kill <its PID>`.
+
 ### Show each message
 
 When the change adds or alters a message the rig's app sends, the check shows

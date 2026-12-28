@@ -127,6 +127,12 @@
 #     status, never an earlier one, says whether it is up, and no status says
 #     which commit its address serves. Its verdict says what a clip or a
 #     screenshot was recorded from, and for a preview, why.
+#   - The demo method has its lane stop each city it made for the demo before
+#     it writes its verdict, since the city's Dolt server runs on after the
+#     command that started it. The lane stops it with the gc it ran against it,
+#     naming the city's directory, since a stop that names none stops the city
+#     it works in. It checks the stop with lsof, since the stop can exit
+#     non-zero and still stop the server, and kills each process still listed.
 #   - Each gctk call in the fresh look's step, its read, its record and its
 #     post, names the scripts directory of the binding the look is poured with,
 #     since gctk runs human-gate.sh and pr-post.sh from the directory
@@ -573,6 +579,15 @@ hasF "$TMP/verdict.demo" "and what it was recorded from: the reviewed commit ser
   "the demo verdict says what a clip was recorded from, and for a preview, why"
 hasF "$TMP/verdict.demo" "what it was rendered from: the reviewed commit and any fixture that stands in for live data, or the draft's preview and why." \
   "…and what a screenshot was rendered from"
+
+echo "# the demo method has its lane stop each city it made for the demo before it writes its verdict"
+hasF "$TMP/demo.produce" "and before you write the verdict, stop each such city with the \`gc\` you ran against it." \
+  "the demo lane stops each city it made, with the gc it ran against it, before it writes its verdict"
+hasF "$TMP/demo.produce" "Name the city's directory, since a \`gc stop\` that names none stops the city you work in:" \
+  "…naming the city's directory, since a stop that names none stops the city it works in"
+hasF "$TMP/demo.produce" "<the gc you ran> stop <the directory of the city>" "…by the command the method gives"
+hasF "$TMP/demo.produce" "check with \`lsof +D <the directory of the city>\`, which prints nothing once no process holds the city's files. Stop each process it lists with \`kill <its PID>\`." \
+  "…and checks the stop with lsof, killing each process still listed"
 
 echo "# the pm method says when triage adds it, and asks a rig once for missing product goals"
 PM="$ROOT/skills/review-pm/SKILL.md"
