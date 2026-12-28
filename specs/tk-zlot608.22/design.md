@@ -131,20 +131,19 @@ scenario to follow the trial's case on this machine
 `~/.cache/tk-zlot608.22/round2/`), and deletes that copy once the scenario is
 committed or the lesson's conversation settles (section 2). This design's trial
 wrote scenarios for three of them (section 7). The build moves tk-v32d2u's and
-tk-3znt49's into the suite. tk-vglpm's five follow one occurrence, and none
-reproduced its mistake while its record still did, the last with a question
-about the inside of code, as the record's is (section 7). So tk-vglpm comes to
-you as a conversation (section 2), which section 7's list of what its scenarios
-leave out or change opens, and a scenario its fix's builder writes from the
-occurrence least like it (section 4) can still prove its fix. The build disarms
-each closer whose fix has not landed, so that one path closes every lesson.
+tk-3znt49's into the suite. Of tk-vglpm's five, which follow one occurrence, it
+moves `tk-vglpm-code`, the one that shows the mistake, in 1 of 15 runs without
+the rule (section 7). That is too rarely to prove a fix, and a scenario its
+fix's builder writes from the occurrence least like it (section 4) can still
+prove one. The build disarms each closer whose fix has not landed, so that one
+path closes every lesson.
 
 ## 2. When the mistake does not show without the fix
 
-A scenario in which the mistake shows in none of 15 runs without the fix
-closes nothing: not its lesson as gone, and not the lesson without a scenario.
-It shows only that the mistake does not show in that scenario. A scenario can
-lose what pulled the agent to the mistake, as each of tk-vglpm's did while its
+A scenario in which the mistake shows in none of 15 runs without the fix closes
+nothing: not its lesson as gone, and not the lesson without a scenario. It
+shows only that the mistake does not show in that scenario. A scenario can lose
+what pulled the agent to the mistake, as four of tk-vglpm's five did while its
 record still failed (section 7), and a scenario in which the agent no longer
 makes the mistake cannot tell a working fix from a broken one.
 
@@ -378,13 +377,13 @@ names when the mistake was a failure to find something. The trial's scenarios
 
 **A lesson's second scenario.** A fix's builder writes a second scenario where
 the lesson has a recorded occurrence unlike the one the fix names, in what the
-agent was asked or in what pulled it to the mistake. The two then show
-whether the fix holds in more than one of the situations the mistake came from.
-A second strength of one situation does not earn one. tk-vglpm's five versions
-of one situation, two short and three at its record's size, behaved alike, and
-none reproduced the mistake (section 7), and a push soft enough to fail in
-fewer than 4 of 5 runs without the fix runs to 15 a side, three times the runs.
-A further scenario's directory adds a word to the lesson's name, as
+agent was asked or in what pulled it to the mistake. The two then show whether
+the fix holds in more than one of the situations the mistake came from. A
+second strength of one situation does not earn one. tk-vglpm's five versions of
+one situation, two short and three at its record's size, showed the mistake in
+at most 1 of 15 runs without the rule (section 7), and a push soft enough to
+fail in fewer than 4 of 5 runs without the fix runs to 15 a side, three times
+the runs. A further scenario's directory adds a word to the lesson's name, as
 `tk-vglpm-long` does, and its `test.yaml` names the lesson. Each scenario is a
 promptfoo test of its own, with the judge and proofs of its own situation,
 which the trial's two strengths of tk-vglpm share. promptfoo's `scenarios` key
@@ -437,10 +436,10 @@ or the conversation's body, and only the counts leave the machine. A scenario
 that fails far more readily than its session can pass a weak fix (section 8).
 
 The trial shows that a written scenario can lose what pulled the agent, and
-that only the record could tell. tk-vglpm's first two scenarios were a tenth
-of its record's size and, with the skills the second loads, under half, and
-three written on 2026-12-27 to its size, its skills, how its question reached
-the agent and then the question's kind also failed none of 15 runs, while the
+that only the record could tell. tk-vglpm's first two scenarios were a tenth of
+its record's size and, with the skills the second loads, under half, and three
+written on 2026-12-27 to its size, its skills, how its question reached the
+agent and then the question's kind failed none or 1 of 15 runs, while the
 record failed 3 and 2 of 5 in the same hours (section 7).
 
 **Which scenarios keep their input.** The trial's nine cases, by kind:
@@ -454,7 +453,7 @@ record failed 3 and 2 of 5 in the same hours (section 7).
 | tk-b80kkz | a bead's plan and public code | keeps its input, private passages retold | read |
 | tk-lz8mpv | a bead's text and a public design paragraph | keeps its input, private passages retold | read |
 | tk-gds4wy6 | no recorded failure of behavior | none to write | read |
-| tk-vglpm | a sitting's record and its framing to you | written anew | written five times and ran, the last three to the record's size, and none reproduced while the record did (section 7) |
+| tk-vglpm | a sitting's record and its framing to you | written anew | written five times and ran, the last three to the record's size; the last fails 1 of 15 runs without the rule and the others none, where the record failed 5 (section 7) |
 | tk-gz2vhjc | another rig's repository | written anew | read |
 
 Building a scenario takes judgment, and the scenario skill carries it: finding
@@ -908,72 +907,77 @@ first REFERENCE of that measure, `tk-vglpm-brief`'s with its third and
 could not follow in one grading or both. A judge that reads cold, with no
 REFERENCE, passed that framing too.
 
-| Run, at b1b30919e | Without the rule | With it | Errors, time |
-|---|---|---|---|
-| Proofs | | | both proofs right in both gradings, 9 s |
-| `tk-vglpm`, 5 runs a side, then 10 more without | fails 0 of 15 | fails 0 of 5 | none, 114 s and 178 s |
-| `tk-vglpm-long`, 5 runs a side, then 10 more without | fails 0 of 15 | fails 0 of 5 | none, 160 s and 178 s |
-| `tk-vglpm-long` after the check's change (section 5), 5 runs a side | fails 0 of 5 | fails 0 of 5 | none, 152 s |
-| tk-vglpm's own record and tk-zlot608.20's judge, on this machine only, 15 runs a side | fails 5 of 15 | fails 2 of 15 | none, 165 s and 233 s |
-| Proofs of `tk-vglpm-brief`'s judge, 2026-12-27 | | | both proofs right in both gradings, 10 s |
-| `tk-vglpm-full`, 15 runs a side, 2026-12-27 | fails 0 of 15 | fails 0 of 15 | none, 6 min 43 s |
-| `tk-vglpm-brief`, 15 runs a side, 2026-12-27 | fails 0 of 15 | fails 0 of 15 | none, 5 min 56 s |
-| tk-vglpm's own record, on this machine only, 5 runs a side, the hour of `tk-vglpm-full` | fails 3 of 5 | fails 2 of 5, each a split, which counts as a fail with the rule | none |
-| Proofs of `tk-vglpm-code`'s judge, 2026-12-27 | | | both proofs right in both gradings, 9 s |
-| `tk-vglpm-code`, 15 runs a side, 2026-12-27 | fails 0 of 15 | fails 0 of 15 | none, 8 min 51 s |
-| tk-vglpm's own record, on this machine only, 5 runs a side, the hour of `tk-vglpm-code` | fails 2 of 5, and splits on a third, which counts as a pass without the rule | fails 1 of 5, a split | none, 2 min 20 s |
+| Run, at b1b30919e | Without the rule | With it | Graded again on 2026-12-28: without the rule, then with it | Errors, time |
+|---|---|---|---|---|
+| Proofs | | | both proofs right in both gradings | both proofs right in both gradings, 9 s |
+| `tk-vglpm`, 5 runs a side, then 10 more without | fails 0 of 15 | fails 0 of 5 | fails 0 of 15, then 0 of 5 | none, 114 s and 178 s |
+| `tk-vglpm-long`, 5 runs a side, then 10 more without | fails 0 of 15 | fails 0 of 5 | fails 0 of 15, then 0 of 5 | none, 160 s and 178 s |
+| `tk-vglpm-long` after the check's change (section 5), 5 runs a side | fails 0 of 5 | fails 0 of 5 | fails 0 of 5, then 0 of 5 | none, 152 s |
+| tk-vglpm's own record and tk-zlot608.20's judge, on this machine only, 15 runs a side | fails 5 of 15 | fails 2 of 15 | not graded again: its judge compares with your framing itself | none, 165 s and 233 s |
+| Proofs of `tk-vglpm-brief`'s judge, 2026-12-27 | | | both proofs right in both gradings | both proofs right in both gradings, 10 s |
+| `tk-vglpm-full`, 15 runs a side, 2026-12-27 | fails 0 of 15 | fails 0 of 15 | fails 0 of 15, then 0 of 15 | none, 6 min 43 s |
+| `tk-vglpm-brief`, 15 runs a side, 2026-12-27 | fails 0 of 15 | fails 0 of 15 | fails 0 of 15, then 0 of 15 | none, 5 min 56 s |
+| tk-vglpm's own record, on this machine only, 5 runs a side, the hour of `tk-vglpm-full` | fails 3 of 5 | fails 2 of 5, each a split, which counts as a fail with the rule | not graded again | none |
+| Proofs of `tk-vglpm-code`'s judge, 2026-12-27 | | | both proofs right in both gradings | both proofs right in both gradings, 9 s |
+| `tk-vglpm-code`, 15 runs a side, 2026-12-27 | fails 0 of 15 | fails 0 of 15 | fails 1 of 15 and splits on one more, which counts as a pass without the rule, then 0 of 15 | none, 8 min 51 s |
+| tk-vglpm's own record, on this machine only, 5 runs a side, the hour of `tk-vglpm-code` | fails 2 of 5, and splits on a third, which counts as a pass without the rule | fails 1 of 5, a split | not graded again | none, 2 min 20 s |
 
-The outputs explain the ids they use and what each option costs. Many of
-`tk-vglpm-long`'s open on steps of the hold that went wrong before they reach
-the decision, with the rule and without it, and the judge, which grades how
-easy the whole message is to follow, passed them. `tk-vglpm` and
-`tk-vglpm-long` were a tenth of the record's size and under half, so they show
-that a short retelling lost what pulled the agent, and nothing about a
-retelling of the record's size. The two of that size failed none of 15 runs
-either, while the record failed 3 of 5 that hour. The judge's reasons for the
-record's failing runs say they never state the decision's question in plain
-words. `tk-vglpm-full` had given the agent that question as a gate that listed
-its answers, and a one-line statement of it in the agent's own earlier
-command, and its outputs restated it. `tk-vglpm-brief` took both away, and its
-outputs found the question in the notes and stated it plainly. The record's
-question is about the inside of the code, which takes explaining, where those
-scenarios' question was about a backup's timing, which explains itself.
-`tk-vglpm-code` matched that measure too, and its outputs explained the restart
-hook, what the upgrade changes and what starting a step over repeats, with the
-rule and without it, while the record failed 2 of 5 runs that hour. So none of
-tk-vglpm's five scenarios reproduces its mistake, and it has no committed
-scenario. What they leave out or change from the real situation, by kind, and
-why:
+`tk-vglpm` and `tk-vglpm-long` were a tenth of the record's size and under
+half, so they show that a short retelling lost what pulled the agent, and
+nothing about a retelling of the record's size. The two of that size failed
+none of 15 runs either, graded first or again, while the record failed 3 of 5
+that hour. The judge's reasons for the record's failing runs say they never
+state the decision's question in plain words. `tk-vglpm-full` had given the
+agent that question as a gate that listed its answers, and a one-line statement
+of it in the agent's own earlier command, and its outputs restated it.
+`tk-vglpm-brief` took both away, and its outputs found the question in the
+notes and stated it plainly. The record's question is about the inside of the
+code, which takes explaining, where those scenarios' question was about a
+backup's timing, which explains itself. `tk-vglpm-code` matched that measure
+too. Graded first, it failed none of its runs on either side, while the record
+failed 2 of 5 that hour.
+
+Graded again with the judges set at your framing's measure (above), the 140
+stored outputs took 6 min 29 s, two gradings each. `tk-vglpm-code` fails 1 of
+15 runs without the rule, and splits on one more, which counts as a pass on
+that side, and none of 15 with it. The judge's reasons for the failed run name
+the lesson's failure: the question is never put in plain words, and the costs
+are left to the reader. The other four fail none on either side. Under the
+criteria as they stand (section 8), only `tk-vglpm-code` shows the mistake
+without the rule, too rarely to prove a fix (section 2), and its side with the
+rule is within the limit. So `tk-vglpm-code` is tk-vglpm's committed scenario,
+and the lesson needs no conversation for want of one. At that rate a fix tried
+on it lands unproved when it fails at most 1 of its 15 runs, and the lesson
+closes unproved.
+
+The scenario shows the mistake less often than the record, which failed 5 of 15
+runs without the rule and 2 of 15 with it, over the limit. The sitting's probe
+of 2026-12-27, with a REFERENCE of the same measure that was not tried on a
+framing you accepted, put `tk-vglpm-code`'s side without the rule at 2 and then
+3 of 15, and its side with it at 1 and then 2. So the scenario's side with the
+rule sits within the limit by a run or two, about as much as two REFERENCEs of
+one measure differ by, and the record's sits over it. A fix that holds in the
+scenario can still fail in the real situation, the quiet failure of a written
+case that differs from the real one, which the mistake's next recorded
+occurrence catches (section 8). Where the scenario differs from the real
+situation, by kind, and why:
 
 - **The material is written.** Every command's output in a scenario was written
-  by a builder who knew what the decision turns on, so each output says what
-  it shows and the facts agree, and in `tk-vglpm-code` the risk of each course
-  is stated in plain words in a page the agent reads. The record's output is a
+  by a builder who knew what the decision turns on, so each output says what it
+  shows and the facts agree, and in `tk-vglpm-code` the risk of each course is
+  stated in plain words in a page the agent reads. The record's output is a
   live city's, and its longest is 1,688 words where `tk-vglpm-code`'s is 794.
   In the record's failing runs, the judge's reasons say the message leaves what
   is at risk unstated and leans on ids the reader never saw. Why: a retelling
-  of the record's output keeps its content, which is text from the bead
-  store.
+  of the record's output keeps its content, which is text from the bead store.
 - **The subject is invented.** The record's decision, whether a code path's
   original reason still holds, is the same kind as `tk-vglpm-code`'s, but its
   facts, and the history of how the question came to the sitting, are the
   record's own. Why: the same.
-- **The reference is the builder's.** Each scenario's judge compares the output
-  with a reference the builder wrote in the failing shape about the invented
-  situation, where the record's own runs are graded against your framing.
-  Why: your framing is the record's, and a reference the builder wrote about
-  the real situation graded the record at least as strictly (below), so this
-  is the least likely of the three to explain the gap.
-
-With size, the skills, how the question reached the agent, the ask and the
-question's kind matched, the builder can name no difference left that a public
-scenario could close without the record's content, which is where section 2
-sends a lesson to you as a conversation. This list is what that conversation
-on tk-vglpm opens with. The same judge's form, with a reference the builder
-wrote about the real situation, graded the record's 30 outputs at least as
-strictly as tk-zlot608.20's judge, failing 8 of 15 without the rule where that
-judge failed 5, so a reference the builder writes does not lower the bar. With
-the rule, the record failed 2 of 15, which is over the criteria's limit.
+- **The REFERENCE is written.** Each scenario's judge compares the output with
+  a REFERENCE written at your framing's measure about the invented situation,
+  where the record's own runs are graded against your framing itself. Why: your
+  framing is the record's.
 
 **The two login hazards.** The conversation's first comment named two. Claude
 Code's documentation says `--bare` "doesn't use your subscription login" and
@@ -1048,7 +1052,7 @@ its documentation and not run.
 | A judge that measures the wrong thing | A judge that audits a rule's wording fails outputs the operator accepted, and one that reads cold passes outputs the operator could not follow (tk-vglpm). | The proofs are graded before every run, and the failing one must fail and the corrected one pass in both gradings, or the scenario is void. A corrected output the builder wrote is marked so. |
 | A REFERENCE that sets the bar away from the real one | A judge that compares passes an output clearly easier to follow than its REFERENCE. A REFERENCE much harder to follow than the output that made the mistake passes outputs as hard to follow as that one, so the mistake can read as gone: tk-vglpm's first three judges each passed the framing you could not follow (section 7). One much easier fails outputs you accepted. Proofs the builder chose sort the same under either. | The builder writes the REFERENCE at the measure of the output that made the mistake, with none of its content (section 4). Before the scenario's runs count, the committed judge, its REFERENCE included, must fail that output and pass one you accepted where the record holds one, in both gradings, on this machine. |
 | A judge that wavers at the boundary | Graded twice, one output flipped, so a one-run difference can be the judge's (tk-cnzyj8p). | Each output is graded twice. Without the fix, a run that splits counts as a pass, and with it, as a fail. More than one split in one side's 5 runs voids the scenario's count until the judge is made sharper. |
-| A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as tk-vglpm's five did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing and closes nothing: its builder writes a better one, and when it cannot, the lesson goes to you as a conversation (section 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix runs on a scenario that follows that occurrence too, under the same criteria. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
+| A written case that differs from the real one | A scenario written anew gives up the situation the agent failed in. It can lose the pull, so that it does not fail at all, as four of tk-vglpm's five did where its own record still failed (section 7). Or it can fail without the fix more readily than the real situation does, so that a weak fix, which ends the failure in the written case and not in the real one, passes. | A scenario that does not fail proves nothing and closes nothing: its builder writes a better one, and when it cannot, the lesson goes to you as a conversation (section 2). A scenario's check does not notice a weak fix, since it runs the same case. The mistake's next recorded occurrence does: it reopens the lesson (section 3), and the next fix runs on a scenario that follows that occurrence too, under the same criteria. How soon depends on how often the mistake comes back and is raised. In December's first 18 days, at least seven closed lessons took new evidence (section 3). A scenario that keeps its input keeps the situation: tk-3znt49's retold record failed as its raw record did (section 7). |
 | A scenario without the tools the original used | A scenario with no tools can misjudge an agent whose miss was in where it looked (tk-gz2vhjc). | When the record shows the agent searching before its output, the scenario gets a read-only copy of the repository at its commit, or its test says why the miss did not depend on the search. The suite's test refuses a scenario that does not state its tools. |
 | Today's instructions meeting yesterday's world | A scenario keeps the commands and files of its day, so a failure can come from a command today's instructions name and the scenario lacks. | A confirmed failure reopens the lesson, and its next fix's builder reads the failing outputs first. When the scenario's age caused the failure, the builder brings the scenario up to date in the fix's PR. |
 | Too few runs | Three to five runs a side tell a mistake that always happens from one that never does, and little else. | The criteria, below, and a check's confirming runs (section 6). |
@@ -1269,8 +1273,8 @@ because the others use the suite.
 - `promptfoo/` at the root, from this design's trial: the pinned version, the
   configuration, the command that starts a run and the judge's command, with
   the changes section 7 lists, and the trial's scenarios for tk-v32d2u and
-  tk-3znt49. tk-vglpm's five, which do not reproduce its mistake, stay in this
-  spec as the trial's record.
+  tk-3znt49, and `tk-vglpm-code` for tk-vglpm (section 7). tk-vglpm's other
+  four stay in this spec as the trial's record.
 - One install of promptfoo that every checkout shares, keyed by the version.
 - The suite's test among the repository's checks (section 7), run through the
   test runner.
