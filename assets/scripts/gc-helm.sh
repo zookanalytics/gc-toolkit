@@ -3071,7 +3071,7 @@ cmd_engage() {
             case "$_ea_rc" in
                 0|143) ;;
                 *) [ -z "$_ea_log" ] || engage_watch_why=$(tail -n 1 "$_ea_log" 2>/dev/null \
-                       | tr -d '\000-\010\013-\037\177' | cut -c1-300 || true)
+                       | scrub | cut -c1-300 || true)
                    [ -n "$engage_watch_why" ] || engage_watch_why="its watch exited $_ea_rc" ;;
             esac
         fi
