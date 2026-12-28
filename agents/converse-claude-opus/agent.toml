@@ -71,13 +71,16 @@ attach = true
 # global value as it is. The title leads with "done · " once the session's tmux
 # environment holds GC_DRAIN_ACK, which every `gc runtime drain-ack` of the
 # session sets, its own or an operator's, so a tab on a sitting that has
-# drained reads done while the pane stays live under it. tmux reads the flag
-# when it next draws the title: at once when the pane prints, and otherwise at
-# its next status refresh, every 15 seconds by default. A restart starts the
-# session without the flag.
+# drained reads done while the pane stays live under it. Until then it leads
+# with "waiting on work · " while the session's @waiting_on option reads work,
+# the value `gctk session waiting-on` gives a sitting that stays for work it
+# sent. The option's other value, operator, adds nothing. tmux reads the flag
+# and the option when it next draws the title: at once when the pane prints,
+# and otherwise at its next status refresh, every 15 seconds by default. A
+# restart starts the session with neither.
 session_live = [
   'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" detach-on-destroy on',
-  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,}#T"',
+  'tmux ${GC_TMUX_SOCKET:+-L "$GC_TMUX_SOCKET"} set-option -t "={{.Session}}:" set-titles on \; set-option -t "={{.Session}}:" set-titles-string "#{?#{GC_DRAIN_ACK},done · ,#{?#{==:#{@waiting_on},work},waiting on work · ,}}#T"',
 ]
 # The opener. The city's fork of Gas City passes a Claude sitting's rendered
 # prompt into its system prompt, and the conversation's first message is the

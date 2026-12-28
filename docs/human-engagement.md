@@ -1693,6 +1693,41 @@ it closes any conversation, and the stop it asks for leaves an asleep sitting
 asleep. On the board's fallback onto the supervisor's API, whose beads carry no
 await type, a conversation waiting on its gate reads as parked.
 
+**What the tab shows.** A Claude sitting's tab says whether the sitting waits
+on the operator or on the work it sent. Each time the sitting ends a turn, its
+overlay's Stop hook runs `gctk session waiting-on` in the background, which
+reads the conversation the sitting holds by the rules the board reads it by,
+and marks the sitting's tmux session with what it read: the operator while the
+sitting holds the conversation, and work while it stays. It removes the mark
+when the record reads neither, as when a stay's work is back and the sitting
+has not taken it up yet, and when the read fails, so the mark never says more
+than the record. The verb's help names the option a reader reads. Each
+`converse-<model>` template's title line leads with `waiting on work · ` while
+the mark reads work, and with `done · ` once the sitting has drained, whatever
+the mark reads (*Viewing a sitting holds its stop*, below). A restart or a
+sleep starts a fresh tmux session with no mark, and the end of the entry's
+turn marks it again. A Codex sitting's tab carries no mark, since Codex reads
+no `.claude` overlay, and neither does a po's or the mayor's, since no record
+says what one of those waits on.
+
+**When the mark lags the record.** The mark holds what the record read when
+the sitting's last turn ended, so a change to the record that starts no turn
+shows only at the end of the next one. When the work comes back while the
+sitting is up, the mark reads work until the turn that Gas City's notice of the
+gate's close starts has ended, and in the one return measured, the notice
+reached the sitting six minutes after the gate closed
+([the search](../specs/tk-tpjra28/gas-city-search.md#the-lag-after-a-return)).
+A dismiss from outside the pane starts no turn either, and its drain flag puts
+`done · ` ahead of the mark, which a tab's status tool has to do the same way.
+A conversation closed by hand with no drain-ack keeps its mark until a turn
+ends or the sitting sleeps, and when two turns end within one read of each
+other, the earlier read can be the one that lands. A turn that ends while the
+sitting waits on its own background command reads as waiting on the operator,
+since the sitting holds the conversation, and a turn the operator takes in a
+staying sitting leaves the mark at work, since the stay stands. Only the
+operator's eye on the tab notices any of these, and each mends at the end of
+the sitting's next turn.
+
 **What the record keeps.** The subject's wait, and its close brief and its
 validating closer's arm where the sign-off arms one, are written at the stay,
 as at a hand-off, so the subject's next steps stand whether or not the sitting
@@ -1797,10 +1832,9 @@ client is attached to the session, the stop a drain-ack asks for included
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
 So after a sign-off or a dismiss the pane stays live under the operator's tab,
 and the tab's title leads with `done`. That title is the `set-titles-string`
-each `converse-<model>` template's `session_live` sets,
-`#{?#{GC_DRAIN_ACK},done · ,}#T`, which tmux sends an attached client: the
-pane's own title, led by `done · ` while the session's tmux environment holds
-`GC_DRAIN_ACK`. Gas City sets that flag at every `gc runtime drain-ack` of the
+each `converse-<model>` template's `session_live` sets, which tmux sends an
+attached client: the pane's own title, led by `done · ` while the session's
+tmux environment holds `GC_DRAIN_ACK`. Gas City sets that flag at every `gc runtime drain-ack` of the
 session, the sitting's own and an operator's alike
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-drain-ack-sets-gc_drain_ack-in-the-sessions-tmux-environment)),
 so nothing in the pack writes the title at the ending, and a tab reads done
