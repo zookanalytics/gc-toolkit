@@ -1,7 +1,10 @@
 package conversation
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -78,32 +81,31 @@ func TestStayingIsOpenUnderItsSittingWithAWaitOfItsOwn(t *testing.T) {
 	}
 }
 
-// TestEndedIsClosedOrBackInTheQueue pins the two endings of a sitting: the
-// conversation closed, whoever it names, or open and assigned to `human`.
-// One its sitting holds, in progress or open under its alias, has not ended,
-// and neither has one whose status is anything else.
-func TestEndedIsClosedOrBackInTheQueue(t *testing.T) {
-	sitting := "gc-toolkit/gc-toolkit.tk-c1"
-	for _, tc := range []struct {
-		status, assignee string
-		want             bool
-	}{
-		{"closed", sitting, true},
-		{"closed", "human", true},
-		{"closed", "", true},
-		{" Closed ", sitting, true},
-		{"open", "human", true},
-		{"open", " human ", true},
-		{"open", sitting, false},
-		{"open", "", false},
-		{"in_progress", sitting, false},
-		{"in_progress", "human", false},
-		{"blocked", "human", false},
-		{"", "human", false},
-	} {
-		if got := Ended(tc.status, tc.assignee); got != tc.want {
-			t.Errorf("Ended(%q, %q) = %v, want %v", tc.status, tc.assignee, got, tc.want)
+// TestEndedIsTheTableConversationShRuns pins the two endings of a sitting
+// over testdata/endings.txt, the table conversation.test.sh runs
+// conversation.sh's conversation_ending over: a case with an ending has
+// ended, and one without has not.
+func TestEndedIsTheTableConversationShRuns(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("testdata", "endings.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := 0
+	for _, line := range strings.Split(string(data), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
 		}
+		f := strings.Split(line, "|")
+		if len(f) != 4 {
+			t.Fatalf("testdata/endings.txt: %q is not status|assignee|ending|why", line)
+		}
+		cases++
+		if got, want := Ended(f[0], f[1]), f[2] != ""; got != want {
+			t.Errorf("Ended(%q, %q) = %v, want %v: %s", f[0], f[1], got, want, f[3])
+		}
+	}
+	if cases == 0 {
+		t.Fatal("testdata/endings.txt holds no case")
 	}
 }
 

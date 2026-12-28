@@ -2996,9 +2996,13 @@ cmd_engage() {
     # (each converse template sets detach-on-destroy on its own session) and
     # [detached] when the tab left it, by the operator's detach or by the watch
     # engage_attach_watched runs once the sitting ended, and both exit 0, so
-    # the conversation says which. A closed conversation is a sitting that ended,
-    # and the tab prints how the conversation closed and the last hand-back the
-    # sitting recorded on it (cmd_handback). A conversation back in the
+    # the conversation says which, by conversation.sh's conversation_ending.
+    # The watch detaches by the same rule in gctk (conversation.Ended), and the
+    # report reads the shell form because it also runs where no gctk could
+    # watch, to say why the tab could not leave by itself. A closed
+    # conversation is a sitting that ended, and the tab prints how the
+    # conversation closed and the last hand-back the sitting recorded on it
+    # (cmd_handback). A conversation back in the
     # operator's queue is a sitting cut short, which handed it back and drained,
     # so the tab prints that hand-back and how to take the conversation up
     # again: its session holds the conversation no more, and attaching to it
@@ -3022,12 +3026,13 @@ cmd_engage() {
         _aa_row=$(row_now "$CONV")
         _aa_status=$(printf '%s' "$_aa_row" | jq -r '.status // ""' 2>/dev/null || true)
         _aa_holder=$(printf '%s' "$_aa_row" | jq -r '.assignee // ""' 2>/dev/null || true)
-        if [ "$_aa_status" = "closed" ]; then
+        _aa_ending=$(conversation_ending "$_aa_status" "$_aa_holder")
+        if [ "$_aa_ending" = closed ]; then
             _aa_reason=$(printf '%s' "$_aa_row" | jq -r '.close_reason // "" | tostring' 2>/dev/null || true)
             printf '\nThe sitting on %s has ended: conversation %s closed%s.\n' "$bead" "$CONV" "${_aa_reason:+ ($_aa_reason)}"
             engage_print_handback "$_aa_row"
             engage_watch_report "$1"
-        elif [ "$_aa_status" = "open" ] && [ "$_aa_holder" = "human" ]; then
+        elif [ "$_aa_ending" = queue ]; then
             printf '\nThe sitting on %s has ended: conversation %s is back in your queue. Take it up again: %s engage %s\n' "$bead" "$CONV" "$PROG" "$bead"
             engage_print_handback "$_aa_row"
             engage_watch_report "$1"

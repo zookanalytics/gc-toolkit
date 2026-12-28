@@ -77,14 +77,15 @@ func Staying(status, assignee string, waiting bool) bool {
 // conversation's status and assignee: the conversation closed, or it is back
 // in the operator's queue, open and assigned to `human`, where a sitting cut
 // short hands it back. A sitting still going holds it in progress, or open
-// under its alias while it stays ([Staying]). These are the two endings
-// gc-helm.sh's engage_after_attach prints once a tab's attach returns.
+// under its alias while it stays ([Staying]). conversation.sh's
+// conversation_ending is the same rule for the scripts, and both run the table
+// in testdata/endings.txt.
 func Ended(status, assignee string) bool {
-	switch strings.ToLower(strings.TrimSpace(status)) {
+	switch status {
 	case "closed":
 		return true
 	case "open":
-		return strings.TrimSpace(assignee) == "human"
+		return assignee == "human"
 	}
 	return false
 }
