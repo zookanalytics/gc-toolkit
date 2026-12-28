@@ -288,11 +288,7 @@ city's Dolt server, which runs on after the command ends and keeps the review's
 workspace on the host after the review closes. So once your captures are done,
 and before you write the verdict, stop each such city with the `gc` you ran
 against it. Name the city's directory, since a `gc stop` that names none stops
-the city you work in:
-
-```bash
-<the gc you ran> stop <the directory of the city>
-```
+the city you work in: `<the gc you ran> stop <the directory of the city>`.
 
 It can exit non-zero for a city with no bead store of its own and still stop
 the server, so check with `lsof +D <the directory of the city>`, which prints
