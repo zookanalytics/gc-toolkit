@@ -30,13 +30,14 @@ import (
 // Description, Priority, Labels, CreatedAt, UpdatedAt, CloseReason and Notes
 // are the row's own fields a listing carries, and an update's --append-notes
 // adds a line to Notes. Ephemeral and Template put the row in the ephemeral
-// plane or make it a template.
+// plane or make it a template. Comments is the number of comments the row
+// counts, and each comment the store takes adds one.
 type Bead struct {
 	ID, Title, Status, IssueType, ClosedAt string
 	Assignee, AwaitType, Description       string
 	AwaitID, CreatedAt, CloseReason, Notes string
 	UpdatedAt                              string
-	Priority                               int
+	Priority, Comments                     int
 	Labels                                 []string
 	Ephemeral, Template                    bool
 	Metadata                               map[string]string
@@ -890,6 +891,9 @@ func bead(b Bead, deps []any) gcbd.Bead {
 	}
 	out := gcbd.Bead{ID: b.ID, Title: b.Title, Status: &status, Metadata: meta, Dependencies: deps,
 		AwaitType: b.AwaitType, AwaitID: b.AwaitID, Priority: float64(b.Priority)}
+	if b.Comments > 0 {
+		out.CommentCount = float64(b.Comments)
+	}
 	if b.IssueType != "" {
 		out.IssueType = b.IssueType
 	}

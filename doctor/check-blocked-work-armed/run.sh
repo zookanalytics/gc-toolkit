@@ -60,18 +60,20 @@
 #   - the validating closer's question, `validate-close`, asked when it could
 #     not confirm a close, which a sitting or Accept answers.
 # Any other human gate is such a question when the bead's recommendation names
-# it and carries a formula, since Accept starts that formula once the operator
-# says yes and refuses it beside an arm (gctk bead accept --help). The
-# recommendation is read through Accept's dry run, one call for each candidate
-# such a gate holds. A recommendation with no formula starts nothing, so its
-# bead still owes the route or arm that carries the work on once the question
-# is answered, which Accept takes beside it. Every other human gate keeps the
-# rule: clearing one is the ruling to proceed, and an arm is what sends the
-# work then. `bd blocked` names each blocker without saying what it is, so the
-# store's gates are read once, only when a candidate exists, and bd-lib.sh's
-# open_human_gate, the rule every reader of a gate shares, says which of them
-# still hold. A candidate is reported as unverifiable and never flagged when
-# that listing, or its recommendation, cannot be read.
+# it and a yes to it carries the bead on (the dry run's carries_on), since
+# Accept then makes the bead's next step itself once the operator says yes and
+# refuses that yes beside an arm (gctk bead accept --help). The recommendation
+# is read through Accept's dry run, one call for each candidate such a gate
+# holds. A yes that does not carry the bead on leaves its next step to the
+# bead's own wait, so the bead still owes the route or arm that carries the
+# work on once the question is answered, which Accept takes beside it. Every
+# other human gate keeps the rule: clearing one is the ruling to proceed, and an
+# arm is what sends the work then. `bd blocked` names each blocker without
+# saying what it is, so the store's gates are read once, only when a candidate
+# exists, and bd-lib.sh's open_human_gate, the rule every reader of a gate
+# shares, says which of them still hold. A candidate is reported as
+# unverifiable and never flagged when that listing, or its recommendation,
+# cannot be read, and a dry run that names no carries_on is one that cannot.
 #
 # So is an ask on a PR (`gctk review ask`). It is a task that names the branch
 # of the bead that owns the PR and holds that bead's merge through its own
@@ -357,12 +359,18 @@ while IFS=$'\037' read -r rig_name rig_path suspended; do
             fi
             if [ -n "$asked" ]; then
                 offer=$(run_bounded "$GCTK" bead accept "$id" --dry-run --db "$rig_path/.beads" 2>/dev/null); offer_rc=$?
+                unread=""
                 if [ "$offer_rc" -ne 0 ]; then
-                    warnings+=("$label bead $id [$btype]: blocked by a question, but whether its recommendation names that question with a formula could not be read in $rig_path/.beads (gctk bead accept $id --dry-run exited $offer_rc) — NOT flagged, because an arm would take the operator's Accept of that formula away")
+                    unread="gctk bead accept $id --dry-run exited $offer_rc"
+                elif ! printf '%s' "$offer" | scrub | jq -e 'has("carries_on")' >/dev/null 2>&1; then
+                    unread="gctk bead accept $id --dry-run names no carries_on"
+                fi
+                if [ -n "$unread" ]; then
+                    warnings+=("$label bead $id [$btype]: blocked by a question, but whether a yes to its recommendation carries it on could not be read in $rig_path/.beads ($unread) — NOT flagged, because an arm would take the operator's Accept of that yes away")
                     continue
                 fi
-                # Accept starts the formula once the operator says yes.
-                printf '%s' "$offer" | scrub | jq -e '.question == "open" and (((.recommendation // {}).formula // "") != "")' >/dev/null 2>&1 \
+                # Accept makes the bead's next step once the operator says yes.
+                printf '%s' "$offer" | scrub | jq -e '.question == "open" and .carries_on == true' >/dev/null 2>&1 \
                     && continue
             fi
         fi

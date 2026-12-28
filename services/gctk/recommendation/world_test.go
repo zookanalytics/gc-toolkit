@@ -57,7 +57,7 @@ func newWorld(t *testing.T) *world {
 		required: map[string][]string{"mol-fix": nil, "mol-design-convoy": nil, "mol-gated": {"design_gated"}}}
 	w.store.CloseTime = "2026-12-16T06:00:00Z"
 	w.store.Put(fake.Bead{ID: "tk-anc", Title: "the subject", Status: "open", IssueType: "task", Labels: []string{"hold:mayor"},
-		Metadata: map[string]string{"gc.recommendation": recJSON(Recommendation{Sentence: fixSentence, Formula: "mol-fix", Gate: "tk-g1"})},
+		Metadata: map[string]string{"gc.recommendation": recJSON(Recommendation{Sentence: fixSentence, Question: "tk-g1", Act: Start("mol-fix")})},
 		Edges:    []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "tk-g1", Status: "open"}}})
 	w.store.Put(fake.Bead{ID: "tk-g1", Title: "send the fix?", Status: "open", IssueType: "gate", AwaitType: "human",
 		AwaitID: "validate-close", CreatedAt: "2026-12-16T01:00:00Z"})
@@ -235,11 +235,11 @@ func (w *world) acceptanceOn(gate string) acceptance {
 	return in
 }
 
-// stopAfterAnswer leaves the world as an Accept that stopped right after its
-// answer leaves it: the input recorded and the question closed under the
-// token.
-func (w *world) stopAfterAnswer(token string, vars []string) {
-	raw, _ := json.Marshal(acceptance{Token: token, Formula: "mol-fix", Vars: vars})
+// stopAfterAnswer leaves the world as an Accept of the act that stopped right
+// after its answer leaves it: the acceptance recorded and the question closed
+// under the token.
+func (w *world) stopAfterAnswer(token string, act Act) {
+	raw, _ := json.Marshal(acceptance{Token: token, Act: act})
 	w.put("tk-g1", func(g *fake.Bead) {
 		g.Status, g.CloseReason, g.ClosedAt = "closed", acceptAnswer(fixSentence, token), "2026-12-16T05:00:00Z"
 		g.Metadata = map[string]string{"gc.acceptance": string(raw)}

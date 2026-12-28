@@ -42,19 +42,22 @@ func questionRow(id string) json.RawMessage {
 
 // TestReadOffersAcceptOnAQuestion reads, through the read itself, questions
 // whose beads record recommendations. A question whose bead's recommendation
-// names it and which Accept takes now offers Accept: one with a formula
-// carries the formula, and one with none carries what a yes lets go on, here
-// the pool the bead's route sends it to. A question whose bead also waits on
-// other work, whose recommendation names a formula, offers none, and nor does a
-// question whose bead records no recommendation. No work row offers Accept.
+// names it and which Accept takes now offers Accept, with what a yes does as
+// the act words it: a start says the formula it starts, and an answer says
+// what the bead's own wait lets go on, here the pool the bead's route sends it
+// to. A question whose bead also waits on other work, whose recommendation is
+// a start, offers none, and nor does a question whose bead records no
+// recommendation, or one in the layout from before acts were named. No work
+// row offers Accept.
 func TestReadOffersAcceptOnAQuestion(t *testing.T) {
 	rows := []json.RawMessage{
-		questionRow("tk-g1"), questionRow("tk-g2"), questionRow("tk-g3"), questionRow("tk-g4"),
-		recRow(t, "tk-fix", `{"sentence":"send the fix to a polecat","formula":"mol-polecat-work","gate":"tk-g1"}`, "", "tk-g1"),
-		recRow(t, "tk-run", `{"sentence":"let the review run again","gate":"tk-g2"}`, `"gc.routed_to":"gc-toolkit/gc-toolkit.polecat"`, "tk-g2"),
-		recRow(t, "tk-held", `{"sentence":"start the design","formula":"mol-design-convoy","gate":"tk-g3"}`, "", "tk-g3", "tk-dep"),
+		questionRow("tk-g1"), questionRow("tk-g2"), questionRow("tk-g3"), questionRow("tk-g4"), questionRow("tk-g5"),
+		recRow(t, "tk-fix", `{"sentence":"send the fix to a polecat","question":"tk-g1","act":{"name":"start","formula":"mol-polecat-work"}}`, "", "tk-g1"),
+		recRow(t, "tk-run", `{"sentence":"let the review run again","question":"tk-g2","act":{"name":"answer"}}`, `"gc.routed_to":"gc-toolkit/gc-toolkit.polecat"`, "tk-g2"),
+		recRow(t, "tk-held", `{"sentence":"start the design","question":"tk-g3","act":{"name":"start","formula":"mol-design-convoy"}}`, "", "tk-g3", "tk-dep"),
 		recRow(t, "tk-dep", "", ""),
 		recRow(t, "tk-plain", "", "", "tk-g4"),
+		recRow(t, "tk-old", `{"sentence":"send the fix to a polecat","formula":"mol-polecat-work","gate":"tk-g5"}`, "", "tk-g5"),
 	}
 	doc, err := Read(context.Background(), stubStore(t, rows))
 	if err != nil {
@@ -64,10 +67,11 @@ func TestReadOffersAcceptOnAQuestion(t *testing.T) {
 		row  string
 		want *Accept
 	}{
-		{"tk-g1", &Accept{Bead: "tk-fix", Sentence: "send the fix to a polecat", Formula: "mol-polecat-work"}},
-		{"tk-g2", &Accept{Bead: "tk-run", Sentence: "let the review run again", LetsGoOn: "its route sends it to gc-toolkit/gc-toolkit.polecat"}},
+		{"tk-g1", &Accept{Bead: "tk-fix", Sentence: "send the fix to a polecat", AfterYes: "starts mol-polecat-work on tk-fix"}},
+		{"tk-g2", &Accept{Bead: "tk-run", Sentence: "let the review run again", AfterYes: "its route sends it to gc-toolkit/gc-toolkit.polecat"}},
 		{"tk-g3", nil},
 		{"tk-g4", nil},
+		{"tk-g5", nil},
 		{"tk-fix", nil},
 		{"tk-run", nil},
 	} {

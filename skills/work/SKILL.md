@@ -399,13 +399,14 @@ each file, and commit the merge with what collided and what you decided.
 
 An agent that asks the operator something with one course records it on the
 bead the question holds (`gctk bead recommend`): one sentence that says what
-the operator's yes does, and the formula that yes starts, or none when the
-question already holds work that goes on once it is answered. Take a
-recommendation only once the operator approves it, and only through
-`gctk bead accept`, the one writer that starts a recommendation:
+the operator's yes does, and the act that yes makes (`gctk bead recommend
+--help` gives each act). Take a recommendation only once the operator approves
+it, and only through `gctk bead accept`, the one writer that takes a
+recommendation:
 
 - **Outside a sitting:** name the question whose recommendation the operator
-  approved, the `gate` that `gctk bead accept <bead> --dry-run` prints. Accept
+  approved, the recommendation's `question` that
+  `gctk bead accept <bead> --dry-run` prints. Accept
   then takes nothing when the bead records another question's recommendation
   by the time it runs.
 ```bash
@@ -421,15 +422,13 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead accept <question>
   var the operator settles for the formula beside it as `--var <key>=<value>`;
   the formula's own description names the vars it takes.
 
-Never send a recommended formula with a sling of your own. Accept holds a lock
-on the bead while it answers the recommendation's question and nothing else,
-starts the formula and clears the recommendation. It refuses a formula while
-anything but its question holds the bead, or while the bead carries a route or
-an arm, because a sling reads no wait. `gctk bead accept <bead> --dry-run` says
-what Accept would do now and writes nothing. When an Accept stopped after its
-sling, run it again: it finds the run it started by the token in that run's
-title and only finishes it, where a sling of your own sends the work a second
-time once that run has finished.
+Never make a recommendation's act with a call of your own, such as a sling of
+its formula or a close of its bead through `bead-rehome.sh`.
+`gctk bead accept <bead> --dry-run` says what Accept would do now and writes
+nothing, and `gctk bead accept --help` what it does. When an Accept stopped
+partway, run it again: it finishes that acceptance and makes its act once,
+where a sling of your own sends the work a second time once Accept's run has
+finished.
 
 ## Stop or redirect work already sent
 

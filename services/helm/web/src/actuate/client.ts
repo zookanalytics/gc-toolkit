@@ -87,10 +87,8 @@ export function engage(bead: string, signal?: AbortSignal): Promise<ActuateResul
 }
 
 /**
- * Accept the recommendation on the question `question`: gctk bead accept
- * answers it with the operator's yes and starts the recommendation's formula
- * on the bead it holds. The answer says what was accepted and what started, and
- * a refusal why nothing did.
+ * Accept the recommendation on the question `question` through gctk bead
+ * accept, whose answer, or refusal, the reply carries.
  */
 export function accept(question: string, signal?: AbortSignal): Promise<ActuateResult> {
   return post(

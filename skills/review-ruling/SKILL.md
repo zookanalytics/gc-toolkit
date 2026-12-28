@@ -345,17 +345,19 @@ The round goes no further on that point, and the run records no passed result
 while the gate is open.
 
 `review-run.sh question` prints the gate's id. When one answer settles the
-question, record that answer on the bead that owns the PR, as the sentence
-alone, since the run goes on once the person answers. Write the sentence as
-the answer itself: a yes from the board answers the gate with it, and the round
-rules the ask by the gate's answer (below).
+question, record that answer on the bead that owns the PR as an answer, since
+the run goes on once the person answers. Write the sentence as the answer
+itself: a yes from the board answers the gate with it, and the round rules the
+ask by the gate's answer (below).
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead recommend <the bead that owns the PR> --gate <the gate id> --sentence "<the answer a yes gives>"
+"$GCTK" bead recommend <the bead that owns the PR> --gate <the gate id> --sentence "<the answer a yes gives>" --act answer
 ```
+
+`"$GCTK" bead recommend --help` prints each act and what a yes to it does.
 
 Record none when the question offers answers to choose among, or when its
 answer would stop work, such as retiring the PR.

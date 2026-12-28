@@ -136,12 +136,14 @@ type SlingResult struct {
 // City is the Gas City gctk runs in, reached through `gc` on PATH and the
 // pack's scripts directory GCTK_SCRIPTS_DIR names. Every command it runs starts
 // in dir, the process's own working directory when dir is empty, acts as actor
-// when one is named, and stops once ctx ends, when ctx is set.
+// when one is named, takes env beside the process's own environment, and stops
+// once ctx ends, when ctx is set.
 type City struct {
 	bin        string
 	scriptsDir string
 	dir        string
 	actor      string
+	env        []string
 	ctx        context.Context
 
 	once   sync.Once
@@ -176,14 +178,35 @@ func (c *City) In(dir string) *City {
 	if abs, err := filepath.Abs(scripts); scripts != "" && err == nil {
 		scripts = abs
 	}
-	return &City{bin: c.bin, scriptsDir: scripts, dir: dir, actor: c.actor, ctx: c.ctx}
+	return &City{bin: c.bin, scriptsDir: scripts, dir: dir, actor: c.actor, env: c.env, ctx: c.ctx}
 }
 
 // As returns the city with every command it runs acting as actor, which
 // BEADS_ACTOR names to it, as bead-rehome.sh reads its actor, which a bead
 // assigned to someone must be for the script to close it.
 func (c *City) As(actor string) *City {
-	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: actor, ctx: c.ctx}
+	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: actor, env: c.env, ctx: c.ctx}
+}
+
+// With returns the city with every command it runs taking each of env, a
+// <name>=<value>, in place of the process's own value of that name, as Accept
+// bounds how long the disposition writer waits for the store's record lock.
+func (c *City) With(env ...string) *City {
+	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: c.actor, env: append(slices.Clone(c.env), env...), ctx: c.ctx}
+}
+
+// environ is the environment every command the city runs takes: the process's
+// own with env and the actor over it, or nil, the process's own, when the city
+// names neither.
+func (c *City) environ() []string {
+	if c.actor == "" && len(c.env) == 0 {
+		return nil
+	}
+	env := append(os.Environ(), c.env...)
+	if c.actor != "" {
+		env = append(env, "BEADS_ACTOR="+c.actor)
+	}
+	return env
 }
 
 // Within returns the city with every command it runs stopped once ctx ends:
@@ -192,7 +215,7 @@ func (c *City) As(actor string) *City {
 // that ended ctx. A child of the command stays in gctk's process group, so
 // whatever stops that group, such as an order's timeout, still reaches it.
 func (c *City) Within(ctx context.Context) Runtime {
-	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: c.actor, ctx: ctx}
+	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: c.actor, env: c.env, ctx: ctx}
 }
 
 // Sling runs the sling in gctk's own process group, so whatever stops gctk's
@@ -629,9 +652,7 @@ func (c *City) run(bin string, args ...string) Result {
 		cmd.WaitDelay = stopGrace
 	}
 	cmd.Dir = c.dir
-	if c.actor != "" {
-		cmd.Env = append(os.Environ(), "BEADS_ACTOR="+c.actor)
-	}
+	cmd.Env = c.environ()
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	err := cmd.Run()

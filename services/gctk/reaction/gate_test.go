@@ -172,7 +172,7 @@ func TestRecommendRecordsItsRecommendationAfterTheGate(t *testing.T) {
 	w.before("## Why this exit (first reaction, recommend, run "+root+", ", "GATE --subject", "(RECO) the reason lands before the gate")
 	w.before("GATE --subject", "gc.recommendation=", "(RECO) the recommendation lands once the gate is filed")
 	w.before("GATE --subject", "TAKEAWAY", "(RECO) the gate before the release")
-	want := recommendation.Recommendation{Sentence: "Retire the PR and supersede its anchor.", Formula: "mol-x", Gate: "tk-gate1"}
+	want := recommendation.Recommendation{Sentence: "Retire the PR and supersede its anchor.", Question: "tk-gate1", Act: recommendation.Start("mol-x")}
 	if got := recOf(t, w, "tk-sub"); got == nil || !reflect.DeepEqual(*got, want) {
 		t.Errorf("(RECO) the subject records %+v, want %+v", got, want)
 	}
@@ -266,7 +266,7 @@ func TestANewerReactionLeavesNoSupersededAccept(t *testing.T) {
 		})
 		w.sync()
 		w.rt.Resolves = append(w.rt.Resolves, "mol-old")
-		if _, err := w.r.Recommend(recommendation.RecordRequest{Bead: "tk-sub", Gate: "tk-gold", Sentence: "recommend: execute via mol-old", Formula: "mol-old"}); err != nil {
+		if _, err := w.r.Recommend(recommendation.RecordRequest{Bead: "tk-sub", Question: "tk-gold", Sentence: "recommend: execute via mol-old", Act: recommendation.Start("mol-old")}); err != nil {
 			t.Fatal(err)
 		}
 		w.reset()
@@ -285,7 +285,7 @@ func TestANewerReactionLeavesNoSupersededAccept(t *testing.T) {
 	code, _, err = w.dispose("tk-sub", "--disposition", "recommend", "--reason", "the newer mol is the right execution", "--takeaway", "t", "--question", question, "--sentence", "s", "--recommended-formula", "mol-x", "--run", root)
 	wantCode(t, code, 0, err, "(RECO) a re-recommend over an earlier recommendation")
 	w.before("--retract", "gc.recommendation=", "(RECOORDER) the earlier question is withdrawn before the new record")
-	if got := recOf(t, w, "tk-sub"); got == nil || got.Formula != "mol-x" || got.Gate != "tk-gate1" {
+	if got := recOf(t, w, "tk-sub"); got == nil || got.Act.Formula != "mol-x" || got.Question != "tk-gate1" {
 		t.Errorf("(RECOORDER) the subject records %+v, want mol-x on tk-gate1", got)
 	}
 
@@ -326,7 +326,7 @@ func TestAGateExitRunTwiceKeepsOneGate(t *testing.T) {
 		t.Errorf("(RECO2) the open gate is %+v", g2)
 	}
 	w.has("## Why this exit (first reaction, recommend, run tk-root-b, 2026-11-16T12:00:00Z)\nthe cause is the order of the suite's cases", "(RECO2) the second reason is on the subject's notes")
-	if got := recOf(t, w, "tk-sub"); got == nil || got.Formula != "mol-fix-b" || got.Gate != "tk-g2" {
+	if got := recOf(t, w, "tk-sub"); got == nil || got.Act.Formula != "mol-fix-b" || got.Question != "tk-g2" {
 		t.Errorf("(RECO2) the subject records %+v, want mol-fix-b on tk-g2", got)
 	}
 	w.reset()

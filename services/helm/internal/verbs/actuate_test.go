@@ -83,17 +83,20 @@ func TestRunPassesVerbAndBeadAsSeparateArgs(t *testing.T) {
 
 // accept runs gctk, not gc-helm.sh: `gctk bead accept <bead>`, each its own
 // argv element, with the gctk $GCTK_BIN names, else the one built under the
-// city root, as the pack's gctk-bin block finds it. Each stub prints its own
-// path, so the run says which gctk it ran.
+// city root, as the pack's gctk-bin block finds it, and with GCTK_SCRIPTS_DIR
+// naming where gctk finds the bead-rehome.sh a close runs: the scripts beside
+// gc-helm.sh, in a service environment that names none, as Gas City's names
+// none, and otherwise the directory it names. Each stub prints its own path,
+// so the run says which gctk it ran.
 func TestRunAcceptsThroughGctk(t *testing.T) {
-	writeScript(t, "echo GC-HELM-RAN; exit 0\n")
+	script := writeScript(t, "echo GC-HELM-RAN; exit 0\n")
 	stub := func(path string) {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(path, []byte(`#!/bin/sh
-printf 'bin=%s argc=%s a1=%s a2=%s a3=%s city=%s\n' "$0" "$#" "$1" "$2" "$3" "$GC_CITY_PATH"
+printf 'bin=%s argc=%s a1=%s a2=%s a3=%s city=%s scripts=%s\n' "$0" "$#" "$1" "$2" "$3" "$GC_CITY_PATH" "$GCTK_SCRIPTS_DIR"
 `), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -104,13 +107,20 @@ printf 'bin=%s argc=%s a1=%s a2=%s a3=%s city=%s\n' "$0" "$#" "$1" "$2" "$3" "$G
 	named := filepath.Join(t.TempDir(), "gctk")
 	stub(named)
 	for _, tc := range []struct {
-		name, gctkBin, ran string
+		name, gctkBin, ran, scriptsDir, scripts string
 	}{
-		{"under the city root", "", built},
-		{"named by GCTK_BIN", named, named},
+		{"under the city root", "", built, "", filepath.Dir(script)},
+		{"named by GCTK_BIN", named, named, "", filepath.Dir(script)},
+		{"with the scripts the environment names", named, named, "/the/pack/scripts", "/the/pack/scripts"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("GCTK_BIN", tc.gctkBin)
+			t.Setenv("GCTK_SCRIPTS_DIR", tc.scriptsDir)
+			if tc.scriptsDir == "" {
+				if err := os.Unsetenv("GCTK_SCRIPTS_DIR"); err != nil {
+					t.Fatal(err)
+				}
+			}
 			o, err := New(city)
 			if err != nil {
 				t.Fatalf("New: %v", err)
@@ -119,7 +129,7 @@ printf 'bin=%s argc=%s a1=%s a2=%s a3=%s city=%s\n' "$0" "$#" "$1" "$2" "$3" "$G
 			if err != nil {
 				t.Fatalf("Run(accept): %v", err)
 			}
-			if want := "bin=" + tc.ran + " argc=3 a1=bead a2=accept a3=tk-g1 city=" + city; !strings.Contains(res.Stdout, want) {
+			if want := "bin=" + tc.ran + " argc=3 a1=bead a2=accept a3=tk-g1 city=" + city + " scripts=" + tc.scripts + "\n"; !strings.Contains(res.Stdout, want) {
 				t.Errorf("stdout = %q, want it to contain %q", res.Stdout, want)
 			}
 		})

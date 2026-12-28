@@ -2,12 +2,12 @@ package recommendation
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
-	rtfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 )
@@ -24,14 +24,14 @@ func TestAcceptStartsTheFormulaOnce(t *testing.T) {
 		t.Fatalf("Accept: %v", err)
 	}
 	answer := "ruled: accepted: " + fixSentence + " accept:" + out.Token
-	if len(out.Token) != 16 || out.Recommendation.Formula != "mol-fix" || out.Finished {
+	if len(out.Token) != 16 || out.Recommendation.Act.Formula != "mol-fix" || out.Finished {
 		t.Fatalf("Accept = %+v, want mol-fix under a 16-digit token", out)
 	}
 	if g := w.row("tk-g1"); g.Status != "closed" || g.CloseReason != answer {
 		t.Errorf("question = %+v, want it closed with the acceptance's answer", g)
 	}
-	if in := w.acceptanceOn("tk-g1"); in.Token != out.Token || in.Formula != "mol-fix" || in.Vars == nil {
-		t.Errorf("gc.acceptance = %+v, want the token, the formula and an empty vars list", in)
+	if in := w.acceptanceOn("tk-g1"); in.Token != out.Token || !reflect.DeepEqual(in.Act, Start("mol-fix")) {
+		t.Errorf("gc.acceptance = %+v, want the token and the start of mol-fix", in)
 	}
 	record, resolve := w.index("UPDATE tk-g1 --set-metadata gc.acceptance="), w.index("GATE-RESOLVE tk-g1 --reason "+answer)
 	sling := w.index("SLING tk-anc --on mol-fix --title mol-fix accept:" + out.Token + " --rig gc-toolkit vars=")
@@ -60,7 +60,7 @@ func TestAcceptOfARecommendationWithNoFormula(t *testing.T) {
 		b.Metadata["gc.dispatch_when_ready"] = "gc-toolkit/gc-toolkit.polecat"
 		b.Metadata["gc.dispatch_when_ready_armed_at"] = "2026-12-16T05:00:00.000000000Z"
 	})
-	w.recommend(Recommendation{Sentence: "let the re-sling run once you answer", Gate: "tk-g1"})
+	w.recommend(Recommendation{Sentence: "let the re-sling run once you answer", Question: "tk-g1", Act: Answer()})
 	w.store.Put(fake.Bead{ID: "tk-other", Title: "another question", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "other"})
 	w.block("tk-anc", "tk-other")
 	out, err := w.accept(AcceptRequest{})
@@ -122,9 +122,9 @@ func TestAcceptRefusesWhatItDoesNotAnswer(t *testing.T) {
 		}, AcceptRequest{}, 4, "tk-anc is armed for gc-toolkit/gc-toolkit.polecat on its default formula"},
 		{"a bead the store does not hold", func(w *world) {}, AcceptRequest{Bead: "tk-gone"}, 4, "bead not found: tk-gone"},
 		{"a var with no key", func(w *world) {}, AcceptRequest{Vars: []string{"=x"}}, 2, "--var takes <key>=<value>"},
-		{"a var for a recommendation with no formula", func(w *world) {
-			w.recommend(Recommendation{Sentence: "answer it", Gate: "tk-g1"})
-		}, AcceptRequest{Vars: []string{"a=1"}}, 2, "names no formula, so a --var has nothing to reach"},
+		{"a var for an answer", func(w *world) {
+			w.recommend(Recommendation{Sentence: "answer it", Question: "tk-g1", Act: Answer()})
+		}, AcceptRequest{Vars: []string{"a=1"}}, 2, "only answers the question, so a --var has nothing to reach"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -318,7 +318,7 @@ func TestAcceptBesideAHoldThatCameAfterItsRead(t *testing.T) {
 func (w *world) askLate() {
 	w.store.Put(fake.Bead{ID: "tk-late", Title: "a late question", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "late"})
 	w.block("tk-anc", "tk-late")
-	if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Gate: "tk-late", Sentence: "answer the late question"}); err != nil {
+	if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Question: "tk-late", Sentence: "answer the late question", Act: Answer()}); err != nil {
 		w.t.Errorf("Record: %v", err)
 	}
 }
@@ -340,7 +340,7 @@ func TestAcceptBesideAQuestionRecommendedAfterItsRead(t *testing.T) {
 	if len(w.rt.Slings()) != 0 || w.row("tk-g1").Status != "open" || !slices.Contains(w.row("tk-anc").Labels, "hold:mayor") {
 		t.Errorf("slings %v, tk-g1 %s, labels %v; want nothing started, tk-g1 open again and the hold kept", w.rt.Slings(), w.row("tk-g1").Status, w.row("tk-anc").Labels)
 	}
-	if rec := w.recOn("tk-anc"); rec == nil || rec.Gate != "tk-late" {
+	if rec := w.recOn("tk-anc"); rec == nil || rec.Question != "tk-late" {
 		t.Errorf("tk-anc records %+v, want tk-late's recommendation kept", rec)
 	}
 }
@@ -350,7 +350,7 @@ func TestAcceptBesideAQuestionRecommendedAfterItsRead(t *testing.T) {
 // the later one stays, and the note says so.
 func TestAcceptLeavesARecommendationRecordedAfterItsRead(t *testing.T) {
 	w := newWorld(t)
-	w.recommend(Recommendation{Sentence: "answer it", Gate: "tk-g1"})
+	w.recommend(Recommendation{Sentence: "answer it", Question: "tk-g1", Act: Answer()})
 	w.store.BeforeResolve = func(id, reason string) error {
 		w.askLate()
 		return nil
@@ -362,7 +362,7 @@ func TestAcceptLeavesARecommendationRecordedAfterItsRead(t *testing.T) {
 	if g := w.row("tk-g1"); g.Status != "closed" || g.CloseReason != acceptAnswer("answer it", out.Token) {
 		t.Errorf("tk-g1 = %+v, want it answered with the operator's yes", g)
 	}
-	if rec := w.recOn("tk-anc"); rec == nil || rec.Gate != "tk-late" {
+	if rec := w.recOn("tk-anc"); rec == nil || rec.Question != "tk-late" {
 		t.Errorf("tk-anc records %+v, want tk-late's recommendation kept", rec)
 	}
 	if notes := w.row("tk-anc").Notes; !strings.Contains(notes, "the recommendation recorded since, for the question tk-late, stays.") {
@@ -375,7 +375,7 @@ func TestAcceptLeavesARecommendationRecordedAfterItsRead(t *testing.T) {
 // what the sling carried.
 func TestAcceptCarriesItsVars(t *testing.T) {
 	w := newWorld(t)
-	w.recommend(Recommendation{Sentence: fixSentence, Formula: "mol-fix", Vars: []string{"design_gated=true", "k=a b=c"}, Gate: "tk-g1"})
+	w.recommend(Recommendation{Sentence: fixSentence, Question: "tk-g1", Act: Start("mol-fix", "design_gated=true", "k=a b=c")})
 	out, err := w.accept(AcceptRequest{Vars: []string{"design_gated=false", "x=1"}})
 	if err != nil {
 		t.Fatalf("Accept: %v", err)
@@ -384,14 +384,14 @@ func TestAcceptCarriesItsVars(t *testing.T) {
 	if s := w.rt.Slings(); len(s) != 1 || !slices.Equal(s[0].Vars, want) {
 		t.Errorf("slings = %+v, want the vars %v", s, want)
 	}
-	if in := w.acceptanceOn("tk-g1"); in.Token != out.Token || !slices.Equal(in.Vars, want) {
+	if in := w.acceptanceOn("tk-g1"); in.Token != out.Token || !slices.Equal(in.Act.Vars, want) {
 		t.Errorf("gc.acceptance = %+v, want the vars under the token", in)
 	}
 }
 
 func TestAcceptFinishesAnAcceptanceLeftUnfinished(t *testing.T) {
 	w := newWorld(t)
-	w.stopAfterAnswer(token, []string{"design_gated=false"})
+	w.stopAfterAnswer(token, Start("mol-fix", "design_gated=false"))
 	out, err := w.accept(AcceptRequest{})
 	if err != nil || out.Token != token || !out.Finished || out.Root != "" {
 		t.Fatalf("Accept = %+v, %v; want the acceptance finished under its token", out, err)
@@ -412,7 +412,7 @@ func TestAcceptFinishesAnAcceptanceLeftUnfinished(t *testing.T) {
 // start do not guard its finish.
 func TestAcceptFinishesWithoutASecondPour(t *testing.T) {
 	w := newWorld(t)
-	w.stopAfterAnswer(token, nil)
+	w.stopAfterAnswer(token, Start("mol-fix"))
 	w.store.Put(fake.Bead{ID: "tk-root", Title: "mol-fix accept:" + token, Status: "closed", IssueType: "molecule"})
 	w.store.Put(fake.Bead{ID: "tk-rev", Title: "a later question", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "review"})
 	w.block("tk-anc", "tk-rev")
@@ -436,8 +436,8 @@ func TestAcceptFinishesWithoutASecondPour(t *testing.T) {
 // the clear alone.
 func TestAcceptFinishesAYesThatNamesNoFormula(t *testing.T) {
 	w := newWorld(t)
-	w.recommend(Recommendation{Sentence: fixSentence, Gate: "tk-g1"})
-	w.stopAfterAnswer(token, nil)
+	w.recommend(Recommendation{Sentence: fixSentence, Question: "tk-g1", Act: Answer()})
+	w.stopAfterAnswer(token, Answer())
 	out, err := w.accept(AcceptRequest{})
 	if err != nil || !out.Finished {
 		t.Fatalf("Accept = %+v, %v; want the acceptance finished", out, err)
@@ -451,7 +451,7 @@ func TestAcceptFinishesAYesThatNamesNoFormula(t *testing.T) {
 // leaves gates out would miss.
 func TestAcceptFindsAGateTypedRoot(t *testing.T) {
 	w := newWorld(t)
-	w.stopAfterAnswer(token, nil)
+	w.stopAfterAnswer(token, Start("mol-fix"))
 	w.store.Put(fake.Bead{ID: "tk-root", Title: "mol-fix accept:" + token, Status: "open", IssueType: "gate"})
 	if out, err := w.accept(AcceptRequest{}); err != nil || out.Root != "tk-root" {
 		t.Fatalf("Accept = %+v, %v; want the gate-typed root found", out, err)
@@ -471,14 +471,14 @@ func TestAcceptFinishRefusals(t *testing.T) {
 		want   string
 		reopen bool
 	}{
-		{"vars that differ from the acceptance's", func(w *world) { w.stopAfterAnswer(token, []string{"a=1"}) },
+		{"vars that differ from the acceptance's", func(w *world) { w.stopAfterAnswer(token, Start("mol-fix", "a=1")) },
 			[]string{"a=2"}, "was accepted with --var a=1, and this run was given --var a=2", false},
 		{"no recorded input", func(w *world) {
-			w.stopAfterAnswer(token, nil)
+			w.stopAfterAnswer(token, Start("mol-fix"))
 			w.put("tk-g1", func(g *fake.Bead) { g.Metadata = nil })
 		}, nil, "records no input for acceptance " + token, false},
 		{"a hold that came after the stop", func(w *world) {
-			w.stopAfterAnswer(token, nil)
+			w.stopAfterAnswer(token, Start("mol-fix"))
 			w.store.Put(fake.Bead{ID: "tk-late", Title: "late", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "late"})
 			w.block("tk-anc", "tk-late")
 		}, nil, "tk-anc still waits on tk-late", true},
@@ -514,7 +514,7 @@ func TestAcceptFinishReadsARootByItsFailureStamp(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
-			w.stopAfterAnswer(token, nil)
+			w.stopAfterAnswer(token, Start("mol-fix"))
 			root := tc.root
 			root.ID, root.Title = "tk-root", "mol-fix accept:"+token
 			w.store.Put(root)
@@ -686,18 +686,22 @@ func TestAcceptSubject(t *testing.T) {
 		{"a question nothing waits on", "tk-g1", "", "", "nothing waits on gate tk-g1", func(w *world) {
 			w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed" })
 		}},
+		{"an answered question whose closed bead's recommendation names it", "tk-g1", "tk-anc", "tk-g1", "", func(w *world) {
+			w.put("tk-g1", func(g *fake.Bead) { g.Status = "closed" })
+			w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed" })
+		}},
+		{"an answered question whose closed bead carries no recommendation", "tk-g1", "", "", "nothing waits on gate tk-g1 (it was about tk-anc, now closed)", func(w *world) {
+			w.put("tk-g1", func(g *fake.Bead) { g.Status = "closed" })
+			w.put("tk-anc", func(b *fake.Bead) { b.Status = "closed"; delete(b.Metadata, "gc.recommendation") })
+		}},
 		{"a conversation", "tk-conv", "tk-anc", "", "", func(w *world) {
 			w.store.Put(fake.Bead{ID: "tk-conv", Status: "open", IssueType: "task", Assignee: "human",
 				Edges: []gcbd.Edge{{Type: "tracks", ID: "tk-anc", Status: "open"}}})
 		}},
-		{"a closed bead", "tk-old", "tk-new", "", "", func(w *world) {
-			w.store.Put(fake.Bead{ID: "tk-old", Status: "closed", IssueType: "task"})
-			w.rt.OnScript = func(c rtfake.Call) gascity.Result {
-				if c.Name == "gc-helm.sh" && slices.Equal(c.Args, []string{"resolve", "tk-old"}) {
-					return gascity.Result{Output: "gc-helm: tk-old is closed and superseded\ntk-new\n"}
-				}
-				return gascity.Result{Code: 2}
-			}
+		{"a closed bead names itself, not the bead its disposition names", "tk-old", "tk-old", "", "", func(w *world) {
+			w.store.Put(fake.Bead{ID: "tk-old", Status: "closed", IssueType: "task",
+				Edges: []gcbd.Edge{{Type: "duplicates", ID: "tk-new", Status: "open"}}})
+			w.store.Put(fake.Bead{ID: "tk-new", Status: "open", IssueType: "task"})
 		}},
 		{"a bead the store does not hold", "tk-gone", "", "", "bead not found: tk-gone", nil},
 	} {
@@ -728,7 +732,7 @@ func TestAcceptTakesOnlyTheRecommendationOfTheQuestionItNames(t *testing.T) {
 	w := newWorld(t)
 	w.store.Put(fake.Bead{ID: "tk-g2", Title: "another question", Status: "open", IssueType: "gate", AwaitType: "human", AwaitID: "another-key"})
 	w.block("tk-anc", "tk-g2")
-	if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Gate: "tk-g2", Sentence: "answer the second question"}); err != nil {
+	if _, err := w.r.Record(RecordRequest{Bead: "tk-anc", Question: "tk-g2", Sentence: "answer the second question", Act: Answer()}); err != nil {
 		t.Fatalf("Record: %v", err)
 	}
 	recorded := len(w.store.Writes())
@@ -740,7 +744,7 @@ func TestAcceptTakesOnlyTheRecommendationOfTheQuestionItNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if o, _ := s.Offer(bead); !o.Takes || o.Recommendation.Gate != "tk-g2" {
+	if o, _ := s.Offer(bead); !o.Takes || o.Recommendation.Question != "tk-g2" {
 		t.Fatalf("Offer = %+v, want tk-g2's recommendation taken by a call that names the bead", o)
 	}
 	if o, _ := s.Offer(bead); o.For(question).Takes || !strings.Contains(o.For(question).Refused, "answers the question tk-g2, not tk-g1") {
@@ -751,7 +755,7 @@ func TestAcceptTakesOnlyTheRecommendationOfTheQuestionItNames(t *testing.T) {
 	if len(w.store.Writes()) != recorded || len(w.store.Resolves()) != 0 || len(w.rt.Slings()) != 0 {
 		t.Errorf("the refusal acted: %v", w.lines())
 	}
-	if w.row("tk-g1").Status != "open" || w.row("tk-g2").Status != "open" || w.recOn("tk-anc").Gate != "tk-g2" {
+	if w.row("tk-g1").Status != "open" || w.row("tk-g2").Status != "open" || w.recOn("tk-anc").Question != "tk-g2" {
 		t.Errorf("tk-g1 %s, tk-g2 %s, recommendation %+v; want both open and tk-g2's recommendation kept", w.row("tk-g1").Status, w.row("tk-g2").Status, w.recOn("tk-anc"))
 	}
 	if _, err := w.accept(AcceptRequest{Bead: bead, Question: "tk-g2"}); err != nil || w.row("tk-g2").Status != "closed" || w.row("tk-g1").Status != "open" {

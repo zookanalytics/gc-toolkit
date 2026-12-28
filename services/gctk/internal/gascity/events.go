@@ -211,9 +211,7 @@ func (c *City) runBounded(ctx context.Context, bin string, args ...string) Bound
 	}()
 	cmd := exec.CommandContext(run, bin, args...)
 	cmd.Dir = c.dir
-	if c.actor != "" {
-		cmd.Env = append(os.Environ(), "BEADS_ACTOR="+c.actor)
-	}
+	cmd.Env = c.environ()
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
