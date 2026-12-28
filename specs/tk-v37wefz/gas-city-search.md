@@ -130,10 +130,13 @@ The change does not avoid, mirror or work around that hold, so it is not an
 accommodation, and no source fix is owed. The hold's reason holds in this city,
 and every client the reason covers keeps holding the stop: a tab on a sitting
 still going, a tab the operator moved to another session, and a plain
-`gc session attach`. What changes is that a tab engage opened leaves once its
-sitting has ended and there is nothing left to read, and Gas City's stop then
-runs as written. The census above is what the hold costs this city when no tab
-leaves.
+`gc session attach`. The exception is a tab moved while the watch reads the
+conversation, which the watch can detach from the session it moved to
+(`Watch.Run` in services/gctk/session/detach.go). That detach stops nothing, so
+no pane is destroyed under a reader. What changes is that a tab engage opened
+leaves once its sitting has ended and there is nothing left to read, and Gas
+City's stop then runs as written. The census above is what the hold costs this
+city when no tab leaves.
 
 ## Why gctk holds the logic
 

@@ -97,7 +97,12 @@ type Watch struct {
 // Run watches until the sitting ends, its client leaves the server, or ctx
 // ends. A watch trusts the mark only on a row that names its terminal and
 // the sitting's session, so a client the operator moved to another session is
-// kept. A read of the clients that fails ends the watch with its error, since
+// kept. The exception is a move in the span between the read of the row that
+// showed the mark and the detach, a span that holds one read of the
+// conversation: the detach finds the client where it moved and detaches it
+// from there. The tab shows that detach at once, nothing stops the session it
+// was detached from, and attaching again brings the tab back to it. A read of
+// the clients that fails ends the watch with its error, since
 // the server it reads is the one the client is attached to. A read of the
 // conversation that fails keeps the client and reads again after
 // ConversationEvery.
