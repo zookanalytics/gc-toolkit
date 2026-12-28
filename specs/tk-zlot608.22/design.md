@@ -1065,7 +1065,7 @@ either does.
 A fix that fails 2 of its first 5 runs stops there, over the limit whatever the
 side without it shows. The mistake showing twice in 5 runs with the fix says the
 fix does not hold in the scenario. Its builder changes the fix and runs its side
-with the fix again, a further attempt of about 0.26M Claude tokens (section 9),
+with the fix again, a further attempt of about 0.25M Claude tokens (section 9),
 and the side without it keeps its runs. A fix that changed nothing goes over
 most often: where the mistake shows in two runs in five, about 2 times in 3. A
 sound fix that slips one run in 20 goes over in its first 5 runs about 2 times
@@ -1156,14 +1156,16 @@ list two or more sources.
 | Every scenario runs to 15 a side | 34M | 56M |
 
 These count one attempt at each fix. A fix over the criteria's limit is changed
-and its side with the fix runs again, about 0.26M Claude tokens at 5 runs and
-0.8M at 15 for each further attempt, and the fix's PR gives every attempt's
-counts. Neither trial built a fix, so neither measured how many attempts one
-takes. A fix that fails 1 of its first 5 runs goes on to 15, so a fix that
-slips one run in 20, against a mistake that shows in four runs in five, goes to
-15 about 4 times in 10, against about 1 in 4 for a fix that never slips. Once
-it runs to 15 it goes over the limit about 1 time in 4, and about 12 times in
-100 counting every such fix, including those that stop at 5 (section 8).
+and its side with the fix runs again for each further attempt: about 0.25M
+Claude tokens at 5 runs and 0.75M at 15, at about 50,000 a run with its two
+gradings, the middle of the ranges measured above. The fix's PR gives every
+attempt's counts. Neither trial built a fix, so neither measured how many
+attempts one takes. A fix that fails 1 of its first 5 runs goes on to 15, so a
+fix that slips one run in 20, against a mistake that shows in four runs in
+five, goes to 15 about 4 times in 10, against about 1 in 4 for a fix that never
+slips. Once it runs to 15 it goes over the limit about 1 time in 4, and about
+12 times in 100 counting every such fix, including those that stop at 5
+(section 8).
 
 **A better scenario.** Each try at a better scenario runs its 15 runs without
 the fix again (section 2). At the size of tk-vglpm's record that is about 1M
