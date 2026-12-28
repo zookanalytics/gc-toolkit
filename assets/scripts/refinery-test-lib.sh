@@ -19,10 +19,9 @@
 #     and otherwise writes the arm's keys and note as the real one does. When
 #     $STUB_ARM_RC is set to a non-zero exit, it says the store did not answer,
 #     writes nothing and exits that. The fake `gctk bead disarm` removes the
-#     arm's keys with the note the real one leaves, answers a bead that carries
-#     no arm as a success that writes nothing, and, when $STUB_DISARM_RC is set
-#     to a non-zero exit, says the store did not answer, writes nothing and
-#     exits that. The fake
+#     arm's keys with the note the real one leaves, and answers a bead that
+#     carries no arm as a success that writes nothing, so a script that
+#     removed an arm another writer made would be seen removing it. The fake
 #     `gctk pr record` keeps the real one's guard: it writes nothing on a bead
 #     that is closed or assigned to anyone but the refinery, and exits 3, and
 #     it leaves a bead it records blocked and assigned to nobody. The
@@ -450,7 +449,6 @@ case "$1 $2" in
       echo "armed $id for $target on $formula. Nothing holds it now, so the next pass of the deferred-dispatch order sends it."
     fi ;;
   "bead disarm")
-    [ "${STUB_DISARM_RC:-0}" = 0 ] || { echo "gctk bead disarm: could not read $3: the store did not answer" >&2; exit "$STUB_DISARM_RC"; }
     id="$3"; reason=""; shift 3
     while [ $# -gt 0 ]; do
       case "$1" in --reason) reason="$2"; shift ;; esac

@@ -6,13 +6,16 @@
 #     guarded on the assignee and status it read reopens it with the reason,
 #     still assigned, and clears its claim route; an arm binds it to the pool
 #     on mol-polecat-work; a write guarded on the refinery and open unassigns
-#     it and clears its pour stamp and session pins; it is slung on
-#     mol-polecat-work, its branch, target and existing_pr kept; and once the
-#     sling lands its arm is removed, so the run alone works it;
+#     it and clears its pour stamp and session pins; and it is slung on
+#     mol-polecat-work, its branch, target and existing_pr kept, with its arm
+#     left beside the run;
 #   - a requeue cut off before or after any of those steps leaves the bead
 #     assigned to the refinery, open or in progress, or open, unassigned and
 #     armed for the pool, and a retry from a bead the refinery holds sends it
 #     back with one arm and one sling;
+#   - an arm another writer makes once the sling lands, after the
+#     deferred-dispatch order retired the requeue's, is left as that writer
+#     made it, whether it pours another formula or the same one;
 #   - a half-written record, the marker and existing_pr, goes back the same way,
 #     with its marker cleared in the write that reopens it, so a run of the
 #     landing order that read it writes nothing and no later run reads it;
@@ -34,8 +37,7 @@
 #     release leaves the bead armed and the refinery's, with nothing slung;
 #   - an arm that does not land, as the real verb refuses one, files a gate and
 #     leaves the bead open and the refinery's, unreleased and not slung; a
-#     sling that fails leaves the arm to pour it; a disarm that does not land
-#     leaves the arm beside the run, and the requeue still exits 0;
+#     sling that fails leaves the arm to pour it;
 #   - a bead whose branch the refinery's tree does not hold gets no write.
 set -uo pipefail
 
@@ -55,22 +57,14 @@ kid() { jq -r '[ .[] | select(.metadata.task_kind == "rework") ][0].id // ""' "$
 POOL_ROUTE="rig-a/gc-toolkit.polecat"
 # who <id> — who moves the bead next: the refinery, which takes a bead assigned
 # to it that is open or in progress; the pool, through the deferred-dispatch
-# order, for a bead open, unassigned and armed for it on mol-polecat-work; the
-# pool's run, for a bead open, unassigned and unarmed that the logs show slung
-# to the pool on mol-polecat-work; nobody otherwise.
+# order, for a bead open, unassigned and armed for it on mol-polecat-work;
+# nobody otherwise.
 who() {
-  local w
-  w=$(jq -r --arg id "$1" --arg r "$GC_AGENT" --arg p "$POOL_ROUTE" '.[] | select(.id == $id)
+  jq -r --arg id "$1" --arg r "$GC_AGENT" --arg p "$POOL_ROUTE" '.[] | select(.id == $id)
     | if (.assignee // "") == $r and (.status == "open" or .status == "in_progress") then "the refinery"
       elif (.assignee // "") == "" and .status == "open" and .metadata["gc.dispatch_when_ready"] == $p
         and ((.metadata["gc.dispatch_when_ready_args"] // "[]") | fromjson) == ["--on", "mol-polecat-work"] then "the pool"
-      elif (.assignee // "") == "" and .status == "open" and .metadata["gc.dispatch_when_ready"] == null then "unarmed"
-      else "nobody" end' "$STORE")
-  if [ "$w" = unarmed ]; then
-    w=nobody
-    ! grep -qxF "sling --rig rig-a $POOL_ROUTE $1 --on mol-polecat-work" "$LOGS/gc.log" || w="the pool's run"
-  fi
-  printf '%s\n' "$w"
+      else "nobody" end' "$STORE"
 }
 # update <n> — the nth `gc bd update` the logs hold.
 update() { awk 'index($0, "bd update ") == 1' "$LOGS/gc.log" | sed -n "${1}p"; }
@@ -79,7 +73,7 @@ arms() { bnotes "$1" | grep -c '^deferred-dispatch: dispatch armed'; }
 # claimed <id> — the bead as the refinery's next session claims it (gc hook --claim).
 claimed() { jq --arg id "$1" 'map(if .id == $id then .status = "in_progress" else . end)' "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"; }
 
-echo "# a bead with no record goes back itself: reopened in the refinery's claim, armed, released, slung, disarmed"
+echo "# a bead with no record goes back itself: reopened in the refinery's claim, armed, released, slung"
 fresh
 branch_with polecat/a a.txt >/dev/null
 work a polecat/a '{"existing_pr":"https://github.com/zook/rig/pull/9","gc.routed_to":"x","gc.execution_routed_to":"rig-a/gc-toolkit.polecat","gc.session_id":"s-1","gc.session_name":"refinery-1"}' in_progress
@@ -97,16 +91,14 @@ has "$(logged gctk)" "bead arm a --target $POOL_ROUTE --on mol-polecat-work" "an
 has "$OUT" "armed a for $POOL_ROUTE on mol-polecat-work. It is assigned to rig-a/gc-toolkit.refinery" "…made while the refinery still holds the bead"
 has "$(update 2)" "--if-assignee=rig-a/gc-toolkit.refinery --if-status=open --assignee= --unset-metadata gc.execution_routed_to --unset-metadata gc.session_id --unset-metadata gc.session_name" "the second write, guarded on the refinery and open, unassigns it and clears its pour stamp and session pins"
 has "$(logged gc)" "sling --rig rig-a rig-a/gc-toolkit.polecat a --on mol-polecat-work" "it is slung on mol-polecat-work"
-has "$(logged gctk)" "bead disarm a --reason refinery requeue: slung to $POOL_ROUTE on mol-polecat-work" "…and once the sling lands its arm is removed"
-eq "$(who a) $(meta a gc.dispatch_when_ready) $(arms a)" "the pool's run <absent> 1" "…so the run alone works it, under the one arm the notes record"
+eq "$(who a) $(arms a)" "the pool 1" "…beside the one arm the notes record, which the requeue leaves for the deferred-dispatch order to retire"
 hasnt "$(logged gc)" "workflow delete-source" "no gc workflow delete-source, which finds no run a pour attaches through its convoy"
 
 echo "# a requeue cut off at any point leaves the bead with the refinery or armed for the pool"
 for at in "gc bd update#1|before the write that reopens it|the refinery|in_progress <absent> <absent>|0|nothing is slung while the refinery holds it" \
           "gctk bead arm#1|after the write that reopens it|the refinery|open test TestX fails <absent>|0|nothing is slung while the refinery holds it" \
           "gc bd update#2|after the arm|the refinery|open test TestX fails $POOL_ROUTE|0|nothing is slung while the refinery holds it" \
-          "gc sling#1|after the write that releases it|the pool|open test TestX fails $POOL_ROUTE|0|nothing is slung, which the arm's pour on the order's next pass stands for" \
-          "gctk bead disarm#1|after the sling|the pool|open test TestX fails $POOL_ROUTE|1|its run is poured, beside the arm, which the first pass that finds it ready retires"; do
+          "gc sling#1|after the write that releases it|the pool|open test TestX fails $POOL_ROUTE|0|nothing is slung, which the arm's pour on the order's next pass stands for"; do
   IFS='|' read -r cut where owner state slung said <<< "$at"
   fresh
   branch_with polecat/k k.txt >/dev/null
@@ -121,11 +113,54 @@ for at in "gc bd update#1|before the write that reopens it|the refinery|in_progr
     [ "$(bstatus k)" = in_progress ] || claimed k
     reset_logs
     run --bead k --reason "test TestX fails"
-    eq "$RC $(who k)" "0 the pool's run" "…and the retry of the refinery's next session sends it back"
+    eq "$RC $(who k)" "0 the pool" "…and the retry of the refinery's next session sends it back"
     eq "$(arms k) $(logged gc | grep -c '^sling ')" "1 1" "…with one arm and one sling"
   else
     eq "$(bassignee k)$(meta k gc.execution_routed_to)$(meta k gc.session_id)" "<absent><absent>" "…unassigned, with its pour stamp and session pins cleared"
   fi
+done
+
+echo "# an arm another writer makes once the sling lands is left as that writer made it"
+# successor — the fake gc, wrapped so that a sling that lands is followed,
+# before the requeue goes on, by the deferred-dispatch order's pass, which
+# retires the requeue's arm because Gas City refuses its sling while the run is
+# live, and by the run's worker arming the bead again. The pass clears the arm's
+# keys, as services/gctk/arm/record declares them, with the note its clear
+# leaves (services/gctk/arm/start.go), and the worker's arm is the fake verb's.
+successor() {
+  mv "$BIN/gc" "$BIN/gc-fake"
+  cat > "$BIN/gc" <<'GC'
+#!/usr/bin/env bash
+"$(dirname "$0")/gc-fake" "$@" || exit
+[ "$1" = sling ] || exit 0
+keys='["gc.dispatch_when_ready", "gc.dispatch_when_ready_args", "gc.dispatch_when_ready_armed_by",
+  "gc.dispatch_when_ready_armed_at", "gc.dispatch_when_ready_reason", "gc.dispatch_when_ready_fail_count"]'
+jq --arg id "$SUCCESSOR_BEAD" --argjson k "$keys" \
+  --arg n "deferred-dispatch: dispatch record cleared at 2026-11-12T02:05:00Z: gc sling found tk-run working it already, so the arm retires without a second pour" \
+  'map(if .id == $id then .metadata |= with_entries(select(.key | IN($k[]) | not)) | .notes = ((.notes // "") + "\n" + $n) else . end)' \
+  "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"
+GC_AGENT=rig-a/gc-toolkit.polecat-1 "$(dirname "$0")/gctk" bead arm "$SUCCESSOR_BEAD" --target "$SUCCESSOR_TARGET" \
+  --on "$SUCCESSOR_ON" --reason "$SUCCESSOR_REASON" >/dev/null
+GC
+  chmod +x "$BIN/gc"
+}
+# The worker's arm is a validating closer's, with the reason a store-only exit
+# gives it, or a re-sling on the requeue's own course, with the reason a run
+# declined behind a gate gives it (await-ruling.sh), which no comparison of
+# target and formula tells apart from the requeue's arm.
+for at in "mol-validate-close|store-only exit: its record finishes it, which mol-validate-close re-checks" \
+          "mol-polecat-work|waits on the ruling asked by gate tk-g1 (polecat-blocked)"; do
+  IFS='|' read -r on why <<< "$at"
+  fresh
+  branch_with polecat/n n.txt >/dev/null
+  work n polecat/n '{}' in_progress
+  prepared n polecat/n
+  successor
+  SUCCESSOR_BEAD=n SUCCESSOR_TARGET="$POOL_ROUTE" SUCCESSOR_ON="$on" SUCCESSOR_REASON="$why" run --bead n --reason "test fails"
+  eq "$RC $(logged gc | grep -c '^sling ')" "0 1" "a requeue whose run is armed again on $on once the sling lands exits 0, slung once"
+  eq "$(meta n gc.dispatch_when_ready) $(meta n gc.dispatch_when_ready_args) $(meta n gc.dispatch_when_ready_armed_by)" \
+     "$POOL_ROUTE [\"--on\",\"$on\"] rig-a/gc-toolkit.polecat-1" "…and the worker's arm stands"
+  eq "$(meta n gc.dispatch_when_ready_reason)" "$why" "…with the reason the worker gave it"
 done
 
 echo "# a half-written record goes back the same way, unassigned, with its marker cleared"
@@ -317,19 +352,6 @@ STUB_SLING_RC=1 run --bead s --reason "test fails"
 eq "$RC" 0 "a bead armed for the pool counts as sent back"
 eq "$(who s)" "the pool" "it is open, unassigned and armed for the pool"
 has "$OUT" "gc sling exited 1, so its arm for $POOL_ROUTE pours it" "it says the arm pours it"
-hasnt "$(logged gctk)" "bead disarm" "…and the arm stays"
-hasnt "$(logged scripts)" "human-gate" "no person is asked"
-
-echo "# a disarm that does not land leaves the arm beside the run"
-fresh
-branch_with polecat/d d.txt >/dev/null
-work d polecat/d '{}' in_progress
-prepared d polecat/d
-STUB_DISARM_RC=1 run --bead d --reason "test fails"
-eq "$RC" 0 "a bead slung to the pool counts as sent back"
-has "$(logged gc)" "sling --rig rig-a $POOL_ROUTE d --on mol-polecat-work" "it is slung"
-eq "$(who d)" "the pool" "…and still armed for the pool"
-has "$OUT" "the arm on d was not removed, so it stays beside the run, and a deferred-dispatch pass that finds d ready while the run is live retires it" "it says the arm stays, and what retires it"
 hasnt "$(logged scripts)" "human-gate" "no person is asked"
 
 echo "# a bead whose branch the refinery's tree does not hold gets no write"
