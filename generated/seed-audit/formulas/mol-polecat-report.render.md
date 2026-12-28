@@ -40,7 +40,7 @@ alias, which resolves in every city. Cities that staff a work-health role
   {{typecheck_command}}: Type check command (e.g., tsc --noEmit). From rig `formula_vars` or empty to skip; if ALL are empty, falls back to repo instructions. (default=)
 
 Steps (7):
-  ├── mol-polecat-report.load-context: Load context and verify assignment
+  ├── mol-polecat-report.load-context: Load report assignment context
   ├── mol-polecat-report.workspace-setup: Verify assignment (report-only, no worktree) [needs: mol-polecat-report.load-context]
   ├── mol-polecat-report.preflight-tests: Skip pre-flights (no code changes) [needs: mol-polecat-report.workspace-setup]
   ├── mol-polecat-report.implement: Investigate (no code changes) [needs: mol-polecat-report.preflight-tests]
