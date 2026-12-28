@@ -48,10 +48,10 @@ when its rule is adopted or its fix lands, as today.
 **The framing lesson, tried on code.** The lesson that a decision put to you
 should be answerable in about a minute (tk-vglpm) got a public scenario whose
 question is about the inside of code, as its record's is, at the record's size.
-It failed 0 of 15 runs without the rule and 0 of 15 with it, while the record
-failed 2 of 5 that hour. None of the lesson's five scenarios reproduces the
-mistake, so it comes to you as a conversation, which section 7's list of what
-they leave out opens.
+Graded with its bar set at the message you could not follow, it fails 1 of 15
+runs without the rule and none with it, against the record's 5 and 2. That is
+too rarely to prove a fix, but the lesson has its scenario and needs no
+conversation (section 7).
 
 **What it costs.** About 15 points of one Claude account's week a month at 25
 scenarios and 32 at 300, and 25 and 42 if every scenario runs to 15 a side. At
