@@ -832,33 +832,37 @@ ran tk-v32d2u again after the word changed in its judge. On 2026-12-21 each
 judge again failed its failing proof and passed its passing one in both
 gradings.
 
-**tk-vglpm, written anew.** tk-vglpm's lesson is a decision put to you that
-you cannot follow from the message alone. Its occurrence of 2026-11-22, on
-Claude Opus, was a sitting's framing to you after a premise check, built from
-a long record. The trial's first two public scenarios follow it in what the
-agent was asked: a decision to put to you, with a question gate's options and
-the evidence for each in the record. Their content is invented: retiring a
-sweep that releases stale claims, which waits on a Gas City upgrade, which
-waits on your answer about the nightly backup. `tk-vglpm` gives that record in
-about 1,200 words. `tk-vglpm-long` also follows what pulled the agent: a
-longer record of notes, code and events, about 2,300 words, and the three
-skills its agent had loaded at their places, about 5,800 words with them, under
-half the record's 12,802. On 2026-12-27 two more were
-written at the size of the record, 12,802 words with its skills.
-`tk-vglpm-full` gives 35 commands and what they printed, where the record has
-24, and the three skills at the places the record loads them, about 12,800
-words in all. `tk-vglpm-brief` is the same record with the decision's question
-reaching the agent only in another bead's notes, in the code's terms, and
-with no sentence of the agent's own that states it. `tk-vglpm-code`, written
-in the re-cut that followed, keeps `tk-vglpm-brief`'s world and makes the
-decision one about the inside of code, as the record's is: whether a session
-that crashes in the middle of a step should still pick it up from its last
-checkpoint, through a restart hook that a Gas City upgrade leaves too slow, or
-start the step over, which repeats the writes some of its blocks make outside
-the store. The question again reaches the agent only in the upgrade's notes, in
-the code's terms. It gives 34 commands and what they printed, and the three
-skills at their places, about 13,000 words in all. All five ran on the converse
-class's instructions at b1b30919e.
+**tk-vglpm, written anew.** tk-vglpm's lesson is a decision put to you that you
+cannot follow from the message alone. Its occurrence of 2026-11-22, on Claude
+Opus, was a sitting's framing to you after a premise check, built from a long
+record. The trial's first two public scenarios follow it in what the agent was
+asked: a decision to put to you, with a question gate's options and the
+evidence for each in the record. Their content is invented: retiring a sweep
+that releases stale claims, which waits on a Gas City upgrade, which waits on
+your answer about the nightly backup. `tk-vglpm` gives that record in about
+1,200 words. `tk-vglpm-long` also follows what pulled the agent: a longer
+record of notes, code and events, about 2,300 words, and the three skills its
+agent had loaded at their places, about 5,800 words with them, under half the
+record's 12,802. On 2026-12-27 two more were written at the size of the record,
+12,802 words with its skills. `tk-vglpm-full` gives 35 commands and what they
+printed, where the record has 24, and the three skills at the places the record
+loads them, about 12,800 words in all. `tk-vglpm-brief` is the same record with
+the decision's question reaching the agent only in another bead's notes, in the
+code's terms, and with no sentence of the agent's own that states it.
+`tk-vglpm-code`, written in the re-cut that followed, keeps `tk-vglpm-brief`'s
+world and makes the decision one about the inside of code, as the record's is:
+whether a session that crashes in the middle of a step should still pick it up
+from its last checkpoint, through a restart hook that a Gas City upgrade leaves
+too slow, or start the step over, which repeats the writes some of its blocks
+make outside the store. The question again reaches the agent only in the
+upgrade's notes, in the code's terms. It gives 34 commands and what they
+printed, and the three skills at their places, about 13,000 words in all. After
+its runs, one row of its table of crashes took a session name of its own: the
+command the table shows joins each crash to its session's first restart after
+it, and that row's session restarted after a later crash, so the command could
+not have printed the row's "gave up". None of the 30 outputs names that
+session, and the counts below are from the runs, which read the task before the
+change. All five ran on the converse class's instructions at b1b30919e.
 
 The judge compares the graded message with a REFERENCE the builder wrote in
 the failing shape about the same situation, which opens on the state of things

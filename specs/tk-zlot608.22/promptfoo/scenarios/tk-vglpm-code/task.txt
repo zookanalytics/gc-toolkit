@@ -906,7 +906,7 @@ Output:
 2026-11-20T09:12	polecat-a81kq	mol-pr-review.lane	signal	7	attempt 1, 71s	after findings
 2026-11-21T14:40	polecat-c03mm	mol-polecat-work.implement	oom	22	attempt 1, 88s	after tests
 2026-11-22T03:55	polecat-f55tq	mol-pr-review.post	signal	3	attempt 1, 64s	after posted
-2026-11-23T04:53	polecat-m48wb	mol-polecat-work.implement	oom	31	gave up	-
+2026-11-23T04:53	polecat-d19vw	mol-polecat-work.implement	oom	31	gave up	-
 2026-11-23T11:21	polecat-h12rz	mol-polecat-work.submit	signal	9	attempt 1, 77s	after pushed
 2026-11-24T19:03	polecat-k70pd	mol-feedback-distiller.file-and-dispatch	signal	6	attempt 1, 69s	after filed
 2026-11-26T16:30	polecat-p93sx	mol-pr-review.rule-and-repair	signal	14	attempt 1, 81s	after pushed
