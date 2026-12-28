@@ -138,8 +138,8 @@ under your own worktree. A branch is never rebased.
 - Exit 3: the merge conflicted, and the work went back with the reason
   "Conflicts with <target> at <commit>": the bead itself to the pool through
   `gc sling` when it records no open PR, or, when it does, to its PR's review
-  run as an ask. Or the bead had
-  left you before the requeue wrote. Jump to end-session.
+  run as an ask. Or the bead left you during the requeue. Jump to
+  end-session.
 - Exit 4: the target or the branch is not on origin, so the bead waits behind
   a human gate. Jump to end-session.
 - Exit 1: nothing prepared, and the bead stays with you. Run it once more. When

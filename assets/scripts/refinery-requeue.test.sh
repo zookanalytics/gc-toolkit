@@ -2,13 +2,18 @@
 # Hermetic test for refinery-requeue.sh, which sends work the refinery will
 # not land back to the polecat pool. Runs the real script against real git
 # repositories and a fake gc (refinery-test-lib.sh). Proves:
-#   - a bead with no record goes back itself in one write guarded on the
-#     assignee and status it read: open, unassigned, with the reason, its claim
-#     route, pour stamp and session pins cleared, and its branch, target and
-#     existing_pr kept; a live workflow on it is closed, and it is slung on
-#     mol-polecat-work;
+#   - a bead with no record goes back itself, in the refinery's claim: a write
+#     guarded on the assignee and status it read reopens it with the reason,
+#     still assigned, and clears its claim route; an arm binds it to the pool
+#     on mol-polecat-work; a write guarded on the refinery and open unassigns
+#     it and clears its pour stamp and session pins; and it is slung on
+#     mol-polecat-work, its branch, target and existing_pr kept;
+#   - a requeue cut off before or after any of those steps leaves the bead
+#     assigned to the refinery, open or in progress, or open, unassigned and
+#     armed for the pool, and a retry from a bead the refinery holds sends it
+#     back with one arm and one sling;
 #   - a half-written record, the marker and existing_pr, goes back the same way,
-#     unassigned with its marker cleared in the same write, so a run of the
+#     with its marker cleared in the write that reopens it, so a run of the
 #     landing order that read it writes nothing and no later run reads it;
 #   - a bead a park left blocked, or one the landing order sent back to be
 #     validated again, goes back with its merge_result and blocked_reason
@@ -24,9 +29,11 @@
 #     then finds the open ask and files no second, whatever its reason;
 #   - a rework child handed back goes back itself, and its anchor is untouched;
 #   - a write whose guard no longer holds writes nothing (exit 3), and a write
-#     the store fails is no move of the bead: it stops (exit 1);
-#   - a sling that fails arms a deferred dispatch, and an arm that fails too
-#     files a gate;
+#     the store fails is no move of the bead: it stops (exit 1); either at the
+#     release leaves the bead armed and the refinery's, with nothing slung;
+#   - an arm that does not land, as the real verb refuses one, files a gate and
+#     leaves the bead open and the refinery's, unreleased and not slung; a
+#     sling that fails leaves the arm to pour it;
 #   - a bead whose branch the refinery's tree does not hold gets no write.
 set -uo pipefail
 
@@ -43,21 +50,71 @@ fresh() {
 }
 run() { OUT=$("$SUT/refinery-requeue.sh" "$@" 2>&1); RC=$?; }
 kid() { jq -r '[ .[] | select(.metadata.task_kind == "rework") ][0].id // ""' "$STORE"; }
+POOL_ROUTE="rig-a/gc-toolkit.polecat"
+# who <id> — who moves the bead next: the refinery, which takes a bead assigned
+# to it that is open or in progress; the pool, through the deferred-dispatch
+# order, for a bead open, unassigned and armed for it on mol-polecat-work;
+# nobody otherwise.
+who() {
+  jq -r --arg id "$1" --arg r "$GC_AGENT" --arg p "$POOL_ROUTE" '.[] | select(.id == $id)
+    | if (.assignee // "") == $r and (.status == "open" or .status == "in_progress") then "the refinery"
+      elif (.assignee // "") == "" and .status == "open" and .metadata["gc.dispatch_when_ready"] == $p
+        and ((.metadata["gc.dispatch_when_ready_args"] // "[]") | fromjson) == ["--on", "mol-polecat-work"] then "the pool"
+      else "nobody" end' "$STORE"
+}
+# update <n> — the nth `gc bd update` the logs hold.
+update() { awk 'index($0, "bd update ") == 1' "$LOGS/gc.log" | sed -n "${1}p"; }
+# arms <id> — how many arms were written on the bead, by the notes they leave.
+arms() { bnotes "$1" | grep -c '^deferred-dispatch: dispatch armed'; }
+# claimed <id> — the bead as the refinery's next session claims it (gc hook --claim).
+claimed() { jq --arg id "$1" 'map(if .id == $id then .status = "in_progress" else . end)' "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"; }
 
-echo "# a bead with no record goes back itself, unassigned, in one guarded write"
+echo "# a bead with no record goes back itself: reopened in the refinery's claim, armed, released, slung"
 fresh
 branch_with polecat/a a.txt >/dev/null
-work a polecat/a '{"existing_pr":"https://github.com/zook/rig/pull/9","gc.routed_to":"x","gc.execution_routed_to":"rig-a/gc-toolkit.polecat","gc.session_id":"s-1","gc.session_name":"polecat-1"}'
+work a polecat/a '{"existing_pr":"https://github.com/zook/rig/pull/9","gc.routed_to":"x","gc.execution_routed_to":"rig-a/gc-toolkit.polecat","gc.session_id":"s-1","gc.session_name":"refinery-1"}' in_progress
 prepared a polecat/a
 run --bead a --reason "test TestX fails on the branch"
-eq "$RC" 0 "the requeue exits 0"
+eq "$RC" 0 "the requeue of a bead the refinery claimed exits 0"
 eq "$(bstatus a) $(bassignee a)" "open " "the bead is open and unassigned"
 eq "$(meta a rejection_reason)" "test TestX fails on the branch" "it carries the reason"
 eq "$(meta a gc.execution_routed_to)$(meta a gc.routed_to)$(meta a gc.session_id)$(meta a gc.session_name)" "<absent><absent><absent><absent>" "its route, pour stamp and session pins are cleared"
 eq "$(meta a branch) $(meta a existing_pr)" "polecat/a https://github.com/zook/rig/pull/9" "its branch and existing_pr stay"
-has "$(logged gc)" "--if-assignee=rig-a/gc-toolkit.refinery --if-status=open --status=open --assignee=" "the write is guarded on the assignee and status read"
-has "$(logged gc)" "workflow delete-source a --apply" "a live workflow on it is closed"
+has "$(update 1)" "--if-assignee=rig-a/gc-toolkit.refinery --if-status=in_progress --status=open --set-metadata rejection_reason=" "the first write is guarded on the assignee and status read, and reopens the bead with the reason"
+hasnt "$(update 1)" "--assignee=" "…and keeps it assigned to the refinery"
+has "$(update 1)" "--unset-metadata gc.routed_to" "…and clears its claim route, which the arm refuses"
+eq "$(who a)" "the pool" "an arm binds it to the pool on mol-polecat-work"
+has "$OUT" "armed a for $POOL_ROUTE on mol-polecat-work. It is assigned to rig-a/gc-toolkit.refinery" "…made while the refinery still holds the bead"
+has "$(update 2)" "--if-assignee=rig-a/gc-toolkit.refinery --if-status=open --assignee= --unset-metadata gc.execution_routed_to --unset-metadata gc.session_id --unset-metadata gc.session_name" "the second write, guarded on the refinery and open, unassigns it and clears its pour stamp and session pins"
 has "$(logged gc)" "sling --rig rig-a rig-a/gc-toolkit.polecat a --on mol-polecat-work" "it is slung on mol-polecat-work"
+hasnt "$(logged gc)" "workflow delete-source" "no gc workflow delete-source, which finds no run a pour attaches through its convoy"
+
+echo "# a requeue cut off at any point leaves the bead with the refinery or armed for the pool"
+for at in "gc bd update#1|before the write that reopens it|the refinery|in_progress <absent> <absent>" \
+          "gctk bead arm#1|after the write that reopens it|the refinery|open test TestX fails <absent>" \
+          "gc bd update#2|after the arm|the refinery|open test TestX fails $POOL_ROUTE" \
+          "gc sling#1|after the write that releases it|the pool|open test TestX fails $POOL_ROUTE"; do
+  IFS='|' read -r cut where owner state <<< "$at"
+  fresh
+  branch_with polecat/k k.txt >/dev/null
+  work k polecat/k '{"gc.execution_routed_to":"rig-a/gc-toolkit.polecat","gc.session_id":"s-1","gc.session_name":"refinery-1"}' in_progress
+  prepared k polecat/k
+  STUB_CUT="$cut" run --bead k --reason "test TestX fails"
+  eq "$RC $(logged cut)" "137 $cut" "cut off $where: the requeue dies, as a killed session's command does"
+  eq "$(who k)" "$owner" "…and $owner moves the bead next"
+  eq "$(bstatus k) $(meta k rejection_reason) $(meta k gc.dispatch_when_ready)" "$state" "…as the steps before the cut left it"
+  if [ "$owner" = "the refinery" ]; then
+    hasnt "$(logged gc)" "sling" "…and nothing is slung while the refinery holds it"
+    [ "$(bstatus k)" = in_progress ] || claimed k
+    reset_logs
+    run --bead k --reason "test TestX fails"
+    eq "$RC $(who k)" "0 the pool" "…and the retry of the refinery's next session sends it back"
+    eq "$(arms k) $(logged gc | grep -c '^sling ')" "1 1" "…with one arm and one sling"
+  else
+    eq "$(bassignee k)$(meta k gc.execution_routed_to)$(meta k gc.session_id)" "<absent><absent>" "…unassigned, with its pour stamp and session pins cleared"
+    hasnt "$(logged gc)" "sling" "…and not slung, which the arm's pour on the order's next pass stands for"
+  fi
+done
 
 echo "# a half-written record goes back the same way, unassigned, with its marker cleared"
 fresh
@@ -184,6 +241,7 @@ STUB_GUARD_FAIL=1 run --bead g --reason "test fails"
 eq "$RC" 3 "a bead that moved after its read exits 3"
 has "$OUT" "changed after it was read" "it says the bead moved"
 eq "$(meta g rejection_reason)" "<absent>" "nothing is written"
+hasnt "$(logged gctk)" "bead arm" "nothing is armed"
 hasnt "$(logged gc)" "sling" "nothing is slung"
 fresh
 branch_with polecat/g g.txt >/dev/null
@@ -194,23 +252,60 @@ eq "$RC" 1 "a write the store fails stops (exit 1)"
 has "$OUT" "a failure of the store rather than a change to g" "it names the store, not a move of the bead"
 hasnt "$OUT" "changed after it was read" "…and never says the bead moved"
 eq "$(bassignee g) $(meta g rejection_reason)" "rig-a/gc-toolkit.refinery <absent>" "the bead stays with the refinery, unwritten"
+hasnt "$(logged gctk)" "bead arm" "nothing is armed"
 hasnt "$(logged gc)" "sling" "nothing is slung"
 
-echo "# a sling that fails arms a retry, and an arm that fails files a gate"
+echo "# a release whose guard no longer holds, or that the store fails, leaves the bead armed and the refinery's"
+fresh
+branch_with polecat/g g.txt >/dev/null
+work g polecat/g '{}' in_progress
+prepared g polecat/g
+STUB_GUARD_FAIL=2 run --bead g --reason "test fails"
+eq "$RC" 3 "a bead that moved after it was armed exits 3"
+has "$OUT" "changed after it was armed" "it says the bead moved after the arm"
+eq "$(bassignee g) $(meta g gc.dispatch_when_ready)" "rig-a/gc-toolkit.refinery $POOL_ROUTE" "the arm stays, on a bead the release did not reach"
+hasnt "$(logged gc)" "sling" "nothing is slung"
+fresh
+branch_with polecat/g g.txt >/dev/null
+work g polecat/g '{}' in_progress
+prepared g polecat/g
+STUB_UPDATE_FAIL=2 run --bead g --reason "test fails"
+eq "$RC" 1 "a release the store fails stops (exit 1)"
+has "$OUT" "a failure of the store rather than a change to g, which is armed for $POOL_ROUTE" "it names the store, and the arm that stands"
+eq "$(who g) $(meta g gc.dispatch_when_ready)" "the refinery $POOL_ROUTE" "the refinery holds the armed bead, so its next session retries"
+hasnt "$(logged gc)" "sling" "nothing is slung"
+
+echo "# an arm that does not land leaves the bead with the refinery, unreleased, behind a gate"
 fresh
 branch_with polecat/s s.txt >/dev/null
-work s polecat/s
+work s polecat/s '{}' in_progress
+prepared s polecat/s
+STUB_ARM_RC=1 run --bead s --reason "test fails"
+eq "$RC" 1 "an arm the store fails stops (exit 1)"
+eq "$(who s) $(bstatus s) $(meta s rejection_reason) $(meta s gc.dispatch_when_ready)" "the refinery open test fails <absent>" "the bead stays the refinery's, reopened and unarmed"
+eq "$(update 2)" "" "no write releases it"
+hasnt "$(logged gc)" "sling" "nothing is slung"
+has "$(logged scripts)" "human-gate --subject s --key refinery-requeue-failed" "a refinery-requeue-failed gate holds it"
+has "$(logged scripts)" "could not read s: the store did not answer" "…naming what refused the arm"
+fresh
+branch_with polecat/s s.txt >/dev/null
+work s polecat/s '{"gc.dispatch_when_ready":"rig-a/gc-toolkit.other","gc.dispatch_when_ready_args":"[\"--on\",\"mol-polecat-work\"]"}' in_progress
+prepared s polecat/s
+run --bead s --reason "test fails"
+eq "$RC $(who s)" "1 the refinery" "an arm the verb refuses, as for a bead armed elsewhere, leaves the bead the refinery's (exit 1)"
+has "$(logged scripts)" "s is already armed for rig-a/gc-toolkit.other on mol-polecat-work" "…and the gate names the refusal"
+hasnt "$(logged gc)" "sling" "nothing is slung"
+
+echo "# a sling that fails leaves the arm to pour the bead"
+fresh
+branch_with polecat/s s.txt >/dev/null
+work s polecat/s '{}' in_progress
 prepared s polecat/s
 STUB_SLING_RC=1 run --bead s --reason "test fails"
-eq "$RC" 0 "an armed retry counts as sent back"
-has "$(logged gctk)" "bead arm s --target rig-a/gc-toolkit.polecat --on mol-polecat-work" "a deferred dispatch is armed"
-fresh
-branch_with polecat/s s.txt >/dev/null
-work s polecat/s
-prepared s polecat/s
-STUB_SLING_RC=1 STUB_ARM_RC=1 run --bead s --reason "test fails"
-eq "$RC" 1 "a sling and an arm that both fail stop (exit 1)"
-has "$(logged scripts)" "human-gate --subject s --key refinery-requeue-failed" "a refinery-requeue-failed gate asks a person to pour it"
+eq "$RC" 0 "a bead armed for the pool counts as sent back"
+eq "$(who s)" "the pool" "it is open, unassigned and armed for the pool"
+has "$OUT" "gc sling exited 1, so its arm for $POOL_ROUTE pours it" "it says the arm pours it"
+hasnt "$(logged scripts)" "human-gate" "no person is asked"
 
 echo "# a bead whose branch the refinery's tree does not hold gets no write"
 fresh

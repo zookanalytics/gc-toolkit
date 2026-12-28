@@ -11,9 +11,14 @@
 #     proves (human-gate.sh, patrol-finding.sh, pool-route.sh, lifecycle.sh,
 #     stand-down.sh), each logging its argv;
 #   - fake gc, gh and gctk on PATH, over a JSON bead store ($STORE). The fake
-#     `gctk bead arm` records the arm's target on the bead as
-#     gc.dispatch_when_ready, or writes nothing when $STUB_ARM_RC is set to a
-#     non-zero exit, which it exits. The fake
+#     `gctk bead arm` refuses what the real one refuses, in its order and with
+#     its exit and text, sampled from the real verb: a closed bead, one that
+#     carries a merge_result, one armed for another target or formula, one in
+#     progress or routed, and one at any other status but open. It answers an
+#     arm for the same target and formula as a success that writes nothing,
+#     and otherwise writes the arm's keys and note as the real one does. When
+#     $STUB_ARM_RC is set to a non-zero exit, it says the store did not answer,
+#     writes nothing and exits that. The fake
 #     `gctk pr record` keeps the real one's guard: it writes nothing on a bead
 #     that is closed or assigned to anyone but the refinery, and exits 3, and
 #     it leaves a bead it records blocked and assigned to nobody. The
@@ -52,6 +57,16 @@
 #     $RT_GCTK_REAL names, which a suite that reads the check index builds.
 #     `gctk branch bring-current` is $BIN/gctk-real's, run with the suite's
 #     global config, so its fetch takes the rewrite to the local origin.
+#     `gc bd update` exits 1 with nothing written, as a store that fails does,
+#     on the nth update since the logs were reset when $STUB_UPDATE_FAIL is n,
+#     and exits 13 with nothing written, as bd does when a guard no longer
+#     holds, on the nth when $STUB_GUARD_FAIL is n.
+#   - a cut-off ($BIN/rt-cut): $STUB_CUT, "<gc|gctk> <call>#<n>", kills the
+#     script under test, each process above the fake that runs a script from
+#     the SUT dir, with SIGKILL, as a session killed mid-command leaves its
+#     command, when it makes the nth call since the logs were reset whose
+#     arguments open with <call>. The call does not run, and the logs hold
+#     only the calls that ran.
 #   - $BIN/gctk-real, the binary $RT_GCTK_REAL names, for a suite that also
 #     names the compiled fake gc (services/gctk/internal/gcbd/fakegc) in
 #     $RT_FAKE_GC: it reads $STORE through that fake gc, first on PATH for it
@@ -89,7 +104,7 @@ rt_init() {
   export STUB_NEXT_PR=500 STUB_UPDATE_FAIL="" STUB_VARS="$TMP/vars.json" STUB_HOLDS="$TMP/holds.txt"
   : > "$STUB_HOLDS"
   rt_vars
-  _rt_gc; _rt_gh; _rt_gctk; _rt_gctk_real
+  _rt_gc; _rt_gh; _rt_gctk; _rt_gctk_real; _rt_cut
   export PATH="$BIN:$PATH"
   export GCTK_BIN="$BIN/gctk"
   rt_repos
@@ -183,7 +198,7 @@ bstatus()  { jq -r --arg id "$1" '(.[] | select(.id == $id) | .status) // "<abse
 bassignee(){ jq -r --arg id "$1" '(.[] | select(.id == $id) | .assignee) // "<absent>"' "$STORE"; }
 bnotes()   { jq -r --arg id "$1" '(.[] | select(.id == $id) | .notes) // ""' "$STORE"; }
 logged()   { cat "$LOGS/$1.log"; }
-reset_logs() { : > "$LOGS/gc.log"; : > "$LOGS/gh.log"; : > "$LOGS/gctk.log"; : > "$LOGS/scripts.log"; : > "$LOGS/edits.log"; }
+reset_logs() { : > "$LOGS/gc.log"; : > "$LOGS/gh.log"; : > "$LOGS/gctk.log"; : > "$LOGS/scripts.log"; : > "$LOGS/edits.log"; : > "$LOGS/cut.log"; }
 # pr <number> <branch> <author> [<state>] [<base>] [<body>] — a PR the fake gh serves.
 pr() {
   jq -n --argjson n "$1" --arg b "$2" --arg a "$3" --arg s "${4:-OPEN}" --arg t "${5:-main}" --arg body "${6:-}" --arg r "$REPO_SLUG" \
@@ -204,13 +219,13 @@ prepared() {
 _rt_gc() {
 cat > "$BIN/gc" <<'GC'
 #!/usr/bin/env bash
+[ -z "${STUB_CUT:-}" ] || "$(dirname "$0")/rt-cut" gc "$*" || exit 137
 echo "$*" >> "$LOGS/gc.log"
 st() { jq "$@" "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"; }
 case "$1 $2" in
   "gc-toolkit scripts-dir") echo "$SUT"; exit 0 ;;
   "formula show") cat "$STUB_VARS"; exit 0 ;;
   "sling "*) exit "${STUB_SLING_RC:-0}" ;;
-  "workflow delete-source") exit 0 ;;
   "session list") [ -z "${STUB_SESSIONS_JSON:-}" ] || printf '%s\n' "$STUB_SESSIONS_JSON"; exit 0 ;;
   "session "*|"mail "*) exit 0 ;;
 esac
@@ -256,8 +271,9 @@ case "$verb" in
     jq -c "$f" "$STORE" ;;
   update)
     id="$1"; shift
-    [ -z "${STUB_UPDATE_FAIL:-}" ] || { echo "update refused" >&2; exit 1; }
-    [ -z "${STUB_GUARD_FAIL:-}" ] || { echo "guard: the bead moved" >&2; exit 13; }
+    nth=$(awk 'index($0, "bd update ") == 1' "$LOGS/gc.log" | wc -l | tr -d ' ')
+    [ "${STUB_UPDATE_FAIL:-}" != "$nth" ] || { echo "update refused" >&2; exit 1; }
+    [ "${STUB_GUARD_FAIL:-}" != "$nth" ] || { echo "guard: the bead moved" >&2; exit 13; }
     cur=$(jq -c --arg id "$id" '.[] | select(.id == $id)' "$STORE")
     [ -n "$cur" ] || { echo "no bead $id" >&2; exit 1; }
     prog='.'
@@ -387,6 +403,7 @@ chmod +x "$BIN/gh"
 _rt_gctk() {
 cat > "$BIN/gctk" <<'GCTK'
 #!/usr/bin/env bash
+[ -z "${STUB_CUT:-}" ] || "$(dirname "$0")/rt-cut" gctk "$*" || exit 137
 echo "$*" >> "$LOGS/gctk.log"
 case "$1 $2" in
   "review checks"|"review guidance")
@@ -394,14 +411,40 @@ case "$1 $2" in
   "branch bring-current")
     RT_REAL_GIT_CONFIG="$GIT_CONFIG_GLOBAL" exec "$(dirname "$0")/gctk-real" "$@" ;;
   "bead arm")
-    [ "${STUB_ARM_RC:-0}" = 0 ] || exit "$STUB_ARM_RC"
-    id="$3"; target=""; shift 3
+    [ "${STUB_ARM_RC:-0}" = 0 ] || { echo "gctk bead arm: could not read $3: the store did not answer" >&2; exit "$STUB_ARM_RC"; }
+    id="$3"; target=""; formula=""; reason=""; shift 3
     while [ $# -gt 0 ]; do
-      case "$1" in --target) target="$2"; shift ;; esac
+      case "$1" in --target) target="$2"; shift ;; --on) formula="$2"; shift ;; --reason) reason="$2"; shift ;; esac
       shift
     done
-    jq --arg id "$id" --arg t "$target" 'map(if .id == $id then .metadata["gc.dispatch_when_ready"] = $t else . end)' \
-      "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE" ;;
+    row=$(jq -c --arg id "$id" '[ .[] | select(.id == $id) ][0] // empty' "$STORE")
+    [ -n "$row" ] || { echo "gctk bead arm: could not read $id: $id does not resolve in this store" >&2; exit 1; }
+    f() { printf '%s' "$row" | jq -r "$1"; }
+    status=$(f '.status'); assignee=$(f '.assignee // ""'); mr=$(f '.metadata.merge_result // ""')
+    routed=$(f '.metadata["gc.routed_to"] // ""'); had=$(f '.metadata["gc.dispatch_when_ready"] // ""')
+    hadf=$(f '(.metadata["gc.dispatch_when_ready_args"] // "[]") | fromjson | (index("--on") as $i | if $i == null then "" else .[$i + 1] end)')
+    # The real verb's refusals, in admit's order (services/gctk/arm/arm.go).
+    [ "$status" != closed ] || { echo "gctk bead arm: $id is closed, so no dispatch is owed" >&2; exit 1; }
+    [ -z "$mr" ] || { echo "gctk bead arm: $id owns a pull request (merge_result=$mr), and the start retires any arm on a bead that carries one, so this arm could never fire. To hold the PR until other work lands, make its bead wait on that work (the waits skill, \"Make a bead wait on other work\"), which holds the PR's merge until that work closes" >&2; exit 1; }
+    if [ -n "$had" ]; then
+      if [ "$had" = "$target" ] && [ "$hadf" = "$formula" ]; then
+        echo "$id is already armed for $target on $formula, so nothing was written"; exit 0
+      fi
+      echo "gctk bead arm: $id is already armed for $had on $hadf. Disarm it first if you mean to change where it goes" >&2; exit 1
+    fi
+    [ "$status" != in_progress ] && [ -z "$routed" ] || { echo "gctk bead arm: $id is dispatched already (status $status, routed to \"$routed\"). Disarm and arm again only if you mean to dispatch it again" >&2; exit 1; }
+    [ "$status" = open ] || { echo "gctk bead arm: $id is at status $status, and the start sends an open bead alone, so this arm could never fire. Return it to open, then arm it" >&2; exit 1; }
+    at="2026-11-12T02:00:00Z"; by="${GC_AGENT:-gctk}"
+    note="deferred-dispatch: dispatch armed by $by at $at, for $target on $formula: $reason. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context."
+    jq --arg id "$id" --arg t "$target" --arg a "$(jq -nc --arg f "$formula" '["--on", $f]')" --arg r "$reason" --arg by "$by" --arg at "$at" --arg n "$note" \
+      'map(if .id == $id then .metadata += {"gc.dispatch_when_ready": $t, "gc.dispatch_when_ready_args": $a, "gc.dispatch_when_ready_armed_by": $by,
+         "gc.dispatch_when_ready_armed_at": $at, "gc.dispatch_when_ready_reason": $r} | .notes = ((.notes // "") + "\n" + $n) else . end)' \
+      "$STORE" > "$STORE.n" && mv "$STORE.n" "$STORE"
+    if [ -n "$assignee" ]; then
+      echo "armed $id for $target on $formula. It is assigned to $assignee, and the start sends no assigned bead: clear the assignee, or disarm it."
+    else
+      echo "armed $id for $target on $formula. Nothing holds it now, so the next pass of the deferred-dispatch order sends it."
+    fi ;;
   "bead holds")
     shift 2
     case " $* " in *" ${STUB_HOLDS_FAIL:-<none>} "*) echo "gctk: the store did not answer" >&2; exit 1 ;; esac
@@ -514,4 +557,29 @@ PATH="$d:$PATH" GIT_CONFIG_GLOBAL="${RT_REAL_GIT_CONFIG:-/dev/null}" GC_NO_API=1
   STUB_STORE="$STORE" STUB_DEPS="$d/deps.txt" STUB_KV="$d/kv.txt" STUB_GC_LOG="$d/gc.log" exec "$RT_GCTK_REAL" "$@"
 REAL
 chmod +x "$BIN/gctk-real"
+}
+
+# _rt_cut — $BIN/rt-cut <gc|gctk> <the call's arguments>, which each fake asks
+# before it logs a call: exit 0 to run the call, and exit 1 once it has killed
+# the script under test, for the fake to die with it. The chain is read before
+# any kill, since a process killed first no longer names its parent, and a
+# command substitution can put a subshell of the script between it and the fake.
+_rt_cut() {
+cat > "$BIN/rt-cut" <<'CUT'
+#!/usr/bin/env bash
+want="${STUB_CUT%#*}"; n="${STUB_CUT##*#}"
+case "$want" in "$1 "*) call="${want#"$1 "}" ;; *) exit 0 ;; esac
+case "$2 " in "$call "*) ;; *) exit 0 ;; esac
+ran=$(awk -v c="$call " 'index($0 " ", c) == 1' "$LOGS/$1.log" | wc -l | tr -d ' ')
+[ $((ran + 1)) -eq "$n" ] || exit 0
+echo "$STUB_CUT" >> "$LOGS/cut.log"
+kill=(); p=$PPID
+while [ "${p:-1}" -gt 1 ]; do
+  case "$(ps -ww -o args= -p "$p" 2>/dev/null)" in *"$SUT/"*) kill+=("$p") ;; esac
+  p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+done
+[ "${#kill[@]}" -eq 0 ] || kill -KILL "${kill[@]}" 2>/dev/null
+exit 1
+CUT
+chmod +x "$BIN/rt-cut"
 }
