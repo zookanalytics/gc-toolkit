@@ -757,6 +757,9 @@ no warrant.
   - The search, and each way this script differs from Gas Town's and why, are
     in its records:
     [specs/tk-1tfzr71.10/gas-city-search.md](../specs/tk-1tfzr71.10/gas-city-search.md);
+    [specs/tk-4eq5v82/gas-city-search.md](../specs/tk-4eq5v82/gas-city-search.md)
+    for the cut of an existing per-target branch at the default tip when a home
+    is made again;
     [specs/tk-eu1f6tm/gas-city-search.md](../specs/tk-eu1f6tm/gas-city-search.md)
     for when the script fetches, its retry of the add and its signal traps;
     [specs/tk-p0fbvug/gas-city-search.md](../specs/tk-p0fbvug/gas-city-search.md)
@@ -764,8 +767,8 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
-  `gastownhall/gascity-packs` main 003b0da0707a.
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main 7a0748883a13 and
+  `gastownhall/gascity-packs` main d2eca32560b1.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
   `pre_start`.
