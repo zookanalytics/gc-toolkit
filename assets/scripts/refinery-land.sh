@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # refinery-land.sh — the refinery patrol's merge-push step: land the prepared
-# head, or hand it to its PR.
+# head, or hand it to its PR. The step runs it through `gctk refinery land`,
+# which holds a lock on the bead while it runs and exits 3 when another land of
+# the bead holds that lock, so no exit of this script is 3.
 #
 #   refinery-land.sh --bead <id>
 #
