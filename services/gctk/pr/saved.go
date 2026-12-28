@@ -330,7 +330,11 @@ type owned struct {
 // test of it here would read and save the PR at every pass until the record
 // changed. The evaluator's currency test (unread) compares that head. A push
 // reaches the saved read through the head's signs, and the net's read of the
-// head catches a part read whose facts lag those signs (differs).
+// head catches a part read whose facts lag those signs (differs). A repository
+// moved after the bead named its PR is a reason no read clears, since GitHub
+// answers the old name with the new one: the PR is read and saved at every
+// pass, and the evaluator holds it as unread, until its record names the new
+// name.
 func (o owned) stale() string {
 	read, why := o.saved.view()
 	switch {
