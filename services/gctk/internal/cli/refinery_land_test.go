@@ -155,8 +155,8 @@ func TestRefineryLandRefusesASecondLandOfABeadWhileTheFirstRuns(t *testing.T) {
 		t.Errorf("the second land of tk-one exited %d, want 3; stderr: %s", code, secondErr)
 	}
 	if want := fmt.Sprintf("pid %d since ", first.Process.Pid); !strings.Contains(secondErr.String(), want) ||
-		!strings.Contains(secondErr.String(), "never start another land of tk-one") {
-		t.Errorf("the refusal says %q, want it to name the running land (%q) and to say to wait for it", secondErr, want)
+		!strings.Contains(secondErr.String(), "wait for it to end, take its exit as this call's, and start no other land of tk-one while it runs") {
+		t.Errorf("the refusal says %q, want it to name the running land (%q), to say to wait for it and go on by its exit, and to start no land beside it", secondErr, want)
 	}
 	if _, err := os.Stat(filepath.Join(c.dir, "second.started")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("the refused land started refinery-land.sh: %v", err)

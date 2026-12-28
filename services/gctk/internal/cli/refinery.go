@@ -42,11 +42,11 @@ A land runs under a lock on its bead, land-<bead>.lock in the city's
 refinery-land.sh ends. While another land of the bead holds it, this call
 starts nothing and exits 3, naming that land by the process that runs it and
 when it took the lock. That land's own exit is the bead's result, so wait for
-it to end, and never start another land of the bead. The kernel releases the
-lock when its holder ends, however it ends, so a land that crashed holds
-nothing. A SIGTERM, SIGINT or SIGHUP that reaches this process while the land
-runs goes on to the land's process group, and the lock is held until the land
-ends.
+it to end, take its exit as this call's, and start no other land of the bead
+while it runs. The kernel releases the lock when its holder ends, however it
+ends, so a land that crashed holds nothing. A SIGTERM, SIGINT or SIGHUP that
+reaches this process while the land runs goes on to the land's process group,
+and the lock is held until the land ends.
 
 exit: refinery-land.sh's own status when the land ran, or 128+N when signal N
       ended it, and when no land ran:
@@ -80,7 +80,7 @@ func newRefineryLandCmd(stdout, stderr io.Writer) *cobra.Command {
 				say("nothing started: %v", res.Failure)
 				return exit(1)
 			case res.Running != "":
-				say("a land of %s is already running (%s), so this call started nothing. That land's own exit is %s's result: wait for it to end and go on by it, and never start another land of %s.", bead, res.Running, bead, bead)
+				say("a land of %s is already running (%s), so this call started nothing. That land's own exit is %s's result: wait for it to end, take its exit as this call's, and start no other land of %s while it runs.", bead, res.Running, bead, bead)
 				return exit(3)
 			}
 			return exit(res.Status)
