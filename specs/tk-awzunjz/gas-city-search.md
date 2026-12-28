@@ -8,12 +8,12 @@ description: The search AGENTS.md asks for before gctk's store adapter gains a r
 gctk's store adapter gains one read, `ClosedChildIDs`
 (`services/gctk/internal/gcbd/children.go`). It names the id of each closed bead
 with a parent-child edge onto one of the parents asked, by parent, in one
-`gc bd sql --json` query per 200 parents. `listing.ClosedUnder` reads those ids,
-then reads the beads' rows by id in batches, and keeps a row only while the row
-itself still reads closed under that parent. The rig board's gather reads the
-closed members of every open epic and Delivery through it, which before took one
-`bd list --parent <epic>` per epic. The read writes nothing and adds no key, no
-bead kind and no state to the store.
+`gc bd sql --json` query for every `IDBatch` parents. `listing.ClosedUnder`
+reads those ids, then reads the beads' rows by id in batches, and keeps a row
+only while the row itself still reads closed under that parent. The rig board's
+gather reads the closed members of every open epic and Delivery through it,
+which before took one `bd list --parent <epic>` per epic. The read writes
+nothing and adds no key, no bead kind and no state to the store.
 
 ## The need
 
@@ -77,8 +77,16 @@ bd 1.4.2 against a private Dolt server over a copy of the store, at host load 21
 to 27, cost the server 67.0 CPU-seconds. The 28 `--parent` reads were 54.4 of
 them (81%). Each cost about 2 CPU-seconds whatever it returned: the median was
 1.96, a one-row epic cost 2.2 and an epic with 312 closed members 2.55. The
-board rebuilds once its cached document is a minute old (`server.RigBoardTTL`)
-while a page polls, so the cost recurred about once a minute.
+board rebuilds each time its cached document expires (`server.RigBoardTTL`)
+while a page polls, so the cost recurred on each expiry.
+
+This change, measured the same way on a copy of the store taken
+2026-12-28T06:19Z, in three pairs interleaved at host loads from 70 to 410: a
+rebuild makes 14 bd calls instead of 37, and its calls, replayed one at a time,
+cost the server 29.8 to 31.4 CPU-seconds against 81.6 to 90.3 before. The
+children query cost 0.7 and the four reads of the 605 rows it named about 8,
+where the 28 `--parent` reads cost 60.3 to 62.7. Every board document built
+before and after the change was the same.
 
 ## The fix at the source
 
