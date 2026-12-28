@@ -59,6 +59,12 @@ fixes the target. It reads `needs-attention`, naming the check and the
 version it failed at, only when nothing of the city's acts on it and no PR
 holds it.
 
+A PR that conflicts with its target can read `needs-review` while its
+required checks show only skipped results or none, since GitHub runs no
+checks on a PR that conflicts. Once you approve it, the city brings its
+branch current, which runs them, and the PR merges only once they pass
+([the landing order](refinery-merge-cadence.md#the-landing-order)).
+
 `services/gctk/pr/prstatus` declares the values as `State`, each with its
 meaning, and `gctk pr status <bead>` prints the one a PR reads. Where the board
 places the PR's bead, by whose move it is, is

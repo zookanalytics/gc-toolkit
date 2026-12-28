@@ -62,14 +62,18 @@ const (
 	// current, a required commit status or any other rule of the target holds
 	// back. UNSTABLE says only that a check the base does not require is not
 	// passing, and the required check runs are the evaluator's own read
-	// (KindCheckFailed, KindCheckPending).
+	// (KindCheckFailed, KindCheckPending, KindCheckNotRun).
 	KindMergeState Kind = "merge-state"
 	// KindCheckFailed: a required check has a result at the head that did not
 	// pass.
 	KindCheckFailed Kind = "check-failed"
-	// KindCheckPending: a required check has no result at the head that ran, or
-	// one still running, so it waits for a run.
+	// KindCheckPending: a required check is still running at the head, so it
+	// waits for that run to report.
 	KindCheckPending Kind = "check-pending"
+	// KindCheckNotRun: a required check has only skipped or cancelled results
+	// at the head, neither of which says how the job fared there, so it waits
+	// for a run that has yet to start.
+	KindCheckNotRun Kind = "check-not-run"
 	// KindApproval: no approval stands from an account that can push to the
 	// repository.
 	KindApproval Kind = "approval"

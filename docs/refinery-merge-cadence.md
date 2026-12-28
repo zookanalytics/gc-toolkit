@@ -429,9 +429,8 @@ never starts, waits for a person.
   `BLOCKED`, which can end in the merge (below).
 - A PR GitHub reads `DIRTY` gets an ask to merge its target in once it is
   approved and no open bead other than an ask names its branch, such as a
-  rework child. An
-  unapproved one gets nothing, and its label shows the conflict. Its checks
-  wait for that merge.
+  rework child. An unapproved one gets nothing. Its checks wait for that
+  merge.
 - A required check that failed for a code cause, whose name is not a deploy's,
   gets one ask for the head, naming the PR, the head, the failing checks with
   their logs and the branch. An ask closed at the head while the PR is still

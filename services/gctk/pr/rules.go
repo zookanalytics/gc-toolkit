@@ -61,9 +61,10 @@ var (
 // the attempt it re-ran. A skipped or cancelled result counts for nothing,
 // since neither says how the job fared at the head. The check passes when a
 // result is left and every result left completed as success or neutral. A
-// failed result holds the PR. A check with no result left, or one still
-// running, holds it until a run reports. A required commit status has no check
-// suite and is left to the merge state. No time is compared.
+// failed result holds the PR. A check still running holds it until that run
+// reports, and a check with no result left holds it until a run starts and
+// reports. A required commit status has no check suite and is left to the
+// merge state. No time is compared.
 func checks(runs []RequiredRun) []Condition {
 	var names []string
 	results := map[string][]RequiredRun{}
@@ -98,7 +99,7 @@ func checks(runs []RequiredRun) []Condition {
 			out = append(out, Condition{Kind: KindCheckFailed, Value: name,
 				Detail: fmt.Sprintf("required check %s has a result at the head that did not pass (%s)", name, failure)})
 		case left == 0:
-			out = append(out, Condition{Kind: KindCheckPending, Value: name,
+			out = append(out, Condition{Kind: KindCheckNotRun, Value: name,
 				Detail: fmt.Sprintf("required check %s has only skipped or cancelled results at the head, so it waits for a run", name)})
 		case running > 0:
 			out = append(out, Condition{Kind: KindCheckPending, Value: name,
