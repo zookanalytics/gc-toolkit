@@ -187,18 +187,27 @@ func TestRefineryLandRefusesASecondLandOfABeadWhileTheFirstRuns(t *testing.T) {
 	}
 }
 
-func TestRefineryLandKilledLeavesItsBeadFree(t *testing.T) {
+// A SIGKILL sent to the verb alone ends it and frees the lock, while its land
+// runs on, leading a process group of its own: the exception Land's doc names.
+// A land of the bead started then runs beside it.
+func TestRefineryLandKilledAloneFreesTheLockWhileItsLandRunsOn(t *testing.T) {
 	c := newLandCity(t)
 
 	killed, _, _ := c.land("killed", "tk-one", true)
 	if err := killed.Start(); err != nil {
 		t.Fatal(err)
 	}
-	c.started(t, "killed")
+	stub := c.started(t, "killed")
 	if err := killed.Process.Kill(); err != nil {
 		t.Fatal(err)
 	}
 	_ = killed.Wait()
+	if err := syscall.Kill(stub, 0); err != nil {
+		t.Fatalf("the land of the killed verb ended with it (%v), where it runs on in its own session", err)
+	}
+	if pgid, err := syscall.Getpgid(stub); err != nil || pgid != stub {
+		t.Errorf("the land that runs on is in group %d (%v), want a group of its own, %d", pgid, err, stub)
+	}
 
 	next, _, nextErr := c.land("next", "tk-one", false)
 	if err := next.Start(); err != nil {
@@ -206,9 +215,12 @@ func TestRefineryLandKilledLeavesItsBeadFree(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = next.Process.Kill(); _ = next.Wait() })
 	c.started(t, "next")
+	if err := syscall.Kill(stub, 0); err != nil {
+		t.Errorf("the killed verb's land ended when the next land started (%v), where the two run side by side", err)
+	}
 	c.release(t, "next", 0)
 	if code := exitCode(next.Wait()); code != 0 {
-		t.Errorf("a land once the land holding the lock was killed exited %d, want 0; stderr: %s", code, nextErr)
+		t.Errorf("a land once the verb holding the lock was killed exited %d, want 0; stderr: %s", code, nextErr)
 	}
 }
 

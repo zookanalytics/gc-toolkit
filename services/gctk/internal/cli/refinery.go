@@ -46,7 +46,12 @@ it to end, take its exit as this call's, and start no other land of the bead
 while it runs. The kernel releases the lock when its holder ends, however it
 ends, so a land that crashed holds nothing. A SIGTERM, SIGINT or SIGHUP that
 reaches this process while the land runs goes on to the land's process group,
-and the lock is held until the land ends.
+and the lock is held until the land ends. A SIGKILL sent to this process alone
+cannot be passed on, so the call exits 137 and frees the lock while the land
+runs on, and a land of the bead started meanwhile runs beside it. Before you
+land the bead again, find that land with
+pgrep -f 'refinery-land.sh --bead <bead>', and end it and what it started with
+kill -TERM -<its pid>.
 
 exit: refinery-land.sh's own status when the land ran, or 128+N when signal N
       ended it, and when no land ran:

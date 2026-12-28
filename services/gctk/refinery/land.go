@@ -27,7 +27,12 @@ const LandScript = "refinery-land.sh"
 // (arm.LockDir), taken through beadlock. A land takes it without waiting and
 // holds it until its script ends. Its holder is the process that runs the
 // land, so the script and what it starts, the push and the rig's push hook
-// among them, do not carry it.
+// among them, do not carry it. A SIGKILL sent to that process alone, which it
+// cannot pass on, ends it and frees the lock while the script runs on in its
+// own session, so a land of the bead started meanwhile runs beside it. The
+// killed call's exit, 137, says so at once, and the process table still lists
+// the script, leading a process group of its own (gctk refinery land --help
+// says how to end it).
 type Land struct {
 	// Host is the machine as the process that runs the land sees it.
 	Host host.Host

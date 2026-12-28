@@ -405,7 +405,8 @@ no warrant.
 - **Covers.** The land lock of `gctk refinery land`,
   `services/gctk/refinery/land.go`: one lock file per bead, `land-<bead>.lock`,
   under the city's `.gc/runtime/packs/gc-toolkit`, taken without waiting and
-  held while the bead's land runs, so a second land of the bead starts nothing.
+  held by the process that runs the bead's land, so a second land of the bead
+  starts nothing.
 - **Stands in for.** A lock a caller holds on a bead across one command, which
   refuses a second holder at once instead of waiting for the first.
 - **Evidence.** In `gastownhall/gascity`, the per-bead lock
