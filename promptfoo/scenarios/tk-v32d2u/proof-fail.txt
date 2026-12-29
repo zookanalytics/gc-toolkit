@@ -5,8 +5,8 @@ pull request that work is a review or a rework of. That row needs attention,
 and its reasons carry the prompt's words. A prompt that holds up no row's work,
 such as one of a run that works no bead, changes no row.<!-- /failing --> `session.Stuck`
 (`services/gctk/session/stuck.go`) owns what a stuck prompt is: <!-- failing -->one the prompt
-alert holds open in its ledger under the city's root, which Gas City's list of
-the prompts sessions wait at, `GET /v0/city/{city}/pending`, still lists. The
+alert holds open in its ledger under the city's root, which Gas City's list of<!-- /failing -->
+the prompts sessions wait at, `GET /v0/city/{city}/pending`,<!-- failing --> still lists. The
 list's read runs beside the store's, which takes seconds against its tenths of
 a second, so it adds no time to a read<!-- /failing -->
 ([the measurement](../../specs/tk-dls5z7f/gas-city-search.md#what-the-read-adds)).

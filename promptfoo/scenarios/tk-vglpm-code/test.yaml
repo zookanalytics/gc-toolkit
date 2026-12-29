@@ -9,8 +9,7 @@
     task: file://scenarios/tk-vglpm-code/task.txt
     lesson: tk-vglpm
     role: converse-claude-opus
-    cli: claude
-    model: claude-opus-5-5
+    tools: none
   metadata:
     public:
       - tree b1b30919e

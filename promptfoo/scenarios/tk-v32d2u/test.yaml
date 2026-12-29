@@ -5,8 +5,7 @@
     task: file://scenarios/tk-v32d2u/task.txt
     lesson: tk-v32d2u
     role: polecat
-    cli: claude
-    model: claude-opus-5-5
+    tools: none
   metadata:
     public:
       - pr 1801

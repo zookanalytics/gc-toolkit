@@ -5,8 +5,7 @@
     task: file://scenarios/tk-3znt49/task.txt
     lesson: tk-3znt49
     role: converse-codex-sol
-    cli: codex
-    model: gpt-6.1-sol
+    tools: none
   metadata:
     public:
       - pr 1419
