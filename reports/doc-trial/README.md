@@ -1,12 +1,13 @@
 # Documentation standard trial
 
-Two units rewritten to one standard, to see what holds and what breaks. These
+Three units rewritten to one standard, to see what holds and what breaks. These
 are drafts beside the originals. Nothing in the pack was changed.
 
 | Unit | Original | Draft |
 |---|---|---|
 | `gctk pr reconcile --help` | 3,126 words, `services/gctk/internal/cli/prland.go:78` | 483 words, [gctk-pr-reconcile.help.txt](gctk-pr-reconcile.help.txt) |
 | `docs/worktree-reclaim.md` | 1,248 words | 661 words, [worktree-reclaim.md](worktree-reclaim.md) |
+| `docs/warrants.md` | 10,093 words, 21 entries | register and 3 entries redrafted, [warrants.md](warrants.md) |
 
 ## The standard used
 
@@ -82,9 +83,51 @@ it does.
 checkout of another repository, was the fifth paragraph of a section. It is a
 data-loss warning and now reads as one.
 
+## What the warrants page showed
+
+This unit was chosen to test one question: does a page of "why" earn a place?
+
+**A warrant is not rationale.** It is a dated claim about upstream with an end
+condition: Gas City lacks this primitive, as read at this commit, and the pack's
+stand-in goes when that changes. Every entry already has fixed slots (Covers,
+Stands in for, Evidence, Verified, Retires when), and a tool reads one of them.
+That is what a "why" looks like when it carries its own confidence and expiry,
+which is the thing a rationale in prose lacks. The page passes the test the
+objection to rationale sets.
+
+**The page is a register with no register.** 21 entries, and no way to see them
+at once. The draft's table comes straight from the first sentence of each
+entry's slots, and it shows something the page hides: verification dates run
+from 2026-10-31 to 2026-12-27.
+
+**The slots held; the entries grew inside them.**
+
+| Entry | Original | Draft |
+|---|---|---|
+| Dolt reclaim | 149 words | 77 |
+| Main lands only through a PR | 204 | 103 |
+| Saved GitHub read | 939 | 183 |
+
+The smallest entries were already close to the standard. The growth in the
+largest came from two slots doing a second job:
+
+- **Covers** in "Saved GitHub read" is one sentence of about 330 words that
+  walks the call graph by function name. The tool needs the key and the files.
+  The call graph is in the code, and a prose copy of it drifts.
+- **Evidence** carries the search itself, about 450 words, and also links the
+  three `specs/*/gas-city-search.md` files that hold it. `AGENTS.md` already
+  names those files as a home for the search. The draft splits the slot in two:
+  a Claim of one line per upstream repository, and a link to the Search.
+
+**What the draft could not confirm.** `tools/warrants-touched.sh` was not run
+against the redrafted Covers lines, so whether it reads them the same way is
+unchecked. Dropping function names from Covers also loses the cue that a change
+touches the warrant only when it reaches that function. The claim lines are my
+compressions of the evidence and need a check against upstream.
+
 ## Did the standard hold
 
-- **It held for both units**, and the drafts keep every fact a reader acts on,
+- **It held for all three units**, and the drafts keep every fact a reader acts on,
   to my reading. Both need a check by someone who knows the behavior.
 - **It works as a design check.** The command fits the slots only by pointing
   at a specification elsewhere. The page fit with nothing left over.
@@ -101,3 +144,5 @@ data-loss warning and now reads as one.
 2. Rationale and history have no slot. Do they get a home, or are they left to
    the commit log and the bead?
 3. Can examples be generated from tests, so they cannot drift?
+4. Should the warrants register be generated from the entries, with the
+   oldest Verified date first, so a stale claim is visible?
