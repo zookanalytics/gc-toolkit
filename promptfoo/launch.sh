@@ -20,11 +20,10 @@
 # A scenario states its tools in its tools variable. The run gives the agent
 # none, and refuses a scenario that states any other.
 #
-# The run starts clean on the machine's own logins. Claude runs in the account's
-# home under --safe-mode, which keeps the login and turns off CLAUDE.md, skills,
-# plugins, hooks and MCP servers, with no tools. Codex runs in the home that
-# holds its login, ephemeral and read-only, with apps and hooks off. No login is
-# copied anywhere. A run whose CLI did not answer, whose Claude result names
+# The run starts clean on the machine's own logins. Claude runs under
+# --safe-mode, which keeps the login and turns off CLAUDE.md, skills, plugins,
+# hooks and MCP servers, with no tools. Codex runs ephemeral and read-only,
+# with apps and hooks off. No login is copied anywhere. A run whose CLI did not answer, whose Claude result names
 # another model than the run asked for, or whose Codex events show a tool,
 # exits non-zero, which promptfoo records as an error and never as an output
 # its judge could pass. Codex's events name no model, so a Codex run's model is
@@ -93,12 +92,19 @@ task="$(printf '%s\n' "$task" | SKILL_REF="$ref" perl -pe '
     die "launch: no skill $1 at $ENV{SKILL_REF}\n" if $?;
   }')" || exit 2
 
+# Each CLI starts in the user's own home, as Gas City starts a session, so the
+# class's command takes the run to the account the city's sessions take, such
+# as claude-pick spawning the picked caam profile. A session's own HOME can be
+# a profile's home already, from which caam finds no profile.
+account_home="$(perl -e 'print((getpwuid($<))[7])')"
+keep=(HOME="$account_home" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8)
+
 cd "$work" || exit 2
 limit=900 # seconds; a hung CLI fails its run instead of holding the eval
 case "$cli" in
   claude)
     printf '%s' "$task" |
-      env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 \
+      env -i "${keep[@]}" \
         perl -e 'alarm shift; exec @ARGV' "$limit" \
         "$command" -p --safe-mode --restricted --strict-mcp-config --disable-slash-commands \
         --no-session-persistence --tools "" --model "$model" \
@@ -117,8 +123,7 @@ case "$cli" in
     jq -r '.result' out.json
     ;;
   codex)
-    codex_home="$(perl -e 'print((getpwuid($<))[7])')"
-    env -i HOME="$codex_home" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 \
+    env -i "${keep[@]}" \
       perl -e 'alarm shift; exec @ARGV' "$limit" \
       "$command" --no-daemon exec -m "$model" --ephemeral --skip-git-repo-check -s read-only \
       --disable apps --disable hooks --json "$(cat role.arm.md)

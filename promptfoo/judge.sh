@@ -22,11 +22,14 @@ command="$(jq -r '.resolved.command // ""' <<<"$spec")"
 command -v "$command" >/dev/null ||
   { echo "judge: the provider $provider's command, $command, is not on PATH" >&2; exit 2; }
 
+# The grading starts in the user's own home, as launch.sh's runs do.
+keep=(HOME="$(perl -e 'print((getpwuid($<))[7])')" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8)
+
 work="$(mktemp -d "${TMPDIR:-/tmp}/judge.XXXXXX")" || exit 2
 trap 'rm -rf "$work"' EXIT
 cd "$work" || exit 2
 printf '%s' "$1" |
-  env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 \
+  env -i "${keep[@]}" \
     perl -e 'alarm shift; exec @ARGV' 300 \
     "$command" -p --safe-mode --restricted --strict-mcp-config --disable-slash-commands \
     --no-session-persistence --tools "" --model "$model" --output-format json >out.json 2>err.txt
