@@ -18,7 +18,9 @@ which changes the readers. Two mechanik beads follow it: the switch
    `[beads] bd_compatibility = "bd-1.0.5"`. New runs are written without Dolt
    history, and Gas City's reaper purges a closed run row 7 days after it
    closed, unless an open bead depends on it. Review runs keep their blocks
-   edge to their PR's bead. *Other course: split storage.* Its collector
+   edge to their PR's bead. bd's `list` hides rows written that way unless
+   it is asked to show them, so the build adds that flag where the pack lists
+   runs without it. *Other course: split storage.* Its collector
    deletes a closed run 8 hours after the run's root was created. The split
    needs the city stopped, and it refuses this city while open work waits on
    an open run. It also refuses the cook that attaches a review run to its
@@ -62,7 +64,7 @@ route, measured on copies", and their scripts and logs are in
 
 The nine readers below need a closed run to last. The completeness check at
 the branch's base (c4ffa4db8) used the self-review's method. It read every
-`WithClosed` selection in `services/gctk`, 75 sites, and every
+`WithClosed` selection in `services/gctk`, 73 call sites, and every
 `Matching(rootBeadKey)` site. It read the shell callers of run-lib's run
 listing (`work-gate.sh`, `work-lib.sh` and `queue-priority.sh`), all of which
 keep only live runs, and the prompt and skill text that names a molecule or
@@ -77,7 +79,7 @@ report, in `session/detach.go`, reads a conversation bead, not a run.
 | `ReadLook` (`review/look.go`) | each earlier run's account, from `Converge` over its steps | the account copied onto the root | the earlier run is listed with no account |
 | `rulingsByAsk` (`pr/answer.go`) | the rulings in each run's steps | the rulings in each root's copied account | the run's rulings are left out of the dismissal note |
 | `runFailed` in the PR status (`pr/prstatus/render.go`) | the last closed run at the head and target that has no result | the endings copied onto the roots | a run with no copy and no steps is not named as the reason |
-| The review-workspace reap (`assets/scripts/review-workspace.sh`, `bead_state`) | the run root's state, treating a missing root as unknown | the same read, with a missing root treated as ended | — |
+| The review-workspace reap (`assets/scripts/review-workspace.sh`, `bead_state`) | the run root's state; a workspace whose root is gone waits for the idle rule | the same, unchanged | — |
 | The keeper's stalled-rebase lookup (`packs/gascity-keeper/agents/keeper/prompt.template.md`) | the ralph control bead found from `metadata.current_wisp` | the same, plus a sentence for a run that no longer resolves: no control bead is left to stamp, so the keeper records the abort on the bead it works | — |
 | The gc-demo-script skill's molecule lookup (`skills/gc-demo-script/SKILL.md`) | `bd show` of the bead's `molecule_id` | the same, plus a sentence for a run that no longer resolves: the script is drawn from the bead's own record | — |
 
@@ -114,10 +116,18 @@ change. A run that ends after its PR's bead closed gets no copy, because none
 of the four readers reads a closed PR's runs.
 
 A review run that stays open past 7 days can lose the steps of its early
-rounds while it is still live. In this rig's store, no mol-pr-review run of
-888 had a step closed more than 7 days before the run ended. This design
+rounds while it is still live. In this rig's store, none of 888 mol-pr-review
+runs had a step closed more than 7 days before the run ended. This design
 builds nothing for that case. If it ever happens, the fresh look and the
 ruling step report a round they cannot read.
+
+**The reap needs no change.** It takes a review's workspace on its next pass
+after the run's root reads closed. The purge takes a closed root no sooner
+than 7 days after its close, so a root is gone before the reap has seen it
+closed only through the one-time delete. The reap's idle rule (`IDLE_AFTER`
+in the script) then takes that workspace once it has sat unchanged that long.
+Treating a gone root as ended would take it sooner, and would drop the idle
+rule's guard for a workspace still in use.
 
 **lifecycle.toml's gc.formula_name entry.** After the change, the landing order
 reads `gc.formula_name` to tell a review run from other roots attached to a
@@ -126,15 +136,40 @@ rewritten to say that. It also says an ended review run stays readable while
 the PR's bead is open, because bd's purge skips a closed row an open bead
 depends on.
 
-**Reads of live runs are ready for bd-1.0.5.** Under bd-1.0.5, new run rows
-live in bd's no-history table. A probe on the copy found that `bd list --id`
-returns such rows only with `--include-ephemeral` or `--include-infra`.
-`bd show` and `bd dep list` reach them without either flag. gctk's ledger
-passes both flags on every selection except `Listed()`, whose one caller,
-`reaction/sweep.go`, lists queued work beads. `run-lib.sh` passes
-`--include-ephemeral` on each of its run reads. The shell scripts' `bd list` reads that pass neither flag select work beads,
-such as by branch, finding key, conversation or PR, and work beads keep their
-storage under bd-1.0.5.
+**Reads of live runs under bd-1.0.5.** Under bd-1.0.5, new run rows are
+written without history, and bd 1.4.2 keeps such rows in its wisps plane
+(`IsWisp` in its `internal/storage/issueops/helpers.go`). `bd list` hides that
+plane unless it is given `--include-ephemeral` or `--include-infra`, whatever
+else it filters on (`cmd/bd/list.go`). A probe on the copy found the same for
+`bd list --id` and `bd list --parent`. `gc bd list` adds `--include-infra`
+only to a list filtered on the molecule or wisp type (`rewriteBdWispTierArgs`
+in Gas City's `cmd/gc/bd_wisp_tier.go` at c406dbf782). `bd ready` does return
+no-history rows, because it hides only rows marked ephemeral
+(`internal/storage/domain/db/ready_work_union.go` in bd 1.4.2), and `bd show`
+and `bd dep list` reach them too.
+
+gctk's ledger passes both flags on every selection except `Listed()`, whose
+one caller, `reaction/sweep.go`, lists queued work beads. `run-lib.sh` passes
+`--include-ephemeral` on each of its reads. Three places list runs with
+neither flag, and each would miss every run poured after the switch:
+
+- `doctor/check-root-advancing/run.sh` lists the open roots, the open steps
+  and each root's closed steps. It would judge no new run and report each
+  store healthy, so a stranded run would go unreported.
+- `assets/scripts/run-cancel.sh`, on a run that has already ended, lists the
+  members still open so that it can close them. It would find none, report
+  that the run had already ended, and leave those members open.
+- Step 5 of mol-polecat-work's self-review (`formulas/mol-polecat-work.toml`)
+  has the agent list the loop's control bead to learn whether its attempt is
+  the last. The list would answer nothing, so an agent on its last attempt
+  could close a red iteration that it should decline.
+
+Nothing else would notice any of the three, so the build adds
+`--include-ephemeral` to each, the plane flag alone, as `run-lib.sh` passes
+it. The census read every `bd list` call that names a run key, an id or a
+parent in the pack's scripts, doctor checks, orders, formulas, prompts and
+skills. The others select conversations, gates or work beads, whose storage
+bd-1.0.5 does not change.
 
 ## Runs that closed before the change
 
@@ -151,12 +186,16 @@ until the one-time delete removes it. Each reader treats it as follows:
   takes only runs whose root closed more than 168h before it runs, so it
   removes no root sooner than the bound allows. An attempt recorded before the
   build carries no time and counts as older than the bound.
-- The reap, the keeper and the demo-script skill read a run that still
-  resolves as today. They read a removed run the way their new sentence says.
+- The reap reads a run as it does today, and its idle rule takes the
+  workspace of a removed run. The keeper and the demo-script skill read a run
+  that still resolves as today, and a removed run the way their new sentence
+  says.
 
 Turning the route on waits for one thing: the readers must be live. That means
-the effort's PR (tk-q0c2kv7.2) has merged, and the city's gctk is built from a
-main that contains it. It does not wait for the PRs open at the build. Their
+the effort's PR (tk-q0c2kv7.2) has merged, the city's gctk is built from a
+main that contains it, and the city's gc-toolkit checkout (`rigs/gc-toolkit`)
+contains it too, since the city imports the pack's scripts, doctor checks and
+formulas from that checkout. It does not wait for the PRs open at the build. Their
 runs were poured before the switch, so the purge never reaches them, and the
 one-time delete keeps the runs an open bead depends on.
 
@@ -214,10 +253,13 @@ were an open root with a closed step, a closed root that an open bead blocks
 on, and a closed root with nothing waiting, each closed 10 days before. The
 reaper's purge took the step and the unwatched root, and it skipped the root
 the open bead blocks on. `doctor/check-root-advancing` reads closed steps of an
-open root. In this rig's store, 16 of 10,044 runs had a step closed more than
-7 days before the run ended, and no run open at the copy had one. The second
-change is the list-by-id behavior described above. Run rows also stop adding
-Dolt history, because their table is ignored by Dolt's commits.
+open root, and it counts a run as started only once it reads one. A run still
+stranded 7 days after its last step closed therefore drops out of the check's
+report, after the check has reported it for that week. In this rig's
+store, 16 of 10,044 runs had a step closed more than 7 days before the run
+ended, and no run open at the copy had one, so this design builds nothing for
+it. The second change is the list behavior described above. Run rows also stop
+adding Dolt history, because their table is ignored by Dolt's commits.
 
 **What else the split changes.** `gc storage preflight --split` ran on the live
 city from 08:12:41 to 08:25:58Z on 2026-12-29. It is read-only and wrote
@@ -323,22 +365,26 @@ The one-time delete leaves them.
    - **The review record.** The landing order copies the account and the
      ending onto an ended run's root. `review.ReadRun` reads the copy. The
      four review readers treat a run with neither copy nor steps as the table
-     says. Tests build their fixtures from real review run beads.
+     says. Tests build their fixtures from real review run beads. The copy's
+     warrant lands in `docs/warrants.md`, as "The Gas City search" says.
    - **The dispatch readers.** Accept records its acceptance's time. The arm
      records its attempt's time and does its lookup before its hold check.
-     Both apply the bound. This touches the warrants "Accept's lock" and
-     "Deferred dispatch residual" in `docs/warrants.md`, whose Verified lines
-     are stamped again where the change reaches.
-   - **The small readers.** The fix in `review-workspace.sh` treats a missing
-     root as ended. The keeper prompt and the gc-demo-script skill each get
-     their sentence. The `gc.formula_name` entry in `lifecycle/lifecycle.toml`
-     is rewritten.
+     Both apply the bound. The warrants "Accept's lock" and "Deferred dispatch
+     residual" in `docs/warrants.md` gain the retention the bound rests on,
+     and their Verified lines are stamped again.
+   - **The live-run lists.** The list reads named under "Reads of live runs
+     under bd-1.0.5", in the doctor check, `run-cancel.sh` and the self-review
+     step, gain `--include-ephemeral`. The step's edit touches the warrant
+     "The work formula's overrides", whose Verified line is stamped again.
+   - **The small readers.** The keeper prompt and the gc-demo-script skill
+     each get their sentence. The `gc.formula_name` entry in
+     `lifecycle/lifecycle.toml` is rewritten.
 2. The effort's PR (tk-q0c2kv7.2) carries the build to main.
 3. The mechanik makes the city.toml edit (tk-q0c2kv7.7). It is blocked by
    tk-q0c2kv7.2, and its hand-off to the mechanik is armed behind that block.
    The edit is the mechanik's under docs/authority-map.md, "Edit the town
-   repo". Before editing, the mechanik confirms that the city's gctk carries
-   the build.
+   repo". Before editing, the mechanik confirms that the city's gctk and its
+   gc-toolkit checkout both carry the build.
 4. The mechanik runs the one-time delete (tk-q0c2kv7.8). It is blocked by
    tk-q0c2kv7.7 and runs about a week after that edit lands.
 
@@ -385,6 +431,12 @@ upstream c406dbf782, committed 2026-12-29T07:12:48Z.
   loop bead, and `gc.output_json` on each step) live on the steps that the
   purge removes. Only the root lasts, and only while an open bead depends on
   it.
+- **A list that shows no-history rows.** `gc bd list` widens only a list
+  filtered on the molecule or wisp type, so that every other list returns
+  what it returned before (`rewriteBdWispTierArgs` in
+  `cmd/gc/bd_wisp_tier.go`, and the passthrough's help in `cmd/gc/cmd_bd.go`).
+  bd's own way to show the plane is `--include-ephemeral`, which the build
+  passes where the pack lists runs.
 - **An idempotent sling.** gctk's `gascity.SlingResult` carries no root id, so
   a dispatch cannot record its pour at the sling. The token search stays, and
   the bound decides when its answer is trusted.
@@ -399,7 +451,15 @@ doc says bd-1.0.4 "keeps claimable work history-backed and avoids bd
 ready/list flags that are unavailable or incomplete in bd 1.0.4". This city
 runs bd 1.4.2, whose list and purge flags the probe exercised. The collector's
 reach is the graph store by design, and an unsplit city's graph store is the
-city's own. The behavior has no fault, so no bead goes upstream. The design
-adds no pack noun: the review copy is a key in gctk's review domain, and the
-times extend the records Accept and the arm already keep. Neither is a state
-or mechanism kept in the platform's place.
+city's own. The behavior has no fault, so no bead goes upstream.
+
+The review copy is a pack noun. It is a record the pack keeps because Gas
+City's retention removes the run's own, as the Handled mark is
+(`docs/warrants.md`, "Handled mark"). The build lands its warrant in
+`docs/warrants.md`. The warrant stands in for a lasting record of a run's
+account and ending. Its evidence is the lasting-record bullet above. It
+retires when Gas City keeps a run's outcome past its steps, such as on the
+root or in a digest that covers no-history steps. The times add no noun. They
+extend the pour-once launch that the warrants "Accept's lock" and "Deferred
+dispatch residual" stand in for. Each of those warrants gains Gas City's
+retention as the reason its token search is trusted only within the bound.
