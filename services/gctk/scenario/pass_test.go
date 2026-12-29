@@ -327,6 +327,27 @@ func TestAPassRunsWhatEachCheckOwesAndFilesEachOutcomeOnce(t *testing.T) {
 	}
 }
 
+// A check due again only by age, at the commit and on the model of the last
+// one, runs the scenario again: its proofs and its 3 runs make a check of
+// their own, which the month-old runs do not complete.
+func TestACheckDueByAgeRunsTheScenarioAgain(t *testing.T) {
+	h := newHarness(t, map[string]string{"tk-aaa": "polecat"})
+	h.run()
+	before := len(h.store.Runs())
+	h.now = h.now.Add(Clock + 24*time.Hour)
+	o, log := h.run()
+	runs := h.store.Runs()[before:]
+	if o.Due != 1 || len(runs) != 2 {
+		t.Fatalf("the pass a month on: %+v, %d evals, want the proofs and 3 runs:\n%s", o, len(runs), log)
+	}
+	if a, _ := pffake.Parse(runs[1].Args); a.Providers != "^with$" || a.Repeat != 3 || a.Tags["commit"] != commit2 {
+		t.Errorf("the pass a month on ran %q, want 3 runs with the rule at the same commit", runs[1].Args)
+	}
+	if o, log = h.run(); o.Due != 0 || len(h.store.Runs()) != before+2 {
+		t.Errorf("the pass after the month-on check: %+v\n%s", o, log)
+	}
+}
+
 // A pass whose every run errored mails the operator once, and one that cannot
 // read the store mails and fails.
 func TestAPassMailsOnlyWhenNothingElseWouldTell(t *testing.T) {

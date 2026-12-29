@@ -53,10 +53,9 @@ type Check struct {
 	Proofs, With, Without []Run
 }
 
-// key is what makes runs one check. A scenario due again only by age, at the
-// commit and on the model of its last check, gives its new runs that check's
-// key, so they join it: the instructions and model are the ones that check ran,
-// and the new proofs eval restarts its clock.
+// checkKey is the scenario, commit, model and kind that make runs one check. A
+// pass's check due again only by age, at the commit and on the model of its
+// last check, has that check's key, so Checks tells the two apart by time.
 type checkKey struct {
 	scenario, commit, model string
 	proving                 bool
@@ -64,16 +63,19 @@ type checkKey struct {
 
 // Checks groups the history's runs into checks, oldest first. A proof result
 // joins the check of its scenario, kind and commit on its model, and one with
-// no model joins each such check. A proving run that holds no runs without the
-// fix takes those of the newest earlier proving run of its scenario on its
-// model that holds some, since a fix's later attempt runs only its side with
-// the fix again.
+// no model joins each such check. A run of a pass's check that began Clock or
+// more after the newest run of its key's check begins a new check of that
+// key, so a check due again by age runs the scenario again. A fix's proving
+// run comes due by no clock, so its key's runs stay one check. A proving run
+// that holds no runs without the fix takes those of the newest earlier proving
+// run of its scenario on its model that holds some, since a fix's later attempt
+// runs only its side with the fix again.
 func (r *History) Checks() []*Check {
 	byKey := map[checkKey]*Check{}
 	var order []*Check
 	get := func(k checkKey, run Run) *Check {
 		c := byKey[k]
-		if c == nil {
+		if c == nil || !k.proving && run.Began.Sub(c.Ended) >= Clock {
 			c = &Check{Scenario: k.scenario, Commit: k.commit, Model: k.model, Proving: k.proving, Began: run.Began, Ended: run.Began}
 			byKey[k] = c
 			order = append(order, c)
@@ -86,8 +88,10 @@ func (r *History) Checks() []*Check {
 		}
 		return c
 	}
+	runs := slices.Clone(r.Runs)
+	sortRuns(runs)
 	var unmodelled []Run
-	for _, run := range r.Runs {
+	for _, run := range runs {
 		k := checkKey{scenario: run.Scenario, commit: run.Commit, model: run.Model, proving: run.Kind == KindProof}
 		switch {
 		case run.Side == SideProof && run.Model == "":
