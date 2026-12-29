@@ -139,6 +139,9 @@ type City struct {
 	agents []agent
 	cfgErr error
 
+	modelsMu sync.Mutex
+	models   map[string]string
+
 	namedOnce sync.Once
 	named     []NamedSession
 	namedErr  error
@@ -324,6 +327,9 @@ func liveWorkflows(output, bead string) []string {
 type agent struct {
 	Dir, Name, Formula string
 	Own                bool
+	// Provider is the provider the agent runs on, and Model the model its own
+	// option defaults name, "" when they name none.
+	Provider, Model string
 }
 
 // DefaultFormula reads `gc config show --json` once per process. An agent
@@ -448,6 +454,10 @@ func (c *City) readAgents() ([]agent, error) {
 				Name                string  `json:"Name"`
 				Dir                 string  `json:"Dir"`
 				DefaultSlingFormula *string `json:"DefaultSlingFormula"`
+				Provider            string  `json:"Provider"`
+				OptionDefaults      struct {
+					Model string `json:"model"`
+				} `json:"OptionDefaults"`
 			} `json:"Agents"`
 		} `json:"config"`
 	}
@@ -456,13 +466,81 @@ func (c *City) readAgents() ([]agent, error) {
 	}
 	out := make([]agent, 0, len(shown.Config.Agents))
 	for _, a := range shown.Config.Agents {
-		ag := agent{Dir: a.Dir, Name: a.Name}
+		ag := agent{Dir: a.Dir, Name: a.Name, Provider: a.Provider, Model: a.OptionDefaults.Model}
 		if a.DefaultSlingFormula != nil {
 			ag.Formula, ag.Own = strings.TrimSpace(*a.DefaultSlingFormula), true
 		}
 		out = append(out, ag)
 	}
 	return out, nil
+}
+
+// ClassModel is the model Gas City resolves for the agents named name, the
+// class a lesson scenario runs on: the model an agent's own option defaults
+// name, else the one its provider's resolved option defaults name, which `gc
+// config explain --provider <provider> --json` prints. A scenario's run
+// starts the class's provider by the agents of the name, so every agent of it
+// must resolve one model. It reads gc config show once per process, as
+// DefaultFormula does, and each provider once.
+func (c *City) ClassModel(name string) (string, error) {
+	c.once.Do(func() { c.agents, c.cfgErr = c.readAgents() })
+	if c.cfgErr != nil {
+		return "", c.cfgErr
+	}
+	var models []string
+	for _, a := range c.agents {
+		if a.Name != name {
+			continue
+		}
+		m := a.Model
+		if m == "" {
+			var err error
+			if m, err = c.providerModel(a.Provider); err != nil {
+				return "", err
+			}
+		}
+		if m != "" && !slices.Contains(models, m) {
+			models = append(models, m)
+		}
+	}
+	switch len(models) {
+	case 0:
+		return "", fmt.Errorf("the city's config names no agent %s with a model", name)
+	case 1:
+		return models[0], nil
+	}
+	return "", fmt.Errorf("the agents named %s resolve to models %s, not one", name, strings.Join(models, ", "))
+}
+
+// providerModel is the model the provider's resolved option defaults name.
+func (c *City) providerModel(provider string) (string, error) {
+	c.modelsMu.Lock()
+	defer c.modelsMu.Unlock()
+	if m, ok := c.models[provider]; ok {
+		return m, nil
+	}
+	if provider == "" {
+		return "", errors.New("an agent names no provider")
+	}
+	r := c.run(c.bin, "config", "explain", "--provider", provider, "--json")
+	if r.Code != 0 {
+		return "", fmt.Errorf("gc config explain did not resolve the provider %s: %s", provider, r.why())
+	}
+	var spec struct {
+		Resolved struct {
+			OptionDefaults struct {
+				Model string `json:"model"`
+			} `json:"option_defaults"`
+		} `json:"resolved"`
+	}
+	if err := json.Unmarshal([]byte(r.Output), &spec); err != nil {
+		return "", fmt.Errorf("gc config explain's answer for %s did not decode: %v", provider, err)
+	}
+	if c.models == nil {
+		c.models = map[string]string{}
+	}
+	c.models[provider] = spec.Resolved.OptionDefaults.Model
+	return c.models[provider], nil
 }
 
 // Wake runs the wake in gctk's own process group, and Gas City's reconciler

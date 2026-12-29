@@ -125,6 +125,7 @@ func stubCity(t *testing.T, config string, previews map[string]stubPreview) (c *
 d=$(dirname "$0")
 printf '%s\n' "$*" >> "$d/log"
 if [ "$1 $2 $3" = "config show --json" ]; then cat "$d/config.json"; exit 0; fi
+if [ "$1 $2 $3" = "config explain --provider" ]; then cat "$d/provider-$4.json" 2>/dev/null || exit 1; exit 0; fi
 [ "$1" = sling ] || exit 2
 shift
 [ "$1" = --rig ] && shift 2
@@ -471,5 +472,37 @@ echo '{"rigs":[{"name":"town","path":"`+dir+`","prefix":"lx","hq":true},{"name":
 	c := &City{bin: gc}
 	if got, err := c.ClaudeSettings(); err != nil || got != filepath.Join(dir, ".gc", "settings.json") {
 		t.Errorf("ClaudeSettings = %q, %v", got, err)
+	}
+}
+
+// A class's model is the one its agents' option defaults name, else the one
+// their provider resolves, read once per provider. The JSON is gc's own, cut
+// to the keys the read takes (gc config show --json and gc config explain
+// --provider <p> --json, 2026-12-29).
+func TestAClassModelIsTheAgentsOwnElseItsProviders(t *testing.T) {
+	config := `{"ok":true,"config":{"Agents":[
+		{"Name":"converse-codex-sol","Dir":"gc-toolkit","Provider":"codex","OptionDefaults":{"model":"gpt-6.1-sol"}},
+		{"Name":"polecat","Dir":"gc-toolkit","Provider":"claude","OptionDefaults":null},
+		{"Name":"polecat","Dir":"signal-loom","Provider":"claude","OptionDefaults":null},
+		{"Name":"split","Dir":"a","Provider":"claude","OptionDefaults":{"model":"claude-sonnet-5-6"}},
+		{"Name":"split","Dir":"b","Provider":"claude","OptionDefaults":null}]}}`
+	c, log := stubCity(t, config, nil)
+	explain := `{"builtin_ancestor":"claude","resolved":{"command":"claude-pick","option_defaults":{"model":"claude-opus-5-5","permission_mode":"unrestricted"}}}`
+	if err := os.WriteFile(filepath.Join(filepath.Dir(c.bin), "provider-claude.json"), []byte(explain), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"converse-codex-sol": "gpt-6.1-sol", "polecat": "claude-opus-5-5"} {
+		if got, err := c.ClassModel(name); err != nil || got != want {
+			t.Errorf("ClassModel(%s) = %q, %v; want %q", name, got, err, want)
+		}
+	}
+	if _, err := c.ClassModel("split"); err == nil {
+		t.Error("agents of one name on two models resolved one")
+	}
+	if _, err := c.ClassModel("nobody"); err == nil {
+		t.Error("a name no agent has resolved a model")
+	}
+	if n := strings.Count(strings.Join(log(), "\n"), "config explain --provider claude --json"); n != 1 {
+		t.Errorf("the provider was explained %d times; want once", n)
 	}
 }
