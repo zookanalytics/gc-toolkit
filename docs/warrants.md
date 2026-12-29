@@ -357,7 +357,7 @@ no warrant.
   launch pours again. No `gc sling` flag checks an earlier root by its title or
   by a key, and `--scope-kind` with `--scope-ref` names a logical workflow
   scope, not a caller's key (`cmd/gc/cmd_sling.go`).
-- **Verified.** 2026-12-16, at `gastownhall/gascity` main 70e9d041ee2b.
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
   key whatever the first root's status.
 

@@ -254,8 +254,6 @@ func (h *harness) run() (Outcome, string) {
 	return o, out.String()
 }
 
-func outcomes(o pffake.Outcome, n int) []pffake.Outcome { return slices.Repeat([]pffake.Outcome{o}, n) }
-
 // A first pass grades each scenario's proofs, runs 3 runs of each whose proofs
 // held, confirms a failure with 5 more, and files an observation for the one
 // confirmed and a repair task for the void judge. A run that errored is owed:
