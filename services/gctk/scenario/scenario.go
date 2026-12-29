@@ -105,8 +105,10 @@ type test struct {
 	} `yaml:"metadata"`
 }
 
-// Load reads the scenario in dir. A directory that lacks one of Parts, whose
-// test.yaml does not hold one test case described by the directory's name,
+// Load reads the scenario in dir. A directory that holds anything but files,
+// such as a directory or a link, whose files the check would not read, that
+// lacks one of Parts, whose test.yaml does not hold one test case described by
+// the directory's name,
 // whose proofs.yaml does not describe its failing and passing proofs by that
 // name, or whose failing proof's marks do not pair up, returns an error that
 // says so.
@@ -118,7 +120,7 @@ func Load(dir string) (*Scenario, error) {
 	}
 	for _, e := range entries {
 		if !e.Type().IsRegular() {
-			continue
+			return nil, fmt.Errorf("%s holds %s, which is not a file: a scenario's directory holds only files, each of which the check reads", s.Name, e.Name())
 		}
 		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
 		if err != nil {

@@ -90,6 +90,24 @@ func TestLoadRefusesADirectoryThatLacksAPart(t *testing.T) {
 	}
 }
 
+// A directory or a link in a scenario's directory holds text the check would
+// not read, so Load refuses the scenario.
+func TestLoadRefusesADirectoryThatHoldsAnythingButFiles(t *testing.T) {
+	nested := copyScenario(t, "tk-v32d2u")
+	if err := os.MkdirAll(filepath.Join(nested, "notes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	linked := copyScenario(t, "tk-v32d2u")
+	if err := os.Symlink(filepath.Join(linked, "task.txt"), filepath.Join(linked, "record.txt")); err != nil {
+		t.Fatal(err)
+	}
+	for dir, entry := range map[string]string{nested: "notes", linked: "record.txt"} {
+		if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "holds "+entry+", which is not a file") {
+			t.Errorf("Load of a scenario holding %s = %v, want it refused", entry, err)
+		}
+	}
+}
+
 func TestReadRecordReadsTheStringsOfJSONLines(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "rollout.jsonl")
 	lines := `{"type":"response_item","payload":{"type":"custom_tool_call","input":"{\"cmd\":\"echo one\\ntwo\"}"}}
