@@ -1732,8 +1732,12 @@ any of these, and each mends at the end of the sitting's next turn. A restart
 or a wake does not mend that way. Its fresh tmux session has lost the hand-back
 the sitting stayed with, so a staying sitting whose later hand-back still waits
 on the operator reads work again, until it hands back once more or its stay
-ends. Nothing but that hand-back, once the operator reads it, tells them
-otherwise.
+ends. A staying sitting reads work the same way when no read of its record
+succeeded between its stay and that later hand-back. Nothing but that
+hand-back, once the operator reads it, tells them otherwise. When no read
+succeeds between the end of one stay and the start of the next, the next stay
+reads as waiting on the operator until it ends, which the operator sees once
+they look at the sitting.
 
 **What the record keeps.** The subject's wait, and its close brief and its
 validating closer's arm where the sign-off arms one, are written at the stay,

@@ -188,7 +188,9 @@ func TestReadSittingErrors(t *testing.T) {
 // StayHandbackOption holds, which the stay's first mark sets, and operator from
 // then on, its title losing the lead a stay gives it. A session that holds no
 // StayHandbackOption, as after a restart, takes the hand-back it reads. Every
-// mark of no stay removes StayHandbackOption, so the next stay starts fresh.
+// mark of no stay removes StayHandbackOption, so the next stay starts fresh,
+// and a read that fails leaves it, so a hand-back recorded since the stay still
+// reads operator once the store answers again.
 func TestMark(t *testing.T) {
 	ctx := context.Background()
 	stayGate := gate("tk-g3", "open")
@@ -222,7 +224,7 @@ func TestMark(t *testing.T) {
 		"taken up again, after staying": {[]fake.Bead{handback(conv("in_progress", "tk-g3"), laterAt), gate("tk-g3", "closed")},
 			map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, WaitingOnOperator, none, false, 2},
 		"closed, after holding":     {[]fake.Bead{conv("closed")}, map[string]string{WaitingOnOption: WaitingOnOperator}, "", none, false, 2},
-		"a read that fails":         {nil, map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, "", none, true, 2},
+		"a read that fails":         {nil, map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, "", opt{stayedAt, true}, true, 1},
 		"another option left alone": {[]fake.Bead{conv("in_progress")}, map[string]string{"@other": "x"}, WaitingOnOperator, none, false, 2},
 	} {
 		s := store(tc.rows...)
@@ -267,8 +269,23 @@ func TestMark(t *testing.T) {
 	m, err = Mark(late, opener(store(staying, stayGate), late.Err()), sitAlias, sess)
 	_, held := sess.Option(WaitingOnOption)
 	_, stayHeld := sess.Option(StayHandbackOption)
-	if err != nil || held || stayHeld || m.ReadErr == nil {
-		t.Errorf("a read that ran out of time gave %+v, %v, the options held %v and %v; want both removed and the read's error", m, err, held, stayHeld)
+	if err != nil || held || !stayHeld || m.ReadErr == nil {
+		t.Errorf("a read that ran out of time gave %+v, %v, the options held %v and %v; want the first removed, %s left, and the read's error",
+			m, err, held, stayHeld, StayHandbackOption)
+	}
+
+	// A stay that reads operator for a hand-back recorded since it stayed reads
+	// operator again at the first read that succeeds after one that failed.
+	s := store(later, stayGate)
+	sess = tmuxfake.New(map[string]string{WaitingOnOption: WaitingOnOperator, StayHandbackOption: stayedAt})
+	m, err = Mark(ctx, opener(s, &gcbd.ReadError{Reason: "the store did not answer"}), sitAlias, sess)
+	if err != nil || m.ReadErr == nil {
+		t.Errorf("a read that fails, after a hand-back since the stay, gave %+v, %v; want the read's error", m, err)
+	}
+	m, err = Mark(ctx, opener(s, nil), sitAlias, sess)
+	if got, _ := sess.Option(WaitingOnOption); err != nil || got != WaitingOnOperator || m.WaitingOn != WaitingOnOperator {
+		t.Errorf("the read after one that failed, with a hand-back since the stay, gave %+v, %v, the option %q; want %q",
+			m, err, got, WaitingOnOperator)
 	}
 
 	sess = tmuxfake.New(nil)

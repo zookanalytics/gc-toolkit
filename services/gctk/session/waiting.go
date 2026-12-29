@@ -23,8 +23,8 @@ const WaitingOnOption = "@waiting_on"
 // reading of a stay: the hand-back time its conversation carried when Mark
 // first read the stay, "" when it carried none. The sitting records the
 // hand-back it posts as it stays before that turn ends, so a hand-back recorded
-// later carries another time. A session holds it only while the record reads a
-// stay, so the next stay starts without it.
+// later carries another time. A session holds it from Mark's first read of a
+// stay until a read that finds no stay, so the next stay starts without it.
 const StayHandbackOption = "@stay_handback_at"
 
 // The values WaitingOnOption holds.
@@ -170,10 +170,16 @@ const markWriteBound = 10 * time.Second
 // reads WaitingOnWork until its conversation carries a hand-back recorded after
 // the one StayHandbackOption holds, which Mark sets as it first reads the stay,
 // and WaitingOnOperator from then until the stay ends. Mark removes
-// StayHandbackOption whenever the record reads no stay. ctx bounds the read of
-// the store alone. The tmux calls come after it however it ended, so they have
-// markWriteBound of their own, and a read that ran out of time still removes
-// the option. The error is the first tmux call's that failed.
+// StayHandbackOption whenever the record reads no stay. A read that fails says
+// nothing of the stay, so it leaves StayHandbackOption, and a hand-back recorded
+// since the stay still reads WaitingOnOperator once the store answers again.
+// When no read succeeds between one stay's end and the next stay's start, the
+// next stay keeps the earlier one's time and reads WaitingOnOperator. Where Mark
+// cannot tell, it errs toward the operator, since work while the operator is
+// owed is the worse error. ctx bounds the read of the store alone. The tmux
+// calls come after it however it ended, so they have markWriteBound of their
+// own, and a read that ran out of time still removes the option. The error is
+// the first tmux call's that failed.
 func Mark(ctx context.Context, open func(context.Context) (*ledger.Ledger, error), alias string, s tmux.Session) (Marked, error) {
 	sit, err := func() (Sitting, error) {
 		l, err := open(ctx)
@@ -188,6 +194,9 @@ func Mark(ctx context.Context, open func(context.Context) (*ledger.Ledger, error
 	m := Marked{Sitting: sit, ReadErr: err}
 	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), markWriteBound)
 	defer cancel()
+	if m.ReadErr != nil {
+		return m, s.UnsetOption(wctx, WaitingOnOption)
+	}
 	if sit.WaitingOn != WaitingOnWork {
 		if sit.WaitingOn == "" {
 			err = s.UnsetOption(wctx, WaitingOnOption)

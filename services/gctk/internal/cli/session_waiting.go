@@ -40,10 +40,14 @@ A hand-back since the stay is one recorded after the hand-back the
 conversation carried when this first read the stay, which is the one the
 sitting posted as it stayed. Any such hand-back counts, a report that asks
 nothing among them. It keeps that first hand-back's time in a session user
-option of its own, @stay_handback_at, which no reader needs, and removes it
-whenever the record reads no stay. A restart or a wake starts a fresh tmux
-session with neither option, so a sitting that has handed back since it
-stayed reads work again until it hands back once more or its stay ends.
+option of its own, @stay_handback_at, which no reader needs. It removes that
+option whenever the record reads no stay, and leaves it through a read that
+fails. A restart or a wake starts a fresh tmux session with neither option, so
+a sitting that has handed back since it stayed reads work again until it hands
+back once more or its stay ends. It reads work the same way when no read of
+its record succeeded between its stay and that later hand-back. A stay that
+begins with no read succeeding since the last one ended keeps that one's time,
+and reads operator until it ends.
 
 Each Claude sitting's overlay runs it as the sitting ends a turn
 (overlays/converse-compact/.claude/settings.json), so the option holds what the

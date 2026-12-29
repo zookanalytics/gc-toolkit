@@ -1179,7 +1179,7 @@ no warrant.
     has no Gas City home either, by the session metadata finding above.
   - The search is
     [specs/tk-tpjra28/gas-city-search.md](../specs/tk-tpjra28/gas-city-search.md).
-- **Verified.** 2026-12-29, at `gastownhall/gascity` main c406dbf782b6.
+- **Verified.** 2026-12-29, at `gastownhall/gascity` main 42e582b386ee.
 - **Retires when.** Gas City's program status, or a session key a pack may
   write, carries who a session waits on. The verb and the overlay's Stop hook
   then retire, and the converse templates' title line reads Gas City's value.
