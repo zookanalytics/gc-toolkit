@@ -45,12 +45,6 @@ Constraints: <each requirement or approved design the work must meet, with whose
 Open: <each question the record leaves, and each outcome or constraint you inferred, marked as yours>
 ```
 
-- **The need is the problem, never a fix.** "The watch saves a bead every 90
-  seconds with nothing changed" is a need. "Skip the save when the head
-  matches" is a fix, which the worker chooses. When a fix is all you have, ask
-  what goes wrong without it, and file that. Each later stage starts from this
-  line: the research tests it, the decided approach restates it, and the PR's
-  summary opens with it.
 - **An outcome is what they could observe once the work is done, not how it
   gets there.** An end state you propose, such as a step that happens by itself
   or leaves nothing for anyone to run, chooses a mechanism, so it goes under
