@@ -63,12 +63,12 @@ the work came from.
 
 **The summary opens with a brief the operator can answer in about a minute**,
 because they accept or reject a PR from its summary, so the brief comes to
-about 200 words in all. They may never have read the work's bead, and they saw
-no plan the work followed. The brief is in plain words, with any identifier in
-parentheses, and says a cost or a risk concretely. Every other detail, such as
-how the code does it, how a figure was measured or a second reason, goes in the
-account below the brief. It answers these questions in this order, each under
-its own bold label:
+about 200 words in all. They may never have read the work's bead or a plan the
+work followed. The brief is in plain words, with any identifier in parentheses,
+and says a cost or a risk concretely. Every other detail, such as how the code
+does it, how a figure was measured or a second reason, goes in the account
+below the brief. It answers these questions in this order, each under its own
+bold label:
 
 - **Problem.** What was wrong or missing, who met it, and what it cost them,
   with the measure the record gives, such as how often or how much. State it
@@ -92,10 +92,13 @@ Leave out a label that has nothing under it, except Problem. A small change's
 brief can be two sentences, and the first is still the problem.
 
 **The brief compares the branch with the default branch and with the need,
-never with a plan.** The operator read no decided approach, no earlier round of
-review and no earlier state of the branch, so a difference from one of those
-tells them nothing. Say what the branch does. A departure from a plan that
-changes what approving costs is a cost, and Cost states it as one.
+never with a plan the operator did not read**, such as a decided approach, an
+earlier round of review or an earlier state of the branch, because a difference
+from one of those tells them nothing. Say what the branch does. A design the
+operator approved in a PR of its own is a plan they read, so a departure from
+it that changes what approving costs goes under Cost as a departure from that
+design. Any other departure that changes what approving costs goes under Cost
+as the cost it is.
 
 A branch that asks the operator to decide something more, such as a design
 doc's decision for them or a call the branch made for them that costs something
@@ -118,13 +121,15 @@ The brief names each dependent that starts and what it does.
 Each thing a person must do or decide before the merge goes where the prs
 skill's "Hold its merge" puts it.
 
-**A decided approach goes below the brief, in a collapsed section.** When the
-work bead's notes carry a `## Decided approach` note, the brief already gives
-its problem, its change and its cost as the build left them. Under the summary
-line `The approach, and where the build left it`, give why the approach was
-chosen, with the alternative that lost, and then each thing the build changed
-from the approach and why. When the build changed nothing, say that the branch
-builds the approach as decided.
+**A plan the work followed goes below the brief, in a collapsed section.** When
+the work bead's notes carry a `## Decided approach` note, the brief already
+gives its problem, its change and its cost as the build left them. Under the
+summary line `The approach, and where the build left it`, give why the approach
+was chosen, with the alternative that lost, and then each thing the build
+changed from the approach and why. When the build changed nothing, say that the
+branch builds the approach as decided. A design the operator approved in a PR
+of its own gets a section of the same kind, which names each place the build
+left the design and each call the build made that the design left open.
 
 **The account of the diff follows the brief**, and says how the branch makes
 the change: the behavior now, in the code's own terms, and the shape of the
