@@ -14,10 +14,11 @@ bead to the pool this run executes on with no formula named. The pool's default
 formula, mol-polecat-work, then builds it, self-reviews it and hands it to the
 refinery. No step waits for a person.
 
-The work is asked the same questions at each stage, in the same order: the
-problem, the outcome, the change and the cost. The order states the first two
-as its filer knew them, research tests them, the decided approach answers all
-four, and the build's PR summary opens with the four as the build left them.
+Each stage states the problem before what would solve it. The order states the
+problem and the outcome as its filer knew them, research tests them, the
+decided approach answers the problem, the outcome, the change and the cost, and
+the build's PR summary opens with the problem, what approving changes and what
+that costs, as the build left them.
 
 load-context refuses a bead that still waits, is parked, is finished or is in
 another live run of this formula. A bead whose notes already carry a decided

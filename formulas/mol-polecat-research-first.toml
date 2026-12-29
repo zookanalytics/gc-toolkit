@@ -14,10 +14,11 @@ bead to the pool this run executes on with no formula named. The pool's default
 formula, mol-polecat-work, then builds it, self-reviews it and hands it to the
 refinery. No step waits for a person.
 
-The work is asked the same questions at each stage, in the same order: the
-problem, the outcome, the change and the cost. The order states the first two
-as its filer knew them, research tests them, the decided approach answers all
-four, and the build's PR summary opens with the four as the build left them.
+Each stage states the problem before what would solve it. The order states the
+problem and the outcome as its filer knew them, research tests them, the
+decided approach answers the problem, the outcome, the change and the cost, and
+the build's PR summary opens with the problem, what approving changes and what
+that costs, as the build left them.
 
 load-context refuses a bead that still waits, is parked, is finished or is in
 another live run of this formula. A bead whose notes already carry a decided
@@ -69,18 +70,18 @@ needs = ["load-context"]
 metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
 description = """
 Establish the problem the work answers and what would solve it, find the
-evidence that bears on how to do it, and choose nothing. Write the findings so that a session without your context
-can choose the approach from them.
+evidence that bears on how to do it, and choose nothing. Write the findings so
+that a session without your context can choose the approach from them.
 
 **1. A bead already decided.** When the work bead's notes carry a
 `## Decided approach` section, write nothing, and close this step (step 5).
 
 **2. Separate the problem from how the order suggests solving it.** Read the
-order and the record it cites, and sort what they say into four parts. Sort each
-claim by its source, whichever part of the order holds it: a part of the work
-skill's filing template (File new work), or a list of what done looks like in
-an order written without it. A claim is the operator's only where the order
-quotes them or names where they said it.
+order and the record it cites, and sort what they say into the parts below.
+Sort each claim by its source, whichever part of the order holds it: a part of
+the work skill's filing template (File new work), or a list of what done looks
+like in an order written without it. A claim is the operator's only where the
+order quotes them or names where they said it.
 
 - The problem: who meets it and where, what it costs them, and how often it
   happens or how much it costs. Test it as the order states it: what in the
@@ -180,20 +181,20 @@ which `gc bd comments <the work bead>` prints.
 `## Decided approach` section, write nothing, and send the work (step 5).
 
 **2. Choose the approach.** The problem, the outcome and the constraints are
-the ones the research established. An assumption of the order binds nothing, and the
-approach it implies is one more candidate. The candidates are the means the
-order suggests and each other approach the
-research's evidence shows is viable, such as doing less, reusing a part that
-already does the job, or changing existing behavior. Choose the one the
-evidence shows achieves the outcome best within the constraints, weighing what
-each costs to build and keep running against what it achieves and against what
-the problem costs today. When even the cheapest candidate that solves the
-problem costs more than the problem does, choose it and say so in the brief's
-cost line, so the operator can weigh it. A candidate
-gains nothing from being the order's suggestion, and nothing from departing
-from it. Compare your choice with the strongest viable alternative. When the
-evidence makes no alternative viable, say so, and invent none. Whether you keep
-the suggested means or replace them, name the evidence that decided it.
+the ones the research established. An assumption of the order binds nothing,
+and the approach it implies is one more candidate. The candidates are the means
+the order suggests and each other approach the research's evidence shows is
+viable, such as doing less, reusing a part that already does the job, or
+changing existing behavior. Choose the one the evidence shows achieves the
+outcome best within the constraints, weighing what each costs to build and keep
+running against what it achieves and against what the problem costs today.
+When even the cheapest candidate that solves the problem costs more than the
+problem does, choose it and say so in the brief's cost line, so the operator
+can weigh it. A candidate gains nothing from being the order's suggestion, and
+nothing from departing from it. Compare your choice with the strongest viable
+alternative. When the evidence makes no alternative viable, say so, and invent
+none. Whether you keep the suggested means or replace them, name the evidence
+that decided it.
 
 Meet every constraint. When one stands in the way of an approach the evidence
 shows would serve the outcome better, file the concern as a follow-up held for
@@ -218,14 +219,15 @@ gc bd comment <the work bead> --file <that file>
 
 **4. Write the decided approach in the work bead's notes, as a brief.** The
 operator accepts or questions the approach from it in about a minute, so the
-brief comes to about 200 words. Its first four lines are the ones the build's
-PR summary opens with, as the build leaves them. Write them for a reader who
-has not read the order: the problem line states the problem and does not point
-at the bead. Give each line one or two short sentences of plain words, and name a
-file, a command or a finding only where the operator needs it to judge the
-choice. A cost or a risk that bears on the choice stays in the brief, said
-concretely. Every other detail stays in the comment of step 3, such as a second
-reason, how a finding was checked or a side effect the build takes care of:
+brief comes to about 200 words. The build's PR summary opens with the problem,
+what approving changes and what that costs, as the build leaves them, so write
+the brief for a reader who has not read the order: the problem line states the
+problem and does not point at the bead. Give each line one or two short
+sentences of plain words, and name a file, a command or a finding only where
+the operator needs it to judge the choice. A cost or a risk that bears on the
+choice stays in the brief, said concretely. Every other detail stays in the
+comment of step 3, such as a second reason, how a finding was checked or a side
+effect the build takes care of:
 ```bash
 "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" bead note --notify <the work bead> "## Decided approach ($(date -u +%Y-%m-%dT%H:%M:%SZ))
 $(cat <<'APPROACH'
