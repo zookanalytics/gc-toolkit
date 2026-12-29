@@ -95,7 +95,7 @@ own bold label:
 Leave out a label that has nothing under it, except Problem. A small change's
 brief can be two sentences, and the first is still the problem.
 
-**The brief compares the branch with the default branch and with the need,
+**The brief compares the branch with the PR's target branch and with the need,
 never with a plan the operator did not read**, such as a decided approach, an
 earlier round of review or an earlier state of the branch, because a difference
 from one of those tells them nothing. Say what the branch does. Cost's sentence
