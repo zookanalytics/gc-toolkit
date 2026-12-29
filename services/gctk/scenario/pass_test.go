@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
@@ -205,7 +206,7 @@ func (h *harness) SendMail(_ context.Context, m gascity.MailSend) (gascity.MailS
 
 // eval writes what the run would: each repeat of each test its pattern
 // matches, as the script says, a pass when it says nothing.
-func (h *harness) eval(r promptfoo.Run) ([]promptfoo.Eval, error) {
+func (h *harness) eval(_ context.Context, r promptfoo.Run) ([]promptfoo.Eval, error) {
 	a, err := pffake.Parse(r.Args)
 	if err != nil {
 		h.t.Fatalf("an eval's arguments: %v", err)
@@ -455,4 +456,42 @@ func TestTheListPrintsEachScenarioAndTheSuitesFigure(t *testing.T) {
 			t.Errorf("the list lacks %q:\n%s", want, out.String())
 		}
 	}
+}
+
+// A pass that reaches its deadline stops the eval it runs and starts no other,
+// then files from what the store holds: the run the stopped eval finished
+// counts, the pass names what it left due, and the next pass runs the 2 runs
+// still owed. The pass runs in a synctest bubble, so its deadline passes on the
+// bubble's clock.
+func TestAPassStopsItsEvalsAtItsDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, map[string]string{"tk-aaa": "polecat"})
+		h.store.OnEval = func(ctx context.Context, r promptfoo.Run) ([]promptfoo.Eval, error) {
+			if a, _ := pffake.Parse(r.Args); a.Config == "proofs.yaml" {
+				return h.eval(ctx, r)
+			}
+			<-ctx.Done()
+			args := slices.Clone(r.Args)
+			args[slices.Index(args, "--repeat")+1] = "1"
+			h.script["tk-aaa|with"] = []pffake.Outcome{pffake.Fail}
+			evals, err := h.eval(ctx, promptfoo.Run{Args: args, Env: r.Env})
+			if err != nil {
+				return nil, err
+			}
+			return evals, ctx.Err()
+		}
+		began := time.Now()
+		o, log := h.run()
+		if took := time.Since(began); !o.Stopped || took != Deadline || len(h.store.Runs()) != 2 || len(o.Filed) != 0 || o.Graded != 3 {
+			t.Fatalf("a pass at its deadline: %+v after %s, %d evals\n%s", o, took, len(h.store.Runs()), log)
+		}
+		if o.Left["tk-aaa"] != "it has no complete check; a check begun 2026-12-29 is not complete" {
+			t.Errorf("the pass left %q", o.Left)
+		}
+		h.store.OnEval = h.eval
+		h.run()
+		if a, _ := pffake.Parse(h.store.Runs()[2].Args); a.Repeat != 2 || a.Tags["commit"] != commit2 {
+			t.Errorf("the next pass's eval = %q, want the check's 2 owed runs", h.store.Runs()[2].Args)
+		}
+	})
 }

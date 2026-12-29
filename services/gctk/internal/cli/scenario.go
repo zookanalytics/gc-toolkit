@@ -1,23 +1,32 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
+	"slices"
+	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/distiller"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gitleaks"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/host"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/promptfoo"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/scenario"
 )
 
 // gctk scenario check is the check a lesson's scenario passes before the push
-// that publishes it (docs/gctk-architecture.md, "The surface"), through the
-// scenario package.
+// that publishes it, gctk scenario run the daily pass of the scenarios'
+// checks, and gctk scenario list their list (docs/gctk-architecture.md, "The
+// surface"), through the scenario package.
 
 // scenarioGit reads the objects of the checkout at dir.
 type scenarioGit struct{ dir string }
@@ -66,10 +75,206 @@ var newScenarioChecker = func(dir, repo string) (*scenario.Checker, scenario.Bea
 }
 
 func newScenarioCmd(stdout, stderr io.Writer) *cobra.Command {
-	return group("scenario", "a lesson's scenario, checked before the push that publishes it",
-		`A lesson's scenario, a directory of the suite under promptfoo/scenarios,
-and the check it passes before the push that publishes it (scenario check).`,
-		newScenarioCheckCmd(stdout, stderr))
+	return group("scenario", "a lesson's scenario: checked before the push that publishes it, run again once due, and listed",
+		`A lesson's scenario, a directory of the suite under promptfoo/scenarios:
+the check it passes before the push that publishes it (scenario check), the
+daily pass that runs each scenario again once it is due (scenario run), and the
+list of each scenario's last run and the suite's figure (scenario list).`,
+		newScenarioCheckCmd(stdout, stderr), newScenarioRunCmd(stdout, stderr), newScenarioListCmd(stdout, stderr))
+}
+
+// scenarioCheckout reads the pack's checkout at dir.
+type scenarioCheckout struct{ dir string }
+
+func (c scenarioCheckout) Head() (string, error) {
+	out, err := git.Output(c.dir, "rev-parse", "--verify", "HEAD")
+	return trimNewline(out), err
+}
+
+func (c scenarioCheckout) Tree(rev, path string) (string, bool) {
+	out, err := git.Output(c.dir, "rev-parse", "--verify", "--quiet", rev+":"+path)
+	if err != nil {
+		return "", false
+	}
+	return trimNewline(out), true
+}
+
+// scenarioCity is Gas City as the suite reaches it: the rigs, the city's
+// root, each class's model and the mail.
+type scenarioCity interface {
+	Rigs() ([]gascity.Rig, error)
+	CityRoot() (string, error)
+	ClassModel(name string) (string, error)
+	SendMail(ctx context.Context, m gascity.MailSend) (gascity.MailSent, error)
+}
+
+// newScenarioCity is the city the suite reads. A variable so a test can give
+// it a fake.
+var newScenarioCity = func() scenarioCity { return gascity.New() }
+
+// scenarioSuite finds the suite in the checkout of the pack's home rig, the one
+// rig whose checkout holds the pack, which reconcile-rig-checkouts keeps at
+// origin/main, and gives it the city's one store of the scenarios' runs,
+// .gc/scenarios under the city's root, the rig's store and each class's model.
+func scenarioSuite(city scenarioCity) (*scenario.Suite, string, error) {
+	rigs, err := city.Rigs()
+	if err != nil {
+		return nil, "", err
+	}
+	home, err := distiller.HomeRig(rigs)
+	if err != nil {
+		return nil, "", err
+	}
+	if home == nil {
+		return nil, "", fmt.Errorf("no rig's checkout holds the %s pack", distiller.Pack)
+	}
+	root, err := city.CityRoot()
+	if err != nil {
+		return nil, "", err
+	}
+	l, err := ledger.Open(home.Store())
+	if err != nil {
+		return nil, "", err
+	}
+	dir := filepath.Join(home.Path, "promptfoo")
+	return &scenario.Suite{
+		Dir:      dir,
+		Store:    promptfoo.Suite{Dir: dir, City: root, Store: filepath.Join(root, ".gc", "scenarios")},
+		Checkout: scenarioCheckout{home.Path},
+		Model:    city.ClassModel,
+		Ledger:   l,
+		Now:      time.Now,
+	}, root, nil
+}
+
+const scenarioRunLong = `One pass of the lesson scenarios' checks, which the order lesson-scenarios
+runs once a day in the checkout of the pack's home rig. It reads promptfoo's
+store of the scenarios' runs, .gc/scenarios under the city's root, and runs each
+scenario that is due: one with no complete check, one whose check began and is
+not complete, one whose last check is 30 days old, one whose agent class runs
+another model than its last check ran, and one whose files differ from those its
+last check read.
+
+For each due scenario it grades the proofs, then runs what the check owes: 3
+runs with the lesson's rule, 5 more when one of them failed, and at a model
+change for a lesson that closed proved, 5 runs without the rule and 10 more when
+none of them failed. Each run takes the model Gas City resolves for the
+scenario's class and the instructions at the checkout's commit, and its eval is
+tagged with that commit, the run's kind and each CLI's version. A check begun at
+an earlier commit is finished at that commit while the scenario's files and
+model are unchanged. A run that errored is still owed, and the next pass runs it.
+
+It then files, in the home rig's store, an observation for a scenario whose
+confirming runs failed 2 or more of 5, a task to repair a judge that failed its
+proofs unless one is open, and an observation for a rule whose scenarios each
+failed none of 15 runs without it on a new model. It mails the operator only
+when every run it started errored, or when it could not read the store. A pass
+holds a lock in the city's .gc/runtime/packs/gc-toolkit, and one that finds it
+held ends at once.
+
+A pass stops its evals at a deadline short of the order's timeout, then files
+what the store holds, and the next pass runs what is still owed. Run by the
+order, a pass that exits 0 declares in Gas City's outcome file a skip when
+another pass held the lock, and each scenario it left due when it reached its
+deadline.
+
+exit: 0 the pass ran, or another holds the lock
+      1 the pass could not read the store, the checkout, the city's config or
+        the rig's store, or a filing failed`
+
+func newScenarioRunCmd(stdout, stderr io.Writer) *cobra.Command {
+	return &cobra.Command{
+		Use:   "run",
+		Short: "run each lesson scenario that is due again, and file what its check found",
+		Long:  scenarioRunLong,
+		Args:  cobra.NoArgs,
+		RunE: func(*cobra.Command, []string) error {
+			city := newScenarioCity()
+			suite, root, err := scenarioSuite(city)
+			if err != nil {
+				fmt.Fprintf(stderr, "gctk scenario run: ran nothing: %v\n", err)
+				return exit(1)
+			}
+			clis := map[string]string{}
+			for _, cli := range []string{"claude", "codex"} {
+				if v, ok := host.Version(cli); ok {
+					clis[cli] = v
+				}
+			}
+			p := &scenario.Pass{Suite: *suite, City: city, Locks: filepath.Join(root, ".gc", "runtime", "packs", "gc-toolkit"),
+				CLIs: clis, Out: stdout}
+			ctx, release := stopOnSignal()
+			out, err := p.Run(ctx)
+			if sig := release(); sig != 0 {
+				return exit(128 + int(sig))
+			}
+			if err != nil {
+				fmt.Fprintf(stderr, "gctk scenario run: %v\n", err)
+				return exit(1)
+			}
+			fmt.Fprintf(stdout, "%d due, %d evals run, %d runs graded, %d errored, %d filed\n",
+				out.Due, len(out.Evals), out.Graded, out.Errored, len(out.Filed))
+			if o := scenarioOutcome(out); o.Outcome != "" {
+				if err := gascity.Declare(o); err != nil {
+					fmt.Fprintf(stderr, "gctk scenario run: %v\n", err)
+				}
+			}
+			return nil
+		},
+	}
+}
+
+// scenarioOutcome is what a pass that exits 0 declares to the order that ran
+// it: a skip when another pass held the lock, and the scenarios a pass that
+// reached its deadline left due.
+func scenarioOutcome(out scenario.Outcome) gascity.Outcome {
+	switch {
+	case out.Held != "":
+		return gascity.Outcome{Outcome: gascity.Skipped, Reason: "another pass holds the lock: " + out.Held}
+	case out.Stopped:
+		o := gascity.Outcome{Outcome: gascity.Partial, Reason: fmt.Sprintf("the pass reached its deadline of %s", scenario.Deadline)}
+		for _, name := range slices.Sorted(maps.Keys(out.Left)) {
+			o.Scopes = append(o.Scopes, gascity.OutcomeScope{Scope: name, Reason: out.Left[name]})
+		}
+		return o
+	}
+	return gascity.Outcome{}
+}
+
+const scenarioListLong = `Each lesson scenario of the suite in the checkout of the pack's home rig, with
+its lesson, its agent class and the model Gas City resolves for the class now,
+its last check, that check's date, commit, model, kind and counts, a check begun
+and not complete, and whether the scenario is due and why, as gctk scenario run
+reads it from promptfoo's store of the scenarios' runs.
+
+It ends with the suite's figure: the share of failing runs with the rule across
+the complete checks of the last 30 days, beside the same share for the 30 days
+before, each with the commits, models and CLI versions its runs span, and the
+count of lessons closed unproved, labeled lesson:unproved in the home rig's
+store. It writes nothing.
+
+exit: 0 listed
+      1 the store, the checkout, the city's config or the rig's store did not read`
+
+func newScenarioListCmd(stdout, stderr io.Writer) *cobra.Command {
+	return &cobra.Command{
+		Use:   "list",
+		Short: "list each lesson scenario's last check, whether it is due and why, and the suite's figure",
+		Long:  scenarioListLong,
+		Args:  cobra.NoArgs,
+		RunE: func(*cobra.Command, []string) error {
+			suite, _, err := scenarioSuite(newScenarioCity())
+			if err != nil {
+				fmt.Fprintf(stderr, "gctk scenario list: %v\n", err)
+				return exit(1)
+			}
+			if err := suite.List(context.Background(), stdout); err != nil {
+				fmt.Fprintf(stderr, "gctk scenario list: %v\n", err)
+				return exit(1)
+			}
+			return nil
+		},
+	}
 }
 
 const scenarioCheckLong = `The check of each scenario named before the push that publishes it. Each

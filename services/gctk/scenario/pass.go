@@ -73,6 +73,10 @@ type Outcome struct {
 	Filed []string
 	// Mailed is whether the pass mailed the operator.
 	Mailed bool
+	// Stopped is whether the pass reached its Deadline, and Left each
+	// scenario still due then, with why.
+	Stopped bool
+	Left    map[string]string
 }
 
 // ask is one eval a pass runs: the scenarios it runs, at one commit on one
@@ -82,6 +86,18 @@ type ask struct {
 	repeat                    int
 	names                     []string
 }
+
+// Deadline bounds a pass's evals, counted from its start. A pass that reaches
+// it stops the eval it runs and starts no other, then reads what that eval
+// wrote and files, so a check's runs that finished stay in the store and the
+// next pass runs what is still owed. The lesson-scenarios order kills a pass at
+// its timeout, which the order's suite holds a quarter hour past Deadline, so
+// the pass stops its own eval and files before the order's kill could stop it
+// part way. The suite's runs take hours only at hundreds of scenarios
+// (specs/tk-zlot608.22/design.md, section 6), so a pass that reaches Deadline
+// is one whose runs hang to launch.sh's limit, and a shorter value only
+// leaves more runs to the next day's pass.
+const Deadline = 5*time.Hour + 45*time.Minute
 
 // Run makes one pass. A pass that cannot read the store mails the operator
 // and returns the error. A pass whose every run errored mails the operator.
@@ -118,7 +134,10 @@ func (p *Pass) Run(ctx context.Context) (Outcome, error) {
 	asked := map[string]bool{} // scenarios whose proofs this pass graded
 	stuck := map[string]bool{} // scenarios an eval of this pass graded nothing for
 	repairs := map[string]string{}
-	for {
+	evals, stop := context.WithTimeout(ctx, Deadline)
+	defer stop()
+rounds:
+	for evals.Err() == nil {
 		asks, err := p.asks(r, asked, stuck, repairs)
 		if err != nil {
 			return out, err
@@ -130,8 +149,11 @@ func (p *Pass) Run(ctx context.Context) (Outcome, error) {
 			if err := ctx.Err(); err != nil {
 				return out, err
 			}
+			if evals.Err() != nil {
+				break rounds
+			}
 			before := r.History.seen()
-			runErr := p.Store.Eval(ctx, promptfoo.Run{Args: p.args(a), Env: []string{"SCENARIO_REF=" + a.commit}})
+			runErr := p.Store.Eval(evals, promptfoo.Run{Args: p.args(a), Env: []string{"SCENARIO_REF=" + a.commit}})
 			if err := r.History.Refresh(ctx, p.Store); err != nil {
 				return out, &StoreError{err}
 			}
@@ -168,6 +190,16 @@ func (p *Pass) Run(ctx context.Context) (Outcome, error) {
 			p.say("%s", line)
 		}
 		r.restate(p.Checkout, p.Now())
+	}
+	if evals.Err() != nil && ctx.Err() == nil {
+		r.restate(p.Checkout, p.Now())
+		out.Stopped, out.Left = true, map[string]string{}
+		for _, st := range r.States {
+			if len(st.Due) > 0 {
+				out.Left[st.Scenario.Name] = strings.Join(st.Due, "; ")
+			}
+		}
+		p.say("the pass reached its deadline of %s, and the next pass runs what is still owed", Deadline)
 	}
 
 	filed, err := p.settle(r, repairs)

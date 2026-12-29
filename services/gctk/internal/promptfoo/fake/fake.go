@@ -27,9 +27,10 @@ type Store struct {
 	lists []int
 	reads []string
 
-	// OnEval answers an eval a domain runs: the evals it wrote, and the error
-	// its exit gives. Nil writes nothing and exits 0.
-	OnEval func(r promptfoo.Run) ([]promptfoo.Eval, error)
+	// OnEval answers an eval a domain runs, under the context the domain ran
+	// it with: the evals it wrote, and the error its exit gives. Nil writes
+	// nothing and exits 0.
+	OnEval func(ctx context.Context, r promptfoo.Run) ([]promptfoo.Eval, error)
 	// ListErr fails every list, and ExportErr every export.
 	ListErr, ExportErr error
 }
@@ -80,7 +81,7 @@ func (s *Store) Export(_ context.Context, id string) (promptfoo.Eval, error) {
 }
 
 // Eval records the run and writes what OnEval says it wrote.
-func (s *Store) Eval(_ context.Context, r promptfoo.Run) error {
+func (s *Store) Eval(ctx context.Context, r promptfoo.Run) error {
 	s.mu.Lock()
 	s.runs = append(s.runs, promptfoo.Run{Args: slices.Clone(r.Args), Env: slices.Clone(r.Env)})
 	on := s.OnEval
@@ -88,7 +89,7 @@ func (s *Store) Eval(_ context.Context, r promptfoo.Run) error {
 	if on == nil {
 		return nil
 	}
-	evals, err := on(r)
+	evals, err := on(ctx, r)
 	s.Put(evals...)
 	return err
 }
