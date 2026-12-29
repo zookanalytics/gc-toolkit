@@ -121,9 +121,7 @@ func (p *Pass) Run(ctx context.Context) (Outcome, error) {
 	if err != nil {
 		var se *StoreError
 		if errors.As(err, &se) {
-			out.Mailed = p.mail(ctx, "lesson-scenarios-store", "Lesson scenarios: the pass could not read the store",
-				fmt.Sprintf("Today's pass of the lesson scenarios' checks ran nothing: %v\n\nThe next pass tries again in a day. "+
-					"`gc order run lesson-scenarios` tries at once.", err))
+			out.Mailed = p.unreadable(ctx, "ran nothing", err)
 		}
 		return out, err
 	}
@@ -159,7 +157,9 @@ rounds:
 			before := r.History.seen()
 			runErr := p.Store.Eval(evals, promptfoo.Run{Args: p.args(a), Env: []string{"SCENARIO_REF=" + a.commit}})
 			if err := r.History.Refresh(ctx, p.Store); err != nil {
-				return out, &StoreError{err}
+				se := &StoreError{err}
+				out.Mailed = p.unreadable(ctx, "stopped after an eval, before it filed what its runs found", se)
+				return out, se
 			}
 			fresh := r.History.newRuns(before)
 			gradedOf := map[string]int{}
@@ -517,6 +517,14 @@ func unique(xs []string) []string {
 		}
 	}
 	return out
+}
+
+// unreadable mails the operator that the pass could not read the store, with
+// what the pass did, and says whether it sent or found the mail.
+func (p *Pass) unreadable(ctx context.Context, did string, err error) bool {
+	return p.mail(ctx, "lesson-scenarios-store", "Lesson scenarios: the pass could not read the store",
+		fmt.Sprintf("Today's pass of the lesson scenarios' checks %s: %v\n\nThe next pass tries again in a day. "+
+			"`gc order run lesson-scenarios` tries at once.", did, err))
 }
 
 // mail sends the operator a message, once while an earlier one with its key

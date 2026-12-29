@@ -349,7 +349,7 @@ func TestACheckDueByAgeRunsTheScenarioAgain(t *testing.T) {
 }
 
 // A pass whose every run errored mails the operator once, and one that cannot
-// read the store mails and fails.
+// read the store, at its start or after an eval, mails and fails.
 func TestAPassMailsOnlyWhenNothingElseWouldTell(t *testing.T) {
 	h := newHarness(t, map[string]string{"tk-aaa": "polecat"})
 	h.script["tk-aaa fails its failing proof|proof"] = []pffake.Outcome{pffake.Error}
@@ -366,6 +366,15 @@ func TestAPassMailsOnlyWhenNothingElseWouldTell(t *testing.T) {
 	var out bytes.Buffer
 	if _, err := h.pass(&out).Run(context.Background()); err == nil || len(h.mails) != 2 || h.mails[1].Dedup != "lesson-scenarios-store" {
 		t.Errorf("a pass that could not read the store: %v, mails %+v", err, h.mails)
+	}
+
+	after := newHarness(t, map[string]string{"tk-aaa": "polecat"})
+	after.store.OnEval = func(ctx context.Context, r promptfoo.Run) ([]promptfoo.Eval, error) {
+		after.store.ListErr = errors.New("database is locked")
+		return after.eval(ctx, r)
+	}
+	if _, err := after.pass(&out).Run(context.Background()); err == nil || len(after.mails) != 1 || after.mails[0].Dedup != "lesson-scenarios-store" {
+		t.Errorf("a pass that could not read the store after an eval: %v, mails %+v", err, after.mails)
 	}
 }
 
