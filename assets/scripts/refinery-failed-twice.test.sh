@@ -10,9 +10,13 @@
 #   * ONCE MORE: each exit that leaves the item with the refinery says to run
 #     the call once more and to take a second failure to end-session's finding:
 #     the exit 1 of refinery-prep.sh, refinery-gate.sh start, refinery-requeue.sh,
-#     refinery-pre-existing.sh and refinery-land.sh, a gate that stops short
+#     refinery-pre-existing.sh and gctk refinery land, a gate that stops short
 #     twice, and the exit 2 of a request to bring a branch current, in the
 #     refinery's prompt;
+#   * ALREADY LANDING: the land's exit 3, a land of the bead already running,
+#     says to wait for that land's own exit, take it as the call's and start no
+#     other land while it runs, so it is no failure and sends nothing to
+#     end-session;
 #   * THE PARK: end-session files the finding and adds its edge before the
 #     give-back. Run as the step gives them, for each step that sends a failure
 #     there, with the real patrol-finding.sh over the compiled fake gc, they
@@ -96,6 +100,18 @@ REQUEST=$(tr -s '[:space:]' ' ' < "$PROMPT")
 has "$REQUEST" "Exit 2: run it once more. When it exits 2 again, the request waits on a finding, as the end-session step says." \
   "(once) a request's exit 2 in the prompt runs it once more and takes a second failure to the finding"
 has "$(text find-work)" "then jump to end-session" "(once) find-work takes a request to end-session"
+
+# ── ALREADY LANDING ──────────────────────────────────────────────────
+has "$LAND" "refinery land <the bead>" "(landing) merge-push lands through gctk refinery land"
+RUNNING=${LAND#*"- Exit 3: "}
+RUNNING=${RUNNING%%" - Exit "*}
+has "$RUNNING" "a land of the bead is already running, so this call started nothing." \
+  "(landing) the land's exit 3 is a land of the bead already running"
+has "$RUNNING" "Wait for that task's completion notice, then take the exit it reports as this call's and go on as these lines say." \
+  "(landing) it waits for the running land's own exit and goes on by it as the call's"
+has "$RUNNING" "Start no other land of the bead while it runs." "(landing) it starts no land beside the running one"
+hasnt "$RUNNING" "end-session" "(landing) it sends nothing to end-session's finding"
+hasnt "$RUNNING" "once more" "(landing) it is not run once more"
 
 # ── THE PARK, THE NEXT ITEM, THE RELEASE ─────────────────────────────
 CALL=$(park call); EDGE=$(park edge); GIVE_BACK=$(park give_back)

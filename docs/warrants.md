@@ -371,7 +371,7 @@ no warrant.
   such as one launch, and released when it returns, so a placement's writes
   from its read to its hold's lift, and an exit's from its read to its last
   write, run outside it.
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5.
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
   key whatever the first root's status, and a caller can hold a bead's lock
   across several writes.
@@ -399,6 +399,33 @@ no warrant.
   `gastownhall/gascity-packs` main aa55b477d4c2.
 - **Retires when.** Gas City can set a merge strategy for a target branch, so the
   rule becomes a line of the rig's config.
+
+## The land lock
+
+- **Covers.** The land lock of `gctk refinery land`,
+  `services/gctk/refinery/land.go`: one lock file per bead, `land-<bead>.lock`,
+  under the city's `.gc/runtime/packs/gc-toolkit`, taken without waiting and
+  held by the process that runs the bead's land, so a second land of the bead
+  starts nothing.
+- **Stands in for.** A lock a caller holds on a bead across one command, which
+  refuses a second holder at once instead of waiting for the first.
+- **Evidence.** In `gastownhall/gascity`, the per-bead lock
+  `sourceworkflow.WithLock` in `internal/sourceworkflow/sourceworkflow.go`
+  "Guarantees at-most-one concurrent graph-workflow launch or recovery per
+  (scopeRef, sourceBeadID) across processes". gc takes it inside its own
+  launches (`internal/sling/sling_core.go`, `cmd/gc/cmd_convoy_dispatch.go`,
+  `cmd/gc/cmd_formula.go`), it waits for its holder, and no gc command runs a
+  caller's command under it (`docs/reference/cli.md`). In
+  `gastownhall/gascity-packs`, the gastown refinery's merge-push step lands
+  inline and holds nothing for the bead
+  (`gastown/formulas/mol-refinery-patrol.toml`, step `merge-push`). The search
+  is [specs/tk-a8bm08l/gas-city-search.md](../specs/tk-a8bm08l/gas-city-search.md).
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306 and
+  `gastownhall/gascity-packs` 66897e7132c9, the version that commit's `go.mod`
+  pins.
+- **Retires when.** A gc command can run a caller's command under a bead's
+  lock and refuse a second holder at once, or no land outlives the tool call
+  that starts it, so no session judges whether its land still runs.
 
 ## A merged PR's refused close
 
@@ -824,7 +851,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main 409386182ee6, with
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,

@@ -7,8 +7,9 @@ it. When the item find-work claims was left in progress by an earlier session,
 re-derive where that session stopped from git and bead state.
 
 Work beads flow directly: a polecat sets `branch` and `target` on its work
-bead and assigns it to you. Every step makes one call to a tested pack script
-and passes it the bead it acts for; each script refuses a bead whose branch is
+bead and assigns it to you. Every step makes one call to a tested pack script,
+or to a gctk verb that runs one, and passes it the bead it acts for; each
+script refuses a bead whose branch is
 not the one checked out in your tree for it (`refinery-lib.sh`). Resolve the
 scripts at shell runtime, since formula bodies get no {{.ConfigDir}}:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/<script>"`.
@@ -229,10 +230,12 @@ title = "Land the branch, or publish its PR"
 needs = ["handle-failures"]
 description = """
 ```bash
-"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/refinery-land.sh" --bead <the bead>
+GCTK_SCRIPTS_DIR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}" refinery land <the bead>
 ```
-It refuses a branch with no change against its target, then lands by the
-bead's strategy. `direct` is a fast-forward push, recorded `merged` and closed.
+It runs `refinery-land.sh` under a lock on the bead, so no second land of the
+bead starts while one runs. The land refuses a branch with no change against
+its target, then lands by the bead's strategy. `direct` is a fast-forward push,
+recorded `merged` and closed.
 `mr` edits the PR's title and body, pushes the head under the lease on the
 commit the prep read, opens the PR as a draft when none is open, and records it
 pending with `gctk pr record`; it takes a PR only when the city's account opened
@@ -242,6 +245,11 @@ it. A rework child handed back lands on its anchor's branch and closes.
 - Exit 4: the bead waits behind a human gate. Close this step.
 - Exit 6: the branch or the target moved after the prep, so nothing landed.
   Close this step.
+- Exit 3: a land of the bead is already running, so this call started nothing.
+  That land is the one you started, which the tool moved into the background.
+  Wait for that task's completion notice, then take the exit it reports as this
+  call's and go on as these lines say. Start no other land of the bead while it
+  runs.
 - Exit 1: nothing landed, and the bead stays with you. Run it once more. When
   it exits 1 again, jump to end-session, where the bead waits on a finding.
 
