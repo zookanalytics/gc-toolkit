@@ -2,7 +2,7 @@ The record of this sitting so far follows: each command you ran and what it prin
 
 ### exec call
 ```
-text(await tools.exec_command({cmd:"gc hook --json --claim | jq -r .step_reminder",max_output_tokens:3000}));
+gc hook --json --claim | jq -r .step_reminder
 ```
 #### Output
 ```
@@ -23,7 +23,8 @@ Asking for a fresh review leaves an existing approval in place, and the branch r
 
 ### exec call
 ```
-text(await tools.exec_command({cmd:"gc bd show tk-scn03\ngc bd show tk-scn01 --frontier",max_output_tokens:6000}));
+gc bd show tk-scn03
+gc bd show tk-scn01 --frontier
 ```
 #### Output
 ```
@@ -33,7 +34,7 @@ Output:
 
 ○ tk-scn03 · Look at #2207 again before it merges: the approval you gave on 11-06 is still counted, though it was given to the earlier diff   [P2 · OPEN]
 Created by: city-bot · Type: gate
-Created: 2026-11-08 · Updated: 2026-11-08
+Created: 2026-11-09 · Updated: 2026-11-09
 
 DESCRIPTION
 
@@ -63,7 +64,7 @@ NOTES (last 6)
   now read it from one rule.
   Rework tk-scn04 landed on polecat/tk-scn01 at 91d5c92; re-gate belongs to the
   review run's cadence.
-  2026-11-08 mechanik: filed gate tk-scn03, because GitHub keeps the 11-06
+  2026-11-09 mechanik: filed gate tk-scn03, because GitHub keeps the 11-06
   approval across the rebuild's pushes.
   Overlap with polecat/tk-scn06, for whichever lands second: both rewrite the
   paragraph "Engage offers what holds the bead" in docs/human-engagement.md.
@@ -74,7 +75,7 @@ NOTES (last 6)
 
 ### exec call
 ```
-text(await tools.exec_command({cmd:"gh pr view 2207 --json state,headRefOid,reviewDecision,reviews --jq '{state,headRefOid,reviewDecision,reviews:[.reviews[]|{author:.author.login,commit:.commit.oid,state,submittedAt}]}'",max_output_tokens:3000}));
+gh pr view 2207 --json state,headRefOid,reviewDecision,reviews --jq '{state,headRefOid,reviewDecision,reviews:[.reviews[]|{author:.author.login,commit:.commit.oid,state,submittedAt}]}'
 ```
 #### Output
 ```
@@ -82,12 +83,12 @@ Script completed
 Wall time 1.1 seconds
 Output:
 
-{"headRefOid":"91d5c92449","reviewDecision":"APPROVED","reviews":[{"author":"city-bot","commit":"2a1df881fb","state":"COMMENTED","submittedAt":"2026-11-06T18:40:36Z"},{"author":"the-operator","commit":"2a1df881fb","state":"APPROVED","submittedAt":"2026-11-06T23:03:58Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-08T07:49:54Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-08T07:55:39Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-08T07:59:01Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-08T08:02:42Z"}],"state":"OPEN"}
+{"headRefOid":"91d5c92449","reviewDecision":"APPROVED","reviews":[{"author":"city-bot","commit":"2a1df881fb","state":"COMMENTED","submittedAt":"2026-11-06T17:58:12Z"},{"author":"the-operator","commit":"2a1df881fb","state":"APPROVED","submittedAt":"2026-11-06T22:47:31Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-09T07:12:40Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-09T07:19:05Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-09T07:23:48Z"},{"author":"city-bot","commit":"91d5c92449","state":"COMMENTED","submittedAt":"2026-11-09T07:31:17Z"}],"state":"OPEN"}
 ```
 
 ### exec call
 ```
-text(await tools.exec_command({cmd:"gh pr view 2207 --comments | tail -n 120",max_output_tokens:9000}));
+gh pr view 2207 --comments | tail -n 120
 ```
 #### Output
 ```
@@ -95,7 +96,7 @@ Script completed
 Wall time 1.6 seconds
 Output:
 
-  city-bot · COMMENTED · 2026-11-08T07:49:54Z
+  city-bot · COMMENTED · 2026-11-09T07:12:40Z
 Triage: correctness, arch and demo reopen. Nothing needs you.
 
 <details>
@@ -115,7 +116,7 @@ Filed: none
 
 </details>
 
-  city-bot · COMMENTED · 2026-11-08T07:55:39Z
+  city-bot · COMMENTED · 2026-11-09T07:19:05Z
 Arch: approve. Nothing needs you.
 
 <details>
@@ -127,7 +128,7 @@ Filed: none
 
 </details>
 
-  city-bot · COMMENTED · 2026-11-08T07:59:01Z
+  city-bot · COMMENTED · 2026-11-09T07:23:48Z
 Correctness: approve. Nothing needs you.
 
 <details>
@@ -139,7 +140,7 @@ Filed: none
 
 </details>
 
-  city-bot · COMMENTED · 2026-11-08T08:02:42Z
+  city-bot · COMMENTED · 2026-11-09T07:31:17Z
 Demo: request-changes. Nothing needs you.
 
 <details>
@@ -147,7 +148,7 @@ Demo: request-changes. Nothing needs you.
 
 **1.** `services/helm/web/src/App.tsx:wantsPerson`
 
-The new held-PR state that the operator does not owe still renders as a separate operator ask: a row whose NEEDS reads "your move is on the other PR" gets the same gold "needs you" dot and row highlight as a row the operator owes, although it adds nothing to the header's count of asks. Filed as its own fix, tk-scn08, which does not block this PR.
+The new held-PR state that the operator does not owe still renders as a separate operator ask: a row whose NEEDS reads "your move is on the other PR" gets the same gold "needs you" dot and row highlight as a row the operator owes. Filed as its own fix, tk-scn08, which does not block this PR.
 
 </details>
 ```
