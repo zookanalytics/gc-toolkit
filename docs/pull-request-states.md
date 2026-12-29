@@ -59,6 +59,12 @@ fixes the target. It reads `needs-attention`, naming the check and the
 version it failed at, only when nothing of the city's acts on it and no PR
 holds it.
 
+A PR that conflicts with its target can read `needs-review` while its
+required checks show only skipped results or none, since GitHub runs no
+checks on a PR that conflicts. Once you approve it, the city brings its
+branch current, which runs them, and the PR merges only once they pass
+([the landing order](refinery-merge-cadence.md#the-landing-order)).
+
 `services/gctk/pr/prstatus` declares the values as `State`, each with its
 meaning, and `gctk pr status <bead>` prints the one a PR reads. Where the board
 places the PR's bead, by whose move it is, is
@@ -72,7 +78,7 @@ at once, and any of them makes the status `needs-attention`.
 |---|---|---|
 | `held: gate` | A question the city asked a person, about the PR or about work the PR waits on. | Answer the question on the board. |
 | `held: review` | Review comments that wait for the city's answer, with no work under way to answer them. | Resolve the threads that are done, and decide what the city should do about the rest. |
-| `held: blocked` | Something else only a person can move: a decision, an open conversation about the PR, a bead in your queue (assigned to `human`), a bead that carries bd's `human` label, or a hold set by hand, such as merges frozen. It also names a fault of the PR's own that nothing of the city's moves: a failed required check that reads `needs-attention`, as above, a conflict or another merge state on an approved PR, or a PR that is not open or not the one its bead records. | Make the decision, close the conversation, act on the bead in your queue or the one labeled `human`, lift the hold, re-run or fix the check, resolve the conflict, or correct the record. |
+| `held: blocked` | Something else only a person can move: a decision, an open conversation about the PR, a bead in your queue (assigned to `human`), a bead that carries bd's `human` label, or a hold set by hand, such as merges frozen. It also names a fault of the PR's own that nothing of the city's moves: a failed required check that reads `needs-attention`, as above, a conflict or another merge state on an approved PR, `BLOCKED` aside, since the city asks GitHub to merge such a PR and puts GitHub's refusal to you as a question (`held: gate`), or a PR that is not open or not the one its bead records. | Make the decision, close the conversation, act on the bead in your queue or the one labeled `human`, lift the hold, re-run or fix the check, resolve the conflict, or correct the record. |
 
 ## The merge state on the bead
 

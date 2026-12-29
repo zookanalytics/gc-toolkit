@@ -1,12 +1,12 @@
 ---
 name: Comments not for review
-description: Which pull-request comments the city never reads as review feedback, for a rig whose workflows or integrations comment on its pull requests. The mark a comment opens with, the third-party markers a rig declares in not-for-review.toml, and what the city does with a comment that matches.
+description: Which pull-request comments the city never reads as review feedback, for a rig whose workflows or integrations comment on its pull requests. A comment an app posts, the mark a comment opens with, the third-party markers a rig declares in not-for-review.toml, and what the city does with a comment that matches.
 ---
 
 # Comments not for review
 
 The city reads every review, inline comment and conversation comment on a pull
-request that it did not post itself as feedback, whoever wrote it
+request that it did not post itself as feedback, unless an app posted it
 ([state-machine.md](state-machine.md#operator-feedback)). Each piece of
 feedback costs a review round to rule and answer, and holds the merge until it
 is answered. A comment that informs rather than asks, such as a deployment
@@ -16,9 +16,10 @@ comment not for review is never feedback, whoever posted it.
 
 ## Scope
 
-**Mandate.** What makes a pull-request comment not for review: the mark a
-comment opens with, the third-party markers a rig declares and the file it
-declares them in, and what the city does with a comment that matches either.
+**Mandate.** What makes a pull-request comment not for review: the app that
+posts it, the mark a comment opens with, the third-party markers a rig
+declares and the file it declares them in, and what the city does with a
+comment that matches any of them.
 
 **Boundaries.** How the city tells its own posts from feedback, and what it
 does with feedback, is [state-machine.md](state-machine.md#operator-feedback).
@@ -26,6 +27,14 @@ The definitions themselves are `feedback-def` in
 [`assets/scripts/pr-post.sh`](../assets/scripts/pr-post.sh), which every reader
 of feedback prepends to its program. Whether an integration comments at all is
 the rig's own setting, outside this doc.
+
+## An app's comment
+
+A comment an app posts is not for review, whatever its body says. GitHub types
+an app's account `Bot`, as it does for a deployment service, a dependency bot
+and a code-review app, and the definition reads that type (`gc_app_post` in
+`pr-post.sh feedback-def`). The mark and a declared marker are for every other
+account, such as a person's or an integration's own user account.
 
 ## The mark
 
@@ -93,11 +102,8 @@ prefix = "[vc]: #"
   declare text that only the integration writes.
 
 A rig whose default branch carries no such file declares nothing, and every
-comment an integration posts on its pull requests is feedback. The feedback
-miner keeps one notice of its own for such a rig: Vercel's deployment notice,
-an app's conversation comment whose first non-blank line opens with `[vc]:`,
-files no observation, so the learning store takes in none of them before the
-rig declares its markers. A rig that declares any prefix decides for itself.
+comment an integration posts on its pull requests through an account that is
+not an app's is feedback.
 
 The city reads the file as the rig's default branch carries it: at
 `origin/HEAD`, as the rig's repository last fetched it. A change to the file

@@ -21,12 +21,12 @@ branch cut it performs, the operator gates the unit passes through on its way to
 the default branch, and the choice between design-gated and all-in-one.
 
 **Boundaries.** Which work a design-convoy fits is stated in its formula's own
-description (`formulas/mol-design-convoy.toml`), which the `work` skill's
-formula choice reads. How any integration effort is stood up, and how its beads
-branch and land, is the `work` skill's effort recipe
-(`skills/work/integration-effort.md`). How a summary task writes its PR summary
-is the polecat doctrine's (`template-fragments/polecat-doctrine.template.md`).
-The merge rule the gates apply is the pack's approval contract.
+catalog entry and description (`formulas/mol-design-convoy.toml`). How any
+integration effort is stood up, and how its beads branch and land, is the
+`work` skill's effort recipe (`skills/work/integration-effort.md`). How a
+summary task writes its PR summary is the polecat doctrine's
+(`template-fragments/polecat-doctrine.template.md`). The merge rule the gates
+apply is the pack's approval contract.
 [state-machine.md](state-machine.md#checks) states it in its Approval paragraph,
 and the evaluator in `gctk`'s pr domain applies it for the landing order
 ([refinery-merge-cadence.md](refinery-merge-cadence.md)). This page says how the
@@ -63,7 +63,7 @@ The subject is the effort's landing bead. Its steps:
 | `file-design` | File the design child with the integration branch as its `target` in its create, under the subject's epic when it has one, and make the subject wait on it by a `blocks` edge, written only when the child's id prefix is the subject's. |
 | `file-implementation` | File one implementation child the same way, which builds the initiative per the design and lands with no PR of its own. `design_gated=true`: also hold it behind the design child by a `blocks` edge. |
 | `file-summary` | File the summary task beside the subject, under the subject's epic when it has one, with no `target`. It waits on each child by a `blocks` edge, and the subject waits on it, each edge written as in `file-design`. |
-| `dispatch` | Hand the subject to the refinery by its assignee alone, which Gas City nudges when the subject's last blocker closes, and dispatch the work: sling the design child, `--merge mr` when design-gated; arm the implementation child behind the design (`design_gated=true`) or sling it now, in parallel (`design_gated=false`); and arm the summary task to the polecat pool on `mol-polecat-report`. Then close the step chain and drain. |
+| `dispatch` | Arm the subject's hand-off to the refinery, which hands it over once its last blocker closes, and dispatch the work: sling the design child, `--merge mr` when design-gated; arm the implementation child behind the design (`design_gated=true`) or sling it now, in parallel (`design_gated=false`); and arm the summary task to the polecat pool on `mol-polecat-report`. Then close the step chain and drain. |
 
 Nothing is handed over or dispatched until the whole setup is written. The
 filing steps dispatch nothing, so a run that stops between them leaves no child
@@ -214,8 +214,8 @@ implementation.
 ## How converse reaches it
 
 The recommend-to-Accept-to-sling path carries the pattern with no special
-handling. The subject's recommendation names `mol-design-convoy` as its
-formula, and Accept (`gctk bead accept`, which a sitting's sign-off runs with
+handling. The subject's recommendation is a start of `mol-design-convoy`, and
+Accept (`gctk bead accept`, which a sitting's sign-off runs with
 `--accept`) takes it. Accept runs
 `gc sling --rig <the subject's rig> <subject> --on mol-design-convoy`. The
 `--rig` pin resolves the subject in its own rig's store, whatever directory the

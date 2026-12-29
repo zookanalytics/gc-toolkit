@@ -1,17 +1,18 @@
 // Package recommendation is the one course an agent recommends on a question
 // it puts to the operator, recorded on the bead the question holds, and the
 // operator's Accept of it (docs/human-engagement.md). A recommendation is one
-// sentence that says what the operator's yes does, the formula that yes starts
-// on the bead, each var of that formula its recommender chose, and the question
-// it answers: an open human gate that blocks the bead and no other open bead. A
-// recommendation names no formula when the question already holds work that
-// goes on once it is answered, such as an arm behind it, a merge it holds or a
-// run parked on it, and then the yes is the whole act.
+// sentence that says what the operator's yes does, the question it answers, an
+// open human gate that blocks the bead and no other open bead, and the act the
+// yes makes. Each act is one definition (act.go): an answer, whose yes only
+// answers the question because the question already holds work that goes on
+// once it is answered, such as an arm behind it, a merge it holds or a run
+// parked on it, a start, whose yes starts a formula on the bead, and a close,
+// whose yes closes the bead through the pack's disposition writer (close.go).
 //
 // `gctk bead recommend` records one (Record), and `gctk bead accept` takes one
 // (Accept). Read is the rule Accept's live read and the board share: whether
-// Accept takes a bead's recommendation now, what else holds the bead, and what a
-// yes to a recommendation with no formula lets go on.
+// Accept takes a bead's recommendation now, what else holds the bead, what a
+// yes to it does, and whether that yes carries the bead on.
 //
 // A recommendation acts only through its own question. Accept takes it only
 // while that question is open, or closed by Accept's own answer, so another
@@ -20,14 +21,15 @@
 //
 // It asks waits what holds a bead and which runs work it, the arm's record
 // whether a bead is armed and whether a pour failed, the PR record which pull
-// request a bead anchors, conversation which tasks are conversations, and person
-// which beads are human gates. The reaction domain asks it to record a first
-// reaction's recommendation.
+// request a bead anchors and whether its merge landed, conversation which tasks
+// are conversations, and person which beads are human gates. The reaction
+// domain asks it to record a first reaction's recommendation.
 package recommendation
 
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -42,24 +44,24 @@ import (
 var (
 	recommendationKey = ledger.Declare("gc.recommendation", ledger.JSON[Recommendation](),
 		"The one course recommended on a question the bead puts to the operator: a JSON object "+
-			"{sentence, formula, vars, gate}. sentence says in one line what the operator's yes does; formula is "+
-			"the formula a yes starts on the bead, empty when the question already holds work that goes on once "+
-			"it is answered; vars are the <key>=<value> vars of the formula its recommender chose; gate is the "+
-			"question, an open human gate that blocks the bead and no other open bead. gctk bead recommend "+
-			"writes it, replacing any record the bead carried, and gctk bead accept clears it once its formula "+
-			"has started, or once its answer stands when it names none. Accept and the board act on it only "+
-			"through its own question, so a record whose question another answer closed is inert. Absent, the "+
-			"bead carries no recommendation.")
+			"{sentence, question, act}. sentence says in one line what the operator's yes does; question is "+
+			"the question, an open human gate that blocks the bead and no other open bead; act is the act the "+
+			"yes makes, {name, ...}, with the keys that act takes and no others, as gctk bead recommend --help "+
+			"gives each act. A record with no act, a field or key it does not take, or an act no definition "+
+			"holds does not decode, and Accept, the board and a sign-off refuse it. gctk bead recommend writes "+
+			"it, replacing any record the bead carried, and gctk bead accept clears it once its act is made. "+
+			"Accept and the board act on it only through its own question, so a record whose question another "+
+			"answer closed is inert. Absent, the bead carries no recommendation.")
 	acceptanceKey = ledger.Declare("gc.acceptance", ledger.JSON[acceptance](),
-		"On the question a recommendation names, the input of the acceptance that answers it: a JSON object "+
-			"{token, formula, vars}, with vars the <key>=<value> strings its sling carries. gctk bead accept "+
-			"writes it before the answer that names the token, and a run that finishes that acceptance slings "+
-			"the vars recorded under the token, so a finishing run given no var starts what the operator "+
-			"accepted. A record whose token no answer on the question names binds nothing, and the next "+
-			"acceptance overwrites it. Never cleared.")
+		"On the question a recommendation names, the acceptance that answers it: a JSON object {token, act}, "+
+			"with act the act as accepted, a start's vars merged with those its caller settled. gctk bead accept "+
+			"writes it before the answer that names the token, and a run that finishes that acceptance reads "+
+			"the act from it, never from the recommendation or its caller, so a finishing run given no var "+
+			"makes what the operator accepted. A record whose token no answer on the question names binds "+
+			"nothing, and the next acceptance overwrites it. Never cleared.")
 	routedToKey = ledger.ReadOnly("gc.routed_to", ledger.String,
-		"The pool queue a bead is routed to. A recommendation with a formula is refused on a routed bead, "+
-			"because the answer would free it to that pool beside Accept's own sling.")
+		"The pool queue a bead is routed to. A recommendation whose act carries the bead on is refused on a "+
+			"routed bead, because the answer would free it to that pool beside Accept's own act.")
 	rootBeadKey = ledger.ReadOnly("gc.root_bead_id", ledger.String,
 		"Accept's search for the root its token titled passes over a step, whose title can repeat its root's.")
 )
@@ -67,17 +69,45 @@ var (
 // Recommendation is the one course recommended on a question, as the bead
 // records it.
 type Recommendation struct {
-	Sentence string   `json:"sentence"`
-	Formula  string   `json:"formula,omitempty"`
-	Vars     []string `json:"vars,omitempty"`
-	Gate     string   `json:"gate"`
+	Sentence string `json:"sentence"`
+	Question string `json:"question"`
+	Act      Act    `json:"act"`
 }
 
-// acceptance is the input of one acceptance, as its question records it.
+// UnmarshalJSON refuses a record that names no act or carries a field other
+// than sentence, question and act, and reads its act through its definition.
+func (rec *Recommendation) UnmarshalJSON(raw []byte) error {
+	if err := strictFields(raw, "the recommendation", []string{"act"}, "sentence", "question"); err != nil {
+		return err
+	}
+	type plain Recommendation
+	var p plain
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
+	}
+	*rec = Recommendation(p)
+	return nil
+}
+
+// acceptance is one acceptance, as its question records it.
 type acceptance struct {
-	Token   string   `json:"token"`
-	Formula string   `json:"formula"`
-	Vars    []string `json:"vars"`
+	Token string `json:"token"`
+	Act   Act    `json:"act"`
+}
+
+// UnmarshalJSON refuses an acceptance that names no token or no act, or
+// carries another field, and reads its act through its definition.
+func (in *acceptance) UnmarshalJSON(raw []byte) error {
+	if err := strictFields(raw, "the acceptance", []string{"token", "act"}); err != nil {
+		return err
+	}
+	type plain acceptance
+	var p plain
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
+	}
+	*in = acceptance(p)
+	return nil
 }
 
 // SentenceLimit is the most characters a recommendation's sentence holds: one
@@ -154,7 +184,7 @@ func checkSentence(s string) error {
 }
 
 // Of is the recommendation the bead's row records, nil when it records none. A
-// record that does not decode, or names no question, is an error.
+// record that does not decode, names no question or names no act is an error.
 func Of(row *ledger.Record) (*Recommendation, error) {
 	rec, ok, err := recommendationKey.Get(row)
 	switch {
@@ -162,7 +192,7 @@ func Of(row *ledger.Record) (*Recommendation, error) {
 		return nil, err
 	case !ok:
 		return nil, nil
-	case strings.TrimSpace(rec.Gate) == "":
+	case strings.TrimSpace(rec.Question) == "":
 		return nil, fmt.Errorf("%s's %s names no question", row.ID, recommendationKey.Name())
 	}
 	return &rec, nil

@@ -467,7 +467,7 @@ for _mode in v2-inherited v2-bare legacy-inherited; do
     eq "$KRC/$KOUT" "0/" "(KEY) [$_mode] prefix+X exits 0 with nothing on stdout"
     eq "$(drains)" "drain-ack --operator gc-50 | self= | closes=2" \
        "(KEY) [$_mode] …and the real dismiss stops the sitting with one operator ack that Gas City takes"
-    has "$(cat "$FAKE_KEY_SAID")" "the sitting on tk-subj is over (conversation tk-conv closed), and its session stops once this tab detaches" \
+    has "$(cat "$FAKE_KEY_SAID")" "the sitting on tk-subj is over (conversation tk-conv closed), and its session stops once no tab is attached to it" \
         "(KEY) [$_mode] …and tells the operator the sitting is over"
 done
 unset DRAINS FAKE_SESSION_TOKENS FAKE_KEY_SAID

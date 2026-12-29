@@ -8,10 +8,10 @@
 # Each row of NEEDS is a need an agent wrote in its own words, just before it
 # went searching script source, docs and memory for how to act, paired with the
 # skill that answers it. Bead ids in a need are elided as <bead>.
-# specs/tk-fqw7x2b/hunts.md records where each one was found and what the agent
-# did next. The test scores every pack skill's name
-# and description against each need and fails unless the expected skill scores
-# highest.
+# specs/tk-fqw7x2b/hunts.md, and specs/tk-na4bo6e.11/needs.md for the choice of
+# a formula, record where each one was found and what the agent did next. The
+# test scores every pack skill's name and description against each need and
+# fails unless the expected skill scores highest.
 #
 # The score counts the words a need shares with a description, after common
 # words are dropped and word endings stripped, and weights each word by how few
@@ -90,6 +90,7 @@ STAY="$REPO/skills/converse-stay/SKILL.md"
 HOLD="$REPO/skills/converse-hold/SKILL.md"
 MECHANIK="$REPO/agents/mechanik/prompt.template.md"
 WORK_SKILL="$REPO/skills/work/SKILL.md"
+CHOOSE_SKILL="$REPO/skills/choose-formula/SKILL.md"
 PRS_SKILL="$REPO/skills/prs/SKILL.md"
 DESIGN_DOC="$REPO/docs/design-convoy.md"
 DESIGN_FORMULA="$REPO/formulas/mol-design-convoy.toml"
@@ -518,9 +519,7 @@ have "…and says the parent lookup climbs past a closed parent" \
     'This prints that parent, or the nearest open bead above it once' "$WORK_SKILL"
 have "the settle step says the same of the subject's parent" \
     "It is the subject's own parent, or the nearest open" "$SETTLE"
-have "the settle step gives the arm it names" '"$GCTK" bead arm <follow-up>' "$SETTLE"
-have "…once the follow-up and the blocker carry one id prefix" '[ "$(echo <follow-up> | cut -d- -f1)" = "$(echo <blocker> | cut -d- -f1)" ]' "$SETTLE"
-have "…and holds a follow-up on another rig's bead with a human gate in its own store" 'human-gate.sh" --subject <follow-up>' "$SETTLE"
+have "the settle step gives the wait it names, as work the operator routed" '"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed' "$SETTLE"
 have "the settle skill gives the disposal writer's call" 'bead-rehome.sh" --origin "$SUBJECT"' "$SETTLE"
 have "the settle skill gives the retire call, through the sign-off" '--ruled yes --ruling "<the ruling, one line>" --no-wait --retire not-needed' "$SETTLE"
 have "…as the prs skill does" '--ruled yes --ruling "<the ruling, one line>" --no-wait --retire not-needed' "$PRS_SKILL"
@@ -779,11 +778,11 @@ for f in "$PROMPT" "$MECHANIK"; do
         "the ask-for-work fragment says it once for every prompt that includes it"
 done
 lacks "the mechanik prompt does not single out a design-first initiative" 'design-first initiative' "$MECHANIK" \
-    "choosing a formula is the work skill's option"
+    "choosing a formula is the choose-formula skill's"
 lacks "the converse prompt does not single out a design-convoy" 'design-convoy included' "$PROMPT" \
-    "choosing a formula is the work skill's option"
+    "choosing a formula is the choose-formula skill's"
 lacks "the prompt no longer carries the design-convoy questions" 'design-convoy-routing' "$PROMPT" \
-    "choosing the formula is the work skill's option"
+    "choosing the formula is the choose-formula skill's"
 # Every converse framing is composed from the prompt's hand-back definition, so
 # the definition says how a framing places its subject and the step skills point
 # at it. These read the prompt with its whitespace squeezed, so a re-wrap keeps
@@ -862,13 +861,16 @@ have "the close-out's reason names only the sitting's topic and that it closed w
 have "…in the line the hold offers" 'dismiss --reason "<the sitting'"'"'s topic>: closed without a ruling"' "$HOLD"
 lacks "the hold skill points at the shape and keeps no copy of its order" 'detail and evidence' \
     "$SKILLS/converse-hold/SKILL.md" "the prompt's definition is the one place a framing's order is stated"
-have "the work skill reads the formulas a rig has now" 'gc formula list --rig <rig>' "$WORK_SKILL"
-lacks "the work skill's formula choice carries no one formula's variables" 'design_gated' "$WORK_SKILL" \
+have "the choose-formula skill reads the formulas a rig offers now" 'gc formula catalog --rig <rig>' "$CHOOSE_SKILL"
+lacks "the choose-formula skill carries no one formula's variables" 'design_gated' "$CHOOSE_SKILL" \
     "a formula's own description says when it fits and how to tune it"
-# Which work a formula fits is its own description, the text `gc formula show`
-# prints and the work skill reads. A doc describes the pattern; it does not
-# tell an agent which formula to choose.
-lacks "the work skill's formula choice sends an agent to no doc" 'any doc a description names' "$WORK_SKILL" \
+lacks "the work skill leaves what a send that names no formula runs to the choose-formula skill" \
+    'default_sling_formula' "$WORK_SKILL" "the choose-formula skill states it once, beside the formulas"
+# Which work a formula fits is its own catalog line and description, the text
+# `gc formula catalog` and `gc formula show` print and the choose-formula skill
+# reads. A doc describes the pattern; it does not tell an agent which formula
+# to choose.
+lacks "the choose-formula skill sends an agent to no doc" 'any doc a description names' "$CHOOSE_SKILL" \
     "the description is where an agent's choice comes from"
 awk '/^\[/ { exit }
      /^description = """/ { f = 1; sub(/^description = """/, ""); if ($0 != "") print; next }
@@ -876,7 +878,7 @@ awk '/^\[/ { exit }
      f { print }' "$DESIGN_FORMULA" >"$TMP/design-description"
 have "the design-convoy formula's own description says which work it fits" 'high-blast-radius' "$TMP/design-description"
 lacks "the design-convoy doc carries no formula choice for an agent" 'When to reach for it' "$DESIGN_DOC" \
-    "which work a formula fits is its own description, which the work skill reads"
+    "which work a formula fits is its own description, which the choose-formula skill reads"
 # The effort recipe pushes the effort's branch, and converse sittings, which
 # push only the branch of a change the operator rules them make, load the work
 # skill. So the skill and the recipe name the session that runs it, and the
@@ -923,7 +925,7 @@ DISPATCH="$REPO/template-fragments/watch-dispatched-work.template.md"
 WATCH_CALL='"$(gc <binding> scripts-dir)/gc-bd-watch.sh"'
 KEEPER_RENDER="$REPO/generated/seed-audit/agents/keeper.render.md"
 MECHANIK_RENDER="$REPO/generated/seed-audit/agents/mechanik.render.md"
-HANDOFF='gc sling <qualified-name> <bead> --no-formula --no-convoy'
+HANDOFF='"$GCTK" bead arm <bead> --target <qualified-name> --hand-off'
 have "the dispatch fragment gives the work skill's hand-off to a named agent" "$HANDOFF" "$DISPATCH"
 have "…the hand-off the work skill gives" "$HANDOFF" "$WORK_SKILL"
 have "…and runs its watch through the pack command" "command: '$WATCH_CALL <bead>'" "$DISPATCH"
@@ -938,13 +940,13 @@ named_only_via() {
     [ "$via" -gt 0 ] && [ "$named" = "$((via + prose))" ] && ok "…and names $2 no other way ($via calls)" \
         || bad "…and names $2 no other way" "$via of its $((named - prose)) calls go through the pack command"
 }
-# The arm is gctk's verb, from the binary the city builds, so the render names
+# The wait is gctk's verb, from the binary the city builds, so the render names
 # no pack path for it and reaches the same binary whichever pack it came from.
-ARM_CALL='"$GCTK" bead arm <bead>'
-have "the dispatch fragment arms a blocked follow-up through gctk's verb" "$ARM_CALL" "$DISPATCH"
-have "…and keeper's render gives that arm" "$ARM_CALL" "$KEEPER_RENDER"
+WAIT_CALL='GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then start'
+have "the dispatch fragment makes a blocked follow-up wait through gctk's verb" "$WAIT_CALL" "$DISPATCH"
+have "…and keeper's render gives that wait" "$WAIT_CALL" "$KEEPER_RENDER"
 have "…with GCTK set by the gctk-bin block" 'GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"' "$KEEPER_RENDER"
-lacks "…and names no script for it" 'deferred-dispatch.sh' "$KEEPER_RENDER" "the arm is gctk bead arm, and no script of the pack writes it"
+lacks "…and names no script for it" 'deferred-dispatch.sh' "$KEEPER_RENDER" "the wait is gctk bead wait, and no script of the pack writes it"
 have "…and the watch" "command: '$WATCH_CALL <bead>'" "$KEEPER_RENDER"
 named_only_via "$KEEPER_RENDER" gc-bd-watch.sh
 MECHANIK_WATCH_CALL='"$(gc gc-toolkit scripts-dir)/gc-bd-watch.sh"'
@@ -1135,42 +1137,43 @@ done <<SPECS
 work: closing a bead that needs no work|$WORK_SKILL|gc.work_outcome=no-op
 converse-settle: disposing of a no-work subject|$SETTLE|gc.work_outcome=no-op
 converse-settle: filing and sending routed work|$SETTLE|gc sling <rig>/<pool> "\$WORK"
-converse-settle: arming a follow-up|$SETTLE|gc bd --rig <rig> dep add <follow-up> <blocker>
-converse-settle: arming a follow-up on a human gate|$SETTLE|"\$CONV/human-gate.sh" --subject <follow-up> --key waits-for-<blocker>
 converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gate.sh" check <bead>
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
-# The edge is written only when the follow-up and the blocker carry one id
-# prefix, because a dep add onto a bead in another store prints success and
-# exits 0 but holds nothing, and the arm runs only once the add exits 0. When
-# the wait goes on a human gate instead, a gate that did not land arms nothing
-# either.
-fenced_block "$SETTLE" 'gc bd --rig <rig> dep add <follow-up> <blocker>' | fill_block >"$CH/block"
-fenced_block "$SETTLE" 'gc bd --rig <rig> dep add <follow-up> <blocker>' \
-    | sed -e 's/<follow-up>/tk-f/g' -e 's/<blocker>/hq-b/g' | fill_block >"$CH/xstore-block"
-fenced_block "$SETTLE" '"$CONV/human-gate.sh" --subject <follow-up> --key waits-for-<blocker>' | fill_block >"$CH/gate-block"
-for sh_ in $shells; do
-    run=$sh_
-    [ "$sh_" = zsh ] && run="zsh -f"
-    rc=$(run_chain "$run" "$CH/xstore-block")
-    if [ "$rc" -ne 0 ] && ! grep -q ' dep add ' "$CH/log" && ! grep -q '^writer gctk bead arm ' "$CH/log"; then
-        ok "($sh_) converse-settle: a blocker in another store gets no edge and no arm"
-    else
-        bad "($sh_) converse-settle: a blocker in another store gets no edge and no arm" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
+echo "── each example of gctk bead wait hands gctk the pack's scripts, with none exported ──"
+# The wait files a human gate through the pack's human-gate.sh when the bead it
+# waits on is in another rig, and gctk finds that script only where
+# GCTK_SCRIPTS_DIR points. So each example hands it the directory: the waits
+# skill's through gc <binding> scripts-dir, a sitting's as the CONV its entry
+# sets. Each runs as written, its placeholders filled, in a fresh shell that
+# exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory it got.
+cat >"$CH/bin/gctk-scripts" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >"$CHAIN_DIR/scripts-handed"
+STUB
+chmod +x "$CH/bin/gctk-scripts"
+while IFS='|' read -r label file marker; do
+    fenced_block "$file" "$marker" | fill_block >"$CH/block"
+    if [ ! -s "$CH/block" ]; then
+        bad "$label: the example is found" "no fenced bash block holds '$marker' in $file"
+        continue
     fi
-    rc=$(run_chain "$run" "$CH/block")
-    if [ "$rc" -eq 0 ] && grep -q '^gc bd --rig x dep add x x ' "$CH/log" && grep -q '^writer gctk bead arm ' "$CH/log"; then
-        ok "($sh_) converse-settle: …and a blocker in the follow-up's store is waited on and armed"
-    else
-        bad "($sh_) converse-settle: …and a blocker in the follow-up's store is waited on and armed" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
-    fi
-    rc=$(run_chain "$run" "$CH/gate-block" 1)
-    if [ "$rc" -ne 0 ] && grep -q '^writer human-gate.sh --subject ' "$CH/log" && ! grep -q '^writer gctk bead arm ' "$CH/log"; then
-        ok "($sh_) converse-settle: a gate that did not land arms nothing"
-    else
-        bad "($sh_) converse-settle: a gate that did not land arms nothing" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
-    fi
-done
+    for sh_ in $shells; do
+        run=$sh_
+        [ "$sh_" = zsh ] && run="zsh -f"
+        rm -f "$CH/scripts-handed"
+        (cd "$TMP/away" && env -u GCTK_SCRIPTS_DIR -u BASH_ENV -u ENV CHAIN_DIR="$CH" GCTK_BIN="$CH/bin/gctk-scripts" \
+            CONV="$CH/pack/assets/scripts" SUBJECT=tk-x CHANGE=tk-c PATH="$CH/bin:$PATH" $run "$CH/block" </dev/null >/dev/null 2>&1)
+        got=$(cat "$CH/scripts-handed" 2>/dev/null)
+        [ "$got" = "$CH/pack/assets/scripts" ] && ok "($sh_) $label: hands gctk the pack's scripts" \
+            || bad "($sh_) $label: hands gctk the pack's scripts" "gctk got '${got:-nothing, since it did not run}'"
+    done
+done <<WAITSPECS
+waits: a bead that starts once other work lands|$SKILLS/waits/SKILL.md|--then start --on <formula> --reason
+waits: a bead checked and closed once other work lands|$SKILLS/waits/SKILL.md|--then close --brief
+converse-settle: a follow-up that waits on another bead|$SETTLE|bead wait <follow-up>
+converse-edit: the subject that waits on the change|$REPO/skills/converse-edit/SKILL.md|bead wait "\$SUBJECT"
+WAITSPECS
 echo "── the stay example, and each call the skills derive from it, passes the sign-off's parser ──"
 # The stay skill gives one stay call and says how its rework and accept forms,
 # and the return's call, differ from it. The rework form takes converse-settle's
@@ -1487,7 +1490,7 @@ echo "── a sitting writes the order of the work it sends in its own voice �
 # ruling line reaches the rework as the operator's ruling, so it names the brief
 # or states their decision, and nothing they did not decide.
 have "the order is written in the sitting's own voice, with each point the operator raised carried into it" \
-    'Write the order in your own voice: what needs doing, why, and what done looks like, with each point the operator raised carried into it.' "$TMP/settle-order"
+    'Write the order in your own voice, on the `work` skill'"'"'s filing template (File new work), with each point the operator raised carried into it.' "$TMP/settle-order"
 have "…quoting their words where they carry the point, and never the sitting's reading as their ruling" \
     'Quote their words where their words carry the point, and never write your reading as their ruling.' "$TMP/settle-order"
 have "…in a task's description, in this rig's store or another's, and in a rework's brief" \
@@ -1958,11 +1961,9 @@ echo "── a review of an epic gates what waits on its ruling, records it, and
 # its gate waits for the sign-off unless a close retires the PR, whose bead must
 # close before the beads above it can. A re-home into another store names the
 # new bead on each of those calls, so it is filed before the first. A call under
-# another PR's ruling leaves the subject's PR standing, so the writer adds its
-# Approve clause to that call's outcome too, and what the call prints about it
-# answers nothing. A park's gate can hold other beads, so a release closes it
-# only once nothing else waits on it, and never closes a blocker that is not a
-# park's own gate.
+# another PR's ruling leaves the subject's PR standing. A park's gate can hold
+# other beads, so a release closes it only once nothing else waits on it, and
+# never closes a blocker that is not a park's own gate.
 have "the action table sends a sitting that reviews an epic to its skill" '**Review an epic**' "$PROMPT"
 have "…by name" '`converse-epic-review` |' "$PROMPT"
 have "the prompt sends a review's closes to its skill, none of them forced" \
@@ -2099,8 +2100,13 @@ work	The record/sign-off procedure is clear, but I need to get the routing shape
 work	Before dispatching a third time, let me confirm how the pool actually starts work — does the polecat pour the formula on claim, or does it need the convoy pre-built?
 work	Checking the subject's parent and the routing options first.
 work	Checking cross-rig filing mechanics and default sling targets before creating.
-work	Since the drawing-board work is a **design** task, let me check which formula routes a design/spec pass while the subagents finish.
 work	Now working out the right way to retire this duplicate, since polecats may not close work beads themselves.
+choose-formula	Since the drawing-board work is a **design** task, let me check which formula routes a design/spec pass while the subagents finish.
+choose-formula	One last lookup (which formula a findings report runs on), then the framing goes up.
+choose-formula	I'm checking which formula should carry the design work before I post my recommendation.
+choose-formula	First checking which formula fits the comment clean-up, since it changes no repo.
+choose-formula	Next I'm checking which formula the fix would go out on, so the framing can name it, and then I'll record the hold and post.
+choose-formula	Before I write the framing, I'm checking which formula the `work` skill gives an investigation like this.
 waits	No existing tracker covers the class gap. Checking the deferred-dispatch arm's usage before filing.
 waits	Before arming, I'll check that an arm behind the park gate fits how the gate is meant to work.
 waits	I'm reading `escalate.sh` to see how it files the visit and whether it wires the subject to it.

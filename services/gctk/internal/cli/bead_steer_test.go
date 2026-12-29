@@ -85,8 +85,9 @@ func TestBeadParkRefusesItsForms(t *testing.T) {
 }
 
 // An acceptance's vars and a recommendation's form are checked before anything
-// is read, --answering reads only with --dry-run, and a pull request's
-// reference needs the pack's scripts, which resolve it.
+// is read: its act, the flags that act takes, its question and its sentence.
+// --answering reads only with --dry-run, and a pull request's reference needs
+// the pack's scripts, which resolve it.
 func TestBeadAcceptAndRecommendCheckTheirCallFirst(t *testing.T) {
 	log := stubLoggingGC(t, `{"rigs":[]}`)
 	t.Setenv("GCTK_SCRIPTS_DIR", "")
@@ -97,9 +98,12 @@ func TestBeadAcceptAndRecommendCheckTheirCallFirst(t *testing.T) {
 	}{
 		"a var with no key":            {[]string{"bead", "accept", "tk-anc", "--var", "novalue"}, "--var takes <key>=<value>"},
 		"--answering with no dry run":  {[]string{"bead", "accept", "tk-anc", "--answering", "tk-g1"}, "--answering reads with --dry-run alone"},
-		"a recommendation no question": {[]string{"bead", "recommend", "tk-anc", "--sentence", "s"}, "--gate names the question"},
-		"a sentence of two lines":      {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "one\ntwo"}, "--sentence is one line"},
-		"a var with no formula":        {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "s", "--var", "a=1"}, "no --formula is given"},
+		"a recommendation no question": {[]string{"bead", "recommend", "tk-anc", "--act", "answer", "--sentence", "s"}, "--gate names the question"},
+		"a sentence of two lines":      {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--act", "answer", "--sentence", "one\ntwo"}, "--sentence is one line"},
+		"no act":                       {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "s"}, "--act names the act the operator's yes makes, and it is empty"},
+		"an act none defines":          {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "s", "--act", "stand-down"}, "--act stand-down is none of the acts: answer, start"},
+		"a var on an answer":           {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "s", "--act", "answer", "--var", "a=1"}, "--act answer takes no flag, not --var"},
+		"a start with no formula":      {[]string{"bead", "recommend", "tk-anc", "--gate", "tk-g1", "--sentence", "s", "--act", "start", "--var", "a=1"}, "--act start needs --formula <name>"},
 	} {
 		errb.Reset()
 		if code := Run(tc.args, "test", &out, &errb); code != 2 || !strings.Contains(errb.String(), tc.want) {

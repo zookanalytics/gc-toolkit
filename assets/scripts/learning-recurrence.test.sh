@@ -66,9 +66,10 @@ export STUB_RIGS="$TMP/rigs.json"
 # create with `-l observation` AND stamp task_kind=observation, so the fixture
 # carries both. `mislabelled` drops the metadata to stand for the beads the
 # label alone sweeps in.
-obs() { # id created_at provenance category pattern source
-  jq -nc --arg id "$1" --arg c "$2" --arg p "$3" --arg cat "$4" --arg pat "$5" --arg s "$6" \
-    '{id:$id, created_at:$c, metadata:{task_kind:"observation", "obs.provenance":$p, "obs.category":$cat, "obs.distilled":$pat, "obs.source":$s}}'
+obs() { # id created_at provenance category pattern source [given_at]
+  jq -nc --arg id "$1" --arg c "$2" --arg p "$3" --arg cat "$4" --arg pat "$5" --arg s "$6" --arg g "${7:-}" \
+    '{id:$id, created_at:$c, metadata:({task_kind:"observation", "obs.provenance":$p, "obs.category":$cat, "obs.distilled":$pat, "obs.source":$s}
+                                       + (if $g == "" then {} else {"obs.given_at":$g} end))}'
 }
 mislabelled() { # id created_at category — carries the label, not the kind
   jq -nc --arg id "$1" --arg c "$2" --arg cat "$3" \
@@ -190,6 +191,32 @@ O=$(STUB_RIGS="$TMP/rigs2o.json" "$SUT" --repo "$REPO" --window-days 30 --json 2
 eq "$(jq -r '.corpus.events_after_dedup' <<< "$O")" "3" "a post read twice and put in one pattern is one event"
 eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-pat1")] | .[0].since_adoption' <<< "$O")" "1" \
    "so it recurs once, and the post first captured before adoption does not recur"
+
+# --- 2a3. an event is dated by when its feedback was given ----------------
+# The miner records each post's own time, and a capture can run days after
+# the post. Every fixture rule was adopted 30 days ago, so each counts from 29
+# days ago, and each rule here holds one way of dating an event.
+mkdir -p "$TMP/stores2g"
+{
+  obs g1 "$(ago 5)"  "pr:o/r#50:comment:50" outside-review   tk-pat1  miner "$(ago 40)"
+  obs g2 "$(ago 5)"  "pr:o/r#51:comment:51" outside-review   tk-pat1  miner "$(ago 10)"
+  obs g3 "$(ago 20)" "pr:o/r#52:comment:52" guard-the-input  tk-quiet self
+  obs g4 "$(ago 3)"  "pr:o/r#52:comment:52" outside-review   tk-pat2  miner "$(ago 33)"
+  obs g5 "$(ago 6)"  "pr:o/r#53:comment:53" name-the-commit  tk-quiet self
+  obs g6 "$(ago 7)"  "pr:o/r#54:comment:54" outside-review   tk-rub1  miner "not-a-time"
+} | jq -s . > "$TMP/stores2g/alpha.json"
+cat > "$TMP/rigs2g.json" <<JSON
+{"rigs":[{"name":"alpha","path":"$TMP/stores2g/alpha.json"}]}
+JSON
+G=$(STUB_RIGS="$TMP/rigs2g.json" "$SUT" --repo "$REPO" --window-days 30 --json 2>&1)
+eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-pat1")] | .[0].since_adoption' <<< "$G")" "1" \
+   "a post given before adoption and captured after it does not recur, and one given after it does"
+eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-quiet")] | .[0].since_adoption' <<< "$G")" "1" \
+   "a capture that records no time takes its post's from another capture, and keeps its own where none records one"
+eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-rub1")] | .[0].since_adoption' <<< "$G")" "1" \
+   "a time that does not parse leaves the event dated by its capture"
+eq "$(jq -r '.post_adoption.window_attribution.events' <<< "$G")" "3" \
+   "the window holds the events whose feedback was given in it"
 
 # --- 2b. one provenance key, several corrections --------------------------
 # A whole-turn provenance (bead:<id>:turn:<date>) covers every correction made

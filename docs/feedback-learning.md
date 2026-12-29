@@ -66,6 +66,7 @@ routed, never assigned, and never blocks anything.
 | `obs.directive` | `standing` \| `diff` — capture-time guess; the distiller re-judges |
 | `obs.endorsed` | `operator` when filed via "learn this" |
 | `obs.provenance` | the event half of the dedup key: `pr:<owner/repo>#<n>:comment:<id>`, `pr:<owner/repo>#<n>:review:<id>`, `pr:<owner/repo>#<n>:veto`, `bead:<id>:turn:<date>`, or a check's `check:<scenario>@<commit>:<model>` for a confirmed failure and `check:<lesson>:without-rule:<model>` for a rule a model no longer needs — `<owner/repo>` is origin's full slug (`gh repo view "$(git remote get-url origin)" --json nameWithOwner -q .nameWithOwner`, or parse the origin URL). A bare `gh repo view` names whichever remote gh picks, which is upstream in a checkout that has one and no `gh repo set-default` |
+| `obs.given_at` | when the feedback was given, an RFC 3339 UTC time: the time a review post was made, as `gc_city_posted_at` in `assets/scripts/pr-post.sh` reads it. The miner records it on each observation it files of a post whose time its sweep read, and the other captures record none |
 | `gc.outcome` | `recorded`; `--status=closed` in the same update |
 | `gc.work_outcome` | `no-op` — an observation records feedback and ships no code, so this is the honest value for the work-record gate that fires on every close |
 
@@ -103,17 +104,14 @@ These producers file the same bead contract:
    `obs.source=miner`, in two captures:
    - **The outside capture.** Every review post from outside the city
      becomes one condensed observation, `obs.category=outside-review`,
-     whether or not it is about standing behavior. A post is the city's
-     when the city's login posted it with the city's mark
-     (`assets/scripts/pr-post.sh`). The mark counts under no other login. A
-     post that is not for review
-     ([not-for-review.md](not-for-review.md)) and a GitHub App's approval
-     are notices, not review feedback, whoever posted them. On a rig that
-     declares no marker, so is Vercel's deployment notice, an app's
-     conversation comment whose first non-blank line opens with `[vc]:`.
-     Any other post is outside when another login posted it, an
-     app's included, or when it is Claude Code's `/code-review` output
-     posted under the city's login. The rig's store records the day from
+     whether or not it is about standing behavior. A post from outside the
+     city counts only when its author can write to the repository, by
+     [the rule the landing order's take applies](refinery-merge-cadence.md#whose-posts-count),
+     so a post by any other account, an app's among them, files nothing. A
+     post is the city's when the city's login posted it with the city's
+     mark (`assets/scripts/pr-post.sh`). The mark counts under no other
+     login. The header of `assets/scripts/feedback-miner.sh` says how the
+     sweep classes every other post. The rig's store records the day from
      which the outside capture still owes a read of every merged or closed
      PR updated since, and every run reads the PRs updated since then. A
      post updates its PR, so a post made long after its PR closed is read
@@ -429,9 +427,11 @@ duplicate captures of one event. Two observations are one event when they
 share a provenance key and the distiller attributed both to one pattern, such
 as the self-report and the miner's reading of one post, whatever category
 slug each capture minted. A provenance key can name a whole turn, and a
-turn's corrections in different patterns are an event in each. An event
-keeps its earliest capture's time, so a post captured before adoption and
-read again after it is not recurrence.
+turn's corrections in different patterns are an event in each. An event is
+dated by when its feedback was given, the earliest `obs.given_at` any capture
+of its post records, because a capture can run days after the post. An event
+no capture dates that way keeps its earliest capture's time, so a post
+captured before adoption and read again after it is not recurrence.
 
 The count is keyed on the pattern, because equality on `obs.category`, a slug
 each capture mints, measures how capturing agents reuse slugs rather than

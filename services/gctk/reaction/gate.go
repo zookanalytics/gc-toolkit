@@ -10,21 +10,49 @@ import (
 )
 
 // gateMessage is the message of the gate a ruling or a recommend files: the
-// headline, then who filed it, naming the run that filed it, which a re-offered
-// reaction's check passes over, and on a recommend the formula Accept runs, so
-// the gate's brief changes whenever its action does.
-func gateMessage(d *Dispose, title string) string {
+// question the reaction wrote, its title on the first line, then who filed it,
+// naming the run that filed it, which a re-offered reaction's check passes
+// over, and on a recommend the formula Accept runs, so the gate's brief changes
+// whenever its action does. Who filed it comes last, so the start of the text
+// the board shows beneath the title is the question's own.
+func gateMessage(d *Dispose) string {
+	title, body := questionParts(d.Question)
 	run := ""
 	if d.Run != "" {
 		run = ", run " + d.Run
 	}
 	reco := ""
 	if d.Disposition == Recommend {
-		reco = "\nIt recommends " + d.RecommendedFormula + ", the formula Accept runs on " + d.Bead + "."
+		reco = " It recommends " + d.RecommendedFormula + ", the formula Accept runs on " + d.Bead + "."
 	}
-	return title + "\nFiled by a first reaction on " + d.Bead + " (" + d.Disposition + run + "), which waits on it." + reco +
-		"\n\n" + d.Reason +
-		"\n\nThe card in " + d.Bead + "'s notes carries the evidence. Clearing this gate makes " + d.Bead + " ready."
+	return title + "\n\n" + body +
+		"\n\nFiled by a first reaction on " + d.Bead + " (" + d.Disposition + run + "), which waits on it." + reco +
+		" The evidence and the reason for this exit are in " + d.Bead + "'s notes. Clearing this gate makes " + d.Bead + " ready."
+}
+
+// questionParts is a question's title, its first paragraph made one line, and
+// its body, the paragraphs after the blank line that ends the title, as the
+// approval template lays a question out (skills/waits/approval.md). A question
+// with no blank line has no body.
+func questionParts(question string) (title, body string) {
+	lines := strings.Split(strings.TrimSpace(question), "\n")
+	for i, l := range lines {
+		if strings.TrimSpace(l) == "" {
+			return oneLine(strings.Join(lines[:i], " ")), strings.TrimSpace(strings.Join(lines[i+1:], "\n"))
+		}
+	}
+	return oneLine(strings.Join(lines, " ")), ""
+}
+
+// reasonNote is the reason for a ruling or a recommend as the subject's notes
+// carry it, under a heading that names the exit, the run and when, since the
+// gate's message is the question alone.
+func reasonNote(d *Dispose, at string) string {
+	run := ""
+	if d.Run != "" {
+		run = ", run " + d.Run
+	}
+	return "## Why this exit (first reaction, " + d.Disposition + run + ", " + at + ")\n" + d.Reason
 }
 
 // oneLine is text with each run of white space made one space, trimmed, as
@@ -92,10 +120,12 @@ var beadID = regexp.MustCompile(`^[A-Za-z0-9]+-[A-Za-z0-9._-]+$`)
 // its title and its description, is not this exit's asks a superseded
 // reaction's question, so it is withdrawn first. human-gate.sh files one open
 // gate per subject and key, so a re-run finds the gate an earlier run filed
-// rather than filing a second. It returns the gate's id.
+// rather than filing a second. The reason for the exit lands in the subject's
+// notes before a gate is filed, and a gate that already asks this question had
+// its reason noted by the run that filed it. It returns the gate's id.
 func (r *Reactions) fileGate(d *Dispose) (string, error) {
-	title := oneLine(d.Takeaway)
-	message := gateMessage(d, title)
+	title, _ := questionParts(d.Question)
+	message := gateMessage(d)
 	gates, err := r.openGates(d.Bead, GateKey)
 	if err != nil {
 		return "", fmt.Errorf("could not read the human gates of %s (%v), so whether a first-reaction gate already asks is unknown; nothing was filed. Clear the cause and re-run this command", d.Bead, err)
@@ -104,6 +134,13 @@ func (r *Reactions) fileGate(d *Dispose) (string, error) {
 	for _, g := range gates {
 		if g.Description() != message || !asksThis(g.Title(), title) {
 			superseded = true
+		}
+	}
+	if len(gates) == 0 || superseded {
+		w := r.Ledger.Write(d.Bead)
+		w.Note(reasonNote(d, r.stamp()))
+		if err := r.Ledger.Commit(w); err != nil {
+			return "", fmt.Errorf("could not append the reason for this exit to %s's notes (%v), so no gate was filed. Clear the cause and re-run this command", d.Bead, err)
 		}
 	}
 	if superseded {

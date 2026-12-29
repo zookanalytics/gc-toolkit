@@ -76,7 +76,7 @@ func Open(rows []*ledger.Record) []Gate {
 type Promises struct {
 	Ledger *ledger.Ledger
 	// InRig reports whether a rig's store holds a bead, and not the city's own:
-	// ok is false when no store's prefix begins its id.
+	// ok is false when gc routes its id to no store.
 	InRig func(id string) (rig, ok bool, err error)
 	// Alias is the caller's alias: a conversation is promised only by the
 	// sitting it is assigned to, whose claim records that alias as its
@@ -155,7 +155,7 @@ func (p *Promises) Create(req Request) (Filed, error) {
 	case err != nil:
 		return Filed{}, fmt.Errorf("the store that holds %s did not read: %w", work, err)
 	case !ok:
-		return Filed{}, refuse("no store the city's config names holds %s", work)
+		return Filed{}, refuse("gc routes %s to no store", work)
 	case !rig:
 		return Filed{}, refuse("%s is in the city's own store, which the landing order does not read, so nothing would resolve its gate", work)
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	ghfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
@@ -129,6 +130,11 @@ func ready() *world {
 	}
 	g := ghfake.New(self)
 	g.Put(p)
+	// Each account the tests post as can write to the repository, as GitHub
+	// states its permission there, so the take files each one's post as an
+	// ask.
+	g.Repos = map[string]*ghfake.Repo{repo: {Permissions: map[string]string{self: "write", "operator": "admin",
+		"reviewer": "write", "visitor": "write", "maintainer": "write", "another": "write", "passerby": "write"}}}
 	s := fake.New()
 	s.IDPrefix = "tk"
 	return &world{
@@ -432,15 +438,15 @@ func TestRequiredChecks(t *testing.T) {
 		// A suite's creation time is not read, so the order in which GitHub
 		// created the suites changes nothing: only the results they hold do.
 		{"only skips, from a suite created before the last ready-for-review event",
-			[]gh.CheckSuite{suite(1, skip("test"))}, []pr.Kind{pr.KindCheckPending}},
+			[]gh.CheckSuite{suite(1, skip("test"))}, []pr.Kind{pr.KindCheckNotRun}},
 		{"only skips, from suites created before the ready event and after it",
-			[]gh.CheckSuite{suite(1, skip("test")), suite(2, skip("test"))}, []pr.Kind{pr.KindCheckPending}},
+			[]gh.CheckSuite{suite(1, skip("test")), suite(2, skip("test"))}, []pr.Kind{pr.KindCheckNotRun}},
 		{"only skips, from suites created in the same second as the ready event",
-			[]gh.CheckSuite{suite(1, skip("test")), suite(2, skip("test")), suite(3, skip("test"))}, []pr.Kind{pr.KindCheckPending}},
+			[]gh.CheckSuite{suite(1, skip("test")), suite(2, skip("test")), suite(3, skip("test"))}, []pr.Kind{pr.KindCheckNotRun}},
 		{"only skips until a run reports, which passes the check",
 			[]gh.CheckSuite{suite(1, skip("test")), suite(2, passed("test"))}, nil},
 		{"a ready run a draft push's later run cancelled holds the PR",
-			[]gh.CheckSuite{suite(1, run("test", "COMPLETED", "CANCELLED")), suite(2, skip("test"))}, []pr.Kind{pr.KindCheckPending}},
+			[]gh.CheckSuite{suite(1, run("test", "COMPLETED", "CANCELLED")), suite(2, skip("test"))}, []pr.Kind{pr.KindCheckNotRun}},
 		{"until a re-run of the cancelled run reports, in its own suite",
 			[]gh.CheckSuite{suite(1, passed("test")), suite(2, skip("test"))}, nil},
 		{"a failed result beside a passed one holds the PR",
@@ -475,6 +481,91 @@ func TestRequiredChecks(t *testing.T) {
 		w.pr.Suites[head] = []gh.CheckSuite{suite(1, passed("test"))}
 		isReady(t, w.answer(t))
 	})
+}
+
+// notRunAtReady is the check suites GitHub held at the head of one of this
+// repository's PRs, as its checks query answered and the gh adapter decodes
+// them. The head was pushed while the PR was a draft, so the jobs a draft
+// skips, the required lint, test and test-macos among them, skipped there. The
+// PR conflicted with its target when it was marked ready, so GitHub started no
+// other run at the head, and the claude app's suite never started a check run.
+func notRunAtReady() []gh.CheckSuite {
+	const runs = "https://github.com/zookanalytics/gc-toolkit/actions/runs/"
+	skipped := func(name string, required bool, url string) gh.CheckRun {
+		return gh.CheckRun{Name: name, Status: "COMPLETED", Conclusion: "SKIPPED", Required: required, URL: runs + url}
+	}
+	return []gh.CheckSuite{
+		{ID: 125146207180, Status: "QUEUED", CreatedAt: "2026-11-29T12:40:29Z", AppID: 1236702, App: "claude"},
+		{ID: 125146225507, Status: "COMPLETED", CreatedAt: "2026-11-29T12:40:33Z", AppID: 15368, App: "github-actions",
+			Runs: []gh.CheckRun{skipped("test-macos", true, "46263512888/job/141348233561"),
+				skipped("test", true, "46263512888/job/141348278300")}},
+		{ID: 125146225558, Status: "COMPLETED", CreatedAt: "2026-11-29T12:40:33Z", AppID: 15368, App: "github-actions",
+			Runs: []gh.CheckRun{{Name: "Start the size check", Status: "COMPLETED", Conclusion: "SUCCESS",
+				URL: runs + "46263512905/job/141348232411"}}},
+		{ID: 125146225632, Status: "COMPLETED", CreatedAt: "2026-11-29T12:40:33Z", AppID: 15368, App: "github-actions",
+			Runs: []gh.CheckRun{skipped("lint", true, "46263512934/job/141348233715")}},
+		{ID: 125146225836, Status: "COMPLETED", CreatedAt: "2026-11-29T12:40:33Z", AppID: 15368, App: "github-actions",
+			Runs: []gh.CheckRun{skipped("govulncheck", false, "46263513028/job/141348234537")}},
+	}
+}
+
+// A PR whose review passed while it conflicted with its target holds only the
+// skips of its draft at its head, since GitHub starts no run on a PR that
+// conflicts. With no approval standing it waits on a person's review, as its
+// label and its own status say, because the city brings a conflicting branch
+// current, which runs its checks, only once a person approves it. Approved,
+// that bring-current is the city's move, so it reads merging on its label and
+// working in its own right. One GitHub reads as mergeable is the city's too.
+func TestAReviewedPRThatConflictsAndHasNotRunItsChecksWaitsOnItsReview(t *testing.T) {
+	notRun := []pr.Kind{pr.KindCheckNotRun, pr.KindCheckNotRun, pr.KindCheckNotRun}
+	for _, c := range []struct {
+		name       string
+		reviews    []gh.Review
+		mergeState string
+		kinds      []pr.Kind
+		label      []string
+		own        prstatus.State
+	}{
+		{"unapproved", nil, "DIRTY",
+			slices.Concat([]pr.Kind{pr.KindMergeState}, notRun, []pr.Kind{pr.KindApproval}),
+			[]string{"status: needs-review"}, prstatus.NeedsReview},
+		{"its request for changes standing", []gh.Review{{ID: 101, State: "CHANGES_REQUESTED", Author: "operator",
+			AuthorCanPush: true, SubmittedAt: "2026-11-30T01:00:00Z"}}, "DIRTY",
+			slices.Concat([]pr.Kind{pr.KindMergeState}, notRun, []pr.Kind{pr.KindApproval, pr.KindChangesRequested}),
+			[]string{"status: needs-review"}, prstatus.NeedsReview},
+		{"approved", []gh.Review{approve(100, "operator", "2026-11-30T01:00:00Z")}, "DIRTY",
+			slices.Concat([]pr.Kind{pr.KindMergeState}, notRun),
+			[]string{"status: merging"}, prstatus.Working},
+		{"unapproved and mergeable", nil, "BLOCKED",
+			slices.Concat([]pr.Kind{pr.KindMergeState}, notRun, []pr.Kind{pr.KindApproval}),
+			[]string{"status: working"}, prstatus.Working},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := ready()
+			w.pr.Reviews = c.reviews
+			w.pr.Facts.MergeStateStatus = c.mergeState
+			w.pr.Suites[head] = notRunAtReady()
+			only(t, w.answer(t), c.kinds...)
+			ls, err := listing.Over(ledger.New(w.store))
+			if err != nil {
+				t.Fatal(err)
+			}
+			labels, failed := ls.PRLabels([]string{bead})
+			if err := failed[bead]; err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(labels[bead], c.label) {
+				t.Errorf("the PR is labeled %v, want %v", labels[bead], c.label)
+			}
+			own, failed := ls.PROwn([]string{bead})
+			if err := failed[bead]; err != nil {
+				t.Fatal(err)
+			}
+			if own[bead] != c.own {
+				t.Errorf("the PR reads %s in its own right, want %s", own[bead], c.own)
+			}
+		})
+	}
 }
 
 func TestOpenDraftAndTheRecordsIdentity(t *testing.T) {

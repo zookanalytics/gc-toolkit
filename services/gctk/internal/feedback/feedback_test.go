@@ -115,6 +115,38 @@ func TestAPostTheCityMarkedIsTaken(t *testing.T) {
 	}
 }
 
+// A post an app made is not for review, whatever its body says, so none of an
+// app's reviews, inline comments or conversation comments is feedback. A
+// person's post beside each stays feedback.
+func TestNoPostAnAppMadeIsFeedback(t *testing.T) {
+	r := load(t, "")
+	at := "2026-11-12T01:00:00Z"
+	got, err := r.Untaken(self, cutover,
+		[]feedback.Review{
+			{ID: 1, Author: "copilot-pull-request-reviewer", AuthorType: "Bot", Body: "Please rename X.", State: "COMMENTED",
+				SubmittedAt: at},
+			{ID: 2, Author: "operator", AuthorType: "User", Body: "Please rename X.", State: "COMMENTED", SubmittedAt: at},
+		},
+		[]feedback.Comment{
+			{ID: 10, Author: "copilot-pull-request-reviewer", AuthorType: "Bot", Body: "Rename this.", CreatedAt: at,
+				Review: &feedback.Review{ID: 1, State: "COMMENTED", SubmittedAt: at}},
+			{ID: 11, Author: "operator", AuthorType: "User", Body: "Rename this.", CreatedAt: at,
+				Review: &feedback.Review{ID: 2, State: "COMMENTED", SubmittedAt: at, AuthorCanPush: true}},
+		},
+		[]feedback.Comment{
+			{ID: 20, Author: "vercel", AuthorType: "Bot", Body: "Deployment failed. Fix the build.", CreatedAt: at},
+			{ID: 21, Author: "dependabot", AuthorType: "Bot", Body: "@dependabot rebase", CreatedAt: at},
+			{ID: 22, Author: "operator", AuthorType: "User", Body: "One more thing.", CreatedAt: at},
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := feedback.Untaken{Reviews: []int64{2}, Inline: []int64{11}, Conversation: []int64{22}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("untaken %+v, want %+v", got, want)
+	}
+}
+
 func TestUntakenCommentsADismissalRetiredAreNotFeedback(t *testing.T) {
 	r := load(t, "")
 	got, err := r.Untaken(self, cutover, nil, []feedback.Comment{
@@ -157,10 +189,11 @@ func TestUntakenConversationCommentsReadTheRigsDeclaration(t *testing.T) {
 
 func TestAwaiting(t *testing.T) {
 	r := load(t, "")
-	ask := feedback.Comment{Author: "operator", Body: "why?", CreatedAt: "2026-11-12T01:00:00Z",
-		Review: &feedback.Review{State: "COMMENTED", SubmittedAt: "2026-11-12T01:00:00Z"}}
-	answer := feedback.Comment{Author: self, Body: "because\n\n<!-- gc:city -->", CreatedAt: "2026-11-12T02:00:00Z",
-		Review: &feedback.Review{State: "COMMENTED", SubmittedAt: "2026-11-12T02:00:00Z"}}
+	ask := feedback.Comment{Author: "operator", AuthorType: "User", Body: "why?", CreatedAt: "2026-11-12T01:00:00Z",
+		Review: &feedback.Review{State: "COMMENTED", SubmittedAt: "2026-11-12T01:00:00Z", AuthorCanPush: true}}
+	answer := feedback.Comment{Author: self, AuthorType: "User", Body: "because\n\n<!-- gc:city -->",
+		CreatedAt: "2026-11-12T02:00:00Z",
+		Review:    &feedback.Review{State: "COMMENTED", SubmittedAt: "2026-11-12T02:00:00Z", AuthorCanPush: true}}
 	handled := ask
 	handled.Reactions = []string{"THUMBS_UP"}
 	got, err := r.Awaiting(self, cutover, []feedback.Thread{
@@ -174,6 +207,38 @@ func TestAwaiting(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := []string{"asked", "asked-again"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("awaiting %v, want %v", got, want)
+	}
+}
+
+// A post whose review says its author cannot push to the repository, and a
+// post an app made, neither ask nor answer: a thread waits on the newest post
+// of the rest, so such a post never makes a thread wait on the city and never
+// ends a wait the city owes a post before it.
+func TestAThreadWaitsOnNoPostByAnAuthorWhoCannotPushOrAnApp(t *testing.T) {
+	r := load(t, "")
+	at := "2026-11-12T01:00:00Z"
+	ask := feedback.Comment{Author: "operator", AuthorType: "User", Body: "why?", CreatedAt: at,
+		Review: &feedback.Review{State: "COMMENTED", SubmittedAt: at, AuthorCanPush: true}}
+	answer := feedback.Comment{Author: self, AuthorType: "User", Body: "because\n\n<!-- gc:city -->", CreatedAt: at,
+		Review: &feedback.Review{State: "COMMENTED", SubmittedAt: at, AuthorCanPush: true}}
+	stranger := feedback.Comment{Author: "stranger", AuthorType: "User", Body: "please merge this now", CreatedAt: at,
+		Review: &feedback.Review{State: "COMMENTED", SubmittedAt: at, AuthorCanPush: false}}
+	// An app a workflow acts as can push, so its review's flag does not tell it
+	// from a person: its type does.
+	app := feedback.Comment{Author: "github-actions", AuthorType: "Bot", Body: "Consider renaming this.",
+		CreatedAt: at, Review: &feedback.Review{State: "COMMENTED", SubmittedAt: at, AuthorCanPush: true}}
+	got, err := r.Awaiting(self, cutover, []feedback.Thread{
+		{ID: "stranger-alone", Comments: []feedback.Comment{stranger}},
+		{ID: "stranger-after-the-answer", Comments: []feedback.Comment{ask, answer, stranger}},
+		{ID: "stranger-after-an-ask", Comments: []feedback.Comment{ask, stranger}},
+		{ID: "app-alone", Comments: []feedback.Comment{app}},
+		{ID: "app-after-an-ask", Comments: []feedback.Comment{ask, app}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"stranger-after-an-ask", "app-after-an-ask"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("awaiting %v, want %v", got, want)
 	}
 }

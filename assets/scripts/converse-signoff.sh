@@ -33,13 +33,10 @@
 #      person at the command line. The first answer wins, and the sign-off
 #      reports it;
 #   4. takes the subject's recommendation when the ruling takes it (--accept),
-#      through gctk bead accept, the one writer that starts a recommendation,
-#      named with the question the sign-off read, so a recommendation recorded
-#      since for another question is refused rather than taken: under the
-#      subject's acceptance lock it answers the recommendation's question,
-#      which step 3 leaves to it, starts the recommended formula at the
-#      subject and clears the recommendation, or finishes an acceptance an
-#      earlier Accept left unfinished without starting it again;
+#      through gctk bead accept (`gctk bead accept --help`), named with the
+#      question the sign-off read, which step 3 leaves to it, so a
+#      recommendation recorded since for another question is refused rather
+#      than taken, and with the sitting's own conversation;
 #   5. closes the conversation, or, when the operator agreed that the sitting
 #      stays (--stay), leaves it open, waiting for the work the stay comes
 #      back for;
@@ -58,26 +55,30 @@
 # question of that PR to the ruling just as an open-PR subject does.
 #
 # A ruling is not an approval: the merge counts only an Approve review on GitHub
-# from an account other than the city's. So the headline says when an open PR
-# the ruling leaves standing still needs one, naming one PR and counting several
-# so the clause fits the cap, and a printed line gives the sitting each PR's
-# link. Whether one is still needed is read from the PR's status, the one its
-# status: label shows (`gctk pr status`). needs-review means a person's review is
-# all that is left: an Approve, or a request for changes, which holds the merge
-# whatever approval stands until its author approves or it is dismissed. A PR
-# the city is still changing or landing, or one a person must clear first, asks
-# for no Approve yet. For a PR on the pending record the status also carries the
-# evaluator's conditions, which say whether an approval stands and name the
-# account behind each standing request for changes. A PR whose approval stands
-# needs no Approve, and its line names whose request holds its merge. A request
-# beside no approval is named on the line too. The sign-off cannot tell which
-# login is the operator's, so each line reads true whichever it is. A status
-# with no conditions, as on the old record, does not say whether an approval
-# stands, so needs-review there asks for one. The statuses are read before the
-# first write, each call bounded at 20 seconds, since a PR on the pending record
-# is read from GitHub, so a stalled read cannot hold the ruling's writes. A PR
-# whose status does not read counts as needing one: a needless ask costs a
-# glance, and a missed one leaves the PR unmerged.
+# from an account other than the city's. So a printed line gives the sitting
+# each open PR the ruling leaves standing that still needs one, with its link.
+# The headline says nothing of it, since a headline keeps its words after the
+# Approve. Whether one is still needed is read from the PR's status, the one its
+# status: label shows (`gctk pr status`), once every write the ruling makes has
+# landed, so it is the status the ruling leaves. A conversation's hold on its
+# PR's merge stands until the conversation closes or its sitting lifts it, and
+# the status counts that hold (`Holds` in services/gctk/pr/prstatus/gates.go),
+# so a turn that leaves the conversation open (--answer, --stay) prints no line
+# for a PR it holds. The sign-off that ends the conversation reads that PR
+# again. needs-review means a person's review is all that is left: an Approve,
+# or a request for changes, which holds the merge whatever approval stands until
+# its author approves or it is dismissed. A PR the city is still changing or
+# landing, or one a person must clear first, asks for no Approve yet. For a PR
+# on the pending record the status also carries the evaluator's conditions,
+# which say whether an approval stands and name the account behind each
+# standing request for changes. A PR whose approval stands needs no Approve, and
+# its line names whose request holds its merge. A request beside no approval is
+# named on the line too. The sign-off cannot tell which login is the operator's,
+# so each line reads true whichever it is. A status with no conditions, as on
+# the old record, does not say whether an approval stands, so needs-review there
+# asks for one. Each read is bounded at 20 seconds. A PR whose status does not
+# read counts as needing one: a needless ask costs a glance, and a missed one
+# leaves the PR unmerged.
 #
 # A sitting that stays for the return (--stay) runs steps 1 to 4 as a sign-off
 # does, so the record is as complete as a sign-off leaves it: the subject's
@@ -180,8 +181,7 @@
 #     [--rework [--check <check> ...] [--rework-waiting-on <bead> ...] | --no-rework | --retire <kind> [--successor <bead>]] \
 #     [--pr-anchor <bead>] [--accept [--var <key>=<value> ...]] [--stay "<text>"]
 #   --outcome is the subject's headline, and the close reason the sittings card
-#   falls back to. A PR the ruling leaves standing with no Approve review adds a
-#   clause saying so, which counts toward the cap. --ruled defaults to `no`.
+#   falls back to. --ruled defaults to `no`.
 #   --ruled yes requires --ruling, the answer each gate resolves with.
 #   --subject, when given, must be the bead the conversation tracks.
 #   --leave (with --ruled yes) names a gate the conversation replies to that the
@@ -256,11 +256,9 @@
 #     ruling answers: the conversation replies to it, and on a turn that does
 #     not sign off --answer names it. A recommendation another bead records,
 #     such as an epic's member's, is that bead's, which --accept does not take.
-#     Step 3 leaves the question to step 4, which runs gctk bead accept, the one
-#     writer that starts a recommendation, so the sitting never slings it
-#     itself. Under Accept's lock and its token, a start an earlier Accept
-#     already poured is finished and not sent again, even when that Accept
-#     stopped before it finished, and a recommendation an earlier attempt's
+#     Step 3 leaves the question to step 4, which runs gctk bead accept
+#     (`gctk bead accept --help`), so the sitting never makes the
+#     recommendation's act itself. A recommendation an earlier attempt's
 #     Accept took and cleared is read as taken. Refused before any write when
 #     Accept would not take the recommendation once the ruling's other answers
 #     land, such as while a hold the ruling does not answer holds the subject.
@@ -809,18 +807,22 @@ in_target_rig() { ( cd "$TARGET_PATH" && GC_RIG="$TARGET_RIG" GC_RIG_ROOT="$TARG
 # under any situation key, an open human gate that holds the subject. The
 # question must be one the ruling answers, so the conversation's reply on it
 # records which conversation took it up. Step 3 leaves it, and step 4 hands it
-# to gctk bead accept, the one writer that starts a recommendation. The sign-off
-# reads the recommendation through Accept's dry run, which answers what Accept
-# would do once the ruling's other answers land, so a hold the ruling does not
+# to gctk bead accept (`gctk bead accept --help`). The sign-off reads the
+# recommendation through Accept's dry run, which answers what Accept would do
+# once the ruling's other answers land and names the sitting's conversation as
+# Accept does, so a hold the ruling does not
 # answer refuses the take here, before any write, rather than after step 3 has
 # answered the others. A question another answer closed first is step 4's to
 # report, as the answer that stands, whether it closed before this read or
 # while the sign-off runs. A recommendation an earlier attempt's Accept took is
 # gone from the subject, and its question, a gate that holds the subject,
 # carries Accept's answer, so a re-run that finds that answer on such a
-# question the ruling answers goes on.
+# question the ruling answers goes on. A dry run that names no carries_on cannot
+# say whether the yes carries the subject on, so the sign-off takes it as one it
+# could not read.
 REC_GATE=""
-REC_FORMULA=""
+REC_CARRIES_ON=""
+REC_AFTER_YES=""
 REC_TAKEN=""
 if [ -n "$ACCEPT" ]; then
   ANSWERED_GATES=""
@@ -832,11 +834,14 @@ if [ -n "$ACCEPT" ]; then
   for g in $ANSWERED_GATES; do ANSWERING_ARGS+=(--answering "$g"); done
   [ -x "$GCTK" ] \
     || stopped "no gctk binary at '$GCTK' (GCTK_BIN names one, or GC_CITY_PATH the city whose build it is), so $SUBJECT's recommendation cannot be read; nothing was written"
-  OFFER=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run "${ANSWERING_ARGS[@]+"${ANSWERING_ARGS[@]}"}" 2>/dev/null | scrub)
+  OFFER=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run "${ANSWERING_ARGS[@]+"${ANSWERING_ARGS[@]}"}" --conversation "$CONVERSATION" 2>/dev/null | scrub)
   printf '%s' "$OFFER" | jq -e 'type == "object"' >/dev/null 2>&1 \
     || stopped "$SUBJECT's recommendation could not be read (gctk bead accept $SUBJECT --dry-run says why), and it is taken only through its own question; nothing was written"
-  REC_GATE=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).gate // ""')
-  REC_FORMULA=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).formula // ""')
+  printf '%s' "$OFFER" | jq -e 'has("carries_on")' >/dev/null 2>&1 \
+    || stopped "$SUBJECT's recommendation could not be read: gctk bead accept $SUBJECT --dry-run names no carries_on, so it cannot say whether the yes carries $SUBJECT on, and the gctk at $GCTK is older than this script; nothing was written"
+  REC_GATE=$(printf '%s' "$OFFER" | jq -r '(.recommendation // {}).question // ""')
+  REC_CARRIES_ON=$(printf '%s' "$OFFER" | jq -r '.carries_on')
+  REC_AFTER_YES=$(printf '%s' "$OFFER" | jq -r '.after_yes // ""')
   if [ -z "$REC_GATE" ]; then
     for g in $ANSWERED_GATES; do
       WHY=$(printf '%s' "$GATES_JSON" | jq -r --arg g "$g" 'map(select(.id == $g)) | .[0].close_reason // ""')
@@ -856,33 +861,33 @@ if [ -n "$ACCEPT" ]; then
     esac
     if [ "$(printf '%s' "$OFFER" | jq -r '.question // ""')" != answered ]; then
       # The ruling's own wait holds the subject once its headline lands, which
-      # the read above cannot see yet, and a formula starts only once nothing
-      # but its question holds the subject.
-      [ -z "$REC_FORMULA" ] || [ -z "$WAIT_IDS" ] \
-        || die "Accept starts $REC_FORMULA only once nothing but its question holds $SUBJECT, and this ruling leaves $SUBJECT waiting on $WAIT_IDS; nothing was written. Leave the question owed with --leave $REC_GATE and without --accept, and its Accept is offered once that work lands"
+      # the read above cannot see yet, and a yes that carries the subject on is
+      # made only once nothing but its question holds the subject.
+      [ "$REC_CARRIES_ON" != true ] || [ -z "$WAIT_IDS" ] \
+        || die "A yes to $SUBJECT's recommendation ${REC_AFTER_YES:-carries it on}, which Accept does only once nothing but its question holds $SUBJECT, and this ruling leaves $SUBJECT waiting on $WAIT_IDS; nothing was written. Leave the question owed with --leave $REC_GATE and without --accept, and its Accept is offered once that work lands"
       printf '%s' "$OFFER" | jq -e '.takes == true' >/dev/null 2>&1 \
         || die "Accept would not take $SUBJECT's recommendation: $(printf '%s' "$OFFER" | jq -r '.refused // "it gave no reason"'); nothing was written. Answer each gate that holds $SUBJECT in the same ruling once the operator rules on it, or sign off without --accept and with --leave $REC_GATE. The question then stays on the operator's page, and once nothing else holds $SUBJECT, the board's Accept or the sitting that answers it takes the recommendation"
     fi
   fi
 fi
 # The subject's validating closer. A ruling that leaves the subject waiting on
-# work arms it, so the subject is checked and closed once that work lands.
-# Work is a wait in the subject's own store that is no gate: a gate is what a
-# person owes, and a wait in another store is no edge, which the headline
-# refuses. Each wait is read here, with the other reads, because one that does
-# not read could be work. Something else sends the subject on once its wait
-# clears when it is an epic, whose members carry it, or an anchor (a
-# merge_result), which the refinery closes on its merge, and when it is
-# assigned, has a dispatch path (a route, or an arm of another dispatch, as
-# dispatch-path.sh defines one), or is at a status other than open, which is
-# set deliberately. Then no closer is armed. Taking the subject's
-# recommendation is not one of them: the sign-off refuses a recommendation with
-# a formula above when the ruling leaves the subject waiting on work, and Accept
-# only answers the question of a recommendation with none. The closer's own arm
-# is no other dispatch path. A closer an earlier attempt armed is this one, so a
+# work arms it, so the subject is checked and closed once that work lands. Work
+# is a wait in the subject's own store that is no gate: a gate is what a person
+# owes, and a wait in another store is no edge, which the headline refuses. Each
+# wait is read here, with the other reads, because one that does not read could
+# be work. Something else sends the subject on once its wait clears when it is
+# an epic, whose members carry it, or an anchor (a merge_result), which the
+# refinery closes on its merge, and when it is assigned, has a dispatch path (a
+# route, or an arm of another dispatch, as dispatch-path.sh defines one), or is
+# at a status other than open, which is set deliberately. Then no closer is
+# armed. Taking the subject's recommendation is not one of them: above, the
+# sign-off refuses a take whose yes carries the subject on (the dry run's
+# carries_on) when the ruling leaves the subject waiting on work, and any other
+# yes leaves the subject's next step to its own wait. The closer's own arm is no
+# other dispatch path. A closer an earlier attempt armed is this one, so a
 # re-run arms it no second time. Once the arm has sent the closer, the arm is
-# gone, so a ruling made while the closer's run works the subject arms it
-# again. Gas City refuses that second launch while the run is live.
+# gone, so a ruling made while the closer's run works the subject arms it again.
+# Gas City refuses that second launch while the run is live.
 CLOSER_WAITS=""
 CLOSER_RIG=""
 CLOSER_PATH=""
@@ -973,9 +978,8 @@ fi
 # pending record. The call is stopped after 20 seconds, and one stopped that way
 # exits non-zero, as one that failed does. A host with neither timeout tool
 # makes no call and exits non-zero too, so every PR left standing reads as one
-# whose status did not read: the sign-off exists to get a ruling's writes down,
-# and an unbounded call ahead of them could hold them. Prints nothing when the
-# status does not read.
+# whose status did not read, since an unbounded call could hang the sign-off
+# before it reports. Prints nothing when the status does not read.
 pr_status() {
   local t
   [ -x "$GCTK" ] || return 1
@@ -993,61 +997,51 @@ pr_status() {
   done
   return 1
 }
-APPROVE_OWED=()
-APPROVE_TELL=()
-for p in "${STANDS[@]+"${STANDS[@]}"}"; do
-  reaches_pr "$p" || continue
-  PROW=$(show_row "$p") \
-    || stopped "$p, an open PR this ruling leaves standing, could not be read to tell whether its merge still needs an Approve review; nothing was written"
-  P_URL=$(printf '%s' "$PROW" | jq -r '.metadata.pr_url // .metadata.existing_pr // ""')
-  P_NUM=$(printf '%s' "$PROW" | jq -r '.metadata.pr_number // "" | tostring')
-  [ -n "$P_NUM" ] || P_NUM=$(printf '%s' "$P_URL" | sed -n 's#.*/pull/\([0-9][0-9]*\).*#\1#p')
-  P_READ=$(pr_status "$p") || P_READ=""
-  P_WORDS=()
-  [ -z "$P_READ" ] || read -r -a P_WORDS <<<"$P_READ"
-  case "${P_WORDS[0]:-}" in ""|needs-review) ;; *) continue ;; esac
-  P_NAME="PR #$P_NUM"
-  [ -n "$P_NUM" ] || P_NAME="$p's PR"
-  if [ -z "${P_WORDS[0]:-}" ]; then
-    APPROVE_OWED+=("$P_NAME")
-    P_SAYS="The status of $P_NAME could not be read, so its merge may still need the operator's Approve review on GitHub, and this ruling does not count as one."
-  elif [ "${P_WORDS[1]:-}" = stands ] && [ "${#P_WORDS[@]}" -gt 2 ]; then
-    # An approval stands, and each request for changes the status names holds
-    # the merge until its author approves or it is dismissed.
-    P_SAYS="An approval stands on $P_NAME, and a request for changes from ${P_WORDS[2]} holds its merge until ${P_WORDS[2]} approves or the request is dismissed."
-    for ((P_I = 3; P_I < ${#P_WORDS[@]}; P_I++)); do
-      P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also holds it until ${P_WORDS[$P_I]} approves or the request is dismissed."
-    done
-    P_SAYS="$P_SAYS This ruling does neither."
-  else
-    # No approval stands, or the status does not say whether one does, so the
-    # Approve is asked. A request the status names beside it is the operator's
-    # to replace only when it is their own.
-    APPROVE_OWED+=("$P_NAME")
-    P_SAYS="$P_NAME still needs the operator's Approve review on GitHub before it can merge, and this ruling does not count as one."
-    for ((P_I = 2; P_I < ${#P_WORDS[@]}; P_I++)); do
-      P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also stands: the operator's Approve replaces it only if ${P_WORDS[$P_I]} is their own account, and otherwise it holds the merge until ${P_WORDS[$P_I]} approves or the request is dismissed."
-    done
-  fi
-  APPROVE_TELL+=("$P_SAYS Tell them so in plain words${P_URL:+ and link it: $P_URL}")
-done
-APPROVE_CLAUSE=""
-case "${#APPROVE_OWED[@]}" in
-  0) ;;
-  1) APPROVE_CLAUSE="${APPROVE_OWED[0]} still needs your Approve on GitHub" ;;
-  *) APPROVE_CLAUSE="${#APPROVE_OWED[@]} PRs still need your Approve on GitHub" ;;
-esac
-[ -z "$APPROVE_CLAUSE" ] || OUTCOME="${OUTCOME%.}; $APPROVE_CLAUSE"
+# tell_approval — once every write the ruling makes has landed, one line for
+# each open PR the ruling leaves standing whose merge still needs the operator's
+# Approve review, or names whose request for changes holds it, or whose status
+# did not read, each with its link.
 tell_approval() {
-  local line
-  for line in "${APPROVE_TELL[@]+"${APPROVE_TELL[@]}"}"; do echo "$line"; done
+  local p PROW P_URL P_NUM P_READ P_WORDS P_NAME P_SAYS P_I
+  for p in "${STANDS[@]+"${STANDS[@]}"}"; do
+    reaches_pr "$p" || continue
+    PROW=$(show_row "$p") || PROW=""
+    P_URL=$(printf '%s' "$PROW" | jq -r '.metadata.pr_url // .metadata.existing_pr // ""' 2>/dev/null)
+    P_NUM=$(printf '%s' "$PROW" | jq -r '.metadata.pr_number // "" | tostring' 2>/dev/null)
+    [ -n "$P_NUM" ] || P_NUM=$(printf '%s' "$P_URL" | sed -n 's#.*/pull/\([0-9][0-9]*\).*#\1#p')
+    P_READ=$(pr_status "$p") || P_READ=""
+    P_WORDS=()
+    [ -z "$P_READ" ] || read -r -a P_WORDS <<<"$P_READ"
+    case "${P_WORDS[0]:-}" in ""|needs-review) ;; *) continue ;; esac
+    P_NAME="PR #$P_NUM"
+    [ -n "$P_NUM" ] || P_NAME="$p's PR"
+    if [ -z "${P_WORDS[0]:-}" ]; then
+      P_SAYS="The status of $P_NAME could not be read, so its merge may still need the operator's Approve review on GitHub, and this ruling does not count as one."
+    elif [ "${P_WORDS[1]:-}" = stands ] && [ "${#P_WORDS[@]}" -gt 2 ]; then
+      # An approval stands, and each request for changes the status names holds
+      # the merge until its author approves or it is dismissed.
+      P_SAYS="An approval stands on $P_NAME, and a request for changes from ${P_WORDS[2]} holds its merge until ${P_WORDS[2]} approves or the request is dismissed."
+      for ((P_I = 3; P_I < ${#P_WORDS[@]}; P_I++)); do
+        P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also holds it until ${P_WORDS[$P_I]} approves or the request is dismissed."
+      done
+      P_SAYS="$P_SAYS This ruling does neither."
+    else
+      # No approval stands, or the status does not say whether one does, so the
+      # Approve is asked. A request the status names beside it is the operator's
+      # to replace only when it is their own.
+      P_SAYS="$P_NAME still needs the operator's Approve review on GitHub before it can merge, and this ruling does not count as one."
+      for ((P_I = 2; P_I < ${#P_WORDS[@]}; P_I++)); do
+        P_SAYS="$P_SAYS A request for changes from ${P_WORDS[$P_I]} also stands: the operator's Approve replaces it only if ${P_WORDS[$P_I]} is their own account, and otherwise it holds the merge until ${P_WORDS[$P_I]} approves or the request is dismissed."
+      done
+    fi
+    echo "$P_SAYS Tell them so in plain words${P_URL:+ and link it: $P_URL}"
+  done
 }
 
 # take_recommendation — step 4: hand the recommendation's question to gctk
-# bead accept, the one writer that starts a recommendation, and read back what
-# it left. Accept exits 0 once it has answered the question and started the
-# formula, or finished an acceptance an earlier Accept left. Any other exit is
-# read off the question and the subject. An answer that reached the question
+# bead accept (`gctk bead accept --help`), and read back what it left. Its exit
+# 0 is the recommendation taken. Any other exit is read off the question and
+# the subject. An answer that reached the question
 # first stands, as in step 3, and so does Accept's own answer once the
 # recommendation is gone from the subject. Anything else stops the sign-off
 # here, before the conversation closes, so a re-run takes the recommendation
@@ -1062,8 +1056,8 @@ take_recommendation() {
     "${ACCEPT_VARS[@]+"${ACCEPT_VARS[@]}"}" 2>&1); rc=$?
   [ -z "$out" ] || printf '%s\n' "$out"
   if [ "$rc" -eq 0 ]; then
-    echo "took the recommendation${REC_FORMULA:+: started $REC_FORMULA at $SUBJECT}, through Accept"
-    record_action "Took the recommendation${REC_FORMULA:+ and started its work}."
+    echo "took the recommendation, through Accept${REC_AFTER_YES:+. After the yes: $REC_AFTER_YES}"
+    record_action "Took the recommendation.${REC_AFTER_YES:+ After the yes: $REC_AFTER_YES.}"
     return 0
   fi
   row=$(show_row "$REC_GATE") \
@@ -1077,13 +1071,13 @@ take_recommendation() {
   if [ "$st" = closed ]; then
     left=$(GCTK_SCRIPTS_DIR="$HERE" "$GCTK" bead accept "$SUBJECT" --dry-run 2>/dev/null | scrub)
     printf '%s' "$left" | jq -e 'type == "object"' >/dev/null 2>&1 \
-      || stopped "gctk bead accept exited $rc after answering $REC_GATE, and $SUBJECT's recommendation could not be read back to tell whether that acceptance finished; the conversation is not closed. Re-run once the store answers, which finishes an acceptance Accept left unfinished without starting it twice"
-    if [ "$(printf '%s' "$left" | jq -r '(.recommendation // {}).gate // ""')" != "$REC_GATE" ]; then
+      || stopped "gctk bead accept exited $rc after answering $REC_GATE, and $SUBJECT's recommendation could not be read back to tell whether that acceptance finished; the conversation is not closed. Re-run once the store answers, which finishes an acceptance Accept left unfinished without making its act twice"
+    if [ "$(printf '%s' "$left" | jq -r '(.recommendation // {}).question // ""')" != "$REC_GATE" ]; then
       echo "the recommendation was already taken: an Accept answered $REC_GATE and cleared it${ACCEPT_VARS[*]:+. Its start keeps the vars it was made with, so the --var given here does not reach it}"
       return 0
     fi
   fi
-  stopped "the recommendation was not taken: gctk bead accept exited $rc, and its output above says why${st:+, and its question $REC_GATE is $st}. The conversation is not closed. Repair what Accept names, then re-run, which finishes an acceptance Accept left unfinished without starting it twice"
+  stopped "the recommendation was not taken: gctk bead accept exited $rc, and its output above says why${st:+, and its question $REC_GATE is $st}. The conversation is not closed. Repair what Accept names, then re-run, which finishes an acceptance Accept left unfinished without making its act twice"
 }
 
 # What a sitting that stays waits on, read now. A stay keeps the conversation
@@ -1259,7 +1253,7 @@ for p in "${STANDS[@]+"${STANDS[@]}"}"; do echo "the ruling leaves the branch of
 # its own argument, and nothing when it is empty. The resolves, the release and
 # the close below cannot be undone, so they wait on the takeaway's exit.
 "$GCTK" bead takeaway "$SUBJECT" "$OUTCOME" --by converse "${WAIT[@]+"${WAIT[@]}"}" \
-  || stopped "gctk bead takeaway did not finish on $SUBJECT, and its message above says which write it could not make${APPROVE_CLAUSE:+. It carries \"; $APPROVE_CLAUSE\" after --outcome, which counts toward the cap, so a shorter --outcome makes room}; no gate was resolved and the conversation is not closed"
+  || stopped "gctk bead takeaway did not finish on $SUBJECT, and its message above says which write it could not make; no gate was resolved and the conversation is not closed"
 # The subject's validating closer, once the headline's edges hold the subject
 # on the work: first the close brief the closer checks, then its arm, then the
 # lift of a hold that would keep the arm from sending it, all in the subject's
@@ -1534,4 +1528,4 @@ if [ "$SIGNED" = closed ]; then
   REMINDER=$(pack_script pr-sitting-comment.sh) && { "$REMINDER" refresh --sitting "$CONVERSATION" || true; }
 fi
 echo "SIGNED OFF conversation $CONVERSATION on $SUBJECT ($SIGNED)"
-tell_approval
+[ "$SIGNED" != closed ] || tell_approval

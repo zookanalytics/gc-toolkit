@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	acceptAnswer = "gctk bead accept: answered tk-g1 with the operator's yes to tk-anc's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. Started mol-polecat-work\n"
+	acceptAnswer = "gctk bead accept: answered tk-g1 with the operator's yes to tk-anc's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. After the yes: starts mol-polecat-work on tk-anc\n"
 	acceptWarned = "gctk bead accept: warning: a live sitting holds conversation tk-c1 on tk-anc or replying to the recommendation's question. Accept answers the question anyway, and that sitting learns it at its sign-off\n"
 	acceptFinish = "gctk bead accept: tk-anc carries an acceptance an earlier Accept left unfinished (0123456789abcdef); finishing it\n"
 	acceptStood  = "gctk bead accept: tk-anc still waits on tk-dep, so mol-polecat-work does not start ahead of it. The question tk-g1 is open again, back on the board. Discuss it: gc-helm engage tk-anc\n"
@@ -31,7 +31,7 @@ func TestAcceptAnswersWithWhatItSaid(t *testing.T) {
 		t.Fatalf("status = %d, want 200 (body=%s)", rr.Code, rr.Body.String())
 	}
 	got := decodeActuate(t, rr)
-	want := "answered tk-g1 with the operator's yes to tk-anc's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. Started mol-polecat-work\n" +
+	want := "answered tk-g1 with the operator's yes to tk-anc's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. After the yes: starts mol-polecat-work on tk-anc\n" +
 		"warning: a live sitting holds conversation tk-c1 on tk-anc or replying to the recommendation's question. Accept answers the question anyway, and that sitting learns it at its sign-off"
 	if got.Verb != "accept" || got.Bead != "tk-g1" || got.Message != want {
 		t.Errorf("answer = %+v, want accept on tk-g1 with message %q", got, want)

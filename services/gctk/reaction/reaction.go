@@ -1,8 +1,11 @@
 // Package reaction is gctk's first reaction: the run of mol-first-reaction
-// every new bead gets, which reads the bead once, writes a card on it and takes
-// one of five exits (docs/human-engagement.md). It holds the rule of which bead
-// may take a first reaction, which `gctk reaction check`, `sling` and `sweep`
-// apply the same way, the sweep's candidate rule and its deadline, and
+// that each bead filed into the placement queue, each patrol finding and each
+// operator capture gets, which reads the bead once, writes a card on it and
+// takes one of five exits (docs/human-engagement.md). It holds the rule of
+// which bead may take a first reaction, which `gctk reaction check`, `sling`
+// and `sweep` apply the same way, the sweep's candidate rule, which takes a
+// bead by the mark its filer wrote, and its deadline, the list of beads filed
+// with no mark that `gctk reaction unmarked` prints, and
 // `gctk reaction dispose`, each exit's writes in their order and the rules that
 // decide them: intake's (docs/steering.md), an emergency's confirmation on the
 // default branch, the form each named agent takes its work in, and whether a
@@ -17,7 +20,9 @@
 // A reaction disposes its subject and never closes it. Each exit orders its
 // writes so that the write which dispatches, holds or gates the subject comes
 // last, so a re-run of the same call after an exit stopped part way repeats
-// its earlier writes harmlessly and finishes it.
+// its earlier writes harmlessly and finishes it. A subject that arrived held
+// carries its hold from the start, so there the check that a re-offered
+// reaction runs passes over the headline its own run wrote.
 package reaction
 
 import (
@@ -52,9 +57,10 @@ const (
 	Ruling     = "ruling"
 )
 
-// closer is the formula the close exit hands its subject to, which re-checks
-// the call and closes the subject or asks the operator.
-const closer = "mol-validate-close"
+// Closer is the pack's validating closer, which re-checks the call and closes
+// the subject or asks a person. The close exit hands its subject to it, and a
+// wait's close arms it.
+const Closer = "mol-validate-close"
 
 // defaultPool is the template of the pool, in the caller's rig, an actionable
 // or a close exit routes to when it names none (rigPool names the pool).
@@ -80,8 +86,8 @@ type Reactions struct {
 	// Arm arms a bead, as `gctk bead arm` does.
 	Arm func(arm.Request) (string, error)
 	// Recommend records a recommend exit's recommendation on its subject, as
-	// `gctk bead recommend` does.
-	Recommend func(recommendation.RecordRequest) (recommendation.Recommendation, error)
+	// `gctk bead recommend` does: a start of the formula the exit recommends.
+	Recommend func(recommendation.RecordRequest) (recommendation.Recorded, error)
 	// Takeaway writes a bead's headline, and with a release takes the bead out
 	// of play or sends it on, as `gctk bead takeaway` does, and says what
 	// landed.

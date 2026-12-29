@@ -166,6 +166,9 @@ reset
 "$SUT" --key doctor-a --title "a" --message "finding a" >/dev/null 2>&1
 "$SUT" --key doctor-b --title "b" --message "finding b" >/dev/null 2>&1
 eq "$(beads)" "2" "(distinct keys) two situations are two beads"
+# The sweep heals a failed sling by finding.scope, so a filing that names no
+# scope still carries one.
+eq "$(meta new-1 'finding.scope')" "unscoped" "(no --scope) finding.scope rides the create as unscoped"
 
 # ── 5. --about narrows the dedup to one bead ─────────────────────────
 # A per-bead key (one finding per subject) passes --distinct on every call, so a

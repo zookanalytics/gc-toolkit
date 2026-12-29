@@ -30,18 +30,56 @@ func child(parent string) gcbd.Edge {
 	return gcbd.Edge{Type: gcbd.EdgeParentChild, ID: parent, Status: "open"}
 }
 
-// run pours a live graph.v2 run for bead under root, through convoy, with its
-// load-context step open when atLoad says so and closed otherwise.
-func run(s *fake.Store, bead, root, convoy string, atLoad bool) {
+// The formulas a run is poured on: the pack's work and research formulas,
+// whose load-context carries the work gate's mark, the design convoy, whose
+// load-context does not, and a formula the pack does not ship. A run's own
+// steps say whether it is held, so each test gives its run the mark or not
+// whatever the formula's name.
+const (
+	work     = "mol-polecat-work"
+	research = "mol-polecat-research-first"
+	design   = "mol-design-convoy"
+	other    = "mol-from-another-pack"
+)
+
+// run pours a live graph.v2 run of formula for bead under root, through convoy,
+// with its load-context step open when atLoad says so and closed otherwise. The
+// root and the step carry the keys Gas City stamps on a pour's, the formula's
+// name on the root and the formula's own step ref on the step, and the step
+// carries the work gate's mark, work_gate, when gated says its formula gives it
+// one, as the pour copies a step's metadata table onto its bead.
+func run(s *fake.Store, formula, bead, root, convoy string, atLoad, gated bool) {
 	s.Put(fake.Bead{ID: convoy, Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: bead, Status: "open"}}})
 	s.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: map[string]string{
-		"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.input_convoy_id": convoy}})
+		"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": formula, "gc.input_convoy_id": convoy}})
 	status := "closed"
 	if atLoad {
 		status = "open"
 	}
-	s.Put(fake.Bead{ID: root + ".lc", Status: status, Metadata: map[string]string{
-		"gc.root_bead_id": root, "gc.step_ref": "mol-polecat-work.load-context"}})
+	lc := map[string]string{"gc.root_bead_id": root, "gc.step_ref": formula + ".load-context"}
+	if gated {
+		lc["work_gate"] = "true"
+	}
+	s.Put(fake.Bead{ID: root + ".lc", Status: status, Metadata: lc})
+}
+
+// reacting pours a live first reaction on bead under root, through convoy, in
+// the shape the store records one in, sampled from a run of mol-first-reaction:
+// an input convoy that tracks the bead, the graph.v2 root poured over it, which
+// names no issue, and its steps, react, which carries the first reaction's
+// mark, and the runtime's workflow-finalize, with no load-context step.
+func reacting(s *fake.Store, bead, root, convoy string) {
+	s.Put(fake.Bead{ID: convoy, Title: "input convoy for " + bead, Status: "open", IssueType: "convoy",
+		Metadata: map[string]string{"gc.synthetic": "true"}, Edges: []gcbd.Edge{{Type: "tracks", ID: bead, Status: "open"}}})
+	s.Put(fake.Bead{ID: root, Title: "mol-first-reaction", Status: "in_progress", IssueType: "task", Metadata: map[string]string{
+		"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": "mol-first-reaction",
+		"gc.input_convoy_id": convoy, "gc.var.convoy_id": convoy}})
+	s.Put(fake.Bead{ID: root + ".react", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.root_bead_id": root, "gc.step_id": "mol-first-reaction.react", "gc.step_ref": "mol-first-reaction.react",
+			"first_reaction": "true"}})
+	s.Put(fake.Bead{ID: root + ".finalize", Title: "Finalize workflow", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": root,
+			"gc.step_id": "mol-first-reaction.workflow-finalize", "gc.step_ref": "mol-first-reaction.workflow-finalize"}})
 }
 
 func parks(s gcbd.Store) *Parks { return &Parks{Ledger: ledger.New(s)} }
@@ -236,7 +274,11 @@ func TestParkRefusesABeadInFlight(t *testing.T) {
 			s.Put(fake.Bead{ID: "tk-c1", Status: "open", IssueType: "task", Metadata: map[string]string{"merge_result": "pull_request"},
 				Edges: []gcbd.Edge{child("tk-epic")}})
 		}, "merge_result"},
-		{"worked past load-context", func(s *fake.Store) { run(s, "tk-c1", "tk-r1", "tk-cv1", false) }, "workflow tk-r1 past load-context"},
+		{"worked past load-context", func(s *fake.Store) { run(s, work, "tk-c1", "tk-r1", "tk-cv1", false, true) }, "workflow tk-r1 past load-context"},
+		{"worked by a run whose load-context does not read the park", func(s *fake.Store) { run(s, design, "tk-c1", "tk-r1", "tk-cv1", true, false) },
+			"workflow tk-r1 on mol-design-convoy, whose load-context does not read the park"},
+		{"worked by a run of the work formula poured without the mark", func(s *fake.Store) { run(s, work, "tk-c1", "tk-r1", "tk-cv1", true, false) },
+			"workflow tk-r1 on mol-polecat-work, whose load-context does not read the park"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newStore()
@@ -252,16 +294,56 @@ func TestParkRefusesABeadInFlight(t *testing.T) {
 	}
 }
 
+// A first reaction triages a bead and works none of it, so a bead under a live
+// one is work not started: the park takes it and holds it with what is under
+// it. A member under one is held too, and beside a run load-context still holds
+// it is named as poured, as that run alone names it.
+func TestParkTakesABeadAFirstReactionTriages(t *testing.T) {
+	t.Run("the bead parked", func(t *testing.T) {
+		s := newStore()
+		reacting(s, "tk-c1", "tk-r0", "tk-rcv0")
+		out, err := parks(s).Park(Request{Bead: "tk-c1", Text: "hold it"})
+		if err != nil {
+			t.Fatalf("Park = %v, want tk-c1 parked", err)
+		}
+		if got := blocksOnto(s, "tk-c1"); !slices.Equal(got, []string{out.Blocker}) {
+			t.Errorf("tk-c1 waits on %v, want the gate %s", got, out.Blocker)
+		}
+		if want := []string{"tk-c1", "tk-g1"}; !slices.Equal(sorted(out.Held), sorted(want)) || len(out.Flight) != 0 || len(out.Poured) != 0 {
+			t.Errorf("held = %v, flight %+v, poured %+v; want %v held and nothing else", out.Held, out.Flight, out.Poured, want)
+		}
+	})
+	t.Run("its members", func(t *testing.T) {
+		s := newStore()
+		reacting(s, "tk-c1", "tk-r0", "tk-rcv0")
+		reacting(s, "tk-c2", "tk-r1", "tk-rcv1")
+		run(s, work, "tk-c2", "tk-r2", "tk-cv2", true, true)
+		out, err := parks(s).Park(Request{Bead: "tk-epic", Text: "hold it"})
+		if err != nil {
+			t.Fatalf("Park: %v", err)
+		}
+		if want := []string{"tk-epic", "tk-c1", "tk-g1"}; !slices.Equal(sorted(out.Held), sorted(want)) {
+			t.Errorf("held = %v, want %v", out.Held, want)
+		}
+		if len(out.Flight) != 0 {
+			t.Errorf("flight = %+v, want none: a first reaction begins no work", out.Flight)
+		}
+		if len(out.Poured) != 1 || out.Poured[0] != (Poured{ID: "tk-c2", Root: "tk-r2"}) {
+			t.Errorf("poured = %+v, want tk-c2 under tk-r2", out.Poured)
+		}
+	})
+}
+
 // What a park holds and what it leaves running: a member in flight keeps
 // running, one with a run load-context still holds is named as poured, and an
 // armed member is held, since its start waits on the park too.
 func TestParkSaysWhatItHoldsAndWhatItLeavesRunning(t *testing.T) {
 	s := newStore()
 	s.Put(fake.Bead{ID: "tk-c2", Status: "in_progress", Assignee: "polecat", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")}})
-	run(s, "tk-g1", "tk-r1", "tk-cv1", true)
+	run(s, work, "tk-g1", "tk-r1", "tk-cv1", true, true)
 	s.Put(fake.Bead{ID: "tk-c3", Status: "open", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")},
 		Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat"}})
-	run(s, "tk-c3", "tk-r3", "tk-cv3", true)
+	run(s, work, "tk-c3", "tk-r3", "tk-cv3", true, true)
 	out, err := parks(s).Park(Request{Bead: "tk-epic", Text: "hold it"})
 	if err != nil {
 		t.Fatalf("Park: %v", err)
@@ -284,6 +366,65 @@ func TestParkSaysWhatItHoldsAndWhatItLeavesRunning(t *testing.T) {
 	}
 }
 
+// Only a run whose open load-context carries the work gate's mark reads what
+// holds its bead, whatever its formula, so a live run with no mark still at
+// load-context goes on through the park: a design convoy's, and a run of the
+// work formula poured without the mark. The park lists its member with the
+// work it leaves running, armed or not, beside each member whose run carries
+// the mark at the same step, named as poured, a run of a formula the pack does
+// not ship among them.
+func TestParkLeavesRunningARunWhoseLoadContextDoesNotReadIt(t *testing.T) {
+	s := newStore()
+	run(s, design, "tk-c2", "tk-r2", "tk-cv2", true, false)
+	s.Put(fake.Bead{ID: "tk-c3", Status: "open", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")},
+		Metadata: map[string]string{"gc.dispatch_when_ready": "gc-toolkit/gc-toolkit.polecat"}})
+	run(s, work, "tk-c3", "tk-r3", "tk-cv3", true, false)
+	s.Put(fake.Bead{ID: "tk-c4", Status: "open", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")}})
+	run(s, other, "tk-c4", "tk-r4", "tk-cv4", true, true)
+	run(s, work, "tk-g1", "tk-r1", "tk-cv1", true, true)
+	out, err := parks(s).Park(Request{Bead: "tk-epic", Text: "hold it"})
+	if err != nil {
+		t.Fatalf("Park: %v", err)
+	}
+	if want := []string{"tk-epic", "tk-c1"}; !slices.Equal(sorted(out.Held), sorted(want)) {
+		t.Errorf("held = %v, want %v, which leaves out each member an unmarked run works or a poured run holds", out.Held, want)
+	}
+	want := []Flight{
+		{ID: "tk-c2", Why: "workflow tk-r2 on mol-design-convoy, whose load-context does not read the park"},
+		{ID: "tk-c3", Why: "workflow tk-r3 on mol-polecat-work, whose load-context does not read the park"},
+	}
+	if !slices.Equal(out.Flight, want) {
+		t.Errorf("flight = %+v, want %+v", out.Flight, want)
+	}
+	if poured := []Poured{{ID: "tk-c4", Root: "tk-r4"}, {ID: "tk-g1", Root: "tk-r1"}}; !slices.Equal(out.Poured, poured) {
+		t.Errorf("poured = %+v, want %+v, each run that carries the mark", out.Poured, poured)
+	}
+	lines := strings.Join(out.Lines("tk-epic"), "\n")
+	if w := "in flight, keeps running: tk-c2 (workflow tk-r2 on mol-design-convoy, whose load-context does not read the park)"; !strings.Contains(lines, w) {
+		t.Errorf("lines %q lack %q", lines, w)
+	}
+}
+
+// A run at load-context on the bead the park is made on, whose load-context
+// carries the work gate's mark, is one its gate refuses, so the park holds the
+// bead, whatever the run's formula. A run at the same step without the mark is
+// refused as work in flight (TestParkRefusesABeadInFlight).
+func TestParkHoldsABeadWhoseRunItsLoadContextHolds(t *testing.T) {
+	for _, formula := range []string{work, research, other} {
+		t.Run(formula, func(t *testing.T) {
+			s := newStore()
+			run(s, formula, "tk-c1", "tk-r1", "tk-cv1", true, true)
+			out, err := parks(s).Park(Request{Bead: "tk-c1", Text: "hold it"})
+			if err != nil {
+				t.Fatalf("Park: %v", err)
+			}
+			if want := []string{"tk-c1", "tk-g1"}; !slices.Equal(sorted(out.Held), want) || len(out.Flight)+len(out.Poured) != 0 {
+				t.Errorf("held = %v, flight = %+v, poured = %+v; want %v held and nothing else", out.Held, out.Flight, out.Poured, want)
+			}
+		})
+	}
+}
+
 // A member whose dispatch target is blank carries no arm, so a park that finds
 // its run at load-context names it poured, as it names any member with no arm,
 // rather than held.
@@ -292,7 +433,7 @@ func TestParkCountsNoArmOnABlankTarget(t *testing.T) {
 	for id, target := range map[string]string{"tk-b1": "", "tk-b2": "  "} {
 		s.Put(fake.Bead{ID: id, Status: "open", IssueType: "task", Edges: []gcbd.Edge{child("tk-epic")},
 			Metadata: map[string]string{"gc.dispatch_when_ready": target}})
-		run(s, id, id+"-root", id+"-convoy", true)
+		run(s, work, id, id+"-root", id+"-convoy", true, true)
 	}
 	out, err := parks(s).Park(Request{Bead: "tk-epic", Text: "hold it"})
 	if err != nil {

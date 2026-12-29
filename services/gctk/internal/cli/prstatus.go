@@ -30,9 +30,7 @@ import (
 //
 // The pass reads the store and never the supervisor's copy, whose rows carry
 // no await type, await id or close time (beads.Bead in Gas City's
-// internal/beads/beads.go), and a sign-off words the Approve clause of its
-// headline from this status (converse-signoff.sh), which no later read
-// corrects.
+// internal/beads/beads.go).
 
 const prStatusProg = "gctk pr status"
 
@@ -52,11 +50,10 @@ domain's evaluator over the store as it stands, the read the one-PR update
 (gctk pr refresh) saved on the bead among it, so the command reads no GitHub,
 and each condition not met follows the status on a line of its own, as
 <kind>: <detail>. A saved read that is absent, or is not of the PR at the head
-the store holds, names one condition, github-unread, in place of GitHub's,
-until the PR watch's next pass reads it. Its --json
-object also carries "ready", the "head" and "target" the evaluator judged, the
-saved read's while it is current, and "conditions": [{"kind", "detail", "id",
-"value"}], an empty array when the PR is ready.
+the store holds, names one condition, github-unread, in place of GitHub's. Its
+--json object also carries "ready", the "head" and "target" the evaluator
+judged, the saved read's while it is current, and "conditions": [{"kind",
+"detail", "id", "value"}], an empty array when the PR is ready.
 
 exit: 0 printed
       1 usage
@@ -84,12 +81,13 @@ func newPRCmd(stdout, stderr io.Writer) *cobra.Command {
 		"The pull request a bead owns: where it stands, what its title and body say, the account of the change "+
 			"they carry, GitHub's side of it saved on the bead, its record from publication to the verified merge, "+
 			"its draft between rounds of the city's work, the withdrawal of approvals a material change leaves "+
-			"behind, a review round's answers on it, and the push of a converse sitting that edits its branch.",
+			"behind, a review round's answers on it, the push of a converse sitting that edits its branch, and "+
+			"whose posts on it are work.",
 		status, newPRComposeCmd(stdout, stderr), newPRSummaryCmd(stdout, stderr),
 		newPRPollCmd(stdout, stderr), newPRCompareCmd(stdout, stderr), newPRRefreshCmd(stdout, stderr),
 		newPRRecordCmd(stdout, stderr), newPRReconcileCmd(stdout, stderr),
 		newPRDraftCmd(stdout, stderr), newPRWithdrawCmd(stdout, stderr), newPRAnswerCmd(stdout, stderr),
-		newPRPushCmd(stdout, stderr))
+		newPRPushCmd(stdout, stderr), newPRWritersCmd(stdout, stderr))
 }
 
 // prStatus prints the state prstatus.Derive returns for the facts prstatus.Read

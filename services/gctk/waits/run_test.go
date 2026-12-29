@@ -145,29 +145,6 @@ func TestRunsOfFailsForABeadTheStoreDoesNotHold(t *testing.T) {
 	}
 }
 
-// A live run has passed load-context once none of its open steps is at
-// load-context, so the fixture's root-a1, whose load-context step is still in
-// progress, has not, and a root with no such step has.
-func TestPastLoadContextReadsTheRunsOpenSteps(t *testing.T) {
-	s, _ := fixtureStore(t)
-	l := ledger.New(s)
-	if past, err := pastLoadContext(l, "root-a1"); err != nil || past {
-		t.Errorf("root-a1, its load-context step in progress = %v, %v; want not past", past, err)
-	}
-	if past, err := pastLoadContext(l, "root-x"); err != nil || !past {
-		t.Errorf("root-x, with no step at load-context = %v, %v; want past", past, err)
-	}
-	s.Put(fake.Bead{ID: "step-a1", Status: "closed", Metadata: map[string]string{"gc.root_bead_id": "root-a1", "gc.step_ref": "mol-polecat-work.load-context"}})
-	if past, err := pastLoadContext(l, "root-a1"); err != nil || !past {
-		t.Errorf("root-a1, its load-context step closed = %v, %v; want past", past, err)
-	}
-	for _, q := range s.Finds() {
-		if q.Key == "gc.root_bead_id" && q.Closed {
-			t.Errorf("the steps read %+v reads closed steps, which say nothing about where the run is", q)
-		}
-	}
-}
-
 // IsRootOrStep reads a run's root, as isRoot reads one, and a step poured
 // under a root as a run's own beads, and no other bead.
 func TestIsRootOrStepReadsARunsOwnBeads(t *testing.T) {

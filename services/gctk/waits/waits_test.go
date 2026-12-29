@@ -3,6 +3,7 @@ package waits_test
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
@@ -430,6 +431,141 @@ func TestInFlight(t *testing.T) {
 			}
 		})
 	}
+}
+
+// reacting pours a live first reaction on b in the shape the store records one
+// in, sampled from a run of mol-first-reaction: an input convoy that tracks the
+// bead, the graph.v2 root poured over it, which names no issue, and its steps,
+// react, which carries the first reaction's mark, and the runtime's
+// workflow-finalize, with no load-context step. Its root, react, sorts before
+// root, so a read in root order meets it first.
+func reacting(s *fake.Store, b string) {
+	s.Put(bead{ID: "rcv", Title: "input convoy for " + b, Status: "open", IssueType: "convoy",
+		Metadata: map[string]string{"gc.synthetic": "true"}, Edges: []gcbd.Edge{edge("tracks", b, "open")}})
+	s.Put(bead{ID: "react", Title: "mol-first-reaction", Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2",
+			"gc.formula_name": "mol-first-reaction", "gc.input_convoy_id": "rcv", "gc.var.convoy_id": "rcv"}})
+	s.Put(bead{ID: "react1", Title: "React once to the subject and dispose it", Status: "in_progress", IssueType: "task",
+		Metadata: map[string]string{"gc.root_bead_id": "react", "gc.step_id": "mol-first-reaction.react",
+			"gc.step_ref": "mol-first-reaction.react", "first_reaction": "true"}})
+	s.Put(bead{ID: "react2", Title: "Finalize workflow", Status: "open", IssueType: "task",
+		Metadata: map[string]string{"gc.kind": "workflow-finalize", "gc.root_bead_id": "react",
+			"gc.step_id": "mol-first-reaction.workflow-finalize", "gc.step_ref": "mol-first-reaction.workflow-finalize"}})
+}
+
+// A first reaction triages a bead and works none of it, so its live run puts
+// no bead in flight and holds none at load-context. Alone, it leaves the bead
+// work not started, which its ancestor's wait holds. Beside it, a polecat's
+// run reads as it reads alone. WorkOf tells a first reaction's run from work,
+// and its tests cross the formulas with the mark.
+func TestAFirstReactionBeginsNoWork(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		// lc is the status of the polecat run's load-context step, empty for no
+		// polecat run.
+		lc              string
+		flight, loading string
+		status          waits.Status
+	}{
+		{name: "alone", status: waits.Held},
+		{name: "beside a polecat's run past load-context", lc: "closed", flight: "workflow root past load-context", status: waits.Clear},
+		{name: "beside a polecat's run at load-context", lc: "in_progress", loading: "root", status: waits.Held},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := parked()
+			under(s, bead{ID: "m", Status: "open"})
+			reacting(s, "m")
+			if tc.lc != "" {
+				s.Put(bead{ID: "cv", Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", "m", "open")}})
+				s.Put(bead{ID: "root", Status: "in_progress", Metadata: map[string]string{"gc.kind": "workflow",
+					"gc.formula_contract": "graph.v2", "gc.formula_name": "mol-polecat-work", "gc.input_convoy_id": "cv"}})
+				s.Put(bead{ID: "lc", Status: tc.lc, Metadata: map[string]string{"gc.root_bead_id": "root",
+					"gc.step_ref": "mol-polecat-work.load-context", "work_gate": "true"}})
+			}
+			snap, err := waits.Read(ledger.New(s), "m")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if why, err := snap.InFlight("m"); err != nil || why != tc.flight {
+				t.Errorf("InFlight = %q, %v; want %q", why, err, tc.flight)
+			}
+			if root, err := snap.AtLoadContext("m"); err != nil || root != tc.loading {
+				t.Errorf("AtLoadContext = %q, %v; want %q", root, err, tc.loading)
+			}
+			if h, err := snap.Holds("m"); err != nil || h.Status != tc.status {
+				t.Errorf("Holds = %s, %v; want %s", h.Status, err, tc.status)
+			}
+		})
+	}
+}
+
+// Of a bead's live runs still at load-context, AtLoadContext names one with an
+// open step that carries the work gate's mark, and UnheldRun names one with no
+// such step, which no wait holds. The mark decides and the formula's name does
+// not: a run of a formula the pack does not ship is held when its load-context
+// carries the mark, and a run of the pack's own build formula poured without
+// the mark is not. Neither names a run once the bead is in flight, and neither
+// run puts the bead in flight.
+func TestARunAtLoadContextIsHeldByItsWorkGateMark(t *testing.T) {
+	pour := func(s *fake.Store, formula, root, convoy string, atLoad, gated bool) {
+		s.Put(bead{ID: convoy, Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{edge("tracks", "m", "open")}})
+		s.Put(bead{ID: root, Status: "in_progress", Metadata: map[string]string{
+			"gc.kind": "workflow", "gc.formula_contract": "graph.v2", "gc.formula_name": formula, "gc.input_convoy_id": convoy}})
+		status := "closed"
+		if atLoad {
+			status = "in_progress"
+		}
+		lc := map[string]string{"gc.root_bead_id": root, "gc.step_ref": formula + ".load-context"}
+		if gated {
+			lc["work_gate"] = "true"
+		}
+		s.Put(bead{ID: root + "-lc", Status: status, Metadata: lc})
+	}
+	read := func(t *testing.T, s *fake.Store, atLoad string, unheld waits.Run, flight string) {
+		t.Helper()
+		snap, err := waits.Read(ledger.New(s), "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if root, err := snap.AtLoadContext("m"); err != nil || root != atLoad {
+			t.Errorf("AtLoadContext = %q, %v; want %q", root, err, atLoad)
+		}
+		if run, err := snap.UnheldRun("m"); err != nil || run != unheld {
+			t.Errorf("UnheldRun = %+v, %v; want %+v", run, err, unheld)
+		}
+		if why, err := snap.InFlight("m"); err != nil || why != flight {
+			t.Errorf("InFlight = %q, %v; want %q", why, err, flight)
+		}
+	}
+	for _, formula := range []string{"mol-polecat-work", "mol-polecat-research-first", "mol-design-convoy", "mol-from-another-pack"} {
+		for _, gated := range []bool{true, false} {
+			t.Run(fmt.Sprintf("a run of %s, its load-context marked %v", formula, gated), func(t *testing.T) {
+				s := parked()
+				under(s, bead{ID: "m", Status: "open"})
+				pour(s, formula, "r1", "cv1", true, gated)
+				if gated {
+					read(t, s, "r1", waits.Run{}, "")
+				} else {
+					read(t, s, "", waits.Run{Root: "r1", Convoy: "cv1", Bead: "m", Formula: formula, Live: true}, "")
+				}
+			})
+		}
+	}
+	other := waits.Run{Root: "r2", Convoy: "cv2", Bead: "m", Formula: "mol-from-another-pack", Live: true}
+	t.Run("a marked run beside an unmarked one", func(t *testing.T) {
+		s := parked()
+		under(s, bead{ID: "m", Status: "open"})
+		pour(s, "mol-polecat-work", "r1", "cv1", true, true)
+		pour(s, "mol-from-another-pack", "r2", "cv2", true, false)
+		read(t, s, "r1", other, "")
+	})
+	t.Run("an unmarked run, first in root order, beside a marked one past load-context", func(t *testing.T) {
+		s := parked()
+		under(s, bead{ID: "m", Status: "open"})
+		pour(s, "mol-from-another-pack", "r0", "cv0", true, false)
+		pour(s, "mol-polecat-work", "r1", "cv1", false, true)
+		read(t, s, "", waits.Run{}, "workflow r1 past load-context")
+	})
 }
 
 // A bead whose row shows it in flight needs no read of the runs.

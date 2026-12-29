@@ -159,31 +159,31 @@ function titleOf(row: Row): string {
 }
 
 /** The recommendation a question's row offers to Accept, where the document
- *  gives one: its sentence, what your yes lets go on beside a recommendation
- *  with no formula, and Accept. The document decides whether Accept takes it
- *  now and what a yes lets go on; the row shows them. */
+ *  gives one: its sentence, what your yes does once it answers, and Accept,
+ *  whose title says the same. The document decides whether Accept takes it now
+ *  and what a yes does; the row shows them. */
 function acceptBits(v: View, row: Row): ReactNode[] {
   const offer = row.accept;
   if (offer === undefined) return [];
+  const afterYes = offer.after_yes ?? '';
   const bits: ReactNode[] = [
     <span key="recommended" className="bit bit--ref">
       Recommended: {offer.sentence}
     </span>,
   ];
-  if (offer.lets_go_on !== undefined && offer.lets_go_on !== '') {
+  if (afterYes !== '') {
     bits.push(
-      <span key="lets-go-on" className="bit bit--ref">
-        After your yes: {offer.lets_go_on}
+      <span key="after-yes" className="bit bit--ref">
+        After your yes: {afterYes}
       </span>,
     );
   }
-  const starts = offer.formula !== undefined && offer.formula !== '' ? ` and starts ${offer.formula} on ${offer.bead}` : '';
   bits.push(
     <button
       key="accept"
       type="button"
       className="button button--small"
-      title={`Answers this question with your yes${starts}`}
+      title={afterYes !== '' ? `Answers this question with your yes. After your yes: ${afterYes}` : 'Answers this question with your yes'}
       onClick={() => v.accept(row.id, row.title)}
     >
       Accept

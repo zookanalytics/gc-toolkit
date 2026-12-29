@@ -547,7 +547,7 @@ func TestARetiredPRsCloseWaitsForAnAttachedReviewRun(t *testing.T) {
 	d, r := retired(t)
 	d.pr.Facts.State = "CLOSED"
 	d.store.Put(fake.Bead{ID: "tk-run", Title: "mol-pr-review", Status: "in_progress",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": bead}})
 	d.edit(t, func(b *fake.Bead) {
 		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-run", Status: "in_progress"})
 	})
@@ -558,8 +558,23 @@ func TestARetiredPRsCloseWaitsForAnAttachedReviewRun(t *testing.T) {
 		t.Fatalf("with a run attached the check says %q and asked the writer %v", o.Detail, r.asked())
 	}
 	d.store.Put(fake.Bead{ID: "tk-run", Title: "mol-pr-review", Status: "closed",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review"}})
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": bead}})
 	d.store.Unlist(bead)
+	is(t, d.once(t), pr.ActDisposed)
+}
+
+// A live run attached to the bead that judges no PR of it, such as another
+// PR's review run, holds nothing, so the close goes to the writer. A run judges
+// a PR as review.Judges reads it, and its tests cross the formulas with the var.
+func TestARetiredPRsCloseGoesOnPastARunOfAnotherPR(t *testing.T) {
+	d, _ := retired(t)
+	d.pr.Facts.State = "CLOSED"
+	d.store.Put(fake.Bead{ID: "tk-run", Title: "mol-pr-review", Status: "in_progress",
+		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": "mol-pr-review", "gc.var.pr_bead": "tk-other"}})
+	d.edit(t, func(b *fake.Bead) {
+		b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeBlocks, ID: "tk-run", Status: "in_progress"})
+	})
+	d.store.List(bead, "tk-run")
 	is(t, d.once(t), pr.ActDisposed)
 }
 

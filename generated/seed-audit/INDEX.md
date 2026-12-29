@@ -74,6 +74,7 @@ scope, but `gc formula show` is scope-strict and reports the rig-only ones as
 | [`mol-polecat-base`](formulas/mol-polecat-base.render.md) | `city` |
 | [`mol-polecat-commit`](formulas/mol-polecat-commit.render.md) | `city` |
 | [`mol-polecat-report`](formulas/mol-polecat-report.render.md) | `city` |
+| [`mol-polecat-research-first`](formulas/mol-polecat-research-first.render.md) | `city` |
 | [`mol-polecat-work`](formulas/mol-polecat-work.render.md) | `city` |
 | [`mol-pr-review`](formulas/mol-pr-review.render.md) | `city` |
 | [`mol-pr-review-lane`](formulas/mol-pr-review-lane.render.md) | `city` |

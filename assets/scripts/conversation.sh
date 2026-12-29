@@ -27,6 +27,13 @@
 # conversation.test.sh runs both over one set of assignees, so they cannot
 # drift apart.
 #
+# How the sitting that held a conversation ended:
+#   conversation_ending     closed, queue, or nothing while a sitting holds it:
+#                             conversation_ending <status> <assignee>
+# services/gctk/conversation's Ended is the same rule in Go. conversation.test.sh
+# and Ended's test run one table, services/gctk/conversation/testdata/endings.txt,
+# so the two cannot drift apart.
+#
 # A sitting that stays leaves its conversation waiting on one gate of the type
 # services/gctk/gate defines as NeedsReview. The gate blocks the conversation,
 # its await id names the one piece of work the stay comes back for, and the
@@ -87,4 +94,17 @@ conversation_assignee() {
     human|"$id"|"c-$id"|*/"$id"|*/"c-$id"|*."$id"|*."c-$id") return 0 ;;
   esac
   return 1
+}
+
+# conversation_ending <status> <assignee> — how the sitting that held a
+# conversation ended, by the conversation's status and assignee: `closed` once
+# the conversation closed, and `queue` while it is open and assigned to `human`,
+# back in the operator's queue, where a sitting cut short hands it back. It
+# prints nothing otherwise, as for a conversation a sitting still holds: in
+# progress, or open under its alias while it stays.
+conversation_ending() {
+  case "${1:-}" in
+    closed) echo closed ;;
+    open) if [ "${2:-}" = human ]; then echo queue; fi ;;
+  esac
 }

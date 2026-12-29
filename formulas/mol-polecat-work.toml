@@ -37,6 +37,10 @@ with MERGE (never rebase or force-push), don't redo the work.
 formula = "mol-polecat-work"
 extends = ["mol-polecat-base"]
 
+[catalog]
+name = "mol-polecat-work"
+description = "Build a change as its order states it and hand it to the refinery as one pull request. Use it for work with one plain way to be done, such as a correction to existing behavior that adds nothing, or a mechanical change."
+
 [requires]
 formula_compiler = ">=2.0.0"
 
@@ -46,13 +50,13 @@ description = "Agent identity prefix with trailing dot. Non-empty default on pur
 default = "gc-toolkit."
 
 [vars.affected_tests_command]
-description = "Shell-safe command that reads `git diff --name-only origin/{{base_branch}}...HEAD` and runs the matching test subset. Empty = run full test_command."
+description = "Command that runs only the tests the branch's change can affect, comparing the committed branch with a base it names, such as `npx jest --changedSince=origin/main`. Set it per rig in city.toml, under `[rigs.formula_vars]`. An empty value runs the full `test_command`."
 default = ""
 
 [[steps]]
 id = "load-context"
 title = "Load context and verify assignment"
-metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require" }
+metadata = { "gc.continuation_group" = "main", "gc.session_affinity" = "require", "work_gate" = "true" }
 description = """
 Initialize your session and understand your assignment. The read your claim
 contract names has printed the work bead's description, metadata and notes.
@@ -221,9 +225,10 @@ CMD_EOF
 ```
 It exits 0 when every check passes and 1 when one fails. A fail answered from the
 record prints no output of its own; run `"$GC_CITY_PATH/.gc/services/gctk/bin/gctk"
-rig <check> --command '<command>' --force` when you need what failed to key it
-(3a). Exit 4 says nothing about the code, and `gctk rig`'s line names why, such as
-files an earlier run left that git does not ignore.
+rig <check> --command '<command>' --force`, with `--scope full` for test, when you
+need what failed to key it (3a). Exit 4 says nothing about the code, and
+`gctk rig`'s line names why, such as files an earlier run left that git does not
+ignore.
 
 **If ALL the commands above are empty**, check the repo's CLAUDE.md or AGENTS.md
 (whichever your provider uses) for quality-gate guidance. Look for sections
@@ -390,7 +395,9 @@ git diff origin/{{base_branch}}...HEAD
 ```
 Check for bugs, security issues, missing error handling, debug cruft,
 unintended file changes, and each mention of another rig the last command
-lists. Fix what you find. On a retry, the previous attempt's
+lists. Fix what you find. File a problem you found outside this bead's work,
+here or while you built, as new work held for placement, through the skill
+`{{binding_prefix}}work`. On a retry, the previous attempt's
 failure reproduces in the checks below: run them and read the failure rather
 than re-deriving from scratch.
 
@@ -428,10 +435,11 @@ It exits 0 when every check passes and 1 when one fails. Fix a failure your diff
 introduced, commit, and run the checks again. Exit 4 with no check run means it
 could not name the worktree, and it says why. A fail answered from its record
 prints no output; `"$GC_CITY_PATH/.gc/services/gctk/bin/gctk" rig <check> --command
-'<command>' --force`, in the worktree, runs it again to show what failed. Any other
-exit 4 says nothing about the code, and `gctk rig`'s line names why, such as
-untracked files a run left, or a crash; a repeat at one commit is the code's or the
-command's doing. When the rig declares no command and you
+'<command>' --force`, in the worktree, runs it again to show what failed. For test,
+add `--scope affected` with the affected command when the rig declares one, else
+`--scope full`. Any other exit 4 says nothing about the code, and `gctk rig`'s
+line names why, such as untracked files a run left, or a crash; a repeat at one
+commit is the code's or the command's doing. When the rig declares no command and you
 run the repo's own quality gate (CLAUDE.md or AGENTS.md) instead, run it through
 the gate the same way, with `--test '<its test command>'` on the call.
 

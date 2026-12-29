@@ -8,8 +8,9 @@ description: The exec orders around a PR's merge — the PR watch that saves Git
 The merge side of the anchor lifecycle is driven by orders, never by an agent.
 The PR watch saves GitHub's side of each PR the city owns
 ([The PR watch](#the-pr-watch)), and the landing order merges each PR on the
-pending record and takes each person's post on it, its red checks and its
-conflicts as work ([The landing order](#the-landing-order)). Gas City's doctor
+pending record and takes as work each post on it by a person who can write to
+its repository, its red checks and its conflicts
+([The landing order](#the-landing-order)). Gas City's doctor
 check `order-firing-current` reports an order that stops firing.
 
 ## Scope
@@ -117,10 +118,9 @@ fails saves nothing. The update is the one writer of these three keys.
 The conversation part keeps each post that is feedback the city has not taken:
 a review whose message is not blank, an approval's included, an inline comment
 no dismissal retired, or a conversation comment, by the definition of feedback
-(`pr-post.sh feedback-def`), that carries neither of the city's marks, its
-`EYES` once the landing order has filed the post's ask and its `THUMBS_UP`
-once the post is owed nothing more. Each such post is kept with what its ask
-names it by and the node id the landing order marks it by
+(`pr-post.sh feedback-def`), that carries neither of the city's marks
+(`services/gctk/pr/marks.go`). Each such post is kept with what its ask names
+it by and the node id the landing order marks it by
 ([The landing order](#the-landing-order)). A mark is the reading account's own
 reaction, so the read takes the marks with the posts. A bead with no
 `pr_provenance_since` gets the instant of the conversation's read, to the
@@ -302,7 +302,8 @@ So a run reads the store six times whatever its records: the marked records,
 every live bead, the beads that carry a ruling's disposition, in one read the
 closed beads their blocks edges name, the store's blocked set, and the closed
 beads the waits name. It reads GitHub only for a merge's re-read, about 5
-points, for the base of a PR whose gate it files, and for what an act changes. Measured on 2026-11-22, read-only on the
+points, for the base of an approved PR GitHub holds back with nothing else
+unmet, and for what an act changes. Measured on 2026-11-22, read-only on the
 gc-toolkit rig's store, with 10 records, 796 live beads and the saved reads in
 the shape the PR watch saves, a run in which no record owed an act took 2.1 to
 2.3 seconds, read the store six times and read GitHub not at all, and its
@@ -360,18 +361,35 @@ for the next run. A withdrawal holds the bead from the refinery until it is
 carried out, so a changed head stays assigned to nobody and keeps its marker
 while one is open, and the order still reads it.
 
-**A person's post.** Each post the saved read keeps untaken becomes an ask on
-the bead that owns the PR, which the PR's review run rules. For each PR whose
-bead owns it on the record, is open or blocked and is assigned to nobody or to
-the refinery, while the saved read shows the PR open and applied the definition
-of feedback from the bead's provenance instant, an act under the record lock files the post's ask
-(`gctk review ask`'s filing), then marks the post `EYES`.
+**Whose posts count.** A post on a PR is work for the city's agents only when
+its author can write to the PR's repository, as GitHub states the author's
+permission there: admin or write. An account's association with the
+repository, such as an organization member's, says nothing of it. The landing
+order's take asks GitHub each post's author's permission when it takes the
+post, and the feedback miner applies the same rule through
+`gctk pr writers` ([feedback-learning.md](feedback-learning.md)). A post by a
+person who cannot write files no ask. The take files the operator's question
+about it on the bead that owns the PR in its place, one for each account,
+naming the account and the post's link and none of its text
+(`services/gctk/pr/writers.go`). The question is a human gate on that bead, so
+until the operator answers it, it holds the PR's merge and its next review run.
+An app's post is no feedback at all, whatever its body says, so it files
+neither, and in a review thread neither it nor a post whose review says its
+author cannot push asks for the city's answer (`pr-post.sh feedback-def`).
+
+**A person's post.** Each post the saved read keeps untaken becomes, by whose it
+is, an ask on the bead that owns the PR, which the PR's review run rules, or
+the operator's question. For each PR whose bead owns it on the record, is open
+or blocked and is assigned to nobody or to the refinery, while the saved read
+shows the PR open and applied the definition of feedback from the bead's
+provenance instant, an act under the record lock files the post's ask
+(`gctk review ask`'s filing) or its question, then marks the post `EYES`.
 The ask's reason is one line naming the post (`Post.reason` in
 `services/gctk/pr/feedback.go`), which ends with its URL, where the run reads
 the post as it stands. The reason holds no text of the post, and a filing
 finds the ask filed before for the same reason, open or closed, so a post whose
 mark did not land is marked again with no second ask, and an edit files nothing
-new. A post's mark goes only after its ask stands. A reaction moves no sign the
+new. A post's mark goes only after its ask or its question stands. A reaction moves no sign the
 cheap question reads, so once a mark has landed and the lock is free, the act
 has the one-PR update read the PR's conversation again, and the saved read
 shows the marks before the next run decides. A take is an act like a record's,
@@ -407,12 +425,12 @@ never starts, waits for a person.
 - Every other step waits for the record to be pending at the head the
   refinery validated, and for nothing to hold the bead: a merge or rebase hold
   set by hand, or an open human gate. A conversation on the PR holds only its
-  merge, so it holds none of them.
+  merge, so it holds none of them but the step of a PR GitHub reads
+  `BLOCKED`, which can end in the merge (below).
 - A PR GitHub reads `DIRTY` gets an ask to merge its target in once it is
   approved and no open bead other than an ask names its branch, such as a
-  rework child. An
-  unapproved one gets nothing, and its label shows the conflict. Its checks
-  wait for that merge.
+  rework child. An unapproved one gets nothing. Its checks wait for that
+  merge.
 - A required check that failed for a code cause, whose name is not a deploy's,
   gets one ask for the head, naming the PR, the head, the failing checks with
   their logs and the branch. An ask closed at the head while the PR is still
@@ -426,27 +444,29 @@ never starts, waits for a person.
   action or went stale files `pr-fix-noncode.<n>`, only on an approved PR. An
   unapproved PR waits for its review.
 - An approved PR whose review passed at the head, which GitHub reads
-  `BLOCKED` with no required check failing, no ask open on its bead, no post
-  or thread on it waiting on the city, and nothing at its head still running,
-  gets the one step that reads GitHub first (`readHead` and `readBase` in
-  `services/gctk/pr/redchecks.go`). A check suite that has held no check run
-  for ten minutes since GitHub created it counts as one that never starts, and
-  a commit status still pending as running. A check the base
-  requires with no run at the head, where a skipped run counts as one, since
-  GitHub counts it as passing, files `pr-check-unreported.<n>`, which names a
-  check suite queued with no check runs only when its app is the one the base
-  names for that check. Otherwise
-  it files `pr-merge-blocked.<n>`, naming what else holds the merge: a
-  required commit status that failed, a review decision other than an
-  approval, review threads a rule requires resolved, or a merge that would
-  write a workflow file no branch holds with a token that lacks GitHub's
-  `workflow` scope, which GitHub refuses. When it finds none of them, the gate
-  says so, names what it checked, and asks for no restart of the checks.
+  `BLOCKED` with nothing at its head still running and nothing else holding
+  its merge (`blocked` in `services/gctk/pr/redchecks.go`), gets the one step
+  that reads GitHub first. A check suite that has held no check run for ten
+  minutes since GitHub created it counts as one that never starts, and a
+  commit status still pending as running. A check the base requires with no
+  run at the head files `pr-check-unreported.<n>`, which names a check suite
+  queued with no check runs only when its app is the one the base names for
+  that check. Otherwise it files `pr-merge-blocked.<n>`, naming what else
+  holds the merge: a required commit status that failed, a review decision
+  other than an approval, review threads a rule requires resolved, or a merge
+  that would write a workflow file no branch holds with a token that lacks
+  GitHub's `workflow` scope, which GitHub refuses. When it finds none of
+  them, it asks GitHub for the merge as the record's merge does (`tryMerge`),
+  since GitHub checks every rule of the base as it merges: a stale `BLOCKED`
+  lands, and a merge GitHub refuses files `pr-merge-blocked.<n>` in GitHub's
+  words. A refusal for a race, such as the base moving during the merge,
+  files that gate too, and clearing it has the city ask again. A login GitHub
+  says may merge past the base's rules asks for no merge, and its gate says
+  so.
 
 Each gate's message says what the person can do, and when the gate is
-withdrawn. The act takes its
-place in the shuffled order, under the same 45 and 30 seconds, and its line's
-action names its step: `asked`, `gated` or `withdrawn`. A step that does not
+withdrawn. The act takes its place in the shuffled order, under the same 45
+and 30 seconds, and its line's action names its step. A step that does not
 complete, such as a gate that did not file, records nothing, the next run
 decides it again, and the run exits 2.
 

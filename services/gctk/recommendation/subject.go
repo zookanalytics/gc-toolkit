@@ -24,8 +24,9 @@ func IsPRReference(ref string) bool { return prReference.MatchString(strings.Tri
 // Resolve is the live bead a reference names, as gc-helm.sh resolve answers
 // it, the one subject resolver open and engage share: the anchor that owns a
 // pull request its number or URL names, or the successor a closed bead's
-// disposition names. It runs that script through the runtime, so it needs the
-// pack's scripts directory.
+// disposition names. An acceptance resolves only a pull request's reference
+// through it (Subject). It runs that script through the runtime, so it needs
+// the pack's scripts directory.
 func Resolve(rt gascity.Runtime, ref string) (string, error) {
 	res := rt.Script("gc-helm.sh", "resolve", ref)
 	if f := res.Failure(); f != "" {
@@ -42,10 +43,15 @@ func Resolve(rt gascity.Runtime, ref string) (string, error) {
 // a question, that question, the only one whose recommendation the acceptance
 // takes (Offer.For). A human gate names the one open bead that waits on it,
 // and one that several wait on is refused, since its answer would free each of
-// them while a recommendation is one bead's. A conversation names the bead it
-// tracks. A closed bead that is neither names the live successor its
-// disposition names (Resolve). Any other bead names itself. The bead it names
-// may sit in another store, which the caller then reads.
+// them while a recommendation is one bead's. An answered gate no open bead
+// waits on names the closed bead whose recommendation still names it
+// (closedUnder), so the Accept a stopped Accept's message names finishes an
+// acceptance whose close landed before its clear. A conversation names the
+// bead it tracks. Any other bead names itself, a closed one included: a yes to
+// a closed bead's question is no yes to the bead that carries its work now, so
+// the acceptance reads the closed bead's own recommendation, which finishes an
+// acceptance whose close landed before its clear and refuses any other. The
+// bead it names may sit in another store, which the caller then reads.
 func (r *Recommendations) Subject(ref string) (bead, question string, err error) {
 	row, err := r.readBead(ref)
 	switch {
@@ -71,6 +77,15 @@ func (r *Recommendations) Subject(ref string) (bead, question string, err error)
 		case 1:
 			return open[0], ref, nil
 		case 0:
+			if row.Status() == "closed" {
+				bead, err := r.closedUnder(ref, waiting)
+				if err != nil {
+					return "", "", stop(4, "could not read the beads closed onto gate %s (%v). Nothing started", ref, err)
+				}
+				if bead != "" {
+					return bead, ref, nil
+				}
+			}
 			was := ""
 			if len(closed) > 0 {
 				was = " (it was about " + strings.Join(closed, " ") + ", now closed)"
@@ -88,14 +103,32 @@ func (r *Recommendations) Subject(ref string) (bead, question string, err error)
 			return subject, "", nil
 		}
 	}
-	if row.Status() == "closed" {
-		id, err := Resolve(r.Runtime, ref)
-		if err != nil {
-			return "", "", stop(4, "%s is closed, and the live bead its disposition names could not be read (%v). Pass the live bead's id. Nothing started", ref, err)
-		}
-		return id, "", nil
-	}
 	return ref, "", nil
+}
+
+// closedUnder is the closed bead whose recommendation still names the answered
+// question, as an acceptance whose close landed before its clear leaves it:
+// one of the beads that waited on the question, or one a close as not needed
+// closed onto it, whose supersedes edge took the place of its wait. It names
+// none when no closed bead, or more than one, carries such a recommendation.
+func (r *Recommendations) closedUnder(question string, waited []*ledger.Record) (string, error) {
+	onto, err := r.Ledger.Dependents(question, "supersedes")
+	if err != nil {
+		return "", err
+	}
+	var carrying []string
+	for _, b := range append(slices.Clone(waited), onto...) {
+		if b.Status() != "closed" || slices.Contains(carrying, b.ID) {
+			continue
+		}
+		if rec, _ := Of(b); rec != nil && rec.Question == question {
+			carrying = append(carrying, b.ID)
+		}
+	}
+	if len(carrying) != 1 {
+		return "", nil
+	}
+	return carrying[0], nil
 }
 
 // warnLive says, when a live sitting holds a conversation on the bead or one

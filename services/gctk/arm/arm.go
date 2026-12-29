@@ -1,8 +1,10 @@
 // Package arm is gctk's bead arm: a bead armed to start by itself once nothing
-// holds it, on a formula, through a pool (docs/deferred-dispatch.md). It holds
+// holds it, on a formula, through a pool, or to be handed to a named agent then
+// (docs/deferred-dispatch.md). It holds
 // the verbs `gctk bead arm`, `gctk bead disarm` and `gctk bead start-armed`,
 // what arm refuses, the dispatch lock they hold on a bead, which a hold for
-// placement takes too, and the steps the start takes on each armed bead. It
+// placement and a wait on other work take too, and the steps the start takes
+// on each armed bead. It
 // asks waits what holds a bead, the
 // arm's record (arm/record) for its arm, and the PR's record (pr/record) whether
 // another path delivered a bead's work, and no domain asks it.
@@ -15,6 +17,7 @@ package arm
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -65,9 +68,12 @@ func LockDir(rt gascity.Runtime) (string, error) {
 }
 
 // Request is one arm: the bead, the pool or agent a start slings it to, the
-// formula it pours, empty for the target's default, and why.
+// formula it pours, empty for the target's default, and why. HandOff arms a
+// hand-off in place of a pour: the start hands the bead to the named agent
+// Target names, in the form that agent takes a bead (HandOffForm).
 type Request struct {
 	ID, Target, Formula, Reason string
+	HandOff                     bool
 }
 
 // errRefused marks an arm refused for what the bead or the request is. A
@@ -81,6 +87,28 @@ func refuse(format string, args ...any) error {
 // Refused reports whether err is an arm refused for what the bead or the
 // request is, rather than a read, a lock or a write that failed.
 func Refused(err error) bool { return errors.Is(err, errRefused) }
+
+// errDecided marks a refusal whose reason is that something other than this arm
+// already sets where the bead goes: a pull request it owns, a dispatch already
+// made, an arm for another target or formula, or a status other than open.
+var errDecided = errors.New("decided")
+
+// decided is such a refusal. Its text is the refusal's, so a caller that reads
+// the text reads it as it reads any other refusal.
+type decided struct{ error }
+
+func (d decided) Unwrap() error { return d.error }
+
+func (decided) Is(target error) bool { return target == errDecided }
+
+func refuseDecided(format string, args ...any) error {
+	return decided{refuse(format, args...)}
+}
+
+// Decided reports whether err is a refusal whose reason is that something other
+// than this arm already sets where the bead goes, so the bead keeps that course.
+// Every such refusal is also Refused.
+func Decided(err error) bool { return errors.Is(err, errDecided) }
 
 // mergeResultOf is the result a pull request's record keeps on r, its anchor,
 // and empty on a bead that owns no pull request.
@@ -103,9 +131,41 @@ const prWaitPath = "To hold the PR until other work lands, make its bead wait on
 // success that writes nothing. It returns what it did, and a sentence on what
 // holds the bead now.
 func (a *Arms) Arm(req Request) (string, error) {
-	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
-	if req.Target == "" {
-		return "", refuse("an arm names the pool or agent a start slings the bead to, and none was named")
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
+	}
+	release, err := a.lockWaiting(req.ID)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	return a.arm(req)
+}
+
+// ArmLocked records the arm as Arm does, for a caller that holds the bead's
+// dispatch lock already, through Locked, so it takes no lock of its own.
+func (a *Arms) ArmLocked(req Request) (string, error) {
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
+	}
+	return a.arm(req)
+}
+
+// HandOver hands the bead to the named agent req.Target names once the agent can
+// act on it, under the bead's dispatch lock: at once when nothing holds the
+// bead, as the start would at its next pass, and otherwise by arming the
+// hand-off, which the start makes once nothing does. So one verb hands a bead
+// to a named agent whatever holds it, and its caller never reads whether the
+// bead is ready (docs/gctk-architecture.md, "Writes stay native, and pack logic
+// reacts"). It refuses what Arm refuses, and a hand-off made at once that does
+// not land is an error with nothing armed. It returns what it did.
+func (a *Arms) HandOver(req Request) (string, error) {
+	req.HandOff = true
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
 	}
 	release, err := a.lockWaiting(req.ID)
 	if err != nil {
@@ -116,55 +176,195 @@ func (a *Arms) Arm(req Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	status := r.Status()
-	if status == "closed" {
-		return "", refuse("%s is closed, so no dispatch is owed", req.ID)
+	_, h, already, err := a.admit(req, r)
+	if err != nil || already != "" {
+		return already, err
 	}
-	if mr := mergeResultOf(r); mr != "" {
-		return "", refuse("%s owns a pull request (merge_result=%s), and the start retires any arm on a bead that carries one, "+
-			"so this arm could never fire. %s", req.ID, mr, prWaitPath)
+	if _, held := a.heldBack(req, r, h); held {
+		return a.write(req, r, "", h)
 	}
-	if have := record.Of(r); have != nil {
-		return a.armedAlready(req, have)
+	done := a.deliver(req.ID, r, req.Target, false, StartOptions{})
+	if done.Action != ActStart {
+		return "", fmt.Errorf("%s was not handed to %s: %s. Nothing is armed, so run this again once the cause is fixed", req.ID, req.Target, done.Why)
 	}
-	routed, _, _ := routedToKey.Get(r)
-	if status == "in_progress" || strings.TrimSpace(routed) != "" {
-		return "", refuse("%s is dispatched already (status %s, routed to %q). Disarm and arm again only if you mean to dispatch it again", req.ID, status, routed)
+	return req.ID + " was " + done.Why + ".", nil
+}
+
+// InCityStore reports whether the city's own store holds id: whether the rig
+// whose bead prefix begins id, the longest such prefix when several do, is the
+// city's HQ. The deferred-dispatch order is scoped to rigs, and Gas City runs a
+// rig-scoped order on each rig that imports it and none on the city's own
+// store, so no pass reads an arm there. An id no rig's prefix begins is not
+// known to be there.
+func InCityStore(rt gascity.Runtime, id string) (bool, error) {
+	rigs, err := rt.Rigs()
+	if err != nil {
+		return false, fmt.Errorf("the city's rigs did not read (%v), so whether a deferred-dispatch pass reads %s's store is unknown", err, id)
 	}
-	if status != "open" {
-		return "", refuse("%s is at status %s, and the start sends an open bead alone, so this arm could never fire. Return it to open, then arm it", req.ID, status)
+	best, hq := "", false
+	for _, r := range rigs {
+		if r.Prefix != "" && strings.HasPrefix(id, r.Prefix+"-") && len(r.Prefix) > len(best) {
+			best, hq = r.Prefix, r.HQ
+		}
 	}
-	formula, err := a.formulaFor(req.ID, req.Target, req.Formula)
+	return hq, nil
+}
+
+// heldBack is the act the start would hold r on were it armed as req asks, and
+// whether it holds one: the start's judgment over h, what admit found holding
+// r, and bd's ready read under the pool's serve rule, with the arm req would
+// write counted as present.
+func (a *Arms) heldBack(req Request, r *ledger.Record, h waits.Holds) (Act, bool) {
+	h.Arm = &record.Arm{Target: req.Target}
+	ready, err := a.Ledger.ReadyByPriority(serveRule)
+	listed := slices.ContainsFunc(ready, func(x *ledger.Record) bool { return x.ID == r.ID })
+	return a.judge(r, nil, h, nil, err, listed)
+}
+
+// Admit is Arm's answer for req with nothing written: empty when Arm would
+// write the arm, Arm's sentence when the same arm stands already, and Arm's
+// refusal otherwise. With no Target it answers for an arm to any target, so an
+// arm the bead carries already is a refusal, and the checks that turn on the
+// target, its formula's, are not made. A caller that holds the bead's dispatch
+// lock, through Locked, gets an answer no other arm, disarm or start changes
+// before its own writes.
+func (a *Arms) Admit(req Request) (string, error) {
+	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
+	r, err := a.read(req.ID)
 	if err != nil {
 		return "", err
 	}
-	snap, err := waits.Read(a.Ledger, req.ID)
-	if err != nil {
-		return "", fmt.Errorf("could not read what holds %s, so whether a wait of its own reaches into another store is unknown, and nothing was written: %w", req.ID, err)
+	_, _, already, err := a.admit(req, r)
+	return already, err
+}
+
+// armRequest is req trimmed, and refused when it names no target, or names a
+// formula for a hand-off, which pours none.
+func armRequest(req Request) (Request, error) {
+	req.ID, req.Target, req.Formula = strings.TrimSpace(req.ID), strings.TrimSpace(req.Target), strings.TrimSpace(req.Formula)
+	if req.Target == "" {
+		return req, refuse("an arm names the pool or agent a start slings the bead to, and none was named")
 	}
-	h, err := snap.Holds(req.ID)
-	if err != nil {
-		return "", fmt.Errorf("could not read what holds %s, so whether a wait of its own reaches into another store is unknown, and nothing was written: %w", req.ID, err)
+	if req.HandOff && req.Formula != "" {
+		return req, refuse("a hand-off pours no formula, so it takes no %s: hand %s to the agent, or arm a pour on that formula", req.Formula, req.ID)
 	}
-	if len(h.Foreign) > 0 {
-		return "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Move the wait into this store, or sequence the two by hand", req.ID, foreignIDs(h.Foreign), req.ID)
+	return req, nil
+}
+
+// arm records the arm while the caller holds the bead's dispatch lock.
+func (a *Arms) arm(req Request) (string, error) {
+	r, err := a.read(req.ID)
+	if err != nil {
+		return "", err
+	}
+	formula, h, already, err := a.admit(req, r)
+	if err != nil || already != "" {
+		return already, err
+	}
+	return a.write(req, r, formula, h)
+}
+
+// write records the arm admit admitted on r, pouring formula, in one write with
+// its note, while the caller holds the bead's dispatch lock. h is what holds r.
+// It refuses a hand-off on a bead in the city's own store, which no pass reads.
+func (a *Arms) write(req Request, r *ledger.Record, formula string, h waits.Holds) (string, error) {
+	if req.HandOff {
+		city, err := InCityStore(a.Runtime, req.ID)
+		if err != nil {
+			return "", fmt.Errorf("%v, and nothing was written", err)
+		}
+		if city {
+			return "", refuse("%s is in the city's own store, which no deferred-dispatch pass reads, so a hand-off armed on it would never be made, and nothing was written. "+
+				"A bead there is handed over only when nothing holds it at the call. To have its hand-off wait, file the work in a rig's store instead "+
+				"(gc bd --rig <rig> create): that rig's deferred-dispatch pass makes the hand-off once nothing holds the bead", req.ID)
+		}
 	}
 	at := record.ArmedAt(a.Now())
 	w := a.Ledger.Write(req.ID)
-	record.Set(w, req.Target, formula, req.Reason, a.Actor, at)
-	w.Note(fmt.Sprintf("deferred-dispatch: dispatch armed by %s at %s, for %s on %s%s. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.",
-		a.Actor, at, req.Target, formula, reasonClause(req.Reason)))
+	if req.HandOff {
+		record.SetHandOff(w, req.Target, req.Reason, a.Actor, at)
+		w.Note(fmt.Sprintf("deferred-dispatch: hand-off armed by %s at %s, to %s%s. The deferred-dispatch order hands this bead over once nothing holds it, and no agent keeps it in context.",
+			a.Actor, at, req.Target, reasonClause(req.Reason)))
+	} else {
+		record.Set(w, req.Target, formula, req.Reason, a.Actor, at)
+		w.Note(fmt.Sprintf("deferred-dispatch: dispatch armed by %s at %s, for %s on %s%s. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.",
+			a.Actor, at, req.Target, formula, reasonClause(req.Reason)))
+	}
 	if err := a.Ledger.Commit(w); err != nil {
 		return "", fmt.Errorf("the arm on %s was not written: %w", req.ID, err)
+	}
+	if req.HandOff {
+		return fmt.Sprintf("armed %s to be handed to %s. %s", req.ID, req.Target, holdsNow(r, h)), nil
 	}
 	return fmt.Sprintf("armed %s for %s on %s. %s", req.ID, req.Target, formula, holdsNow(r, h)), nil
 }
 
+// admit is what Arm does with req on r before it writes: the formula the arm
+// pours and what holds the bead when it would write one, Arm's sentence when the
+// same arm stands already, or Arm's refusal. With no Target it skips the checks
+// that turn on the target, and refuses any arm the bead carries.
+func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string, error) {
+	var h waits.Holds
+	status := r.Status()
+	if status == "closed" {
+		return "", h, "", refuse("%s is closed, so no dispatch is owed", req.ID)
+	}
+	if mr := mergeResultOf(r); mr != "" {
+		return "", h, "", refuseDecided("%s owns a pull request (merge_result=%s), and the start retires any arm on a bead that carries one, "+
+			"so this arm could never fire. %s", req.ID, mr, prWaitPath)
+	}
+	if have := record.Of(r); have != nil {
+		already, err := a.armedAlready(req, have)
+		return "", h, already, err
+	}
+	routed, _, _ := routedToKey.Get(r)
+	if status == "in_progress" || strings.TrimSpace(routed) != "" {
+		return "", h, "", refuseDecided("%s is dispatched already (status %s, routed to %q). Disarm and arm again only if you mean to dispatch it again", req.ID, status, routed)
+	}
+	if status != "open" {
+		return "", h, "", refuseDecided("%s is at status %s, and the start sends an open bead alone, so this arm could never fire. Return it to open, then arm it", req.ID, status)
+	}
+	formula := ""
+	switch {
+	case req.Target != "" && req.HandOff:
+		if _, err := HandOffForm(req.Target); err != nil {
+			return "", h, "", err
+		}
+	case req.Target != "":
+		f, err := a.formulaFor(req.ID, req.Target, req.Formula)
+		if err != nil {
+			return "", h, "", err
+		}
+		formula = f
+	}
+	snap, err := waits.Read(a.Ledger, req.ID)
+	if err == nil {
+		h, err = snap.Holds(req.ID)
+	}
+	if err != nil {
+		return "", h, "", fmt.Errorf("could not read what holds %s, so whether a wait of its own reaches into another store is unknown, and nothing was written: %w", req.ID, err)
+	}
+	if len(h.Foreign) > 0 {
+		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Move the wait into this store, or sequence the two by hand", req.ID, foreignIDs(h.Foreign), req.ID)
+	}
+	return formula, h, "", nil
+}
+
 // armedAlready answers an arm on a bead that carries one: a success when it is
-// the same arm, and a refusal otherwise.
+// the same arm, and a refusal otherwise. An arm for no target in particular is
+// refused whatever the bead carries.
 func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 	if have.Malformed() != "" {
 		return "", refuse("%s carries an arm the start cannot read (%s). Disarm it, then arm it again", req.ID, have.Malformed())
+	}
+	if req.Target == "" {
+		return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
+	}
+	if req.HandOff || have.HandOff() {
+		if req.HandOff && have.HandOff() && have.Target == req.Target {
+			return fmt.Sprintf("%s is already armed to be handed to %s, so nothing was written", req.ID, req.Target), nil
+		}
+		return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
 	}
 	want, err := a.formulaFor(req.ID, req.Target, req.Formula)
 	if err != nil {
@@ -178,7 +378,7 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 	if have.Target == req.Target && had != "" && had == want {
 		return fmt.Sprintf("%s is already armed for %s on %s, so nothing was written", req.ID, req.Target, want), nil
 	}
-	return "", refuse("%s is already armed for %s on %s. Disarm it first if you mean to change where it goes", req.ID, have.Target, nonEmpty(have.Formula(), "its default formula"))
+	return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
 }
 
 // formulaFor is the formula an arm of bead id for target pours: named, or else
@@ -346,11 +546,4 @@ func reasonClause(reason string) string {
 		return ""
 	}
 	return ": " + reason
-}
-
-func nonEmpty(s, otherwise string) string {
-	if s == "" {
-		return otherwise
-	}
-	return s
 }

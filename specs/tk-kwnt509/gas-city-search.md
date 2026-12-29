@@ -72,7 +72,7 @@ alive only while a tab is attached, and Claude Code's idle compaction then
 summarizes a thread the sitting runs nothing more on. Of the 102 compactions of Claude
 sittings from 2026-10-30 to 2026-11-23, 28 came after the drain-ack (tk-kwnt509's
 notes, the findings block of 2026-11-25T18:02:18Z). On this city on
-2026-11-25, read with `tmux -L loomington show-environment` and
+2026-11-25, read with `tmux -L <city> show-environment` and
 `gc session list`, two converse sittings held the flag below at 19:02Z, both
 in state draining. The unattached one was asleep by 19:09Z, and its tmux
 session was gone with the flag. The other had a tab attached, had drained at

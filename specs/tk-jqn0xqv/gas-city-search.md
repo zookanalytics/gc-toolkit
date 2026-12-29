@@ -58,12 +58,10 @@ open,in_progress,blocked --include-gates --json --limit 0` and a jq count of
 metadata values by JSON type:
 
 - No open bead in any store holds a key as a JSON false or a null.
-- 342 of 1,453 open beads hold some key as an empty text: 200 of 889 in
-  gc-toolkit, 39 of 142 in growth-factor, 29 of 228 in gascity, 26 of 31 in the
-  city's own store, 23 of 76 in sprintshow, 16 of 55 in signal-loom and 9 of 32
-  in shutupandlisten. In gc-toolkit's store the keys most held empty are
-  `gc.routed_to` (157) and `gc.run_target` (89), Gas City's clears, then
-  `gc.takeaway_settled` (49) and `gc.deferred_type` (25).
+- 342 of 1,453 open beads hold some key as an empty text. In gc-toolkit's
+  store 200 of 889 do, and the keys most held empty are `gc.routed_to` (157)
+  and `gc.run_target` (89), Gas City's clears, then `gc.takeaway_settled` (49)
+  and `gc.deferred_type` (25).
 - No open bead holds a key as a text of spaces alone.
 
 Of the keys held empty, gctk declares two. `gc.routed_to`'s readers

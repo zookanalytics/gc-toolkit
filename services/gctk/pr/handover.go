@@ -233,7 +233,7 @@ type hold struct {
 // the act's ledger when the act hands the bead over, so the read sees what the
 // act carried out before it, such as a withdrawal it closed. What holds the
 // bead is the store's answer through waits, as the evaluator reads it
-// (ownWaits), and each wait's row says what the wait is. A wait whose row is
+// (OwnWaits), and each wait's row says what the wait is. A wait whose row is
 // closed holds nothing, as bd reads a closed blocker. A conversation has the
 // shape conversation.sh gives the scripts, and an ask is review.IsAsk's on the
 // bead's branch with the status open, as refinery-lib.sh's refinery_ask reads

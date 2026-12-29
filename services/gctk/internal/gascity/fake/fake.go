@@ -48,6 +48,11 @@ type Runtime struct {
 	// Formulas the city resolves, which ShowFormula answers exit 0 for. Every
 	// other name answers exit 1.
 	Resolves []string
+	// Steps is the metadata table each step of a formula declares, by the
+	// formula's name, which FormulaSteps answers. A name it does not hold does
+	// not resolve, and StepsErr fails every read.
+	Steps    map[string][]map[string]string
+	StepsErr error
 	// Roster, Named and RigList answer the roster, the named sessions and the
 	// rig list, and RosterErr, NamedErr and RigsErr fail each read.
 	Roster                       []gascity.Agent
@@ -242,6 +247,20 @@ func (r *Runtime) ShowFormula(name string) gascity.Result {
 		return gascity.Result{}
 	}
 	return gascity.Result{Code: 1, Output: "formula " + name + " not found"}
+}
+
+// FormulaSteps answers the formula's Steps, StepsErr, or a formula the city
+// does not resolve for a name Steps does not hold.
+func (r *Runtime) FormulaSteps(rig, name string) ([]map[string]string, error) {
+	r.read("formula steps " + name)
+	if r.StepsErr != nil {
+		return nil, r.StepsErr
+	}
+	steps, ok := r.Steps[name]
+	if !ok {
+		return nil, fmt.Errorf("gc formula show %s printed no formula that reads: formula %s not found", name, name)
+	}
+	return slices.Clone(steps), nil
 }
 
 // Agents answers Roster, or RosterErr.

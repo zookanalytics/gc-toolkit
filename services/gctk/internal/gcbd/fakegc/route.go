@@ -37,8 +37,11 @@ func dirStore(dir string) (store, bool) {
 }
 
 // A rig is one entry of the rig list STUB_RIGS names, as `gc rig list --json`
-// prints it.
-type rig struct{ name, prefix, path string }
+// prints it. hq marks the city's own row.
+type rig struct {
+	name, prefix, path string
+	hq                 bool
+}
 
 // rigs reads the rig list. A list that does not read names no rig, as a
 // `gc rig list` that does not answer tells a caller nothing.
@@ -69,6 +72,7 @@ func (c *Call) rigs() []rig {
 			name:   ToString(orDefault(get(r, "name"), "")),
 			prefix: ToString(orDefault(get(r, "prefix"), "")),
 			path:   ToString(orDefault(get(r, "path"), "")),
+			hq:     ToString(orDefault(get(r, "hq"), "")) == "true",
 		})
 	}
 	return out
@@ -134,6 +138,58 @@ func (c *Call) route(def store, db, rigName, subject string) store {
 		return st
 	}
 	return def
+}
+
+// where answers `bd where`, which names the store gc routes the call to, as gc
+// routes it (cmd/gc/bd_where.go): the store a --db pin names, which bd opens
+// whatever gc resolved; else the store of the rig an explicit --rig names, a
+// rig and not the city's own row; else the store of the rig whose prefix the
+// call's id carries, the longest such prefix, the city's own row among them;
+// else the store the call acts in (route). A rig's store is its path's .beads,
+// which the fake need not keep, and a call pinned there afterwards is passed
+// over to the store route picks. As gc does, it fails at exit 1 with nothing on
+// stdout for a --rig that names no rig or one with no path, and for an id whose
+// prefix no listed rig's begins, or whose rig has no path, while the list names
+// rigs at all. With no rig list, every id is the default store's.
+func (c *Call) where(def store, db, rigName, id string) error {
+	at := func(path, prefix string) error {
+		o := NewObject()
+		o.Set("path", path)
+		o.Set("prefix", prefix)
+		c.out(Compact(o) + "\n")
+		return nil
+	}
+	list := c.rigs()
+	switch {
+	case db != "":
+	case rigName != "":
+		for _, r := range list {
+			if r.name != rigName || r.hq {
+				continue
+			}
+			if r.path == "" {
+				return c.fail(1, "gc bd: rig \""+rigName+"\" is declared but has no path binding")
+			}
+			return at(filepath.Join(r.path, ".beads"), r.prefix)
+		}
+		return c.fail(1, "gc bd: rig \""+rigName+"\" not found")
+	case id != "" && len(list) > 0:
+		var owner *rig
+		for i, r := range list {
+			if r.prefix != "" && strings.HasPrefix(id, r.prefix+"-") && (owner == nil || len(r.prefix) > len(owner.prefix)) {
+				owner = &list[i]
+			}
+		}
+		if owner == nil || owner.path == "" {
+			return c.fail(1, "gc bd: where "+id+": no single bound store in this city owns that id's prefix, so gc routes the id to no store")
+		}
+		return at(filepath.Join(owner.path, ".beads"), owner.prefix)
+	}
+	st := c.route(def, db, rigName, "")
+	if st.dir != "" {
+		return at(st.dir, st.prefix)
+	}
+	return at(shellDir(st.beads)+"/.beads", st.prefix)
 }
 
 // defaultStore is the store the STUB_* settings name.

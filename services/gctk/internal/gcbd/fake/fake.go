@@ -30,14 +30,15 @@ import (
 // Description, Priority, Labels, CreatedAt, UpdatedAt, CloseReason and Notes
 // are the row's own fields a listing carries, and an update's --append-notes
 // adds a line to Notes. Ephemeral and Template put the row in the ephemeral
-// plane or make it a template.
+// plane or make it a template. Comments is the number of comments the row
+// counts, and each comment the store takes adds one.
 type Bead struct {
 	ID, Title, Status, IssueType, ClosedAt string
 	Assignee, AwaitType, Description       string
 	AwaitID, CreatedAt, CloseReason, Notes string
 	Design, Acceptance                     string
 	UpdatedAt                              string
-	Priority                               int
+	Priority, Comments                     int
 	Labels                                 []string
 	Ephemeral, Template                    bool
 	Metadata                               map[string]string
@@ -704,12 +705,14 @@ func (s *Store) prefix() string {
 // Create files a bead titled title, open, as <prefix>-<n> for the nth create,
 // or the first n after it whose id the store does not hold, as bd mints no id
 // a store holds. It takes the create's -t, -p, -d, --assignee, --parent,
-// --labels, a comma-separated list, --status, --metadata, a JSON object of
-// strings, and --deps, read as bd's --deps reads it: an entry blocks:<id> gives
-// bead id a blocks edge onto the new bead, a bare id, depends-on:<id> and
-// blocked-by:<id> name a bead the new one waits on by a blocks edge, and any
-// other type, such as discovered-from, gives the new bead its own edge of that
-// type. A bead --deps names that the store does not hold refuses the create.
+// --labels, split at each comma with each label trimmed and an empty or
+// repeated one dropped, as bd's create reads it, --status, --metadata, a JSON
+// object of strings, and --deps, read as bd's --deps reads it: an entry
+// blocks:<id> gives bead id a blocks edge onto the new bead, a bare id,
+// depends-on:<id> and blocked-by:<id> name a bead the new one waits on by a
+// blocks edge, and any other type, such as discovered-from, gives the new bead
+// its own edge of that type. A bead --deps names that the store does not hold
+// refuses the create.
 func (s *Store) Create(title string, args ...string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -893,6 +896,9 @@ func bead(b Bead, deps []any) gcbd.Bead {
 	}
 	out := gcbd.Bead{ID: b.ID, Title: b.Title, Status: &status, Metadata: meta, Dependencies: deps,
 		AwaitType: b.AwaitType, AwaitID: b.AwaitID, Priority: float64(b.Priority)}
+	if b.Comments > 0 {
+		out.CommentCount = float64(b.Comments)
+	}
 	if b.IssueType != "" {
 		out.IssueType = b.IssueType
 	}

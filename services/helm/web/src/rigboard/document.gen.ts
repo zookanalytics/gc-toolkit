@@ -208,16 +208,14 @@ export interface Row {
 /**
  * Accept is the one recommendation a question's bead records, as Accept takes
  * it now (services/gctk/recommendation): the bead, the sentence that says what
- * the operator's yes does, and the formula that yes starts on the bead. A
- * recommendation that names no formula says instead what the yes lets go on
- * once the question no longer holds the bead, such as the pool its route sends
- * it to, or that nothing starts.
+ * the operator's yes does, and what the yes does once it answers, as the
+ * recommendation's act words it, such as the formula it starts on the bead, or
+ * what the bead's own wait lets go on.
  */
 export interface Accept {
   bead: string;
   sentence: string;
-  formula?: string;
-  lets_go_on?: string;
+  after_yes?: string;
 }
 /**
  * Ref names a bead a row refers to.

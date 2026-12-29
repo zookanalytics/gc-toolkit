@@ -11,7 +11,7 @@ The pack is its workflows. Every component belongs to one of six:
 
 | Workflow | What it does | Entry points |
 |---|---|---|
-| **work** | a filed bead becomes a pushed branch | `mol-polecat-work`, `lifecycle/lifecycle.toml`, `assets/scripts/lifecycle.sh` |
+| **work** | a filed bead becomes a pushed branch | `mol-polecat-work`, `mol-polecat-research-first`, `lifecycle/lifecycle.toml`, `assets/scripts/lifecycle.sh` |
 | **review** | a PR's head is judged by the checks it needs | `formulas/mol-pr-review.toml`, `formulas/mol-pr-review-lane.toml`, gctk's review domain |
 | **merge** | a validated, approved head becomes a landed PR | the refinery and the landing order, `orders/pr-reconcile.toml` ([docs/refinery-merge-cadence.md](docs/refinery-merge-cadence.md)) |
 | **engagement** | a human decision is asked for on the bead that waits for it, and settled in a sitting | `assets/scripts/human-gate.sh`, `gc-helm engage`, converse, the helm board |
@@ -106,6 +106,7 @@ render's byte and token counts.
 - [docs/pack-authoring.md](docs/pack-authoring.md) — the pack's own conventions for its formulas, scripts, skills and agents on top of Gas City
 - [docs/gascity/](docs/gascity/README.md) — Gas City itself: the pages that state Gas City behavior only, cited and dated, and the index of canonical Gas City documentation
 - [docs/scratch-reclaim.md](docs/scratch-reclaim.md) — bounding agent scratch retention under the per-uid tmpfs quota
+- [docs/worktree-ownership.md](docs/worktree-ownership.md) — each kind of worktree of a rig's repository, what makes it and what removes it
 - [docs/worktree-reclaim.md](docs/worktree-reclaim.md) — what removes a per-bead worktree and its branch, what stays, and how to release or restore a tree
 - [docs/review-workspace.md](docs/review-workspace.md) — the directory a review works in, and its removal when the review ends
 - [docs/review-correctness.md](docs/review-correctness.md) — what the gates run on each surface this repository ships and the defects a correctness review of it hunts there, which the review formula prints for each correctness review at the commit it reviews

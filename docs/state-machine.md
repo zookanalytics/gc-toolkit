@@ -126,7 +126,7 @@ same way until its hand-off to the refinery removes the edge
 | handed_off → pull_request_pending | `refinery-publish.sh`, the refinery's merge-push step for the `mr` strategy, through `gctk pr record` | the PR is published at the prepared head ([The pending record](#the-pending-record)) |
 | handed_off → blocked | the refinery's parks, one `gc bd update` guarded on the assignee, after the park's human gate: `refinery-prep.sh`, `refinery-land.sh`, `refinery-publish.sh` | a target or branch origin does not carry, a `merge_strategy` the refinery does not land, a recorded PR it cannot reuse, or a PR another account opened; the bead stays assigned to the refinery, and clearing the gate hands it back |
 | handed_off → refused_false_completion | `refinery-land.sh`'s park, as above | the zero-diff check found no change on the handed-off branch, and the target carries no `direct_landing_sha` stamp |
-| handed_off → poured | `refinery-requeue.sh`, from the refinery's rebase and handle-failures steps | a conflict with the target or a failure the branch caused, on a bead that records no open PR (`pull_request_head_changed`): one write guarded on the assignee and status reopens it unassigned with `rejection_reason` and clears the `merge_result` and `blocked_reason` a park or a half-written record left, and `gc sling` pours `mol-polecat-work` on it, keeping its branch and the PR it may reuse |
+| handed_off → poured | `refinery-requeue.sh`, from the refinery's rebase and handle-failures steps | a conflict with the target or a failure the branch caused, on a bead that records no open PR (`pull_request_head_changed`), which goes back unassigned with `rejection_reason` and is poured on `mol-polecat-work`, keeping its branch and the PR it may reuse |
 | poured → handed_off | the pour's `mol-polecat-work` submit step | push verified on the remote |
 
 ## The pending record
@@ -401,8 +401,10 @@ What a person says on the PR short of a verdict is no check either: see
 ### Operator feedback
 
 Feedback from a person is review the branch has never been answered against.
-On a PR on the pending record, each post a person makes is an ask of its own,
-which the landing order files and marks 👀, and the PR's review run rules it,
+On a PR on the pending record, each post a person who can write to the
+repository makes is an ask of its own
+([whose posts count](refinery-merge-cadence.md#whose-posts-count)), which the
+landing order files and marks 👀, and the PR's review run rules it,
 reading the post at the URL its reason names. The round that rules a post
 answers it where it was made (`review-run.sh post`, through `gctk pr answer`):
 a reply in an inline comment's thread, which it then resolves, a comment that
@@ -412,9 +414,7 @@ gate and leaves its thread open. Once every point of a person's request for
 changes is answered, the round's post dismisses that review and asks its author
 to review again. What makes an item feedback is its provenance, not its author: every
 review, inline comment, and conversation comment that is not the city's own
-post is feedback, whoever wrote it, unless it is not for review. A comment is
-not for review when its body opens with gc-toolkit's no-review mark or with a
-prefix its rig declares for a third-party integration
+post is feedback, whoever wrote it, unless it is not for review
 ([not-for-review.md](not-for-review.md)). A review's state is not its body: an
 approval or a change request counts whatever its body carries. The city's own
 post is one that `assets/scripts/pr-post.sh` marked, which is every post the
@@ -689,10 +689,8 @@ Rejection, Ruling and External rework bullets say.
   the gate failed for a reason the branch caused. The refinery sends the work
   back through `refinery-requeue.sh`, with the branch kept and a
   `rejection_reason` the resumed worker starts from. A bead that records no open PR
-  goes back itself: one write, guarded on the assignee and status the refinery read,
-  reopens it unassigned with the reason, clearing any `merge_result` a park left,
-  and `gc sling` pours `mol-polecat-work`
-  on it, so it rests `poured`. It is a pour, not a route on the bead, because
+  goes back itself, unassigned, and `gc sling` pours `mol-polecat-work` on it, so
+  it rests `poured`. It is a pour, not a route on the bead, because
   the bead is a member of its epic and bd's blocked flag cascades down
   parent-child edges, while a poured workflow's root has no parent, so a hold on
   the epic leaves the rebuild running. A bead that records an open PR

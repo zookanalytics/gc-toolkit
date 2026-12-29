@@ -24,7 +24,9 @@
 # whoever posted it. It says so at its start: its body opens with the no-review
 # mark below, which a person or a workflow writes into it, or begins with a
 # prefix the rig declares for a third-party integration in not-for-review.toml
-# at the root of its repository (docs/not-for-review.md). The repository is the
+# at the root of its repository (docs/not-for-review.md). A post an app made,
+# such as a deployment's or a dependency bot's, is not for review either,
+# whatever its body says: GitHub types its author Bot. The repository is the
 # one the caller runs in, or GC_RIG_ROOT's when the caller runs in none. The file counts as the repository's default branch
 # carries it (origin/HEAD, as last fetched), so a declaration counts once it
 # merges, and no branch or uncommitted edit changes which comments count. With
@@ -57,8 +59,9 @@
 #                        its program. They read nothing, so a caller that asks
 #                        only whether a post is the city's own pays for no read.
 #   pr-post.sh feedback-def
-#                        print the own-def definitions, gc_not_for_review,
-#                        gc_feedback($self; $since), live_comments($revs),
+#                        print the own-def definitions, gc_app_post,
+#                        gc_not_for_review, gc_feedback($self; $since),
+#                        live_comments($revs),
 #                        gc_city_taken, gc_city_handled and
 #                        gc_thread_awaits_answer($self; $since), for a reader of
 #                        feedback to prepend to its program. It reads the rig's
@@ -200,10 +203,12 @@ nfr_load() {
   fi
 }
 
-# Not for review, and feedback. gc_not_for_review reads a post's body alone,
-# so it is the same test on a review, an inline comment and a conversation
-# comment. gc_feedback is the question every reader of feedback asks of a post:
-# not the city's own, and not marked as not for review. A review's state is not
+# Not for review, and feedback. gc_app_post reads the type GitHub gives a post's
+# author, which a REST row carries as user.type and a GraphQL node as
+# author.__typename once a reader asks for it. gc_not_for_review reads that and
+# the post's body, so it is the same test on a review, an inline comment and a
+# conversation comment. gc_feedback is the question every reader of feedback
+# asks of a post: not the city's own, and not for review. A review's state is not
 # its body, so a reader that counts an approval or a change request asks
 # gc_city_own alone.
 #
@@ -249,11 +254,14 @@ NFR_DEF='def gc_opens_with_mark:
     elif ($l | test("^[ \t]*$")) then .
     else .stop = true end)
   | .hit;
+def gc_app_post:
+  ((.user.type // .author.__typename // "") | tostring) == "Bot";
 def gc_not_for_review:
-  ((.body // "") | tostring | ltrimstr("\ufeff")) as $b
-  | ($b | sub("^[[:space:]]+"; "")) as $t
-  | ($b | contains(gc_no_review_mark) and gc_opens_with_mark)
-    or any(gc_not_for_review_prefixes[]; . as $p | $t | startswith($p));
+  gc_app_post
+  or (((.body // "") | tostring | ltrimstr("\ufeff")) as $b
+      | ($b | sub("^[[:space:]]+"; "")) as $t
+      | ($b | contains(gc_no_review_mark) and gc_opens_with_mark)
+        or any(gc_not_for_review_prefixes[]; . as $p | $t | startswith($p)));
 def gc_feedback($self; $since):
   (gc_city_own($self; $since) | not) and (gc_not_for_review | not);
 '
@@ -315,13 +323,17 @@ def gc_city_handled:
 # not wait on the city. A post not for review neither asks nor answers, whoever
 # posted it, the city included. Neither does a post the city marked handled
 # (gc_city_handled), which for a point declined with no reply owed is the only
-# answer the post gets, or a post a dismissal retired.
+# answer the post gets, a post a dismissal retired, or a post whose review says
+# its author cannot push to the repository (authorCanPushToRepository false):
+# the landing order's take puts such a post to the operator as a question and
+# files no ask, so nothing in the city answers it in the thread.
 #
 # A post a dismissal retired is one live_comments sets aside: a comment node
 # names its own review, so each post is paired with that review under a key of
 # the post's own, the shape live_comments reads. A reader therefore asks for
-# each comment's pullRequestReview with its state and submittedAt, beside its
-# reactionGroups. With no $self nothing is the city's own, so a reader without
+# each comment's pullRequestReview with its state, submittedAt and
+# authorCanPushToRepository, beside its reactionGroups and its author's
+# __typename. With no $self nothing is the city's own, so a reader without
 # the acting login does not ask. feedback-def prints the rule after
 # live_comments and the marks, since jq resolves a call only to a definition
 # before it.
@@ -332,7 +344,9 @@ THREAD_DEF='def gc_thread_awaits_answer($self; $since):
       | { id: .pull_request_review_id, state: .pullRequestReview.state,
           submitted_at: .pullRequestReview.submittedAt } ] as $revs
   | ((.isResolved // false) == false)
-    and ([ $posts | live_comments($revs)[] | select((gc_not_for_review or gc_city_handled) | not) ]
+    and ([ $posts | live_comments($revs)[]
+           | select((gc_not_for_review or gc_city_handled
+                     or (.pullRequestReview.authorCanPushToRepository == false)) | not) ]
          | length > 0 and (last | gc_feedback($self; $since)));
 '
 

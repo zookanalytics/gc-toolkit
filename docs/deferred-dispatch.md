@@ -45,9 +45,12 @@ for the waits bd cannot judge, and this doc says how the start applies them.
 
 ## Arm it instead of remembering it
 
-The arm and the disarm are gctk's verbs, from the binary the city builds at
-`$GC_CITY_PATH/.gc/services/gctk/bin/gctk`, which a caller finds through the
-`gctk-bin` block:
+An agent makes work wait and then start by itself with one command,
+`gctk bead wait <bead> --for <blocker> --then start` (the waits skill). The arm
+and the disarm are gctk's verbs,
+from the binary the city builds at `$GC_CITY_PATH/.gc/services/gctk/bin/gctk`,
+which a caller finds through the `gctk-bin` block, and which that command and
+the pack's own writers call:
 
 ```bash
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -103,14 +106,9 @@ is silent manual-follow-up debt — the exact miss
 An arm is a dispatch path, as a route is. Both are defined once for the
 scripts, in `assets/scripts/dispatch-path.sh`, and each script that asks whether
 a bead's dispatch is already decided sources that file. The first reaction asks
-the same of the arm's record in gctk. So an arm also keeps the bead out of the proactive sweep.
-`gctk reaction sweep` looks for raw input to react to, and it drops a bead that
-has a dispatch path. Otherwise a sweep that ran between a blocker closing and
-the deferred-dispatch order's next pass would sling a first reaction at a bead
-the arm is about to dispatch. `operator-intake.sh` and `patrol-finding.sh` skip
-the sweep and name a bead to `gctk reaction sling` directly, so the sling
-refuses a bead that has a dispatch path too, and a reaction they ask for cannot
-race the arm either.
+the same of the arm's record in gctk, so an arm keeps a first reaction off its
+bead, and no reaction races the dispatch the arm decided (`rowRefusal` in
+`services/gctk/reaction/refusal.go`).
 
 To see what is owed in a rig's store, and to take an arm back:
 
@@ -154,10 +152,9 @@ sitting's withdrawal of the subject's arm and route.
 
 ## A named agent hears through Gas City's hand-off
 
-A named agent takes no arm: an arm pours a formula through a pool, and a named
-agent is no pool. Work for one goes to it in the form it finds its work by, and
-it hears about the work through Gas City's own paths, so the pack keeps no
-record for it. The work skill gives each agent's command.
+Work for a named agent goes to it in the form it finds its work by, and it
+hears about the work through Gas City's own paths. The work skill gives each
+agent's command.
 
 - **An agent that claims through its hook, such as the mechanik, takes a
   route.** `gc sling <agent> <bead> --no-formula --no-convoy` writes
@@ -173,36 +170,35 @@ record for it. The work skill gives each agent's command.
 - **The witness takes mail.** It runs only for its mail, and `--notify` wakes
   it.
 
-A route or an assignee alone gives a running agent no turn. Core's
-`nudge-on-route` order would nudge a routed agent, but it reads the route from
-a flat event payload, and the build the city runs nests the bead in every
-`bead.updated` event, so it nudges nobody. So a writer whose bead is ready
-nudges the agent at the write, naming the bead:
+A bead is handed to an agent only once the agent can act on it, through one
+command whatever holds the bead:
+`gctk bead arm <bead> --target <agent> --hand-off`, or
+`gctk bead wait <bead> --for <bead> --then hand-off --to <agent>`, which makes
+the bead wait on another as well. A bead nothing holds is handed over at once
+(`arm.Arms.HandOver`). Any other bead's hand-off is armed, and pours nothing:
+once nothing holds the bead, the start routes it or assigns it in the agent's
+form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
+behind its hand-off has no route or assignee, so the blocker's close nudges no
+agent before the start hands it over. No pass reads the city's own store (What
+performs it, below), so a hand-off that would wait there is refused with
+nothing written (`arm.InCityStore`).
+
+A route or an assignee alone gives a running agent no turn. So a writer whose
+bead is ready nudges the agent at the write, naming the bead:
 `gc session nudge <agent> "<bead> is routed to you and ready"`, or "is assigned
 to you" for the assignee form. A nudge to an agent that is not running queues,
 and asks the controller to wake the agent, which delivers it.
 
-A bead that still waits on a `blocks` blocker takes the route or the assignee
-alone. When the blocker closes, core's `cascade-nudge-on-blocker-close` nudges
-each dependent that no other blocker holds, naming it: the assignee with a
-queued nudge, which reaches a running session at its next idle boundary, or
-else the route with the default delivery. The controller also wakes a stopped
-session once ready work is assigned to it.
+What no path covers: a running, idle agent is not told about work handed to it
+that becomes ready another way, such as a lifted park or a removed hold label,
+and hears at its next turn. Nothing nudges on a raw `bd update --assignee`
+either, so a person hands work to a named agent through the work skill's send.
 
-What no path covers: a running, idle agent is not told about work that becomes
-ready another way, such as a lifted park, a removed hold label or a wait that
-is not a `blocks` edge, and hears at its next turn. Nothing nudges on a raw
-`bd update --assignee` either, so a person hands work to a named agent through
-the work skill's send.
-
-`gctk reaction dispose` hands a bead to the mechanik as a route and to the
-refinery as the assignee, and refuses the witness, the keeper and any agent
-this section does not name before it writes anything. Once the bead
-is handed over, either exit reads whether `bd` reports it ready, and nudges the
-agent when it does. That covers a `--then-assign` bead whose blocker closed
-before the hand-off was written, since that close found no route or assignee to
-nudge. A bead whose blocker is still open takes the route or the assignee
-alone.
+`gctk reaction dispose --assign` hands a bead to the mechanik as a route and to
+the refinery as the assignee, and nudges the agent once `bd` reports it ready.
+The blocked exit's `--then-assign` arms the hand-off for when the wait lifts.
+Each refuses the witness, the keeper and any agent this section does not name
+before it writes anything.
 
 ## What performs it
 
@@ -326,8 +322,8 @@ than `open` either, which `bd ready` never answers and the start never sends.
 ## The dispatch lock and the time bound
 
 Every start of an armed bead holds the bead's dispatch lock from its read of
-the bead to its last write, and so do `gctk bead arm`, `gctk bead disarm` and
-`gctk bead hold-for-placement`.
+the bead to its last write, and so do `gctk bead arm`, `gctk bead disarm`,
+`gctk bead hold-for-placement` and `gctk bead wait`.
 The lock is an `flock` on `dispatch-<bead>.lock` under the city's
 `.gc/runtime/packs/gc-toolkit/`, the directory Accept's lock uses, and the
 bead's id names its store by its prefix. While it is held the file names its
@@ -336,11 +332,13 @@ its holder ends, however it ends, and no process the holder starts, `gc sling`
 among them, carries it.
 
 - A start that finds a bead's lock held leaves the bead for the next pass.
-- `arm`, `disarm` and `hold-for-placement` wait for a start that holds the
-  lock, up to one sling's allowance, and exit non-zero, writing nothing and
+- `arm`, `disarm`, `hold-for-placement` and `wait` wait for a start that holds
+  the lock, up to one sling's allowance, and exit non-zero, writing nothing and
   naming the holder, if it is still held. So once `disarm` or
   `hold-for-placement` exits 0, no start has the bead in flight and none will
   send it.
+- A start reads what holds the bead once more under the lock, so a wait made
+  before the start takes the lock holds the bead.
 - Two passes over one store need no lock of their own: each sling runs under
   its bead's lock and Gas City's launch lock, and the order's open-tracking
   gate keeps most passes apart anyway.
@@ -362,29 +360,25 @@ A bead whose whole job ends once another bead lands, such as a problem in
 code another bead retires, still owes a check before it closes, because the
 bead it waits on can close without the fix it promised. So it waits on that
 bead through a `blocks` edge, and its arm sends it to the validating closer,
-`mol-validate-close`, instead of to a worker:
+`mol-validate-close`, instead of to a worker. One command makes that wait,
+and its `--help` says what it writes:
 
 ```bash
-gc bd dep add <bead> <blocker> -t blocks
-"$GCTK" bead arm <bead> \
-    --target <rig>/gc-toolkit.polecat \
-    --on mol-validate-close \
-    --reason "waits for <blocker>; the validating closer checks it once that closes"
+GCTK_SCRIPTS_DIR="$(gc gc-toolkit scripts-dir)" "$GCTK" bead wait <bead> --for <blocker> --then close \
+    --brief "<what the blocker's landing fixes here, and what to check once it has>"
 ```
 
 The edge keeps the bead out of `bd ready` while the blocker is open, and the
-pass slings the closer once nothing holds the bead. The closer checks the close
-brief in the bead's notes against what landed, then closes the bead or puts it
-to a person. The waits skill gives the steps an agent runs, the close brief
-among them, and the first reaction's close exit writes the edge and the arm
-itself when it is given `--waiting-on <blocker>`. A converse sign-off writes the
-brief and the arm for its subject when the ruling leaves the subject waiting on
-work the sitting sent, after its headline writes the edge
-(`--waiting-on <work> --close-brief "<brief>"`), and then lifts the subject's
-`hold:mayor`, every spelling of it, so the pass can send the arm.
+pass slings the closer once nothing holds the bead. The closer checks the
+close brief in the bead's notes against what landed, then closes the bead or
+puts it to a person. The waits skill teaches the command. A first reaction
+makes the same wait with its close exit's `--waiting-on <blocker>`, and a
+converse sign-off with `--waiting-on <work> --close-brief "<brief>"` (the
+converse-settle step).
 
-A pull request's anchor, which carries a `merge_result`, takes no arm: the
-waits skill says what it takes instead.
+A pull request's anchor, which carries a `merge_result`, takes no validating
+closer: the arm refuses one, and the waits skill says what the anchor takes in
+its place, and that nothing checks it once that work lands.
 
 bd also defines an `until` edge type. Nothing in the pack acts on one, so an
 `until` edge holds no bead and closes none.

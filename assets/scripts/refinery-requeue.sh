@@ -30,31 +30,55 @@
 # names the record to write by hand, because a bead an ask blocks is no ready
 # work that brings the refinery back to it.
 #
-# Any other bead, a rework child among them, goes back itself. One write,
-# guarded on the assignee and status it read, reopens it unassigned with the
-# rejection_reason and clears its claim route, its last pour's stamp and the
-# session that last held it, so a run of the landing order that read it before
-# writes nothing (bd's guard). The same write clears the marker a dead
-# publication left (pr_reconcile_pending), since the landing order works a
-# marked bead assigned to nobody as a PR that waits, and the merge_result and
-# blocked_reason that a park, or a record the landing order found half
-# written, left on it, because the polecat's work gate refuses an open bead
-# that carries a merge_result as finished work. Its branch, target and
-# existing_pr stay, so the rework reuses the PR it may have. A live workflow
-# left on it is closed (gc workflow delete-source), and it is slung.
+# Any other bead, a rework child among them, goes back itself, in four steps
+# taken in this order:
 #
-# A sling that fails is armed instead (gctk bead arm), and the deferred-dispatch
-# order pours the bead on its next pass once nothing holds it. An arm that fails
-# files a human gate keyed refinery-requeue-failed, which asks a person to pour
-# the work by hand.
+#   1. A write, guarded on the assignee and status it read, reopens the bead
+#      with the rejection_reason, still assigned to this refinery. It clears
+#      the claim route (gc.routed_to), and the merge_result and blocked_reason
+#      that a park, or a record the landing order found half written, left on
+#      it. The arm refuses a bead that is in progress, routed or carrying a
+#      merge_result, and the polecat's work gate refuses an open bead that
+#      carries a merge_result as finished work. The same write clears the
+#      marker a dead publication left (pr_reconcile_pending), since the landing
+#      order works a marked bead assigned to nobody as a PR that waits.
+#   2. `gctk bead arm` binds the bead to the pool on mol-polecat-work, for the
+#      deferred-dispatch order to pour once nothing holds it. The order sends
+#      no bead that is assigned.
+#   3. A write, guarded on this refinery and open, unassigns the bead and clears
+#      its last pour's stamp (gc.execution_routed_to) and the session that last
+#      held it, so a run of the landing order that read it before writes
+#      nothing (bd's guard).
+#   4. `gc sling` pours mol-polecat-work on it. A park on its epic does not
+#      hold the pour, as it would hold the arm (docs/steering.md, "In flight").
+#      A sling that fails leaves the arm to pour it. A sling that lands leaves
+#      the arm beside the run, for the deferred-dispatch order to retire
+#      (services/gctk/arm/start.go). The script removes no arm, because once
+#      the run is live, the arm on the bead may be one another writer made.
+#      When the run ends before the order retires the arm, and leaves the bead
+#      open and unassigned, as a run declined with no gate does, the arm pours
+#      the bead once more.
 #
-# Exit: 0 sent back or armed to go back, or sent to the review run as an ask
+# Its branch, target and existing_pr stay, so the rework reuses the PR it may
+# have. A cut-off before step 3 leaves the bead assigned to this refinery,
+# whose next session takes it again (gctk refinery next) and retries the
+# requeue, and the retry's arm finds the one step 2 made and writes nothing. A
+# cut-off after step 3 leaves it open, unassigned and armed for the pool.
+#
+# An arm that does not land files a human gate keyed refinery-requeue-failed,
+# which holds the bead with the refinery until a person clears it, once what
+# refused the arm is fixed.
+#
+# Exit: 0 sent back, or armed to go back, or sent to the review run as an ask
 #       1 the work did not go back; the output says why. The bead stays with
-#         the refinery: its next session retries the requeue, and a
-#         refinery-requeue-failed gate the run filed waits for a person
+#         the refinery, whose next session retries the requeue once a person
+#         clears any refinery-requeue-failed gate the run filed
 #       2 usage
-#       3 the bead left the refinery or changed status before the write, so
-#         nothing was written
+#       3 the bead left the refinery or changed status after it was read, so
+#         the write its guard refused wrote nothing; the output says which
+#         write that was. Refused at step 3, the bead keeps its arm, which the
+#         deferred-dispatch order does not send while the bead is assigned or
+#         not open
 set -uo pipefail
 
 PROG="refinery-requeue"
@@ -98,30 +122,6 @@ TARGET=$(bead_meta target)
 STATUS=$(bead_field status)
 ROUTE=$("$HERE/pool-route.sh" "$POOL") || stop "the pool $POOL resolves to no route"
 
-# arm <bead> <why>: arm the dispatch this run could not make (gctk bead arm), so
-# the deferred-dispatch order's next pass pours mol-polecat-work on <bead> for
-# the pool once nothing holds it. An arm that fails asks a person, behind a
-# refinery-requeue-failed gate on <bead>, to pour it by hand.
-arm() {
-  local hand="gc sling $ROUTE $1 --on $FORMULA"
-  if "$GCTK" bead arm "$1" --target "$ROUTE" --on "$FORMULA" --reason "refinery requeue: $2" >&2; then
-    echo "$PROG: $2; armed a deferred dispatch, which the deferred-dispatch order pours on its next pass" >&2
-    return 0
-  fi
-  "$HERE/human-gate.sh" --subject "$1" --key refinery-requeue-failed --message "The refinery sent $1 back to the pool ($REASON), but $2 and no deferred dispatch could be armed, so no polecat is building it. Pour it by hand: $hand, then clear this gate." >/dev/null \
-    || echo "$PROG: no refinery-requeue-failed gate landed on $1 either; pour it by hand: $hand" >&2
-  return 1
-}
-# sling <bead>: pour mol-polecat-work on <bead> for the pool. A sling that fails
-# is armed.
-sling() {
-  local rc
-  gc sling ${GC_RIG:+--rig "$GC_RIG"} "$ROUTE" "$1" --on "$FORMULA" </dev/null >&2
-  rc=$?
-  [ "$rc" != 0 ] || return 0
-  arm "$1" "gc sling of $1 exited $rc"
-}
-
 if [ "$(bead_meta merge_result)" = pull_request_head_changed ]; then
   PR=$(bead_meta existing_pr)
   [ -n "$PR" ] || PR=$(bead_meta pr_url)
@@ -163,18 +163,37 @@ case "$STATUS" in open|in_progress) ;; *) stop "$BEAD is $STATUS, not open or in
 # bd exits 13 when a guard no longer holds, having written nothing; any other
 # failure is the store's, which says nothing about where the bead went.
 RC=0
-OUT=$(gc bd update "$BEAD" --if-assignee="$GC_AGENT" --if-status="$STATUS" --status=open --assignee="" \
+OUT=$(gc bd update "$BEAD" --if-assignee="$GC_AGENT" --if-status="$STATUS" --status=open \
   --set-metadata "rejection_reason=$REASON" --unset-metadata merge_result --unset-metadata blocked_reason \
-  --unset-metadata pr_reconcile_pending --unset-metadata gc.routed_to --unset-metadata gc.execution_routed_to \
-  --unset-metadata gc.session_id --unset-metadata gc.session_name </dev/null 2>&1) || RC=$?
+  --unset-metadata pr_reconcile_pending --unset-metadata gc.routed_to </dev/null 2>&1) || RC=$?
 case "$RC" in
   0) ;;
-  13) echo "$PROG: $BEAD changed after it was read (no longer $STATUS and assigned to $GC_AGENT), so it was left as it is: $(printf '%s' "$OUT" | tr -s '[:space:]' ' ')" >&2
+  13) echo "$PROG: $BEAD changed after it was read (no longer $STATUS and assigned to $GC_AGENT), so it was left as it is: $(said "$OUT" "gc bd update")" >&2
       exit 3 ;;
-  *) stop "the write that sends $BEAD back exited $RC, a failure of the store rather than a change to $BEAD: $(printf '%s' "$OUT" | tr -s '[:space:]' ' ')" ;;
+  *) stop "the write that reopens $BEAD exited $RC, a failure of the store rather than a change to $BEAD: $(said "$OUT" "gc bd update")" ;;
 esac
-gc workflow delete-source "$BEAD" --apply </dev/null >&2 \
-  || echo "$PROG: gc workflow delete-source $BEAD did not finish; a workflow still live on it makes the sling below refuse" >&2
-sling "$BEAD" || exit 1
+ARC=0
+AOUT=$("$GCTK" bead arm "$BEAD" --target "$ROUTE" --on "$FORMULA" --reason "refinery requeue: $REASON" </dev/null 2>&1) || ARC=$?
+if [ "$ARC" != 0 ]; then
+  "$HERE/human-gate.sh" --subject "$BEAD" --key refinery-requeue-failed --message "The refinery is sending $BEAD back to the pool ($REASON), but the arm that binds it to $ROUTE before its release did not land ($(said "$AOUT" "gctk bead arm")). It stays open and assigned to the refinery, and this gate holds it there. Fix what refused the arm, then clear this gate: the refinery's next session takes $BEAD again and sends it back." >/dev/null \
+    || echo "$PROG: no refinery-requeue-failed gate landed on $BEAD either, so the refinery's next session retries the requeue" >&2
+  stop "the arm that binds $BEAD to $ROUTE did not land ($(said "$AOUT" "gctk bead arm")), so $BEAD was not released"
+fi
+printf '%s\n' "$AOUT" >&2
+RC=0
+OUT=$(gc bd update "$BEAD" --if-assignee="$GC_AGENT" --if-status=open --assignee="" \
+  --unset-metadata gc.execution_routed_to --unset-metadata gc.session_id --unset-metadata gc.session_name </dev/null 2>&1) || RC=$?
+case "$RC" in
+  0) ;;
+  13) echo "$PROG: $BEAD changed after it was armed (no longer open and assigned to $GC_AGENT), so it was left as it is, armed for $ROUTE: $(said "$OUT" "gc bd update")" >&2
+      exit 3 ;;
+  *) stop "the write that releases $BEAD exited $RC, a failure of the store rather than a change to $BEAD, which is armed for $ROUTE: $(said "$OUT" "gc bd update")" ;;
+esac
+SRC=0
+gc sling ${GC_RIG:+--rig "$GC_RIG"} "$ROUTE" "$BEAD" --on "$FORMULA" </dev/null >&2 || SRC=$?
+if [ "$SRC" != 0 ]; then
+  echo "$PROG: $BEAD went back unassigned, and gc sling exited $SRC, so its arm for $ROUTE pours it on the deferred-dispatch order's next pass once nothing holds it: $REASON"
+  exit 0
+fi
 echo "$PROG: $BEAD went back to $ROUTE, unassigned: $REASON"
 exit 0

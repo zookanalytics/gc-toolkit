@@ -102,6 +102,15 @@ Everything else reads.
 Dependabot's or one from a fork, stays outside the city's landing, even when it
 is open from a work bead's branch.
 
+**Whose posts become work.** A post on a pull request becomes work for the
+city's agents, a review run's ask or the feedback miner's observation, only
+when its author can write to the repository. A post by anyone else becomes no
+agent's work. On a PR the city opened, a person's post goes to the operator as
+a question instead, and an app's post goes nowhere.
+[refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order) holds
+how the landing order takes a post, and
+[feedback-learning.md](feedback-learning.md) how the miner captures one.
+
 **A gascity fork's rebase.** The gascity-keeper sub-pack rebases a city's
 gascity fork onto upstream, and the operator lands each rebase with a
 force-push onto the fork's `main`. No agent force-pushes that branch, the
@@ -201,7 +210,7 @@ performer; the full transition table with writers is
    a person's comment or a conflict with the target, is filed as an ask, and
    only the PR's review run takes it. A run puts a question to a person in one
    place, a human gate on the PR's bead, which the person answers on the board
-   as any gate. A person's comment made while the question is open is feedback
+   as any gate. A comment's ask filed while the question is open is taken
    like any other, and the landing order pours a run for it while the gate
    still holds the bead. When the comment settles the question, that run
    resolves the gate. Each city writer returns the PR to draft before it
@@ -231,11 +240,10 @@ An integration effort's beads take this pipeline through the handoff, and then
 the refinery lands each one directly on the effort's integration branch, which
 the bead carries as its own `target`, with no PR of its own. A bead the operator
 asks to review on its own is a stage, with a PR into the branch. One landing
-bead carries the branch to main through the effort's one PR. It is assigned to
-the refinery when the effort is stood up, and waits there by `blocks` edges on
-the effort's beads and on its summary task, which writes the PR's summary from
-the finished branch. Once they have closed, it takes steps 6 to 9 like any bead
-bound for main.
+bead carries the branch to main through the effort's one PR. It waits by
+`blocks` edges on the effort's beads and on its summary task, which writes the
+PR's summary from the finished branch. Once they have closed, it is handed to
+the refinery and takes steps 6 to 9 like any bead bound for main.
 
 A converse sitting can take steps 4 and 5 itself, on the operator's ruling in
 the sitting, for a change whose next step is the operator's reaction. On a PR
@@ -402,8 +410,8 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   cleared gate's answer from its resolve reason, so a gate holds what it blocks
   whoever filed it. The board folds each open gate onto the row of every bead
   it blocks. An agent that recommends one course on a question records it on
-  the bead the question holds, with the formula a yes starts, and the board
-  offers Accept from that record alone, never from the question's words.
+  the bead the question holds, with the act a yes makes, and the board offers
+  Accept from that record alone, never from the question's words.
 - **A conversation is a task about one subject.** It tracks its subject,
   replies to each human gate it answers through bd's `replies-to` edge, and
   blocks nothing but an open PR's anchor, whose merge it holds until it closes
@@ -464,10 +472,8 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   It reads no store of its own. Its city page counts the messages waiting in
   Gas City's `human` mailbox and lists none, since the mayor works through them
   with the operator. The write verbs are gctk commands, which skills,
-  prompts and the board's write routes call. Accept, which the board and a
-  sitting's sign-off both call, answers a question with the operator's yes to
-  the recommendation its bead records and starts its formula. The po's
-  backlog refinement works the queue
+  prompts and the board's write routes call. The po's backlog refinement
+  works the queue
   ([steering.md](steering.md#the-queue-the-po-works)). Everything
   works without the board: it spends no state, so it can never be wrong for
   longer than one render.
@@ -485,7 +491,7 @@ standing behavior, so attention is never spent twice:
 1. **Capture.** Working agents self-report observation beads when a turn
    brings corrective feedback, and file their own suggestions as observations
    too; the `feedback-miner` order sweeps merged PRs'
-   review comments, recording every review post from outside the city and
+   review comments, recording review posts from outside the city and
    what self-report missed in the city's own; "learn this: …" is the
    operator fast path. Agents' memory notes are a second intake: a note
    holds what should change the next agent's behavior, and an observation
@@ -592,9 +598,9 @@ first. Either way the change is a decision on the record, not a drift.
   such as an iOS app, so the command keeps that app on fixture data. Any other
   rig's start command reaches what the rig's tests reach, the live city
   included.
-- **A formula only a yes may start runs from Accept, never from the gate's
-  close.** Any answer closes a gate, so a recommendation whose yes lets the
-  waiting work go on names no formula, and that work's own wait carries it on.
+- **What only a yes may do, Accept does, never the gate's close.** Any answer
+  closes a gate, so a recommendation whose yes lets the waiting work go on only
+  answers the question, and that work's own wait carries it on.
 
 ## Debt
 

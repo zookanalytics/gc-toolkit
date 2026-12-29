@@ -34,6 +34,18 @@ person labeled `Hold:Mayor`, which no worker is served either.
 Read your rig's open epics, with each one's hypothesis and what holds it, since
 the sort and most dispositions name one (your prompt's "Reads").
 
+Then list the beads filed with no mark, which sit in no queue and get no first
+reaction. The list starts no work:
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" reaction unmarked --rig <rig>
+```
+
+An exit other than 0 is a list that did not read, not an empty one.
+
 ### When the goals are missing or change
 
 A rig whose default branch carries no `docs/product-goals.md`, and whose
@@ -69,21 +81,22 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 
   A list that printed no JSON array did not answer: file nothing, and tell the
   operator their words wait for the store.
-- **Send the request on**, so a normal PR writes the page. A request already
-  routed or in progress is on its way, so send it nothing. While `hold:mayor`
-  holds it, place it, which sends it and lifts the hold, and otherwise sling it
-  (`gc sling <rig>/<binding>.polecat <bead>`):
+- **Send the request on**, so a normal PR writes the page, on the formula the
+  `choose-formula` skill picks. A request already routed or in progress is on
+  its way, so send it nothing. While `hold:mayor` holds it, place it, which
+  sends it and lifts the hold, and otherwise sling it
+  (`gc sling <rig>/<binding>.polecat <bead> --on <formula>`):
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --standalone
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --standalone --on <formula>
 ```
 
 When the operator changes goals the rig already keeps, file the change once they
 agree on its words, with
 `gc bd --rig <rig> create "docs: <the change> in the rig's product goals" -t task -d "<their words>" --json`,
-and send it with `gc sling <rig>/<binding>.polecat <bead>`.
+and send it the same way, with `gc sling <rig>/<binding>.polecat <bead> --on <formula>`.
 
 ## 2. Sort by outcome, then propose one disposition for each bead
 
@@ -150,16 +163,17 @@ Check before you propose:
   - graduate it into a new epic for its theme;
   - set it aside, when its check below holds;
   - ask, with the design or product question in the reason.
+- **Any placement:** name the formula the `choose-formula` skill picks for the
+  bead, and why it fits. The placement passes it as `--on <formula>`.
 - **Wait on a bead:** propose it in one of these cases:
   - it cannot start until another bead lands;
   - another bead's landing may end its job;
   - it cannot go until the operator answers or acts.
 
-  The bead it waits on is open. One in another rig's store takes a human gate
-  in place of the edge, as the `waits` skill says. Work that goes on once that
-  bead lands is placed as any other bead, so its row names the epic too. Work
-  whose job that landing may end needs no epic, because the validating closer
-  checks it then.
+  The bead it waits on is open, in this rig or another. Work that goes on once
+  that bead lands is placed as any other bead, so its row names the epic too.
+  Work whose job that landing may end needs no epic, because the validating
+  closer checks it then.
 
   A bead that waits on the operator was ruled on already. It waits for
   something only they can give, such as a decision, an approval or a path. It
@@ -217,15 +231,19 @@ that does not settle it, propose `ask` or say that your confidence is low.
 
 - One bead, without its long notes:
   `gc bd --rig <rig> show <id> --json | jq -r '(if type == "array" then .[0] else . end) | .title, .status, .description, ((.notes // "") | .[0:1500])'`
-- A first reaction's card in the notes (Understanding, Found, Proposal,
-  Disposition) is a strong lead. Check it, because it can be stale.
+- A queued bead a first reaction has read carries its card in its notes,
+  headed `# First reaction · run <root>`, a bead that waits on another bead
+  among them. Read it first and start from its proposal, but check it, because
+  it can be stale. For a bead with a headline and no card, start from the
+  headline.
 - Code, on the rig's default branch only, in the rig's checkout:
   `git -C <checkout> show origin/<branch>:<path>`,
   `git -C <checkout> log origin/<branch> -- <path>` and
   `git -C <checkout> grep <pattern> origin/<branch> -- <paths>`. Fetch nothing,
   check out nothing and change nothing.
 - Duplicates:
-  `gc bd --rig <rig> search "<distinctive words>" --status all --limit 20 --json | jq -r '.[] | "\(.id) \(.status) \(.title)"'`
+  `set -o pipefail; gc bd --rig <rig> search "<distinctive words>" --status all --limit 20 --json | jq -r '.[] | "\(.id) \(.status) \(.title)"'`.
+  When the read exits non-zero, run it again before you rule out a duplicate.
 
 ## 3. Sequence what you would place
 
@@ -264,9 +282,15 @@ it does.
 
 - Each piece fits one screen, says what its items are in plain words, and carries
   a recommendation for each item.
-- The first piece is the clear ones, as lists the operator can accept in a word
-  or pull items from: the closes and the beads sent where the rig says, where
-  your confidence is high.
+- The first piece is the beads filed with no mark (section 1), with what each is
+  and whether you would hold it as new work, close it or send it where the rig
+  says. Hold each one the operator agrees is new work, through your prompt's
+  Hold lever, `gctk bead hold-for-placement`. A held bead reaches a later
+  sitting with a first reaction's card, unless it carries a headline, which is
+  its read: bring that headline with the bead when you propose its placement.
+- Then the clear ones, as lists the operator can accept in a word or pull items
+  from: the closes and the beads sent where the rig says, where your confidence
+  is high.
 - Then bring the rest by disposition and by subject, at most about 25 items a
   piece, with the work to place in its WSJF order.
 - Each epic you propose to graduate is a piece of its own: its handle,
@@ -276,18 +300,20 @@ it does.
 ## 6. Apply each ruling
 
 Apply the piece's rulings through your prompt's levers, let each write's exit
-say whether it landed, and only then bring the next piece. Each ruling's note
-gives the operator's reason in words. The note on a bead placed on its own also
-gives the case its proposal named: the emergency, or where the operator named
-the bead. When the operator turns down a proposal
-that moves no lever, append their reason to that bead's notes, so a later
-sitting reads it before proposing the same again:
+say whether it landed, and only then bring the next piece. A placement goes
+through while a first reaction is queued for the bead or reading it, and the
+bead is placed without the reaction's card. Each ruling's note is a decision in
+the form your prompt gives. The note on a bead placed on its own also gives the
+case its proposal named: the emergency, or where the operator named the bead.
+When the operator turns down a proposal that moves no lever, note their ruling
+on that bead the same way, so a later sitting reads it before proposing the same
+again:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" bead note <bead> "Backlog refinement: <what was proposed>; the operator declined: <their reason>."
+"$GCTK" bead note <bead> "Backlog refinement, po sitting $(date -u +%Y-%m-%d): the operator ruled that <what was proposed> does not go ahead. <why>. It answered <the recommendation>."
 ```
 
 A close runs the `work` skill's disposition writer, `bead-rehome.sh`, with the
@@ -316,12 +342,12 @@ A graduation runs in this order, each write taking its exit:
    started.
 
 A wait runs through the `waits` skill. Work that goes on once the bead it waits
-on lands takes that skill's edge ("Make a bead wait on other work"), then its
-placement. The placement arms it while the edge holds it. Work whose job that
-landing may end takes the close brief, the edge and the arm of "Have a bead
-checked and closed once other work lands", then the lift of its hold that
-section gives. A bead that waits on the operator takes the human gate of "Wait
-on a person", whose message says what they owe, then its placement. The
+on lands waits for placement as well ("Make a bead wait on other work", with
+`--then placement`), then takes its placement, which sets it to start once the
+wait lands. Work whose job that landing may end is checked and closed then
+("Have a bead checked and closed once other work lands"), which also takes it
+out of the queue. A bead that waits on the operator takes the human gate of
+"Wait on a person", whose message says what they owe, then its placement. The
 placement arms it while the gate holds it and lifts its hold, so it leaves the
 queue and shows on the operator's board as something they owe. It starts once
 they clear the gate.

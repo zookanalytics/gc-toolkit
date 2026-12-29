@@ -128,6 +128,12 @@
 #             the ending is unknown; and a failed attach on a closed or queued
 #             conversation reports the ending
 #             rather than an attach to retry
+#   (WATCH-*) each attach engage makes runs gctk's watch beside it, for the
+#             conversation and the session it attaches, while the tab is
+#             attached, and stops it once the attach returns; a watch that could
+#             not run, or no gctk, is said once the sitting reads ended, and
+#             only then, and neither the watch's own output nor the shell's
+#             notice of its end reaches the tab
 #   (SUSPENDED, CTRL-*) a suspended rig or a down controller refuses first
 #   (IA-*)    the interactive prompts: subject, conversation or starter, model,
 #             skill
@@ -181,10 +187,13 @@ mkdir -p "$TMP/bin" "$TMP/state"
 SNAME="s-gc-77"
 SID="gc-77"
 ST="$STATE_DIR"
-# A mkdir lock, so two concurrent engages see one atomic check-and-write: the
-# alias reservation below, and the compare-and-swap of a guarded bd update.
-stub_lock()   { _t=0; until mkdir "$1" 2>/dev/null; do sleep 0.02; _t=$((_t + 1)); [ "$_t" -lt 1500 ] || break; done; }
-stub_unlock() { rmdir "$1" 2>/dev/null || true; }
+# The lock is a file the shell creates under noclobber, which opens it with
+# O_EXCL, so two concurrent engages see one atomic check-and-write: the alias
+# reservation below, and the compare-and-swap of a guarded bd update. mkdir is
+# not a lock on every host: the uutils mkdir that Ubuntu 26.04 ships exits 0
+# when another process creates the directory between its check and its create.
+stub_lock()   { _t=0; until ( set -C; : > "$1" ) 2>/dev/null; do sleep 0.02; _t=$((_t + 1)); [ "$_t" -lt 1500 ] || break; done; }
+stub_unlock() { rm -f "$1"; }
 asg_of()  { cat "$ST/$1.assignee" 2>/dev/null || printf 'human'; }
 stat_of() { cat "$ST/$1.status" 2>/dev/null || printf 'open'; }
 subj_of() { cat "$ST/$1.subject" 2>/dev/null || printf 'tk-subj'; }
@@ -542,6 +551,14 @@ case "$1 ${2:-}" in
     [ -n "${ATTACH_ENDS:-}" ] && printf '%s' "$ATTACH_ENDS" > "$ST/tk-conv.status"
     [ -n "${ATTACH_HOLDER:-}" ] && printf '%s' "$ATTACH_HOLDER" > "$ST/tk-conv.assignee"
     [ -n "${ATTACH_UNREADABLE:-}" ] && : > "$ST/tk-conv.unread"
+    # $ATTACH_SEES_WATCH holds the attach until gctk's watch stand-in runs,
+    # and records that it did, as a tab's client is attached while its watch
+    # runs.
+    if [ -n "${ATTACH_SEES_WATCH:-}" ]; then
+      _w=0
+      while [ ! -e "$ST/watch.running" ] && [ "$_w" -lt 100 ]; do sleep 0.1; _w=$((_w + 1)); done
+      [ -e "$ST/watch.running" ] && printf 'attach saw the watch running\n' >> "$CALLS"
+    fi
     [ -n "${ATTACH_FAIL:-}" ] && { echo "gc session attach: session not found" >&2; exit 1; } ;;
   "session close")
     printf 'session close %s\n' "$*" >> "$CALLS"
@@ -2132,6 +2149,36 @@ has "$CALLED" "--title review-arch lens: weigh the renderer split" "(SKILL-NEWSU
 has "$CALLED" "look at tk-newsubj through the gc-toolkit.review-arch" "(SKILL-NEWSUBJ) …and briefed with the lens on the new subject"
 
 echo "# after the attach returns, the tab says how the sitting it showed ended"
+# gctk's watch stand-in, which engage runs beside each attach. Engage's other
+# gctk read, pr status, gets no answer from it, as with no gctk at all. The
+# watch records its arguments, then exits $WATCH_EXIT saying $WATCH_SAYS on
+# stderr, as a watch that detached the tab (0) or could not go on (1) does;
+# with $WATCH_DIES it dies of engage's stop, as a watch stopped before it could
+# handle the stop does; with neither it runs until engage stops it, as a watch
+# on a sitting still going does. Each touches watch.running once engage's stop
+# can no longer change how it ends, which is what $ATTACH_SEES_WATCH waits for.
+{ printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gctk-watch" <<'WATCH'
+[ "${1-} ${2-}" = "session detach-when-ended" ] || exit 1
+printf '%s\n' "$*" >> "$STATE_DIR/watch.calls"
+if [ -n "${WATCH_EXIT:-}" ]; then
+  trap '' TERM
+  [ -z "${WATCH_SAYS:-}" ] || printf '%s\n' "$WATCH_SAYS" >&2
+  : > "$STATE_DIR/watch.running"
+  exit "$WATCH_EXIT"
+fi
+if [ -n "${WATCH_DIES:-}" ]; then
+  : > "$STATE_DIR/watch.running"
+  exec sleep 60
+fi
+trap 'kill "$nap" 2>/dev/null; printf "stopped\n" >> "$STATE_DIR/watch.calls"; exit 143' TERM
+: > "$STATE_DIR/watch.running"
+sleep 60 & nap=$!
+wait "$nap"
+WATCH
+chmod +x "$TMP/bin/gctk-watch"
+export GCTK_BIN="$TMP/bin/gctk-watch"
+watch_calls() { paste -s -d'|' - < "$STATE_DIR/watch.calls" 2>/dev/null || true; }
+fresh_watch() { rm -f "$STATE_DIR/watch.calls" "$STATE_DIR/watch.running"; }
 # The attach returns once the tab's tmux client exits. A closed conversation is
 # a sitting that ended under the tab, and the tab prints how it closed and the
 # last hand-back it recorded; one back in the queue is a sitting cut short, and
@@ -2170,7 +2217,7 @@ has "$OUT" "It recorded no hand-back." "(ENDED-NONE) …and that it left none"
 reset; ended_with "" "$HB_META"
 ATTACH_ENDS=in_progress run_engage tk-conv
 eq "$RC" 0 "(DETACHED) a tab the operator detached exits 0"
-has "$OUT" "The sitting on tk-subj is still open (conversation tk-conv). Re-attach: gc session attach gc-77" \
+has "$OUT" "The sitting on tk-subj is still open (conversation tk-conv). Re-attach: gc-helm attach tk-conv" \
     "(DETACHED) a conversation still open says the sitting is still going, with the re-attach command"
 hasnt "$OUT" "$HB_TEXT" "(DETACHED) …and prints no hand-back as if it had ended"
 
@@ -2178,7 +2225,7 @@ hasnt "$OUT" "$HB_TEXT" "(DETACHED) …and prints no hand-back as if it had ende
 # does not say the conversation went back to the queue.
 reset; ended_with "" "$HB_META"
 ATTACH_ENDS=open run_engage tk-conv
-has "$OUT" "The sitting on tk-subj is still open (conversation tk-conv). Re-attach: gc session attach gc-77" \
+has "$OUT" "The sitting on tk-subj is still open (conversation tk-conv). Re-attach: gc-helm attach tk-conv" \
     "(DETACHED-BOUND) an open conversation its sitting still holds is a sitting still going"
 
 reset; ended_with "" "$HB_META"
@@ -2219,6 +2266,68 @@ has "$CALLED" "session attach gc-50" "(LIVE-ENDED) a tab attached to the live si
 has "$OUT" "The sitting on tk-subj has ended: conversation tk-conv closed (settled the rollout)." \
     "(LIVE-ENDED) …reports its ending the same way"
 unset LIVE_SITTINGS
+reset
+
+echo "# each attach engage makes runs gctk's watch beside it, which detaches the tab once the sitting has ended"
+reset; fresh_watch; ended_with "" "$HB_META"
+ATTACH_SEES_WATCH=1 ATTACH_ENDS=in_progress run_engage tk-conv
+eq "$(sed -n 1p "$STATE_DIR/watch.calls" 2>/dev/null)" "session detach-when-ended tk-conv --session gc-77" \
+    "(WATCH-SPAWNED) an attach to the sitting engage started runs the watch on its conversation and session"
+has "$CALLED" "attach saw the watch running" "(WATCH-SPAWNED) …which runs while the tab is attached"
+eq "$(watch_calls)" "session detach-when-ended tk-conv --session gc-77|stopped" "(WATCH-SPAWNED) …and is stopped once the attach returns"
+hasnt "$OUT" "could not leave by itself" "(WATCH-SPAWNED) …saying nothing of it for a sitting still going"
+
+export LIVE_SITTINGS="gc-50=gc-toolkit/gc-toolkit.tk-conv"
+reset; fresh_watch; held tk-conv gc-toolkit/gc-toolkit.tk-conv
+ATTACH_SEES_WATCH=1 ATTACH_ENDS=in_progress run_engage tk-subj
+eq "$(watch_calls)" "session detach-when-ended tk-conv --session gc-50|stopped" \
+    "(WATCH-HELD) an attach to the live sitting that holds the conversation runs the watch on that sitting's session"
+has "$CALLED" "attach saw the watch running" "(WATCH-HELD) …while the tab is attached"
+unset LIVE_SITTINGS
+
+reset; fresh_watch; ended_with "settled the rollout" "$HB_META"
+WATCH_EXIT=0 ATTACH_SEES_WATCH=1 ATTACH_ENDS=closed run_engage tk-conv
+eq "$RC" 0 "(WATCH-DETACHED) a tab the watch detached once the sitting ended exits 0"
+has "$OUT" "The sitting on tk-subj has ended: conversation tk-conv closed (settled the rollout)." \
+    "(WATCH-DETACHED) …and prints the ending a detach by hand prints"
+hasnt "$OUT" "could not leave by itself" "(WATCH-DETACHED) …with nothing about the watch"
+
+WATCH_WHY="gctk session detach-when-ended: the clients on the city's tmux server did not read: no server running"
+reset; fresh_watch; ended_with "settled the rollout" "$HB_META"
+WATCH_EXIT=1 WATCH_SAYS="$WATCH_WHY" ATTACH_SEES_WATCH=1 ATTACH_ENDS=closed run_engage tk-conv
+eq "$RC" 0 "(WATCH-FAILED) a watch that could not go on leaves the engage's exit as it was"
+has "$OUT" "gc-helm: engage: this tab could not leave by itself once the sitting ended: $WATCH_WHY" \
+    "(WATCH-FAILED) …and once the sitting reads ended, the tab says it could not leave by itself, and why"
+reset; fresh_watch; ended_with "" "$HB_META"
+WATCH_EXIT=1 WATCH_SAYS="$WATCH_WHY" ATTACH_SEES_WATCH=1 ATTACH_ENDS=open ATTACH_HOLDER=human run_engage tk-conv
+has "$OUT" "this tab could not leave by itself once the sitting ended: $WATCH_WHY" \
+    "(WATCH-FAILED-QUEUED) …as it does for a sitting cut short"
+reset; fresh_watch; ended_with "" "$HB_META"
+WATCH_EXIT=1 WATCH_SAYS="$WATCH_WHY" ATTACH_SEES_WATCH=1 ATTACH_ENDS=in_progress run_engage tk-conv
+hasnt "$OUT" "could not leave by itself" "(WATCH-FAILED-OPEN) a tab left on a sitting still going says nothing of its watch"
+hasnt "$OUT" "did not read" "(WATCH-FAILED-OPEN) …and the watch's own output never reaches the tab"
+reset; fresh_watch; ended_with "settled the rollout" "$HB_META"
+WATCH_EXIT=1 WATCH_SAYS="$WATCH_WHY" ATTACH_SEES_WATCH=1 ATTACH_FAIL=1 ATTACH_ENDS=closed run_engage tk-conv
+hasnt "$OUT" "could not leave by itself" "(WATCH-FAILED-ATTACH) an attach that failed had no tab to leave, so says nothing of its watch"
+reset; fresh_watch; ended_with "settled the rollout" "$HB_META"
+WATCH_EXIT=1 ATTACH_SEES_WATCH=1 ATTACH_ENDS=closed run_engage tk-conv
+has "$OUT" "this tab could not leave by itself once the sitting ended: its watch exited 1" \
+    "(WATCH-SILENT) a watch that failed saying nothing is reported by its exit"
+reset; fresh_watch; ended_with "settled the rollout" "$HB_META"
+WATCH_DIES=1 ATTACH_SEES_WATCH=1 ATTACH_ENDS=closed run_engage tk-conv
+hasnt "$OUT" "Terminated" "(WATCH-KILLED) a watch engage's stop ended before it could handle it leaves no notice of its end in the tab"
+hasnt "$OUT" "could not leave by itself" "(WATCH-KILLED) …and is no failure of the watch"
+
+reset; fresh_watch; ended_with "settled the rollout" "$HB_META"
+GCTK_BIN="$TMP/no-such-gctk" ATTACH_ENDS=closed run_engage tk-conv
+has "$CALLED" "session attach gc-77" "(WATCH-NONE) with no gctk the tab attaches as it would alone"
+has "$OUT" "this tab could not leave by itself once the sitting ended: no gctk binary was found to watch it" \
+    "(WATCH-NONE) …and once the sitting reads ended, says no gctk was there to watch it"
+eq "$(watch_calls)" "" "(WATCH-NONE) …running no watch"
+
+reset; fresh_watch; ended_with "settled the rollout" "$HB_META"
+ATTACH_ENDS=closed run_engage tk-conv --no-attach
+eq "$(watch_calls)" "" "(WATCH-NOATTACH) --no-attach attaches nothing, so it runs no watch"
 reset
 
 # --- what holds the bead -------------------------------------------------------

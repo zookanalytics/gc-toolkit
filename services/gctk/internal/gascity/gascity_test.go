@@ -353,6 +353,36 @@ func TestAsActsAsItsActorInItsDirectory(t *testing.T) {
 	}
 }
 
+// A city With an environment runs every command with each of its values in
+// place of the process's own, beside its actor, a script and a bounded read
+// alike, and keeps them through In and As. The city it came from runs with the
+// process's own.
+func TestWithRunsItsCommandsWithItsEnvironment(t *testing.T) {
+	base := t.TempDir()
+	log := filepath.Join(base, "env")
+	stub := "#!/bin/sh\nprintf '%s %s %s\\n' \"${PR_RECORD_LOCK_WAIT_SECS:-none}\" \"${BEADS_ACTOR:-none}\" \"${HOME:+home}\" >> '" + log + "'\n"
+	if err := os.WriteFile(filepath.Join(base, "bead-rehome.sh"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PR_RECORD_LOCK_WAIT_SECS", "300")
+	t.Setenv("BEADS_ACTOR", "")
+	from := &City{scriptsDir: base}
+	with := from.With("PR_RECORD_LOCK_WAIT_SECS=30")
+	with.Script("bead-rehome.sh")
+	with.In(t.TempDir()).As("rig/gc-toolkit.refinery").Script("bead-rehome.sh")
+	from.Script("bead-rehome.sh")
+	script := filepath.Join(base, "bead-rehome.sh")
+	for _, c := range []*City{with, from.As("rig/gc-toolkit.refinery")} {
+		if _, err := c.readBounded(time.Minute, script, "a", "b"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw, _ := os.ReadFile(log)
+	if want := "30 none home\n30 rig/gc-toolkit.refinery home\n300 none home\n30 none home\n300 rig/gc-toolkit.refinery home\n"; string(raw) != want {
+		t.Fatalf("the commands ran with %q, want %q", raw, want)
+	}
+}
+
 // A cook passes its vars in their names' order, as --var flags, and reads the
 // root from the summary line it prints with --json (formulaCookJSONResult in
 // cmd/gc/cmd_formula.go at gastownhall/gascity 03f6fe825c). A cook that exits
@@ -504,5 +534,122 @@ func TestAClassModelIsTheAgentsOwnElseItsProviders(t *testing.T) {
 	}
 	if n := strings.Count(strings.Join(log(), "\n"), "config explain --provider claude --json"); n != 1 {
 		t.Errorf("the provider was explained %d times; want once", n)
+	}
+}
+
+// The city's name is the one its site binding binds, read with no call to gc,
+// and otherwise the one gc config show prints for the city at the city's root.
+// A binding that does not decode, and a config read that fails or names no
+// city, are errors rather than a guessed name. The replies are shaped as the
+// city's own .gc/site.toml and gc config show's Workspace are.
+func TestTheCityName(t *testing.T) {
+	const shown = `{"city_path":"/c","config":{"Workspace":{"Name":"town","Prefix":"tn","Provider":"claude","Timezone":"","StartCommand":"","Suspended":false,"SuspendedOnStart":false,"MaxActiveSessions":null,"SessionTemplate":"","InstallAgentHooks":null,"GlobalFragments":null,"Includes":[],"DefaultRigIncludes":null,"Env":null}}}`
+	const rigs = "\n[[rig]]\nname = \"rig-a\"\npath = \"/c/rigs/rig-a\"\n"
+	city := func(t *testing.T, site string, replies map[string]string) (*City, string, string) {
+		t.Helper()
+		root := t.TempDir()
+		if err := os.Mkdir(filepath.Join(root, ".gc"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if site != "" {
+			if err := os.WriteFile(filepath.Join(root, ".gc", "site.toml"), []byte(site), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Setenv("GC_CITY_PATH", root)
+		c, log := rosterCity(t, replies)
+		return c, log, root
+	}
+
+	c, log, _ := city(t, "workspace_name = \"bound\"\nworkspace_prefix = \"tn\"\n"+rigs, map[string]string{"config-show": shown})
+	if got, err := c.CityName(); err != nil || got != "bound" {
+		t.Errorf("a bound name: CityName = %q, %v, want the binding's name", got, err)
+	}
+	if raw, _ := os.ReadFile(log); len(raw) != 0 {
+		t.Errorf("a bound name ran gc: %s", raw)
+	}
+
+	for _, site := range []string{"workspace_prefix = \"tn\"\n" + rigs, ""} {
+		c, log, root := city(t, site, map[string]string{"config-show": shown})
+		if got, err := c.CityName(); err != nil || got != "town" {
+			t.Errorf("site %q: CityName = %q, %v, want the config's name", site, got, err)
+		}
+		if calls := rosterCalls(t, log); len(calls) != 1 || calls[0] != "config show --json --city "+root {
+			t.Errorf("site %q: gc ran as %q, want one config show for the city at %s", site, calls, root)
+		}
+	}
+
+	c, _, _ = city(t, "workspace_name = [\n", map[string]string{"config-show": shown})
+	if got, err := c.CityName(); err == nil {
+		t.Errorf("a binding that does not decode: CityName = %q, want an error", got)
+	}
+	for _, reply := range []string{`{"config":{"Workspace":{"Name":""}}}`, `{"ok":true}`, `not json`} {
+		c, _, _ := city(t, "", map[string]string{"config-show": reply})
+		if got, err := c.CityName(); err == nil {
+			t.Errorf("config show answering %s: CityName = %q, want an error", reply, got)
+		}
+	}
+	c, _, _ = city(t, "", map[string]string{"config-show": shown})
+	t.Setenv("STUB_EXIT", "1")
+	if got, err := c.CityName(); err == nil {
+		t.Errorf("a config show that fails: CityName = %q, want an error", got)
+	}
+}
+
+// The socket of the city's tmux server is the config's [session] socket, else
+// the city's name, with a site binding's name ahead of the config's, read
+// from one config show. The replies are shaped as gc config show's Workspace
+// and Session are, the Session's fields as the city's own config printed them.
+func TestTheSessionSocket(t *testing.T) {
+	shown := func(socket string) string {
+		return `{"city_path":"/c","config":{"Workspace":{"Name":"town","Prefix":"tn","Provider":"claude"},` +
+			`"Session":{"Provider":"","K8s":{"Namespace":"","Image":""},"SetupTimeout":"30s","StartupTimeout":"120s",` +
+			`"Socket":"` + socket + `","RemoteMatch":"","EscalationTo":""}}}`
+	}
+	city := func(t *testing.T, site, reply string) (*City, string, string) {
+		t.Helper()
+		root := t.TempDir()
+		if err := os.Mkdir(filepath.Join(root, ".gc"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if site != "" {
+			if err := os.WriteFile(filepath.Join(root, ".gc", "site.toml"), []byte(site), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Setenv("GC_CITY_PATH", root)
+		c, log := rosterCity(t, map[string]string{"config-show": reply})
+		return c, log, root
+	}
+
+	for _, tc := range []struct{ name, site, socket, want string }{
+		{"a declared socket", "workspace_name = \"bound\"\n", "/run/city.sock", "/run/city.sock"},
+		{"a declared socket name", "", "named", "named"},
+		{"no socket, a bound name", "workspace_name = \"bound\"\n", "", "bound"},
+		{"no socket, no binding", "workspace_prefix = \"tn\"\n", "", "town"},
+	} {
+		c, log, root := city(t, tc.site, shown(tc.socket))
+		if got, err := c.SessionSocket(); err != nil || got != tc.want {
+			t.Errorf("%s: SessionSocket = %q, %v, want %q", tc.name, got, err, tc.want)
+		}
+		if calls := rosterCalls(t, log); len(calls) != 1 || calls[0] != "config show --json --city "+root {
+			t.Errorf("%s: gc ran as %q, want one config show for the city at %s", tc.name, calls, root)
+		}
+	}
+
+	for _, reply := range []string{`{"config":{"Workspace":{"Name":""},"Session":{"Socket":""}}}`, `{"ok":true}`, `not json`} {
+		c, _, _ := city(t, "", reply)
+		if got, err := c.SessionSocket(); err == nil {
+			t.Errorf("config show answering %s: SessionSocket = %q, want an error", reply, got)
+		}
+	}
+	c, _, _ := city(t, "workspace_name = [\n", shown(""))
+	if got, err := c.SessionSocket(); err == nil {
+		t.Errorf("a binding that does not decode: SessionSocket = %q, want an error", got)
+	}
+	c, _, _ = city(t, "", shown("named"))
+	t.Setenv("STUB_EXIT", "1")
+	if got, err := c.SessionSocket(); err == nil {
+		t.Errorf("a config show that fails: SessionSocket = %q, want an error", got)
 	}
 }

@@ -116,13 +116,15 @@ func NotHeld(err error) bool {
 // Snapshot is one pass's read of what holds the beads named: the ledger's
 // snapshot of them and their ancestors with the store's blocked set, the
 // listing's view of each one's edges, and the runs that tell whether each is in
-// flight. Every question asked of it in a pass gets the same answer.
+// flight and which of its live runs are still at load-context. Every question
+// asked of it in a pass gets the same answer.
 type Snapshot struct {
 	ls      *ledger.Snapshot
 	missing map[string]error
 	foreign map[string][]Foreign
 	flight  map[string]string
 	loading map[string]string
+	unheld  map[string]Run
 }
 
 // ReadStore reads one snapshot of what holds each bead named, as Read does,
@@ -151,7 +153,7 @@ func Read(l *ledger.Ledger, ids ...string) (*Snapshot, error) { return ReadFrom(
 func ReadFrom(l *ledger.Ledger, listed []*ledger.Record, ids ...string) (*Snapshot, error) {
 	ids = slices.Compact(slices.Sorted(slices.Values(ids)))
 	s := &Snapshot{missing: map[string]error{}, foreign: map[string][]Foreign{}, flight: map[string]string{},
-		loading: map[string]string{}}
+		loading: map[string]string{}, unheld: map[string]Run{}}
 	var unlisted []string
 	for _, id := range ids {
 		if !slices.ContainsFunc(listed, func(r *ledger.Record) bool { return r.ID == id }) {
@@ -260,7 +262,14 @@ func foreignOf(listed, shown []ledger.Edge, held map[string]bool) []Foreign {
 
 // readFlight decides, for each bead, whether it is in flight. Its own row
 // settles most beads, and only the beads it does not settle need the runs read,
-// which also name the first live run of each that load-context still holds.
+// which also name the first live run of each still at load-context with an open
+// step that runs the work gate, assets/scripts/work-gate.sh, and the first with
+// none. The work gate ends its run on a bead that still waits and arms it to be
+// sent again once nothing holds it (the work skill, "Release its wait first"),
+// and a run whose formula marks no step as running it reads nothing that holds
+// the bead. Each run is told as WorkOf tells it (tell), so a first reaction
+// neither puts its bead in flight nor is named as a run at load-context, since
+// it begins none of the bead's work.
 func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 	var unsettled []string
 	for _, id := range ids {
@@ -286,13 +295,19 @@ func (s *Snapshot) readFlight(l *ledger.Ledger, ids []string) error {
 		if r.Bead == "" || !slices.Contains(unsettled, r.Bead) || s.flight[r.Bead] != "" {
 			continue
 		}
-		past, err := pastLoadContext(l, r.Root)
+		run, reacts, err := tell(l, r)
 		if err != nil {
 			return err
 		}
-		if past {
+		switch {
+		case reacts:
+		case run.past:
 			s.flight[r.Bead] = "workflow " + r.Root + " past load-context"
-		} else if s.loading[r.Bead] == "" {
+		case !run.gated:
+			if _, ok := s.unheld[r.Bead]; !ok {
+				s.unheld[r.Bead] = r
+			}
+		case s.loading[r.Bead] == "":
 			s.loading[r.Bead] = r.Root
 		}
 	}
@@ -334,11 +349,11 @@ func (s *Snapshot) InFlight(id string) (string, error) {
 	return s.flight[id], nil
 }
 
-// AtLoadContext is the root of a live workflow poured for the bead that has
-// not passed load-context, the first in root order, empty when none has or when
-// the bead is in flight. Load-context's gate has not let such a run through,
-// so a wait that holds the bead now is one that gate reads before the work
-// starts.
+// AtLoadContext is the root of a live workflow poured for the bead that has not
+// passed load-context and has an open step that runs the work gate, the first
+// in root order, empty when none has or when the bead is in flight. Its gate has
+// not let such a run through, so a wait that holds the bead now is one that
+// gate reads before the work starts. UnheldRun names a run with no such step.
 func (s *Snapshot) AtLoadContext(id string) (string, error) {
 	if err := s.missing[id]; err != nil {
 		return "", err
@@ -350,6 +365,23 @@ func (s *Snapshot) AtLoadContext(id string) (string, error) {
 		return "", nil
 	}
 	return s.loading[id], nil
+}
+
+// UnheldRun is the first live run, in root order, poured for the bead that has
+// not passed load-context and has no open step that runs the work gate, the
+// zero Run when none has or when the bead is in flight. No wait holds such a
+// run: its load-context reads none, so its work goes on whatever holds the bead.
+func (s *Snapshot) UnheldRun(id string) (Run, error) {
+	if err := s.missing[id]; err != nil {
+		return Run{}, err
+	}
+	if _, ok := s.record(id); !ok {
+		return Run{}, &ledger.ReadError{ID: id, Reason: "the snapshot did not read it"}
+	}
+	if s.flight[id] != "" {
+		return Run{}, nil
+	}
+	return s.unheld[id], nil
 }
 
 func (s *Snapshot) record(id string) (*ledger.Record, bool) {

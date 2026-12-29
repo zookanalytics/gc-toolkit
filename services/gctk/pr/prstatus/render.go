@@ -30,7 +30,8 @@ import (
 //     such as a check still running, the review loop's result, a wait on work
 //     on its branch, or a review thread that work acts on, or with only the
 //     merge state GitHub has yet to compute (UNKNOWN), which the next read
-//     settles.
+//     settles, or BLOCKED, whose merge the landing order asks GitHub for
+//     (services/gctk/pr/redchecks.go).
 //   - working: the PR waits on the city's work and on an approval, or a bead
 //     that waits on work of its own first holds it, approved or not, as Derive
 //     reads it ([Facts.Staying]). A PR whose GitHub side is not read at
@@ -45,7 +46,9 @@ import (
 //     rules it, a rework, or a bring-current that waits on the fix of a failure
 //     its target carries.
 //   - needs-review: only an approval is left, or a request for changes that
-//     the account that made it has to lift.
+//     the account that made it has to lift. A required check that has not run
+//     at the head ([pr.KindCheckNotRun]) is left to that review on a PR that
+//     conflicts with its target ([notRunAwaitsReview]).
 func Render(a pr.Answer, f Facts) State {
 	switch {
 	case len(RenderReasons(a, f)) > 0:
@@ -55,15 +58,19 @@ func Render(a pr.Answer, f Facts) State {
 	case a.Ready:
 		return Merging
 	}
+	awaitsReview := notRunAwaitsReview(a)
 	var approval, city, unread, post, fixing bool
 	for _, c := range a.Conditions {
 		switch c.Kind {
 		case pr.KindHold, pr.KindRecord, pr.KindOpen, pr.KindMergeState:
 			// Each is a reason whenever it holds the PR, so it is left only
 			// where the city's work clears it: a merge state on a PR with
-			// the city's work left, or one GitHub has yet to compute.
+			// the city's work left, one GitHub has yet to compute, or
+			// BLOCKED, whose merge the landing order asks for (heldByState).
 		case pr.KindCheckFailed:
 			city, fixing = true, true
+		case pr.KindCheckNotRun:
+			city = city || !awaitsReview
 		case pr.KindApproval, pr.KindChangesRequested:
 			approval = true
 		case pr.KindGitHubUnread:
@@ -103,14 +110,17 @@ func Render(a pr.Answer, f Facts) State {
 //     record does not read or the PR is not open, a required check failed, a
 //     review run ended with no result, a review thread waits on the city's
 //     answer and nothing acts on it, or an approved PR with nothing else left
-//     is in a merge state that holds it.
+//     is in a merge state that holds it ([heldByState]).
 //   - working: the city still has something to do, approved or not, such as a
 //     draft, GitHub unread at its head, a pending check, no passed review at
 //     its head, a wait on work, or anything else the evaluator lists.
-//   - merging: an approval stands and nothing of its own is left, or only the
-//     merge state GitHub has yet to compute (UNKNOWN).
+//   - merging: an approval stands and nothing of its own is left, or only a
+//     merge state that holds no PR for a person: UNKNOWN, which GitHub has yet
+//     to compute, or BLOCKED, whose merge the landing order asks GitHub for.
 //   - needs-review: only an approval is left, or a request for changes its
-//     author has to lift.
+//     author has to lift. A required check that has not run at the head is
+//     left to that review on a PR that conflicts with its target
+//     ([notRunAwaitsReview]).
 func Own(a pr.Answer, f Facts) State {
 	if a.Ready {
 		return Merging
@@ -121,6 +131,7 @@ func Own(a pr.Answer, f Facts) State {
 			return b.ID == id && (person.IsHumanGate(b.IssueType, b.AwaitType) || person.Clears(b))
 		})
 	}
+	awaitsReview := notRunAwaitsReview(a)
 	var attention, approval, city bool
 	mergeState := ""
 	for _, c := range a.Conditions {
@@ -132,6 +143,8 @@ func Own(a pr.Answer, f Facts) State {
 			approval = true
 		case c.Kind == pr.KindMergeState:
 			mergeState = c.Value
+		case c.Kind == pr.KindCheckNotRun:
+			city = city || !awaitsReview
 		case c.Kind == pr.KindThread:
 		default:
 			city = true
@@ -143,7 +156,7 @@ func Own(a pr.Answer, f Facts) State {
 		return NeedsAttention
 	case city:
 		return Working
-	case !approval && mergeState != "" && mergeState != "UNKNOWN":
+	case !approval && heldByState(mergeState):
 		return NeedsAttention
 	case !approval:
 		return Merging
@@ -207,26 +220,51 @@ func checkFailed(c pr.Condition, head string) string {
 }
 
 // mergeStateHeld reports whether a merge state the evaluator names holds the PR
-// for a person: GitHub reports one other than UNKNOWN, which the next read
-// settles, on an approved PR that none of the city's work is left on, so
-// nothing of the city's changes it, such as a conflict, a branch behind a base
-// that requires it current or a rule the evaluator does not read. GitHub reads
-// a failing required check as BLOCKED, so a failed check explains that state
-// and is named for itself.
+// for a person (heldByState) on an approved PR that none of the city's work is
+// left on, so nothing of the city's changes it, such as a conflict or a branch
+// behind a base that requires it current.
 func mergeStateHeld(a pr.Answer) bool {
-	state, failed := "", false
+	state := ""
 	for _, c := range a.Conditions {
 		switch c.Kind {
 		case pr.KindMergeState:
 			state = c.Value
-		case pr.KindCheckFailed:
-			failed = true
-		case pr.KindHold, pr.KindRecord, pr.KindOpen, pr.KindGitHubUnread:
+		case pr.KindHold, pr.KindRecord, pr.KindOpen, pr.KindGitHubUnread, pr.KindCheckFailed:
 		default:
 			return false
 		}
 	}
-	return state != "" && state != "UNKNOWN" && (state != "BLOCKED" || !failed)
+	return heldByState(state)
+}
+
+// heldByState reports whether GitHub's merge state, as the evaluator names it,
+// holds an approved PR for a person. UNKNOWN does not, since the next read
+// settles it, and BLOCKED does not, since GitHub checks every rule of the base
+// as it merges and the landing order asks it for the merge, filing a question
+// with GitHub's words where GitHub refuses (services/gctk/pr/redchecks.go). A
+// failed required check is named for itself, and GitHub reads one as BLOCKED.
+func heldByState(state string) bool { return state != "" && state != "UNKNOWN" && state != "BLOCKED" }
+
+// notRunAwaitsReview reports whether a required check that has not run at the
+// PR's head ([pr.KindCheckNotRun]) waits on a person's review rather than on
+// the city's work. It does while GitHub reads the PR DIRTY and the PR lacks the
+// approval the conflict act brings a conflicting branch current on, one with
+// no request for changes beside it (conflict in services/gctk/pr/redchecks.go).
+// GitHub starts no workflow run on a pull request that conflicts, so no run
+// comes until a person approves the PR and the city merges its target in. On an
+// approved PR the check stays the city's work, since that merge is the city's
+// next move.
+func notRunAwaitsReview(a pr.Answer) bool {
+	var dirty, unapproved bool
+	for _, c := range a.Conditions {
+		switch c.Kind {
+		case pr.KindMergeState:
+			dirty = c.Value == "DIRTY"
+		case pr.KindApproval, pr.KindChangesRequested:
+			unapproved = true
+		}
+	}
+	return dirty && unapproved
 }
 
 // runFailed is the reason a review run that ended without a result holds the

@@ -21,7 +21,9 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
+	armrecord "github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -99,6 +101,10 @@ type Branches struct {
 	Dir     string
 	Self    []string
 	Ctx     context.Context
+	// Now and Actor are when and by whom a request that waits is armed for the
+	// refinery (request).
+	Now   func() time.Time
+	Actor string
 }
 
 func (b *Branches) ctx() context.Context {
@@ -368,8 +374,11 @@ func (b *Branches) owner(r *ledger.Record) (*ledger.Record, error) {
 // holder reads who works owner's branch while owner owns no PR on the record.
 // It returns rig's refinery, and other, which is "" when the refinery holds
 // owner, and otherwise the agent owner is assigned to, or the run that works
-// owner when nobody is. Hand files a request only while the refinery holds
-// owner, and Work acts on one only while it still does.
+// owner when nobody is. The refinery holds owner by its assignee, or by an arm
+// that hands owner to it once nothing holds owner, which an integration
+// effort's landing bead carries while the effort's beads are open. Hand files a
+// request only while the refinery holds owner, and Work acts on one only while
+// it still does.
 func (b *Branches) holder(owner *ledger.Record, rig gascity.Rig) (refinery, other string, err error) {
 	if refinery, err = b.rigAgent(rig, "refinery"); err != nil {
 		return "", "", err
@@ -378,6 +387,9 @@ func (b *Branches) holder(owner *ledger.Record, rig gascity.Rig) (refinery, othe
 	case refinery:
 		return refinery, "", nil
 	case "":
+		if a := armrecord.Of(owner); a != nil && a.HandOff() && strings.TrimSpace(a.Target) == refinery {
+			return refinery, "", nil
+		}
 		return refinery, "the run that works " + owner.ID, nil
 	default:
 		return refinery, who, nil
@@ -474,7 +486,9 @@ func requestBrief(owner, branch, target string) string {
 }
 
 // request hands branch to the rig's refinery, as a request assigned to it, filed
-// under owner's parent when it has one.
+// under owner's parent when it has one. A request that waits on other work is
+// filed armed to be handed to the refinery once that work lands, so the
+// refinery is handed no request it cannot act on yet.
 func (b *Branches) request(owner *ledger.Record, branch, refinery string, waitingOn []string) (Result, error) {
 	target, err := b.target(owner)
 	if err != nil {
@@ -486,7 +500,20 @@ func (b *Branches) request(owner *ledger.Record, branch, refinery string, waitin
 	out := Result{Outcome: Requested, Bead: owner.ID, Branch: branch, Target: target}
 	f := b.Ledger.File(requestTitle(branch, target), "task")
 	f.Description(requestBrief(owner.ID, branch, target))
-	f.Assignee(refinery)
+	open, err := b.stillOpen(waitingOn)
+	if err != nil {
+		return Result{}, err
+	}
+	if len(open) == 0 {
+		f.Assignee(refinery)
+	} else {
+		now := time.Now
+		if b.Now != nil {
+			now = b.Now
+		}
+		armrecord.FileHandOff(f, refinery, "the refinery brings "+branch+" current once "+strings.Join(open, ", ")+" lands",
+			b.Actor, armrecord.ArmedAt(now()))
+	}
 	requestKey.Set(f, owner.ID)
 	f.BlockedBy(waitingOn...)
 	if parents, err := owner.Parents(); err == nil && len(parents) > 0 {
@@ -503,6 +530,25 @@ func (b *Branches) request(owner *ledger.Record, branch, refinery string, waitin
 	out.ID, out.Filed = id, true
 	out.Why = fmt.Sprintf("request %s asks the rig's refinery to bring %s current with %s", id, branch, target)
 	return out, nil
+}
+
+// stillOpen is each bead of ids the store reads open, which a request that
+// waits on it is handed to the refinery only after.
+func (b *Branches) stillOpen(ids []string) ([]string, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := b.Ledger.Find(ledger.ByID(ids...).WithClosed())
+	if err != nil {
+		return nil, fmt.Errorf("could not read %s, so whether a request would still wait on it is unknown, and nothing was filed: %w", strings.Join(ids, ", "), err)
+	}
+	var open []string
+	for _, r := range rows {
+		if r.Status() != "closed" {
+			open = append(open, r.ID)
+		}
+	}
+	return open, nil
 }
 
 // rigAgent is the qualified name of rig's agent named template, which the

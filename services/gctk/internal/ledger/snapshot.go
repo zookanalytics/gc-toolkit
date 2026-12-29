@@ -85,6 +85,10 @@ func (r *Record) ClosedAt() string { return r.row.ClosedAtString() }
 // CloseReason is the reason the bead closed with, "" when it records none.
 func (r *Record) CloseReason() string { return r.row.CloseReasonString() }
 
+// Comments is the number of comments the bead's thread holds, as bd counts
+// them on its row.
+func (r *Record) Comments() int { return r.row.CommentCountInt() }
+
 // Notes is the bead's notes, "" when it has none.
 func (r *Record) Notes() string { return r.row.NotesString() }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/gate"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
@@ -146,6 +147,37 @@ func TestAGateStaysOpenWhileThePRIsTheCitys(t *testing.T) {
 	noMerge(t, d)
 	if got := holdsOnto(d); len(got) != 0 {
 		t.Errorf("the bead waits on %v, want no hold while the work is out", got)
+	}
+}
+
+// An unapproved PR that conflicts with its target, whose required checks have
+// not run, needs review in its own right, since no run comes before an
+// approval, so the stay comes back. One with a required check still running is
+// the city's, and its gate stays open.
+func TestAStayComesBackWhenItsConflictingPRHasNotRunItsChecks(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		suites   []gh.CheckSuite
+		resolves bool
+	}{
+		{"its required checks have not run", notRunAtReady(), true},
+		{"a required check is still running", []gh.CheckSuite{{ID: 1, Runs: []gh.CheckRun{run("test", "IN_PROGRESS", ""),
+			passed("test-macos")}}}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, g := staying(t)
+			needsReview(d)
+			d.pr.Facts.MergeStateStatus = "DIRTY"
+			d.pr.Suites[head] = c.suites
+			out := d.once(t)
+			if c.resolves {
+				is(t, out, pr.ActResolved)
+				resolved(t, d, g, bead, "needs-review", head)
+			} else {
+				open(t, d, g)
+			}
+			noMerge(t, d)
+		})
 	}
 }
 

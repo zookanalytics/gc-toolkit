@@ -85,19 +85,23 @@ warns on every held bead. The doctor order never runs its fix, and
 
 Each writer that files or disposes new work follows the rule.
 
-- **The first reaction** (`gctk reaction dispose`). It still reacts to every
-  finding, because its card is the triage that backlog refinement reads. Its
-  actionable exit routes a member, PR-finishing work, a failure's tracker or a
-  confirmed emergency. It releases any other bead with no route, then holds it
-  through the write `gctk bead hold-for-placement` makes (`hold.Write` in
+- **The first reaction** (`gctk reaction dispose`). It reacts to every patrol
+  finding, every operator capture and every bead filed into the queue, because
+  its card is the triage that backlog refinement reads. Its actionable exit
+  routes a member, PR-finishing work, a failure's tracker or a confirmed
+  emergency. It releases any other bead with no route, then holds it through
+  the write `gctk bead hold-for-placement` makes (`hold.Write` in
   `services/gctk/hold`), the label with a note that says why. The blocked
-  exit's `--then-route` arms a dispatch only for a bead the rule admits.
-  Any other bead it holds, and arms nothing, while its wait still lands as a
-  `blocks` edge. The close exit keeps its validating closer, because a close
-  shrinks the queue, whether it slings the closer now or arms it for when the
-  bead that ends its job lands (`--waiting-on`). Work that is a named agent's
-  own (`--assign`, `--then-assign`) is not pool work, so the rule does not read
-  it. Neither flag may name the po, which takes no work by assignment.
+  exit's `--then-route` arms a dispatch only for a bead the rule admits. Any
+  other bead it holds, and arms nothing, while its wait still lands as a
+  `blocks` edge. A bead that arrived held keeps its hold, since its placement
+  is the sitting's: the actionable exit routes it, and the blocked exit arms
+  it, only as a confirmed emergency, and neither writes a hold over the
+  filer's. The close exit keeps its validating closer, because a close shrinks
+  the queue, whether it slings the closer now or arms it for when the bead that
+  ends its job lands (`--waiting-on`). Work that is a named agent's own
+  (`--assign`, `--then-assign`) is not pool work, so the rule does not read it.
+  Neither flag may name the po, which takes no work by assignment.
 - **The tracker writer** (`gctk failure file`) files each failure's tracker
   with no hold and armed in its create for the `default_sling_target` of its
   rig, so the deferred-dispatch order sends it on that agent's default formula.
@@ -114,15 +118,18 @@ Each writer that files or disposes new work follows the rule.
   bead, it arms the bead's validating closer, whether or not the rule admits
   the bead. Like the first reaction's close exit, it keeps that closer because
   a close shrinks the queue.
-- **A bead that waits on the landing that ends its job** (the waits skill). The
-  writer that sets the wait arms its validating closer for when the bead it
-  waits on closes, whether or not the rule admits it, because a close shrinks
-  the queue.
+- **The wait** (`gctk bead wait`, the waits skill). A bead that waits on the
+  landing that ends its job is armed to its validating closer for when the bead
+  it waits on closes, whether or not the rule admits it, because a close
+  shrinks the queue. A bead set to start by itself once its wait lands is armed
+  only when the rule admits it, and a bead the rule does not admit is held for
+  placement instead.
 - **The po**, in a sitting and only once the operator agrees, holds a bead with
   the Hold lever of its prompt (`agents/po/prompt.template.md`).
 
-The witness and the distiller write the label in the create, which is the
-bead's own record of it. A bead that exists is held through `gctk bead
+The witness, the distiller and the first reaction's blocked exit, for a blocker
+it files (`--blocker`), write the label in the create, which is the bead's own
+record of it. A bead that exists is held through `gctk bead
 hold-for-placement`, which the po's lever runs, and through its write, which the
 first reaction's exit makes: the label added with `--add-label`, in the update
 whose note says why. bd removes no label an update does not name
@@ -142,11 +149,8 @@ release removes them before its exit writes the hold. The held bead then
 carries nothing that sends it, and its placement decides how it is sent
 ([Placing a bead](#placing-a-bead)).
 
-The first reaction writes the hold last, after the release, because the check a
-re-offered reaction runs first refuses a held bead. A worker cut off before that
-update lands leaves the bead released under its headline, which no pool is
-offered and the scan passes over, and the reaction's next worker finishes the
-exit.
+A first reaction cut off part way through its exit is finished by its run's
+next worker (`Check` and `Dispose` in `services/gctk/reaction`).
 
 ## The emergency check
 
@@ -189,10 +193,21 @@ date as open. The label and bd's status alone decide whether a bead is in the
 queue. No reader infers it from the bead's other fields. The po's read is in
 its prompt.
 
+Each bead filed into the queue takes a first reaction, whether or not it waits
+on another bead (`gctk reaction sweep --help`), so an arrival comes to the
+sitting with a card on it, and a headline shows that a first reaction or a
+sitting has concluded on a bead. A bead filed with no mark sits in no queue
+and takes no reaction: `gctk reaction unmarked --rig <rig>` lists those that
+nothing else claims, and the sitting holds each one the operator agrees is new
+work. The next sweep reacts to a bead held that way unless it carries a
+headline, because the headline is its read, so the sitting brings that headline
+with the bead instead.
+
 A set-aside bead is out of every reader that would act on it. Its hold keeps
-it from every pool, hook and first reaction. bd's ready set leaves out a
-deferred bead as well. The board's Unprioritized page leaves it out
-(`queue.SetAside`), so no page shows it.
+it from every pool and hook, and its status from a first reaction, which
+takes only an open bead (`rowRefusal` in `services/gctk/reaction/refusal.go`).
+bd's ready set leaves out a deferred bead as well. The board's Unprioritized
+page leaves it out (`queue.SetAside`), so no page shows it.
 
 A rig's queue, with the beads its po has set aside, is all its po receives.
 `doctor/check-po-queue-only` reports anything else that reaches a po: a bead
@@ -211,9 +226,10 @@ trimmed and in any case, as Gas City's own `HasDispatchHold` does. Its readers:
 - `doctor/check-po-queue-only` takes a bead routed or assigned to the po as
   reaching it only when no hold holds it, because Gas City serves a held bead
   to no seat;
-- the proactive scan slings no first reaction on a held bead, because its next
-  move is the sitting's, and its sling refuses one held after the scan read it
-  or named to the sling directly;
+- the proactive sweep reads `hold:mayor` as the mark that files a bead into
+  the queue for a first reaction, and `hold:external` as a hold for an actor
+  outside the store, whose next move it is (`rowRefusal` in
+  `services/gctk/reaction/refusal.go`);
 - the deferred-dispatch pass slings no armed bead while it is held, because a
   sling reads no hold, and its dry run (`gctk bead start-armed --dry-run`)
   names the label that holds the arm;
@@ -227,7 +243,10 @@ the beads that serve one outcome and names, for each group, the open epic whose
 hypothesis covers it. Then it does one of these things with each bead, so that
 the work it rules on leaves the queue placed, waiting on what releases it, or
 closed. The po applies each once the operator agrees to it, and the operator
-can apply one directly.
+can apply one directly. A placement made while a first reaction is queued for
+the bead or reading it goes through as one made with none, so the bead is
+placed without the reaction's card. The reaction leaves the placement as it is
+(`Check` and `Dispose` in `services/gctk/reaction`).
 
 - **Place it under an epic.** Its parent is the epic's open Delivery whose aim
   covers it, which `gc bd list --parent <epic> -t epic --limit 0` lists, and
@@ -245,16 +264,17 @@ can apply one directly.
   wait for an epic, such as the host going down. It is also for work the
   operator names to run on its own.
 - **Make it wait on a bead**, when it cannot start until another bead lands. It
-  also waits when that bead's landing may end its job. The waits skill writes
-  the wait, a `blocks` edge onto that bead within one store. Work that goes on
-  once that bead lands is then placed. `place` arms it while the edge holds it.
-  Work whose job may end there is armed to its validating closer, and its hold
-  is lifted. The closer checks it once that bead closes. A bead can also wait
-  on the operator, when it cannot go until they answer or act. Such a bead was
-  ruled on already. It waits on a human gate that says what they owe, which
-  the waits skill files too. It is then placed as any other bead. `place` arms
-  it while the gate holds it and lifts its hold, so it leaves the queue for the
-  operator's board. It starts once the operator clears the gate.
+  also waits when that bead's landing may end its job. `gctk bead wait` (the
+  waits skill) makes the wait. Work that goes on once that bead lands waits for
+  placement as well and is then placed. `place` arms it while the wait holds
+  it. Work whose job may end there is armed to its validating closer, and its
+  hold is lifted. The closer checks it once that bead closes.
+  A bead can also wait on the operator, when it cannot go until they answer or
+  act. Such a bead was ruled on already. It waits on a human gate that says
+  what they owe, which the waits skill files too. It is then placed as any
+  other bead. `place` arms it while the gate holds it and lifts its hold, so
+  it leaves the queue for the operator's board. It starts once the operator
+  clears the gate.
 - **Close it**, when the work is not wanted. Work that waits on nothing closes
   too, when each of these holds:
   - it is not worth an epic's time;
@@ -300,7 +320,10 @@ A sling reads no hold, and no write of Gas City's both sends a bead and lifts
 its hold, so `place` runs the writes in one order, each taking its exit:
 
 1. It refuses what it does not place, with nothing written (`Places.Place` in
-   `services/gctk/place`).
+   `services/gctk/place`). It holds the bead's acceptance lock
+   (`recommendation.LockBead`) from this read to its last write. While
+   anything else holds it, `place` writes nothing, and is run again once that
+   one finishes.
 2. It clears any route, since the `--fix` of Gas City's `hold-label-routed-to`
    check writes one and `gctk bead arm` refuses a routed bead. With
    `--under` it removes a relates-to link between the bead and the parent,
@@ -321,21 +344,30 @@ The dispatch comes before the lift, so a dispatch that fails leaves the bead
 held, in the queue. A run cut off between the two goes on with the hold still
 on its bead, and the next `place` finishes the lift. Running `place` again
 after a stop at any write finishes the placement without a second run: it
-dispatches nothing once an assignee, a `merge_result`, a live run or an arm
-shows a dispatch, and `gc sling` refuses a second live run of one formula at
-one bead. That holds while the run is live, or once it has claimed, landed or
-closed the bead, as the hand-off of `mol-polecat-work` does before its run
-ends. A run that ends with none of those, such as one of a formula that only
-reads its bead, leaves nothing `place` reads as the dispatch, so a stop at the
-lift names the lift by hand, which dispatches nothing, rather than a re-run.
+dispatches nothing once an assignee, a `merge_result`, a live run other than a
+first reaction's or an arm shows a dispatch, and `gc sling` refuses a second
+live run of one formula at one bead. That holds while the run is live, or once
+it has claimed, landed or closed the bead, as the hand-off of `mol-polecat-work`
+does before its run ends. A run that ends with none of those, such as one of a
+formula that only reads its bead, leaves nothing `place` reads as the dispatch,
+so a stop at the lift names the lift by hand, which dispatches nothing, rather
+than a re-run.
 
 A hold also lifts these ways:
 
 - `gctk bead takeaway --release` with `--route` or `--assign` lifts it in
   the release write, ahead of the sling or beside the assignee, and
-  `gctk bead accept` lifts it from a bead it starts a formula on, because
-  sending a held bead on is a placement and Gas City serves no bead a hold
-  label holds, assigned or not.
+  `gctk bead accept` lifts it from a bead whose yes carries it on
+  (`carries_on` in its dry run), because that yes is the operator's placement
+  of the bead, and Gas City serves no bead a hold label holds, assigned or
+  not.
+- `gctk reaction dispose` lifts it from a bead that arrived held when its exit
+  sends the bead on, to the named agent whose work it is, a confirmed
+  emergency's pool or its validating closer, because Gas City serves a held
+  bead to no hook and fires no arm on one.
+- `gctk bead wait` lifts it from a bead it has checked and closed once other
+  work lands, because deferred dispatch fires the validating closer's arm only
+  once the hold lifts.
 - `converse-signoff.sh` lifts it from a subject the operator's ruling leaves
   waiting on work, once it has armed the subject's validating closer, because
   the ruling places the subject and deferred dispatch fires a held bead's arm
@@ -345,14 +377,10 @@ A hold also lifts these ways:
   `--remove-label` for each other spelling of the label that
   `gc bd label list <bead>` shows, such as `Hold:Mayor`, because Gas City reads
   the label in any case and bd removes a label only by its exact text. A bead
-  that waits on the
-  bead that retires its code, through a `blocks` edge and its validating
-  closer's arm, takes this write too, because deferred dispatch fires a held
-  bead's arm only once its hold lifts. A bead lifted with nothing else
-  written is raw input again unless a first reaction held it: the proactive
-  scan reacts to it when intake is on, and the board lists it under Not
-  scheduled until then. A bead a first reaction held keeps that reaction's
-  headline, which keeps the scan off it, so it takes another reaction only when
+  lifted with nothing else written carries no mark, so the proactive sweep
+  passes over it, `gctk reaction unmarked` lists it for the next sitting, and
+  the board lists it under Not scheduled until then. A bead a first reaction or
+  a sitting has read keeps its headline, so it takes another reaction only when
   someone asks for one.
 - A close leaves the label on a closed bead, which nothing reads.
 
@@ -410,7 +438,9 @@ prints what the park holds and what it leaves running.
 `park` refuses:
 
 - a bead in flight, because its own edge would hold its merge and its close
-  (next section);
+  (next section), and for the same reason a bead that a live run on a formula
+  whose load-context does not read the park works, which the park does not
+  hold ([What a park holds](#what-a-park-holds));
 - a closed bead to park, a closed or pinned bead to wait on, a bead in another
   store to wait on, and one of the bead's own parts to wait on, since each edge
   would hold nothing or bd refuses it. The store counts a pinned blocker as
@@ -423,9 +453,13 @@ A bead is in flight once work on it has started, which any of these shows:
 - someone has claimed it, so its status is `in_progress` or `hooked`, bd's
   claim statuses;
 - it carries `branch`, `merge_result` or `rejection_reason`;
-- a workflow poured for it has passed load-context. A pour sets its own root
-  `in_progress` and never claims the bead it was poured for, so the bead's
-  status does not show that run.
+- a workflow poured for it has passed load-context, or its formula has no
+  load-context step. A pour sets its own root `in_progress` and never claims the
+  bead it was poured for, so the bead's status does not show that run.
+
+A live first reaction (`mol-first-reaction`) puts no bead in flight, though its
+formula has no load-context step, because it triages the bead and works none of
+it.
 
 A park leaves work in flight running:
 
@@ -456,10 +490,10 @@ pour. A bead that records an open PR (`pull_request_head_changed`) keeps what it
 carries, and the reason goes to the PR's review run as an ask, which the landing
 order pours a run for. The cascade does not reach a poured workflow, and the
 rejected bead is in flight, so load-context holds it only by its own waits and
-the rebuild runs. When that sling fails, the script arms a retry. Deferred
-dispatch slings it once bd reports the bead ready, which a park on its epic
-delays until the park lifts, because bd's readiness holds a bead on its
-ancestors' waits whether or not its work has started.
+the rebuild runs. When that sling does not pour, the arm the requeue leaves on
+the bead sends it. Deferred dispatch slings it once bd reports the bead ready,
+which a park on its epic delays until the park lifts, because bd's readiness
+holds a bead on its ancestors' waits whether or not its work has started.
 
 ### What a park holds
 
@@ -471,12 +505,18 @@ A park holds this work that has not started, in the bead and under it:
 - an armed member, because deferred dispatch slings an armed bead only once
   bd reports it ready, and a wait on any of its ancestors keeps it from bd's
   ready set;
-- a sling of the parked bead or a member onto mol-polecat-work, made by hand or
-  poured before the park, until its run passes load-context. `gc sling --on`
+- a sling of the parked bead or a member onto a formula whose load-context
+  reads what holds its bead, a step the formula marks `work_gate`
+  (`lifecycle/lifecycle.toml`), made by hand or poured before the park, until
+  its run passes load-context. `gc sling --on`
   pours without reading any edge, so the run starts, and load-context's gate
   then asks `gctk bead holds`. It refuses a bead the answer holds, cancels the
   run and arms a re-dispatch that fires once nothing holds the bead. `park`
   names the poured workflows still at load-context.
+
+A park does not hold a run of any other formula, even one still at
+load-context, because no other formula's load-context reads what holds its
+bead. Such a run goes on through the park, as work in flight does.
 
 An armed member in flight waits too, such as a rejected handoff armed for a
 retry. Deferred dispatch sends what the pool would serve, and bd's readiness

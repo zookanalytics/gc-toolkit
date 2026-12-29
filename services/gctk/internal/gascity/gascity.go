@@ -11,7 +11,8 @@
 // city gctk runs in, and gascity/fake records what a domain asked and answers
 // as its test says, so a domain's rules are tested in Go with no Gas City. It
 // also states Gas City's dispatch holds (hold.go), the one rule of them each
-// domain asks.
+// domain asks. It reads the city's name as Gas City prints it in a session's
+// beacon.
 package gascity
 
 import (
@@ -30,6 +31,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/pelletier/go-toml/v2"
 )
 
 // Runtime is Gas City as one gctk process reaches it.
@@ -57,6 +60,12 @@ type Runtime interface {
 	CityRoot() (string, error)
 	// ShowFormula runs one `gc formula show <name>`.
 	ShowFormula(name string) Result
+	// FormulaSteps reads the formula the city resolves by name, for rig when it
+	// names one and for the city itself when it names none, and returns the
+	// metadata table each of its steps declares, the table a pour copies onto
+	// the step's bead. A formula the city does not resolve, or an answer that
+	// does not read, is an error.
+	FormulaSteps(rig, name string) ([]map[string]string, error)
 	// Agents reads the city's roster. A read that does not answer is an error.
 	Agents() ([]Agent, error)
 	// NamedSessions reads the named sessions the city's config lists. A read
@@ -127,12 +136,14 @@ type SlingResult struct {
 // City is the Gas City gctk runs in, reached through `gc` on PATH and the
 // pack's scripts directory GCTK_SCRIPTS_DIR names. Every command it runs starts
 // in dir, the process's own working directory when dir is empty, acts as actor
-// when one is named, and stops once ctx ends, when ctx is set.
+// when one is named, takes env beside the process's own environment, and stops
+// once ctx ends, when ctx is set.
 type City struct {
 	bin        string
 	scriptsDir string
 	dir        string
 	actor      string
+	env        []string
 	ctx        context.Context
 
 	once   sync.Once
@@ -170,14 +181,35 @@ func (c *City) In(dir string) *City {
 	if abs, err := filepath.Abs(scripts); scripts != "" && err == nil {
 		scripts = abs
 	}
-	return &City{bin: c.bin, scriptsDir: scripts, dir: dir, actor: c.actor, ctx: c.ctx}
+	return &City{bin: c.bin, scriptsDir: scripts, dir: dir, actor: c.actor, env: c.env, ctx: c.ctx}
 }
 
 // As returns the city with every command it runs acting as actor, which
 // BEADS_ACTOR names to it, as bead-rehome.sh reads its actor, which a bead
 // assigned to someone must be for the script to close it.
 func (c *City) As(actor string) *City {
-	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: actor, ctx: c.ctx}
+	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: actor, env: c.env, ctx: c.ctx}
+}
+
+// With returns the city with every command it runs taking each of env, a
+// <name>=<value>, in place of the process's own value of that name, as Accept
+// bounds how long the disposition writer waits for the store's record lock.
+func (c *City) With(env ...string) *City {
+	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: c.actor, env: append(slices.Clone(c.env), env...), ctx: c.ctx}
+}
+
+// environ is the environment every command the city runs takes: the process's
+// own with env and the actor over it, or nil, the process's own, when the city
+// names neither.
+func (c *City) environ() []string {
+	if c.actor == "" && len(c.env) == 0 {
+		return nil
+	}
+	env := append(os.Environ(), c.env...)
+	if c.actor != "" {
+		env = append(env, "BEADS_ACTOR="+c.actor)
+	}
+	return env
 }
 
 // Within returns the city with every command it runs stopped once ctx ends:
@@ -186,7 +218,7 @@ func (c *City) As(actor string) *City {
 // that ended ctx. A child of the command stays in gctk's process group, so
 // whatever stops that group, such as an order's timeout, still reaches it.
 func (c *City) Within(ctx context.Context) Runtime {
-	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: c.actor, ctx: ctx}
+	return &City{bin: c.bin, scriptsDir: c.scriptsDir, dir: c.dir, actor: c.actor, env: c.env, ctx: ctx}
 }
 
 // Sling runs the sling in gctk's own process group, so whatever stops gctk's
@@ -629,6 +661,108 @@ func (c *City) ClaudeSettings() (string, error) {
 	return filepath.Join(root, ".gc", "settings.json"), nil
 }
 
+// CityName is the city's name as Gas City's SessionStart hook prints it in a
+// session's beacon: the name the city's .gc/site.toml binds, else the one its
+// config declares, else its root's base name (applyWorkspaceIdentityBinding in
+// internal/config/site_binding.go and loadedCityName in
+// cmd/gc/effective_identity.go at gastownhall/gascity 12c515e49a). `gc config
+// show --json` prints the declared name, and the resolved one where the config
+// declares none, but never the bound one in place of a declared one
+// (configForDisplay in cmd/gc/cmd_config.go), so the binding is read first. The
+// config's read is bounded by RosterWait.
+func (c *City) CityName() (string, error) {
+	root, err := c.CityRoot()
+	if err != nil {
+		return "", err
+	}
+	if name, err := siteName(root); err != nil || name != "" {
+		return name, err
+	}
+	shown, err := c.showConfig(root)
+	if err != nil {
+		return "", err
+	}
+	return shown.cityName()
+}
+
+// SessionSocket is the socket of the tmux server Gas City runs the city's
+// sessions on: the config's [session] socket, else the city's name as CityName
+// reads it (tmuxConfigFromSession in cmd/gc/providers.go and loadedCityName in
+// cmd/gc/effective_identity.go at gastownhall/gascity a389789c52). It reads the
+// config once, bounded by RosterWait.
+func (c *City) SessionSocket() (string, error) {
+	root, err := c.CityRoot()
+	if err != nil {
+		return "", err
+	}
+	shown, err := c.showConfig(root)
+	if err != nil {
+		return "", err
+	}
+	if socket := strings.TrimSpace(shown.Config.Session.Socket); socket != "" {
+		return socket, nil
+	}
+	if name, err := siteName(root); err != nil || name != "" {
+		return name, err
+	}
+	return shown.cityName()
+}
+
+// siteName is the name the city's .gc/site.toml binds, "" when it binds none.
+func siteName(root string) (string, error) {
+	raw, err := os.ReadFile(filepath.Join(root, ".gc", "site.toml"))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return "", nil
+	case err != nil:
+		return "", fmt.Errorf("the city's site binding did not read: %v", err)
+	}
+	var site struct {
+		Name string `toml:"workspace_name"`
+	}
+	if err := toml.Unmarshal(raw, &site); err != nil {
+		return "", fmt.Errorf("the city's site binding did not decode: %v", err)
+	}
+	return strings.TrimSpace(site.Name), nil
+}
+
+// shownConfig is the part of `gc config show --json` the city's name and its
+// session socket are read from.
+type shownConfig struct {
+	Config *struct {
+		Workspace struct {
+			Name string `json:"Name"`
+		} `json:"Workspace"`
+		Session struct {
+			Socket string `json:"Socket"`
+		} `json:"Session"`
+	} `json:"config"`
+}
+
+// showConfig reads the config of the city at root, bounded by RosterWait.
+func (c *City) showConfig(root string) (shownConfig, error) {
+	var shown shownConfig
+	out, err := c.readBounded(RosterWait, c.bin, "config", "show", "--json", "--city", root)
+	if err != nil {
+		return shown, fmt.Errorf("gc config show did not read the city's config: %v", err)
+	}
+	if err := json.Unmarshal(out, &shown); err != nil {
+		return shown, fmt.Errorf("gc config show's answer did not decode: %v", err)
+	}
+	if shown.Config == nil {
+		return shown, errors.New("gc config show named no city")
+	}
+	return shown, nil
+}
+
+// cityName is the name the config declares, or resolves where it declares none.
+func (s shownConfig) cityName() (string, error) {
+	if s.Config == nil || strings.TrimSpace(s.Config.Workspace.Name) == "" {
+		return "", errors.New("gc config show named no city")
+	}
+	return strings.TrimSpace(s.Config.Workspace.Name), nil
+}
+
 func isDir(p string) bool {
 	fi, err := os.Stat(p)
 	return err == nil && fi.IsDir()
@@ -649,9 +783,7 @@ func (c *City) run(bin string, args ...string) Result {
 		cmd.WaitDelay = stopGrace
 	}
 	cmd.Dir = c.dir
-	if c.actor != "" {
-		cmd.Env = append(os.Environ(), "BEADS_ACTOR="+c.actor)
-	}
+	cmd.Env = c.environ()
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	err := cmd.Run()

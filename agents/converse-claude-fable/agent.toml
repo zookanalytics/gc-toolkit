@@ -11,6 +11,7 @@ option_defaults = { model = "claude-fable-5-2" }
 prompt_template = "agents/_converse/prompt.template.md"
 work_dir = ".gc/worktrees/{{.Rig}}/converse-claude-fable/{{.AgentBase}}"
 pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]
+prune_worker_dir = true
 wake_mode = "resume"
 attach = true
 session_live = [

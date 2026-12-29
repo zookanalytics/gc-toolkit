@@ -1004,15 +1004,9 @@ the sign-off.
 A ruling is not an approval. The merge counts only an Approve review on GitHub
 from an account other than the city's (the merge condition in
 [state-machine.md](state-machine.md)), and nothing the sign-off writes is one.
-So when a ruling leaves standing an open PR whose status reads needs-review
-(`gctk pr status`, the status its `status:` label shows) and does not show an
-approval standing, the headline ends by saying the PR still needs the
-operator's Approve on GitHub, and keeps saying so after the operator approves,
-until the PR merges or another headline replaces it. The sitting also passes on
-a line the sign-off prints with the PR's link. A PR the city is still changing
-or landing, or one a person must clear first, asks for no Approve yet. A PR
-whose status cannot be read counts as needing one, and on a host with neither
-`timeout` nor `gtimeout` no PR's status can be.
+So the sitting passes on to the operator each line the sign-off prints about
+what a PR's merge still needs. The header of `converse-signoff.sh` says when it
+prints one and what the line says.
 
 A request for changes holds the merge whatever approval stands, until its
 author approves or the request is dismissed, and the status reads needs-review
@@ -1058,18 +1052,24 @@ whose caller names the session it stops.
 when its work closes, so once a sitting's conversation has closed, or its
 sign-off has handed the conversation back, its last act is
 `gc runtime drain-ack`. Gas City holds that stop while a client is attached
-([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)),
-so the pane stays live under the tab, with a title that leads with `done`
-(*How a pane dies when no sitting is live*, below), and the session stops
-within about five minutes of the detach. Its record then
-reads drained, and the core reaper's `gc session prune --state drained --before
-24h` closes it a day later. A sitting that holds no open conversation, such as
-one whose conversation was closed by hand, is stopped by its template's idle
+([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
+A tab `gc-helm engage` opened detaches itself once the sitting has ended, and
+any other client holds the pane live, with a title that leads with `done`,
+until it detaches (*How a pane dies when no sitting is live*, below). Once the
+session stops, its record reads drained, and the core reaper's
+`gc session prune --state drained --before 24h` closes it a day later. At that
+close Gas City removes the sitting's home,
+as the template's `prune_worker_dir` asks, unless one of the removal's checks
+keeps it, such as one that finds uncommitted work in it
+([gascity/human-engagement.md](gascity/human-engagement.md#a-closed-sessions-folder-goes-where-its-agent-sets-prune_worker_dir)).
+A sitting that holds no open conversation, such as one whose conversation was
+closed by hand, is stopped by its template's idle
 sleep, `sleep_after_idle = "10m"`: Gas City sleeps a session that holds no
 claimed or assigned work and has no client attached once ten minutes have
 passed since its last detach or terminal output
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-manual-session-stays-up-until-it-is-closed)).
-That record stays asleep, holding no process, until something closes it.
+That record stays asleep, holding no process, until something closes it, and
+the sitting's home stays as long as the record.
 
 **Iterating on a document.** A worker sent on a short ruling makes every call
 the ruling left open. So when more than one call stands between a document's
@@ -1123,10 +1123,11 @@ refinery already holds the subject, the operator rules whether that work stops
 before the change is filed.
 
 **The subject waits on the change from its filing.** The sitting withdraws the
-subject's arm and pool route, and writes the wait the waits skill gives a bead
-that is checked and closed once other work lands: the close brief, the `blocks`
-edge and the validating closer's arm. So no pool takes the subject while the
-sitting edits, and a dismiss leaves the subject waiting on the change. The
+subject's arm and pool route, and has the subject checked and closed once the
+change lands (`gctk bead wait --then close`, the waits skill). A subject the
+closer does not take, such as an anchor, keeps its course and takes the wait
+alone. So no pool takes the subject while the sitting edits, and a dismiss
+leaves the subject waiting on the change. The
 sitting also records the ruling and the change on the subject. At the sign-off
 it names the same wait, and the sign-off writes none of it a second time. An
 epic subject already waits on its member and takes no edge, brief or arm.
@@ -1238,12 +1239,11 @@ rules must-fix with no send-back to the sitting.
 
 An agent that asks the operator something with one course records it on the
 bead the question holds, as a recommendation: one sentence that says what the
-operator's yes does, and the formula that yes starts, or none when the question
-already holds work that goes on once it is answered (`gctk bead recommend`). A
-first reaction's recommend exit is one such agent. Accept is the operator's yes
-to a recommendation, and `gctk bead accept` is its one writer: it answers the
-question the recommendation names, and nothing else, and starts its formula on
-the bead once. A recommendation acts only through its own question, so any
+operator's yes does, and the act that yes makes (`gctk bead recommend --help`
+gives each act). A first reaction's recommend exit is one such agent. Accept is
+the operator's yes to a recommendation, and `gctk bead accept` is its one
+writer: it answers the question the recommendation names, and nothing else, and
+makes its act once. A recommendation acts only through its own question, so any
 other answer to that question ends it, and an answer that reached the question
 first stands. `gctk bead accept --help` says what the command does, and
 [authority-map.md](authority-map.md) what it guarantees.
@@ -1251,18 +1251,17 @@ first stands. `gctk bead accept --help` says what the command does, and
 The operator takes a recommendation from the board or in a sitting. A question
 whose bead's recommendation Accept takes now shows its sentence on the
 question's row, with Accept beside Start the conversation, and one click runs
-Accept on the question. Beside a recommendation that names no formula, the row
-also says what the yes lets go on, such as the pool the bead's route sends it
-to, so the operator sees before the click when that disagrees with the sentence.
-The side panel shows Accept's answer: what it accepted and what it started, or
-why nothing started. In a sitting, Start the conversation opens one on the
-question, and when the operator rules to take the recommendation, the sitting's
-sign-off runs Accept with `--accept`.
-An agent carrying out the operator's approval runs the same command (the `work`
-skill). A var the ruling settles for the formula, such as a design convoy's
-`design_gated` ([design-convoy.md](design-convoy.md)), rides the sign-off's
-`--var` to Accept's sling. The `--accept` entry in `converse-signoff.sh`'s
-header says when the sign-off refuses it. A live sitting does not stop Accept.
+Accept on the question. The row also says what the yes does after it answers, as
+the act words it, so the operator sees before the click when that disagrees with
+the sentence. The side panel shows Accept's answer, or why it refused. In a
+sitting, Start the conversation opens one on the question, and when the operator
+rules to take the recommendation, the sitting's sign-off runs Accept with
+`--accept`. An agent carrying out the operator's approval runs the same command
+(the `work` skill). A var the ruling settles for a start's formula, such as a
+design convoy's `design_gated` ([design-convoy.md](design-convoy.md)), rides the
+sign-off's `--var` to Accept's sling. The `--accept` entry in
+`converse-signoff.sh`'s header says when the sign-off refuses it. A live sitting
+does not stop Accept.
 
 ## How a parked subject comes back
 
@@ -1340,8 +1339,8 @@ conversation has no next turn in that session. `gc-helm dismiss` closes the
 conversation and then stops the session that held it, also through
 `drain-ack`, so the controller ends the session outside the verb's process; a
 dismiss typed into the sitting's own pane acks its own session last. Either
-stop waits while a client is attached, so a sitting the operator is watching
-stays live under the tab until it detaches (*How a pane dies when no sitting
+stop waits while a client is attached, and a tab `gc-helm engage` opened
+detaches itself once the sitting has ended (*How a pane dies when no sitting
 is live*, below). The idle sleep is the backstop for a sitting that holds no
 open conversation, such as one whose conversation was closed by hand. A
 sitting whose conversation is still open, because the operator walked away
@@ -1797,8 +1796,11 @@ its last detach or terminal output.
 **Viewing a sitting holds its stop.** The v2 reconciler holds a stop while a
 client is attached to the session, the stop a drain-ack asks for included
 ([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
-So after a sign-off or a dismiss the pane stays live under the operator's tab,
-and the tab's title leads with `done`. That title is the `set-titles-string`
+So after a sign-off or a dismiss the pane stays live while any client is
+attached to it. A tab `gc-helm engage` opened detaches itself once the sitting
+has ended: engage runs `gctk session detach-when-ended` beside its attach,
+whose help says when it detaches. Any other client stays, and its title leads
+with `done`. That title is the `set-titles-string`
 each `converse-<model>` template's `session_live` sets,
 `#{?#{GC_DRAIN_ACK},done · ,}#T`, which tmux sends an attached client: the
 pane's own title, led by `done · ` while the session's tmux environment holds
@@ -1828,16 +1830,18 @@ not landed two minutes later
 One that lands while an attached operator has typed in the box goes onto that
 text, and both go to the model as one message. At a dismiss, a submit to a
 sitting that is not running resumes it.
-The session stops within about five minutes of the
-detach, because the held stop retries with a backoff from ten seconds, doubling,
-to five minutes. The city's tmux server carries several clients at once: the
+The session stops at the held stop's first attempt after the last client
+detaches
+([gascity/human-engagement.md](gascity/human-engagement.md#a-stop-the-v2-reconciler-makes-waits-while-a-client-is-attached)).
+The city's tmux server carries several clients at once: the
 operator's main connection, and a terminal tab on each sitting the operator
 opened with `gc-helm engage`. The server's global `detach-on-destroy` is off,
 which moves every client of a destroyed session to the most recently active
 other session. Each `converse-<model>` template sets the option on for its own
 session (`session_live` in its `agent.toml`), so a plain client on a sitting
 exits when the sitting's session is destroyed under it, and tmux shows
-`[exited]`; a detach exits it with `[detached]`. A client attached with
+`[exited]`; a detach exits it with `[detached]`, whether the operator or
+engage's watch made it. A client attached with
 `-f no-detach-on-destroy`, as the operator's main connection is, and every
 client on any other session still move on. `gc-helm engage` runs its attach
 as a child, so when the tab's client exits it reads the conversation. A
@@ -1876,8 +1880,9 @@ Three things about that path are worth knowing before trusting a pane:
 it, at its sign-off or at a moot or benign close before any framing, or when
 the operator dismisses it. Neither a stop nor the idle sleep closes one. The
 agent runs while its sitting holds an open conversation or a client is
-attached, and stops otherwise: the drain-ack's stop once the tab detaches, and
-the idle sleep for a sitting that holds nothing. A tab reads done once its
+attached, and stops otherwise: the drain-ack's stop once no client is
+attached, and the idle sleep for a sitting that holds nothing. A tab
+`gc-helm engage` opened detaches itself once its sitting has ended. A tab reads done once its
 sitting has drained, from Gas City's own drain flag. Attaching to a stopped
 sitting resumes its thread. Nothing copies the pane, and no pane, live or
 dead, stays on screen after its session ends, so what a tab prints is the

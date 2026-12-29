@@ -31,6 +31,11 @@
 # no .claude/settings.json and take no overlay; each registers the guard in the
 # Codex home through its pre_start (docs/gh-origin-guard.md, "Codex").
 #
+# The SessionStart hook that prints a session's beacon again after a compaction
+# rides every Claude overlay the same way
+# (services/gctk/cmd/gctk/beacon_wiring_test.go). The codex agents take no
+# beacon hook.
+#
 # cycle-recycle and work-context self-gate by role and are safe no-ops
 # elsewhere; the gh guard applies to every role, so it does not.
 

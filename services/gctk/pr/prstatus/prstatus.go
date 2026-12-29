@@ -48,10 +48,10 @@
 // (services/helm/internal/rigboard) ask the evaluator over the read the one-PR
 // update saved on the PR's bead and the store as it stands
 // ([pr.FromStore]), so none of them reads GitHub, and a change in the city
-// shows at its next read. Until the PR watch's next pass reads a PR whose saved
-// read is absent, or is not of the PR at the head the store holds, the
-// evaluator's answer carries one condition, [pr.KindGitHubUnread], in place of
-// GitHub's, and [Render] decides where the PR stands.
+// shows at its next read. While a PR's saved read is absent, or is not of the
+// PR at the head the store holds, the evaluator's answer carries one condition,
+// [pr.KindGitHubUnread], in place of GitHub's, and [Render] decides where the
+// PR stands.
 //
 // The evaluator reads GitHub's merge state, its draft flag and each required
 // check, so it tells a required check still running from a wedge, which GitHub
@@ -64,6 +64,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/review"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
@@ -170,7 +171,8 @@ type Facts struct {
 	// domain's evaluator answers for and [Render] renders.
 	MergeResult string
 	// Runs are the review runs attached to the anchor, open and closed: the
-	// roots of mol-pr-review its own `blocks` edges name.
+	// roots its own `blocks` edges name of review runs that judge its PR
+	// (review.Judges).
 	Runs []Run
 }
 
@@ -180,14 +182,12 @@ type Run struct {
 	ID, Status, Head, Target, ClosedAt string
 }
 
-// reviewFormula is the formula of a review run.
-const reviewFormula = "mol-pr-review"
-
-// runsOf is the review runs among an anchor's blockers.
-func runsOf(blockers []person.Blocker) []Run {
+// runsOf is the review runs among the blockers of the anchor id: the roots of
+// review runs that judge its PR (review.Judges).
+func runsOf(id string, blockers []person.Blocker) []Run {
 	var out []Run
 	for _, b := range blockers {
-		if keyText(kindKey, b.Record) != "workflow" || keyText(formulaNameKey, b.Record) != reviewFormula {
+		if !review.Judges(b.Record, id) {
 			continue
 		}
 		out = append(out, Run{ID: b.ID, Status: b.Status, Head: keyText(runHeadVar, b.Record),

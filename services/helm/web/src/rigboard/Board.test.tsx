@@ -69,7 +69,7 @@ beforeEach(() => {
       bead: 'tk-q4dd6mk',
       verb: 'accept',
       message:
-        "answered tk-q4dd6mk with the operator's yes to tk-0pkzxqu's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. Started mol-polecat-work\n" +
+        "answered tk-q4dd6mk with the operator's yes to tk-0pkzxqu's recommendation (acceptance 0123456789abcdef): send the fix to a polecat. After the yes: starts mol-polecat-work on tk-0pkzxqu\n" +
         "warning: a live sitting holds conversation tk-c4nv0 on tk-0pkzxqu or replying to the recommendation's question. Accept answers the question anyway, and that sitting learns it at its sign-off",
     });
   openReply = () =>
@@ -514,7 +514,7 @@ describe('the Needs you page', () => {
 
   // The cut holds no recommendation, so these documents give a question the
   // offer the read puts on its row (internal/rigboard/accept.go): the bead the
-  // question holds, the sentence, and the formula or what a yes lets go on.
+  // question holds, the sentence, and what a yes does once it answers.
   function offered(accept: NonNullable<Document['rows'][string]['accept']>): Document {
     const doc: Document = structuredClone(board);
     doc.rows['tk-q4dd6mk'] = { ...doc.rows['tk-q4dd6mk'], accept };
@@ -540,18 +540,23 @@ describe('the Needs you page', () => {
 
   it('accepts a question’s recommendation beside its conversation, and shows Accept’s answer', async () => {
     const bead = board.rows['tk-q4dd6mk'].holds[0];
-    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    rigReads = [
+      () => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', after_yes: `starts mol-polecat-work on ${bead}` }) }),
+    ];
     render(<Page />);
     await loaded();
     tab(/Needs you/);
     const row = rowOf('tk-q4dd6mk');
     expect(text(row)).toContain('Recommended: send the fix to a polecat');
-    expect(text(row)).not.toContain('After your yes');
+    expect(text(row)).toContain(`After your yes: starts mol-polecat-work on ${bead}`);
+    expect(within(row).getByRole('button', { name: 'Accept' }).getAttribute('title')).toBe(
+      `Answers this question with your yes. After your yes: starts mol-polecat-work on ${bead}`,
+    );
     expect(within(row).getByRole('button', { name: 'Start the conversation' })).toBeTruthy();
     const reads = rigReadCount();
     fireEvent.click(within(row).getByRole('button', { name: 'Accept' }));
     const panel = await screen.findByRole('complementary', { name: 'Accept' });
-    await within(panel).findByText(/Started mol-polecat-work$/);
+    await within(panel).findByText(/After the yes: starts mol-polecat-work on tk-0pkzxqu$/);
     expect(text(panel)).toContain('warning: a live sitting holds conversation tk-c4nv0');
     const sent = calls.filter((c) => c.url === 'helm/accept');
     expect(sent).toHaveLength(1);
@@ -561,14 +566,14 @@ describe('the Needs you page', () => {
     await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
   });
 
-  it('says what a yes lets go on beside a recommendation with no formula', async () => {
+  it('says what a yes to an answer lets go on', async () => {
     const bead = board.rows['tk-q4dd6mk'].holds[0];
     rigReads = [
       () =>
         json({
           read_at: READ_AT,
           asked: ASKED,
-          board: offered({ bead, sentence: 'let the review run again', lets_go_on: 'its route sends it to gc-toolkit/gc-toolkit.polecat' }),
+          board: offered({ bead, sentence: 'let the review run again', after_yes: 'its route sends it to gc-toolkit/gc-toolkit.polecat' }),
         }),
     ];
     render(<Page />);
@@ -582,7 +587,7 @@ describe('the Needs you page', () => {
 
   it('shows why Accept started nothing, in its words, and reads the board again', async () => {
     const bead = board.rows['tk-q4dd6mk'].holds[0];
-    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', after_yes: `starts mol-polecat-work on ${bead}` }) })];
     acceptReply = () =>
       json(
         {
@@ -605,7 +610,7 @@ describe('the Needs you page', () => {
 
   it('reads the board again once Accept answers, though its panel closed before the answer', async () => {
     const bead = board.rows['tk-q4dd6mk'].holds[0];
-    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', formula: 'mol-polecat-work' }) })];
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', after_yes: `starts mol-polecat-work on ${bead}` }) })];
     const slow = held(acceptReply);
     acceptReply = slow.reply;
     render(<Page />);

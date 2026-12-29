@@ -127,19 +127,23 @@ type comment struct {
 
 // Comment adds text to the bead's comment thread, as bd's comment does, and
 // records it. A bead the store does not hold refuses it, and so does a blank
-// text, which bd refuses as empty. A comment leaves the bead's row as it was.
+// text, which bd refuses as empty. A comment leaves the bead's row as it was
+// but for the count of its comments.
 func (s *Store) Comment(id, text string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.CommentErr != nil {
 		return "", s.CommentErr
 	}
-	if _, ok := s.rows[id]; !ok {
+	b, ok := s.rows[id]
+	if !ok {
 		return "", fmt.Errorf("fake store: no bead %s", id)
 	}
 	if strings.TrimSpace(text) == "" {
 		return "", fmt.Errorf("fake store: the comment on %s is empty", id)
 	}
+	b.Comments++
+	s.rows[id] = b
 	s.comments = append(s.comments, comment{id: id, text: text})
 	s.wrote("comment", id, []string{text})
 	return "", nil

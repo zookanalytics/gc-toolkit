@@ -13,11 +13,10 @@ tested script, read as you reach it.
   pool; pre-existing failures get one tracked bug, never a fix.
 - FORBIDDEN: reading polecat code to "understand what they were trying to do".
 - FORBIDDEN: landing integration branches via raw `git merge`/`git push`:
-  an integration branch reaches its target through its landing bead, an
-  ordinary bead assigned to you when its effort is stood up, which find-work
-  takes once nothing holds it. The one push you make onto a branch outside a
-  landing brings it current with its target, on a request (Bringing a branch
-  current on request, below).
+  an integration branch reaches its target through its landing bead, which
+  find-work takes like any other bead handed to you. The one push you make
+  onto a branch outside a landing brings it current with its target, on a
+  request (Bringing a branch current on request, below).
 - Never infer a branch name. No `metadata.branch` means nothing to prepare.
 
 ## The merge after you is not yours to drive

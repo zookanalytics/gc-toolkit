@@ -78,9 +78,9 @@ resolve reason.
 When the ruling needs work, file the work and send it before the sign-off, then
 name it in the sign-off's `--waiting-on`, with a `--close-brief` when the
 sign-off arms the subject's validating closer (Sign off, below). The `work`
-skill says which bead carries the work and how to choose its formula. Write
-what was agreed into the order as a list of items. Each item is a thing the
-result either covers or does not.
+skill says which bead carries the work and what its description holds, and the
+`choose-formula` skill chooses its formula. Write what was agreed into the order
+as a list of items. Each item is a thing the result either covers or does not.
 
 Record a ruling that changes what the work on a bead should do as a note on
 that bead, with `--notify` (the `records` skill). Add the flag whether or not
@@ -96,10 +96,12 @@ they would most want to stop: anything the course removes, any change of
 scope, and anything it asks of another rig. Send the work once they have
 decided, not while they are still thinking it through.
 
-Write the order in your own voice: what needs doing, why, and what done looks
-like, with each point the operator raised carried into it. Quote their words
+Write the order in your own voice, on the `work` skill's filing template (File
+new work), with each point the operator raised carried into it. Each item of
+what was agreed goes under the part it is: an outcome under Outcome, and a
+requirement or a design they approved under Constraints. Quote their words
 where their words carry the point, and never write your reading as their
-ruling.
+ruling. A reading of yours goes under Open.
 
 The order is the description of a task you file, in this rig's store or
 another's, or the brief of a rework the sign-off files (below). In the block
@@ -110,7 +112,7 @@ comment on the subject's PR lists:
 
 ```bash
 DESC=$(cat <<'BLOCK'
-<what needs doing, why, and what done looks like, with each point the operator raised>
+<the order, on the work skill's filing template, with each point the operator raised>
 BLOCK
 ) \
   && WORK=$(gc bd create "<title>" -t task -d "$DESC" --json | jq -er '.id') \
@@ -163,7 +165,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
   && BRIEF="## Rework brief ($NOW)
 $(cat <<'BLOCK'
-<what needs doing, why, and what done looks like, with each point the operator raised>
+<the order, on the work skill's filing template, with each point the operator raised>
 BLOCK
 )" \
   && "$GCTK" bead note --notify <anchor> "$BRIEF" \
@@ -175,36 +177,21 @@ the ruling line names the brief, as `converse-iterate-document`'s line names
 its scaffold:
 `--ruling "Rework PR #<number> to the brief in the notes of <anchor>, the block headed ## Rework brief (<the time the write printed>)"`.
 
-**A follow-up that cannot start until another bead lands is armed** (the
-`waits` skill). Never send it now, and never leave it for someone to send
-later. The follow-up waits on the blocker, and the arm sends it once the
-blocker closes. A `dep add` onto a bead in another store exits 0 and holds
-nothing, so the block writes the edge only when both ids carry one prefix, the
-text before the first `-`, and runs the arm only once the edge's write exits 0.
-Each call names the follow-up's rig:
+**A follow-up that cannot start until another bead lands waits on it, and
+starts by itself once it has** (the `waits` skill). Never send it now, and never
+leave it for someone to send later. The operator routed it in this sitting, and
+nothing on the bead shows that or the pool they chose, so the call says both:
 
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-[ "$(echo <follow-up> | cut -d- -f1)" = "$(echo <blocker> | cut -d- -f1)" ] \
-  && gc bd --rig <rig> dep add <follow-up> <blocker> --type=blocks \
-  && "$GCTK" bead arm <follow-up> --target <rig>/<pool> --reason "waits for <blocker>"
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --route <rig>/<pool> --reason "<why it waits>"
 ```
 
-When the blocker is in another store, make the follow-up wait on a human gate
-in the follow-up's own store that names the blocker, and arm the follow-up on
-that gate. The operator clears the gate once the blocker lands. The message's
-first line is the gate's title, cut at 140 characters:
-
-```bash
-# >>> gctk-bin
-GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
-# <<< gctk-bin
-"$CONV/human-gate.sh" --subject <follow-up> --key waits-for-<blocker> --message "Clear once <what the blocker delivers> lands, so <what the follow-up does> can start
-<follow-up> waits for <blocker> in <its rig>. Clear this gate once <blocker> closes." \
-  && "$GCTK" bead arm <follow-up> --target <rig>/<pool> --reason "waits for <blocker>, through its human gate"
-```
+When the blocker is in another rig's store, the follow-up waits instead on a
+human gate in its own store. The line the command prints names that gate. A
+person clears the gate once the blocker closes.
 
 ## Answer the gates
 
@@ -212,11 +199,13 @@ The sitting answers only the gates its conversation replies to: the gate engage
 was pointed at, a gate its hold filed, and any other human gate the operator
 rules on within the subject's universe. To answer a gate the conversation does
 not reply to yet, add the reply, then name each bead the answer releases, so
-that an answer releasing more than the subject is given knowingly:
+that an answer releasing more than the subject is given knowingly. The list
+prints `nothing waits on it` when nothing does, so a list that prints nothing
+has not answered: run the list again before you answer the gate.
 
 ```bash
 gc bd dep add "$CONVERSATION" <gate> --type replies-to \
-  && gc bd dep list <gate> --direction=up --type blocks --json | jq -r '.[] | "\(.id) [\(.status)] \(.title)"'
+  && gc bd dep list <gate> --direction=up --type blocks --json | jq -r '[.[] | "\(.id) [\(.status)] \(.title)"] | if length == 0 then "nothing waits on it" else .[] end'
 ```
 
 A gate with no tie to the subject takes a conversation of its own, so its
@@ -239,15 +228,16 @@ ROW=$(gc bd show "$SUBJECT" --json) \
 Then take the case that fits the ruling:
 
 - **The ruling sends the subject where its arm or route already sends it, by
-  the same method**, as a ruling that takes a recommendation with no formula
-  does. Keep the arm and the route, and send nothing yourself: once the gate
-  is answered, the arm or the route sends the subject.
-- **Any other ruling**, including one that takes a recommendation with a
-  formula. Withdraw the arm and the route before the answer. The block below
-  disarms the subject and clears a pool route. The disarm runs whatever the
-  read shows: it exits 0 once no arm remains, so an arm written after the read
-  is removed too. The block prints its `carries no arm and no pool route` line
-  only once each write has exited 0. Without that line, answer nothing:
+  the same method**, as a ruling that takes an answer's recommendation does.
+  Keep the arm and the route, and send nothing yourself: once the gate is
+  answered, the arm or the route sends the subject.
+- **Any other ruling**, including one that takes a recommendation whose yes
+  carries the subject on, such as a start. Withdraw the arm and the route before
+  the answer. The block below disarms the subject and clears a pool route. The
+  disarm runs whatever the read shows: it exits 0 once no arm remains, so an arm
+  written after the read is removed too. The block prints its
+  `carries no arm and no pool route` line only once each write has exited 0.
+  Without that line, answer nothing:
 
 ```bash
 WHY="<the ruling, one line>"
@@ -336,26 +326,25 @@ Take the case that fits the ruling:
   question, the human gate the subject's recommendation names, under whatever
   key its asker filed it, and sign off with `--ruled yes --no-wait --accept`.
   `gctk bead accept "$SUBJECT" --dry-run` prints the recommendation, its
-  question and whether Accept takes it now. Send nothing yourself: the
-  sign-off hands the question to `gctk bead accept`, the one writer that
-  starts a recommendation, which starts its formula once under the subject's
-  acceptance lock. A recommendation that names no formula is the operator's
-  yes alone, and the work its question held goes on by its own wait. A var the
-  operator settles rides beside `--accept` as `--var <key>=<value>`. On a
-  recommendation that names a formula, the sign-off refuses `--accept`,
-  writing nothing, while anything the ruling does not answer still holds the
-  subject, such as another gate or work it waits on, and when the ruling
-  itself leaves the subject waiting on work. Then either answer that gate in
-  the same ruling once the operator rules on it, or sign off without
-  `--accept` and with `--leave <the recommendation's question>`. That question
-  then stays on the operator's page as a question, and once nothing else holds
-  the subject, the sitting that answers it takes the recommendation with
-  `--accept`. Tell the operator that this is their next step: once the other
-  gate clears, Accept on that question's row takes the recommendation, or they
-  Start the conversation on it and rule there. A recommendation an epic's
-  member records is the member's, which this case does not take. A sitting
-  that stays makes this sign-off its stay, which promises the subject once
-  Accept has started its work (`converse-stay`).
+  question, what a yes does (`after_yes`), whether the yes carries the subject
+  on (`carries_on`) and whether Accept takes it now. Send nothing yourself: the
+  sign-off hands the question to `gctk bead accept`, the one writer that takes a
+  recommendation, which makes its act once under the subject's acceptance lock.
+  A var the operator settles for a start rides beside `--accept` as
+  `--var <key>=<value>`. On a recommendation whose yes carries the subject on,
+  the sign-off refuses `--accept`, writing nothing, while anything the ruling
+  does not answer still holds the subject, such as another gate or work it waits
+  on, and when the ruling itself leaves the subject waiting on work. Then either
+  answer that gate in the same ruling once the operator rules on it, or sign off
+  without `--accept` and with `--leave <the recommendation's question>`. That
+  question then stays on the operator's page as a question, and once nothing
+  else holds the subject, the sitting that answers it takes the recommendation
+  with `--accept`. Tell the operator that this is their next step: once the
+  other gate clears, Accept on that question's row takes the recommendation, or
+  they Start the conversation on it and rule there. A recommendation an epic's
+  member records is the member's, which this case does not take. A sitting that
+  stays makes this sign-off its stay, which promises the subject once Accept has
+  started its work (`converse-stay`).
 - **The work will not go on, and a human gate holds the subject.** Stand the
   subject down first, with the gate's `await_id` as the key:
   `"$CONV/stand-down.sh" "$SUBJECT" --key <situation-key> --ruling "<the ruling, one line>" --successor "$CONVERSATION"`.

@@ -248,17 +248,17 @@ func TestTheActFailsForAFindingNotFiled(t *testing.T) {
 // next and what settles each case, and its nudge names the handoff that has
 // waited longest.
 func TestTheFindingAsksForADisposition(t *testing.T) {
-	const long = "growth-factor-rig/gc-toolkit.refinery"
-	args := FindingArgs("growth-factor-rig", long, []Stuck{
-		{Rig: "growth-factor-rig", Bead: "gf-1", Refinery: long, Since: t0.Add(-5 * time.Hour)},
-		{Rig: "growth-factor-rig", Bead: "gf-2", Refinery: long, Since: t0.Add(-9 * time.Hour)},
+	const long = "rig-a/gc-toolkit.refinery"
+	args := FindingArgs("rig-a", long, []Stuck{
+		{Rig: "rig-a", Bead: "ra-1", Refinery: long, Since: t0.Add(-5 * time.Hour)},
+		{Rig: "rig-a", Bead: "ra-2", Refinery: long, Since: t0.Add(-9 * time.Hour)},
 	})
 	message := args[len(args)-1]
 	head := []rune(strings.Join(strings.Fields(message), " "))
 	if len(head) > 200 {
 		head = head[:200]
 	}
-	if list := "`gc bd --rig growth-factor-rig list --assignee " + long + "`"; !strings.Contains(string(head), list) {
+	if list := "`gc bd --rig rig-a list --assignee " + long + "`"; !strings.Contains(string(head), list) {
 		t.Errorf("the first 200 characters lack %s: %s", list, string(head))
 	}
 	for _, part := range []string{
@@ -266,7 +266,7 @@ func TestTheFindingAsksForADisposition(t *testing.T) {
 		"`gc session peek " + long + "`",
 		"working through its queue: nothing,",
 		"idle: a nudge. `gc session wake " + long + "`",
-		"`gc session nudge " + long + " \"gf-2 is assigned to you and ready\"`",
+		"`gc session nudge " + long + " \"ra-2 is assigned to you and ready\"`",
 		"silent after a nudge: a decision for the operator.",
 		"`gc session reset " + long + "`",
 	} {

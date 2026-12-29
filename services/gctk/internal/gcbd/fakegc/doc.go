@@ -41,7 +41,11 @@
 // else the default store. A pin or a rig whose directory holds no beads.json
 // has no store here and is passed over, so a suite that keeps one store keeps
 // every rig's beads in it. A sling routes by its --rig and its bead, and the
-// harness's readers and writers by the bead's id, else GC_RIG.
+// harness's readers and writers by the bead's id, else GC_RIG. bd where names
+// the store gc routes the call to (where): a rig's store is its path's .beads
+// whether or not the fake keeps one there, and a --rig that names no rig, or
+// an id whose prefix no listed rig's begins, fails it at exit 1, as gc fails
+// it.
 //
 // Every call appends its arguments to STUB_GC_LOG, one line each, and a
 // session call appends "gc session <args>" to STUB_SESSION_LOG. A call led by

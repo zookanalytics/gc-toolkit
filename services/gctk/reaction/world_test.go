@@ -24,6 +24,10 @@ import (
 // root is the root of the reaction's run, which --run names.
 const root = "tk-root"
 
+// question is a question a gate exit puts to the operator, as the approval
+// template lays one out: its title, then its other parts, each a paragraph.
+const question = "The nightly check fails on every run\n\nA yes has a worker delete the stale lock file.\n\nA no leaves the check failing."
+
 // world is one reaction's surroundings: a store holding the subject tk-sub,
 // an open member of the epic tk-epic, and its blocker tk-blk1; a city whose
 // roster runs the rig's polecat and proactive pools, the mechanik and the
@@ -71,6 +75,7 @@ func newWorld(t *testing.T) *world {
 	}
 	w.store.OnFind = func(q gcbd.Query) { w.add("FIND " + strings.Join(q.IDs, " ")) }
 	w.rt = &rtfake.Runtime{
+		Root:     t.TempDir(),
 		Resolves: []string{"mol-x", "mol-polecat-work"},
 		Roster: []gascity.Agent{
 			{QualifiedName: "gc-toolkit/gc-toolkit.polecat", Name: "polecat", Dir: "gc-toolkit", Scope: "rig"},
@@ -94,6 +99,9 @@ func newWorld(t *testing.T) *world {
 		}
 		if s.Rig != "" {
 			line += " --rig " + s.Rig
+		}
+		for _, v := range s.Vars {
+			line += " --var " + v
 		}
 		w.add(line)
 		switch {
@@ -140,9 +148,12 @@ func newWorld(t *testing.T) *world {
 		if req.Formula != "" {
 			line += " --on " + req.Formula
 		}
+		if req.HandOff {
+			line += " --hand-off"
+		}
 		w.add(line)
 		switch {
-		case req.Formula == "" && !w.configured(req.Target):
+		case req.Formula == "" && !req.HandOff && !w.configured(req.Target):
 			return "", fmt.Errorf("%s's default formula could not be read (no agent in the city's config answers to %s), so name one with --on", req.Target, req.Target)
 		case w.armErr != nil:
 			return "", w.armErr
@@ -348,7 +359,7 @@ func parse(t *testing.T, args ...string) *Dispose {
 		"--disposition": &d.Disposition, "--reason": &d.Reason, "--takeaway": &d.Takeaway, "--run": &d.Run,
 		"--by": &d.By, "--route": &d.Route, "--assign": &d.Assign, "--emergency": &d.Emergency,
 		"--blocker": &d.Blocker, "--then-route": &d.ThenRoute, "--then-assign": &d.ThenAssign,
-		"--recommended-formula": &d.RecommendedFormula,
+		"--recommended-formula": &d.RecommendedFormula, "--question": &d.Question, "--sentence": &d.Sentence,
 	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -539,6 +550,16 @@ func (w *world) run(root, formula, bead, status string) {
 	w.put(fake.Bead{ID: convoy, Status: "open", IssueType: "convoy", Edges: []gcbd.Edge{{Type: "tracks", ID: bead}}},
 		fake.Bead{ID: root, Title: formula, Status: status, IssueType: "task",
 			Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_name": formula, "gc.input_convoy_id": convoy}})
+}
+
+// reaction puts a first reaction's run of formula as run puts one, with its
+// react step, which carries the first reaction's mark as the formula gives it
+// and closes with the run.
+func (w *world) reaction(root, formula, bead, status string) {
+	w.t.Helper()
+	w.run(root, formula, bead, status)
+	w.put(fake.Bead{ID: root + ".react", Status: status, IssueType: "task", Metadata: map[string]string{
+		"gc.root_bead_id": root, "gc.step_ref": formula + ".react", "first_reaction": "true"}})
 }
 
 // sling runs the sling as the command does, and returns the code it would
