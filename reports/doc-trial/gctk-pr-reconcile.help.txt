@@ -1,0 +1,75 @@
+Decide every pending pull request in one store, and carry out the acts they owe.
+
+Usage:
+  gctk pr reconcile --refinery <address> [--db <dir>]
+
+Example:
+  $ gctk pr reconcile --refinery my-rig/refinery
+  mr-41 checked: <why it owes nothing>
+  mr-52 requested: <the merge it asked GitHub for>
+  mr-38 settled: closed on a verified merge at <sha>: the marker is cleared
+
+  With nothing pending it prints:
+  No pending pull-request merges.
+
+Flags:
+  --refinery <address>  required. The refinery's assignee, <rig>/<binding>refinery.
+                        The run acts only on beads assigned to it or to nobody.
+  --db <dir>            the store's .beads directory. Default: the store gc
+                        resolves from the working directory.
+
+Reads:
+  the store, once        every decision comes from this read and the read of
+                         each PR that `gctk pr refresh` saved on its bead
+  $GC_RIG_ROOT           the clone it fetches in. Default: the working directory.
+  GitHub                 only for an act it is about to make
+
+Writes:
+  the store              under the record lock, guarded on the status and
+                         assignee it read
+  GitHub                 merge or merge-queue request, ready-for-review,
+                         status: and held: labels, a mark on each post taken,
+                         dismissal of a withdrawn approval
+  the city               human gates, asks, a review run, a wake of the refinery
+
+Output:
+  One line per record: <bead> <action>: <detail>
+
+  action       meaning
+  checked      owes nothing; nothing written
+  requested    merge, or merge-queue entry, requested at the judged head
+  readied      draft marked ready for review
+  poured       review run attached to the bead
+  landed       merge commit is on the target; bead closed
+  settled      no further run owed; marker cleared
+  disposed     retired PR's bead closed onto its successor
+  requeued     PR is at another head; handed to the refinery
+  revalidate   half-written record; back to the refinery
+  resolved     a needs-review gate resolved
+  taken        each new post of feedback became an ask and was marked
+  asked        ask filed for a failed check or a conflict
+  gated        human gate filed for a check the city cannot go on with
+  withdrawn    red-check gates that no longer apply withdrawn
+  labeled      PR labels rewritten to match the store
+  excepted     exception; bead stays blocked behind a human gate
+  blocked      bead moved from open to blocked
+  assigned     someone else holds the bead; nothing done
+  skipped      bead no longer pending
+  moved        bead changed under the run; nothing landed
+  left         out of time; the next run acts
+  retry        the act did not complete; the next run acts      (exit 2)
+  failed       a store read or write failed                     (exit 2)
+
+Guarantees:
+  - An act that does not complete records nothing. The next run decides again.
+  - Two overlapping runs act on one record one after the other.
+  - No act starts more than 45 seconds into a run. Each act stops at 30 seconds.
+
+Exit:
+  0  every record was decided and no act failed
+  1  usage
+  2  the store listing did not answer, or at least one line reads retry or failed
+
+See also:
+  docs/refinery-merge-cadence.md#the-landing-order   which act each PR state owes
+  docs/pull-request-states.md                        what each state means to you
