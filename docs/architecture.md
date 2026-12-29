@@ -607,7 +607,7 @@ why a reader must know it, and the work that retires it.
 - **Lessons do not close on scenarios yet.** A lesson still closes when its
   rule is adopted or its fix lands, and no scenario is committed or run, so a
   closed lesson is no proof that its fix changed what agents do. The suite of
-  scenarios and their check before a push are built (`promptfoo/`, `gctk
-  scenario check`). tk-zlot608.25 writes the skill that builds a scenario,
-  tk-zlot608.26 runs the scenarios again once they are due, and tk-zlot608.27
-  closes a lesson on them in the distiller.
+  scenarios, their check before a push and the skill that builds a scenario
+  and proves a fix on it are built (`promptfoo/`, `gctk scenario check`,
+  `gc-toolkit.scenario`). tk-zlot608.26 runs the scenarios again once they are
+  due, and tk-zlot608.27 closes a lesson on them in the distiller.
