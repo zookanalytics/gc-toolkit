@@ -17,6 +17,7 @@ import (
 	ghfake "github.com/zookanalytics/gc-toolkit/services/gctk/internal/gh/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
 )
 
 // The PR watch's cases (specs/tk-1tfzr71.149/design.md, sections 1, 3, 4, 6
@@ -260,16 +261,56 @@ func TestEachSignsMoveReadsItsRowOfTheTable(t *testing.T) {
 					t.Errorf("the write %q lacks %q", args, want)
 				}
 			}
-			// The next pass finds nothing moved, unless the PR's head is
-			// another than the store holds.
-			if tc.name == "the head" {
-				return
-			}
+			// The next pass finds nothing moved.
 			reads = len(d.github.Reads())
 			if rep := d.poll(t); len(rep.Updates) != 0 || !slices.Equal(d.readsSince(reads), []string{"Signs"}) {
 				t.Fatalf("the pass after the update read %v and updated %+v", d.readsSince(reads), rep.Updates)
 			}
 		})
+	}
+}
+
+// The landing order records a changed head at the head it found, and the PR
+// moves on past that head before the refinery records one. The pass that sees
+// the push saves the PR at its new head. The passes after it read only the
+// signs, and so does the net, since no read can bring the PR to the head the
+// record names.
+func TestAPRPushedPastItsChangedHeadIsSavedOnceAtItsNewHead(t *testing.T) {
+	d := newWatched(t)
+	d.poll(t)
+	push := func(to string) {
+		d.pr.Facts.HeadRefOid = to
+		d.pr.Suites[to] = d.pr.Suites[head]
+	}
+	push(other)
+	updated(t, d.poll(t), "pr, checks")
+	l := ledger.New(d.store)
+	w := l.Write(bead)
+	w.Guard("blocked", "")
+	record.Requeue(w, prURL, other, refinery)
+	if err := l.Commit(w); err != nil {
+		t.Fatalf("the landing order's requeue: %v", err)
+	}
+	meta(t, d.row(t, bead), map[string]string{"merge_result": record.HeadChanged, "observed_pr_head_sha": other,
+		"pr_head_sha": head})
+	push(later)
+	updated(t, d.poll(t), "pr, checks")
+	if s := d.saved(t, bead); s.PR.Head != later || s.Checks.Head != later {
+		t.Fatalf("the pass saved the PR at %s and its checks at %s, want both at %s", s.PR.Head, s.Checks.Head, later)
+	}
+	reads, writes := len(d.github.Reads()), len(d.store.Writes())
+	if rep := d.poll(t); len(rep.Updates) != 0 || len(rep.Failed) != 0 ||
+		!slices.Equal(d.readsSince(reads), []string{"Signs"}) {
+		t.Fatalf("the pass after the save read %v, updated %+v and failed %v", d.readsSince(reads), rep.Updates,
+			rep.Failed)
+	}
+	reads = len(d.github.Reads())
+	if rep := d.compare(t); len(rep.Updates) != 0 || len(rep.Failed) != 0 ||
+		!slices.Equal(d.readsSince(reads), []string{"FullRead"}) {
+		t.Fatalf("the net read %v, updated %+v and failed %v", d.readsSince(reads), rep.Updates, rep.Failed)
+	}
+	if got := d.store.Writes()[writes:]; len(got) != 0 {
+		t.Fatalf("the passes after the save wrote %+v", got)
 	}
 }
 

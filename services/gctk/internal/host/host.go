@@ -148,6 +148,9 @@ type Proc struct {
 	// runs, so a pid the kernel reused, which names a process that started
 	// later, is told from it. Empty when the table does not say.
 	Started string
+	// Terminal is its controlling terminal as the process table names it,
+	// without /dev/, such as ttys036 or pts/3. Empty when it has none.
+	Terminal string
 }
 
 // Local returns the machine gctk runs on, as this process sees it.
@@ -321,7 +324,7 @@ func (local) Proc(pid int) (Proc, bool) {
 	if pid <= 0 {
 		return Proc{}, false
 	}
-	out, err := exec.Command("ps", "-o", "pgid=,ppid=,stat=", "-p", strconv.Itoa(pid)).Output()
+	out, err := exec.Command("ps", "-o", "pgid=,ppid=,stat=,tty=", "-p", strconv.Itoa(pid)).Output()
 	if err != nil {
 		return Proc{}, false
 	}
@@ -334,7 +337,21 @@ func (local) Proc(pid int) (Proc, bool) {
 	if gerr != nil || perr != nil {
 		return Proc{}, false
 	}
-	return Proc{Group: group, Parent: parent, Started: started(pid)}, true
+	p := Proc{Group: group, Parent: parent, Started: started(pid)}
+	if len(f) > 3 {
+		p.Terminal = terminal(f[3])
+	}
+	return p, true
+}
+
+// terminal is a process's controlling terminal from ps's tty column, which
+// names one without its /dev/ and prints ?? on darwin, and ? on Linux, for a
+// process that has none.
+func terminal(tty string) string {
+	if strings.Trim(tty, "?-") == "" {
+		return ""
+	}
+	return strings.TrimPrefix(tty, "/dev/")
 }
 
 // started is a process's start: the starttime field of /proc/<pid>/stat where

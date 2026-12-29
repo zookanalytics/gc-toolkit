@@ -92,11 +92,11 @@
 #   (ab) a HEAD that names no commit fails the start;
 #   (ac) a writer that re-creates the home between its emptying and the add,
 #        as gc's desired-state build does, is staged as another set, and the
-#        add runs again on the branch the failed add made. The fetch and the
-#        prune ran while the home still held its files. The home is a linked
-#        worktree on its per-target branch at the tip, tracking origin/main,
-#        and holds the rewrite's content, the files only the start staged and
-#        the file the checkout brought;
+#        add runs again, cutting the branch the failed add made at the tip
+#        again. The fetch and the prune ran while the home still held its
+#        files. The home is a linked worktree on its per-target branch at the
+#        tip, tracking origin/main, and holds the rewrite's content, the files
+#        only the start staged and the file the checkout brought;
 #   (ad) a home that keeps coming back fails the start after ADD_ATTEMPTS
 #        adds, with the message a failed add gives, and the home keeps the
 #        latest rewrite and gets back the files only the start staged;
@@ -106,7 +106,14 @@
 #        writes take time, is added on the next attempt, after the pause;
 #   (ag) a HEAD the tip lacks fails the start when origin/main's reflog does
 #        not record it as a tip: a pushed branch's commit, which a remote
-#        branch holds, and an old tip whose entries git has expired.
+#        branch holds, and an old tip whose entries git has expired;
+#   (ah) a home Gas City pruned is made again at its next start on its own
+#        branch, cut at the tip, when that branch sits on an old tip that the
+#        reflog no longer records and a backup branch holds, as a fork's sync
+#        leaves one. It starts with no report, tracking origin/main, and the
+#        config the rig's worktrees share stays unwritten. A branch holding a
+#        commit no other local branch or tag holds keeps it, and its home fails
+#        its start, even when a remote branch holds the commit.
 
 set -euo pipefail
 
@@ -923,8 +930,8 @@ logged()    { awk -F'\t' -v p="$1" 'index($1, p) == 1 { print $2; exit }' "$SHIM
 branch_for() { printf 'gc-%s-%s' "$2" "$(printf '%s' "$1" | git hash-object --stdin | cut -c1-12)"; }
 
 # --- (ac) the home is re-created before the first add: the rewrite is staged
-#          as another set, and the add runs again, on the branch the failed
-#          add made. ---------------------------------------------------------
+#          as another set, and the add runs again, cutting the branch the
+#          failed add made at the tip again. --------------------------------
 P="$TMP/ac"; mkdir -p "$P"; W="$P/agentAC"
 gc_start "$W"
 ERR=$(shimmed "$W" agentAC 1)
@@ -933,7 +940,8 @@ eq "$(logged 'fetch ')" "full"               "(ac) the fetch ran while the home 
 eq "$(logged 'worktree prune')" "full"       "(ac) and so did the prune"
 eq "$(logged 'worktree add ')" "empty"       "(ac) which it no longer held when git first tried the add"
 eq "$(adds)" "2"                             "(ac) the add ran once more"
-lacks "$(grep '^worktree add ' "$SHIM_LOG" | sed -n 2p)" " -b " "(ac) on the branch the failed add made"
+has "$(grep '^worktree add ' "$SHIM_LOG" | sed -n 2p)" "--no-track -B $(branch_for "$W" agentAC) " \
+    "(ac) cutting the branch the failed add made at the tip again"
 has "$ERR" "the add runs again (attempt 2 of $ADD_ATTEMPTS)" "(ac) which the run says"
 eq "$([ -f "$W/.git" ] && echo linked || echo no)" "linked" "(ac) the home is a linked worktree"
 eq "$(branch_of "$W"):$(head_of "$W")" "$(branch_for "$W" agentAC):$(tip)" "(ac) on its per-target branch at the tip"
@@ -1018,6 +1026,61 @@ ERR=$(sync_in "$GR" "$WE" agentAGE)
 has "$ERR" "exit 1"                          "(ag) a home at an old tip the reflog no longer records fails its start"
 eq "$(head_of "$WE")" "$OLD"                 "(ag) and stays where it is"
 has "$ERR" "git -C '$WE' checkout --detach origin/HEAD" "(ag) its report names the move"
+
+# --- (ah) a home Gas City prunes is made again at its next start. A rewrite of
+#          the default branch, made in the rig's checkout and pushed from it,
+#          with a backup branch left on the old tip, moves each home to the new
+#          tip detached at its sync, its own branch left on the old history.
+#          The prune runs the git worktree remove --force Gas City runs, and
+#          git then expires the reflog entries that record the old tip. The
+#          home on the old tip is made again on its own branch at the new tip,
+#          still tracking origin/main. It starts with no report and records its
+#          clear, and the config the rig's worktrees share stays unwritten. A
+#          home whose branch holds a commit of its own is made on that branch
+#          as it stands, and its start fails and reports the commit, which the
+#          branch keeps. So does a home whose branch holds a commit only a
+#          remote branch holds. Its own remote, since its main is rewritten. -
+HS="$TMP/ahsrc"; git init -q -b main "$HS"
+echo seed > "$HS/README.md"; git -C "$HS" add -A; git -C "$HS" commit -qm init
+echo old > "$HS/old.txt"; git -C "$HS" add -A; git -C "$HS" commit -qm old
+git clone -q --bare "$HS" "$TMP/ah.git"
+HR="$TMP/ahrig"; git clone -q "$TMP/ah.git" "$HR"
+P="$TMP/ah"; mkdir -p "$P"; W="$P/agentAH"; WU="$P/agentAHU"; WR="$P/agentAHR"
+eq "$(rc_of "$HR" "$W" agentAH):$(rc_of "$HR" "$WU" agentAHU):$(rc_of "$HR" "$WR" agentAHR)" "0:0:0" \
+    "(ah) the homes are made"
+BR=$(branch_of "$W"); BRU=$(branch_of "$WU"); OLD=$(head_of "$W")
+echo mine > "$WU/mine.txt"; git -C "$WU" add mine.txt; git -C "$WU" commit -qm mine
+MINE=$(head_of "$WU"); git -C "$WU" checkout -q --detach "$OLD"
+echo pushed > "$WR/pushed.txt"; git -C "$WR" add pushed.txt; git -C "$WR" commit -qm pushed
+PUSHED=$(head_of "$WR"); git -C "$WR" push -q origin HEAD:refs/heads/session-work
+git -C "$WR" checkout -q --detach "$OLD"
+git -C "$HR" branch backup/pre-sync-20260101 main
+git -C "$HR" commit -q --amend -m rewritten; git -C "$HR" push -q -f origin main
+NEW=$(git -C "$TMP/ah.git" rev-parse main)
+eq "$(sync_in "$HR" "$W" agentAH)$(sync_in "$HR" "$WU" agentAHU)$(sync_in "$HR" "$WR" agentAHR)" "" \
+    "(ah) after the rewrite, each home starts"
+eq "$(head_of "$W"):$(branch_of "$W"):$(git -C "$HR" rev-parse "refs/heads/$BR")" "$NEW:DETACHED:$OLD" \
+    "(ah) at the new tip detached, its own branch left on the old history"
+for H in "$W" "$WU" "$WR"; do git -C "$HR" worktree remove --force "$H"; done
+git -C "$HR" reflog expire --expire-unreachable=now --all
+CONFIG_INODE=$(inode_of "$HR/.git/config")
+ERR=$(sync_in "$HR" "$W" agentAH)
+lacks "$ERR" "exit "                         "(ah) once pruned, the home on the old tip is made again and starts"
+eq "$(head_of "$W"):$(branch_of "$W")" "$NEW:$BR" "(ah) on its own branch, cut at the new tip"
+eq "$(git -C "$W" rev-parse --abbrev-ref '@{upstream}' 2>&1)" "origin/main" "(ah) which still tracks origin/main"
+eq "$(calls "$W" agentAH report):$(calls "$W" agentAH cleared)" "0:2" \
+    "(ah) neither of its starts is reported, and each records its clear"
+eq "$(inode_of "$HR/.git/config")" "$CONFIG_INODE" \
+    "(ah) and the config every worktree of the rig shares stays unwritten"
+ERR=$(sync_in "$HR" "$WU" agentAHU)
+has "$ERR" "exit 1"                          "(ah) a home whose branch holds a commit of its own fails its start"
+eq "$(head_of "$WU"):$(git -C "$HR" rev-parse "refs/heads/$BRU")" "$MINE:$MINE" \
+    "(ah) made on that branch as it stands, which keeps its commit"
+has "$ERR" "commits origin/main lacks on its HEAD (2, newest $(git -C "$HR" rev-parse --short "$MINE"))" \
+    "(ah) its report counts its commit and the old tip"
+ERR=$(sync_in "$HR" "$WR" agentAHR)
+has "$ERR" "exit 1"                          "(ah) so does a home whose branch holds a commit only a remote branch holds"
+eq "$(head_of "$WR")" "$PUSHED"              "(ah) made on that branch as it stands"
 
 echo "---"
 echo "$PASS passed, $FAIL failed"

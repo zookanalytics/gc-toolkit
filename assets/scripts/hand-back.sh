@@ -40,10 +40,9 @@
 #
 # Callers: mol-polecat-work's hand-back arms (the store-only exit, the
 # auto_push=false halt).
-# The polecat and polecat-codex nudges spell out this write for an in_progress
-# claim, guarded on $GC_ALIAS when it is non-empty and on $GC_SESSION_ID
-# otherwise, so a change to its shape changes them too
-# (pool-nudge-wiring.test.sh runs theirs).
+# The pool agents' startup instructions spell out this write for an in_progress
+# claim, so a change to its shape changes them too (pool-nudge-wiring.test.sh
+# names them and runs their command).
 # exit: 0 handed back · 1 not handed back, noted on the bead · 2 usage
 set -uo pipefail
 
