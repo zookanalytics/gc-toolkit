@@ -62,6 +62,7 @@ var pkgLayer = map[string]struct {
 	"internal/tmux":            {adapter, "tmux"},
 	"internal/tmux/fake":       {adapter, "tmux"},
 	"internal/ledger":          {layer: theLedger},
+	"internal/beadlock":        {layer: domain},
 	"internal/lifecycle":       {layer: domain},
 	"internal/rig":             {layer: domain},
 	"actions":                  {layer: domain},
