@@ -13,8 +13,8 @@ import (
 // A declaration is the one object Gas City's decoder takes: a known outcome,
 // a reason and the scopes left, with no field it does not know and nothing
 // after it (DecodeExecOutcome in gascity's internal/orders/exec_outcome.go at
-// b144e85f408a). Outside an order's run there is no file and nothing is
-// written.
+// upstream main 853f0cccdb92). Outside an order's run there is no file and
+// nothing is written.
 func TestADeclarationIsTheObjectGasCitysDecoderTakes(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "outcome")
 	if err := os.WriteFile(file, nil, 0o600); err != nil {

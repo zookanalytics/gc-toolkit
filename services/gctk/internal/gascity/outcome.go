@@ -8,7 +8,7 @@ import (
 
 // OutcomeFile is the variable in which Gas City names an exec order's per-run
 // outcome file (GC_ORDER_OUTCOME_FILE in gascity's internal/orders, read at
-// b144e85f408a).
+// upstream main 853f0cccdb92).
 const OutcomeFile = "GC_ORDER_OUTCOME_FILE"
 
 // Outcome is what an exec order that exits 0 declares about the work it did

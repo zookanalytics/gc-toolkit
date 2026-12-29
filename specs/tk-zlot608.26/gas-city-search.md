@@ -12,8 +12,9 @@ build adds a read of a provider's model, the outcome a pass declares to the
 order, a lock, the `scenario_repair` key on a judge's repair task, and a filing
 of observations from gctk. This is the search behind each.
 
-Searched in `gastownhall/gascity` main at b144e85f408a (2026-12-27), read from
-the city's checkout of Gas City, and in the help of the bd the city runs.
+Searched in `gastownhall/gascity` main at 853f0cccdb92 (2026-12-29), read from
+the `upstream` remote of the city's checkout of Gas City, and in the help of the
+bd the city runs.
 
 ## What each need found
 
@@ -35,7 +36,8 @@ per-run file Gas City names in `GC_ORDER_OUTCOME_FILE`: `skipped` when nothing
 it exists to do ran, and `partial` when some of it did, with each scope left and
 why (`ExecOutcomeFileEnv` and `DecodeExecOutcome` in
 `internal/orders/exec_outcome.go`). Gas City records it as an `order.skipped`
-event (`OrderSkippedPayload` in `internal/events/order_payloads.go`). A pass
+event (`recordOrderOutcome` in `cmd/gc/order_outcome.go`, with
+`OrderSkippedPayload` in `internal/events/order_payloads.go`). A pass
 declares through that file, as the pack's `queue-priority.sh` does: a skip when
 another pass holds its lock, and each scenario it left due when it reached its
 deadline.
