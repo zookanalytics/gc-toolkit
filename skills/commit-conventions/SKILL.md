@@ -143,5 +143,5 @@ a rebase the PR publishes the whole branch, so an account of only the fix you ju
 made describes something no reviewer is looking at. Every stamp owes the same
 brief, a restamp as much as the first composition, and a summary stamped earlier
 stands only if it opens with one. Rewrite the brief to the branch's current state
-instead of extending it, put a new qualification of its headline beside the
-headline, and put the round's mechanics in the account.
+instead of extending it, put a new qualification under the label it qualifies,
+and put the round's mechanics in the account.
