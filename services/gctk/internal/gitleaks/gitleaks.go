@@ -41,8 +41,10 @@ func Scan(dir string) ([]Finding, error) {
 	if err != nil {
 		return nil, err
 	}
-	report.Close()
-	defer os.Remove(report.Name())
+	defer func() { _ = os.Remove(report.Name()) }()
+	if err := report.Close(); err != nil {
+		return nil, err
+	}
 	var stderr bytes.Buffer
 	cmd := exec.Command("go", "run", Module, "dir", "--no-banner", "--no-color", "--redact",
 		"--log-level", "error", "--report-format", "json", "--report-path", report.Name(), "--exit-code", "0", abs)
