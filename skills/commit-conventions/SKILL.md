@@ -79,12 +79,12 @@ own bold label:
   build found it.
 - **Change.** What approving changes for the people who met the problem. Leave
   how the code does it to the account below.
-- **Cost.** What the change gives up or risks, what it adds that someone must
-  keep running, and how far it reaches past the problem, so a reader can weigh
-  it against the problem's size. Where the branch delivers less than the need
-  asked for, say what is left. Where the work had a decided approach, one
-  sentence names the strongest alternative it set aside and why that lost, or
-  says that the evidence made none viable.
+- **Cost.** What approving costs, such as what the change gives up or risks,
+  what it adds that someone must keep running or how far it reaches past the
+  problem, so a reader can weigh it against the problem's size. Where the
+  branch delivers less than the need asked for, say what is left. Where the
+  work had a decided approach, one sentence names the strongest alternative it
+  set aside and why that lost, or says that the evidence made none viable.
 - **Before merge.** What the merge has to wait for, such as a look a person
   takes at the open PR's preview, a secret someone must store before the
   merge's own run reads it, or another branch that must land first.
