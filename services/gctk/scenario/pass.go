@@ -100,7 +100,10 @@ type ask struct {
 const Deadline = 5*time.Hour + 45*time.Minute
 
 // Run makes one pass. A pass that cannot read the store mails the operator
-// and returns the error. A pass whose every run errored mails the operator.
+// and returns the error. A pass in which promptfoo did not run an eval, as when
+// its configuration does not load, files what the store holds, then mails the
+// operator and returns an error. A pass whose every run errored mails the
+// operator.
 func (p *Pass) Run(ctx context.Context) (Outcome, error) {
 	var out Outcome
 	release, holder, err := p.lock()
@@ -134,6 +137,7 @@ func (p *Pass) Run(ctx context.Context) (Outcome, error) {
 	asked := map[string]bool{} // scenarios whose proofs this pass graded
 	stuck := map[string]bool{} // scenarios an eval of this pass graded nothing for
 	repairs := map[string]string{}
+	var unrun []string // each eval promptfoo did not run, with why
 	evals, stop := context.WithTimeout(ctx, Deadline)
 	defer stop()
 rounds:
@@ -186,6 +190,11 @@ rounds:
 				short(a.commit), a.model, gradedRuns, len(fresh)-gradedRuns)
 			if runErr != nil {
 				line += fmt.Sprintf(" (%v)", runErr)
+				// An eval that the pass's deadline or its caller stopped is
+				// not one promptfoo failed to run.
+				if evals.Err() == nil {
+					unrun = append(unrun, fmt.Sprintf("%s of %s: %v", a.what(), strings.Join(a.names, ", "), runErr))
+				}
 			}
 			p.say("%s", line)
 		}
@@ -206,6 +215,13 @@ rounds:
 	out.Filed = filed
 	if err != nil {
 		return out, err
+	}
+	if len(unrun) > 0 {
+		out.Mailed = p.mail(ctx, "lesson-scenarios-eval", "Lesson scenarios: promptfoo did not run an eval of today's pass",
+			fmt.Sprintf("promptfoo did not run %s of today's pass of the lesson scenarios' checks, so those checks did not "+
+				"move: %s\n\nEach check still owes its runs, and the next pass runs them again in a day; "+
+				"`gc order run lesson-scenarios` runs them at once.", plural(len(unrun), "eval"), strings.Join(unrun, "; ")))
+		return out, fmt.Errorf("promptfoo did not run %s: %s", plural(len(unrun), "eval"), strings.Join(unrun, "; "))
 	}
 	if len(out.Evals) > 0 && out.Graded == 0 && out.Errored > 0 {
 		out.Mailed = p.mail(ctx, "lesson-scenarios-errored", "Lesson scenarios: every run of today's pass errored",

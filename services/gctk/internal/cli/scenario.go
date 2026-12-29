@@ -169,9 +169,10 @@ It then files, in the home rig's store, an observation for a scenario whose
 confirming runs failed 2 or more of 5, a task to repair a judge that failed its
 proofs unless one is open, and an observation for a rule whose lesson closed
 proved and whose scenarios each failed none of 15 runs without it on a new
-model. It mails the operator only when every run it started errored, or when it
-could not read the store. A pass holds a lock in the city's
-.gc/runtime/packs/gc-toolkit, and one that finds it held ends at once.
+model. It mails the operator only when every run it started errored, when
+promptfoo did not run one of its evals, or when it could not read the store. A
+pass holds a lock in the city's .gc/runtime/packs/gc-toolkit, and one that
+finds it held ends at once.
 
 A pass stops its evals at a deadline short of the order's timeout, then files
 what the store holds, and the next pass runs what is still owed. Run by the
@@ -181,7 +182,8 @@ deadline.
 
 exit: 0 the pass ran, or another holds the lock
       1 the pass could not read the store, the checkout, the city's config or
-        the rig's store, or a filing failed`
+        the rig's store, promptfoo did not run one of its evals, or a filing
+        failed`
 
 func newScenarioRunCmd(stdout, stderr io.Writer) *cobra.Command {
 	return &cobra.Command{

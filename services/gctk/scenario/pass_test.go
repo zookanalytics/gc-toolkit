@@ -369,6 +369,22 @@ func TestAPassMailsOnlyWhenNothingElseWouldTell(t *testing.T) {
 	}
 }
 
+// An eval promptfoo did not run, as when its configuration does not load,
+// writes no result, so the pass mails the operator and fails once it has
+// filed what the store holds.
+func TestAPassInWhichAnEvalDidNotRunMailsAndFails(t *testing.T) {
+	h := newHarness(t, map[string]string{"tk-aaa": "polecat"})
+	h.store.OnEval = func(context.Context, promptfoo.Run) ([]promptfoo.Eval, error) {
+		return nil, errors.New("promptfoo eval did not run: exit status 1: the configuration did not load")
+	}
+	var log bytes.Buffer
+	o, err := h.pass(&log).Run(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "the proofs of tk-aaa: promptfoo eval did not run") || !o.Mailed ||
+		len(h.mails) != 1 || h.mails[0].Dedup != "lesson-scenarios-eval" {
+		t.Errorf("a pass whose eval did not run: %+v, %v, mails %+v\n%s", o, err, h.mails, log.String())
+	}
+}
+
 // At a model change a scenario whose lesson closed proved runs without its
 // rule, 5 runs and 10 more when none failed, and the rule whose scenarios each
 // failed none of 15 files its observation for the retirement pass. A check
