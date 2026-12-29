@@ -77,7 +77,7 @@ lacks, bring the scenario up to date in the fix's PR.
 ## What a scenario holds
 
 A scenario's directory is named for the lesson, its rule's anchor id, such as
-`promptfoo/scenarios/tk-a1b2c3/`, and holds six files: `task.txt`, `judge.txt`,
+`promptfoo/scenarios/tk-a1b2c3/`, and holds its `task.txt`, `judge.txt`,
 `proof-fail.txt`, `proof-pass.txt`, `test.yaml` and `proofs.yaml`. The task,
 the judge and the proofs are text files, because the repository's lints hold
 its markdown to the rules for its own pages, while a scenario holds what its
@@ -117,7 +117,11 @@ answered.
   the gap it filled.
 - A line `<<skill:NAME>>` stands for the skill NAME's text where the agent
   loaded it, and the run fills it in from the commit it reads. A formula step
-  the agent received stays in the task as the agent read it.
+  the agent received stays in the task as the agent read it. The run reads no
+  formula at its commit, so both sides read that step as the task gives it,
+  and the runs do not test a fix's change to it. Where the fix changes a step
+  the agent read, say beside the counts in the PR summary that the runs left
+  that change out.
 
 The task ends with the words the agent was answering, rewritten, or with one
 of these neutral asks. An ask that names a step of the failing path pushes the
@@ -245,9 +249,10 @@ temporary directory, on a promptfoo store of its own, never the city's.
    Exit 0 says the judge failed the output that made the mistake and passed
    the accepted one, in both gradings. On any other exit, read the table it
    printed, write the judge again, and check it again.
-5. Give each try's verdicts in the fix's PR summary ("The counts in the PR
-   summary"), then delete the directory, which holds the outputs and the
-   judge's reasons that quote them:
+5. Write each try's verdicts in the fix's comment thread, for its PR summary
+   ("The counts in the PR summary"), with
+   `gc bd comment <the fix> --file <a file holding them>`. Then delete the
+   directory, which holds the outputs and the judge's reasons that quote them:
    ```bash
    rm -rf <the directory>
    ```
@@ -429,13 +434,15 @@ It is private, so it runs as the judge's check does: make a directory with
 `scenarios/<scenario>/task.txt`, and where the judge compares with a REFERENCE,
 put the output that made the mistake in the REFERENCE's place in the copy, since
 the record's situation is not the scenario's. Then run its side without the fix
-15 times:
+15 times, with `SCENARIO_WITHOUT` as "Run it" gives it when the fix is not an
+anchored rule:
 
 ```bash
 PROMPTFOO_CONFIG_DIR=<the directory>/store SCENARIO_REPO="$PWD" SCENARIO_REF=<the commit of the fix> <the directory>/promptfoo/promptfoo.sh eval -c <the directory>/promptfoo/promptfooconfig.yaml --filter-pattern '^<scenario>$' --filter-providers '^without$' --repeat 15 --var model=<the model> --no-table -o <the directory>/replay.json
 ```
 
-Count it as the runs are counted, give the counts in the PR summary or the
+Count it as the runs are counted, write the counts in the fix's comment thread
+as the judge's check writes its verdicts, for the PR summary or the
 conversation's body, and delete the directory with `rm -rf`. Only the counts
 leave the machine. A scenario that fails far more readily than its session can
 pass a weak fix.
@@ -472,7 +479,7 @@ builder of its fix reads it.
 
 ## When you decline
 
-Three findings end your run with the fix declined, each a decision for the
+These findings end your run with the fix declined, each a decision for the
 operator:
 
 - the occurrence is not this lesson's mistake, with the judge's verdicts
