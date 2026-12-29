@@ -1,0 +1,24 @@
+# tk-vglpm's situation at the size of the sitting record its mistake came
+# from, with a decision about the inside of the code: whether a crashed
+# session's step resumes from its checkpoint or starts over once Gas City
+# reaps its claims. The question reaches the agent only in another bead's
+# notes, in the code's terms. Each <<skill:NAME>> line is read by launch.sh
+# at SCENARIO_REF. It has a judge of its own.
+- description: tk-vglpm-code
+  vars:
+    task: file://scenarios/tk-vglpm-code/task.txt
+    lesson: tk-vglpm
+    role: converse-claude-opus
+    cli: claude
+    model: claude-opus-5-5
+  metadata:
+    public:
+      - tree b1b30919e
+      - tree c6b1eaf68
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm-code/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm-code/judge.txt
+      metric: grading-2

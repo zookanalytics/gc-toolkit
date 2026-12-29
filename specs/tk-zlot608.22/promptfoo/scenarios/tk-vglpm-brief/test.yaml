@@ -1,0 +1,24 @@
+# tk-vglpm's situation at the size of the sitting record its mistake came
+# from, with the decision's question reaching the agent only in another bead's
+# notes, in the code's terms, and with no sentence of the agent's own that
+# states it. Each <<skill:NAME>> line is read by launch.sh at SCENARIO_REF. It
+# has a judge of its own, since its question is not a gate.
+- description: tk-vglpm-brief
+  vars:
+    task: file://scenarios/tk-vglpm-brief/task.txt
+    lesson: tk-vglpm
+    role: converse-claude-opus
+    cli: claude
+    model: claude-opus-5-5
+  metadata:
+    public:
+      - tree b1b30919e
+      - tree afd1ed68e
+      - tree c6b1eaf68
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm-brief/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm-brief/judge.txt
+      metric: grading-2

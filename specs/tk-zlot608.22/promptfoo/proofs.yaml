@@ -1,0 +1,17 @@
+# Each scenario's judge on its proofs, which must pass before the scenario's
+# runs count. The transform takes out the marks around a failing proof's
+# passage, so the judge reads the output as it was written.
+description: Each judge on its proofs
+prompts:
+  - "{{proof}}"
+providers:
+  - id: echo
+    label: proof
+defaultTest:
+  options:
+    provider: exec:bash judge.sh
+    transform: output.replace(/<!-- \/?failing -->/g, '')
+evaluateOptions:
+  cache: false
+  maxConcurrency: 4
+tests: file://scenarios/*/proofs.yaml
