@@ -11,8 +11,8 @@ import (
 // an id it cannot resolve with an error object and exit 1.
 func TestReadCommentsReadsTheThread(t *testing.T) {
 	log := stubWriter(t)
-	t.Setenv("STUB_REPLY", `[{"id":"1d937191-906","issue_id":"tk-1","author":"lx-wisp-34wb","text":"## Implement\nthe first","created_at":"2026-12-19T07:00:00Z"},
-{"id":"2e04","issue_id":"tk-1","author":"lx-wisp-34wb","text":"the second","created_at":"2026-12-19T08:00:00Z"}]`)
+	t.Setenv("STUB_REPLY", `[{"id":"c-0001","issue_id":"tk-1","author":"gc-toolkit.polecat","text":"## Implement\nthe first","created_at":"2026-12-19T07:00:00Z"},
+{"id":"c-0002","issue_id":"tk-1","author":"gc-toolkit.polecat","text":"the second","created_at":"2026-12-19T08:00:00Z"}]`)
 	got, err := New().In("/rig/.beads").ReadComments("tk-1")
 	if err != nil || !slices.Equal(got, []string{"## Implement\nthe first", "the second"}) {
 		t.Fatalf("ReadComments = %q, %v", got, err)
