@@ -50,9 +50,11 @@ if [ ! -x "$bin" ]; then
     echo "$PROG: npm ci of promptfoo $version failed" >&2
     exit 2
   fi
-  # ln refuses a link that exists, so the first whole install takes the name
-  # and one that finishes after it is dropped.
-  ln -s "${tmp##*/}" "$pin" 2>/dev/null || rm -rf "$tmp"
+  # ln -n refuses a name that exists, a link to a directory included, so the
+  # first whole install takes the name and one that finishes after it is
+  # dropped. Without -n, ln would follow that link and make this one inside the
+  # first install.
+  ln -sn "${tmp##*/}" "$pin" 2>/dev/null || rm -rf "$tmp"
 fi
 [ -x "$bin" ] || { echo "$PROG: no promptfoo at $bin" >&2; exit 2; }
 
