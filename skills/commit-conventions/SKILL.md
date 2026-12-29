@@ -62,10 +62,13 @@ diff, so say what changed and why, for a reviewer who was not in the conversatio
 the work came from.
 
 **The summary opens with a brief the operator can answer in about a minute**,
-because they accept or reject a PR from its summary. They may never have read
-the work's bead, and they saw no plan the work followed. The brief is in plain
-words, with any identifier in parentheses. It answers four questions in this
-order, each under its own bold label:
+because they accept or reject a PR from its summary, so the brief comes to
+about 200 words in all. They may never have read the work's bead, and they saw
+no plan the work followed. The brief is in plain words, with any identifier in
+parentheses, and says a cost or a risk concretely. Every other detail, such as
+how the code does it, how a figure was measured or a second reason, goes in the
+account below the brief. It answers four questions in this order, each under
+its own bold label:
 
 - **Problem.** What was wrong or missing, who met it, and what it cost them,
   with the measure the record gives, such as how often or how much. State it
@@ -75,9 +78,10 @@ order, each under its own bold label:
 - **Change.** What approving changes for the people who met the problem. Leave
   how the code does it to the account below.
 - **Cost.** What the change gives up or risks, what it adds that someone must
-  keep running, and each part of the system it touches beyond the problem's
-  own. Where the branch delivers less than the need asked for, say what is
-  left. A reader should be able to weigh this against the problem's size.
+  keep running, and how far it reaches past the problem, so a reader can weigh
+  it against the problem's size. Where the branch delivers less than the need
+  asked for, say what is left. Where the work had a decided approach, one
+  sentence names the strongest alternative it set aside and why that lost.
 - **After merge.** Anything approving sets in motion or has to wait for, such
   as a build that starts on merge or a branch that must not deploy before
   another lands.
