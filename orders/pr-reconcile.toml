@@ -16,10 +16,10 @@
 # (pr-dispose.sh) is never merged, and once the saved read shows it closed its
 # bead closes onto the ruling's successor through bead-rehome.sh. A PR open at
 # its validated head with no passed review result there, or with an ask a run
-# can take, gets its review run poured here (gctk pr reconcile's help says
-# when), and a run that ends without a result is poured again once before a
-# human gate asks you. A PR that waits on your approval or its checks holds no
-# agent: this order carries the wait.
+# can take, gets its review run poured here (admit in
+# services/gctk/pr/admit.go says when), and a run that ends without a result
+# is poured again once before a human gate asks you. A PR that waits on your
+# approval or its checks holds no agent: this order carries the wait.
 # Once a PR lands on the rig's default branch, a run checks that branch's seed
 # audit, where the rig's clone carries one, and hands the pages stale there to
 # seed-audit-reaudit.sh, which slings the branch's one re-render. No PR waits

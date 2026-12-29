@@ -374,104 +374,129 @@ type RunOutcome struct {
 	Bead, Action, Detail string
 }
 
-// The actions a run reports.
+// The actions a run reports. Actions gives each one its meaning, and holds
+// every one of them (TestEveryActionIsListedWithItsMeaning).
 const (
-	// ActChecked: the record owes no act, and the run wrote nothing on the bead
-	// but what the one-PR update saved: the PR stands as the record says, the
-	// bead holds no saved read of the PR current for it yet, which the PR
-	// watch's next pass saves, or the disposition writer holds a retired PR's
-	// close for now, and the next run hands it over again.
-	ActChecked = "checked"
-	// ActRequested: the evaluator found the PR ready on the saved read, the
-	// one-PR update re-read the PR in full, the evaluator found it ready on what
-	// that read saved, and the run asked GitHub to merge it, or to add it to its
-	// base's merge queue, at the head it judged.
-	ActRequested = "requested"
-	// ActReadied: the PR was a draft whose record is pending at its head, a
-	// passed review result names that head and its target, and no review run is
-	// attached and no ask a run can take is open, so the run marked it ready for
-	// review.
-	ActReadied = "readied"
-	// ActPoured: the PR is open at the head the refinery validated with no
-	// passed review result there, or an ask a run can take is open, and nothing
-	// else writes the branch, so the run poured a review run attached to the
-	// bead.
-	ActPoured = "poured"
-	// ActLanded: the merge commit is on the target, and the bead closed.
-	ActLanded = "landed"
-	// ActDisposed: the PR closed under the disposition a ruling recorded, and
-	// the disposition writer closed the bead onto the ruling's successor.
-	ActDisposed = "disposed"
-	// ActRequeued: the PR is open at another head, and the run recorded it,
-	// handing the head to the refinery unless something the order owes holds it.
-	ActRequeued = "requeued"
-	// ActRevalidate: the record was half written, and the bead went back to the
-	// refinery for its full validation.
+	ActChecked    = "checked"
+	ActRequested  = "requested"
+	ActReadied    = "readied"
+	ActPoured     = "poured"
+	ActLanded     = "landed"
+	ActDisposed   = "disposed"
+	ActRequeued   = "requeued"
 	ActRevalidate = "revalidate"
-	// ActExcepted: an exception, filed as a human gate, keeps the bead blocked.
-	ActExcepted = "excepted"
-	// ActRetry: the record's act did not complete, or the run could not decide
-	// it: a call GitHub refused or did not answer, a merge's re-read that did
-	// not save, a fetch, a read, a filing or a label write that failed, or an
-	// act stopped at its bound. Nothing records it, the difference stays on the
-	// bead, and the next run acts on it again.
-	ActRetry = "retry"
-	// ActLabeled: the status: and held: labels the one-PR update saved for the
-	// PR differ from the ones the store derives, and the run had the labels'
-	// writer, which reads the PR's labels itself, write them: the derived labels
-	// on a PR the saved read shows open, and none on one it shows merged or
-	// closed.
-	ActLabeled = "labeled"
-	// ActAssigned: the bead is assigned to someone other than the refinery, who
-	// works it now, so the act wrote nothing to it, requested no merge and
-	// poured no review run. A run decides no such bead in its pass (plan), so
-	// this one was assigned after the pass read it, and a later run works it
-	// once the assignee is gone.
-	ActAssigned = "assigned"
-	// ActSettled: no further run is owed, and the run cleared the marker.
-	ActSettled = "settled"
-	// ActResolved: a stay's gate is resolved: an open gctk:needs-review gate
-	// named the bead, whose PR read needs-review or merging in its own right,
-	// and the run put the hold of each conversation waiting on it on the PR
-	// and resolved the gate, requesting nothing else of the PR; or the gate's
-	// work had closed, and the run resolved the gate.
-	ActResolved = "resolved"
-	// ActTaken: the read saved on the bead held posts that are feedback the
-	// city has not taken, and the run filed the ask of each, or found the one
-	// filed before, marked each post with the city's EYES, and had the one-PR
-	// update read the PR's conversation again.
-	ActTaken = "taken"
-	// ActAsked: a required check failed at the PR's head for a code cause, or
-	// GitHub reads an approved PR conflicting, and the run filed the ask for
-	// the PR's review run, or found the one filed before.
-	ActAsked = "asked"
-	// ActGated: a red check is one the city cannot go on with, or GitHub holds an
-	// approved PR back with nothing failing or still running at its head, and
-	// the run filed its human gate on the bead, or found it open.
-	ActGated = "gated"
-	// ActWithdrawn: the run withdrew each red-check gate open on the bead that
-	// the PR's state leaves moot (decideRed).
-	ActWithdrawn = "withdrawn"
-	// ActBlocked: the publication's second write had landed on a bead still
-	// open, and the run moved it to blocked.
-	ActBlocked = "blocked"
-	// ActMoved: the bead moved since the run read it under the lock, so bd's
-	// guard refused the write and nothing landed. The next run reads it as it
-	// stands.
-	ActMoved = "moved"
-	// ActSkipped: the bead no longer carries the marker, or its status is none
-	// the record knows.
-	ActSkipped = "skipped"
-	// ActLeft: the run had used its window before it reached the record's act,
-	// or the act had less of its bound left than a review run's pour reserves
-	// (pourReserve), so the next run acts on it, or a take had less of its bound
-	// left than the read that saves its marks reserves (refreshReserve), so the
-	// next run takes the posts it left.
-	ActLeft = "left"
-	// ActFailed: a write or a read of the store failed in a way the next run may
-	// not clear.
-	ActFailed = "failed"
+	ActExcepted   = "excepted"
+	ActRetry      = "retry"
+	ActLabeled    = "labeled"
+	ActAssigned   = "assigned"
+	ActSettled    = "settled"
+	ActResolved   = "resolved"
+	ActTaken      = "taken"
+	ActAsked      = "asked"
+	ActGated      = "gated"
+	ActWithdrawn  = "withdrawn"
+	ActBlocked    = "blocked"
+	ActMoved      = "moved"
+	ActSkipped    = "skipped"
+	ActLeft       = "left"
+	ActFailed     = "failed"
 )
+
+// Action is one action a run reports, with what it means in one line, as
+// `gctk pr reconcile --help` lists it.
+type Action struct {
+	Name, Meaning string
+}
+
+// Actions is every action a run reports, in the order the help lists them.
+// Each entry's Meaning is the one statement of what the action means, and the
+// comment above an entry says only what the line leaves out.
+var Actions = []Action{
+	// The run wrote nothing on the bead but what the one-PR update saved: the
+	// PR stands as the record says, the bead holds no saved read of the PR
+	// current for it yet, which the PR watch's next pass saves, or the
+	// disposition writer holds a retired PR's close for now, and the next run
+	// hands it over again.
+	{ActChecked, "owes no act this run; nothing written"},
+	// The evaluator found the PR ready on the saved read, the one-PR update
+	// re-read the PR in full, and the evaluator found it ready on what that
+	// read saved, which is where it judged the head.
+	{ActRequested, "merge or merge-queue entry requested at the judged head"},
+	// The record is pending at the draft's head, a passed review result names
+	// that head and its target, and no review run is attached and no ask a run
+	// can take is open.
+	{ActReadied, "draft marked ready for review"},
+	// The PR is open at the head the refinery validated with no passed review
+	// result there, or an ask a run can take is open, and nothing else writes
+	// the branch.
+	{ActPoured, "review run poured, attached to the bead"},
+	{ActLanded, "merge commit is on the target; bead closed"},
+	{ActSettled, "no further run owed; marker cleared"},
+	// The PR closed under the disposition a ruling recorded, the successor is
+	// the one that ruling named, and the disposition writer made the close.
+	{ActDisposed, "retired PR's bead closed onto its successor"},
+	// The run hands the head to the refinery unless something the order owes
+	// holds it.
+	{ActRequeued, "PR open at another head; recorded for the refinery"},
+	{ActRevalidate, "half-written record; back to the refinery for full validation"},
+	// An open gctk:needs-review gate named the bead, whose PR read needs-review
+	// or merging in its own right, and the run put the hold of each
+	// conversation waiting on it on the PR and resolved the gate, requesting
+	// nothing else of the PR; or the gate's work had closed.
+	{ActResolved, "a stay's gate resolved"},
+	// The posts are the ones the read saved on the bead holds as feedback the
+	// city has not taken. A filing finds the ask filed before, the mark is the
+	// city's EYES, and the run then had the one-PR update read the PR's
+	// conversation again.
+	{ActTaken, "each untaken post filed as an ask or a question, and marked"},
+	// The check failed at the PR's head for a code cause, and the conflict is
+	// on an approved PR. The ask is for the PR's review run, and one filed
+	// before is found.
+	{ActAsked, "ask filed for a failed required check or a conflict"},
+	// The red check is one the city cannot go on with, and the merge is an
+	// approved PR's, with nothing failing or still running at its head. A gate
+	// open already is found.
+	{ActGated, "human gate filed for a red check or a merge GitHub holds back"},
+	// Each red-check gate open on the bead that the PR's state leaves moot
+	// (decideRed).
+	{ActWithdrawn, "moot red-check gates withdrawn"},
+	// The labels the one-PR update saved for the PR differed from the derived
+	// ones, and the run had the labels' writer, which reads the PR's labels
+	// itself, write them: the derived labels on a PR the saved read shows open,
+	// and none on one it shows merged or closed.
+	{ActLabeled, "status: and held: labels rewritten as the store derives"},
+	// The gate is an exception's, a close's that the disposition writer
+	// refuses until a person acts, or that of two review runs at one head that
+	// ended without a result.
+	{ActExcepted, "human gate asks a person; bead stays blocked"},
+	// The publication's second write had landed on a bead still open.
+	{ActBlocked, "whole record on an open bead; moved to blocked"},
+	// The assignee works the bead now, so the act wrote nothing to it,
+	// requested no merge and poured no review run. A run decides no such bead
+	// in its pass (plan), so this one was assigned after the pass read it, and
+	// a later run works it once the assignee is gone.
+	{ActAssigned, "bead assigned to someone other than the refinery"},
+	// It no longer carries the marker, no longer owns the PR, is gone from the
+	// store, or has a status that is none the record knows.
+	{ActSkipped, "bead no longer one the run acts on"},
+	// The read is the run's under the lock: bd's guard refused the write, or
+	// the bead moved during a merge's reads and no merge was requested. The
+	// next run reads the bead as it stands.
+	{ActMoved, "bead changed after the run read it; nothing landed"},
+	// The run had used its window before it reached the record's act, or the
+	// act had less of its bound left than a review run's pour reserves
+	// (pourReserve), or a take had less of its bound left than the read that
+	// saves its marks reserves (refreshReserve), so the next run takes the
+	// posts it left.
+	{ActLeft, "out of time; the next run acts"},
+	// A call GitHub refused or did not answer, a merge's re-read that did not
+	// save, a fetch, a read, a filing or a label write that failed, or an act
+	// stopped at its bound. Nothing records it, and the difference stays on
+	// the bead.
+	{ActRetry, "act not completed or not decided; the next run acts"},
+	// In a way the next run may not clear.
+	{ActFailed, "a store read or write failed"},
+}
 
 // Options bound one run: Window is how long into the run it starts another
 // act, and Stop how long one act runs before it is stopped, with whatever
@@ -500,7 +525,9 @@ type Options struct {
 // the ones the store derives owes a label write
 // too (labelPlans), and each PR whose bead's saved read holds a post the city
 // has not taken owes its take (takePlans). The records that owe an act, the PRs
-// whose labels owe a write and the PRs that owe a take are taken in a shuffled
+// whose labels owe a write, the PRs that owe a take, the PRs whose red checks
+// or conflict owe an act (redPlans) and the gates whose work has closed
+// (gateCloses) are taken in a shuffled
 // order, so one whose act is slow or keeps failing holds no other back, and
 // none is started past o.Window. Each
 // record's act reads its record again under the record lock, decides it again
@@ -514,8 +541,10 @@ type Options struct {
 // branch has the branch's seed audit checked once the lock is released, inside
 // the window, and its outcome says what the check found. It reports each
 // outcome to report as it goes, and returns an error when the listing did not
-// answer, or when a record or a PR's labels could not be decided or its act did
-// not complete.
+// answer, or when an outcome it reported is ActRetry or ActFailed, whatever it
+// is the outcome of: a record, a PR's labels, a take, a red-check or conflict
+// act, or a gate's resolve. Every other outcome, ActLeft among them, leaves
+// the run without an error.
 func (l Landing) Reconcile(o Options, report func(RunOutcome)) error {
 	u := &run{Landing: l}
 	start := u.clock()

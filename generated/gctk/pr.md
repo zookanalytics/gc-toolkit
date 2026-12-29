@@ -443,261 +443,71 @@ No pending pull-request merges.
 ### Details
 
 ```text
-One run of the landing order over the store's pending records: the beads that
-carry the marker pr_reconcile_pending, and the beads on the record that carry a
-ruling's disposition, an open or blocked bead only while it is assigned to
-nobody or to the refinery. It is the second of the PR's two loops. The PR watch
-(gctk pr poll every minute, gctk pr compare every hour) keeps the read saved on
-each PR's bead current through the one-PR update (gctk pr refresh), and a run
-finds and does its work from that saved read and the store alone. It reads the
-store once and decides every record through that read, as the board, the
-labels and gctk pr status derive a PR's status. A record that owes no act is
-reported with no write and no read of GitHub, and one that owes an act is
-decided again under the store's record lock before it acts. A record whose bead
-holds no saved read of its PR waits for the watch's next pass, which reads such
-a PR whole. A record:
+Decides every pending pull request in one store, and carries out the act each
+one owes. The landing order runs it every minute (orders/pr-reconcile.toml).
 
-  - open at the head the refinery validated: one in its base's merge queue
-    owes nothing; a draft whose review result passed at that head and target,
-    with no review run attached and no ask a run can take open, is marked
-    ready, without waiting for CI; otherwise the evaluator decides on the
-    saved read whether it is ready; one that is not ready is owed a review run
-    when no review result passed at that head and target, or an ask that
-    nothing holds is open on the bead (gctk review ask), and the run pours it
-    below
-  - named by an open stay's gate, a gctk:needs-review gate whose await id is
-    the bead (gctk gate create): once the PR reads needs-review or merging in
-    its own right, with what holds it set aside, the act puts the hold of each
-    open or in-progress conversation that waits on the gate on the PR, then
-    resolves the gate, and requests nothing else of the PR. While such a gate
-    is open no merge is requested, and the merge's act lists the store's open
-    gates again just before its request
-  - ready on the saved read: the one act checked against GitHub first. With
-    the record lock free, the one-PR update re-reads the PR in full, every
-    part whatever its signs say, and saves what it read. The act then decides
-    the record again under the lock, on what that read saved, and merges a
-    ready one with the head the evaluator judged there pinned, or adds it to
-    its base's merge queue with it where the base requires one. A re-read
-    that finds the PR not ready leaves the saved read corrected, so the next
-    run finds no merge to check
-  - open at another head: open, as pull_request_head_changed, and handed to
-    the refinery in the write that assigns it the bead, unless something
-    the order owes holds the head (below). The saved read can lag a push, so
-    the act fetches the PR's branch first. A tip at the head the saved read
-    gives goes back at it. A tip that contains the validated head in the
-    clone's history says the saved read lags the branch, so nothing is sent
-    back until the watch saves the head. Any other tip goes back as the head
-    the branch holds, and a fetch or a read that fails sends nothing back
-    until the next run
-  - merged at the validated head, with the merge commit on the freshly fetched
-    target: mr_merged, and the bead closes
-  - closed unmerged, merged at another head, or no longer the PR the record
-    names: an exception, kept blocked behind a human gate keyed by its value
+Reads:
+  the store       in one pass. It works only a bead assigned to nobody or to
+                  --refinery.
+  the saved read  of each PR, which gctk pr refresh keeps on the PR's bead.
+                  Every decision comes from it and the store.
+  GitHub          only for an act it is about to make.
+  $GC_RIG_ROOT    the clone it fetches in, else the working directory.
 
-Each run also resolves each open stay's gate whose work has closed, with no
-lock and no write but the gate's close.
+Writes:
+  the store       under its record lock, each write guarded on the
+                  status and assignee the act read there.
+  GitHub          a merge or merge-queue request pinned to the judged head, a
+                  draft's ready mark, status: and held: labels, the mark on
+                  each post taken, the dismissal of a withdrawn approval.
+  the city        human gates, asks, a review run, the refinery's wake, a
+                  retired PR's close, the seed audit's re-render.
+  A record that owes no act gets no write and no read of GitHub.
 
-Every act but the merge and the gate for a PR GitHub holds back (below) reads
-of GitHub only what it changes: the exceptions, a ready transition, a review
-run's pour and a retired PR's close read nothing of GitHub first. The records that owe an act are taken in a shuffled order. No
-act starts more than 45 seconds into the run, and each act is stopped at 30
-seconds, with whatever GitHub call, re-read, fetch, store read or write, human
-gate's filing or refinery's wake it is making: a fetch gets a SIGTERM to git's
-process group, so git removes the lock files it holds in the clone, and a kill
-only if it still runs 5 seconds later. The stop ends no review run's pour and
-no disposition writer. A cook stopped before it attaches its run leaves a run
-that this order never reads, so an act starts a pour only while 10 seconds of
-its 30 remain, and otherwise leaves it to the next run, and a pour runs to its
-end. The disposition writer a retired PR's bead goes to once the act frees the
-lock ends the bead's branch once its close lands, and a stop between the two
-would leave the branch of a closed bead that no run reads again. Each act
-takes the store's record lock, waiting no longer than its 30 seconds while
-another writer holds it, reads its record again under it, decides it from
-that read and the saved read, and writes guarded on the status and assignee it
-read there. An act that did not complete, such as a request GitHub refused or
-did not answer, a re-read that did not save, a store read or a fetch that
-failed, a merge commit not yet on the target or an act that was stopped,
-records nothing: its difference stays on the bead, and the next run decides it
-again.
+Output:
+  One line per outcome: <bead> <action>: <detail>
 
-Before any of these, while the saved read shows the PR open, it carries out
-each open withdrawal filed on the bead (gctk pr withdraw), on the act's own
-read of the PR's reviews: it waits while an approval it would dismiss carries
-feedback the city has not taken, its own message or an inline comment, on the
-act's own reads of the PR's reviews and review threads, since a dismissal
-retires both, dismisses each approval that stands on a commit that does not
-contain the withdrawal's head in the clone's history, with the withdrawal's
-reason and the city's mark, reads the reviews again, and closes the withdrawal
-once none stands past the ones it dismissed, so an approval given during the
-act keeps the withdrawal open for the next run. Before it dismisses any, it
-fetches the PR's branch into the clone, and a commit the clone still does not
-hold contains no head. When GitHub refuses a dismissal, it files a human gate
-on the bead keyed approval-withdraw-refused. A dismissal, or a read of the
-review threads or the reviews, that GitHub does not answer, a fetch that
-fails, or a read of the clone's history that does not answer, leaves the
-withdrawal for the next run, and the record keeps its marker while a
-withdrawal is open, its changed head sent back to the refinery included,
-since the withdrawal holds the bead from the refinery until it is carried out.
+  checked     owes no act this run; nothing written
+  requested   merge or merge-queue entry requested at the judged head
+  readied     draft marked ready for review
+  poured      review run poured, attached to the bead
+  landed      merge commit is on the target; bead closed
+  settled     no further run owed; marker cleared
+  disposed    retired PR's bead closed onto its successor
+  requeued    PR open at another head; recorded for the refinery
+  revalidate  half-written record; back to the refinery for full validation
+  resolved    a stay's gate resolved
+  taken       each untaken post filed as an ask or a question, and marked
+  asked       ask filed for a failed required check or a conflict
+  gated       human gate filed for a red check or a merge GitHub holds back
+  withdrawn   moot red-check gates withdrawn
+  labeled     status: and held: labels rewritten as the store derives
+  excepted    human gate asks a person; bead stays blocked
+  blocked     whole record on an open bead; moved to blocked
+  assigned    bead assigned to someone other than the refinery
+  skipped     bead no longer one the run acts on
+  moved       bead changed after the run read it; nothing landed
+  left        out of time; the next run acts
+  retry       act not completed or not decided; the next run acts
+  failed      a store read or write failed
 
-A changed head that no withdrawal and no review run holds goes to the
-refinery, as does a record a writer left half written, an open bead whose
-marker stands with no whole record, which goes back for its full validation
-as pull_request_record_incomplete. The run assigns the bead to the refinery.
-While another wait holds the bead, such as a human gate, the bead keeps the
-marker, or gets it when it has none, and no one is woken. Once nothing but
-conversations and asks holds the bead, the run wakes the refinery and nudges
-it (gc session wake, then gc session nudge), and only then clears the marker.
-A wake that does not land keeps the marker, and the next run wakes the
-refinery again.
+Guarantees:
+  - An act that does not complete records nothing. The next run decides again.
+  - Two overlapping runs act on one record one after the other.
+  - No act starts more than 45 seconds into a run, and each is stopped at 30,
+    but for a review run's pour, a retired PR's close and a landing's
+    seed-audit check, which run to their end.
 
-A PR a ruling retired is decided apart from these: its bead carries the
-disposition pr-dispose.sh records before it closes the PR, under the record
-lock, so an act reads the disposition or has made its last write of the record
-before the disposition lands, and a ruling that lands during a merge's
-re-read, with the lock free, is read by the decision under the lock. The run
-requests no merge for such a PR, pours no review run, marks nothing ready and
-carries out no withdrawal. Once the saved read shows the PR closed and no
-review run is attached, an act closes the withdrawals and asks still open on
-the bead, and the bead closes onto the ruling's successor through
-bead-rehome.sh, run as the refinery once the record lock is free. The script
-closes it only while it still has the status and assignee the act read under
-the lock and still records the ruling the act read, so a release or a second
-ruling that lands once the lock is free leaves the bead to the next run, which
-reads it again. A close the script holds for now, such as one the ruling's
-open conversation holds, is reported as checked, and the next run hands it
-over again. A close the script refuses until a person acts, such as one a
-bead that waits on the bead refuses when the successor is in another store, is
-reported as excepted: the run files a human gate on the bead under
-pr-dispose-failed.<number>, which names the script's refusal, and the next run
-hands the close over again, naming that key, so the script withdraws the gate
-just before the close once the person has acted. A later run the script
-refuses for another reason writes that reason on the gate in place of the
-first, unless a person is assigned the gate. A retired PR that merged all the
-same lands as any other.
+Exit:
+  0  no line reads retry or failed
+  1  usage
+  2  the store did not open or list, or a line reads retry or failed
 
-The review run is mol-pr-review, poured with gc formula cook --attach onto the
-bead under the record lock, with the record's PR bead, head, target and branch
-as its vars, and the pools and binding the refinery's address names
-(<rig>/<binding>refinery): review_target <rig>/<binding>polecat-codex,
-repair_target <rig>/<binding>polecat and binding_prefix <binding>. No run is
-poured while one is attached to the bead, while another open bead names the
-PR's branch, such as a rework child, or while a human gate holds the bead. A
-conversation on the PR holds only its merge, so runs are poured while it is
-open, and the merge waits until it closes. A run that ended without a result
-is poured again. When the last two runs at the validated head both
-ended without one, counting only runs that ended after the bead's last
-review-run-failed gate closed, it files a human gate on the bead keyed
-review-run-failed instead, naming both runs and how each ended.
-
-The run writes none of GitHub's side itself: the one-PR update is the one
-writer of pr_github_read, pr_state and pr_last_checked_at, the merge's
-re-read included. A record that owes no act gets no write.
-
-It keeps each PR's status: and held: labels equal to what the store derives,
-for every PR the store's live beads own, on the pending record or not. For
-each owned PR whose bead holds a read of it, it compares the city's labels
-that the read saved with the ones the store derives over the run's listing,
-as gctk pr status derives them: the PR's status and held values while it is
-open, and none once it merged or closed. Where they differ, it writes the
-labels it derived, and reads nothing of the store to do it: it reads the PR's
-labels, adds each derived label the PR lacks, first having the repository
-hold every label the city names, and takes off each of the city's labels it
-did not derive, leaving every other label. A label write takes its place among the
-acts in the shuffled order, under the same 45 and 30 seconds, and writes
-nothing on the bead, so one that does not land, or one a saved read out of
-date made wrong, leaves the difference for a later run, which writes it
-again.
-
-Each post on an owned PR that is feedback the city has not taken, as the
-one-PR update saved it, becomes an ask: the take. For each PR whose bead owns
-it on the record, is open or blocked and is assigned to nobody or to the
-refinery, while the saved read shows the PR open and applied the definition of
-feedback from the bead's provenance instant, an act under the record lock files
-one ask on the bead for each such post (gctk review ask's filing), whose
-one-line reason names the post's kind, its author, the PR, an inline comment's
-file and the line it was made on, and its URL, and marks the post with the
-city's EYES once its ask stands. A filing finds the ask filed before for the
-same reason, so a post whose mark did not land is marked again with no second
-ask, and an edit of a post files nothing new. With the lock free, once a mark
-has landed, the one-PR update reads the PR's conversation again, since a
-reaction moves no sign, so the saved read shows the marks. A take takes its
-place among the acts in the shuffled order, under the same 45 and 30 seconds,
-and its line's action is taken. Once a mark has landed it starts no post with
-less than 10 of its 30 seconds left, which it keeps for that read, and leaves
-the posts it did not reach for the next run, its action then left. A take that
-does not complete leaves its posts untaken in the saved read, where they hold
-the PR's merge, and the run exits 2.
-
-A red check or a conflict on such a PR becomes an ask on its bead, which its
-review run works, or a human gate where the city cannot go on. While the saved
-read shows the PR open with its checks read at its head, an act under the
-record lock reads each required check by its newest result there, a skip
-aside. It withdraws each red-check gate open on the bead (pr-fix-unmoved,
-pr-fix-capped, pr-fix-noncode, pr-check-unreported and pr-merge-blocked, each
-keyed .<number>) through human-gate.sh --retract, whatever holds the bead,
-once the PR's state leaves it moot, as each gate's message says. A PR that
-merges or closes has them withdrawn by its record's act, before the bead
-closes or its exception is recorded. Its other steps wait for the record to be
-pending at the head the refinery validated, and for no hold set by hand and no
-human gate to hold the bead; a conversation holds only the merge, and so the
-last of them, which can end in one:
-
-  - an approved PR GitHub reads DIRTY, whose branch no open bead but its asks
-    names: an ask to merge its target in, and nothing for its checks
-  - a required check that failed for a code cause: one ask for the head, then
-    pr-fix-unmoved once an ask at the head closed with the head still red, and
-    pr-fix-capped once three earlier heads each drew an ask
-  - a deploy's failed check: pr-fix-noncode
-  - a check that timed out, was cancelled, failed to start, wants an action or
-    went stale: pr-fix-noncode on an approved PR, and nothing on an unapproved
-    one, since the city re-runs no check
-  - an approved PR whose review passed, which GitHub reads BLOCKED with
-    nothing at its head still running and nothing else holding its merge,
-    where a check suite with no check runs ten minutes after GitHub created it
-    counts as one that never starts: pr-check-unreported for a check the base
-    requires that has no run there, naming a stuck suite only of the app the
-    base names for it, or pr-merge-blocked, naming what else holds the merge.
-    Where it finds nothing, a merge requested as the record's is, and
-    pr-merge-blocked quoting GitHub's words when GitHub refuses it, or saying
-    that the city's login may merge past the base's rules, so no merge was
-    requested
-
-It takes its place among the acts in the shuffled order, under the same 45 and
-30 seconds, and its line's action is asked, gated, withdrawn or requested. A
-step that does not complete records nothing, and the run exits 2.
-
-A PR that lands on the rig's default branch has that branch's seed audit
-checked at its tip as the act fetched it, once the lock is free and inside the
-run's 45 seconds, in a clone that carries one (render-seed-audit.sh). The
-pages that no longer render as committed go to seed-audit-reaudit.sh, which
-slings the branch's one re-render, and the landing's line says what the check
-found. The check holds nothing, and one that does not run is asked for again
-at a later landing.
-
-It acts only on a bead it reads under the lock as carrying the marker, as an
-open or blocked bead on the record that carries a ruling's disposition, with
-or without the marker, as an open bead the refinery is assigned whose changed
-head or half-written record carries no marker, or, for a take and for a red
-check or a conflict, as an open or blocked bead that owns a PR on the record,
-with each write guarded on the status and assignee it read.
-A bead's assignee says who works it now: nobody while its PR waits, and the
-refinery --refinery names while it validates a head. A bead assigned to anyone
-else is theirs: the run writes nothing to it, requests no merge, pours no
-review run, takes none of its PR's posts and files nothing for its checks, and
-works it again once the assignee is gone.
-Each outcome prints on a line of its own, as <bead> <action>: <detail>, where
-a label write's action is labeled and a take's is taken.
-
-exit: 0 each record, each PR's labels and each take the run took up were
-        decided, and no act it started failed
-      1 usage
-      2 the listing did not answer, or a record, a PR's labels or a take could
-        not be decided or its act did not complete: a store read or write
-        failed, a call GitHub refused or did not answer, a merge's re-read did
-        not save, a fetch failed, a review run the record is owed did not pour,
-        a label write did not land, a post's ask did not file, its mark did not
-        land or the read of the conversation after the marks did not save, or
-        the act was stopped
+See also:
+  docs/refinery-merge-cadence.md  "The landing order": the act each PR
+                                  state owes
+  docs/pull-request-states.md     what a PR's labels and states mean
+  services/gctk/pr/landing.go     Reconcile, and the rules beside their code
 ```
 
 ## gctk pr record
