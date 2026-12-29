@@ -384,9 +384,10 @@ PATTERN=$(printf '%s' "$PATTERN_JSON" | jq -r 'if type == "array" then (.[0].id 
 ```
 
 A closed pattern takes new evidence too, and reopens only when that evidence
-crosses the rubric's recurrence bar:
+crosses the rubric's recurrence bar, with the reason and the note the rubric's
+Pattern states give:
 ```bash
-gc bd reopen "$PATTERN" --reason "<what crossed the bar, with its provenance>"
+gc bd reopen "$PATTERN" --reason "<that reason>"
 ```
 
 ## 3. Recompute the rollups (derived by query, single-writer)
@@ -462,9 +463,9 @@ gc bd update "$PATTERN" --set-metadata gc.work_outcome=no-op
 gc bd close "$PATTERN" --reason "<proved | unproved: fix <id> landed, <counts, models> | resolved: follow-ups <ids> closed | dismissed: <why>>"
 ```
 **Waiting.** file-and-dispatch writes the edge onto each follow-up it files.
-Reopen a closed pattern that takes one (`gc bd reopen`, with the rubric's
-reason), and undefer a deferred one (`gc bd undefer`). An open follow-up from
-an earlier run with no edge gets one now, when both ids carry one prefix:
+Reopen a closed pattern that takes one (`gc bd reopen`, as §2 says), and
+undefer a deferred one (`gc bd undefer`). An open follow-up from an earlier run
+with no edge gets one now, when both ids carry one prefix:
 ```bash
 gc bd dep add "$PATTERN" "<the open follow-up>" --type=blocks
 ```

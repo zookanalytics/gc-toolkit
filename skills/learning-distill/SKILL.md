@@ -269,10 +269,10 @@ exists to break — self-report, self-promote, self-inject, with no external
 check. It is blocked unless endorsed, whatever its recurrence.
 
 An observation with `obs.source=check` is a measurement by the lesson
-scenarios' daily check (`gctk scenario run --help`), of a scenario written from
-the lesson's own evidence. It counts as an occurrence of the mistake and as no
-voice: it never clears this gate, and it raises `distinct_sources` without
-adding one.
+scenarios' check (`gctk scenario run --help`), of a scenario written from the
+lesson's own evidence. It counts as an occurrence of the mistake and as no
+voice: it never clears this gate, and the `check` it adds to `distinct_sources`
+is not a voice either.
 
 An **all-operator cluster is corroborated once it spans two or more distinct
 `obs.provenance` events**, and promotes without endorsement. An operator's
@@ -495,9 +495,10 @@ each entry, ask:
   evidence and current models plausibly behave correctly untold, propose
   retirement. A rule check's observation (`obs.category=rule-not-needed`,
   which names the rule's lesson) measures the second half: on a new model,
-  each scenario of a rule whose lesson closed proved failed none of 15 runs
-  without the rule. It retires nothing by itself, so weigh it with the rule's
-  other evidence. Its stamp names that lesson, which it does not reopen.
+  each scenario of a rule whose lesson closed proved showed the mistake in
+  none of its runs without the rule (`gctk scenario run --help`). It retires
+  nothing by itself, so weigh it with the rule's other evidence. Its stamp
+  names that lesson, which it does not reopen.
   Cheap to reverse — a wrongly retired rule announces itself by recurring.
 - **Subsumed or contradicted** by a newer bullet? Propose the merge.
 - **Over cap?** The budget is the carrier's, from the carrier table. At the
@@ -522,11 +523,12 @@ of three states. The distiller formula gives the command for each.
 
 - **Closed once resolved**, with a close reason that says which:
   - **On its fix.** A pattern is a lesson, which closes once its fix lands on
-    origin/main with its proof. A fix closed merged (`merge_result=merged`)
-    has landed when its `merged_target` is the default branch. A fix in words
-    lands with its scenarios, which the formula finds on origin/main, and its
-    PR summary (`gctk pr summary <the fix>`) gives each try's counts and the
-    lesson's result, proved or unproved under the scenario skill's criteria.
+    origin/main with its proof. A fix has landed when it closed merged, its
+    `merge_result` reading `merged`, or `mr_merged` where its PR merged, with
+    the default branch as its `merged_target`. A fix in words lands with its
+    scenarios, which the formula finds on origin/main, and its PR summary
+    (`gctk pr summary <the fix>`) gives each try's counts and the lesson's
+    result, proved or unproved under the scenario skill's criteria.
     The close reason gives that result with the counts and the models. A fix
     that a program makes, such as a guard, a check or a lint, proves itself
     instead by a test the summary shows failing at the fix's base and passing
@@ -585,10 +587,19 @@ the recurrence bar:
 
 The reopen's reason names the observation that reopened the pattern, the store
 it was read from (its `obs_rig_path`, or its `obs_rig` when it has no path) and
-its `obs.provenance`, or the due memory note by its `memory_ref`:
+its `obs.provenance`, or the due memory note by its `memory_ref`. The pattern's
+notes are the record a later run reads, so put the same words there, with the
+reason the pattern closed on before:
 
 ```bash
 gc bd reopen "<the pattern>" --reason "reopened by <the observation> from <its store>: <its obs.provenance>"
+```
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead note "<the pattern>" "## Reopened ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+Reopened by <the observation> from <its store>: <its obs.provenance>. It closed before with: <its close reason>"
 ```
 
 A discard reopens nothing, because a discard is not the pattern recurring, and
@@ -598,12 +609,12 @@ retirement questions read.
 When the builder of a fix for a lesson that feedback reopened finds that the
 occurrence was not this lesson's mistake, it says so in the lesson's notes and
 declines the fix for the operator's ruling. Once that fix closes without
-landing, close the lesson again with the reason it closed on before. Then clear
-the stamp of the observation its reopen names, which returns the observation to
-the pending set, and the next run judges it apart: it joins another pattern or
-none, never this lesson. `gc bd history <lesson> --events` keeps both reasons.
-Open the observation's store by its path, or with `--rig <its obs_rig>` when
-the reopen names no path. A memory note carries no stamp to clear.
+landing, close the lesson again with the reason its reopen's note says it
+closed on before. Then clear the stamp of the observation that note names,
+which returns the observation to the pending set, and the next run judges it
+apart: it joins another pattern or none, never this lesson. Open the
+observation's store by its path, or with `--rig <its obs_rig>` when the note
+names no path. A memory note carries no stamp to clear.
 
 ```bash
 gc bd -C "<its store's path>" update "<the observation>" --unset-metadata obs.distilled

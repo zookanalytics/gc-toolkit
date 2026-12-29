@@ -418,11 +418,11 @@ in the same PR, or the promotion does not file.
 Recurrence after adoption is the honest one: if the loop works, a correction
 the city adopted a rule for stops coming back. Per adopted entry, the report
 counts the events attributed to the entry's pattern bead since its adoption
-date in which its mistake came back. Attribution runs through `obs.distilled`, which only the distiller
-stamps. An anchor records a date, not a moment, and the distiller stamps
-consumed observations when it files the proposal — before merge. Counting
-therefore starts the day after the anchor date, so a rule cannot recur
-against its own evidence.
+date in which its mistake came back. Attribution runs through
+`obs.distilled`, which only the distiller stamps. An anchor records a date,
+not a moment, and the distiller stamps consumed observations when it files
+the proposal — before merge. Counting therefore starts the day after the
+anchor date, so a rule cannot recur against its own evidence.
 
 The report reads observation beads across every store and collapses
 duplicate captures of one event. Two observations are one event when they
