@@ -37,14 +37,20 @@ record does not answer says unknown or none. Never invent a requirement to fill
 a part:
 
 ```text
-Need: <the problem someone met, or the capability someone wants, as they meet it>
+Need: <the problem someone met, or the capability someone wants, as they meet it, and what it costs them>
 Who: <who meets it or would use it, and where they meet it>
-Evidence: <what was seen, where and when, with links, bead ids or paths, and what was tried and what it found>
+Evidence: <what was seen, where and when, how often or how much where the record measures it, with links, bead ids or paths, and what was tried and what it found>
 Outcome: <what must be true for them once the work is done, each with the words or the evidence that shows it is needed>
 Constraints: <each requirement or approved design the work must meet, with whose it is and where it was stated>
 Open: <each question the record leaves, and each outcome or constraint you inferred, marked as yours>
 ```
 
+- **The need is the problem, never a fix.** "The watch saves a bead every 90
+  seconds with nothing changed" is a need. "Skip the save when the head
+  matches" is a fix, which the worker chooses. When a fix is all you have, ask
+  what goes wrong without it, and file that. Each later stage starts from this
+  line: the research tests it, the decided approach restates it, and the PR's
+  summary opens with it.
 - **An outcome is what they could observe once the work is done, not how it
   gets there.** An end state you propose, such as a step that happens by itself
   or leaves nothing for anyone to run, chooses a mechanism, so it goes under

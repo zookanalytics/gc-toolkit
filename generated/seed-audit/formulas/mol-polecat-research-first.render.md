@@ -1,17 +1,23 @@
 Formula: mol-polecat-research-first
 Description: Research, decide, then build: the builder formula for work whose approach
 deserves a look at the big picture before it is built. Two steps run before the
-build, each in one session that ends with it. research establishes the outcome
-the work is for and the constraints it must meet, tests what the order claims
-for each as well as the means it suggests, and finds the evidence that could
-change how the work is done. It chooses nothing. decide chooses the approach
-that best achieves the outcome within the constraints. It adds the detail
-behind the choice to the work bead's comment thread, writes the approach in the
-bead's notes as a brief the operator can assess in about a minute, then slings
-the bead to the pool this run executes on with no formula named. The pool's
-default formula, mol-polecat-work, then builds it, self-reviews it and hands it
-to the refinery. That build's PR summary opens with the brief. No step waits
-for a person.
+build, each in one session that ends with it. research starts from the problem
+the work answers: who meets it, what it costs them and how large it is. It
+establishes the outcome that solves it and the constraints the work must meet,
+tests what the order claims for each as well as the means it suggests, and
+finds the evidence that could change how the work is done. It chooses nothing.
+decide chooses the approach that best solves the problem within the
+constraints, at a cost the problem's size justifies. It adds the detail behind
+the choice to the work bead's comment thread, writes the approach in the bead's
+notes as a brief the operator can assess in about a minute, then slings the
+bead to the pool this run executes on with no formula named. The pool's default
+formula, mol-polecat-work, then builds it, self-reviews it and hands it to the
+refinery. No step waits for a person.
+
+The work is asked the same questions at each stage, in the same order: the
+problem, the outcome, the change and the cost. The order states the first two
+as its filer knew them, research tests them, the decided approach answers all
+four, and the build's PR summary opens with the four as the build left them.
 
 load-context refuses a bead that still waits, is parked, is finished or is in
 another live run of this formula. A bead whose notes already carry a decided
