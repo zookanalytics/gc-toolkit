@@ -25,12 +25,14 @@ which changes the readers. Two mechanik beads follow it: the switch
    needs the city stopped, and it refuses this city while open work waits on
    an open run. It also refuses the cook that attaches a review run to its
    PR's bead, so review attachment would need a new design first.
-2. **A review run's history lasts on its root.** The landing order copies an
-   ended run's step outputs and its ending onto the root, which lasts while
-   the PR's bead is open. The landing order's breaker, the fresh look and the
-   dismissal note read the copy. *Other course: the copy on the PR's bead.*
-   That works under either route, but every read of that bead then carries
-   every run's history.
+2. **A review run's history lasts on its root.** The landing order copies
+   each step's output onto the run's root once the step has closed, and the
+   run's ending once the run has ended. The root lasts while the run is open
+   and, after that, while the PR's bead is open. So the run's own steps, the
+   landing order's breaker, the fresh look and the dismissal note still read
+   the run once the purge has taken its steps. *Other course: the copy on the
+   PR's bead.* That works under either route, but every read of that bead
+   then carries every run's history.
 3. **When a dispatch's earlier pour can no longer be proven, a person
    decides.** Once an attempt of Accept or deferred dispatch is older than the
    shortest time Gas City keeps a closed run, a pour its token search misses
@@ -105,29 +107,45 @@ until the hold clears, and by then the pour's root can be gone. A pour that
 landed means the arm's work is done, whatever holds the bead.
 
 **The review record.** The landing order reads each open PR's review runs
-through the PR's blocks edges. On the first pass that finds a run ended, it
-copies two things onto the run's root. The first is the output each of the
-run's steps wrote, its `gc.output_json`, as `review.ReadRun` reads it from the
-step. The second is the run's ending, which is the `Ended` result. The readers
-need the outputs themselves. `Converge` makes the account from the triage and
-repair outputs, and `rulingsByAsk` reads each ask's rulings from the repair
-outputs. A copy of the `Converge` result would not serve them, because its
-rounds keep each round's head, its must-fix count, whether it went on and the
-findings that came back, but no ruling. Across the 20 review runs that had
-closed last in this rig's store on 2026-12-29, the steps' outputs came to 0.4
-to 45.8 KB a run, 8.9 KB on average. That pass comes minutes after the run
-closes, far inside the 7 days its steps stay. The copy is one key on the root,
-declared in gctk's review domain. Once the copy is there, `review.ReadRun`
-reads the run from it. A run with no copy is read from its steps, as today. The
-copy is written once, when the run has ended, so its readers never see it
-change. A run that ends after its PR's bead closed gets no copy, because no
-reader of the copy reads a closed PR's runs.
+through the PR's blocks edges. On each pass, it copies onto each run's root
+the output of every step that has closed since its last copy. That is the
+step's `gc.output_json`, as `review.ReadRun` reads it from the step. On the
+first pass that finds the run ended, it also copies the run's ending, which is
+the `Ended` result. The readers need the outputs themselves. `Converge` makes
+the account from the triage and repair outputs, and `rulingsByAsk` reads each
+ask's rulings from the repair outputs. A copy of the `Converge` result would
+not serve them, because its rounds keep each round's head, its must-fix count,
+whether it went on and the findings that came back, but no ruling. Across the
+20 review runs that had closed last in this rig's store on 2026-12-29, the
+steps' outputs came to 0.4 to 45.8 KB a run, 8.9 KB on average. A pass comes
+minutes after a step closes, far inside the 7 days a closed step stays. The copy is one key on the
+root, declared in gctk's review domain. `review.ReadRun` reads each step's
+output from the copy when the copy holds it, and from the step when it does
+not, so a run with no copy is read from its steps, as today. A step's output
+enters the copy once, after the step has closed and its output can no longer
+change, so a reader never sees a copied output change. The copy is written
+with `--set-metadata`, which bd resolves against the root's row inside the
+write's own transaction. So the write keeps a key that Gas City sets on a live
+root at the same moment, such as its outcome when the run closes
+(`ResolveMergeOps` in bd 1.4.2's `internal/storage/issueops/update.go`). Once
+a PR's bead has closed, the landing order copies nothing more for its runs,
+because no reader of the copy reads a closed PR's runs.
 
-A review run that stays open past 7 days can lose the steps of its early
-rounds while it is still live. In this rig's store, none of 888 mol-pr-review
-runs had a step closed more than 7 days before the run ended. This design
-builds nothing for that case. If it ever happens, the fresh look and the
-ruling step report a round they cannot read.
+Copying each step as it closes also keeps the history of a run that stays
+open past 7 days, whose early rounds' steps the purge takes while the run is
+still live. In this rig's store, none of 888 mol-pr-review runs had a step
+closed more than 7 days before the run ended. But nothing would notice the
+loss if one did, because `review.ReadRun`, `Converge` and the fresh look's
+account of the rounds each pass over an iteration they find no output for.
+With its first round gone, a run's account would not force the question it
+owes when its must-fix findings have not fallen over two rounds, and the
+look's output check would take a `continue` that names no rule. The output
+check's record of earlier declines (`earlierDeclines`) and the dismissal note
+would miss that round's rulings too. With the copy, a live run reads every
+round it ran. The copy misses a step only if the landing order makes no pass
+in the 7 days after the step closed. In that week the order also lands no PR
+and pours no review run in the rig, so the stop shows on every open PR long
+before a step's output is lost.
 
 **The reap needs no change.** It takes a review's workspace on its next pass
 after the run's root reads closed. The purge takes a closed root no sooner
@@ -371,8 +389,10 @@ The one-time delete leaves them.
 
 1. The build (tk-q0c2kv7.5, a polecat) changes the readers in gctk and the
    text the table names, and lands on integration/tk-q0c2kv7.2. Its parts:
-   - **The review record.** The landing order copies the step outputs and the
-     ending onto an ended run's root. `review.ReadRun` reads the copy. The
+   - **The review record.** The landing order copies each closed step's
+     output onto its run's root, and the ending once the run has ended.
+     `review.ReadRun` reads a step's output from the copy when the copy holds
+     it, and from the step otherwise. The
      readers of the copy treat a run with neither copy nor steps as the table
      says. Tests build their fixtures from real review run beads. The copy's
      warrant lands in `docs/warrants.md`, as "The Gas City search" says.
