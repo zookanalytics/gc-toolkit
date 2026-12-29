@@ -158,24 +158,24 @@ rounds:
 				return out, &StoreError{err}
 			}
 			fresh := r.History.newRuns(before)
-			graded := map[string]int{}
-			evals := map[string]bool{}
+			gradedOf := map[string]int{}
+			wrote := map[string]bool{}
 			gradedRuns := 0
 			for _, run := range fresh {
-				evals[run.Eval] = true
+				wrote[run.Eval] = true
 				if run.Errored {
 					out.Errored++
 				} else {
 					out.Graded++
 					gradedRuns++
-					graded[run.Scenario]++
+					gradedOf[run.Scenario]++
 				}
 			}
-			for id := range evals {
+			for id := range wrote {
 				out.Evals = append(out.Evals, id)
 			}
 			for _, name := range a.names {
-				if graded[name] == 0 {
+				if gradedOf[name] == 0 {
 					stuck[name] = true
 				}
 				if a.kind == KindCheck && a.side == SideProof {
