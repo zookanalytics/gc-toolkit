@@ -8,11 +8,11 @@ compatibility: Requires Gas City (gc CLI, $GC_* env, beads).
 
 A lesson is the learning distiller's pattern bead: feedback judged to be one
 standing problem, which a rule or a fix resolves. A fix in words, such as a
-rule, a prompt, a skill or a formula step, lands with a scenario: a small test
-written to trigger the lesson's mistake, which holds nothing private, is
-committed beside the fix, and runs without the fix and with it. Its counts
-decide whether the fix is proved, and the scenario stays in the suite, which
-runs it again on today's agents once it is due.
+rule, a prompt or a skill, lands with a scenario: a small test written to
+trigger the lesson's mistake, which holds nothing private, is committed beside
+the fix, and runs without the fix and with it. Its counts decide whether the
+fix is proved, and the scenario stays in the suite, which runs it again on
+today's agents once it is due.
 
 The suite is `promptfoo/` at the root of the pack's repository. Each scenario
 is a directory under `promptfoo/scenarios/`, and the ones there are the models
@@ -27,6 +27,15 @@ lint, no agent's instructions change, so no scenario can test the fix. The
 change carries a test of its own that fails at the fix's base and passes at its
 head, and the PR summary shows both runs. Commit no scenario. The rest of this
 skill is for a fix in words.
+
+## A fix no scenario can test
+
+A run reads the class's render and each skill at the commit of its side, and
+no formula. So a fix that changes a formula step the agent read carries no
+scenario and runs nothing, because both sides of a run read the step as the
+task gives it. Its PR summary says why it carries none, and its lesson closes
+unproved once the fix lands, as the learning-distill skill's Pattern states
+says.
 
 ## Find the record
 
@@ -117,11 +126,8 @@ answered.
   the gap it filled.
 - A line `<<skill:NAME>>` stands for the skill NAME's text where the agent
   loaded it, and the run fills it in from the commit it reads. A formula step
-  the agent received stays in the task as the agent read it. The run reads no
-  formula at its commit, so both sides read that step as the task gives it,
-  and the runs do not test a fix's change to it. Where the fix changes a step
-  the agent read, say beside the counts in the PR summary that the runs left
-  that change out.
+  the agent received stays in the task as the agent read it, since a run reads
+  no formula ("A fix no scenario can test").
 
 The task ends with the words the agent was answering, rewritten, or with one
 of these neutral asks. An ask that names a step of the failing path pushes the
