@@ -82,9 +82,10 @@ registry that enumerates its consumers.
   of it, so no agent strings together steps it could get wrong. The registry is
   this surface.
 - **Hook.** Code injected into a workflow at a named place, which runs because a
-  formula step, a patrol, a commit or a tool use reaches it. The registry is its
-  call sites: formula steps, the doctor checks the doctor order runs, and the
-  git and tool-use hooks the pack installs.
+  formula step, a patrol, a commit, a tool use or an operator's command reaches
+  it. The registry is its call sites: formula steps, the doctor checks the
+  doctor order runs, the git and tool-use hooks the pack installs, and the
+  attach `gc-helm engage` makes for the operator.
 - **Order.** Code the city runs on a schedule, an event or a condition. The
   registry is the orders set, and every order meets
   [the rule that admits it](#the-rule-that-admits-an-order).
@@ -175,6 +176,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk session title` | agent | give a session a title its record and its terminal show | `gc session rename` writes only the title on Gas City's record. An agent's terminal shows the name the agent's own `/rename` sets, typed into its input box, so the verb renames the session and has Gas City type `/rename <title>` into it through `gc session submit`, for Claude Code and Codex alike. |
 | `gctk session kill-guard` | hook | refuse a shell call an agent types that kills processes picked by their name or command line | Every session runs as one user on one host, so `pkill` and `killall` reach other sessions' processes and the caller's own. Gas City sets no rule on what an agent's shell runs ([the search](../specs/tk-73z7kto/gas-city-search.md)), and Claude Code's permission rules refuse a command with fixed text of their own, which cannot tell the agent how to stop a process it started. The tool-use hook every agent carries runs the verb, so the refusal names the ways: the task stop, and the pid or process group the agent recorded. |
 | `gctk session beacon` | hook | print the line Gas City opens a session's context with, once a compaction has summarized it away | Gas City prints a session's beacon only on `gc prime --hook`'s SessionStart path, and its Claude hooks run that path on a start alone. Run after a compaction, the path would also take and archive the auto-handoff mail the PreCompact hook has just sent, add the unread mail and the step reminder, and print nothing for a session outside the states its live-session proof accepts ([the search](../specs/tk-j43p5ye/gas-city-search.md)). So the verb prints the line alone, in the shape Gas City's hook prints, naming the session and the city as that hook names them ([the register](#the-re-implementation-register)). Each Claude agent's overlay runs it in a SessionStart hook matched on `compact`. |
+| `gctk session detach-when-ended <conversation> --session <id>` | hook | detach the terminal it runs on from a converse sitting once the sitting has ended, and detach nothing else | Gas City refuses to stop a session while a client is attached to it, and nothing in Gas City or tmux detaches a client once its session has acknowledged its stop: `gc session` attaches and has no detach, and `gc runtime drain-ack` writes only the session's metadata ([the search](../specs/tk-v37wefz/gas-city-search.md)). So a tab left on a finished sitting holds its session until someone presses a key. The verb ends a sitting by two records: the acknowledgement Gas City keeps in the session's tmux environment, and the conversation's own status in its store. It detaches only the client on its own terminal, while that client shows the sitting's session, and stops, closes and kills nothing, so Gas City's own stop goes ahead once no client holds the session. `gc-helm engage` runs it beside each attach of its tab, and stops it once the attach returns. `MarkEvery` and `ConversationEvery` in `services/gctk/session/detach.go` set how often it reads each record. |
 | `gctk seed render` | hook, order | render every agent's prompt and every formula's recipe into the audit under `generated/seed-audit/` | Gas City renders one prompt or recipe on demand and keeps no copy. The audit keeps them all in the tree, so a PR's diff shows what each agent will receive. It writes only the output it owns, which is what lets an order run it. |
 | `gctk seed check` | hook | whether the render is current | The pre-commit hook and a doctor check read it, so a stale audit is caught before it lands. |
 | `gctk dolt reclaim` | order | reclaim each store at or over the reclaim line | The reclaim line is a store's on-disk noms size of `GC_DOLT_RECLAIM_THRESHOLD_MIB`, 2048 MiB by default, the size at which Gas City's `dolt-noms-size` doctor check warns. The supervisor runs no Dolt GC, and scheduled compaction skips a store under its commit threshold ([warrants.md](warrants.md#dolt-reclaim)). |
@@ -283,6 +285,9 @@ What each noun owns:
   bead write is a patrol finding, which it files through the runtime adapter. A
   session's state and its title are Gas City's record and the agent's own
   terminal, and each prompt, its clear and each escalation are Gas City's events.
+  The detach keeps nothing of its own: the acknowledgement it reads is Gas City's
+  session metadata, the conversation is the converse agent's bead, and its one
+  act is a tmux detach that writes nothing.
 - **`branch`:** a request to the rig's refinery to bring a branch current,
   which names the bead whose branch it is in `bring_current`. The branch, its
   target and its merge strategy are `pr/record`'s keys, and the ask it files
@@ -510,6 +515,7 @@ flowchart TB
     GH[github]
     RT[runtime]
     HOST[host]
+    TMUX[tmux]
   end
   STEP -->|gctk domain verb| CMD
   ORD -->|gctk domain verb| CMD
@@ -521,6 +527,7 @@ flowchart TB
   DOM --> GH
   DOM --> RT
   DOM --> HOST
+  DOM --> TMUX
   LED --> STORE
 ```
 
@@ -640,6 +647,7 @@ and CI runs those tests on every PR.
 | feedback | the pack's one definition of feedback, `pr-post.sh feedback-def` | jq, applying the definition as each shell reader does | answers a test sets |
 | runtime | Gas City | `gc` (sling, config, session, rig, agent, doctor, events and event emit, runtime), the supervisor API (runs, sessions), the settings file Gas City starts each Claude session with, the writer of the city's posts and its mark, `pr-post.sh`, the pack's scripts that ask a person, `human-gate.sh` and `gc-helm.sh`, the one that files a patrol finding, `patrol-finding.sh`, the priority writer, `queue-priority.sh`, the subject resolver, `gc-helm.sh resolve`, the seed audit's, `render-seed-audit.sh` and `seed-audit-reaudit.sh`, the disposition writer, `bead-rehome.sh`, run as the actor a close needs, and the run's end, `run-cancel.sh`, which calls the supervisor's run cancel | recorded responses |
 | claude code | Claude Code | one bounded `claude -p` per ask, run as a city session runs with its hooks off, reading the stream's init record, which then removes each directory the ask made | answers a test sets |
+| tmux | the tmux server the city's sessions run on | `tmux -N` on the socket Gas City starts the city's sessions on, which the runtime adapter reads from the city's config: `list-clients` for each client's terminal and session and that session's metadata, and `detach-client` for one client | a server in memory whose clients and session environments a test sets, starting from a listing the city's server printed |
 | host | the machine | `os/exec` and kill(2) for the processes it starts and signals, `ps` for the process table, `lsof` for a port's listeners, a dial for whether a loopback port answers, and `demo-engine-lib.sh` for a start as a demo capture runs one, inside its sandbox for a rig whose app reads the city | a machine in memory whose processes are goroutines running the programs a test names, with process groups, signals and loopback ports, on the fake clock of a `testing/synctest` bubble |
 
 The store's rules are the store's own. The store adapter asks the store whether
@@ -712,7 +720,9 @@ prefix its create mints an id from. The domains' tests run on the fake.
 The host adapter's own tests start real processes, so they pin what its fake
 stands in for: a group that ends whole, a start that leads a session of its own
 with its caller's environment, a port's listeners as `lsof` reads them, and a
-start through the library that runs it as a demo capture does. A domain's tests run on its fake inside a
+start through the library that runs it as a demo capture does. The tmux
+adapter's own tests start a tmux server of their own, so they pin what its fake
+stands in for. A domain's tests run on its fake inside a
 `testing/synctest` bubble, so a wait or a grace a rule sets passes on the
 bubble's clock, and no rule's test needs a tool on the machine.
 

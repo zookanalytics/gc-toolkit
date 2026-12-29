@@ -276,6 +276,17 @@ shows the change is the fallback where it can be produced. Otherwise the note
 stands. The verdict records a delivered fallback as one: its visual names the
 modality delivered, and its visual fallback names the one that fits.
 
+A command you run by hand for the demo, outside a capture, can leave a process
+running after it ends, such as a database server that a command run against a
+fixture starts in the background. Such a process can run on after the review
+closes, until someone stops it, and a command can start one without saying so.
+So once your captures are done, and before you write the verdict, run
+`lsof +D <the directory>` on each directory you made for the demo, such as a
+fixture's, from a shell whose working directory is outside it. It lists each
+process that holds a file in that directory, and your own shell too when that
+shell works inside it. Stop each process it lists, and each other one you
+started, with `kill <its PID>`, and run `lsof` again until it prints nothing.
+
 ### Show each message
 
 When the change adds or alters a message the rig's app sends, the check shows

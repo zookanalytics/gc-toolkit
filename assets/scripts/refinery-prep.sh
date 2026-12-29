@@ -35,7 +35,7 @@
 #         output says why
 #       2 usage
 #       3 the merge conflicted, and the work went back to the pool, or the bead
-#         left the refinery before the requeue wrote
+#         left the refinery during the requeue
 #       4 the bead is parked behind a human gate
 set -uo pipefail
 
@@ -141,7 +141,7 @@ RQ=$?
 refinery_teardown "$HOME_DIR" "$BEAD" || echo "$PROG: the next prep removes the tree for $BEAD" >&2
 case "$RQ" in
   0) exit 3 ;;
-  3) echo "$PROG: $BEAD left the refinery or changed status before the requeue wrote, so it is left as it is" >&2
+  3) echo "$PROG: $BEAD left the refinery or changed status during the requeue, so the requeue stopped (its output above says where)" >&2
      exit 3 ;;
   *) echo "$PROG: $BEAD's conflict with $TARGET did not go back to the pool (refinery-requeue.sh exit $RQ, its output above says why)" >&2
      exit 1 ;;

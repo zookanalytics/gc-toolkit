@@ -789,6 +789,33 @@ func TestAPushOntoTheValidatedHeadIsRequeuedAtThePushedHead(t *testing.T) {
 		"pr_head_sha": head})
 }
 
+// A changed head waits on the refinery, and the PR moves on past the head the
+// run found before the refinery records one. The evaluator holds the PR on the
+// read the PR watch saved at the new head, since that is not the head the store
+// holds. Once the refinery records the new head, a run decides on that saved
+// read with no read of GitHub: the new head has no review result, so the run
+// pours its review run there.
+func TestAChangedHeadThePRMovedPastIsDecidedOnTheSavedReadOnceRecorded(t *testing.T) {
+	d := newAdmit(t)
+	d.pr.Facts.HeadRefOid = other
+	is(t, d.once(t), pr.ActRequeued)
+	d.pr.Facts.HeadRefOid = later
+	d.refresh(t)
+	ans := d.displayed(t)
+	if ans.Ready || len(ans.Conditions) == 0 || ans.Conditions[0].Kind != pr.KindGitHubUnread ||
+		!strings.HasSuffix(ans.Conditions[0].Detail, "the read is at head "+later) {
+		t.Fatalf("the evaluator answered %+v, want the PR held on its read at %s", ans, later)
+	}
+	if err := d.l.Record(bead, publication(later)); err != nil {
+		t.Fatal(err)
+	}
+	is(t, d.run(t), pr.ActPoured)
+	readsNoGitHub(t, d.land)
+	if n := d.runs.count(); n != 1 || d.runs.vars[0]["head"] != later {
+		t.Fatalf("the run poured %d runs with %v, want one at %s", n, d.runs.vars, later)
+	}
+}
+
 // A person resets the PR's branch to a head the validated one descends from,
 // and the watch saves its read there. The act fetches the branch and finds a
 // tip that does not contain the validated head, so the bead goes back to the

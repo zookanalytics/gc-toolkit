@@ -1,0 +1,15 @@
+# How the sitting that held a conversation ended, by the conversation's status
+# and assignee, one case a line: status|assignee|ending|why. The ending is
+# closed, queue, or empty while a sitting still holds the conversation.
+# conversation_test.go runs Ended over every case, and
+# assets/scripts/conversation.test.sh runs conversation.sh's conversation_ending.
+closed|gc-toolkit/gc-toolkit.tk-c1|closed|a sitting that signed off leaves its alias on the closed conversation
+closed|human|closed|a conversation closed from the operator's queue
+closed||closed|a closed conversation that names no one
+open|human|queue|a sitting cut short hands its conversation back to the operator's queue
+open|gc-toolkit/gc-toolkit.tk-c1||a sitting that stays leaves its conversation open under its alias
+open|||an open conversation that names no one
+in_progress|gc-toolkit/gc-toolkit.tk-c1||a sitting still going holds its conversation in progress
+in_progress|human||in progress is no ending, whoever it names
+blocked|human||another status is no ending
+|human||a row with no status is no ending

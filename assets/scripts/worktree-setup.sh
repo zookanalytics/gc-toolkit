@@ -447,12 +447,29 @@ home_came_back() {
     [ -d "$WT" ] && [ ! -e "$WT/.git" ]
 }
 
-# add_worktree — adds the home on its per-target branch, which is cut from the
-# default tip when it does not exist yet. A failed add can leave the branch it
-# made, so every attempt checks for it again.
+# add_worktree — adds the home on its per-target branch. A new branch is cut
+# at the default tip. An existing branch, such as the one a home Gas City
+# pruned leaves behind, is cut there again unless it holds a commit that
+# neither the tip nor another local branch or tag holds, since a rewrite of the
+# default branch can leave it on history the tip no longer has. Other remote
+# branches do not count, so a branch holding a commit a session pushed is added
+# as it stands, and the sync reports it. When the test fails, or there is no
+# default tip, an existing branch is added as it stands too. The re-cut keeps
+# the branch's upstream rather than writing it again. An upstream lives in the
+# config every worktree of the rig shares, and git fails a write to that
+# config, and the add that makes it, while another write holds the config's
+# lock. A failed add can leave the branch it made, so every attempt checks for
+# it again.
 add_worktree() {
     if git -C "$RIG_ROOT" show-ref --verify --quiet "refs/heads/$BRANCH"; then
-        GIT_LFS_SKIP_SMUDGE=1 git -C "$RIG_ROOT" worktree add "$WT" "$BRANCH"
+        if [ -n "$DEFAULT_REF" ] \
+            && UNIQUE=$(git -C "$RIG_ROOT" rev-list -n1 "refs/heads/$BRANCH" --not "$DEFAULT_REF" \
+                --exclude="$BRANCH" --branches --tags 2>/dev/null) \
+            && [ -z "$UNIQUE" ]; then
+            GIT_LFS_SKIP_SMUDGE=1 git -C "$RIG_ROOT" worktree add "$WT" --no-track -B "$BRANCH" "$DEFAULT_REF"
+        else
+            GIT_LFS_SKIP_SMUDGE=1 git -C "$RIG_ROOT" worktree add "$WT" "$BRANCH"
+        fi
         return
     fi
     # argv, not a command string, so paths with whitespace survive.
