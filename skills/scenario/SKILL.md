@@ -30,12 +30,17 @@ skill is for a fix in words.
 
 ## A fix no scenario can test
 
-A run reads the class's render and each skill at the commit of its side, and
-no formula. So a fix that changes a formula step the agent read carries no
-scenario and runs nothing, because both sides of a run read the step as the
-task gives it. Its PR summary says why it carries none, and its lesson closes
-unproved once the fix lands, as the learning-distill skill's Pattern states
-says.
+A run reads the class's render and each skill at a commit of the pack's
+repository, and no formula. So a fix in words carries no scenario and runs
+nothing when no run could read it:
+
+- a fix that changes a formula step the agent read, because both sides of a
+  run read the step as the task gives it;
+- a fix in another repository, such as words another rig owns, which is at no
+  commit a run reads, and whose worktree holds no suite.
+
+Its PR summary says why it carries none, and its lesson closes unproved once
+the fix lands, as the learning-distill skill's Pattern states says.
 
 ## Find the record
 
