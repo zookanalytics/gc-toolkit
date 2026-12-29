@@ -121,21 +121,22 @@ The brief names each dependent that starts and what it does.
 Each thing a person must do or decide before the merge goes where the prs
 skill's "Hold its merge" puts it.
 
-**A plan the work followed goes below the brief, in a collapsed section.** When
-the work bead's notes carry a `## Decided approach` note, the brief already
-gives its problem, its change and its cost as the build left them. Under the
-summary line `The approach, and where the build left it`, give why the approach
-was chosen, with the alternative that lost, and then each thing the build
-changed from the approach and why. When the build changed nothing, say that the
-branch builds the approach as decided. A design the operator approved in a PR
-of its own gets a section of the same kind, which names each place the build
-left the design and each call the build made that the design left open.
-
 **The account of the diff follows the brief**, and says how the branch makes
 the change: the behavior now, in the code's own terms, and the shape of the
 change, in a short paragraph or a few bullets of markdown. It tells neither the
 problem nor the change a second time. Anything that would take the open text
-past one screen goes in a collapsed section.
+past one screen goes in a collapsed section below it.
+
+**A plan the work followed goes in the first collapsed section below the
+account.** When the work bead's notes carry a `## Decided approach` note, the
+brief already gives its problem, its change and its cost as the build left
+them. Under the summary line `The approach, and where the build left it`, give
+why the approach was chosen, with the alternative that lost, and then each
+thing the build changed from the approach and why. When the build changed
+nothing, say that the branch builds the approach as decided. A design the
+operator approved in a PR of its own gets a section of the same kind, which
+names each place the build left the design and each call the build made that
+the design left open.
 
 **The summary describes the branch, not the pass that writes it.** On a rework or
 a rebase the PR publishes the whole branch, so an account of only the fix you just
