@@ -1151,8 +1151,9 @@ no warrant.
 
 - **Covers.** `services/gctk/session/waiting.go`,
   `services/gctk/internal/cli/session_waiting.go`, `services/gctk/internal/tmux`,
-  the `@waiting_on` name, and the Stop hook the Claude converse sittings'
-  overlay registers, which carries the `session waiting-on` name.
+  the `@waiting_on` and `@stay_handback_at` names, and the Stop hook the Claude
+  converse sittings' overlay registers, which carries the `session waiting-on`
+  name.
 - **Stands in for.** Gas City publishing who a session waits on, where a reader
   on the terminal's side, such as a tab's title or status tool, reads it.
 - **Evidence.** In `gastownhall/gascity`:
@@ -1172,11 +1173,13 @@ no warrant.
     `gc wait list`, is kept in the store and published to nothing in tmux
     (`docs/reference/cli.md`).
   - What the mark publishes is the pack's own reading of the pack's
-    conversation and the stay's gate, which no Gas City noun carries, so the
-    hook that writes it copies no Gas City field and is no converter.
+    conversation, its hand-backs and the stay's gate, which no Gas City noun
+    carries, so the hook that writes it copies no Gas City field and is no
+    converter. The hand-back time it keeps for a stay, `@stay_handback_at`,
+    has no Gas City home either, by the session metadata finding above.
   - The search is
     [specs/tk-tpjra28/gas-city-search.md](../specs/tk-tpjra28/gas-city-search.md).
-- **Verified.** 2026-12-28, at `gastownhall/gascity` main 409386182ee6.
+- **Verified.** 2026-12-29, at `gastownhall/gascity` main c406dbf782b6.
 - **Retires when.** Gas City's program status, or a session key a pack may
   write, carries who a session waits on. The verb and the overlay's Stop hook
   then retire, and the converse templates' title line reads Gas City's value.

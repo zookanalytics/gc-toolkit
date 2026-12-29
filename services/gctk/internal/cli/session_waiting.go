@@ -25,7 +25,9 @@ assigned to that alias, open or in progress, that reads as a conversation, in
 the store gc resolves for the session. It sets the option to
 
   operator  while the conversation is in progress under the alias: the sitting
-            holds it, and talks with the operator
+            holds it, and talks with the operator. Also while the sitting
+            stays once it has recorded a hand-back since it stayed, such as
+            one that puts a decision to the operator while its work is out
   work      while the conversation is open under the alias and a wait of its
             own holds it: the sitting stays for work it sent
 
@@ -34,13 +36,22 @@ neither, such as a stay whose work is back before the sitting takes it up
 again, and a read that fails or has not answered in %s. So the option never
 says more than the record.
 
+A hand-back since the stay is one recorded after the hand-back the
+conversation carried when this first read the stay, which is the one the
+sitting posted as it stayed. Any such hand-back counts, a report that asks
+nothing among them. It keeps that first hand-back's time in a session user
+option of its own, @stay_handback_at, which no reader needs, and removes it
+whenever the record reads no stay. A restart or a wake starts a fresh tmux
+session with neither option, so a sitting that has handed back since it
+stayed reads work again until it hands back once more or its stay ends.
+
 Each Claude sitting's overlay runs it as the sitting ends a turn
 (overlays/converse-compact/.claude/settings.json), so the option holds what the
 record read when the sitting's last turn ended. A process with no GC_ALIAS, or
 outside tmux, with TMUX or TMUX_PANE unset, reads nothing and writes nothing.
 
 exit: 0 set the option, removed it, or had nothing to mark
-      1 the tmux write failed, and stderr says why
+      1 a tmux read or write failed, and stderr says why
       2 usage`
 
 // waitingOnBound is how long a mark's reads may take. A read of the store took

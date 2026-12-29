@@ -6,9 +6,9 @@ description: The primitives searched in Gas City and Claude Code for marking a c
 # Gas City search for who a sitting waits on
 
 This change adds one gctk verb, `gctk session waiting-on`, gctk's tmux adapter
-(`services/gctk/internal/tmux`), one tmux session user option, `@waiting_on`,
-and a Stop hook in `overlays/converse-compact`, the overlay the Claude converse
-agents run. It changes the title line the four `converse-<model>` templates
+(`services/gctk/internal/tmux`), two tmux session user options, `@waiting_on`
+and the verb's own `@stay_handback_at`, and a Stop hook in
+`overlays/converse-compact`, the overlay the Claude converse agents run. It changes the title line the four `converse-<model>` templates
 set. It adds no order, script, metadata key, bead kind or lifecycle state, and
 it accommodates no behavior of Gas City. Each need below names the primitive
 searched, at `gastownhall/gascity` main 409386182ee6 (read 2026-12-28), and
@@ -104,6 +104,30 @@ mark is no converter (docs/review-arch.md, "Pack nouns and converters"): it
 copies no Gas City field, and publishes the pack's own reading of the pack's
 own record. Its warrant is [warrants.md](../../docs/warrants.md#who-a-sitting-waits-on).
 
+## Tell a hand-back since the stay from the stay's own
+
+The operator's yes on gate tk-39a9bvi has a staying sitting read as waiting on
+them once it records a hand-back after the one it posted as it stayed. The
+conversation keeps only its latest hand-back, `gc.handback` with its time
+`gc.handback_at`, each one replacing the last (`gc-helm.sh handback`), so the
+verb keeps the time it first read the stay with and compares the next ones
+with it. The value needs a home that lives as long as the sitting's session.
+
+**Session metadata: not covered,** by the finding above: no command writes a
+key a pack names.
+
+**A metadata key on the conversation: not taken.** bd would keep it across a
+restart, which a tmux session does not. It would also make the hook a writer
+to the store at every stay, and add a key to `lifecycle/lifecycle.toml` that
+only this verb reads. The gate put the tmux session's trade to the operator,
+"A sitting that restarts while your answer is owed goes back to 'waiting on
+work'", and they answered yes.
+
+**A tmux session user option: taken,** in the form `@waiting_on` takes, read
+back with `show-options -q -v`, which prints nothing for an option the session
+does not hold and the value with a newline for one it holds. The option dies
+with the session, so a restart starts the next reading of a stay afresh.
+
 ## Naming
 
 The option and the verb say who the sitting waits on: `@waiting_on`, with the
@@ -116,7 +140,8 @@ take, and no environment variable carries it: a `GC_` name is Gas City's
 ("keys gc sets itself (GC_*, BEADS_*, BD_*, GT_ROOT)",
 [docs/reference/config.md](https://github.com/gastownhall/gascity/blob/409386182ee6/docs/reference/config.md)),
 and an environment variable passes into every process the session starts
-later.
+later. `@stay_handback_at` names what it holds, the hand-back time a stay was
+first read with, and no reader on the terminal's side needs it.
 
 ## The probe: the Stop hook in a real Claude Code session
 
