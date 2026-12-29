@@ -34,10 +34,10 @@ neither, such as a stay whose work is back before the sitting takes it up
 again, and a read that fails or has not answered in %s. So the option never
 says more than the record.
 
-The Stop hook of each Claude sitting's overlay runs it in the background each
-time the sitting ends a turn, so the option holds what the record read when
-the sitting's last turn ended. A process with no GC_ALIAS, or outside tmux,
-with TMUX or TMUX_PANE unset, reads nothing and writes nothing.
+Each Claude sitting's overlay runs it as the sitting ends a turn
+(overlays/converse-compact/.claude/settings.json), so the option holds what the
+record read when the sitting's last turn ended. A process with no GC_ALIAS, or
+outside tmux, with TMUX or TMUX_PANE unset, reads nothing and writes nothing.
 
 exit: 0 set the option, removed it, or had nothing to mark
       1 the tmux write failed, and stderr says why

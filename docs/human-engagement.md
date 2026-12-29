@@ -1694,17 +1694,17 @@ asleep. On the board's fallback onto the supervisor's API, whose beads carry no
 await type, a conversation waiting on its gate reads as parked.
 
 **What the tab shows.** A Claude sitting's tab says whether the sitting waits
-on the operator or on the work it sent. Each time the sitting ends a turn, its
-overlay's Stop hook runs `gctk session waiting-on` in the background, which
-reads the conversation the sitting holds by the rules the board reads it by,
-and marks the sitting's tmux session with what it read: the operator while the
-sitting holds the conversation, and work while it stays. It removes the mark
-when the record reads neither, as when a stay's work is back and the sitting
-has not taken it up yet, and when the read fails, so the mark never says more
-than the record. The verb's help names the option a reader reads. Each
-`converse-<model>` template's title line leads with `waiting on work · ` while
-the mark reads work, and with `done · ` once the sitting has drained, whatever
-the mark reads (*Viewing a sitting holds its stop*, below). A restart or a
+on the operator or on the work it sent. As each of the sitting's turns ends,
+`gctk session waiting-on` marks the sitting's tmux session from the
+conversation it holds: the operator while the sitting holds the conversation,
+and work while it stays. A sitting whose record reads neither, as when a
+stay's work is back and the sitting has not taken it up yet, carries no mark,
+and neither does one whose record did not read, so the mark never says more
+than the record. The verb's help names the option a reader reads, and when it
+is set and removed. Each `converse-<model>` template's title line leads with
+`waiting on work · ` while the mark reads work, and with `done · ` once the
+sitting has drained, whatever the mark reads (*Viewing a sitting holds its
+stop*, below). A restart or a
 sleep starts a fresh tmux session with no mark, and the end of the entry's
 turn marks it again. A Codex sitting's tab carries no mark, since Codex reads
 no `.claude` overlay, and neither does a po's or the mayor's, since no record
