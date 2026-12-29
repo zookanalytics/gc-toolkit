@@ -483,7 +483,7 @@ func TestAClassModelIsTheAgentsOwnElseItsProviders(t *testing.T) {
 	config := `{"ok":true,"config":{"Agents":[
 		{"Name":"converse-codex-sol","Dir":"gc-toolkit","Provider":"codex","OptionDefaults":{"model":"gpt-6.1-sol"}},
 		{"Name":"polecat","Dir":"gc-toolkit","Provider":"claude","OptionDefaults":null},
-		{"Name":"polecat","Dir":"signal-loom","Provider":"claude","OptionDefaults":null},
+		{"Name":"polecat","Dir":"another-rig","Provider":"claude","OptionDefaults":null},
 		{"Name":"split","Dir":"a","Provider":"claude","OptionDefaults":{"model":"claude-sonnet-5-6"}},
 		{"Name":"split","Dir":"b","Provider":"claude","OptionDefaults":null}]}}`
 	c, log := stubCity(t, config, nil)
