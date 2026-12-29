@@ -137,11 +137,11 @@ account.** When the work bead's notes carry a `## Decided approach` note, the
 brief already gives its problem, its change and its cost as the build left
 them. Under the summary line `The approach, and where the build left it`, give
 why the approach was chosen, with the alternative that lost, and then each
-thing the build changed from the approach and why. When the build changed
-nothing, say that the branch builds the approach as decided. A design the
-operator approved in a PR of its own gets a section of the same kind, which
-names each place the build left the design and each call the build made that
-the design left open.
+thing the build changed from the approach and each call it made that the
+approach left open, with why. When there is neither, say that the branch
+builds the approach as decided. A design the operator approved in a PR of its
+own gets a section of the same kind, which names each place the build left the
+design and each call the build made that the design left open.
 
 **The summary describes the branch, not the pass that writes it.** On a rework or
 a rebase the PR publishes the whole branch, so an account of only the fix you just
