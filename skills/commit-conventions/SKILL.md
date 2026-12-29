@@ -63,14 +63,14 @@ the work came from.
 
 **The summary opens with a brief the operator can answer in about a minute**,
 because they accept or reject a PR from its summary, so the brief comes to
-about 200 words in all, a sentence or two under each label. They may never have
-read the work's bead or a plan the work followed. The brief is in plain words,
-with any identifier in parentheses, and says a cost or a risk concretely. Every
-other detail, such as how the code does it, how a figure was measured or a
-second reason, goes below the brief, in the account or a collapsed section.
-When what a label asks for runs past that length, keep what bears most on the
-decision and move the rest below. It answers these questions in this order,
-each under its own bold label:
+about 200 words in all, a sentence or two under each label and a few under
+Cost. They may never have read the work's bead or a plan the work followed. The
+brief is in plain words, with any identifier in parentheses, and says a cost or
+a risk concretely. Every other detail, such as how the code does it, how a
+figure was measured or a second reason, goes below the brief, in the account or
+a collapsed section. When what a label asks for runs past that length, keep
+what bears most on the decision and move the rest below. It answers these
+questions in this order, each under its own bold label:
 
 - **Problem.** What was wrong or missing, who met it, and what it cost them,
   with the measure the record gives, such as how often or how much. State it
