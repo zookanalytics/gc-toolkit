@@ -180,7 +180,11 @@ quotes. The check before the push reads the marks, and the `transform` in
 a scenario under `promptfoo/scenarios/` and change what is the scenario's own:
 
 - `description`: the scenario's directory name, which the runs' filters match.
-  In `proofs.yaml`, each description opens with it.
+  In `proofs.yaml`, the failing proof's test comes first, described
+  `<scenario> fails its failing proof`, and the passing proof's test second,
+  described `<scenario> passes its passing proof`. The suite's checks read each
+  proof's result by its description, so the check before the push refuses any
+  other ("Check the scenario before the push").
 - each `file://` reference: a file of the scenario's own, such as
   `file://scenarios/<scenario>/task.txt`.
 - `vars.lesson`: the lesson's id, which its rule's anchor carries. The run
