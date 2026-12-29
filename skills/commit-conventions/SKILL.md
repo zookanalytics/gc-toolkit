@@ -66,9 +66,9 @@ because they accept or reject a PR from its summary, so the brief comes to
 about 200 words in all. They may never have read the work's bead or a plan the
 work followed. The brief is in plain words, with any identifier in parentheses,
 and says a cost or a risk concretely. Every other detail, such as how the code
-does it, how a figure was measured or a second reason, goes in the account
-below the brief. It answers these questions in this order, each under its own
-bold label:
+does it, how a figure was measured or a second reason, goes below the brief, in
+the account or a collapsed section. It answers these questions in this order,
+each under its own bold label:
 
 - **Problem.** What was wrong or missing, who met it, and what it cost them,
   with the measure the record gives, such as how often or how much. State it
