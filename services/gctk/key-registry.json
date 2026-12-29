@@ -289,7 +289,8 @@
     "name": "gc.handback_at",
     "type": "string",
     "readers": [
-      "listing"
+      "listing",
+      "session"
     ],
     "doc": "When a conversation's latest hand-back was recorded, RFC 3339 UTC, written with it."
   },

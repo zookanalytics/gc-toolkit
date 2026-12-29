@@ -95,8 +95,9 @@ func openHere(ctx context.Context) (*ledger.Ledger, error) { return ledger.OpenC
 // A sitting's mark reads the conversation its alias holds in the store gc
 // resolves where it runs, and sets the option to who it waits on, from the
 // rows a city's store gave for a conversation its sitting held, the same row
-// after the stay's writes, and once the stay's gate closed. Every list it reads
-// names that store.
+// after the stay's writes, and once the stay's gate closed. A staying sitting
+// whose session holds an earlier hand-back time than the row's has recorded a
+// hand-back since it stayed. Every list it reads names that store.
 func TestSessionWaitingOnRecordedConversation(t *testing.T) {
 	for name, tc := range map[string]struct {
 		held, byID string
@@ -109,6 +110,9 @@ func TestSessionWaitingOnRecordedConversation(t *testing.T) {
 			"@waiting_on operator: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 2},
 		"staying": {"staying.json", "gates-staying.json", map[string]string{"@waiting_on": "operator"}, "work",
 			"@waiting_on work: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 3},
+		"staying, with a hand-back recorded since it stayed": {"staying.json", "gates-staying.json",
+			map[string]string{"@waiting_on": "work", "@stay_handback_at": "2026-12-28T07:12:44Z"}, "operator",
+			"@waiting_on operator: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 3},
 		"its stay's work back": {"staying.json", "gates-returned.json", map[string]string{"@waiting_on": "work"}, "",
 			"@waiting_on removed: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1 reads neither\n", 3},
 		"none held": {"none.json", "", map[string]string{"@waiting_on": "operator"}, "",

@@ -56,10 +56,12 @@ func TestOwnOutsideTmux(t *testing.T) {
 }
 
 // The session reached is the one that holds the pane TMUX_PANE names, on the
-// server TMUX names: its user option is set and removed there, another
-// session's is left alone, and a second removal succeeds. A write whose
-// context is done changes nothing, which the fake's writes copy. A pane the
-// server does not hold fails the write with tmux's own words.
+// server TMUX names: its user option is read, set and removed there, another
+// session's is left alone, and a second removal succeeds. An option set to the
+// empty string reads as held. A read or a write whose context is done fails,
+// and the write changes nothing, which the fake copies. A pane the server does
+// not hold reads as holding no option, and fails the write with tmux's own
+// words.
 func TestOwnSessionOnAServer(t *testing.T) {
 	tm, env := server(t)
 	s, ok := Own(func(k string) string { return env[k] })
@@ -67,8 +69,28 @@ func TestOwnSessionOnAServer(t *testing.T) {
 		t.Fatalf("Own with %v found no session", env)
 	}
 	ctx := context.Background()
+	show := func(s Session, name string) (string, bool) {
+		t.Helper()
+		v, held, err := s.ShowOption(ctx, name)
+		if err != nil {
+			t.Fatalf("the read of %s failed: %v", name, err)
+		}
+		return v, held
+	}
+	if v, held := show(s, "@probe"); held || v != "" {
+		t.Errorf("@probe reads %q (held %v) before any write, want none", v, held)
+	}
 	if err := s.SetOption(ctx, "@probe", "work"); err != nil {
 		t.Fatal(err)
+	}
+	if v, held := show(s, "@probe"); !held || v != "work" {
+		t.Errorf("@probe reads %q (held %v), want work", v, held)
+	}
+	if err := s.SetOption(ctx, "@empty", ""); err != nil {
+		t.Fatal(err)
+	}
+	if v, held := show(s, "@empty"); !held || v != "" {
+		t.Errorf("@empty reads %q (held %v), want the empty string, held", v, held)
 	}
 	if got := tm("show-options", "-v", "-t", "=sit:", "@probe"); got != "work" {
 		t.Errorf("sit's @probe reads %q, want work", got)
@@ -94,6 +116,9 @@ func TestOwnSessionOnAServer(t *testing.T) {
 	if err := s.SetOption(done, "@probe", "work"); err == nil {
 		t.Error("a write whose context is done succeeded")
 	}
+	if _, _, err := s.ShowOption(done, "@empty"); err == nil {
+		t.Error("a read whose context is done succeeded")
+	}
 	if got := tm("display-message", "-p", "-t", "=sit:", "#{?#{@probe},set,unset}"); got != "unset" {
 		t.Errorf("a write whose context is done left @probe %q, want unset", got)
 	}
@@ -104,6 +129,9 @@ func TestOwnSessionOnAServer(t *testing.T) {
 		}
 		return env[k]
 	})
+	if v, held := show(gone, "@empty"); held || v != "" {
+		t.Errorf("a pane the server does not hold reads @empty %q (held %v), want none", v, held)
+	}
 	err := gone.SetOption(ctx, "@probe", "work")
 	if err == nil || !strings.Contains(err.Error(), "tmux set-option -t %999 @probe work failed: ") {
 		t.Errorf("a write to a pane the server does not hold returned %v, want tmux's refusal", err)

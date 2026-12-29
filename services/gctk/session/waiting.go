@@ -19,16 +19,31 @@ import (
 // session holds it only while its conversation's record reads one of them.
 const WaitingOnOption = "@waiting_on"
 
+// StayHandbackOption is the tmux session user option Mark keeps for its own
+// reading of a stay: the hand-back time its conversation carried when Mark
+// first read the stay, "" when it carried none. The sitting records the
+// hand-back it posts as it stays before that turn ends, so a hand-back recorded
+// later carries another time. A session holds it only while the record reads a
+// stay, so the next stay starts without it.
+const StayHandbackOption = "@stay_handback_at"
+
 // The values WaitingOnOption holds.
 const (
 	// WaitingOnOperator is a sitting that holds its conversation, in progress
 	// under its alias: the sitting and the operator talk, which is the
-	// operator's move (docs/human-engagement.md, the stay's stage table).
+	// operator's move (docs/human-engagement.md, the stay's stage table). It is
+	// also a sitting that stays and has recorded a hand-back since it stayed,
+	// which puts something to the operator while the work is out.
 	WaitingOnOperator = "operator"
 	// WaitingOnWork is a sitting that stays in its conversation for work it
 	// sent ([person.Stays]).
 	WaitingOnWork = "work"
 )
+
+// handbackAtKey is when a conversation's latest hand-back was recorded, which
+// gc-helm.sh handback writes with the hand-back.
+var handbackAtKey = ledger.ReadOnly("gc.handback_at", ledger.String,
+	"When a conversation's latest hand-back was recorded, RFC 3339 UTC, written with it.")
 
 // Sitting is a converse sitting as its conversation's record reads it.
 type Sitting struct {
@@ -38,6 +53,9 @@ type Sitting struct {
 	// WaitingOn is who the sitting waits on: WaitingOnOperator, WaitingOnWork,
 	// or "" when the record reads neither.
 	WaitingOn string
+	// Handback is when the conversation's latest hand-back was recorded, ""
+	// when it carries none.
+	Handback string
 }
 
 // ReadSitting reads who the sitting whose alias is alias waits on, from the
@@ -83,7 +101,11 @@ func ReadSitting(l *ledger.Ledger, alias string) (Sitting, error) {
 		return Sitting{}, fmt.Errorf("conversations %s are each assigned to %s, whose alias names one", strings.Join(ids, ", "), alias)
 	}
 	c := held[0]
-	sit := Sitting{Conversation: c.ID}
+	at, _, err := handbackAtKey.Get(c)
+	if err != nil {
+		return Sitting{}, fmt.Errorf("the hand-back time of %s did not read: %w", c.ID, err)
+	}
+	sit := Sitting{Conversation: c.ID, Handback: at}
 	if c.Status() == "in_progress" {
 		sit.WaitingOn = WaitingOnOperator
 		return sit, nil
@@ -123,29 +145,35 @@ func isConversation(r *ledger.Record, edges []ledger.Edge) bool {
 	return ok
 }
 
-// Marked is what Mark wrote: the sitting as it read, whose WaitingOn is "" when
-// the option was removed, and the read's error when the read failed.
+// Marked is what Mark wrote: the sitting as it read, whose WaitingOn is the
+// value Mark wrote, "" when it removed the option, and the read's error when
+// the read failed.
 type Marked struct {
 	Sitting
 	ReadErr error
 }
 
-// markWriteBound is how long Mark's one tmux write may take. The city's tmux
-// server answered a read-only round trip in at most half a second at a load
-// average of about 29 (specs/tk-tpjra28/gas-city-search.md), so a write still
-// unanswered at the bound is a server that does not answer, and it fails with
-// the option as it was. Set too low, a loaded server's write fails and the
-// option keeps the last turn's value until the next turn ends. Set too high, a
-// server that does not answer keeps the hook's gctk running that long.
+// markWriteBound is how long Mark's tmux calls may take together, a read of
+// StayHandbackOption and two writes at most. The city's tmux server answered a
+// read-only round trip in at most half a second at a load average of about 29
+// (specs/tk-tpjra28/gas-city-search.md), so a call still unanswered at the
+// bound is a server that does not answer, and it fails with the options as they
+// were. Set too low, a loaded server's write fails and the option keeps the
+// last turn's value until the next turn ends. Set too high, a server that does
+// not answer keeps the hook's gctk running that long.
 const markWriteBound = 10 * time.Second
 
 // Mark writes who the sitting whose alias is alias waits on to s, the tmux
 // session its pane runs in: WaitingOnOption set to what [ReadSitting] reads in
 // the store open gives, and removed when that reads neither or the store does
-// not open or answer, so the option never says more than the record. ctx bounds
-// the read alone. The write comes after the read however the read ended, so it
-// has markWriteBound of its own, and a read that ran out of time still removes
-// the option. The error is the write's.
+// not open or answer, so the option never says more than the record. A stay
+// reads WaitingOnWork until its conversation carries a hand-back recorded after
+// the one StayHandbackOption holds, which Mark sets as it first reads the stay,
+// and WaitingOnOperator from then until the stay ends. Mark removes
+// StayHandbackOption whenever the record reads no stay. ctx bounds the read of
+// the store alone. The tmux calls come after it however it ended, so they have
+// markWriteBound of their own, and a read that ran out of time still removes
+// the option. The error is the first tmux call's that failed.
 func Mark(ctx context.Context, open func(context.Context) (*ledger.Ledger, error), alias string, s tmux.Session) (Marked, error) {
 	sit, err := func() (Sitting, error) {
 		l, err := open(ctx)
@@ -160,8 +188,29 @@ func Mark(ctx context.Context, open func(context.Context) (*ledger.Ledger, error
 	m := Marked{Sitting: sit, ReadErr: err}
 	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), markWriteBound)
 	defer cancel()
-	if sit.WaitingOn == "" {
-		return m, s.UnsetOption(wctx, WaitingOnOption)
+	if sit.WaitingOn != WaitingOnWork {
+		if sit.WaitingOn == "" {
+			err = s.UnsetOption(wctx, WaitingOnOption)
+		} else {
+			err = s.SetOption(wctx, WaitingOnOption, sit.WaitingOn)
+		}
+		if err != nil {
+			return m, err
+		}
+		return m, s.UnsetOption(wctx, StayHandbackOption)
 	}
-	return m, s.SetOption(wctx, WaitingOnOption, sit.WaitingOn)
+	stayed, held, err := s.ShowOption(wctx, StayHandbackOption)
+	if err != nil {
+		return m, err
+	}
+	if !held {
+		if err := s.SetOption(wctx, StayHandbackOption, sit.Handback); err != nil {
+			return m, err
+		}
+		stayed = sit.Handback
+	}
+	if sit.Handback != stayed {
+		m.WaitingOn = WaitingOnOperator
+	}
+	return m, s.SetOption(wctx, WaitingOnOption, m.WaitingOn)
 }

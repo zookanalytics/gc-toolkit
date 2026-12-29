@@ -21,10 +21,14 @@ import (
 // awaiting the subject. The ids are replaced. The staying cases make the stay's
 // own writes on that row (assets/scripts/converse-signoff.sh --stay): a gate
 // filed with a blocks edge from the conversation, then the conversation left
-// open under its alias.
+// open under its alias. A hand-back is the write gc-helm.sh handback makes on
+// the conversation, gc.handback and gc.handback_at in one update, its time as
+// the city's store holds one.
 const (
 	sitAlias = "gc-toolkit/gc-toolkit.tk-c1"
 	stayType = "gctk:needs-review"
+	stayedAt = "2026-12-28T07:35:10Z"
+	laterAt  = "2026-12-28T08:41:52Z"
 )
 
 func conv(status string, gates ...string) fake.Bead {
@@ -34,6 +38,12 @@ func conv(status string, gates ...string) fake.Bead {
 	}
 	return fake.Bead{ID: "tk-c1", Title: "the subject's conversation", Status: status, IssueType: "task",
 		Assignee: sitAlias, Edges: edges}
+}
+
+// handback is b with the hand-back recorded at at.
+func handback(b fake.Bead, at string) fake.Bead {
+	b.Metadata = map[string]string{"gc.handback": "tk-s1 — the hand-back recorded at " + at, "gc.handback_at": at}
+	return b
 }
 
 func gate(id, status string) fake.Bead {
@@ -65,7 +75,8 @@ func store(rows ...fake.Bead) *fake.Store {
 // all closed and which the sitting has not taken up again, an edge onto a bead
 // the store does not hold, a bead assigned to the alias that is no
 // conversation, and an alias that holds none, whether its conversation was
-// handed to the operator's queue or closed.
+// handed to the operator's queue or closed. The read carries the time of the
+// conversation's latest hand-back.
 func TestReadSitting(t *testing.T) {
 	notConv := conv("in_progress")
 	notConv.Edges = nil
@@ -80,12 +91,14 @@ func TestReadSitting(t *testing.T) {
 		rows  []fake.Bead
 		want  Sitting
 	}{
-		"held, its earlier stays' gates closed": {sitAlias, []fake.Bead{conv("in_progress", "tk-g1", "tk-g2")}, Sitting{"tk-c1", WaitingOnOperator}},
-		"held, by the c- fallback alias":        {"gc-toolkit/gc-toolkit.c-tk-c1", []fake.Bead{fallback}, Sitting{"tk-c1", WaitingOnOperator}},
+		"held, its earlier stays' gates closed": {sitAlias, []fake.Bead{conv("in_progress", "tk-g1", "tk-g2")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
+		"held, by the c- fallback alias":        {"gc-toolkit/gc-toolkit.c-tk-c1", []fake.Bead{fallback}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
 		"held while a stay's gate is open, as when a stay stopped before its last write": {sitAlias,
-			[]fake.Bead{conv("in_progress", "tk-g1", "tk-g3"), gate("tk-g3", "open")}, Sitting{"tk-c1", WaitingOnOperator}},
-		"staying":                   {sitAlias, []fake.Bead{conv("open", "tk-g1", "tk-g2", "tk-g3"), gate("tk-g3", "open")}, Sitting{"tk-c1", WaitingOnWork}},
-		"staying on its first gate": {sitAlias, []fake.Bead{conv("open", "tk-g3"), gate("tk-g3", "open")}, Sitting{"tk-c1", WaitingOnWork}},
+			[]fake.Bead{conv("in_progress", "tk-g1", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
+		"staying":                   {sitAlias, []fake.Bead{conv("open", "tk-g1", "tk-g2", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork}},
+		"staying on its first gate": {sitAlias, []fake.Bead{conv("open", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork}},
+		"staying, with a hand-back recorded": {sitAlias, []fake.Bead{handback(conv("open", "tk-g3"), laterAt), gate("tk-g3", "open")},
+			Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork, Handback: laterAt}},
 		"its stay's work back, not taken up yet": {sitAlias, []fake.Bead{conv("open", "tk-g1", "tk-g2", "tk-g3"), gate("tk-g3", "closed")},
 			Sitting{Conversation: "tk-c1"}},
 		"open with an edge onto a bead the store does not hold": {sitAlias, []fake.Bead{conv("open", "xx-g9")}, Sitting{Conversation: "tk-c1"}},
@@ -170,21 +183,47 @@ func TestReadSittingErrors(t *testing.T) {
 
 // Mark sets the option to what the record reads, and removes it when the record
 // reads neither or the read fails, whatever the session held before, so the
-// option never says more than the record. A write that fails is its error.
+// option never says more than the record. A stay reads work until its
+// conversation carries a hand-back recorded after the one the session's
+// StayHandbackOption holds, which the stay's first mark sets, and operator from
+// then on, its title losing the lead a stay gives it. A session that holds no
+// StayHandbackOption, as after a restart, takes the hand-back it reads. Every
+// mark of no stay removes StayHandbackOption, so the next stay starts fresh.
 func TestMark(t *testing.T) {
 	ctx := context.Background()
+	stayGate := gate("tk-g3", "open")
+	staying := handback(conv("open", "tk-g3"), stayedAt)
+	later := handback(conv("open", "tk-g3"), laterAt)
+	type opt struct {
+		value string
+		held  bool
+	}
+	none := opt{}
 	for name, tc := range map[string]struct {
 		rows    []fake.Bead
 		before  map[string]string
 		want    string
+		stay    opt
 		readErr bool
+		writes  int
 	}{
-		"held":                      {[]fake.Bead{conv("in_progress")}, nil, WaitingOnOperator, false},
-		"staying, after holding":    {[]fake.Bead{conv("open", "tk-g3"), gate("tk-g3", "open")}, map[string]string{WaitingOnOption: WaitingOnOperator}, WaitingOnWork, false},
-		"back, after staying":       {[]fake.Bead{conv("open", "tk-g3"), gate("tk-g3", "closed")}, map[string]string{WaitingOnOption: WaitingOnWork}, "", false},
-		"closed, after holding":     {[]fake.Bead{conv("closed")}, map[string]string{WaitingOnOption: WaitingOnOperator}, "", false},
-		"a read that fails":         {nil, map[string]string{WaitingOnOption: WaitingOnWork}, "", true},
-		"another option left alone": {[]fake.Bead{conv("in_progress")}, map[string]string{"@other": "x"}, WaitingOnOperator, false},
+		"held": {[]fake.Bead{conv("in_progress")}, nil, WaitingOnOperator, none, false, 2},
+		"staying, after holding": {[]fake.Bead{staying, stayGate}, map[string]string{WaitingOnOption: WaitingOnOperator},
+			WaitingOnWork, opt{stayedAt, true}, false, 2},
+		"staying, as its first mark found it": {[]fake.Bead{staying, stayGate},
+			map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, WaitingOnWork, opt{stayedAt, true}, false, 1},
+		"staying, with a hand-back recorded since it stayed": {[]fake.Bead{later, stayGate},
+			map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, WaitingOnOperator, opt{stayedAt, true}, false, 1},
+		"staying with no hand-back, and one recorded since": {[]fake.Bead{later, stayGate},
+			map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: ""}, WaitingOnOperator, opt{"", true}, false, 1},
+		"staying, its first mark after a restart": {[]fake.Bead{later, stayGate}, nil, WaitingOnWork, opt{laterAt, true}, false, 2},
+		"back, after staying": {[]fake.Bead{later, gate("tk-g3", "closed")},
+			map[string]string{WaitingOnOption: WaitingOnOperator, StayHandbackOption: stayedAt}, "", none, false, 2},
+		"taken up again, after staying": {[]fake.Bead{handback(conv("in_progress", "tk-g3"), laterAt), gate("tk-g3", "closed")},
+			map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, WaitingOnOperator, none, false, 2},
+		"closed, after holding":     {[]fake.Bead{conv("closed")}, map[string]string{WaitingOnOption: WaitingOnOperator}, "", none, false, 2},
+		"a read that fails":         {nil, map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, "", none, true, 2},
+		"another option left alone": {[]fake.Bead{conv("in_progress")}, map[string]string{"@other": "x"}, WaitingOnOperator, none, false, 2},
 	} {
 		s := store(tc.rows...)
 		if tc.readErr {
@@ -200,14 +239,17 @@ func TestMark(t *testing.T) {
 		if got != tc.want || held != (tc.want != "") || m.WaitingOn != tc.want {
 			t.Errorf("%s: the option reads %q (held %v) and Mark says %q, want %q", name, got, held, m.WaitingOn, tc.want)
 		}
+		if v, held := sess.Option(StayHandbackOption); (opt{v, held}) != tc.stay {
+			t.Errorf("%s: %s reads %q (held %v), want %q (held %v)", name, StayHandbackOption, v, held, tc.stay.value, tc.stay.held)
+		}
 		if (m.ReadErr != nil) != tc.readErr {
 			t.Errorf("%s: the read's error is %v, want one: %v", name, m.ReadErr, tc.readErr)
 		}
 		if v, _ := sess.Option("@other"); tc.before["@other"] != "" && v != tc.before["@other"] {
 			t.Errorf("%s: @other reads %q, want it left as %q", name, v, tc.before["@other"])
 		}
-		if sess.Writes() != 1 {
-			t.Errorf("%s: Mark asked for %d writes, want one", name, sess.Writes())
+		if sess.Writes() != tc.writes {
+			t.Errorf("%s: Mark asked for %d writes, want %d", name, sess.Writes(), tc.writes)
 		}
 	}
 
@@ -217,21 +259,33 @@ func TestMark(t *testing.T) {
 		t.Errorf("a store that does not open gave %+v, %v, the option held %v; want it removed and the read's error", m, err, held)
 	}
 
-	// The write has a bound of its own, so a read that ran out of time still
-	// removes the option.
+	// The tmux calls have a bound of their own, so a read that ran out of time
+	// still removes the option.
 	late, cancel := context.WithDeadline(ctx, time.Now().Add(-time.Second))
 	defer cancel()
-	sess = tmuxfake.New(map[string]string{WaitingOnOption: WaitingOnWork})
-	m, err = Mark(late, opener(store(conv("open", "tk-g3"), gate("tk-g3", "open")), late.Err()), sitAlias, sess)
-	if _, held := sess.Option(WaitingOnOption); err != nil || held || m.ReadErr == nil {
-		t.Errorf("a read that ran out of time gave %+v, %v, the option held %v; want it removed and the read's error", m, err, held)
+	sess = tmuxfake.New(map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt})
+	m, err = Mark(late, opener(store(staying, stayGate), late.Err()), sitAlias, sess)
+	_, held := sess.Option(WaitingOnOption)
+	_, stayHeld := sess.Option(StayHandbackOption)
+	if err != nil || held || stayHeld || m.ReadErr == nil {
+		t.Errorf("a read that ran out of time gave %+v, %v, the options held %v and %v; want both removed and the read's error", m, err, held, stayHeld)
 	}
 
 	sess = tmuxfake.New(nil)
 	sess.Err = errors.New("tmux set-option failed: no server running")
 	m, err = Mark(ctx, opener(store(conv("in_progress")), nil), sitAlias, sess)
-	if err == nil || m.WaitingOn != WaitingOnOperator {
-		t.Errorf("a write that fails gave %+v, %v; want what was read and the write's error", m, err)
+	if err == nil || m.WaitingOn != WaitingOnOperator || sess.Writes() != 1 {
+		t.Errorf("a write that fails gave %+v, %v after %d writes; want what was read, the write's error, and no write after it", m, err, sess.Writes())
+	}
+
+	// A stay's mark that cannot read StayHandbackOption cannot tell work from
+	// the operator, so it writes nothing and returns the read's error.
+	sess = tmuxfake.New(map[string]string{WaitingOnOption: WaitingOnOperator})
+	sess.ReadErr = errors.New("tmux show-options failed: no server running")
+	m, err = Mark(ctx, opener(store(later, stayGate), nil), sitAlias, sess)
+	if got, _ := sess.Option(WaitingOnOption); err == nil || sess.Writes() != 0 || got != WaitingOnOperator {
+		t.Errorf("a read of %s that fails gave %+v, %v after %d writes, the option %q; want the read's error and no write",
+			StayHandbackOption, m, err, sess.Writes(), got)
 	}
 }
 
