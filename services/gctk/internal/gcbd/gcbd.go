@@ -80,6 +80,8 @@ type Bead struct {
 	AwaitType    string         `json:"await_type"`
 	AwaitID      string         `json:"await_id"`
 	Description  any            `json:"description"`
+	Design       any            `json:"design"`
+	Acceptance   any            `json:"acceptance_criteria"`
 	Priority     any            `json:"priority"`
 	Labels       any            `json:"labels"`
 	CreatedAt    any            `json:"created_at"`
@@ -185,6 +187,12 @@ func (b *Bead) AssigneeString() string { return jqString(b.Assignee) }
 
 // NotesString returns `.notes // "" | tostring`.
 func (b *Bead) NotesString() string { return jqString(b.Notes) }
+
+// DesignString returns `.design // "" | tostring`.
+func (b *Bead) DesignString() string { return jqString(b.Design) }
+
+// AcceptanceString returns `.acceptance_criteria // "" | tostring`.
+func (b *Bead) AcceptanceString() string { return jqString(b.Acceptance) }
 
 // IssueTypeString returns `.issue_type // "" | tostring`.
 func (b *Bead) IssueTypeString() string { return jqString(b.IssueType) }

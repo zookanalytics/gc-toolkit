@@ -667,3 +667,8 @@ func landed(what, out string, err error) error {
 // ReadyIDs is the id of every bead the store reports ready. A read that fails
 // returns its *ReadError.
 func (l *Ledger) ReadyIDs() ([]string, error) { return l.store.ReadyIDs() }
+
+// Comments reads the text of each comment on the bead's comment thread, in the
+// order the store keeps them. A read that fails returns its *gcbd.ReadError, and
+// so does a bead the store does not hold.
+func (l *Ledger) Comments(id string) ([]string, error) { return l.store.ReadComments(id) }

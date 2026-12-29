@@ -35,6 +35,7 @@ type Bead struct {
 	ID, Title, Status, IssueType, ClosedAt string
 	Assignee, AwaitType, Description       string
 	AwaitID, CreatedAt, CloseReason, Notes string
+	Design, Acceptance                     string
 	UpdatedAt                              string
 	Priority                               int
 	Labels                                 []string
@@ -891,6 +892,12 @@ func bead(b Bead, deps []any) gcbd.Bead {
 	}
 	if b.Description != "" {
 		out.Description = b.Description
+	}
+	if b.Design != "" {
+		out.Design = b.Design
+	}
+	if b.Acceptance != "" {
+		out.Acceptance = b.Acceptance
 	}
 	if b.Notes != "" {
 		out.Notes = b.Notes

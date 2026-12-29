@@ -17,11 +17,13 @@ import (
 // .gc/site.toml binds, x/sys, whose unix package gctk memory and its Claude
 // Code adapter call, and mvdan.cc/sh, whose syntax and expand packages, which
 // import only the standard library and the module's own packages, read the
-// shell command the kill guard judges. gctk
+// shell command the kill guard judges, and yaml.v3, whose package imports only
+// the standard library and reads the test.yaml of a lesson's scenario. gctk
 // shares the repository's one Go module with the board, whose go.mod also
 // requires the board's own modules, such as bubbletea, lipgloss and tygo, so
 // this list is what keeps the board's dependencies out of gctk: a build of gctk
-// alone downloads cobra, pflag, go-toml, x/sys and mvdan.cc/sh and nothing else.
+// alone downloads cobra, pflag, go-toml, x/sys, mvdan.cc/sh and yaml.v3 and
+// nothing else.
 // A module gctk starts to import is added here in the change that imports it.
 var gctkModules = []string{
 	"github.com/spf13/cobra",
@@ -30,6 +32,7 @@ var gctkModules = []string{
 	"github.com/pelletier/go-toml/v2",
 	"golang.org/x/sys",
 	"mvdan.cc/sh/v3",
+	"gopkg.in/yaml.v3",
 }
 
 func TestImportsStayInsideGctksModules(t *testing.T) {
