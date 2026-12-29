@@ -108,7 +108,8 @@ A branch that asks the operator to decide something more, such as a design
 doc's decision for them or a call the branch made for them that costs something
 either way, puts that decision straight after Problem: the stake, every option
 and what it costs, which option the branch takes, and what happens if they do
-not decide.
+not decide. A decided approach is no such decision, because approving accepts
+it, so what its calls cost goes under Cost.
 
 **What approving sets in motion is read from the anchor**, at every stamp, a
 restamp as much as the first. Work that waits for the PR depends on its anchor:
