@@ -81,7 +81,7 @@ it.
 
 ## Capture channels
 
-Four producers file the same bead contract:
+These producers file the same bead contract:
 
 1. **Self-report.** Working agents (polecat, converse) carry the
    `file-feedback-observations` fragment, and the mechanik reads the same
@@ -145,6 +145,11 @@ Four producers file the same bead contract:
    closed unmerged as one observation (`obs.category=learning-rubric`,
    provenance `pr:<owner/repo>#<n>:veto`) — the rubric's own misses feed
    the loop it powers.
+5. **Lesson scenario checks.** The `lesson-scenarios` order's pass files an
+   observation with `obs.source=check` when a lesson's mistake comes back in
+   one of its scenarios with the rule in, and when a new model no longer needs
+   a rule (`gctk scenario run --help`). The rubric's Pattern states and
+   Retirement questions say what each does to its lesson.
 
 ## The memory intake
 
@@ -231,13 +236,15 @@ order starts no run while one is still open there. The run reads the
 observations and memory notes of every rig.
 A pattern bead (`task_kind=feedback-pattern`) is backlog work the distiller
 triages, the way a bug is, and nothing routes or assigns it. Every run leaves
-each pattern in one of three states: closed once resolved (its rule adopted,
-every follow-up it spawned closed, its fix recorded as an upstream finding, or
-dismissed as not a pattern), waiting on its follow-up through a `blocks` edge,
-or deferred with a date while it gathers evidence. A deferred pattern comes
-back to the distiller when its date passes, and a closed one reopens when its
-feedback recurs. `gc bd ready` lists a pattern only while it needs a decision,
-which the distiller makes on its next run.
+each pattern closed once resolved, waiting on its follow-up through a `blocks`
+edge, or deferred with a date while it gathers evidence, as the rubric's
+[Pattern states](../skills/learning-distill/SKILL.md#pattern-states--every-run-leaves-each-pattern-decided)
+defines them. A pattern is a lesson. It closes once its fix lands with the
+measure the `gc-toolkit.scenario` skill has the fix's builder take, which
+finds the fix proved or unproved, and it reopens when its mistake is raised
+again. A deferred pattern comes back to the distiller when its date passes.
+`gc bd ready` lists a pattern only while it needs a decision, which the
+distiller makes on its next run.
 Each surviving proposal becomes one `prompt-update` bead carrying the
 distiller's draft of the rule, the evidence list, and the reasoning. A proposal
 is new work, so the distiller files it held with Gas City's `hold:mayor` label
@@ -251,16 +258,15 @@ words, as the bead's For the builder section says
 A lesson one moment needs, such as the work of one formula step, is not a
 rule for every turn. The distiller makes it a fix in the code that moment
 loads, such as a skill, a formula step, a script or a review's method, and
-files an engineering bead that states the failure, the moment, the file that
-owns the rule and what done looks like, leaving the words to whoever builds
-it. When a file already owns the rule, the fix makes that file reach the
-moment instead of copying the rule. An engineering bead, including one from
-Gate 2 below, waits for placement the same way. A fix in code another rig
-owns is filed as that rig's work, and one in a project outside the city is
-recorded as an upstream finding for the operator, which no pattern waits on.
-The rubric's Fixes in code section says how the distiller chooses where a fix
-goes. The distiller records and proposes — it never edits a prompt, fragment,
-skill or other code, and neither does any capturing agent.
+files an engineering bead for it, leaving the words to whoever builds it. When
+a file already owns the rule, the fix makes that file reach the moment instead
+of copying the rule. An engineering bead, including one from Gate 2 below,
+waits for placement the same way. A fix in code another rig owns is filed as
+that rig's work, and one in a project outside the city is recorded as an
+upstream finding for the operator, which no pattern waits on. The rubric's
+Fixes in code section says how the distiller chooses where a fix goes and what
+its bead says. The distiller records and proposes — it never edits a prompt,
+fragment, skill or other code, and neither does any capturing agent.
 
 ### Three gates on promotion into a paid carrier
 
@@ -412,7 +418,7 @@ in the same PR, or the promotion does not file.
 Recurrence after adoption is the honest one: if the loop works, a correction
 the city adopted a rule for stops coming back. Per adopted entry, the report
 counts the events attributed to the entry's pattern bead since its adoption
-date. Attribution runs through `obs.distilled`, which only the distiller
+date in which its mistake came back. Attribution runs through `obs.distilled`, which only the distiller
 stamps. An anchor records a date, not a moment, and the distiller stamps
 consumed observations when it files the proposal — before merge. Counting
 therefore starts the day after the anchor date, so a rule cannot recur
