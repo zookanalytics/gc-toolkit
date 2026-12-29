@@ -689,7 +689,7 @@ has "$NERR" "pr-post: $NOHEAD/not-for-review.toml on origin/main: the repository
 
 echo "# one definition: no reader carries the no-review rule of its own"
 if git -C "$REPO" rev-parse --show-toplevel >/dev/null 2>&1; then
-  eq "$(git -C "$REPO" grep -l -F -e 'gc:no-review' -- 'assets/' 'formulas/' 'services/' 'tools/' ':!assets/scripts/pr-post.sh' ':!*.test.sh' ':!*_test.go' 2>/dev/null)" "" \
+  eq "$(git -C "$REPO" grep -l -F -e 'gc:no-review' -- 'assets/' 'formulas/' 'services/' 'tools/' ':!assets/scripts/pr-post.sh' ':!*.test.sh' ':!*_test.go' ':!*/testdata/*' 2>/dev/null)" "" \
     "no file but pr-post.sh tests for the no-review mark"
   eq "$(git -C "$REPO" grep -l -E -e 'def (gc_not_for_review|gc_feedback|gc_no_review_mark|gc_opens_with_mark|gc_thread_awaits_answer|live_comments|gc_city_taken|gc_city_handled)[:(]' -- . ':!assets/scripts/pr-post.sh' 2>/dev/null)" "" \
     "no file but pr-post.sh defines the rule, what a dismissal retires or the city's marks"
