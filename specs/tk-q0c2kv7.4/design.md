@@ -26,10 +26,11 @@ which changes the readers. Two mechanik beads follow it: the switch
    an open run. It also refuses the cook that attaches a review run to its
    PR's bead, so review attachment would need a new design first.
 2. **A review run's history lasts on its root.** The landing order copies an
-   ended run's account and ending onto the root, which lasts while the PR's
-   bead is open, and the four review readers read the copy. *Other course: the
-   copy on the PR's bead.* That works under either route, but every read of
-   that bead then carries every run's history.
+   ended run's step outputs and its ending onto the root, which lasts while
+   the PR's bead is open. The landing order's breaker, the fresh look and the
+   dismissal note read the copy. *Other course: the copy on the PR's bead.*
+   That works under either route, but every read of that bead then carries
+   every run's history.
 3. **When a dispatch's earlier pour can no longer be proven, a person
    decides.** Once an attempt of Accept or deferred dispatch is older than the
    shortest time Gas City keeps a closed run, a pour its token search misses
@@ -76,9 +77,9 @@ report, in `session/detach.go`, reads a conversation bead, not a run.
 | Accept's `tokenRoot` (`recommendation/accept.go`), from `startAct.make` and `startAct.finish` | the root titled `accept:<token>`, closed runs included | the same search, and the acceptance's time, which Accept writes into its `gc.acceptance` record just before the sling | if no root is found and the acceptance is older than the bound below, or carries no time, Accept asks a person and does not sling again |
 | Deferred dispatch's token lookup (`arm/start.go`) | the root titled with the arm's token, once `Attempts() > 0` | the same search, done before the hold check, and the attempt's time, which the arm writes with its count just before the sling | the same as Accept: an attempt older than the bound, or with no time, goes to a person, as the arm's cap does |
 | `failedRuns` in the landing order (`pr/admit.go`) | each closed run's ending, read from the run's steps | the ending copied onto the run's root; the steps only for a run with no copy | a run with neither a copy nor steps is not counted as failed, so it cannot trip the two-failures breaker |
-| `ReadLook` (`review/look.go`) | each earlier run's account, from `Converge` over its steps | the account copied onto the root | the earlier run is listed with no account |
-| `rulingsByAsk` (`pr/answer.go`) | the rulings in each run's steps | the rulings in each root's copied account | the run's rulings are left out of the dismissal note |
-| `runFailed` in the PR status (`pr/prstatus/render.go`) | the last closed run at the head and target that has no result | the endings copied onto the roots | a run with no copy and no steps is not named as the reason |
+| `ReadLook` (`review/look.go`) | each earlier run's account, from `Converge` over its steps, and how a closed one ended, from `Ended` | the account `Converge` makes from the step outputs copied onto the root, and the ending copied there | the earlier run is listed with no account and no ending |
+| `rulingsByAsk` (`pr/answer.go`) | the rulings in each run's steps | the rulings in the repair outputs copied onto each root | the run's rulings are left out of the dismissal note |
+| `runFailed` in the PR status (`pr/prstatus/render.go`) | each run's root, for its status, head, target and close time (`runsOf` in `pr/prstatus/read.go`), beside the review result the PR's bead holds | the same, unchanged, since a run's root lasts while the PR's bead is open | — |
 | The review-workspace reap (`assets/scripts/review-workspace.sh`, `bead_state`) | the run root's state; a workspace whose root is gone waits for the idle rule | the same, unchanged | — |
 | The keeper's stalled-rebase lookup (`packs/gascity-keeper/agents/keeper/prompt.template.md`) | the ralph control bead found from `metadata.current_wisp` | the same, plus a sentence for a run that no longer resolves: no control bead is left to stamp, so the keeper records the abort on the bead it works | — |
 | The gc-demo-script skill's molecule lookup (`skills/gc-demo-script/SKILL.md`) | `bd show` of the bead's `molecule_id` | the same, plus a sentence for a run that no longer resolves: the script is drawn from the bead's own record | — |
@@ -103,17 +104,24 @@ a hold that appears after a successful pour hides the pour from the lookup
 until the hold clears, and by then the pour's root can be gone. A pour that
 landed means the arm's work is done, whatever holds the bead.
 
-**The review record.** The landing order reads each open PR's review runs through the PR's blocks
-edges. On the first pass that finds a run ended, it
-copies two things onto the run's root: the run's account, which is the
-`Converge` result with each round's head, rulings and push, and the run's
-ending, which is the `Ended` result. That pass comes minutes after the run
+**The review record.** The landing order reads each open PR's review runs
+through the PR's blocks edges. On the first pass that finds a run ended, it
+copies two things onto the run's root. The first is the output each of the
+run's steps wrote, its `gc.output_json`, as `review.ReadRun` reads it from the
+step. The second is the run's ending, which is the `Ended` result. The readers
+need the outputs themselves. `Converge` makes the account from the triage and
+repair outputs, and `rulingsByAsk` reads each ask's rulings from the repair
+outputs. A copy of the `Converge` result would not serve them, because its
+rounds keep each round's head, its must-fix count, whether it went on and the
+findings that came back, but no ruling. Across the 20 review runs that had
+closed last in this rig's store on 2026-12-29, the steps' outputs came to 0.4
+to 45.8 KB a run, 8.9 KB on average. That pass comes minutes after the run
 closes, far inside the 7 days its steps stay. The copy is one key on the root,
 declared in gctk's review domain. Once the copy is there, `review.ReadRun`
 reads the run from it. A run with no copy is read from its steps, as today. The
 copy is written once, when the run has ended, so its readers never see it
-change. A run that ends after its PR's bead closed gets no copy, because none
-of the four readers reads a closed PR's runs.
+change. A run that ends after its PR's bead closed gets no copy, because no
+reader of the copy reads a closed PR's runs.
 
 A review run that stays open past 7 days can lose the steps of its early
 rounds while it is still live. In this rig's store, none of 888 mol-pr-review
@@ -177,11 +185,12 @@ A run poured before the switch keeps its storage, the history-backed table,
 and the reaper's purge never reaches that table. Such a run stays readable
 until the one-time delete removes it. Each reader treats it as follows:
 
-- The review readers find no copy on an earlier run's root unless the landing
-  order read the run after the build went live. They read the run's steps, as
-  today. The one-time delete keeps every run an open bead depends on, which
-  covers a PR's review runs while the PR's bead is open. So a run that a
-  reader still needs keeps its steps.
+- The breaker, the fresh look and the dismissal note find no copy on an
+  earlier run's root unless the landing order read the run after the build
+  went live. They read the run's steps, as today, and the PR status reads the
+  run's root, as it always does. The one-time delete keeps every run an open
+  bead depends on, which covers a PR's review runs while the PR's bead is
+  open. So a run that a reader still needs keeps its steps.
 - The dispatch readers apply the bound to every attempt. The one-time delete
   takes only runs whose root closed more than 168h before it runs, so it
   removes no root sooner than the bound allows. An attempt recorded before the
@@ -362,9 +371,9 @@ The one-time delete leaves them.
 
 1. The build (tk-q0c2kv7.5, a polecat) changes the readers in gctk and the
    text the table names, and lands on integration/tk-q0c2kv7.2. Its parts:
-   - **The review record.** The landing order copies the account and the
+   - **The review record.** The landing order copies the step outputs and the
      ending onto an ended run's root. `review.ReadRun` reads the copy. The
-     four review readers treat a run with neither copy nor steps as the table
+     readers of the copy treat a run with neither copy nor steps as the table
      says. Tests build their fixtures from real review run beads. The copy's
      warrant lands in `docs/warrants.md`, as "The Gas City search" says.
    - **The dispatch readers.** Accept records its acceptance's time. The arm
@@ -426,8 +435,8 @@ upstream c406dbf782, committed 2026-12-29T07:12:48Z.
 - **A lasting record of a review run.** bd 1.4.2's `bd mol squash` collects a
   molecule's ephemeral children (`Ephemeral=true`) into a text digest.
   bd-1.0.5 writes steps with no history, not as ephemeral rows, and the
-  readers need the structured account, not a digest, so squash does not cover
-  it. Gas City's keys on a run (`gc.outcome` and `gc.final_disposition` on its
+  readers need each step's structured output, not a digest, so squash does
+  not cover it. Gas City's keys on a run (`gc.outcome` and `gc.final_disposition` on its
   loop bead, and `gc.output_json` on each step) live on the steps that the
   purge removes. Only the root lasts, and only while an open bead depends on
   it.
@@ -472,9 +481,10 @@ The review copy is a pack noun. It is a record the pack keeps because Gas
 City's retention removes the run's own, as the Handled mark is
 (`docs/warrants.md`, "Handled mark"). The build lands its warrant in
 `docs/warrants.md`. The warrant stands in for a lasting record of a run's
-account and ending. Its evidence is the lasting-record bullet above. It
-retires when Gas City keeps a run's outcome past its steps, such as on the
-root or in a digest that covers no-history steps. The times add no noun. They
+step outputs and its ending. Its evidence is the lasting-record bullet above.
+It retires when Gas City keeps a run's step outputs and its outcome past its
+steps, such as on the root or in a structured digest that covers no-history
+steps. The times add no noun. They
 extend the pour-once launch that the warrants "Accept's lock" and "Deferred
 dispatch residual" stand in for. Each of those warrants gains Gas City's
 retention as the reason its token search is trusted only within the bound.
