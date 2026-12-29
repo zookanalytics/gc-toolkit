@@ -281,11 +281,12 @@ scenario with the rest of the change.
 
 ## Run it
 
-Commit the fix before its runs. A run reads the class's render
-(`generated/seed-audit/agents/<role>.render.md`) and each skill at the commit
-it is given, `SCENARIO_REF`, so the fix's commit carries the render the fix
-moves (`assets/scripts/render-seed-audit.sh`). It reads the task, the judge and
-the proofs from the worktree.
+Commit the fix and the scenario before their runs, and again after each change
+to either, so that the commit a run names holds the scenario as it ran. A run
+reads the class's render (`generated/seed-audit/agents/<role>.render.md`) and
+each skill at the commit it is given, `SCENARIO_REF`, so the fix's commit
+carries the render the fix moves (`assets/scripts/render-seed-audit.sh`). It
+reads the task, the judge and the proofs from the worktree.
 
 **The class's model.** Each run takes the model Gas City resolves for the
 scenario's class, given as the eval's `model` variable. The class's own setting
@@ -303,10 +304,10 @@ jq -r .resolved.option_defaults.model <<<"$(gc config explain --provider <the pr
 ```
 
 **The store and the tags.** Each eval of a fix's proving run writes to the
-city's store, where the suite's checks read the scenario's record, and carries
-the fix's commit and the kind `proof` as its tags. Write each eval's results to
-a file of your own outside the worktree, such as in a directory `mktemp -d`
-makes, one file for each eval.
+city's store, where the suite's checks read the scenario's record. Its tags are
+the commit that holds the fix and the scenario, and the kind `proof`. Write
+each eval's results to a file of your own outside the worktree, such as in a
+directory `mktemp -d` makes, one file for each eval.
 
 **The proofs.** Grade them first, for each version of the scenario:
 
