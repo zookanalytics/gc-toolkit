@@ -97,11 +97,12 @@ brief can be two sentences, and the first is still the problem.
 **The brief compares the branch with the default branch and with the need,
 never with a plan the operator did not read**, such as a decided approach, an
 earlier round of review or an earlier state of the branch, because a difference
-from one of those tells them nothing. Say what the branch does. A design the
-operator approved in a PR of its own is a plan they read, so a departure from
-it that changes what approving costs goes under Cost as a departure from that
-design. Any other departure that changes what approving costs goes under Cost
-as the cost it is.
+from one of those tells them nothing. Say what the branch does. Cost's sentence
+on the alternative a decided approach set aside is no such comparison, since it
+names a way the branch was not built and why. A design the operator approved in
+a PR of its own is a plan they read, so a departure from it that changes what
+approving costs goes under Cost as a departure from that design. Any other
+departure that changes what approving costs goes under Cost as the cost it is.
 
 A branch that asks the operator to decide something more, such as a design
 doc's decision for them or a call the branch made for them that costs something
