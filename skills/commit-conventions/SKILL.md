@@ -85,9 +85,10 @@ own bold label:
   branch delivers less than the need asked for, say what is left. Where the
   work had a decided approach, one sentence names the strongest alternative it
   set aside and why that lost, or says that the evidence made none viable.
-- **Before merge.** What the merge has to wait for, such as a look a person
-  takes at the open PR's preview, a secret someone must store before the
-  merge's own run reads it, or another branch that must land first.
+- **Before merge.** What the merge has to wait for from a person or another
+  branch, such as a look a person takes at the open PR's preview, a secret
+  someone must store before the merge's own run reads it, or another branch
+  that must land first.
 - **After merge.** What approving sets in motion, such as a build that starts
   on merge or work that waits for this PR.
 
