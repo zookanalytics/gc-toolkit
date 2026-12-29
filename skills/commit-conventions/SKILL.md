@@ -62,15 +62,40 @@ diff, so say what changed and why, for a reviewer who was not in the conversatio
 the work came from.
 
 **The summary opens with a brief the operator can answer in about a minute**,
-because they accept or reject a PR from its summary. The brief is in plain words,
-with any identifier in parentheses. It says what approving changes and what that
-costs, and names anything approving sets in motion or has to wait for, such as a
-build that starts on merge or a branch that must not deploy before another lands.
-A branch that asks the operator to decide something more, such as a design doc's
-decision for them or a call the branch made for them that costs something either
-way, opens on that decision: the stake, every option and what it costs, which
-option the branch takes, and what happens if they do not decide. Leave out what
-does not apply, so a small change's brief can be a sentence or two.
+because they accept or reject a PR from its summary. They may never have read
+the work's bead, and they saw no plan the work followed. The brief is in plain
+words, with any identifier in parentheses. It answers four questions in this
+order, each under its own bold label:
+
+- **Problem.** What was wrong or missing, who met it, and what it cost them,
+  with the measure the record gives, such as how often or how much. State it
+  here, and never point at the bead for it. Take it from the need the work
+  bead's description states and from a decided approach's problem line, as the
+  build found it.
+- **Change.** What approving changes for the people who met the problem. Leave
+  how the code does it to the account below.
+- **Cost.** What the change gives up or risks, what it adds that someone must
+  keep running, and each part of the system it touches beyond the problem's
+  own. Where the branch delivers less than the need asked for, say what is
+  left. A reader should be able to weigh this against the problem's size.
+- **After merge.** Anything approving sets in motion or has to wait for, such
+  as a build that starts on merge or a branch that must not deploy before
+  another lands.
+
+Leave out a label that has nothing under it, except Problem. A small change's
+brief can be two sentences, and the first is still the problem.
+
+**The brief compares the branch with the default branch and with the need,
+never with a plan.** The operator read no decided approach, no earlier round of
+review and no earlier state of the branch, so a difference from one of those
+tells them nothing. Say what the branch does. A departure from a plan that
+changes what approving costs is a cost, and Cost states it as one.
+
+A branch that asks the operator to decide something more, such as a design
+doc's decision for them or a call the branch made for them that costs something
+either way, puts that decision straight after Problem: the stake, every option
+and what it costs, which option the branch takes, and what happens if they do
+not decide.
 
 **What approving sets in motion is read from the anchor**, at every stamp, a
 restamp as much as the first. Work that waits for the PR depends on its anchor:
@@ -87,17 +112,19 @@ The brief names each dependent that starts and what it does.
 Each thing a person must do or decide before the merge goes where the prs
 skill's "Hold its merge" puts it.
 
-**A decided approach comes before the brief.** When the work bead's notes carry
-a `## Decided approach` note, the summary opens with it under the heading
-`### Decided approach`, and the brief follows. Under that heading, say first
-what the build changed from the approach and why. When the build changed
-nothing, say that the branch builds the approach as decided. Then give the
-approach as the note states it.
+**A decided approach goes below the brief, in a collapsed section.** When the
+work bead's notes carry a `## Decided approach` note, the brief already gives
+its problem, its change and its cost as the build left them. Under the summary
+line `The approach, and where the build left it`, give why the approach was
+chosen, with the alternative that lost, and then each thing the build changed
+from the approach and why. When the build changed nothing, say that the branch
+builds the approach as decided.
 
-**The account of the diff follows the brief**: the behavior before, the behavior
-now, and the shape of the change, in a short paragraph or a few bullets of
-markdown. Anything that would take the open text past one screen goes in a
-collapsed section.
+**The account of the diff follows the brief**, and says how the branch makes
+the change: the behavior now, in the code's own terms, and the shape of the
+change, in a short paragraph or a few bullets of markdown. It tells neither the
+problem nor the change a second time. Anything that would take the open text
+past one screen goes in a collapsed section.
 
 **The summary describes the branch, not the pass that writes it.** On a rework or
 a rebase the PR publishes the whole branch, so an account of only the fix you just
