@@ -53,13 +53,16 @@ type Check struct {
 	Proofs, With, Without []Run
 }
 
-// key is what makes runs one check.
+// key is what makes runs one check. A scenario due again only by age, at the
+// commit and on the model of its last check, gives its new runs that check's
+// key, so they join it: the instructions and model are the ones that check ran,
+// and the new proofs eval restarts its clock.
 type checkKey struct {
 	scenario, commit, model string
 	proving                 bool
 }
 
-// Checks groups the record's runs into checks, oldest first. A proof result
+// Checks groups the history's runs into checks, oldest first. A proof result
 // joins the check of its scenario, kind and commit on its model, and one with
 // no model joins each such check. A proving run that holds no runs without the
 // fix takes those of the newest earlier proving run of its scenario on its
