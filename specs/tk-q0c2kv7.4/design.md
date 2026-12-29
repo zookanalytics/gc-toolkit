@@ -437,9 +437,24 @@ upstream c406dbf782, committed 2026-12-29T07:12:48Z.
   `cmd/gc/bd_wisp_tier.go`, and the passthrough's help in `cmd/gc/cmd_bd.go`).
   bd's own way to show the plane is `--include-ephemeral`, which the build
   passes where the pack lists runs.
-- **An idempotent sling.** gctk's `gascity.SlingResult` carries no root id, so
-  a dispatch cannot record its pour at the sling. The token search stays, and
-  the bound decides when its answer is trusted.
+- **An idempotent sling.** `gc sling --json` prints the root it poured, as
+  `workflow_id` or `molecule_id` (`slingJSONResult` in `cmd/gc/cmd_sling.go`).
+  It prints that only for a sling that succeeds, because an error returns
+  before `writeSlingJSONResult` runs. Recording the id would be one more write
+  after the pour. The token search answers only an attempt in which no write
+  after the pour landed. In such an attempt, Accept or the arm stopped after
+  the pour, or its write after the sling failed, or the sling poured and then
+  exited non-zero, so it printed no id. The returned id settles none of those
+  cases. Gas City's launch check refuses a second launch of a formula at a
+  bead only while a root an earlier launch poured is live.
+  `checkLegacySourceWorkflowConflict` in `internal/sling/sling_core.go` reads
+  the live roots, and its convoy lookup, `liveConvoyTrackedWorkflowRoots` in
+  `internal/sling/sling_attachment.go`, skips a root whose status is terminal.
+  No `gc sling` flag names a caller's key, or an earlier root by its title.
+  Once the earlier run has closed, a second launch pours again. So the token
+  search stays, and the bound decides when its answer is trusted. This checks
+  the evidence of the warrants "Accept's lock" and "Deferred dispatch
+  residual" again at this commit, and the build stamps their Verified lines.
 - **The split.** `cmd/gc/formula_cook_attach_class.go` refuses `--attach`
   onto a work-resident bead on a split city, naming ga-2orlf.
   `cmd/gc/bd_split_judges.go` states that "a dependency edge across stores is
