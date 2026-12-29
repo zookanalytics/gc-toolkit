@@ -46,9 +46,11 @@
 # placeholders filled in: it cuts from origin/HEAD's branch and records it as
 # the landing bead's target, files every bead and the summary task with their
 # waits before it hands the landing bead over, stops on a write that exits
-# non-zero, and dispatches only after that. Its block for a bead that joins
-# later makes the summary task wait on the bead, never the reverse, with one
-# gctk bead wait, which decides whether the summary task can still take the
+# non-zero, and dispatches only after that. The summary task it files ends its
+# description with the formula's check for other rigs' names, word for word,
+# once whitespace and the subject's id are set aside. Its block for a bead that
+# joins later makes the summary task wait on the bead, never the reverse, with
+# one gctk bead wait, which decides whether the summary task can still take the
 # wait, and a refusal stops the block.
 #
 # EXECUTES the real snippets extracted verbatim between the formula markers and
@@ -488,6 +490,19 @@ line_of()    { awk -v t="$1" 'index($0, t) { print NR; f = 1; exit } END { if (!
 last_line_of() { awk -v t="$1" 'index($0, t) { n = NR } END { print n + 0 }' "$GC_LOG"; }
 # says <id> <text>: the bead's description holds <text>.
 says()       { case "$(field "$1" description)" in *"$2"*) return 0 ;; esac; return 1; }
+# mentions_check <id> <subject>: the check for other rigs' names that ends the
+# summary task's description, from its opening words to the end, with its
+# whitespace collapsed and the subject's id written as <subject>. It prints
+# nothing when the description lacks the opening words. It reads the filed
+# description, because the two filers' sources name the scripts directory and
+# the subject in different ways.
+mentions_check() {
+  local open="The effort's PR publishes" d
+  d="$(field "$1" description | tr -s '[:space:]' ' ')"
+  case "$d" in *"$open"*) ;; *) return 0 ;; esac
+  d="$open${d#*"$open"}"; d="${d% }"
+  printf '%s\n' "${d//"$2"/"<subject>"}"
+}
 before()     { local a b; a=$(line_of "$1"); b=$(line_of "$2"); [ "$a" -gt 0 ] && [ "$b" -gt 0 ] && [ "$a" -lt "$b" ]; }
 # all_before <text> <text2>: every log line holding <text> precedes the first holding <text2>.
 all_before() { local a b; a=$(last_line_of "$1"); b=$(line_of "$2"); [ "$a" -gt 0 ] && [ "$b" -gt 0 ] && [ "$a" -lt "$b" ]; }
@@ -681,6 +696,7 @@ for sh in "${SHELLS[@]}"; do
   says dz-sum "'$SCRIPTS/rig-mentions.sh' --bead dz-sub" \
     && ok "[$sh] summary create: its description lists other rigs' names in what it records, by the pack's own script" \
     || bad "[$sh] summary create: its description gives no rig-mentions.sh call on the subject"
+  mentions_check dz-sum dz-sub > "$TMP/mentions-check.$sh"
   eq "$(meta dz-sub gc.summary_task)" "dz-sum" "[$sh] summary create: gc.summary_task is recorded on the subject"
 
   fixture '.[1]._deps = []'; subject_json; export NEXT_ID=dz-sum
@@ -885,6 +901,12 @@ for sh in "${SHELLS[@]}"; do
   says dz-sum "'$SCRIPTS/rig-mentions.sh' --bead land-1" \
     && ok "[$sh] recipe: the summary task's description lists other rigs' names in what it records, by the pack's own script" \
     || bad "[$sh] recipe: the summary task's description gives no rig-mentions.sh call on the landing bead"
+  FORMULA_CHECK="$(cat "$TMP/mentions-check.$sh")"; RECIPE_CHECK="$(mentions_check dz-sum land-1)"
+  if [ -n "$RECIPE_CHECK" ] && [ "$RECIPE_CHECK" = "$FORMULA_CHECK" ]; then
+    ok "[$sh] recipe: the summary task's check for other rigs' names is the formula's, word for word"
+  else
+    bad "[$sh] recipe: the summary task's check for other rigs' names differs from the formula's, so the two ways of standing an effort up check differently (recipe: '$RECIPE_CHECK'; formula: '$FORMULA_CHECK')"
+  fi
   eq "$(meta land-1 gc.dispatch_when_ready) $(field land-1 assignee)" "rig/gc-toolkit.refinery " "[$sh] recipe: the landing bead's hand-off to the refinery is armed, and nobody holds it yet"
   not_logged "notify" && not_logged "session nudge" \
     && ok "[$sh] recipe: …and nothing tells the refinery of it while it waits on the effort's beads" || bad "[$sh] recipe: a notice or a nudge went with the arm"
