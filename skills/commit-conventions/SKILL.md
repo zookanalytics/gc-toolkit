@@ -67,7 +67,7 @@ about 200 words in all. They may never have read the work's bead, and they saw
 no plan the work followed. The brief is in plain words, with any identifier in
 parentheses, and says a cost or a risk concretely. Every other detail, such as
 how the code does it, how a figure was measured or a second reason, goes in the
-account below the brief. It answers four questions in this order, each under
+account below the brief. It answers these questions in this order, each under
 its own bold label:
 
 - **Problem.** What was wrong or missing, who met it, and what it cost them,
@@ -82,9 +82,11 @@ its own bold label:
   it against the problem's size. Where the branch delivers less than the need
   asked for, say what is left. Where the work had a decided approach, one
   sentence names the strongest alternative it set aside and why that lost.
-- **After merge.** Anything approving sets in motion or has to wait for, such
-  as a build that starts on merge or a branch that must not deploy before
-  another lands.
+- **Before merge.** What the merge has to wait for, such as a look a person
+  takes at the open PR's preview, a secret someone must store before the
+  merge's own run reads it, or another branch that must land first.
+- **After merge.** What approving sets in motion, such as a build that starts
+  on merge or work that waits for this PR.
 
 Leave out a label that has nothing under it, except Problem. A small change's
 brief can be two sentences, and the first is still the problem.
