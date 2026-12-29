@@ -92,7 +92,8 @@ func ParseSource(entry string) (Source, error) {
 // test is the part of a scenario's test.yaml the check reads: promptfoo's
 // test case, of which the file holds one.
 type test struct {
-	Vars struct {
+	Description string `yaml:"description"`
+	Vars        struct {
 		Lesson string   `yaml:"lesson"`
 		Role   string   `yaml:"role"`
 		Tools  string   `yaml:"tools"`
@@ -105,8 +106,10 @@ type test struct {
 }
 
 // Load reads the scenario in dir. A directory that lacks one of Parts, whose
-// test.yaml does not hold one test case, or whose failing proof's marks do not
-// pair up, returns an error that says so.
+// test.yaml does not hold one test case described by the directory's name,
+// whose proofs.yaml does not describe its failing and passing proofs by that
+// name, or whose failing proof's marks do not pair up, returns an error that
+// says so.
 func Load(dir string) (*Scenario, error) {
 	s := &Scenario{Dir: dir, Name: filepath.Base(dir)}
 	entries, err := os.ReadDir(dir)
@@ -138,6 +141,21 @@ func Load(dir string) (*Scenario, error) {
 		return nil, fmt.Errorf("%s/test.yaml holds %d test cases, where a scenario's holds one", s.Name, len(tests))
 	}
 	t := tests[0]
+	// A check filters a scenario's runs by its tests' descriptions and reads
+	// each result's scenario from them.
+	if t.Description != s.Name {
+		return nil, fmt.Errorf("%s/test.yaml's test is described %q, where a scenario's test takes its directory's name", s.Name, t.Description)
+	}
+	raw, _ = s.File("proofs.yaml")
+	var proofs []struct {
+		Description string `yaml:"description"`
+	}
+	if err := yaml.Unmarshal([]byte(raw), &proofs); err != nil {
+		return nil, fmt.Errorf("%s/proofs.yaml does not parse: %w", s.Name, err)
+	}
+	if len(proofs) != 2 || proofs[0].Description != s.Name+failingProof || proofs[1].Description != s.Name+passingProof {
+		return nil, fmt.Errorf("%s/proofs.yaml's tests are not described %q and %q", s.Name, s.Name+failingProof, s.Name+passingProof)
+	}
 	s.Lesson, s.Role, s.Tools, s.Named, s.Model = t.Vars.Lesson, t.Vars.Role, t.Vars.Tools, t.Vars.Files, t.Vars.Model
 	for _, entry := range t.Metadata.Public {
 		src, err := ParseSource(entry)
