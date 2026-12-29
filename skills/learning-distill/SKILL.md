@@ -268,6 +268,12 @@ A cluster that is **entirely `obs.source=self`** is the loop this gate
 exists to break — self-report, self-promote, self-inject, with no external
 check. It is blocked unless endorsed, whatever its recurrence.
 
+An observation with `obs.source=check` is a measurement by the lesson
+scenarios' daily check (`gctk scenario run --help`), of a scenario written from
+the lesson's own evidence. It counts as an occurrence of the mistake and as no
+voice: it never clears this gate, and it raises `distinct_sources` without
+adding one.
+
 An **all-operator cluster is corroborated once it spans two or more distinct
 `obs.provenance` events**, and promotes without endorsement. An operator's
 correction is the external check the gate asks for, and the endorsement flag
@@ -446,11 +452,19 @@ edge the distiller formula's file-and-dispatch step gives it, and state in its
 body:
 
 - **Failure**: what went wrong, with each event's provenance.
+- **Occurrence**: the lesson, which is the pattern bead, and the one event
+  whose record the fix's scenario follows, by its `obs.provenance` or the event
+  a memory note cites. Pick the latest event whose record shows the agent
+  making the mistake, since an older transcript may be gone. For a lesson that
+  a scenario's check reopened, it is that check's, which names the scenario
+  that failed.
 - **Moment**: where the agent was, and what that moment loads.
 - **Owner**: the file that owns the rule, or where you searched and found
   none. The owner is never out of scope, since the fix may belong in it.
 - **Done when**: what the agent does at the moment once the fix lands, and
-  how to check it.
+  how to check it. Its builder proves the fix on the occurrence as the
+  scenario skill (`gc-toolkit.scenario`) says, and the lesson closes on that
+  proof ([Pattern states](#pattern-states--every-run-leaves-each-pattern-decided)).
 
 The bead names where the fix goes and leaves the words to its builder, who
 writes them under the standards that file's authors follow and may move the
@@ -479,8 +493,12 @@ each entry, ask:
   weight.
 - **Still binding?** If the anti-pattern hasn't appeared in recent
   evidence and current models plausibly behave correctly untold, propose
-  retirement. Cheap to reverse — a wrongly retired rule announces itself
-  by recurring.
+  retirement. A rule check's observation (`obs.category=rule-not-needed`,
+  which names the rule's lesson) measures the second half: on a new model,
+  each scenario of a rule whose lesson closed proved failed none of 15 runs
+  without the rule. It retires nothing by itself, so weigh it with the rule's
+  other evidence. Its stamp names that lesson, which it does not reopen.
+  Cheap to reverse — a wrongly retired rule announces itself by recurring.
 - **Subsumed or contradicted** by a newer bullet? Propose the merge.
 - **Over cap?** The budget is the carrier's, from the carrier table. At the
   cap, the weakest incumbent is your displacement candidate, and **a
@@ -502,19 +520,40 @@ A pattern bead is backlog work you triage, and its state is its bd status.
 Leave each pattern you judged this run, and each one `bd ready` lists, in one
 of three states. The distiller formula gives the command for each.
 
-- **Closed once resolved.** Its rule is adopted and nothing it spawned is
-  open; every follow-up it spawned has closed, whether or not a rule landed,
-  since a veto comes back as a `learning-rubric` observation of its own; its
-  fix is in a project outside the city and is recorded as an upstream finding;
-  or it is dismissed as not a pattern, by a discard or by a hold whose window
-  passed with no recurrence among the observations judged and none left
-  unjudged. The close reason says which, so the recurrence bar below can tell
-  an adopted rule from a dismissal.
+- **Closed once resolved**, with a close reason that says which:
+  - **On its fix.** A pattern is a lesson, which closes once its fix lands on
+    origin/main with its proof. A fix closed merged (`merge_result=merged`)
+    has landed when its `merged_target` is the default branch. A fix in words
+    lands with its scenarios, which the formula finds on origin/main, and its
+    PR summary (`gctk pr summary <the fix>`) gives each try's counts and the
+    lesson's result, proved or unproved under the scenario skill's criteria.
+    The close reason gives that result with the counts and the models. A fix
+    that a program makes, such as a guard, a check or a lint, proves itself
+    instead by a test the summary shows failing at the fix's base and passing
+    at its head. A lesson whose fix landed unproved, or with neither scenarios
+    nor that test, closes unproved and takes the label `lesson:unproved`, which
+    the scenarios' checks read, and a lesson that closes proved drops the
+    label.
+  - **With nothing landed.** Its follow-ups closed and none landed. Either the
+    operator vetoed one, and the veto comes back as a `learning-rubric`
+    observation of its own, or the conversation on a fix whose scenario showed
+    no mistake stood the fix down. That ruling is in the lesson's notes, and
+    the lesson closes as it says.
+  - **On a retirement** of its rule, once the retirement lands.
+  - **On an upstream finding**, when its fix is in a project outside the city
+    and is recorded as one.
+  - **Dismissed** as not a pattern, by a discard or by a hold whose window
+    passed with no recurrence among the observations judged and none left
+    unjudged.
 - **Waiting on its follow-up.** A promote, a surface, a retirement proposal
-  or a route-to-engineering outcome waits on the bead filed for it, and a
-  contest waits on its gate. Once the operator answers a contention gate, act
-  on the ruling its close reason records: a scope-narrowing or a retirement is
-  a proposal the pattern then waits on, and a dismissal closes it.
+  or a route-to-engineering outcome waits on the bead filed for it, also
+  while that fix waits on a conversation because no scenario showed its
+  mistake, and a contest waits on its gate. A fix merged into an integration
+  branch lands with that branch, so the lesson then waits on the branch's
+  landing bead, the `<id>` of the `integration/<id>` its `merged_target`
+  names. Once the operator answers a contention gate, act on the ruling its
+  close reason records: a scope-narrowing or a retirement is a proposal the
+  pattern then waits on, and a dismissal closes it.
 - **Deferred while it gathers evidence.** A hold is deferred for the
   formula's window, with the block it is held on and the recurrence that would
   change the call. When the window ends with no new evidence, dismiss it, but
@@ -530,22 +569,45 @@ A pattern this run did not judge is decided from its record: its edges
 (`gc bd show`), `proposal_bead`, `eng_bead`, `promotion_hold`, its
 description, and its notes, where a deferral's reason goes.
 
-A closed pattern takes new evidence and stays closed, unless that evidence
-crosses the recurrence bar, which reopens it:
+A closed pattern takes new evidence, and reopens when that evidence crosses
+the recurrence bar:
 
-- it closed with no adopted rule, as a dismissal, with its fix recorded as an
-  upstream finding, or with its follow-ups closed and no `rule:<pattern-bead>`
-  anchor on origin/main, and the evidence comes from an `obs.provenance` event
-  it had not seen. That is the recurrence its close bet against;
+- its mistake is raised again by an `obs.provenance` event it had not seen,
+  whatever it closed on: by feedback, or by a scenario's check that confirmed
+  the mistake with the rule in (`obs.category=scenario-check-failed`, which
+  names the lesson). Its next fix follows that occurrence, as
+  [Fixes in code](#fixes-in-code) says;
 - the evidence contradicts its adopted rule (judgment 4), and the contention
   gate needs an open pattern to hold;
 - an observation is a standing directive or operator-endorsed, which judgment
   1 acts on at any count;
 - the retirement pass files a follow-up for its adopted rule.
 
-A discard reopens nothing, because a discard is not the pattern recurring.
-Recurrence after adoption that files nothing leaves the pattern closed, and the
-retirement pass reads it from `learning-recurrence.sh`.
+The reopen's reason names the observation that reopened the pattern, the store
+it was read from (its `obs_rig_path`, or its `obs_rig` when it has no path) and
+its `obs.provenance`, or the due memory note by its `memory_ref`:
+
+```bash
+gc bd reopen "<the pattern>" --reason "reopened by <the observation> from <its store>: <its obs.provenance>"
+```
+
+A discard reopens nothing, because a discard is not the pattern recurring, and
+neither does a rule check's observation that the rule is not needed, which the
+retirement questions read.
+
+When the builder of a fix for a lesson that feedback reopened finds that the
+occurrence was not this lesson's mistake, it says so in the lesson's notes and
+declines the fix for the operator's ruling. Once that fix closes without
+landing, close the lesson again with the reason it closed on before. Then clear
+the stamp of the observation its reopen names, which returns the observation to
+the pending set, and the next run judges it apart: it joins another pattern or
+none, never this lesson. `gc bd history <lesson> --events` keeps both reasons.
+Open the observation's store by its path, or with `--rig <its obs_rig>` when
+the reopen names no path. A memory note carries no stamp to clear.
+
+```bash
+gc bd -C "<its store's path>" update "<the observation>" --unset-metadata obs.distilled
+```
 
 ## Memory notes
 
