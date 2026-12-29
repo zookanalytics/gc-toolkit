@@ -162,15 +162,16 @@ none of them failed. Each run takes the model Gas City resolves for the
 scenario's class and the instructions at the checkout's commit, and its eval is
 tagged with that commit, the run's kind and each CLI's version. A check begun at
 an earlier commit is finished at that commit while the scenario's files and
-model are unchanged. A run that errored is still owed, and the next pass runs it.
+model are unchanged. A run that errored is still owed: the pass runs it again
+until an eval grades no run of its scenario, and the next pass runs the rest.
 
 It then files, in the home rig's store, an observation for a scenario whose
 confirming runs failed 2 or more of 5, a task to repair a judge that failed its
-proofs unless one is open, and an observation for a rule whose scenarios each
-failed none of 15 runs without it on a new model. It mails the operator only
-when every run it started errored, or when it could not read the store. A pass
-holds a lock in the city's .gc/runtime/packs/gc-toolkit, and one that finds it
-held ends at once.
+proofs unless one is open, and an observation for a rule whose lesson closed
+proved and whose scenarios each failed none of 15 runs without it on a new
+model. It mails the operator only when every run it started errored, or when it
+could not read the store. A pass holds a lock in the city's
+.gc/runtime/packs/gc-toolkit, and one that finds it held ends at once.
 
 A pass stops its evals at a deadline short of the order's timeout, then files
 what the store holds, and the next pass runs what is still owed. Run by the

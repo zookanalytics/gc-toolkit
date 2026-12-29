@@ -62,10 +62,10 @@ routed, never assigned, and never blocks anything.
 | `task_kind` | `observation` |
 | `obs.category` | free slug naming the finding: the finding half of the dedup key, so two observations from one event need different slugs. The distiller groups observations into patterns and records each one's pattern in `obs.distilled`, the grouping the recurrence metric reads. `outside-review` is reserved for the miner's outside capture, one observation per review post |
 | `obs.scope` | `repo:<rig>` \| `agent:<role>` \| `global` — guess narrow |
-| `obs.source` | `self` \| `miner` \| `operator` |
+| `obs.source` | `self` \| `miner` \| `operator` \| `check`, a lesson scenario's check (`gctk scenario run --help`) |
 | `obs.directive` | `standing` \| `diff` — capture-time guess; the distiller re-judges |
 | `obs.endorsed` | `operator` when filed via "learn this" |
-| `obs.provenance` | the event half of the dedup key: `pr:<owner/repo>#<n>:comment:<id>`, `pr:<owner/repo>#<n>:review:<id>`, `pr:<owner/repo>#<n>:veto`, or `bead:<id>:turn:<date>` — `<owner/repo>` is origin's full slug (`gh repo view "$(git remote get-url origin)" --json nameWithOwner -q .nameWithOwner`, or parse the origin URL). A bare `gh repo view` names whichever remote gh picks, which is upstream in a checkout that has one and no `gh repo set-default` |
+| `obs.provenance` | the event half of the dedup key: `pr:<owner/repo>#<n>:comment:<id>`, `pr:<owner/repo>#<n>:review:<id>`, `pr:<owner/repo>#<n>:veto`, `bead:<id>:turn:<date>`, or a check's `check:<scenario>@<commit>:<model>` for a confirmed failure and `check:<lesson>:without-rule:<model>` for a rule a model no longer needs — `<owner/repo>` is origin's full slug (`gh repo view "$(git remote get-url origin)" --json nameWithOwner -q .nameWithOwner`, or parse the origin URL). A bare `gh repo view` names whichever remote gh picks, which is upstream in a checkout that has one and no `gh repo set-default` |
 | `gc.outcome` | `recorded`; `--status=closed` in the same update |
 | `gc.work_outcome` | `no-op` — an observation records feedback and ships no code, so this is the honest value for the work-record gate that fires on every close |
 
