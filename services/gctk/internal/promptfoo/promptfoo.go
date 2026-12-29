@@ -168,13 +168,21 @@ func (s Suite) IDs(ctx context.Context, n int) ([]string, error) {
 }
 
 // Export reads one eval from the store, as one `promptfoo export eval <id>`,
-// which prints the eval's JSON on its standard output.
+// which prints the eval's JSON on its standard output. It reads the first JSON
+// value printed there, since promptfoo prints a warning after it on the same
+// stream when another process holds the store's database as it closes, such
+// as "WAL checkpoint incomplete before closing database" and the checkpoint's
+// result, which several exports at once give.
 func (s Suite) Export(ctx context.Context, id string) (Eval, error) {
 	out, err := s.run(ctx, nil, "export", "eval", id)
 	if err != nil {
 		return Eval{}, fmt.Errorf("promptfoo export eval %s did not read: %w", id, err)
 	}
-	e, err := Parse([]byte(out))
+	var first json.RawMessage
+	if i := strings.IndexByte(out, '{'); i < 0 || json.NewDecoder(strings.NewReader(out[i:])).Decode(&first) != nil {
+		return Eval{}, fmt.Errorf("promptfoo export eval %s printed no JSON object", id)
+	}
+	e, err := Parse(first)
 	if err != nil {
 		return Eval{}, fmt.Errorf("promptfoo export eval %s: %w", id, err)
 	}

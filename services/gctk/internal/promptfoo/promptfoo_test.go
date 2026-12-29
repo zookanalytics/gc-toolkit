@@ -137,13 +137,15 @@ func TestTheFakesWriteIsTheRealOne(t *testing.T) {
 }
 
 // stub is a promptfoo.sh that logs its arguments and environment, prints what
-// its arguments' first word names, and exits as the file exit says.
+// its arguments' first word names, and exits as the file exit says. Its export
+// ends with the warning promptfoo printed after an export's JSON while other
+// exports held the store (recorded 2026-12-29).
 const stub = `#!/usr/bin/env bash
 d="$(cd "$(dirname "$0")" && pwd)"
 printf '%s|%s|%s|%s\n' "$*" "$GC_CITY_PATH" "$PROMPTFOO_CONFIG_DIR" "${SCENARIO_REF:-}" >>"$d/log"
 case "$1" in
   list) printf 'Cache is disabled.\neval-Ab3-2026-12-29T09:58:00\neval-xY9-2026-12-28T01:02:03\n' ;;
-  export) cat "$d/export.json" ;;
+  export) cat "$d/export.json"; printf 'WAL checkpoint incomplete before closing database\n{\n  "busy": 1,\n  "log": -1,\n  "checkpointed": -1\n}\n' ;;
   eval) echo "Starting evaluation" ;;
 esac
 exit "$(cat "$d/exit" 2>/dev/null || echo 0)"
