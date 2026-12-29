@@ -331,12 +331,25 @@ exit: 0 each record, each PR's labels and each take the run took up were
         land or the read of the conversation after the marks did not save, or
         the act was stopped`
 
+const prRecordExample = `  $ gctk pr record mr-41 --pr https://github.com/acme/widgets/pull/7 \
+      --head "$(git rev-parse HEAD)" --target main \
+      --refinery my-rig/gc-toolkit.refinery
+  mr-41: pending on https://github.com/acme/widgets/pull/7 at <head> into main`
+
+const prReconcileExample = `  $ gctk pr reconcile --refinery my-rig/gc-toolkit.refinery
+  mr-41 checked: <why it owes nothing>
+  mr-52 requested: <the merge it asked GitHub for>
+
+  With nothing pending it prints:
+  No pending pull-request merges.`
+
 func newPRRecordCmd(stdout, stderr io.Writer) *cobra.Command {
 	var url, head, target, refinery, db string
 	cmd := &cobra.Command{
 		Use:         "record <bead> --pr <url> --head <sha> --target <branch> --refinery <address>",
 		Short:       "record the PR a bead owns as pending until its merge is verified",
 		Long:        prRecordLong,
+		Example:     prRecordExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -399,6 +412,7 @@ func newPRReconcileCmd(stdout, stderr io.Writer) *cobra.Command {
 		Use:         "reconcile --refinery <address>",
 		Short:       "one run of the landing order over the store's pending records",
 		Long:        prReconcileLong,
+		Example:     prReconcileExample,
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(*cobra.Command, []string) error {

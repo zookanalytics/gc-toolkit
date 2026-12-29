@@ -70,6 +70,13 @@ exit: 0 printed; with --edit, the PR shows the composition, edited or already,
       3 with --edit, refused: the bead names no PR, or its PR is not open, or
         not open from the bead's branch; nothing was changed`
 
+const prComposeExample = `  # print the title and body as one JSON object
+  $ gctk pr compose mr-41 --head "$(git rev-parse HEAD)" --target main
+
+  # bring the open PR's title and body to that composition
+  $ gctk pr compose mr-41 --head "$(git rev-parse HEAD)" --target main --edit
+  mr-41: edited the title and the body of https://github.com/acme/widgets/pull/7`
+
 type prComposeOpts struct {
 	head, target, pr string
 	edit             bool
@@ -79,8 +86,9 @@ func newPRComposeCmd(stdout, stderr io.Writer) *cobra.Command {
 	var o prComposeOpts
 	cmd := &cobra.Command{
 		Use:         "compose <bead>",
-		Short:       "the PR's conventional-commit title and its body's managed sections, from the bead that owns it",
+		Short:       "print the title and body a bead's PR should carry, or apply them",
 		Long:        prComposeLong,
+		Example:     prComposeExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(_ *cobra.Command, args []string) error {

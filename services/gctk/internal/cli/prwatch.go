@@ -150,12 +150,26 @@ exit: 0 every owned PR was read, every update it started saved, the search
         live bead owns it, or its clear did not land), or the search or the
         rig's origin did not read`
 
+const prRefreshExample = `  $ gctk pr refresh --pr https://github.com/acme/widgets/pull/7
+  mr-41 https://github.com/acme/widgets/pull/7 unchanged: no sign moved
+
+  A PR no live bead owns prints:
+  - https://github.com/acme/widgets/pull/7 unowned: no live bead owns the PR, so there is nothing to save`
+
+const prPollExample = `  $ gctk pr poll
+  Asked about 12 PRs in 2 repositories: 0 updated, 0 failed, 0 left for the next pass.`
+
+const prCompareExample = `  $ gctk pr compare
+  Compared 12 PRs in 2 repositories: 0 updated, 0 failed, 0 left for the next pass.
+  Searched github.com/acme/widgets for the city's labels in 1 page: 0 PRs no live bead owns found, 0 cleared.`
+
 func newPRRefreshCmd(stdout, stderr io.Writer) *cobra.Command {
 	var url, db string
 	cmd := &cobra.Command{
 		Use:         "refresh --pr <url>",
-		Short:       "read a PR's moved parts from GitHub and save them on the bead that owns it",
+		Short:       "save GitHub's side of one PR on the bead that owns it",
 		Long:        prRefreshLong,
+		Example:     prRefreshExample,
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(*cobra.Command, []string) error {
@@ -193,8 +207,9 @@ func newPRPollCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db string
 	cmd := &cobra.Command{
 		Use:         "poll",
-		Short:       "ask GitHub whether each PR the store's beads own moved, and refresh each that did",
+		Short:       "ask GitHub which of the store's PRs moved, and refresh those",
 		Long:        prPollLong,
+		Example:     prPollExample,
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(*cobra.Command, []string) error {
@@ -213,8 +228,9 @@ func newPRCompareCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db string
 	cmd := &cobra.Command{
 		Use:         "compare",
-		Short:       "read each PR the store's beads own in full, and refresh each that differs from its saved read",
+		Short:       "read each of the store's PRs in full, and refresh any that differ",
 		Long:        prCompareLong,
+		Example:     prCompareExample,
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(*cobra.Command, []string) error {

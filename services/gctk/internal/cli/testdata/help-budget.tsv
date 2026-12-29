@@ -1,0 +1,6 @@
+# The commands whose Long text is over the help budget, one per line: the
+# command, a tab and its word count. TestLongTextStaysInsideItsBudget reads it
+# and says what each line is for. A count only goes down.
+gctk pr compare	538
+gctk pr compose	521
+gctk pr reconcile	3141

@@ -63,12 +63,19 @@ exit: 0 printed
       2 a read did not resolve, so nothing was derived: a caller leaves the
         labels as they are rather than flipping them blind`
 
+const prStatusExample = `  $ gctk pr status mr-41
+  needs-review
+
+  $ gctk pr status mr-41 --json
+  {"status":"needs-attention","held":["gate"],"reasons":[{"held":"gate","id":"mr-52","title":"answer the review"}]}`
+
 func newPRCmd(stdout, stderr io.Writer) *cobra.Command {
 	asJSON := false
 	status := &cobra.Command{
 		Use:         "status <bead>",
-		Short:       "where the PR stands: working, merging, needs-review, waiting-on-pr or needs-attention",
+		Short:       "print where a bead's PR stands and what holds it",
 		Long:        prStatusLong,
+		Example:     prStatusExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(_ *cobra.Command, args []string) error {

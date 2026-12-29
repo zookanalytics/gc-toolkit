@@ -4,9 +4,12 @@
 #   make test-affected    the tests the change since BASE can affect
 #   make build            compile every Go package
 #   make lint             the repository's lint, over the change since BASE
+#   make gctk-reference   write generated/gctk again, gctk's command reference
 #
 # tools/test.sh says what each test command runs, and tools/lint-change.sh what
-# make lint runs.
+# make lint runs. The reference is generated from gctk's command tree by the
+# test that fails, under make test, when the committed pages differ from it
+# (services/gctk/internal/cli/reference_test.go).
 #
 # BASE is the ref a change is read against, origin/main unless given.
 # RUN_TESTS_FLAGS holds options for tools/run-tests.sh, such as the -j and
@@ -28,7 +31,7 @@ $(error go.mod names no Go release: no toolchain line such as "toolchain go1.27.
 endif
 export GOTOOLCHAIN := $(GO_RELEASE)
 
-.PHONY: test test-affected build lint
+.PHONY: test test-affected build lint gctk-reference
 
 test:
 	tools/test.sh all $(RUN_TESTS_FLAGS)
@@ -41,3 +44,6 @@ build:
 
 lint:
 	tools/lint-change.sh $(BASE)
+
+gctk-reference:
+	go test ./services/gctk/internal/cli -run '^TestReferenceIsCurrent$$' -count=1 -update

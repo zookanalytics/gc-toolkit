@@ -66,12 +66,25 @@ exit: 0 filed, or found already filed
       3 refused: the store holds no such bead, it is closed, it owns no PR on
         the record, or it moved since the call read it; nothing was filed`
 
+const prDraftExample = `  $ gctk pr draft mr-41
+  mr-41: https://github.com/acme/widgets/pull/7 returned to draft
+
+  # name the PR while the bead's record names none yet
+  $ gctk pr draft mr-41 --pr https://github.com/acme/widgets/pull/7
+  mr-41: https://github.com/acme/widgets/pull/7 is a draft already`
+
+const prWithdrawExample = `  # prints the id of the withdrawal it filed, or found already filed
+  $ gctk pr withdraw mr-41 --head "$(git rev-parse HEAD)" \
+      --reason "The change now rewrites the cache; see the PR's summary."
+  mr-58`
+
 func newPRDraftCmd(stdout, stderr io.Writer) *cobra.Command {
 	var url, db string
 	cmd := &cobra.Command{
 		Use:         "draft <bead> [--pr <url>]",
 		Short:       "return the PR a bead owns to draft before the city pushes onto it",
 		Long:        prDraftLong,
+		Example:     prDraftExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -121,8 +134,9 @@ func newPRWithdrawCmd(stdout, stderr io.Writer) *cobra.Command {
 	var head, reason, db string
 	cmd := &cobra.Command{
 		Use:         "withdraw <bead> --head <oid> --reason <text>",
-		Short:       "file the withdrawal of the approvals a material change leaves behind",
+		Short:       "file the withdrawal of approvals a material change leaves behind",
 		Long:        prWithdrawLong,
+		Example:     prWithdrawExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(_ *cobra.Command, args []string) error {

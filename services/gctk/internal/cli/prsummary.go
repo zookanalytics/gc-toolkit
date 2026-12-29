@@ -40,12 +40,20 @@ exit: 0 recorded, or printed
         written
       2 the bead or the file did not read, or the write did not land`
 
+const prSummaryExample = `  # record the summary notes.md holds, and the change's subject line
+  $ gctk pr summary mr-41 --file notes.md --title "fix: rework the widget"
+
+  # print the summary recorded
+  $ gctk pr summary mr-41
+  Reworks the widget.`
+
 func newPRSummaryCmd(stdout, stderr io.Writer) *cobra.Command {
 	var file, title string
 	cmd := &cobra.Command{
 		Use:         "summary <bead>",
-		Short:       "record what a change does, for its PR's summary and title, or print the summary recorded",
+		Short:       "record what a change does for its PR, or print what is recorded",
 		Long:        prSummaryLong,
+		Example:     prSummaryExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(c *cobra.Command, args []string) error {

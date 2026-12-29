@@ -27,6 +27,9 @@ exit: 0 printed
       1 usage
       2 a permission did not read, so nothing was printed`
 
+const prWritersExample = `  $ gctk pr writers --repo github.com/acme/widgets octocat zook-bot operator
+  ["zook-bot","operator"]`
+
 // prWritersGitHub is the GitHub that answers an account's permission on host,
 // which a test replaces.
 var prWritersGitHub = func(host string) pr.Permissions { return gh.New(host) }
@@ -35,8 +38,9 @@ func newPRWritersCmd(stdout, stderr io.Writer) *cobra.Command {
 	var repo string
 	cmd := &cobra.Command{
 		Use:         "writers --repo <host/owner/name> <login>...",
-		Short:       "which of the accounts named can write to the repository, whose posts on its PRs are work",
+		Short:       "print which of the accounts named can write to a repository",
 		Long:        prWritersLong,
+		Example:     prWritersExample,
 		Args:        cobra.MinimumNArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(_ *cobra.Command, args []string) error {

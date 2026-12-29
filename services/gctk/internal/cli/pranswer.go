@@ -58,13 +58,22 @@ exit: 0 posted, or nothing to answer
         own repository
       64 usage`
 
+const prAnswerExample = `  $ gctk pr answer mr-60 --iteration 1
+  mr-41: posted the head's comment for iteration 1 of mr-60
+  mr-41: replied to <post's URL>
+  mr-41: marked <post's URL> answered
+
+  With no post to answer it prints:
+  mr-41: nothing to answer in iteration 1`
+
 func newPRAnswerCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db string
 	var iteration int
 	cmd := &cobra.Command{
 		Use:         "answer <run> [--iteration <n>]",
-		Short:       "post a review run's round on its PR: the head's comment, and each person's post answered where it was made",
+		Short:       "post a review round on its PR and answer each person's post",
 		Long:        prAnswerLong,
+		Example:     prAnswerExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "64"},
 		RunE: func(_ *cobra.Command, args []string) error {

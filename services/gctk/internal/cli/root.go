@@ -11,8 +11,9 @@ import (
 
 // The command tree is cobra's (docs/gctk-architecture.md, "Compositions"). Each
 // domain verb is one command, `gctk <noun> <verb>`, and cobra generates its help
-// from its flags and its Long text. A command parses its flags, builds what it
-// asks, asks or acts, and prints the result.
+// from its Short line, its Example, its flags and its Long text, in the order
+// helpTemplate sets. A command parses its flags, builds what it asks, asks or
+// acts, and prints the result.
 //
 // A command's own exit code leaves through exitStatus. Any other error Execute
 // returns is cobra refusing the invocation, such as an unknown verb, a flag that
@@ -39,6 +40,16 @@ func exit(code int) error {
 	}
 	return exitStatus(code)
 }
+
+// helpTemplate is every command's help: the Short line, then cobra's usage,
+// which carries the Example and the flags, then the Long text. Cobra's own
+// template opens with the Long text, which puts the explanation before the
+// example.
+const helpTemplate = `{{with .Short}}{{.}}
+
+{{end}}{{if or .Runnable .HasSubCommands}}{{.UsageString}}{{end}}{{with .Long}}
+{{. | trimTrailingWhitespaces}}
+{{end}}`
 
 // errNoVerb is what a group command returns when it is called with no verb.
 var errNoVerb = errors.New("name a verb")
@@ -90,6 +101,7 @@ form gctk <noun> <verb>, called by an agent, a hook or an order
 		RunE:          func(*cobra.Command, []string) error { return errNoVerb },
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
+	root.SetHelpTemplate(helpTemplate)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.AddCommand(

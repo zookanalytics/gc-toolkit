@@ -54,6 +54,14 @@ exit: 0 pushed, or the branch held the checkout's HEAD already; with --check,
         review run or another writer pushed, so nothing was pushed and the PR
         may be a draft: merge that commit into the checkout and push again`
 
+const prPushExample = `  # prove the sitting holds the PR, and change nothing
+  $ gctk pr push mr-41 --held-by mr-70 --check
+  mr-41: conversation mr-70 holds the PR's merge, and this session may push onto its branch polecat/mr-41
+
+  # push the checkout's HEAD
+  $ gctk pr push mr-41 --held-by mr-70
+  mr-41: pushed the checkout's HEAD onto polecat/mr-41; https://github.com/acme/widgets/pull/7 is a draft until the review run passes`
+
 func newPRPushCmd(stdout, stderr io.Writer) *cobra.Command {
 	var heldBy, db string
 	var check bool
@@ -61,6 +69,7 @@ func newPRPushCmd(stdout, stderr io.Writer) *cobra.Command {
 		Use:         "push <bead> --held-by <conversation> [--check]",
 		Short:       "push a sitting's commits onto the branch of the PR a bead owns",
 		Long:        prPushLong,
+		Example:     prPushExample,
 		Args:        cobra.ExactArgs(1),
 		Annotations: map[string]string{usageExitKey: "1"},
 		RunE: func(_ *cobra.Command, args []string) error {
