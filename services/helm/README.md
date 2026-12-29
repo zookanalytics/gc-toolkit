@@ -637,8 +637,9 @@ accept to `gctk bead accept`:
   ([human-engagement.md](../../docs/human-engagement.md#accept)).
 
 Where they surface: **Start the conversation** and **Rejoin the conversation**
-call engage, on a question and on a conversation, **Accept** calls accept, on a
-question whose row the document gives an offer (`Row.Accept`), and
+call engage, on the rows `askActions` in `web/src/rigboard/rows.tsx` gives
+them, **Accept** calls accept, on a question whose row the document gives an
+offer (`Row.Accept`), and
 **Discuss**, in every row's Details, opens open's form for the bead. Each verb
 is also a command a person or an agent can run by hand: `gc-helm.sh <verb>`,
 and `gctk bead accept <question>`.
