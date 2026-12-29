@@ -171,6 +171,11 @@ func Load(dir string) (*Scenario, error) {
 	return s, nil
 }
 
+// Anchored is whether the scenario tests an anchored rule, which its run
+// without the rule takes out of its class's render, rather than a fix that
+// names the files it changed.
+func (s *Scenario) Anchored() bool { return len(s.Named) == 0 }
+
 // File returns the text of the scenario's file name, and whether it has one.
 func (s *Scenario) File(name string) (string, bool) {
 	for _, f := range s.Files {

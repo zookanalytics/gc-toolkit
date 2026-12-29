@@ -445,6 +445,33 @@ func TestAModelChangeRunsTheRuleChecksAndAnOpenCheckFinishesAtItsCommit(t *testi
 	}
 }
 
+// At a model change a scenario of a fix that names its files, whose lesson
+// closed proved, runs with the fix alone: its run without the fix reads the
+// files at the fix's base commit, which no pass has.
+func TestAModelChangeRunsNoRuleCheckOfAFixThatNamesItsFiles(t *testing.T) {
+	h := newHarness(t, map[string]string{"tk-aaa": "polecat"})
+	test := filepath.Join(h.dir, "scenarios", "tk-aaa", "test.yaml")
+	raw, err := os.ReadFile(test)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(test, append(raw, "    files:\n      - skills/scenario/SKILL.md\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.beads.Put(fake.Bead{ID: "tk-aaa", Status: "closed", Labels: []string{"feedback-pattern"}, Metadata: map[string]string{"task_kind": "feedback-pattern"}})
+	h.store.Put(recorded(t, "proofs", "check-aaa", "confirm-aaa")...)
+	h.models["polecat"] = "claude-opus-6"
+	h.now = time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+
+	o, log := h.run()
+	if runs := h.store.Runs(); len(runs) != 2 || o.Due != 1 || len(o.Filed) != 0 {
+		t.Fatalf("the pass at a model change ran %d evals and filed %q, want the proofs and 3 runs with the fix:\n%s", len(runs), o.Filed, log)
+	}
+	if o, log = h.run(); o.Due != 0 || len(h.store.Runs()) != 2 {
+		t.Errorf("the pass after the check on the new model: %+v\n%s", o, log)
+	}
+}
+
 // A pass reads only the evals of its window, each once, and a second pass
 // that overlaps the first ends at once.
 func TestAPassReadsItsWindowOnceAndOverlappingPassesExclude(t *testing.T) {

@@ -157,13 +157,14 @@ last check read.
 
 For each due scenario it grades the proofs, then runs what the check owes: 3
 runs with the lesson's rule, 5 more when one of them failed, and at a model
-change for a lesson that closed proved, 5 runs without the rule and 10 more when
-none of them failed. Each run takes the model Gas City resolves for the
-scenario's class and the instructions at the checkout's commit, and its eval is
-tagged with that commit, the run's kind and each CLI's version. A check begun at
-an earlier commit is finished at that commit while the scenario's files and
-model are unchanged. A run that errored is still owed: the pass runs it again
-until an eval grades no run of its scenario, and the next pass runs the rest.
+change, for a scenario of an anchored rule whose lesson closed proved, 5 runs
+without the rule and 10 more when none of them failed. Each run takes the model
+Gas City resolves for the scenario's class and the instructions at the
+checkout's commit, and its eval is tagged with that commit, the run's kind and
+each CLI's version. A check begun at an earlier commit is finished at that
+commit while the scenario's files and model are unchanged. A run that errored
+is still owed: the pass runs it again until an eval grades no run of its
+scenario, and the next pass runs the rest.
 
 It then files, in the home rig's store, an observation for a scenario whose
 confirming runs failed 2 or more of 5, a task to repair a judge that failed its

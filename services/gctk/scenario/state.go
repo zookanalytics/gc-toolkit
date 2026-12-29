@@ -68,8 +68,8 @@ type State struct {
 	// Due is why the scenario is due, empty when it is not.
 	Due []string
 	// Rule is whether a check on Model owes runs without the rule: its class
-	// runs another model than its last check ran, and its lesson closed
-	// proved.
+	// runs another model than its last check ran, it tests an anchored rule,
+	// and its lesson closed proved.
 	Rule bool
 	// Resume is whether a pass finishes Open, whose files and model are the
 	// scenario's now, rather than starting a check anew.
@@ -201,18 +201,20 @@ func path(name string) string { return "promptfoo/scenarios/" + name }
 
 // states is each scenario's state, from its checks oldest first. A check owes
 // runs without the rule when its model is not its scenario's last complete
-// check's and the lesson closed proved.
+// check's, the scenario tests an anchored rule and the lesson closed proved. A
+// scenario of a fix that names its files runs without the fix at the fix's
+// base commit, which no pass has, so its checks run with the fix alone.
 func states(scenarios []*Scenario, checks []*Check, models map[string]string, lessons map[string]Lesson,
 	co Checkout, head string, now time.Time) []*State {
 	var out []*State
 	for _, sc := range scenarios {
 		st := &State{Scenario: sc, Model: models[sc.Role], complete: map[*Check]bool{}}
-		proved := lessons[sc.Lesson].proved()
+		ruled := sc.Anchored() && lessons[sc.Lesson].proved()
 		for _, c := range checks {
 			if c.Scenario != sc.Name {
 				continue
 			}
-			rule := !c.Proving && proved && st.Last != nil && st.Last.Model != c.Model
+			rule := !c.Proving && ruled && st.Last != nil && st.Last.Model != c.Model
 			if st.complete[c] = c.Complete(rule); st.complete[c] {
 				st.Last = c
 			}
@@ -227,7 +229,7 @@ func states(scenarios []*Scenario, checks []*Check, models map[string]string, le
 				break
 			}
 		}
-		st.Rule = proved && st.Last != nil && st.Last.Model != st.Model
+		st.Rule = ruled && st.Last != nil && st.Last.Model != st.Model
 		tree, _ := co.Tree(head, path(sc.Name))
 		if st.Open != nil {
 			t, ok := co.Tree(st.Open.Commit, path(sc.Name))
