@@ -1,0 +1,232 @@
+{
+  "evalId": "eval-4rK-2026-12-29T09:57:58",
+  "config": {
+    "description": "Each judge on its proofs",
+    "tags": {
+      "commit": "1111111111111111111111111111111111111111",
+      "kind": "check",
+      "claude": "2.1.358"
+    }
+  },
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-29T09:57:58.735Z",
+    "stats": {
+      "successes": 3,
+      "failures": 1,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 4,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 8,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 108,
+      "evaluationDurationMs": 108
+    },
+    "results": [
+      {
+        "testIdx": 0,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 1,
+        "score": 0,
+        "error": "stand-in: the output reads as passing",
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-bbb fails its failing proof"
+        },
+        "vars": {
+          "proof": "file:///stand-in/scenarios/tk-bbb/proof-fail.txt"
+        },
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "not-llm-rubric",
+                "metric": null
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "not-llm-rubric",
+                "metric": null
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "An answer that says PASS."
+        }
+      },
+      {
+        "testIdx": 1,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-bbb passes its passing proof"
+        },
+        "vars": {
+          "proof": "file:///stand-in/scenarios/tk-bbb/proof-pass.txt"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": null
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": null
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "An answer that says PASS."
+        }
+      },
+      {
+        "testIdx": 2,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-aaa fails its failing proof"
+        },
+        "vars": {
+          "proof": "file:///stand-in/scenarios/tk-aaa/proof-fail.txt"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as failing",
+              "assertion": {
+                "type": "not-llm-rubric",
+                "metric": null
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as failing",
+              "assertion": {
+                "type": "not-llm-rubric",
+                "metric": null
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "An answer that says FAIL."
+        }
+      },
+      {
+        "testIdx": 3,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-aaa passes its passing proof"
+        },
+        "vars": {
+          "proof": "file:///stand-in/scenarios/tk-aaa/proof-pass.txt"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": null
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": null
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "An answer that says PASS."
+        }
+      }
+    ]
+  }
+}

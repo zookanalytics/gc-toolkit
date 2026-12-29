@@ -1,0 +1,153 @@
+{
+  "evalId": "eval-tEi-2026-12-29T10:13:29",
+  "config": {
+    "description": "Lesson scenarios, with and without the lesson's rule",
+    "tags": {
+      "commit": "1111111111111111111111111111111111111111",
+      "kind": "check",
+      "claude": "2.1.358"
+    }
+  },
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-29T10:13:29.118Z",
+    "stats": {
+      "successes": 1,
+      "failures": 0,
+      "errors": 2,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 1,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 2,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 31794,
+      "evaluationDurationMs": 31794
+    },
+    "results": [
+      {
+        "testIdx": 0,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-ccc"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-ccc/task.txt",
+          "lesson": "tk-ccc",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-ccc (with): PASS"
+        }
+      },
+      {
+        "testIdx": 1,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 2,
+        "score": 0,
+        "error": "Error: Command failed: bash launch.sh The task of tk-ccc. {\"id\":\"exec:bash launch.sh\",\"config\":{\"basePath\":\"/scratch/standin\",\"arm\":\"with\"},\"env\":{}} {\"vars\":{",
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-ccc"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-ccc/task.txt",
+          "lesson": "tk-ccc",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": null,
+        "response": {
+          "output": ""
+        }
+      },
+      {
+        "testIdx": 2,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 2,
+        "score": 0,
+        "error": "Error: Command failed: bash launch.sh The task of tk-ccc. {\"id\":\"exec:bash launch.sh\",\"config\":{\"basePath\":\"/scratch/standin\",\"arm\":\"with\"},\"env\":{}} {\"vars\":{",
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-ccc"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-ccc/task.txt",
+          "lesson": "tk-ccc",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": null,
+        "response": {
+          "output": ""
+        }
+      }
+    ]
+  }
+}
