@@ -279,7 +279,10 @@ fast-forwarded to `main`
 ([pack-authoring.md](pack-authoring.md#a-landed-pack-change-is-confirmed-on-the-deployed-checkout)).
 The pack supplies how work is done, such as its formulas, scripts, skills and
 agent prompts. A rig supplies the repository the work changes, along with any
-review guidance the rig keeps in it.
+review guidance the rig keeps in it. The city store's project is the city
+root's own repository, the town repo: the town pool builds each change to it
+past the mechanik's share, and the town refinery lands it, as a rig's pools
+and refinery do for the rig.
 
 gc-toolkit is a rig as well. A rule that binds only work on its own repository
 is the rig's, so it lives in the root [`AGENTS.md`](../AGENTS.md), which every
@@ -366,7 +369,9 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
     works the platform's coordination hold, `hold:mayor`: Gas City's dispatcher
     reads only its two fixed hold values, whose names are not roles.
   - **Mechanik**, the operator's standing conversation, owns how the city works
-    and every edit to the town repo.
+    and each act on the live city that a bead states whole and no other agent
+    may do, such as a config edit to the town repo worked out from the bead. On
+    a turn the operator did not give it, it does only such an act.
   - **The mayor**, one for the city, shows the operator what needs them across
     it and moves each matter they pick to its home: a session of the city the
     operator opens for a sitting as they open a po
@@ -610,3 +615,8 @@ why a reader must know it, and the work that retires it.
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
   attach, dismiss and handback run as shell, and gctk reaches open and the
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
+- **No pool builds the town repo yet.** A town-repo change past a config edit
+  still goes to the mechanik, whose prompt and writers hand it every town edit,
+  and armed work in the city store never starts. A reader routing town work
+  must know the pool is not there yet. The initiative tk-6u51vln builds the
+  town pool, its landing and the city store's pass, and moves the writers.
