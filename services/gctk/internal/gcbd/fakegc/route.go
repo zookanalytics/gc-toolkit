@@ -314,6 +314,13 @@ var storeFlags = []storeFlag{
 // and an argument that opens with one dash is refused when its letters before
 // any = hold a C or an R, a flag's separate value included. The message is
 // gc's, which doBd prints on stderr before it exits 1 and runs nothing.
+//
+// It finds the command a long flag belongs to in the first two words that open
+// with no dash, and skips only --actor's value, where gc skips the value of
+// every global flag that takes one (SplitGlobalFlags in gascity's
+// internal/bdflags). So a call that puts another such flag and its value ahead
+// of the command, as `bd --format json setup claude --global` does, is refused
+// here, though gc keeps setup's own --global.
 func storeFlagRefusal(args []string) (string, bool) {
 	var words []string
 	for i := 0; i < len(args) && args[i] != "--"; i++ {
