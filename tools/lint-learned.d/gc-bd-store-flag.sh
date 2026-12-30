@@ -160,24 +160,36 @@ function flagof(t,   f, s) {
     return ""
 }
 
-# own reports whether a word before W[i] names the command that declares its
-# own flag f.
-function own(f, i,   j) {
-    for (j = 1; j < i; j++) {
-        if (f == "--remote" && W[j] ~ /^(push|pull|init|sync)$/) return 1
-        if (f == "--global" && W[j] == "setup") return 1
-        if (f == "--database" && W[j] == "db-proxy-child") return 1
+# cmdpath names the command W[1..nw] runs, as gc finds it to keep a flag the
+# command declares (bdStoreFlagFallbackScan): CV is the first word that opens
+# with no dash, the value of --actor skipped, and CP is CV and the next such
+# word.
+function cmdpath(   i, n) {
+    CV = ""; CP = ""; n = 0
+    for (i = 1; i <= nw && W[i] != "--"; i++) {
+        if (W[i] == "--actor") { i++; continue }
+        if (W[i] ~ /^-/) continue
+        if (++n == 1) CV = W[i]
+        else { CP = CV " " W[i]; break }
     }
+}
+
+# own reports whether the command cmdpath names declares its own flag f.
+function own(f) {
+    if (f == "--remote") return CV ~ /^(init|sync)$/ || CP ~ /^dolt (pull|push)$/
+    if (f == "--global") return CV == "setup"
+    if (f == "--database") return CV == "db-proxy-child"
     return 0
 }
 
 # refused returns the first refused flag among W[1..nw], or "", and leaves its
 # index in RI.
 function refused(   i, f) {
+    cmdpath()
     for (i = 1; i <= nw; i++) {
         if (W[i] == "--") return ""
         f = flagof(W[i])
-        if (f != "" && !own(f, i)) { RI = i; return f }
+        if (f != "" && !own(f)) { RI = i; return f }
     }
     return ""
 }
