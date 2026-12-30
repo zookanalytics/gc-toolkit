@@ -7,8 +7,8 @@ shared base and one per role class — for the artifacts a role produces; and th
 per-role conventions fragments (docs/feedback-learning.md).
 
 One detector per hardened rule. Each executable here is the executable form
-of a single learned convention that graduated out of prose, or of a rule a tool
-the pack calls sets, such as the store flags `gc bd` refuses — run by
+of a single learned convention that graduated out of prose, or of a rule set by
+a tool the pack calls, such as the store flags `gc bd` refuses — run by
 `tools/lint-learned.sh` over every tracked file, exit 0 clean / 1 findings
 (`<file>:<line>: <message>` lines) / 2 when it cannot scan a file. See
 `specs/2026-08-learning-system/implementation-design.md` §8.

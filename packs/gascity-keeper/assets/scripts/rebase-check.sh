@@ -63,9 +63,9 @@
 #
 # This is the one place in the pack that may run `bd` itself, and the
 # `# raw-bd:` marker on each call site is what the raw-bd-invocation lint
-# reads. Everywhere else `gc bd --rig <name>` or `--city <dir>` selects a store just as well and
-# carries gc's wiring, so a new call site here owes the same argument rather
-# than inheriting this one.
+# reads. Everywhere else `gc bd --rig <name>` or `--city <dir>` selects a
+# store just as well and carries gc's wiring, so a new call site here owes the
+# same argument rather than inheriting this one.
 #
 # ## Why this script writes to the work bead on the LAST failing attempt
 #
