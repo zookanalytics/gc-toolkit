@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
@@ -502,6 +503,10 @@ func TestHoldingStaying(t *testing.T) {
 			map[string][]person.Blocker{"a": {sitting}, "c": {task("w")}}, []string{}, []string{}, []string{"c"}},
 		{"a conversation its sitting holds is owed, whatever its edges",
 			map[string][]person.Blocker{"a": {withStatus(sitting, "in_progress")}, "c": {task("w")}}, []string{}, []string{"c"}, []string{}},
+		{"a conversation whose sitting stays with its stay's own hand-back the latest stays",
+			map[string][]person.Blocker{"a": {handedBack(sitting, stayGate.At)}, "c": {stayGate.Blocker}}, []string{}, []string{}, []string{"c"}},
+		{"a conversation whose sitting stays and has handed back since is owed",
+			map[string][]person.Blocker{"a": {handedBack(sitting, "2026-12-30T10:05:00Z")}, "c": {stayGate.Blocker}}, []string{}, []string{"c"}, []string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			g := &graph{edges: tc.edges}
@@ -520,6 +525,20 @@ func TestHoldingStaying(t *testing.T) {
 			}
 		})
 	}
+}
+
+// stayGate is the open gate a stay waits on, and when the hand-back its stay
+// began with was recorded.
+var stayGate = struct {
+	person.Blocker
+	At string
+}{person.Blocker{ID: "sg", Status: "open", IssueType: "gate", AwaitType: "gctk:needs-review"}, "2026-12-30T10:00:00Z"}
+
+// handedBack is conversation c with its stay's mark on stayGate and its latest
+// hand-back recorded at at.
+func handedBack(c person.Blocker, at string) person.Blocker {
+	c.Handback = handback.Handback{Text: "x", At: at, Stay: handback.Stay{Gate: stayGate.ID, At: stayGate.At}}
+	return c
 }
 
 // A bead in the operator's queue is a person's to clear whatever its type, so

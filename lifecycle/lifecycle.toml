@@ -354,11 +354,11 @@ keys = [
 
 [metadata.human_surface]
 # A bead's headline time, gc.takeaway_at, is the takeaway domain's key,
-# declared in services/gctk/takeaway and listed in
+# declared in services/gctk/takeaway, and a conversation's hand-back keys are
+# the handback domain's, declared in services/gctk/handback. Both are listed in
 # services/gctk/key-registry.json.
 keys = [
-  "gc.continuation_group", "gc.origin",
-  "gc.handback", "gc.handback_at", "gc.ruling_consequence",
+  "gc.continuation_group", "gc.origin", "gc.ruling_consequence",
 ]
 # gc.continuation_group — Gas City's continuation group: the hook claim
 #   preassigns a claimed bead's open, unassigned siblings in the same group to
@@ -372,18 +372,6 @@ keys = [
 #   agents/proactive/prompt.template.md has the reacting agent triage an
 #   operator capture on its merits like any other bead, and gctk reaction
 #   dispose gates nothing on it. Absent is an ordinary bead. Not cleared.
-# gc.handback / gc.handback_at — on a conversation, the latest hand-back its
-#   converse sitting posted, whole (a framing or the sign-off), and when it was
-#   recorded (RFC-3339 UTC). gc-helm.sh `handback` writes both in one update,
-#   each record replacing the one before. gc-helm.sh `engage` reads them once
-#   the tab's attach returns on a closed conversation, and prints the text in
-#   the operator's terminal as the sitting's last words. Absent, the tab says
-#   the sitting recorded no hand-back. Once the conversation reads closed,
-#   pr-sitting-comment.sh shows the text word for word as the visit's conclusion
-#   in its comment on the subject's PR. The rig board reads both through gctk's
-#   listing and opens an open decision's Details with the newest hand-back on a
-#   conversation that tracks it, open or closed. Never cleared. Freeform
-#   multi-line text.
 # gc.ruling_consequence — on a conversation, the open PR each of its rulings'
 #   --rework or --retire acts on: a JSON object from the ruling's answer
 #   (`ruled: <ruling>`) to {act, anchor, child}, act `rework` or `retire`,

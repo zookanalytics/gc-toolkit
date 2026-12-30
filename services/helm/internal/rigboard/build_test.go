@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/listing"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
@@ -805,6 +806,51 @@ func TestAConversationThatStaysAndOneThatHolds(t *testing.T) {
 	}
 }
 
+// TestAStayItsSittingHasHandedBackSince holds the board to the stay's mark. A
+// conversation its sitting stays in over its stay's gate waits for the work
+// while the stay's own hand-back is its latest. Once its sitting records a
+// later one, the conversation waits for you, and Needs you counts it.
+func TestAStayItsSittingHasHandedBackSince(t *testing.T) {
+	mark := handback.Stay{Gate: "tk-sg", At: "2026-01-11T10:00:00Z"}
+	for _, c := range []struct {
+		name, at string
+		need     bool
+		group    Group
+		signal   string
+	}{
+		{name: "the stay's own hand-back the latest", at: mark.At, group: GroupQueued, signal: "Waits on tk-sg"},
+		{name: "a hand-back since", at: "2026-01-11T10:05:00Z", need: true, group: GroupWaitingOnYou,
+			signal: "Conversation waits for you"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g := graph()
+			sg := waits.Wait{ID: "tk-sg", Type: "blocks", Title: "back when tk-b.1 needs your review", Status: "open",
+				IssueType: "gate", AwaitType: "gctk:needs-review"}
+			g.open = append(g.open,
+				bead{ID: sg.ID, Title: sg.Title, Status: "open", Priority: 2, IssueType: "gate", AwaitType: sg.AwaitType,
+					CreatedAt: "2026-01-11"},
+				bead{ID: "tk-c", Title: "talk it through", Status: "open", Priority: 1, IssueType: "task",
+					Assignee: "gc-toolkit/gc-toolkit.tk-c", CreatedAt: "2026-01-11",
+					Edges:    []listing.Edge{{ID: "tk-b.1", Type: "tracks"}, {ID: sg.ID, Type: "blocks"}},
+					Handback: handback.Handback{Text: "the work is back", At: c.at, Stay: mark}},
+			)
+			g.holds[sg.ID] = waits.Holds{ID: sg.ID, Status: waits.Clear}
+			g.holds["tk-c"] = waits.Holds{ID: "tk-c", Status: waits.Blocked, Waits: []waits.Wait{sg}}
+			doc := boardOf(t, g)
+			counted := slices.ContainsFunc(doc.NeedsYou.Counted, func(n Need) bool {
+				return n.ID == "tk-c" && n.Kind == NeedKindWaitsForYou
+			})
+			if counted != c.need || slices.ContainsFunc(doc.NeedsYou.NotCounted, func(n Need) bool { return n.ID == "tk-c" }) {
+				t.Errorf("Needs you counts tk-c as a conversation that waits for you: %v, want %v; needs %+v",
+					counted, c.need, doc.NeedsYou)
+			}
+			if r := doc.Rows["tk-c"]; r.Group != c.group || r.Signal != c.signal {
+				t.Errorf("tk-c reads %q in %q, want %q in %q", r.Signal, r.Group, c.signal, c.group)
+			}
+		})
+	}
+}
+
 // TestAPullRequestThatWaitsOnAStay holds a pull request whose merge its
 // conversation holds to the stay that conversation keeps: the conversation
 // waits on the rework it sent, so neither it nor its pull request is the
@@ -877,6 +923,82 @@ func TestAPullRequestThatWaitsOnAStay(t *testing.T) {
 			}
 			if r := doc.Rows["tk-pr"]; r.Ask != "" || len(r.Reasons) != 0 {
 				t.Errorf("tk-pr asks %q for %+v, want no ask of its own", r.Ask, r.Reasons)
+			}
+			if h := doc.Rows["tk-c"].Holds; !slices.Equal(h, c.cHolds) && (len(h) > 0 || len(c.cHolds) > 0) {
+				t.Errorf("tk-c lists %v beneath it, want %v", h, c.cHolds)
+			}
+		})
+	}
+}
+
+// TestAPullRequestBehindAStayItsSittingHandedBackSince reads the stay's mark
+// as the store records it. A pull request whose conversation's sitting stays
+// over its stay's gate is no one's move while the stay's own hand-back is the
+// conversation's latest. Once the sitting records a later one, the
+// conversation waits for you, and the pull request beneath it reads the same.
+func TestAPullRequestBehindAStayItsSittingHandedBackSince(t *testing.T) {
+	sitting := "gc-toolkit/gc-toolkit.tk-c"
+	stayAt := "2026-01-11T10:00:00Z"
+	for _, c := range []struct {
+		name, at          string
+		counted, cHolds   []string
+		prGroup, cGroup   Group
+		prSignal, cSignal string
+	}{
+		{name: "the stay's own hand-back the latest", at: stayAt,
+			prGroup: GroupQueued, prSignal: "Pull request #7", cGroup: GroupQueued, cSignal: "Waits on tk-sg"},
+		{name: "a hand-back since", at: "2026-01-11T10:05:00Z", counted: []string{"tk-c"}, cHolds: []string{"tk-pr"},
+			prGroup: GroupWaitingOnYou, prSignal: "Conversation waits for you",
+			cGroup: GroupWaitingOnYou, cSignal: "Conversation waits for you"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			handedBack := map[string]string{"gc.handback": "the rework is back", "gc.handback_at": c.at,
+				"gc.stay_handback": `{"gate":"tk-sg","at":"` + stayAt + `"}`}
+			store := fixture.NewStore([]fixture.Bead{
+				{ID: "tk-pr", Title: "the change", Status: "open", IssueType: "task", WaitsOn: []string{"tk-c"},
+					Metadata: map[string]string{"merge_result": "pull_request_pending"}},
+				{ID: "tk-c", Title: "should this land as built?", Status: "open", IssueType: "task", Assignee: sitting,
+					Tracks: []string{"tk-pr"}, WaitsOn: []string{"tk-sg"}, Metadata: handedBack},
+				{ID: "tk-sg", Title: "back when tk-rw lands", Status: "open", IssueType: "gate", AwaitType: "gctk:needs-review"},
+				{ID: "tk-rw", Title: "rework the change", Status: "in_progress", IssueType: "task",
+					Metadata: map[string]string{"task_kind": "rework", "anchor_bead": "tk-pr", "source_ruling_bead": "tk-c"}},
+			})
+			conv := waits.Wait{ID: "tk-c", Type: "blocks", Title: "should this land as built?", Status: "open", IssueType: "task"}
+			sg := waits.Wait{ID: "tk-sg", Type: "blocks", Title: "back when tk-rw lands", Status: "open", IssueType: "gate",
+				AwaitType: "gctk:needs-review"}
+			g := &testRead{rig: "gc-toolkit", open: []bead{
+				{ID: "tk-pr", Title: "the change", Status: "open", Priority: 2, IssueType: "task", MergeResult: "pull_request_pending",
+					PRNumber: "7", Assignee: "gc-toolkit/refinery", CreatedAt: "2026-01-01", Edges: []listing.Edge{{ID: "tk-c", Type: "blocks"}}},
+				{ID: "tk-c", Title: "should this land as built?", Status: "open", Priority: 2, IssueType: "task", Assignee: sitting,
+					CreatedAt: "2026-01-02", Edges: []listing.Edge{{ID: "tk-pr", Type: "tracks"}, {ID: "tk-sg", Type: "blocks"}},
+					Handback: handback.Handback{Text: "the rework is back", At: c.at, Stay: handback.Stay{Gate: "tk-sg", At: stayAt}}},
+				{ID: "tk-sg", Title: "back when tk-rw lands", Status: "open", Priority: 2, IssueType: "gate", AwaitType: sg.AwaitType,
+					CreatedAt: "2026-01-02"},
+				{ID: "tk-rw", Title: "rework the change", Status: "in_progress", Priority: 2, IssueType: "task",
+					Assignee: "gc-toolkit/gc-toolkit.polecat-1", Anchor: "tk-pr", CreatedAt: "2026-01-03"},
+			},
+				holds: map[string]waits.Holds{
+					"tk-pr": {ID: "tk-pr", Status: waits.Blocked, Waits: []waits.Wait{conv}, InFlight: "carries merge_result"},
+					"tk-c":  {ID: "tk-c", Status: waits.Blocked, Waits: []waits.Wait{sg}},
+					"tk-sg": {ID: "tk-sg", Status: waits.Clear},
+					"tk-rw": {ID: "tk-rw", Status: waits.Clear, InFlight: "claimed"},
+				},
+				noFacts: map[string]bool{},
+				answers: map[string]pr.Answer{"tk-pr": {Conditions: []pr.Condition{{Kind: pr.KindApproval}, {Kind: pr.KindWait, ID: "tk-c"}}}},
+				prs:     store}
+			doc := boardOf(t, g)
+			var counted []string
+			for _, n := range doc.NeedsYou.Counted {
+				counted = append(counted, n.ID)
+			}
+			if !slices.Equal(counted, c.counted) {
+				t.Errorf("Needs you counts %v, want %v", counted, c.counted)
+			}
+			if r := doc.Rows["tk-pr"]; r.Group != c.prGroup || r.Signal != c.prSignal {
+				t.Errorf("tk-pr reads %q in %q, want %q in %q", r.Signal, r.Group, c.prSignal, c.prGroup)
+			}
+			if r := doc.Rows["tk-c"]; r.Group != c.cGroup || r.Signal != c.cSignal {
+				t.Errorf("tk-c reads %q in %q, want %q in %q", r.Signal, r.Group, c.cSignal, c.cGroup)
 			}
 			if h := doc.Rows["tk-c"].Holds; !slices.Equal(h, c.cHolds) && (len(h) > 0 || len(c.cHolds) > 0) {
 				t.Errorf("tk-c lists %v beneath it, want %v", h, c.cHolds)
@@ -1260,7 +1382,7 @@ func TestADecisionsLastHandBack(t *testing.T) {
 	}
 	conv := func(id, status, at, text string, edges []listing.Edge) bead {
 		return bead{ID: id, Title: "talk " + id, Status: status, IssueType: "task", Assignee: "gc-toolkit/gc-toolkit." + id,
-			Edges: edges, Handback: text, HandbackAt: at, CreatedAt: "2026-01-11"}
+			Edges: edges, Handback: handback.Handback{Text: text, At: at}, CreatedAt: "2026-01-11"}
 	}
 	g := graph()
 	live := conv("tk-c2", "in_progress", "2026-01-04T00:00:00Z", "tk-d — still open", tracks("tk-d"))
@@ -1278,7 +1400,7 @@ func TestADecisionsLastHandBack(t *testing.T) {
 		conv("tk-c0", "closed", "2026-01-06T00:00:00Z", "about the queue", tracks("tk-q")),
 		conv("tk-c9", "closed", "2026-01-07T00:00:00Z", "two subjects", tracks("tk-d", "tk-d2")),
 		conv("tk-c8", "closed", "2026-01-08T00:00:00Z", "  ", tracks("tk-d")),
-		{ID: "tk-x", Title: "no conversation", Status: "closed", IssueType: "task", Edges: tracks("tk-d"), Handback: "stray", HandbackAt: "2026-01-09T00:00:00Z"},
+		{ID: "tk-x", Title: "no conversation", Status: "closed", IssueType: "task", Edges: tracks("tk-d"), Handback: handback.Handback{Text: "stray", At: "2026-01-09T00:00:00Z"}},
 		conv("tk-c3", "closed", "2026-01-05T00:00:00Z", "first of two", tracks("tk-d3")),
 		conv("tk-c4", "closed", "2026-01-05T00:00:00Z", "second of two", tracks("tk-d3")),
 	}
