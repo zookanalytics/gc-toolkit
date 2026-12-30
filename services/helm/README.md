@@ -275,8 +275,8 @@ rig board*), which it lays out as four pages: Epics, Needs you, Work queue and
 Unprioritized. The document decides every group, signal, count, need and
 order; the page lays it out, folds it and filters it, and derives no state of
 its own. Its types are `src/rigboard/document.gen.ts`, generated from the Go
-types. It reads the document again every half minute, whenever the tab is shown
-again, and after a write it sends. A read that fails keeps the last good
+types. It polls the document through `useRigDocument`, and reads it again after
+a write it sends. A read that fails keeps the last good
 document on screen, with the time it was read and the failure beside it, and a
 failed read with no document before it shows the failure alone, never an empty
 list. Under the read time, a line says when GitHub was last asked about the
@@ -487,9 +487,9 @@ settled, and `specs/tk-yhquh93.14/gas-city-search.md` the search behind it.
 
 **How it is cached.** The document depends on the store's answers alone, so it
 is cached whole per rig, the work's order with it, since the order is a function
-of the rig's one read. The cache keeps the board's rule: a minute's time to
-live (`server.RigBoardTTL`, from a measured 2.9 s read of gc-toolkit), one
-gather of a rig at a time however many requests wait on it, and every rig
+of the rig's one read. The cache keeps the board's rule: a time to live
+(`server.RigBoardTTL`), one gather of a rig at a time however many requests
+wait on it, and every rig
 dropped by the write routes (`Server.invalidate`). The drop also lets the next
 request gather at once, beside a gather that began before the write, and that
 gather's answer stays out of the cache. A gather has thirty seconds. When they
@@ -605,8 +605,8 @@ pages are open, and a count that did not read is kept for that minute too. The
 board's write routes change no doctor run and no mail, so a write leaves both
 cached. A failed read of the event log, or a newest event that holds no run's
 record, answers 502 with the failure, and the page keeps the last good document
-and says the read failed. The page reads it every two and a half minutes, and
-whenever the tab is shown again.
+and says the read failed. The page polls it through `usePolledRead`, at
+`CITY_REFRESH_MS` (`web/src/cityboard/CityPage.tsx`).
 
 **Its types are generated.** `web/src/cityboard/document.gen.ts` comes from
 `internal/cityboard/document.go`, through tygo, and `TestPageTypesAreCurrent`
