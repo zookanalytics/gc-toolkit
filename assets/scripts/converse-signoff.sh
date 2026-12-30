@@ -1125,10 +1125,13 @@ if [ -n "$STAY" ]; then
     [ "${STAY_PIECE%%-*}" = "${CONVERSATION%%-*}" ] \
       || die "--stay would file its gate on $STAY_PIECE, which this ruling sends, and $STAY_PIECE is in another store than conversation $CONVERSATION, where a gate holds the conversation for nothing; nothing was written. A sitting whose work is in another rig ends at the hand-off: sign off without --stay"
   elif [ -z "$STAY_KEPT" ]; then
+    HANDBACK=$("$GCTK" conversation handback "$CONVERSATION" 2>/dev/null) \
+      || stopped "the hand-back recorded on conversation $CONVERSATION could not be read (gctk conversation handback $CONVERSATION), to tell whether a gate the sitting filed has closed since it; nothing was written"
+    HANDBACK_AT=$(printf '%s' "$HANDBACK" | jq -r '.at // ""')
     # The row goes to jq on stdin, beside those beads, because its description
     # and notes can run past what the host lets one argument hold.
-    BACK=$(printf '%s\n%s\n' "$CONV_WAITS" "$CONV_ROW" | jq -sr "$STAY_GATE_JQ"'.[1] as $conv
-      | [ .[0][] | select(back_unstayed($conv)) ] | sort_by((.closed_at // "") | tostring) | last // empty
+    BACK=$(printf '%s\n%s\n' "$CONV_WAITS" "$CONV_ROW" | jq -sr --arg at "$HANDBACK_AT" "$STAY_GATE_JQ"'.[1] as $conv
+      | [ .[0][] | select(back_unstayed($conv; $at)) ] | sort_by((.closed_at // "") | tostring) | last // empty
       | "\(.id // "") \(.await_id // "")\t\(.close_reason // "")"' 2>/dev/null) \
       || stopped "the beads conversation $CONVERSATION waits on could not be read against its record, to tell whether a gate the sitting filed has brought its work back; nothing was written"
     if [ -n "$BACK" ]; then

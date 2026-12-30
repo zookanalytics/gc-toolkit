@@ -101,10 +101,14 @@ eq "$(gate_says '{id:"tk-g",issue_type:"gate",await_type:"human",status:"open"}'
    "(GATE) a person's gate is no stay's gate"
 eq "$(gate_says '{id:"tk-w",issue_type:"task",await_type:"gctk:needs-review",status:"open"}')" "false false" \
    "(GATE) work is no stay's gate, whatever it carries"
-CONV='{"id":"tk-c1","notes":"staying: keep it (waits on tk-g1)\nholding: rule on it\nstaying: keep more (waits on tk-g2, tk-w)\nstaying: once more","metadata":{"gc.handback_at":"2026-11-12T10:00:00Z"}}'
+CONV='{"id":"tk-c1","notes":"staying: keep it (waits on tk-g1)\nholding: rule on it\nstaying: keep more (waits on tk-g2, tk-w)\nstaying: once more"}'
+AT=2026-11-12T10:00:00Z
 eq "$(printf '%s' "$CONV" | jq -r "$STAY_GATE_JQ"'stay_named | join(",")')" "tk-g1,tk-g2,tk-w" \
    "(GATE) stay_named reads the ids every staying: line names, and none from a line that names nothing"
-back() { jq -nc "$1" | jq -r --argjson conv "$2" "$STAY_GATE_JQ"'back_unstayed($conv)'; }
+# back <gate> <conversation> [<at>] — back_unstayed of the gate's row, for the
+# conversation's row and the time its last hand-back was recorded, $AT unless
+# <at> is given.
+back() { jq -nc "$1" | jq -r --argjson conv "$2" --arg at "${3-$AT}" "$STAY_GATE_JQ"'back_unstayed($conv; $at)'; }
 eq "$(back '{id:"tk-g3",issue_type:"gate",await_type:"gctk:needs-review",status:"closed",closed_at:"2026-11-12T11:00:00Z"}' "$CONV")" "true" \
    "(GATE) a stay's gate that closed after the last hand-back, named by no staying: line, is back unstayed"
 eq "$(back '{id:"tk-g2",issue_type:"gate",await_type:"gctk:needs-review",status:"closed",closed_at:"2026-11-12T11:00:00Z"}' "$CONV")" "false" \
@@ -115,7 +119,7 @@ eq "$(back '{id:"tk-g3",issue_type:"gate",await_type:"gctk:needs-review",status:
    "(GATE) …nor one still open"
 eq "$(back '{id:"tk-g3",issue_type:"gate",await_type:"human",status:"closed",closed_at:"2026-11-12T11:00:00Z"}' "$CONV")" "false" \
    "(GATE) …nor a person's gate"
-eq "$(back '{id:"tk-g3",issue_type:"gate",await_type:"gctk:needs-review",status:"closed",closed_at:"2026-11-01T11:00:00Z"}' '{"id":"tk-c1","notes":""}')" "true" \
+eq "$(back '{id:"tk-g3",issue_type:"gate",await_type:"gctk:needs-review",status:"closed",closed_at:"2026-11-01T11:00:00Z"}' '{"id":"tk-c1","notes":""}' "")" "true" \
    "(GATE) with no hand-back recorded, any closed one no line names is back unstayed"
 
 echo "# no private copies"

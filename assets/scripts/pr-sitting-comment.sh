@@ -8,8 +8,9 @@
 # is on, the conversation's id and its subject's, and its topic, which is the
 # conversation's title. Once the conversation reads closed, those lines stay as
 # they were, and the conclusion and the actions follow them. The conclusion is
-# the hand-back last recorded on the conversation (gc.handback), the text the
-# operator's tab prints when a sitting ends. The actions are the conversation's
+# the hand-back last recorded on the conversation, as `gctk conversation
+# handback` reads it, the text the operator's tab prints when a sitting ends.
+# The actions are the conversation's
 # comments, oldest first, which the sitting, the sign-off and a dismiss write
 # as they act. An empty one reads "none recorded" or "none".
 #
@@ -30,8 +31,8 @@
 #   refresh: draw the comment again after a write that changes what it shows,
 #            and leave a PR alone when no comment carries this conversation's
 #            marker. The sign-off, a dismiss and the premise re-check's close
-#            run it once the conversation reads closed, and gc-helm.sh handback
-#            once it records a hand-back on a closed conversation.
+#            run it once the conversation reads closed, and gctk conversation
+#            handback once it records a hand-back on a closed conversation.
 #
 # The repository every gh call is pinned to is the origin of the checkout the
 # caller runs in. A sitting runs in a worktree of its subject's rig, and dismiss
@@ -54,6 +55,9 @@ scrub() { tr -d '\000-\037'; }
 # <<< control-char-scrub
 # The gh REST payloads escape newlines as \n and need no scrub, and the comment
 # body must keep its newlines, so it is read UNSCRUBBED below.
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 MODE="${1:-}"
 case "$MODE" in post|refresh) shift ;; *) echo "$PROG: first argument must be 'post' or 'refresh'" >&2; exit 2 ;; esac
 
@@ -75,8 +79,8 @@ for t in gh gc jq git; do command -v "$t" >/dev/null 2>&1 || exit 0; done
 # shellcheck source=conversation.sh
 . "$HERE/conversation.sh" 2>/dev/null || { echo "$PROG: cannot source conversation.sh from $HERE; nothing posted" >&2; exit 0; }
 
-# The conversation's row: its title, status and hand-back, and its tracks edge,
-# which names the subject. The listing row carries the edges in the shape the
+# The conversation's row: its title and status, and its tracks edge, which
+# names the subject. The listing row carries the edges in the shape the
 # one definition of a conversation reads.
 CONV_ROW=$(gc bd list --id "$SITTING" --all --json 2>/dev/null | grep -av '^gc bd:' | scrub \
   | jq -c --arg c "$SITTING" 'if type == "array" then (map(objects | select((.id // "") == $c)) | first // empty) else empty end' 2>/dev/null)
@@ -123,10 +127,16 @@ if [ -n "$PR_URL" ]; then
   fi
 fi
 
-# The actions are the conversation's comments, shown only once it has closed. A
-# listing that does not read could hide one, so the comment stays as it is.
-ACTIONS='[]'
+# The conclusion and the actions, the conversation's comments, are shown only
+# once it has closed. A read that does not answer could hide either, so the
+# comment stays as it is.
+ACTIONS='[]'; CONCLUSION=""
 if [ -n "$CLOSED" ]; then
+  if ! HANDBACK=$("$GCTK" conversation handback "$SITTING" 2>/dev/null) \
+    || ! CONCLUSION=$(printf '%s' "$HANDBACK" | jq -er '.text // ""' 2>/dev/null); then
+    echo "$PROG: could not read the hand-back recorded on $SITTING, which is its conclusion; the comment on PR#$PR is left as it is" >&2
+    exit 0
+  fi
   ACTIONS=$(gc bd comments "$SITTING" --json 2>/dev/null | grep -av '^gc bd:' | scrub \
     | jq -c 'if type == "array" then [ .[] | objects ] elif . == null then [] else error("unread") end' 2>/dev/null) || ACTIONS=""
   if [ -z "$ACTIONS" ]; then
@@ -140,8 +150,8 @@ fi
 MARKER="<!-- gc:sitting:$SITTING -->"
 BODY="$MARKER"$'\n'"### Visit $SITTING on $SUBJECT"$'\n'"Topic: $TITLE"$'\n'
 if [ -n "$CLOSED" ]; then
-  ENDED=$(printf '%s' "$CONV_ROW" | jq -r --argjson acts "$ACTIONS" '
-    (((.metadata // {})["gc.handback"] // "") | tostring | sub("\\s+$"; "")) as $h
+  ENDED=$(jq -nr --argjson acts "$ACTIONS" --arg h "$CONCLUSION" '
+    ($h | sub("\\s+$"; "")) as $h
     | [ $acts | sort_by(.created_at // "")[] | (.text // "") | tostring | sub("\\s+$"; "") | select(test("\\S")) ] as $a
     | (if ($h | test("\\S"))
        then "Conclusion:\n" + ($h | split("\n") | map(sub("\\s+$"; "") | if . == "" then ">" else "> " + . end) | join("\n"))
