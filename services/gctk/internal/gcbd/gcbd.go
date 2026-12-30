@@ -409,17 +409,21 @@ func (c *Client) scopeFlag() (string, error) {
 	return flag, nil
 }
 
-// resolveScope is the gc flag that names the store at db, a .beads directory.
-// gc bd takes a store only as a rig's, by the rig's name, or as the city's own,
-// by the city's folder: it refuses bd's flags that name a store by its path
-// (`gc help bd`; bdOtherServiceRefusal in gascity's
-// cmd/gc/bd_qualified_operand.go). The session's environment names its own
-// rig's store and the city's, as GC_RIG with GC_RIG_ROOT and as GC_CITY_PATH,
-// so those resolve without a read. Any other store is looked up in the city's
-// rig list, read once ([Client.cityRigs]). A store that no rig keeps and that
-// is not the city's is one gc bd cannot reach, so the *ReadError names db.
+// resolveScope is the gc flag that names the store at db, a .beads directory,
+// which a relative db names from the working directory. gc bd takes a store
+// only as a rig's, by the rig's name, or as the city's own, by the city's
+// folder: it refuses bd's flags that name a store by its path (`gc help bd`;
+// bdOtherServiceRefusal in gascity's cmd/gc/bd_qualified_operand.go). The
+// session's environment names its own rig's store and the city's, as GC_RIG
+// with GC_RIG_ROOT and as GC_CITY_PATH, so those resolve without a read. Any
+// other store is looked up in the city's rig list, read once
+// ([Client.cityRigs]). A store that no rig keeps and that is not the city's is
+// one gc bd cannot reach, so the *ReadError names db.
 func (c *Client) resolveScope(db string) (string, error) {
-	want := filepath.Clean(db)
+	want, err := filepath.Abs(db)
+	if err != nil {
+		return "", &ReadError{Reason: "the store at " + db + " is relative to a working directory that could not be read: " + err.Error()}
+	}
 	if rig, root := os.Getenv("GC_RIG"), os.Getenv("GC_RIG_ROOT"); rig != "" && root != "" && filepath.Join(root, ".beads") == want {
 		return "--rig=" + rig, nil
 	}

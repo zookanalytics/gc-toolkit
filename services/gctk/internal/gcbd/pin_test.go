@@ -182,6 +182,33 @@ func TestScopeFlagNamesEachStoreGcBdTakes(t *testing.T) {
 	}
 }
 
+// A pin relative to the working directory names the store its absolute path
+// names: the session's own rig's and the city's from the environment, and any
+// other rig's from the rig list.
+func TestScopeFlagNamesARelativePinAsItsAbsolutePath(t *testing.T) {
+	answer, _ := gcAnswers(t)
+	city := t.TempDir()
+	rig := filepath.Join(city, "rigs", "gc-toolkit")
+	if err := os.MkdirAll(rig, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(rig)
+	session(t, "gc-toolkit", rig, city)
+	answer("rig list --json", 0, strings.ReplaceAll(rigListReply, "/city", city), "")
+	base := &Client{bin: "gc", rigs: &rigList{}}
+	for _, tc := range []struct{ rel, abs, flag string }{
+		{".beads", filepath.Join(rig, ".beads"), "--rig=gc-toolkit"},
+		{"../../.beads", filepath.Join(city, ".beads"), "--city=" + city},
+		{"../other/.beads", filepath.Join(city, "rigs", "other", ".beads"), "--rig=other"},
+	} {
+		for _, db := range []string{tc.rel, tc.abs} {
+			if got := base.In(db).ScopeFlag(); got != tc.flag {
+				t.Errorf("ScopeFlag() pinned to %s from %s = %q; want %q", db, rig, got, tc.flag)
+			}
+		}
+	}
+}
+
 // A rig list that does not answer fails the lookup, and is not kept, so the
 // next lookup reads the list again.
 func TestScopeFlagReadsAFailedRigListAgain(t *testing.T) {
