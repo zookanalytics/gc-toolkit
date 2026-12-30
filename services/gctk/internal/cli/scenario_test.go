@@ -58,6 +58,25 @@ func TestTheScenarioCheckoutReadsATreeAtACommit(t *testing.T) {
 	}
 }
 
+// A pass run by the order whose declaration did not write fails, so Gas City
+// keeps its output, and one that wrote it exits 0.
+func TestARunWhoseDeclarationDidNotWriteFails(t *testing.T) {
+	var stderr strings.Builder
+	t.Setenv(gascity.OutcomeFile, filepath.Join(t.TempDir(), "missing", "outcome.json"))
+	if err := declareScenarioOutcome(&stderr, scenario.Outcome{Held: "pid 7 since 10:00"}); err != exit(1) ||
+		!strings.Contains(stderr.String(), "did not take its declaration") {
+		t.Errorf("a declaration that did not write = %v, %q; want exit 1 naming the write", err, stderr.String())
+	}
+	file := filepath.Join(t.TempDir(), "outcome.json")
+	t.Setenv(gascity.OutcomeFile, file)
+	if err := declareScenarioOutcome(&stderr, scenario.Outcome{Held: "pid 7 since 10:00"}); err != nil {
+		t.Errorf("a declaration that wrote = %v", err)
+	}
+	if b, err := os.ReadFile(file); err != nil || !strings.Contains(string(b), `"outcome":"skipped"`) {
+		t.Errorf("the outcome file = %q, %v", b, err)
+	}
+}
+
 // A pass run by the order declares a skip when another pass held the lock, and
 // the scenarios it left due when it reached its deadline, and nothing else.
 func TestARunDeclaresASkipOrTheScenariosItLeft(t *testing.T) {

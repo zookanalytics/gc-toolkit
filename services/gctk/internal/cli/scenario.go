@@ -183,8 +183,8 @@ deadline.
 
 exit: 0 the pass ran, or another holds the lock
       1 the pass could not read the store, the checkout, the city's config or
-        the rig's store, promptfoo did not run one of its evals, or a filing
-        failed`
+        the rig's store, promptfoo did not run one of its evals, a filing
+        failed, or its declaration did not write to the outcome file`
 
 func newScenarioRunCmd(stdout, stderr io.Writer) *cobra.Command {
 	return &cobra.Command{
@@ -218,14 +218,23 @@ func newScenarioRunCmd(stdout, stderr io.Writer) *cobra.Command {
 			}
 			fmt.Fprintf(stdout, "%d due, %d evals run, %d runs graded, %d errored, %d filed\n",
 				out.Due, len(out.Evals), out.Graded, out.Errored, len(out.Filed))
-			if o := scenarioOutcome(out); o.Outcome != "" {
-				if err := gascity.Declare(o); err != nil {
-					fmt.Fprintf(stderr, "gctk scenario run: %v\n", err)
-				}
-			}
-			return nil
+			return declareScenarioOutcome(stderr, out)
 		},
 	}
+}
+
+// declareScenarioOutcome declares what a pass that exits 0 left, as
+// scenarioOutcome says it. A declaration that did not write fails the run,
+// since Gas City keeps the output of an order's run only when it exits
+// non-zero.
+func declareScenarioOutcome(stderr io.Writer, out scenario.Outcome) error {
+	if o := scenarioOutcome(out); o.Outcome != "" {
+		if err := gascity.Declare(o); err != nil {
+			fmt.Fprintf(stderr, "gctk scenario run: %v\n", err)
+			return exit(1)
+		}
+	}
+	return nil
 }
 
 // scenarioOutcome is what a pass that exits 0 declares to the order that ran
