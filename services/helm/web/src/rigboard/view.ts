@@ -45,8 +45,7 @@ export interface View {
   show(id: string): void;
   /** Open Discuss's form for a bead in the side panel. */
   openPanel(panel: Extract<PanelState, { kind: 'discuss' }>): void;
-  /** Engage a question, a decision or a conversation, and show the answer in
-   *  the side panel. */
+  /** Engage a bead, and show the answer in the side panel. */
   engage(bead: string, title: string): void;
   /** Accept the recommendation on a question, and show Accept's answer in the
    *  side panel. */

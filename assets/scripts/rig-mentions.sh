@@ -6,17 +6,17 @@
 #
 #   --branch <base>  the lines the branch adds since it left <base>, and the
 #                    messages of its commits that no remote has yet
-#   --bead <id>      the title, summary and dispatch text the bead's pull
-#                    request publishes. A rework child's pull request is its
-#                    anchor's, so the anchor's are read.
+#   --bead <id>      the title and summary the bead's pull request
+#                    publishes. A rework child's pull request is its anchor's,
+#                    so the anchor's are read.
 #   --file <path>    a whole file, such as a summary not yet on a bead
 #   --tree           every tracked file
 #   --rig <name>     the rig the change is for. Without it, that is the rig
 #                    whose checkout holds this repository, else $GC_RIG.
 #
 # Rigs shouldn't use other rigs for data in a commit or a PR. The squash merge
-# takes its commit message from the pull request's body, so the title, summary
-# and dispatch text land in the history as surely as a file does.
+# takes its commit message from the pull request's body, so the title and
+# summary land in the history as surely as a file does.
 #
 # The names come from the city the script runs in (`gc rig list`), so a
 # repository never commits the names it looks for. The rig the change is for
@@ -150,7 +150,6 @@ if [ -n "$BEAD" ]; then
   summary=$("$GCTK" pr summary "$BEAD" 2>/dev/null </dev/null) || fail "cannot read the PR summary of bead $BEAD"
   printf '%s' "$row" | jq -r '.[0].title // ""' | number "$BEAD title" >> "$LINES"
   [ -z "$summary" ] || printf '%s\n' "$summary" | number "$BEAD summary" >> "$LINES"
-  printf '%s' "$row" | jq -r '.[0].description // ""' | number "$BEAD description" >> "$LINES"
 fi
 
 for f in ${FILES[@]+"${FILES[@]}"}; do

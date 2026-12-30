@@ -193,7 +193,10 @@ function acceptBits(v: View, row: Row): ReactNode[] {
 }
 
 /** Start the conversation on a question no conversation answers yet, and
- *  Rejoin the conversation where one exists. */
+ *  Rejoin the conversation where one exists. A ruling's row, an epic or a
+ *  Delivery that waits for its review, starts the conversation on its own
+ *  bead. The row names no conversation, so engage, not the page, chooses the
+ *  conversation a click takes up. */
 function askActions(v: View, row: Row): ReactNode[] {
   let target: string | undefined;
   let label = '';
@@ -208,6 +211,9 @@ function askActions(v: View, row: Row): ReactNode[] {
       target = row.id;
       label = 'Start the conversation';
     }
+  } else if (row.ask === 'Ruling') {
+    target = row.id;
+    label = 'Start the conversation';
   }
   if (target === undefined) return [];
   const bead = target;
@@ -670,7 +676,7 @@ export function EpicBlock({ entry, index }: { entry: EpicEntry; index: number })
         details={{ open: detailsOpen, onToggle: () => v.flip(detailsKey, false) }}
         id={row.id}
         line2={row.line2}
-        bits={countBits(row.counts, focus)}
+        bits={[...countBits(row.counts, focus), ...askActions(v, row)]}
       />
       {detailsOpen && <DetailsBlock row={row} depth={0} />}
       {open && (
@@ -744,7 +750,7 @@ function DeliveryBlock({ entry, epicKey }: { entry: DeliveryEntry; epicKey: stri
         details={{ open: detailsOpen, onToggle: () => v.flip(detailsKey, false) }}
         id={row.id}
         line2={row.line2}
-        bits={countBits(row.counts, focus)}
+        bits={[...countBits(row.counts, focus), ...askActions(v, row)]}
       />
       {detailsOpen && <DetailsBlock row={row} depth={1} />}
       {open && <ContainerViews views={entry} ctx={key} depth={2} />}
