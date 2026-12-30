@@ -5,7 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -150,6 +152,41 @@ case "$1" in
 esac
 exit "$(cat "$d/exit" 2>/dev/null || echo 0)"
 `
+
+// A cancelled eval stops each process promptfoo started, such as an exec
+// provider's launch.sh and the CLI it runs, which run on when only promptfoo is
+// killed. The stub's child stands in for them.
+func TestACancelledEvalStopsEachProcessItStarted(t *testing.T) {
+	dir := t.TempDir()
+	stub := "#!/usr/bin/env bash\nsleep 60 &\necho $! >\"$(dirname \"$0\")/child\"\nwait\n"
+	if err := os.WriteFile(filepath.Join(dir, "promptfoo.sh"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s := promptfoo.Suite{Dir: dir, City: "/city", Store: "/city/.gc/scenarios"}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- s.Eval(ctx, promptfoo.Run{Args: []string{"-c", "promptfooconfig.yaml"}}) }()
+	pid := 0
+	for start := time.Now(); pid == 0; time.Sleep(10 * time.Millisecond) {
+		if b, err := os.ReadFile(filepath.Join(dir, "child")); err == nil {
+			pid, _ = strconv.Atoi(strings.TrimSpace(string(b)))
+		}
+		if time.Since(start) > 10*time.Second {
+			t.Fatal("the stub started no child")
+		}
+	}
+	cancel()
+	if err := <-done; err == nil {
+		t.Error("a cancelled eval returned no error")
+	}
+	for start := time.Now(); syscall.Kill(pid, 0) == nil; time.Sleep(20 * time.Millisecond) {
+		if time.Since(start) > 5*time.Second {
+			_ = syscall.Kill(pid, syscall.SIGKILL)
+			t.Fatal("the eval's child outlived its cancel")
+		}
+	}
+}
 
 func TestTheSuiteRunsPromptfooThroughItsCommand(t *testing.T) {
 	dir := t.TempDir()

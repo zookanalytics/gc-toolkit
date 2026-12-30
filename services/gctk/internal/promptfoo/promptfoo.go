@@ -19,6 +19,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -222,6 +223,10 @@ func (s Suite) run(ctx context.Context, env []string, args ...string) (string, e
 	cmd.Env = append(os.Environ(), "GC_CITY_PATH="+s.City, "PROMPTFOO_CONFIG_DIR="+s.Store,
 		"PROMPTFOO_DISABLE_TELEMETRY=1", "PROMPTFOO_DISABLE_UPDATE=1")
 	cmd.Env = append(cmd.Env, env...)
+	// A cancel kills promptfoo's whole process group, since the exec providers
+	// it starts, and the CLIs they run, run on when only promptfoo is killed.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = 10 * time.Second
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
