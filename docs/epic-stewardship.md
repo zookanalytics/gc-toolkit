@@ -7,9 +7,11 @@ description: Use when you rule on or close an epic, close a Delivery, or extend 
 
 Epic stewardship holds an epic to its contract. An epic stays open until the
 operator rules it closed and records the outcome, or until a disposition closes
-it ([epics.md](epics.md)). The pack enforces that with a finalize-gate clause and
-a doctor invariant. Neither holds a Delivery, the level under an epic that SAFe
-calls a Feature, and the Epic Checkpoint closes it
+it ([epics.md](epics.md)). The pack enforces that with a finalize-gate clause on
+every close path that runs the gate
+([Closing an epic](#closing-an-epic-the-before-close-enforcement)). The clause
+does not hold a Delivery, the level under an epic that SAFe calls a Feature, and
+the Epic Checkpoint closes it
 ([Closing a Delivery](#closing-a-delivery)). The pack does
 not yet prompt the rulings themselves: the machinery that will is direction,
 described at the end of this doc.
@@ -18,7 +20,7 @@ described at the end of this doc.
 
 **Mandate.** The enforcement that an epic closes only on a recorded close
 ruling or a disposition: the ruling fields an epic carries, the finalize-gate
-clause, the doctor invariant, and the direction the stewardship grows in.
+clause, and the direction the stewardship grows in.
 
 **Boundaries.** Not the contract an epic carries or what each ruling means —
 that is [epics.md](epics.md). Not how a bead becomes a member of an epic;
@@ -54,8 +56,8 @@ whose words each field is ([epics.md](epics.md#the-contract-an-epic-carries)).
 After the filing, a contract field takes only words the operator stated or
 approved, and the ruling's fields are stamped at a review when the operator
 rules, with the review's block in the epic's notes as the dated record. No pack
-script writes the ruling's fields. The finalize gate and the doctor check read
-the hypothesis, the ruling, and its reason.
+script writes the ruling's fields. The finalize gate reads the hypothesis, the
+ruling, and its reason.
 
 | Field | Meaning |
 |---|---|
