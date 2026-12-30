@@ -524,7 +524,7 @@ func (r *take) write() (string, error) {
 	for _, w := range r.real {
 		if err := t.Ledger.AddBlocker(r.bead, w); err != nil {
 			edgeMissed = true
-			t.say("could not wire --waiting-on %s (%v). The headline stands, but nothing holds %s on %s. Wire it by hand: gc bd dep add %s %s -t blocks%s", w, err, r.bead, w, r.bead, w, t.bdScope())
+			t.say("could not wire --waiting-on %s (%v). The headline stands, but nothing holds %s on %s. Wire it by hand: gc bd dep add %s %s -t blocks%s", w, err, r.bead, w, r.bead, w, t.Ledger.ScopeSuffix())
 			continue
 		}
 		t.say("waiting-on edge: %s depends on %s", r.bead, w)
@@ -543,9 +543,9 @@ func (r *take) write() (string, error) {
 	case !runsEnded:
 		return "", fmt.Errorf("a run beneath %s did not end, as the lines above say with the cancel to run by hand. The headline%s stands", r.bead, r.released())
 	case r.req.Route != "" && !r.park:
-		return "", fmt.Errorf("%s is closed, so it was not routed to %s: a pool that claimed it would work a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Route, r.bead, t.bdScope())
+		return "", fmt.Errorf("%s is closed, so it was not routed to %s: a pool that claimed it would work a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Route, r.bead, t.Ledger.ScopeSuffix())
 	case r.req.Assign != "" && !r.park:
-		return "", fmt.Errorf("%s is closed, so it was not assigned to %s: the agent would be handed a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Assign, r.bead, t.bdScope())
+		return "", fmt.Errorf("%s is closed, so it was not assigned to %s: the agent would be handed a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Assign, r.bead, t.Ledger.ScopeSuffix())
 	case edgeMissed:
 		return "", fmt.Errorf("a --waiting-on edge on %s did not land, as the lines above say. The headline%s stands", r.bead, r.released())
 	}
@@ -755,15 +755,6 @@ func (t *Takeaways) script(name string) string {
 func (t *Takeaways) scriptScope() string {
 	if args := t.Ledger.ScopeArgs(); len(args) > 0 {
 		return " " + strings.Join(args, " ")
-	}
-	return ""
-}
-
-// bdScope is the store flag a remedy's gc bd command names, the ledger's own
-// scope flag (ledger.Ledger.ScopeFlag), empty when its store has none.
-func (t *Takeaways) bdScope() string {
-	if f := t.Ledger.ScopeFlag(); f != "" {
-		return " " + f
 	}
 	return ""
 }

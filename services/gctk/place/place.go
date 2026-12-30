@@ -268,7 +268,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 		parent = parents[0]
 	}
 	if req.Standalone && parent != "" {
-		return out, refuse("--standalone places %s with no parent, and it has one, %s. Place it under that parent with --under %s, or remove the parent first: gc bd update %s%s --parent \"\". Nothing was written", req.Bead, parent, parent, req.Bead, p.bdScope())
+		return out, refuse("--standalone places %s with no parent, and it has one, %s. Place it under that parent with --under %s, or remove the parent first: gc bd update %s%s --parent \"\". Nothing was written", req.Bead, parent, parent, req.Bead, p.Ledger.ScopeSuffix())
 	}
 	if req.Under != "" {
 		up, err := p.read(req.Under)
@@ -319,7 +319,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			}
 			if checks {
 				return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place. Lift its hold and keep the arm: %s. To place it as work instead, disarm it, then run again: %s && %s. Nothing was written",
-					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.bdScope()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
+					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.Ledger.ScopeSuffix()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
 			}
 			why := ""
 			if said != "" {
@@ -342,7 +342,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			w := p.Ledger.Write(req.Bead)
 			w.Unroute()
 			if err := p.Ledger.Commit(w); err != nil {
-				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.bdScope(), again)
+				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.Ledger.ScopeSuffix(), again)
 			}
 			p.say("cleared the route %q %s carried while held", r, req.Bead)
 		}
@@ -425,7 +425,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	note += ": " + out.How + ". hold:mayor lifted."
 	if err := p.lift(req.Bead, note); err != nil {
 		return out, fmt.Errorf("%s is %s%s, but the write that lifts its hold:mayor did not land (%v), so it still waits in the queue, and an arm on it does not fire. Finish with the lift by hand, which dispatches nothing: %s. A run again of the placement reads only a live run, an assignee, a merge_result or an arm as this dispatch, so once a run that leaves none of them has ended, it would dispatch %s again",
-			req.Bead, placedUnder(req), out.How, err, liftCommand(req.Bead, spellings, note, p.bdScope()), req.Bead)
+			req.Bead, placedUnder(req), out.How, err, liftCommand(req.Bead, spellings, note, p.Ledger.ScopeSuffix()), req.Bead)
 	}
 	return out, nil
 }
@@ -557,15 +557,6 @@ func (p *Places) dbFlag() string {
 		return ""
 	}
 	return " --db " + p.DB
-}
-
-// bdScope is the store flag a remedy's gc bd command names, the ledger's own
-// scope flag (ledger.Ledger.ScopeFlag), empty when its store has none.
-func (p *Places) bdScope() string {
-	if f := p.Ledger.ScopeFlag(); f != "" {
-		return " " + f
-	}
-	return ""
 }
 
 // printed is cmd, a gctk command a message gives its caller to run, as the

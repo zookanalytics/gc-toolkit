@@ -84,23 +84,33 @@ func (l *Ledger) Within(ctx context.Context) *Ledger {
 	return l
 }
 
-// ScopeFlag is the gc flag that names the store the ledger reads, --rig=<name>
-// for a rig's and --city=<dir> for the city's own, for a gc bd command a
-// domain prints to act in the same store. It is empty when the store names
-// none: a client pinned to no store, a pin no rig's store or the city's is
-// (gcbd.Client.ScopeFlag), and a test's fake that sets none.
-func (l *Ledger) ScopeFlag() string {
+// scopeFlag is the gc flag that names the store the ledger reads, --rig=<name>
+// for a rig's and --city=<dir> for the city's own. It is empty when the store
+// names none: a client pinned to no store, a pin no rig's store or the city's
+// is (gcbd.Client.ScopeFlag), and a test's fake that sets none. A domain reads
+// it through ScopeSuffix or ScopeArgs.
+func (l *Ledger) scopeFlag() string {
 	if s, ok := l.store.(interface{ ScopeFlag() string }); ok {
 		return s.ScopeFlag()
 	}
 	return ""
 }
 
-// ScopeArgs is the ledger's ScopeFlag as a pack script takes it, the flag and
+// ScopeSuffix is the ledger's scope flag as a gc bd command a domain prints
+// takes it, to act in the same store: a space and the flag, such as
+// " --rig=<name>", and empty when the store names no flag.
+func (l *Ledger) ScopeSuffix() string {
+	if f := l.scopeFlag(); f != "" {
+		return " " + f
+	}
+	return ""
+}
+
+// ScopeArgs is the ledger's scope flag as a pack script takes it, the flag and
 // its value as two arguments, such as --rig <name>, and none when the store
 // names no flag.
 func (l *Ledger) ScopeArgs() []string {
-	flag, value, ok := strings.Cut(l.ScopeFlag(), "=")
+	flag, value, ok := strings.Cut(l.scopeFlag(), "=")
 	if !ok {
 		return nil
 	}

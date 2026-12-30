@@ -164,7 +164,7 @@ func (h *Holds) hold(req Request) (Held, error) {
 	if checks {
 		lift := "Leave it to its closer"
 		if len(spellings) > 0 {
-			lift = "Its hold keeps the closer from running, so lift it and keep the arm: " + liftCommand(req.Bead, spellings, h.bdScope())
+			lift = "Its hold keeps the closer from running, so lift it and keep the arm: " + liftCommand(req.Bead, spellings, h.Ledger.ScopeSuffix())
 		}
 		return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place, and a hold keeps the closer from running. %s. To hold it as new work instead, remove the closer's arm, then run again: gctk bead disarm %s%s --reason %s && %s. Nothing was written",
 			req.Bead, armed.Formula(), armed.Target, lift, req.Bead, h.dbFlag(), shQuote("held for placement as new work"), again)
@@ -296,15 +296,6 @@ func (h *Holds) dbFlag() string {
 		return ""
 	}
 	return " --db " + h.DB
-}
-
-// bdScope is the store flag a remedy's gc bd command names, the ledger's own
-// scope flag (ledger.Ledger.ScopeFlag), empty when its store has none.
-func (h *Holds) bdScope() string {
-	if f := h.Ledger.ScopeFlag(); f != "" {
-		return " " + f
-	}
-	return ""
 }
 
 // value is a String key's value on r, trimmed. A String key's stored text
