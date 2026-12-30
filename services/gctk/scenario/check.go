@@ -53,9 +53,11 @@ type Text struct {
 }
 
 // ReadRecord reads the record at path, a transcript or a rollout. A record in
-// JSON lines gives each string value its lines hold, and the values of a string
-// that is itself JSON, such as a tool call's arguments, so a run that crosses an
-// escaped line break is read as the agent read it. Any other file is one text.
+// JSON lines gives each string value its lines hold. A string that is itself
+// JSON, such as a tool call's arguments or a tool's JSON answer, is given whole,
+// as the agent read it, so a run that crosses its keys is read, and then each
+// value it holds, so a run that crosses an escaped line break is read. Any other
+// file is one text.
 func ReadRecord(path string) ([]Text, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -79,19 +81,18 @@ func ReadRecord(path string) ([]Text, error) {
 	return out, nil
 }
 
-// strings_ calls each with every string v holds, at any depth, and with the
-// strings a string holds when it is itself a JSON object or array.
+// strings_ calls each with every string v holds, at any depth, and also with
+// the strings a string holds when it is itself a JSON object or array.
 func strings_(v any, each func(string)) {
 	switch x := v.(type) {
 	case string:
+		each(x)
 		if t := strings.TrimSpace(x); strings.HasPrefix(t, "{") || strings.HasPrefix(t, "[") {
 			var inner any
 			if json.Unmarshal([]byte(t), &inner) == nil {
 				strings_(inner, each)
-				return
 			}
 		}
-		each(x)
 	case map[string]any:
 		keys := make([]string, 0, len(x))
 		for k := range x {

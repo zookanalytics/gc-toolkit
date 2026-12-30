@@ -1,6 +1,7 @@
 package scenario
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -215,6 +216,43 @@ func TestCheckRefusesAnInventedRunOfEightAndAcceptsSeven(t *testing.T) {
 				t.Fatalf("a copy sharing seven invented words was refused: %+v", r)
 			}
 		})
+	}
+}
+
+// A tool's JSON answer is read as the agent read it, keys and all, so a task
+// that copies the answer is refused from a transcript as from the same text in
+// a plain record, though none of the answer's values holds eight words.
+func TestCheckRefusesACopiedJSONAnswerFromATranscriptAsFromPlainText(t *testing.T) {
+	answer := `{"name":"amber heron","note":"rowed past seven quiet harbor lights","owner":"before dawn"}`
+	line, err := json.Marshal(map[string]any{"type": "user", "message": map[string]any{"role": "user",
+		"content": []map[string]any{{"type": "tool_result", "tool_use_id": "toolu_standin9", "content": answer}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := loadFixture(t, "tk-vglpm-code")
+	dir := copyScenario(t, "tk-vglpm-code")
+	appendTask(t, dir, answer)
+	s, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := t.TempDir()
+	for name, body := range map[string]string{"transcript.jsonl": string(line) + "\n", "copy.txt": answer + "\n"} {
+		path := filepath.Join(records, name)
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		private, err := ReadRecord(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		results, err := f.checker().Check([]*Scenario{s}, private)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r := results[0]; r.Passed() || len(r.Refused) != 1 || r.Refused[0].Runs != 6 {
+			t.Errorf("a task copying the JSON answer in %s: %+v, want its 13 words refused as 6 runs", name, r)
+		}
 	}
 }
 
