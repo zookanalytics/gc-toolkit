@@ -56,8 +56,7 @@ whose words each field is ([epics.md](epics.md#the-contract-an-epic-carries)).
 After the filing, a contract field takes only words the operator stated or
 approved, and the ruling's fields are stamped at a review when the operator
 rules, with the review's block in the epic's notes as the dated record. No pack
-script writes the ruling's fields. The finalize gate reads the hypothesis, the
-ruling, and its reason.
+script writes the ruling's fields.
 
 | Field | Meaning |
 |---|---|
