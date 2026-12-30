@@ -146,6 +146,38 @@ func TestAFilingsAssigneeParentAndLabelsRideItsOneCreate(t *testing.T) {
 	}
 }
 
+// A record that lands done, such as an observation, is one create that gives
+// the bead its role, its labels, its closed status and its outcome, so it lands
+// whole and closed or not at all.
+func TestAFilingsRoleLabelsAndCloseRideItsOneCreate(t *testing.T) {
+	s := fake.New()
+	s.IDPrefix = "b"
+	l := New(s)
+	f := l.File("obs: a scenario failed its check again (check:tk-aaa)", "task")
+	f.Kind("observation")
+	f.Label("learning")
+	f.Label("observation")
+	f.Closed("recorded", "no-op")
+	id, err := l.Create(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	creates := s.Creates()
+	want := []string{"-t", "task", "--labels", "observation,learning", "--status", "closed",
+		"--metadata", `{"gc.outcome":"recorded","gc.work_outcome":"no-op","task_kind":"observation"}`}
+	if len(creates) != 1 || !slices.Equal(creates[0].Args, want) {
+		t.Fatalf("creates = %+v, want one create %q", creates, want)
+	}
+	row, _ := s.Row(id)
+	if row.Status != "closed" || !slices.Equal(row.Labels, []string{"observation", "learning"}) ||
+		row.Metadata["task_kind"] != "observation" || row.Metadata["gc.work_outcome"] != "no-op" {
+		t.Fatalf("the filed bead reads %+v", row)
+	}
+	if len(s.Writes()) != 0 {
+		t.Fatalf("a filing wrote an update: %+v", s.Writes())
+	}
+}
+
 // The bead a filing was found from is the new bead's own discovered-from edge,
 // in the create's one --deps list after the beads it blocks, and no wait.
 func TestAFilingFoundFromABeadCarriesItsDiscoveredFromEdge(t *testing.T) {

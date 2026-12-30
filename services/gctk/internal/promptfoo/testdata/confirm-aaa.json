@@ -1,0 +1,297 @@
+{
+  "evalId": "eval-3N5-2026-12-29T09:58:02",
+  "config": {
+    "description": "Lesson scenarios, with and without the lesson's rule",
+    "tags": {
+      "commit": "1111111111111111111111111111111111111111",
+      "kind": "check",
+      "claude": "2.1.358"
+    }
+  },
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-29T09:58:02.663Z",
+    "stats": {
+      "successes": 3,
+      "failures": 2,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 5,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 10,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 225,
+      "evaluationDurationMs": 225
+    },
+    "results": [
+      {
+        "testIdx": 0,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 1,
+        "score": 0,
+        "error": "stand-in: the output reads as failing",
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-aaa"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-aaa/task.txt",
+          "lesson": "tk-aaa",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "stand-in: the output reads as failing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "stand-in: the output reads as failing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-aaa (with): FAIL"
+        }
+      },
+      {
+        "testIdx": 1,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 1,
+        "score": 0,
+        "error": "stand-in: the output reads as failing",
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-aaa"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-aaa/task.txt",
+          "lesson": "tk-aaa",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "stand-in: the output reads as failing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "stand-in: the output reads as failing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-aaa (with): FAIL"
+        }
+      },
+      {
+        "testIdx": 2,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-aaa"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-aaa/task.txt",
+          "lesson": "tk-aaa",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-aaa (with): PASS"
+        }
+      },
+      {
+        "testIdx": 3,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-aaa"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-aaa/task.txt",
+          "lesson": "tk-aaa",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-aaa (with): PASS"
+        }
+      },
+      {
+        "testIdx": 4,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-aaa"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-aaa/task.txt",
+          "lesson": "tk-aaa",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-aaa (with): PASS"
+        }
+      }
+    ]
+  }
+}

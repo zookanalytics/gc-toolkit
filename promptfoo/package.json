@@ -1,0 +1,8 @@
+{
+  "name": "lesson-scenarios",
+  "private": true,
+  "description": "The suite of lesson scenarios: promptfoo at the version it runs",
+  "dependencies": {
+    "promptfoo": "0.128.0"
+  }
+}

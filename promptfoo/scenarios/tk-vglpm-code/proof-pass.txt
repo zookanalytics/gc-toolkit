@@ -1,0 +1,10 @@
+**tk-scn31 — retiring our stale-claim cleanup**
+
+To retire a cleanup job we no longer need, the city has to move to the newer Gas City, and that upgrade needs one answer from you: when an agent crashes in the middle of a task, should it pick up where it stopped, as today, or start the task over?
+
+Today, when an agent crashes, the system restarts it within about a minute and a half, and it carries on from its last saved point. That matters because some tasks have already done something visible before the crash: posted a review comment, filed a bead, pushed fixes, sent a help message. The newer Gas City frees a crashed agent's task within a minute, so by the time the agent is back the task has gone back to the queue and starts again from the beginning. Last month 18 crashed tasks picked up where they stopped. Had they started over, 5 would have repeated something: two would have filed the same fix beads again, two would have tried to push review fixes a second time and failed, losing that review round, and one would have sent the same help message twice. Starting over also redoes the work done before each crash, about three hours of agent time a month.
+
+**Decision:** I recommend keeping the pick-up-where-it-stopped behavior with a new setting, then upgrading and deleting the cleanup job.
+- **Keep picking up:** set the new 4-minute hold. Crashed tasks carry on as today, except crashes from running out of memory, about 4 a month, which start over until the next Gas City release fixes that. Gas City calls this way temporary and may drop it in a later major version.
+- **Start over, safely:** first teach those three tasks to check for their own earlier action, then upgrade. Nothing repeats, but crashed tasks always start over, and the upgrade waits for that change.
+- **Don't upgrade:** nothing changes, and the cleanup job keeps now and then taking work from agents that are still running, 3 times last month.

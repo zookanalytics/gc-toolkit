@@ -90,6 +90,8 @@ func (p *pass) ReadyIDs() ([]string, error) { return p.store.ReadyIDs() }
 // edges, so the pass keeps none of them in place of a listing's row.
 func (p *pass) Dependents(id, typ string) ([]gcbd.Bead, error) { return p.store.Dependents(id, typ) }
 
+func (p *pass) ReadComments(id string) ([]string, error) { return p.store.ReadComments(id) }
+
 // liveDependents is each live row with an edge of type typ onto id, in the
 // order the pass kept them, once the pass holds every live bead's row. It
 // reports false while the pass does not, and for a live row whose edges do

@@ -1,0 +1,24 @@
+# lesson-scenarios — once a day, make one pass of the lesson scenarios'
+# checks. `gctk scenario run` reads promptfoo's store of the scenarios' runs
+# under the city's .gc/scenarios, runs each scenario that is due in the
+# checkout of the pack's home rig, and files what a check found in that rig's
+# store. `gctk scenario run --help` says when a scenario is due, what a check
+# runs and what a pass files. A day with nothing due ends at once.
+# `gc order run lesson-scenarios` starts a pass now.
+#
+# A cooldown, so a model change waits at most a day: a condition trigger would
+# read the store, and so start promptfoo, on every pass of the orders lane.
+# City scope, because the scenarios test the pack's instructions, which every
+# rig's agents share, so a pass in each rig would repeat the same runs.
+#
+# The pass stops its evals at its Deadline (services/gctk/scenario), then reads
+# the store once and files, and its suite holds this timeout a quarter hour
+# past that Deadline. A pass killed at the timeout still keeps each run
+# promptfoo wrote, and the next pass runs what is still owed.
+[order]
+description = "learning: run each lesson scenario that is due again, and file what its check found"
+trigger = "cooldown"
+interval = "24h"
+timeout = "6h"
+exec = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" scenario run"
+scope = "city"
