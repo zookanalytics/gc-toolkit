@@ -8,7 +8,7 @@ description: The Gas City and bd primitives searched for each need of the pack's
 Gas City's gc bd refuses a call that names a store, workspace or service by one
 of bd's root flags. This change moves every call the pack makes, and every
 command it tells a person or an agent to type, to the selectors gc bd takes. It
-also adds a lint that fails a call that passes a refused flag. It adds no
+makes its test fakes refuse those flags as gc does. It adds no
 script, service, order, key or state, so it lands no warrant. The scripts whose
 store option named a path, run-cancel.sh, queue-priority.sh and
 notification-wisp-reap.sh, take a selector in its place.
@@ -43,10 +43,7 @@ next section), so the reason holds here, and the behavior is no fault. The
 research measured the refusal on the synced build, in a scratch city with a
 fresh store and this city's bd: it refused every store-flag spelling with
 "Nothing was written", and gctk at the base failed every pinned call (its
-"The problem" section). This change's lint finds 70 calls and commands that
-pass a refused flag outside the tests at the base, ab2aa9ef7, and none at the
-branch's head. It does not see a flag joined in from a helper, such as the
-store flag in gctk's remedies, which this change moved as well.
+"The problem" section).
 
 The operator's ruling binds the work to the refusing build with no fork patch:
 "my plan is to take upstreams rule, so we need to adjust our usage as
@@ -89,10 +86,14 @@ the city's from `GC_CITY_PATH`, without reading the list
 **Not covered.** gc lint's `bd-unknown-flag` check (`lintPrompt` in
 `cmd/gc/cmd_lint.go`, over `bdflags.ScanUnknownFlags`) reads prompt templates
 only, and it reports a flag bd does not know. bd knows each refused flag. The
-refusal acts only when gc bd runs. So the repository's lint gains
-`tools/lint-learned.d/gc-bd-store-flag.sh`, and the test fakes refuse the flags
-as gc does (`assets/scripts/gc-bd.stub.sh`, and the fake gc in
-`services/gctk/internal/gcbd/fakegc`).
+refusal acts only when gc bd runs. So two shared test fakes refuse the flags as
+gc does: the fake gc in `services/gctk/internal/gcbd/fakegc`, which the shared
+test harness installs, and `assets/scripts/gc-bd.stub.sh`, which a suite's own
+gc stub can hand bd to. A refused call fails a test that runs it through either.
+A suite whose own gc stub answers bd itself refuses nothing. A refused flag in
+the pack's text, in a script line no test runs, or in a script only such suites
+run meets no check before merge. The new gc refuses it at its first use: it
+exits 1, names the flag and writes nothing.
 
 ## The refusal of text that opens with a dash
 

@@ -7,8 +7,7 @@ shared base and one per role class — for the artifacts a role produces; and th
 per-role conventions fragments (docs/feedback-learning.md).
 
 One detector per hardened rule. Each executable here is the executable form
-of a single learned convention that graduated out of prose, or of a rule set by
-a tool the pack calls, such as the store flags `gc bd` refuses — run by
+of a single learned convention that graduated out of prose — run by
 `tools/lint-learned.sh` over every tracked file, exit 0 clean / 1 findings
 (`<file>:<line>: <message>` lines) / 2 when it cannot scan a file. See
 `specs/2026-08-learning-system/implementation-design.md` §8.
@@ -61,10 +60,6 @@ lands the distiller closes the pattern as resolved with a reason that names the
 detector that replaced the rule, so provenance lives on the bead and the harden
 PR, not in the fragment. A violation the detector lets through is the pattern
 recurring, and the distiller reopens it.
-
-A detector of a rule a tool sets has no prose bullet to delete. It lands with
-the change that makes the tree meet the rule, and its header names where the
-tool states it.
 
 Detectors retire the same way prose rules do: a challenge that finds the rule
 no longer earns its keep produces a PR deleting the detector. A detector that
