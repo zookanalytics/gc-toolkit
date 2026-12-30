@@ -138,8 +138,79 @@ func TestAProvingRunCountsOnceTheCriteriaGiveItAResult(t *testing.T) {
 	}
 	half := recorded(t, "proof-with")[0]
 	half.Results = half.Results[:3]
-	if _, ok := check(t, history(t, append(recorded(t, "proof-without"), half)...).Checks(), "tk-aaa", commit2).Result(); ok {
+	if _, ok := check(t, history(t, append(recorded(t, "proof-proofs", "proof-without"), half)...).Checks(), "tk-aaa", commit2).Result(); ok {
 		t.Error("a proving run with 3 runs with the fix gave a result")
+	}
+}
+
+// provingRun is a fix's proving run of tk-aaa at commit, as the scenario
+// skill runs it: its proofs eval when proofs names their outcomes, then an
+// eval of each side, each run as the side's outcomes say.
+func provingRun(t *testing.T, commit string, began time.Time, proofs map[string]pffake.Outcome, without, with []pffake.Outcome) []promptfoo.Eval {
+	t.Helper()
+	var evals []promptfoo.Eval
+	tags := []string{"--tag", "commit=" + commit, "--tag", "kind=" + KindProof}
+	write := func(args, tests []string, outcome func(test string, repeat int) pffake.Outcome) {
+		began = began.Add(time.Minute)
+		e, err := pffake.Write(fmt.Sprintf("eval-p%02d-%s", len(evals), began.Format("2006-01-02T15:04:05")), began,
+			promptfoo.Run{Args: append(args, tags...)}, tests, outcome)
+		if err != nil {
+			t.Fatal(err)
+		}
+		evals = append(evals, e)
+	}
+	if proofs != nil {
+		write([]string{"-c", "proofs.yaml", "--filter-pattern", "^tk-aaa "}, []string{"tk-aaa" + failingProof, "tk-aaa" + passingProof},
+			func(test string, _ int) pffake.Outcome { return proofs[test] })
+	}
+	for side, outcomes := range map[string][]pffake.Outcome{SideWithout: without, SideWith: with} {
+		write([]string{"-c", "promptfooconfig.yaml", "--filter-pattern", "^tk-aaa$", "--filter-providers", "^" + side + "$",
+			"--repeat", fmt.Sprint(len(outcomes)), "--var", "model=" + opus}, []string{"tk-aaa"},
+			func(_ string, repeat int) pffake.Outcome { return outcomes[repeat] })
+	}
+	return evals
+}
+
+// repeated is n runs that each come to o.
+func repeated(o pffake.Outcome, n int) []pffake.Outcome { return slices.Repeat([]pffake.Outcome{o}, n) }
+
+// A proving run's counts give no result while its proofs have not held, as
+// when its judge passed its failing proof or failed its passing one or no
+// proof was graded, and none when either side's first 5 runs split more than
+// once. One split in a side's first 5 leaves the result as the counts give it.
+func TestAProvingRunGivesNoResultOnAVoidCount(t *testing.T) {
+	pass, fail, split := pffake.Pass, pffake.Fail, pffake.Split
+	held := map[string]pffake.Outcome{"tk-aaa" + failingProof: pass, "tk-aaa" + passingProof: pass}
+	// 4 of 5 runs fail without the fix, and none with it.
+	without, with := append(repeated(fail, 4), pass), repeated(pass, 5)
+	// 15 runs a side: 6 fail without the fix, its splits past its first 5,
+	// and 1 fails with it.
+	without15 := append(append(repeated(fail, 6), split, split), repeated(pass, 7)...)
+	with15 := append([]pffake.Outcome{fail}, repeated(pass, 14)...)
+	for _, c := range []struct {
+		name          string
+		proofs        map[string]pffake.Outcome
+		without, with []pffake.Outcome
+		want          string
+	}{
+		{"its proofs held", held, without, with, "proved"},
+		{"15 runs a side, two splits past the first 5", held, without15, with15, "proved"},
+		{"one split in the first 5 without the fix", held, append([]pffake.Outcome{split}, repeated(fail, 4)...), with, "proved"},
+		{"one split in the first 5 with the fix", held, without15, append([]pffake.Outcome{split}, repeated(pass, 14)...), "proved"},
+		{"its judge passed its failing proof", map[string]pffake.Outcome{"tk-aaa" + failingProof: fail, "tk-aaa" + passingProof: pass}, without, with, ""},
+		{"its judge failed its passing proof", map[string]pffake.Outcome{"tk-aaa" + failingProof: pass, "tk-aaa" + passingProof: fail}, without, with, ""},
+		{"no proof graded", nil, without, with, ""},
+		{"two splits in the first 5 without the fix", held, append(append([]pffake.Outcome{split, split}, repeated(fail, 6)...), repeated(pass, 7)...), with15, ""},
+		{"two splits in the first 5 with the fix", held, without, append([]pffake.Outcome{split, split}, repeated(pass, 3)...), ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			evals := provingRun(t, commit2, time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC), c.proofs, c.without, c.with)
+			pc := check(t, history(t, evals...).Checks(), "tk-aaa", commit2)
+			res, ok := pc.Result()
+			if res != c.want || ok != (c.want != "") || pc.Complete(false) != ok {
+				t.Errorf("the proving run = %q, %v, complete %v; want %q", res, ok, pc.Complete(false), c.want)
+			}
+		})
 	}
 }
 

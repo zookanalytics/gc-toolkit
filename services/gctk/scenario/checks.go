@@ -69,7 +69,10 @@ type checkKey struct {
 // run comes due by no clock, so its key's runs stay one check. A proving run
 // that holds no runs without the fix takes those of the newest earlier proving
 // run of its scenario on its model that holds some, since a fix's later attempt
-// runs only its side with the fix again.
+// runs only its side with the fix again. One that holds no proof results takes
+// those of the newest earlier proving run of its scenario that holds some,
+// since a fix's builder grades the proofs once for each version of the
+// scenario.
 func (r *History) Checks() []*Check {
 	byKey := map[checkKey]*Check{}
 	var order []*Check
@@ -121,13 +124,19 @@ func (r *History) Checks() []*Check {
 		sortRuns(c.Without)
 	}
 	for i, c := range order {
-		if !c.Proving || len(c.Without) > 0 {
+		if !c.Proving {
 			continue
 		}
-		for j := i - 1; j >= 0; j-- {
-			if p := order[j]; p.Proving && p.Scenario == c.Scenario && p.Model == c.Model && len(p.Without) > 0 {
+		for j := i - 1; j >= 0 && (len(c.Without) == 0 || len(c.Proofs) == 0); j-- {
+			p := order[j]
+			if !p.Proving || p.Scenario != c.Scenario {
+				continue
+			}
+			if len(c.Without) == 0 && p.Model == c.Model && len(p.Without) > 0 {
 				c.Without = slices.Clone(p.Without)
-				break
+			}
+			if len(c.Proofs) == 0 && len(p.Proofs) > 0 {
+				c.Proofs = slices.Clone(p.Proofs)
 			}
 		}
 	}
@@ -152,6 +161,11 @@ func failsWith(r Run) bool { return !r.Passed }
 // failsWithout is a run without the rule or the fix that failed: both
 // gradings failed it, so a run that splits counts as a pass.
 func failsWithout(r Run) bool { return !slices.Contains(r.Gradings, true) }
+
+// splits is a run one grading passed and the other failed.
+func splits(r Run) bool {
+	return slices.Contains(r.Gradings, true) && slices.Contains(r.Gradings, false)
+}
 
 func count(runs []Run, fails func(Run) bool) int {
 	n := 0
@@ -234,10 +248,16 @@ func (c *Check) Complete(rule bool) bool {
 
 // Result is the result the criteria give a proving run, and false while they
 // give none (specs/tk-zlot608.22/design.md, section 8). A run with the fix
-// fails when either grading fails it, and one without when both do.
+// fails when either grading fails it, and one without when both do. They give
+// none while its proofs have not held, and none when either side's first 5
+// runs split more than once, since either voids the scenario's count until its
+// judge is fixed.
 func (c *Check) Result() (string, bool) {
 	with, without := graded(c.With), graded(c.Without)
 	first := with[:min(len(with), proofRuns)]
+	if c.ProofsVerdict() != ProofsHeld || count(first, splits) > 1 || count(without[:min(len(without), proofRuns)], splits) > 1 {
+		return "", false
+	}
 	if count(first, failsWith) >= 2 {
 		return "over the limit", true
 	}
