@@ -30,12 +30,15 @@ skill is for a fix in words.
 
 ## A fix no scenario can test
 
-A run reads the class's render and each skill at a commit of the pack's
-repository, and no formula. So a fix in words carries no scenario and runs
-nothing when no run could read it:
+A run reads the class's render and the `SKILL.md` of each skill its task names,
+at a commit of the pack's repository, and no other file there, such as a
+formula. So a fix in words carries no scenario and runs nothing when no run
+could read it:
 
 - a fix that changes a formula step the agent read, because both sides of a
   run read the step as the task gives it;
+- an exemplar, because the correctness review reads the exemplar corpus
+  through its method's link to it, and no class's render holds the corpus;
 - a fix in another repository, such as words another rig owns, which is at no
   commit a run reads, and whose worktree holds no suite.
 
@@ -198,15 +201,20 @@ a scenario under `promptfoo/scenarios/` and change what is the scenario's own:
   other ("Check the scenario before the push").
 - each `file://` reference: a file of the scenario's own, such as
   `file://scenarios/<scenario>/task.txt`.
-- `vars.lesson`: the lesson's id, which its rule's anchor carries. The run
-  without the fix takes that rule out of the class's render: its
-  `<!-- rule:<id> ... -->` comment and the bullet after it.
+- `vars.lesson`: the lesson's id, which its rule's anchor carries. When the
+  fix is one paragraph under that anchor in the class's render, the run
+  without the fix takes it out: the `<!-- rule:<id> ... -->` comment and the
+  lines after it, up to the next blank line. The render holds the anchor when
+  `grep -F '<!-- rule:<id> ' generated/seed-audit/agents/<role>.render.md`
+  prints it.
 - `vars.role`: the agent class that made the mistake, as the city's config
   names it, whose render is `generated/seed-audit/agents/<role>.render.md`.
 - `vars.tools`: `none` ("Tools", below).
-- `vars.files`, only for a fix that is not an anchored rule: each file the fix
-  changes. Its run without the fix reads the class's render and skills at the
-  fix's base commit ("Run it").
+- `vars.files`, for any other fix: each file the fix changes. Its run without
+  the fix reads the class's render and skills at the fix's base commit ("Run
+  it"). That includes a rule of more than one paragraph, and a rule whose
+  anchor the render does not hold, such as a review-rubric amendment, whose
+  anchor is in `skills/review-correctness/rubric-ledger.md`.
 - `metadata.public`: each public source that holds a run of eight words the
   scenario shares with what you read ("Check the scenario before the push").
 - no model: each run takes the model Gas City resolves for the class.
@@ -341,12 +349,12 @@ PROMPTFOO_CONFIG_DIR="$GC_CITY_PATH/.gc/scenarios" SCENARIO_REF=<the commit of t
 ```
 
 The side with the fix is the same call with `--filter-providers '^with$'` and a
-results file of its own. When the fix is not an anchored rule, the side
-without it also takes `SCENARIO_WITHOUT=<the base commit of the fix>`, so it
-reads the class's render and skills there. When the criteria send both sides to
-15, run each again with `--repeat 10`. A run that errored, such as on a refused
-login, is not graded and still owes its run, so run its side again with
-`--repeat` set to the runs it owes.
+results file of its own. When the scenario names its files (`vars.files`), the
+side without the fix also takes `SCENARIO_WITHOUT=<the base commit of the fix>`,
+so it reads the class's render and skills there. When the criteria send both
+sides to 15, run each again with `--repeat 10`. A run that errored, such as on
+a refused login, is not graded and still owes its run, so run its side again
+with `--repeat` set to the runs it owes.
 
 **Count them.** Count each side's runs from the results files of one attempt:
 
@@ -452,8 +460,8 @@ It is private, so it runs as the judge's check does: make a directory with
 `scenarios/<scenario>/task.txt`, and where the judge compares with a REFERENCE,
 put the output that made the mistake in the REFERENCE's place in the copy, since
 the record's situation is not the scenario's. Then run its side without the fix
-15 times, with `SCENARIO_WITHOUT` as "Run it" gives it when the fix is not an
-anchored rule:
+15 times, with `SCENARIO_WITHOUT` as "Run it" gives it when the scenario names
+its files:
 
 ```bash
 PROMPTFOO_CONFIG_DIR=<the directory>/store SCENARIO_REPO="$PWD" SCENARIO_REF=<the commit of the fix> <the directory>/promptfoo/promptfoo.sh eval -c <the directory>/promptfoo/promptfooconfig.yaml --filter-pattern '^<scenario>$' --filter-providers '^without$' --repeat 15 --var model=<the model> --no-table -o <the directory>/replay.json
