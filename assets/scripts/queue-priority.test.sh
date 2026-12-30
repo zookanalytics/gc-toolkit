@@ -166,7 +166,7 @@ case "$sub" in
   bd) : ;;
   *) echo "gc stub: unsupported '$sub'" >&2; exit 2 ;;
 esac
-"${GC_BD_STUB:?}" refuse "$@" || exit 1
+"${STUB_GC_BD:?}" refuse "$@" || exit 1
 rest=(); pin="-"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -310,7 +310,7 @@ unset "${!GC_@}" "${!BEADS_@}" "${!QUEUE_PRIORITY_@}" 2>/dev/null || true
 export PATH="$TMP/bin:$FLOOR:$PATH"
 export TMPDIR="$TMP"
 export STUB_STORE="$TMP/store.json" STUB_CALLS="$TMP/calls" STUB_PINS="$TMP/pins" STUB_RIG_TK="$TMP/rig-tk" STUB_CITY="$TMP/town"
-export GC_BD_STUB="$HERE/gc-bd.stub.sh"
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 # run-lib.sh's verbs answer from the store as it stands at each call: its roots
 # and convoys, judged by run-lib.sh's own run_rows.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; printf '. %q || exit 1\n' "$HERE/run-lib.sh"; cat; } > "$TMP/bin/qp-runs" <<'RUNS'

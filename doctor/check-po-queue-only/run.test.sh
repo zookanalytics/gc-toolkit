@@ -35,7 +35,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # gc's own handling of the store a gc bd call names, refused by path and found
 # by rig or city, before the bd stub answers (gc-bd.stub.sh).
-export GC_BD_STUB="$HERE/../../assets/scripts/gc-bd.stub.sh"
+export STUB_GC_BD="$HERE/../../assets/scripts/gc-bd.stub.sh"
 CHECK="$HERE/run.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-check-po-queue-only-test.XXXXXX")"; trap 'rm -rf "$TMP"' EXIT
 PASS=0; FAIL=0
@@ -91,7 +91,7 @@ case "$1 $2" in
                 # --template keeps the rows whose template it names, as gc does.
                 t=""; prev=""; for a in "$@"; do [ "$prev" = --template ] && t="$a"; prev="$a"; done
                 jq -c --arg t "$t" 'if (.sessions | type) == "array" and $t != "" then .sessions |= map(select(.template == $t)) else . end' "$SESSIONS_JSON" ;;
-  "bd "*) shift; VIA_GC_BD=1 exec "$GC_BD_STUB" run "$RIGS_JSON" "$(dirname "$0")/bd" "$@" ;;
+  "bd "*) shift; VIA_GC_BD=1 exec "$STUB_GC_BD" run "$RIGS_JSON" "$(dirname "$0")/bd" "$@" ;;
   *) exit 0 ;;
 esac
 GC

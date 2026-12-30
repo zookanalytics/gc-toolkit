@@ -11,8 +11,9 @@
 #       the script under test runs the build and every read stays on `gc bd`.
 #       The suite's own `gc` stub sends a call made with HOLDS_STUB_READ set to
 #       `answer`, since only gctk's calls carry it. The wrapper also answers the
-#       `gc rig list --json` an unpinned read routes by, with $HOLDS_RIGS when
-#       set and else no store, so such a read stays on the store `where` names,
+#       `gc rig list --json` gctk names a store by, with $HOLDS_RIGS when set and
+#       else one rig, stub, at the store `where` names and with no prefix, so
+#       gctk names that store by --rig=stub and an unpinned read stays on it,
 #       and `gc config show --json`, with $HOLDS_CONFIG when set and else a
 #       config that names no agent; every other call goes to the suite's `gc`.
 #       It names a scratch city beside the build as gctk's city, so the arm's
@@ -76,11 +77,12 @@ case "${1:-}" in
     mkdir -p "$dir/shim" || exit 1
     cat > "$dir/shim/gc" <<'SHIM' || exit 1
 #!/bin/sh
-# The stores an unpinned gctk read routes by, from the suite; every other call
-# goes to the suite's own gc, with the PATH gctk started with, so nothing that
-# call runs meets this shim.
+# The stores gctk names and routes by, from the suite; every other call goes to
+# the suite's own gc, with the PATH gctk started with, so nothing that call
+# runs meets this shim.
 if [ "${1:-} ${2:-}" = "rig list" ]; then
-  if [ -n "${HOLDS_RIGS:-}" ]; then printf '%s\n' "$HOLDS_RIGS"; else printf '%s\n' '{"rigs":[]}'; fi
+  if [ -n "${HOLDS_RIGS:-}" ]; then printf '%s\n' "$HOLDS_RIGS"
+  else w="${HOLDS_WHERE:-/stub/.beads}"; printf '{"rigs":[{"name":"stub","path":"%s","prefix":"","hq":false}]}\n' "${w%/.beads}"; fi
   exit 0
 fi
 if [ "${1:-} ${2:-}" = "config show" ]; then

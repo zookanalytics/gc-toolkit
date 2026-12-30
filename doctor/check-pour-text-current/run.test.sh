@@ -95,7 +95,7 @@ if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
 fi
 if [ "${1:-}" = "bd" ]; then
     printf '%s\n' "$*" >> "$BD_CALLS"
-    "$GC_BD_STUB" refuse "${@:2}" || exit 1
+    "$STUB_GC_BD" refuse "${@:2}" || exit 1
     db=""
     for a in "$@"; do
         case "$a" in
@@ -112,7 +112,7 @@ GCEOF
 chmod +x "$TMP/bin/gc"
 
 export BD_FIXTURES="$TMP/beads"
-export GC_RIGS="$TMP/rigs.json" GC_RIGS_RC="$TMP/rigs.rc" GC_BD_STUB="$HERE/../../assets/scripts/gc-bd.stub.sh"
+export GC_RIGS="$TMP/rigs.json" GC_RIGS_RC="$TMP/rigs.rc" STUB_GC_BD="$HERE/../../assets/scripts/gc-bd.stub.sh"
 
 # run <case-tag> -> sets OUT / RC / CALLS. Each case gets its own call log.
 run() {

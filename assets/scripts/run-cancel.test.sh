@@ -67,7 +67,7 @@ command -v jq >/dev/null 2>&1 || { echo "jq is required for this test" >&2; exit
 # real city and a real session.
 unset "${!GC_@}" "${!BEADS_@}" 2>/dev/null || true
 mkdir -p "$TMP/bin" "$TMP/home"
-export GC_BD_STUB="$HERE/gc-bd.stub.sh"
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 
 # --- gc stub over a mutable JSON store. --------------------------------------
 # `bd show`   : the bead as a one-element array (unknown id -> an error object).
@@ -117,7 +117,7 @@ if [ "${1:-} ${2:-}" = "hook current" ]; then
 fi
 [ "${1:-}" = "bd" ] || { echo "gc stub: unsupported '$*'" >&2; exit 2; }
 shift
-"${GC_BD_STUB:?}" refuse "$@" || exit 1
+"${STUB_GC_BD:?}" refuse "$@" || exit 1
 verb="${1:-}"; shift || true
 case "$verb" in
   show)

@@ -43,7 +43,7 @@
 # Every bead lookup here goes through `bd`, never `gc` — and `gc bd` is `gc`
 # for this purpose. `bd` talks to the bead store directly; `gc` subcommands
 # first load the full city config, including the pack import closure, and
-# `gc bd` loads it before it reads its own `--db`. In the condition env that
+# `gc bd` loads it before it reads its own flags. In the condition env that
 # closure can be cold, and then the `gc` call dies before doing anything:
 #
 #     city import <pack> ... locked but not cached at <path>;
@@ -63,7 +63,7 @@
 #
 # This is the one place in the pack that may run `bd` itself, and the
 # `# raw-bd:` marker on each call site is what the raw-bd-invocation lint
-# reads. Everywhere else `gc bd --db <path>` selects a store just as well and
+# reads. Everywhere else `gc bd --rig <name>` or `--city <dir>` selects a store just as well and
 # carries gc's wiring, so a new call site here owes the same argument rather
 # than inheriting this one.
 #

@@ -15,19 +15,27 @@
 #       --city=<dir> before -- is replaced where it stands by --db and the
 #       store gc picks for it: the .beads directory under the path of the rig
 #       called <name> in <rigs.json>, a `gc rig list --json` answer, or under
-#       <dir>. A rig <rigs.json> does not list fails as gc fails it, at exit 1.
+#       <dir>. A rig <rigs.json> does not list fails as gc fails it, at exit 1,
+#       and so does the city's own row, which carries hq: gc bd's --rig takes
+#       no name for it.
+#
+#   gc-bd.stub.sh db <rigs.json> <args...>
+#       Refuses as refuse does, then prints the store gc picks for the first
+#       --rig or --city in <args>, as run names it, for a stub that keys its
+#       stores by path. It prints nothing when <args> name no store.
 #
 # The refusal is the compiled fake gc's (storeFlagRefusal in
 # services/gctk/internal/gcbd/fakegc/route.go), which names the gc source it
 # follows, and reads its arguments as that function reads them.
 
-usage() { echo "usage: gc-bd.stub.sh refuse <args...> | run <rigs.json> <bd> <args...>" >&2; exit 2; }
+usage() { echo "usage: gc-bd.stub.sh refuse <args...> | run <rigs.json> <bd> <args...> | db <rigs.json> <args...>" >&2; exit 2; }
 
 mode="${1:-}"
 [ "$#" -gt 0 ] && shift
 case "$mode" in
   refuse) ;;
   run) [ "$#" -ge 2 ] || usage; rigs="$1"; bd="$2"; shift 2 ;;
+  db) [ "$#" -ge 1 ] || usage; rigs="$1"; shift ;;
   *) usage ;;
 esac
 
@@ -98,7 +106,7 @@ store() {
     printf '%s/.beads\n' "$2"
     return 0
   fi
-  path=$(jq -r --arg n "$2" '[.rigs[]? | select(.name == $n) | .path] | .[0] // empty' "$rigs" 2>/dev/null)
+  path=$(jq -r --arg n "$2" '[.rigs[]? | select(.name == $n and .hq != true) | .path] | .[0] // empty' "$rigs" 2>/dev/null)
   [ -n "$path" ] || { printf 'gc bd: rig "%s" not found\n' "$2" >&2; return 1; }
   printf '%s/.beads\n' "$path"
 }
@@ -109,9 +117,12 @@ while [ "$#" -gt 0 ]; do
   shift
   case "$a" in
     --) out+=("$a" "$@"); break ;;
-    --rig|--city) db=$(store "$a" "${1:-}") || exit 1; [ "$#" -gt 0 ] && shift; out+=(--db "$db") ;;
-    --rig=*|--city=*) db=$(store "${a%%=*}" "${a#*=}") || exit 1; out+=(--db "$db") ;;
-    *) out+=("$a") ;;
+    --rig|--city) db=$(store "$a" "${1:-}") || exit 1; [ "$#" -gt 0 ] && shift ;;
+    --rig=*|--city=*) db=$(store "${a%%=*}" "${a#*=}") || exit 1 ;;
+    *) out+=("$a"); continue ;;
   esac
+  [ "$mode" = db ] && { printf '%s\n' "$db"; exit 0; }
+  out+=(--db "$db")
 done
+[ "$mode" = db ] && exit 0
 exec "$bd" ${out[@]+"${out[@]}"}

@@ -43,7 +43,7 @@ BARE="$TMP/origin.git"
 RIG="$TMP/rig"
 CTL="$TMP/ctl"; mkdir -p "$CTL"
 export STUB_RIGS="$TMP/rigs.json" STUB_DB="$RIG/.beads" STUB_LEDGER="$TMP/ledger.json"
-export STUB_STATUSES="$TMP/statuses.json" STUB_GC_LOG="$TMP/gc.log" GC_BD_STUB="$HERE/gc-bd.stub.sh"
+export STUB_STATUSES="$TMP/statuses.json" STUB_GC_LOG="$TMP/gc.log" STUB_GC_BD="$HERE/gc-bd.stub.sh"
 export PATH="$BIN:$PATH"
 
 cat > "$STUB_RIGS" <<JSON
@@ -65,7 +65,7 @@ printf '%s\n' "$*" >> "${STUB_GC_LOG:?}"
 if [ "${1:-}" = rig ] && [ "${2:-}" = list ]; then cat "${STUB_RIGS:?}"; exit 0; fi
 [ "${1:-}" = bd ] || exit 1
 shift
-"${GC_BD_STUB:?}" refuse "$@" || exit 1
+"${STUB_GC_BD:?}" refuse "$@" || exit 1
 db=""
 while [ $# -gt 0 ]; do
   case "$1" in
