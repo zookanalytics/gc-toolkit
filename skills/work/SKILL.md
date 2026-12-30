@@ -172,11 +172,11 @@ Done when: <what lands>" --json
 The merge that carries a design's approval starts only the work that waits on
 the design's bead. So when a design names units of work to build once it is
 approved, the run that writes it files one bead that files them, in the pass
-that names them. That bead goes under the design's own parent and waits on the
-design's bead, and the design names it where it names its units. A design whose
-brief says another bead builds it, as a design convoy's design brief does,
-files none. Neither does a design that has one already, which the beads waiting
-on its own bead show:
+that names them. That bead goes under the design's own parent, if the design
+has one, and waits on the design's bead. The design names it where it names its
+units. A design whose brief says another bead builds it, as a design convoy's
+design brief does, files none. Neither does a design that already has a filing
+bead, which the beads waiting on its own bead show:
 `gc bd dep list <design bead> --direction=up --type blocks`.
 
 ```bash
