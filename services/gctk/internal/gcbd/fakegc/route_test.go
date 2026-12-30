@@ -167,8 +167,10 @@ func TestGcBdRefusesAStoreFlag(t *testing.T) {
 // prefix the id carries, the longest such prefix, the city's own row among them,
 // whether or not the fake keeps a store there; the store of the rig an explicit
 // --rig names, which the city's own row is not; and the store the call acts in
-// when it names neither. It fails at exit 1 with nothing on stdout where gc
-// does, and with no rig list every id is the default store's.
+// when it names neither, which for the default store, the city's own, is the
+// city GC_CITY_PATH names when that is set, as gc names it. It fails at exit 1
+// with nothing on stdout where gc does, and with no rig list every id is the
+// default store's.
 func TestWhereNamesTheStoreGcRoutesTheCallTo(t *testing.T) {
 	f := rigFixture(t)
 	path := func(r string) string { return filepath.Join(f.dir, r) }
@@ -197,6 +199,7 @@ func TestWhereNamesTheStoreGcRoutesTheCallTo(t *testing.T) {
 		{"in its spaced form too", nil, []string{"bd", "--rig", "bare", "where", "--json"}, at(path("bare"), "br")},
 		{"no id and no --rig names GC_RIG's store", []string{"GC_RIG=beta"}, []string{"bd", "where", "--json"}, at(path("beta"), "bt")},
 		{"and otherwise the default store", nil, []string{"bd", "where", "--json"}, `{"path":"` + filepath.Join(f.dir, ".beads") + `","prefix":""}` + "\n"},
+		{"at the city GC_CITY_PATH names", []string{"GC_CITY_PATH=" + path("town")}, []string{"bd", "where", "--json"}, at(path("town"), "hq")},
 	} {
 		if r := f.run(c.settings, c.args...); r.status != 0 || r.out != c.want {
 			t.Errorf("%s: %+v, want %q", c.name, r, c.want)
@@ -220,6 +223,13 @@ func TestWhereNamesTheStoreGcRoutesTheCallTo(t *testing.T) {
 	lone := newFixture(t, `[]`, "")
 	if r := lone.gc("bd", "where", "--json", "zz-1"); r.status != 0 || r.out != `{"path":"`+filepath.Join(lone.dir, ".beads")+`","prefix":""}`+"\n" {
 		t.Errorf("with no rig list an id names the default store: %+v", r)
+	}
+	town := []string{"GC_CITY_PATH=" + path("town")}
+	if r := lone.run(town, "bd", "where", "--json"); r.status != 0 || r.out != at(path("town"), "") {
+		t.Errorf("with no rig list the default store is the city GC_CITY_PATH names: %+v", r)
+	}
+	if r := f.run(town, "bd", "--city="+path("town"), "show", "x-1", "--json"); r.status != 0 || !strings.Contains(r.out, `"x-1"`) {
+		t.Errorf("a call pinned by --city to that city, which keeps no store of its own here, acts in the default store: %+v", r)
 	}
 }
 

@@ -47,7 +47,9 @@
 // the store gc routes the call to (where): a rig's store is its path's .beads
 // whether or not the fake keeps one there, and a --rig that names no rig, or
 // an id whose prefix no listed rig's begins, fails it at exit 1, as gc fails
-// it.
+// it. The default store is the city's own, which where names at the .beads of
+// the folder GC_CITY_PATH names, as gc does, and at the default store's own
+// folder when that is unset.
 //
 // A gc bd call that names a store by path is refused as gc refuses it
 // (storeFlagRefusal): --db, -C or --directory, --database, --scope, --global

@@ -162,7 +162,10 @@ func (c *Call) route(def store, db, city, rigName, subject string) store {
 // call's id carries, the longest such prefix, the city's own row among them;
 // else the store the call acts in (route). A rig's store is its path's .beads,
 // which the fake need not keep, and a call pinned there afterwards is passed
-// over to the store route picks. As gc does, it fails at exit 1 with nothing
+// over to the store route picks. The default store is the city's own, which
+// where names at the .beads of the folder GC_CITY_PATH names, as gc names the
+// store of the city it runs in, and at the default store's own folder when
+// that is unset. As gc does, it fails at exit 1 with nothing
 // on stdout for a --rig that names no rig or one with no path, and for an id
 // whose prefix no listed rig's begins, or whose rig has no path, while the
 // list names rigs at all. With no rig list, every id is the default store's.
@@ -175,16 +178,16 @@ func (c *Call) where(def store, db, city, rigName, id string) error {
 		return nil
 	}
 	list := c.rigs()
+	cityPrefix := ""
+	for _, r := range list {
+		if r.hq {
+			cityPrefix = r.prefix
+		}
+	}
 	switch {
 	case db != "":
 	case city != "":
-		prefix := ""
-		for _, r := range list {
-			if r.hq {
-				prefix = r.prefix
-			}
-		}
-		return at(filepath.Join(filepath.Clean(city), ".beads"), prefix)
+		return at(filepath.Join(filepath.Clean(city), ".beads"), cityPrefix)
 	case rigName != "":
 		for _, r := range list {
 			if r.name != rigName || r.hq {
@@ -211,6 +214,9 @@ func (c *Call) where(def store, db, city, rigName, id string) error {
 	st := c.route(def, db, city, rigName, "")
 	if st.dir != "" {
 		return at(st.dir, st.prefix)
+	}
+	if home := c.getenv("GC_CITY_PATH"); db == "" && home != "" {
+		return at(filepath.Join(filepath.Clean(home), ".beads"), cityPrefix)
 	}
 	return at(shellDir(st.beads)+"/.beads", st.prefix)
 }
