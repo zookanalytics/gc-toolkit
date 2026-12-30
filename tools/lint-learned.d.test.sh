@@ -2552,8 +2552,9 @@ mkdir -p "$TMP/sf"
 # Every refused flag in each spelling gc refuses, and every spelling of the
 # client: gc reached by path, gc's own scope flag before bd, a flag in a
 # ${name:+...} word, on a continued line, in a remedy a message gives, the
-# shorthand on a command that keeps only the long name, and --scope, which no
-# command keeps.
+# shorthand on a command that keeps only the long name, --scope, which no
+# command keeps, and a shorthand with its value joined to it or among other
+# shorthands.
 cat > "$TMP/sf/refused.sh" <<'FIX'
 #!/usr/bin/env bash
 gc bd list --db "$P/.beads" --json
@@ -2573,10 +2574,14 @@ gc bd update "$ID" \
 echo "restore it by hand: gc bd update $ID --db $P --status=open"
 gc bd dolt push -R origin
 gc bd --scope x bdp get y
+gc bd -C/scratch list --json
+gc bd -qC /scratch list --json
+gc bd list -Rorigin
+gc bd -vR=x show "$ID"
 FIX
 runsf "$TMP/sf/refused.sh"
 eq "$RC" 1 "a file that passes a refused flag exits 1"
-eq "$(sflines)" "2 3 4 5 6 7 8 9 10 11 12 15 16 17 18 " "each such call is reported, a continued one on the line that holds the flag"
+eq "$(sflines)" "2 3 4 5 6 7 8 9 10 11 12 15 16 17 18 19 20 21 22 " "each such call is reported, a continued one on the line that holds the flag"
 has "$OUT" "refuses -C," "the finding names the flag"
 has "$OUT" "fix: name the store with --rig <name>, or the city's own with --city <dir>" "and names the fix"
 has "$OUT" "(rule: gc-bd-store-flag)" "and the rule"
@@ -2660,7 +2665,8 @@ eq "$(sflines)" "4 5 6 " "a Go argv and a Go string's command are found, and git
 echo "── gc-bd-store-flag: what is not ──"
 
 # The selectors gc takes, a flag after --, the long flags the commands that
-# declare them keep, a value that only begins like a flag, other commands' flags,
+# declare them keep, a value that only begins like a flag, shorthands that hold
+# no C or R, text that opens with a dash and no letter, other commands' flags,
 # and sentences about gc bd.
 cat > "$TMP/sf/clean.sh" <<'FIX'
 #!/usr/bin/env bash
@@ -2682,6 +2688,8 @@ queue-priority.sh settle "$ID" --rig r
 echo "gc bd refuses --db"
 gc bd show "$ID"; git -C x log
 # gc bd takes a store by --rig, never by --db
+gc bd list -n 5 -l x --sort=-Created --json
+gc bd update "$ID" --append-notes "- Rework it"
 FIX
 runsf "$TMP/sf/clean.sh"
 eq "$RC" 0 "selectors, kept flags, operands, values, other commands and sentences are clean"

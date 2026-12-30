@@ -145,11 +145,18 @@ function words(s, q,   n, i, c, w, inw, ws, st, depth) {
 }
 
 # flagof returns the refused flag a word spells, or "". A ${name:+...} word
-# spells the flag its alternative opens with.
-function flagof(t,   f) {
+# spells the flag its alternative opens with. A word that opens with one dash
+# and a letter is one or more bd shorthands, and spells -R or -C when what
+# follows the dash, up to any =, holds an R or a C, as -C/x, -Rx and -qC do
+# (bdStoreFlagToken). A word that opens with a dash and no letter is text, not
+# a flag, and the records skill says how gc bd takes such text.
+function flagof(t,   f, s) {
     if (t ~ /^\$\{[[:alnum:]_]+:?\+/) sub(/^\$\{[[:alnum:]_]+:?\+/, "", t)
     if (t ~ /^--(db|directory|database|scope|global|remote)(=|$)/) { f = t; sub(/=.*/, "", f); return f }
-    if (t ~ /^-[CR](=|$)/) return substr(t, 1, 2)
+    if (t !~ /^-[[:alpha:]]/) return ""
+    s = substr(t, 2); sub(/=.*/, "", s)
+    if (s ~ /R/) return "-R"
+    if (s ~ /C/) return "-C"
     return ""
 }
 
@@ -306,7 +313,7 @@ for f in "$@"; do
     # One cheap read decides whether the file is worth a scan at all. Exit 1
     # is a file without a refused flag's spelling; anything past it is a file
     # grep could not read, which a skip would pass unscanned.
-    grep -Eq -- '(--(db|directory|database|scope|global|remote)|-[CR])([^[:alnum:]_-]|$)' "$f" 2>/dev/null; rc=$?
+    grep -Eq -- '--(db|directory|database|scope|global|remote)([^[:alnum:]_-]|$)|(^|[^[:alnum:]_-])-([CR]|[[:alpha:]][^=[:space:]]*[CR])' "$f" 2>/dev/null; rc=$?
     [ "$rc" -eq 1 ] && continue
     if [ "$rc" -ne 0 ]; then
         echo "gc-bd-store-flag: grep failed on $f — detector cannot scan it" >&2
