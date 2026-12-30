@@ -531,13 +531,16 @@ func (c *City) ClassModel(name string) (string, error) {
 				return "", err
 			}
 		}
-		if m != "" && !slices.Contains(models, m) {
+		if m == "" {
+			return "", fmt.Errorf("an agent %s resolves no model: neither its option defaults nor its provider %s name one", name, a.Provider)
+		}
+		if !slices.Contains(models, m) {
 			models = append(models, m)
 		}
 	}
 	switch len(models) {
 	case 0:
-		return "", fmt.Errorf("the city's config names no agent %s with a model", name)
+		return "", fmt.Errorf("the city's config names no agent %s", name)
 	case 1:
 		return models[0], nil
 	}

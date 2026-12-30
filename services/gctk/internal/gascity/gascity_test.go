@@ -506,19 +506,26 @@ echo '{"rigs":[{"name":"town","path":"`+dir+`","prefix":"lx","hq":true},{"name":
 }
 
 // A class's model is the one its agents' option defaults name, else the one
-// their provider resolves, read once per provider. The JSON is gc's own, cut
-// to the keys the read takes (gc config show --json and gc config explain
-// --provider <p> --json, 2026-12-29).
+// their provider resolves, read once per provider, and a class with an agent
+// that resolves none has no one model. The JSON is gc's own, cut to the keys
+// the read takes (gc config show --json and gc config explain --provider <p>
+// --json, 2026-12-29 and 2026-12-30).
 func TestAClassModelIsTheAgentsOwnElseItsProviders(t *testing.T) {
 	config := `{"ok":true,"config":{"Agents":[
 		{"Name":"converse-codex-sol","Dir":"gc-toolkit","Provider":"codex","OptionDefaults":{"model":"gpt-6.1-sol"}},
 		{"Name":"polecat","Dir":"gc-toolkit","Provider":"claude","OptionDefaults":null},
 		{"Name":"polecat","Dir":"another-rig","Provider":"claude","OptionDefaults":null},
 		{"Name":"split","Dir":"a","Provider":"claude","OptionDefaults":{"model":"claude-sonnet-5-6"}},
-		{"Name":"split","Dir":"b","Provider":"claude","OptionDefaults":null}]}}`
+		{"Name":"split","Dir":"b","Provider":"claude","OptionDefaults":null},
+		{"Name":"unresolved","Dir":"a","Provider":"claude","OptionDefaults":{"model":"claude-opus-5-5"}},
+		{"Name":"unresolved","Dir":"b","Provider":"gemini","OptionDefaults":null}]}}`
 	c, log := stubCity(t, config, nil)
 	explain := `{"builtin_ancestor":"claude","resolved":{"command":"claude-pick","option_defaults":{"model":"claude-opus-5-5","permission_mode":"unrestricted"}}}`
 	if err := os.WriteFile(filepath.Join(filepath.Dir(c.bin), "provider-claude.json"), []byte(explain), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	noModel := `{"builtin_ancestor":"gemini","resolved":{"command":"gemini","option_defaults":{"permission_mode":"unrestricted"}}}`
+	if err := os.WriteFile(filepath.Join(filepath.Dir(c.bin), "provider-gemini.json"), []byte(noModel), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{"converse-codex-sol": "gpt-6.1-sol", "polecat": "claude-opus-5-5"} {
@@ -528,6 +535,9 @@ func TestAClassModelIsTheAgentsOwnElseItsProviders(t *testing.T) {
 	}
 	if _, err := c.ClassModel("split"); err == nil {
 		t.Error("agents of one name on two models resolved one")
+	}
+	if _, err := c.ClassModel("unresolved"); err == nil || !strings.Contains(err.Error(), "resolves no model") {
+		t.Errorf("agents of one name, one of which resolves no model, resolved one: %v", err)
 	}
 	if _, err := c.ClassModel("nobody"); err == nil {
 		t.Error("a name no agent has resolved a model")
