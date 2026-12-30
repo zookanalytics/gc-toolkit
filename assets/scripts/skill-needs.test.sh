@@ -517,6 +517,19 @@ have "…only by the operator's decision that aims it" \
     "A Delivery is filed only by the decision that aims it, and that decision is the" "$WORK_SKILL"
 have "…and says the parent lookup climbs past a closed parent" \
     'This prints that parent, or the nearest open bead above it once' "$WORK_SKILL"
+# The merge that carries a design's approval starts only the work that waits on
+# the design's bead. So the run that writes a design whose units are built once
+# it is approved files, in that pass, the bead that files them, and makes it
+# wait on the design's bead to start on a formula that changes no file. The
+# filing skill, which a design's run loads to place the design, points there.
+have "…and has a design's own run file the bead that files its units" \
+    'File the work the design <design bead> names, once it is approved' "$WORK_SKILL"
+have "…which waits on the design's bead and starts once that bead closes" \
+    '"$GCTK" bead wait <the filing bead> --for <design bead> --then start --on mol-polecat-report' "$WORK_SKILL"
+FILING_JOINED="$TMP/filing-squeezed"
+tr -s '[:space:]' ' ' <"$SKILLS/filing-documentation/SKILL.md" >"$FILING_JOINED"
+have "the filing skill sends a design that names units to that section" \
+    'the run that writes it also files a bead that files those units once the approval lands, with the calls the work skill gives in "File a Delivery".' "$FILING_JOINED"
 have "the settle step says the same of the subject's parent" \
     "It is the subject's own parent, or the nearest open" "$SETTLE"
 have "the settle step gives the wait it names, as work the operator routed" '"$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed' "$SETTLE"
