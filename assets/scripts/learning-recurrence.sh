@@ -141,8 +141,11 @@ while IFS="$TAB" read -r R FLAG; do
   # observation is (docs/component-model.md I12). A bead the label brought in
   # without the metadata is some other kind of bead and does not enter the
   # corpus — counting it would inflate the corpus the coverage is read over.
+  # A rule check's rule-not-needed observation, stamped onto the rule's
+  # pattern, finds the mistake absent, so it is no recurrence and stays out too.
   jq --arg rig "$R" '[.[]
       | select((((.metadata // {}).task_kind // "") | tostring) == "observation")
+      | select(((.metadata // {})["obs.category"] // "") != "rule-not-needed")
       | {
         id, created_at,
         rig: $rig,

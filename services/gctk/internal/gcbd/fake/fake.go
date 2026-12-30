@@ -36,6 +36,7 @@ type Bead struct {
 	ID, Title, Status, IssueType, ClosedAt string
 	Assignee, AwaitType, Description       string
 	AwaitID, CreatedAt, CloseReason, Notes string
+	Design, Acceptance                     string
 	UpdatedAt                              string
 	Priority, Comments                     int
 	Labels                                 []string
@@ -711,14 +712,16 @@ func (s *Store) prefix() string {
 }
 
 // Create files a bead titled title, open, as <prefix>-<n> for the nth create,
-// or the first n after it whose id the store does not hold, as bd mints no id a
-// store holds. It takes the create's -t, -p, -d, --labels, split at each comma
-// as bd splits it, --metadata, a JSON object of strings, and --deps, read as
-// bd's --deps reads it: an entry blocks:<id> gives bead id a blocks edge onto
-// the new bead, a bare id, depends-on:<id> and blocked-by:<id> name a bead the
-// new one waits on by a blocks edge, and any other type, such as
-// discovered-from, gives the new bead its own edge of that type. A bead --deps
-// names that the store does not hold refuses the create.
+// or the first n after it whose id the store does not hold, as bd mints no id
+// a store holds. It takes the create's -t, -p, -d, --assignee, --parent,
+// --labels, split at each comma with each label trimmed and an empty or
+// repeated one dropped, as bd's create reads it, --status, --metadata, a JSON
+// object of strings, and --deps, read as bd's --deps reads it: an entry
+// blocks:<id> gives bead id a blocks edge onto the new bead, a bare id,
+// depends-on:<id> and blocked-by:<id> name a bead the new one waits on by a
+// blocks edge, and any other type, such as discovered-from, gives the new bead
+// its own edge of that type. A bead --deps names that the store does not hold
+// refuses the create.
 func (s *Store) Create(title string, args ...string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -756,17 +759,19 @@ func (s *Store) Create(title string, args ...string) (string, error) {
 			b.Description = value
 		case "--assignee":
 			b.Assignee = value
+		case "-l", "--labels":
+			for _, l := range strings.Split(value, ",") {
+				if l = strings.TrimSpace(l); l != "" && !slices.Contains(b.Labels, l) {
+					b.Labels = append(b.Labels, l)
+				}
+			}
+		case "-s", "--status":
+			b.Status = value
 		case "--parent":
 			if _, held := s.rows[value]; !held {
 				return "", fmt.Errorf("fake store: --parent names %s, which the store does not hold", value)
 			}
 			b.Edges = append(b.Edges, gcbd.Edge{Type: gcbd.EdgeParentChild, ID: value, Title: s.rows[value].Title, Status: s.rows[value].Status})
-		case "-l", "--labels":
-			for _, l := range strings.Split(value, ",") {
-				if !slices.Contains(b.Labels, l) {
-					b.Labels = append(b.Labels, l)
-				}
-			}
 		case "--metadata":
 			var m map[string]string
 			if err := json.Unmarshal([]byte(value), &m); err != nil {
@@ -911,6 +916,12 @@ func bead(b Bead, deps []any) gcbd.Bead {
 	}
 	if b.Description != "" {
 		out.Description = b.Description
+	}
+	if b.Design != "" {
+		out.Design = b.Design
+	}
+	if b.Acceptance != "" {
+		out.Acceptance = b.Acceptance
 	}
 	if b.Notes != "" {
 		out.Notes = b.Notes

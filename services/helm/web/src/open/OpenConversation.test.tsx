@@ -176,54 +176,6 @@ describe('OpenConversation', () => {
     expect(text(alert)).toContain('502');
   });
 
-  // The page's side panel can hand this component a new beadId rather than
-  // remounting it. A result left
-  // over from the previous bead would then sit under the NEW bead's title,
-  // telling the operator a conversation was opened on a row where it was not.
-  it('drops a result when the panel is pointed at a different bead', async () => {
-    const { rerender } = render(<OpenConversation beadId={BEAD_ID} />);
-    clickOpen();
-    const status = await screen.findByRole('status');
-    expect(text(status)).toContain('conversation tk-v1s1t filed on');
-
-    rerender(<OpenConversation beadId="tk-other9" />);
-    expect(screen.queryByRole('status')).toBeNull();
-    // …and the action is offered afresh for the new bead.
-    expect(screen.getByRole('button', { name: /file a conversation/i })).toBeTruthy();
-  });
-
-  it('drops a failure when the panel is pointed at a different bead', async () => {
-    reply = () => json({ error: 'could not enumerate rigs', reason: 'environment' }, 503);
-    const { rerender } = render(<OpenConversation beadId={BEAD_ID} />);
-    clickOpen();
-    await screen.findByRole('alert');
-
-    rerender(<OpenConversation beadId="tk-other9" />);
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('ignores a response that lands after the panel moved to another bead', async () => {
-    let release: (r: Response) => void = () => {};
-    reply = () =>
-      new Promise<Response>((resolve) => {
-        release = resolve;
-      });
-
-    const { rerender } = render(<OpenConversation beadId={BEAD_ID} />);
-    clickOpen();
-    await screen.findByRole('button', { name: /filing…/i });
-
-    rerender(<OpenConversation beadId="tk-other9" />);
-    release(
-      json({ bead: BEAD_ID, outcome: 'filed', conversation: 'tk-v1s1t', message: 'conversation tk-v1s1t filed on x' }),
-    );
-    // Give the settled promise a turn to run.
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /file a conversation/i })).toBeTruthy(),
-    );
-    expect(screen.queryByRole('status')).toBeNull();
-  });
-
   it('disables the button while a request is in flight and makes only one', async () => {
     let release: (r: Response) => void = () => {};
     reply = () =>

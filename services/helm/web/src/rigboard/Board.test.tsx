@@ -28,8 +28,10 @@ interface Call {
 let calls: Call[];
 /** The answers the rig read gives, in turn; the last one repeats. */
 let rigReads: (() => Response)[];
-let engageReply: () => Response | Promise<Response>;
-let acceptReply: () => Response | Promise<Response>;
+/** What a write route answers, given the bead the write names. */
+type WriteReply = (bead: string) => Response | Promise<Response>;
+let engageReply: WriteReply;
+let acceptReply: WriteReply;
 let openReply: () => Response;
 let beadReply: (id: string) => Response;
 /** Each scrollIntoView call, in turn. jsdom lays nothing out and has no
@@ -85,14 +87,15 @@ beforeEach(() => {
     const req = input instanceof Request ? input : undefined;
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = (init?.method ?? req?.method ?? 'GET').toUpperCase();
-    calls.push({ url, method, body: typeof init?.body === 'string' ? init.body : undefined, headers: headersOf(init, req) });
+    const body = typeof init?.body === 'string' ? init.body : undefined;
+    calls.push({ url, method, body, headers: headersOf(init, req) });
     if (url === 'helm/rigs') return json({ read_at: READ_AT, rigs: ['gc-toolkit', 'example-rig'] });
     if (url === 'helm/rigs/gc-toolkit') {
       const next = rigReads.length > 1 ? rigReads.shift() : rigReads[0];
       return next!();
     }
-    if (url === 'helm/engage') return engageReply();
-    if (url === 'helm/accept') return acceptReply();
+    if (url === 'helm/engage') return engageReply(JSON.parse(body ?? '{}').bead);
+    if (url === 'helm/accept') return acceptReply(JSON.parse(body ?? '{}').bead);
     if (url === 'helm/open') return openReply();
     const bead = /\/v0\/city\/test-city\/bead\/([^/?]+)$/.exec(url);
     if (bead !== null) return beadReply(decodeURIComponent(bead[1]));
@@ -146,6 +149,20 @@ function headings(): string[] {
 
 async function loaded() {
   await screen.findByText(/^Read at /);
+}
+
+/** The side panel's entry for bead under heading (Conversation, Accept or
+ *  Discuss), once the page draws it. */
+function entryOf(heading: string, bead: string): Promise<HTMLElement> {
+  const head = `${heading} ${bead} · `.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return screen.findByRole('region', { name: new RegExp(`^${head}`) });
+}
+
+/** The side panel's entries, top to bottom, each as its heading and bead. */
+function entryList(): string[] {
+  return [...document.querySelectorAll('.panel-entry')].map(
+    (e) => `${text(e.querySelector('.panel-title'))} ${text(e.querySelector('.panel-sub')).split(' · ')[0]}`,
+  );
 }
 
 function tab(name: RegExp) {
@@ -466,10 +483,10 @@ describe('the Needs you page', () => {
     await loaded();
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
-    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
-    await within(panel).findByText(/discuss on new conversation tk-c0nv1/);
-    expect(text(within(panel).getByText('gc session attach tk-s1tt1ng'))).toBe('gc session attach tk-s1tt1ng');
-    expect(within(panel).getByRole('button', { name: 'Copy' })).toBeTruthy();
+    const entry = await entryOf('Conversation', 'tk-q4dd6mk');
+    await within(entry).findByText(/discuss on new conversation tk-c0nv1/);
+    expect(text(within(entry).getByText('gc session attach tk-s1tt1ng'))).toBe('gc session attach tk-s1tt1ng');
+    expect(within(entry).getByRole('button', { name: 'Copy' })).toBeTruthy();
     const engage = calls.find((c) => c.url === 'helm/engage')!;
     expect(engage.method).toBe('POST');
     expect(JSON.parse(engage.body!)).toEqual({ bead: 'tk-q4dd6mk' });
@@ -487,7 +504,7 @@ describe('the Needs you page', () => {
     await loaded();
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-toahupq')).getByRole('button', { name: 'Rejoin the conversation' }));
-    await screen.findByRole('complementary', { name: 'Conversation' });
+    await entryOf('Conversation', 'tk-c4nv0');
     fireEvent.click(within(rowOf('tk-2pvj50q')).getByRole('button', { name: 'Rejoin the conversation' }));
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
     const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
@@ -506,7 +523,7 @@ describe('the Needs you page', () => {
     tab(/Needs you/);
     expect(within(rowOf('tk-toahupq')).queryByRole('button', { name: 'Start the conversation' })).toBeNull();
     fireEvent.click(within(rowOf('tk-toahupq')).getByRole('button', { name: 'Rejoin the conversation' }));
-    await screen.findByRole('complementary', { name: 'Conversation' });
+    await entryOf('Conversation', 'tk-c4nv0');
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
     const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
@@ -519,8 +536,8 @@ describe('the Needs you page', () => {
     tab(/Needs you/);
     expect(board.rows['tk-wmwcdlc.3'].ask).toBe('Ruling');
     fireEvent.click(within(rowOf('tk-wmwcdlc.3')).getByRole('button', { name: 'Start the conversation' }));
-    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
-    await within(panel).findByText(/discuss on new conversation tk-c0nv1/);
+    const entry = await entryOf('Conversation', 'tk-wmwcdlc.3');
+    await within(entry).findByText(/discuss on new conversation tk-c0nv1/);
     tab(/Epics/);
     fireEvent.click(within(rowOf('tk-wmwcdlc')).getByRole('button', { name: /Epic Checkpoints/ }));
     // The Delivery's own row, then its need under the rest of the epic.
@@ -558,8 +575,8 @@ describe('the Needs you page', () => {
     const epic = rowOf(id);
     expect(text(epic.querySelector('.signal'))).toBe('Needs a ruling');
     fireEvent.click(within(epic).getByRole('button', { name: 'Start the conversation' }));
-    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
-    await within(panel).findByText(/discuss on new conversation tk-c0nv1/);
+    const entry = await entryOf('Conversation', id);
+    await within(entry).findByText(/discuss on new conversation tk-c0nv1/);
     tab(/Needs you/);
     fireEvent.click(within(rowOf(id)).getByRole('button', { name: 'Start the conversation' }));
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
@@ -577,12 +594,12 @@ describe('the Needs you page', () => {
   }
   const rigReadCount = () => calls.filter((c) => c.url === 'helm/rigs/gc-toolkit').length;
   /** reply, held until release is called, as a slow write answers. */
-  function held(reply: () => Response | Promise<Response>): { reply: () => Promise<Response>; release: () => void } {
+  function held(reply: WriteReply): { reply: (bead: string) => Promise<Response>; release: () => void } {
     let release = () => {};
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
-    return { reply: () => pending.then(reply), release };
+    return { reply: (bead) => pending.then(() => reply(bead)), release };
   }
 
   it('offers no Accept on a question whose row the document gives no offer', async () => {
@@ -610,9 +627,9 @@ describe('the Needs you page', () => {
     expect(within(row).getByRole('button', { name: 'Start the conversation' })).toBeTruthy();
     const reads = rigReadCount();
     fireEvent.click(within(row).getByRole('button', { name: 'Accept' }));
-    const panel = await screen.findByRole('complementary', { name: 'Accept' });
-    await within(panel).findByText(/After the yes: starts mol-polecat-work on tk-0pkzxqu$/);
-    expect(text(panel)).toContain('warning: a live sitting holds conversation tk-c4nv0');
+    const entry = await entryOf('Accept', 'tk-q4dd6mk');
+    await within(entry).findByText(/After the yes: starts mol-polecat-work on tk-0pkzxqu$/);
+    expect(text(entry)).toContain('warning: a live sitting holds conversation tk-c4nv0');
     const sent = calls.filter((c) => c.url === 'helm/accept');
     expect(sent).toHaveLength(1);
     expect(sent[0].method).toBe('POST');
@@ -656,14 +673,14 @@ describe('the Needs you page', () => {
     tab(/Needs you/);
     const reads = rigReadCount();
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Accept' }));
-    const panel = await screen.findByRole('complementary', { name: 'Accept' });
-    const alert = await within(panel).findByRole('alert');
+    const entry = await entryOf('Accept', 'tk-q4dd6mk');
+    const alert = await within(entry).findByRole('alert');
     expect(text(alert)).toContain('still waits on tk-dep, so mol-polecat-work does not start ahead of it');
     expect(text(alert)).toContain('Start the conversation on its row');
     await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
   });
 
-  it('reads the board again once Accept answers, though its panel closed before the answer', async () => {
+  it('reads the board again once Accept answers, though its entry closed before the answer', async () => {
     const bead = board.rows['tk-q4dd6mk'].holds[0];
     rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', after_yes: `starts mol-polecat-work on ${bead}` }) })];
     const slow = held(acceptReply);
@@ -672,29 +689,29 @@ describe('the Needs you page', () => {
     await loaded();
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Accept' }));
-    const panel = await screen.findByRole('complementary', { name: 'Accept' });
+    const entry = await entryOf('Accept', 'tk-q4dd6mk');
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/accept')).toHaveLength(1));
-    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(entry).getByRole('button', { name: 'Close' }));
     const reads = rigReadCount();
     slow.release();
     await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
-    expect(screen.queryByRole('complementary', { name: 'Accept' })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 
-  it('reads the board again once an engage answers, though its panel closed before the answer', async () => {
+  it('reads the board again once an engage answers, though its entry closed before the answer', async () => {
     const slow = held(engageReply);
     engageReply = slow.reply;
     render(<Page />);
     await loaded();
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
-    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
+    const entry = await entryOf('Conversation', 'tk-q4dd6mk');
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(1));
-    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(entry).getByRole('button', { name: 'Close' }));
     const reads = rigReadCount();
     slow.release();
     await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
-    expect(screen.queryByRole('complementary', { name: 'Conversation' })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 
   it('shows why an engage failed, in the tool’s words', async () => {
@@ -711,48 +728,204 @@ describe('the Needs you page', () => {
     await loaded();
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
-    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
-    const alert = await within(panel).findByRole('alert');
+    const entry = await entryOf('Conversation', 'tk-q4dd6mk');
+    const alert = await within(entry).findByRole('alert');
     expect(text(alert)).toContain('nothing waits on gate tk-78qg2my');
   });
 
-  // Where the page places the panel below the board, opening it must bring it
+  // Where the page places the panel below the board, a click's entry must come
   // into view. jsdom lays nothing out, so this holds the calls: one
-  // scrollIntoView each time the panel opens or turns to another bead or kind,
-  // none for the answer an engage writes into it afterwards, and focus inside
-  // it each time.
-  it('brings the side panel into view once each time it opens or turns, and moves focus into it', async () => {
+  // scrollIntoView each time a click makes an entry or updates one, none for
+  // the answer an engage writes into it afterwards, and focus inside the entry
+  // each time.
+  it('brings an entry into view once each time a click makes or updates it, and moves focus into it', async () => {
     render(<Page />);
     await loaded();
     tab(/Needs you/);
     const start = () => within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' });
     start().focus();
     fireEvent.click(start());
-    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
-    await within(panel).findByText(/discuss on new conversation tk-c0nv1/);
+    const entry = await entryOf('Conversation', 'tk-q4dd6mk');
+    await within(entry).findByText(/discuss on new conversation tk-c0nv1/);
     expect(scrolls).toHaveLength(1);
-    expect(scrolls[0].el).toBe(panel);
+    expect(scrolls[0].el).toBe(entry);
     expect(scrolls[0].arg).toEqual({ block: 'nearest' });
-    expect(document.activeElement).toBe(panel);
+    expect(document.activeElement).toBe(entry);
 
     fireEvent.click(within(rowOf('tk-toahupq')).getByRole('button', { name: 'Details' }));
     const discuss = screen.getByRole('button', { name: 'Discuss' });
     discuss.focus();
     fireEvent.click(discuss);
-    const form = screen.getByRole('complementary', { name: 'Discuss' });
+    const form = await entryOf('Discuss', 'tk-toahupq');
     expect(scrolls).toHaveLength(2);
     expect(scrolls[1].el).toBe(form);
     expect(document.activeElement).toBe(form);
 
-    fireEvent.click(within(form).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('complementary')).toBeNull();
     start().focus();
     fireEvent.click(start());
-    const again = await screen.findByRole('complementary', { name: 'Conversation' });
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
-    await within(again).findByText(/discuss on new conversation tk-c0nv1/);
+    await within(entry).findByText(/discuss on new conversation tk-c0nv1/);
     expect(scrolls).toHaveLength(3);
-    expect(document.activeElement).toBe(again);
+    expect(scrolls[2].el).toBe(entry);
+    expect(document.activeElement).toBe(entry);
+  });
+
+  /** An engage's answer that names the sitting it started and the command
+   *  that attaches to it, as gc-helm engage words it. */
+  function started(bead: string, sitting: string): Response {
+    return json({
+      bead,
+      verb: 'engage',
+      message: `✓ discuss on new conversation tk-c0nv1 for ${bead}\n  attach: gc session attach ${sitting}`,
+    });
+  }
+
+  it('keeps a start that still runs in the side panel when another starts, and lands each answer in its own entry', async () => {
+    const first = held(() => started('tk-q4dd6mk', 'tk-s1tt1ng'));
+    const second = held(() =>
+      json(
+        {
+          error:
+            'gc-helm: engage: nothing waits on gate tk-78qg2my (it was about tk-0ldb3ad, now closed), so there is no bead for a conversation to be about.',
+          reason: 'verb_failed',
+        },
+        422,
+      ),
+    );
+    engageReply = (bead) => (bead === 'tk-q4dd6mk' ? first : second).reply(bead);
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
+    const one = await entryOf('Conversation', 'tk-q4dd6mk');
+    fireEvent.click(within(rowOf('tk-toahupq')).getByRole('button', { name: 'Start the conversation' }));
+    const two = await entryOf('Conversation', 'tk-toahupq');
+    expect(entryList()).toEqual(['Conversation tk-toahupq', 'Conversation tk-q4dd6mk']);
+    expect(text(one)).toContain('Starting the conversation…');
+    expect(text(two)).toContain('Starting the conversation…');
+
+    first.release();
+    await within(one).findByText('gc session attach tk-s1tt1ng');
+    expect(text(two)).toContain('Starting the conversation…');
+
+    second.release();
+    const alert = await within(two).findByRole('alert');
+    expect(text(alert)).toContain('nothing waits on gate tk-78qg2my');
+    expect(text(one)).not.toContain('nothing waits on gate');
+    expect(text(within(one).getByText('gc session attach tk-s1tt1ng'))).toBe('gc session attach tk-s1tt1ng');
+    expect(entryList()).toEqual(['Conversation tk-toahupq', 'Conversation tk-q4dd6mk']);
+  });
+
+  it('updates the entry of a row clicked again and puts it on top, adding none', async () => {
+    engageReply = (bead) => started(bead, `tk-s1tt1ng-${bead}`);
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
+    const one = await entryOf('Conversation', 'tk-q4dd6mk');
+    await within(one).findByText('gc session attach tk-s1tt1ng-tk-q4dd6mk');
+    fireEvent.click(within(rowOf('tk-toahupq')).getByRole('button', { name: 'Start the conversation' }));
+    const two = await entryOf('Conversation', 'tk-toahupq');
+    await within(two).findByText('gc session attach tk-s1tt1ng-tk-toahupq');
+    expect(entryList()).toEqual(['Conversation tk-toahupq', 'Conversation tk-q4dd6mk']);
+
+    engageReply = (bead) =>
+      json({
+        bead,
+        verb: 'engage',
+        message: `✓ the live sitting tk-s1tt1ng holds conversation tk-c0nv1 for ${bead} — attaching to it rather than starting a second\n  attach: gc session attach tk-s1tt1ng`,
+      });
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
+    await within(one).findByText(/the live sitting tk-s1tt1ng holds conversation tk-c0nv1/);
+    expect(text(one)).not.toContain('discuss on new conversation');
+    expect(entryList()).toEqual(['Conversation tk-q4dd6mk', 'Conversation tk-toahupq']);
+    expect(text(two)).toContain('gc session attach tk-s1tt1ng-tk-toahupq');
+    const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
+    expect(bodies).toEqual(['tk-q4dd6mk', 'tk-toahupq', 'tk-q4dd6mk']);
+  });
+
+  it('sends nothing more for a row whose start still runs, though another start came after it', async () => {
+    const slow = held(() => started('tk-q4dd6mk', 'tk-s1tt1ng'));
+    engageReply = (bead) => (bead === 'tk-q4dd6mk' ? slow.reply(bead) : started(bead, 'tk-s2tt1ng'));
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const start = (id: string) => within(rowOf(id)).getByRole('button', { name: 'Start the conversation' });
+    fireEvent.click(start('tk-q4dd6mk'));
+    const one = await entryOf('Conversation', 'tk-q4dd6mk');
+    fireEvent.click(start('tk-toahupq'));
+    const two = await entryOf('Conversation', 'tk-toahupq');
+    await within(two).findByText('gc session attach tk-s2tt1ng');
+    fireEvent.click(start('tk-q4dd6mk'));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
+    expect(bodies).toEqual(['tk-q4dd6mk', 'tk-toahupq']);
+    expect(entryList()).toEqual(['Conversation tk-toahupq', 'Conversation tk-q4dd6mk']);
+    slow.release();
+    await within(one).findByText('gc session attach tk-s1tt1ng');
+  });
+
+  it('drops the answer of a start whose entry closed, though a later click on its row made a new entry', async () => {
+    const slow = held(() => started('tk-q4dd6mk', 'tk-s1tt1ng'));
+    let sent = 0;
+    engageReply = (bead) =>
+      ++sent === 1
+        ? slow.reply(bead)
+        : json({ error: `already running engage on ${bead} — wait for that to finish`, reason: 'busy' }, 409);
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const start = () => within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' });
+    fireEvent.click(start());
+    fireEvent.click(within(await entryOf('Conversation', 'tk-q4dd6mk')).getByRole('button', { name: 'Close' }));
+    fireEvent.click(start());
+    const entry = await entryOf('Conversation', 'tk-q4dd6mk');
+    await within(entry).findByText(/already running engage on tk-q4dd6mk/);
+    const reads = rigReadCount();
+    slow.release();
+    await waitFor(() => expect(rigReadCount()).toBeGreaterThan(reads));
+    expect(text(entry)).toContain('already running engage on tk-q4dd6mk');
+    expect(text(entry)).not.toContain('gc session attach');
+  });
+
+  it('closes one entry and leaves the others with their answers', async () => {
+    engageReply = (bead) => started(bead, `tk-s1tt1ng-${bead}`);
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
+    const one = await entryOf('Conversation', 'tk-q4dd6mk');
+    await within(one).findByText('gc session attach tk-s1tt1ng-tk-q4dd6mk');
+    fireEvent.click(within(rowOf('tk-toahupq')).getByRole('button', { name: 'Start the conversation' }));
+    const two = await entryOf('Conversation', 'tk-toahupq');
+    await within(two).findByText('gc session attach tk-s1tt1ng-tk-toahupq');
+
+    fireEvent.click(within(two).getByRole('button', { name: 'Close' }));
+    expect(entryList()).toEqual(['Conversation tk-q4dd6mk']);
+    expect(text(one)).toContain('gc session attach tk-s1tt1ng-tk-q4dd6mk');
+
+    fireEvent.click(within(one).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('keeps Accept’s answer and the conversation’s apart on one question', async () => {
+    const bead = board.rows['tk-q4dd6mk'].holds[0];
+    rigReads = [
+      () => json({ read_at: READ_AT, asked: ASKED, board: offered({ bead, sentence: 'send the fix to a polecat', after_yes: `starts mol-polecat-work on ${bead}` }) }),
+    ];
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Accept' }));
+    const accepted = await entryOf('Accept', 'tk-q4dd6mk');
+    await within(accepted).findByText(/After the yes: starts mol-polecat-work on tk-0pkzxqu$/);
+    fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
+    const engaged = await entryOf('Conversation', 'tk-q4dd6mk');
+    await within(engaged).findByText('gc session attach tk-s1tt1ng');
+    expect(entryList()).toEqual(['Conversation tk-q4dd6mk', 'Accept tk-q4dd6mk']);
+    expect(text(accepted)).toContain('After the yes: starts mol-polecat-work on tk-0pkzxqu');
   });
   it('counts each kind of need that counts beneath the lead, a zero among them', async () => {
     render(<Page />);
@@ -939,9 +1112,9 @@ describe('copying', () => {
   async function attachPanel(): Promise<HTMLElement> {
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
-    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
-    await within(panel).findByText('gc session attach tk-s1tt1ng');
-    return panel;
+    const entry = await entryOf('Conversation', 'tk-q4dd6mk');
+    await within(entry).findByText('gc session attach tk-s1tt1ng');
+    return entry;
   }
 
   it('says a bead id was copied only once the clipboard has taken it', async () => {
@@ -1229,11 +1402,32 @@ describe('Details', () => {
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Discuss' }));
-    const panel = screen.getByRole('complementary', { name: 'Discuss' });
-    fireEvent.click(within(panel).getByRole('button', { name: /file a conversation/i }));
-    await within(panel).findByText('A conversation waits in your queue.');
+    const entry = await entryOf('Discuss', 'tk-q4dd6mk');
+    fireEvent.click(within(entry).getByRole('button', { name: /file a conversation/i }));
+    await within(entry).findByText('A conversation waits in your queue.');
     const open = calls.find((c) => c.url === 'helm/open')!;
     expect(JSON.parse(open.body!)).toEqual({ bead: 'tk-q4dd6mk' });
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/rigs/gc-toolkit')).toHaveLength(2));
+  });
+
+  it('opens Discuss on a second bead in an entry of its own, and keeps what the first filed', async () => {
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    const details = (id: string) => within(rowOf(id)).getByRole('button', { name: 'Details' });
+    fireEvent.click(details('tk-q4dd6mk'));
+    fireEvent.click(screen.getByRole('button', { name: 'Discuss' }));
+    const first = await entryOf('Discuss', 'tk-q4dd6mk');
+    fireEvent.click(within(first).getByRole('button', { name: /file a conversation/i }));
+    await within(first).findByText('A conversation waits in your queue.');
+
+    fireEvent.click(details('tk-q4dd6mk'));
+    fireEvent.click(details('tk-toahupq'));
+    fireEvent.click(screen.getByRole('button', { name: 'Discuss' }));
+    const second = await entryOf('Discuss', 'tk-toahupq');
+    expect(entryList()).toEqual(['Discuss tk-toahupq', 'Discuss tk-q4dd6mk']);
+    expect(text(first)).toContain('A conversation waits in your queue.');
+    expect(within(second).queryByRole('status')).toBeNull();
+    expect(within(second).getByRole('button', { name: /file a conversation/i })).toBeTruthy();
   });
 });

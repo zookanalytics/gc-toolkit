@@ -16,7 +16,7 @@
 //     slug picks a next move. A button whose only failure mode is a shrug is
 //     worse than no button.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { OpenError, openConversation, type OpenResult } from './client';
 
 /** What the operator should do next, per failure. Empty where the service's own
@@ -42,6 +42,9 @@ type State =
   | { phase: 'failed'; error: OpenError };
 
 export interface OpenConversationProps {
+  /** The bead the form files on. A form keeps its filing's result for as long
+   *  as it is mounted, so another bead gets a form of its own, not this one
+   *  with a new beadId. */
   beadId: string;
   /** Called once a conversation is filed or found waiting, so the page reads
    *  its document again. */
@@ -55,35 +58,17 @@ export function OpenConversation({ beadId, onFiled }: OpenConversationProps) {
   // browsers can click at once; this just keeps a double-click from making a
   // request it already knows the answer to.
   const inFlight = useRef(false);
-  // The bead this component is currently pointed at, readable from inside a
-  // settled promise. See the reset below for why that matters.
-  const current = useRef(beadId);
-
-  // THE FORM CAN BE POINTED AT ANOTHER BEAD WITHOUT REMOUNTING. Without this
-  // reset a result from bead A stays on screen under bead B's title, telling
-  // the operator a conversation was opened on a row where it was not. Same
-  // reason the late-response guard below exists: a request started on A must
-  // not report itself once the form has moved on.
-  useEffect(() => {
-    current.current = beadId;
-    inFlight.current = false;
-    setState({ phase: 'idle' });
-  }, [beadId]);
 
   const open = useCallback(() => {
     if (inFlight.current) return;
     inFlight.current = true;
-    const target = beadId;
     setState({ phase: 'opening' });
-    openConversation(target)
+    openConversation(beadId)
       .then((result) => {
-        if (current.current === target) {
-          setState({ phase: 'done', result });
-          onFiled?.();
-        }
+        setState({ phase: 'done', result });
+        onFiled?.();
       })
       .catch((cause: unknown) => {
-        if (current.current !== target) return;
         const error =
           cause instanceof OpenError
             ? cause
@@ -91,7 +76,7 @@ export function OpenConversation({ beadId, onFiled }: OpenConversationProps) {
         setState({ phase: 'failed', error });
       })
       .finally(() => {
-        if (current.current === target) inFlight.current = false;
+        inFlight.current = false;
       });
   }, [beadId, onFiled]);
 

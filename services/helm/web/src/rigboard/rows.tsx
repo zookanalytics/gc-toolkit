@@ -352,7 +352,7 @@ export function DetailsBlock({ row, depth }: { row: Row; depth: number }) {
         list.map((r, i) => <RefLine key={`${k}:${r.id}`} label={i === 0 ? k : ''} target={r} />),
       )}
       <div className="details-actions">
-        <button type="button" className="button button--small" onClick={() => v.openPanel({ kind: 'discuss', bead: row.id, title: row.title })}>
+        <button type="button" className="button button--small" onClick={() => v.discuss(row.id, row.title)}>
           Discuss
         </button>
       </div>

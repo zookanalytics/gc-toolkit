@@ -558,6 +558,36 @@
     "doc": "Gas City's stamp on each bead of a pour that failed part way (markFailed in internal/molecule). The start reads it on a root its token titles or gc sling's exit 3 names, and Accept on a root its token titles: one that carries true is an attempt that failed, and any other is the pour that landed."
   },
   {
+    "name": "obs.category",
+    "type": "string",
+    "owner": "observation",
+    "doc": "The finding an observation names, a slug: the finding half of its dedup key, so two observations of one event take different slugs (docs/feedback-learning.md). Written once, when the observation is filed, and never cleared."
+  },
+  {
+    "name": "obs.directive",
+    "type": "string",
+    "owner": "observation",
+    "doc": "Whether an observation states a standing intent or one about a diff, standing or diff, a guess the distiller judges again. Written once, when the observation is filed, and never cleared."
+  },
+  {
+    "name": "obs.provenance",
+    "type": "string",
+    "owner": "observation",
+    "doc": "The event an observation came from: the event half of its dedup key, which the distiller counts distinct events by (docs/feedback-learning.md). Written once, when the observation is filed, and never cleared."
+  },
+  {
+    "name": "obs.scope",
+    "type": "string",
+    "owner": "observation",
+    "doc": "Where an observation's point applies, repo:\u003crig\u003e, agent:\u003crole\u003e or global. Written once, when the observation is filed, and never cleared."
+  },
+  {
+    "name": "obs.source",
+    "type": "string",
+    "owner": "observation",
+    "doc": "Who filed an observation: self, miner, operator, or check for a lesson scenario's check. Written once, when the observation is filed, and never cleared."
+  },
+  {
     "name": "observed_pr_head_sha",
     "type": "string",
     "owner": "pr/record",
@@ -737,6 +767,12 @@
     "doc": "A caller's judgment that one recorded fail of a check is pre-existing: the same failure is red on the target, carried by the tracker beads it names. One JSON object of commit, the full sha the judgment is about; record, the fail it judged, which for test, lint and typecheck is the record `gctk rig \u003ccheck\u003e --check` reads at that commit and for setup and build the bead's self_review_setup_build note naming the check failed there; and trackers, the tracker bead ids. `gctk rig pre-existing \u003ccheck\u003e --commit` writes it, on the work bead in mol-polecat-work's self-review and on the anchor in the refinery's handle-failures, and refuses a tracker that is not open. A write for the same record adds its trackers, and one for another record replaces the value. `gctk rig pre-existing \u003ccheck\u003e --record` answers whether it holds the fail its caller read: only at its commit, for that very fail, and while a tracker it names is open. assets/scripts/self-review-check.sh asks it of the work bead, so the self-review loop converges past the fail, and assets/scripts/review-evidence.sh of the anchor, so a correctness review runs no suite for it. Absent means no caller judged a fail pre-existing. Never cleared."
   },
   {
+    "name": "scenario_repair",
+    "type": "string",
+    "owner": "scenario",
+    "doc": "The lesson scenario whose judge a task repairs, on the task gctk scenario run files in the pack's home rig when a due scenario's judge fails its proofs. A pass files no second task for the scenario while one is open. Written once, when the task is filed, and never cleared."
+  },
+  {
     "name": "self_review_setup_build",
     "type": "json",
     "readers": [
@@ -758,9 +794,10 @@
       "memory",
       "reaction",
       "refinery",
-      "review"
+      "review",
+      "scenario"
     ],
-    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. A feedback pattern takes no first reaction, and the unmarked list passes over it."
+    "doc": "A memory note that waits on a bead whose task_kind is feedback-pattern waits on the pattern's follow-ups. A lesson is a bead whose task_kind is feedback-pattern: gctk scenario run reads whether each scenario's lesson closed proved, and gctk scenario list counts the lessons closed unproved. A bead's role (lifecycle/lifecycle.toml). An ask carries none, so a bead that names a PR's branch and carries one, such as a rework child, is work of its own on the branch. The refinery's search takes a rework child, task_kind rework, before its anchor. A bead's role (lifecycle/lifecycle.toml), which gctk bead read shows in the bead's core. A feedback pattern takes no first reaction, and the unmarked list passes over it."
   },
   {
     "name": "validating_closer",

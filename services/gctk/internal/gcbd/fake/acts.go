@@ -149,6 +149,20 @@ func (s *Store) Comment(id, text string) (string, error) {
 	return "", nil
 }
 
+// ReadComments reads the text of each comment the store took on the bead, in
+// the order it took them, as gcbd.Store's read of a thread does. A bead the
+// store does not hold, or one Lose named, returns a *gcbd.ReadError.
+func (s *Store) ReadComments(id string) ([]string, error) {
+	s.mu.Lock()
+	_, held := s.rows[id]
+	lost := s.lost[id]
+	s.mu.Unlock()
+	if !held || lost {
+		return nil, &gcbd.ReadError{ID: id, Reason: "fake store: no bead " + id}
+	}
+	return s.Comments(id), nil
+}
+
 // Comments returns the text of each comment the store took on the bead, in
 // the order it took them.
 func (s *Store) Comments(id string) []string {

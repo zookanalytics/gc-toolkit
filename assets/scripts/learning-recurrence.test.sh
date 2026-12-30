@@ -279,6 +279,26 @@ eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-today")] | .[0].sinc
 eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-older")] | .[0].since_adoption' <<< "$A")" "1" \
    "evidence after the adoption day still counts"
 
+# --- 2d. a lesson scenario's check ---------------------------------------
+# gctk scenario run files two observations, with obs.source=check and the
+# provenance keys its pass writes, and the distiller stamps each onto the
+# lesson it names. A confirmed failure with the rule in is the mistake back,
+# and a rule's scenarios failing none of their runs without it on a new model
+# finds the mistake absent.
+mkdir -p "$TMP/stores2d"
+{
+  obs c1 "$(ago 3)" "check:tk-pat1-long@8c9ea52f6d0b1a2c3d4e5f60718293a4b5c6d7e8:claude-opus-5-5" scenario-check-failed tk-pat1 check
+  obs c2 "$(ago 2)" "check:tk-pat1:without-rule:claude-opus-5-6" rule-not-needed tk-pat1 check
+} | jq -s . > "$TMP/stores2d/alpha.json"
+cat > "$TMP/rigs2d.json" <<JSON
+{"rigs":[{"name":"alpha","path":"$TMP/stores2d/alpha.json"}]}
+JSON
+C=$(STUB_RIGS="$TMP/rigs2d.json" "$SUT" --repo "$REPO" --window-days 30 --json 2>&1)
+eq "$(jq -r '[.post_adoption.rules[] | select(.pattern=="tk-pat1")] | .[0].since_adoption' <<< "$C")" "1" \
+   "a scenario check's confirmed failure recurs, and its finding that the rule is not needed does not"
+eq "$(jq -r '.corpus.observations' <<< "$C")" "1" \
+   "the finding that a rule is not needed stays out of the corpus the coverage is read over"
+
 # --- 3. the qualifiers fire ----------------------------------------------
 T=$("$SUT" --repo "$REPO" --window-days 30 2>&1)
 has "$T" "unmeasurable (no pattern-bead anchor)" "entries that cannot be attributed are named"
