@@ -456,23 +456,6 @@ func (c *Client) resolveScope(db string) (string, error) {
 		"so no gc bd call can name it: gc bd takes a store only by --rig <name> or --city <dir>"}
 }
 
-// rigListWait bounds the read of the city's rig list by the variable and the
-// default that rig-map.sh and gascity.City.Rigs bound theirs by:
-// GC_RIG_LIST_TIMEOUT's whole seconds, or two minutes when it is unset or
-// empty. A value that is not a whole number of seconds above 0 is an error, as
-// it is for them.
-func rigListWait() (time.Duration, error) {
-	v := os.Getenv("GC_RIG_LIST_TIMEOUT")
-	if v == "" {
-		return 2 * time.Minute, nil
-	}
-	n, err := strconv.ParseUint(v, 10, 32)
-	if err != nil || n == 0 {
-		return 0, fmt.Errorf("gc rig list was not run: GC_RIG_LIST_TIMEOUT=%q is not a whole number of seconds above 0", v)
-	}
-	return time.Duration(n) * time.Second, nil
-}
-
 // cityRigs is the city's rig list, read with `gc rig list --json` at the first
 // lookup that needs it and kept for the client and its copies once it answers.
 func (c *Client) cityRigs() ([]rigRow, error) {
@@ -493,26 +476,20 @@ func (c *Client) cityRigs() ([]rigRow, error) {
 	return rows, nil
 }
 
-// readRigs reads the city's rig list once, bounded by rigListWait.
+// readRigs reads the city's rig list. The read ends with the client's context,
+// as the client's other gc calls do, so a caller that cannot wait bounds it
+// ([Client.WithContext]). GC_RIG_LIST_TIMEOUT does not bound it: that bound is
+// rig-map.sh's and the runtime adapter's (gascity.City.Rigs), whose code the
+// store adapter may not import.
 func (c *Client) readRigs() ([]rigRow, error) {
-	limit, err := rigListWait()
-	if err != nil {
-		return nil, err
-	}
-	parent := c.ctx
-	if parent == nil {
-		parent = context.Background()
-	}
-	ctx, cancel := context.WithTimeout(parent, limit)
-	defer cancel()
 	var stderr bytes.Buffer
-	cmd := c.WithContext(ctx).command("rig", "list", "--json")
+	cmd := c.command("rig", "list", "--json")
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return nil, fmt.Errorf("it did not answer within %s", limit)
-	}
 	if err != nil {
+		if cause := c.stopped(); cause != nil {
+			return nil, fmt.Errorf("it was stopped: %w", cause)
+		}
 		return nil, errors.New(failure(out, stderr.String()))
 	}
 	var list struct {

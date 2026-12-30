@@ -1,6 +1,7 @@
 package gcbd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -265,10 +266,9 @@ func TestInScopeNamesTheStoreByTheFlagItHolds(t *testing.T) {
 	}
 }
 
-// A rig list that never answers ends once GC_RIG_LIST_TIMEOUT's seconds have
-// passed, and a GC_RIG_LIST_TIMEOUT that is no whole number of seconds runs no
-// read at all. Either way the call that needed the list runs nothing.
-func TestScopeFlagEndsARigListThatNeverAnswers(t *testing.T) {
+// A rig list that never answers ends with the client's context, and the call
+// that needed the list runs nothing.
+func TestScopeFlagEndsARigListWithTheClientsContext(t *testing.T) {
 	bin := t.TempDir()
 	log := filepath.Join(bin, "calls")
 	stub := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$STUB_LOG\"\n[ \"$1 $2\" = \"rig list\" ] && exec sleep 30\nexit 2\n"
@@ -278,31 +278,24 @@ func TestScopeFlagEndsARigListThatNeverAnswers(t *testing.T) {
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("STUB_LOG", log)
 	session(t, "", "", "")
-	for timeout, want := range map[string]string{
-		"1": "did not answer within 1s",
-		"x": `GC_RIG_LIST_TIMEOUT="x" is not a whole number of seconds above 0`,
-	} {
-		if err := os.WriteFile(log, nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("GC_RIG_LIST_TIMEOUT", timeout)
-		c := (&Client{bin: "gc", rigs: &rigList{}}).In("/city/rigs/other/.beads")
-		start := time.Now()
-		_, err := c.Update("ot-1", "--status=closed")
-		var re *ReadError
-		if !errors.As(err, &re) || !strings.Contains(re.Error(), want) {
-			t.Errorf("GC_RIG_LIST_TIMEOUT=%s: the update = %v; want a *ReadError saying %q", timeout, err, want)
-		}
-		if took := time.Since(start); took > 10*time.Second {
-			t.Errorf("GC_RIG_LIST_TIMEOUT=%s: the update ended %s after it started", timeout, took)
-		}
-		raw, err := os.ReadFile(log)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(string(raw), "update") {
-			t.Errorf("GC_RIG_LIST_TIMEOUT=%s: the update ran: %q", timeout, raw)
-		}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	c := (&Client{bin: "gc", rigs: &rigList{}}).WithContext(ctx).In("/city/rigs/other/.beads")
+	start := time.Now()
+	_, err := c.Update("ot-1", "--status=closed")
+	var re *ReadError
+	if !errors.As(err, &re) || !strings.Contains(re.Error(), "gc rig list did not name the rig") || !strings.Contains(re.Error(), "was stopped") {
+		t.Errorf("the update = %v; want a *ReadError saying the rig list was stopped", err)
+	}
+	if took := time.Since(start); took > 10*time.Second {
+		t.Errorf("the update ended %s after it started", took)
+	}
+	raw, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "update") {
+		t.Errorf("the update ran: %q", raw)
 	}
 }
 
