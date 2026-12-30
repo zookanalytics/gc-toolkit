@@ -22,10 +22,7 @@ import (
 
 // RigBoardTTL is how long one rig's document is served, counted from the end of
 // the gather that built it, before the next read gathers again, however many
-// pages poll the rig. An open page shows a change made outside the board at
-// most this long after the change, plus its read interval (REFRESH_MS in
-// web/src/rigboard/useRigDocument.ts) and the time of two gathers: the one
-// already reading the store when the change landed, and the one that reads it.
+// pages poll the rig.
 const RigBoardTTL = 60 * time.Second
 
 // errNoRig answers a rig the city does not list.
