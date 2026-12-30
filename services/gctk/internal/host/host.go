@@ -1,6 +1,7 @@
 // Package host is gctk's adapter to the machine it runs on: the processes it
-// starts and signals, what the process table says of them, and its loopback
-// ports (docs/gctk-architecture.md, "The adapters"). A domain reaches them only
+// starts and signals, what the process table says of them, its loopback ports,
+// and the version of a command installed on it (docs/gctk-architecture.md,
+// "The adapters"). A domain reaches them only
 // through Host. Local is the machine gctk runs on, and host/fake is one in
 // memory, so a domain's rules about processes and ports are tested in Go with
 // no process started.

@@ -35,6 +35,10 @@ type Store interface {
 	// ReadyIDs reads the id of every bead the store reports ready. A read that
 	// fails returns a *ReadError.
 	ReadyIDs() ([]string, error)
+	// ReadComments reads the text of each comment on id's comment thread, in
+	// the order the store keeps them. A read that fails returns a *ReadError,
+	// and so does an id the store does not hold.
+	ReadComments(id string) ([]string, error)
 	// Update makes one `gc bd update` of id with args, returning its output.
 	// An error is a write that did not land.
 	Update(id string, args ...string) (string, error)

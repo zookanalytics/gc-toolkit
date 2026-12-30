@@ -1,0 +1,51 @@
+{
+  "evalId": "eval-Qk3-2026-12-29T09:58:21",
+  "config": {
+    "description": "Lesson scenarios, with and without the lesson's rule",
+    "tags": {
+      "commit": "1111111111111111111111111111111111111111",
+      "kind": "check",
+      "claude": "2.1.358"
+    }
+  },
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-29T09:58:21.165Z",
+    "stats": {
+      "successes": 0,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 0,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 4,
+      "evaluationDurationMs": 4
+    },
+    "results": []
+  }
+}

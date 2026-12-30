@@ -1,14 +1,15 @@
 // The side panel, where the design draws its terminal. The page mounts no
-// terminal: the panel shows what Start the conversation or Rejoin the
-// conversation answered, with the command to run and a copy control, what
-// Accept answered, or Discuss's form for filing a conversation on a bead.
+// terminal: the panel lists its entries newest first (view.ts PanelEntry), and
+// an entry shows what Start the conversation or Rejoin the conversation
+// answered, with the command to run and a copy control, what Accept answered,
+// or Discuss's form for filing a conversation on its bead.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { attachCommand } from '../actuate/client';
 import { OpenConversation } from '../open/OpenConversation';
 import { CopyButton } from './CopyButton';
 import { useCopy } from './useCopy';
-import type { PanelState, WriteAnswer } from './view';
+import { entryKey, type PanelEntry, type WriteAnswer } from './view';
 
 // What the operator should do next, per failure reason. Absent where the
 // service's own sentence already names the move: `verb_failed` is the engage
@@ -41,34 +42,50 @@ const ACCEPT_NEXT_MOVE: Record<string, string | undefined> = {
 };
 
 export function SidePanel({
-  panel,
+  entries,
   onClose,
   onWrote,
 }: {
-  panel: PanelState;
-  onClose: () => void;
+  entries: PanelEntry[];
+  /** Called with an entry's key (entryKey) when its Close is clicked. */
+  onClose: (key: string) => void;
   /** Called once a write has landed, so the page reads its document again. */
   onWrote: () => void;
 }) {
-  const heading = { engage: 'Conversation', accept: 'Accept', discuss: 'Discuss' }[panel.kind];
-  // Below about 1080px the panel sits after the whole board. When it opens or
-  // turns to another bead or kind, it scrolls into view, which moves the page
-  // only where the panel is out of sight, and focus moves into it. The answer
-  // an engage writes into an open panel moves nothing.
-  const aside = useRef<HTMLElement>(null);
+  return (
+    <aside className="panel" aria-label="Side panel">
+      {entries.map((entry) => {
+        const key = entryKey(entry);
+        return <Entry key={key} entry={entry} onClose={() => onClose(key)} onWrote={onWrote} />;
+      })}
+    </aside>
+  );
+}
+
+const HEADING: Record<PanelEntry['kind'], string> = { engage: 'Conversation', accept: 'Accept', discuss: 'Discuss' };
+
+function Entry({ entry, onClose, onWrote }: { entry: PanelEntry; onClose: () => void; onWrote: () => void }) {
+  const id = useId();
+  // Below about 1080px the panel sits after the whole board. Each click that
+  // makes or updates an entry scrolls the entry into view, which moves the
+  // page and the panel only where the entry is out of sight, and focus moves
+  // into it. An answer that lands in an entry moves nothing.
+  const section = useRef<HTMLElement>(null);
   useEffect(() => {
-    const el = aside.current;
+    const el = section.current;
     if (el === null) return;
     el.scrollIntoView({ block: 'nearest' });
     el.focus({ preventScroll: true });
-  }, [panel.kind, panel.bead]);
+  }, [entry.click]);
   return (
-    <aside ref={aside} className="panel" aria-label={heading} tabIndex={-1}>
+    <section ref={section} className="panel-entry" aria-labelledby={`${id}title ${id}sub`} tabIndex={-1}>
       <div className="panel-head">
         <span className="panel-titles">
-          <span className="panel-title">{heading}</span>
-          <span className="panel-sub" title={`${panel.bead} · ${panel.title}`}>
-            {panel.bead} · {panel.title}
+          <span id={`${id}title`} className="panel-title">
+            {HEADING[entry.kind]}
+          </span>
+          <span id={`${id}sub`} className="panel-sub" title={`${entry.bead} · ${entry.title}`}>
+            {entry.bead} · {entry.title}
           </span>
         </span>
         <button type="button" className="panel-close" onClick={onClose}>
@@ -76,11 +93,11 @@ export function SidePanel({
         </button>
       </div>
       <div className="panel-body">
-        {panel.kind === 'engage' && <Engaged answer={panel.answer} />}
-        {panel.kind === 'accept' && <Accepted answer={panel.answer} />}
-        {panel.kind === 'discuss' && <OpenConversation beadId={panel.bead} onFiled={onWrote} />}
+        {entry.kind === 'engage' && <Engaged answer={entry.answer} />}
+        {entry.kind === 'accept' && <Accepted answer={entry.answer} />}
+        {entry.kind === 'discuss' && <OpenConversation beadId={entry.bead} onFiled={onWrote} />}
       </div>
-    </aside>
+    </section>
   );
 }
 

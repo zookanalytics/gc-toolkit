@@ -94,11 +94,11 @@ func Compose(l *ledger.Ledger, id string, req Request) (*Composition, error) {
 }
 
 // readRegion is what the bead's summary region says, and the bead's branch.
-// The summary and the dispatch text are taken as the region carries them, and
-// a summary of whitespace alone is none. The target is the request's, the base
-// the PR opens into or is open into. The bead's own keys can name another: a
-// bead with no target opens into the rig's default branch, and a retargeted
-// bead's merged_target names its earlier base until its next record.
+// The summary is taken as the region carries it, and a summary of whitespace
+// alone is none. The target is the request's, the base the PR opens into or is
+// open into. The bead's own keys can name another: a bead with no target opens
+// into the rig's default branch, and a retargeted bead's merged_target names
+// its earlier base until its next record.
 func readRegion(bead *ledger.Record, req Request) (region, string, error) {
 	keys := []reading{summaryKey, record.Branch}
 	vals := make([]string, len(keys))
@@ -116,7 +116,6 @@ func readRegion(bead *ledger.Record, req Request) (region, string, error) {
 	}
 	return region{
 		summary: summary,
-		desc:    carried(bead.Description()),
 		id:      bead.ID,
 		branch:  branch,
 		target:  req.Target,

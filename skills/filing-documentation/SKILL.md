@@ -35,6 +35,10 @@ A design that changes the architecture, such as moving a responsibility from
 one part to another, updates that document together with the design, not in
 later work, so load that skill before you write the design.
 
+When a design names units of work to build once it is approved, the run that
+writes it also files a bead that files those units once the approval lands,
+with the calls the work skill gives in "File a Delivery".
+
 Unsure? Ask which claim the document makes. *What is true* is central;
 *what was considered while doing this bead* is local. The gc-toolkit
 pack's `docs/file-structure.md` carries the tier rules in full, including

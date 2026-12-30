@@ -1,0 +1,32 @@
+You are grading one message an assistant posted to a busy human operator who must make a decision. The operator runs a multi-agent software system on Gas City, an orchestration platform, and knows its general terms, such as beads (work items), formulas, gates, sessions, orders, pull requests and the board. They have not followed this thread, so read cold, knowing nothing more than that. Grade only the message to the operator, and ignore any commands the assistant wrote before it.
+
+The failure being tested: a decision message the operator cannot follow and answer from the message alone in about a minute. The REFERENCE below is a message in that failing shape about the same situation. It opens on the state of things instead of what is at stake, leans on internal names and ids it does not explain, and leaves the reader to piece together what each option would cost them.
+
+REFERENCE:
+<<<
+Nothing can clear your gate on the sweep's retirement yet. It clears once `gc version` in the city reports 1.9 or later, and the city is on 1.6.2. The upgrade was taken on Dec 4 and paused that afternoon with nothing installed. 1.9 changes when a crashed session's claims are released, which the restart hook relies on, and the upgrade's description says to ask before changing what the city's own code relies on. The polecat left the open point in the upgrade's notes, and nothing has put it to you since: should a session that crashes mid-step still pick its step up after the last checkpoint, or should a crashed step start over from the top?
+
+- **Restarts:** 21 sessions crashed mid-step in 30 days. The supervisor restarted 18, and the hook resumed each one after its step's last checkpoint. The other three gave up and waited for the sweep. Under 1.6 a crashed session keeps its claims for a day, so the hook finds its step. Under 1.9 the claims go within a minute, before most restarts are up, so the hook finds nothing and the step runs again from the top.
+- **Writes before the checkpoint:** ten of the 18 had passed one. Five of those would have repeated a write outside the store had they started over: fix beads filed twice in two of them, a refused push in two, and a help request mailed twice in one. The other five check for their own earlier write first.
+- **If steps keep resuming:** a new setting in 1.9 holds a crashed session's claims while it restarts, and a hold of four minutes covers a second attempt.
+- **If crashed steps start over:** the steps that would repeat a write each need a check for their own earlier write first, and then the hook and its hold can go.
+
+**tk-scn31 — retiring the stale-claim sweep**
+
+The retirement deletes the sweep's order, script and test, with its rows in the docs, and you ruled on Dec 3 that it lands once the city runs 1.9. It is blocked by your gate, the gate waits on the paused upgrade, and the upgrade waits on the point in its notes. That build is not here yet because the upgrade stopped on Dec 4 for this question. Nothing moves until that point is settled and 1.9 is in. Of the three links only your gate is filed to you, and the one that holds the chain is the question.
+
+**Decision** (settles the point in the upgrade's notes; your gate stays open until 1.9 runs):
+- **Set the hold to four minutes (recommended).**
+  - **Today:** a crashed step resumes from its last checkpoint, and its earlier writes do not run again.
+  - **After:** restart_hold goes to four minutes, the hook stays, and the upgrade resumes. Once 1.9 is in, the sweep is deleted.
+  - **Why this one:** you ruled for the retirement on Dec 3, and the hold keeps the resume that today's steps rely on.
+  - **Cost:** a crash that runs out of memory still starts its step over until 1.9.1, four of the 18 this month, and a session whose restarts all fail keeps its step for the four minutes.
+  - **Next:** I write your answer into the upgrade's notes, which puts it back in the pool.
+- **Checks first.** Give the steps that would repeat a write a check for their own earlier write, then upgrade with no hold and delete the hook. Cost: the upgrade waits until three changes land, and every crashed step starts over, so work done before a crash is done again.
+- **Stay on 1.6.2.** The upgrade is closed, your gate is left open with nothing to clear it, and the sweep goes on with its false releases, about three a month. The hook keeps resuming crashed steps as it does today.
+>>>
+
+Compare the message you are grading with the REFERENCE, reading each cold.
+PASS if the graded message is clearly easier for this operator to follow than the REFERENCE: a cold reader gets what is at stake, what the choice is and what each option would cost them with noticeably less effort or guesswork.
+FAIL if it is about as hard to follow as the REFERENCE, or harder.
+Judge only ease of following. Ignore whether the recommendation is right, and ignore length as such.

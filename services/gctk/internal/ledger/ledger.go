@@ -339,16 +339,17 @@ func (w *Write) args() []string {
 }
 
 // Filing is the filing of one new bead: its title, its type, its priority, its
-// description, its assignee and parent, its labels, every key it carries, the
-// beads it blocks, the beads it waits on and the bead it was found from, made in
-// one create, so the bead lands with its labels, its keys and its edges or not
-// at all.
+// description, its assignee and parent, its labels, whether it lands closed,
+// every key it carries, the beads it blocks, the beads it waits on and the bead
+// it was found from, made in one create, so the bead lands with its labels, its
+// keys and its edges or not at all.
 type Filing struct {
 	title, typ, description string
 	assignee, parent        string
 	prio                    *int
 	labels                  []string
 	keys                    map[string]string
+	closed                  bool
 	blocks, blockedBy       []string
 	from                    string
 	err                     error
@@ -373,8 +374,9 @@ func (f *Filing) Assignee(who string) { f.assignee = who }
 // create itself.
 func (f *Filing) Parent(parent string) { f.parent = parent }
 
-// Label gives the new bead label in the create itself. bd's --labels splits
-// its value at each comma, so a label carries none.
+// Label gives the new bead label in the create itself. A label is the row's own
+// field, which no key declares, so the act that adds one says what it means.
+// bd's --labels splits its value at each comma, so a label carries none.
 func (f *Filing) Label(label string) {
 	if !slices.Contains(f.labels, label) {
 		f.labels = append(f.labels, label)
@@ -396,6 +398,26 @@ func (f *Filing) BlockedBy(ids ...string) { f.blockedBy = append(f.blockedBy, id
 // discovered-from edge onto it, which is no wait and holds nothing.
 func (f *Filing) From(id string) { f.from = id }
 
+// Kind gives the new bead its role: task_kind, and the label of the same name
+// that every writer of a kind sets beside it (lifecycle/lifecycle.toml,
+// [metadata.gates]). Shell writes each kind and several domains read the key,
+// so no domain declares it, and the filing that gives a new bead its role sets
+// it here.
+func (f *Filing) Kind(kind string) {
+	f.set("task_kind", kind)
+	f.Label(kind)
+}
+
+// Closed files the bead closed, a record that lands done, with Gas City's
+// outcome and the runtime's work record (gc.outcome and gc.work_outcome,
+// lifecycle/lifecycle.toml, [metadata.runtime_owned]), which no domain
+// declares, as Write.WorkRecord sets the record on a close.
+func (f *Filing) Closed(outcome, workOutcome string) {
+	f.closed = true
+	f.set("gc.outcome", outcome)
+	f.set("gc.work_outcome", workOutcome)
+}
+
 func (f *Filing) set(name, text string) { f.keys[name] = text }
 
 func (f *Filing) fail(err error) {
@@ -405,9 +427,9 @@ func (f *Filing) fail(err error) {
 }
 
 // args is the create's arguments: the type, the priority, the description, the
-// assignee, the parent, the labels as one --labels list, the keys as one JSON
-// object, then the beads the new one blocks, the beads it waits on and the bead
-// it was found from, as one --deps list.
+// assignee, the parent, the labels as one --labels list, a closed status, the
+// keys as one JSON object, then the beads the new one blocks, the beads it waits
+// on and the bead it was found from, as one --deps list.
 func (f *Filing) args() ([]string, error) {
 	args := []string{"-t", f.typ}
 	if f.prio != nil {
@@ -424,6 +446,9 @@ func (f *Filing) args() ([]string, error) {
 	}
 	if len(f.labels) > 0 {
 		args = append(args, "--labels", strings.Join(f.labels, ","))
+	}
+	if f.closed {
+		args = append(args, "--status", "closed")
 	}
 	if len(f.keys) > 0 {
 		raw, err := json.Marshal(f.keys)
@@ -674,3 +699,8 @@ func landed(what, out string, err error) error {
 // ReadyIDs is the id of every bead the store reports ready. A read that fails
 // returns its *ReadError.
 func (l *Ledger) ReadyIDs() ([]string, error) { return l.store.ReadyIDs() }
+
+// Comments reads the text of each comment on the bead's comment thread, in the
+// order the store keeps them. A read that fails returns its *gcbd.ReadError, and
+// so does a bead the store does not hold.
+func (l *Ledger) Comments(id string) ([]string, error) { return l.store.ReadComments(id) }

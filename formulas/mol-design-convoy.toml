@@ -454,7 +454,13 @@ Cite a call as approved by the operator only when both of these hold:
 - The design's own PR carries the operator's approval.
 
 Name that PR beside each call you cite as approved. Cite anything else in the
-doc as the design. Change no file, and write nothing else on $SUBJECT.")
+doc as the design. Change no file, and write nothing else on $SUBJECT.
+
+## Before you close
+The effort's PR publishes the title and the summary you record, so list each
+mention of another rig in them, and fix a line it lists by recording the
+summary or the title again:
+'$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/rig-mentions.sh' --bead $SUBJECT")
   [ -z "$EPIC" ] || SUMMARY_ARGS+=(--parent "$EPIC")
   CREATE_JSON=$(gc bd create "${SUMMARY_ARGS[@]}" --json | tr -d '[:cntrl:]')
   SUMMARY_TASK=$(printf '%s' "$CREATE_JSON" | jq -r 'if type == "array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null)

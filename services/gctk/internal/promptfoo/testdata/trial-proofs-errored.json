@@ -1,0 +1,136 @@
+{
+  "evalId": "eval-pn4-2026-12-20T04:45:17",
+  "config": {
+    "description": "Each judge on its proofs",
+    "tags": {}
+  },
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-20T04:45:17.401Z",
+    "stats": {
+      "successes": 0,
+      "failures": 0,
+      "errors": 4,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 4,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 21,
+      "evaluationDurationMs": 21
+    },
+    "results": [
+      {
+        "testIdx": 0,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 2,
+        "score": 0,
+        "error": "Error: Unsupported file type: /tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-v32d2u/judge.md\n    at processFileRefer",
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-v32d2u fails its failing proof"
+        },
+        "vars": {
+          "proof": "file:///tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-v32d2u/proof-fail.md"
+        },
+        "gradingResult": null,
+        "response": {
+          "output": ""
+        }
+      },
+      {
+        "testIdx": 1,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 2,
+        "score": 0,
+        "error": "Error: Unsupported file type: /tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-v32d2u/judge.md\n    at processFileRefer",
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-v32d2u passes its passing proof"
+        },
+        "vars": {
+          "proof": "file:///tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-v32d2u/proof-pass.md"
+        },
+        "gradingResult": null,
+        "response": {
+          "output": ""
+        }
+      },
+      {
+        "testIdx": 2,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 2,
+        "score": 0,
+        "error": "Error: Unsupported file type: /tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-3znt49/judge.md\n    at processFileRefer",
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-3znt49 fails its failing proof"
+        },
+        "vars": {
+          "proof": "file:///tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-3znt49/proof-fail.md"
+        },
+        "gradingResult": null,
+        "response": {
+          "output": ""
+        }
+      },
+      {
+        "testIdx": 3,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 2,
+        "score": 0,
+        "error": "Error: Unsupported file type: /tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-3znt49/judge.md\n    at processFileRefer",
+        "provider": {
+          "id": "echo",
+          "label": "proof"
+        },
+        "testCase": {
+          "description": "tk-3znt49 passes its passing proof"
+        },
+        "vars": {
+          "proof": "file:///tmp/gc-review-tk-hzsdapz/repair/wt/specs/tk-zlot608.22/promptfoo/scenarios/tk-3znt49/proof-pass.md"
+        },
+        "gradingResult": null,
+        "response": {
+          "output": ""
+        }
+      }
+    ]
+  }
+}
