@@ -33,6 +33,9 @@
 #     tree is removed on exit.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# gc's own handling of the store a gc bd call names, refused by path and found
+# by rig or city, before the bd stub answers (gc-bd.stub.sh).
+export GC_BD_STUB="$HERE/../../assets/scripts/gc-bd.stub.sh"
 CHECK="$HERE/run.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-check-po-queue-only-test.XXXXXX")"; trap 'rm -rf "$TMP"' EXIT
 PASS=0; FAIL=0
@@ -88,7 +91,7 @@ case "$1 $2" in
                 # --template keeps the rows whose template it names, as gc does.
                 t=""; prev=""; for a in "$@"; do [ "$prev" = --template ] && t="$a"; prev="$a"; done
                 jq -c --arg t "$t" 'if (.sessions | type) == "array" and $t != "" then .sessions |= map(select(.template == $t)) else . end' "$SESSIONS_JSON" ;;
-  "bd "*) shift; VIA_GC_BD=1 exec "$(dirname "$0")/bd" "$@" ;;
+  "bd "*) shift; VIA_GC_BD=1 exec "$GC_BD_STUB" run "$RIGS_JSON" "$(dirname "$0")/bd" "$@" ;;
   *) exit 0 ;;
 esac
 GC
@@ -220,7 +223,7 @@ has "$OUT" "al-root (the root, routed to gc-toolkit.po)" "…the root itself"
 has "$OUT" "al-s1 (mol-x.load-context, routed to gc-toolkit.po)" "…each step routed to the po, by its step ref"
 has "$OUT" "al-s2 (mol-x.implement, routed to gc-toolkit.po)" "…every one of them"
 hasnt "$OUT" "al-ctl" "a step routed elsewhere is not named"
-has "$OUT" "assets/scripts/run-cancel.sh --root al-root" "the remedy cancels the run"
+has "$OUT" "assets/scripts/run-cancel.sh --root al-root --rig alpha --reason" "the remedy cancels the run, in its own store"
 
 # --- 6. a held bead reaches no seat ------------------------------------------
 reset
@@ -265,7 +268,7 @@ queue '{"id":"al-q1","status":"open","issue_type":"task","labels":["hold:mayor"]
 OUT=$(run_check); RC=$?
 eq "$RC" "2" "a queued bead that is not new work is an ERROR"
 has "$OUT" "queued bead al-q1 carries anchor_bead=al-anchor" "PR-finishing work in the queue is named"
-has "$OUT" "gc bd update al-q1 --remove-label hold:mayor --db $TMP/alpha/.beads" "…with the lift that takes it out, in its own store"
+has "$OUT" "gc bd update al-q1 --remove-label hold:mayor --rig=alpha" "…with the lift that takes it out, in its own store"
 has "$OUT" "queued bead al-q2 carries a landing state, merge_result=pending" "a landing state in the queue is named"
 hasnt "$OUT" "al-q3" "a branch alone is not counted"
 
@@ -314,7 +317,7 @@ OUT=$(run_check); RC=$?
 eq "$RC" "2" "a queued bead armed for its validating closer is an ERROR"
 Q8=$(line_of "$OUT" "al-q8")
 has "$Q8" "queued bead al-q8 is armed for its validating closer (mol-validate-close) on alpha/gc-toolkit.polecat" "an arm for the validating closer is named as one"
-has "$Q8" "gc bd update al-q8 --remove-label hold:mayor --db $TMP/alpha/.beads, and keep the arm" "…with the lift that lets the closer run, in its own store"
+has "$Q8" "gc bd update al-q8 --remove-label hold:mayor --rig=alpha, and keep the arm" "…with the lift that lets the closer run, in its own store"
 hasnt "$Q8" "disarm" "…and no disarm, which would drop the check"
 hasnt "$Q8" "gctk bead place" "…and no placement"
 Q9=$(line_of "$OUT" "al-q9")
@@ -323,7 +326,7 @@ has "$Q9" "gctk bead hold-for-placement al-q9 --reason" "…and the hold that re
 has "$(line_of "$OUT" "al-q10")" "armed for its validating closer (mol-validate-close)" "the --on=<formula> spelling names the closer too"
 # bd removes a label by its exact text, so the lift names each spelling of the
 # hold the bead carries, and only those.
-has "$(line_of "$OUT" "al-q11")" "gc bd update al-q11 --remove-label hold:mayor --remove-label Hold:Mayor --db $TMP/alpha/.beads, and keep the arm" "the lift removes each spelling of the hold the bead carries"
+has "$(line_of "$OUT" "al-q11")" "gc bd update al-q11 --remove-label hold:mayor --remove-label Hold:Mayor --rig=alpha, and keep the arm" "the lift removes each spelling of the hold the bead carries"
 
 # --- 11. the queue in the API's shape ----------------------------------------
 reset

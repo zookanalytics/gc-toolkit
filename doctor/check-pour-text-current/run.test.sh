@@ -83,9 +83,11 @@ root() {
         "$1" "$2" "$(iso_at "$3")" "$4"
 }
 
-# The stub `gc` serves the rig roster and the bead listing. bd records its argv
-# and answers per --db from a fixture file, so a check that listed a store
-# would see the run the (POUREDBEFORE) case puts there.
+# The stub `gc` serves the rig roster and the bead listing. bd records its argv,
+# refuses a store named by path as gc does (gc-bd.stub.sh), and answers per
+# store, named by rig or city as gc bd takes it, from a fixture file, so a
+# check that listed a store would see the run the (POUREDBEFORE) case puts
+# there.
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$TMP/bin/gc" <<'GCEOF'
 if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
     [ -f "$GC_RIGS_RC" ] && exit "$(cat "$GC_RIGS_RC")"
@@ -93,8 +95,14 @@ if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
 fi
 if [ "${1:-}" = "bd" ]; then
     printf '%s\n' "$*" >> "$BD_CALLS"
-    db=""; prev=""
-    for a in "$@"; do [ "$prev" = "--db" ] && db="$a"; prev="$a"; done
+    "$GC_BD_STUB" refuse "${@:2}" || exit 1
+    db=""
+    for a in "$@"; do
+        case "$a" in
+            --rig=*) db="$(jq -r --arg n "${a#--rig=}" '[.rigs[]? | select(.name == $n) | .path][0] // empty' "$GC_RIGS")/.beads" ;;
+            --city=*) db="${a#--city=}/.beads" ;;
+        esac
+    done
     fixture="$BD_FIXTURES/$(printf '%s' "$db" | tr -c 'A-Za-z0-9' '_').json"
     if [ -f "$fixture" ]; then cat "$fixture"; else printf '[]'; fi
     exit 0
@@ -104,7 +112,7 @@ GCEOF
 chmod +x "$TMP/bin/gc"
 
 export BD_FIXTURES="$TMP/beads"
-export GC_RIGS="$TMP/rigs.json" GC_RIGS_RC="$TMP/rigs.rc"
+export GC_RIGS="$TMP/rigs.json" GC_RIGS_RC="$TMP/rigs.rc" GC_BD_STUB="$HERE/../../assets/scripts/gc-bd.stub.sh"
 
 # run <case-tag> -> sets OUT / RC / CALLS. Each case gets its own call log.
 run() {

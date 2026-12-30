@@ -13,6 +13,9 @@
 # unread store, run, work bead or closed listing leaves that unit unjudged.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# gc's own handling of the store a gc bd call names, refused by path and found
+# by rig or city, before the bd stub answers (gc-bd.stub.sh).
+export GC_BD_STUB="$HERE/../../assets/scripts/gc-bd.stub.sh"
 CHECK="$HERE/run.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-check-root-advancing-test.XXXXXX")"; trap 'rm -rf "$TMP"' EXIT
 PASS=0; FAIL=0
@@ -38,7 +41,7 @@ EOF
 case "$1 $2" in
   "session list") rc="${SESSIONS_RC:-0}"; [ "$rc" -eq 0 ] || exit "$rc"; cat "$SESSIONS_JSON" ;;
   "rig list")     rc="${RIGS_RC:-0}";     [ "$rc" -eq 0 ] || exit "$rc"; cat "$RIGS_JSON" ;;
-  "bd "*)         shift; VIA_GC_BD=1 exec "$(dirname "$0")/bd" "$@" ;;
+  "bd "*)         shift; VIA_GC_BD=1 exec "$GC_BD_STUB" run "$RIGS_JSON" "$(dirname "$0")/bd" "$@" ;;
   *) exit 0 ;;
 esac
 GC
