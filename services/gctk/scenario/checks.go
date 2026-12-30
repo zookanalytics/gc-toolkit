@@ -54,8 +54,9 @@ type Check struct {
 }
 
 // checkKey is the scenario, commit, model and kind that make runs one check. A
-// pass's check due again only by age, at the commit and on the model of its
-// last check, has that check's key, so Checks tells the two apart by time.
+// pass's check at the commit and on the model of an earlier check, due again by
+// age or because its class returned to that model, has that check's key, so
+// Checks tells the two apart by time and by the checks between them.
 type checkKey struct {
 	scenario, commit, model string
 	proving                 bool
@@ -65,8 +66,11 @@ type checkKey struct {
 // joins the check of its scenario, kind and commit on its model, and one with
 // no model joins each such check. A run of a pass's check that began Clock or
 // more after the newest run of its key's check begins a new check of that
-// key, so a check due again by age runs the scenario again. A fix's proving
-// run comes due by no clock, so its key's runs stay one check. A proving run
+// key, so a check due again by age runs the scenario again. So does a run of a
+// pass's check that comes after a run of another such check of its scenario,
+// as on another model, so a class that returns to the model of an earlier
+// check runs the scenario again. A fix's proving run comes due by no clock,
+// so its key's runs stay one check. A proving run
 // that holds no runs without the fix takes those of the newest earlier proving
 // run of its scenario on its model that holds some, since a fix's later attempt
 // runs only its side with the fix again. One that holds no proof results takes
@@ -77,13 +81,17 @@ type checkKey struct {
 // runs of another version of the scenario.
 func (r *History) Checks(co Checkout) []*Check {
 	byKey := map[checkKey]*Check{}
+	newest := map[string]*Check{} // each scenario's pass's check that took its newest run
 	var order []*Check
 	get := func(k checkKey, run Run) *Check {
 		c := byKey[k]
-		if c == nil || !k.proving && run.Began.Sub(c.Ended) >= Clock {
+		if c == nil || !k.proving && (run.Began.Sub(c.Ended) >= Clock || newest[k.scenario] != c) {
 			c = &Check{Scenario: k.scenario, Commit: k.commit, Model: k.model, Proving: k.proving, Began: run.Began, Ended: run.Began}
 			byKey[k] = c
 			order = append(order, c)
+		}
+		if !k.proving {
+			newest[k.scenario] = c
 		}
 		if run.Began.Before(c.Began) {
 			c.Began = run.Began

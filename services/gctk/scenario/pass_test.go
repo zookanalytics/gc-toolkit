@@ -446,6 +446,46 @@ func TestACheckDueByAgeRunsTheScenarioAgain(t *testing.T) {
 	}
 }
 
+// A class that returns to the model of an earlier check, at that check's
+// commit, runs the scenario again: a check on the other model came between, so
+// the return's proofs and its 3 runs make a check of their own, which the
+// earlier check's runs do not complete. A return while the check on the other
+// model is not complete runs the scenario again too.
+func TestAReturnToAnEarlierModelRunsTheScenarioAgain(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		// with is what the check on the other model's runs with the rule
+		// come to, a pass when it says nothing.
+		with []pffake.Outcome
+	}{
+		{name: "after a complete check on the other model"},
+		{name: "while the check on the other model is not complete", with: repeated(pffake.Error, checkRuns)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, map[string]string{"tk-aaa": "polecat"})
+			h.run()
+			h.models["polecat"] = "claude-opus-6"
+			h.script["tk-aaa|with"] = tc.with
+			h.now = h.now.Add(time.Hour)
+			h.run()
+			h.models["polecat"] = opus
+			h.now = h.now.Add(time.Hour)
+			before := len(h.store.Runs())
+			o, log := h.run()
+			runs := h.store.Runs()[before:]
+			if o.Due != 1 || len(runs) != 2 {
+				t.Fatalf("the pass on the earlier model: %+v, %d evals, want the proofs and 3 runs:\n%s", o, len(runs), log)
+			}
+			if a, _ := pffake.Parse(runs[1].Args); a.Providers != "^with$" || a.Repeat != 3 || a.Model != opus || a.Tags["commit"] != commit2 {
+				t.Errorf("the pass on the earlier model ran %q, want 3 runs with the rule on it at the same commit", runs[1].Args)
+			}
+			if o, log = h.run(); o.Due != 0 || len(h.store.Runs()) != before+2 {
+				t.Errorf("the pass after the check on the earlier model: %+v\n%s", o, log)
+			}
+		})
+	}
+}
+
 // A pass whose every run errored mails the operator once, and one that cannot
 // read the store, at its start or after an eval, mails and fails.
 func TestAPassMailsOnlyWhenNothingElseWouldTell(t *testing.T) {
