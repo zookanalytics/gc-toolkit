@@ -180,6 +180,9 @@ script's test (`internal/bootstrap/packs/core/nudge_on_route_script_test.go`):
 a mail created assigned to a session draws no nudge, and a bead handed to a
 session still draws one. It restores upstream's behavior for mail, so it
 undoes no upstream choice. gc-uk39mn in the gascity store carries it, filed
-deferred until the operator approves this design's call 5. Upstream's open
-issue 1966 asks for a wake on all mail, debounced, which upstream has not
-taken. Whether the fork's choice is offered there is the operator's send.
+deferred until the operator approves this design's call 5. Upstream's issue
+1966 is still open, and its maintainers' design decision there, of 2026-06-28,
+has coordinator sessions wake on mail with a debounce. That is the reconciler
+waking a session, which no release builds yet, and not the route reminder's
+nudge, so the fix does not undo it. Whether the fork's choice is offered there
+is the operator's send.

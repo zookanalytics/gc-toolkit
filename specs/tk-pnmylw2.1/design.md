@@ -515,9 +515,11 @@ and one test case in the gascity rig, a fix to the fork's own patch that
 restores upstream's behavior for mail, which is the kind of patch
 [fork-patching.md](../../docs/fork-patching.md) lets the fork carry.
 gc-uk39mn carries it, filed deferred in the gascity store with this design, and
-unit 9 opens it once this design is approved. Upstream's open issue 1966 asks
-for a wake on all mail, debounced. That is a direction upstream has not taken,
-and the operator can offer the fork's choice there.
+unit 9 opens it once this design is approved. Upstream's issue 1966 is still
+open. Its maintainers' design decision there, of 2026-06-28, has coordinator
+sessions wake on mail with a debounce. That is the reconciler waking a session,
+which no release builds yet, and not the route reminder's nudge, so the fix
+does not undo it.
 
 ## 9. The town's pre-push hook build
 
