@@ -23,11 +23,11 @@
 # The run starts clean on the machine's own logins. Claude runs under
 # --safe-mode, which keeps the login and turns off CLAUDE.md, skills, plugins,
 # hooks and MCP servers, with no tools. Codex runs ephemeral and read-only,
-# with apps and hooks off. No login is copied anywhere. A run whose CLI did not answer, whose Claude result names
-# another model than the run asked for, or whose Codex events show a tool,
-# exits non-zero, which promptfoo records as an error and never as an output
-# its judge could pass. Codex's events name no model, so a Codex run's model is
-# the one it asked for.
+# with apps and hooks off. No login is copied anywhere. A run whose CLI exited
+# non-zero or did not answer, whose Claude result names another model than the
+# run asked for, or whose Codex events show a tool, exits non-zero, which
+# promptfoo records as an error and never as an output its judge could pass.
+# Codex's events name no model, so a Codex run's model is the one it asked for.
 #
 # Environment: SCENARIO_REPO (a checkout of this repository), SCENARIO_REF (the
 # commit whose instructions the run takes) and SCENARIO_WITHOUT (optional, as
@@ -109,8 +109,9 @@ case "$cli" in
         "$command" -p --safe-mode --restricted --strict-mcp-config --disable-slash-commands \
         --no-session-persistence --tools "" --model "$model" \
         --append-system-prompt "$(cat role.arm.md)" --output-format json >out.json 2>err.txt
-    if ! jq -e '.is_error == false and (.result | length > 0)' out.json >/dev/null 2>&1; then
-      { echo "launch: claude run failed"; head -c 2000 out.json; head -c 2000 err.txt; } >&2
+    rc=${PIPESTATUS[1]}
+    if [ "$rc" -ne 0 ] || ! jq -e '.is_error == false and (.result | length > 0)' out.json >/dev/null 2>&1; then
+      { echo "launch: claude run failed (exit $rc)"; head -c 2000 out.json; head -c 2000 err.txt; } >&2
       exit 1
     fi
     served="$(jq -r '.modelUsage // {} | keys | join(", ")' out.json)"

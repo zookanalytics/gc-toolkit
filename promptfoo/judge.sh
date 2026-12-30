@@ -33,8 +33,9 @@ printf '%s' "$1" |
     perl -e 'alarm shift; exec @ARGV' 300 \
     "$command" -p --safe-mode --restricted --strict-mcp-config --disable-slash-commands \
     --no-session-persistence --tools "" --model "$model" --output-format json >out.json 2>err.txt
-if ! jq -e '.is_error == false and (.result | length > 0)' out.json >/dev/null 2>&1; then
-  { echo "judge: claude run failed"; head -c 2000 out.json; head -c 2000 err.txt; } >&2
+rc=${PIPESTATUS[1]}
+if [ "$rc" -ne 0 ] || ! jq -e '.is_error == false and (.result | length > 0)' out.json >/dev/null 2>&1; then
+  { echo "judge: claude run failed (exit $rc)"; head -c 2000 out.json; head -c 2000 err.txt; } >&2
   exit 1
 fi
 if ! jq -e --arg m "$model" '.modelUsage // {} | has($m)' out.json >/dev/null; then
