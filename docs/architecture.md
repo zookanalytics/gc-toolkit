@@ -617,6 +617,8 @@ why a reader must know it, and the work that retires it.
   read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
 - **No pool builds the town repo yet.** A town-repo change past a config edit
   still goes to the mechanik, whose prompt and writers hand it every town edit,
-  and armed work in the city store never starts. A reader routing town work
-  must know the pool is not there yet. The initiative tk-6u51vln builds the
-  town pool, its landing and the city store's pass, and moves the writers.
+  and its wake text still has it act on whatever it finds on a turn the
+  operator did not give it. Armed work in the city store never starts. A reader
+  routing town work must know the pool is not there yet. The initiative
+  tk-6u51vln builds the town pool, its landing and the city store's pass, and
+  moves the writers and the mechanik's prompt.

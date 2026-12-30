@@ -129,7 +129,8 @@ of type `message` created with its recipient as assignee and no route, so
 upstream never nudges for one.
 
 The fork's patch, PR 311 on the gascity fork, which the operator approved with
-"I'll accept, approving", counts "a bead's assignee or metadata.gc.routed_to
+"I'll accept, approving" in conversation gc-woukr6 on 2026-12-21 (the gascity
+bead gc-pn2gms records it), counts "a bead's assignee or metadata.gc.routed_to
 coming to name a target it named neither of before", and its order runs on
 `bead.created,bead.updated` (the same files at fork main bfa3e9c20c). It reads
 no bead type, so each mail counts as a hand-off to its addressee.

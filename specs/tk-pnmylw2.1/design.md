@@ -42,9 +42,10 @@ one PR you review.
    opens a PR on the town repo's GitHub origin. The review run checks it, you
    approve it, and a town refinery merges it. This is most of the build, because
    each piece of that path that assumes a rig, from the worker's tree to the
-   merge, learns the city root (section 4). It departs from the City store
-   epic's stance that work needing a project stays in a rig, since no rig can
-   hold the town repo's work (section 3). Other course: the worker opens the PR,
+   merge, learns the city root. Each learns it in gctk, so the shell that
+   decides for those pieces today moves into Go as it does (section 4). It
+   departs from the City store epic's stance that work needing a project stays
+   in a rig, since no rig can hold the town repo's work (section 3). Other course: the worker opens the PR,
    and you review and merge it on GitHub yourself. That leaves out the town
    refinery, the review run's city case and the city's PR orders, but no agent
    reviews a change before you, and nothing closes the bead when you merge.
@@ -338,9 +339,20 @@ commits. The refinery's rule that a landing on the default branch goes by PR
 rig's.
 
 [AGENTS.md](../../AGENTS.md#new-pack-code-is-written-in-go-in-gctk) has new
-pack logic written in Go, in gctk. The rule of unit 1 is new
-logic, and so is each city case a piece needs past reading it, so the units
-build them in gctk. A script that only reads the rule takes it as a fix in place.
+pack logic written in Go, in gctk. It counts a reader that several scripts
+move onto, and a new decision inside one script, as the script's growth, never
+as a fix in place. So each piece learns the city case in gctk, by
+[the rules a domain move follows](../../docs/gctk-architecture.md#the-rules-a-domain-move-follows).
+The intent the city case extends moves into gctk whole, with its rig case.
+Every caller moves onto the gctk verb, and the shell it replaces is deleted.
+Unit 1 moves the question each piece now answers for itself, which checkout,
+store, origin and landing agent a bead's work has. Each caller of
+`assets/scripts/rig-root.sh`, which prints the path a step names its repository
+by, moves onto it, and so does the landing agent `work-submit.sh` names for
+itself. `rig-root.sh` is deleted. A piece whose city case needs a decision past
+that question moves that decision whole in its own unit: the gh guard's owned
+set in unit 2, the gate's read of a landing's check commands in unit 3, and the
+checkout reconcile in unit 5.
 
 ## 5. When a merged change takes effect
 
@@ -356,10 +368,17 @@ copy of the city with the merged tree as its root passes the config-load check.
 - When the root has a change of its own, such as an edit the mechanik is making
   or a commit it has not pushed yet, the reconcile leaves it, and its next pass
   tries again.
+- When a town merge reaches the origin before the root has moved to it, git
+  refuses the push of the mechanik's direct commit, and that refusal is the
+  notice, at once. The mechanik then takes its commit and its edit off the
+  root, has the reconcile move the root through its check, and makes the edit
+  again on the moved root. A pull by hand would move the root past that check,
+  so unit 6 puts this in the mechanik's prompt.
 
 Gas City brings no checkout up to its remote, the city root's or a rig's
 ([gas-city-search.md](gas-city-search.md#the-live-city-roots-fast-forward)), so
-this is the pack's reconcile, and its city case is new logic in gctk.
+this is the pack's reconcile, which unit 5 moves into gctk whole as it takes
+the city root (section 4).
 
 From the moved root the city reads each file as it does now:
 
@@ -444,7 +463,7 @@ pool exists. The units change each one, except the two specs at the end.
 | `agents/mechanik/prompt.template.md` | its outputs are "`city.toml` edits and the beads that carry structural work to polecats" | its share, the rule for a city turn, and the town pool for every other town change |
 | `agents/mechanik/agent.toml` | the wake text ends "then act accordingly" | the wake text of section 6 |
 | `agents/proactive/prompt.template.md` | "A town-repo edit (`city.toml`, `packs.lock`) is mechanik's direct edit", handed with `--assign` or armed with `--then-assign` | the mechanik's share is handed to it as now. Any other town build is routed to the town pool on `mol-polecat-work`, as a new city-store bead when the finding is in a rig's store |
-| `assets/scripts/reconcile-rig-checkouts.sh` | it routes a held fast-forward's bead to the mechanik and nudges it | it sends that bead to the town pool, as the reconcile's city case in unit 5 |
+| the checkout reconcile, `assets/scripts/reconcile-rig-checkouts.sh` until unit 5 moves it into gctk | it routes a held fast-forward's bead to the mechanik and nudges it | it sends that bead to the town pool |
 | `specs/tk-1tfzr71.158/design.md` section 12, `specs/tk-1tfzr71.98/design.md` section 6 | they give the mechanik town changes, and say a named agent hears of ready work by route and nudge | unchanged: a spec records its moment ([file-structure.md](../../docs/file-structure.md)) |
 
 A first reaction that finds a town build on a bead in a rig's store cannot
@@ -462,7 +481,8 @@ Upstream's route reminder nudges a bead's `gc.routed_to` target and reads no
 assignee (`internal/bootstrap/packs/core/assets/scripts/nudge-on-route.sh` at
 upstream b463ed37e5). A mail sets an assignee and no route, so upstream never
 nudges for one. The fork's patch, PR 311 on the gascity fork, which the
-operator approved with "I'll accept, approving", counts "a bead's assignee or
+operator approved with "I'll accept, approving" in conversation gc-woukr6 on
+2026-12-21 (the gascity bead gc-pn2gms records it), counts "a bead's assignee or
 route coming to name a target it named neither of before". It skips a session
 that wrote the event handing the bead to it, "because that session already
 knows". A mail is a bead created with its recipient as assignee, so the patch
@@ -544,11 +564,17 @@ The units add:
 - a city-scoped agent, the town refinery;
 - city-scoped twins of the PR watch, the landing order and the deferred-dispatch
   pass;
-- in gctk, the rule that resolves a city-store bead to the city root, and the
-  checkout reconcile's city case;
+- in gctk, the rule that resolves a bead to its checkout, store, origin and
+  landing agent, and the city root as one more checkout the checkout reconcile
+  keeps current;
 - a fragment of the polecat's prompt for the town repo, which is prompt text
   and no surface;
 - in the gascity rig, the reminder's skip of mail.
+
+The units also move into gctk the shell section 4 names: `rig-root.sh`'s
+question, the gh guard's owned set, the gate's read of a landing's check
+commands and the checkout reconcile. Each verb takes over the question its
+shell answers today, and the shell goes with the move.
 
 The search behind each is in [gas-city-search.md](gas-city-search.md). None is
 a pack noun of its own: each order and agent runs the pack's existing nouns at
@@ -565,12 +591,12 @@ its smallest form that runs, proved by its tests or by a scratch city.
 
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
-| 1. A city-store bead resolves to the city root | the rule of section 4 in gctk, and a record of what Gas City sets for a city-scoped session and a city-scoped order (`GC_RIG`, `GC_RIG_ROOT`, `GC_CITY_PATH`, the working directory, and the store a bare `bd` reaches from a town tree) | tests that resolve a rig-store bead and a city-store bead, and the record on the unit's bead | |
-| 2. The town pool builds a town change in its own tree | the city-scoped agent, its prompt fragment with the gates of section 3 and the run rule of section 5, the worker's tree and hand-off for a town bead, and the gh guard's owned set for the town pool and the town refinery | a scratch city in which a city-store bead slung to the pool ends with a branch on a test origin and the bead handed to the town refinery, and a bead write from a town tree that reaches the city store | 1 |
-| 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch and landing order, the review run's town case with its lanes on the town pool, and the config-load check at the gate | tests in which an approved town PR merges and its bead closes, and a PR whose merged config does not load is held at the gate | 1, 2 |
+| 1. A city-store bead resolves to the city root | the rule of section 4 in gctk, moved whole as section 4 says: each caller of `rig-root.sh`, and `work-submit.sh`'s landing agent, moved onto it, and `rig-root.sh` deleted; and a record of what Gas City sets for a city-scoped session and a city-scoped order (`GC_RIG`, `GC_RIG_ROOT`, `GC_CITY_PATH`, the working directory, and the store a bare `bd` reaches from a town tree) | tests that resolve a rig-store bead and a city-store bead, each caller's own tests passing on the moved question, and the record on the unit's bead | |
+| 2. The town pool builds a town change in its own tree | the city-scoped agent, its prompt fragment with the gates of section 3 and the run rule of section 5, the worker's tree and hand-off for a town bead, and the gh guard's owned set, moved into gctk whole, for the town pool and the town refinery | a scratch city in which a city-store bead slung to the pool ends with a branch on a test origin and the bead handed to the town refinery, and a bead write from a town tree that reaches the city store | 1 |
+| 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch and landing order, the review run's town case with its lanes on the town pool, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, and a PR whose merged config does not load is held at the gate | 1, 2 |
 | 4. Armed city-store work starts | the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off | tests in which a city-store bead armed behind a blocker is slung once the blocker closes, and an armed hand-off reaches its agent | 1 |
-| 5. The live city root follows the town repo | the checkout reconcile's city case in gctk: fetch, the config-load check, the fast-forward or the hold, and a held bead sent to the town pool | tests in which a merged change reaches the root, a merged config that does not load leaves the root and files the held bead, and a root with a change of its own is left | 1 |
-| 6. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6 | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
+| 5. The live city root follows the town repo | the checkout reconcile moved into gctk whole, with the city root as one more checkout: fetch, the config-load check, the fast-forward or the hold, and a held bead sent to the town pool. `reconcile-rig-checkouts.sh` is deleted | tests in which a rig's checkout reconciles as it does today, a merged change reaches the root, a merged config that does not load leaves the root and files the held bead, and a root with a change of its own is left | 1 |
+| 6. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, and section 5's course for a refused push | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
 | 7. Every writer sends a town build to the town pool | the authority map's rows, the work skill, the first reaction's routing and the reconcile's hand-off of section 7, and the architecture page's Debt entry removed | the first reaction's dispose tests: a town build in the city store routed to the town pool, and one found in a rig's store filed in the city store with its subject closed onto it; and `make lint` | 2, 3, 4, 5, 6 |
 | 8. tk-rl8gz4b.38 takes the mechanik's part as settled | a note on tk-rl8gz4b.38 naming sections 6 and 7 | the note | approval |
 | 9. Mail draws no route reminder | gc-uk39mn in the gascity store: the fork's reminder skips a message bead | the fork's script test: a mail created assigned to a session draws no nudge, and a bead handed to a session still draws one | approval |
