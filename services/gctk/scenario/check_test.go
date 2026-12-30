@@ -121,8 +121,8 @@ func ghCall(call string) (string, bool) {
 	for _, c := range []struct{ prefix, suffix, part string }{
 		{"api --hostname github.com " + base + "/pulls/", " --jq .title, .body | @json", "pull"},
 		{paged + "/issues/", "/comments?per_page=100 --jq .[].body | @json", "issue-comments"},
-		{paged + "/pulls/", "/reviews?per_page=100 --jq .[].body | @json", "reviews"},
-		{paged + "/pulls/", "/comments?per_page=100 --jq .[].body | @json", "review-comments"},
+		{paged + "/pulls/", "/reviews?per_page=100 --jq .[] | {id, state, body} | @json", "reviews"},
+		{paged + "/pulls/", "/comments?per_page=100 --jq .[] | {pull_request_review_id, body} | @json", "review-comments"},
 		{paged + "/pulls/", "/commits?per_page=100 --jq .[].commit.message | @json", "commits"},
 	} {
 		n, ok := strings.CutPrefix(call, c.prefix)

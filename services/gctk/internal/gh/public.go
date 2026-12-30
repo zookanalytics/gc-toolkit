@@ -65,8 +65,11 @@ func (c *Client) Served(repo, sha string) (string, error) {
 // PullRequestPosts reads the text of pull request number in repo as anyone can
 // read it: its title and body, each comment on it, each review's body, each
 // comment in a review, and the message of each commit on its branch, each
-// list read to its last page. Each read keeps its text fields alone, one JSON
-// string to a line. An empty text is left out.
+// list read to its last page. A review its author has not submitted, which
+// GitHub shows that author alone, is left out, and so is each comment in it:
+// a review comment is kept only when the reviews read names its review as
+// submitted. Each read keeps its text fields alone, one JSON value to a line.
+// An empty text is left out.
 func (c *Client) PullRequestPosts(repo string, number int) ([]string, error) {
 	if _, err := repoVars(repo); err != nil {
 		return nil, err
@@ -76,20 +79,36 @@ func (c *Client) PullRequestPosts(repo string, number int) ([]string, error) {
 	}
 	base := "repos/" + repo
 	n := strconv.Itoa(number)
-	reads := [][]string{
-		{"api", "--hostname", c.host, base + "/pulls/" + n, "--jq", ".title, .body | @json"},
-		{"api", "--hostname", c.host, "--paginate", base + "/issues/" + n + "/comments?per_page=100", "--jq", ".[].body | @json"},
-		{"api", "--hostname", c.host, "--paginate", base + "/pulls/" + n + "/reviews?per_page=100", "--jq", ".[].body | @json"},
-		{"api", "--hostname", c.host, "--paginate", base + "/pulls/" + n + "/comments?per_page=100", "--jq", ".[].body | @json"},
-		{"api", "--hostname", c.host, "--paginate", base + "/pulls/" + n + "/commits?per_page=100", "--jq", ".[].commit.message | @json"},
+	submitted := map[int64]bool{}
+	reads := []struct {
+		args   []string
+		decode func([]byte) ([]string, error)
+	}{
+		{[]string{base + "/pulls/" + n, "--jq", ".title, .body | @json"}, jsonLines},
+		{[]string{"--paginate", base + "/issues/" + n + "/comments?per_page=100", "--jq", ".[].body | @json"}, jsonLines},
+		{[]string{"--paginate", base + "/pulls/" + n + "/reviews?per_page=100", "--jq", ".[] | {id, state, body} | @json"},
+			func(out []byte) ([]string, error) {
+				return reviewLines(out, func(p reviewPost) bool {
+					if p.State == "PENDING" {
+						return false
+					}
+					submitted[p.ID] = true
+					return true
+				})
+			}},
+		{[]string{"--paginate", base + "/pulls/" + n + "/comments?per_page=100", "--jq", ".[] | {pull_request_review_id, body} | @json"},
+			func(out []byte) ([]string, error) {
+				return reviewLines(out, func(p reviewPost) bool { return submitted[p.ReviewID] })
+			}},
+		{[]string{"--paginate", base + "/pulls/" + n + "/commits?per_page=100", "--jq", ".[].commit.message | @json"}, jsonLines},
 	}
 	var texts []string
-	for i, args := range reads {
-		out, err := c.call(args...)
+	for i, r := range reads {
+		out, err := c.call(append([]string{"api", "--hostname", c.host}, r.args...)...)
 		if err != nil {
 			return nil, fmt.Errorf("github: the read of %s#%d failed: %w", repo, number, err)
 		}
-		got, err := jsonLines(out)
+		got, err := r.decode(out)
 		if err != nil {
 			return nil, fmt.Errorf("github: the read of %s#%d: %w", repo, number, err)
 		}
@@ -105,6 +124,35 @@ func (c *Client) PullRequestPosts(repo string, number int) ([]string, error) {
 		}
 	}
 	return kept, nil
+}
+
+// reviewPost is a line of the reviews read, which names a review's id and
+// state, or of the review comments read, which names the review a comment is
+// in.
+type reviewPost struct {
+	ID       int64   `json:"id"`
+	State    string  `json:"state"`
+	ReviewID int64   `json:"pull_request_review_id"`
+	Body     *string `json:"body"`
+}
+
+// reviewLines reads gh's output of one reviewPost to a line, and returns the
+// body of each that keep takes.
+func reviewLines(out []byte, keep func(reviewPost) bool) ([]string, error) {
+	var texts []string
+	for _, line := range strings.Split(string(out), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		var p reviewPost
+		if err := json.Unmarshal([]byte(line), &p); err != nil {
+			return nil, fmt.Errorf("a line of its answer is no review or review comment: %w", err)
+		}
+		if keep(p) && p.Body != nil {
+			texts = append(texts, *p.Body)
+		}
+	}
+	return texts, nil
 }
 
 // jsonLines reads gh's output of one JSON string or null to a line.

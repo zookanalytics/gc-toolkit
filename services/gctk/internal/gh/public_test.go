@@ -58,8 +58,8 @@ func TestPullRequestPostsReadsEachTextOfThePullRequest(t *testing.T) {
 `},
 		[2]string{"issues/1419/comments", `"Triage: correctness, arch and demo reopen. Nothing needs you."
 `},
-		[2]string{"pulls/1419/reviews", `""
-"Arch: approve. Nothing needs you."
+		[2]string{"pulls/1419/reviews", `{"id":5808185226,"state":"APPROVED","body":""}
+{"id":5817113034,"state":"COMMENTED","body":"Arch: approve. Nothing needs you."}
 `},
 		[2]string{"pulls/1419/comments", ""},
 		[2]string{"pulls/1419/commits", `"fix(gctk): read a PR whose work waits on a person as held\n\nA PR's status: label"
@@ -84,6 +84,35 @@ null
 		if args := strings.Join(c.args, " "); !strings.Contains(args, "--paginate") || !strings.Contains(args, "per_page=100") {
 			t.Errorf("a list read does not page to its end: %q", args)
 		}
+	}
+}
+
+// A review its author has not submitted is GitHub's to show that author
+// alone, as is each comment in it, so neither is a text anyone can read. A
+// comment is kept only when its review is one the reviews read named as
+// submitted.
+func TestPullRequestPostsLeavesOutAPendingReviewAndItsComments(t *testing.T) {
+	c, _ := client(
+		[2]string{"pulls/7\x00--jq", `"the title"
+null
+`},
+		[2]string{"issues/7/comments", ""},
+		[2]string{"pulls/7/reviews", `{"id":11,"state":"COMMENTED","body":"Correctness: approve."}
+{"id":12,"state":"PENDING","body":"the words of a review not submitted"}
+`},
+		[2]string{"pulls/7/comments", `{"pull_request_review_id":11,"body":"a comment in a submitted review"}
+{"pull_request_review_id":12,"body":"a comment in the pending review"}
+{"pull_request_review_id":13,"body":"a comment in a review the reviews read did not name"}
+`},
+		[2]string{"pulls/7/commits", ""},
+	)
+	got, err := c.PullRequestPosts("acme/widgets", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"the title", "Correctness: approve.", "a comment in a submitted review"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("posts = %q, want %q", got, want)
 	}
 }
 
