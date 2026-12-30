@@ -248,7 +248,7 @@ func (c *Check) Owed(rule bool) (with, without int) {
 		switch {
 		case len(w) < ruleRuns:
 			without = ruleRuns - len(w)
-		case count(w, failsWithout) == 0 && len(w) < ruleRuns+ruleMore:
+		case count(w[:ruleRuns], failsWithout) == 0 && len(w) < ruleRuns+ruleMore:
 			without = ruleRuns + ruleMore - len(w)
 		}
 	}

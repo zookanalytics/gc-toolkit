@@ -133,6 +133,29 @@ func TestAChecksRunsAreCountedFromTheRecordedEvals(t *testing.T) {
 	}
 }
 
+// The first 5 runs without the rule decide whether a check owes 10 more, so a
+// failure among the 10 does not end what it owes: an eval of the 10 whose
+// first run failed and whose other nine errored leaves those nine owed.
+func TestTheFirstFiveRunsWithoutTheRuleDecideTheTenMore(t *testing.T) {
+	began := time.Date(2026, 12, 29, 9, 58, 13, 0, time.UTC)
+	more, err := pffake.Write("eval-mor-"+began.Format("2006-01-02T15:04:05"), began,
+		promptfoo.Run{Args: []string{"-c", "promptfooconfig.yaml", "--filter-pattern", "^tk-aaa$", "--filter-providers", "^" + SideWithout + "$",
+			"--repeat", "10", "--var", "model=" + opus, "--tag", "commit=" + commit1, "--tag", "kind=" + KindRule, "--tag", "claude=2.1.358"}},
+		[]string{"tk-aaa"}, func(_ string, repeat int) pffake.Outcome {
+			if repeat == 0 {
+				return pffake.Fail
+			}
+			return pffake.Error
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := check(t, history(t, append(recorded(t, "proofs", "check-aaa", "confirm-aaa", "rule5-aaa"), more)...).Checks(unchanged), "tk-aaa", commit1)
+	if _, without := c.Owed(true); without != 9 || c.Complete(true) {
+		t.Errorf("after 5 runs without the rule that passed, then 1 that failed and 9 that errored, tk-aaa owes %d and reads complete %v; want 9 owed", without, c.Complete(true))
+	}
+}
+
 // A fix's proving run counts once the criteria give it a result: 4 of 5 runs
 // without the fix failed both gradings, and none of 5 with it failed.
 func TestAProvingRunCountsOnceTheCriteriaGiveItAResult(t *testing.T) {
