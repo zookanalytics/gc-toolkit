@@ -7,8 +7,9 @@ it. When the item find-work claims was left in progress by an earlier session,
 re-derive where that session stopped from git and bead state.
 
 Work beads flow directly: a polecat sets `branch` and `target` on its work
-bead and assigns it to you. Every step makes one call to a tested pack script
-and passes it the bead it acts for; each script refuses a bead whose branch is
+bead and assigns it to you. Every step makes one call to a tested pack script,
+or to a gctk verb that runs one, and passes it the bead it acts for; each
+script refuses a bead whose branch is
 not the one checked out in your tree for it (`refinery-lib.sh`). Resolve the
 scripts at shell runtime, since formula bodies get no {{.ConfigDir}}:
 `"$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/<script>"`.

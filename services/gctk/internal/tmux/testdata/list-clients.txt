@@ -1,0 +1,10 @@
+/dev/ttys016	s-hq-wisp-b9o243	hq-wisp-b9o243	
+/dev/ttys018	s-hq-wisp-q62r75	hq-wisp-q62r75	
+/dev/ttys015	gc-toolkit__mechanik	hq-0kl2y	
+/dev/ttys017	gc-toolkit__mayor	hq-wisp-0fp6wo	
+/dev/ttys023	gc-toolkit--gc-toolkit__po	hq-wisp-2y1i8	
+/dev/ttys036	s-hq-wisp-bgt9a	hq-wisp-bgt9a	1
+/dev/ttys061	s-hq-wisp-f0dir	hq-wisp-f0dir	1
+/dev/ttys067	s-hq-wisp-mxjly	hq-wisp-mxjly	1
+/dev/ttys070	s-hq-wisp-yixt1	hq-wisp-yixt1	1
+/dev/ttys082	s-hq-wisp-tlrc5	hq-wisp-tlrc5	

@@ -597,39 +597,92 @@ func (c *City) CityName() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if name, err := siteName(root); err != nil || name != "" {
+		return name, err
+	}
+	shown, err := c.showConfig(root)
+	if err != nil {
+		return "", err
+	}
+	return shown.cityName()
+}
+
+// SessionSocket is the socket of the tmux server Gas City runs the city's
+// sessions on: the config's [session] socket, else the city's name as CityName
+// reads it (tmuxConfigFromSession in cmd/gc/providers.go and loadedCityName in
+// cmd/gc/effective_identity.go at gastownhall/gascity a389789c52). It reads the
+// config once, bounded by RosterWait.
+func (c *City) SessionSocket() (string, error) {
+	root, err := c.CityRoot()
+	if err != nil {
+		return "", err
+	}
+	shown, err := c.showConfig(root)
+	if err != nil {
+		return "", err
+	}
+	if socket := strings.TrimSpace(shown.Config.Session.Socket); socket != "" {
+		return socket, nil
+	}
+	if name, err := siteName(root); err != nil || name != "" {
+		return name, err
+	}
+	return shown.cityName()
+}
+
+// siteName is the name the city's .gc/site.toml binds, "" when it binds none.
+func siteName(root string) (string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, ".gc", "site.toml"))
 	switch {
-	case err == nil:
-		var site struct {
-			Name string `toml:"workspace_name"`
-		}
-		if err := toml.Unmarshal(raw, &site); err != nil {
-			return "", fmt.Errorf("the city's site binding did not decode: %v", err)
-		}
-		if name := strings.TrimSpace(site.Name); name != "" {
-			return name, nil
-		}
-	case !errors.Is(err, os.ErrNotExist):
+	case errors.Is(err, os.ErrNotExist):
+		return "", nil
+	case err != nil:
 		return "", fmt.Errorf("the city's site binding did not read: %v", err)
 	}
+	var site struct {
+		Name string `toml:"workspace_name"`
+	}
+	if err := toml.Unmarshal(raw, &site); err != nil {
+		return "", fmt.Errorf("the city's site binding did not decode: %v", err)
+	}
+	return strings.TrimSpace(site.Name), nil
+}
+
+// shownConfig is the part of `gc config show --json` the city's name and its
+// session socket are read from.
+type shownConfig struct {
+	Config *struct {
+		Workspace struct {
+			Name string `json:"Name"`
+		} `json:"Workspace"`
+		Session struct {
+			Socket string `json:"Socket"`
+		} `json:"Session"`
+	} `json:"config"`
+}
+
+// showConfig reads the config of the city at root, bounded by RosterWait.
+func (c *City) showConfig(root string) (shownConfig, error) {
+	var shown shownConfig
 	out, err := c.readBounded(RosterWait, c.bin, "config", "show", "--json", "--city", root)
 	if err != nil {
-		return "", fmt.Errorf("gc config show did not read the city's config: %v", err)
-	}
-	var shown struct {
-		Config *struct {
-			Workspace struct {
-				Name string `json:"Name"`
-			} `json:"Workspace"`
-		} `json:"config"`
+		return shown, fmt.Errorf("gc config show did not read the city's config: %v", err)
 	}
 	if err := json.Unmarshal(out, &shown); err != nil {
-		return "", fmt.Errorf("gc config show's answer did not decode: %v", err)
+		return shown, fmt.Errorf("gc config show's answer did not decode: %v", err)
 	}
-	if shown.Config == nil || strings.TrimSpace(shown.Config.Workspace.Name) == "" {
+	if shown.Config == nil {
+		return shown, errors.New("gc config show named no city")
+	}
+	return shown, nil
+}
+
+// cityName is the name the config declares, or resolves where it declares none.
+func (s shownConfig) cityName() (string, error) {
+	if s.Config == nil || strings.TrimSpace(s.Config.Workspace.Name) == "" {
 		return "", errors.New("gc config show named no city")
 	}
-	return strings.TrimSpace(shown.Config.Workspace.Name), nil
+	return strings.TrimSpace(s.Config.Workspace.Name), nil
 }
 
 func isDir(p string) bool {

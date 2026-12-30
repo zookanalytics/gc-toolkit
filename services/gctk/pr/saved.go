@@ -321,10 +321,20 @@ type owned struct {
 }
 
 // stale says why the saved read is not current for the bead, and is empty when
-// it is: the read the rule takes from it (view) names another PR than the bead
-// owns, it applied the definition of feedback from another instant than the
-// bead's, or, on a whole pending record, its head is not the head the store
-// holds, as the evaluator's currency test (unread) reads each.
+// it is: the read the rule takes from it (view) lacks a part or is not of one
+// head, names another PR than the bead owns, or applied the definition of
+// feedback from another instant than the bead's. Each reason makes every part
+// due at each pass (moved), so each must be one that a read of the bead's PR
+// clears. The head the store holds is not such a reason. A read finds the PR at
+// the PR's own head, and only a change of the record moves the store's, so a
+// test of it here would read and save the PR at every pass until the record
+// changed. The evaluator's currency test (unread) compares that head. A push
+// reaches the saved read through the head's signs, and the net's read of the
+// head catches a part read whose facts lag those signs (differs). A repository
+// moved after the bead named its PR is a reason no read clears, since GitHub
+// answers the old name with the new one: the PR is read and saved at every
+// pass, and the evaluator holds it as unread, until its record names the new
+// name.
 func (o owned) stale() string {
 	read, why := o.saved.view()
 	switch {
@@ -335,8 +345,6 @@ func (o owned) stale() string {
 	case read.Since != o.since:
 		return fmt.Sprintf("the read applied the definition of feedback from %q, not from the bead's provenance instant %q",
 			read.Since, o.since)
-	case record.OnRecord(o.rec.Result) && len(recordGaps(o.rec, o.branch)) == 0 && read.Head != storeHead(o.rec):
-		return "the read is at head " + read.Head
 	}
 	return ""
 }

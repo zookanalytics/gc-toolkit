@@ -1,0 +1,246 @@
+{
+  "rows": {
+    "tk-mecvxq2": {
+      "id": "tk-mecvxq2",
+      "kind": "epic",
+      "priority": 2,
+      "title": "Epic: A clean doctor — every standing doctor failure is cleared, so a finding means something just broke",
+      "status": "open",
+      "created_at": "2026-11-25T20:08:32Z",
+      "signal": "Needs a ruling",
+      "group": "Waiting on you",
+      "ask": "Ruling",
+      "line2": "For the operator and the mechanik, clearing every doctor failure that stands today, by fixing its cause, fixing the check that misreports it, or removing a check that has no good reason to stay, leads to a doctor that is quiet on a healthy city, so a finding that fires means something just broke; the signal is that a doctor run shows no failure more than a day old, and that this holds.",
+      "counts": {
+        "needs": 0,
+        "queue": 0,
+        "not_scheduled": 0,
+        "closed": 9
+      },
+      "contract": {
+        "handle": "A clean doctor",
+        "hypothesis": "For the operator and the mechanik, clearing every doctor failure that stands today, by fixing its cause, fixing the check that misreports it, or removing a check that has no good reason to stay, leads to a doctor that is quiet on a healthy city, so a finding that fires means something just broke; the signal is that a doctor run shows no failure more than a day old, and that this holds.",
+        "boundaries": "Cut on the doctor's standing failures as they stood on 2026-11-25, as one bounded push. It is not:\n- the three pack checks the deletion plan retires. A fix to a finding of check-feedback-routing-owed would change that check, which tk-1tfzr71.21 retires, and a fix to a finding of check-gate-integrity or check-gate-marker-provenance would change those checks, which tk-1tfzr71.122 retires. Their standing findings count as cleared when those retirements land.\n- how a finding becomes a bead. A fix to the refiling of a tracker that is closed while its finding still fires would change the deacon's patrol and its doctor sweep (formulas/mol-deacon-patrol.toml, assets/scripts/doctor-sweep.sh), which tk-1tfzr71.174 retires.\n- a fault in one of Gas City's own checks. That is fixed in the city's fork, in the gascity rig's queue, and its finding counts as cleared here when that fix lands.\n- moving the doctor checks into gctk, which the gctk epic (tk-ssm8qns) owns.\n- a check that passes when it should fail, or a new check, which no epic holds.",
+        "closure_condition": "1. Each doctor check the pack ships has been judged in this push, and either carries its good reason to stay or is gone. On 2026-11-25 none of the pack's 24 had been judged.\nWith check 1 met, the push closes as accomplished on either line: checks 2 to 4 held, or check 5.\n2. A doctor run on the city shows no failure that has stood more than a day. On 2026-11-25 the 19:38Z run fired 13 that had stood for days or weeks.\n3. The backlog refinement queue holds no doctor finding that names no live problem. On 2026-11-25, 3 of its doctor beads closed as premise gone.\n4. Checks 2 and 3 have held for 14 days.\n5. Of the 27 doctor trackers open in the gc-toolkit store on 2026-11-25, at most 3 are still open. This is the 90% line.",
+        "indicators": "The doctor trackers open in the gc-toolkit store (27 on 2026-11-25); the failures a doctor run fires (13 in the 19:38Z run on 2026-11-25); the doctor beads that reach a backlog refinement (10 of 56 on 2026-11-25)."
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-mecvxq2.1": {
+      "id": "tk-mecvxq2.1",
+      "kind": "work",
+      "priority": 2,
+      "title": "docs: judge every doctor check and standing doctor failure",
+      "status": "closed",
+      "created_at": "2026-11-25T21:09:47Z",
+      "signal": "Closed",
+      "note": "shipped",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1726",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1726"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-g8v4d0b": {
+      "id": "tk-g8v4d0b",
+      "kind": "work",
+      "priority": 2,
+      "title": "doctor gc-toolkit:check-armed-dispatch-owed: armed-dispatch check ran partially",
+      "status": "closed",
+      "created_at": "2026-11-26T21:46:50Z",
+      "signal": "Closed",
+      "note": "no-op",
+      "group": "Closed",
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-mecvxq2.2": {
+      "id": "tk-mecvxq2.2",
+      "kind": "work",
+      "priority": 2,
+      "title": "feat(doctor): delete the demo-toolchain check",
+      "status": "closed",
+      "created_at": "2026-11-28T01:34:33Z",
+      "signal": "Closed",
+      "note": "shipped",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1757",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1757"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-mecvxq2.3": {
+      "id": "tk-mecvxq2.3",
+      "kind": "work",
+      "priority": 2,
+      "title": "feat(doctor): delete the eleven checks the operator ruled removed",
+      "status": "closed",
+      "created_at": "2026-11-28T05:47:12Z",
+      "signal": "Closed",
+      "note": "shipped",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1760",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1760"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-mecvxq2.4": {
+      "id": "tk-mecvxq2.4",
+      "kind": "work",
+      "priority": 2,
+      "title": "feat(doctor): accept the dolt-noms-size warning this city cannot clear",
+      "status": "closed",
+      "created_at": "2026-11-28T05:47:42Z",
+      "signal": "Closed",
+      "note": "shipped",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1761",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1761"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-c5cf7h": {
+      "id": "tk-c5cf7h",
+      "kind": "work",
+      "priority": 3,
+      "title": "fix(doctor): stop a failed temp-file write passing for a clean store",
+      "status": "closed",
+      "created_at": "2026-10-03T03:20:22Z",
+      "signal": "Closed",
+      "note": "shipped",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1786",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1786"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-pxbnhjl": {
+      "id": "tk-pxbnhjl",
+      "kind": "work",
+      "priority": 3,
+      "title": "fix(gctk): hold an existing bead for placement in one command",
+      "status": "closed",
+      "created_at": "2026-11-24T05:43:43Z",
+      "signal": "Closed",
+      "note": "shipped",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1764",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1764"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-5yx20h6": {
+      "id": "tk-5yx20h6",
+      "kind": "work",
+      "priority": 3,
+      "title": "fix(doctor): stop flagging a review ask that waits on other work",
+      "status": "closed",
+      "created_at": "2026-11-24T06:34:46Z",
+      "signal": "Closed",
+      "note": "shipped",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1729",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1729"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    },
+    "tk-snd449h": {
+      "id": "tk-snd449h",
+      "kind": "work",
+      "priority": 3,
+      "title": "fix(doctor): stop the wait-is-an-edge check reporting a held bead",
+      "status": "closed",
+      "created_at": "2026-11-24T06:34:49Z",
+      "signal": "Closed",
+      "note": "no-op",
+      "group": "Closed",
+      "pull_request": {
+        "number": "1731",
+        "url": "https://github.com/zookanalytics/gc-toolkit/pull/1731"
+      },
+      "waits": [],
+      "waited_on_by": [],
+      "holds": []
+    }
+  },
+  "epic": {
+    "id": "tk-mecvxq2",
+    "needs": {
+      "count": 0,
+      "kinds": [
+        {
+          "kind": "Pull request needs review",
+          "count": 0
+        },
+        {
+          "kind": "Pull request needs attention",
+          "count": 0
+        },
+        {
+          "kind": "Question",
+          "count": 0
+        },
+        {
+          "kind": "Conversation waits for you",
+          "count": 0
+        },
+        {
+          "kind": "In conversation",
+          "count": 0
+        },
+        {
+          "kind": "Ruling",
+          "count": 0
+        }
+      ],
+      "counted": [],
+      "not_counted": []
+    },
+    "queue": {
+      "queue": [],
+      "not_scheduled": [],
+      "unread": []
+    },
+    "closed": [
+      "tk-mecvxq2.1",
+      "tk-g8v4d0b",
+      "tk-mecvxq2.2",
+      "tk-mecvxq2.3",
+      "tk-mecvxq2.4",
+      "tk-c5cf7h",
+      "tk-pxbnhjl",
+      "tk-5yx20h6",
+      "tk-snd449h"
+    ],
+    "deliveries": []
+  },
+  "need": {
+    "id": "tk-mecvxq2",
+    "kind": "Ruling",
+    "holds": []
+  }
+}

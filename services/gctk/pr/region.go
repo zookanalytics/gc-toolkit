@@ -14,24 +14,18 @@ const (
 	summaryClose = "<!-- /gc:pr-summary -->"
 )
 
-// dispatchOpener is the second line of the collapsed section that carries the
-// dispatch text below the summary. With the `<details>` line above it, it is
-// one of the two boundaries the summary's own lines end at.
-const dispatchOpener = "<summary>Dispatch — what this work was asked to do</summary>"
-
 // region is what the managed summary region says, and of what.
 type region struct {
-	summary, desc, id, branch, target, head string
+	summary, id, branch, target, head string
 }
 
 // summaryLines are the lines the region's `## Summary` carries: the summary,
-// else the dispatch text, else a line that names the bead.
+// else a line that names the bead. Never the bead's description: its filer
+// writes it for the agent doing the work, often from other rigs' stores, and a
+// public repository's PR names no other rig.
 func (r region) summaryLines() []string {
-	switch {
-	case r.summary != "":
+	if r.summary != "" {
 		return stripSummaryHeading(r.summary)
-	case r.desc != "":
-		return strings.Split(r.desc, "\n")
 	}
 	return []string{"Refinery handoff for `" + r.id + "`."}
 }
@@ -46,17 +40,9 @@ func (r region) lines() []string {
 // handoffHead is the lines between a region's content and its handoff facts.
 var handoffHead = []string{"", "## Refinery handoff", ""}
 
-// content is what the region says of the change: the summary a reviewer reads
-// first, and the dispatch text in a collapsed section below it when both exist.
+// content is what the region says of the change: the summary a reviewer reads.
 func (r region) content() []string {
-	out := []string{"## Summary", ""}
-	out = append(out, r.summaryLines()...)
-	if r.summary != "" && r.desc != "" {
-		out = append(out, "", "<details>", dispatchOpener, "")
-		out = append(out, strings.Split(r.desc, "\n")...)
-		out = append(out, "", "</details>")
-	}
-	return out
+	return append([]string{"## Summary", ""}, r.summaryLines()...)
 }
 
 // facts are the refinery handoff's facts: the bead, its branches and the head
@@ -107,19 +93,26 @@ func stripSummaryHeading(summary string) []string {
 }
 
 // current reports whether the lines between a body's markers still say what
-// this region says of the PR at its head: they open with the same content,
-// summary and dispatch text alike, and a handoff fact after it names this head.
-// The other facts are not compared, so an open PR whose content and head have
-// not moved keeps the facts it was opened with. The content is compared whole,
-// as the composer writes it, never read up to a boundary line, so a summary that
-// carries a collapsed section of its own, or a line like the handoff heading,
-// reads as itself.
+// this region says of the PR at its head: the lines down to the handoff heading
+// are this region's content and that heading, and a handoff fact after it names
+// this head. The heading is the last line that reads as one, since a summary
+// can carry such a line and a fact never does, so the content is compared
+// whole, as the composer writes it, and a summary that carries a collapsed
+// section of its own, or a line like the handoff heading, reads as itself. The
+// other facts are not compared, so an open PR whose content and head have not
+// moved keeps the facts it was opened with.
 func (r region) current(between []string) bool {
 	head := append(r.content(), handoffHead...)
-	if !hasPrefix(between, head...) {
+	facts := -1
+	for i, line := range between {
+		if line == handoffHead[1] {
+			facts = i + 2
+		}
+	}
+	if facts < 0 || facts > len(between) || !slices.Equal(between[:facts], head) {
 		return false
 	}
-	for _, f := range between[len(head):] {
+	for _, f := range between[facts:] {
 		if r.head != "" && strings.Contains(f, "`"+short(r.head)+"`") {
 			return true
 		}
@@ -138,10 +131,6 @@ func trimBlankEnd(lines []string) []string {
 		lines = lines[:len(lines)-1]
 	}
 	return lines
-}
-
-func hasPrefix(lines []string, prefix ...string) bool {
-	return len(lines) >= len(prefix) && slices.Equal(lines[:len(prefix)], prefix)
 }
 
 // The shapes a body's markers can take.

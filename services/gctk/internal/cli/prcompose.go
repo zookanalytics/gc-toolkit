@@ -27,8 +27,8 @@ type when it does not open with one, then its id. The body carries two marked
 sections:
 
   summary        the managed summary region: what the change does (the bead's
-                 PR summary, else its dispatch text) and the refinery
-                 handoff's facts at --head
+                 PR summary, else a line that names the bead, and never its
+                 description) and the refinery handoff's facts at --head
   branch-beads   every bead whose work is on the bead's branch, once there is
                  more than the PR's own
 

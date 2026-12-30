@@ -9,8 +9,9 @@ work_dir = ".gc/worktrees/{{.Rig}}/polecats/{{.AgentBase}}"
 # The nudge is the whole instruction a woken pool slot acts on, so it names the
 # task and not just the command that starts it. A nudge naming only a command is
 # obeyed literally: the session runs the claim, reports the JSON, and stops, and
-# nothing re-offers a held claim. Both pools wake into the same startup and
-# claim contract, so the text is identical in both.
+# nothing re-offers a held claim. The polecat-codex prompt carries this text
+# word for word, because that pool starts with no nudge
+# (agents/polecat-codex/agent.toml says why).
 #
 # The hand-back in the nudge is the write assets/scripts/hand-back.sh makes for
 # an in_progress claim, spelled out as one command because a session's

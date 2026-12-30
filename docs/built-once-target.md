@@ -284,6 +284,14 @@ and what ends it:
   job, where Gas Town runs each inline, because a tool call is cut off at ten
   minutes and a gate can run longer. This ends when the gate runs where no tool
   call bounds it.
+- **One land of a bead at a time.** The merge-push step lands through
+  `gctk refinery land`, which runs the land under a lock on its bead and starts
+  nothing while another land of the bead runs, where Gas Town lands inline and
+  holds nothing for the bead. A land that outlasts its tool call, or that a
+  message arrives during, moves into the background, and the session then
+  judges for itself whether it still runs, so a misjudged land is started again
+  beside itself ([the search](../specs/tk-a8bm08l/gas-city-search.md)). This
+  ends when no land outlives the tool call that starts it.
 - **A branch brought current on request.** An agent asks for a branch to be
   brought current with its target through one command, `gctk branch
   bring-current`, the same for a PR's branch and an integration effort's. The

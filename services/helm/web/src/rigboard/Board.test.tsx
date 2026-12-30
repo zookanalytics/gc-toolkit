@@ -3,7 +3,8 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import golden from '../../../internal/rigboard/testdata/gc-toolkit.board.json';
 import { Page } from './Board';
-import type { Asked, Document } from './document.gen';
+import type { Asked, Document, EpicEntry, Need } from './document.gen';
+import rulingEpic from './testdata/epic-needs-a-ruling.json';
 
 // The page runs here on the document the rig read builds from the committed
 // gc-toolkit fixture (internal/rigboard/testdata/gc-toolkit.board.json), so a
@@ -510,6 +511,60 @@ describe('the Needs you page', () => {
     await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
     const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
     expect(bodies).toEqual(['tk-c4nv0', 'tk-q4dd6mk']);
+  });
+
+  it('starts the conversation on a landed Delivery, from each row drawn for it', async () => {
+    render(<Page />);
+    await loaded();
+    tab(/Needs you/);
+    expect(board.rows['tk-wmwcdlc.3'].ask).toBe('Ruling');
+    fireEvent.click(within(rowOf('tk-wmwcdlc.3')).getByRole('button', { name: 'Start the conversation' }));
+    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
+    await within(panel).findByText(/discuss on new conversation tk-c0nv1/);
+    tab(/Epics/);
+    fireEvent.click(within(rowOf('tk-wmwcdlc')).getByRole('button', { name: /Epic Checkpoints/ }));
+    // The Delivery's own row, then its need under the rest of the epic.
+    const lines = rowsOf('tk-wmwcdlc.3');
+    expect(lines).toHaveLength(2);
+    for (const line of lines) expect(within(line).getByRole('button', { name: 'Start the conversation' })).toBeTruthy();
+    fireEvent.click(within(lines[0]).getByRole('button', { name: 'Start the conversation' }));
+    await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
+    const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
+    expect(bodies).toEqual(['tk-wmwcdlc.3', 'tk-wmwcdlc.3']);
+  });
+
+  // The cut holds no epic whose members have all closed, so this document adds
+  // one as a gc-toolkit board read wrote it (testdata/epic-needs-a-ruling.json):
+  // its row and its members' rows, its entry on the Epics page, and its need,
+  // which counts as a ruling. Each goes last in its list, where the read's
+  // order puts it.
+  function withRulingEpic(): { doc: Document; id: string } {
+    const sample = rulingEpic as unknown as { rows: Document['rows']; epic: EpicEntry; need: Need };
+    const doc: Document = structuredClone(board);
+    Object.assign(doc.rows, sample.rows);
+    doc.epics.push(sample.epic);
+    const n = doc.needs_you;
+    n.counted.push(sample.need);
+    n.count += 1;
+    n.kinds = n.kinds.map((k) => (k.kind === 'Ruling' ? { ...k, count: k.count + 1 } : k));
+    return { doc, id: sample.epic.id };
+  }
+
+  it('starts the conversation on an epic whose members have all closed, from its row on the Epics page and on Needs you', async () => {
+    const { doc, id } = withRulingEpic();
+    rigReads = [() => json({ read_at: READ_AT, asked: ASKED, board: doc })];
+    render(<Page />);
+    await loaded();
+    const epic = rowOf(id);
+    expect(text(epic.querySelector('.signal'))).toBe('Needs a ruling');
+    fireEvent.click(within(epic).getByRole('button', { name: 'Start the conversation' }));
+    const panel = await screen.findByRole('complementary', { name: 'Conversation' });
+    await within(panel).findByText(/discuss on new conversation tk-c0nv1/);
+    tab(/Needs you/);
+    fireEvent.click(within(rowOf(id)).getByRole('button', { name: 'Start the conversation' }));
+    await waitFor(() => expect(calls.filter((c) => c.url === 'helm/engage')).toHaveLength(2));
+    const bodies = calls.filter((c) => c.url === 'helm/engage').map((c) => JSON.parse(c.body!).bead);
+    expect(bodies).toEqual([id, id]);
   });
 
   // The cut holds no recommendation, so these documents give a question the

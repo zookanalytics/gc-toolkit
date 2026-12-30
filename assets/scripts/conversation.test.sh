@@ -9,6 +9,8 @@
 #   (SHAPE)  `conversation` also wants a task tracking exactly one bead: a
 #            second tracks edge, no tracks edge, or another issue type is not one
 #   (SUBJ)   conversation_subjects names the beads its tracks edges reach
+#   (ENDING) conversation_ending gives each case of the table Go's Ended runs
+#            the ending the table names
 #   (GATE-TYPE) $STAY_GATE_TYPE is the type services/gctk/gate defines
 #   (GATE)   stay_gate and open_stay_gate tell a stay's gate, open or closed,
 #            from a person's gate and from work; stay_named reads the ids every
@@ -75,6 +77,17 @@ eq "$(shape '{id:"tk-c1",issue_type:"gate",await_type:"human",assignee:"human",d
 eq "$(row human | jq -r "$CONVERSATION_JQ"'conversation_subjects | join(",")')" "n-1" \
    "(SUBJ) conversation_subjects names the bead it tracks"
 
+echo "# how a sitting ended, the table Go's Ended runs too"
+ENDINGS="$ROOT/services/gctk/conversation/testdata/endings.txt"
+ENDING_CASES=0
+while IFS='|' read -r status assignee want why; do
+    case "$status" in '#'*) continue ;; esac
+    [ -n "$status$assignee$want$why" ] || continue
+    ENDING_CASES=$((ENDING_CASES + 1))
+    eq "$(conversation_ending "$status" "$assignee")" "$want" "(ENDING) $why ($status, ${assignee:-no assignee})"
+done < "$ENDINGS"
+if [ "$ENDING_CASES" -gt 0 ]; then ok "(ENDING) $ENDINGS holds cases"; else bad "(ENDING) no case read from $ENDINGS"; fi
+
 echo "# a stay's gate"
 GO_TYPE=$(sed -n 's/^const NeedsReview = "\(.*\)"$/\1/p' "$ROOT/services/gctk/gate/gate.go")
 eq "${STAY_GATE_TYPE:-}" "${GO_TYPE:-<no NeedsReview in services/gctk/gate/gate.go>}" \
@@ -106,7 +119,7 @@ eq "$(back '{id:"tk-g3",issue_type:"gate",await_type:"gctk:needs-review",status:
    "(GATE) with no hand-back recorded, any closed one no line names is back unstayed"
 
 echo "# no private copies"
-COPY_RE='def (conversation|conversation_alias|conversation_subjects|stay_gate|open_stay_gate|stay_named|back_unstayed)[^a-z_]|conversation_assignee\(\)'
+COPY_RE='def (conversation|conversation_alias|conversation_subjects|stay_gate|open_stay_gate|stay_named|back_unstayed)[^a-z_]|conversation_(assignee|ending)\(\)'
 COPIES=""
 for d in agents assets doctor formulas lifecycle orders overlays packs services skills template-fragments tools; do
     [ -d "$ROOT/$d" ] || continue
@@ -116,7 +129,7 @@ for d in agents assets doctor formulas lifecycle orders overlays packs services 
         COPIES="$COPIES ${f#"$ROOT"/}"
     done <<< "$(grep -rlE "$COPY_RE" "$ROOT/$d" 2>/dev/null)"
 done
-eq "${COPIES# }" "" "(NO-COPY) no file outside conversation.sh defines the conversation shape or a stay's gate"
+eq "${COPIES# }" "" "(NO-COPY) no file outside conversation.sh defines the conversation shape, its ending or a stay's gate"
 
 echo
 echo "conversation: $PASS passed, $FAIL failed"

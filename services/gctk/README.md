@@ -52,6 +52,7 @@ through `gc bd` and the supervisor's API.
 | `reaction sweep` | the proactive order's pass: a first reaction slung at each bead in the rig's store its filer marked for one; `--dry-run` slings nothing | `gctk reaction sweep --help`, `internal/cli/reaction.go`, `reaction` |
 | `reaction unmarked` | the beads filed with no mark, which a backlog refinement opens with; it starts no work | `gctk reaction unmarked --help`, `internal/cli/reaction_unmarked.go`, `reaction` |
 | `reaction dispose` | one exit of a first reaction on its subject, its writes in their order: a release to a pool or a hand-off to the named agent whose work it is, a hold on what it waits for, a validating closer now or once the beads that end its job land, or a human gate for the operator, with or without an action Accept runs; intake holds what it does not admit for placement | `gctk reaction dispose --help`, `internal/cli/reaction.go`, `reaction` |
+| `refinery land` | the merge-push step's land of a bead: the pack's `refinery-land.sh` run under a lock on the bead, so a second land of the bead starts nothing while one runs | `gctk refinery land --help`, `internal/cli/refinery.go`, `refinery` |
 | `refinery stuck` | the refinery-queue-detect order's look: each open handoff assigned to a rig's refinery that carries a branch and no merge_result, has gone four hours without a write, and that nothing holds by `bead holds`, recorded as one `gc-toolkit.refinery-queue.stuck` event when it finds one; a rig whose queue does not read is left out and the run exits 1 | `gctk refinery stuck --help`, `internal/cli/refinery.go`, `refinery` |
 | `review checks`, `review guidance` | the check index at a commit, with the rig's index laid over the pack's: every row, or one check's row; and the rig's guidance for a check at the reviewed commit, or the guidance a change edits | `gctk review checks --help`, `gctk review guidance --help`, `internal/cli/review.go`, `review` |
 | `review passed`, `review ask` | a review run's loop check, which with `--record` writes the run's result, and an ask on the bead that owns a PR | `gctk review passed --help`, `gctk review ask --help`, `internal/cli/review.go`, `review` |
@@ -62,6 +63,7 @@ through `gc bd` and the supervisor's API.
 | `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
 | `session kill-guard` | the `PreToolUse` hook every agent's provider runs before a shell call: a call that runs `pkill` or `killall`, which pick processes by their name or command line, is refused with a reason that names the ways to stop a process the agent started | `gctk session kill-guard --help`, `internal/cli/session_killguard.go`, `session` |
 | `session beacon` | the `SessionStart` hook each Claude agent's overlay runs after a compaction: the session's beacon, the line Gas City's own SessionStart hook opens a session's context with, printed as that hook's context | `gctk session beacon --help`, `internal/cli/session_beacon.go`, `session` |
+| `session detach-when-ended` | gc-helm's engage, beside each attach of its tab to a converse sitting: the client on the terminal it runs on, detached from the city's tmux server once the sitting has ended, with its stop acknowledged and its conversation closed or back in the operator's queue | `gctk session detach-when-ended --help`, `internal/cli/session_detach.go`, `session`, `internal/tmux` |
 | `version` | the revision the binary was built from | `cmd/gctk` |
 
 Logic gctk does not hold runs as shell scripts.
@@ -204,10 +206,14 @@ internal/ledger/     typed bead records: each key's declaration, one write per a
 internal/host/       the host adapter: the processes gctk starts and signals, the process
                      table, and the loopback ports and their listeners
 internal/host/fake/  the host adapter's in-memory fake, for the domains' tests
+internal/tmux/       the tmux adapter: the clients on the city's tmux server, each with its
+                     terminal, its session and that session's metadata, and the detach of one
+internal/tmux/fake/  the tmux adapter's in-memory fake, for the domains' tests
 internal/gascity/    the runtime adapter: gc sling, an agent's default formula from the city's
-                     config, the city's root and its name, its rigs, the settings file its
-                     Claude sessions start with, the pack's scripts that ask a person or file
-                     a finding, and the one that ends a run
+                     config, the city's root, its name and the socket its tmux sessions run
+                     on, its rigs, the settings file its Claude sessions start with, the
+                     pack's scripts that ask a person or file a finding, and the one that
+                     ends a run
 internal/gascity/fake/  the runtime adapter's fake, which records each call and answers as a test says
 internal/gcbd/       the store adapter: bead reads and writes through `gc bd` and the
                      supervisor API, the store's listing, and its blocked set

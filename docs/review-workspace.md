@@ -92,6 +92,12 @@ that fails, or that names no file at all, not even the reaper's own, is a
 broken probe rather than an idle host, so it holds everything. If the city's
 rigs cannot be read, the pass removes nothing and exits 1.
 
+A process that outlives its review keeps the review's directory for as long as
+it runs. The Dolt server of a city that a lane made for its demo can be such a
+process, and the demo method (`skills/review-demo/SKILL.md`) has its lane stop
+each process its demo leaves running. Gas City's `mol-dog-stale-db` order finds
+a Dolt server left running anyway at its next run.
+
 ## How a directory is removed
 
 Each git worktree inside the directory is removed with `git worktree remove`,
