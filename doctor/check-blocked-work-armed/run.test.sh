@@ -559,7 +559,7 @@ has "$OUT" "2 finding" "both rigs' findings are counted"
 clear_stores
 
 # --- F6: a suspended rig is skipped, not queried -----------------------------
-# Querying a suspended rig's store with `gc bd blocked --db` auto-starts an
+# Querying a suspended rig's store with `gc bd blocked` auto-starts an
 # orphan Dolt server, so the check skips it with a note (like the sibling store
 # checks) rather than reading its blocked beads.
 cat > "$TMP/rigs-suspended.json" <<EOF
