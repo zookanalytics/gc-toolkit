@@ -45,6 +45,13 @@ With `--notify`, expect the note to reach:
 Never pass `--notes` to a bd write: it replaces the whole field and erases every
 note other writers left there.
 
+`gc bd` can read text passed as an argument of its own that opens with a dash
+and holds a capital C or R, as in `--append-notes "- Check it"`, as a store
+flag and refuse it: it exits 1, names `-C/--directory` or `-R/--remote`, and
+writes nothing, so give `gc bd` such text in its flag's own argument, as in
+`--append-notes="- Check it"`, and open text you give gctk with something other
+than a dash.
+
 When the notes have grown past a quick read, append a current-state block that
 says where things stand, each decision in force and each open question. The
 newest current-state block is the one in force:
