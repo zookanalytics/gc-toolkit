@@ -1,6 +1,6 @@
 ---
 name: An epic evaluated before its review
-description: The design of the flow in which an epic whose work has all closed reaches the operator's queue already evaluated, with one proposed ruling, which epic tk-wmwcdlc builds. It settles which epics are due an evaluation, what an evaluation holds and where it is recorded, how a review starts from it, how the po shows it, which board changes the flow needs and which epic owns each, and whether an evaluation earns its place, and it lists the units that build it. Read it to review the design or to build one of its units.
+description: The design of the flow in which an epic whose work has all closed reaches the operator's queue already evaluated, with one proposed ruling, which epic tk-wmwcdlc builds. It settles which epics are due an evaluation, the checklist an evaluation answers, what runs it and where it is recorded, how a review starts from it, how the po shows it, which board changes the flow needs and which epic owns each, and whether an evaluation earns its place, and it lists the units that build it. Read it to review the design or to build one of its units.
 ---
 
 # An epic evaluated before its review
@@ -18,8 +18,9 @@ change builds none of it. A bead under Epic Checkpoints & Features
 (tk-wmwcdlc.11) files the units once the design is on main. In the flow, an
 hourly sweep in each rig has a pool agent evaluate each epic whose work has all
 closed, unless a park holds it or a conversation on it is open. The evaluation
-records what landed, how each of the epic's own checks reads now and one
-proposed ruling with its reason, and it changes nothing else. The review starts
+answers one checklist item by item, from what landed and how each of the epic's
+own checks reads now to one proposed ruling with its reason, and it changes
+nothing else. The review starts
 from it, and the ruling stays yours. Once built, the flow costs one scheduled
 order and one gctk command to keep running, and about three pool sessions a week
 across the city, each of 20 to 30 minutes.
@@ -50,7 +51,16 @@ The calls approving accepts, each with its other course:
    Its account goes in the epic's comment thread and its proposal in the epic's
    notes, and the review's record stays the lasting one. A committed document
    for each would cost a branch and a PR about three times a week (section 2).
-6. **Three things the Delivery-layer design (PR #1352) named as possible for
+6. **A skill holds the evaluation's checklist, and Gas City's report formula
+   runs it.** Each evaluation is a task slung on `mol-polecat-report`, as the
+   trial's were. Its checks are the items of one checklist in the
+   `epic-evaluation` skill, in working order, and every evaluation answers them
+   one for one. The task names only its epic and the skill. The other course is
+   a formula of the pack's own whose steps hold the checks. A review that starts
+   with no evaluation makes the same reads, and a review sitting follows a skill
+   and runs no formula's steps, so the review skill would keep a copy of the
+   checks, and each would be changed in two places (section 2).
+7. **Three things the Delivery-layer design (PR #1352) named as possible for
    this unit are dropped**: a formula that starts a checkpoint when a Delivery
    lands, one command that makes a ruling's writes, and any reminder based on
    how long something has waited. The formula would reach 1 of the 12 rows
@@ -94,13 +104,20 @@ made. A fact this design read again says so.
    2026-12-28, and neither had been reviewed by 2026-12-30.
 5. **The trial.** On 2026-12-29 five task beads, each with no parent and no
    edge to its epic, were slung on `mol-polecat-report`, one per epic
-   (tk-hhkw2i0, tk-6x82jy8, tk-laxxypo, tk-qapy8cx and tk-9ezuqks). Each wrote
+   (tk-hhkw2i0, tk-6x82jy8, tk-laxxypo, tk-qapy8cx and tk-9ezuqks). The
+   sitting that filed each task wrote its description, of 709 to 806 words,
+   which sent the run to `converse-epic-review`'s "Read the contract and the
+   evidence" and asked for parts of its own, such as whether the epic looks
+   done or only waits for its next work. Each wrote
    its evaluation in its epic's comment thread, its proposed ruling in the
    epic's notes in the work skill's form for a proposal to the next review, and
    a report on the trial in its own thread. Each closed with its proposed
    ruling in its close reason. By their reports, each took one session of about
    20 to 30 minutes, and one made about 300 GitHub API calls. Self-review
-   posted a correction in three of the five before the run closed. Each framed
+   posted a correction in three of the five before the run closed. In
+   tk-laxxypo's run, self-review found a read the skill lists left undone, the
+   landed members' PR texts. The five evaluations set out their answers under headings
+   and in orders of their own. Each framed
    the judgment calls it made, such as a sampling rule, as the operator's to
    confirm.
 6. **No review has yet ruled from an evaluation.** The four epics evaluated
@@ -142,6 +159,18 @@ made. A fact this design read again says so.
     them these reminders across 45 gates" (the city's `city.toml`).
 12. **Deliveries are a small share of the rows.** One of the 12 ruling rows is
     a Delivery (tk-a5mwcic.2), and 3 of the 37 spells were.
+13. **What runs an evaluation, and what runs a review.** `mol-polecat-report`
+    is a formula of Gas City's core pack
+    (`internal/bootstrap/packs/core/formulas/mol-polecat-report.toml`, at the
+    upstream commit [gas-city-search.md](gas-city-search.md) reads), and none
+    of the pack's own formulas evaluates an epic. Its steps investigate with no
+    file changed, check the findings ("Does the investigation answer every
+    question in the issue description?") and write the report. They name no
+    skill, so a run learns of a skill from its task's description. A review
+    sitting runs no formula. Its conversation task carries none, and its prompt
+    has it load a skill for each action it takes, `converse-epic-review` to
+    review an epic (`agents/_converse/prompt.template.md`). Read on 2026-12-30,
+    at gc-toolkit main `578f45c93`.
 
 ## 1. Which epics are due an evaluation
 
@@ -222,8 +251,15 @@ epic's own store, and slings it to the rig's polecat pool on
   the pack decides a bead's kind from (`lifecycle/lifecycle.toml`,
   `task_kind`), so that a reader tells an evaluation from a conversation, which
   also tracks the bead it is about;
-- a description that names the epic and the evaluation's skill (unit 2), and
-  says the evaluation changes nothing else.
+- a description that names the epic and the evaluation's skill (unit 2) and
+  nothing else.
+
+The skill holds every check, and the rule that the evaluation changes nothing
+else. Each trial task's description asked for parts of its own beside the
+skill's reads (fact 5), and a part asked for in one description reaches that
+one evaluation and is missing from the skill that a person reads and changes.
+So the sweep's command writes every description the same way, and a test holds
+it to the epic and the skill (unit 3).
 
 The task is the record that the epic was evaluated. An open one is a running
 evaluation, and one closed after the epic's last close is an evaluation since
@@ -234,32 +270,53 @@ so an evaluation whose sling failed after its create goes on at the next pass.
 [gas-city-search.md](gas-city-search.md) holds the search behind the edge, the
 kind and the two writes.
 
-**What it holds.** It reads what a review reads, the work itself and never a
-worker's account of it, and it holds what a review frames for the operator, as
-the trial's evaluations did (fact 5):
+**The checklist.** The evaluation's skill holds one checklist. Its items are in
+working order, and each says what to read or run and what the evaluation
+records for it. Every evaluation answers the items one for one, in their order,
+and answers an item it could not read or run with "could not run this" and
+why. The reads are a review's reads, the work itself and never a worker's
+account of it. The last items are the evaluation's conclusions, which hold what
+a review frames for the operator, as the trial's evaluations did (fact 5). The
+items the skill starts with:
 
-- what landed;
-- each closure check, run again, with its method and the commit it ran at;
-- each measured criterion by one method, at the latest landing's commit and at
-  the last review's, crediting the landed work only with its share of a change
-  the city's other work also moved;
-- each graded criterion, left for the operator to grade;
-- the indicators and the backstop;
-- each landed Delivery's aim, against what its landing showed;
-- the epic's other open work;
-- which of the three cases holds, and what told it so;
-- one proposed ruling, with its reason and what each ruling would cost;
-- each change to the contract it proposes, quoted whole;
-- each judgment the operator owes, as a question;
-- what the contract lacked, and what could not be read or run.
+| # | Read or run | The evaluation records |
+|---|---|---|
+| 1 | The epic's contract keys and its notes, newest last: the filer's note on whose words each field is, each review's block with the commits its measures ran at, and each proposal recorded since | Each field as it reads, and whose words it is |
+| 2 | The contract's fields: the handle, the hypothesis and the boundaries, then the closure condition and the indicators | Each field that is missing, or none |
+| 3 | Each field, asking whether it would still read true if a different design landed | Each field that states a design instead of the outcome the epic seeks, or none |
+| 4 | The hypothesis's signal, asking whether it could still come out wrong once the work lands, and whether it can be read soon after | What the test found |
+| 5 | The boundaries of every epic not yet closed, this one included | Each boundary that takes in ground another epic owns, or none |
+| 6 | Each boundary line, asking whether anyone who reads the hypothesis would mistake that work for the epic's own | Each line for work nobody would mistake for the epic's own, or none |
+| 7 | The work under the epic, then each Delivery's Stories | What landed, with the commit and the PR each Story landed |
+| 8 | Each landed Story's merged change, its closed bead and its PR's text | What each changed |
+| 9 | Each check in the closure condition, run again | Its result, its method and the commit it ran at |
+| 10 | Each measured criterion, by one method, at the latest landing's commit and at the last review's, or at main's head while nothing has landed | Both values, crediting the landed work only with its share of a change the city's other work also moved |
+| 11 | Each graded criterion | Each, for the operator to grade, or that it has no way to be graded |
+| 12 | The leading indicators, and the backstop that no capability is deleted to move a measure | Each as read |
+| 13 | Each Delivery landed by now: its `Aim:` line, against what its landing showed | Each aim, and what its landing showed |
+| 14 | The epic's other open work: each open Delivery, each member under the epic itself, and each PR in flight under either | Each, and where it stands |
+| 15 | Each proposal recorded since the last review, against the answers to items 7 to 14 | Each proposal, and anything the evidence contradicts |
+| 16 | The answers above | Which of the three cases holds (section 1), and what told it so |
+| 17 | The answers above | One proposed ruling, with its reason and what each ruling would cost |
+| 18 | The answers above | Each change to the contract it proposes, quoted whole |
+| 19 | The answers above | Each judgment the operator owes, as a question |
+| 20 | The answers above | What the contract lacked |
 
-It changes nothing else: no contract key, no ruling key, no close, no filing,
-no gate, no priority and no park.
+Items 1 to 15 are the reads of `converse-epic-review`'s "Read the contract and
+the evidence" today, one item each, and items 16 to 20 are the evaluation's
+own. The evaluation changes nothing else: no contract key, no ruling key, no
+close, no filing, no gate, no priority and no park.
+
+Nothing automated checks an evaluation against the checklist. An item skipped
+is an answer missing from its place, and two readers can see it. The run's
+self-review step can see it before the run closes, as self-review found a read
+left undone in one of the trial's five runs (fact 5). The review that starts
+from the evaluation can see it next (section 3).
 
 **Where it is recorded.**
 
-- The evaluation goes in the epic's comment thread, as an account of work (the
-  `records` skill).
+- The evaluation, the checklist's items answered in order, goes in the epic's
+  comment thread, as an account of work (the `records` skill).
 - The proposed ruling goes in the epic's notes, in the work skill's form for a
   proposal to the epic's next review, which a review already reads among the
   proposals recorded since the last review.
@@ -278,17 +335,39 @@ proposes and never rules. "The worker that built the work never judges it"
 evidence. It does not keep a review from starting from an evaluator's reads,
 and the review skill says so (unit 1).
 
-**Where its procedure lives.** Its reads are the review's reads, so one place
-owns them. They move from `converse-epic-review`'s "Read the contract and the
-evidence" into a skill for the evaluation, `epic-evaluation`, which also says
-what an evaluation holds, where each part goes and that it changes nothing
-else. `converse-epic-review` names that skill's reads for a review that starts
-with no evaluation, and for what changed since one. Once the flow runs, the
-evaluator makes the reads for every epic and a review for few, so the reads sit
-where they are acted on. Left in the review skill, they would have the
-evaluator follow a skill written for a sitting that gates, rules and writes. A
-block moved unedited from one skill to another weighs nothing in
-`tools/lint-step-text.sh`, so the move adds no procedure to a skill.
+**Where its procedure lives.** The operator asked of this design, in
+conversation tk-s2gm620 on 2026-12-30: "Do we have a formula that runs to do
+the evaluation or will it just be a custom skill or something else? If we think
+of that step as a checklist, what's ensuring that it's something we can easily
+update, modify and understand." A skill holds the checklist, and Gas City's
+`mol-polecat-report` runs each evaluation, as it ran the trial's.
+
+- **One home.** The evaluation's reads are a review's reads, so one file owns
+  them. Each read of `converse-epic-review`'s "Read the contract and the
+  evidence" becomes an item of the `epic-evaluation` skill's checklist, which
+  also says where each answer goes and that the evaluation changes nothing
+  else. `converse-epic-review` names the checklist for a review that starts
+  with no evaluation, and for what changed since one. No other file holds a
+  check, not the review skill, the task's description or a formula's steps, so
+  a change to a check is a change to its item in that one file. Once the flow
+  runs, the evaluator works the checklist for every epic and a review for few,
+  so the items sit where they are acted on. Left in the review skill, they
+  would have the evaluator follow a skill written for a sitting that gates,
+  rules and writes.
+- **One form.** Each item says what to read or run and what the evaluation
+  records for it, and every evaluation answers the items one for one, so an
+  item added, changed or removed shows in the next evaluation's answers.
+- **A skill, not a formula of the pack's own.** A review that starts with no
+  evaluation makes the same reads, and a review sitting follows a skill and
+  runs no formula's steps (fact 13). A formula whose steps held the checks
+  would leave the review skill a copy of its own to keep. `mol-polecat-report`
+  gives the run its other steps: it investigates with no file changed, checks
+  its findings against its task and writes the report (fact 13). Its steps name
+  no skill, so the task's description is what sends the run to the checklist.
+- **The move.** The section's shell blocks move unedited, and its prose is
+  rewritten as the items. `tools/lint-step-text.sh` weighs a skill by its shell
+  blocks and not by its prose, and a block moved unedited from one skill to
+  another weighs nothing, so the move adds no procedure to a skill.
 
 ## 3. The review that starts from it
 
@@ -427,8 +506,8 @@ starts.
 | # | Unit | Section | Needs | Done when |
 |---|---|---|---|---|
 | 1 | **A review starts from an evaluation.** `converse-epic-review` starts from an evaluation recorded since the epic's last close, reads again only what changed since its commit, puts each of its proposals to the operator, and says that an evaluator's reads may stand because it built none of the work. A ruling that leaves the epic with no open work and no park parks it, with what releases it. The record gains the `Evaluation:` line. `docs/epics.md`'s "Reviewing an epic" states the change. | 3 | none | The skill suites pass, and the record's template carries the line. |
-| 2 | **The evaluation.** The `epic-evaluation` skill holds the reads moved unedited from `converse-epic-review`, what an evaluation holds, where each part goes and that it changes nothing else, and the review skill names it. `lifecycle/lifecycle.toml` adds `epic-evaluation` to `task_kind`'s vocabulary. | 2 | 1 | The skill and lint suites pass, and no read is held in both skills. |
-| 3 | **The sweep.** A command in gctk's epic domain, beside `create` and `unweighed`, files and slings the evaluation of each epic due in one rig's store (section 1), slings an open one no run works, and gives a read-only listing of each epic with the ruling ask and its evaluation's state. A cooldown order in each rig runs it hourly, with an exec line that names gctk, on the pattern of `orders/proactive-scan-sling.toml`, and the command keeps the deadline inside its order's timeout that `gctk reaction sweep` keeps (`Reactions.Sweep` in `services/gctk/reaction/sweep.go`). The command writes the task's description. Before the order first runs, the trial's five tasks (fact 5) gain the edge and the kind, so the first pass counts each as the evaluation it is. | 1, 2 | 2 | Its tests, with fixtures built from real bd output, file one evaluation for an epic due and none for an epic that is parked, has an open evaluation, has one closed or a ruling recorded since its last close, or has an open conversation on it or on a member. The order shows once per rig in `gc order list`. |
+| 2 | **The evaluation.** The `epic-evaluation` skill holds the checklist (section 2): items in working order, each saying what to read or run and what the evaluation records for it, with each read of `converse-epic-review`'s "Read the contract and the evidence" as an item and that section's shell blocks moved unedited. It says that every evaluation answers the items one for one, "could not run this" included, where each answer goes and that the evaluation changes nothing else, and the review skill names it. `lifecycle/lifecycle.toml` adds `epic-evaluation` to `task_kind`'s vocabulary. | 2 | 1 | The skill and lint suites pass. Each of the skill's items says what to read or run and what the evaluation records for it, and the skill says that every evaluation answers them one for one, "could not run this" included. Each read of today's section is an item, the phrases `assets/scripts/epic.test.sh` pins in that section are pinned in the new skill, and no read is held in both skills. |
+| 3 | **The sweep.** A command in gctk's epic domain, beside `create` and `unweighed`, files and slings the evaluation of each epic due in one rig's store (section 1), slings an open one no run works, and gives a read-only listing of each epic with the ruling ask and its evaluation's state. A cooldown order in each rig runs it hourly, with an exec line that names gctk, on the pattern of `orders/proactive-scan-sling.toml`, and the command keeps the deadline inside its order's timeout that `gctk reaction sweep` keeps (`Reactions.Sweep` in `services/gctk/reaction/sweep.go`). The command writes the task's description, which names the epic and the skill and nothing else. Before the order first runs, the trial's five tasks (fact 5) gain the edge and the kind, so the first pass counts each as the evaluation it is. | 1, 2 | 2 | Its tests, with fixtures built from real bd output, file one evaluation for an epic due and none for an epic that is parked, has an open evaluation, has one closed or a ruling recorded since its last close, or has an open conversation on it or on a member. A test compares the whole description the command writes with one that names the epic and the skill and nothing else. The order shows once per rig in `gc order list`. |
 | 4 | **The po lists evaluations.** `portfolio-sync` section 3 lists each epic whose work has all closed with its reading from the sweep's listing. | 4 | 3 | The skill suites pass. |
 | 5 | **The board.** The three changes in section 5, filed under What needs you (tk-99h9ijx). | 5 | 3 | Board fixtures show a ruling row with its proposal, count a row whose evaluation is under way as the city's move and one whose evaluation stalled under Needs you, and count an open review and its ruling row once. |
 
