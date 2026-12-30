@@ -364,6 +364,18 @@ func (c *Client) In(db string) *Client {
 	return &p
 }
 
+// InScope is In for a caller that holds the store's scope flag, --rig=<name>
+// or --city=<dir>, as one that read the city's rig list does: the client names
+// the store at db by flag on each `gc bd` call, and no lookup runs. An empty
+// flag is In.
+func (c *Client) InScope(db, flag string) *Client {
+	p := c.In(db)
+	if p != c && flag != "" {
+		p.pin.flag = flag
+	}
+	return p
+}
+
 // ScopeFlag is the gc flag a pinned client names its store with on each `gc
 // bd` call, --rig=<name> for a rig's store and --city=<dir> for the city's own,
 // for a command a caller prints to act in the same store. It is empty for a
@@ -433,6 +445,23 @@ func (c *Client) resolveScope(db string) (string, error) {
 		"so no gc bd call can name it: gc bd takes a store only by --rig <name> or --city <dir>"}
 }
 
+// rigListWait bounds the read of the city's rig list by the variable and the
+// default that rig-map.sh and gascity.City.Rigs bound theirs by:
+// GC_RIG_LIST_TIMEOUT's whole seconds, or two minutes when it is unset or
+// empty. A value that is not a whole number of seconds above 0 is an error, as
+// it is for them.
+func rigListWait() (time.Duration, error) {
+	v := os.Getenv("GC_RIG_LIST_TIMEOUT")
+	if v == "" {
+		return 2 * time.Minute, nil
+	}
+	n, err := strconv.ParseUint(v, 10, 32)
+	if err != nil || n == 0 {
+		return 0, fmt.Errorf("gc rig list was not run: GC_RIG_LIST_TIMEOUT=%q is not a whole number of seconds above 0", v)
+	}
+	return time.Duration(n) * time.Second, nil
+}
+
 // cityRigs is the city's rig list, read with `gc rig list --json` at the first
 // lookup that needs it and kept for the client and its copies once it answers.
 func (c *Client) cityRigs() ([]rigRow, error) {
@@ -453,12 +482,25 @@ func (c *Client) cityRigs() ([]rigRow, error) {
 	return rows, nil
 }
 
-// readRigs reads the city's rig list once.
+// readRigs reads the city's rig list once, bounded by rigListWait.
 func (c *Client) readRigs() ([]rigRow, error) {
+	limit, err := rigListWait()
+	if err != nil {
+		return nil, err
+	}
+	parent := c.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parent, limit)
+	defer cancel()
 	var stderr bytes.Buffer
-	cmd := c.command("rig", "list", "--json")
+	cmd := c.WithContext(ctx).command("rig", "list", "--json")
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return nil, fmt.Errorf("it did not answer within %s", limit)
+	}
 	if err != nil {
 		return nil, errors.New(failure(out, stderr.String()))
 	}

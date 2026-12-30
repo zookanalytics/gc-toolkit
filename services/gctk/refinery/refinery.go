@@ -188,7 +188,7 @@ func (q *Queue) Read(ctx context.Context) Outcome {
 // refinery's open beads that bd's listing shows, and then only what holds the
 // handoffs past the bound.
 func (q *Queue) rig(ctx context.Context, rig gascity.Rig, refineries []string, now time.Time) ([]Stuck, error) {
-	l, err := q.Open(ctx, rig.Store())
+	l, err := q.Open(ctx, rig.Store(), rig.Scope())
 	if err != nil {
 		return nil, err
 	}

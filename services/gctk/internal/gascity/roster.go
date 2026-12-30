@@ -107,9 +107,18 @@ type Rig struct {
 	DefaultSlingTarget string `json:"default_sling_target"`
 }
 
-// Store is the rig's bead store, the .beads directory under its path, which a
-// read pinned there names with bd's --db.
+// Store is the rig's bead store, the .beads directory under its path.
 func (r Rig) Store() string { return filepath.Join(r.Path, ".beads") }
+
+// Scope is the gc flag a gc bd call names the rig's store by: --city=<path>
+// for the city's own row, the HQ, whose name gc bd's --rig does not take, and
+// --rig=<name> for any other rig (`gc help bd`).
+func (r Rig) Scope() string {
+	if r.HQ {
+		return "--city=" + r.Path
+	}
+	return "--rig=" + r.Name
+}
 
 // Agents reads the city's roster, bounded by RosterWait. A read that fails,
 // runs out of time or answers with no list of agents is an error.

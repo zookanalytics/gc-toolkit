@@ -62,6 +62,18 @@ func OpenContext(ctx context.Context, db string, ids ...string) (*Ledger, error)
 	return open(gcbd.New().WithContext(ctx), db, ids...)
 }
 
+// OpenScope is Open for a caller that holds the store's scope flag,
+// --rig=<name> or --city=<dir>, as one that found the store by its rig's name
+// or read the city's rig list does: the ledger reads the store at db, whose
+// calls name it by flag, and no lookup runs ([gcbd.Client.InScope]).
+func OpenScope(db, flag string) *Ledger { return New(gcbd.New().InScope(db, flag)) }
+
+// OpenScopeContext is OpenScope for a reader with a deadline, as OpenContext is
+// for Open, the helm board among them.
+func OpenScopeContext(ctx context.Context, db, flag string) *Ledger {
+	return New(gcbd.New().WithContext(ctx).InScope(db, flag))
+}
+
 // Within returns the ledger with every call it makes to the store ended once
 // ctx ends, as OpenContext's are, when the store is the city's client. Any
 // other store, such as a test's fake, answers as it does.
@@ -70,6 +82,29 @@ func (l *Ledger) Within(ctx context.Context) *Ledger {
 		return New(c.WithContext(ctx))
 	}
 	return l
+}
+
+// ScopeFlag is the gc flag that names the store the ledger reads, --rig=<name>
+// for a rig's and --city=<dir> for the city's own, for a gc bd command a
+// domain prints to act in the same store. It is empty when the store names
+// none: a client pinned to no store, a pin no rig's store or the city's is
+// (gcbd.Client.ScopeFlag), and a test's fake that sets none.
+func (l *Ledger) ScopeFlag() string {
+	if s, ok := l.store.(interface{ ScopeFlag() string }); ok {
+		return s.ScopeFlag()
+	}
+	return ""
+}
+
+// ScopeArgs is the ledger's ScopeFlag as a pack script takes it, the flag and
+// its value as two arguments, such as --rig <name>, and none when the store
+// names no flag.
+func (l *Ledger) ScopeArgs() []string {
+	flag, value, ok := strings.Cut(l.ScopeFlag(), "=")
+	if !ok {
+		return nil
+	}
+	return []string{flag, value}
 }
 
 // Unpinned returns a ledger over the city's store adapter pinned to no store,

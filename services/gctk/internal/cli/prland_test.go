@@ -35,9 +35,14 @@ case "$*" in
 esac
 `
 
+// rigStore stands, in landingCmd's args, for the rig's own store: the .beads
+// directory under the rig's clone, which an order names as $GC_RIG_ROOT/.beads.
+const rigStore = "<the rig's store>"
+
 // landingCmd runs gctk with args over store, in a clone whose origin is origin,
 // or a clone with no origin when origin is empty, with gh's only answer the
-// search ghSearchStub gives.
+// search ghSearchStub gives. The clone is the rig gc-toolkit's, as GC_RIG and
+// GC_RIG_ROOT name it in a rig's session, and its store stands for rigStore.
 func landingCmd(t *testing.T, store, origin string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
 	bin := t.TempDir()
@@ -58,7 +63,18 @@ func landingCmd(t *testing.T, store, origin string, args ...string) (stdout, std
 			t.Fatalf("git %v: %v\n%s", a, err, out)
 		}
 	}
+	t.Setenv("GC_RIG", "gc-toolkit")
 	t.Setenv("GC_RIG_ROOT", rig)
+	db := filepath.Join(rig, ".beads")
+	if err := os.MkdirAll(db, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	args = slices.Clone(args)
+	for i, a := range args {
+		if a == rigStore {
+			args[i] = db
+		}
+	}
 	var out, errbuf bytes.Buffer
 	code = Run(args, "", &out, &errbuf)
 	return out.String(), errbuf.String(), code
@@ -66,7 +82,7 @@ func landingCmd(t *testing.T, store, origin string, args ...string) (stdout, std
 
 func TestPRReconcileWithNoPendingRecordSaysSo(t *testing.T) {
 	out, errs, code := landingCmd(t, `[{"id":"st-1","status":"open"}]`, "git@github.com:acme/widgets.git",
-		"pr", "reconcile", "--refinery", "rig/refinery", "--db", t.TempDir())
+		"pr", "reconcile", "--refinery", "rig/refinery", "--db", rigStore)
 	if code != 0 || strings.TrimSpace(out) != "No pending pull-request merges." {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, out, errs)
 	}
@@ -113,7 +129,7 @@ func TestPRRecordWritesNothingOnABeadThatIsNotTheRefinerys(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			_, errs, code := landingCmd(t, store, "https://github.com/acme/widgets.git",
 				"pr", "record", "st-1", "--pr", "https://github.com/acme/widgets/pull/7", "--head", validated,
-				"--target", "main", "--refinery", "rig/refinery", "--db", t.TempDir())
+				"--target", "main", "--refinery", "rig/refinery", "--db", rigStore)
 			if code != 3 || !strings.Contains(errs, "nothing written") {
 				t.Fatalf("exit %d, stderr %q, want the refusal exit 3", code, errs)
 			}
@@ -125,7 +141,7 @@ func TestPRRecordRefusesAPROutsideTheRigsOrigin(t *testing.T) {
 	_, errs, code := landingCmd(t, `[{"id":"st-1","status":"open","assignee":"rig/refinery"}]`,
 		"git@github.com:acme/other.git",
 		"pr", "record", "st-1", "--pr", "https://github.com/acme/widgets/pull/7", "--head", validated,
-		"--target", "main", "--refinery", "rig/refinery", "--db", t.TempDir())
+		"--target", "main", "--refinery", "rig/refinery", "--db", rigStore)
 	if code != 1 || !strings.Contains(errs, "is not the rig's origin") {
 		t.Fatalf("exit %d, stderr %q, want exit 1 naming the origin", code, errs)
 	}
@@ -136,7 +152,7 @@ func TestPRRecordRefusesAPROutsideTheRigsOrigin(t *testing.T) {
 func TestPRRecordWhoseOriginDoesNotReadWritesNothingAndExits2(t *testing.T) {
 	_, errs, code := landingCmd(t, `[{"id":"st-1","status":"open","assignee":"rig/refinery"}]`, "",
 		"pr", "record", "st-1", "--pr", "https://github.com/acme/widgets/pull/7", "--head", validated,
-		"--target", "main", "--refinery", "rig/refinery", "--db", t.TempDir())
+		"--target", "main", "--refinery", "rig/refinery", "--db", rigStore)
 	if code != 2 || !strings.Contains(errs, "origin did not read") {
 		t.Fatalf("exit %d, stderr %q, want exit 2 naming the origin's read", code, errs)
 	}
@@ -303,21 +319,26 @@ func TestAReviewRunIsPouredAttachedToItsBeadThroughTheRuntime(t *testing.T) {
 
 // The landing order settles a review run's priority through the pack's
 // priority writer: queue-priority.sh settle on the run's root, in the store the
-// order acts on. A settle that did not exit 0 is an error that says why.
+// order acts on, which it names as the script takes it, by the rig's name. A
+// settle that did not exit 0 is an error that says why.
 func TestAReviewRunsPriorityIsSettledThroughThePriorityWriter(t *testing.T) {
-	db := filepath.Join(t.TempDir(), ".beads")
+	root := t.TempDir()
+	db := filepath.Join(root, ".beads")
+	t.Setenv("GC_RIG", "gc-toolkit")
+	t.Setenv("GC_RIG_ROOT", root)
 	l, err := landing(db, "rig/gc-toolkit.refinery")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r, ok := l.Runs.(runs); !ok || r.db != db {
+	r, ok := l.Runs.(runs)
+	if !ok || r.store == nil {
 		t.Fatalf("the landing order settles through %+v, not the runtime in the store at %s", l.Runs, db)
 	}
 	rt := &gcfake.Runtime{}
-	if err := (runs{rt: rt, db: db}).Rank(context.Background(), "tk-root"); err != nil {
+	if err := (runs{rt: rt, store: r.store}).Rank(context.Background(), "tk-root"); err != nil {
 		t.Fatalf("the settle answered %v", err)
 	}
-	want := []gcfake.Call{{Name: "queue-priority.sh", Args: []string{"settle", "tk-root", "--db", db}}}
+	want := []gcfake.Call{{Name: "queue-priority.sh", Args: []string{"settle", "tk-root", "--rig", "gc-toolkit"}}}
 	if got := rt.Scripts(); !slices.EqualFunc(got, want, func(a, b gcfake.Call) bool {
 		return a.Name == b.Name && slices.Equal(a.Args, b.Args)
 	}) {
@@ -326,7 +347,7 @@ func TestAReviewRunsPriorityIsSettledThroughThePriorityWriter(t *testing.T) {
 	rt = &gcfake.Runtime{OnScript: func(gcfake.Call) gascity.Result {
 		return gascity.Result{Code: 1, Output: "queue-priority.sh: settle: could not take the priority lock"}
 	}}
-	if err := (runs{rt: rt, db: db}).Rank(context.Background(), "tk-root"); err == nil ||
+	if err := (runs{rt: rt, store: r.store}).Rank(context.Background(), "tk-root"); err == nil ||
 		!strings.Contains(err.Error(), "queue-priority.sh settle tk-root: exit 1") {
 		t.Fatalf("a settle that did not exit 0 answered %v", err)
 	}

@@ -92,7 +92,6 @@ func newEpicUnweighedCmd(stdout, stderr io.Writer) *cobra.Command {
 // for this session when rig is empty, and returns nil with the exit when it
 // cannot.
 func epicUnweighedOpen(rig string, stderr io.Writer) (*ledger.Ledger, int) {
-	db := ""
 	if rig != "" {
 		path, ok, err := ledger.RigStore(rig)
 		switch {
@@ -103,9 +102,9 @@ func epicUnweighedOpen(rig string, stderr io.Writer) (*ledger.Ledger, int) {
 			fmt.Fprintf(stderr, "gctk epic unweighed: gc names no rig %q: give --rig a rig it names\n", rig)
 			return nil, unweighedExitUsage
 		}
-		db = path
+		return ledger.OpenScope(path, "--rig="+rig), unweighedExitDone
 	}
-	l, err := ledger.Open(db)
+	l, err := ledger.Open("")
 	if err != nil {
 		fmt.Fprintf(stderr, "gctk epic unweighed: the store did not resolve (%v), so what closed or shifted is unknown: run it again before you weigh any change\n", err)
 		return nil, unweighedExitNoStore

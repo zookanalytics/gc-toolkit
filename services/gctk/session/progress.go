@@ -214,7 +214,7 @@ func (p *Progress) Read(ctx context.Context) Outcome {
 // claims reads one rig's in-progress beads that name a session, and keeps each
 // one a listed session holds under the identity its writes carry.
 func (p *Progress) claims(ctx context.Context, rig gascity.Rig, live *Live) (*ledger.Ledger, []claim, error) {
-	l, err := p.Open(ctx, rig.Store())
+	l, err := p.Open(ctx, rig.Store(), rig.Scope())
 	if err != nil {
 		return nil, nil, err
 	}

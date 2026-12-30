@@ -524,7 +524,7 @@ func (r *take) write() (string, error) {
 	for _, w := range r.real {
 		if err := t.Ledger.AddBlocker(r.bead, w); err != nil {
 			edgeMissed = true
-			t.say("could not wire --waiting-on %s (%v). The headline stands, but nothing holds %s on %s. Wire it by hand: gc bd dep add %s %s -t blocks%s", w, err, r.bead, w, r.bead, w, t.dbFlag())
+			t.say("could not wire --waiting-on %s (%v). The headline stands, but nothing holds %s on %s. Wire it by hand: gc bd dep add %s %s -t blocks%s", w, err, r.bead, w, r.bead, w, t.bdScope())
 			continue
 		}
 		t.say("waiting-on edge: %s depends on %s", r.bead, w)
@@ -543,9 +543,9 @@ func (r *take) write() (string, error) {
 	case !runsEnded:
 		return "", fmt.Errorf("a run beneath %s did not end, as the lines above say with the cancel to run by hand. The headline%s stands", r.bead, r.released())
 	case r.req.Route != "" && !r.park:
-		return "", fmt.Errorf("%s is closed, so it was not routed to %s: a pool that claimed it would work a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Route, r.bead, t.dbFlag())
+		return "", fmt.Errorf("%s is closed, so it was not routed to %s: a pool that claimed it would work a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Route, r.bead, t.bdScope())
 	case r.req.Assign != "" && !r.park:
-		return "", fmt.Errorf("%s is closed, so it was not assigned to %s: the agent would be handed a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Assign, r.bead, t.dbFlag())
+		return "", fmt.Errorf("%s is closed, so it was not assigned to %s: the agent would be handed a bead whose disposition landed. The headline and the run's end are written. If the disposition is wrong, reopen the bead deliberately and re-run: gc bd update %s%s --status=open", r.bead, r.req.Assign, r.bead, t.bdScope())
 	case edgeMissed:
 		return "", fmt.Errorf("a --waiting-on edge on %s did not land, as the lines above say. The headline%s stands", r.bead, r.released())
 	}
@@ -650,7 +650,7 @@ func (r *take) keptClaim() error {
 // when it could not read which to end, each said with the cancel to run by
 // hand.
 func (t *Takeaways) endRuns(bead string) bool {
-	byHand := fmt.Sprintf("%s --root <root>%s --reason \"<why>\"", t.script("run-cancel.sh"), t.dbFlag())
+	byHand := fmt.Sprintf("%s --root <root>%s --reason \"<why>\"", t.script("run-cancel.sh"), t.scriptScope())
 	runs, err := waits.RunsOf(t.Ledger, bead)
 	if err != nil {
 		t.say("could not read the runs beneath %s (%v), so none was ended and any of them may still run. End each by hand: %s", bead, err, byHand)
@@ -678,14 +678,11 @@ func (t *Takeaways) endRuns(bead string) bool {
 			t.say("kept run %s of %s: this session holds a step of it and closes its own chain", e.root, bead)
 			continue
 		}
-		args := []string{"--root", e.root}
-		if t.DB != "" {
-			args = append(args, "--db", t.DB)
-		}
+		args := append([]string{"--root", e.root}, t.Ledger.ScopeArgs()...)
 		args = append(args, "--reason", "takeaway --release on "+bead+" took its work out of play")
 		if res := t.City.Script("run-cancel.sh", args...); res.Failure() != "" {
 			ended = false
-			t.say("run %s of %s did not end (%s). End it by hand: %s --root %s%s --reason \"<why>\"", e.root, bead, res.Failure(), t.script("run-cancel.sh"), e.root, t.dbFlag())
+			t.say("run %s of %s did not end (%s). End it by hand: %s --root %s%s --reason \"<why>\"", e.root, bead, res.Failure(), t.script("run-cancel.sh"), e.root, t.scriptScope())
 			continue
 		}
 		t.say("ended run %s of %s through gascity", e.root, bead)
@@ -753,12 +750,22 @@ func (t *Takeaways) script(name string) string {
 	return filepath.Join(t.Scripts, name)
 }
 
-// dbFlag is the store flag a remedy names, empty when the caller named none.
-func (t *Takeaways) dbFlag() string {
-	if t.DB == "" {
-		return ""
+// scriptScope is the store a remedy's run-cancel.sh command names, as the
+// script takes it (ledger.Ledger.ScopeArgs), empty when the store has no flag.
+func (t *Takeaways) scriptScope() string {
+	if args := t.Ledger.ScopeArgs(); len(args) > 0 {
+		return " " + strings.Join(args, " ")
 	}
-	return " --db " + t.DB
+	return ""
+}
+
+// bdScope is the store flag a remedy's gc bd command names, the ledger's own
+// scope flag (ledger.Ledger.ScopeFlag), empty when its store has none.
+func (t *Takeaways) bdScope() string {
+	if f := t.Ledger.ScopeFlag(); f != "" {
+		return " " + f
+	}
+	return ""
 }
 
 // closedSkip says that a closed bead keeps its disposition: the release writes
