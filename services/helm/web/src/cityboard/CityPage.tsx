@@ -16,9 +16,7 @@ import type { Check, Doctor, Mail, Monitor, Response as CityResponse } from './d
 
 // The service serves doctor's part of the city's document from its cache for
 // five minutes (server.CityPageTTL), so reading more often than every two and
-// a half minutes re-reads the same run. The mailbox's count it serves from its
-// cache for a minute (server.CityMailTTL), so the count on screen is at most
-// three and a half minutes old.
+// a half minutes re-reads the same run.
 export const CITY_REFRESH_MS = 150_000;
 
 const WHITE = '#FFFFFF';
