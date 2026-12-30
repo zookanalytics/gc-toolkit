@@ -165,7 +165,18 @@ Act on what the entry prints:
   stands, and says when the sitting comes back, in the table's terms, to
   discuss the result against what was agreed. Below the hand-back, offer the
   close-out line a framing offers (`converse-hold`), because a sitting that
-  stays ends the same way.
+  stays ends the same way. Record it with `--stay`, which marks it as the
+  hand-back the stay began with. A hand-back recorded after it without
+  `--stay` shows the conversation on the board as waiting for the operator:
+
+  ```bash
+  # >>> gctk-bin
+  GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+  # <<< gctk-bin
+  GCTK_SCRIPTS_DIR="$CONV" "$GCTK" conversation handback "$CONVERSATION" --file - --stay <<'HANDBACK'
+  <the hand-back as you post it>
+  HANDBACK
+  ```
 
 A stay closes nothing, so it drains nothing: end the turn without
 `gc runtime drain-ack`. While the work is out, the merge of an open PR this

@@ -10,9 +10,10 @@
 # the ruling and each act it takes on the conversation, then draws the comment
 # in its ended shape once the conversation reads closed. The real
 # pr-sitting-comment.sh and pr-post.sh run against stubs of gc and gh, so what
-# the callers write meets the real view. The dismiss and hand-back call sites
-# are covered by gc-helm-dismiss.test.sh and gc-helm-handback.test.sh, which own
-# those harnesses, and gc-helm-engage.test.sh proves engage posts nothing.
+# the callers write meets the real view. The dismiss call site is covered by
+# gc-helm-dismiss.test.sh, which owns that harness, the hand-back's by the
+# tests of services/gctk/handback, and gc-helm-engage.test.sh proves engage
+# posts nothing.
 #
 # Hermetic: the sign-off runs from a pack directory that links the real scripts
 # it composes and stubs the headline writer and the rework's writers. No city,
