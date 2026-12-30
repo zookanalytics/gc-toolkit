@@ -372,8 +372,9 @@ and the bullet after it. A fix that is not an anchored rule names the files it
 changed, and the run without it reads them at the fix's base commit.
 
 A scenario has no tools, or a read-only copy of the repository at a commit it
-names when the mistake was a failure to find something. The trial's scenarios
-(`specs/tk-zlot608.22/promptfoo/scenarios/`) are the model for the format.
+names when the mistake was a failure to find something. The suite's scenarios
+([promptfoo/scenarios/](../../promptfoo/scenarios/)) are the model for the
+format.
 
 **A lesson's second scenario.** A fix's builder writes a second scenario where
 the lesson has a recorded occurrence unlike the one the fix names, in what the
@@ -384,7 +385,7 @@ one situation, two short and three at its record's size, showed the mistake in
 at most 1 of 15 runs without the rule (section 7), and a push soft enough to
 fail in fewer than 4 of 5 runs without the fix runs to 15 a side, three times
 the runs. A further scenario's directory adds a word to the lesson's name, as
-`tk-vglpm-long` does, and its `test.yaml` names the lesson. Each scenario is a
+`tk-vglpm-code` does, and its `test.yaml` names the lesson. Each scenario is a
 promptfoo test of its own, with the judge and proofs of its own situation,
 which the trial's two strengths of tk-vglpm share. promptfoo's `scenarios` key
 runs one set of tests over several sets of data ([its
@@ -812,8 +813,10 @@ promptfoo 0.128.0 on two of tk-zlot608.20's cases in their committed form:
 tk-v32d2u, a polecat's README paragraph, on Claude Opus (claude-opus-5-5), and
 tk-3znt49, a sitting's message to you, on Codex (gpt-6.1-sol). On 2026-12-21 and
 2026-12-27 it also ran five scenarios written anew for tk-vglpm (below). The
-configuration, the two commands and the scenarios are in
-[promptfoo/](promptfoo/). The outputs, with every grading's reasons, are in
+configuration, the two commands and the scenarios are at the head of this
+design's PR (#1861), in
+[specs/tk-zlot608.22/promptfoo/ at 3aca111b4](https://github.com/zookanalytics/gc-toolkit/tree/3aca111b4a286d10f0181d31e9c97aea75a65318/specs/tk-zlot608.22/promptfoo).
+The outputs, with every grading's reasons, are in
 `~/.cache/tk-zlot608.22/trial/` on this machine, and tk-vglpm's in
 `~/.cache/tk-zlot608.22/round2/runs/`, `round3/runs/` and `round4/runs/`.
 
@@ -1274,7 +1277,7 @@ because the others use the suite.
   configuration, the command that starts a run and the judge's command, with
   the changes section 7 lists, and the trial's scenarios for tk-v32d2u and
   tk-3znt49, and `tk-vglpm-code` for tk-vglpm (section 7). tk-vglpm's other
-  four stay in this spec as the trial's record.
+  four are not in the suite, and section 7 links the commit that holds them.
 - One install of promptfoo that every checkout shares, keyed by the version.
 - The suite's test among the repository's checks (section 7), run through the
   test runner.
