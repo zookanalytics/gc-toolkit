@@ -17,7 +17,7 @@ import { CITY_ADDRESS, READ_TIMEOUT_MS, cityFromAddress, readRigs, rigAddress, r
 import { Note } from './rows';
 import { useCopy } from './useCopy';
 import { useRigDocument, type RigDocumentState } from './useRigDocument';
-import { ViewContext, type PanelState, type View } from './view';
+import { ViewContext, entryKey, type PanelEntry, type View, type WriteAnswer } from './view';
 
 /** The page the address names: a rig's board, the city's page, or the city's
  *  rigs. */
@@ -113,10 +113,11 @@ function RigBoard({ rig }: { rig: string }) {
   const [open, setOpenState] = useState<Record<string, boolean>>({});
   // The kind of need each Needs you view shows alone, by the view's key.
   const [kinds, setKinds] = useState<Record<string, NeedKind>>({});
-  const [panel, setPanel] = useState<PanelState | null>(null);
+  // The side panel's entries, newest first.
+  const [entries, setEntries] = useState<PanelEntry[]>([]);
   const [copied, copy] = useCopy();
-  // The write whose answer the panel may show; a later click replaces it.
-  const engaging = useRef(0);
+  // The number of the latest click that made or updated an entry.
+  const clicks = useRef(0);
 
   useEffect(() => {
     document.title = `helm · ${rig}`;
@@ -124,37 +125,46 @@ function RigBoard({ rig }: { rig: string }) {
 
   const doc = state.last?.board;
 
-  // A write's answer goes in the side panel unless a later click replaced it,
-  // or the panel closed. The page reads the board again either way: an engage
-  // that succeeded changed it, and an accept may have changed it whatever it
-  // answered, since Accept can refuse after its own writes, such as an answer
-  // it took back by reopening the question.
+  // A click's entry goes on top of the side panel, in place of the entry it
+  // updates, so the latest click reads first.
+  const place = useCallback((entry: PanelEntry) => {
+    setEntries((prev) => [entry, ...prev.filter((e) => entryKey(e) !== entryKey(entry))]);
+  }, []);
+
+  // A write's answer goes in the entry its click made, and nowhere once that
+  // entry closed or a later click updated it. The page reads the board again
+  // either way: an engage that succeeded changed it, and an accept may have
+  // changed it whatever it answered, since Accept can refuse after its own
+  // writes, such as an answer it took back by reopening the question.
   const startWrite = useCallback(
     (kind: 'engage' | 'accept', bead: string, title: string) => {
-      const token = ++engaging.current;
+      const click = ++clicks.current;
       const run: (bead: string) => Promise<ActuateResult> = kind === 'engage' ? engage : accept;
-      setPanel({ kind, bead, title, answer: { phase: 'running' } });
+      place({ kind, bead, title, click, answer: { phase: 'running' } });
+      const land = (answer: WriteAnswer) =>
+        setEntries((prev) => prev.map((e) => (e.click === click && e.kind !== 'discuss' ? { ...e, answer } : e)));
       run(bead)
         .then((result) => {
           refresh();
-          if (engaging.current !== token) return;
-          setPanel({ kind, bead, title, answer: { phase: 'done', result } });
+          land({ phase: 'done', result });
         })
         .catch((cause: unknown) => {
           if (kind === 'accept') refresh();
-          if (engaging.current !== token) return;
           const error =
             cause instanceof ActuateError
               ? cause
               : new ActuateError(0, 'internal', cause instanceof Error ? cause.message : String(cause));
-          setPanel({ kind, bead, title, answer: { phase: 'failed', error } });
+          land({ phase: 'failed', error });
         });
     },
-    [refresh],
+    [refresh, place],
   );
 
   const view = useMemo<View | null>(() => {
     if (doc === undefined) return null;
+    // A click on a row whose write still runs sends nothing more.
+    const running = (kind: 'engage' | 'accept', bead: string) =>
+      entries.some((e) => e.kind !== 'discuss' && e.kind === kind && e.bead === bead && e.answer.phase === 'running');
     return {
       doc,
       isOpen: (key, def) => (key in open ? open[key] : def),
@@ -171,25 +181,17 @@ function RigBoard({ rig }: { rig: string }) {
       copy,
       copied,
       show: (id) => setQuery(id),
-      openPanel: (p) => {
-        engaging.current++;
-        setPanel(p);
-      },
+      discuss: (bead, title) => place({ kind: 'discuss', bead, title, click: ++clicks.current }),
       engage: (bead, title) => {
-        if (panel?.kind === 'engage' && panel.bead === bead && panel.answer.phase === 'running') return;
-        startWrite('engage', bead, title);
+        if (!running('engage', bead)) startWrite('engage', bead, title);
       },
       accept: (question, title) => {
-        if (panel?.kind === 'accept' && panel.bead === question && panel.answer.phase === 'running') return;
-        startWrite('accept', question, title);
+        if (!running('accept', question)) startWrite('accept', question, title);
       },
     };
-  }, [doc, open, kinds, copy, copied, panel, startWrite]);
+  }, [doc, open, kinds, copy, copied, entries, place, startWrite]);
 
-  const closePanel = () => {
-    engaging.current++;
-    setPanel(null);
-  };
+  const closeEntry = (key: string) => setEntries((prev) => prev.filter((e) => entryKey(e) !== key));
 
   const needs = doc?.needs_you.count ?? 0;
   let content: ReactNode = null;
@@ -255,7 +257,7 @@ function RigBoard({ rig }: { rig: string }) {
           <ReadStatus rig={rig} state={state} />
           {view !== null && <ViewContext.Provider value={view}>{content}</ViewContext.Provider>}
         </main>
-        {panel !== null && <SidePanel panel={panel} onClose={closePanel} onWrote={refresh} />}
+        {entries.length > 0 && <SidePanel entries={entries} onClose={closeEntry} onWrote={refresh} />}
       </div>
     </div>
   );
