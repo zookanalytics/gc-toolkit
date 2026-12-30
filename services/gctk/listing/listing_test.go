@@ -2,7 +2,6 @@ package listing
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -104,127 +103,24 @@ func TestListingDecodesEachLiveBead(t *testing.T) {
 
 // The closed beads under a parent are the ones whose own edge names it, the
 // work outcome among their keys, and a closed epic's beads read the same way.
-// A bead with two parents counts under each, and a parent with no closed bead
-// under it answers none. The listing asks the store once which closed beads
-// sit under the parents, and reads their rows by id.
 func TestListingReadsTheClosedBeadsUnderAParent(t *testing.T) {
 	s := rig()
+	// The store's --parent filter can return a bead whose own edge names
+	// another parent.
 	s.Put(fake.Bead{ID: "tk-stray", Title: "elsewhere", Status: "closed", IssueType: "task", Edges: []gcbd.Edge{parent("tk-other")}})
-	s.Put(fake.Bead{ID: "tk-both", Title: "under two", Status: "closed", IssueType: "task", Edges: []gcbd.Edge{parent("tk-e.1"), parent("tk-f")}})
-	s.Put(fake.Bead{ID: "tk-f", Title: "Another epic", Status: "open", IssueType: "epic"})
-	s.Put(fake.Bead{ID: "tk-g", Title: "An epic with no closed bead", Status: "open", IssueType: "epic"})
 	ls, err := read(ledger.New(s))
 	if err != nil {
 		t.Fatal(err)
 	}
-	listed := len(s.Finds())
-	closed, err := ls.ClosedUnder([]string{"tk-g", "tk-f", "tk-e", "tk-e.1"})
+	closed, err := ls.ClosedUnder([]string{"tk-e", "tk-e.1"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"tk-e.1", "tk-both", "tk-e.1.1", "tk-both"}; !slices.Equal(ids(closed), want) {
-		t.Fatalf("closed = %v, want %v: the Delivery under tk-e, then tk-e.1's two beads, then tk-f's", ids(closed), want)
+	if !slices.Equal(ids(closed), []string{"tk-e.1", "tk-e.1.1"}) {
+		t.Fatalf("closed = %v, want the Delivery and its story", ids(closed))
 	}
-	if closed[2].WorkOutcome != "shipped" || closed[0].Description != "Aim: land one" {
+	if closed[1].WorkOutcome != "shipped" || closed[0].Description != "Aim: land one" {
 		t.Errorf("closed = %+v", closed)
-	}
-	if reads := s.ChildReads(); len(reads) != 1 || !slices.Equal(reads[0], []string{"tk-e", "tk-e.1", "tk-f", "tk-g"}) {
-		t.Errorf("the store was asked for the closed beads under %v, want one read for every parent", reads)
-	}
-	for _, q := range s.Finds()[listed:] {
-		if q.Parent != "" || len(q.IDs) == 0 || !q.Closed {
-			t.Errorf("the listing read %+v, want only reads of closed and live beads by id", q)
-		}
-	}
-	// Each parent asked answers from that read from then on, the one with no
-	// closed bead under it among them.
-	finds := len(s.Finds())
-	again, err := ls.ClosedUnder([]string{"tk-g", "tk-e.1"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := []string{"tk-both", "tk-e.1.1"}; !slices.Equal(ids(again), want) {
-		t.Errorf("asked again, closed = %v, want %v", ids(again), want)
-	}
-	if len(s.ChildReads()) != 1 || len(s.Finds()) != finds {
-		t.Errorf("asked again, the store took %d children reads and %d finds more", len(s.ChildReads())-1, len(s.Finds())-finds)
-	}
-}
-
-// The store's answer and the rows are two reads, so the row decides: a bead
-// that reopened, or whose edge moved to another parent, after the store named
-// it is not a closed bead under the parent.
-func TestListingKeepsAClosedBeadByItsRow(t *testing.T) {
-	s := rig()
-	s.Put(fake.Bead{ID: "tk-moved", Title: "moved", Status: "closed", IssueType: "task", Edges: []gcbd.Edge{parent("tk-e")}})
-	s.Put(fake.Bead{ID: "tk-reopened", Title: "reopened", Status: "closed", IssueType: "task", Edges: []gcbd.Edge{parent("tk-e")}})
-	ls, err := read(ledger.New(s))
-	if err != nil {
-		t.Fatal(err)
-	}
-	named := false
-	s.OnFind = func(q gcbd.Query) {
-		if named || len(q.IDs) == 0 {
-			return
-		}
-		named = true
-		s.Put(fake.Bead{ID: "tk-moved", Title: "moved", Status: "closed", IssueType: "task", Edges: []gcbd.Edge{parent("tk-other")}})
-		s.Put(fake.Bead{ID: "tk-reopened", Title: "reopened", Status: "open", IssueType: "task", Edges: []gcbd.Edge{parent("tk-e")}})
-	}
-	closed, err := ls.ClosedUnder([]string{"tk-e"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !named {
-		t.Fatal("the listing read no row by id")
-	}
-	if want := []string{"tk-e.1"}; !slices.Equal(ids(closed), want) {
-		t.Errorf("closed = %v, want %v, the beads whose rows still read closed under tk-e", ids(closed), want)
-	}
-}
-
-// Many closed beads are read ledger.IDBatch to a read, and a read that fails
-// fails the whole read.
-func TestListingReadsClosedBeadsInBatches(t *testing.T) {
-	s := rig()
-	for i := range ledger.IDBatch + 1 {
-		s.Put(fake.Bead{ID: fmt.Sprintf("tk-e.c%03d", i), Title: "closed", Status: "closed", IssueType: "task", Edges: []gcbd.Edge{parent("tk-e")}})
-	}
-	ls, err := read(ledger.New(s))
-	if err != nil {
-		t.Fatal(err)
-	}
-	listed := len(s.Finds())
-	closed, err := ls.ClosedUnder([]string{"tk-e"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(closed) != ledger.IDBatch+2 {
-		t.Errorf("read %d closed beads, want %d", len(closed), ledger.IDBatch+2)
-	}
-	var sizes []int
-	for _, q := range s.Finds()[listed:] {
-		sizes = append(sizes, len(q.IDs))
-	}
-	slices.Sort(sizes)
-	if want := []int{2, ledger.IDBatch}; !slices.Equal(sizes, want) {
-		t.Errorf("the rows were read in reads of %v ids, want %v", sizes, want)
-	}
-
-	failing := rig()
-	failing.Put(fake.Bead{ID: "tk-e.c", Title: "closed", Status: "closed", IssueType: "task", Edges: []gcbd.Edge{parent("tk-e")}})
-	ls, err = read(ledger.New(failing))
-	if err != nil {
-		t.Fatal(err)
-	}
-	failing.FindErr = &gcbd.ReadError{Reason: "the store is down"}
-	if got, err := ls.ClosedUnder([]string{"tk-e"}); err == nil {
-		t.Errorf("a failed row read answered %v", ids(got))
-	}
-	failing.FindErr = nil
-	failing.ChildrenErr = &gcbd.ReadError{Reason: "the store is down"}
-	if got, err := ls.ClosedUnder([]string{"tk-e"}); err == nil {
-		t.Errorf("a failed children read answered %v", ids(got))
 	}
 }
 

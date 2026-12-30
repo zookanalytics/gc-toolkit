@@ -176,20 +176,6 @@ func (l *Ledger) Dependents(id, typ string) ([]*Record, error) {
 	return records(rows), nil
 }
 
-// IDBatch is how many ids one read of the store names, so a reader that splits
-// its own read of many beads into reads of IDBatch ids makes one store call for
-// each.
-const IDBatch = gcbd.IDBatch
-
-// ClosedChildIDs reads the id of each closed bead with a parent-child edge onto
-// one of parents, by the parent its edge names, each parent's ids in id order,
-// and leaves out a parent with no closed bead under it. It reads ids alone, so
-// a reader reads the beads' records through Find. A read that fails returns its
-// *ReadError.
-func (l *Ledger) ClosedChildIDs(parents ...string) (map[string][]string, error) {
-	return l.store.ClosedChildIDs(parents)
-}
-
 // LiveDependents reads the live beads that have an edge of type typ onto id:
 // Dependents's beads, less the closed ones. Through a pass that holds every
 // live bead's row it answers from those rows, whose edges name every edge a

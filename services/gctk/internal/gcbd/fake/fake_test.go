@@ -180,40 +180,6 @@ func TestFakeDependentsAnswerAsTheDependentsReadDoes(t *testing.T) {
 	}
 }
 
-// The fake's children read names, under each parent asked, each closed bead
-// whose own parent-child edge names it, a wisp and a bead of two parents
-// among them, in id order, and leaves out an open bead, a bead under a parent
-// not asked, and a parent with none. Each read's parents are recorded, and
-// ChildrenErr fails the read.
-func TestFakeClosedChildIDsAnswerAsTheChildrenQueryDoes(t *testing.T) {
-	s := New()
-	under := func(ps ...string) []gcbd.Edge {
-		var out []gcbd.Edge
-		for _, p := range ps {
-			out = append(out, gcbd.Edge{Type: gcbd.EdgeParentChild, ID: p})
-		}
-		return out
-	}
-	s.Put(Bead{ID: "e-1.2", Status: "closed", Edges: under("e-1")})
-	s.Put(Bead{ID: "e-1.1", Status: "closed", Edges: under("e-1", "e-2")})
-	s.Put(Bead{ID: "e-1.3", Status: "open", Edges: under("e-1")})
-	s.Put(Bead{ID: "w-1", Status: "closed", Ephemeral: true, Edges: under("e-1")})
-	s.Put(Bead{ID: "x-1", Status: "closed", Edges: under("e-9")})
-	s.Put(Bead{ID: "b-1", Status: "closed", Edges: []gcbd.Edge{{Type: gcbd.EdgeBlocks, ID: "e-2"}}})
-	got, err := s.ClosedChildIDs([]string{"e-1", "e-2", "e-3"})
-	want := map[string][]string{"e-1": {"e-1.1", "e-1.2", "w-1"}, "e-2": {"e-1.1"}}
-	if err != nil || len(got) != len(want) || !slices.Equal(got["e-1"], want["e-1"]) || !slices.Equal(got["e-2"], want["e-2"]) {
-		t.Errorf("ClosedChildIDs = %v, %v; want %v", got, err, want)
-	}
-	if reads := s.ChildReads(); len(reads) != 1 || !slices.Equal(reads[0], []string{"e-1", "e-2", "e-3"}) {
-		t.Errorf("ChildReads = %v", reads)
-	}
-	s.ChildrenErr = errors.New("down")
-	if got, err := s.ClosedChildIDs([]string{"e-1"}); err == nil {
-		t.Errorf("a failing children read answered %v", got)
-	}
-}
-
 // The fake's ready read of every bead answers each open bead MakeReady named
 // that the rule serves, by priority when asked, and refuses a read that names
 // both a key and every bead, or neither.

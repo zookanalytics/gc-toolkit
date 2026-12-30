@@ -23,7 +23,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -106,8 +105,8 @@ type Listing struct {
 	prs  prstatus.Store
 	live []*ledger.Record
 	// beads is each bead decoded, by id, and closed each parent's closed beads
-	// as readClosedUnder kept them, which the store answers only by a read of
-	// its own.
+	// as closedUnder read them, which the store answers only by a read of its
+	// own.
 	mu     sync.Mutex
 	beads  map[string]Bead
 	closed map[string][]Bead
@@ -210,131 +209,73 @@ func text(k interface {
 	return v
 }
 
-// closedReadLimit bounds how many reads of closed beads' rows run at once.
+// closedReadLimit bounds how many reads of a parent's beads run at once.
 const closedReadLimit = 6
 
 // ClosedUnder reads the closed beads under each parent named, in the order of
-// the parents' ids, and under each parent in the order of their own ids. A
-// bead counts under a parent by its own parent-child edge and its own closed
-// status, as its row reads them. It asks the store which closed beads have an
-// edge onto each parent it has not read before, then reads the rows of the
-// ones the listing does not hold, ledger.IDBatch ids to a read and at most
-// closedReadLimit reads at once. A parent it has read before answers from that
-// read, one with no closed bead under it among them. A read that fails fails
-// the whole read.
+// the parents' ids. The store lists a parent's beads, and its filter can
+// return a bead whose own parent-child edge names another parent, so a bead
+// counts under a parent by its own edge alone. At most closedReadLimit reads
+// run at once, and a read that fails fails the whole read.
 func (ls *Listing) ClosedUnder(parents []string) ([]Bead, error) {
 	parents = slices.Compact(slices.Sorted(slices.Values(parents)))
-	ls.mu.Lock()
-	var unread []string
-	for _, p := range parents {
-		if _, ok := ls.closed[p]; !ok {
-			unread = append(unread, p)
-		}
-	}
-	ls.mu.Unlock()
-	if len(unread) > 0 {
-		if err := ls.readClosedUnder(unread); err != nil {
-			return nil, err
-		}
-	}
-	ls.mu.Lock()
-	defer ls.mu.Unlock()
-	var out []Bead
-	for _, p := range parents {
-		out = append(out, ls.closed[p]...)
-	}
-	return out, nil
-}
-
-// readClosedUnder reads the closed beads under each parent named and keeps
-// them by parent. The store's answer and the rows are two reads, so a bead the
-// answer names can have reopened, lost its edge or gone by the time its row is
-// read, and its row decides.
-func (ls *Listing) readClosedUnder(parents []string) error {
-	children, err := ls.pass.ClosedChildIDs(parents...)
-	if err != nil {
-		return fmt.Errorf("list the closed beads under %s: %w", strings.Join(parents, ", "), err)
-	}
-	var ids []string
-	for _, kids := range children {
-		ids = append(ids, kids...)
-	}
-	rows, err := ls.rowsOf(slices.Compact(slices.Sorted(slices.Values(ids))))
-	if err != nil {
-		return fmt.Errorf("read the closed beads under %s: %w", strings.Join(parents, ", "), err)
-	}
-	kept := make(map[string][]Bead, len(parents))
-	for _, p := range parents {
-		out := []Bead{}
-		for _, id := range children[p] {
-			if b, ok := rows[id]; ok && b.Status == "closed" && slices.Contains(edgesOf(b, ledger.EdgeParentChild), p) {
-				out = append(out, b)
-			}
-		}
-		kept[p] = out
-	}
-	ls.mu.Lock()
-	defer ls.mu.Unlock()
-	for p, out := range kept {
-		ls.closed[p] = out
-	}
-	return nil
-}
-
-// rowsOf is each bead named the store holds, closed or live, decoded. A bead
-// the listing has decoded answers from that, and the rest are read through the
-// pass, ledger.IDBatch ids to a read and at most closedReadLimit reads at once.
-func (ls *Listing) rowsOf(ids []string) (map[string]Bead, error) {
-	out := make(map[string]Bead, len(ids))
-	var unread []string
-	ls.mu.Lock()
-	for _, id := range ids {
-		if b, ok := ls.beads[id]; ok {
-			out[id] = b
-		} else {
-			unread = append(unread, id)
-		}
-	}
-	ls.mu.Unlock()
-	batches := slices.Collect(slices.Chunk(unread, ledger.IDBatch))
-	read := make([]map[string]*ledger.Record, len(batches))
-	errs := make([]error, len(batches))
+	results := make([][]Bead, len(parents))
+	errs := make([]error, len(parents))
 	sem := make(chan struct{}, closedReadLimit)
 	var wg sync.WaitGroup
-	for i, batch := range batches {
+	for i, p := range parents {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			read[i], errs[i] = ls.byID(batch)
+			results[i], errs[i] = ls.closedUnder(p)
 		}()
 	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
-	for _, recs := range read {
-		for id, r := range recs {
-			b, err := ls.bead(r)
-			if err != nil {
-				return nil, err
-			}
-			out[id] = b
-		}
+	var out []Bead
+	for _, rows := range results {
+		out = append(out, rows...)
 	}
 	return out, nil
 }
 
-// edgesOf is the far bead of each of b's edges of type typ.
-func edgesOf(b Bead, typ string) []string {
-	var out []string
-	for _, e := range b.Edges {
-		if e.Type == typ {
-			out = append(out, e.ID)
-		}
+func (ls *Listing) closedUnder(parent string) ([]Bead, error) {
+	ls.mu.Lock()
+	kept, ok := ls.closed[parent]
+	ls.mu.Unlock()
+	if ok {
+		return kept, nil
 	}
-	return out
+	recs, err := ls.pass.Find(ledger.Under(parent).WithClosed())
+	if err != nil {
+		return nil, fmt.Errorf("list the closed beads under %s: %w", parent, err)
+	}
+	var out []Bead
+	for _, r := range recs {
+		if r.Status() != "closed" {
+			continue
+		}
+		ps, err := r.Parents()
+		if err != nil {
+			return nil, &ledger.ReadError{ID: r.ID, Reason: "its edges did not decode: " + err.Error()}
+		}
+		if !slices.Contains(ps, parent) {
+			continue
+		}
+		b, err := ls.bead(r)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	ls.mu.Lock()
+	ls.closed[parent] = out
+	ls.mu.Unlock()
+	return out, nil
 }
 
 // HandedBack reads every bead in the store that records a hand-back, closed or

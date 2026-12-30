@@ -32,12 +32,6 @@ type Store interface {
 	// of its own edges. A read that fails returns a *ReadError, and so does an
 	// id the store does not hold.
 	Dependents(id, typ string) ([]Bead, error)
-	// ClosedChildIDs reads the id of each closed bead with a parent-child edge
-	// onto one of parents, by the parent its edge names, each parent's ids in
-	// id order, and leaves out a parent with no closed bead under it. A read
-	// that fails returns a *ReadError, and so does a parent id the read cannot
-	// hold.
-	ClosedChildIDs(parents []string) (map[string][]string, error)
 	// ReadyIDs reads the id of every bead the store reports ready. A read that
 	// fails returns a *ReadError.
 	ReadyIDs() ([]string, error)
