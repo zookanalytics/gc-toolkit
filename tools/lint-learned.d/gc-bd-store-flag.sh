@@ -161,13 +161,14 @@ function flagof(t,   f, s) {
 }
 
 # cmdpath names the command W[1..nw] runs, as gc finds it to keep a flag the
-# command declares (bdStoreFlagFallbackScan): CV is the first word that opens
-# with no dash, the value of --actor skipped, and CP is CV and the next such
-# word.
+# command declares (bdStoreFlagFallbackScan, after extractBdScopeFlags takes
+# out the --rig and --city that gc reads itself): CV is the first word that
+# opens with no dash, the value of --actor, --rig or --city skipped, and CP is
+# CV and the next such word.
 function cmdpath(   i, n) {
     CV = ""; CP = ""; n = 0
     for (i = 1; i <= nw && W[i] != "--"; i++) {
-        if (W[i] == "--actor") { i++; continue }
+        if (W[i] == "--actor" || W[i] == "--rig" || W[i] == "--city") { i++; continue }
         if (W[i] ~ /^-/) continue
         if (++n == 1) CV = W[i]
         else { CP = CV " " W[i]; break }

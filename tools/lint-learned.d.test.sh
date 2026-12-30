@@ -2556,7 +2556,7 @@ mkdir -p "$TMP/sf"
 # command keeps, a shorthand with its value joined to it or among other
 # shorthands, and a long flag on a command that does not declare it, though a
 # value names one that does, or the command shares a name with one, as pull
-# does with dolt pull.
+# does with dolt pull, or gc's own --rig or --city and its value come first.
 cat > "$TMP/sf/refused.sh" <<'FIX'
 #!/usr/bin/env bash
 gc bd list --db "$P/.beads" --json
@@ -2584,10 +2584,12 @@ gc bd create --title setup --global
 gc bd create --title sync --remote origin
 gc bd update "$ID" --title db-proxy-child --database x
 gc bd pull --remote origin
+gc bd --rig r setup --remote origin
+gc bd --city "$CITY" list --global
 FIX
 runsf "$TMP/sf/refused.sh"
 eq "$RC" 1 "a file that passes a refused flag exits 1"
-eq "$(sflines)" "2 3 4 5 6 7 8 9 10 11 12 15 16 17 18 19 20 21 22 23 24 25 26 " "each such call is reported, a continued one on the line that holds the flag"
+eq "$(sflines)" "2 3 4 5 6 7 8 9 10 11 12 15 16 17 18 19 20 21 22 23 24 25 26 27 28 " "each such call is reported, a continued one on the line that holds the flag"
 has "$OUT" "refuses -C," "the finding names the flag"
 has "$OUT" "fix: name the store with --rig <name>, or the city's own with --city <dir>" "and names the fix"
 has "$OUT" "(rule: gc-bd-store-flag)" "and the rule"
@@ -2671,7 +2673,8 @@ eq "$(sflines)" "4 5 6 " "a Go argv and a Go string's command are found, and git
 echo "── gc-bd-store-flag: what is not ──"
 
 # The selectors gc takes, a flag after --, the long flags the commands that
-# declare them keep, after --actor and its value too, a value that only begins
+# declare them keep, after --actor, --rig or --city and its value too, in
+# either spelling of the selector, a value that only begins
 # like a flag, shorthands that hold no C or R, text that opens with a dash and
 # no letter, other commands' flags, and sentences about gc bd.
 cat > "$TMP/sf/clean.sh" <<'FIX'
@@ -2688,6 +2691,10 @@ gc bd setup claude --global
 gc bd db-proxy-child --database x
 gc bd --actor me setup claude --global
 gc bd --actor me dolt pull --remote origin
+gc bd --rig r setup claude --global
+gc bd --rig=r setup claude --global
+gc bd --city "$CITY" dolt pull --remote origin
+gc bd --city=/city dolt pull --remote origin
 gc bd update "$ID" --title "--global thing"
 gc bd update "$ID" --db-path x
 gctk bead read "$ID" --db "$P/.beads"
