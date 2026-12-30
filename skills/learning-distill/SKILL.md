@@ -615,11 +615,11 @@ landing, close the lesson again with the reason its reopen's note says it
 closed on before. Then clear the stamp of the observation that note names,
 which returns the observation to the pending set, and the next run judges it
 apart: it joins another pattern or none, never this lesson. Open the
-observation's store by its path, or with `--rig <its obs_rig>` when the note
-names no path. A memory note carries no stamp to clear.
+observation's store with the flag that note names for it, its `obs_store`. A
+memory note carries no stamp to clear.
 
 ```bash
-gc bd -C "<its store's path>" update "<the observation>" --unset-metadata obs.distilled
+gc bd "<the store flag the note names>" update "<the observation>" --unset-metadata obs.distilled
 ```
 
 ## Memory notes
