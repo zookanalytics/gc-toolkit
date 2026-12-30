@@ -70,7 +70,7 @@ WORK=$(gc bd --rig <rig> create "<task>" -t task -d "<its need, on the template>
 # the effort's epic, waiting on each bead of the effort, with the landing bead
 # waiting on it.
 SUMMARY=$(gc bd --rig <rig> create "summary: the PR for <what the effort delivers>" -t task \
-  -d "Write the PR summary of $LANDING once every bead this task waits on has landed, by the polecat doctrine's paragraph on integration branches." \
+  -d "Write the PR summary of $LANDING once every bead this task waits on has landed, by the polecat doctrine's paragraph on integration branches. The effort's PR publishes the title and the summary you record, so list each mention of another rig in them, and fix a line it lists by recording the summary or the title again: '$(gc <binding> scripts-dir)/rig-mentions.sh' --bead $LANDING" \
   --parent <epic> --deps "<each bead of the effort, comma-separated>,blocks:$LANDING" --json | jq -r '.id // empty')
 [ -n "$SUMMARY" ] || { echo "no summary task filed; stopping" >&2; exit 1; }
 

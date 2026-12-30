@@ -11,8 +11,7 @@ import (
 // summaryKey is a bead's PR summary, the pr domain's own key. Gas Town's
 // refinery fills a PR's summary from its bead's description, which is written
 // before the work, so the change's author records this account once the work
-// is done, and the PR's managed summary region carries it in place of the
-// dispatch text.
+// is done, and the PR's managed summary region carries it.
 var summaryKey = ledger.Declare("pr_summary", ledger.String,
 	"The account of what a change does, for its PR, in freeform markdown. `gctk pr summary` is its one "+
 		"writer: the polecat records it on the anchor at submit, an integration effort's summary task on the "+
@@ -20,8 +19,8 @@ var summaryKey = ledger.Declare("pr_summary", ledger.String,
 		"branch with the operator, and a review run's round when it fixes the PR's title or summary or changes "+
 		"what the summary states. The PR's managed summary region carries it (`gctk pr compose`), which the "+
 		"refinery's publish and a review round's push put on the PR, and `gctk pr summary` prints it for a "+
-		"reader of the PR's text. Absent or blank, the dispatch text stands in. Never cleared: the next record "+
-		"replaces it.")
+		"reader of the PR's text. Absent or blank, a line that names the bead stands in, and the bead's description "+
+		"never does. Never cleared: the next record replaces it.")
 
 // Account is what a change's author records for its PR: the summary, which
 // says what the finished change does, and the change's subject line, which the
