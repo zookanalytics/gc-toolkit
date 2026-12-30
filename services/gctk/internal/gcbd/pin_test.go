@@ -29,11 +29,22 @@ echo '[]'
 	return log
 }
 
+// session sets the stores the session's environment names, its rig's as GC_RIG
+// and GC_RIG_ROOT and the city's as GC_CITY_PATH, an empty value naming none,
+// so a test does not read the environment it runs in.
+func session(t *testing.T, rig, root, city string) {
+	t.Helper()
+	t.Setenv("GC_RIG", rig)
+	t.Setenv("GC_RIG_ROOT", root)
+	t.Setenv("GC_CITY_PATH", city)
+}
+
 // A pinned client names its store ahead of the verb on every call, the
 // listing, the rows, the blocked set and its marks alike, and reads none of
 // them from the supervisor.
 func TestInNamesTheStoreOnEveryCall(t *testing.T) {
 	log := pinStub(t)
+	session(t, "gc-toolkit", "/rig", "")
 	c := (&Client{bin: "gc", baseURL: "http://supervisor", city: knownCity("city")}).In("/rig/.beads")
 	if c.daemonConfigured() {
 		t.Error("a pinned client still reads the supervisor's bead route, which answers from another store")
@@ -52,23 +63,142 @@ func TestInNamesTheStoreOnEveryCall(t *testing.T) {
 		t.Fatalf("calls = %q, want the listing, the rows, the blocked set and its marks", calls)
 	}
 	for _, call := range calls {
-		if !strings.HasPrefix(call, "bd --db /rig/.beads ") {
+		if !strings.HasPrefix(call, "bd --rig=gc-toolkit ") {
 			t.Errorf("call %q does not name the store ahead of its verb", call)
 		}
 	}
 }
 
-// A call that names its own store keeps it, and an empty pin is no pin.
+// A call that names its own store, by --rig or by --city in either spelling,
+// keeps it, a selector after -- is no selector, and an empty pin is no pin.
 func TestInKeepsAStoreTheCallNames(t *testing.T) {
 	log := pinStub(t)
+	session(t, "gc-toolkit", "/rig", "")
 	c := (&Client{bin: "gc"}).In("/rig/.beads")
-	c.array(false, "bd", "show", "b-1", "--db", "/other/.beads", "--json")
-	if got := findCalls(t, log); !slices.Equal(got, []string{"bd show b-1 --db /other/.beads --json"}) {
-		t.Errorf("calls = %q, want the store the call names and no other", got)
+	for _, args := range [][]string{
+		{"bd", "show", "b-1", "--rig", "other", "--json"},
+		{"bd", "show", "b-1", "--rig=other", "--json"},
+		{"bd", "--city", "/city", "show", "b-1", "--json"},
+		{"bd", "show", "b-1", "--city=/city", "--json"},
+	} {
+		if err := os.WriteFile(log, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		c.array(false, args...)
+		if got := findCalls(t, log); !slices.Equal(got, []string{strings.Join(args, " ")}) {
+			t.Errorf("calls = %q, want the store the call names and no other", got)
+		}
+	}
+	if err := os.WriteFile(log, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c.array(false, "bd", "list", "--json", "--", "--rig=other")
+	if got := findCalls(t, log); !slices.Equal(got, []string{"bd --rig=gc-toolkit list --json -- --rig=other"}) {
+		t.Errorf("calls = %q, want the pin named ahead of a --rig gc does not read", got)
 	}
 	plain := &Client{bin: "gc"}
 	if plain.In("") != plain {
 		t.Error("In(\"\") returned a new client; want the same one, pinned to nothing")
+	}
+}
+
+// rigListReply is `gc rig list --json` for the city at /city with two rigs, cut to
+// the keys a lookup reads and a few beside them, as gc 1.4.3 (built from the
+// fork's main at b144e85f40) prints it, with the city's folders replaced.
+const rigListReply = `{"_cache_age_s":0,"city_name":"city","city_path":"/city","ok":true,"rigs":[` +
+	`{"name":"city","path":"/city","prefix":"hq","hq":true,"suspended":false,"running":true,"beads":"initialized"},` +
+	`{"name":"gc-toolkit","path":"/city/rigs/gc-toolkit","prefix":"tk","hq":false,"suspended":false,"running":true,` +
+	`"default_sling_target":"gc-toolkit/gc-toolkit.polecat","beads":"initialized"},` +
+	`{"name":"other","path":"/city/rigs/other","prefix":"ot","hq":false,"suspended":false,"running":false,"beads":"initialized"}]}`
+
+// Each store gc bd takes is named by the flag gc reads for it: the session's
+// own rig's and the city's from the environment with no read, any other rig's
+// by its name and the city's by its folder from the rig list, which a client
+// and its copies read once. A pin no flag names fails each call before it
+// runs, with a *ReadError that names the store, and prints no flag.
+func TestScopeFlagNamesEachStoreGcBdTakes(t *testing.T) {
+	answer, log := gcAnswers(t)
+	answer("rig list --json", 0, rigListReply, "")
+	answer("bd --rig=gc-toolkit list --json", 0, "[]", "")
+	answer("bd --city=/city list --json", 0, "[]", "")
+	answer("bd --rig=other list --json", 0, "[]", "")
+	session(t, "gc-toolkit", "/city/rigs/gc-toolkit", "/city")
+	base := &Client{bin: "gc", rigs: &rigList{}}
+	for _, tc := range []struct {
+		db, flag string
+		calls    []string
+	}{
+		{"/city/rigs/gc-toolkit/.beads", "--rig=gc-toolkit", []string{"bd --rig=gc-toolkit list --json"}},
+		{"/city/rigs/gc-toolkit/.beads/", "--rig=gc-toolkit", []string{"bd --rig=gc-toolkit list --json"}},
+		{"/city/.beads", "--city=/city", []string{"bd --city=/city list --json"}},
+		{"/city/rigs/other/.beads", "--rig=other", []string{"rig list --json", "bd --rig=other list --json"}},
+	} {
+		if err := os.WriteFile(log, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		c := base.In(tc.db)
+		if _, ok := c.List("--json"); !ok {
+			t.Errorf("list pinned to %s failed", tc.db)
+		}
+		if got := c.ScopeFlag(); got != tc.flag {
+			t.Errorf("ScopeFlag() pinned to %s = %q; want %q", tc.db, got, tc.flag)
+		}
+		if got := findCalls(t, log); !slices.Equal(got, tc.calls) {
+			t.Errorf("calls pinned to %s = %q; want %q", tc.db, got, tc.calls)
+		}
+	}
+
+	session(t, "", "", "")
+	if err := os.WriteFile(log, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, db := range []string{"/city/.beads", "/city/rigs/gc-toolkit/.beads"} {
+		if _, ok := base.In(db).List("--json"); !ok {
+			t.Errorf("list pinned to %s with no session's stores failed", db)
+		}
+	}
+	if got := findCalls(t, log); !slices.Equal(got, []string{"bd --city=/city list --json", "bd --rig=gc-toolkit list --json"}) {
+		t.Errorf("calls with the rig list read once already = %q; want the city's store by its folder and the rig's by its name", got)
+	}
+
+	if err := os.WriteFile(log, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lost := base.In("/scratch/.beads")
+	if _, ok := lost.List("--json"); ok {
+		t.Error("a list pinned to a store gc bd cannot reach answered")
+	}
+	_, err := lost.Update("b-1", "--status=closed")
+	var re *ReadError
+	if !errors.As(err, &re) || !strings.Contains(re.Error(), "/scratch/.beads") {
+		t.Errorf("an update pinned to a store gc bd cannot reach = %v; want a *ReadError that names the store", err)
+	}
+	if lost.ScopeFlag() != "" {
+		t.Errorf("ScopeFlag() of a store gc bd cannot reach = %q; want none", lost.ScopeFlag())
+	}
+	if raw, err := os.ReadFile(log); err != nil || len(raw) != 0 {
+		t.Errorf("calls pinned to a store gc bd cannot reach = %q, %v; want none run", raw, err)
+	}
+}
+
+// A rig list that does not answer fails the lookup, and is not kept, so the
+// next lookup reads the list again.
+func TestScopeFlagReadsAFailedRigListAgain(t *testing.T) {
+	answer, log := gcAnswers(t)
+	session(t, "", "", "")
+	answer("rig list --json", 1, "", "gc rig list: not in a city directory (no city.toml or .gc/ found)\n")
+	c := (&Client{bin: "gc", rigs: &rigList{}}).In("/city/rigs/other/.beads")
+	var re *ReadError
+	if _, err := c.Update("ot-1", "--status=closed"); !errors.As(err, &re) || !strings.Contains(re.Error(), "not in a city directory") {
+		t.Errorf("an update while the rig list fails = %v; want a *ReadError with gc's reason", err)
+	}
+	answer("rig list --json", 0, rigListReply, "")
+	answer("bd --rig=other update ot-1 --status=closed", 0, "", "")
+	if _, err := c.Update("ot-1", "--status=closed"); err != nil {
+		t.Errorf("an update once the rig list answers = %v", err)
+	}
+	if got := findCalls(t, log); !slices.Equal(got, []string{"rig list --json", "rig list --json", "bd --rig=other update ot-1 --status=closed"}) {
+		t.Errorf("calls = %q; want the failed read, the read again and the update", got)
 	}
 }
 
@@ -195,8 +325,9 @@ func TestWhereNamesTheResolvedStore(t *testing.T) {
 // prefix fails.
 func TestPrefixReadsTheStoresIssuePrefix(t *testing.T) {
 	answer, log := gcAnswers(t)
+	session(t, "gc-toolkit", "/rig", "")
 	c := (&Client{bin: "gc"}).In("/rig/.beads")
-	const get = "bd --db /rig/.beads config get issue_prefix --json"
+	const get = "bd --rig=gc-toolkit config get issue_prefix --json"
 	answer(get, 0, `{"key":"issue_prefix","schema_version":1,"value":"tk"}`, "")
 	if p, err := c.Prefix(); err != nil || p != "tk" {
 		t.Errorf("Prefix() = %q, %v; want tk, the store's setting", p, err)

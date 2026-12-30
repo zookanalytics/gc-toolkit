@@ -37,6 +37,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -287,17 +288,44 @@ const maxDaemonBody = 1 << 20
 // write path, Show and ShowCached's fallback fork it. httpc/baseURL/city carry
 // the supervisor-API read path and are all empty when it is off (GC_NO_API, no
 // city in the environment, no discoverable supervisor, or a pinned store), in
-// which case ShowCached reads straight through bin. db is the store a pinned
-// client names on every call ([Client.In]), empty for the store gc resolves.
-// ctx ends every call the client forks ([Client.WithContext]), and is nil for
-// a client whose calls run to their end.
+// which case ShowCached reads straight through bin. pin is the store a pinned
+// client names on every call ([Client.In]), nil for the store gc resolves.
+// rigs is the city's rig list a pin is looked up in, shared by the client and
+// every copy made of it. ctx ends every call the client forks
+// ([Client.WithContext]), and is nil for a client whose calls run to their end.
 type Client struct {
 	bin     string
 	httpc   *http.Client
 	baseURL string
 	city    func() (name, why string)
-	db      string
+	pin     *pin
+	rigs    *rigList
 	ctx     context.Context
+}
+
+// A pin is the store a pinned client names, its .beads directory, and the gc
+// flag that names it on a `gc bd` call once a call has resolved it
+// ([Client.scopeFlag]).
+type pin struct {
+	db   string
+	mu   sync.Mutex
+	flag string
+}
+
+// rigList is the city's rig list, as `gc rig list --json` names it, kept once
+// a read of it has answered.
+type rigList struct {
+	mu   sync.Mutex
+	read bool
+	rows []rigRow
+}
+
+// rigRow is one rig of the list: its name and its folder, whose .beads holds
+// its store. hq marks the city's own row, whose folder is the city's.
+type rigRow struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+	HQ   bool   `json:"hq"`
 }
 
 // stopGrace is how long a call stopped by its context may hold its output open
@@ -319,18 +347,128 @@ func (c *Client) WithContext(ctx context.Context) *Client {
 }
 
 // In returns a client pinned to the bead store at db, a store's .beads
-// directory: every `gc bd` call it makes names that store with bd's own --db
-// flag, and none reads the supervisor API, whose bead route finds a bead by the
-// city and its id rather than in the store named. An empty db pins nothing and
-// returns c.
+// directory: every `gc bd` call it makes names that store with gc's own flag
+// for it ([Client.ScopeFlag]), and none reads the supervisor API, whose bead
+// route finds a bead by the city and its id rather than in the store named. An
+// empty db pins nothing and returns c.
 func (c *Client) In(db string) *Client {
 	if db == "" {
 		return c
 	}
 	p := *c
-	p.db = db
+	p.pin = &pin{db: db}
+	if p.rigs == nil {
+		p.rigs = &rigList{}
+	}
 	p.httpc, p.baseURL, p.city = nil, "", nil
 	return &p
+}
+
+// ScopeFlag is the gc flag a pinned client names its store with on each `gc
+// bd` call, --rig=<name> for a rig's store and --city=<dir> for the city's own,
+// for a command a caller prints to act in the same store. It is empty for a
+// client pinned to no store, and for a pin that no rig's store or the city's
+// is, on whose every `gc bd` call the client runs nothing ([Client.command]).
+func (c *Client) ScopeFlag() string {
+	if c.pin == nil {
+		return ""
+	}
+	flag, err := c.scopeFlag()
+	if err != nil {
+		return ""
+	}
+	return flag
+}
+
+// scopeFlag is the flag that names the pinned store, resolved at the first call
+// that needs it and kept once it resolves. A resolution that fails is not
+// kept, so a later call tries again.
+func (c *Client) scopeFlag() (string, error) {
+	c.pin.mu.Lock()
+	defer c.pin.mu.Unlock()
+	if c.pin.flag != "" {
+		return c.pin.flag, nil
+	}
+	flag, err := c.resolveScope(c.pin.db)
+	if err != nil {
+		return "", err
+	}
+	c.pin.flag = flag
+	return flag, nil
+}
+
+// resolveScope is the gc flag that names the store at db, a .beads directory.
+// gc bd takes a store only as a rig's, by the rig's name, or as the city's own,
+// by the city's folder: it refuses bd's flags that name a store by its path
+// (`gc help bd`; bdOtherServiceRefusal in gascity's
+// cmd/gc/bd_qualified_operand.go). The session's environment names its own
+// rig's store and the city's, as GC_RIG with GC_RIG_ROOT and as GC_CITY_PATH,
+// so those resolve without a read. Any other store is looked up in the city's
+// rig list, read once ([Client.cityRigs]). A store that no rig keeps and that
+// is not the city's is one gc bd cannot reach, so the *ReadError names db.
+func (c *Client) resolveScope(db string) (string, error) {
+	want := filepath.Clean(db)
+	if rig, root := os.Getenv("GC_RIG"), os.Getenv("GC_RIG_ROOT"); rig != "" && root != "" && filepath.Join(root, ".beads") == want {
+		return "--rig=" + rig, nil
+	}
+	if city := os.Getenv("GC_CITY_PATH"); city != "" && filepath.Join(city, ".beads") == want {
+		return "--city=" + city, nil
+	}
+	rows, err := c.cityRigs()
+	if err != nil {
+		return "", &ReadError{Reason: "gc rig list did not name the rig whose store is " + db + ": " + err.Error()}
+	}
+	for _, r := range rows {
+		if r.Path == "" || filepath.Join(r.Path, ".beads") != want {
+			continue
+		}
+		if r.HQ {
+			return "--city=" + r.Path, nil
+		}
+		if r.Name != "" {
+			return "--rig=" + r.Name, nil
+		}
+	}
+	return "", &ReadError{Reason: "no rig of the city keeps its store at " + db + " and it is not the city's own, " +
+		"so no gc bd call can name it: gc bd takes a store only by --rig <name> or --city <dir>"}
+}
+
+// cityRigs is the city's rig list, read with `gc rig list --json` at the first
+// lookup that needs it and kept for the client and its copies once it answers.
+func (c *Client) cityRigs() ([]rigRow, error) {
+	m := c.rigs
+	if m == nil {
+		return c.readRigs()
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.read {
+		return m.rows, nil
+	}
+	rows, err := c.readRigs()
+	if err != nil {
+		return nil, err
+	}
+	m.rows, m.read = rows, true
+	return rows, nil
+}
+
+// readRigs reads the city's rig list once.
+func (c *Client) readRigs() ([]rigRow, error) {
+	var stderr bytes.Buffer
+	cmd := c.command("rig", "list", "--json")
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, errors.New(failure(out, stderr.String()))
+	}
+	var list struct {
+		Rigs []rigRow `json:"rigs"`
+	}
+	if err := json.Unmarshal(Scrub(out), &list); err != nil {
+		return nil, fmt.Errorf("its answer did not decode: %w", err)
+	}
+	return list.Rigs, nil
 }
 
 // Where is the store gc resolves for this process, from its working directory
@@ -438,9 +576,9 @@ func (c *Client) cityStore(id string) (string, error) {
 	return c.where(id, "--city="+shown.CityPath, "bd", "where", "--json")
 }
 
-// RigStore names the store of the rig called name, its .beads directory, which
-// a read pinned there names with bd's --db, as `gc bd --rig=<name> where
-// --json` names it. ok is false when gc names no store for the name
+// RigStore names the store of the rig called name, its .beads directory, as
+// `gc bd --rig=<name> where --json` names it, for a client to pin to
+// ([Client.In]). ok is false when gc names no store for the name
 // ([Client.named]), as for a name no rig has, the city's own name among them,
 // and for a rig the city's config binds to no folder. It is false for an empty
 // name too, which gc reads as no --rig at all. A gc that does not answer
@@ -487,22 +625,49 @@ func (c *Client) Route(ids ...string) (string, error) {
 }
 
 // command is the `gc` command for args, a `bd` call, with a pinned client's
-// store named ahead of the verb, where bd reads its global flags. A call that
-// names its own store keeps it. A client with a context runs the call in its
-// own process group and kills the group once the context is done
-// ([Client.WithContext]).
+// store named ahead of the verb by its scope flag ([Client.ScopeFlag]). A call
+// that names its own store with --rig or --city keeps it. A pin that no flag
+// names fails the call before it runs: the command's Err is the lookup's
+// *ReadError, which exec returns from Start without starting the command. A
+// client with a context runs the call in its own process group and kills the
+// group once the context is done ([Client.WithContext]).
 func (c *Client) command(args ...string) *exec.Cmd {
-	if c.db != "" && len(args) > 0 && args[0] == "bd" && !slices.Contains(args, "--db") {
-		args = append([]string{"bd", "--db", c.db}, args[1:]...)
+	var unnamed error
+	if c.pin != nil && len(args) > 0 && args[0] == "bd" && !namesScope(args[1:]) {
+		if flag, err := c.scopeFlag(); err != nil {
+			unnamed = err
+		} else {
+			args = append([]string{"bd", flag}, args[1:]...)
+		}
 	}
+	var cmd *exec.Cmd
 	if c.ctx == nil {
-		return exec.Command(c.bin, args...)
+		cmd = exec.Command(c.bin, args...)
+	} else {
+		cmd = exec.CommandContext(c.ctx, c.bin, args...)
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+		cmd.WaitDelay = stopGrace
 	}
-	cmd := exec.CommandContext(c.ctx, c.bin, args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	cmd.WaitDelay = stopGrace
+	if unnamed != nil {
+		cmd.Err = unnamed
+	}
 	return cmd
+}
+
+// namesScope reports whether args, a `gc bd` call's arguments after bd, name a
+// store with gc's --rig or --city before any --, the part of the call gc reads
+// them from (extractBdScopeFlags in gascity's cmd/gc/cmd_bd.go).
+func namesScope(args []string) bool {
+	for _, a := range args {
+		if a == "--" {
+			return false
+		}
+		if a == "--rig" || a == "--city" || strings.HasPrefix(a, "--rig=") || strings.HasPrefix(a, "--city=") {
+			return true
+		}
+	}
+	return false
 }
 
 // stopped is why the client's context stopped its calls, and nil while the
@@ -519,7 +684,7 @@ func (c *Client) stopped() error {
 // PATH. Discovery is config-only and does not touch the network; an unreachable
 // daemon shows up as a failed request at read time, which falls back.
 func New() *Client {
-	c := &Client{bin: "gc"}
+	c := &Client{bin: "gc", rigs: &rigList{}}
 	if base, ok := daemon.BaseURL(); ok {
 		if path := daemon.CityPath(); path != "" {
 			httpc := &http.Client{Timeout: daemonTimeout}

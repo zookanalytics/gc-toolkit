@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -89,17 +90,30 @@ func rigStore(r rig) (store, bool) {
 	return st, ok
 }
 
-// route is the store a call acts in, picked as gc picks it: the store a --db
-// pin names, which bd opens whatever gc resolved; else the rig an explicit
-// --rig names; else the rig whose prefix the call's subject id carries, the
-// longest such prefix; else the rig GC_RIG names; else the default store. A
-// pin or a rig whose directory holds no store of its own is passed over, so a
-// suite that keeps one store keeps every rig's beads in it, and a pin a script
-// is handed for its own lock does not move its calls. gc routes a by-id call
-// by its subjects' prefix only while every subject names the same store; the
-// fake reads the first subject alone.
-func (c *Call) route(def store, db, rigName, subject string) store {
+// route is the store a call acts in, picked as gc picks it: the store a raw
+// bd call's --db pin names, which bd opens; else the city's own store an
+// explicit --city names, the store the fake keeps at that folder's .beads or
+// else the default store; else the rig an explicit --rig names; else the rig
+// whose prefix the call's subject id carries, the longest such prefix; else
+// the rig GC_RIG names; else the default store. A pin or a rig whose
+// directory holds no store of its own is passed over, so a suite that keeps
+// one store keeps every rig's beads in it. gc routes a by-id call by its
+// subjects' prefix only while every subject names the same store; the fake
+// reads the first subject alone.
+func (c *Call) route(def store, db, city, rigName, subject string) store {
 	list := c.rigs()
+	if city != "" {
+		st, ok := dirStore(filepath.Join(filepath.Clean(city), ".beads"))
+		if !ok {
+			return def
+		}
+		for _, r := range list {
+			if r.hq {
+				st.prefix = r.prefix
+			}
+		}
+		return st
+	}
 	if db != "" {
 		if st, ok := dirStore(filepath.Clean(db)); ok {
 			for _, r := range list {
@@ -141,17 +155,18 @@ func (c *Call) route(def store, db, rigName, subject string) store {
 }
 
 // where answers `bd where`, which names the store gc routes the call to, as gc
-// routes it (cmd/gc/bd_where.go): the store a --db pin names, which bd opens
-// whatever gc resolved; else the store of the rig an explicit --rig names, a
-// rig and not the city's own row; else the store of the rig whose prefix the
+// routes it (cmd/gc/bd_where.go): the store a raw bd call's --db pin names,
+// which bd opens; else the city's own store an explicit --city names, its
+// folder's .beads; else the store of the rig an explicit --rig names, a rig
+// and not the city's own row; else the store of the rig whose prefix the
 // call's id carries, the longest such prefix, the city's own row among them;
 // else the store the call acts in (route). A rig's store is its path's .beads,
 // which the fake need not keep, and a call pinned there afterwards is passed
-// over to the store route picks. As gc does, it fails at exit 1 with nothing on
-// stdout for a --rig that names no rig or one with no path, and for an id whose
-// prefix no listed rig's begins, or whose rig has no path, while the list names
-// rigs at all. With no rig list, every id is the default store's.
-func (c *Call) where(def store, db, rigName, id string) error {
+// over to the store route picks. As gc does, it fails at exit 1 with nothing
+// on stdout for a --rig that names no rig or one with no path, and for an id
+// whose prefix no listed rig's begins, or whose rig has no path, while the
+// list names rigs at all. With no rig list, every id is the default store's.
+func (c *Call) where(def store, db, city, rigName, id string) error {
 	at := func(path, prefix string) error {
 		o := NewObject()
 		o.Set("path", path)
@@ -162,6 +177,14 @@ func (c *Call) where(def store, db, rigName, id string) error {
 	list := c.rigs()
 	switch {
 	case db != "":
+	case city != "":
+		prefix := ""
+		for _, r := range list {
+			if r.hq {
+				prefix = r.prefix
+			}
+		}
+		return at(filepath.Join(filepath.Clean(city), ".beads"), prefix)
 	case rigName != "":
 		for _, r := range list {
 			if r.name != rigName || r.hq {
@@ -185,7 +208,7 @@ func (c *Call) where(def store, db, rigName, id string) error {
 		}
 		return at(filepath.Join(owner.path, ".beads"), owner.prefix)
 	}
-	st := c.route(def, db, rigName, "")
+	st := c.route(def, db, city, rigName, "")
 	if st.dir != "" {
 		return at(st.dir, st.prefix)
 	}
@@ -208,8 +231,9 @@ func (c *Call) use(st store) {
 	c.Env = withEnv(c.Env, "STUB_STORE="+st.beads, "STUB_DEPS="+st.deps, "STUB_KV="+st.kv, "STUB_COMMENTS="+st.comments)
 }
 
-// takeDB removes bd's --db flag from args wherever it stands, as bd reads it as
-// a flag of every command, and returns the directory it names and the rest.
+// takeDB removes bd's --db flag from a raw bd call's args wherever it stands,
+// as bd reads it as a flag of every command, and returns the directory it names
+// and the rest.
 func takeDB(args []string) (string, []string) {
 	db := ""
 	var rest []string
@@ -225,6 +249,125 @@ func takeDB(args []string) (string, []string) {
 		}
 	}
 	return db, rest
+}
+
+// takeScope removes gc's own --city and --rig from a gc bd call's args, the
+// flags gc reads wherever they stand before -- and hands bd none of
+// (extractBdScopeFlags in gascity's cmd/gc/cmd_bd.go), and returns the city's
+// folder, the rig's name and the rest. Everything after -- is bd's.
+func takeScope(args []string) (city, rigName string, rest []string) {
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--":
+			return city, rigName, append(rest, args[i:]...)
+		case a == "--city" && i+1 < len(args):
+			city = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--city="):
+			city = strings.TrimPrefix(a, "--city=")
+		case a == "--rig" && i+1 < len(args):
+			rigName = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--rig="):
+			rigName = strings.TrimPrefix(a, "--rig=")
+		default:
+			rest = append(rest, a)
+		}
+	}
+	return city, rigName, rest
+}
+
+// A storeFlag is one of bd's root flags that points a command at another bd
+// store, workspace or service, which gc bd refuses (bdStoreFlags in gascity's
+// cmd/gc/bd_qualified_operand.go). anyCommand refuses it on every command,
+// and own names the commands that declare a flag of that name themselves in
+// some bd gc pins, which keep it (bdLocalFlagPaths).
+type storeFlag struct {
+	long       string
+	short      byte
+	label      string
+	anyCommand bool
+	own        []string
+}
+
+var storeFlags = []storeFlag{
+	{long: "remote", short: 'R', label: "-R/--remote", own: []string{"dolt pull", "dolt push", "init", "sync"}},
+	{long: "directory", short: 'C', label: "-C/--directory"},
+	{long: "db", label: "--db"},
+	{long: "database", label: "--database", own: []string{"db-proxy-child"}},
+	{long: "scope", label: "--scope", anyCommand: true},
+	{long: "global", label: "--global", own: []string{"setup"}},
+}
+
+// storeFlagRefusal is gc's refusal of a gc bd call whose args, gc's own flags
+// taken out, spell a store flag before --, and false for a call gc passes on.
+// It is the scan gc runs on a city with no [storage] binding whose bd matches
+// the tree gc pins for it only in part, as the bd this city builds does
+// (bdStoreFlagFallbackScan, which doBd runs for a non-exact admission): a long
+// flag is refused by its name, kept only on a command that declares its own,
+// and an argument that opens with one dash is refused when its letters before
+// any = hold a C or an R, a flag's separate value included. The message is
+// gc's, which doBd prints on stderr before it exits 1 and runs nothing.
+func storeFlagRefusal(args []string) (string, bool) {
+	var words []string
+	for i := 0; i < len(args) && args[i] != "--"; i++ {
+		switch a := args[i]; {
+		case a == "--actor":
+			i++
+		case !strings.HasPrefix(a, "-"):
+			words = append(words, a)
+		}
+	}
+	verb, path := "", ""
+	if len(words) > 0 {
+		verb = words[0]
+	}
+	if len(words) > 1 {
+		path = verb + " " + words[1]
+	}
+	for _, a := range args {
+		if a == "--" {
+			return "", false
+		}
+		f, ok := storeFlagToken(a)
+		if !ok {
+			continue
+		}
+		if strings.HasPrefix(a, "--") && !f.anyCommand && (slices.Contains(f.own, verb) || slices.Contains(f.own, path)) {
+			continue
+		}
+		if f.long == "remote" {
+			return "gc bd: refused: -R/--remote names another bd service, outside this city's store. Nothing was written.", true
+		}
+		return "gc bd: refused: " + f.label + " selects another bd store or workspace; gc bd always works on the city's own store " +
+			"(use `gc bd --rig <rig>` to pick a scope). Nothing was written.", true
+	}
+	return "", false
+}
+
+// storeFlagToken is the store flag one argument can spell: --name or
+// --name=x, or an argument that opens with one dash whose letters before any =
+// hold the flag's shorthand (bdStoreFlagToken).
+func storeFlagToken(a string) (storeFlag, bool) {
+	if strings.HasPrefix(a, "--") {
+		name, _, _ := strings.Cut(a[2:], "=")
+		for _, f := range storeFlags {
+			if name == f.long {
+				return f, true
+			}
+		}
+		return storeFlag{}, false
+	}
+	if len(a) < 2 || a[0] != '-' {
+		return storeFlag{}, false
+	}
+	shorts, _, _ := strings.Cut(a[1:], "=")
+	for _, f := range storeFlags {
+		if f.short != 0 && strings.IndexByte(shorts, f.short) >= 0 {
+			return f, true
+		}
+	}
+	return storeFlag{}, false
 }
 
 // subject is the first bead id a bd call addresses, which gc routes it by: the
