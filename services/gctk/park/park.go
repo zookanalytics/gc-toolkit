@@ -394,15 +394,6 @@ func (p *Parks) inStore() string {
 	return " (" + p.DB + ")"
 }
 
-// dbFlag is gctk's own --db a remedy's gctk command names, empty when gc
-// routed the bead.
-func (p *Parks) dbFlag() string {
-	if p.DB == "" {
-		return ""
-	}
-	return " --db " + p.DB
-}
-
 // bdScope is the store flag a remedy's gc bd command names, the ledger's own
 // scope flag (ledger.Ledger.ScopeFlag), empty when its store has none.
 func (p *Parks) bdScope() string {
