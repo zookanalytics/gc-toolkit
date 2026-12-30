@@ -199,7 +199,6 @@ func TestRecordRefusesWritingNothing(t *testing.T) {
 	}{
 		{"a hand-back with no words", nil, Request{Conversation: "tk-c", Text: " \n\t"}, "no words"},
 		{"no conversation named", nil, Request{Text: "x"}, "name the conversation"},
-		{"a bead the store does not hold", nil, Request{Conversation: "tk-none", Text: "x"}, "holds no tk-none"},
 		{"a bead that is no conversation", nil, Request{Conversation: "tk-w", Text: "x"}, "no conversation"},
 		{"a conversation with no subject", func(s *fake.Store) {
 			s.Put(fake.Bead{ID: "tk-c", Status: "open", IssueType: "task", Assignee: held, Edges: []gcbd.Edge{blocks("tk-g")}})
@@ -227,6 +226,18 @@ func TestRecordRefusesWritingNothing(t *testing.T) {
 		if w := s.Writes(); len(w) != 0 {
 			t.Errorf("%s: a refused record wrote %+v", c.name, w)
 		}
+	}
+}
+
+// A bead the store holds no row for did not read, and nothing is written.
+func TestABeadTheStoreDoesNotHoldIsNoRefusal(t *testing.T) {
+	s := newStore()
+	_, err := recorder(s, &city{}).Record(Request{Conversation: "tk-none", Text: "x"})
+	if err == nil || Refused(err) || !strings.Contains(err.Error(), "holds no tk-none") {
+		t.Errorf("Record = %v, want a read that names tk-none as missing", err)
+	}
+	if w := s.Writes(); len(w) != 0 {
+		t.Errorf("a record on a missing bead wrote %+v", w)
 	}
 }
 
@@ -276,8 +287,8 @@ func TestReadAnswersEachBeadNamed(t *testing.T) {
 	if got["tk-c2"] != want {
 		t.Errorf("tk-c2 reads %+v, want %+v", got["tk-c2"], want)
 	}
-	if _, err := Read(ledger.New(s), "tk-c", "tk-none"); !Refused(err) {
-		t.Errorf("Read of a bead the store does not hold = %v, want a refusal", err)
+	if _, err := Read(ledger.New(s), "tk-c", "tk-none"); err == nil || !strings.Contains(err.Error(), "holds no tk-none") {
+		t.Errorf("Read of a bead the store does not hold = %v, want an error that names it", err)
 	}
 }
 

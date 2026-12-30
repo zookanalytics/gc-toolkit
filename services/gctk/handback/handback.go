@@ -99,8 +99,8 @@ func (h Handback) SinceStay(open []string) bool {
 func Recorded() ledger.Selection { return ledger.Carrying(textKey) }
 
 // Read is the hand-back each bead named records, read in one listing of the
-// store l reads, closed beads included. A bead the store holds no row for is a
-// refusal that names it.
+// store l reads, closed beads included. A bead the store holds no row for is an
+// error that names it.
 func Read(l *ledger.Ledger, ids ...string) (map[string]Handback, error) {
 	rows, err := l.Find(ledger.ByID(ids...).WithClosed())
 	if err != nil {
@@ -112,7 +112,7 @@ func Read(l *ledger.Ledger, ids ...string) (map[string]Handback, error) {
 	}
 	for _, id := range ids {
 		if _, ok := out[id]; !ok {
-			return nil, refuse("the store holds no %s", id)
+			return nil, fmt.Errorf("the store holds no %s", id)
 		}
 	}
 	return out, nil
@@ -172,9 +172,11 @@ func Refused(err error) bool {
 // its time, which replace the ones before. A stay's hand-back carries in the
 // same write the mark that names the open gctk:needs-review gate the
 // conversation waits on, with the hand-back's time. It refuses, writing
-// nothing, a hand-back with no words, a bead the store does not hold or that is
-// no conversation, and a stay's hand-back on a conversation that waits on no
-// open stay gate, or on more than one. Once the conversation reads closed, the
+// nothing, a hand-back with no words, a bead that is no conversation, and a
+// stay's hand-back on a conversation that waits on no open stay gate, or on
+// more than one. A bead the store holds no row for is a read that did not
+// answer, as a bead the store cannot find is to the shell's readers of a bead
+// named. Once the conversation reads closed, the
 // hand-back is the visit's conclusion, so the comment that shows the visit on
 // its subject's PR is drawn again, which never fails the record.
 func (r *Recorder) Record(req Request) (Done, error) {
@@ -228,7 +230,7 @@ func (r *Recorder) find(conv string) (*ledger.Record, error) {
 			return row, nil
 		}
 	}
-	return nil, refuse("the store holds no %s", conv)
+	return nil, fmt.Errorf("the store holds no %s", conv)
 }
 
 // stayGate is the one open gctk:needs-review gate conversation c waits on,
