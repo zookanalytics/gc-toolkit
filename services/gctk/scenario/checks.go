@@ -72,8 +72,10 @@ type checkKey struct {
 // runs only its side with the fix again. One that holds no proof results takes
 // those of the newest earlier proving run of its scenario that holds some,
 // since a fix's builder grades the proofs once for each version of the
-// scenario.
-func (r *History) Checks() []*Check {
+// scenario. Either is taken only from a proving run whose commit holds the
+// scenario's files as its own commit does in co, since runs of other files are
+// runs of another version of the scenario.
+func (r *History) Checks(co Checkout) []*Check {
 	byKey := map[checkKey]*Check{}
 	var order []*Check
 	get := func(k checkKey, run Run) *Check {
@@ -129,7 +131,7 @@ func (r *History) Checks() []*Check {
 		}
 		for j := i - 1; j >= 0 && (len(c.Without) == 0 || len(c.Proofs) == 0); j-- {
 			p := order[j]
-			if !p.Proving || p.Scenario != c.Scenario {
+			if !p.Proving || p.Scenario != c.Scenario || !sameFiles(co, c.Scenario, p.Commit, c.Commit) {
 				continue
 			}
 			if len(c.Without) == 0 && p.Model == c.Model && len(p.Without) > 0 {
@@ -141,6 +143,17 @@ func (r *History) Checks() []*Check {
 		}
 	}
 	return order
+}
+
+// sameFiles reports whether commits a and b hold the same files of scenario
+// name in co, and false when either does not resolve there.
+func sameFiles(co Checkout, name, a, b string) bool {
+	ta, ok := co.Tree(a, path(name))
+	if !ok {
+		return false
+	}
+	tb, ok := co.Tree(b, path(name))
+	return ok && ta == tb
 }
 
 // graded is the runs a grading decided, as they ran.

@@ -382,9 +382,11 @@ side's 5 runs voids the scenario's count until its judge is made sharper.
 
 - **Over the limit.** A fix fails at most 1 of its own 15 runs, so two failures
   in its first 5 put it over, whatever the side without it shows. Change the
-  fix and run its side again, with the new commit: the side without it keeps
-  its runs. When you see no change that would bring the fix within the limit,
-  decline it with every try's counts ("When you decline").
+  fix and run its side again, with the new commit. The side without it keeps
+  its runs, and the proofs their grading, while the scenario's files are
+  unchanged. After a change to the scenario, grade its proofs and run both
+  sides again. When you see no change that would bring the fix within the
+  limit, decline it with every try's counts ("When you decline").
 - **Proved** and **unproved.** The fix lands with its scenario committed beside
   it, and the distiller closes the lesson on the counts in the PR summary.
 - **Not shown.** A scenario in which the mistake shows in none of 15 runs

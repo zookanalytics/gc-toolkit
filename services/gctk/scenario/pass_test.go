@@ -60,6 +60,19 @@ func history(t *testing.T, evals ...promptfoo.Eval) *History {
 	return h
 }
 
+// trees is a checkout that holds each scenario's files as the tree it maps
+// the commit and the scenario's path to, rev + " " + path.
+type trees map[string]string
+
+func (trees) Head() (string, error) { return commit2, nil }
+func (ts trees) Tree(rev, p string) (string, bool) {
+	t, ok := ts[rev+" "+p]
+	return t, ok
+}
+
+// unchanged is a checkout whose commits hold tk-aaa's files alike.
+var unchanged = trees{commit1 + " " + path("tk-aaa"): "tree-aaa", commit2 + " " + path("tk-aaa"): "tree-aaa"}
+
 func check(t *testing.T, checks []*Check, name, commit string) *Check {
 	t.Helper()
 	for _, c := range checks {
@@ -78,7 +91,7 @@ func check(t *testing.T, checks []*Check, name, commit string) *Check {
 // and its next eval's judge errored on 1 of 3, so of its 4 graded runs 1
 // failed and it owes the confirming runs that bring it to 8.
 func TestAChecksRunsAreCountedFromTheRecordedEvals(t *testing.T) {
-	checks := history(t, recorded(t, "proofs", "check-aaa", "confirm-aaa", "check-ccc", "owed-ccc", "killed-ddd", "judge-error")...).Checks()
+	checks := history(t, recorded(t, "proofs", "check-aaa", "confirm-aaa", "check-ccc", "owed-ccc", "killed-ddd", "judge-error")...).Checks(unchanged)
 
 	aaa := check(t, checks, "tk-aaa", commit1)
 	if v := aaa.ProofsVerdict(); v != ProofsHeld {
@@ -110,11 +123,11 @@ func TestAChecksRunsAreCountedFromTheRecordedEvals(t *testing.T) {
 	// Without the rule, a run whose gradings split counts as a pass, so none
 	// of the first 5 failed and the check owes 10 more, which the next eval
 	// ran.
-	rule := history(t, recorded(t, "proofs", "check-aaa", "confirm-aaa", "rule5-aaa")...).Checks()
+	rule := history(t, recorded(t, "proofs", "check-aaa", "confirm-aaa", "rule5-aaa")...).Checks(unchanged)
 	if _, without := check(t, rule, "tk-aaa", commit1).Owed(true); without != 10 {
 		t.Errorf("after 5 runs without the rule tk-aaa owes %d, want 10", without)
 	}
-	rule = history(t, recorded(t, "proofs", "check-aaa", "confirm-aaa", "rule5-aaa", "rule10-aaa")...).Checks()
+	rule = history(t, recorded(t, "proofs", "check-aaa", "confirm-aaa", "rule5-aaa", "rule10-aaa")...).Checks(unchanged)
 	if c := check(t, rule, "tk-aaa", commit1); !c.Complete(true) || count(graded(c.Without), failsWithout) != 0 {
 		t.Errorf("tk-aaa after 15 runs without the rule: complete %v, %d failed", c.Complete(true), count(graded(c.Without), failsWithout))
 	}
@@ -123,7 +136,7 @@ func TestAChecksRunsAreCountedFromTheRecordedEvals(t *testing.T) {
 // A fix's proving run counts once the criteria give it a result: 4 of 5 runs
 // without the fix failed both gradings, and none of 5 with it failed.
 func TestAProvingRunCountsOnceTheCriteriaGiveItAResult(t *testing.T) {
-	checks := history(t, recorded(t, "proof-proofs", "proof-without", "proof-with")...).Checks()
+	checks := history(t, recorded(t, "proof-proofs", "proof-without", "proof-with")...).Checks(unchanged)
 	c := check(t, checks, "tk-aaa", commit2)
 	if res, ok := c.Result(); !c.Proving || res != "proved" || !ok || !c.Complete(false) {
 		t.Errorf("the proving run = %q, %v, complete %v; want proved", res, ok, c.Complete(false))
@@ -132,13 +145,27 @@ func TestAProvingRunCountsOnceTheCriteriaGiveItAResult(t *testing.T) {
 	// takes the side without it from the attempt before.
 	later := recorded(t, "proof-with")[0]
 	later.ID, later.Began, later.Tags = "eval-lat-2026-12-29T11:00:00", later.Began.Add(time.Hour), map[string]string{"commit": commit1, "kind": KindProof}
-	checks = history(t, append(recorded(t, "proof-proofs", "proof-without", "proof-with"), later)...).Checks()
-	if res, _ := check(t, checks, "tk-aaa", commit1).Result(); res != "proved" {
+	attempts := append(recorded(t, "proof-proofs", "proof-without", "proof-with"), later)
+	if res, _ := check(t, history(t, attempts...).Checks(unchanged), "tk-aaa", commit1).Result(); res != "proved" {
 		t.Errorf("the later attempt = %q, want proved on the side without the fix it took", res)
+	}
+	// A later attempt at a commit that holds other files of the scenario, or
+	// at one the checkout does not hold, runs another version of it as far as
+	// the record can tell, so it takes neither the side without the fix nor
+	// the proofs of the attempt before.
+	for name, co := range map[string]trees{
+		"changed files":    {commit1 + " " + path("tk-aaa"): "tree-aaa2", commit2 + " " + path("tk-aaa"): "tree-aaa"},
+		"a commit missing": {commit2 + " " + path("tk-aaa"): "tree-aaa"},
+	} {
+		c := check(t, history(t, attempts...).Checks(co), "tk-aaa", commit1)
+		if res, ok := c.Result(); ok || len(c.Without) != 0 || len(c.Proofs) != 0 {
+			t.Errorf("a later attempt on %s = %q, %v, with %d runs without the fix and %d proof results; want none taken",
+				name, res, ok, len(c.Without), len(c.Proofs))
+		}
 	}
 	half := recorded(t, "proof-with")[0]
 	half.Results = half.Results[:3]
-	if _, ok := check(t, history(t, append(recorded(t, "proof-proofs", "proof-without"), half)...).Checks(), "tk-aaa", commit2).Result(); ok {
+	if _, ok := check(t, history(t, append(recorded(t, "proof-proofs", "proof-without"), half)...).Checks(unchanged), "tk-aaa", commit2).Result(); ok {
 		t.Error("a proving run with 3 runs with the fix gave a result")
 	}
 }
@@ -205,7 +232,7 @@ func TestAProvingRunGivesNoResultOnAVoidCount(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			evals := provingRun(t, commit2, time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC), c.proofs, c.without, c.with)
-			pc := check(t, history(t, evals...).Checks(), "tk-aaa", commit2)
+			pc := check(t, history(t, evals...).Checks(unchanged), "tk-aaa", commit2)
 			res, ok := pc.Result()
 			if res != c.want || ok != (c.want != "") || pc.Complete(false) != ok {
 				t.Errorf("the proving run = %q, %v, complete %v; want %q", res, ok, pc.Complete(false), c.want)

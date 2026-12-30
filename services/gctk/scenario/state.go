@@ -93,7 +93,7 @@ type Reading struct {
 // restate reads each scenario's state again from the history, as a pass does
 // after each eval it runs.
 func (r *Reading) restate(co Checkout, now time.Time) {
-	r.States = states(r.scenarios, r.History.Checks(), r.models, r.Lessons, co, r.Head, now)
+	r.States = states(r.scenarios, r.History.Checks(co), r.models, r.Lessons, co, r.Head, now)
 }
 
 // Read reads the suite: its scenarios, the record since Window ago, each
