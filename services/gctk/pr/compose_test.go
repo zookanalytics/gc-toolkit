@@ -17,7 +17,7 @@ const (
 )
 
 // anchor is the bead that owns the PR: on polecat/A, with a summary and a
-// dispatch text.
+// description.
 func anchor(meta map[string]string) fake.Bead {
 	m := map[string]string{"branch": "polecat/A", "target": "main", "merge_result": "pull_request",
 		"pr_summary": "Adds the widget."}
@@ -63,12 +63,15 @@ func TestComposeANewPR(t *testing.T) {
 		t.Errorf("(%q, %q), want written and single", got.Summary, got.BranchBeads)
 	}
 	for _, want := range []string{
-		summaryOpen + "\n## Summary\n\nAdds the widget.\n",
+		summaryOpen + "\n## Summary\n\nAdds the widget.\n\n## Refinery handoff\n",
 		"- Target: `main`\n- Head: `abcdef12`\n" + summaryClose + "\n",
 	} {
 		if !strings.Contains(got.Body, want) {
 			t.Errorf("body lacks %q:\n%s", want, got.Body)
 		}
+	}
+	if strings.Contains(got.Body, "Build the widget.") {
+		t.Errorf("the body publishes the bead's description:\n%s", got.Body)
 	}
 }
 
@@ -154,44 +157,56 @@ func TestComposeAnOpenPR(t *testing.T) {
 	t.Run("the summary is read whole, not to a boundary inside it", func(t *testing.T) {
 		s := storeWith(anchor(map[string]string{"pr_summary": "Brief.\n\n## Refinery handoff\n\nQuoted."}))
 		body := opened(t, s)
+		if got := refresh(s, body, head); got.Summary != Current {
+			t.Errorf("the region a create wrote reads %q", got.Summary)
+		}
 		s.Put(anchor(map[string]string{"pr_summary": "Brief."}))
 		if got := refresh(s, body, head); got.Summary != Written {
 			t.Errorf("a summary that shrank to its first boundary reads %q", got.Summary)
 		}
 	})
 
-	t.Run("a summary quoting the dispatch section's opener reads as itself", func(t *testing.T) {
-		quoting := "Brief.\n\n<details>\n" + dispatchOpener + "\n\nQuoted."
-		s := storeWith(anchor(map[string]string{"pr_summary": quoting}))
-		body := opened(t, s)
-		if got := refresh(s, body, head); got.Summary != Current {
-			t.Errorf("the region a create wrote reads %q", got.Summary)
-		}
-		s.Put(anchor(map[string]string{"pr_summary": "Brief."}))
-		if got := refresh(s, body, head); got.Summary != Written {
-			t.Errorf("a summary that shrank to the quoted opener reads %q", got.Summary)
-		}
-	})
-
-	t.Run("a changed dispatch text is written in", func(t *testing.T) {
+	t.Run("a changed description moves nothing", func(t *testing.T) {
 		s := storeWith(anchor(nil))
 		body := opened(t, s)
 		b := anchor(nil)
 		b.Description = "Build the widget, and its stand."
 		s.Put(b)
-		if got := refresh(s, body, head); got.Summary != Written || !strings.Contains(got.Body, "\nBuild the widget, and its stand.\n") {
+		if got := refresh(s, body, head); got.Summary != Current || got.Body != body {
 			t.Errorf("(%q):\n%s", got.Summary, got.Body)
 		}
 	})
 
-	t.Run("a region the dispatch text stands in for is kept current like any other", func(t *testing.T) {
+	// An open PR's body can carry the bead's description in a collapsed section
+	// below the summary, in the lines the fixture inserts. Such a region reads
+	// behind, and its next composition is written without the description.
+	t.Run("a region carrying the description below the summary is written without it", func(t *testing.T) {
+		s := storeWith(anchor(nil))
+		body := strings.Replace(opened(t, s), "Adds the widget.\n", "Adds the widget.\n\n<details>\n"+
+			"<summary>Dispatch — what this work was asked to do</summary>\n\nBuild the widget.\n\n</details>\n", 1)
+		if !strings.Contains(body, "</details>\n\n## Refinery handoff\n") {
+			t.Fatalf("the fixture does not carry the section where an open PR's body carries it:\n%s", body)
+		}
+		got := refresh(s, body, head)
+		if got.Summary != Written || got.Body != opened(t, s) {
+			t.Errorf("(%q):\n%s", got.Summary, got.Body)
+		}
+		if again := refresh(s, got.Body, head); again.Summary != Current {
+			t.Errorf("the written region reads %q on the next pass", again.Summary)
+		}
+	})
+
+	t.Run("a region the line naming the bead stands in for is kept current like any other", func(t *testing.T) {
 		s := storeWith(anchor(map[string]string{"pr_summary": ""}))
 		body := opened(t, s)
+		if !strings.Contains(body, "## Summary\n\nRefinery handoff for `A`.\n") || strings.Contains(body, "Build the widget.") {
+			t.Fatalf("a bead with no summary opens with:\n%s", body)
+		}
 		if got := refresh(s, body, head); got.Summary != Current {
 			t.Errorf("the region a create wrote reads %q", got.Summary)
 		}
 		got := refresh(s, body, newHead)
-		if got.Summary != Written || !strings.Contains(got.Body, "## Summary\n\nBuild the widget.\n") ||
+		if got.Summary != Written || !strings.Contains(got.Body, "## Summary\n\nRefinery handoff for `A`.\n") ||
 			!strings.Contains(got.Body, "- Head: `01234567`\n") {
 			t.Errorf("a head a rework moved reads (%q):\n%s", got.Summary, got.Body)
 		}
@@ -225,10 +240,8 @@ func TestComposeAnOpenPR(t *testing.T) {
 		})
 	}
 
-	t.Run("a summary and dispatch text stored with carriage returns read current once written", func(t *testing.T) {
-		b := anchor(map[string]string{"pr_summary": "Adds the widget.\r\n\r\nAnd its stand.\r\n"})
-		b.Description = "Build the widget.\r\nAnd its stand.\r\n"
-		s := storeWith(b)
+	t.Run("a summary stored with carriage returns reads current once written", func(t *testing.T) {
+		s := storeWith(anchor(map[string]string{"pr_summary": "Adds the widget.\r\n\r\nAnd its stand.\r\n"}))
 		body := opened(t, s)
 		if strings.Contains(body, "\r") {
 			t.Fatalf("the region a create wrote carries a carriage return: %q", body)

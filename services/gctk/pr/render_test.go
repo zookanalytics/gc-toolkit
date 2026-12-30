@@ -48,8 +48,8 @@ func readCases[T any](t *testing.T, path string) []T {
 }
 
 // Each case is a bead the region is composed from, read through the store the
-// way a composition reads it, so the summary's and the dispatch text's
-// trimming are pinned with the render.
+// way a composition reads it, so the summary's trimming is pinned with the
+// render, and so is the absence of the description a case's bead carries.
 func TestRegionRendersAsBefore(t *testing.T) {
 	type regionCase struct {
 		Name, Summary, Desc, ID, Branch, Target, Head string
