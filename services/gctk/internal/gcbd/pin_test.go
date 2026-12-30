@@ -103,6 +103,23 @@ func TestInKeepsAStoreTheCallNames(t *testing.T) {
 	}
 }
 
+// A rig's store is named by the rig's name, and the city's own row's, whose
+// name gc bd's --rig does not take, by the city's folder.
+func TestRigScopeNamesTheCitysRowByItsFolder(t *testing.T) {
+	for _, tc := range []struct {
+		name, path string
+		hq         bool
+		want       string
+	}{
+		{"city", "/city", true, "--city=/city"},
+		{"gc-toolkit", "/city/rigs/gc-toolkit", false, "--rig=gc-toolkit"},
+	} {
+		if got := RigScope(tc.name, tc.path, tc.hq); got != tc.want {
+			t.Errorf("RigScope(%q, %q, %v) = %q; want %q", tc.name, tc.path, tc.hq, got, tc.want)
+		}
+	}
+}
+
 // rigListReply is `gc rig list --json` for the city at /city with two rigs, cut to
 // the keys a lookup reads and a few beside them, as gc 1.4.3 (built from the
 // fork's main at b144e85f40) prints it, with the city's folders replaced.

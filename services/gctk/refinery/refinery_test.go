@@ -59,8 +59,8 @@ func (c *city) open(_ context.Context, db, scope string) (*ledger.Ledger, error)
 		return nil, err
 	}
 	for _, r := range c.RigList {
-		if r.Store() == db && r.Scope() != scope {
-			return nil, fmt.Errorf("the store at %s was opened by %q, not its rig's flag %q", db, scope, r.Scope())
+		if r.Store() == db && ledger.RigScope(r.Name, r.Path, r.HQ) != scope {
+			return nil, fmt.Errorf("the store at %s was opened by %q, not its rig's flag %q", db, scope, ledger.RigScope(r.Name, r.Path, r.HQ))
 		}
 	}
 	s, ok := c.stores[db]

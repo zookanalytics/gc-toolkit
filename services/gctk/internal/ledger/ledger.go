@@ -62,6 +62,11 @@ func OpenContext(ctx context.Context, db string, ids ...string) (*Ledger, error)
 	return open(gcbd.New().WithContext(ctx), db, ids...)
 }
 
+// RigScope is the scope flag of a rig's store, from the rig's row in gc rig
+// list: its name, its path, and hq, which marks the city's own row
+// ([gcbd.RigScope]).
+func RigScope(name, path string, hq bool) string { return gcbd.RigScope(name, path, hq) }
+
 // OpenScope is Open for a caller that holds the store's scope flag,
 // --rig=<name> or --city=<dir>, as one that found the store by its rig's name
 // or read the city's rig list does: the ledger reads the store at db, whose

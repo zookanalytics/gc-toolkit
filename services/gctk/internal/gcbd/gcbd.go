@@ -409,11 +409,21 @@ func (c *Client) scopeFlag() (string, error) {
 	return flag, nil
 }
 
+// RigScope is the gc flag a gc bd call names a rig's store by, from the rig's
+// row in gc rig list: its name, its path, and hq, which marks the city's own
+// row. The city's store is named --city=<path>, since gc bd's --rig does not
+// take the city's name, and any other rig's --rig=<name> (`gc help bd`). gc bd
+// takes a store no other way: it refuses bd's flags that name a store by its
+// path (bdOtherServiceRefusal in gascity's cmd/gc/bd_qualified_operand.go).
+func RigScope(name, path string, hq bool) string {
+	if hq {
+		return "--city=" + path
+	}
+	return "--rig=" + name
+}
+
 // resolveScope is the gc flag that names the store at db, a .beads directory,
-// which a relative db names from the working directory. gc bd takes a store
-// only as a rig's, by the rig's name, or as the city's own, by the city's
-// folder: it refuses bd's flags that name a store by its path (`gc help bd`;
-// bdOtherServiceRefusal in gascity's cmd/gc/bd_qualified_operand.go). The
+// which a relative db names from the working directory ([RigScope]). The
 // session's environment names its own rig's store and the city's, as GC_RIG
 // with GC_RIG_ROOT and as GC_CITY_PATH, so those resolve without a read. Any
 // other store is looked up in the city's rig list, read once
@@ -425,10 +435,10 @@ func (c *Client) resolveScope(db string) (string, error) {
 		return "", &ReadError{Reason: "the store at " + db + " is relative to a working directory that could not be read: " + err.Error()}
 	}
 	if rig, root := os.Getenv("GC_RIG"), os.Getenv("GC_RIG_ROOT"); rig != "" && root != "" && filepath.Join(root, ".beads") == want {
-		return "--rig=" + rig, nil
+		return RigScope(rig, root, false), nil
 	}
 	if city := os.Getenv("GC_CITY_PATH"); city != "" && filepath.Join(city, ".beads") == want {
-		return "--city=" + city, nil
+		return RigScope("", city, true), nil
 	}
 	rows, err := c.cityRigs()
 	if err != nil {
@@ -438,11 +448,8 @@ func (c *Client) resolveScope(db string) (string, error) {
 		if r.Path == "" || filepath.Join(r.Path, ".beads") != want {
 			continue
 		}
-		if r.HQ {
-			return "--city=" + r.Path, nil
-		}
-		if r.Name != "" {
-			return "--rig=" + r.Name, nil
+		if r.HQ || r.Name != "" {
+			return RigScope(r.Name, r.Path, r.HQ), nil
 		}
 	}
 	return "", &ReadError{Reason: "no rig of the city keeps its store at " + db + " and it is not the city's own, " +

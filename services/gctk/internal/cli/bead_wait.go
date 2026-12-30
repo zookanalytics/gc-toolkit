@@ -172,7 +172,7 @@ func readIn(rt gascity.Runtime, rig, id string) (*ledger.Record, error) {
 		if r.Name != rig || r.Path == "" {
 			continue
 		}
-		rows, err := ledger.OpenScope(r.Store(), r.Scope()).Find(ledger.ByID(id).WithClosed())
+		rows, err := ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ)).Find(ledger.ByID(id).WithClosed())
 		if err != nil {
 			return nil, err
 		}

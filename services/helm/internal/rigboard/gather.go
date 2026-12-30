@@ -44,9 +44,8 @@ type GC interface {
 }
 
 // Rig is one rig as the city lists it: its name, its store, a .beads
-// directory, and the gc flag that names the store on a gc bd call, which gc bd
-// takes as a rig's name or, for the city's own row, the city's folder (`gc
-// help bd`).
+// directory, and the gc flag that names the store on a gc bd call
+// (listing.RigScope).
 type Rig struct {
 	Name  string
 	Store string
@@ -70,11 +69,7 @@ func ReadRigs(ctx context.Context, gc GC) ([]Rig, error) {
 		if r.Name == "" || r.Path == "" {
 			continue
 		}
-		scope := "--rig=" + r.Name
-		if r.HQ {
-			scope = "--city=" + r.Path
-		}
-		out = append(out, Rig{Name: r.Name, Store: filepath.Join(r.Path, ".beads"), Scope: scope})
+		out = append(out, Rig{Name: r.Name, Store: filepath.Join(r.Path, ".beads"), Scope: listing.RigScope(r.Name, r.Path, r.HQ)})
 	}
 	return out, nil
 }

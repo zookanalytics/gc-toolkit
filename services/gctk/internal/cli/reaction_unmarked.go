@@ -85,7 +85,8 @@ func newReactionUnmarkedCmd(stdout, stderr io.Writer) *cobra.Command {
 				}
 				db = path
 			}
-			l := ledger.OpenScope(db, "--rig="+rig)
+			// RigStore names no store for the city's own name, so rig is not the city's row.
+			l := ledger.OpenScope(db, ledger.RigScope(rig, "", false))
 			if rig == "" {
 				var err error
 				if l, err = ledger.Open(""); err != nil {

@@ -102,7 +102,8 @@ func epicUnweighedOpen(rig string, stderr io.Writer) (*ledger.Ledger, int) {
 			fmt.Fprintf(stderr, "gctk epic unweighed: gc names no rig %q: give --rig a rig it names\n", rig)
 			return nil, unweighedExitUsage
 		}
-		return ledger.OpenScope(path, "--rig="+rig), unweighedExitDone
+		// RigStore names no store for the city's own name, so rig is not the city's row.
+		return ledger.OpenScope(path, ledger.RigScope(rig, "", false)), unweighedExitDone
 	}
 	l, err := ledger.Open("")
 	if err != nil {
