@@ -1,6 +1,6 @@
 ---
 name: Goal Primitive Spec
-description: Retired as a separate primitive — the epic is the goal's home (docs/epics.md, "Direction: Features and Epic Checkpoints"). The goal contract carried at epic altitude: measured baselines and operator-graded qualities embedded in the epic body, advanced in batches and judged by an independent reader at evaluation checkpoints. Covers the verdict taxonomy, judge independence, and the tamper-evident contract. Read the retirement banner before citing any part of it.
+description: Retired as a separate primitive — the epic is the goal's home (docs/epics.md, "Deliveries and Epic Checkpoints"). The goal contract carried at epic altitude: measured baselines and operator-graded qualities embedded in the epic body, advanced in batches and judged by an independent reader at evaluation checkpoints. Covers the verdict taxonomy, judge independence, and the tamper-evident contract. Read the retirement banner before citing any part of it.
 ---
 
 # Goal Primitive
@@ -9,7 +9,7 @@ description: Retired as a separate primitive — the epic is the goal's home (do
 >
 > A goal is not its own primitive. This spec already carried a goal at epic
 > altitude, with no goal bead and no `goal.*` metadata, so the epic model is its
-> home ([docs/epics.md](../../docs/epics.md), "Direction: Features and Epic
+> home ([docs/epics.md](../../docs/epics.md), "Deliveries and Epic
 > Checkpoints"). The operator sitting tk-089mt7x (2026-10-07) folded four of its
 > ideas into the epic contract: the checkpoint shape (Section 5), judge
 > independence (Section 3), the measured and graded criteria (Section 2), and
