@@ -2539,6 +2539,183 @@ OUT="$(PATH="$TMP/shim-awk:$PATH" "$DET_CS" "$TMP/cs-stamp.sh" 2>&1)"; RC=$?
 eq "$RC" 2 "a failed scan exits 2, not 0 and not 1"
 has "$OUT" "detector cannot scan it" "and says which file it could not scan"
 
+echo "── gc-bd-store-flag: what is a finding ──"
+
+# The flags are spelled literally: this file is a suite, which the detector
+# does not read, and no other detector's rule names them.
+DET_SF="$HERE/lint-learned.d/gc-bd-store-flag.sh"
+[ -x "$DET_SF" ] || { echo "no detector at $DET_SF"; exit 1; }
+runsf() { OUT="$("$DET_SF" "$@" 2>&1)"; RC=$?; }
+sflines() { printf '%s\n' "$OUT" | grep -oE ':[0-9]+:' | tr -d : | tr '\n' ' '; }
+mkdir -p "$TMP/sf"
+
+# Every refused flag in each spelling gc refuses, and every spelling of the
+# client: gc reached by path, gc's own scope flag before bd, a flag in a
+# ${name:+...} word, on a continued line, in a remedy a message gives, the
+# shorthand on a command that keeps only the long name, and --scope, which no
+# command keeps.
+cat > "$TMP/sf/refused.sh" <<'FIX'
+#!/usr/bin/env bash
+gc bd list --db "$P/.beads" --json
+gc bd -C "$RP" list --json
+gc bd --directory="$RP" show "$ID"
+gc bd show "$ID" --database x
+gc bd --global list
+gc bd list --scope=org
+gc bd -R origin show "$ID"
+gc bd show "$ID" --remote=x
+"$BIN/gc" bd update "$ID" --db=/x/.beads --status=open
+gc --rig r bd list --db /x
+x=$(gc bd show "$ID" ${DB:+--db "$DB"} --json)
+gc bd update "$ID" \
+    --set-metadata k=v \
+    --db "$P"
+echo "restore it by hand: gc bd update $ID --db $P --status=open"
+gc bd dolt push -R origin
+gc bd --scope x bdp get y
+FIX
+runsf "$TMP/sf/refused.sh"
+eq "$RC" 1 "a file that passes a refused flag exits 1"
+eq "$(sflines)" "2 3 4 5 6 7 8 9 10 11 12 15 16 17 18 " "each such call is reported, a continued one on the line that holds the flag"
+has "$OUT" "refuses -C," "the finding names the flag"
+has "$OUT" "fix: name the store with --rig <name>, or the city's own with --city <dir>" "and names the fix"
+has "$OUT" "(rule: gc-bd-store-flag)" "and the rule"
+
+# A shell function that hands its own arguments to gc bd, or to another such
+# function, is a client of its own; one that does not is not.
+cat > "$TMP/sf/wrappers.sh" <<'FIX'
+#!/usr/bin/env bash
+my_bd() { gc bd "$@"; }
+my_json() {
+    my_bd "$@" --json
+}
+my_bd show "$ID" --db /x
+my_json list -C /x
+not_bd() { gc bd show "$1"; }
+not_bd x --db /y
+FIX
+runsf "$TMP/sf/wrappers.sh"
+eq "$(sflines)" "6 7 " "a wrapper's call and a wrapper of a wrapper's are reported, a function that keeps its arguments is not"
+
+# A wrapper a script sources from a library beside it is known even when the
+# library is not among the files given, as when a change names the script alone.
+cat > "$TMP/sf/lib.sh" <<'FIX'
+lib_bd() { gc bd "$@" 9>&-; }
+FIX
+cat > "$TMP/sf/user.sh" <<'FIX'
+#!/usr/bin/env bash
+. "${LIB:-$(dirname "$0")/lib.sh}"
+lib_bd show "$ID" --db /x
+FIX
+runsf "$TMP/sf/user.sh"
+eq "$OUT" "$TMP/sf/user.sh:3: \`gc bd\` refuses --db, which names a store, workspace or service of its own, and writes nothing; fix: name the store with --rig <name>, or the city's own with --city <dir> (rule: gc-bd-store-flag)" \
+    "a library's wrapper is found through the source line"
+
+# A page's code is its fences, its marker blocks and its inline code spans.
+cat > "$TMP/sf/page.md" <<'FIX'
+# x
+Prose may say gc bd show X --db Y and it is not a finding.
+Pin it with `gc bd -C <path> list`, which is.
+`gc bd` refuses `--db`, which is not one.
+```bash
+gc bd list --db "$P"
+gc bd show "$ID" \
+    --rig=r --db x
+```
+FIX
+runsf "$TMP/sf/page.md"
+eq "$(sflines)" "3 6 8 " "a page's spans and fences are read, and its prose is not"
+
+# A formula's description is a page, and an order's exec line is a command.
+cat > "$TMP/sf/order.toml" <<'FIX'
+exec = "gc bd list --db /x --json"
+description = """
+Prose may say gc bd update X --db Y and it is not a finding.
+```bash
+gc bd -C "$RPATH" list
+```
+"""
+FIX
+runsf "$TMP/sf/order.toml"
+eq "$(sflines)" "1 5 " "an exec line and a formula's fence are read"
+
+# In Go, an argv of literals and a command in a string are read; a comment that
+# names gc bd in a sentence is not a command.
+cat > "$TMP/sf/call.go" <<'FIX'
+package x
+
+func f() {
+	exec.Command(gc, "bd", "show", id, "--db", db)
+	args := []string{"bd", "-C", dir, "list"}
+	msg := fmt.Sprintf("restore it: gc bd dep add %s %s --db %s", a, b, c)
+	exec.Command("git", "-C", dir, "status")
+	args = append(args, "--scope", s)
+	// gc bd takes a store by --rig, never by --db.
+	push := []string{"bd", "dolt", "push", "--remote", "origin"}
+}
+FIX
+runsf "$TMP/sf/call.go"
+eq "$(sflines)" "4 5 6 " "a Go argv and a Go string's command are found, and git's -C, a flag with no bd, a sentence and a kept flag are not"
+
+echo "── gc-bd-store-flag: what is not ──"
+
+# The selectors gc takes, a flag after --, the long flags the commands that
+# declare them keep, a value that only begins like a flag, other commands' flags,
+# and sentences about gc bd.
+cat > "$TMP/sf/clean.sh" <<'FIX'
+#!/usr/bin/env bash
+gc bd list --rig=r --json
+gc bd --city "$CITY" show "$ID"
+gc --city "$CITY" bd list
+gc bd show "$ID" -- --db
+gc bd dolt push --remote origin
+gc bd dolt pull --remote origin
+gc bd init --remote x
+gc bd sync --remote x
+gc bd setup claude --global
+gc bd db-proxy-child --database x
+gc bd update "$ID" --title "--global thing"
+gc bd update "$ID" --db-path x
+gctk bead read "$ID" --db "$P/.beads"
+git -C "$DIR" status
+queue-priority.sh settle "$ID" --rig r
+echo "gc bd refuses --db"
+gc bd show "$ID"; git -C x log
+# gc bd takes a store by --rig, never by --db
+FIX
+runsf "$TMP/sf/clean.sh"
+eq "$RC" 0 "selectors, kept flags, operands, values, other commands and sentences are clean"
+eq "$OUT" "" "a clean file prints nothing"
+
+echo "── gc-bd-store-flag: scope ──"
+
+# Test code passes the flags on purpose, to show the refusal.
+mkdir -p "$TMP/sf/specs/tk-x" "$TMP/sf/generated/agents" "$TMP/sf/lint-learned.d" \
+    "$TMP/sf/pkg/testdata" "$TMP/sf/internal/gcbd/fakegc"
+cp "$TMP/sf/refused.sh" "$TMP/sf/specs/tk-x/repro.sh"
+cp "$TMP/sf/page.md" "$TMP/sf/generated/agents/prompt.md"
+cp "$TMP/sf/refused.sh" "$TMP/sf/lint-learned.d/other-detector.sh"
+cp "$TMP/sf/refused.sh" "$TMP/sf/suite.test.sh"
+cp "$TMP/sf/refused.sh" "$TMP/sf/gc.stub.sh"
+cp "$TMP/sf/call.go" "$TMP/sf/call_test.go"
+cp "$TMP/sf/refused.sh" "$TMP/sf/pkg/testdata/run.sh"
+cp "$TMP/sf/call.go" "$TMP/sf/internal/gcbd/fakegc/bd.go"
+cp "$TMP/sf/refused.sh" "$TMP/sf/refused.txt"
+runsf "$TMP/sf/specs/tk-x/repro.sh" "$TMP/sf/generated/agents/prompt.md" \
+    "$TMP/sf/lint-learned.d/other-detector.sh" "$TMP/sf/suite.test.sh" "$TMP/sf/gc.stub.sh" \
+    "$TMP/sf/call_test.go" "$TMP/sf/pkg/testdata/run.sh" "$TMP/sf/internal/gcbd/fakegc/bd.go" \
+    "$TMP/sf/refused.txt" "$TMP/sf/does-not-exist.sh"
+eq "$RC" 0 "specs/, generated/, the detector directory, test code, other file types and missing paths are skipped"
+
+echo "── gc-bd-store-flag: a detector that cannot scan says so ──"
+
+OUT="$(PATH="$TMP/shim-awk:$PATH" "$DET_SF" "$TMP/sf/page.md" 2>&1)"; RC=$?
+eq "$RC" 2 "a failed scan exits 2, not 0 and not 1"
+has "$OUT" "detector cannot scan it" "and says which file it could not scan"
+OUT="$(PATH="$TMP/shim-awk:$PATH" "$DET_SF" "$TMP/sf/refused.sh" 2>&1)"; RC=$?
+eq "$RC" 2 "a failed read for wrappers exits 2"
+has "$OUT" "detector cannot scan them" "and says so"
+
 echo "── every detector: a tool that fails never reads as a clean scan ──"
 
 # The runner tells a broken detector from a clean one only by its exit status,
@@ -2613,6 +2790,7 @@ gc @BD@ update "$ID" @NOTES@ "x"
 ID=$(printf '%s' "$J" | jq -r '.id @OR@ .[0].id')
 Y=$(gc @BD@ create "t" --json | jq -r '.id')
 gc @BD@ update "$Y" @SM@ k=v
+gc @BD@ show "$Y" --db /x
 FIX
 plantct formulas/x.toml <<'FIX'
 [[steps]]
