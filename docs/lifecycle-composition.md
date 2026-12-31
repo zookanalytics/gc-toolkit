@@ -102,10 +102,10 @@ does (the row table in `services/helm/internal/rigboard/table.go`). Nothing is
 stored, so nothing has to be cleared later, and no cleanup path can be missed.
 
 The same edges answer the same question for a person's side of the work, where
-a bead a person would owe can wait on work of its own first. Which beads wait
-so is `person.Stays`'s rule (`services/gctk/standing/person`), and
+a bead a person would owe can wait on work of its own first. `person.Stays`
+(`services/gctk/standing/person`) decides which beads do, and
 [human-engagement.md](human-engagement.md#a-sitting-that-stays-for-the-return)
-states it for a sitting that stays for the work it sent.
+states the rule for a sitting that stays for the work it sent.
 
 **The join point is the bead closing, not the PR merging.** This is what makes
 the PR lifecycle composable at all: the refinery is the single writer of merged
