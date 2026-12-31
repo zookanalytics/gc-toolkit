@@ -1145,8 +1145,8 @@ if [ "$RULED" = yes ]; then
     # sent, through gctk gate create, which also writes the conversation's
     # edge onto it. It is filed only here, once every other
     # write of the call has landed, because its stall check reads the waits
-    # the call wrote: the rework's ask and what that waits on, and the
-    # headline's edges. A piece that has closed by now needs no gate, and the
+    # the call wrote: the rework's ask and what that waits on. A piece that
+    # has closed by now needs no gate, and the
     # line names the piece itself, which the entry reads as back. A refused or
     # failed gate stops the call with every other write landed, and the same
     # call, run again once what stopped it is settled, files it.

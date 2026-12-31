@@ -2044,8 +2044,8 @@ eq "$RC/$(writes)" "2/0" "(STAY-BACK-HANDED) …and so does one whose gate close
 hasnt "$OUT" "is back: carry out its return" "(STAY-BACK-HANDED) …saying no work is back"
 
 # A ruling that sends the PR under discussion back: the stay files its gate on
-# the PR's bead, after the ask and after the headline's edges and the gate
-# answers, and the conversation waits on that gate and not on the ask.
+# the PR's bead, after the ask and after the headline and the gate answers,
+# and the conversation waits on that gate and not on the ask.
 open_pr; setm tk-anc pr_number 41
 run_signoff --conversation tk-conv --outcome "staying — the retry is reworked" --ruled yes --ruling "fix the retry" --rework --stay "the retry backs off"
 eq "$RC" 0 "(STAY-REWORK) a stay on a ruling that sends the PR under discussion back exits 0"
@@ -2056,7 +2056,7 @@ has "$(field tk-conv notes)" "staying: the retry backs off (waits on tk-gate1)" 
 eq "$(field tk-conv status)" "open" "(STAY-REWORK) …with the conversation open"
 has "$OUT" "once tk-anc's PR reads needs-review or merging in its own right, or once tk-anc closes" "(STAY-REWORK) …saying the PR's own status brings it back"
 case "$(calls)" in
-  *"--append-notes staying: the retry backs off"*"converse-rework --anchor tk-anc"*"gctk bead takeaway tk-anc"*"gate resolve tk-rev"*"gctk gate create"*"(waits on tk-gate1)"*"--status open"*) ok "(STAY-REWORK-ORDER) …the ask first, then the headline's edges and the gate answers, then the stay's gate, its line and the status" ;;
+  *"--append-notes staying: the retry backs off"*"converse-rework --anchor tk-anc"*"gctk bead takeaway tk-anc"*"gate resolve tk-rev"*"gctk gate create"*"(waits on tk-gate1)"*"--status open"*) ok "(STAY-REWORK-ORDER) …the ask first, then the headline and the gate answers, then the stay's gate, its line and the status" ;;
   *) bad "(STAY-REWORK-ORDER) the writes ran out of order: $(calls)" ;;
 esac
 # The return of that stay, once the gate has resolved on the reworked PR,

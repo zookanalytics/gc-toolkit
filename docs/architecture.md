@@ -446,7 +446,7 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   sitting stays in, and the pull request whose merge it holds, as waiting on
   that work, not as asks of the operator. The return passes and fails nothing:
   the work's own checks give the verdicts, and the subject closes as it would
-  after a hand-off, such as through the validating closer the stay armed
+  after a hand-off, such as through the validating closer its wait armed
   (`mol-validate-close`,
   [component-model.md](component-model.md#4-where-each-component-sits)). A
   sitting cut short hands the conversation back to the queue, and the next
