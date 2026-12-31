@@ -7,7 +7,7 @@
 // on each armed bead. It
 // asks waits what holds a bead, the
 // arm's record (arm/record) for its arm, and the PR's record (pr/record) whether
-// another path delivered a bead's work, and no domain asks it.
+// another path delivered a bead's work.
 //
 // The arm is the one part of deferred dispatch Gas City cannot express: no
 // order or command of its pours a formula on a bead once its blockers close
@@ -172,6 +172,23 @@ func (a *Arms) HandOver(req Request) (string, error) {
 		return "", err
 	}
 	defer release()
+	return a.handOver(req)
+}
+
+// HandOverLocked hands the bead over as HandOver does, for a caller that holds
+// the bead's dispatch lock already, through Locked, so it takes no lock of its
+// own.
+func (a *Arms) HandOverLocked(req Request) (string, error) {
+	req.HandOff = true
+	req, err := armRequest(req)
+	if err != nil {
+		return "", err
+	}
+	return a.handOver(req)
+}
+
+// handOver hands the bead over while the caller holds its dispatch lock.
+func (a *Arms) handOver(req Request) (string, error) {
 	r, err := a.read(req.ID)
 	if err != nil {
 		return "", err
@@ -379,6 +396,12 @@ func (a *Arms) armedAlready(req Request, have *record.Arm) (string, error) {
 		return fmt.Sprintf("%s is already armed for %s on %s, so nothing was written", req.ID, req.Target, want), nil
 	}
 	return "", refuseDecided("%s is already armed %s. Disarm it first if you mean to change where it goes", req.ID, have.Course())
+}
+
+// FormulaFor is the formula an arm of bead id for target pours, as Arm reads
+// it: named, or else the target's default, which a target with none refuses.
+func (a *Arms) FormulaFor(id, target, named string) (string, error) {
+	return a.formulaFor(strings.TrimSpace(id), strings.TrimSpace(target), strings.TrimSpace(named))
 }
 
 // formulaFor is the formula an arm of bead id for target pours: named, or else

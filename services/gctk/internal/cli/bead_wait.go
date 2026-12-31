@@ -50,7 +50,7 @@ or asks a person. A brief holds no line that opens a ## heading, which in the
 bead's notes would read as the start of the next note.
 
 hand-off has the bead handed to the named agent --to names once that work
-lands, as gctk bead arm --hand-off arms it: the mechanik takes Gas City's
+lands, as gctk bead send arms a hand-off: the mechanik takes Gas City's
 route, and a refinery or the keeper the assignee, and the agent is nudged
 then. Until then the agent is handed nothing it cannot act on. It is the
 agent's own work, so intake does not read it. A bead in the city's own store,

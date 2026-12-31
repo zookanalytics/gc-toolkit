@@ -1,0 +1,443 @@
+// Package send sends a bead that exists to a pool on a formula, or to a named
+// agent, whatever holds it. `gctk bead send` makes it. The caller names the
+// bead, where it goes and why, and the send reads what holds the bead and does
+// the act that fits, each through the code that already does that act:
+//
+//   - Nothing holds the bead. A pool's send settles the priority a pour copies
+//     once (queue-priority.sh settle) and slings the bead at once, as a
+//     placement does, and gc sling's exit 3 says a live run of the formula
+//     already works it. A named agent's send is the arm's hand-off made at
+//     once (arm.Arms.HandOverLocked).
+//   - A wait holds it. The arm arms it, a pour for a pool (arm.Arms.ArmLocked)
+//     and the hand-off's arm for a named agent, so the deferred-dispatch order
+//     sends it once nothing does. The line then gives what the city's readers
+//     answer for the bead (wait.Report).
+//   - Anything else is refused with nothing written, with the reason and the
+//     next step: a bead held for placement, whose placement sends it; a bead
+//     sent already another way, which a release sends on; a bead at a status
+//     other than open; and whatever the arm refuses (arm.Arms.Admit). The
+//     witness takes mail and no bead, so a send to it is refused with the mail
+//     that reaches it.
+//
+// The same send made already is a success that writes nothing: a live run of
+// the formula on the bead, the bead routed or assigned to the named agent, or
+// the same arm. A bead whose work stopped and kept its branch is sent again,
+// since nothing sends it now.
+//
+// The send holds the bead's acceptance lock (recommendation.LockBead) and its
+// dispatch lock from its first read to its last write, so it never races a
+// placement, an Accept, a first reaction's exit, an arm, a disarm or a start.
+//
+// It asks place what shows a bead dispatched already (place.Dispatched), the
+// arm whether it takes the arm and to make it, waits what holds the bead, wait
+// what the city's readers answer once it is armed, and the runtime for the
+// sling and the pack's priority writer. No domain asks it.
+package send
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/arm/record"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/place"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/wait"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/waits"
+)
+
+// Sends is the send over one store: its ledger, the Gas City it slings through
+// and runs the pack's scripts through, the arm over the same store, the bead's
+// rig, which a sling runs under, the store's .beads directory, which the
+// priority writer and each printed command name, the pack's scripts directory,
+// and where the lines it says as it goes are written.
+type Sends struct {
+	Ledger  *ledger.Ledger
+	Runtime gascity.Runtime
+	// Arms is the arm over the store, which the send asks and arms through while
+	// it holds the bead's dispatch lock.
+	Arms *arm.Arms
+	Rig  string
+	DB   string
+	// Scripts is the pack's scripts directory, GCTK_SCRIPTS_DIR, which each
+	// gctk command the send prints names for its delegates, empty when unnamed.
+	Scripts string
+	Log     func(string)
+}
+
+// Request is one send: the bead, the pool or named agent it goes to, the
+// formula a pool pours, empty for the pool's default, the merge strategy and
+// vars an at-once sling passes on, and why it is sent.
+type Request struct {
+	Bead, To, Formula, Merge, Reason string
+	Vars                             []string
+}
+
+// Sent is what a send did: whether it was made already, with nothing written,
+// in a sentence what it did, in the words of the code that did it, and once it
+// armed the bead, what the city's readers answer for it.
+type Sent struct {
+	Already bool
+	How     string
+	Report  string
+}
+
+// Refusal is a send refused for what it asks or for what the bead is, before
+// anything is written.
+type Refusal struct{ Msg string }
+
+func (e *Refusal) Error() string { return e.Msg }
+
+func refuse(format string, args ...any) error {
+	return &Refusal{Msg: fmt.Sprintf(format, args...)}
+}
+
+// Refused reports whether err is a send refused with nothing written, rather
+// than a read, a lock, a write or a sling that failed.
+func Refused(err error) bool {
+	var r *Refusal
+	return errors.As(err, &r)
+}
+
+// named reports whether to is a named agent that takes a bead handed to it
+// (arm.HandOffForm), rather than a pool that pours a formula on it.
+func named(to string) bool {
+	_, err := arm.HandOffForm(to)
+	return err == nil
+}
+
+// witness reports whether to names the witness, which works from its mail.
+func witness(to string) bool {
+	name := to[strings.LastIndex(to, "/")+1:]
+	return name == "witness" || strings.HasSuffix(name, ".witness")
+}
+
+// Validate refuses a call for what it asks, before anything is read.
+func Validate(req Request) error {
+	switch {
+	case req.Bead == "":
+		return refuse("send needs <bead-id>")
+	case req.To == "":
+		return refuse("send needs --to, the pool (<rig>/<pool>) or the named agent %s goes to, by the qualified name gc agent list prints. Nothing was written", req.Bead)
+	case strings.TrimSpace(req.Reason) == "":
+		return refuse("send needs --reason, why %s goes to %s. Nothing was written", req.Bead, req.To)
+	case witness(req.To):
+		return refuse("%s is the witness, which works from its mail and takes no bead. Send it what it must act on as mail: gc mail send %s --notify -s %s -m %s. Nothing was written",
+			req.To, req.To, shQuote("<what it must do>"), shQuote(req.Bead+": <what to do about it>"))
+	case named(req.To) && (req.Formula != "" || req.Merge != "" || len(req.Vars) > 0):
+		return refuse("%s is a named agent, which takes the bead itself and pours no formula, so a send to it takes no --on, --merge or --var. Nothing was written", req.To)
+	case !named(req.To) && !strings.Contains(req.To, "/"):
+		return refuse("--to %q is neither a named agent that takes a bead, the mechanik, a refinery or the keeper, nor a rig-qualified pool: a pool's queue is matched by its exact <rig>/<pool> name, so a bare one reaches nobody. Nothing was written", req.To)
+	}
+	for _, v := range req.Vars {
+		if k, _, ok := strings.Cut(v, "="); !ok || strings.TrimSpace(k) == "" {
+			return refuse("--var %q is not <key>=<value>. Nothing was written", v)
+		}
+	}
+	return nil
+}
+
+// Command is the send as a command line, for a message that names a run again.
+func (req Request) Command() string {
+	s := "gctk bead send " + req.Bead + " --to " + req.To
+	if req.Formula != "" {
+		s += " --on " + req.Formula
+	}
+	if req.Merge != "" {
+		s += " --merge " + req.Merge
+	}
+	for _, v := range req.Vars {
+		s += " --var " + shQuote(v)
+	}
+	return s + " --reason " + shQuote(req.Reason)
+}
+
+func (s *Sends) say(format string, args ...any) {
+	if s.Log != nil {
+		s.Log(fmt.Sprintf(format, args...))
+	}
+}
+
+// Send sends the bead, under its acceptance lock and its dispatch lock.
+func (s *Sends) Send(req Request) (Sent, error) {
+	if err := Validate(req); err != nil {
+		return Sent{}, err
+	}
+	again := s.printed(req.Command())
+	release, holder, err := recommendation.LockBead(s.Runtime, req.Bead)
+	switch {
+	case err != nil:
+		return Sent{}, fmt.Errorf("could not take %s's acceptance lock (%v), which a send holds so that a placement, an Accept or a first reaction's exit never sends %s beside it. Nothing was written", req.Bead, err, req.Bead)
+	case release == nil:
+		return Sent{}, refuse("an Accept, a placement, gctk bead recommend or a first reaction's exit on %s holds its acceptance lock (%s), so this send writes nothing. Send it again once that one has finished, which reads what it did: %s", req.Bead, holder, again)
+	}
+	defer release()
+	var out Sent
+	held := false
+	err = s.Arms.Locked(req.Bead, func() error {
+		held = true
+		var err error
+		out, err = s.send(req, again)
+		return err
+	})
+	if err != nil && !held {
+		return Sent{}, fmt.Errorf("%v: %s", err, again)
+	}
+	return out, err
+}
+
+// send reads the bead and does the act that fits what holds it, under both of
+// its locks.
+func (s *Sends) send(req Request, again string) (Sent, error) {
+	var out Sent
+	row, err := s.read(req.Bead)
+	switch {
+	case err != nil:
+		return out, fmt.Errorf("could not read %s (%v). Nothing was written", req.Bead, err)
+	case row == nil:
+		return out, fmt.Errorf("%s does not resolve in rig %s. Nothing was written", req.Bead, s.Rig)
+	}
+	toPool := !named(req.To)
+	formula := ""
+	if row.Status() != "closed" {
+		if err := s.placementHold(req, row); err != nil {
+			return out, err
+		}
+		if toPool {
+			// The formula the send pours, which the arm reads as it would for an
+			// arm, so a live run of it reads as this send made already.
+			if formula, err = s.Arms.FormulaFor(req.Bead, req.To, req.Formula); err != nil {
+				return out, s.armSaid(req, err)
+			}
+		}
+		already, err := s.sentAlready(req, row, formula, again)
+		if err != nil || already != "" {
+			return Sent{Already: already != "", How: already}, err
+		}
+		if st := row.Status(); st != "open" {
+			return out, refuse("%s is %s, a status set on purpose, and a send sends only an open bead. Return it to open, then send it again: %s. Nothing was written", req.Bead, st, again)
+		}
+	}
+	areq := arm.Request{ID: req.Bead, Target: req.To, Formula: formula, Reason: req.Reason, HandOff: !toPool}
+	said, err := s.Arms.Admit(areq)
+	switch {
+	case err != nil:
+		return out, s.armSaid(req, err)
+	case said != "":
+		return Sent{Already: true, How: said}, nil
+	}
+	if !toPool {
+		return s.handOver(req, areq)
+	}
+	snap, err := waits.Read(s.Ledger, req.Bead)
+	var h waits.Holds
+	if err == nil {
+		h, err = snap.Holds(req.Bead)
+	}
+	if err != nil {
+		return out, fmt.Errorf("could not read what holds %s (%v), so whether to send it now or arm it to start once nothing holds it cannot be told. Nothing was written. Run again once the store answers: %s", req.Bead, err, again)
+	}
+	if h.Status != waits.Clear {
+		return s.arm(req, areq, h)
+	}
+	return s.sling(req, formula, again)
+}
+
+// placementHold refuses a bead a dispatch hold holds: hold:mayor, whose
+// placement is the operator's, in any spelling, or Gas City's hold for a next
+// actor outside this city.
+func (s *Sends) placementHold(req Request, row *ledger.Record) error {
+	if held := gascity.Spellings(row.Labels(), gascity.HoldMayor); len(held) > 0 {
+		if named(req.To) {
+			return refuse("%s is held for placement (%s): the operator decides where it goes, and Gas City hands a held bead to no agent. Once they rule that it goes to %s, the writer that carries their ruling out lifts the hold, and this send then hands it over: %s. Nothing was written",
+				req.Bead, strings.Join(held, ", "), req.To, s.printed(req.Command()))
+		}
+		placement := "gctk bead place " + req.Bead + " (--under <parent> | --standalone) --route " + req.To
+		if req.Formula != "" {
+			placement += " --on " + req.Formula
+		}
+		return refuse("%s is held for placement (%s): the operator decides where it goes and under which parent, and Gas City serves a held bead to no pool. Place it on their ruling, which sends it and lifts the hold: %s. Nothing was written",
+			req.Bead, strings.Join(held, ", "), s.printed(placement))
+	}
+	for _, l := range row.Labels() {
+		if gascity.IsDispatchHold(l) {
+			return refuse("%s carries %s, Gas City's hold for a next actor outside this city, which serves it to no pool, hook or route while it stands. Send it once that hold is lifted. Nothing was written", req.Bead, strings.TrimSpace(l))
+		}
+	}
+	return nil
+}
+
+// sentAlready reads what shows the bead sent already, as a placement reads an
+// earlier dispatch (place.Dispatched), with its status in progress beside it.
+// The same send made already is its sentence, with nothing more to do. An arm
+// alone is left to the arm, whose answer for the same arm is a success and for
+// another a refusal. Any other sign of a send is a refusal that names it and
+// the release that sends the bead on.
+func (s *Sends) sentAlready(req Request, row *ledger.Record, formula, again string) (string, error) {
+	d, err := place.Dispatched(s.Ledger, row)
+	if err != nil {
+		return "", fmt.Errorf("could not read the runs that work %s (%v), so whether an earlier send already started one cannot be told. Nothing was written. Run again once the store answers: %s", req.Bead, err, again)
+	}
+	if !named(req.To) {
+		for _, r := range d.Runs {
+			if r.Formula == formula {
+				return fmt.Sprintf("a live run of %s, %s, works %s already", formula, r.Root, req.Bead), nil
+			}
+		}
+	} else {
+		switch req.To {
+		case d.Route:
+			return fmt.Sprintf("%s is routed to %s already", req.Bead, req.To), nil
+		case d.Assignee:
+			return fmt.Sprintf("%s is assigned to %s already", req.Bead, req.To), nil
+		}
+	}
+	if d.MergeResult != "" {
+		return "", refuse("%s owns a pull request (merge_result=%s), so its work is sent already and lands through that pull request. Send more work on its branch as an ask on the pull request (the prs skill). Nothing was written", req.Bead, d.MergeResult)
+	}
+	shown := d.Shown()
+	if row.Status() == "in_progress" {
+		shown = append(shown, "in progress")
+	}
+	if d.Arm != nil && len(shown) == 1 {
+		return "", nil
+	}
+	if len(shown) == 0 {
+		return "", nil
+	}
+	release := s.printed("gctk bead takeaway " + req.Bead + ` "<where it goes now, and why>" --release --no-wait`)
+	return "", refuse("%s is sent already (%s), and a second send would start a second worker on it. To send it to %s instead, release it, then send it: %s && %s. Nothing was written",
+		req.Bead, strings.Join(shown, ", "), req.To, release, again)
+}
+
+// arm arms a pool's send on a bead a wait holds, through the arm, and reports
+// what the city's readers answer for it then. An arm carries no merge strategy
+// or vars, so a send that names them is refused with nothing written.
+func (s *Sends) arm(req Request, areq arm.Request, h waits.Holds) (Sent, error) {
+	if req.Merge != "" || len(req.Vars) > 0 {
+		return Sent{}, refuse("%s waits (gctk bead holds reads it %s), so this send would arm it, and an arm carries no --merge or --var to the pour it starts. Send it again once nothing holds it, which slings it at once with them. Nothing was written", req.Bead, h.Status)
+	}
+	said, err := s.Arms.ArmLocked(areq)
+	if err != nil {
+		return Sent{}, s.armSaid(req, err)
+	}
+	return Sent{How: req.Bead + " waits, so the arm sets it to start by itself: " + firstSentence(said), Report: wait.Report(s.Ledger, s.Arms.DryStart, req.Bead)}, nil
+}
+
+// handOver hands the bead to the named agent through the arm's hand-off, at
+// once when nothing holds it and armed otherwise, and once it is armed reports
+// what the city's readers answer for it.
+func (s *Sends) handOver(req Request, areq arm.Request) (Sent, error) {
+	said, err := s.Arms.HandOverLocked(areq)
+	if err != nil {
+		return Sent{}, s.armSaid(req, err)
+	}
+	row, err := s.read(req.Bead)
+	if err != nil || row == nil || !record.Present(row) {
+		return Sent{How: strings.TrimSuffix(said, ".")}, nil
+	}
+	return Sent{How: req.Bead + " waits, so the arm sets it to be handed over: " + firstSentence(said), Report: wait.Report(s.Ledger, s.Arms.DryStart, req.Bead)}, nil
+}
+
+// sling sends a bead nothing holds to its pool at once: it settles the
+// priority the pour copies once, then slings, as a placement's dispatch does.
+func (s *Sends) sling(req Request, formula, again string) (Sent, error) {
+	args := []string{"settle", req.Bead}
+	if s.DB != "" {
+		args = append(args, "--db", s.DB)
+	}
+	res := s.Runtime.Script("queue-priority.sh", args...)
+	s.output(res.Output)
+	if res.Code != 0 {
+		return Sent{}, fmt.Errorf("%s did not settle at its priority (queue-priority.sh settle: %s). A pour copies the priority once, so nothing was sent. Run again once it can settle: %s", req.Bead, res.Failure(), again)
+	}
+	sl := s.Runtime.Sling(gascity.Sling{Rig: s.Rig, Target: req.To, Bead: req.Bead, Formula: formula, Merge: req.Merge, Vars: req.Vars})
+	s.output(sl.Output)
+	switch sl.Code {
+	case 0:
+		return Sent{How: req.Bead + " is slung to " + req.To + " on " + formula}, nil
+	case 3:
+		return Sent{How: "a live run of " + formula + " already works " + req.Bead + ", and gc sling refused to start another"}, nil
+	}
+	return Sent{}, fmt.Errorf("gc sling did not send %s (%s), so nothing is sent and nothing is armed. Run again once the cause is fixed: %s", req.Bead, sl.Failure(), again)
+}
+
+// armSaid is the arm's answer passed on: a refusal stays one, with nothing
+// written, and any other error says the arm did not answer.
+func (s *Sends) armSaid(req Request, err error) error {
+	if arm.Refused(err) {
+		return refuse("%s. Nothing was written", strings.TrimPrefix(err.Error(), "refused: "))
+	}
+	return fmt.Errorf("the arm did not answer for %s (%v). Nothing was written", req.Bead, err)
+}
+
+// output says each line a command printed.
+func (s *Sends) output(text string) {
+	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			s.say("%s", line)
+		}
+	}
+}
+
+// read is the bead's record in the store, closed or not, nil when the store
+// does not hold it.
+func (s *Sends) read(id string) (*ledger.Record, error) {
+	rows, err := s.Ledger.Find(ledger.ByID(id).WithClosed())
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r.ID == id {
+			return r, nil
+		}
+	}
+	return nil, nil
+}
+
+// printed is cmd, a gctk command a message gives its caller to run, as the
+// caller runs it: in a fresh shell, with the scripts directory the send was
+// handed, from which the command's delegates run, and with the store the send
+// names. A send handed no directory names it as the skills that teach the send
+// do.
+func (s *Sends) printed(cmd string) string {
+	dir := `"$(gc <binding> scripts-dir)"`
+	if s.Scripts != "" {
+		dir = shQuote(s.Scripts)
+	}
+	db := ""
+	if s.DB != "" {
+		db = " --db " + s.DB
+	}
+	return "GCTK_SCRIPTS_DIR=" + dir + " " + cmd + db
+}
+
+// firstSentence is text up to the end of its first sentence, which for the
+// arm's answer is the arm it wrote or found, leaving what it says holds the
+// bead to the readers the line reports.
+func firstSentence(text string) string {
+	s, _, _ := strings.Cut(text, ". ")
+	return strings.TrimSuffix(s, ".")
+}
+
+// shQuote is text in single quotes, each quote in it escaped, so a command a
+// message names pastes whole.
+func shQuote(text string) string {
+	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
+}
+
+// Line is what a send says it did, in one line: what it did, or what had made
+// it already, and once it armed the bead, what the city's readers answer for it.
+func (out Sent) Line() string {
+	line := "send: " + out.How
+	if out.Already {
+		line += ", so nothing was written"
+	}
+	if out.Report != "" {
+		line += ". Now " + out.Report
+	}
+	return line
+}

@@ -907,20 +907,30 @@ func landedOf(req Request, b blocker, gate string) string {
 }
 
 // report is what the city's readers answer for the bead once the wait is
-// written: what gctk bead holds reads of it, the act a pass of the
-// deferred-dispatch start would take on an arm it carries (gctk bead
-// start-armed --dry-run), the conditions the landing order reads on the merge
-// of a PR open on the record from the bead's own waits, and each dispatch hold
-// Gas City reads on it. A reader that cannot answer is said so, since the wait
-// stands whatever the readers say.
-func (w *Waits) report(bead string) string {
-	row, err := w.find(bead)
+// written (Report).
+func (w *Waits) report(bead string) string { return Report(w.Ledger, w.Judge, bead) }
+
+// Report is what the city's readers answer for bead now: what gctk bead holds
+// reads of it, the act a pass of the deferred-dispatch start would take on an
+// arm it carries (gctk bead start-armed --dry-run), which judge answers
+// (arm.Arms.DryStart), the conditions the landing order reads on the merge of
+// a PR open on the record from the bead's own waits, and each dispatch hold
+// Gas City reads on it. A reader that cannot answer is said so, since what the
+// caller wrote stands whatever the readers say.
+func Report(l *ledger.Ledger, judge func(id string) (arm.Act, bool, error), bead string) string {
+	rows, err := l.Find(ledger.ByID(bead).WithClosed())
+	var row *ledger.Record
+	for _, r := range rows {
+		if r.ID == bead {
+			row = r
+		}
+	}
 	if err != nil || row == nil {
 		return fmt.Sprintf("its row could not be read again (%v)", err)
 	}
 	var parts []string
 	var h waits.Holds
-	snap, err := waits.Read(w.Ledger, bead)
+	snap, err := waits.Read(l, bead)
 	if err == nil {
 		h, err = snap.Holds(bead)
 	}
@@ -929,8 +939,8 @@ func (w *Waits) report(bead string) string {
 	} else {
 		parts = append(parts, "gctk bead holds reads it "+holdsLine(h))
 	}
-	if w.Judge != nil {
-		act, armed, err := w.Judge(bead)
+	if judge != nil {
+		act, armed, err := judge(bead)
 		switch {
 		case err != nil:
 			parts = append(parts, "the deferred-dispatch start's dry run could not read it ("+err.Error()+")")
@@ -939,7 +949,7 @@ func (w *Waits) report(bead string) string {
 		}
 	}
 	if result, _, _ := prrecord.Result.Get(row); prrecord.OnRecord(strings.TrimSpace(result)) {
-		conds, err := pr.OwnWaits(w.Ledger, bead)
+		conds, err := pr.OwnWaits(l, bead)
 		switch {
 		case err != nil:
 			parts = append(parts, "the landing order's read of its PR's waits did not answer ("+err.Error()+")")
@@ -953,9 +963,9 @@ func (w *Waits) report(bead string) string {
 			parts = append(parts, "the landing order holds its PR's merge on its own waits: "+strings.Join(ds, "; "))
 		}
 	}
-	for _, l := range row.Labels() {
-		if gascity.IsDispatchHold(l) {
-			parts = append(parts, "it carries "+strings.TrimSpace(l)+", a dispatch hold, and Gas City serves a bead that carries one to no hook, pool or route")
+	for _, label := range row.Labels() {
+		if gascity.IsDispatchHold(label) {
+			parts = append(parts, "it carries "+strings.TrimSpace(label)+", a dispatch hold, and Gas City serves a bead that carries one to no hook, pool or route")
 		}
 	}
 	return strings.Join(parts, "; ")
