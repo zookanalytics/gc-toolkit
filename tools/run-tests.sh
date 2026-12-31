@@ -10,7 +10,8 @@
 #
 # Usage:
 #   run-tests.sh [-j N] [-t SECS] [--retry N|--no-retry] [--list] [-q]
-#                [--seconds FILE] [--affected BASE | [--only] PATH ...]
+#                [--seconds FILE] [--logs DIR]
+#                [--affected BASE | [--only] PATH ...]
 #
 #   -j, --jobs N       concurrent runs (default: $TEST_JOBS or half the cores)
 #   -t, --timeout SECS end a run that writes nothing for SECS (below), 0 disables
@@ -24,6 +25,7 @@
 #       --list         print what would run, one run per line, and exit
 #   -q, --quiet        print only the summary and the failures
 #       --seconds FILE write each run's seconds to FILE (below)
+#       --logs DIR     keep each run's whole log in DIR (below)
 #
 # With neither PATH nor --affected it runs every tracked *.test.sh. With PATHs
 # it runs the affected subset, the tests a change to those paths can break:
@@ -114,6 +116,14 @@
 # once the file's own process exits so the child cannot outlive the file that
 # spawned it.
 #
+# A run's report line names the run, its status and its seconds. A pass's line
+# ends with the last line of its log that is not blank, which is the suite's
+# tally when the suite ends on one. Under it, indented, comes each skip line of
+# the log: a line that starts with "skip - ", or with "SKIP " after any indent.
+# A pass that skipped a check therefore says so on every run, as long as its
+# suite prints a skip line for the check. The summary counts the passing runs
+# whose logs hold a skip line, under -q as well, which prints no pass's line.
+#
 # --seconds FILE keeps each run's time for a reader such as CI. The file is
 # emptied before anything runs, and each run of the parallel wave adds one line
 # to it as the run ends: "<run>\t<seconds>\t<status>". The run is named as its
@@ -121,6 +131,17 @@
 # status is PASS, FAIL[<exit>] or TIMEOUT. A serial re-run adds no line, so the
 # seconds sum to the suite's test-seconds, its runs' wall times added up. A FILE
 # that cannot be written is a usage error.
+#
+# --logs DIR keeps each run's whole log, passing or failing, for a reader once
+# the run is over. DIR is made when it does not exist, and a DIR that already
+# holds anything, or that cannot be made or written, is a usage error, so the
+# logs of two runs never mix. Each run's log is copied there as the run ends, to
+# DIR/<run>.log, where <run> is the run's name on its report line. A file
+# outside the repository is named there by its path from /. When the name has a
+# .. in it, the file's physical path stands in its place, so no log lands
+# outside DIR. Each serial re-run's log goes beside the run's, as
+# <run>.rerun-<n>.log for the nth attempt, so the log of a parallel run that a
+# re-run recovers is kept too.
 #
 # The timeout ends a run that has hung, never one that is only slow. A suite
 # writes a line for each assertion, and a loaded host makes a sound run take
@@ -261,6 +282,8 @@ AFFECTED=""
 AFFECTED_SET=0
 SECONDS_FILE=""
 SECONDS_SET=0
+LOGS_DIR=""
+LOGS_SET=0
 declare -a ARGS=()
 
 while [ $# -gt 0 ]; do
@@ -281,6 +304,8 @@ while [ $# -gt 0 ]; do
     -q|--quiet)    QUIET=1; shift ;;
     --seconds)     SECONDS_FILE="${2:-}"; SECONDS_SET=1; shift; [ $# -eq 0 ] || shift ;;
     --seconds=*)   SECONDS_FILE="${1#--seconds=}"; SECONDS_SET=1; shift ;;
+    --logs)        LOGS_DIR="${2:-}"; LOGS_SET=1; shift; [ $# -eq 0 ] || shift ;;
+    --logs=*)      LOGS_DIR="${1#--logs=}"; LOGS_SET=1; shift ;;
     -h|--help)     usage; exit 0 ;;
     --)            shift; while [ $# -gt 0 ]; do ARGS+=("$1"); shift; done ;;
     -*)            echo "run-tests: unknown option '$1'" >&2; exit 2 ;;
@@ -298,6 +323,19 @@ if [ "$SECONDS_SET" -eq 1 ]; then
     -*) echo "run-tests: --seconds needs a file to write, not the option '$SECONDS_FILE'" >&2; exit 2 ;;
   esac
   { : >"$SECONDS_FILE"; } 2>/dev/null || { echo "run-tests: cannot write the --seconds file '$SECONDS_FILE'" >&2; exit 2; }
+fi
+# The directory --logs keeps each run's log in (see the header), held by its
+# absolute path from here on.
+if [ "$LOGS_SET" -eq 1 ]; then
+  case "$LOGS_DIR" in
+    '') echo "run-tests: --logs needs a directory to keep the logs in" >&2; exit 2 ;;
+    -*) echo "run-tests: --logs needs a directory to keep the logs in, not the option '$LOGS_DIR'" >&2; exit 2 ;;
+  esac
+  logs_abs="$( { mkdir -p -- "$LOGS_DIR" && [ -w "$LOGS_DIR" ] && cd -- "$LOGS_DIR" && pwd; } 2>/dev/null )" || {
+    echo "run-tests: cannot make or write the --logs directory '$LOGS_DIR'" >&2; exit 2; }
+  [ -z "$(ls -A -- "$logs_abs")" ] || {
+    echo "run-tests: the --logs directory '$LOGS_DIR' already holds files, and the logs go in an empty one" >&2; exit 2; }
+  LOGS_DIR="$logs_abs"
 fi
 if [ "$ONLY" -eq 1 ]; then
   [ "$AFFECTED_SET" -eq 0 ] || { echo "run-tests: --only runs the files its PATHs name, so it takes no --affected" >&2; exit 2; }
@@ -928,21 +966,58 @@ called_missing_command() { # <run-index>
   grep -qE -- "$MISSING_COMMAND" "$LOGDIR/$1.log" 2>/dev/null
 }
 
+# report_pass <run-index> <line> — print a pass's report line and its skip
+# lines (see the header), or nothing under -q, and count in SKIPPED a pass whose
+# log holds a skip line.
+SKIP_LINE='^[[:space:]]*(skip - |SKIP[[:space:]])'
+SKIPPED=0
+report_pass() {
+  local out s
+  out="$(LC_ALL=C awk -v skip="$SKIP_LINE" '
+    function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
+    /[^[:space:]]/ { last = $0 }
+    $0 ~ skip { skips[++n] = trim($0) }
+    END { print trim(last); for (i = 1; i <= n; i++) print skips[i] }' "$LOGDIR/$1.log" 2>/dev/null)"
+  case "$out" in *$'\n'*) SKIPPED=$((SKIPPED + 1)) ;; esac
+  [ "$QUIET" -eq 0 ] || return 0
+  s="${out%%$'\n'*}"
+  printf '%s%s\n' "$2" "${s:+  $s}"
+  case "$out" in
+    *$'\n'*) while IFS= read -r s; do printf '%13s%s\n' '' "$s"; done <<<"${out#*$'\n'}" ;;
+  esac
+}
+
+# keep <run-index> <suffix> — copy the run's log to its place under the --logs
+# DIR (see the header), when there is one.
+keep() {
+  [ -n "$LOGS_DIR" ] || return 0
+  local f="${RUN_FILE[$1]}" name dest
+  name="$(label "$1")"
+  case "/$name/" in
+    */../*)
+      name="$(cd -- "${f%/*}" && pwd -P)/${f##*/}"
+      [ -z "${RUN_PART[$1]}" ] || name="${name}[${RUN_PART[$1]}]" ;;
+  esac
+  dest="$LOGS_DIR/${name#/}$2"
+  mkdir -p -- "${dest%/*}" && cp -- "$LOGDIR/$1.log" "$dest"
+}
+
 finish() {
-  local pid="$1" rc="$2" idx dur rel status
+  local pid="$1" rc="$2" idx dur rel status line
   idx="${PID_IDX[$pid]}"
   kill -- -"$pid" 2>/dev/null   # reap anything the file left running in its group
   [ ! -e "$LOGDIR/$pid.hung" ] || rc=124
   [ "$rc" -ne 0 ] || ! called_missing_command "$idx" || rc=127
   dur=$(( SECONDS - PID_START[$pid] ))
   rel="$(label "$idx")"
+  keep "$idx" .log
   if [ "$rc" -eq 0 ]; then
     PASS=$((PASS + 1)); status="PASS"
+    printf -v line '  %-10s %s (%ds)' "$status" "$rel" "$dur"
+    report_pass "$idx" "$line"
   else
     FAIL=$((FAIL + 1)); FAILED+=("$idx")
     if [ "$rc" -eq 124 ]; then status="TIMEOUT"; else status="FAIL[$rc]"; fi
-  fi
-  if [ "$QUIET" -eq 0 ] || [ "$rc" -ne 0 ]; then
     printf '  %-10s %s (%ds)\n' "$status" "$rel" "$dur"
   fi
   [ -z "$SECONDS_FILE" ] || printf '%s\t%s\t%s\n' "$rel" "$dur" "$status" >>"$SECONDS_FILE"
@@ -952,12 +1027,13 @@ finish() {
 # Re-run one run serially (no sibling jobs) at the caller's priority, reusing
 # the same guard and process-group reap as the parallel path. Used after the
 # parallel wave to tell a parallel-contention false failure from a real one.
-rerun_serial() {
+rerun_serial() { # <run-index> <attempt>
   local idx="$1" pid rc
   spawn "$idx"
   pid=$!
   wait "$pid"; rc=$?
   kill -- -"$pid" 2>/dev/null   # reap anything the file left in its group
+  keep "$idx" ".rerun-$2.log"
   [ ! -e "$LOGDIR/$pid.hung" ] || rc=124
   [ "$rc" -ne 0 ] || ! called_missing_command "$idx" || rc=127
   return "$rc"
@@ -996,12 +1072,13 @@ if [ "$RETRY" -gt 0 ] && [ "${#FAILED[@]}" -gt 0 ]; then
     attempt=0; rc=1
     while [ "$attempt" -lt "$RETRY" ]; do
       attempt=$((attempt + 1))
-      rerun_serial "$idx"; rc=$?
+      rerun_serial "$idx" "$attempt"; rc=$?
       [ "$rc" -eq 0 ] && break
     done
     if [ "$rc" -eq 0 ]; then
       RECOVERED=$((RECOVERED + 1)); PASS=$((PASS + 1)); FAIL=$((FAIL - 1))
-      [ "$QUIET" -eq 0 ] && printf '  %-10s %s (recovered serially after %d attempt(s))\n' "RETRY-OK" "$rel" "$attempt"
+      printf -v line '  %-10s %s (recovered serially after %d attempt(s))' "RETRY-OK" "$rel" "$attempt"
+      report_pass "$idx" "$line"
     else
       STILL_FAILED+=("$idx")
       if [ "$rc" -eq 124 ]; then status="TIMEOUT"; else status="FAIL[$rc]"; fi
@@ -1034,9 +1111,13 @@ if [ "$FAIL" -gt 0 ]; then
   done
 fi
 
-if [ "$RECOVERED" -gt 0 ]; then
-  printf '\nrun-tests: %d passed (%d recovered on serial re-run), %d failed, %d total in %ds\n' "$PASS" "$RECOVERED" "$FAIL" "$total" "$((SECONDS - START))"
-else
-  printf '\nrun-tests: %d passed, %d failed, %d total in %ds\n' "$PASS" "$FAIL" "$total" "$((SECONDS - START))"
+declare -a NOTES=()
+[ "$RECOVERED" -eq 0 ] || NOTES+=("$RECOVERED recovered on serial re-run")
+[ "$SKIPPED" -eq 0 ] || NOTES+=("$SKIPPED with skipped checks")
+note=""
+if [ "${#NOTES[@]}" -gt 0 ]; then
+  printf -v note '%s, ' "${NOTES[@]}"
+  note=" (${note%, })"
 fi
+printf '\nrun-tests: %d passed%s, %d failed, %d total in %ds\n' "$PASS" "$note" "$FAIL" "$total" "$((SECONDS - START))"
 [ "$FAIL" -eq 0 ]

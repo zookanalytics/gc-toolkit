@@ -143,4 +143,6 @@ the change serves: one of the Core Beliefs in
 ## A test suite runs through the test runner
 
 Run one `*.test.sh` suite as `tools/run-tests.sh --only <suite>`, never as
-`bash <suite>`.
+`bash <suite>`. To read a run's whole log afterwards, such as a passing suite's
+output, add `--logs <a new or empty directory>`, which keeps each run's log
+there.

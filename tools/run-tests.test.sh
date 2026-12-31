@@ -39,6 +39,19 @@
 #     parallel wave, quiet or not, naming the run as its report line does with
 #     its whole seconds and its status, and no line for a serial re-run; a FILE
 #     that cannot be written, or a missing one, is a usage error;
+#   - a pass's report line ends with the last line of its log that is not
+#     blank, trimmed, and nothing when the log is empty; under it, indented,
+#     comes each line of the log that starts with "skip - ", or with "SKIP "
+#     after an indent, and no other line; a recovered run shows its serial
+#     log's, not its failed run's; the summary counts the passes with a skip
+#     line, under -q too, which prints no pass's line;
+#   - --logs DIR makes DIR and keeps each run's whole log there, named as its
+#     report line names the run, a part's included, with each serial re-run's
+#     log beside it; a file in the repository is kept under its path from the
+#     root, and one named by a path with a .. in it under its physical path,
+#     never outside DIR; an empty DIR that exists is used; a DIR that holds a
+#     file, one that cannot be made, a missing DIR and an option in its place
+#     are usage errors, and nothing runs;
 #   - every file commits and tags with signing off, under a git config that
 #     signs both with a signer that always fails, and a git config entry the
 #     caller exported still reaches it;
@@ -389,7 +402,7 @@ eq "$RC" 1 "a part that fails alone too fails the suite"
 has "$OUT" "partfail.test.sh[two] (failed serially too)" "the failure names the part"
 has "$OUT" "----- $FIX/partfail.test.sh[two] -----" "the dump is headed by the part"
 has "$OUT" "PARTMARKER two" "the dump shows that part's log"
-hasnt "$OUT" "PARTMARKER one" "a part that passed is not dumped"
+hasnt "${OUT#*===== 1 failed =====}" "PARTMARKER one" "a part that passed is not dumped"
 has "$OUT" "1 passed, 1 failed, 2 total" "the passing part still counts as a pass"
 
 echo "── parts: each part has its own guard ──"
@@ -526,6 +539,127 @@ has "$OUT" "cannot write the --seconds file '$TMP/no-such-dir/seconds.tsv'" "…
 hasnt "$OUT" "1 passed" "…and nothing runs"
 run "$FIX/pass.test.sh" --seconds
 eq "$RC" 2 "--seconds with no file is a usage error"
+
+# The last line that is not blank is the tally, with blank and space-only lines
+# after it and spaces at its end.
+cat > "$FIX/tally.test.sh" <<'F'
+#!/usr/bin/env bash
+echo "  ok    one check"
+echo "  ok    another"
+printf '\ntally: 2 passed, 0 failed  \n\n   \n'
+F
+
+# Both skip shapes, and a line that names one mid-line.
+cat > "$FIX/skips.test.sh" <<'F'
+#!/usr/bin/env bash
+echo "  ok    a check that ran"
+echo "skip - a check this host cannot run"
+printf '  SKIP  a case with no tool for it\n'
+echo "  ok    a line that says skip - mid-line"
+echo "passed: 2  failed: 0  skipped: 2"
+F
+
+printf '#!/usr/bin/env bash\n' > "$FIX/silent.test.sh"
+
+# Fails its first run after a skip line of its own, and passes on every later
+# run after another.
+cat > "$FIX/flakyskip.test.sh" <<'F'
+#!/usr/bin/env bash
+c="$RUNTESTS_FIXTURE_STATE/flakyskip.count"
+n=$(( $(cat "$c" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$c"
+if [ "$n" -lt 2 ]; then echo "skip - a skip of the failed run"; echo "flakyskip run $n"; exit 1; fi
+echo "skip - a skip of the serial run"
+echo "flakyskip run $n"
+F
+
+# line_after <text> — the line of OUT that follows the first line holding text.
+line_after() { printf '%s\n' "$OUT" | awk -v t="$1" 'found { print; exit } index($0, t) { found = 1 }'; }
+
+echo "── report: a pass's line ends with its log's last line ──"
+reset_state
+run "$FIX/tally.test.sh" "$FIX/silent.test.sh"
+eq "$RC" 0 "the run passes"
+eq "$(printf '%s\n' "$OUT" | grep -F "PASS       $FIX/tally.test.sh (" | sed -E 's/.*\([0-9]+s\)//')" \
+  "  tally: 2 passed, 0 failed" "a pass's line ends with the last line of its log that is not blank, trimmed"
+eq "$(printf '%s\n' "$OUT" | grep -F "PASS       $FIX/silent.test.sh (" | sed -E 's/.*\([0-9]+s\)$/ends/')" "ends" \
+  "a pass whose log is empty has its line end at its seconds"
+has "$OUT" "2 passed, 0 failed" "a run with no skip line counts none"
+
+echo "── report: a pass's skip lines show under its line ──"
+reset_state
+run "$FIX/skips.test.sh"
+eq "$RC" 0 "a run that skipped checks passes"
+eq "$(printf '%s\n' "$OUT" | grep -F "PASS       $FIX/skips.test.sh (" | sed -E 's/.*\([0-9]+s\)//')" \
+  "  passed: 2  failed: 0  skipped: 2" "its line ends with its tally"
+eq "$(line_after "PASS       $FIX/skips.test.sh (")" "             skip - a check this host cannot run" \
+  "a line that starts with 'skip - ' shows under it, indented"
+eq "$(line_after "skip - a check this host cannot run")" "             SKIP  a case with no tool for it" \
+  "…and so does one that starts with SKIP after an indent"
+hasnt "$OUT" "mid-line" "a line that names a skip mid-line does not"
+has "$OUT" "1 passed (1 with skipped checks), 0 failed" "the summary counts the pass that skipped checks"
+reset_state
+run -q "$FIX/skips.test.sh" "$FIX/pass.test.sh"
+hasnt "$OUT" "PASS" "-q prints no pass's line"
+hasnt "$OUT" "a check this host cannot run" "…nor its skip lines"
+has "$OUT" "2 passed (1 with skipped checks), 0 failed" "…and its summary still counts the pass that skipped checks"
+
+echo "── report: a recovered run shows its serial log's last line and skips ──"
+reset_state
+run "$FIX/flakyskip.test.sh"
+eq "$RC" 0 "the run recovers"
+has "$OUT" "RETRY-OK   $FIX/flakyskip.test.sh (recovered serially after 1 attempt(s))  flakyskip run 2" \
+  "its RETRY-OK line ends with the serial run's last line"
+eq "$(line_after "RETRY-OK   $FIX/flakyskip.test.sh")" "             skip - a skip of the serial run" \
+  "…and the serial run's skip line shows under it"
+hasnt "$OUT" "a skip of the failed run" "the failed run's skip line shows nowhere"
+has "$OUT" "1 passed (1 recovered on serial re-run, 1 with skipped checks), 0 failed" \
+  "the summary names the recovery and the skip"
+
+echo "── logs: --logs DIR keeps each run's whole log ──"
+LOGS="$TMP/logs/new"
+bash "$FIX/tally.test.sh" > "$TMP/tally.direct" 2>&1
+reset_state
+run --logs "$LOGS" "$FIX/tally.test.sh" "$FIX/flaky.test.sh" "$FIX/parts.test.sh" "$FIX/afail.test.sh"
+eq "$RC" 1 "the run exits as it would without --logs"
+[ -d "$LOGS" ] && ok "a DIR that does not exist is made" || bad "a DIR that does not exist is made" "no $LOGS"
+cmp -s "$LOGS$FIX/tally.test.sh.log" "$TMP/tally.direct" \
+  && ok "a pass's whole log is kept, at its report name under DIR" \
+  || bad "a pass's whole log is kept, at its report name under DIR" "$(ls -R "$LOGS" 2>&1 | head -20)"
+eq "$(cat "$LOGS$FIX/flaky.test.sh.log" 2>&1)" "flaky run 1" "a recovered run's failed parallel log is kept"
+eq "$(cat "$LOGS$FIX/flaky.test.sh.rerun-1.log" 2>&1)" "flaky run 2" "…with its serial re-run's log beside it"
+eq "$(cat "$LOGS$FIX/afail.test.sh.log" 2>&1)|$(cat "$LOGS$FIX/afail.test.sh.rerun-1.log" 2>&1)" \
+  "FAILMARKER run 1|FAILMARKER run 2" "a run that fails serially too keeps both logs"
+eq "$(cd "$LOGS$FIX" && ls parts.test.sh* | tr '\n' ' ')" \
+  "parts.test.sh[one].log parts.test.sh[three].log parts.test.sh[two].log " "each part's run is kept under its report name"
+run --logs "$LOGS" "$FIX/pass.test.sh"
+eq "$RC" 2 "a DIR that already holds files is a usage error"
+has "$OUT" "the --logs directory '$LOGS' already holds files" "…named"
+hasnt "$OUT" "1 passed" "…and nothing runs"
+mkdir -p "$TMP/logs/empty"
+run --logs "$TMP/logs/empty" "$FIX/pass.test.sh"
+eq "$RC" 0 "an empty DIR that exists is used"
+eq "$(cat "$TMP/logs/empty$FIX/pass.test.sh.log" 2>&1)" "pass ok" "…and the log is kept in it"
+printf 'x\n' > "$TMP/logs/afile"
+run --logs "$TMP/logs/afile/sub" "$FIX/pass.test.sh"
+eq "$RC" 2 "a DIR that cannot be made is a usage error"
+has "$OUT" "cannot make or write the --logs directory '$TMP/logs/afile/sub'" "…named"
+hasnt "$OUT" "1 passed" "…and nothing runs"
+run "$FIX/pass.test.sh" --logs
+eq "$RC" 2 "--logs with no DIR is a usage error"
+run --logs -q "$FIX/pass.test.sh"
+eq "$RC" 2 "an option where the DIR belongs is a usage error"
+has "$OUT" "not the option '-q'" "…named"
+
+echo "── logs: a file in the repository is kept under its path from the root, and none outside DIR ──"
+mkdir -p "$REPO/sub"
+cp "$FIX/pass.test.sh" "$REPO/sub/inrepo.test.sh"
+run --only sub/inrepo.test.sh --logs "$TMP/logs/inrepo"
+eq "$RC|$(cat "$TMP/logs/inrepo/sub/inrepo.test.sh.log" 2>&1)" "0|pass ok" "a file in the repository is kept under its path from the root"
+run --only ../fixtures/pass.test.sh --logs "$TMP/logs/climb/in"
+has "$OUT" "PASS       ../fixtures/pass.test.sh (" "a file named by a path with a .. in it runs under that name"
+eq "$(cat "$TMP/logs/climb/in$FIX/pass.test.sh.log" 2>&1)" "pass ok" "…and is kept under its physical path"
+eq "$(find "$TMP/logs/climb" -type f ! -path "$TMP/logs/climb/in/*")" "" "…and nothing is written outside DIR"
+rm -rf "$REPO/sub"
 
 echo "── 8. --retry rejects a non-integer ──"
 run --retry abc "$FIX/pass.test.sh"
