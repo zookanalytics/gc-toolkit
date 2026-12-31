@@ -117,9 +117,12 @@
 // follow bd's blocked rule over blocks,
 // conditional-blocks, waits-for and parent-child edges, and ready leaves out
 // the types bd's ready work leaves out; an update's --if-assignee or
-// --if-status that no longer holds writes nothing and exits 13; an update
-// writes the title it names, and one whose title is blank writes nothing and
-// exits 1; a close records closed_at and its reason; a blocks edge between a
+// --if-status that no longer holds writes nothing and exits 13; an update of
+// several ids writes each it can, and exits 13 when every id it could not
+// write had a guard that no longer held, and 1 otherwise; an update writes the
+// title it names, and one whose title is blank writes nothing and exits 1; a
+// close records closed_at and its reason, Closed when it names none, and a
+// close of a bead already closed changes nothing; a blocks edge between a
 // bead and its own ancestor is refused either way; a create --dry-run answers
 // the row it would file and writes nothing, its created_by the actor bd
 // resolves (--actor, BEADS_ACTOR, BD_ACTOR, git's user.name, USER, then
@@ -165,8 +168,10 @@
 //   - STUB_ENFORCE_BLOCKS keeps bd's checked close, by close or by an update
 //     that sets the status closed: it refuses one while a bead that blocks the
 //     bead is neither closed nor pinned, or a child of it is not closed, once
-//     an --if-* guard has held. STUB_ENFORCE_CLOSE_OWNER refuses a close of a
-//     bead assigned to anyone but BEADS_ACTOR, unless the close passes --force.
+//     an --if-* guard has held. STUB_ENFORCE_CLOSE_OWNER keeps bd's close
+//     fence: it refuses a close of a bead another actor has claimed, one
+//     in_progress or hooked and assigned to anyone but BEADS_ACTOR, unless the
+//     close passes --force.
 //   - STUB_SHOW_NOTICE leads a show's answer with the notice a read from
 //     another rig's store carries. STUB_SHOW_RAW_CONTROL prints each control
 //     character in a show's answer as its raw byte, where bd escapes it.
@@ -202,4 +207,11 @@
 // and the default store, which has no prefix, refuses an edge onto any bead it
 // does not hold. gc routes a by-id call by its subjects' prefix only while
 // every subject names one store, and the fake reads the first subject alone.
+// A close closes only the first id it names, where bd closes each, so a suite
+// that reads the other beads finds them open. bd compares the holder an
+// assignee guard or the close fence names with a bead's assignee
+// separator-insensitively, so agent-a, agent_a and agent.a are one holder.
+// The fake compares them exactly, so a suite that spells one holder two ways
+// meets a refusal bd would not make. Each shows on the first run of a suite
+// that meets it.
 package main
