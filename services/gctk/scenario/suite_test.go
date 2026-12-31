@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 // filePath is a promptfoo file reference to a scenario's file.
@@ -77,5 +79,30 @@ func TestSuite(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestTheSuiteRunsATestOnceForEachRunAskedFor holds the suite's config to
+// turning promptfoo's var expansion off for every test. A scenario that names
+// its files gives vars.files a list, and promptfoo runs a test whose var is a
+// list once for each of its items unless the test's options turn that off, so
+// each side's count would be over that many times the runs asked for.
+func TestTheSuiteRunsATestOnceForEachRunAskedFor(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(suiteDir(t)), "promptfooconfig.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config struct {
+		DefaultTest struct {
+			Options struct {
+				DisableVarExpansion bool `yaml:"disableVarExpansion"`
+			} `yaml:"options"`
+		} `yaml:"defaultTest"`
+	}
+	if err := yaml.Unmarshal(raw, &config); err != nil {
+		t.Fatal(err)
+	}
+	if !config.DefaultTest.Options.DisableVarExpansion {
+		t.Error("promptfooconfig.yaml's defaultTest leaves var expansion on, so a test whose vars.files lists several files runs once for each of them")
 	}
 }

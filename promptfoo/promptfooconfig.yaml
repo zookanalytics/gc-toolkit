@@ -17,6 +17,9 @@ providers:
       arm: without
 defaultTest:
   options:
+    # A var whose value is a list, such as a scenario's vars.files, would
+    # otherwise make promptfoo run the test once for each of its items.
+    disableVarExpansion: true
     provider:
       id: exec:bash judge.sh
       config:
