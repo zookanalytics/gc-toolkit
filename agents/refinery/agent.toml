@@ -26,7 +26,7 @@ work_query = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" refinery
 # runs sling_query, so its steps are routed to the refinery, where they wake
 # sessions that take none of them.
 default_sling_formula = ""
-sling_query = 'echo "the refinery takes no slung work, only work assigned to it: the submit step of mol-polecat-work hands it a finished branch, and gctk branch bring-current {} hands it a branch to bring current. Send {} to a work pool with gc sling instead." >&2; exit 1'
+sling_query = 'echo "the refinery takes no slung work, only work assigned to it: the submit step of mol-polecat-work hands it a finished branch, and gctk branch bring-current {} hands it a branch to bring current. Send {} to a work pool with gctk bead send {} --to <rig>/<pool> --reason \"<why it goes there>\" instead." >&2; exit 1'
 # A session ends itself once its item's last write is made, so this stops only
 # a session that stopped answering.
 idle_timeout = "2h"

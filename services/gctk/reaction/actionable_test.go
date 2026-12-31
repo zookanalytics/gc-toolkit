@@ -162,8 +162,9 @@ func TestActionableReleasesTheBeadToItsPool(t *testing.T) {
 
 // Work that is a named agent's own is handed to it in the form it takes work
 // in. The mechanik takes Gas City's own route, after the release leaves the
-// bead at rest, unassigned and unrouted, and is nudged once bd reports the bead
-// ready; a bead that waits gets no nudge, since its blocker's close sends one.
+// bead at rest, unassigned and unrouted, whether or not bd reports the bead
+// ready. The exit sends it no reminder, since Gas City's nudge-on-route order
+// reminds it of the route.
 func TestActionableHandsTheMechanikItsRoute(t *testing.T) {
 	w := newWorld(t)
 	code, out, err := w.dispose("tk-sub", "--disposition", "actionable", "--reason", "the remedy is a city.toml edit, mechanik's direct edit",
@@ -183,18 +184,16 @@ func TestActionableHandsTheMechanikItsRoute(t *testing.T) {
 	}
 	w.before("TAKEAWAY", "SLING ", "(ACTHANDOFF) the hand-off follows the release")
 	w.hasnt("ARM ", "(ACTHANDOFF) nothing is armed for a named agent")
-	w.has("NUDGE gc-toolkit.mechanik tk-sub is routed to you and ready", "(ACTHANDOFF) the agent is nudged with the bead's id")
-	w.before("SLING ", "NUDGE ", "(ACTHANDOFF) once the bead is routed to it")
+	w.hasnt("NUDGE", "(ACTHANDOFF) the exit sends the agent no reminder")
 	if r := strings.Join(w.rt.Reads(), ","); !strings.Contains(r, "named") {
 		t.Errorf("(ACTASSIGN) the exit did not ask whether the agent's hook would offer the bead: %s", r)
 	}
 
-	// A bead bd does not report ready is handed over with no nudge.
+	// A bead bd does not report ready is routed to the agent too.
 	w = waitingWorld(t)
 	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit.mechanik", "--run", root)
 	wantCode(t, code, 0, err, "(ACTWAITS) a bead bd does not report ready")
 	w.has("SLING gc-toolkit.mechanik tk-sub --no-formula --no-convoy", "(ACTWAITS) it is routed to the agent")
-	w.hasnt("NUDGE", "(ACTWAITS) with no nudge while a blocker holds it")
 
 	w = newWorld(t)
 	w.r.Rig = ""
@@ -254,10 +253,7 @@ func TestAHandOffNothingWouldOfferIsRefused(t *testing.T) {
 }
 
 // A hand-off that does not land fails the exit with its own reason: a sling gc
-// sling refused, which a re-run resumes, and once the hand-off has landed, a
-// nudge that did not reach the agent and a readiness read that does not
-// answer, which leaves whether the agent is owed a nudge unknown, each naming
-// the nudge to send.
+// sling refused, which a re-run resumes.
 func TestAHandOffThatDoesNotLandFailsTheExit(t *testing.T) {
 	w := newWorld(t)
 	w.slingFails = true
@@ -267,27 +263,11 @@ func TestAHandOffThatDoesNotLandFailsTheExit(t *testing.T) {
 	errHas(t, err, "a re-run resumes", "(HANDOFFFAIL) saying a re-run resumes")
 	w.has("TAKEAWAY tk-sub", "(HANDOFFFAIL) after the release, which stands")
 	w.hasnt("NUDGE", "(HANDOFFFAIL) no agent is nudged about a bead it was not handed")
-
-	w = newWorld(t)
-	w.nudgeFails = true
-	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit.mechanik", "--run", root)
-	wantCode(t, code, 4, err, "(HANDOFFFAIL) a nudge that did not reach the agent")
-	errHas(t, err, "gc session nudge did not reach the agent (exit 1: gc session nudge: fake refusal)", "(HANDOFFFAIL) with the nudge's reason")
-	errHas(t, err, `nudge the agent: gc session nudge gc-toolkit.mechanik "tk-sub is routed to you and ready"`, "(HANDOFFFAIL) naming the nudge to send")
-	w.has("SLING ", "(HANDOFFFAIL) after the route, which stands")
-
-	w = newWorld(t)
-	w.store.ReadyErr = errors.New("gc bd ready exited 1: fake refusal")
-	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit.mechanik", "--run", root)
-	wantCode(t, code, 4, err, "(HANDOFFREAD) a readiness read that does not answer")
-	errHas(t, err, "whether bd reports it ready could not be read (gc bd ready exited 1", "(HANDOFFREAD) saying the read did not answer")
-	errHas(t, err, `nudge the agent if gc bd ready --limit 0 lists tk-sub: gc session nudge gc-toolkit.mechanik "tk-sub is routed to you and ready"`, "(HANDOFFREAD) naming the read and the nudge")
-	w.has("SLING ", "(HANDOFFREAD) after the route, which stands")
-	w.hasnt("NUDGE", "(HANDOFFREAD) with no nudge")
 }
 
 // The refinery lists the beads assigned to it, so it takes the assignee, which
-// the release writes, and is nudged since the bead is ready; nothing is routed.
+// the release writes, and nothing is routed. The exit sends it no reminder,
+// since Gas City's nudge-on-route order reminds it of the assignee.
 // The keeper is no target of a first reaction, and the po and the witness take
 // no bead; any other agent has no form this exit knows. Each is refused before
 // anything is read or written.
@@ -299,14 +279,7 @@ func TestTheRefineryTakesTheAssigneeAndTheOthersAreRefused(t *testing.T) {
 	w.has("TAKEAWAY tk-sub branch handed to the refinery --by proactive --release --assign gc-toolkit/gc-toolkit.refinery --no-wait",
 		"(ACTREFINERY) the release writes the refinery as the assignee and says nothing waits")
 	w.hasnt("SLING", "(ACTREFINERY) routing nothing")
-	w.has("NUDGE gc-toolkit/gc-toolkit.refinery tk-sub is assigned to you and ready", "(ACTREFINERY) the refinery is nudged")
-	w.before("TAKEAWAY", "NUDGE ", "(ACTREFINERY) once the release has assigned it")
-
-	w = newWorld(t)
-	w.nudgeFails = true
-	code, _, err = w.dispose("tk-sub", "--disposition", "actionable", "--reason", "r", "--takeaway", "t", "--assign", "gc-toolkit/gc-toolkit.refinery", "--run", root)
-	wantCode(t, code, 4, err, "(HANDOFFFAIL) an assignee whose nudge did not reach the agent")
-	errHas(t, err, "It is assigned to gc-toolkit/gc-toolkit.refinery, but gc session nudge did not reach the agent", "(HANDOFFFAIL) saying the assignment stands")
+	w.hasnt("NUDGE", "(ACTREFINERY) the exit sends the refinery no reminder")
 
 	for who, says := range map[string]string{
 		"gascity/gascity-keeper.keeper": "names the keeper, and a first reaction hands no bead to the keeper",
