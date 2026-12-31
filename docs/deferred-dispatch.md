@@ -295,14 +295,14 @@ would hold its unstarted parts too. The arm stays. Disarming it ends the retry,
 and disarming and arming it again starts its attempts over. An ask that does
 not reach a person keeps the arm, and the next pass asks again.
 
-An arm whose target cannot read the bead's store fails this way on every pass.
-Gas City refuses to sling a bead to a rig's agent when the bead is not in that
-rig's store, such as a rig's pool for a bead in the city's own store
-(`crossRigRefusal` in its `internal/sling/sling_core.go`). Such an arm can
-still be written: its writer meets Gas City's refusal only when it reads the
-target's default formula from a dry run of the sling, which an arm that names
-its formula with `--on` never does. So it is noticed once its attempts reach
-the cap, when the start asks a person as above.
+An arm that pours a formula fails this way on every pass when its target
+cannot read the bead's store. Gas City refuses to sling a bead to a rig's agent
+when the bead is not in that rig's store, such as a rig's pool for a bead in
+the city's own store (`crossRigRefusal` in its `internal/sling/sling_core.go`).
+Such an arm can still be written: its writer meets Gas City's refusal only when
+it reads the target's default formula from a dry run of the sling, which an arm
+that names its formula with `--on` never does. So it is noticed once its
+attempts reach the cap, when the start asks a person as above.
 
 A record the start cannot read, such as arguments that name no formula alone,
 is reported as malformed, and nothing is slung on it. Such a record, and an
