@@ -143,14 +143,15 @@ func TestAParkRefusesABeadInAnotherStoreThatWouldHoldNothing(t *testing.T) {
 }
 
 // A gate that does not land parks nothing, and the error says so with the
-// command to run again.
+// command to run again, which names the scripts directory human-gate.sh runs
+// from.
 func TestAParkWhoseGateDoesNotLandSaysNothingHoldsTheBead(t *testing.T) {
 	x := newFarPark(t)
 	x.p.Waits.City.(*rtfake.Runtime).OnScript = func(rtfake.Call) gascity.Result {
 		return gascity.Result{Code: 1, Output: "the store did not answer"}
 	}
 	_, err := x.p.Park(Request{Bead: "tk-c1", WaitingOn: "ot-far"})
-	if err == nil || Refused(err) || !strings.Contains(err.Error(), "tk-c1 is NOT parked") || !strings.Contains(err.Error(), "gctk bead park tk-c1 --waiting-on ot-far") {
+	if err == nil || Refused(err) || !strings.Contains(err.Error(), "tk-c1 is NOT parked") || !strings.Contains(err.Error(), `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" gctk bead park tk-c1 --waiting-on ot-far`) {
 		t.Fatalf("Park = %v, want a failure that says nothing holds tk-c1 and how to run again", err)
 	}
 }

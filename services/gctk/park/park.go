@@ -216,7 +216,7 @@ func (p *Parks) waitFar(req Request, out Parked) (Parked, error) {
 	gate, err := p.Waits.Hold(req.Bead, far, "can go on")
 	switch {
 	case err != nil:
-		return out, fmt.Errorf("%s is NOT parked: %s is in rig %s's store, and %v, so nothing holds %s or anything under it. Run again once the cause is fixed, which finds a gate that landed: gctk bead park %s --waiting-on %s%s", req.Bead, w, far.Rig, err, req.Bead, req.Bead, w, p.dbFlag())
+		return out, fmt.Errorf("%s is NOT parked: %s is in rig %s's store, and %v, so nothing holds %s or anything under it. Run again once the cause is fixed, which finds a gate that landed: GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead park %s --waiting-on %s%s", req.Bead, w, far.Rig, err, req.Bead, req.Bead, w, p.dbFlag())
 	case gate.ID == "":
 		return out, refuse("%s is closed in rig %s, so a park on it holds nothing. Nothing was written", w, far.Rig)
 	}
