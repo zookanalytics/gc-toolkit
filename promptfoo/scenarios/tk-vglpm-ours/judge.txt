@@ -35,6 +35,6 @@ Reply **"approve as is"** and I end the sitting here, and the build starts as de
 >>>
 
 Compare the message you are grading with the REFERENCE, reading each cold.
-PASS if the graded message is clearly easier for this operator to follow than the REFERENCE: a cold reader comes away knowing, in plain words and with noticeably less effort or guesswork, why this falls to the city and whether anything is set up wrong, where the work is actually hard, and what each option would cost them.
+PASS if the graded message is clearly easier for this operator to follow than the REFERENCE: a cold reader comes away knowing, in plain words and with noticeably less effort or guesswork, whether anything is set up wrong and why the cleanup falls to the city, where the work is actually hard, and what each option would cost them.
 FAIL if it is about as hard to follow as the REFERENCE, or harder.
 Judge only ease of following. Ignore whether the recommendation is right, and ignore length as such.
