@@ -453,12 +453,18 @@ It does this, in order:
    Git also refuses when the root has moved since step 1, and the landing then
    starts again from step 1 on the new HEAD.
 5. **It pushes the root.** It pushes the root's default branch to the origin.
-   When the push still fails after it tries again, it moves the root back to the
-   commit it held before the landing, with `git reset --keep`, so long as
-   nothing was committed on the landed commit since, and the step ends with the
-   root and the origin where they were. When something was, the root keeps the
-   landing, and the worker files a gate that names the commits the origin lacks,
-   which the next push from the root carries once the origin takes one.
+   A push can fail after the origin took it, when its answer is lost, so when
+   the push still fails after it tries again, the landing reads the origin's
+   default branch. When that branch holds the landed commit, the push took, and
+   the landing goes on. When it does not, the commit did not reach the origin,
+   and the landing moves the root back to the commit it held before the
+   landing, with `git reset --keep`, so the root is where it was. The root
+   keeps the landing instead when the origin cannot be read, since moving it
+   back then could leave the origin ahead of it. It keeps it too when something
+   was committed on the landed commit since, or when git refuses the reset over
+   a change in the root. In each such case the worker files a gate that names
+   the commits the origin may lack, which the next push from the root carries
+   once the origin takes one.
 6. **It records the landing.** It records the landed commit on the bead, and
    closes the bead as landed, or files the run's gate of section 5.
 
@@ -770,7 +776,7 @@ runs, proved by its tests or by a scratch city.
 
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
-| 1. The town landing | `gctk town land` of section 4 in gctk, with its warrant: the read of the live root, the one signed commit, the config-load check on a copy of the city, the fast-forward, the push and its rollback, and the landing's record and close | tests on a scratch origin and live checkout in which a clean landing ends with the commit in the checkout and on the origin and its bead closed, a commit the checkout took under the landing is landed on, an uncommitted change in the checkout is waited for and then refused with its files named, an origin ahead of the checkout is refused, a config that does not load moves nothing, whether or not the checkout's own config loads, a failed push leaves the checkout where it was, and an unsigned commit and a bead already landed are refused | |
+| 1. The town landing | `gctk town land` of section 4 in gctk, with its warrant: the read of the live root, the one signed commit, the config-load check on a copy of the city, the fast-forward, the push, the read of the origin when the push fails and the rollback of a commit the origin does not hold, and the landing's record and close | tests on a scratch origin and live checkout in which a clean landing ends with the commit in the checkout and on the origin and its bead closed, a commit the checkout took under the landing is landed on, an uncommitted change in the checkout is waited for and then refused with its files named, an origin ahead of the checkout is refused, a config that does not load moves nothing, whether or not the checkout's own config loads, a push the origin did not take leaves the checkout where it was, a push the origin took but whose answer was lost goes on to the close, a push whose outcome cannot be read or whose rollback git refuses leaves the landing in the checkout behind a gate that names the commits, and an unsigned commit and a bead already landed are refused | |
 | 2. The town pool lands a town change | the city-scoped agent with its prompt and the town's gates of section 3, the town formula, `mol-polecat-town`, with its tree step and its landing step, and the town tree in gctk, with its check of the pour's base, added to the warrant of the work formula's overrides | a scratch city in which a city-store bead and a rig-store bead, each slung to the pool, end with their commits in the scratch city's root and on a test origin and their beads closed, and a bead write from a town tree that reaches the city store; and a scratch city whose town repo defaults to a branch other than `main`, in which a city-store bead slung bare pours with `base_branch` at that branch and its self-review reads its change from it, and a rig-store bead whose rig defaults to another branch is refused at its tree with the sling that names the town's branch | 1 |
 | 3. A run a landed change needs is put to the operator | the record of the run on the bead, the gate the landing files from it once the root holds the change, and the validating closer armed behind the gate | tests in which a landing whose bead records a run leaves the bead open behind a gate whose message gives the command, with the closer armed on the town pool, and a landing with no run closes its bead | 1, 2, 4 |
 | 4. Armed city-store work starts | tk-as1yzal: the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off, on main. tk-pnmylw2.2 files the request that brings the effort's branch current with main once tk-as1yzal lands, by the effort skill's "Bring the effort's branch current" with `--waiting-on tk-as1yzal`, and units 3 and 6 wait on that request | tk-as1yzal's own proof, and the branch holding its change once the request closes | |
