@@ -69,9 +69,10 @@ says why, and writes nothing. After a failure, fix what it names and run it
 again: it finishes what the first run started, and changes nothing once the
 wait is in place.
 
-- **The bead it waits on is in another rig.** The bead then waits on a human
-  gate in its own store. The printed line names the gate. A person clears the
-  gate once the other bead closes.
+- **The bead it waits on is in another rig.** The same command makes the wait,
+  and nobody is asked anything: the bead goes on by itself once that bead
+  closes, as it does on a bead in its own rig. The printed line says how it
+  waits.
 - **Never make work wait on its own member or its parent.** The command
   refuses a wait between a parent and its member. File work a bead depends on
   beside the bead, never under it (the work skill).
@@ -222,10 +223,12 @@ gate of its own (above).
 
 - **Work waiting on work** needs nothing: the wait ends when the bead it waits
   on closes. To drop a wait that no longer applies,
-  `gc bd dep remove <waiting-bead> <blocker>`.
+  `gc bd dep remove <waiting-bead> <blocker>`, with the blocker as
+  `"$GCTK" bead holds <waiting-bead>` names it.
 - **A bead checked once other work lands** needs nothing: the closer checks it
   once that work closes. To keep it as work instead, stop it from starting by
-  itself (below), then drop its wait: `gc bd dep remove <bead> <blocker>`.
+  itself (below), then drop its wait: `gc bd dep remove <bead> <blocker>`, with
+  the blocker as `"$GCTK" bead holds <bead>` names it.
 - **A wait a person owed** is released by the answer:
   `gc bd gate resolve <gate> --reason "ruled: <the answer>"`. The reason opens
   with `ruled:` when the person decided, approved or acted, `moot:` when the

@@ -202,8 +202,8 @@ work the ruling sends brings no return of its own.
   block's wait, which refuses an epic:
   `"$GCTK" bead park "$SUBJECT" --waiting-on "$WORK"`.
 - **Another rig's pool**: run the create as `gc bd --rig <rig> create`. The
-  subject then waits on a human gate in its own store, which the wait's line
-  names and a person clears once the work closes.
+  block's wait holds the subject on that work as it does on work in this rig,
+  and asks nobody anything. The line the wait prints says how it waits.
 - **An epic the ruling files**: create it with the `work` skill's epic create,
   then append a note that says whose words each field is:
 
@@ -255,9 +255,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait <follow-up> --for <blocker> --then start --operator-routed --route <rig>/<pool> --reason "<why it waits>"
 ```
 
-When the blocker is in another rig's store, the follow-up waits instead on a
-human gate in its own store. The line the command prints names that gate. A
-person clears the gate once the blocker closes.
+When the blocker is in another rig's store, the same command makes the wait,
+and the follow-up starts by itself once the blocker closes. The line the
+command prints says how it waits.
 
 ## Answer the gates
 
@@ -412,8 +412,8 @@ Pass one of these:
   conversation as the evidence, or `duplicate`, `folded`, `re-homed` or
   `fixed-upstream`, with `--successor <bead>`. Under those four kinds the
   anchor's close, made once the PR reads closed, moves what waits on the anchor
-  onto the successor. A successor in another rig's store holds no wait from this
-  one, so before the sign-off judge each bead that waits on the anchor, as the
+  onto the successor. The close moves no wait onto a successor in another rig's
+  store, so before the sign-off judge each bead that waits on the anchor, as the
   `work` skill's close says, or the anchor's close is refused and it stays open.
 
 To retire the subject's PR:

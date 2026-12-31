@@ -1153,14 +1153,16 @@ converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gat
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
 echo "── each example of gctk bead wait or gctk bead send hands gctk the pack's scripts, with none exported ──"
-# The wait files a human gate through the pack's human-gate.sh when the bead it
-# waits on is in another rig, the send settles a bead's priority through the
-# pack's queue-priority.sh before it slings it, and gctk finds those scripts
-# only where GCTK_SCRIPTS_DIR points. So each example hands it the directory: the waits
-# skill's through gc <binding> scripts-dir, a sitting's as the CONV its entry
-# sets. Each runs as written, its placeholders filled, in a fresh shell that
-# exports no GCTK_SCRIPTS_DIR, under a gctk that records the directory each of
-# its calls got, so a block that calls gctk twice passes only when both did.
+# A command the wait prints for its caller to run, such as a stop that ends a
+# run through the pack's run-cancel.sh, names the scripts directory the wait
+# was handed. The send settles a bead's priority through the pack's
+# queue-priority.sh before it slings it. Each takes the pack's scripts
+# directory only from GCTK_SCRIPTS_DIR. So each example hands it the directory:
+# the waits skill's through gc <binding> scripts-dir, a sitting's as the CONV
+# its entry sets. Each runs as written, its placeholders filled, in a fresh
+# shell that exports no GCTK_SCRIPTS_DIR, under a gctk that records the
+# directory each of its calls got, so a block that calls gctk twice passes only
+# when both did.
 cat >"$CH/bin/gctk-scripts" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "${GCTK_SCRIPTS_DIR:-<none>}" >>"$CHAIN_DIR/scripts-handed"
