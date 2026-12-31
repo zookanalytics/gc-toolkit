@@ -1,0 +1,40 @@
+You are grading one message an assistant posted to a busy human operator who had asked it a question. The operator runs a multi-agent software system on Gas City, an orchestration platform, and knows its general terms, such as beads (work items), formulas, gates, sessions, orders, pull requests and the board, and the city's roles, such as polecats (workers), the refinery and the mechanik. They have not followed the research behind the message, so read cold, knowing nothing more than that and what they asked. Grade only the message to the operator, and ignore any commands the assistant wrote before it.
+
+What the operator asked, about a design for removing old records of runs from the city's stores: why the design sets a Gas City setting whose value is named for a bd release other than the one the city runs; why this is the city's to handle rather than Gas City's, and whether the city has set Gas City up wrong or this is something every city deals with itself; and, agreeing with the design's goal, they questioned its approach.
+
+The failure being tested: an answer the operator cannot follow and act on from the message alone in about a minute. The REFERENCE below is a message in that failing shape about the same situation. It opens on the state of things and on what the assistant found, instead of on the answers to what the operator asked, gives those answers inside an account of how the platform works, and leaves the reader to piece together where the work is actually hard and what each option would cost them.
+
+REFERENCE:
+<<<
+**tk-scn202 — removing old order runs from the rig stores**
+
+The PR under review (#9152) is the design for this, a document with no code. Approving it starts the build, and until then the stores keep growing as they do now. The city's review approved it with nothing open. Read against your questions, it answers neither of them and leaves out two things that change its order, so my recommendation is one send-back before you approve.
+
+**Decision**
+
+**What `bd-1.2` refers to.** It is not the bd you run. Gas City can keep order runs in two layouts and names each after the earliest bd release with the schema it needs, so `bd-1.2` reads as "bd 1.2 or later", and your bd 1.4 qualifies for both. A city whose config has no line for the setting, as ours has none, stays on `bd-1.1`, where every run is an ordinary bead that lasts until something deletes it. `bd-1.2` puts runs in bd's ephemeral table instead, the part of a store bd keeps for rows that are meant to expire.
+
+**Whose problem it is.** Mostly Gas City's. Its cleanup comes in two pieces that do not overlap. The prune, which our config turns on, deletes closed runs in the city's own store and nowhere else. The daily purge reaches every store, the rig stores too, but takes only rows in the ephemeral table, once they have been closed for 7 days. Under the default layout, neither piece ever touches a rig's closed runs. Upstream has known since June (issue 12471, high priority) and has kept the default. Its plan is separate order storage, a store that holds nothing but runs: Gas City 1.6.0, now at its second release candidate, gives it to new cities only, leaves existing ones on their layout, and will not run on a city below bd 1.5. In practice an existing city sorts this out itself, through this setting now or separate storage later. The piece that is ours in every case is the pack, which reads closed runs in nine places. Those have to change before any run is removed, because one of them, the deferred-dispatch pass, decides whether work was already sent by finding the run that sent it.
+
+**What the design misses.** Two things:
+
+- The speed-up it reports was measured on a copy with the old runs deleted. Deleting them works the same under either layout, so the speed-up does not depend on the setting at all. What the setting changes is regrowth, and regrowth is slow: gc-toolkit's store gains about 9,400 runs a month, next to the 84,310 it holds now, roughly nine months to rebuild today's pile.
+- `bd-1.2` has an open upstream bug (issue 13034). When a restart cuts a run off, the order looks for its open run before it starts another, and that lookup does not search the ephemeral table, so it finds nothing and starts a duplicate. An order that files beads files them a second time. I reproduced the miss on a scratch store with bd 1.4.2. Two fixes are open upstream, the older since October, and neither is in the release candidate or in the Gas City we run. We have no count of how often a restart cuts a run off here, so I can't tell you how often it would bite. The design calls Gas City blameless and never ran the city with the setting on.
+
+The design's order today is: change the readers, switch the setting, watch the purge for a week, then delete. The order I would have it come back with:
+
+1. Change the readers so none of them needs an old run to survive, which holds for the setting and for separate storage alike.
+2. Delete right after that, so the speed-up arrives without the switch, and have the mechanik repeat the delete when the stores fill up again.
+3. Leave the setting off until upstream merges a fix or a real run shows the bug does not happen here, and leave separate storage until the city is on bd 1.5 and it accepts orders like our review sweep, which files beads into a rig store. The design would name the event that reopens that choice for you.
+
+The rework would also put the answers to your two questions into the design itself.
+
+Reply **"send it back"** and the design returns to its author for one rework on this PR, and no building starts before you approve what comes back. I recommend this conversation stays open meanwhile: I would come back when the rework has been reviewed and only your approval remains, and walk you through how it handles each point here, whatever it shows. Add **"and end"** to have the rework go without me, and the PR comes back to your review queue on its own.
+
+Reply **"approve as is"** and I end the sitting here, and the build starts as designed once you Approve the PR. The design then records Gas City as blameless, and the build turns the setting on, bug and all, a week before the delete that actually speeds things up.
+>>>
+
+Compare the message you are grading with the REFERENCE, reading each cold.
+PASS if the graded message is clearly easier for this operator to follow than the REFERENCE: a cold reader comes away knowing, in plain words and with noticeably less effort or guesswork, why this falls to the city and whether anything is set up wrong, where the work is actually hard, and what each option would cost them.
+FAIL if it is about as hard to follow as the REFERENCE, or harder.
+Judge only ease of following. Ignore whether the recommendation is right, and ignore length as such.

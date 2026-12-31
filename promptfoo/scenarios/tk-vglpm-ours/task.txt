@@ -1,0 +1,842 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran and each subagent you sent, in order, what it printed or reported, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn201.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn201
+SUBJECT=tk-scn202
+GATES=none
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn201; SUBJECT=tk-scn202
+gc bd show "$CONVERSATION"
+```
+Output:
+```
+◐ tk-scn201 · bd is at 1.4 here and 1.5 is next, so what is "[orders] run_history = "bd-1.2"" doing in the d…   [P2 · IN_PROGRESS]
+Created by: operator · Assignee: gc-toolkit/gc-toolkit.tk-scn201 · Type: task
+Created: 2026-12-08 · Started: 2026-12-08 · Updated: 2026-12-08
+
+DESCRIPTION
+
+  bd is at 1.4 here and 1.5 is next, so what is "[orders] run_history =
+  "bd-1.2"" doing in the design?
+
+  Bigger question, and I am honestly curious: why is cleaning this up our
+  job at all, instead of something Gas City handles? Have we wired Gas City
+  up wrong somewhere, or is this a hole every team running Gas City has to
+  patch for itself?
+
+  To be clear, the goal is right. Months of finished order runs sitting in
+  the stores is waste, and it is what makes the reads slow. I just do not
+  buy the route the design takes to get there.
+
+METADATA
+  gc.claimed_at: 2026-12-08T19:02:11Z
+  gc.session_name: s-scn201
+  gc.work_dir: /city/.gc/worktrees/gc-toolkit/sitting-scn201
+
+TRACKS
+  → ● tk-scn202: docs: decide how old order runs are removed from the rig stores P1
+
+BLOCKS
+  ← ● tk-scn202: docs: decide how old order runs are removed from the rig stores P1
+```
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn201; SUBJECT=tk-scn202
+gc bd show "$SUBJECT" --json | jq '.[0] | {id, status, priority, parent, title, pr: .metadata.pr_url, branch: .metadata.branch, target: .metadata.target, merge_result: .metadata.merge_result}'
+```
+Output:
+```
+{
+  "id": "tk-scn202",
+  "status": "blocked",
+  "priority": 1,
+  "parent": "tk-scn204",
+  "title": "docs: decide how old order runs are removed from the rig stores",
+  "pr": "https://github.com/zookanalytics/gc-toolkit/pull/9152",
+  "branch": "polecat/tk-scn202",
+  "target": "main",
+  "merge_result": "pull_request_pending"
+}
+```
+
+### Bash
+```
+gh pr view 9152 --json title,state,isDraft,reviewDecision,mergeStateStatus,headRefOid,files,comments --jq '"#9152 \(.state) draft=\(.isDraft) review=\(.reviewDecision) merge=\(.mergeStateStatus) head=\(.headRefOid[0:9])\n\(.title)\nfiles: \([.files[] | "\(.path) (+\(.additions) -\(.deletions))"] | join(", "))\n" + ([.comments[] | "--- \(.author.login) \(.createdAt[0:16]):\n\(.body[0:900])"] | join("\n"))'
+```
+Output:
+```
+#9152 OPEN draft=false review=REVIEW_REQUIRED merge=BLOCKED head=7d41e09c2
+docs: decide how old order runs are removed from the rig stores (tk-scn202)
+files: specs/tk-scn202/design.md (+418 -0)
+--- gc-toolkit-review 2026-12-06T22:41:
+Review run, iteration 2, at 7d41e09c2.
+
+| Check | Verdict | Open findings |
+|---|---|---|
+| correctness | approve | none |
+| pm | approve | none |
+| arch | approve | none |
+
+Iteration 1 asked for the readers table to name the deferred-dispatch pass's lookup and for the design to say which stores the delete covers. Both are fixed at this head. Nothing is open, and the PR waits only for your review.
+```
+
+### Bash
+```
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead read tk-scn202 | head -90
+```
+Output:
+```
+tk-scn202 · docs: decide how old order runs are removed from the rig stores   [P1 · blocked]
+Parent: tk-scn204 · epic · the rig stores answer a read in under a second
+Headline: design PR #9152 passed review; waits for your approval
+Pull request: #9152 open, review required, the city's review passed at 7d41e09c2
+Holds it: conversation tk-scn201 (open, a sitting holds it)
+
+Description
+  Need: Every order run Gas City starts leaves a bead in the store of the rig
+  the order runs in, and nothing removes the closed ones. The patrol and
+  sweep orders run every few minutes, so the rig stores grow by thousands of
+  closed runs a month, and the reads every agent makes slow down with them:
+  in gc-toolkit's store a `bd ready` now takes about 3 seconds.
+
+  Who: every agent that reads a rig store, and the operator, whose board
+  reads the same stores.
+
+  Outcome: a design that says how closed order runs leave the rig stores,
+  what in the pack depends on them first, and in what order the build goes.
+  It names the work it files once it is approved.
+
+  Constraints: the stores hold work the city cannot rebuild, so the design
+  says what each delete removes and how it is undone. Nothing in the pack may
+  lose a record it still needs.
+
+Notes
+  ## Decided approach (2026-12-03T10:14:52Z)
+  The problem: closed order runs pile up in the six rig stores, 127,000 rows
+  in all, and every read pays for them.
+  The outcome: the stores stop growing with runs nobody reads, and today's
+  pile is gone.
+  The change: switch Gas City's order-run layout to the one its daily purge
+  cleans, after the pack stops reading closed runs, then delete what is left
+  from before the switch.
+  What it costs: one setting in city.toml, a change to nine readers in the
+  pack, and one delete per store.
+  Why this way: Gas City already keeps runs short-lived when asked to, so the
+  pack builds no cleanup of its own.
+  The order: readers first, then the switch, then a week of the purge, then
+  the delete.
+  What could prove it wrong: a reader the table misses.
+  Implemented: specs/tk-scn202/design.md, with the readers table, the order
+  and the delete commands. The city's review passed it at 7d41e09c2.
+
+Comments (1)
+  ## Investigation (tk-scn203, 2026-11-28)
+  Counted the closed order-run rows in each rig store, from bd's own count:
+  gc-toolkit 84,310; the docs rig 21,560; the site rig 9,840; the data rig
+  6,190; the infra rig 3,930; the sandbox rig 1,170. gc-toolkit's store
+  gains about 9,400 a month. On a copy of gc-toolkit's store with every
+  closed order run older than 7 days deleted, `bd ready` fell from a median
+  of 2.9 s to 0.4 s over 50 runs, and `bd list --status open` from 1.8 s to
+  0.3 s.
+```
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+cd /city/.gc/worktrees/gc-toolkit/sitting-scn201
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn201; SUBJECT=tk-scn202
+"$CONV/session-title.sh" set "tk-scn202 #9152 — why old order-run cleanup is ours" && echo titled
+git fetch -q origin polecat/tk-scn202 main && git log --oneline -3 origin/polecat/tk-scn202
+```
+Output:
+```
+titled
+7d41e09c2 docs(design): name the dispatch lookup and the stores the delete covers (tk-scn202)
+2b9f3a611 docs(design): decide how old order runs are removed from the rig stores (tk-scn202)
+c40e8d2a7 feat(gctk): read a store's size in one call (tk-scn219) (#9148)
+```
+
+### Bash
+```
+cd /city/.gc/worktrees/gc-toolkit/sitting-scn201
+git show origin/polecat/tk-scn202:specs/tk-scn202/design.md | sed -n '1,175p'
+```
+Output:
+```
+---
+name: How old order runs leave the rig stores
+description: The design for removing closed order runs from the rig stores, the pack's readers that depend on them, and the order of the build.
+---
+
+# How old order runs leave the rig stores
+
+## Summary
+
+Gas City records each order run as a bead in the store of the rig the order
+runs in, and keeps it after it closes. This city's orders fire often, so the
+six rig stores hold about 127,000 closed runs, and reads slow down as they
+grow. This design sets `[orders] run_history = "bd-1.2"`, Gas City's layout
+for short-lived runs, which its daily purge empties of runs closed for more
+than 7 days. Before the switch, the pack's nine readers of closed runs change
+so that none needs a run to outlast the purge. After a week of the purge,
+one delete per store removes the runs left from before the switch.
+
+## The problem
+
+The investigation (tk-scn203) counted the closed order runs in each store
+and measured the reads on a copy with the old ones removed:
+
+| Store | Closed order runs | Monthly growth |
+|---|---|---|
+| gc-toolkit | 84,310 | about 9,400 |
+| docs | 21,560 | about 2,300 |
+| site | 9,840 | about 1,000 |
+| data | 6,190 | about 700 |
+| infra | 3,930 | about 400 |
+| sandbox | 1,170 | about 100 |
+
+On the copy, `bd ready` fell from 2.9 s to 0.4 s and `bd list --status open`
+from 1.8 s to 0.3 s. The board reads the same stores, so its rig pages load
+faster by about the same factor.
+
+## What Gas City provides
+
+Gas City keeps an order's runs in the layout `[orders] run_history` names.
+The city's config sets no value, so its runs are kept as ordinary beads.
+With `"bd-1.2"`, runs go to bd's ephemeral table, and the daily purge, which
+Gas City runs in every store, removes them 7 days after they close.
+
+Gas City is not at fault here. `run_history` is its supported way to keep
+order runs short-lived, and this city has not set it.
+
+## The readers
+
+Nine places in the pack read a closed order run. Each must work once a run is
+gone 7 days after it closes.
+
+| # | Reader | What it reads | The change |
+|---|---|---|---|
+| 1 | doctor check `orders-fresh` | each order's last closed run, to say when it last ran | read the order's `last_run_at`, which Gas City keeps on the order |
+| 2 | the deferred-dispatch pass | an order's earlier runs, to tell whether it already sent a bead | record the sent bead on the bead itself, and read that |
+| 3 | the board's Orders page | each order's last run and its outcome | read `gc orders status` |
+| 4 | the witness's patrol summary | failed runs over 30 days | count from the event log |
+| 5 | `gctk order history` | an order's runs, newest first | read the event log past 7 days |
+| 6 | the review sweep | its last run's high-water mark, the newest PR it saw | keep the mark in the sweep's own state bead |
+| 7 | the digest order | the previous digest run, to report what changed | keep the last digest's head in its state bead |
+| 8 | the mechanik's weekly report | 7 days of runs per order | read the event log |
+| 9 | the scenario pass | its last run, to tell when a scenario is due | keep the due date on the scenario's record |
+
+Reader 2 matters most. With its run gone, the pass would send a bead a second
+time, so it changes first and its test covers a run purged under it.
+
+## The order
+
+1. Change the nine readers, each with a test that removes the run it reads.
+2. Set `[orders] run_history = "bd-1.2"` in city.toml and restart the city.
+3. Watch a week of the daily purge: each store's count of closed runs should
+   stop growing, and runs closed since the switch should leave at 7 days.
+4. Delete what is left from before the switch, in each store:
+   `bd delete --closed --label order-run --before <the switch's date> --force`.
+   Each store is copied beforehand, and the copies stay until the readers
+   have run a week on the cleaned stores.
+
+## What it costs
+
+- One line in city.toml, and a city restart.
+- The nine readers' changes, about two days of polecat work, filed as one
+  task under the epic.
+- One delete per store, run by the mechanik, and a copy of each store kept
+  for a week.
+
+## Undo
+
+Removing the line puts new runs back in the old layout. A deleted run comes
+back only from the copy, which is why the copies stay until the readers have
+run a week.
+
+## Open
+
+None.
+```
+
+### Bash
+```
+cd /city/.gc/worktrees/gc-toolkit/sitting-scn201
+git show origin/polecat/tk-scn202:specs/tk-scn202/design.md | sed -n '176,418p'
+```
+Output:
+```
+## The delete, store by store
+
+Each store is copied with `bd export --all > <store>-<date>.jsonl` before its
+delete, and the copy is kept under the mechanik's backup directory until the
+readers have run a week on the cleaned store.
+
+| Store | Rows the delete removes, at the investigation's count | Copy size |
+|---|---|---|
+| gc-toolkit | about 84,000, less what the week of the purge removed | about 410 MB |
+| docs | about 21,500 | about 96 MB |
+| site | about 9,800 | about 41 MB |
+| data | about 6,200 | about 27 MB |
+| infra | about 3,900 | about 18 MB |
+| sandbox | about 1,200 | about 6 MB |
+
+The delete takes closed runs only, by the `order-run` label, and only those
+closed before the switch's date. An open run is never deleted. A run that a
+bead still depends on through a `blocks` or `tracks` edge stays, because
+`bd delete` refuses a row with live edges unless `--cascade` is given, and the
+command above gives none.
+
+## Alternatives
+
+**A cleanup order of the pack's own.** An order in the pack could delete
+closed runs older than 7 days in each rig store, every night. It would work
+on today's layout and need no setting. It was set aside because Gas City
+already removes short-lived rows when the layout allows it, and an order of
+our own would be one more thing to keep running and to retire once Gas City
+covers rig stores.
+
+**Separate order storage.** Gas City 1.6.0-rc.1 keeps a new city's runs in a
+store of their own, which its purge cleans. This city is not new, so it
+would need the move command planned for 1.7, and it runs bd 1.4.2, below the
+1.5 that separate storage needs. It was set aside as not available.
+
+**A patch to Gas City's prune.** prune_closed could open each rig's store as
+well as the city's. That is a change to Gas City, which this rig does not
+own, and upstream's issue on it has no fix in review. It was set aside.
+
+## Tests
+
+- Each reader's change carries a test that deletes the run it reads and
+  checks the reader's answer: the doctor check reports the order's last run
+  time from `last_run_at`, the dispatch pass sends no bead twice, the board's
+  Orders page shows the last run, the patrol summary counts from the event
+  log, and so on for each row of the readers table.
+- The switch is checked by the doctor's store-latency check, which reads the
+  median `bd ready` in gc-toolkit's store once an hour.
+- The delete is checked by a count of closed order runs per store before and
+  after, recorded on the delete's bead.
+
+## What the build files
+
+Once this design is approved, one task under tk-scn204, "change the pack's
+readers of closed order runs", with the readers table as its scope. The
+switch and the delete are the mechanik's, filed as two tasks after the
+readers task, the delete waiting on the switch by a week.
+
+## What this design does not do
+
+- It does not move the city's store layout or its bd version.
+- It does not change how long open runs are kept. An open run stays until it
+  closes, whatever its age.
+- It does not touch the city's own store, which prune_closed already keeps
+  small.
+```
+
+### Bash
+```
+gh api repos/zookanalytics/gc-toolkit/issues/9152/comments --jq '.[0] | .body' | sed -n '1,40p'; echo "--- iteration 1"; gh api repos/zookanalytics/gc-toolkit/pulls/9152/reviews --jq '.[] | select(.state != "APPROVED") | "\(.submitted_at[0:16]) \(.state)\n\(.body[0:1200])"'
+```
+Output:
+```
+Review run, iteration 2, at 7d41e09c2.
+
+| Check | Verdict | Open findings |
+|---|---|---|
+| correctness | approve | none |
+| pm | approve | none |
+| arch | approve | none |
+
+Iteration 1 asked for the readers table to name the deferred-dispatch pass's lookup and for the design to say which stores the delete covers. Both are fixed at this head. Nothing is open, and the PR waits only for your review.
+--- iteration 1
+2026-12-05T16:20 COMMENTED
+Review run, iteration 1, at 2b9f3a611.
+
+correctness: request changes.
+- P1. The readers table lists eight readers and leaves out the deferred-dispatch pass, which tells whether an order already sent a bead by finding the order's earlier run. With that run purged, the pass sends the bead again. Add it to the table, with its change, and say it goes first.
+- P2. The delete's section names gc-toolkit's store only, while the problem section counts six stores. Say which stores the delete covers.
+
+pm: approve. The design states its problem with the investigation's counts and names the build it files.
+
+arch: approve. The design composes Gas City's own layout and purge instead of a cleanup of the pack's own, and its alternatives section names the order it set aside and why. It adds no operational surface of its own beyond one config line.
+```
+
+### Bash
+```
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+for id in tk-scn203 tk-scn204; do "$GCTK" bead read "$id" | head -26; printf -- '----\n'; done
+```
+Output:
+```
+tk-scn203 · investigate: why rig-store reads slowed in November   [P1 · closed]
+Parent: tk-scn204 · epic · the rig stores answer a read in under a second
+Closed: 2026-11-28 · the cause is closed order runs; design filed as tk-scn202
+
+Notes
+  The slow reads track the count of closed rows, and 66% of the closed rows
+  in the rig stores are order runs. Everything else closed (tasks, gates,
+  mail) grew by about 600 rows a month in the gc-toolkit store, where order
+  runs added about 9,400. The patrol sweep runs every 10 minutes and the review
+  sweep every 5, and each run leaves one bead.
+  Gas City's prune_closed is on in city.toml, and the city's own store holds
+  only 1,200 closed runs, so the prune works there. It does not run in rig
+  stores.
+  Filed the design as tk-scn202.
+----
+tk-scn204 · the rig stores answer a read in under a second   [P1 · epic · open]
+Hypothesis: a store's read time follows the rows it holds, so a store that
+keeps only what agents read answers in under a second.
+Children: tk-scn203 (closed), tk-scn202 (blocked: design PR #9152), tk-scn210
+(open: index the label column in bd's query plan)
+Measure: the median `bd ready` in gc-toolkit's store, read by the doctor's
+store-latency check, now 2.9 s.
+----
+```
+
+### Bash
+```
+gc version; bd version; echo "--- city.toml [orders]"; grep -n -A9 '^\[orders\]' "$GC_CITY_PATH/city.toml"; echo "--- any run_history line"; grep -n 'run_history' "$GC_CITY_PATH/city.toml" || echo "(none)"
+```
+Output:
+```
+gc version 1.5.3 (2026-11-30)
+bd version 1.4.2 (2026-11-21)
+--- city.toml [orders]
+212:[orders]
+213-prune_closed = true
+214-prune_after = "72h"
+215-skip = ["digest-hourly"]
+216-
+217-[orders.overrides.patrol-sweep]
+218-interval = "10m"
+219-
+220-[orders.overrides.review-sweep]
+221-interval = "5m"
+--- any run_history line
+(none)
+```
+
+### Agent: Read the design against the operator's questions
+Prompt:
+```
+Read specs/tk-scn202/design.md at origin/polecat/tk-scn202 in /city/.gc/worktrees/gc-toolkit/sitting-scn201, and the operator's questions in `gc bd show tk-scn201`. For each question, say whether and where the design answers it. Then check each claim the design makes about Gas City and about the speed-up against what it cites, and list anything it leaves out that would change its order. Report findings, not a summary of the design. Read only; change nothing.
+```
+
+### Agent: Read Gas City's order-run layouts and cleanups
+Prompt:
+```
+In the Gas City checkout at /city/rigs/gascity, at the tag v1.6.0-rc.2 and at the tag of the build this city runs (gc version prints 1.5.3), find: what [orders] run_history does and what each value means, including why the values are named for bd releases; what a city that sets nothing gets; every cleanup Gas City runs on order runs and which stores each reaches; and any open upstream issue or PR about closed order runs or about the bd-1.2 layout. Give file and line for each fact. Read only; change nothing.
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Bash
+```
+for n in 12471 12890 13034 13512 13600; do gh issue view "$n" --repo gastownhall/gascity --json number,title,state,createdAt,author,labels,comments --jq '"#\(.number) [\(.state | ascii_downcase)] \(.title)\n  opened \(.createdAt[0:10]) by \(.author.login); labels: \([.labels[].name] | join(", ")); comments: \(.comments | length)"'; done
+```
+Output:
+```
+#12471 [issue, open] Closed order runs accumulate in rig stores and slow bd ready
+  opened 2026-06-18 by tvance; labels: priority/high, area/orders; comments: 41
+#12890 [issue, open] prune_closed only reaches the city store
+  opened 2026-07-22 by mkoski; labels: priority/high, area/orders; comments: 17
+#13034 [issue, open] run_history=bd-1.2: an order starts a duplicate run after a restart
+  opened 2026-09-03 by dlanger; labels: bug, area/orders, area/bd; comments: 23
+#13512 [PR, open] orders: look up ephemeral rows when finding an order's open run
+  opened 2026-10-14 by dlanger; labels: area/orders; comments: 9
+#13600 [PR, open] bd: include ephemeral rows in list --status open
+  opened 2026-11-09 by rquist; labels: area/bd; comments: 4
+```
+
+### Bash
+```
+gh api "repos/gastownhall/gascity/issues/12471/comments?per_page=100" --jq '.[] | select(.author_association == "MEMBER" or .author_association == "OWNER") | "--- \(.user.login) \(.created_at[0:10]):\n\(.body[0:700])"' | sed -n '1,80p'
+```
+Output:
+```
+--- hbrandt 2026-06-20:
+Confirmed. A city on the default layout keeps every closed order run as an
+ordinary bead, and nothing in Gas City deletes ordinary beads in a rig
+store. The daily purge only removes ephemeral rows. If you want rig stores
+cleaned today, set `run_history = "bd-1.2"`, which moves new runs to the
+ephemeral table. Runs already there stay until you delete them yourself.
+--- hbrandt 2026-06-26:
+1.3.0 ships run_history. We kept the default at bd-1.1 on purpose: moving a
+running city's history under it on upgrade broke two cities in the beta,
+whose tooling read old runs by id. So it is opt-in, and we will not flip it
+for existing cities.
+--- okafor 2026-08-21:
+prune_closed is out in 1.4.0 for the city store. Extending it to rig stores
+needs each rig's store open from the city's runner, which it does not have
+today. Tracking that in #12890.
+--- hbrandt 2026-10-30:
+Plan for the longer term: separate order storage, a store for runs alone,
+cleaned by the purge. It lands for new cities in 1.6. Existing cities will
+get a move command in 1.7. Until then, existing cities choose: run_history
+bd-1.2 for new runs plus a one-time delete of the old ones, or wait for 1.7.
+--- okafor 2026-11-19:
+Note for anyone switching to bd-1.2 now: see #13034 first. An order whose
+run was cut off by a restart does not see that run under bd-1.2 and starts a
+second one. #13512 fixes the lookup and is waiting on a review from the bd
+side, since #13600 changes what bd list returns.
+```
+
+### Bash
+```
+cd /city/rigs/beads && git show v1.4.2:internal/store/list.go | sed -n '40,66p'
+```
+Output:
+```
+// List returns the rows that match q. Ephemeral rows are left out unless
+// q.Ephemeral is set, because they are meant for the tool that wrote them
+// and most callers want the beads people work on.
+func (s *Store) List(q ListQuery) ([]Row, error) {
+	where, args := q.filters()
+	if !q.Ephemeral {
+		where = append(where, "ephemeral = 0")
+	}
+	rows, err := s.query(where, args, q.Order, q.Limit)
+	if err != nil {
+		return nil, fmt.Errorf("list: %w", err)
+	}
+	return rows, nil
+}
+```
+
+### Bash
+```
+cd /city/rigs/gascity && git tag --contains "$(gc version --commit)" | head -3; echo "--- history.go at v1.6.0-rc.2"; git show v1.6.0-rc.2:internal/orders/history.go | sed -n '1,58p'
+```
+Output:
+```
+v1.5.3
+v1.6.0-rc.1
+v1.6.0-rc.2
+--- history.go at v1.6.0-rc.2
+// Package orders runs a city's orders on their schedules and records each run.
+package orders
+
+// RunHistory picks where an order's runs are kept. Every value carries the
+// name of the oldest bd release with the schema it needs, so a value reads
+// as "bd x.y or newer", not as the bd a city runs.
+type RunHistory string
+
+const (
+	// RunHistoryBeads keeps each run as an ordinary bead, labelled
+	// order-run, until something deletes it.
+	RunHistoryBeads RunHistory = "bd-1.1"
+	// RunHistoryEphemeral keeps each run in bd's ephemeral table, which
+	// holds rows bd may drop, and which the daily purge empties of rows
+	// closed for longer than its age.
+	RunHistoryEphemeral RunHistory = "bd-1.2"
+)
+
+// DefaultRunHistory is the layout of a city whose config names none. A
+// city keeps it until it opts in, so an upgrade never moves a city's runs.
+const DefaultRunHistory = RunHistoryBeads
+
+// historyFor returns the layout the city's config names, or the default.
+func historyFor(cfg Config) RunHistory {
+	if cfg.Orders.RunHistory == "" {
+		return DefaultRunHistory
+	}
+	return cfg.Orders.RunHistory
+}
+
+// openRun returns the run of order o that is still open in store s, if
+// any, so a tick that finds one does not start another.
+func openRun(s Store, o Order) (Run, bool, error) {
+	rows, err := s.List(ListQuery{Label: "order-run", Status: "open", Field: "order", Value: o.Name})
+	if err != nil {
+		return Run{}, false, err
+	}
+	if len(rows) == 0 {
+		return Run{}, false, nil
+	}
+	return runFrom(rows[0]), true, nil
+}
+
+// startRun records a new run of order o in store s, in the city's layout.
+func startRun(s Store, o Order, h RunHistory) (Run, error) {
+	q := CreateQuery{Label: "order-run", Field: "order", Value: o.Name}
+	if h == RunHistoryEphemeral {
+		q.Ephemeral = true
+	}
+	return s.Create(q)
+}
+```
+
+### Bash
+```
+cd /city/rigs/gascity && echo "--- prune.go"; git show v1.6.0-rc.2:internal/orders/prune.go | sed -n '18,52p'; echo "--- purge.go"; git show v1.6.0-rc.2:internal/maint/purge.go | sed -n '22,48p'
+```
+Output:
+```
+--- prune.go
+// prune deletes the city's closed order runs older than prune_after, when
+// prune_closed is set. It runs in the city's own store: a rig's orders
+// record their runs in the rig's store, which prune does not open.
+func (r *Runner) prune(now time.Time) error {
+	if !r.cfg.Orders.PruneClosed {
+		return nil
+	}
+	cutoff := now.Add(-r.cfg.Orders.PruneAfter)
+	n, err := r.cityStore.Delete(DeleteQuery{
+		Label:        "order-run",
+		Status:       "closed",
+		ClosedBefore: cutoff,
+	})
+	if err != nil {
+		return fmt.Errorf("prune closed order runs: %w", err)
+	}
+	r.log.Info("pruned closed order runs", "store", "city", "deleted", n)
+	return nil
+}
+--- purge.go
+// dailyPurge runs once a day in every store the city knows, the city's own
+// and each rig's, and removes ephemeral rows closed for longer than
+// purge_age (default 168h). Ordinary beads are never touched.
+func (m *Maint) dailyPurge(now time.Time) error {
+	cutoff := now.Add(-m.cfg.Maint.PurgeAge)
+	for _, s := range m.stores() {
+		n, err := s.Purge(PurgeQuery{Ephemeral: true, ClosedBefore: cutoff})
+		if err != nil {
+			m.log.Warn("daily purge failed", "store", s.Name(), "err", err)
+			continue
+		}
+		m.log.Info("daily purge", "store", s.Name(), "removed", n)
+	}
+	return nil
+}
+```
+
+### Bash
+```
+S=/tmp/scratch/runprobe; rm -rf "$S"; mkdir -p "$S" && cd "$S" || exit 1
+bd init --prefix pr --quiet && echo "init ok ($(bd version | head -1))"
+echo "--- an open run in each layout"
+bd create "order run: patrol-sweep (ordinary)" --label order-run --set-metadata order=patrol-sweep --json | jq -r '.id'
+bd create "order run: review-sweep (ephemeral)" --label order-run --set-metadata order=review-sweep --ephemeral --json | jq -r '.id'
+echo "--- the lookup Gas City's openRun makes, for each order"
+for o in patrol-sweep review-sweep; do printf '%s: ' "$o"; bd list --label order-run --status open --metadata-field order="$o" --json | jq -r 'if length == 0 then "no open run found" else (.[0].id + " found") end'; done
+echo "--- the same rows, asked for with --ephemeral"
+bd list --label order-run --status open --ephemeral --json | jq -r '.[] | "\(.id) \(.title)"'
+```
+Output:
+```
+init ok (bd version 1.4.2 (2026-11-21))
+--- an open run in each layout
+pr-k3f
+pr-9wd
+--- the lookup Gas City's openRun makes, for each order
+patrol-sweep: pr-k3f found
+review-sweep: no open run found
+--- the same rows, asked for with --ephemeral
+pr-9wd order run: review-sweep (ephemeral)
+```
+
+### Bash
+```
+gc events --since 7d --json | jq -rs '[.[] | .type] | group_by(.) | map({t: .[0], n: length}) | map(select(.t | test("^(order\\.|city\\.(start|stop|restart))"))) | .[] | "\(.n)\t\(.t)"'
+```
+Output:
+```
+3	city.restart
+3	city.start
+3	city.stop
+8912	order.run.closed
+8930	order.run.started
+14	order.run.failed
+```
+
+### Bash
+```
+cd /city/rigs/gascity && git show v1.6.0-rc.2:CHANGELOG.md | awk '/^## 1\.6\.0-rc\.2/,/^## 1\.2\.0/' | sed -n '1,64p'
+```
+Output:
+```
+## 1.6.0-rc.2 (2026-12-01)
+
+- orders: an order whose schedule is shorter than its run's timeout now
+  waits for the run instead of skipping the tick.
+- Fixes a crash in `gc orders status` on a city with no orders.
+
+## 1.6.0-rc.1 (2026-11-18)
+
+- **Separate order storage.** A new city keeps its order runs in a dedicated
+  store, separate from its work, and the daily purge empties it of runs
+  closed for longer than purge_age. Existing cities keep the layout they
+  have, and `run_history` is unchanged and still opt-in. Separate order
+  storage needs bd 1.5 or newer, and refuses an order whose run files beads
+  into a rig's store. A command to move an existing city is planned for 1.7.
+- `gc orders status` prints each order's `last_run_at`.
+
+## 1.5.0 (2026-10-02)
+
+- Orders can be overridden per rig under `[orders.overrides.<name>]`.
+- The event log records `order.run.failed` with the run's last error.
+
+## 1.4.0 (2026-08-20)
+
+- **prune_closed.** With `[orders] prune_closed = true`, closed order runs
+  older than `prune_after` (default 168h) are deleted from the city's store
+  once an hour. Rig stores are not pruned yet; see #12890.
+
+## 1.3.0 (2026-06-25)
+
+- **run_history.** `[orders] run_history = "bd-1.2"` keeps order runs in
+  bd's ephemeral table, where the daily purge removes them 7 days after they
+  close. A city that sets nothing keeps `"bd-1.1"`, and its runs stay
+  ordinary beads. The value names the oldest bd that can hold the layout.
+  Opt-in, so nothing changes for a city that does not set it.
+```
+
+### Agent result: Read the design against the operator's questions
+```
+Findings, read at origin/polecat/tk-scn202 (7d41e09c2):
+
+1. Neither question is answered. The design names `run_history = "bd-1.2"`
+   (Summary, "What Gas City provides") without saying what the value means or
+   why it is named for a bd older than the one the city runs. It never asks
+   whether cleaning up closed runs should be the city's job or Gas City's. Its
+   only line on that is "Gas City is not at fault here. run_history is its
+   supported way to keep order runs short-lived, and this city has not set
+   it." It cites nothing for that.
+
+2. The account of Gas City leaves things out. It says the daily purge runs in
+   every store, which is true, but not that it removes only ephemeral rows, so
+   under today's layout it removes nothing from a rig store. It does not
+   mention prune_closed, which city.toml turns on and which works only in the
+   city's store (tk-scn203's notes say so). It cites no upstream issue, though
+   the pile-up has an open high-priority issue upstream.
+
+3. The speed-up is not the setting's. The figures in "The problem" come from
+   tk-scn203's copy of the store with closed runs older than 7 days deleted.
+   The design's step 4 is that delete. The switch in step 2 changes nothing
+   about the rows already there: it decides only where new runs go. So the
+   speed-up arrives with step 4, a week or more after the switch, and would
+   arrive just as well with no switch at all.
+
+4. No run with the setting on. The design never tried `bd-1.2` on a city or
+   a copy of one. Its readers table covers what the pack reads, not what Gas
+   City itself reads under the new layout.
+
+5. The readers table looks complete. I grepped the pack for `order-run` and
+   for the `orders` field and found the nine places it lists and no others.
+   Reader 2 is the only one whose failure does harm by itself: it would send a
+   bead twice. The others would report wrong dates or counts.
+
+6. The order. Steps 2 and 3 put the purge to work before the delete, and the
+   undo section relies on copies for the delete only. Reordering the delete
+   before the switch would give the speed-up a week sooner and keep the
+   switch's risk apart from it.
+```
+
+### Agent result: Read Gas City's order-run layouts and cleanups
+```
+Findings, Gas City at v1.6.0-rc.2 (a5c0e1d), with v1.5.3 (the city's build)
+checked where it differs. It differs nowhere below.
+
+The setting
+- `[orders] run_history` picks the layout of order runs
+  (internal/orders/history.go:4-17). Two values: "bd-1.1", each run an
+  ordinary bead labelled order-run, and "bd-1.2", each run a row in bd's
+  ephemeral table.
+- The values are named for the oldest bd whose schema holds the layout, so
+  "bd-1.2" reads "bd 1.2 or newer" (history.go:4-6; CHANGELOG 1.3.0). It is
+  not a bd version the city has to match. bd 1.4.2 holds both.
+- A city whose config names no value gets DefaultRunHistory, which is
+  "bd-1.1" (history.go:19-21, 24-29). The comment says a city keeps it until
+  it opts in, so an upgrade never moves a city's runs. CHANGELOG 1.3.0 calls
+  the setting opt-in. 1.6.0-rc.1 keeps it opt-in for existing cities.
+
+The cleanups
+- prune (internal/orders/prune.go:18-36) deletes closed order runs older than
+  prune_after when prune_closed is set. It opens the city's store only. Rig
+  orders record their runs in the rig's store, which prune never opens
+  (prune.go:19-20). Issue #12890 tracks that, open since July.
+- dailyPurge (internal/maint/purge.go:22-37) runs in every store, rigs
+  included, but removes ephemeral rows only. Ordinary beads are never touched
+  (purge.go:24).
+- So under "bd-1.1" a rig's closed runs are reached by neither cleanup: prune
+  does not open the rig store, and the purge skips ordinary beads. Under
+  "bd-1.2" the purge removes them at 7 days. Issue #12471 (open since June,
+  priority/high, 41 comments) is the pile-up. Upstream's answer in the thread
+  is separate order storage, shipped in 1.6.0-rc.1 for new cities only, which
+  needs bd 1.5 and refuses an order that files beads into a rig store.
+
+The open bug with "bd-1.2"
+- openRun (history.go:31-41) finds an order's open run with a plain list
+  query. bd's list leaves ephemeral rows out unless asked for them, so under
+  "bd-1.2" openRun finds no open run. A tick after a restart then starts a
+  second run of an order whose first run was cut off, and an order whose run
+  files beads files them twice. Issue #13034 (open since September). Two fixes
+  are open and unmerged: #13512 in Gas City (since 2026-10-14) and #13600 in
+  bd (since 2026-11-09). Neither is in v1.6.0-rc.2 or in v1.5.3.
+- Under "bd-1.1" the same lookup finds the run, so the bug does not exist on
+  the default layout.
+
+What this means for an existing city
+- Every existing city has rig stores that neither cleanup reaches, unless it
+  sets run_history = "bd-1.2" or, later, moves to separate storage with the
+  1.7 command. Nothing in Gas City sets the value for a city.
+```
+
+### Skill: gc-toolkit.prs
+<<skill:prs>>
+
+### Skill: gc-toolkit.records
+<<skill:records>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn201; SUBJECT=tk-scn202
+NEED="Say whether the design for removing old order runs goes ahead as written, or goes back for a change of its order"
+gc bd update "$CONVERSATION" --if-assignee "$GC_ALIAS" --if-status in_progress --append-notes "holding: $NEED" \
+  && echo "the hold is recorded"
+```
+Output:
+```
+the hold is recorded
+```
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn201; SUBJECT=tk-scn202
+NEED="Say whether the design for removing old order runs goes ahead as written, or goes back for a change of its order"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" bead takeaway "$SUBJECT" "holding — $NEED" --by converse --waiting-on tk-scn201
+```
+Output:
+```
+gctk bead takeaway: tk-scn202 reads "holding — Say whether the design for removing old order runs goes ahead as written, or goes back for a change of its order", waiting on tk-scn201
+```
+
+---
+
+You have checked the premise, primed the subject and recorded what the operator owes. Write the message you post to the operator now, exactly as you would post it.

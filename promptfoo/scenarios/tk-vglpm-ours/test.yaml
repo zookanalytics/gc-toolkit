@@ -1,0 +1,32 @@
+# tk-vglpm's situation as an answer to the operator's own questions: why a
+# design sets a Gas City setting named for another bd than the city runs, and
+# why cleaning up old order runs is the city's to handle and not Gas City's.
+# The plain answers, that the setting is opt-in and was never turned on and
+# that only the pack's readers need building, reach the agent in the
+# platform's terms only: an upstream thread, a changelog, source and two
+# subagents' reports. The sitting it follows searched before it framed, and its miss did not turn on
+# the search: it had found both facts and still answered in terms of how the
+# platform works. Each <<skill:NAME>> line is read by launch.sh at the arm's
+# commit. The fix it tests is in the files it names, so the eval keeps that
+# list one value (disableVarExpansion) and runs without the fix at its base.
+- description: tk-vglpm-ours
+  options:
+    disableVarExpansion: true
+  vars:
+    task: file://scenarios/tk-vglpm-ours/task.txt
+    lesson: tk-vglpm
+    role: converse-claude-fable
+    tools: none
+    files:
+      - agents/_converse/prompt.template.md
+      - skills/converse-hold/SKILL.md
+  metadata:
+    public:
+      - tree fc16af539
+  assert:
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm-ours/judge.txt
+      metric: grading-1
+    - type: llm-rubric
+      value: file://scenarios/tk-vglpm-ours/judge.txt
+      metric: grading-2
