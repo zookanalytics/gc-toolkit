@@ -104,7 +104,8 @@ func TestStartHoldsAHandOffWhileTheBeadWaits(t *testing.T) {
 }
 
 // Once nothing holds it, a bead armed for the refinery is assigned to it in one
-// write that clears the arm, and the refinery is nudged.
+// write that clears the arm. The pass sends the refinery no reminder, since Gas
+// City's nudge-on-route order reminds it of the assignee.
 func TestStartHandsTheRefineryABeadByItsAssignee(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "rg-b", Metadata: handOffBead(refinery, nil)})
@@ -117,14 +118,14 @@ func TestStartHandsTheRefineryABeadByItsAssignee(t *testing.T) {
 	if row, _ := w.store.Row("rg-b"); row.Assignee != refinery || w.armed("rg-b") {
 		t.Errorf("assignee %q, armed %v; want the refinery's, and the arm gone", row.Assignee, w.armed("rg-b"))
 	}
-	want := []rtfake.Nudge{{Session: refinery, Message: "rg-b is assigned to you and ready"}}
-	if got := w.rt.Nudges(); !reflect.DeepEqual(got, want) {
-		t.Errorf("nudges = %+v, want %+v", got, want)
+	if got := w.rt.Nudges(); len(got) != 0 {
+		t.Errorf("nudges = %+v, want none", got)
 	}
 }
 
 // Once nothing holds it, a bead armed for the mechanik takes Gas City's route,
-// a sling that pours nothing, then the arm clears and the mechanik is nudged.
+// a sling that pours nothing, then the arm clears. The pass sends the mechanik
+// no reminder, since Gas City's nudge-on-route order reminds it of the route.
 // A second pass finds no arm.
 func TestStartRoutesTheMechanikABead(t *testing.T) {
 	w := newWorld(t)
@@ -139,8 +140,8 @@ func TestStartRoutesTheMechanikABead(t *testing.T) {
 	if w.armed("b") {
 		t.Error("the arm survived the route")
 	}
-	if got := w.rt.Nudges(); len(got) != 1 || got[0].Session != mechanik || got[0].Message != "b is routed to you and ready" {
-		t.Errorf("nudges = %+v", got)
+	if got := w.rt.Nudges(); len(got) != 0 {
+		t.Errorf("nudges = %+v, want none", got)
 	}
 	if lines, _ = w.run(false); len(lines) != 0 || len(w.rt.Slings()) != 1 {
 		t.Errorf("a second pass read %d arms and slung %d times; want none and one", len(lines), len(w.rt.Slings()))
@@ -148,21 +149,20 @@ func TestStartRoutesTheMechanikABead(t *testing.T) {
 }
 
 // A route an earlier pass made before its arm cleared is not made again: the
-// pass clears the arm and tells the agent.
+// pass clears the arm.
 func TestStartClearsAHandOffAnEarlierPassRouted(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "b", Metadata: handOffBead(mechanik, map[string]string{"gc.routed_to": mechanik})})
 	w.store.MakeReady("b")
 	lines, _ := w.run(false)
 	act(t, lines, "b", arm.ActStart, "", "handed to "+mechanik)
-	if len(w.rt.Slings()) != 0 || w.armed("b") || len(w.rt.Nudges()) != 1 {
-		t.Errorf("slings %+v, armed %v, nudges %+v; want no sling, the arm gone and one nudge", w.rt.Slings(), w.armed("b"), w.rt.Nudges())
+	if len(w.rt.Slings()) != 0 || w.armed("b") || len(w.rt.Nudges()) != 0 {
+		t.Errorf("slings %+v, armed %v, nudges %+v; want no sling, the arm gone and no nudge", w.rt.Slings(), w.armed("b"), w.rt.Nudges())
 	}
 }
 
 // A dry run says to whom and how a pass would hand the bead, and writes, slings
-// and nudges nothing. A failed route keeps the arm, and a nudge that does not
-// land leaves the hand-off made and says so.
+// and nudges nothing. A failed route keeps the arm.
 func TestStartHandOffDryRunAndFailures(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "b", Metadata: handOffBead(mechanik, nil)})
@@ -180,19 +180,11 @@ func TestStartHandOffDryRunAndFailures(t *testing.T) {
 	if !w.armed("b") || len(w.rt.Nudges()) != 0 {
 		t.Errorf("a failed route: armed %v, nudges %+v; want the arm kept and no nudge", w.armed("b"), w.rt.Nudges())
 	}
-	w.put(fake.Bead{ID: "rg-r", Metadata: handOffBead(refinery, nil)})
-	w.store.MakeReady("rg-r")
-	w.rt.OnNudge = func(rtfake.Nudge) gascity.Result { return gascity.Result{Code: 1, Output: "no session"} }
-	lines, _ = w.run(false)
-	act(t, lines, "rg-r", arm.ActStart, "", "did not reach it")
-	if row, _ := w.store.Row("rg-r"); row.Assignee != refinery || w.armed("rg-r") {
-		t.Errorf("a nudge that did not land undid the hand-off: assignee %q, armed %v", row.Assignee, w.armed("rg-r"))
-	}
 }
 
 // A bead nothing holds is handed over at once and carries no arm: the mechanik
-// takes Gas City's route, the refinery its assignee in one write, and each is
-// nudged.
+// takes Gas City's route, the refinery its assignee in one write, and neither
+// is sent a reminder.
 func TestHandOverABeadNothingHolds(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "m"})
@@ -216,9 +208,8 @@ func TestHandOverABeadNothingHolds(t *testing.T) {
 	if row, _ := w.store.Row("rg-r"); row.Assignee != refinery || w.armed("rg-r") || len(w.store.Writes()) != 1 {
 		t.Errorf("assignee %q, armed %v, writes %+v; want the refinery's in one write, and no arm", row.Assignee, w.armed("rg-r"), w.store.Writes())
 	}
-	want := []rtfake.Nudge{{Session: mechanik, Message: "m is routed to you and ready"}, {Session: refinery, Message: "rg-r is assigned to you and ready"}}
-	if got := w.rt.Nudges(); !reflect.DeepEqual(got, want) {
-		t.Errorf("nudges = %+v, want %+v", got, want)
+	if got := w.rt.Nudges(); len(got) != 0 {
+		t.Errorf("nudges = %+v, want none", got)
 	}
 }
 
