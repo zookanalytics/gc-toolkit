@@ -15,11 +15,11 @@ Each command's `--help` carries its flags. The gctk commands run the gctk the
 city builds, as each example's first lines name it. The scripts are the
 gc-toolkit pack's own. `gc <binding> scripts-dir` prints their directory in the
 pack as gc loaded it, so each example calls the pack's copy inside the command
-itself, and runs in a fresh shell. `gctk bead wait` and `gctk bead park` take
-that directory as `GCTK_SCRIPTS_DIR`, and each of their examples passes it.
-Keep it in a call you write yourself. `<binding>` is the name the city imports
-the pack under, which gc puts in front of this skill's name: `gc-toolkit` in
-`gc-toolkit.waits`. `gc skill list` prints it in this skill's FROM column.
+itself, and runs in a fresh shell. `gctk bead wait` takes that directory as
+`GCTK_SCRIPTS_DIR`, and each of its examples passes it. Keep it in a call you
+write yourself. `<binding>` is the name the city imports the pack under, which
+gc puts in front of this skill's name: `gc-toolkit` in `gc-toolkit.waits`.
+`gc skill list` prints it in this skill's FROM column.
 
 ## Make a bead wait on other work
 
@@ -79,7 +79,7 @@ wait is in place.
 - **An epic's work waits by a park.** The command refuses an epic. It prints
   the park that holds each of its members that has not started until the
   other bead lands:
-  `GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead park <epic> --waiting-on <the bead it waits on>`.
+  `"$GCTK" bead park <epic> --waiting-on <the bead it waits on>`.
 - **A bead whose recommendation's yes carries it on**, such as a start, takes
   no `--then start` and no `--then close`: Accept makes the bead's next step
   once the operator says yes, and refuses that yes beside either.

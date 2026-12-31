@@ -22,9 +22,9 @@ longer than 140 codepoints is refused, never cut.
 
 --waiting-on <bead> names a bead the bead waits on, and is repeatable: each
 becomes a blocks edge from the bead onto it, written after the headline. A
-bead in another rig's store is waited on instead through a human gate in the
-bead's own store (human-gate.sh, key waits-for-<bead>), which asks a person to
-clear it once that bead closes, and a run again finds that gate. A wait that
+bead in another rig's store is waited on instead by bd's cross-repository
+dependency on it, the edge external:<rig>:<bead>, written as gctk bead wait
+writes it, and a run again writes only what did not land. A wait that
 rode the bead's own branch and has landed its work there, closed, held by the
 refinery or its PR on the pending record, takes no edge, since the bead's
 merge lands it. --no-wait says nothing waits on the bead. The two contradict,
@@ -59,8 +59,7 @@ chain.
 
 --db names the store, a store's .beads directory. Without it the bead's store
 is the one gc routes the bead to. GCTK_SCRIPTS_DIR names the pack's scripts,
-which a release needs for run-cancel.sh and a wait in another store for
-human-gate.sh.
+which a release needs for run-cancel.sh.
 
 exit: 0 the headline, and any release, landed
       2 usage, or refused: nothing written
@@ -122,7 +121,7 @@ func takeaways(l *ledger.Ledger, rt *gascity.City, db string, log func(string)) 
 	t := &takeaway.Takeaways{
 		Ledger:  l,
 		City:    rt,
-		Waits:   waitWriter(l, rt),
+		Waits:   waitWriter(l, rt, db),
 		DB:      db,
 		Scripts: os.Getenv("GCTK_SCRIPTS_DIR"),
 		Agent:   strings.TrimSpace(os.Getenv("GC_AGENT")),

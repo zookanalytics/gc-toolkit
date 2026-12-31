@@ -5,9 +5,9 @@
 // its blocks edge onto the bead in one create in the bead's own store, since bd
 // resolves an edge only within one store. The --waiting-on form parks the bead
 // behind a bead that already exists, by the same edge, and behind a bead in
-// another rig's store by the human gate in its own store that holds a wait
-// there, which a person clears once that bead closes (wait/record). Closing
-// the blocker releases the park, and removing one bead's edge onto it releases
+// another rig's store by bd's cross-repository dependency on it, which the
+// wait's record writes and bd lets go once that bead closes. Closing the
+// blocker releases the park, and removing one bead's edge onto it releases
 // that bead alone.
 //
 // A park holds what has not started because bd marks a bead blocked while a
@@ -195,10 +195,10 @@ func (p *Parks) waitOn(req Request, sv survey, out Parked) (Parked, error) {
 	return out, nil
 }
 
-// waitFar parks the bead behind the human gate in its own store that holds it
-// in place of req.WaitingOn, a bead in another rig's store: the open gate an
-// earlier park filed for that bead, or a new one. A bead there that is pinned,
-// or closed with no gate standing for it, would hold nothing, so it is refused.
+// waitFar parks the bead behind req.WaitingOn, a bead in another rig's store,
+// by the cross-repository dependency the wait's record writes, which is the
+// blocker the park names. A bead there that is closed would hold nothing, so
+// it is refused.
 func (p *Parks) waitFar(req Request, out Parked) (Parked, error) {
 	w := req.WaitingOn
 	if p.Waits == nil {
@@ -210,17 +210,13 @@ func (p *Parks) waitFar(req Request, out Parked) (Parked, error) {
 		return out, refuse("--waiting-on %v. Nothing was written", err)
 	case err != nil:
 		return out, fmt.Errorf("%v. Nothing was written", err)
-	case far.Row.Status() == "pinned":
-		return out, refuse("%s is pinned in rig %s, a bead that stays open indefinitely, so a park on it would never lift. Nothing was written", w, far.Rig)
-	}
-	gate, err := p.Waits.Hold(req.Bead, far, "can go on")
-	switch {
-	case err != nil:
-		return out, fmt.Errorf("%s is NOT parked: %s is in rig %s's store, and %v, so nothing holds %s or anything under it. Run again once the cause is fixed, which finds a gate that landed: GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead park %s --waiting-on %s%s", req.Bead, w, far.Rig, err, req.Bead, req.Bead, w, p.dbFlag())
-	case gate.ID == "":
+	case far.Landed():
 		return out, refuse("%s is closed in rig %s, so a park on it holds nothing. Nothing was written", w, far.Rig)
 	}
-	out.Blocker, out.Title = gate.ID, gate.Title
+	if _, err := p.Waits.Hold(req.Bead, far); err != nil {
+		return out, fmt.Errorf("%s is NOT parked: %v, so nothing holds %s or anything under it. Run again once the cause is fixed, which writes only what did not land: gctk bead park %s --waiting-on %s%s", req.Bead, err, req.Bead, req.Bead, w, p.dbFlag())
+	}
+	out.Blocker, out.Title = far.Ref(), far.Row.Title()
 	return out, nil
 }
 

@@ -464,7 +464,7 @@ gc bd close "$PATTERN" --reason "<proved | unproved: fix <id> landed, <counts, m
 a closed pattern that takes one (`gc bd reopen`, as §2 says), and undefer a
 deferred one (`gc bd undefer`). An open follow-up from an earlier run with no
 wait on it gets one now:
-`GCTK_SCRIPTS_DIR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" bead park "$PATTERN" --waiting-on "<the open follow-up>"`
+`"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" bead park "$PATTERN" --waiting-on "<the open follow-up>"`
 **Deferred.** For {{pattern_defer_days}} days, with the block it is held on:
 ```bash
 gc bd update "$PATTERN" --set-metadata "promotion_hold=<the block, such as gate1-single-event-operator>"
@@ -592,7 +592,7 @@ bead's `eng_bead` first (skip while it or its PR is live).
 The pattern waits on it and records the outcome, so later runs neither
 re-judge toward prose nor file a duplicate. An upstream finding takes neither
 command (the rubric's Fixes in code):
-`GCTK_SCRIPTS_DIR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)" "${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" bead park "$PATTERN" --waiting-on "$EBEAD"`
+`"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" bead park "$PATTERN" --waiting-on "$EBEAD"`
 ```bash
 gc bd update "$PATTERN" --set-metadata remedy_class=structural --set-metadata "eng_bead=$EBEAD"
 ```

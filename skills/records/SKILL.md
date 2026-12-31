@@ -93,7 +93,7 @@ on:
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead takeaway <bead> "<what it needs now, at most 140 characters>" --no-wait
+"$GCTK" bead takeaway <bead> "<what it needs now, at most 140 characters>" --no-wait
 ```
 
 The headline goes into the bead's notes, under a `## Takeaway` heading that
@@ -105,12 +105,6 @@ wait the store refuses leaves the headline written and makes the call exit 4
 `blocks` edge already holds the bead, that edge is its wait. When no such edge
 holds it, the bead waits on the headline's text alone and sits until someone
 notices.
-
-`gctk bead takeaway` takes the pack's scripts directory, which
-`gc <binding> scripts-dir` prints, as `GCTK_SCRIPTS_DIR`. Keep it in a call you
-write yourself. `<binding>` is the name the city imports the pack under, which
-gc puts in front of this skill's name: `gc-toolkit` in `gc-toolkit.records`.
-`gc skill list` prints it in this skill's FROM column.
 
 In a sitting, leave the headlines to the hold and the sign-off (the
 converse-hold and converse-settle steps). The one other headline a sitting

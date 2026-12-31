@@ -1234,37 +1234,6 @@ func TestARelativeStoreTakesARelativeEntryThatNamesTheRigsPath(t *testing.T) {
 	}
 }
 
-// samePath reads an entry as bd reads it, from the directory that holds the
-// store, whether the store is named absolute or relative to the working
-// directory.
-func TestAnEntryIsReadFromTheDirectoryThatHoldsTheStore(t *testing.T) {
-	root, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(filepath.Join(root, "rig"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(filepath.Join(root, "rig"))
-	other := filepath.Join(root, "other")
-	for _, c := range []struct {
-		store, entry string
-		want         bool
-	}{
-		{filepath.Join(root, "rig", ".beads"), "../other", true},
-		{filepath.Join(root, "rig", ".beads"), other, true},
-		{filepath.Join(root, "rig", ".beads"), "../elsewhere", false},
-		{".beads", "../other", true},
-		{"../rig/.beads", "../other", true},
-		{".beads", other, true},
-		{".beads", "other", false},
-	} {
-		if got, err := samePath(c.entry, other, c.store); err != nil || got != c.want {
-			t.Errorf("samePath(%q, %q, %q) = %v, %v; want %v", c.entry, other, c.store, got, err, c.want)
-		}
-	}
-}
-
 // A run again after a stop at the arm writes none of the dependency's writes a
 // second time, and tries the arm again.
 func TestARunAgainAfterAStopMakesTheDependencyOnce(t *testing.T) {

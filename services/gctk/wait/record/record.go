@@ -1,63 +1,71 @@
-// Package record is the one writer of a wait on a bead in another store. bd
-// keeps an edge between beads of two id prefixes as one into another store,
-// which holds nothing, so a bead that waits on a bead another rig's store holds
-// waits on a human gate in its own store instead, which a person clears once
-// that bead closes. A wait within one store is a blocks edge, which the
-// ledger's AddBlocker writes, and each verb writes it there with the refusals
-// its own act needs.
+// Package record is the one writer of a wait on a bead in another rig's store.
+// bd keeps an edge between beads of two id prefixes as one into another store,
+// which holds nothing, so such a wait is bd's cross-repository dependency
+// instead ([ledger.External]): the waiting bead's store names the other rig's
+// store in its config, the bead waited on carries the provides label bd ship
+// gives it, and bd holds the waiting bead until that bead closes. A wait within
+// one store is a blocks edge, which the ledger's AddBlocker writes, and each
+// verb writes it there with the refusals its own act needs.
 //
 // Every verb that makes a bead wait finds the far bead and holds the wait
 // through this package: `gctk bead wait`, `gctk bead park --waiting-on`,
 // `gctk bead takeaway --waiting-on` and `gctk reaction dispose --waiting-on`.
-// The gate is filed through human-gate.sh under the key waits-for-<bead>, one
-// open gate per bead and far bead however often a verb runs, so two verbs that
-// make one bead wait on one far bead share its gate. The gate's title says
-// what the bead does once the gate clears.
+// Each write is left out where it is in place already, so a verb run again
+// after a stop finishes the wait, and two verbs that make one bead wait on one
+// far bead share its dependency.
 //
 // It asks the runtime for the city's rigs, by whose prefixes an id names the
-// store that holds it, and for human-gate.sh, and standing's person rule for
-// which beads are human gates. No domain asks it but the verbs above.
+// store that holds it. No domain asks it but the verbs above.
 package record
 
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"regexp"
+	"slices"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
-	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
 )
 
-// City is Gas City as the writer reaches it: the city's rigs, and the pack's
-// human-gate.sh.
+// City is Gas City as the writer reaches it: the city's rigs.
 type City interface {
 	Rigs() ([]gascity.Rig, error)
-	Script(name string, args ...string) gascity.Result
 }
 
-// Writer holds waits from the beads of one store: its ledger, Gas City, and
-// a reader of a bead in another rig's store, its row, nil when that store does
-// not hold it.
+// Writer holds waits from the beads of one store: its ledger, Gas City, the
+// opener of another rig's store from that rig's row in the city's rig list,
+// the store the caller named, a store's .beads directory, empty when gc
+// routes the bead, and where the lines it says as it writes go.
 type Writer struct {
 	Ledger *ledger.Ledger
 	City   City
-	Read   func(rig, id string) (*ledger.Record, error)
+	Open   func(rig gascity.Rig) *ledger.Ledger
+	DB     string
+	Log    func(string)
 }
 
 // Far is a bead a wait names that another rig's store holds: its id, that
-// rig, and its row there.
+// rig, and its row there, with what the dependency on it is written from.
 type Far struct {
 	ID, Rig string
 	Row     *ledger.Record
+	// path is the rig's path, which the dependency's project entry names,
+	// entry the entry the waiting bead's store holds for the rig already,
+	// empty when it holds none, x the dependency, and ext the ledger over the
+	// rig's store.
+	path, entry string
+	x           ledger.External
+	ext         *ledger.Ledger
 }
 
 // Landed reports whether the far bead has closed.
 func (f Far) Landed() bool { return f.Row.Status() == "closed" }
 
-// Gate is the human gate that holds a bead in place of its wait on a far bead:
-// its id and its title.
-type Gate struct{ ID, Title string }
+// Ref is the dependency's reference, external:<rig>:<bead>, which the waiting
+// bead carries as its blocker.
+func (f Far) Ref() string { return f.x.Ref() }
 
 // Refusal is a wait the writer refuses for where the far bead is, before
 // anything is written.
@@ -72,10 +80,21 @@ func Refused(err error) bool {
 	return errors.As(err, &r)
 }
 
+func refuse(format string, args ...any) error {
+	return &Refusal{Msg: fmt.Sprintf(format, args...)}
+}
+
+func (w *Writer) say(format string, args ...any) {
+	if w.Log != nil {
+		w.Log(fmt.Sprintf(format, args...))
+	}
+}
+
 // Find reads on, a bead whose id prefix is not bead's, in the store of the rig
-// gascity.StoreRig names for it. It refuses a prefix that names no rig of the
-// city, and a bead that rig's store does not hold, since there is nothing to
-// wait for.
+// gascity.StoreRig names for it, and refuses a wait the dependency cannot
+// hold: a prefix that names no rig of the city, a rig name the dependency's
+// project cannot carry, a bead that rig's store does not hold or that is
+// pinned, and an entry in bead's store that names another path for the rig.
 func (w *Writer) Find(bead, on string) (Far, error) {
 	far := Far{ID: on}
 	rigs, err := w.City.Rigs()
@@ -83,86 +102,140 @@ func (w *Writer) Find(bead, on string) (Far, error) {
 		return far, fmt.Errorf("%s is not in %s's store, and the city's rigs did not read (%v), so the store that holds it cannot be named", on, bead, err)
 	}
 	rig, ok := gascity.StoreRig(rigs, on)
-	if !ok {
-		return far, &Refusal{Msg: on + "'s prefix names no rig the city has, so no store holds it to wait on"}
-	}
 	far.Rig = rig.Name
-	row, err := w.Read(far.Rig, on)
+	switch {
+	case !ok:
+		return far, refuse("%s's prefix names no rig the city has, so no store holds it to wait on", on)
+	case rig.Path == "":
+		return far, fmt.Errorf("the city names no path for rig %s, so its store cannot be opened to read %s", rig.Name, on)
+	case !projectName.MatchString(rig.Name):
+		return far, refuse("rig %s's name holds a character the project of bd's cross-repository dependency cannot carry, which takes lowercase letters, digits, - and _ alone, so %s cannot wait on %s by one", rig.Name, bead, on)
+	}
+	far.ext = w.Open(rig)
+	rows, err := far.ext.Find(ledger.ByID(on).WithClosed())
+	if err != nil {
+		return far, fmt.Errorf("could not read %s in rig %s (%v)", on, rig.Name, err)
+	}
+	if i := slices.IndexFunc(rows, func(r *ledger.Record) bool { return r.ID == on }); i >= 0 {
+		far.Row = rows[i]
+	}
+	switch {
+	case far.Row == nil:
+		return far, refuse("rig %s's store holds no bead %s, so there is nothing to wait for", rig.Name, on)
+	case far.Row.Status() == "pinned":
+		return far, refuse("%s is pinned, a bead that stays open indefinitely, and bd reads a cross-repository dependency as met only once the bead that provides it closes, so a wait on it would never land", on)
+	}
+	far.path, far.x = rig.Path, ledger.External{Project: rig.Name, Capability: on}
+	key := projectKey(rig.Name)
+	if far.entry, err = w.Ledger.Config(key); err != nil {
+		return far, fmt.Errorf("could not read %s from %s's store (%v)", key, bead, err)
+	}
+	if far.entry == "" {
+		return far, nil
+	}
+	same, err := samePath(far.entry, rig.Path, w.DB)
 	switch {
 	case err != nil:
-		return far, fmt.Errorf("could not read %s in rig %s (%v)", on, far.Rig, err)
-	case row == nil:
-		return far, &Refusal{Msg: "rig " + far.Rig + "'s store holds no bead " + on + ", so there is nothing to wait for"}
+		return far, fmt.Errorf("%s's store names rig %s's store at %s (%s), relative to the store %s, and the working directory did not read (%v), so whether that is the rig's path is unknown", bead, rig.Name, far.entry, key, w.DB, err)
+	case !same:
+		return far, refuse("%s's store names rig %s's store at %s (%s), and the city keeps rig %s at %s, so bd would judge a wait on %s from a store that is not that rig's. Set the entry to the rig's path, then run again: gc bd config set %s %s%s",
+			bead, rig.Name, far.entry, key, rig.Name, rig.Path, on, key, rig.Path, w.Ledger.ScopeSuffix())
 	}
-	far.Row = row
 	return far, nil
 }
 
-// gateID is the form of the id human-gate.sh prints last.
-var gateID = regexp.MustCompile(`^[A-Za-z0-9]+(-[A-Za-z0-9.]+)+$`)
-
-// Hold makes bead wait on far through the human gate in bead's own store, and
-// returns it. what says what bead does once the gate clears, such as "can
-// start". A far bead that has closed takes no new gate: Hold returns the open
-// gate an earlier run filed for it, which still holds the bead until a person
-// clears it, or the zero Gate when none stands, having written nothing.
-func (w *Writer) Hold(bead string, far Far, what string) (Gate, error) {
+// Hold makes bead wait on far by bd's cross-repository dependency, and reports
+// whether it wrote anything. A far bead that has closed takes no wait. Each of
+// its writes is left out where it is in place already, in this order: bead's
+// store names the rig's store at the rig's path, the far bead carries the
+// export label bd ship finds it by, then the provides label bd ship gives it,
+// and bead carries the dependency. A write that does not land stops it there,
+// and its error says what landed.
+func (w *Writer) Hold(bead string, far Far) (bool, error) {
 	if far.Landed() {
-		return w.Filed(bead, far.ID)
+		w.say("%s in rig %s is closed already, so %s takes no wait on it", far.ID, far.Rig, bead)
+		return false, nil
 	}
-	title := "Clear once " + far.ID + " closes in " + far.Rig + ", so " + bead + " " + what
-	body := bead + " waits for " + far.ID + " " + fmt.Sprintf("%q", far.Row.Title()) + ", which rig " + far.Rig + "'s store holds. " +
-		"bd keeps an edge between two stores as one that holds nothing, so this gate holds " + bead + " instead. " +
-		"Clear it once " + far.ID + " closes: gc bd --rig " + far.Rig + " show " + far.ID + "."
-	res := w.City.Script("human-gate.sh", "--subject", bead, "--key", Key(far.ID), "--message", title+"\n"+body)
-	if f := res.Failure(); f != "" {
-		return Gate{}, fmt.Errorf("the human gate that holds %s in place of %s did not land (human-gate.sh: %s)", bead, far.ID, f)
+	wrote := false
+	key := projectKey(far.Rig)
+	if far.entry == "" {
+		if err := w.Ledger.SetConfig(key, far.path); err != nil {
+			return wrote, fmt.Errorf("%s's store did not take %s (%v), the entry by which bd finds rig %s's store, so nothing more was written", bead, key, err, far.Rig)
+		}
+		wrote = true
+		w.say("%s's store names rig %s's store at %s (%s)", bead, far.Rig, far.path, key)
 	}
-	id := res.Tail()
-	if !gateID.MatchString(id) {
-		return Gate{}, fmt.Errorf("human-gate.sh exited 0 on %s and named no gate (it printed %q), so whether the gate that holds it in place of %s is filed is unknown", bead, id, far.ID)
+	labels := far.Row.Labels()
+	if !slices.Contains(labels, far.x.ProvidesLabel()) {
+		if !slices.Contains(labels, far.x.ExportLabel()) {
+			wr := far.ext.Write(far.ID)
+			wr.AddLabel(far.x.ExportLabel())
+			if err := far.ext.Commit(wr); err != nil {
+				return wrote, fmt.Errorf("the label %s on %s in rig %s's store did not land (%v), so %s does not wait on it yet", far.x.ExportLabel(), far.ID, far.Rig, err, bead)
+			}
+			wrote = true
+		}
+		if err := far.ext.Ship(far.ID); err != nil {
+			return wrote, fmt.Errorf("bd ship did not give %s the label %s in rig %s's store (%v), so %s does not wait on it yet", far.ID, far.x.ProvidesLabel(), far.Rig, err, bead)
+		}
+		wrote = true
+		w.say("%s carries %s in rig %s's store, so bd reads a wait on it as met once it closes", far.ID, far.x.ProvidesLabel(), far.Rig)
 	}
-	return Gate{ID: id, Title: title}, nil
+	held, err := w.carries(bead, far.x.Ref())
+	switch {
+	case err != nil:
+		return wrote, err
+	case held:
+		return wrote, nil
+	}
+	if err := w.Ledger.AddExternal(bead, far.x); err != nil {
+		return wrote, fmt.Errorf("the wait of %s on %s did not land (%v)", bead, far.x.Ref(), err)
+	}
+	w.say("%s waits on %s, bd's cross-repository dependency on %s in rig %s", bead, far.x.Ref(), far.ID, far.Rig)
+	return true, nil
 }
 
-// Key is the situation key of the human gate that holds a bead in place of
-// its wait on on.
-func Key(on string) string { return "waits-for-" + on }
-
-// Filed is the open human gate an earlier run filed on bead for its wait on
-// on, a bead in another store, which holds the bead until a person clears it,
-// or the zero Gate when none stands.
-func (w *Writer) Filed(bead, on string) (Gate, error) {
+// carries reports whether bead carries a blocks edge onto ref already.
+func (w *Writer) carries(bead, ref string) (bool, error) {
 	rows, err := w.Ledger.Find(ledger.ByID(bead).WithClosed())
 	if err != nil {
-		return Gate{}, fmt.Errorf("could not read %s (%v), so whether a human gate filed for %s still holds it cannot be told", bead, err, on)
+		return false, fmt.Errorf("could not read %s (%v), so whether it carries %s already cannot be told", bead, err, ref)
 	}
-	var waits []string
 	for _, r := range rows {
 		if r.ID != bead {
 			continue
 		}
 		edges, err := r.Edges()
 		if err != nil {
-			return Gate{}, fmt.Errorf("%s's edges did not decode (%v)", bead, err)
+			return false, fmt.Errorf("%s's edges did not decode (%v)", bead, err)
 		}
-		for _, e := range edges {
-			if e.Type == ledger.EdgeBlocks {
-				waits = append(waits, e.ID)
-			}
-		}
+		return slices.ContainsFunc(edges, func(e ledger.Edge) bool { return e.ID == ref && e.Type == ledger.EdgeBlocks }), nil
 	}
-	if len(waits) == 0 {
-		return Gate{}, nil
+	return false, fmt.Errorf("%s does not resolve in its store, so it cannot carry %s", bead, ref)
+}
+
+// projectKey is the config key of rig's entry among bd's external projects.
+func projectKey(rig string) string { return "external_projects." + rig }
+
+// projectName is the form of a rig name the project of a cross-repository
+// dependency carries: bd splits the reference at its colons, its config keys
+// split at a dot and read without case, so a name with a colon, a dot or a
+// capital letter names no entry bd finds.
+var projectName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
+
+// samePath reports whether entry, a project's entry in the config of the store
+// at store, a .beads directory, names the directory path. bd reads a relative
+// entry from the directory that holds the store (ResolveExternalProjectPath in
+// beads v1.4.2's internal/config/config.go). A store named relative to the
+// working directory, as --db takes one, is read from that directory, and the
+// error is the working directory's when it cannot be read.
+func samePath(entry, path, store string) (bool, error) {
+	if !filepath.IsAbs(entry) {
+		entry = filepath.Join(filepath.Dir(store), entry)
 	}
-	gates, err := w.Ledger.Find(ledger.ByID(waits...).WithClosed())
+	entry, err := filepath.Abs(entry)
 	if err != nil {
-		return Gate{}, fmt.Errorf("could not read what %s waits on (%v), so whether a human gate filed for %s still holds it cannot be told", bead, err, on)
+		return false, err
 	}
-	for _, g := range gates {
-		if person.IsHumanGate(g.IssueType(), g.AwaitType()) && g.Status() != "closed" && g.AwaitID() == Key(on) {
-			return Gate{ID: g.ID, Title: g.Title()}, nil
-		}
-	}
-	return Gate{}, nil
+	return entry == filepath.Clean(path), nil
 }

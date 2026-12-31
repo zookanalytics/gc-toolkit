@@ -145,10 +145,8 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 			}
 			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Judge: a.DryStart, Rig: rig, DB: db, Now: time.Now,
 				Scripts: os.Getenv("GCTK_SCRIPTS_DIR"), Self: sessionNames(),
-				Elsewhere: func(r gascity.Rig) *ledger.Ledger {
-					return ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ))
-				},
-				Log: func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
+				Elsewhere: openRig,
+				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)
 			switch {
 			case wait.Refused(err):
@@ -174,32 +172,14 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 	return cmd
 }
 
-// waitWriter is the writer of a wait on a bead in another store, over the
-// store l reads, the city rt and a read of another rig's store.
-func waitWriter(l *ledger.Ledger, rt *gascity.City) *record.Writer {
-	return &record.Writer{Ledger: l, City: rt, Read: func(rig, id string) (*ledger.Record, error) { return readIn(rt, rig, id) }}
+// waitWriter is the writer of a wait on a bead in another rig's store, over
+// the store l reads, which db names when the caller named one, and the rigs
+// the city rt lists, whose stores it opens as the wait does.
+func waitWriter(l *ledger.Ledger, rt *gascity.City, db string) *record.Writer {
+	return &record.Writer{Ledger: l, City: rt, DB: db, Open: openRig}
 }
 
-// readIn is the bead id in rig's store, nil when that store does not hold it.
-func readIn(rt gascity.Runtime, rig, id string) (*ledger.Record, error) {
-	rigs, err := rt.Rigs()
-	if err != nil {
-		return nil, fmt.Errorf("the city's rigs did not read: %w", err)
-	}
-	for _, r := range rigs {
-		if r.Name != rig || r.Path == "" {
-			continue
-		}
-		rows, err := ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ)).Find(ledger.ByID(id).WithClosed())
-		if err != nil {
-			return nil, err
-		}
-		for _, row := range rows {
-			if row.ID == id {
-				return row, nil
-			}
-		}
-		return nil, nil
-	}
-	return nil, fmt.Errorf("the city names no rig %s with a path", rig)
+// openRig opens the store of r, a row of the city's rig list.
+func openRig(r gascity.Rig) *ledger.Ledger {
+	return ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ))
 }

@@ -429,12 +429,11 @@ description, which is how the detail of a park is corrected.
 `--waiting-on` parks the bead behind a bead that already exists. Naming another
 park's gate parks one more bead for the same reason. Naming a task parks the
 bead until the task closes, and naming a human gate parks it until a person
-clears the gate. Naming a bead in another rig's store parks the bead behind a
-human gate in its own store, which a person clears once the other bead closes.
-Any wait on work in another rig is filed that way
-([I1](component-model.md#i1-in-full-the-hold-the-demand-and-the-shape-law)),
-and `services/gctk/wait/record` writes the gate. A park takes one form or the
-other, never both.
+clears the gate. Naming a bead in another rig's store parks the bead until
+that bead closes, by bd's cross-repository dependency on it, which
+`services/gctk/wait/record` writes for each wait on work in another rig
+([I1](component-model.md#i1-in-full-the-hold-the-demand-and-the-shape-law)).
+A park takes one form or the other, never both.
 
 Either form fails when bd refuses the write that makes the edge, and otherwise
 prints what the park holds and what it leaves running.

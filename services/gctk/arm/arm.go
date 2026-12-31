@@ -361,7 +361,7 @@ func (a *Arms) admit(req Request, r *ledger.Record) (string, waits.Holds, string
 	}
 	if len(h.Foreign) > 0 {
 		then, what := waitOutcome(req)
-		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Remove the edge (gc bd dep remove %s %s%s), then make the wait with GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait %s --for %s %s, which holds a wait on a bead in another store through a human gate in this one and arms this %s behind it", req.ID, foreignIDs(h.Foreign), req.ID, req.ID, h.Foreign[0].ID, a.Ledger.ScopeSuffix(), req.ID, h.Foreign[0].ID, then, what)
+		return "", h, "", refuse("%s has a wait edge onto %s, which its store does not hold, so the store holds nothing on it and the start would send %s while that bead is still open. Remove the edge (gc bd dep remove %s %s%s), then make the wait with GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait %s --for %s %s, which holds it by bd's cross-repository dependency on that bead and arms this %s behind it", req.ID, foreignIDs(h.Foreign), req.ID, req.ID, h.Foreign[0].ID, a.Ledger.ScopeSuffix(), req.ID, h.Foreign[0].ID, then, what)
 	}
 	return formula, h, "", nil
 }

@@ -230,7 +230,7 @@ func TestArmRefusals(t *testing.T) {
 		{"a wait edge into another store", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "xx-1"},
 		{"a wait edge into another store, with the wait that holds it", arm.Request{ID: "foreign", Target: pool, Reason: "r"}, "gc bd dep remove foreign xx-1), then make the wait with GCTK_SCRIPTS_DIR=\"$(gc <binding> scripts-dir)\" gctk bead wait foreign --for xx-1 --then start --route " + pool + ", which"},
 		{"a wait edge into another store, with the wait that arms the start on its formula", arm.Request{ID: "foreign", Target: pool, Formula: "mol-x", Reason: "r"}, "gctk bead wait foreign --for xx-1 --then start --route " + pool + " --on mol-x, which"},
-		{"a wait edge into another store, with the wait that arms the hand-off", arm.Request{ID: "foreign", Target: mechanik, HandOff: true, Reason: "r"}, "gctk bead wait foreign --for xx-1 --then hand-off --to " + mechanik + ", which holds a wait on a bead in another store through a human gate in this one and arms this hand-off behind it"},
+		{"a wait edge into another store, with the wait that arms the hand-off", arm.Request{ID: "foreign", Target: mechanik, HandOff: true, Reason: "r"}, "gctk bead wait foreign --for xx-1 --then hand-off --to " + mechanik + ", which holds it by bd's cross-repository dependency on that bead and arms this hand-off behind it"},
 		{"no target", arm.Request{ID: "plain", Reason: "r"}, "names the pool or agent"},
 	} {
 		_, err := w.arms.Arm(tc.req)

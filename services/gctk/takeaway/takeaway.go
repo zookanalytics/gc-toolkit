@@ -2,8 +2,8 @@
 // concluded, which `gctk bead takeaway` appends to the bead's notes with who
 // wrote it and when, in one update that also stamps the headline's time on the
 // bead, and the waits it names, each written after it: a blocks edge onto a
-// bead of its own store, and for a bead in another rig's store the human gate
-// that holds a wait there (wait/record). With --release the same update takes
+// bead of its own store, and for a bead in another rig's store bd's
+// cross-repository dependency on it (wait/record). With --release the same update takes
 // the bead out of play, and the verb removes its arm first and ends the run
 // beneath it after, so a release stops the bead or sends it on to a pool or a
 // named agent.
@@ -211,7 +211,7 @@ type take struct {
 	// real are the waits that become edges, riders the landed riders that do
 	// not, and routeWaits the waits a route counts as work on a blocker, with
 	// routeUnread those whose row did not read. far are the waits on beads in
-	// another rig's store, each held by a human gate in the bead's own store.
+	// another rig's store, each held by bd's cross-repository dependency.
 	real, riders, routeWaits, routeUnread []string
 	far                                   []waitrecord.Far
 	branch                                string
@@ -296,7 +296,7 @@ func (r *take) guardRelease() error {
 // is a state a push precedes: the wait closed, handed to the refinery, or its
 // PR on the pending record. A route also counts each owed wait that is neither
 // closed nor a human gate as work on a blocker, and a wait in another store
-// that has not closed, since its gate stands in for that bead's work.
+// that has not closed, whose work is on that bead.
 func (r *take) sortWaits() error {
 	if len(r.req.WaitingOn) == 0 {
 		return nil
@@ -558,19 +558,21 @@ func (r *take) write() (string, error) {
 		t.say("waiting-on edge: %s depends on %s", r.bead, w)
 	}
 	for _, f := range r.far {
-		gate, err := t.Waits.Hold(r.bead, f, "can go on")
-		switch {
-		case err != nil:
-			edgeMissed = true
-			t.say("could not hold %s on %s in rig %s: %v. The headline stands, but nothing holds %s on %s. File the gate by hand: %s --subject %s --key %s --message 'Clear once %s closes in %s, so %s can go on'",
-				r.bead, f.ID, f.Rig, err, r.bead, f.ID, t.script("human-gate.sh"), r.bead, waitrecord.Key(f.ID), f.ID, f.Rig, r.bead)
-		case gate.ID == "":
+		if f.Landed() {
 			t.say("--waiting-on %s in rig %s is closed already, so %s takes no wait on it", f.ID, f.Rig, r.bead)
-		case f.Landed():
-			t.say("--waiting-on %s in rig %s is closed already, and %s still waits on %s, the human gate an earlier run filed for it, which a person can clear now", f.ID, f.Rig, r.bead, gate.ID)
-		default:
-			t.say("waiting-on gate: %s waits on the human gate %s, which a person clears once %s closes in rig %s", r.bead, gate.ID, f.ID, f.Rig)
+			continue
 		}
+		if _, err := t.Waits.Hold(r.bead, f); err != nil {
+			edgeMissed = true
+			db := ""
+			if t.DB != "" {
+				db = " --db " + t.DB
+			}
+			t.say("could not hold %s on %s in rig %s: %v. The headline stands, but nothing holds %s on %s. Make the wait by hand, which writes only what did not land: gctk bead park %s --waiting-on %s%s",
+				r.bead, f.ID, f.Rig, err, r.bead, f.ID, r.bead, f.ID, db)
+			continue
+		}
+		t.say("waiting-on edge: %s depends on %s, bd's cross-repository dependency on %s in rig %s", r.bead, f.Ref(), f.ID, f.Rig)
 	}
 	for _, w := range r.riders {
 		t.say("--waiting-on %s is a landed rider on %s's own branch (%s): its work is already there, so %s's merge lands it and no wait edge is written, since an edge would hold %s's merge on work that merges with it", w, r.bead, r.branch, r.bead, r.bead)

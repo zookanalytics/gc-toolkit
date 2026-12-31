@@ -138,16 +138,19 @@ func newWorld(t *testing.T) *world {
 		Log: func(line string) { w.mu.Lock(); w.said = append(w.said, line); w.mu.Unlock() },
 	}
 	w.r.Takeaway = w.takeaway
-	w.r.Waits = &waitrecord.Writer{Ledger: w.r.Ledger, City: w.rt, Read: func(rig, id string) (*ledger.Record, error) {
-		if rig != "other" {
-			t.Errorf("read rig %s, want other", rig)
+	w.r.Waits = &waitrecord.Writer{Ledger: w.r.Ledger, City: w.rt, Open: func(r gascity.Rig) *ledger.Ledger {
+		if r.Name != "other" {
+			t.Errorf("opened rig %s, want other", r.Name)
 		}
-		rows, err := ledger.New(w.other).Find(ledger.ByID(id).WithClosed())
-		if err != nil || len(rows) == 0 {
-			return nil, err
-		}
-		return rows[0], nil
+		return ledger.New(w.other)
 	}}
+	w.store.Met = func(e gcbd.External, path string) bool {
+		b, ok := w.other.Row(e.Capability)
+		return e.Project == "other" && path == "/town/rigs/other" && ok && b.Status == "closed" && slices.Contains(b.Labels, e.ProvidesLabel())
+	}
+	w.other.OnWrite = func(kind, id string, args []string) {
+		w.add("OTHER " + strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
+	}
 	w.r.Recommend = (&recommendation.Recommendations{Ledger: w.r.Ledger, Runtime: w.rt, Rig: "gc-toolkit",
 		RequiredVars: func(formula string) ([]string, error) {
 			if !slices.Contains(w.rt.Resolves, formula) {

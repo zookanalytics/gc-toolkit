@@ -190,16 +190,14 @@ echo "── each building-block skill calls the pack's own writers, never a che
 # A skill's writers are the pack's own scripts. The pack command
 # commands/scripts-dir prints their directory from GC_PACK_DIR, which gc sets
 # to the pack it loaded, so an example calls "$(gc <binding> scripts-dir)/<writer>"
-# inside the one command that runs it, or hands that directory to gctk as
-# GCTK_SCRIPTS_DIR, from which gctk runs the writer a verb needs. gc registers
-# the command under the binding the city imports the pack as, which a skill's
-# text cannot know, so the call leaves <binding> for the agent and the skill
-# says where to read it. Nothing looks in the rig checkout or the caller's git
-# toplevel, which can be a branch's worktree, and nothing relies on a variable
-# an earlier tool call set, since each call starts a fresh shell.
+# inside the one command that runs it. gc registers the command under the
+# binding the city imports the pack as, which a skill's text cannot know, so
+# the call leaves <binding> for the agent and the skill says where to read it.
+# Nothing looks in the rig checkout or the caller's git toplevel, which can be a
+# branch's worktree, and nothing relies on a variable an earlier tool call set,
+# since each call starts a fresh shell.
 ROOT="$(cd "$REPO" && pwd)"
 RESOLVE='"$(gc <binding> scripts-dir)/'
-HANDED='GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)"'
 for s in $BLOCKS; do
     f="$SKILLS/$s/SKILL.md"
     [ -r "$f" ] || continue
@@ -213,7 +211,7 @@ for s in $BLOCKS; do
     grep -qE '(^|[^A-Za-z0-9_])CONV([^A-Za-z0-9_]|$)' "$f" && found="$found [CONV]"
     [ -z "$found" ] && ok "$s: looks for no writer in a checkout or a variable an earlier call set" \
         || bad "$s: looks for no writer in a checkout or a variable an earlier call set" "found:$found"
-    refs=$(grep -oF -e "$RESOLVE" -e "$HANDED" "$f" | wc -l | tr -d ' ')
+    refs=$(grep -oF -- "$RESOLVE" "$f" | wc -l | tr -d ' ')
     # The gctk-bin block names the city's build of gctk, which is no writer of
     # the pack's, by the one definition gctk-bin.test.sh holds.
     stray=$(awk '/# >>> gctk-bin$/ { skip = 1; next } /# <<< gctk-bin$/ { skip = 0; next } !skip' "$f" \
@@ -227,7 +225,7 @@ for s in $BLOCKS; do
         continue
     fi
     [ "${refs:-0}" -gt 0 ] && ok "$s: calls its writers through gc <binding> scripts-dir (calls: $refs)" \
-        || bad "$s: calls its writers through gc <binding> scripts-dir" "no $RESOLVE<writer>\" call and no $HANDED found"
+        || bad "$s: calls its writers through gc <binding> scripts-dir" "no $RESOLVE<writer>\" call found"
     tr '\n' ' ' <"$f" >"$TMP/joined-$s"
     if grep -qF "\`gc-toolkit\` in \`gc-toolkit.$s\`" "$TMP/joined-$s" \
         && grep -qF "\`gc skill list\` prints it in this skill's FROM column" "$TMP/joined-$s"; then
@@ -1155,15 +1153,14 @@ converse-settle: filing and sending routed work|$SETTLE|bead send "\$WORK" --to 
 converse-epic-review: closing a bead the ruling closes|$EPIC_REVIEW|finalize-gate.sh" check <bead>
 converse-epic-review: retiring a bead that served only this hypothesis|$EPIC_REVIEW|gc.work_outcome=no-op
 SPECS
-echo "── each example of gctk bead wait, takeaway or send hands gctk the pack's scripts, with none exported ──"
+echo "── each example of gctk bead wait or gctk bead send hands gctk the pack's scripts, with none exported ──"
 # A command the wait prints for its caller to run, such as a stop that ends a
 # run through the pack's run-cancel.sh, names the scripts directory the wait
-# was handed. The takeaway files a human gate through the pack's human-gate.sh
-# when a bead it waits on is in another rig. The send settles a bead's priority
-# through the pack's queue-priority.sh before it slings it. Each takes the
-# pack's scripts directory only from GCTK_SCRIPTS_DIR. So each example hands it
-# the directory: a skill's through gc <binding> scripts-dir, a sitting's as the
-# CONV its entry sets. Each runs as written, its placeholders filled, in a fresh
+# was handed. The send settles a bead's priority through the pack's
+# queue-priority.sh before it slings it. Each takes the pack's scripts
+# directory only from GCTK_SCRIPTS_DIR. So each example hands it the directory:
+# the waits skill's through gc <binding> scripts-dir, a sitting's as the CONV
+# its entry sets. Each runs as written, its placeholders filled, in a fresh
 # shell that exports no GCTK_SCRIPTS_DIR, under a gctk that records the
 # directory it got.
 cat >"$CH/bin/gctk-scripts" <<'STUB'
@@ -1192,7 +1189,6 @@ waits: a bead that starts once other work lands|$SKILLS/waits/SKILL.md|--then st
 waits: a bead checked and closed once other work lands|$SKILLS/waits/SKILL.md|--then close --brief
 converse-settle: a follow-up that waits on another bead|$SETTLE|bead wait <follow-up>
 converse-edit: the subject that waits on the change|$REPO/skills/converse-edit/SKILL.md|bead wait "\$SUBJECT"
-records: a bead's headline and what it waits on|$SKILLS/records/SKILL.md|bead takeaway <bead>
 work: a bead sent to a pool or a named agent|$WORK_SKILL|bead send <bead> --to <rig>/<pool> --on <formula>
 backlog-refinement: the request sent on|$SKILLS/backlog-refinement/SKILL.md|bead send <bead> --to <rig>/<binding>.polecat
 converse-settle: the work a sitting files and sends|$SETTLE|bead send "\$WORK" --to <rig>/<pool>
