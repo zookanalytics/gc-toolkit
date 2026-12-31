@@ -546,8 +546,8 @@ whole:
 
 - an edit to the live root's `city.toml`, `pack.toml` or `packs.lock` that can
   be worked out from the bead, made as one signed commit on the town repo's
-  default branch once `gc config show --validate` passes on the root, and
-  pushed;
+  default branch once `gc config show --validate` passes on the root, a held
+  fast-forward's fix included (section 7), and pushed;
 - a host command or a recipe of the pack's that the bead gives exactly, such as
   a one-off run against the Dolt stores that a design names, or standing up an
   integration effort, whose recipe (`skills/work/integration-effort.md`)
@@ -640,11 +640,15 @@ pool exists. The units change each one, except the rows that say unchanged.
 | `agents/proactive/prompt.template.md` | "A town-repo edit (`city.toml`, `packs.lock`) is mechanik's direct edit", handed with `--assign` or armed with `--then-assign` | the mechanik's share is handed to it as now. Any other town build is routed to the town pool with `--route`, or armed with `--then-route` |
 | `specs/tk-1tfzr71.158/design.md` section 12, `specs/tk-1tfzr71.98/design.md` section 6 | they give the mechanik town changes, and say a named agent hears of ready work by route and nudge | unchanged: a spec records its moment ([file-structure.md](../../docs/file-structure.md)) |
 
-A held fast-forward's fix is a config edit that follows a rig's incoming tree.
-The landing's check runs on a copy of the city that holds the held rig at its
-old tree, so it would refuse such a fix, such as an entry renamed to an agent
-only the incoming tree defines. The mechanik's direct commit takes no such
-check, so the reconcile's hand-off to the mechanik stays. No such fix has been
+A held fast-forward's fix is a config edit, so the reconcile's hand-off to the
+mechanik stays, as the table's row for it says, and the fix takes the
+mechanik's check on the root before its commit, as every config edit does
+(section 6). A fix that can load only once the rig has moved, such as an entry
+renamed to an agent only the incoming tree defines, fails that check. The
+mechanik then commits nothing, and it writes why in a note on the reconcile's
+bead and leaves it, as that bead asks when no edit that passes can be worked
+out from it. The reconcile's next pass then puts the hold to a person, as the
+bead says (`assets/scripts/reconcile-rig-checkouts.sh`). No such fix has been
 needed: read on 2026-12-30, none of the 23 beads the reconcile has filed was a
 held fast-forward, the last filed on 2026-11-17.
 
@@ -770,7 +774,7 @@ runs, proved by its tests or by a scratch city.
 | 2. The town pool lands a town change | the city-scoped agent with its prompt and the town's gates of section 3, the town formula, `mol-polecat-town`, with its tree step and its landing step, and the town tree in gctk, with its check of the pour's base, added to the warrant of the work formula's overrides | a scratch city in which a city-store bead and a rig-store bead, each slung to the pool, end with their commits in the scratch city's root and on a test origin and their beads closed, and a bead write from a town tree that reaches the city store; and a scratch city whose town repo defaults to a branch other than `main`, in which a city-store bead slung bare pours with `base_branch` at that branch and its self-review reads its change from it, and a rig-store bead whose rig defaults to another branch is refused at its tree with the sling that names the town's branch | 1 |
 | 3. A run a landed change needs is put to the operator | the record of the run on the bead, the gate the landing files from it once the root holds the change, and the validating closer armed behind the gate | tests in which a landing whose bead records a run leaves the bead open behind a gate whose message gives the command, with the closer armed on the town pool, and a landing with no run closes its bead | 1, 2, 4 |
 | 4. Armed city-store work starts | tk-as1yzal: the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off, on main. tk-pnmylw2.2 files the request that brings the effort's branch current with main once tk-as1yzal lands, by the effort skill's "Bring the effort's branch current" with `--waiting-on tk-as1yzal`, and units 3 and 6 wait on that request | tk-as1yzal's own proof, and the branch holding its change once the request closes | |
-| 5. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, with the config check before its commit | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
+| 5. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, with the config check on the root before each config commit, a held fast-forward's fix included (section 7) | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
 | 6. Every writer sends a town build to the town pool | the authority map's rows, the work skill and the first reaction's routing of section 7, the first reaction's exit, the placement and the wait verb taking a city-scoped pool's name, and the architecture page's Debt entry removed | tests of the three verbs in which a town build is routed, placed and armed to the town pool by its name, the first reaction's dispose tests for a town build in the city store and one in a rig's store, and `make lint` | 2, 3, 4, 5 |
 | 7. tk-rl8gz4b.38 takes the mechanik's part as settled | a note on tk-rl8gz4b.38 naming sections 6 and 7 | the note | approval |
 | 8. Mail draws no route reminder | gc-uk39mn in the gascity store: the fork's reminder skips a message bead | the fork's script test: a mail created assigned to a session draws no nudge, and a bead handed to a session still draws one | approval |
