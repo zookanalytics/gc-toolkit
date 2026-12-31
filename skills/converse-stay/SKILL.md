@@ -202,10 +202,12 @@ Nothing needs registering again. Take the case that fits:
   that piece, and its gate is open already, so the stay goes on, and comes back
   once the city has finished with the PR again. For the PR under discussion,
   run the stay's call again in its rework form, which files the ask and keeps
-  the gate. Then tell the operator that the point waits for the return. For
-  another PR, such as new work's, file the ask on its anchor as the `prs`
-  skill's send-back gives, and run nothing else. Work that has no PR yet takes
-  no ask: tell the operator the point waits for the return.
+  the gate. Then act on what the entry prints, as a stay does: its `waiting`
+  hand-back, recorded with `--stay`, tells the operator that the point waits
+  for the return, and the stay begins again from it. For another PR, such as
+  new work's, file the ask on its anchor as the `prs` skill's send-back gives,
+  and run nothing else. Work that has no PR yet takes no ask: tell the operator
+  the point waits for the return.
 - **The operator rules other work.** Send it as `converse-settle` gives (Send
   the work), and promise nothing, because the stay waits for one piece at a
   time and the promise refuses a second. Tell the operator that this work
