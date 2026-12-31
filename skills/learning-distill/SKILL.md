@@ -426,7 +426,9 @@ before anyone builds it.
    find what at the moment produces the failure, as Gate 2 says, such as the
    output the agent reads or what a program does with what it writes. The fix
    goes there. A refusal, a check or a lint that catches the failure once it is
-   made leaves that cause in place.
+   made leaves that cause in place. So does a change that hides the failure
+   once it is made, such as a sweep that clears what it left or a rewrite that
+   corrects the agent's output.
 
 **Code this rig does not own** goes through `gc-toolkit.external-issue`, which
 sends the fix to the rig of the city that owns the code, through
@@ -467,15 +469,19 @@ work skill's filing template (File new work), and for a fix these fill it:
   scenario that failed.
 - **Moment**, its who: where the agent was, and what that moment loads.
 - **Owner**, more evidence: the file that owns the rule, or where you searched
-  and found none. The owner is never out of scope, since the fix may belong in
-  it.
+  and found none. The owner is never out of scope, since a fix in words belongs
+  in it. A structural failure's fix goes where its Cause is, and the bead
+  offers no other place for it, such as code that could catch the failure.
 - **Cause**, more evidence: what at the moment produces the failure, found as
   step 5 of Choose where it goes says, or none when the agent only lacked the
   action for a recognizable trigger.
 - **Done when**, its outcome: what is true at the moment once the fix lands,
-  and how to check it. It names no mechanism and offers no list of them. Its
-  builder proves the fix on the occurrence as the scenario skill
-  (`gc-toolkit.scenario`) says, and the lesson closes on that proof
+  and how to check it. Where the bead names a Cause, it says that the cause is
+  gone, not only that the failure no longer shows, since a change that catches
+  the failure or hides it meets that and leaves the cause in place. It names
+  no mechanism and offers no list of them. Its builder proves the fix on the
+  occurrence as the scenario skill (`gc-toolkit.scenario`) says, and the
+  lesson closes on that proof
   ([Pattern states](#pattern-states--every-run-leaves-each-pattern-decided)).
 
 The bead names what produces the failure and where the fix goes, and leaves
