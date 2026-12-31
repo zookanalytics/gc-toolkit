@@ -86,9 +86,11 @@ route across stores is left to fire.
 ## What a scratch city showed
 
 Run on 2026-12-31 between 02:24Z and 02:28Z with the installed gc (1.4.3, the
-fork build b144e85f40) on a scratch city. The city held the pack at the branch's
-head 00edd4096 as two rigs' import, ran with its own home, Gas City home and
-Dolt root, no API and tmux shimmed, and named its tmux socket for this session.
+fork build b144e85f40) on a scratch city. Two rigs imported the pack at an
+earlier commit of this change. Its code and orders are this change's, apart
+from one comment, and only docs have changed since. The city ran with its own
+home, Gas City home and Dolt root, no API and tmux shimmed, and named its tmux
+socket for this session.
 Each pass was `gc order run deferred-dispatch-city-store`, which runs the exec
 in the environment Gas City builds for the order.
 
