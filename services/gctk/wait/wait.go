@@ -491,7 +491,7 @@ func (w *Waits) read(req Request) (state, error) {
 // names, and refuses a wait the two beads' places make impossible.
 func (w *Waits) blocker(req Request, st state) (blocker, error) {
 	var b blocker
-	if !record.Elsewhere(req.Bead, req.For) {
+	if !ledger.Elsewhere(req.Bead, req.For) {
 		row, err := w.find(req.For)
 		switch {
 		case err != nil:

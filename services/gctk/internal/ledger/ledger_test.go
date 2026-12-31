@@ -236,15 +236,16 @@ func TestAFilingThatWaitsOnABeadCarriesTheWaitInItsCreate(t *testing.T) {
 // on the bead or blocks it, and its error is ErrNotHeld and names that bead
 // alone: a bead the store does not hold, and a bead the store holds that
 // carries another id prefix than the one the store gives the new bead, which bd
-// keeps as an edge into another store.
+// keeps as an edge into another store. The refusal's Foreign names the bead of
+// another prefix, and nothing for a bead the store does not hold.
 func TestAFilingWhoseWaitEdgeWouldHoldNothingFilesNothing(t *testing.T) {
 	for _, c := range []struct {
-		name, far, why string
-		blocks         bool
+		name, far, why  string
+		blocks, foreign bool
 	}{
-		{"a wait on a bead the store does not hold", "b-gone", "the store holds no bead b-gone", false},
-		{"a wait on a bead of another prefix that the store holds", "rb-held", "rb-held does not carry the id prefix b,", false},
-		{"a block of a bead of another prefix that the store holds", "rb-held", "rb-held does not carry the id prefix b,", true},
+		{"a wait on a bead the store does not hold", "b-gone", "the store holds no bead b-gone", false, false},
+		{"a wait on a bead of another prefix that the store holds", "rb-held", "rb-held does not carry the id prefix b,", false, true},
+		{"a block of a bead of another prefix that the store holds", "rb-held", "rb-held does not carry the id prefix b,", true, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := fake.New()
@@ -267,10 +268,26 @@ func TestAFilingWhoseWaitEdgeWouldHoldNothingFilesNothing(t *testing.T) {
 				strings.Contains(err.Error(), "b-1") || strings.Contains(err.Error(), "b-2") {
 				t.Fatalf("the filing = %v; want ErrNotHeld naming %s alone, saying %q", err, c.far, c.why)
 			}
+			if got := refused.Foreign(); c.foreign != slices.Equal(got, []string{c.far}) || !c.foreign && got != nil {
+				t.Fatalf("the refusal's Foreign = %v; want %s named only for a bead of another prefix", got, c.far)
+			}
 			if len(s.Creates())+len(s.Writes()) != 0 {
 				t.Fatalf("a refused filing wrote: creates %+v, writes %+v", s.Creates(), s.Writes())
 			}
 		})
+	}
+}
+
+// bd keeps an edge between two beads as one into another store when their ids
+// carry two prefixes, each the id up to its first dash.
+func TestElsewhereComparesTheIdsPrefixes(t *testing.T) {
+	for _, tc := range []struct {
+		a, b string
+		want bool
+	}{{"tk-a", "tk-b", false}, {"tk-a", "ot-far", true}, {"tk-a.1", "tk-b", false}, {"tk-a", "tkx-b", true}, {"a-b-1", "a-c-2", false}} {
+		if got := Elsewhere(tc.a, tc.b); got != tc.want {
+			t.Errorf("Elsewhere(%s, %s) = %v, want %v", tc.a, tc.b, got, tc.want)
+		}
 	}
 }
 

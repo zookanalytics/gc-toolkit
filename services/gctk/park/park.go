@@ -172,7 +172,7 @@ func (p *Parks) waitOn(req Request, sv survey, out Parked) (Parked, error) {
 	switch {
 	case w == req.Bead:
 		return out, refuse("--waiting-on %s is %s itself. Nothing was written", w, req.Bead)
-	case waitrecord.Elsewhere(req.Bead, w):
+	case ledger.Elsewhere(req.Bead, w):
 		return p.waitFar(req, out)
 	}
 	wait, err := p.read(w)

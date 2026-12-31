@@ -38,19 +38,6 @@ func writer(t *testing.T) (*Writer, *fake.Store, map[string]*fake.Store, *[]rtfa
 	return &Writer{Ledger: ledger.New(s), City: rt, Read: read}, s, stores, &calls
 }
 
-// An id's prefix, the text before its first dash, says whether it is in
-// another store than a bead's.
-func TestElsewhereComparesTheIdsPrefixes(t *testing.T) {
-	for _, tc := range []struct {
-		bead, on string
-		want     bool
-	}{{"tk-a", "tk-b", false}, {"tk-a", "ot-far", true}, {"tk-a.1", "tk-b", false}, {"tk-a", "tkx-b", true}} {
-		if got := Elsewhere(tc.bead, tc.on); got != tc.want {
-			t.Errorf("Elsewhere(%s, %s) = %v, want %v", tc.bead, tc.on, got, tc.want)
-		}
-	}
-}
-
 // Find reads the far bead in the store of the rig with the longest prefix its
 // id begins with, and refuses one no rig's prefix names or that store does not
 // hold.

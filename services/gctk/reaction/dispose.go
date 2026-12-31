@@ -430,7 +430,7 @@ func (r *Reactions) Dispose(d *Dispose) (Disposed, error) {
 	var waiting []string
 	var far []waitrecord.Far
 	for _, w := range d.WaitingOn {
-		if !waitrecord.Elsewhere(d.Bead, w) {
+		if !ledger.Elsewhere(d.Bead, w) {
 			waiting = append(waiting, w)
 			continue
 		}

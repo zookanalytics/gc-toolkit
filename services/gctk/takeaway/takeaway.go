@@ -308,7 +308,7 @@ func (r *take) sortWaits() error {
 		case w == "":
 		case w == r.bead:
 			r.t.say("--waiting-on %s is the bead itself; skipped", w)
-		case waitrecord.Elsewhere(r.bead, w):
+		case ledger.Elsewhere(r.bead, w):
 			if !slices.Contains(far, w) {
 				far = append(far, w)
 			}

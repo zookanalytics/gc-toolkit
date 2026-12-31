@@ -73,11 +73,6 @@ func Refused(err error) bool {
 	return errors.As(err, &r)
 }
 
-// Elsewhere reports whether on's id prefix puts it in another store than
-// bead's. bd tells by the text before an id's first dash whether an edge
-// between two beads stays in one store.
-func Elsewhere(bead, on string) bool { return prefixOf(on) != prefixOf(bead) }
-
 // Find reads on, a bead whose id prefix is not bead's, in the store of the rig
 // that prefix names, the longest rig prefix the id begins with. It refuses a
 // prefix that names no rig of the city, and a bead that rig's store does not
@@ -175,10 +170,4 @@ func (w *Writer) Filed(bead, on string) (Gate, error) {
 		}
 	}
 	return Gate{}, nil
-}
-
-// prefixOf is a bead id's prefix, the text before its first dash.
-func prefixOf(id string) string {
-	p, _, _ := strings.Cut(id, "-")
-	return p
 }
