@@ -949,13 +949,21 @@ refused_unsupported() { # <run-index>
   [ -s "$LOGDIR/$1.unsupported" ]
 }
 
+# The status a run is reported with, from its exit status and the marks the run
+# left (the header says what each means).
+run_status() { # <run-pid> <run-index> <exit status>
+  if [ -e "$LOGDIR/$1.hung" ]; then return 124; fi
+  if [ "$3" -ne 0 ]; then return "$3"; fi
+  if called_missing_command "$2"; then return 127; fi
+  if refused_unsupported "$2"; then return 2; fi
+  return 0
+}
+
 finish() {
   local pid="$1" rc="$2" idx dur rel status
   idx="${PID_IDX[$pid]}"
   kill -- -"$pid" 2>/dev/null   # reap anything the file left running in its group
-  [ ! -e "$LOGDIR/$pid.hung" ] || rc=124
-  [ "$rc" -ne 0 ] || ! called_missing_command "$idx" || rc=127
-  [ "$rc" -ne 0 ] || ! refused_unsupported "$idx" || rc=2
+  run_status "$pid" "$idx" "$rc"; rc=$?
   dur=$(( SECONDS - PID_START[$pid] ))
   rel="$(label "$idx")"
   if [ "$rc" -eq 0 ]; then
@@ -980,10 +988,7 @@ rerun_serial() {
   pid=$!
   wait "$pid"; rc=$?
   kill -- -"$pid" 2>/dev/null   # reap anything the file left in its group
-  [ ! -e "$LOGDIR/$pid.hung" ] || rc=124
-  [ "$rc" -ne 0 ] || ! called_missing_command "$idx" || rc=127
-  [ "$rc" -ne 0 ] || ! refused_unsupported "$idx" || rc=2
-  return "$rc"
+  run_status "$pid" "$idx" "$rc"
 }
 
 while [ "$done_n" -lt "$total" ]; do
