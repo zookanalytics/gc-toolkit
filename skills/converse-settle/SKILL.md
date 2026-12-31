@@ -112,9 +112,9 @@ subject's validating closer, and the disarm would take that arm off too.
 
 ## Send the work
 
-When the ruling needs work, file the work and send it before the sign-off, and
-make the subject wait on it in the same block, so the subject is checked and
-closed once the work lands. The `work` skill says which bead carries the work
+When the ruling needs work, file it, make the subject wait on it, and then send
+it, in one block before the sign-off, so the subject is checked and closed once
+the work lands. The `work` skill says which bead carries the work
 and what its description holds, and the `choose-formula` skill chooses its
 formula. Write what was agreed into the order as a list of items. Each item is
 a thing the result either covers or does not.
@@ -143,11 +143,12 @@ ruling. A reading of yours goes under Open.
 The order is the description of a task you file, in this rig's store or
 another's, or the brief of a rework the sign-off files (below). In the block
 below, the description goes through a quoted heredoc, so what it quotes stays
-as written, and the sling runs only once the create has returned the bead's id.
-The comment then records the dispatch as one of the visit's actions, which the
-comment on the subject's PR lists. Last, the subject waits on the work. Its
-brief says what the work's landing settles on the subject, and what to check
-once it has, and the subject's validating closer checks the brief then:
+as written. Once the create has returned the bead's id, the subject waits on
+the work, before the sling sends it. The wait's brief says what the work's
+landing settles on the subject, and what to check once it has, and the
+subject's validating closer checks the brief then. Last, the comment records
+the dispatch as one of the visit's actions, which the comment on the subject's
+PR lists:
 
 ```bash
 # >>> gctk-bin
@@ -158,24 +159,25 @@ DESC=$(cat <<'BLOCK'
 BLOCK
 ) \
   && WORK=$(gc bd create "<title>" -t task -d "$DESC" --json | jq -er '.id') \
+  && GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait "$SUBJECT" --for "$WORK" --then close --brief "<what that work's landing settles here, and what to check once it has>" \
   && gc sling <rig>/<pool> "$WORK" --on <formula> \
-  && gc bd comment "$CONVERSATION" "Sent work: <what it will do, in plain words>" \
-  && GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead wait "$SUBJECT" --for "$WORK" --then close --brief "<what that work's landing settles here, and what to check once it has>"
+  && gc bd comment "$CONVERSATION" "Sent work: <what it will do, in plain words>"
 ```
 
 The wait prints one line that says what it set up. When the line says the
 subject keeps another course, the wait stands alone and no closer checks the
-subject: say so in the hand-back. When the comment or the wait stops or
-refuses, the work is sent already. Fix what its message names, then run what
-did not land again by itself: the comment, when it was the one that stopped,
-then the wait, which finishes what an earlier run started.
+subject: say so in the hand-back. When the wait, the sling or the comment stops
+or refuses, the work is filed already. Fix what its message names, then run
+again by itself each of them that did not land, in the block's order. A wait
+run again finishes what an earlier run started.
 
-When the ruling sends several pieces, send them all in one run of the block: a
-create and a sling for each piece, then the comment, then a wait for each. The
-first wait arms the closer, which starts once nothing holds the subject. A wait
-made after an earlier piece has landed can find the closer running, and is then
-refused. Every wait takes the same brief, which covers them all, since the
-closer checks the newest brief alone.
+When the ruling sends several pieces, file each piece and make the subject wait
+on it before you send any, in one run of the block: a create and a wait for
+each piece, then a sling for each, then the comment. Nothing works a piece until
+its sling sends it, so every wait stands before any piece can land. The first
+wait arms the closer, which starts once nothing holds the subject, so it cannot
+start before the last wait. Every wait takes the same brief, which covers them
+all, since the closer checks the newest brief alone.
 
 Record any other act on the subject's universe the same way once the act
 lands, in one plain sentence that names no other rig or its beads.

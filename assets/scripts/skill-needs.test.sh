@@ -1526,6 +1526,16 @@ for sh_ in $shells; do
     else
         bad "($sh_) converse-settle: what the task's description quotes stays as written, and the task is sent" "exit $rc, calls: $(tr '\n' ';' <"$CH/log")"
     fi
+    # Nothing works a bead until a sling sends it, so a wait made before the
+    # sling stands before the work can land. When a ruling sends several pieces,
+    # the closer the first wait arms then cannot start before the last wait.
+    wait_at=$(grep -nxF -- 'writer gctk bead wait tk-x --for tk-new --then close --brief x' "$CH/log" | head -1 | cut -d: -f1)
+    sling_at=$(grep -nxF -- 'gc sling x/x tk-new --on x' "$CH/log" | head -1 | cut -d: -f1)
+    if [ -n "$wait_at" ] && [ -n "$sling_at" ] && [ "$wait_at" -lt "$sling_at" ]; then
+        ok "($sh_) converse-settle: the subject waits on the task before the sling sends it"
+    else
+        bad "($sh_) converse-settle: the subject waits on the task before the sling sends it" "calls: $(tr '\n' ';' <"$CH/log")"
+    fi
     rc=$(run_chain "$run" "$CH/brief-block")
     if [ "$rc" -eq 0 ] && head -n 1 "$CH/notes" | grep -qE '^## Rework brief \([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\)$' \
         && [ "$(sed -n 2p "$CH/notes")" = x ]; then
