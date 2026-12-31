@@ -24,17 +24,19 @@ polecat has just saved a Markdown file that a commit can take:
 The reminder asks the agent to check the prose it wrote against the polecats'
 standard on prose that names code, before it commits (session.DocsReminder
 holds its text). A save is a Write or an Edit of a file whose name ends in .md,
-or a Bash command that names such a file (session.NamedDocs) and changed it
-after the call started, by the start Claude Code records in the session's
-transcript (claudecode.CallStarted). A command that only reads a file it
-changed earlier saves nothing. Claude Code runs the hook only after a call that
-succeeds, so a command that saves a page and then fails reminds of nothing.
-Nor does a Bash save once a release of Claude Code stops writing that start to
-the transcript. The PR's review reads such a page as it reads any other. A
-commit can take a file in a worktree that git does not ignore there. So a draft
-in a temporary directory, a memory note, and any other file outside a worktree
-print nothing. So does a session whose GC_TEMPLATE names a class other than the
-polecat, such as a person's own session started in a polecat's home.
+or a Bash command that changed such a file after the call started, by the start
+Claude Code records in the session's transcript (claudecode.CallStarted). The
+verb looks for that file among the paths session.NamedDocs reads in the
+command. A command that only reads a file it changed earlier saves nothing.
+Claude Code runs the hook only after a call that succeeds, so a command that
+saves a page and then fails reminds of nothing. Nor does a Bash save by a path
+that NamedDocs, as its doc says, skips or reads wrong, or one made once a
+release of Claude Code stops writing that start to the transcript. The PR's
+review reads such a page as it reads any other. A commit can take a file in a
+worktree that git does not ignore there. So a draft in a temporary directory, a
+memory note, and any other file outside a worktree print nothing. So does a
+session whose GC_TEMPLATE names a class other than the polecat, such as a
+person's own session started in a polecat's home.
 
 exit: 0 whatever the payload holds, since a hook that cannot read its payload
         must never stop the agent's turn

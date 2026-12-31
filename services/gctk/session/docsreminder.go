@@ -39,7 +39,11 @@ var shellWord = regexp.MustCompile(`[A-Za-z0-9_./~${}-]+`)
 // .md, read against the directory the last cd before it enters, or against cwd
 // where no cd comes before it. A word the shell would expand, such as one that
 // holds a variable, shows no path, and nor does a relative word after a cd into
-// such a word.
+// such a word. Two paths come out wrong. A word is a run of shellWord's
+// characters, so a path that holds any other, such as a quoted space, reads as
+// its part after the last one. And a cd inside parentheses still moves the
+// words after the closing one, where the shell has left the subshell's
+// directory.
 func NamedDocs(command, cwd string) []string {
 	type entered struct {
 		at  int
