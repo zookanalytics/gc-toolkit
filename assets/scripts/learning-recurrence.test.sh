@@ -71,8 +71,8 @@ cat > "$TMP/rigs.json" <<JSON
 JSON
 export STUB_RIGS="$TMP/rigs.json"
 
-# Both writers (mol-feedback-miner, the file-feedback-observations fragment)
-# create with `-l observation` AND stamp task_kind=observation, so the fixture
+# The observation contract (docs/feedback-learning.md, "The observation bead")
+# requires the `observation` label AND task_kind=observation, so the fixture
 # carries both. `mislabelled` drops the metadata to stand for the beads the
 # label alone sweeps in.
 obs() { # id created_at provenance category pattern source [given_at]
