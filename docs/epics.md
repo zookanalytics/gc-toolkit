@@ -232,8 +232,8 @@ epic due one, such as one whose Delivery has landed, one with no open work or
 one that has stalled, and the operator calls it. Work that does not depend on
 the ruling goes on meanwhile. No status marks an epic as reviewed, so every
 review judges the contract as it reads then. A review starts from an evaluation
-of the epic recorded since its last close, made by an agent that built none of
-its work, and puts each of that evaluation's proposals to the operator as the
+of the epic recorded since the last of its work closed, by an agent that built
+none of it, and puts each of the evaluation's proposals to the operator as the
 evaluator's. With none, the sitting gathers the evidence itself. The
 [`converse-epic-review`](../skills/converse-epic-review/SKILL.md) skill is the
 procedure.

@@ -132,8 +132,8 @@ waits until a sync proposes its review or someone else calls one.
 The direction is the design in
 [`specs/tk-wmwcdlc.4/epics-evaluated-before-review.md`](../specs/tk-wmwcdlc.4/epics-evaluated-before-review.md).
 The review it designs is built: a review starts from an evaluation of the epic
-recorded since its last close ([epics.md](epics.md#reviewing-an-epic)), and the
-ruling the sitting records stays the one the gate reads. The rest is not built.
+([epics.md](epics.md#reviewing-an-epic)), and the ruling the sitting records
+stays the one the gate reads. The rest is not built.
 In it, a scheduled sweep in each rig has a pool agent evaluate each epic whose
 work has all closed, unless a park holds it or a conversation on it is open.
 The evaluation records what landed, how each of the epic's checks reads now and

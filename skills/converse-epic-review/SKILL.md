@@ -46,10 +46,10 @@ An evaluation older than the epic's last ruling (`epic_ruling_at`) is not one
 to start from, because that review's block supersedes it. An evaluation is a
 task that tracks the epic. Its account, the reads below answered, is in the
 epic's comment thread, and its proposed ruling is in the epic's notes, both of
-which the first read below prints. The reads of the work below print when each
-bead under the epic closed, and this lists each evaluation with when it closed.
-It prints `no evaluation tracks it` when there is none, so a run that prints
-nothing has not answered: run it again before you weigh the evaluations.
+which `gc bd show "$EPIC"` below prints. The reads of the work below print when
+each bead under the epic closed, and this lists each evaluation with when it
+closed. It prints `no evaluation tracks it` when there is none, so a run that
+prints nothing has not answered: run it again before you weigh the evaluations.
 `gc bd dep list "$EPIC" --direction=up -t tracks --json | jq -r '[.[] | select(.metadata.task_kind == "epic-evaluation") | "\(.id) [\(.status)] \(.closed_at // "-") \(.title)"] | if length == 0 then "no evaluation tracks it" else .[] end'`
 
 From an evaluation, read again only what changed since the commit its account
@@ -392,8 +392,9 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" bead park "$EPIC" "<the ruling, and what releases the park>"
 ```
-A ruling that leaves the epic with no open work and no park parks it, with what
-releases it, because an epic with nothing open asks for a ruling again at once.
+A ruling that leaves the epic with no park and all its work closed parks it,
+with what releases it, because an epic whose work has all closed asks for a
+ruling again at once.
 A ruling that unparks the epic releases it from its park instead, by write 3's
 release step with `"$EPIC"` as the bead. When another bead still waits on that
 park, only the epic's edge comes off: `gc bd dep remove "$EPIC" <park>`.
