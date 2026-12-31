@@ -129,7 +129,8 @@ N=0
 # prepare <branch> <work metadata json> [<extra store rows json array>] — a tree on
 # <branch> with one commit past main, and a store holding the work bead, the step
 # and the convoy. The tree is a linked worktree of the rig's checkout $R, under a
-# session's directory, as workspace-setup makes it.
+# session's directory, as workspace-setup makes it, and the bead records it under
+# work_dir and gc.work_dir, as workspace-setup does.
 prepare() {
   N=$((N + 1)); CO="$TMP/origin-$N.git"; R="$TMP/rig-$N"; C="$TMP/home-$N/worktrees/tk-w"
   cp -R "$O" "$CO"
@@ -144,7 +145,7 @@ prepare() {
   HEAD_SHA=$(g "$C" rev-parse HEAD)
   local m="${2#\{}" x="${3:-[]}"
   m="${m%\}}"; x="${x#\[}"; x="${x%\]}"
-  store "[{\"id\":\"tk-w\",\"title\":\"the work\",\"status\":\"open\",\"assignee\":\"\",\"metadata\":{\"work_dir\":$(json_str "$C")${m:+,$m}}},$STEP_ROW,$CONVOY_ROW${x:+,$x}]"
+  store "[{\"id\":\"tk-w\",\"title\":\"the work\",\"status\":\"open\",\"assignee\":\"\",\"metadata\":{\"work_dir\":$(json_str "$C"),\"gc.work_dir\":$(json_str "$C")${m:+,$m}}},$STEP_ROW,$CONVOY_ROW${x:+,$x}]"
   printf '%s\n' "$TRACKS" > "$STUB_DEPS"
   : > "$LOG"
 }
@@ -211,6 +212,7 @@ eq "$(meta gc.outcome st-submit)" "pass" "(1) with outcome pass"
 registered && bad "(1) and no longer registered" || ok "(1) and no longer registered"
 eq "$(g "$R" branch --list polecat/tk-w)" "" "(1) the local branch is deleted"
 eq "$(meta work_dir)" "<absent>" "(1) work_dir is cleared"
+eq "$(meta gc.work_dir)" "<absent>" "(1) and so is gc.work_dir"
 has "$(field notes)" "Implemented: it" "(1) the notes are appended"
 
 echo "# the handoff is ordered"
@@ -224,7 +226,7 @@ line_of() { printf '%s\n' "$ORDER" | grep -n "$1" | sed -n "${2:-1}p" | cut -d: 
 [ "$(line_of '^update tk-w' 5)" -lt "$(line_of '^runtime drain-ack')" ] && ok "(2) and before the drain" || bad "(2) and before the drain"
 eq "$(printf '%s\n' "$ORDER" | tail -n 1)" "runtime drain-ack" "(2) the drain is last"
 eq "$(grep '^remove ' "$LOG")" "remove $C" "(2) the tree removed is the one work_dir records"
-eq "$(grep '^bd update tk-w ' "$LOG" | sed -n 5p)" "bd update tk-w --unset-metadata work_dir" "(2) work_dir is cleared in a write of its own"
+eq "$(grep '^bd update tk-w ' "$LOG" | sed -n 5p)" "bd update tk-w --unset-metadata work_dir --unset-metadata gc.work_dir" "(2) work_dir and gc.work_dir are cleared in a write of their own"
 eq "$(grep '^bd update tk-w ' "$LOG" | sed -n 1p)" "bd update tk-w --set-metadata branch=polecat/tk-w" "(2) the branch is recorded in a write of its own"
 HANDOFF=$(grep '^bd update tk-w ' "$LOG" | sed 1d)
 FIRST=$(printf '%s\n' "$HANDOFF" | sed -n 1p); SECOND=$(printf '%s\n' "$HANDOFF" | sed -n 2p); THIRD=$(printf '%s\n' "$HANDOFF" | sed -n 3p)
@@ -249,6 +251,7 @@ eq "$(field assignee)" "gc-toolkit/gc-toolkit.refinery" "(2b) the handoff stands
 [ -f "$C/late.txt" ] && ok "(2b) the tree stays, with the path in it" || bad "(2b) the tree stays, with the path in it"
 eq "$(g "$C" branch --show-current)" "polecat/tk-w" "(2b) on its branch"
 eq "$(meta work_dir)" "$C" "(2b) and work_dir still names it"
+eq "$(meta gc.work_dir)" "$C" "(2b) and so does gc.work_dir"
 has "$OUT" "$C stays, on polecat/tk-w" "(2b) and says so"
 has "$OUT" "git would not remove it" "(2b) with git's reason"
 eq "$(grep -c '^release ' "$LOG" | tr -d ' ')" 0 "(2b) the branch is not deleted"
@@ -259,6 +262,7 @@ eq "$RC" 0 "(2c) a tree the reaper took after the handoff: exits 0: $OUT"
 eq "$(grep -c '^remove ' "$LOG" | tr -d ' ')" 0 "(2c) nothing is left to remove"
 eq "$(g "$R" branch --list polecat/tk-w)" "" "(2c) the local branch is still deleted"
 eq "$(meta work_dir)" "<absent>" "(2c) and work_dir cleared"
+eq "$(meta gc.work_dir)" "<absent>" "(2c) and gc.work_dir"
 hasnt "$OUT" "stays" "(2c) with nothing reported left behind"
 prepare polecat/tk-w "$FRESH"
 go "GC_DIR=$C"
@@ -275,11 +279,11 @@ eq "$RC" 0 "(2e) a tree that holds another checkout of its own repository: exits
 eq "$(meta work_dir)" "$C" "(2e) work_dir still names the tree"
 has "$OUT" "holds the checkout at $C/nested," "(2e) and names the checkout that keeps it"
 prepare polecat/tk-w "$FRESH"
-bset tk-w "metadata.work_dir=$TMP/elsewhere"
+bset tk-w "metadata.work_dir=$TMP/elsewhere" "metadata.gc.work_dir=$TMP/elsewhere"
 SUBMIT_DIR="$C" go
 eq "$RC" 0 "(2f) a call run in a tree the bead does not record: exits 0"
 eq "$(g "$C" branch --show-current)" "polecat/tk-w" "(2f) that tree is not removed, and keeps its branch"
-eq "$(meta work_dir)" "$TMP/elsewhere" "(2f) work_dir is left as it was"
+eq "$(meta work_dir) $(meta gc.work_dir)" "$TMP/elsewhere $TMP/elsewhere" "(2f) work_dir and gc.work_dir are left as they were"
 has "$OUT" "ran in no tree that tk-w records" "(2f) and says so"
 prepare polecat/tk-w "$FRESH"
 go FIND_DOWN=1
@@ -826,7 +830,7 @@ eq "$(sed -n '1,/^session wake/p' "$LOG" | grep -E '^bd (update|dep remove) ' | 
 eq "$(closed_step)" "in_progress" "(50) no step is written"
 eq "$(ended)" 0 "(50) nothing gates, cancels or drains"
 [ ! -e "$C" ] && ok "(50) the tree is removed" || bad "(50) the tree is removed"
-eq "$(meta work_dir)" "<absent>" "(50) and work_dir cleared"
+eq "$(meta work_dir) $(meta gc.work_dir)" "<absent> <absent>" "(50) and work_dir and gc.work_dir cleared"
 REF_ROW=$(final_row)
 
 echo "# a hand-off cut short before the assignment is finished by the call run again"
