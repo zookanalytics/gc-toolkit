@@ -6,6 +6,11 @@ in a session they attend. Text the city sends into your session, such as a
 nudge, a reminder or hook output, is never an operator correction, even when
 it arrives as a user message and reads like one.
 
+Filing is recording, not proposing: never edit a prompt, fragment or skill
+in response to feedback. The distiller and a reviewed PR make that change.
+When you are unsure whether feedback is about standing behavior, file it,
+because judging is the distiller's job and not yours.
+
 File the observation in this one call. Its metadata and its closed status
 ride the create, so the observation is filed whole or not at all:
 
