@@ -810,15 +810,17 @@ no warrant.
   armed bead and the title token `arm:<bead>@<armed at>` its start pours under,
   `services/gctk/wait`, whose `gctk bead wait` arms the bead whose wait it
   writes for a start, a validating closer or a hand-off, and makes its whole
-  wait under that bead's dispatch lock, the `gc.dispatch_when_ready` keys, and
-  [deferred-dispatch.md](deferred-dispatch.md).
+  wait under that bead's dispatch lock, `services/gctk/send`, whose
+  `gctk bead send` arms a bead it sends while a wait holds it, and makes its
+  whole send under that bead's dispatch lock, the `gc.dispatch_when_ready`
+  keys, and [deferred-dispatch.md](deferred-dispatch.md).
 - **Stands in for.** A dispatch that waits for its bead's blockers, pouring the
   bead's formula once nothing holds it, exactly once. It also stands in for a
   dispatch that outlives a sling that fails, made again on a later pass until
   a cap asks a person: `gctk failure file` arms each failure tracker it files in
   the create, so its send is never a separate act that can fail unseen.
   And it stands in for a hand-off that waits for its bead's blockers: a bead
-  armed with `gctk bead arm --hand-off`, or by `gctk bead wait --then
+  armed by `gctk bead send` to a named agent, or by `gctk bead wait --then
   hand-off`, is routed or assigned to the named agent it names once nothing
   holds it, so no agent is handed a bead it cannot act on yet.
 - **Evidence.** In `gastownhall/gascity`, nothing pours a formula on a bead once
@@ -859,7 +861,10 @@ no warrant.
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
   which PR #9406 fixes). The arm then becomes a plain
   `gc sling <pool> <bead> --on <formula>` at arm time, and the order, the
-  dispatch lock, the title token and the cap retire. `gctk bead wait` then
+  dispatch lock, the title token and the cap retire. `gctk bead send` then
+  slings a bead for a pool whatever holds it, as it does now while nothing
+  holds the bead, and its refusal of `--merge` and `--var` on a bead that
+  waits goes with the arm. `gctk bead wait` then
   slings in place of its arm, takes the wait alone on a bead any live run
   sends, since the wait then holds that run, and its outcomes stay as its
   callers name them. A failure tracker's arm stays until Gas City also makes a

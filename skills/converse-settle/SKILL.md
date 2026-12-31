@@ -106,17 +106,20 @@ ruling. A reading of yours goes under Open.
 The order is the description of a task you file, in this rig's store or
 another's, or the brief of a rework the sign-off files (below). In the block
 below, the description goes through a quoted heredoc, so what it quotes stays
-as written, and the sling runs only once the create has returned the bead's id.
+as written, and the send runs only once the create has returned the bead's id.
 The comment then records the dispatch as one of the visit's actions, which the
 comment on the subject's PR lists:
 
 ```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
 DESC=$(cat <<'BLOCK'
 <the order, on the work skill's filing template, with each point the operator raised>
 BLOCK
 ) \
   && WORK=$(gc bd create "<title>" -t task -d "$DESC" --json | jq -er '.id') \
-  && gc sling <rig>/<pool> "$WORK" --on <formula> \
+  && GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead send "$WORK" --to <rig>/<pool> --on <formula> --reason "<the ruling it carries out>" \
   && gc bd comment "$CONVERSATION" "Sent work: <what it will do, in plain words>"
 ```
 
@@ -319,10 +322,12 @@ fi
 Take the case that fits the ruling:
 
 - **The subject is the work.** Sign off with `--ruled yes --no-wait`, then send
-  the subject: `gc sling <rig>/<pool> "$SUBJECT" --on <formula>`. Never send a
-  formula the subject recommends this way: the next case takes it. A sitting
-  that stays for the subject sends it first, then promises it, then makes this
-  sign-off its stay (`converse-stay`).
+  the subject:
+  `GCTK_SCRIPTS_DIR="$CONV" "$GCTK" bead send "$SUBJECT" --to <rig>/<pool> --on <formula> --reason "<the ruling>"`.
+  A subject held for placement is refused, with the placement that carries the
+  ruling out. Never send a formula the subject recommends this way: the next
+  case takes it. A sitting that stays for the subject sends it first, then
+  promises it, then makes this sign-off its stay (`converse-stay`).
 - **The subject takes its recommendation.** Reply to the recommendation's
   question, the human gate the subject's recommendation names, under whatever
   key its asker filed it, and sign off with `--ruled yes --no-wait --accept`.
