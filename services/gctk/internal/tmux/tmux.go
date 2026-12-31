@@ -8,6 +8,13 @@
 // read names a key Gas City writes there, such as GC_SESSION_ID or
 // GC_DRAIN_ACK. City is the city's server, and tmux/fake is one in memory, so a
 // domain's rules about clients are tested in Go with no tmux.
+//
+// It also reaches the session of the pane a process runs in, whose user
+// options it sets and removes ([Own]). Every process a session's pane runs, an
+// agent's hook among them, inherits TMUX, which names the server, and
+// TMUX_PANE, which names the pane, so Own reaches that pane's session alone, as
+// a tmux command run in the pane reaches it, and looks nothing up. tmux/fake
+// holds such a session in memory too.
 package tmux
 
 import (
@@ -146,4 +153,46 @@ func ParseClients(out string, keys ...string) ([]Client, error) {
 		clients = append(clients, c)
 	}
 	return clients, nil
+}
+
+// Session is the tmux session of the pane a process runs in. A write ends once
+// its ctx does, and a write whose ctx is already done fails and changes
+// nothing.
+type Session interface {
+	// SetOption sets the session's user option name, such as @name, to value.
+	SetOption(ctx context.Context, name, value string) error
+	// UnsetOption removes the session's user option name. Removing one the
+	// session does not hold succeeds, as tmux's removal does.
+	UnsetOption(ctx context.Context, name string) error
+}
+
+// Own is the session of the pane this process runs in, the pane TMUX_PANE names
+// on the server whose socket TMUX names, as getenv reads them. TMUX holds the
+// socket's path, then the server's pid and the session's index, each after a
+// comma, and tmux reads the path from it the same way. It is false when either
+// is empty, as it is outside tmux.
+func Own(getenv func(string) string) (Session, bool) {
+	socket, _, _ := strings.Cut(getenv("TMUX"), ",")
+	pane := getenv("TMUX_PANE")
+	if socket == "" || pane == "" {
+		return nil, false
+	}
+	return paneSession{server: New(socket), pane: pane}, true
+}
+
+// paneSession reaches a pane's session through the pane: tmux resolves a pane
+// target of a session option to the session that holds the pane.
+type paneSession struct {
+	server *City
+	pane   string
+}
+
+func (p paneSession) SetOption(ctx context.Context, name, value string) error {
+	_, err := p.server.run(ctx, "set-option", "-t", p.pane, name, value)
+	return err
+}
+
+func (p paneSession) UnsetOption(ctx context.Context, name string) error {
+	_, err := p.server.run(ctx, "set-option", "-u", "-t", p.pane, name)
+	return err
 }
