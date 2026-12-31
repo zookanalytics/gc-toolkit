@@ -20,6 +20,13 @@ pre_start = ["{{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} {{.Wo
 # pack.toml declares, so doctor/accepted.toml accepts the doctor's warning about
 # this work_query.
 work_query = "\"${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}\" refinery next"
+# The refinery takes no slung work. The city's [agent_defaults] gives every
+# agent a default formula, so this explicit empty one sends a plain gc sling to
+# sling_query, which refuses it at the caller. A graph.v2 pour by --on never
+# runs sling_query, so its steps are routed to the refinery, where they wake
+# sessions that take none of them.
+default_sling_formula = ""
+sling_query = 'echo "the refinery takes no slung work, only work assigned to it: the submit step of mol-polecat-work hands it a finished branch, and gctk branch bring-current {} hands it a branch to bring current. Send {} to a work pool with gc sling instead." >&2; exit 1'
 # A session ends itself once its item's last write is made, so this stops only
 # a session that stopped answering.
 idle_timeout = "2h"
