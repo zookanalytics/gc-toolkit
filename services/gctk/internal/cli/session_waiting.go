@@ -26,28 +26,24 @@ the store gc resolves for the session. It sets the option to
 
   operator  while the conversation is in progress under the alias: the sitting
             holds it, and talks with the operator. Also while the sitting
-            stays once it has recorded a hand-back since it stayed, such as
-            one that puts a decision to the operator while its work is out
-  work      while the conversation is open under the alias and a wait of its
-            own holds it: the sitting stays for work it sent
+            stays once it has recorded a hand-back after the one its stay
+            began with, such as one that puts a decision to the operator while
+            its work is out
+  work      while the conversation is open under the alias, a wait of its own
+            holds it, and the sitting has recorded no hand-back since the one
+            its stay began with: the sitting stays for work it sent
 
 and removes it in every other case: no conversation, one that reads as
 neither, such as a stay whose work is back before the sitting takes it up
 again, and a read that fails or has not answered in %s. So the option never
 says more than the record.
 
-A hand-back since the stay is one recorded after the hand-back the
-conversation carried when this first read the stay, which is the one the
-sitting posted as it stayed. Any such hand-back counts, a report that asks
-nothing among them. It keeps that first hand-back's time in a session user
-option of its own, @stay_handback_at, which no reader needs. It removes that
-option whenever the record reads no stay, and leaves it through a read that
-fails. A restart or a wake starts a fresh tmux session with neither option, so
-a sitting that has handed back since it stayed reads work again until it hands
-back once more or its stay ends. It reads work the same way when no read of
-its record succeeded between its stay and that later hand-back. A stay that
-begins with no read succeeding since the last one ended keeps that one's time,
-and reads operator until it ends.
+The conversation's record marks the hand-back a stay began with, which
+gctk conversation handback --stay records, and the board reads a stay by the
+same rule. Any hand-back recorded after it counts, a report that asks nothing
+among them. The option is the only thing it writes, so a restart or a wake,
+which starts a fresh tmux session with no option, reads the same once the
+entry's turn ends.
 
 Each Claude sitting's overlay runs it as the sitting ends a turn
 (overlays/converse-compact/.claude/settings.json), so the option holds what the
