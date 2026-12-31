@@ -103,6 +103,10 @@ that is plainly work and carries neither a route nor `gc.dispatch_when_ready`
 is silent manual-follow-up debt — the exact miss
 `doctor/check-blocked-work-armed` reports.
 
+A caller that sends a bead without knowing what holds it uses `gctk bead send`,
+which arms through this arm while a wait holds the bead (the work skill's "Send
+a bead to a pool or a named agent").
+
 An arm is a dispatch path, as a route is. Both are defined once for the
 scripts, in `assets/scripts/dispatch-path.sh`, and each script that asks whether
 a bead's dispatch is already decided sources that file. The first reaction asks
@@ -172,7 +176,7 @@ agent's command.
 
 A bead is handed to an agent only once the agent can act on it, through one
 command whatever holds the bead:
-`gctk bead arm <bead> --target <agent> --hand-off`, or
+`gctk bead send <bead> --to <agent>`, or
 `gctk bead wait <bead> --for <bead> --then hand-off --to <agent>`, which makes
 the bead wait on another as well. A bead nothing holds is handed over at once
 (`arm.Arms.HandOver`). Any other bead's hand-off is armed, and pours nothing:

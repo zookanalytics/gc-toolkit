@@ -663,3 +663,29 @@ func TestTheSessionSocket(t *testing.T) {
 		t.Errorf("a config show that fails: SessionSocket = %q, want an error", got)
 	}
 }
+
+// The current claim is the bead gc hook current --id-only prints. gc exits 1
+// for a call from no session as for a session that has claimed nothing, and
+// either names no claim.
+func TestCurrentClaimIsTheBeadGcHookCurrentNames(t *testing.T) {
+	c, log := stubGC(t, `[ -n "$GC_SESSION_ID" ] || { echo 'gc hook current: no session identity (set $GC_SESSION_ID); only a session that claimed work has a current bead' >&2; exit 1; }
+[ -n "$STUB_CLAIM" ] || { echo "gc hook current: session $GC_SESSION_ID has no current claim (nothing claimed through gc hook --claim)" >&2; exit 1; }
+echo "$STUB_CLAIM"
+`)
+	t.Setenv("GC_SESSION_ID", "lx-s")
+	t.Setenv("STUB_CLAIM", "tk-step")
+	if got := c.CurrentClaim(); got != "tk-step" {
+		t.Errorf("a session's claim = %q, want tk-step", got)
+	}
+	if got := strings.Join(log(), " "); got != "hook current --id-only" {
+		t.Errorf("gc was called with %q", got)
+	}
+	t.Setenv("STUB_CLAIM", "")
+	if got := c.CurrentClaim(); got != "" {
+		t.Errorf("a session that claimed nothing names %q, want none", got)
+	}
+	t.Setenv("GC_SESSION_ID", "")
+	if got := c.CurrentClaim(); got != "" {
+		t.Errorf("a call from no session names %q, want none", got)
+	}
+}

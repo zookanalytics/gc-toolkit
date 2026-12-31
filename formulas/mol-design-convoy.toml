@@ -505,9 +505,10 @@ exited non-zero stopped its step. A run that stopped before this step left no
 child in flight and the subject with nobody, so no child can have landed while
 the subject waited on fewer than all of them.
 
-Then the subject's hand-off to the rig's refinery is armed, at the address the
-polecat handoff checks against the roster: the deferred-dispatch order assigns
-the subject to the refinery once every bead it waits on has closed, so the
+Then the subject is sent to the rig's refinery (`gctk bead send`), at the
+address the polecat handoff checks against the roster. The subject waits, so
+the send arms its hand-off: the deferred-dispatch order assigns the subject to
+the refinery once every bead it waits on has closed, so the
 refinery is handed no subject it cannot act on yet. Then the
 work is dispatched: the design child is slung, `--merge mr`
 when design-gated; the implementation child is armed, so the design's closure
@@ -551,22 +552,19 @@ REFINERY="${GC_RIG:+$GC_RIG/}{{binding_prefix}}refinery"
 case "$POOL" in */*) ;; *) echo "cannot rig-qualify the pool and the refinery; set GC_RIG" >&2; exit 1 ;; esac
 ```
 
-**Arm the subject's hand-off, then dispatch.** A refinery the hand-off refuses,
-such as an address the roster lacks, or a subject someone else holds, stops the
-step before anything is dispatched:
+**Send the subject to the refinery, then dispatch.** A send of the subject that
+is refused or does not land stops the step before anything is dispatched. The
+send refuses a refinery the hand-off would not reach, such as an address the
+roster lacks, and a subject someone else holds. A subject the refinery holds
+already is sent already, and the send writes nothing:
 ```bash
 # >>> setup-dispatch
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 if [ -z "$SUMMARY_ARMED" ]; then
-  [ -x "$GCTK" ] || { echo "no gctk binary at '$GCTK' to arm the subject's hand-off, the implementation child and the summary task with; handing nothing over and dispatching nothing" >&2; exit 1; }
-  OWNER=$(gc bd show "$SUBJECT" --json 2>/dev/null | tr -d '[:cntrl:]' | jq -r '.[0].assignee // empty' 2>/dev/null)
-  case "$OWNER" in
-    "$REFINERY") ;;
-    "") "$GCTK" bead arm "$SUBJECT" --target "$REFINERY" --hand-off --reason "design-convoy: the refinery takes $SUBJECT once the effort's beads and its summary task have landed" || { echo "could not arm $SUBJECT's hand-off to $REFINERY; dispatching nothing" >&2; exit 1; } ;;
-    *) echo "$SUBJECT is assigned to $OWNER, so it is not this run's to hand to $REFINERY; dispatching nothing" >&2; exit 1 ;;
-  esac
+  [ -x "$GCTK" ] || { echo "no gctk binary at '$GCTK' to send the subject, and arm the implementation child and the summary task, with; handing nothing over and dispatching nothing" >&2; exit 1; }
+  "$GCTK" bead send "$SUBJECT" --to "$REFINERY" --reason "design-convoy: the refinery takes $SUBJECT once the effort's beads and its summary task have landed" || { echo "could not send $SUBJECT to $REFINERY; dispatching nothing" >&2; exit 1; }
   if [ -z "$DESIGN_ARMED" ]; then
     SLING_ARGS=(--on mol-polecat-work)
     [ "$DESIGN_GATED" = "true" ] && SLING_ARGS+=(--merge mr)

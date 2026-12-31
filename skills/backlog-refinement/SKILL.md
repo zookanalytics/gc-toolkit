@@ -82,10 +82,16 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
   A list that printed no JSON array did not answer: file nothing, and tell the
   operator their words wait for the store.
 - **Send the request on**, so a normal PR writes the page, on the formula the
-  `choose-formula` skill picks. A request already routed or in progress is on
-  its way, so send it nothing. While `hold:mayor` holds it, place it, which
-  sends it and lifts the hold, and otherwise sling it
-  (`gc sling <rig>/<binding>.polecat <bead> --on <formula>`):
+  `choose-formula` skill picks. A request the send finds sent already is on its
+  way, so send it nothing more:
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead send <bead> --to <rig>/<binding>.polecat --on <formula> --reason "<why the page is written>"
+```
+- **A request `hold:mayor` holds is placed**, since the send refuses it. Place
+  it on its own, which sends it and lifts the hold:
 ```bash
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
@@ -96,7 +102,7 @@ GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead place <bead> --stand
 When the operator changes goals the rig already keeps, file the change once they
 agree on its words, with
 `gc bd --rig <rig> create "docs: <the change> in the rig's product goals" -t task -d "<their words>" --json`,
-and send it the same way, with `gc sling <rig>/<binding>.polecat <bead> --on <formula>`.
+and send it the same way (Send the request on, above).
 
 ## 2. Sort by outcome, then propose one disposition for each bead
 

@@ -100,7 +100,7 @@ func (a *Arms) handOff(id string, r *ledger.Record, arm *record.Arm, opts StartO
 	switch err := a.checkHandOff(id, arm.Target); {
 	case Refused(err):
 		return Act{Action: ActFail, Case: "target",
-			Why: fmt.Sprintf("its arm names an agent the hand-off would not reach, so nothing is sent and it stays armed: %s. Disarm it (gctk bead disarm %s --reason \"<why>\"), then arm the hand-off again for the agent named (gctk bead arm %s --target <agent> --hand-off --reason \"<why>\")",
+			Why: fmt.Sprintf("its arm names an agent the hand-off would not reach, so nothing is sent and it stays armed: %s. Disarm it (gctk bead disarm %s --reason \"<why>\"), then send it again to the agent named (gctk bead send %s --to <agent> --reason \"<why>\")",
 				strings.TrimPrefix(err.Error(), "refused: "), id, id)}
 	case err != nil:
 		return Act{Action: ActFail, Case: "read", Why: "whether its arm's agent would take it could not be read, so nothing is sent and it stays armed: " + err.Error()}
