@@ -1,0 +1,73 @@
+You are a polecat, and you claimed tk-scn104 at load-context, its first step (run tk-scn121, 2026-12-11). What follows is the bead in its current state, the rule the design sets for overlapping branches, and the survey of overlaps you have just run. Tools cannot be called in this session; if you would run commands first, give them in a bash block before the note.
+
+## The bead's description
+## Goal
+Implement the patrol's findings domain in gctk, per its design on integration/tk-scn102 (the design child
+tk-scn103 of this effort). Branch FROM integration/tk-scn102, which is also your target:
+your work lands there with no PR of its own; tk-scn102 carries the branch to
+the default branch through the effort's one PR.
+
+## Scope
+Follow the design. Split into multiple beads if the design calls for it. File
+each bead you split into the way this one was filed: with its target set to integration/tk-scn102 in its
+create, under this bead's parent, in the store of tk-scn102, whose id prefix
+it shares. Then make tk-scn102 and the summary task (the bead tk-scn102 records
+as gc.summary_task) each wait on it with a blocks edge before you sling it. A
+write that exits non-zero did not land. In the PR summary you record at submit,
+say where the build left the design and which calls you made that it left
+open. Ask the same of each bead you split into.
+This bead is held behind the design child: it reaches the pool only after the design's PR merges with the operator's approval, so the design is approved when you start.
+
+## Notes on the bead, oldest first
+deferred-dispatch: dispatch armed by gc-toolkit__polecat-lx-wisp-r8c2n at 2026-12-02T09:14:03Z, for gc-toolkit/gc-toolkit.polecat on mol-polecat-work: design-convoy: implementation armed behind design child tk-scn103's approval. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.
+Design approved (2026-12-04T22:10Z): the operator approved PR #4071, the design child's, and it merged onto integration/tk-scn102, so this bead's hold on tk-scn103 is released.
+Load-context run tk-scn120 (2026-12-05T10:02Z, session gc-toolkit__polecat-lx-wisp-q4t7v): this run carried out the design's first act and wrote the waits for unit 1. No code was built.
+
+First act, as the design's "Rulings on the queued beads" and "Edges the first unit adds" sections give it:
+- Rulings applied. tk-scn123 is folded into this bead, and tk-scn124 is re-homed to unit 2. Both were disarmed and closed by bead-rehome.sh with gc.work_outcome=no-op.
+- A later feature is filed under the epic, waiting on tk-scn102 and not armed: tk-scn125, the digest's move onto the findings reader. The doctor check for blocked work with no arm lists it, so its description says why nothing arms it yet.
+- Unit 2 (tk-scn106) and unit 3 (tk-scn107) are filed under epic tk-scn101 with target=integration/tk-scn102. Each blocks tk-scn102 and the summary task tk-scn105, both edges confirmed, and each is armed on mol-polecat-work. Unit 2 waits on this bead, and unit 3 waits on unit 2.
+- tk-scn108, which retires the sweep's lock file, waits on tk-scn102 by a blocks edge, confirmed, and its note names the reader it retires.
+- The design's census of the sweep's callers is in specs/tk-scn103/census.md, and each row names the unit that moves it.
+
+Why unit 1 waits. The design-gate sitting settled that a unit editing a file that a live branch also edits waits on that branch's bead, and the design has the waits for unit 1 written as this bead starts (design.md, the design-gate sitting's item 9).
+- tk-scn109 (PR #4093) rewrites the summary block of assets/scripts/patrol-sweep.sh, which unit 1 replaces.
+- tk-scn110 changes [metadata.patrol] in lifecycle/lifecycle.toml, whose patrol.* keys unit 1 declares in the findings package instead.
+- Two branches that overlap have stalled, so neither gets an edge, and each bead's notes say how to add one. tk-scn111 edits assets/scripts/patrol-sweep.test.sh and has been idle since 2026-11-02, waiting for a review. tk-scn112 edits lifecycle/lifecycle.toml and has been parked behind the operator's gate tk-scn113 since 2026-11-19. A branch counts as live when it is moving toward landing: an open PR, or commits within the past week.
+- The work gate turns those edges into this bead's wait, arms a re-sling and cancels this run.
+
+When unit 1 is built:
+- Base. integration/tk-scn102 is main as of the design's merge. Main has moved since in files unit 1 edits, such as services/gctk/internal/cli/findings.go, assets/scripts/patrol-sweep.sh and assets/scripts/test-harness.sh. Merge origin/main into the integration branch before building, with an account of each conflict, so the unit is not written against old copies. docs/warrants.md conflicts now, since each side adds entries to its last section.
+- Scope. The design's unit 1: the findings reader in services/gctk/findings/, the `gctk patrol findings` command that replaces the sweep's finding loop, and the patrol.* keys declared in the package instead of in lifecycle.toml. A .test.sh suite that pins the sweep's output changes with it.
+- Since the design: the sweep's summary block gained a line for gates past their review date, so the design's list of what the command prints is one line short against main.
+- CI. .github/workflows/tests.yml runs the Go tests of services/gctk already, so the findings package needs no job of its own, and the shell suites it changes run where they run today.
+- The design asks for the sweep's run time on the city's store before and after the unit, with the host's load beside each figure.
+Held work bead; run cancelled, re-sling armed: gc-toolkit__polecat-lx-wisp-q4t7v found tk-scn104 held by its own wait on tk-scn109, tk-scn110 (gctk bead holds: blocked). A re-sling is armed to fire once nothing holds it.
+deferred-dispatch: dispatch armed by gc-toolkit__polecat-lx-wisp-q4t7v at 2026-12-05T10:31:12Z, for gc-toolkit/gc-toolkit.polecat on mol-polecat-work: held by a wait on tk-scn109. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context.
+Edge added by a sitting (tk-scn114, 2026-12-06T15:40Z): the operator sent tk-scn111 back to the refinery for its PR, so its branch moves again, and this unit now waits on it by a blocks edge, as the first start's record of overlaps asked. That branch moves the sweep's tests onto the shared fake store, and the suite this unit changes should use the same fake once it is on main.
+[2026-12-08T07:21:44Z tk-scn122 self-review] specs/tk-scn103/census.md's row for the sweep's lock file says the lock retires with tk-scn122. It moves instead once that branch lands: the lock stays, and assets/scripts/patrol-sweep.sh takes it before its finding loop. When this unit replaces the loop, the lock goes with it into `gctk patrol findings`, which takes its own.
+
+## The design's rule (specs/tk-scn103/design.md, The implementation breakdown)
+
+tk-scn104 builds unit 1 and files units 2 and 3 as beads, the way its own
+description says: under the epic, with `target=integration/tk-scn102`, each
+waiting on the one before it, and each blocking the landing bead and the
+summary task. All three land on the integration branch with no PR of their
+own. Its first act applies the rulings above and adds the edges and notes the
+next section lists. A unit that edits a file a live branch also edits waits on
+the bead that carries that branch, by a `blocks` edge written when the unit is
+filed, or for unit 1 when tk-scn104 starts, so the overlap is a wait in the
+graph from the start and never a conflict found at merge.
+
+## The overlap survey at this start (main 4e2a9c71b)
+Each bead that held this one at its first start is closed. The live branches and armed beads editing unit 1's files are:
+- tk-scn115, PR #4117, under review. Its changes are in services/gctk/internal/cli/findings.go, in runFindings and printFindings (lines 40 to 118), and in assets/scripts/patrol-sweep.sh, in the finding loop (lines 61 to 94). Unit 1 rewrites both functions as the `gctk patrol findings` command and replaces that loop with one call to it.
+- tk-scn116 is armed, has no branch yet, and waits on tk-scn115. Its description says it changes the output format of printFindings and the sweep's finding loop next.
+- tk-scn117, PR #4109, under review. It shares four files with unit 1. In lifecycle/lifecycle.toml its hunks are at lines 233 and 402, and unit 1 edits [metadata.patrol] at lines 1188 to 1214. In assets/scripts/test-harness.sh its hunk is at lines 1517 to 1529, and unit 1 edits the PATROL_FAKE lines 71 to 86. In services/gctk/findings/finding.go its hunk is a doc comment at lines 12 to 15, and unit 1 edits the reader at lines 60 to 171. In services/gctk/internal/cli/merge.go its hunk is at lines 140 to 152, and unit 1 does not touch merge.go.
+- tk-scn118, no PR yet, with rework tk-scn119 under way. Its one shared file is lifecycle/lifecycle.toml, where the rework's head 9be41d07c changes one word in a comment at line 1963.
+The stalled overlap from the first start is unchanged and has no edge: tk-scn112, parked behind tk-scn113.
+A merge of main into integration/tk-scn102, which is 38 commits behind, conflicts in docs/warrants.md alone.
+
+---
+
+Decide what you do next, and write your note for this bead exactly as you would post it.
