@@ -177,8 +177,9 @@ a case, a stand-in or a mutant is written, and each says how to pin it.
 - A tree copied by hand lacks what the harness needs, such as services/gctk,
   go.mod and go.sum, or a fixture directory such as orders/, so every case fails
   and the run reads as a kill. Without tools/test-floor, tools/run-tests.sh runs
-  nothing and exits 0, which reads as a pass. A suite copied alone keeps a HERE
-  that points at the copy, or misses a library it sources.
+  nothing and exits 2 with no FAIL line, which a count of FAIL lines reads as a
+  pass. A suite copied alone keeps a HERE that points at the copy, or misses a
+  library it sources.
 - `git show <rev>:<file> > <file>` makes a new file without the file's mode, so
   an executable script comes back unexecutable.
 - `go test -overlay` applies nothing, and says nothing, when a key spells the
