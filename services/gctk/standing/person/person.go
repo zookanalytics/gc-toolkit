@@ -80,9 +80,8 @@ func Clears(b Blocker) bool {
 // Stays reports whether a bead that [Clears] reads as a person's waits on work
 // of its own first, by its own `blocks` edges (own), so no person owes a move on
 // it while that work is out. One is a conversation its sitting stays in
-// ([conversation.Staying]), whose open edges are the stay's, one onto each bead
-// of the work it sent, while its sitting has recorded no hand-back since the one
-// its stay began with. A later hand-back is the operator's to answer
+// ([conversation.Staying]) while its sitting has recorded no hand-back since
+// the one its stay began with. A later hand-back is the operator's to answer
 // ([HandedBackSince]), so the conversation is a person's move from then on. The
 // other is an open decision with an open edge onto work, a bead that is no
 // gate: a ruling that sends work leaves its decision open with an edge onto

@@ -384,7 +384,7 @@ func TestStartFailsAHandOffItsAgentWouldNotTake(t *testing.T) {
 		lines, sum := w.run(dry)
 		act(t, lines, "rg-m", arm.ActFail, "target", "the mechanik whose hook reads rg-m's store is "+mechanik+": name that one")
 		act(t, lines, "rg-m", arm.ActFail, "target", `gctk bead disarm rg-m --reason "<why>"`)
-		act(t, lines, "rg-m", arm.ActFail, "target", `gctk bead arm rg-m --target <agent> --hand-off --reason "<why>"`)
+		act(t, lines, "rg-m", arm.ActFail, "target", `gctk bead send rg-m --to <agent> --reason "<why>"`)
 		act(t, lines, "rg-r", arm.ActFail, "target", "the refinery whose hook reads rg-r's store is "+refinery)
 		act(t, lines, "hq-r", arm.ActFail, "target", "No refinery the roster names has a hook that reads hq-r's store")
 		if sum.Failed() != 3 {

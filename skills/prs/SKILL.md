@@ -153,9 +153,9 @@ closed.
 
 Writer: `"$(gc <binding> scripts-dir)/pr-dispose.sh" --anchor <anchor> --successor <bead> --kind not-needed --note "<why, one sentence>"`.
 It refuses, writing nothing, an anchor that owns no PR open on the pending
-record, and its refusal names the command to run instead. Under `not-needed`
-the successor is the evidence that ruled the work out, such as the
-conversation where it was decided. Under `duplicate`, `folded`, `re-homed` and
+record, and its refusal names the command to run instead. Under `not-needed` the
+successor is the evidence that ruled the work out, such as the conversation
+where it was decided. Under `duplicate`, `folded`, `re-homed` and
 `fixed-upstream` it is the bead that carries the work now, and the anchor's
 close moves what waits on the anchor onto that bead. Judge each waiter before
 you retire the PR, as the `work` skill's close says: a waiter that cannot take

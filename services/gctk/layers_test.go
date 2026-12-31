@@ -100,6 +100,7 @@ var pkgLayer = map[string]struct {
 	"refinery":                 {layer: domain},
 	"review":                   {layer: domain},
 	"scenario":                 {layer: domain},
+	"send":                     {layer: domain},
 	"session":                  {layer: domain},
 	"standing":                 {layer: domain},
 	"standing/person":          {layer: domain},

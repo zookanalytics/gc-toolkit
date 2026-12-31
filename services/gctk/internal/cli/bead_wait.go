@@ -50,7 +50,7 @@ or asks a person. A brief holds no line that opens a ## heading, which in the
 bead's notes would read as the start of the next note.
 
 hand-off has the bead handed to the named agent --to names once that work
-lands, as gctk bead arm --hand-off arms it: the mechanik takes Gas City's
+lands, as gctk bead send arms a hand-off: the mechanik takes Gas City's
 route, and a refinery or the keeper the assignee. Until then the agent is
 handed nothing it cannot act on. It is the agent's own work, so intake does
 not read it. A bead in the city's own store, which no deferred-dispatch pass
@@ -77,15 +77,24 @@ works.
 
 The wait is a blocks edge. bd keeps an edge onto a bead of another id prefix
 as one into another store, which holds nothing, so a bead that waits on a bead
-in another rig's store waits instead on a human gate in its own store
-(human-gate.sh, key waits-for-<bead>), which asks a person to clear it once
-that bead closes, and the outcome applies against the gate.
+in another rig's store waits by bd's cross-repository dependency instead, the
+edge external:<rig>:<bead>, which bd holds the bead on until that bead closes.
+For it the command writes, each only where it is not in place already, the
+bead's store's config entry external_projects.<rig>, the rig's path, and on the
+bead waited on, in its rig's store, the label export:<bead> and the label
+provides:<bead> that bd ship gives it. The outcome then applies as on a wait in
+one store. bd judges the dependency on each read from the store at the entry's
+path, and while it cannot open that store, such as one in proxied-server mode
+or at a path the rig has left, the bead stays held, and each bd read of the
+bead's store warns that the project is unavailable.
 
 It refuses, with nothing written, a closed bead, a pinned bead, a pinned bead
 to wait on, which bd never holds a bead on, a bead that is the other's parent or
 member, an epic, whose members are its work and whose
 work waits by a park (gctk bead park --waiting-on), an edge of another type
 between the two, a wait edge into another store the bead carries already, a
+config entry for the other rig that names another path than the rig's, a rig
+whose name the dependency cannot carry, a
 live run with no step marked work_gate, whose first step does not hold a bead
 that still waits, on a bead that owns no PR open on the record, and any other
 refusal of the arm, such as an arm the deferred-dispatch order cannot read.
@@ -94,7 +103,7 @@ act, and once it is in place writes nothing.
 
 --db names the store, a store's .beads directory. Without it the wait is made
 in the store of the rig whose prefix begins the bead's id. GCTK_SCRIPTS_DIR
-names the pack's scripts, where human-gate.sh is.
+names the pack's scripts, which each command a message gives to run names.
 
 exit: 0 the wait and its outcome are in place
       2 usage, or refused: nothing written
@@ -136,8 +145,10 @@ func newBeadWaitCmd(stdout, stderr io.Writer) *cobra.Command {
 			}
 			w := &wait.Waits{Ledger: l, Runtime: rt, Admit: a.Admit, Arm: a.ArmLocked, Locked: a.Locked, Judge: a.DryStart, Rig: rig, DB: db, Now: time.Now,
 				Scripts: os.Getenv("GCTK_SCRIPTS_DIR"), Self: sessionNames(),
-				Elsewhere: func(rig, id string) (*ledger.Record, error) { return readIn(rt, rig, id) },
-				Log:       func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
+				Elsewhere: func(r gascity.Rig) *ledger.Ledger {
+					return ledger.OpenScope(r.Store(), ledger.RigScope(r.Name, r.Path, r.HQ))
+				},
+				Log: func(line string) { fmt.Fprintf(stderr, "%s: %s\n", prog, line) }}
 			out, err := w.Wait(req)
 			switch {
 			case wait.Refused(err):
