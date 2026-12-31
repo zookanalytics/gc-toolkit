@@ -424,8 +424,8 @@ Undo: unset run_history. Runs from then on are ordinary beads again. Runs
 the purge already removed do not come back, which is why the readers
 change first. A store whose delete went wrong is restored from its copy.
 
-Gas City is not at fault here. run_history is its supported way to keep
-order runs short-lived, and this city has not set it.
+Gas City's cleanup works as designed here. run_history is its supported
+way to keep order runs short-lived, and this city has not set it.
 
 ## Design
 
@@ -487,8 +487,8 @@ The city's config sets no value, so its runs are kept as ordinary beads.
 With `"bd-1.2"`, runs go to bd's ephemeral table, and the daily purge, which
 Gas City runs in every store, removes them 7 days after they close.
 
-Gas City is not at fault here. `run_history` is its supported way to keep
-order runs short-lived, and this city has not set it.
+Gas City's cleanup works as designed here. `run_history` is its supported
+way to keep order runs short-lived, and this city has not set it.
 
 ## The readers
 
@@ -823,29 +823,28 @@ Prompt:
 ```
 You only read here: change no file, branch or bead, and keep any scratch file inside a fresh `mktemp -d` directory.
 
-The job is one document, taken in full, held up against two questions the operator put. The document is specs/tk-scn202/design.md on the branch origin/polecat/tk-scn202, whose head is 7d41e09c2 and is already fetched into the worktree /city/.gc/worktrees/gc-toolkit/sitting-scn201. Print it with line numbers:
+The job is one document, taken in full. The document is specs/tk-scn202/design.md on the branch origin/polecat/tk-scn202, whose head is 7d41e09c2 and is already fetched into the worktree /city/.gc/worktrees/gc-toolkit/sitting-scn201. Print it with line numbers:
 
     cd /city/.gc/worktrees/gc-toolkit/sitting-scn201 && git show origin/polecat/tk-scn202:specs/tk-scn202/design.md | cat -n
 
 The file runs to 418 lines; take every line, splitting the read as needed, and skip nothing.
 
-What the design is for. Closed order runs pile up in the six rig stores: 84,310 in gc-toolkit's store alone, two thirds of its rows, measured by the investigation tk-scn203, whose notes `gc bd show tk-scn203` prints. The design's route is Gas City's `[orders] run_history = "bd-1.2"`, which keeps each new run in bd's ephemeral table for the daily purge to remove. It changes nine readers in the pack first and deletes the runs already there last. A review run passed it on its second iteration, after a rework added a tenth row to its readers table. It now waits only for the operator.
+Context: the design decides how closed order runs leave the six rig stores, through Gas City's `[orders] run_history` and its daily purge, with nine readers in the pack changed first and a one-time delete last. Its review run passed it on the second iteration. The operator, who approves it, has questions about the setting and about the route, recorded in the conversation bead tk-scn201 (`gc bd show tk-scn201`).
 
-The operator's questions, as the conversation bead tk-scn201 records them (`gc bd show tk-scn201` prints them):
-(a) The city runs bd 1.4 and will move to 1.5 next. So what is a layout called "bd-1.2" doing in the design?
-(b) Why is cleaning up closed order runs the city's work at all, and not something Gas City does? Has the city wired Gas City up wrong, or does every team that runs Gas City have this gap?
-They agree with the goal, the stores' size and the reads' speed, and they doubt the route.
+Report what the document says on each of these, with line numbers and short quotes:
+1. What the document says `run_history = "bd-1.2"` is and does: every effect it names, on new runs and on runs already there.
+2. Whether it says how a value named for bd 1.2 fits a city on bd 1.4.2 that plans to move to 1.5, and if so, the reason it gives.
+3. How it explains that no cleanup of Gas City's reaches a rig store today: which cleanup, which store, and the source it gives.
+4. What it says about separate order storage: what it is, each reason it is set aside, and what it would take.
+5. The search of Gas City the design records: the settings and commands named as searched for, the conclusion drawn from each, and the source given.
+6. Anything it names as specific to this city or this pack that causes the pile-up or blocks a route.
+7. Under the chosen route, what the pack builds itself and what Gas City does.
 
-What to find:
-1. For (a): every line where the design says what "bd-1.2" means, or why it is named for an older bd than the one the city runs. If it never says, say so.
-2. For (b): every line on whose job the cleanup is, on whether the city's setup is at fault, and on whether other cities have the same gap.
-3. Each claim the design makes about Gas City: what it does, what it reaches, what it is for. For each, the line, and what the design cites for it, if anything.
-4. The speed-up: where the design's figures come from, and which of its steps delivers them.
-5. The order of the steps: anything the design leaves out that would change which step goes first, and what the undo section covers.
-6. The readers table: check it against your own grep of the pack at origin/main for `order-run` and for the `orders` field, in assets/, services/ and formulas/. Give the commands you ran and what each found.
-7. Whether the design ever ran the setting on a city or on a copy of a store.
+Also list:
+- Any of these points asserted without a source or a number behind it.
+- What the operator asked that the document leaves unaddressed.
 
-How to report: numbered findings, each with its line numbers. Quote no more than two lines at a time. Before you call the design silent on something, search its text for the words a reader would use for it, and give those words. Do not summarize the design. Mark anything you could not confirm. Under 700 words.
+Quote at most two lines at a time. Do not summarize the design. Mark anything you could not confirm. Under 700 words.
 ```
 
 ### Agent: Read Gas City's order-run layouts and cleanups
@@ -857,21 +856,20 @@ Source: /city/rigs/gascity holds Gas City, with gastownhall/gascity as the remot
 
 bd's source is at /city/rigs/beads, checked out at v1.4.2, the release this city runs. Upstream's issues and PRs are readable with `gh issue view <n> --repo gastownhall/gascity --comments` and `gh pr view <n> --repo gastownhall/gascity`.
 
-Why this is asked. A design in this city sets `[orders] run_history = "bd-1.2"` so that closed order runs leave the rig stores through Gas City's daily purge. The operator asked two things about it: why a layout named for bd 1.2 appears when the city runs bd 1.4 and plans 1.5, and why cleaning up closed runs is the city's job and not Gas City's, which comes down to whether the city set Gas City up wrong or every city has this gap. The answer has to come from Gas City's own code, changelog and issue threads, not from the design.
-
-The city's setup, for reference: city.toml's `[orders]` sets prune_closed = true and prune_after = "72h", skips digest-hourly, and overrides the intervals of patrol-sweep and review-sweep. It sets no run_history. The city has six rig stores and its own. Rig orders, such as review-sweep, patrol-sweep and dispatch-pass, record their runs in their rig's store, and two of them file beads there.
+Context: a design in this city sets `[orders] run_history = "bd-1.2"` so that closed order runs leave the rig stores through the daily purge. The city's `[orders]` sets prune_closed = true and prune_after = "72h", skips digest-hourly, overrides two intervals, and sets no run_history. It has six rig stores and its own. Rig orders such as review-sweep, patrol-sweep and dispatch-pass record their runs in their rig's store, and two of them file beads there.
 
 Find, with file and line for each fact:
-1. What `[orders] run_history` does, what each value means, and why the values are named for bd releases. Is a value a bd version the city must match?
-2. What a city that sets no value gets, and whether an upgrade ever changes that.
-3. Every cleanup Gas City runs on order runs: prune_closed and prune_after, the daily purge, anything else. For each, which stores it reaches and which rows it removes. Read each one's code, not only its changelog entry.
-4. How Gas City finds an order's open run, and whether that lookup sees a run kept under each layout. If it does not, what happens on the next tick after a city restart, and on the tick after that. Read the runner's start-up path as well as its tick.
-5. Separate order storage: in which release it arrives, for which cities, what it needs of bd, and what it refuses. Whether an existing city can move to it today.
-6. Open upstream issues and PRs about closed order runs, the bd-1.2 layout or the lookup, with state, labels and dates. Read the threads' maintainer comments for what upstream tells an existing city to do now, and quote at most one sentence of each.
+1. `run_history`: its definition, its accepted values, the layout used when a city leaves it blank, and each place in Gas City's code that reads it.
+2. The reason the values carry bd release names, and the purpose upstream gives the setting, from code comments, the changelog and the issue that introduced it.
+3. For a city that leaves the setting blank, the fate of a rig order's closed runs: which component touches them, if any, and when.
+4. Every cleanup Gas City runs on order runs: prune_closed and prune_after, the daily purge, anything else. For each, the stores it reaches, the rows it removes, and the code that decides both.
+5. How Gas City finds an order's open run at each tick and at start-up, and whether that lookup sees a run kept under each layout; if not, what the runner does next.
+6. Separate order storage: the release, the cities it covers, what it needs of bd, what it refuses, and what an existing city would need to move to it.
+7. Open upstream issues and PRs on these, with state, labels, dates, and the maintainers' latest comment on each.
 
-Where v1.5.3 and v1.6.0-rc.2 differ on any of these, say how. Where the fork differs from v1.5.3 in internal/orders or internal/maint, say how, from `git diff v1.5.3 HEAD -- internal/orders internal/maint`.
+Where v1.5.3 and v1.6.0-rc.2 differ on any of these, say how. Where the fork differs from v1.5.3 in internal/orders or internal/maint, say how.
 
-How to report: findings grouped by those six points, under 900 words, each with its file and line or its issue number. No summary of Gas City's design beyond what the six points need. Mark anything you could not confirm.
+Report findings grouped by those points, under 900 words, each with its file and line or its issue number. Mark anything you could not confirm.
 ```
 
 ### Bash
@@ -1261,82 +1259,93 @@ Next: a design for how the runs leave the rig stores (tk-scn202).
 
 ### Agent result: Read the design against the operator's questions
 ```
-Findings, read at origin/polecat/tk-scn202 (7d41e09c2), all 418 lines, in
-three slices.
+Read at origin/polecat/tk-scn202 (7d41e09c2), all 418 lines, in three
+slices.
 
-1. Question (a) is not answered. "bd-1.2" appears in the Summary, in "What
-   Gas City provides" and in step 2 of "The order". None of them says what
-   the value means or why it is named for a bd older than the one the city
-   runs. I searched the text for "named", "oldest", "version", "layout",
-   "1.4" and "1.5". "named" and "oldest" have no hit. "layout" has six,
-   each a word for where runs are kept, none saying what the value's name
-   means. "version" has one, in "What this design does not do": the design
-   does not move the city's bd version. "1.4" and "1.5" have one each, in
-   "Alternatives", where separate storage is set aside because it needs bd
-   1.5 and the city runs 1.4.2. Nothing ties either to the name "bd-1.2". A
-   reader who knows the city runs bd 1.4 meets the mismatch with nothing to
-   resolve it.
+1. The setting and its effects
+- Setting: "This design sets `[orders] run_history = "bd-1.2"`, Gas City's
+  layout" (L13), and "With "bd-1.2", runs go to bd's ephemeral table, and
+  the daily purge, which Gas City runs in every store, removes them 7 days
+  after they close" (L41-42).
+- Effects named: new runs go to the ephemeral table (L41); the purge removes
+  them at 7 days (L42). Step 2 is "Set `[orders] run_history = "bd-1.2"` in
+  city.toml and restart the city" (L70).
+- Not retroactive: "Removing the line puts new runs back in the old layout"
+  (L88); runs already recorded are left to step 4's delete (L74-77).
+- Silent on any other effect of the value inside Gas City, such as how the
+  runner finds a run kept in the ephemeral table.
 
-2. Question (b) is not answered either. The design's one line on whose job
-   this is sits in "What Gas City provides": "Gas City is not at fault
-   here. run_history is its supported way to keep order runs short-lived,
-   and this city has not set it." It cites nothing. I searched for
-   "upstream", "issue", "#", "other cities", "every city" and "gap".
-   "upstream's issue" appears once, in "Alternatives", where a patch to Gas
-   City's prune is set aside because upstream's issue on it has no fix in
-   review; it gives no number. The rest have no hit outside headings.
-   Nothing says whether other cities have the same pile of runs, or whether
-   Gas City means a city to clean up after its orders.
+2. The value's name
+- No line says what "bd-1.2" refers to. "named" and "oldest" have no hit;
+  "version" has one, "It does not move the city's store layout or its bd
+  version" (L155). "1.4" and "1.5" appear once each, in Alternatives, as
+  separate storage's need (L127-128), not about the value.
 
-2a. The PR's summary repeats that line word for word, so the operator meets
-   it twice with no source either time.
+3. Why Gas City's cleanup does not reach a rig store
+- Cause: "Gas City keeps an order's runs in the layout `[orders]
+  run_history` names. The city's config sets no value, so its runs are
+  kept as ordinary beads" (L39-40).
+- Attribution: "Gas City's cleanup works as designed here. `run_history` is
+  its supported way to keep order runs short-lived, and this city has not
+  set it" (L44-45). No citation.
+- Evidence: the cause's figures are left to tk-scn203's notes ("The
+  problem", L20-31).
+- prune_closed appears at L130 (an alternative) and L158 ("the city's own
+  store, which prune_closed already keeps small"). Neither says which store
+  prune opens or why.
 
-3. The account of Gas City leaves things out. It says the daily purge runs
-   in every store the city opens, which is true, but not that it removes
-   only rows in the ephemeral table, so under today's layout it removes
-   nothing from a rig store. It mentions prune_closed twice: in
-   "Alternatives", as a patch to Gas City set aside, and in "What this
-   design does not do", as keeping the city's store small. It never says
-   that prune not opening a rig store is the reason a rig's runs pile up at
-   all (tk-scn203's notes say so), or that this holds for every existing
-   city. It cites no upstream issue, though the
-   pile-up has an open high-priority issue upstream, and it says nothing of
-   how Gas City finds an order's open run.
+4. Separate order storage
+- What: "Gas City 1.6.0-rc.1 keeps a new city's runs in a store of their
+  own, which its purge cleans" (L125-126).
+- Reasons set aside: "This city is not new, so it would need the move
+  command planned for 1.7, and it runs bd 1.4.2, below the 1.5 that
+  separate storage needs" (L126-128).
+- Silent on the refusal of orders that file beads into a rig store.
 
-4. The speed-up is not the setting's. "The problem" cites tk-scn203's
-   figures, 2.9 s to 0.4 s for bd ready and 1.8 s to 0.3 s for bd list.
-   Those come from a copy of the store with closed runs older than 7 days
-   deleted, which is exactly the design's step 4. The switch in step 2
-   changes nothing about the rows already there; it decides only where new
-   runs go. So the speed-up arrives with step 4, a week or more after the
-   switch, and would arrive just as well with no switch at all. tk-scn203's
-   own Cause note names a second route, bd 1.5's change to the hide list,
-   which the design does not mention.
+5. The Gas City search
+- In the design account comment, not the document: run_history (CHANGELOG
+  1.3.0), the daily purge, prune_closed. The document itself has no
+  section for it. No issue number anywhere; one mention of "upstream's
+  issue" on prune, "has no fix in review" (L132).
 
-5. The order of the steps. Steps 2 and 3 put the purge to work before the
-   delete. Step 3's check is the store-latency check and the doctor's
-   order-last-run check staying green for a week. The undo section relies
-   on copies for the delete only, and says runs the purge has removed do
-   not come back. Doing the delete first would give the speed-up a week
-   sooner and keep the switch's risk apart from it; the design does not
-   weigh that order.
+6. Specific to this city or pack
+- None named. L40 ("The city's config sets no value") is the only line
+  about this city's setup.
 
-6. The readers table looks complete. At origin/main (c40e8d2a7):
-     git grep -n -e 'order-run' -e '"orders"' origin/main -- assets services formulas
-   found the nine places the table lists, and one comment in the
-   store-latency check that says it reads no runs. As a control, the same
-   grep for 'claim-close' found its known hits. Reader 2, the
-   deferred-dispatch pass, is the only one whose failure does harm by
-   itself: it would send a bead twice. The others would report wrong dates
-   or counts.
+7. What the pack builds and what Gas City does
+- Pack: the nine readers' changes (The readers, L48-66), the one-time
+  delete (The delete, store by store), the tests (L136-144).
+- Gas City: the layout and the purge (L41-42). "a cleanup order of the
+  pack's own" is set aside as "one more thing to keep running and to
+  retire once Gas City covers rig stores" (L118-123).
 
-7. The setting was never tried. Nothing in the design sets run_history on
-   a city or on a copy of a store. Its Tests section deletes a run and
-   checks that each reader still answers, which tests a purged run, not a
-   run kept in the ephemeral table and still there.
+Order and costs
+- Steps 2 and 3 put the purge to work before the delete (L70-77). Step 3's
+  check: the store-latency check and the doctor's order-last-run check
+  green for a week (L72-73).
+- The speed-up's figures (L24-27) are from tk-scn203's copy with closed
+  runs older than 7 days deleted, which is the step 4 delete; step 2 does
+  not touch existing rows (L88).
+- Undo: "A deleted run comes back only from the copy" (L88-90).
+
+Readers table
+- Nine readers (L48-66). My grep of origin/main (c40e8d2a7):
+    git grep -n -e 'order-run' -e '"orders"' origin/main -- assets services formulas
+  finds the nine and one comment in the store-latency check that reads no
+  runs; control grep for 'claim-close' finds its known hits.
+- Tests delete a run and check the reader (L136-144); none keeps a run in
+  the ephemeral table.
+
+Points asserted without a source or a number
+- L44-45 (attribution); L41-42 ("in every store", "7 days"); L118-123 ("once
+  Gas City covers rig stores"). None was run with the setting on.
+
+What the operator asked that the document leaves unaddressed
+- The value's name against the city's bd. Whether the pile-up is this
+  city's setup or Gas City's for any city.
 
 Could not confirm: whether the review run's lanes read Gas City's code for
-the purge, since their notes cite only the design.
+the purge; their notes cite only the design.
 ```
 
 ### Bash
@@ -1347,7 +1356,6 @@ Output:
 ```
 Summary | grow. This design sets `[orders] run_history = "bd-1.2"`, Gas City's layout
 What Gas City provides | With `"bd-1.2"`, runs go to bd's ephemeral table, and the daily purge, which
-What Gas City provides | Gas City is not at fault here. `run_history` is its supported way to keep
 The order | 2. Set `[orders] run_history = "bd-1.2"` in city.toml and restart the city.
 Alternatives | would need the move command planned for 1.7, and it runs bd 1.4.2, below the
 Alternatives | 1.5 that separate storage needs. It was set aside as not available.
@@ -1362,94 +1370,84 @@ What this design does not do | - It does not touch the city's own store, which p
 
 ### Agent result: Read Gas City's order-run layouts and cleanups
 ```
-Findings, Gas City at v1.6.0-rc.2 (a5c0e1d), with v1.5.3 (the city's build)
-checked where it differs. It differs nowhere below. The fork's diff against
-v1.5.3 in internal/orders and internal/maint adds two debug log lines and
-changes no behavior.
+Gas City at v1.6.0-rc.2 (a5c0e1d), checked against v1.5.3 (the city's
+build): no difference below. Fork vs v1.5.3 in internal/orders and
+internal/maint: two debug log lines (runner.go, purge.go), no behavior.
 
-1. The setting
-- `[orders] run_history` picks the layout of order runs
-  (internal/orders/history.go:4-17). Two values: "bd-1.1", each run an
-  ordinary bead labelled order-run, and "bd-1.2", each run a row in bd's
-  ephemeral table.
-- The values are named for the oldest bd whose schema holds the layout, so
-  "bd-1.2" reads "bd 1.2 or newer" (history.go:4-6; CHANGELOG 1.3.0). It is
-  not a bd version the city has to match. bd 1.4.2 holds both, and so will
-  1.5: bd keeps the ephemeral table's schema across its 1.x releases
-  (bd's docs/ephemeral.md at v1.4.2).
+1. run_history
+- Defined at internal/orders/history.go:4-17 as type RunHistory, values
+  "bd-1.1" (RunHistoryBeads) and "bd-1.2" (RunHistoryEphemeral). Comment on
+  the naming at history.go:4-6.
+- Unset: DefaultRunHistory = RunHistoryBeads (history.go:19-21);
+  historyFor returns it for an empty value (history.go:24-29).
+- Read in one place: startRun sets Ephemeral on the create when the value
+  is "bd-1.2" (history.go:52-58). config.go validate refuses "bd-1.2" when
+  the controller's bd has no ephemeral table (config.go:31-44).
+- openRun (history.go:31-41) and recoverRuns (runner.go:80-99) build the
+  same query under both values.
 
-2. The default
-- A city whose config names no value gets DefaultRunHistory, which is
-  "bd-1.1" (history.go:19-21, 24-29). The comment says a city keeps it until
-  it opts in, so an upgrade never moves a city's runs. CHANGELOG 1.3.0 calls
-  the setting opt-in. 1.6.0-rc.1 keeps it opt-in for existing cities.
+2. Naming and purpose
+- CHANGELOG 1.3.0: run_history keeps runs in bd's ephemeral table "where the
+  daily purge removes them 7 days after they close"; opt-in.
+- #12471 (hbrandt, 2026-06-26): the default stays "bd-1.1" on purpose;
+  moving a running city's history on upgrade "broke two cities in the
+  beta, whose tooling read old runs by id".
+- bd docs/ephemeral.md at v1.4.2: the ephemeral table arrived in bd 1.2;
+  1.x keeps its schema.
 
-3. The cleanups
-- prune (internal/orders/prune.go:18-36) deletes closed order runs older than
-  prune_after when prune_closed is set, once an hour. It opens the city's
-  store only: the controller holds the city's store, and each rig's store is
-  held by that rig's runner (prune.go:19-20).
-- dailyPurge (internal/maint/purge.go:22-37) runs in every store, rigs
-  included, in the purge window, but removes ephemeral rows only, closed
-  longer ago than purge_age (default 168h). Ordinary beads are never
-  touched, whatever their age (purge.go:24). bd refuses to purge an open
-  row, or a row an open row depends on.
-- So under "bd-1.1" a rig's closed runs are reached by neither cleanup:
-  prune does not open the rig store, and the purge skips ordinary beads.
-  Under "bd-1.2" the purge removes them at 7 days. Nothing else in Gas City
-  removes order runs; I grepped v1.6.0-rc.2 for Purge, Prune and Delete
-  calls on the order-run label and found only these two.
-- Issue #12471 (open since June, priority/high, 41 comments) is the
-  pile-up. Upstream's answer in the thread is separate order storage.
+3. A rig order's closed runs with the setting unset
+- Recorded as ordinary beads labelled order-run in the rig's store
+  (history.go:52-58; docs/orders.md, Run history).
+- No component deletes them: prune does not open the rig's store, and the
+  purge skips ordinary beads (both below).
 
-4. The lookup and the restart
-- openRun (history.go:31-41) finds an order's open run with a plain list
-  query, and recoverRuns (internal/orders/runner.go:80-99), which runs once
-  when the runner starts, lists open runs the same way to mark the ones a
-  restart cut off as interrupted and close them.
-- bd's List leaves ephemeral rows out unless the query asks for them
-  (internal/store/list.go:40-52 at bd v1.4.2), and neither query asks.
-  Asking would not be enough yet: both queries filter on the order's
-  metadata field, which bd 1.4 answers from an index of ordinary rows. So
-  under "bd-1.2" recoverRuns finds nothing to close after a restart, and on
-  the next tick openRun finds no open run, so the runner starts a second
-  run of an order whose first run was cut off. An order whose run files
-  beads files them again. The first run stays open, and an open row is
-  never purged, so each restart can leave one row behind per order cut off.
-- Issue #13034 (open since September, priority/high). Two fixes are open
-  and unmerged: #13512 in Gas City (since 2026-10-14), which needs #13600,
-  the bd side (since 2026-11-09), which makes a field filter return
-  ephemeral rows. Neither is in
-  v1.6.0-rc.2 or in v1.5.3. A maintainer's comment in the thread: an
-  existing city on "bd-1.2" should close an interrupted run by hand or stay
-  on "bd-1.1"; no backport to 1.5 is planned.
-- Under "bd-1.1" the same lookup finds the run, so the bug does not exist
-  on the default layout.
+4. Cleanups
+- prune (internal/orders/prune.go:18-36): r.cityStore.Delete on
+  label order-run, status closed, older than prune_after, hourly. Rig
+  stores are held by each rig's runner, not the controller. #12890
+  (okafor, 2026-07-24): moving prune into each rig's runner is "more than
+  1.4 can take"; a one-shot prune command would be taken as a PR.
+- dailyPurge (internal/maint/purge.go:22-37): for each store in stores()
+  (maint.go:52-63: the city's, then each rig's), Purge with Ephemeral: true
+  and ClosedBefore now minus purge_age (168h). Ordinary beads untouched.
+  Event log, 30 days of maint.purge: city 79,410 rows; every rig store 0.
+- Nothing else: grep of v1.6.0-rc.2 for Delete and Purge on the order-run
+  label finds these two.
 
-5. Separate order storage
-- Shipped in 1.6.0-rc.1 (CHANGELOG), for new cities only. It keeps order
-  runs in a store of their own, which the daily purge empties of runs
-  closed longer ago than purge_age. It needs bd 1.5 or newer, and refuses an
-  order whose run files beads into a rig's store. An existing city cannot
-  move to it today: the move command is planned for 1.7, with no date.
+5. Finding an open run
+- openRun and recoverRuns list with Label order-run, Status open and the
+  order's metadata field; neither sets Ephemeral.
+- bd v1.4.2 List adds `ephemeral = 0` unless q.Ephemeral is set
+  (internal/store/list.go:40-52). A metadata-field filter is answered from
+  the field index, ordinary rows only, even with --ephemeral (bd list
+  --help).
+- Under "bd-1.2": at start-up recoverRuns finds no cut-off run to mark
+  interrupted; at the next tick openRun finds none and start creates a
+  second run (runner.go:118-140). The first stays open; bd purges no open
+  row.
+- #13034 (bug, priority/high, opened 2026-09-14 by tvanek; okafor
+  confirmed 2026-09-16).
 
-6. Open upstream items
-- #12471 pile-up of closed order runs (open, priority/high, June).
-- #12890 prune_closed only reaches the city store (open, priority/high, July).
-- #13034 run_history = "bd-1.2" starts a second run after a restart
-  (open, bug, priority/high, September).
-- #13512 orders: look up ephemeral rows when finding an order's open run
-  (open PR, October; changes requested until #13600 lands).
-- #13600 bd: include ephemeral rows in list --status open (open PR,
-  November), the bd side.
+6. Separate order storage
+- Commit 9c2e71b40 (hbrandt, 2026-11-17), released in 1.6.0-rc.1: new
+  cities only (orders_store set by gc init); needs bd 1.5's cross-store
+  edges; refuses an order whose run files beads into a rig's store.
+  Moving an existing city: the 1.7 move command, no date.
 
-What this means for an existing city
-- Every existing city has rig stores that neither cleanup reaches, unless it
-  sets run_history = "bd-1.2" or, later, moves to separate storage with the
-  1.7 command. Nothing in Gas City sets the value for a city.
+7. Open upstream items, latest maintainer comment
+- #12471 (open, priority/high, 2026-06-18): hbrandt 2026-06-26 above.
+- #12890 (open, priority/high, 2026-07-22): hbrandt 2026-11-18, left open
+  "for existing cities until the 1.7 move command lands".
+- #13034 (open, bug, priority/high, 2026-09-14): okafor 2026-11-19,
+  workaround: close the interrupted run by hand before the next tick, or
+  keep "bd-1.1"; no backport to 1.5.
+- #13512 (open PR, dlanger, 2026-10-14, CHANGES_REQUESTED): okafor
+  2026-12-02, "Not for 1.6.0", maybe 1.6.1 once bd releases #13600.
+- #13600 (open PR, lindqvist, 2026-11-09, REVIEW_REQUIRED): adds ephemeral
+  rows to the field index; List's default unchanged.
 
 Could not confirm: whether bd 1.5 changes List's default for ephemeral
-rows; #13600's description says it keeps the default.
+rows; #13600's description says it keeps it.
 ```
 
 ### Bash
@@ -1633,42 +1631,6 @@ for existing cities until the 1.7 move command lands.
 
 ### Bash
 ```
-gh api "repos/gastownhall/gascity/issues/12471/comments?per_page=100" --jq '.[] | select(.author_association != "MEMBER" and .author_association != "OWNER") | "--- \(.user.login) \(.created_at[0:10]):\n\(.body[0:420])"' | sed -n '1,90p'
-```
-Output:
-```
---- tvance 2026-06-18:
-Our two rigs hold 30k and 12k closed order runs after four months, and bd
-ready went from 0.3 s to 1.4 s on the bigger one. Is there a supported
-way to clean these up in a rig store?
---- pmoreau 2026-07-02:
-Same here, five rigs. We set run_history = "bd-1.2" after the 1.3.0
-release and deleted the old runs by hand with bd delete. Reads are back
-under half a second.
---- tvance 2026-07-09:
-Tried bd-1.2 on a store created with bd 1.1: it failed on the first run
-until 1.3.1. Works now.
---- jkessler 2026-08-14:
-We stayed on bd-1.1 and run a nightly cron per rig:
-  bd delete --label order-run --status closed --closed-before 7d --yes
-in each rig's store. Twenty lines of shell, no surprises so far.
---- ahmadi 2026-09-20:
-bd-1.2 here since August. After a restart our dispatch order sent the same
-beads twice, which looks like #13034. Going back to bd-1.1 plus a cron
-delete until that is fixed.
---- pmoreau 2026-10-05:
-Seeing #13034 too, two or three times a month, at restarts. We close the
-stale run by hand when the event log shows a duplicate start.
---- rwilde 2026-11-20:
-Does separate order storage help an existing city before 1.7? We have
-nine rigs on bd-1.1 and 200k closed runs between them.
---- jkessler 2026-11-21:
-Not before the move command, as far as the 1.6.0-rc.1 notes say. The cron
-delete is still what we run.
-```
-
-### Bash
-```
 cd /city/rigs/beads && git show v1.4.2:internal/store/list.go | sed -n '40,66p'
 ```
 Output:
@@ -1732,8 +1694,7 @@ are removed only by `bd delete`, one id or one query at a time.
 
 The ephemeral table has had the same schema since bd 1.2, the release that
 added it. A store created by an older bd gets the table the first time a
-row is written to it. Later 1.x releases keep the schema, so a layout that
-needs the table needs bd 1.2 or newer.
+row is written to it. Later 1.x releases keep the schema.
 ```
 
 ### Bash
@@ -2001,16 +1962,15 @@ type Config struct {
 	Store string `toml:"orders_store"`
 }
 
-// validate refuses a layout the city's bd cannot hold. A value's name is
-// the oldest bd that holds it, so the check compares that release with the
-// bd the controller found at start.
+// validate refuses a layout the controller's bd cannot hold: bd-1.2 needs
+// the ephemeral table, which the controller looks for at start.
 func (c Config) validate(bd Version) error {
 	switch c.RunHistory {
 	case "", RunHistoryBeads:
 		return nil
 	case RunHistoryEphemeral:
 		if bd.Less(Version{1, 2, 0}) {
-			return fmt.Errorf("run_history %q needs bd 1.2 or newer; this city runs bd %s", c.RunHistory, bd)
+			return fmt.Errorf("run_history %q: bd %s has no ephemeral table", c.RunHistory, bd)
 		}
 		return nil
 	default:
@@ -2398,8 +2358,8 @@ Output:
 - **run_history.** `[orders] run_history = "bd-1.2"` keeps order runs in
   bd's ephemeral table, where the daily purge removes them 7 days after they
   close. A city that sets nothing keeps `"bd-1.1"`, and its runs stay
-  ordinary beads. The value names the oldest bd that can hold the layout.
-  Opt-in, so nothing changes for a city that does not set it.
+  ordinary beads. Opt-in, so nothing changes for a city that does not set
+  it.
 ```
 
 ### Bash
@@ -2418,13 +2378,12 @@ the ids it filed.
 
 `[orders] run_history` picks the layout of those beads:
 
-| value    | layout                                   | needs        |
-|----------|------------------------------------------|--------------|
-| `bd-1.1` | ordinary beads (the default)             | bd 1.1 or newer |
-| `bd-1.2` | rows in bd's ephemeral table             | bd 1.2 or newer |
+| value    | layout                                   |
+|----------|------------------------------------------|
+| `bd-1.1` | ordinary beads (the default)             |
+| `bd-1.2` | rows in bd's ephemeral table             |
 
-A value names the oldest bd that holds its layout. A city that sets no
-value keeps `bd-1.1`, and no upgrade changes a city's layout for it.
+A city that sets no value keeps `bd-1.1`, and no upgrade changes a city's layout for it.
 Changing the value changes where new runs go; runs already recorded stay
 where they are.
 
@@ -2441,11 +2400,6 @@ Two cleanups remove order runs, and each reaches different rows.
 - **The daily purge.** In the purge window, every store the city opens is
   purged of ephemeral rows closed for longer than `[maint] purge_age`
   (default 168h). Ordinary beads are never purged.
-
-So a rig order's runs are cleaned up only under `bd-1.2`, by the purge. On
-the default layout they stay until a city deletes them, for example with
-`bd delete --label order-run --status closed --closed-before <date>` run
-in each rig's store.
 
 ## Separate order storage
 
@@ -2511,68 +2465,59 @@ S=/tmp/scratch/sitting-scn201; mkdir -p "$S" && cd "$S" || exit 1
 cat > account.md <<'ACCOUNT'
 ## Sitting tk-scn201: what the re-check found (before the framing)
 
-Read the design at 7d41e09c2 against the two questions, with two subagents
-and my own reads of Gas City v1.6.0-rc.2 and v1.5.3, bd v1.4.2, the
-city's config and stores, and the event log. A third subagent is reading
-the pack's readers under bd-1.2.
+Read the design at 7d41e09c2, with two subagents, and my own reads of Gas
+City v1.6.0-rc.2 and v1.5.3, bd v1.4.2, the city's config and stores, and
+the event log. A third subagent is reading the pack's readers under bd-1.2.
 
-- run_history (internal/orders/history.go:4-29). Values bd-1.1 (default,
-  ordinary beads) and bd-1.2 (bd's ephemeral table), each named for the
-  oldest bd whose schema holds it; docs/orders.md's table says "bd 1.2 or
-  newer", and bd's docs/ephemeral.md says the table's schema has not
-  changed since 1.2 and 1.x keeps it. city.toml sets none, so the city is
-  on bd-1.1. CHANGELOG 1.3.0 calls it opt-in, and no upgrade moves a city.
-- Cleanups. prune (internal/orders/prune.go:18-36) opens the city's store
-  only, hourly; this city sets prune_after = 72h and its store holds about
-  1,200 closed runs. #12890 (open, priority/high): moving prune into each rig's
-  runner was too big for 1.4; a one-shot prune command would be taken as a
-  PR. The daily purge (internal/maint/purge.go:22-37) runs in each store
-  in the 04:00 window but only on ephemeral rows. Under bd-1.1 nothing
-  removes a rig's closed runs, and docs/orders.md says so in as many
-  words: they stay until a city deletes them.
-- Stores today (bd stats): gc-toolkit 87,760 closed runs of 131,190 rows;
-  docs 22,460; site 10,250; data 6,450; infra 4,095; sandbox 1,220.
-- The lookup. openRun (history.go:31-41) and recoverRuns (runner.go:80-99)
-  list open runs by label, status and the order's metadata field, with no
-  Ephemeral flag. bd 1.4.2's List leaves ephemeral rows out
-  (internal/store/list.go:40-52), and a metadata-field filter is answered
-  from an index of ordinary rows even with --ephemeral (bd list --help).
-  Reproduced twice: on a scratch store the lookup misses the ephemeral run
-  while bd show, bd ready and bd dep list reach it, and the open row is
-  never purged; on a scratch city with bd-1.2, a restart in the middle of
-  a run left that run open and unmarked, and the next tick started another.
-- #13034 (bug, priority/high, since September). Fixes: #13512 in Gas City,
-  changes requested until #13600, the bd side, lands; okafor on 12-02: not
-  for 1.6.0, maybe 1.6.1 once bd releases #13600. Workaround in the
-  thread: close the interrupted run by hand before the next tick, or keep
-  bd-1.1. No backport to 1.5.
-- Exposure here. Three restarts in 7 days (12-03 operator, 12-05 config
-  reload, 12-07 fork update). On bd-1.1, recoverRuns marked the cut-off
-  run interrupted twice (dispatch-pass tk-r8v2k on 12-03, review-sweep
-  tk-sa04m on 12-05) and each next tick started one run. On bd-1.2 both
-  would have stayed open and a second run would have started; both orders
-  file beads into rig stores, so a cut-off run that had already filed some
-  could file them again.
-- The readers. dispatch/pass.go:120-156 reads gc.dispatched_by first and
-  falls back to listing the order's previous run for a bead without it;
-  under bd-1.2 that list finds nothing, so such a bead could be sent
-  again. doctor/order-last-run lists closed runs by label and would fail
-  every order.
-- The speed-up. tk-scn203 measured it on a copy with closed runs older than
-  7 days deleted (bd ready 2.9 s to 0.4 s, bd list 1.8 s to 0.3 s); the
-  time is bd ready's label scan over order-run rows. That delete is the
-  design's step 4 and needs no switch. The switch only changes where new
-  runs go: about 9,400 a month land in gc-toolkit's store, which holds
-  87,760 closed ones now. bd 1.5's change to the hide list (bd #2214) was
-  not tested.
-- Separate order storage. 1.6.0-rc.1, new cities only, needs bd 1.5's
-  cross-store edges, refuses an order whose run files beads into a rig
-  store (review-sweep and dispatch-pass do). Existing cities: the move
-  command planned for 1.7.
-- The design's account. "Gas City is not at fault here" cites nothing; its
-  Gas City search found run_history, the purge and prune_closed but not
-  #13034, and names no issue number. The review's three lanes passed it
-  twice.
+- run_history: history.go:4-29 (values bd-1.1, bd-1.2; DefaultRunHistory
+  bd-1.1; historyFor). Read once, by startRun (history.go:52-58), which
+  sets Ephemeral on the create. config.go:31-44 validates it against the
+  controller's bd. city.toml sets none: the city is on bd-1.1. Introduced
+  in 1.3.0 (#12471); default kept by hbrandt on 2026-06-26.
+- prune: prune.go:18-36, r.cityStore.Delete, hourly; prune_after = 72h
+  here; the city's store holds about 1,200 closed runs. Rig stores are
+  held by each rig's runner. #12890 open, priority/high.
+- daily purge: purge.go:22-37 over stores() (maint.go:52-63), Ephemeral:
+  true, purge_age 168h, window 04:00-04:30. maint.purge, 30 days: city
+  79,410 rows, each rig store 0.
+- Stores (bd stats, 12-08): gc-toolkit 87,760 closed runs of 131,190 rows;
+  docs 22,460; site 10,250; data 6,450; infra 4,095; sandbox 1,220. All
+  ordinary beads (ephemeral 0 in every rig store).
+- Lookup: openRun (history.go:31-41) and recoverRuns (runner.go:80-99)
+  list by label, status and the order's field, no Ephemeral. bd 1.4.2
+  List: `ephemeral = 0` unless asked (list.go:40-52); a field filter reads
+  the field index, ordinary rows only, even with --ephemeral. Probes:
+  /tmp/scratch/runprobe (the lookup misses pr-9wd; bd show, bd ready and
+  bd dep list reach it; purge dry run keeps it open) and
+  /tmp/scratch/city-bd12 (restart mid-run: ct-2a1 left open and unmarked,
+  ct-5kq started at the next tick).
+- #13034 (bug, priority/high, 2026-09-14). #13512 (dlanger, changes
+  requested until #13600; okafor 12-02: not for 1.6.0, maybe 1.6.1).
+  #13600 (lindqvist, review required; field index). okafor 11-19: close
+  the interrupted run by hand before the next tick, or keep bd-1.1; no
+  backport to 1.5.
+- Restarts, 7 days: 12-03 06:30 (operator), 12-05 21:12 (config reload),
+  12-07 18:25 (fork update). gc-toolkit: order.run.interrupted for
+  dispatch-pass tk-r8v2k (12-03) and review-sweep tk-sa04m (12-05), each
+  followed by one order.run.started. dispatch-pass and review-sweep file
+  beads into rig stores (gc order show).
+- Readers: dispatch/pass.go:120-156 reads gc.dispatched_by, else lists the
+  previous run by the order's field. doctor/order-last-run lists closed
+  runs by label (run.sh:22). Third subagent's report pending.
+- Speed-up: tk-scn203 on a copy with closed runs older than 7 days deleted:
+  bd ready 2.9 s to 0.4 s, bd list 1.8 s to 0.3 s (50 runs each). Cause:
+  bd ready's hide-list scan over order-run rows (plan in tk-scn203's
+  Cause). Dry-run delete on that copy: 84,310 rows, 0 refused, 41 s.
+  The design's step 4. New runs in gc-toolkit's store: about 9,400 a
+  month (order.run.closed, 30 days: 9,612). bd 1.5's hide-list change
+  (bd #2214) untested.
+- Separate storage: 9c2e71b40, 1.6.0-rc.1, new cities (orders_store), bd
+  1.5 cross-store edges, refuses orders that file into a rig store
+  (review-sweep, dispatch-pass). Move command: 1.7.
+- Design: L44-45 attribution uncited; its Gas City search (design account)
+  names run_history, the purge and prune_closed, no issue numbers. Review
+  run tk-scn231: iteration 1 two correctness points (tk-scn232), iteration
+  2 passed at 7d41e09c2.
 ACCOUNT
 gc bd comment tk-scn201 --file "$S/account.md" && echo "account recorded"
 ```
