@@ -205,7 +205,10 @@ operator's tab prints the last recorded hand-back once the sitting ends. When
 the record fails, post the hand-back anyway:
 
 ```bash
-"$CONV/gc-helm.sh" handback "$CONVERSATION" <<'HANDBACK'
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$CONV" "$GCTK" conversation handback "$CONVERSATION" --file - <<'HANDBACK'
 <the hand-back as you post it: header, body, decision>
 HANDBACK
 ```

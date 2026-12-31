@@ -80,7 +80,9 @@ const (
 	RuleStatus Rule = "status"
 	// RuleStaying: the bead is a conversation its sitting stays in, or a
 	// decision a ruling left waiting on the work it sent ([person.Stays]). It
-	// is a person's move again once that work closes. Group queued.
+	// is a person's move again once that work closes, and a conversation is
+	// one as well once its sitting records a hand-back since the one its stay
+	// began with. Group queued.
 	RuleStaying Rule = "staying"
 	// RuleAnswers: the bead is a conversation that is no ask, which answers a
 	// question whose row carries it. No group: it has no move of its own.
@@ -138,7 +140,10 @@ const (
 	// decision that is a question. One that replies to such a gate or tracks
 	// such a decision answers that question instead. One its sitting stays
 	// in waits for the return of the work it sent, which comes back to the
-	// operator once that work closes, so until then it is no person's move.
+	// operator once that work closes, so until then it is no person's move,
+	// unless its sitting has recorded a hand-back since the one its stay
+	// began with ([person.HandedBackSince]). That one is the ask, and its
+	// answer names what the stay waits on.
 	AskConversation Ask = "conversation"
 	// AskPullRequest: a bead whose pull request reads needs-review or
 	// needs-attention ([prstatus.NeedsReview], [prstatus.NeedsAttention]). One
@@ -199,7 +204,8 @@ type Answer struct {
 	Ask Ask
 	// Names are the beads the rule names: the gate or the bead a person owes,
 	// the gate that parks it, the question a conversation answers, or its
-	// waits, each once.
+	// waits, each once. A conversation's ask names none, unless its sitting
+	// stays in it, when it names what the stay waits on.
 	Names []Ref
 	// Owed is the gate or the bead a person owes that the own-wait or the
 	// further-along rule names, as the walk of what holds the bead read it.
@@ -598,7 +604,11 @@ func (r *Reading) table(b Bead, k Kind, ask Ask, stays map[string]bool) Answer {
 		return Answer{Rule: RuleUnread, Why: "its pull request did not read"}
 	}
 	if ask != "" {
-		return Answer{Group: GroupWaitingOnYou, Rule: RuleAsk, Ask: ask}
+		a := Answer{Group: GroupWaitingOnYou, Rule: RuleAsk, Ask: ask}
+		if ask == AskConversation && r.spoke[b.ID] {
+			a.Names = refsOf(r.holds[b.ID].Waits)
+		}
+		return a
 	}
 	h, ok := r.holds[b.ID]
 	if !ok {
@@ -716,12 +726,22 @@ func (r *Reading) gateHold(h waits.Holds) *waits.Wait {
 }
 
 // staying reports whether a conversation or a decision waits on work of its own
-// first ([person.Stays]): a conversation its sitting stays in, or a decision a
-// ruling left waiting on the work it sent. Its own waits are the ones waits
-// names behind a blocked status, which are each the bead's own. prstatus reads a
-// bead a pull request waits on by the same rule, so the bead's standing and its
-// pull request's agree on whether the operator owes a move.
-func staying(b Bead, h waits.Holds) bool {
+// first ([person.Stays]): a conversation its sitting stays in and has recorded
+// no hand-back in since the one its stay began with, or a decision a ruling left
+// waiting on the work it sent. prstatus reads a bead a pull request waits on by
+// the same rule, so the bead's standing and its pull request's agree on whether
+// the operator owes a move.
+func staying(b Bead, h waits.Holds) bool { return person.Stays(blockers(b, h)) }
+
+// handedBackSince reports whether a conversation its sitting stays in has
+// recorded a hand-back since the one its stay began with
+// ([person.HandedBackSince]), which makes it an ask that names what its stay
+// waits on.
+func handedBackSince(b Bead, h waits.Holds) bool { return person.HandedBackSince(blockers(b, h)) }
+
+// blockers is b as the rules about one bead read it, and its own waits, which
+// are the ones waits names behind a blocked status, each the bead's own.
+func blockers(b Bead, h waits.Holds) (person.Blocker, []person.Blocker) {
 	var own []person.Blocker
 	if h.Status == waits.Blocked {
 		for _, w := range h.Waits {
@@ -729,8 +749,8 @@ func staying(b Bead, h waits.Holds) bool {
 				AwaitType: w.AwaitType})
 		}
 	}
-	return person.Stays(person.Blocker{ID: b.ID, Title: b.Title, Status: b.Status, IssueType: b.IssueType,
-		AwaitType: b.AwaitType, Assignee: b.Assignee}, own)
+	return person.Blocker{ID: b.ID, Title: b.Title, Status: b.Status, IssueType: b.IssueType,
+		AwaitType: b.AwaitType, Assignee: b.Assignee, Handback: b.Handback}, own
 }
 
 // refsOf names each wait once.
