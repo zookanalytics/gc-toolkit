@@ -401,3 +401,35 @@ func TestReadListsTheReadyWorkNothingSends(t *testing.T) {
 	}
 	oneAnswer(sent)
 }
+
+// rigListAnswer is `gc rig list --json` for a city at /city with one rig, cut
+// to the keys the read takes and a few beside them, as gc 1.4.3 (built from the
+// fork's main at b144e85f40) prints it, with the city's folders replaced.
+const rigListAnswer = `{"_cache_age_s":0,"city_name":"city","city_path":"/city","ok":true,"rigs":[` +
+	`{"name":"city","path":"/city","prefix":"hq","hq":true,"suspended":false,"running":true,"beads":"initialized"},` +
+	`{"name":"gc-toolkit","path":"/city/rigs/gc-toolkit","prefix":"tk","hq":false,"suspended":false,"running":true,` +
+	`"default_sling_target":"gc-toolkit/gc-toolkit.polecat","beads":"initialized"}]}`
+
+// answerGC answers every gc call it is asked with the JSON it holds.
+type answerGC string
+
+func (a answerGC) JSON(_ context.Context, out any, _ ...string) error {
+	return json.Unmarshal([]byte(a), out)
+}
+
+// TestReadRigsNamesEachStoreByTheFlagGcBdTakes: each rig's store is named as
+// gc bd takes a store, by the rig's name, and the city's own, whose name gc bd's
+// --rig does not take, by the city's folder.
+func TestReadRigsNamesEachStoreByTheFlagGcBdTakes(t *testing.T) {
+	rigs, err := ReadRigs(context.Background(), answerGC(rigListAnswer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Rig{
+		{Name: "city", Store: "/city/.beads", Scope: "--city=/city"},
+		{Name: "gc-toolkit", Store: "/city/rigs/gc-toolkit/.beads", Scope: "--rig=gc-toolkit"},
+	}
+	if !slices.Equal(rigs, want) {
+		t.Errorf("rigs = %+v, want %+v", rigs, want)
+	}
+}

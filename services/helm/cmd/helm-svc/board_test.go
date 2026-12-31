@@ -194,8 +194,8 @@ func TestBoardPrintsEachRigsDocument(t *testing.T) {
 		}
 	}
 	wantReads := []rigboard.Rig{
-		{Name: "rig-a", Store: filepath.Join(rigPath("rig-a"), ".beads")},
-		{Name: "rig-c", Store: filepath.Join(rigPath("rig-c"), ".beads")},
+		{Name: "rig-a", Store: filepath.Join(rigPath("rig-a"), ".beads"), Scope: "--rig=rig-a"},
+		{Name: "rig-c", Store: filepath.Join(rigPath("rig-c"), ".beads"), Scope: "--rig=rig-c"},
 	}
 	if !slices.Equal(c.reads, wantReads) {
 		t.Errorf("reads = %v, want %v", c.reads, wantReads)

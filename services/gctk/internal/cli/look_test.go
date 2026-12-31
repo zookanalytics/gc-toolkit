@@ -55,11 +55,11 @@ case "$*" in
   "session list --json") cat '` + answer("sessions", c.sessions) + `' ;;
   "rig list --json") cat '` + answer("rigs", `{"rigs":[{"name":"city","path":"/city","prefix":"hq","hq":true},{"name":"tools","path":"/city/rigs/tools","prefix":"tk","hq":false}]}`) + `' ;;
   "agent list --json") cat '` + answer("agents", `{"agents":[{"name":"refinery","qualified_name":"tools/gc-toolkit.refinery","dir":"tools"}]}`) + `' ;;
-  "bd --db /city/.beads list "*) cat '` + answer("hq", c.hq) + `' ;;
-  "bd --db /city/rigs/tools/.beads list "*) cat '` + answer("rig", c.rig) + `' ;;
-  "bd --db "*" blocked --json") echo '[]' ;;
-  "bd --db "*" sql --json "*wisp_events*) cat '` + answer("writes", c.writes) + `' ;;
-  "bd --db "*" sql --json "*) echo '[]' ;;
+  "bd --city=/city list "*) cat '` + answer("hq", c.hq) + `' ;;
+  "bd --rig=tools list "*) cat '` + answer("rig", c.rig) + `' ;;
+  "bd --rig="*" blocked --json"|"bd --city="*" blocked --json") echo '[]' ;;
+  "bd --rig="*" sql --json "*wisp_events*|"bd --city="*" sql --json "*wisp_events*) cat '` + answer("writes", c.writes) + `' ;;
+  "bd --rig="*" sql --json "*|"bd --city="*" sql --json "*) echo '[]' ;;
   "event emit "*) cat '` + answer("emit", c.emit) + `' ;;
   "events --type "*) : ;;
   *) echo "stub gc: no answer for $*" >&2; exit 9 ;;
@@ -103,10 +103,10 @@ func TestSessionProgressRecordsWhatItFound(t *testing.T) {
 	}
 	got := calls()
 	for _, want := range []string{
-		"bd --db /city/rigs/tools/.beads list --include-ephemeral --include-gates --include-infra --include-templates --json --limit 0 --has-metadata-key gc.session_id\n",
-		"bd --db /city/.beads list --id hq-1 --include-ephemeral",
-		"bd --db /city/.beads sql --json SELECT actor",
-		"bd --db /city/rigs/tools/.beads sql --json SELECT actor",
+		"bd --rig=tools list --include-ephemeral --include-gates --include-infra --include-templates --json --limit 0 --has-metadata-key gc.session_id\n",
+		"bd --city=/city list --id hq-1 --include-ephemeral",
+		"bd --city=/city sql --json SELECT actor",
+		"bd --rig=tools sql --json SELECT actor",
 		"event emit gc-toolkit.seat-progress.stalled --json --actor gctk --message ",
 	} {
 		if !strings.Contains(got, want) {
@@ -140,8 +140,8 @@ func TestRefineryStuckRecordsWhatItFound(t *testing.T) {
 	}
 	for _, want := range []string{
 		"rig list --json\nagent list --json\n",
-		"bd --db /city/rigs/tools/.beads list --json --limit 0 --assignee tools/gc-toolkit.refinery --status open\n",
-		"bd --db /city/rigs/tools/.beads blocked --json",
+		"bd --rig=tools list --json --limit 0 --assignee tools/gc-toolkit.refinery --status open\n",
+		"bd --rig=tools blocked --json",
 		"event emit gc-toolkit.refinery-queue.stuck --json --actor gctk",
 	} {
 		if !strings.Contains(got, want) {

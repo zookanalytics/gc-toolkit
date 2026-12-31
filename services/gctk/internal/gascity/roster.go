@@ -108,8 +108,7 @@ type Rig struct {
 	DefaultSlingTarget string `json:"default_sling_target"`
 }
 
-// Store is the rig's bead store, the .beads directory under its path, which a
-// read pinned there names with bd's --db.
+// Store is the rig's bead store, the .beads directory under its path.
 func (r Rig) Store() string { return filepath.Join(r.Path, ".beads") }
 
 // StoreRig is the rig in rigs whose store holds bead id, the city's HQ among

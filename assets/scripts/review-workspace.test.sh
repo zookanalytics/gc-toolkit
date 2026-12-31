@@ -58,8 +58,12 @@ run() { bash "$SUT" "$@" 2>&1; }
 BIN="$TMP/bin"; mkdir -p "$BIN"
 export STUB_STATUS="$TMP/status.tsv" STUB_GC_LOG="$TMP/gc.log" STUB_ROOT="$TMP" STUB_RIGS_FAIL=""
 : > "$STUB_STATUS"; : > "$STUB_GC_LOG"
+# A bd call that names a store by path is refused as gc refuses it
+# (gc-bd.stub.sh).
+export STUB_GC_BD="$HERE/gc-bd.stub.sh"
 { printf '#!%s\n' "${BASH:-/usr/bin/env bash}"; cat; } > "$BIN/gc" <<'STUB'
 printf '%s\n' "$*" >> "$STUB_GC_LOG"
+[ "${1:-}" = bd ] && { "$STUB_GC_BD" refuse "${@:2}" || exit 1; }
 case "$1 $2" in
     "rig list")
         [ -z "$STUB_RIGS_FAIL" ] || { echo "not in a city directory" >&2; exit 1; }
@@ -286,8 +290,8 @@ kept_ok() { if exists "$R/$1"; then ok "$2"; else bad "$2"; fi; }
 gone_ok gc-review-tk-closed          "the workspace of a closed review goes"
 if is_registered "$WT_CLOSED"; then bad "and its worktree registration with it"; else ok "and its worktree registration with it"; fi
 gone_ok gc-review-ra-done            "a closed review in another rig's store goes"
-has "$(cat "$STUB_GC_LOG")" "bd show ra-done --db $TMP/rig-ra/.beads --json" "a bead is looked up in the store its prefix names"
-has "$(cat "$STUB_GC_LOG")" "bd show hq-city --db $TMP/.beads --json" "the city's own prefix reads the city store"
+has "$(cat "$STUB_GC_LOG")" "bd show ra-done --rig=rig-a --json" "a bead is looked up in the store its prefix names, by its rig's name"
+has "$(cat "$STUB_GC_LOG")" "bd show hq-city --city=$TMP --json" "the city's own prefix reads the city store, by the city's folder"
 gone_ok gc-review-hq-city            "a closed review in the city store goes"
 gone_ok gc-review-tk-old.Ab12Cd      "a suffixed name idle past the horizon goes"
 if is_registered "$R/gc-review-tk-old.Ab12Cd"; then bad "and its worktree registration with it"; else ok "and its worktree registration with it"; fi

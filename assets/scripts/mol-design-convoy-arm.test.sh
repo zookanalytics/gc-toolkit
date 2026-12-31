@@ -410,9 +410,10 @@ chmod +x "$TMP/bin/gc" "$TMP/bin/git" "$TMP/bin/gctk-logged"
 export GC_LOG="$TMP/gc.log" STORE="$TMP/store.json" ORIGIN_REFS="$TMP/origin-refs" ROSTER_FILE="$TMP/roster.json"
 export SCRIPTS="$TMP/bin" RIG_ROOT="$TMP/rig" POOL="rig/gc-toolkit.polecat" REFINERY="rig/gc-toolkit.refinery"
 # The city and its one rig, "rig", at RIG_ROOT, whose store's ids start dz-, with
-# the keys gc rig list prints. The refinery's hook reads that store alone.
+# the keys gc rig list prints. The refinery's hook reads that store alone, and
+# gc resolves gctk's reads to it, so gctk names it by the rig.
 HOLDS_RIGS="$(jq -nc --arg c "$TMP" --arg p "$RIG_ROOT" '{rigs: [{name: "city", path: $c, prefix: "hq", hq: true}, {name: "rig", path: $p, prefix: "dz", hq: false}]}')"
-export HOLDS_RIGS
+export HOLDS_RIGS HOLDS_WHERE="$RIG_ROOT/.beads"
 # The late-join block asks gctk bead holds what holds the summary task, and the
 # arms are gctk bead arm's, from the gctk built from this checkout.
 export HOLDS_STUB="$HERE/holds-store.stub.sh" GC_NO_API=1

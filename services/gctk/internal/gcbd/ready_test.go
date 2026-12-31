@@ -16,7 +16,7 @@ func TestAReadyReadNamesItsKeyOrEveryBead(t *testing.T) {
 	if err != nil || len(rows) != 2 || rows[0].ID != "tk-2" {
 		t.Fatalf("Ready = %+v, %v", rows, err)
 	}
-	if got, want := ranArgs(t, log), "bd --db /rig/.beads ready --unassigned --exclude-type=epic --sort priority --json --limit 0"; got != want {
+	if got, want := ranArgs(t, log), "bd --rig=gc-toolkit ready --unassigned --exclude-type=epic --sort priority --json --limit 0"; got != want {
 		t.Fatalf("the ready read of every bead ran %q, want %q", got, want)
 	}
 	if _, err := New().Ready(ReadyQuery{HasKey: "gc.dispatch_when_ready", Unassigned: true, ExcludeLabels: []string{"hold:mayor"}}); err != nil {
@@ -63,7 +63,7 @@ func TestDependentsReadWhatHasAnEdgeOntoTheBead(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].ID != "tk-cv" || rows[0].DependencyType != "tracks" || rows[0].KeyText("gc.synthetic") != "true" {
 		t.Fatalf("Dependents = %+v, %v", rows, err)
 	}
-	if got, want := ranArgs(t, log), "bd --db /rig/.beads dep list tk-1 --direction=up --type tracks --json"; got != want {
+	if got, want := ranArgs(t, log), "bd --rig=gc-toolkit dep list tk-1 --direction=up --type tracks --json"; got != want {
 		t.Fatalf("the dependents read ran %q, want %q", got, want)
 	}
 	for _, reply := range []string{`{"error":"resolving tk-1: no issue found"}`, `[{"title":"no id"}]`, ``, `[][]`} {
