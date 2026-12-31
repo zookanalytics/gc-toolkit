@@ -444,7 +444,10 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   they do. Settling releases the hold, and leaving the terminal neither
   approves the work nor cancels the return. The board shows a conversation its
   sitting stays in, and the pull request whose merge it holds, as waiting on
-  that work, not as asks of the operator. The return passes and fails nothing:
+  that work, not as asks of the operator. A hand-back the sitting records after
+  the one its stay began with makes both the operator's move
+  ([human-engagement.md](human-engagement.md#a-sitting-that-stays-for-the-return)).
+  The return passes and fails nothing:
   the work's own checks give the verdicts, and the subject closes as it would
   after a hand-off, such as through the validating closer the stay armed
   (`mol-validate-close`,
