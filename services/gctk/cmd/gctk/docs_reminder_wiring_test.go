@@ -120,8 +120,8 @@ func TestTheDocsReminderHandlerRunsTheVerb(t *testing.T) {
 }
 
 // The reminder names the standard it applies, after "your standard", by the
-// words its bullet opens with in the polecat's prompt, so a change to those words fails here until
-// the reminder names the standard again.
+// words its bullet opens with in the polecat's prompt, so a change to those
+// words fails here until the reminder names the standard again.
 func TestTheDocsReminderNamesAStandardThePolecatsPromptHolds(t *testing.T) {
 	quoted := regexp.MustCompile(`your standard "([^"]+)"`).FindStringSubmatch(session.DocsReminder())
 	if quoted == nil {
