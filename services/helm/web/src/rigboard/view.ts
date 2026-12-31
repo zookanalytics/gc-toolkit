@@ -14,12 +14,20 @@ export type WriteAnswer =
   | { phase: 'done'; result: ActuateResult }
   | { phase: 'failed'; error: ActuateError };
 
-/** The side panel, where the design draws its terminal: an engage's answer, an
- *  accept's, or Discuss's form, for one bead. */
-export type PanelState =
-  | { kind: 'engage'; bead: string; title: string; answer: WriteAnswer }
-  | { kind: 'accept'; bead: string; title: string; answer: WriteAnswer }
-  | { kind: 'discuss'; bead: string; title: string };
+/** One entry in the side panel, where the design draws its terminal: an
+ *  engage's answer, an accept's, or Discuss's form, for one bead. click is the
+ *  number of the click that made the entry or last updated it, so a write's
+ *  answer lands only in the entry its own click made. */
+export type PanelEntry =
+  | { kind: 'engage'; bead: string; title: string; click: number; answer: WriteAnswer }
+  | { kind: 'accept'; bead: string; title: string; click: number; answer: WriteAnswer }
+  | { kind: 'discuss'; bead: string; title: string; click: number };
+
+/** The side panel holds one entry for each kind on each bead, and a click on a
+ *  row whose entry stands updates that entry. */
+export function entryKey(entry: Pick<PanelEntry, 'kind' | 'bead'>): string {
+  return `${entry.kind} ${entry.bead}`;
+}
 
 export interface View {
   doc: Document;
@@ -43,13 +51,12 @@ export interface View {
   copied: string | null;
   /** Fill search with an id, which lists the rows that match it. */
   show(id: string): void;
-  /** Open Discuss's form for a bead in the side panel. */
-  openPanel(panel: Extract<PanelState, { kind: 'discuss' }>): void;
-  /** Engage a question, a decision or a conversation, and show the answer in
-   *  the side panel. */
+  /** Open Discuss's form for a bead in its entry in the side panel. */
+  discuss(bead: string, title: string): void;
+  /** Engage a bead, and show the answer in its entry in the side panel. */
   engage(bead: string, title: string): void;
-  /** Accept the recommendation on a question, and show Accept's answer in the
-   *  side panel. */
+  /** Accept the recommendation on a question, and show Accept's answer in its
+   *  entry in the side panel. */
   accept(question: string, title: string): void;
 }
 

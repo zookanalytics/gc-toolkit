@@ -62,6 +62,23 @@ func OpenContext(ctx context.Context, db string, ids ...string) (*Ledger, error)
 	return open(gcbd.New().WithContext(ctx), db, ids...)
 }
 
+// RigScope is the scope flag of a rig's store, from the rig's row in gc rig
+// list: its name, its path, and hq, which marks the city's own row
+// ([gcbd.RigScope]).
+func RigScope(name, path string, hq bool) string { return gcbd.RigScope(name, path, hq) }
+
+// OpenScope is Open for a caller that holds the store's scope flag,
+// --rig=<name> or --city=<dir>, as one that found the store by its rig's name
+// or read the city's rig list does: the ledger reads the store at db, whose
+// calls name it by flag, and no lookup runs ([gcbd.Client.InScope]).
+func OpenScope(db, flag string) *Ledger { return New(gcbd.New().InScope(db, flag)) }
+
+// OpenScopeContext is OpenScope for a reader with a deadline, as OpenContext is
+// for Open, the helm board among them.
+func OpenScopeContext(ctx context.Context, db, flag string) *Ledger {
+	return New(gcbd.New().WithContext(ctx).InScope(db, flag))
+}
+
 // Within returns the ledger with every call it makes to the store ended once
 // ctx ends, as OpenContext's are, when the store is the city's client. Any
 // other store, such as a test's fake, answers as it does.
@@ -70,6 +87,39 @@ func (l *Ledger) Within(ctx context.Context) *Ledger {
 		return New(c.WithContext(ctx))
 	}
 	return l
+}
+
+// scopeFlag is the gc flag that names the store the ledger reads, --rig=<name>
+// for a rig's and --city=<dir> for the city's own. It is empty when the store
+// names none: a client pinned to no store, a pin no rig's store or the city's
+// is (gcbd.Client.ScopeFlag), and a test's fake that sets none. A domain reads
+// it through ScopeSuffix or ScopeArgs.
+func (l *Ledger) scopeFlag() string {
+	if s, ok := l.store.(interface{ ScopeFlag() string }); ok {
+		return s.ScopeFlag()
+	}
+	return ""
+}
+
+// ScopeSuffix is the ledger's scope flag as a gc bd command a domain prints
+// takes it, to act in the same store: a space and the flag, such as
+// " --rig=<name>", and empty when the store names no flag.
+func (l *Ledger) ScopeSuffix() string {
+	if f := l.scopeFlag(); f != "" {
+		return " " + f
+	}
+	return ""
+}
+
+// ScopeArgs is the ledger's scope flag as a pack script takes it, the flag and
+// its value as two arguments, such as --rig <name>, and none when the store
+// names no flag.
+func (l *Ledger) ScopeArgs() []string {
+	flag, value, ok := strings.Cut(l.scopeFlag(), "=")
+	if !ok {
+		return nil
+	}
+	return []string{flag, value}
 }
 
 // Unpinned returns a ledger over the city's store adapter pinned to no store,
@@ -339,16 +389,17 @@ func (w *Write) args() []string {
 }
 
 // Filing is the filing of one new bead: its title, its type, its priority, its
-// description, its assignee and parent, its labels, every key it carries, the
-// beads it blocks, the beads it waits on and the bead it was found from, made in
-// one create, so the bead lands with its labels, its keys and its edges or not
-// at all.
+// description, its assignee and parent, its labels, whether it lands closed,
+// every key it carries, the beads it blocks, the beads it waits on and the bead
+// it was found from, made in one create, so the bead lands with its labels, its
+// keys and its edges or not at all.
 type Filing struct {
 	title, typ, description string
 	assignee, parent        string
 	prio                    *int
 	labels                  []string
 	keys                    map[string]string
+	closed                  bool
 	blocks, blockedBy       []string
 	from                    string
 	err                     error
@@ -373,8 +424,9 @@ func (f *Filing) Assignee(who string) { f.assignee = who }
 // create itself.
 func (f *Filing) Parent(parent string) { f.parent = parent }
 
-// Label gives the new bead label in the create itself. bd's --labels splits
-// its value at each comma, so a label carries none.
+// Label gives the new bead label in the create itself. A label is the row's own
+// field, which no key declares, so the act that adds one says what it means.
+// bd's --labels splits its value at each comma, so a label carries none.
 func (f *Filing) Label(label string) {
 	if !slices.Contains(f.labels, label) {
 		f.labels = append(f.labels, label)
@@ -396,6 +448,26 @@ func (f *Filing) BlockedBy(ids ...string) { f.blockedBy = append(f.blockedBy, id
 // discovered-from edge onto it, which is no wait and holds nothing.
 func (f *Filing) From(id string) { f.from = id }
 
+// Kind gives the new bead its role: task_kind, and the label of the same name
+// that every writer of a kind sets beside it (lifecycle/lifecycle.toml,
+// [metadata.gates]). Shell writes each kind and several domains read the key,
+// so no domain declares it, and the filing that gives a new bead its role sets
+// it here.
+func (f *Filing) Kind(kind string) {
+	f.set("task_kind", kind)
+	f.Label(kind)
+}
+
+// Closed files the bead closed, a record that lands done, with Gas City's
+// outcome and the runtime's work record (gc.outcome and gc.work_outcome,
+// lifecycle/lifecycle.toml, [metadata.runtime_owned]), which no domain
+// declares, as Write.WorkRecord sets the record on a close.
+func (f *Filing) Closed(outcome, workOutcome string) {
+	f.closed = true
+	f.set("gc.outcome", outcome)
+	f.set("gc.work_outcome", workOutcome)
+}
+
 func (f *Filing) set(name, text string) { f.keys[name] = text }
 
 func (f *Filing) fail(err error) {
@@ -405,9 +477,9 @@ func (f *Filing) fail(err error) {
 }
 
 // args is the create's arguments: the type, the priority, the description, the
-// assignee, the parent, the labels as one --labels list, the keys as one JSON
-// object, then the beads the new one blocks, the beads it waits on and the bead
-// it was found from, as one --deps list.
+// assignee, the parent, the labels as one --labels list, a closed status, the
+// keys as one JSON object, then the beads the new one blocks, the beads it waits
+// on and the bead it was found from, as one --deps list.
 func (f *Filing) args() ([]string, error) {
 	args := []string{"-t", f.typ}
 	if f.prio != nil {
@@ -424,6 +496,9 @@ func (f *Filing) args() ([]string, error) {
 	}
 	if len(f.labels) > 0 {
 		args = append(args, "--labels", strings.Join(f.labels, ","))
+	}
+	if f.closed {
+		args = append(args, "--status", "closed")
 	}
 	if len(f.keys) > 0 {
 		raw, err := json.Marshal(f.keys)
@@ -674,3 +749,8 @@ func landed(what, out string, err error) error {
 // ReadyIDs is the id of every bead the store reports ready. A read that fails
 // returns its *ReadError.
 func (l *Ledger) ReadyIDs() ([]string, error) { return l.store.ReadyIDs() }
+
+// Comments reads the text of each comment on the bead's comment thread, in the
+// order the store keeps them. A read that fails returns its *gcbd.ReadError, and
+// so does a bead the store does not hold.
+func (l *Ledger) Comments(id string) ([]string, error) { return l.store.ReadComments(id) }

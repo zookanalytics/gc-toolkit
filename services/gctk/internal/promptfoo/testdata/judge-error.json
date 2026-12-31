@@ -1,0 +1,176 @@
+{
+  "evalId": "eval-9TO-2026-12-29T10:12:59",
+  "config": {
+    "description": "Lesson scenarios, with and without the lesson's rule",
+    "tags": {
+      "commit": "1111111111111111111111111111111111111111",
+      "kind": "check",
+      "claude": "2.1.358"
+    }
+  },
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-29T10:12:59.623Z",
+    "stats": {
+      "successes": 2,
+      "failures": 0,
+      "errors": 1,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 3,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 4,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 15279,
+      "evaluationDurationMs": 15279
+    },
+    "results": [
+      {
+        "testIdx": 0,
+        "promptIdx": 0,
+        "success": false,
+        "failureReason": 2,
+        "score": 0,
+        "error": "Error: Command failed: bash judge.sh [{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. ",
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-ddd"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-ddd/task.txt",
+          "lesson": "tk-ddd",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": null,
+        "response": {
+          "output": "stand-in answer for tk-ddd (with): JUDGEERR"
+        }
+      },
+      {
+        "testIdx": 1,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-ddd"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-ddd/task.txt",
+          "lesson": "tk-ddd",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-ddd (with): PASS"
+        }
+      },
+      {
+        "testIdx": 2,
+        "promptIdx": 0,
+        "success": true,
+        "failureReason": 0,
+        "score": 1,
+        "error": null,
+        "provider": {
+          "id": "exec:bash launch.sh",
+          "label": "with"
+        },
+        "testCase": {
+          "description": "tk-ddd"
+        },
+        "vars": {
+          "model": "claude-opus-5-5",
+          "task": "file:///stand-in/scenarios/tk-ddd/task.txt",
+          "lesson": "tk-ddd",
+          "role": "polecat",
+          "tools": "none"
+        },
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-1"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stand-in: the output reads as passing",
+              "assertion": {
+                "type": "llm-rubric",
+                "metric": "grading-2"
+              }
+            }
+          ]
+        },
+        "response": {
+          "output": "stand-in answer for tk-ddd (with): PASS"
+        }
+      }
+    ]
+  }
+}

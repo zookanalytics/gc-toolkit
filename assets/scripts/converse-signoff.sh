@@ -1125,10 +1125,13 @@ if [ -n "$STAY" ]; then
     [ "${STAY_PIECE%%-*}" = "${CONVERSATION%%-*}" ] \
       || die "--stay would file its gate on $STAY_PIECE, which this ruling sends, and $STAY_PIECE is in another store than conversation $CONVERSATION, where a gate holds the conversation for nothing; nothing was written. A sitting whose work is in another rig ends at the hand-off: sign off without --stay"
   elif [ -z "$STAY_KEPT" ]; then
+    HANDBACK=$("$GCTK" conversation handback "$CONVERSATION" 2>/dev/null) \
+      || stopped "the hand-back recorded on conversation $CONVERSATION could not be read (gctk conversation handback $CONVERSATION), to tell whether a gate the sitting filed has closed since it; nothing was written"
+    HANDBACK_AT=$(printf '%s' "$HANDBACK" | jq -r '.at // ""')
     # The row goes to jq on stdin, beside those beads, because its description
     # and notes can run past what the host lets one argument hold.
-    BACK=$(printf '%s\n%s\n' "$CONV_WAITS" "$CONV_ROW" | jq -sr "$STAY_GATE_JQ"'.[1] as $conv
-      | [ .[0][] | select(back_unstayed($conv)) ] | sort_by((.closed_at // "") | tostring) | last // empty
+    BACK=$(printf '%s\n%s\n' "$CONV_WAITS" "$CONV_ROW" | jq -sr --arg at "$HANDBACK_AT" "$STAY_GATE_JQ"'.[1] as $conv
+      | [ .[0][] | select(back_unstayed($conv; $at)) ] | sort_by((.closed_at // "") | tostring) | last // empty
       | "\(.id // "") \(.await_id // "")\t\(.close_reason // "")"' 2>/dev/null) \
       || stopped "the beads conversation $CONVERSATION waits on could not be read against its record, to tell whether a gate the sitting filed has brought its work back; nothing was written"
     if [ -n "$BACK" ]; then
@@ -1282,7 +1285,7 @@ if [ -n "$CLOSER_RIG" ]; then
         end' >/dev/null 2>&1; then
     echo "$SUBJECT's latest close brief is already this one, held on $CLOSER_WAITS"
   else
-    gc bd update "$SUBJECT" --db "$CLOSER_PATH/.beads" --append-notes "## Close brief (held on $(printf '%s' "$CLOSER_WAITS" | tr ' ' ','), $(date -u +%Y-%m-%dT%H:%M:%SZ))
+    gc bd update "$SUBJECT" --rig="$CLOSER_RIG" --append-notes "## Close brief (held on $(printf '%s' "$CLOSER_WAITS" | tr ' ' ','), $(date -u +%Y-%m-%dT%H:%M:%SZ))
 $CLOSE_BRIEF" >/dev/null 2>&1 \
       || stopped "the store refused the close brief on $SUBJECT, which its validating closer checks, so the closer was not armed; the headline is written, no gate was resolved and the conversation is not closed"
   fi
@@ -1321,8 +1324,8 @@ $CLOSE_BRIEF" >/dev/null 2>&1 \
     done <<EOF
 $HOLD_SP
 EOF
-    gc bd update "$SUBJECT" --db "$CLOSER_PATH/.beads" "${HOLD_LIFT[@]}" >/dev/null 2>&1 \
-      || stopped "the store refused the write that lifts hold:mayor from $SUBJECT, and the deferred-dispatch pass sends no arm while that label holds it, so its validating closer would never be sent; the headline, the close brief and the arm are written, no gate was resolved and the conversation is not closed. A re-run lifts it, and so does this write by hand: gc bd update $SUBJECT --db $(printf '%q' "$CLOSER_PATH/.beads")$(printf ' %q' "${HOLD_LIFT[@]}")"
+    gc bd update "$SUBJECT" --rig="$CLOSER_RIG" "${HOLD_LIFT[@]}" >/dev/null 2>&1 \
+      || stopped "the store refused the write that lifts hold:mayor from $SUBJECT, and the deferred-dispatch pass sends no arm while that label holds it, so its validating closer would never be sent; the headline, the close brief and the arm are written, no gate was resolved and the conversation is not closed. A re-run lifts it, and so does this write by hand: gc bd update $SUBJECT --rig=$(printf '%q' "$CLOSER_RIG")$(printf ' %q' "${HOLD_LIFT[@]}")"
     echo "lifted hold:mayor from $SUBJECT, so its validating closer is sent once $CLOSER_WAITS lands"
   fi
   record_action "Arranged the check that closes this once the work it waits on lands."

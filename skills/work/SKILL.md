@@ -37,9 +37,9 @@ record does not answer says unknown or none. Never invent a requirement to fill
 a part:
 
 ```text
-Need: <the problem someone met, or the capability someone wants, as they meet it>
+Need: <the problem someone met, or the capability someone wants, as they meet it, and what it costs them>
 Who: <who meets it or would use it, and where they meet it>
-Evidence: <what was seen, where and when, with links, bead ids or paths, and what was tried and what it found>
+Evidence: <what was seen, where and when, how often or how much where the record measures it, with links, bead ids or paths, and what was tried and what it found>
 Outcome: <what must be true for them once the work is done, each with the words or the evidence that shows it is needed>
 Constraints: <each requirement or approved design the work must meet, with whose it is and where it was stated>
 Open: <each question the record leaves, and each outcome or constraint you inferred, marked as yours>
@@ -167,6 +167,35 @@ gc bd list --parent <epic> -t epic --limit 0 --json
 gc bd create "Delivery: <what it lands>" -t epic --parent <epic> \
   -d "Aim: <the portion of the epic's hypothesis its landing tests>
 Done when: <what lands>" --json
+```
+
+The merge that carries a design's approval starts only the work that waits on
+the design's bead. So when a design names units of work to build once it is
+approved, the run that writes it files one bead that files them, in the pass
+that names them. That bead goes under the design's own parent, if the design
+has one, and waits on the design's bead. The design names it where it names its
+units. A design whose brief says another bead builds it, as a design convoy's
+design brief does, files none. Neither does a design that already has a filing
+bead, which the beads waiting on its own bead show:
+`gc bd dep list <design bead> --direction=up --type blocks`.
+
+```bash
+gc bd create "File the work the design <design bead> names, once it is approved" -t task --parent <the parent of the design> -d "Need: the design <design bead> names units of work to build once the operator approves it in its PR. Nothing else files them.
+Who: the operator, whose approval of the design is the decision that files them.
+Evidence: <the path of the design doc> as it landed on the default branch, and the PR of <design bead>.
+Outcome: each unit the design names is filed the way the work skill says in File a Delivery and File new work, and goes or waits in the order the design gives.
+Constraints: the design as merged, which the operator approved in its PR. A PR that closed unmerged approved nothing, so file nothing.
+Open: none." --json
+```
+
+Make it wait on the design's bead, so that it starts on `mol-polecat-report`,
+which changes no file, once that bead closes on the merge (the waits skill):
+
+```bash
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+GCTK_SCRIPTS_DIR="$(gc <binding> scripts-dir)" "$GCTK" bead wait <the filing bead> --for <design bead> --then start --on mol-polecat-report --reason "files the units of <design bead> once its PR merges"
 ```
 
 An epic is filed with its contract (`docs/epics.md`, "The contract an epic

@@ -268,7 +268,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 		parent = parents[0]
 	}
 	if req.Standalone && parent != "" {
-		return out, refuse("--standalone places %s with no parent, and it has one, %s. Place it under that parent with --under %s, or remove the parent first: gc bd update %s%s --parent \"\". Nothing was written", req.Bead, parent, parent, req.Bead, p.dbFlag())
+		return out, refuse("--standalone places %s with no parent, and it has one, %s. Place it under that parent with --under %s, or remove the parent first: gc bd update %s%s --parent \"\". Nothing was written", req.Bead, parent, parent, req.Bead, p.Ledger.ScopeSuffix())
 	}
 	if req.Under != "" {
 		up, err := p.read(req.Under)
@@ -319,7 +319,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			}
 			if checks {
 				return out, refuse("%s is armed for its validating closer (%s) on %s: it waits on another bead to land and is checked then, so it is not new work to place. Lift its hold and keep the arm: %s. To place it as work instead, disarm it, then run again: %s && %s. Nothing was written",
-					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.dbFlag()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
+					req.Bead, armed.Formula(), armed.Target, liftCommand(req.Bead, spellings, "", p.Ledger.ScopeSuffix()), p.disarmCommand(req.Bead, "placed as work instead of waiting for its validating closer"), again)
 			}
 			why := ""
 			if said != "" {
@@ -342,7 +342,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 			w := p.Ledger.Write(req.Bead)
 			w.Unroute()
 			if err := p.Ledger.Commit(w); err != nil {
-				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.dbFlag(), again)
+				return out, fmt.Errorf("%s is routed to %q, which a held bead never carries and gctk bead arm refuses, and the write that clears it did not land (%v). Its hold stays on. Clear it by hand, then run again: gc bd update %s%s --unset-metadata gc.routed_to && %s", req.Bead, r, err, req.Bead, p.Ledger.ScopeSuffix(), again)
 			}
 			p.say("cleared the route %q %s carried while held", r, req.Bead)
 		}
@@ -425,7 +425,7 @@ func (p *Places) Place(req Request) (Placed, error) {
 	note += ": " + out.How + ". hold:mayor lifted."
 	if err := p.lift(req.Bead, note); err != nil {
 		return out, fmt.Errorf("%s is %s%s, but the write that lifts its hold:mayor did not land (%v), so it still waits in the queue, and an arm on it does not fire. Finish with the lift by hand, which dispatches nothing: %s. A run again of the placement reads only a live run, an assignee, a merge_result or an arm as this dispatch, so once a run that leaves none of them has ended, it would dispatch %s again",
-			req.Bead, placedUnder(req), out.How, err, liftCommand(req.Bead, spellings, note, p.dbFlag()), req.Bead)
+			req.Bead, placedUnder(req), out.How, err, liftCommand(req.Bead, spellings, note, p.Ledger.ScopeSuffix()), req.Bead)
 	}
 	return out, nil
 }
@@ -513,10 +513,7 @@ func PolecatPool(rt gascity.Runtime, rig string) (string, error) {
 // priority runs queue-priority.sh, the pack's priority writer, in the bead's
 // store, and says what it printed.
 func (p *Places) priority(verb, bead string, args ...string) gascity.Result {
-	full := append([]string{verb, bead}, args...)
-	if p.DB != "" {
-		full = append(full, "--db", p.DB)
-	}
+	full := append(append([]string{verb, bead}, args...), p.Ledger.ScopeArgs()...)
 	res := p.Runtime.Script("queue-priority.sh", full...)
 	p.output(res.Output)
 	return res
@@ -553,7 +550,8 @@ func (p *Places) now() time.Time {
 	return p.Now()
 }
 
-// dbFlag is the --db a remedy names, empty when the store is unnamed.
+// dbFlag is gctk's own --db a remedy's gctk command names, empty when the
+// store is unnamed.
 func (p *Places) dbFlag() string {
 	if p.DB == "" {
 		return ""
@@ -612,7 +610,7 @@ func ofFormula(f string) string {
 
 // liftCommand is the write that lifts the spellings by hand, one
 // --remove-label each, with the note appended when one is given.
-func liftCommand(bead string, spellings []string, note, dbFlag string) string {
+func liftCommand(bead string, spellings []string, note, scope string) string {
 	s := "gc bd update " + bead
 	for _, l := range spellings {
 		s += " --remove-label " + shQuote(l)
@@ -620,7 +618,7 @@ func liftCommand(bead string, spellings []string, note, dbFlag string) string {
 	if note != "" {
 		s += " --append-notes " + shQuote(note)
 	}
-	return s + dbFlag
+	return s + scope
 }
 
 // disarmCommand is the disarm a person runs by hand, as printed.

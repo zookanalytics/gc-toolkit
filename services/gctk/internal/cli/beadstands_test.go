@@ -103,8 +103,9 @@ func TestBeadStandsUsageErrors(t *testing.T) {
 	}
 }
 
-// --db names the store every read of the command makes, and without it every
-// read names the store gc routes the first bead to.
+// --db names the store every read of the command makes, which each read names
+// by its rig's name, and without it every read names the store gc routes the
+// first bead to.
 func TestBeadStandsReadsTheNamedStore(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -112,9 +113,9 @@ func TestBeadStandsReadsTheNamedStore(t *testing.T) {
 		store string
 		lead  int
 	}{
-		{"named", []string{"--db", "/rig/.beads", "own"}, "/rig/.beads", 0},
+		{"named", []string{"--db", "/rig/.beads", "own"}, "--rig=rig", 0},
 		// The store gc resolves, then the stores, since no prefix begins "own".
-		{"resolved", []string{"own"}, "/stub/.beads", 2},
+		{"resolved", []string{"own"}, "--rig=stub", 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			log := filepath.Join(t.TempDir(), "db")

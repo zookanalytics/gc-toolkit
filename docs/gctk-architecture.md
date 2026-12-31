@@ -82,9 +82,10 @@ registry that enumerates its consumers.
   of it, so no agent strings together steps it could get wrong. The registry is
   this surface.
 - **Hook.** Code injected into a workflow at a named place, which runs because a
-  formula step, a patrol, a commit or a tool use reaches it. The registry is its
-  call sites: formula steps, the doctor checks the doctor order runs, and the
-  git and tool-use hooks the pack installs.
+  formula step, a patrol, a commit, a tool use or an operator's command reaches
+  it. The registry is its call sites: formula steps, the doctor checks the
+  doctor order runs, the git and tool-use hooks the pack installs, and the
+  attach `gc-helm engage` makes for the operator.
 - **Order.** Code the city runs on a schedule, an event or a condition. The
   registry is the orders set, and every order meets
   [the rule that admits it](#the-rule-that-admits-an-order).
@@ -131,6 +132,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk bead recommend <bead> --gate <question> --sentence <text> --act <act> [<the act's flags>]` | agent | record the one course recommended on a question a bead puts to the operator: what a yes does, and the act it makes | bd's metadata write takes any value under any key and checks nothing, and no bd field or Gas City route holds a question's recommended course ([the search](../specs/tk-3d1d6p0.3/gas-city-search.md#2-recording-one-recommendation-on-a-bead)). So the verb checks the question, the act and the bead's dispatch before its one write. A cobra flag group is set by which flags a call gives, never by another flag's value, so each act's definition checks the flags `--act` names it with, and the help prints the acts from those definitions ([the search](../specs/tk-3d1d6p0.14/gas-city-search.md#4-naming-the-act-and-printing-the-acts)). A first reaction's recommend exit records through it. |
 | `gctk bead accept <bead> [--var <key>=<value>]... [--dry-run [--answering <question>]...]` | agent | answer a question with the operator's yes to its bead's recommendation, and make the recommendation's act, once | `gc sling` refuses a second launch of a formula at a bead only while the first root is live, and no flag of it checks an earlier root by a caller's key ([the search](../specs/tk-1tfzr71.226/gas-city-search.md#accept-gc-slings-launch-lock)). So the acceptance runs under its own lock ([warrants.md](warrants.md#accepts-lock)), titles its root with its token, which a later run searches before it slings, and records the acceptance, its token and the act as accepted, on the question, so whoever finishes an acceptance an earlier run left makes what was accepted. bd's gate resolve exits 0 on a gate already closed, so the verb reads which answer the question took, and the first answer stands. `gc sling` also starts a formula on a bead that still waits ([the record](../specs/tk-3d1d6p0.3/gas-city-search.md#the-fault-accepts-read-works-around)), so the verb starts one only once nothing but its question holds the bead. Its dry run gives a sitting's sign-off the recommendation, what a yes does, whether the yes carries the bead on and whether Accept takes it, without spelling the record's key. |
 | `gctk gate create --type <type> --await-id <work-bead-id> --blocks <conversation-bead-id>` | agent | file a gate the city closes itself on a piece of work, blocking a conversation, or find the open one the conversation already waits on for that work | bd stores a gate of any type unchecked, and neither bd's gate check nor Gas City's sweep closes a type of the pack's own, so a stay's promise is a bd gate of the pack's type `gctk:needs-review`, defined once in `services/gctk/gate`, which the landing order alone resolves ([warrants.md](warrants.md#the-stays-gate), [the search](../specs/tk-ai367om/gas-city-search.md#filing-it-gctk-gate-create)). The verb is bd's `gate create`, with bd's own flags, and the pack's checks in front, which `gate.(*Promises).Create` makes. |
+| `gctk conversation handback <conversation>... [--file -\|<path> [--stay]] [--db <path>]` | agent, hook | record the hand-back a converse sitting posts on its conversation, marking the one its stay begins with, or print the hand-back each conversation records | A hand-back is prose at the end of a sitting's turn. Gas City reads a session's transcript after it ends, and nothing in a transcript marks which text is a hand-back ([the hand-back's search](../specs/tk-6sn8yea/gas-city-search.md)), and neither Gas City nor bd records which message a stay began with ([the stay's mark](../specs/tk-tnvts1x/gas-city-search.md)). The verb composes bd's metadata update with the pack's checks, which `handback.(*Recorder).Record` makes. Only the sitting knows which hand-back its stay begins with, so `--stay` carries it ([warrants.md](warrants.md#the-stays-hand-back)). The shell's readers ask the verb for the record. The verb sits under `conversation`, the noun of the bead it records on. |
 | `gctk priority shift <bead> <±n>` | agent | raise or lower a bead against what it follows, and re-rank the queue, in one act | The native surface writes only an absolute priority, which carries no intent term, so the next settle reads it as drift and overwrites it. The stored shift is that term ([steering.md](steering.md#the-rule)). Its callers are sittings and the po. |
 | `gctk priority settle <bead>` | hook | give a bead the priority of what it follows before anything claims or pours it | A pour copies a bead's priority once, so the bead carries its derived priority before the pour. The pack's own writers run it before they make a bead claimable: filing follow-up work, a sling, a release, and a placement. |
 | `gctk priority reconcile` | order | re-settle the queued beads after raw writes no writer saw | The backstop of the shape the pack ships, ported and never replaced: the settle in the pack's writers, a rig-scoped pass every fifteen minutes that reads the queue and never the whole store, one lock per store, and the stored shift ([steering.md](steering.md#the-pass)). |
@@ -175,6 +177,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk session title` | agent | give a session a title its record and its terminal show | `gc session rename` writes only the title on Gas City's record. An agent's terminal shows the name the agent's own `/rename` sets, typed into its input box, so the verb renames the session and has Gas City type `/rename <title>` into it through `gc session submit`, for Claude Code and Codex alike. |
 | `gctk session kill-guard` | hook | refuse a shell call an agent types that kills processes picked by their name or command line | Every session runs as one user on one host, so `pkill` and `killall` reach other sessions' processes and the caller's own. Gas City sets no rule on what an agent's shell runs ([the search](../specs/tk-73z7kto/gas-city-search.md)), and Claude Code's permission rules refuse a command with fixed text of their own, which cannot tell the agent how to stop a process it started. The tool-use hook every agent carries runs the verb, so the refusal names the ways: the task stop, and the pid or process group the agent recorded. |
 | `gctk session beacon` | hook | print the line Gas City opens a session's context with, once a compaction has summarized it away | Gas City prints a session's beacon only on `gc prime --hook`'s SessionStart path, and its Claude hooks run that path on a start alone. Run after a compaction, the path would also take and archive the auto-handoff mail the PreCompact hook has just sent, add the unread mail and the step reminder, and print nothing for a session outside the states its live-session proof accepts ([the search](../specs/tk-j43p5ye/gas-city-search.md)). So the verb prints the line alone, in the shape Gas City's hook prints, naming the session and the city as that hook names them ([the register](#the-re-implementation-register)). Each Claude agent's overlay runs it in a SessionStart hook matched on `compact`. |
+| `gctk session detach-when-ended <conversation> --session <id>` | hook | detach the terminal it runs on from a converse sitting once the sitting has ended, and detach nothing else | Gas City refuses to stop a session while a client is attached to it, and nothing in Gas City or tmux detaches a client once its session has acknowledged its stop: `gc session` attaches and has no detach, and `gc runtime drain-ack` writes only the session's metadata ([the search](../specs/tk-v37wefz/gas-city-search.md)). So a tab left on a finished sitting holds its session until someone presses a key. The verb ends a sitting by two records: the acknowledgement Gas City keeps in the session's tmux environment, and the conversation's own status in its store. It detaches only the client on its own terminal, while that client shows the sitting's session, and stops, closes and kills nothing, so Gas City's own stop goes ahead once no client holds the session. `gc-helm engage` runs it beside each attach of its tab, and stops it once the attach returns. `MarkEvery` and `ConversationEvery` in `services/gctk/session/detach.go` set how often it reads each record. |
 | `gctk session waiting-on` | hook | mark a converse sitting's tmux session with who it waits on, the operator or work, for the tab's title and status tool | Gas City publishes no session's wait: program status carries a program's own report, with no state for waiting on work, and is off in this city, no command writes a session key a pack names, and a registered wait reaches nothing in tmux ([warrants.md](warrants.md#who-a-sitting-waits-on), and [the search](../specs/tk-tpjra28/gas-city-search.md)). The Claude converse sittings' overlay, `overlays/converse-compact`, runs it. |
 | `gctk seed render` | hook, order | render every agent's prompt and every formula's recipe into the audit under `generated/seed-audit/` | Gas City renders one prompt or recipe on demand and keeps no copy. The audit keeps them all in the tree, so a PR's diff shows what each agent will receive. It writes only the output it owns, which is what lets an order run it. |
 | `gctk seed check` | hook | whether the render is current | The pre-commit hook and a doctor check read it, so a stale audit is caught before it lands. |
@@ -183,6 +186,7 @@ doc defines what holds a bead or whose move it is.
 | `gctk session progress [--act]` | order | find each pool seat that prints but has stopped writing, and record them as one `gc-toolkit.seat-progress.stalled` event, or with `--act` file a patrol finding for each | Gas City's work ladder paces only a quiet pool seat, and nothing in Gas City reads a session's own writes ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#gctk-session-progress)). The verb judges each busy pool seat by its newest write as the identity its claim is assigned to, in the claim's store and the city's. `Bound` and the `From` constants in `services/gctk/session/progress.go` set how long a seat may go silent and what its silence counts from. Run plain it writes no bead. `orders/seat-progress-report.toml` runs it with `--act` on the look's event. Gas City tells an exec order nothing of the event that fired it, so the act reads the seats again, and `Report` (`services/gctk/session/report.go`) files what it finds. |
 | `gctk session prompt-alert` | order | mail the escalation recipient once about each prompt a pool seat waits at that Gas City escalated the seat for, and once when the prompt clears | Gas City records each prompt a session waits at as `session.pending` and its clear as `session.pending_cleared`, and its work ladder records `work.escalated` with reason `nudge_refused` when a pool seat refuses its nudges at one, about hourly while it stays up, and nothing in Gas City mails any of them: only the dashboard and its pending read show them, to someone already looking ([warrants.md](warrants.md#prompt-alert), and [the search](../specs/tk-npkp7mk.7/gas-city-search.md)). The verb mails the escalation recipient once about each escalated prompt and notes its clear once, through `gc mail send --dedup`, and its ledger keeps each prompt whose mail is still owed, because `--dedup` suppresses a send only while the earlier message is unarchived, and core's `escalate.sh`, whose incident keys throttle by time, cannot be reached from another pack's order. orders/prompt-alert-on-escalation.toml and orders/prompt-alert-on-clear.toml run it on each escalation and each clear, so Gas City's hourly escalation is its cadence. It retires once Gas City mails its escalation recipient when it escalates a seat at a prompt. |
 | `gctk refinery next` | hook | print the one item a refinery session takes next, as the work query the session's `gc hook --claim` claims through, and leave no bead it passes over as demand that starts a session for nothing | Gas City starts an on-demand session for work assigned to it that is ready or in progress, and a session claims through its agent's `work_query`, whose default takes only work bd reads ready. The refinery takes a PR's bead past a conversation or an ask that holds only its merge, and passes over a bead whose branch another open bead writes ([the search](../specs/tk-1tfzr71.242/gas-city-search.md)). The verb is that search as the refinery's work query. It makes a bead it passes over wait on the bead that writes its branch, and puts a claim something holds back to open, so what Gas City counts as the refinery's demand is what the search takes. |
+| `gctk refinery land <bead>` | hook | land the bead the refinery prepared and gated, through the pack's `refinery-land.sh`, and start nothing while another land of the bead runs | Gas Town's merge-push lands inline and holds nothing for the bead, Gas City's per-bead lock guards only its own launches, and Claude Code refuses a rerun of a command it moved into the background only when the text and the directory are the same ([the search](../specs/tk-a8bm08l/gas-city-search.md)). Claude Code moves a land that outlasts its timeout, or that a message arrives during, into the background, and the session then judges for itself whether the land still runs. The verb answers from the land's own state: it runs the script under a lock on the bead ([warrants.md](warrants.md#the-land-lock)), and refuses a second land of the bead with an exit of its own that names the land that runs. `Land` in `services/gctk/refinery/land.go` holds the lock and the run, and every decision of the land stays the script's. |
 | `gctk refinery stuck [--act]` | order | find each refinery handoff that has sat unprepared past the bound with nothing holding it, and record them as one `gc-toolkit.refinery-queue.stuck` event, or with `--act` file one patrol finding for each refinery that holds them | Gas Town's check-refinery nudges the refinery and mails a report of the queue, and doctor's `pool-idle-routed-work` reads the routed work a pool leaves, not a refinery's assigned queue ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#gctk-refinery-stuck-and-gctk-mail-finding)). The verb reads each rig's queue at the identity of the refinery `gc agent list` names for that rig, and asks `bead holds` what holds each handoff past the bound, which `Bound` in `services/gctk/refinery/refinery.go` sets. Run plain it writes no bead. `orders/refinery-queue-report.toml` runs it with `--act` on the look's event, and the act reads the queues again, for the reason the seat act reads its seats again, and `Report` (`services/gctk/refinery/report.go`) files what it finds. |
 | `gctk mail finding <mail> --key <key>` | agent | file one mail as a patrol finding, and archive the mail | `gc mail` reads, peeks, archives and marks mail, and turns none into a record ([the search](../specs/tk-1tfzr71.158/gas-city-search.md#gctk-refinery-stuck-and-gctk-mail-finding)). Which mail the witness files this way is its prompt's to say (`agents/witness/prompt.template.md`), and `Finding.File` (`services/gctk/mail/finding.go`) files it. |
 | `gctk branch bring-current <bead> [--here [--target <branch>] \| --waiting-on <bead>...]` | agent, hook | bring the branch of a bead current with its upstream, a PR's branch or an integration effort's, or hand the branch to the agent that works it | Neither Gas City nor Gas Town keeps a branch current: Gas Town's refinery rebases a branch only as it lands it, `gc convoy land` runs no git, and GitHub's update-branch and merge-a-branch merge on the server, where no worker can resolve a conflict ([warrants.md](warrants.md#requests-to-bring-a-branch-current)). The verb is the one merge every caller runs, a fast-forward when the branch holds nothing its target lacks and otherwise a merge of the target, never a rebase. One worker works a branch at a time, so whoever works it merges. With `--here` the caller merges in its own checkout, where a conflict stays for it and its own push carries the merge. Otherwise the verb finds the worker itself: the PR's review run, through an ask, when the PR is on the record, or the rig's refinery, through a request, when the refinery holds the bead. How the refinery works a request is `branch.Branches.Work`'s. `--target` and `--waiting-on` carry what only the caller knows: an upstream other than the bead's, and work that must land first. |
@@ -191,6 +195,9 @@ doc defines what holds a bead or whose move it is.
 | `gctk failure key (--test <function> \| --target <path> \| --lint <linter> [<path>])` | agent, hook | the key that names a failure already red on a base branch, never its wording | No native call names a failure: bd matches a title, and two agents title one failure two ways. `Keys` in `services/gctk/failure/key.go` derives the key from the failure, never its wording, so two gates that meet one red reach one key, and the tracker's stamp outlives a retitle. |
 | `gctk failure find <key> [--closed-after <date>]` | agent, hook | the bead that tracks a failure's key, or the key's tracker closed since a date | `bd list` matches the stamp on a live tracker but cannot reach the live bead a fold moved a closed tracker's failure to. The lookup, `Find` in `services/gctk/failure/find.go`, follows the carrier's walk to it, so a fold cannot hide the tracker. |
 | `gctk failure file <key> --message <text> [--summary <text>]` | agent, hook | file a failure's tracker, sent to be fixed, or name the bead that tracks it already | A create and a sling are two acts, and a sling that fails, or a filing stopped between them, leaves the tracker filed and sent nowhere, which every later lookup finds live. The filing, `(*Filer).File` in `services/gctk/failure/file.go`, composes the arm in place of the sling ([warrants.md](warrants.md#deferred-dispatch-residual)), so the deferred-dispatch order sends the tracker and tries again after a sling that fails. |
+| `gctk scenario check <dir>... [--record <path>]... [--bead <id>]...` | agent | check a lesson's scenario before the push that publishes it: refuse each run of eight words it shares with what its builder read that no public source it names holds, a task that shares one with the passage its failing proof marks, and a secret | Gas City holds no check of text against a private source and no secret scan, and the pack's `rig-mentions.sh` lists another rig's names, not a private passage ([the search](../specs/tk-zlot608.22/gas-city-search.md#what-each-need-found)). A scenario is committed to a public repository, so its first push cannot be taken back. The verb compares each scenario with the records and beads its builder read, reads the public sources it names with `git` and `gh`, and runs gitleaks, an established scanner, at a pinned version through `go run`, outside gctk's build. |
+| `gctk scenario run` | order | run each lesson scenario that is due again, and file what its check found: an observation for a mistake that came back, a task to repair a judge that failed its proofs, and an observation for a rule a new model no longer needs | Gas City runs an order on a cooldown and holds no eval, and promptfoo runs an eval and keeps its results but decides nothing of a check: when a scenario is due, what its check owes, or what the results mean ([the design's search](../specs/tk-zlot608.22/gas-city-search.md#what-each-need-found), [the build's](../specs/tk-zlot608.26/gas-city-search.md)). The verb keeps no record of its own. Each pass reads every check from promptfoo's store, by the commit and kind its evals are tagged with and the model each ran on, so a pass stopped part way leaves only evals, and the next pass runs what is still owed. Each run a check owes is a new eval of the scenarios and the side that owe it, since promptfoo's resume and its filters for failing and errored runs rerun more than they were given ([measured](../specs/tk-zlot608.26/gas-city-search.md#tools-beside-gas-city)). It files through the ledger, an observation once for each provenance and category and a repair task once while one is open, and declares in Gas City's outcome file the work a pass that exits 0 left. A lock keeps a pass started by hand from overlapping the order's. |
+| `gctk scenario list` | agent | each lesson scenario's last check, whether it is due and why, and the suite's figure | promptfoo's `list evals` names evals, not checks, and nothing in Gas City reads one, so neither says which check a scenario is on, whether it is due, or how the share of failing runs moved. The verb reads what `scenario run` reads and writes nothing, so what it prints is what the next pass acts on. |
 | `gctk mail notify --agents <names>` | order | request a turn for each named agent's session that holds unread mail no notice will tell it of | Gas City requests a recipient's turn only when the sender passes `--notify`, and the API's send and reply, which the dashboard uses, cannot ask for one ([warrants.md](warrants.md#mail-wake), and [the search](../specs/tk-qpnzxnj/gas-city-search.md)). The verb reads the sessions of the named agents that can wake, their unread mail and the notices still queued for them, and sends one wait-idle `gc session nudge` naming each new message's sender, so mail from any sender requests the turn. Its ledger keeps each message nudged for while the message stays unread, so a pass that runs again on the same mail requests no second turn. orders/mail-notify-on-send.toml and orders/mail-notify-on-reply.toml run it on each send and reply, and orders/mail-notify-reconcile.toml on a cadence, which recovers mail whose event's run failed or never came. It is debt: once a Gas City release wakes a session on its mail, as gastownhall/gascity#1966 rules it will, the verb retires with its orders. |
 | `gctk version` | hook | the revision this binary was built from | The build stamps one hash over gctk's inputs, services/gctk and the root go.mod and go.sum, so a doctor check can tell whether the deployed binary is the one the checkout builds. |
 | `gctk lifecycle transition <bead> --to <value>` | hook | write a bead's `merge_result` outside the pending record, with the work record a landing writes | Gas City's `bd update` writes the fields. The verb composes into that one update the rules `lifecycle.sh`'s callers share, which `cmdTransition` in `services/gctk/internal/cli/lifecycle.go` applies. It checks no edge between values, and the doctor checks the beads after the write. |
@@ -283,18 +290,41 @@ What each noun owns:
   bead write is a patrol finding, which it files through the runtime adapter. A
   session's state and its title are Gas City's record and the agent's own
   terminal, and each prompt, its clear and each escalation are Gas City's events.
+  The detach keeps nothing of its own: the acknowledgement it reads is Gas City's
+  session metadata, the conversation is the converse agent's bead, and its one
+  act is a tmux detach that writes nothing.
+- **`conversation`:** a converse sitting's hand-back on its conversation, the
+  text and when it was recorded, and the mark that names the hand-back a stay
+  began with and the stay's gate, which the `handback` package declares.
+  Whether a staying sitting has spoken since its stay began is
+  `handback.SinceStay`'s rule, which `person.Stays` reads. The
+  conversation is the converse agent's bead, the stay's gate is `gate`'s, and
+  the comment the conclusion draws is `pr-sitting-comment.sh`'s.
 - **`branch`:** a request to the rig's refinery to bring a branch current,
   which names the bead whose branch it is in `bring_current`. The branch, its
   target and its merge strategy are `pr/record`'s keys, and the ask it files
   for a PR's branch is `review`'s.
 - **`refinery`:** the record of each queue look, the
-  `gc-toolkit.refinery-queue.stuck` event, and the shape of its payload. Its
-  act's one bead write is a patrol finding, which it files through the runtime
-  adapter.
+  `gc-toolkit.refinery-queue.stuck` event, with the shape of its payload, and
+  the land lock, `land-<bead>.lock` in the city's
+  `.gc/runtime/packs/gc-toolkit`, which each land holds while its script runs
+  ([warrants.md](warrants.md#the-land-lock)).
+  Its act's one bead write is a patrol finding, which it files through the
+  runtime adapter.
 - **`deployment`:** nothing of its own. It reads each deployment from GitHub
   again on every pass, and its one bead write is the patrol finding
   `deployment.<environment>` in the rig's store, which it files, notes and
   clears through the runtime adapter's `patrol-finding.sh`.
+- **`scenario`:** the stamp `scenario_repair`, which names the scenario whose
+  judge a repair task repairs, and the pass's lock, `scenario-pass.lock` in the
+  city's `.gc/runtime/packs/gc-toolkit`, which each pass holds for its whole
+  run. A check's runs are promptfoo's evals in the city's `.gc/scenarios`, with
+  what each ran under in its tags and its model variable, which every pass and
+  every list read again. A pass's observations are filed through the
+  `observation` package, which declares the keys an observation carries. The
+  check before a push reads a scenario's files, the records and beads its
+  command names and the public sources the scenario names again on every check,
+  and writes nothing.
 - **`actions`:** nothing of its own. It reads a rig's runs from GitHub, and the
   closed trackers of a failing workflow's key from the rig's store, again on
   every pass, and its one bead write is that workflow's tracker, which it files
@@ -507,6 +537,7 @@ flowchart TB
     GH[github]
     RT[runtime]
     HOST[host]
+    TMUX[tmux]
   end
   STEP -->|gctk domain verb| CMD
   ORD -->|gctk domain verb| CMD
@@ -518,6 +549,7 @@ flowchart TB
   DOM --> GH
   DOM --> RT
   DOM --> HOST
+  DOM --> TMUX
   LED --> STORE
 ```
 
@@ -635,10 +667,11 @@ and CI runs those tests on every PR.
 | git | git | one `git` command per call, in a named directory | a scratch repository |
 | github | GitHub | `gh` and the GitHub API | in-memory PRs a test sets, and recorded answers in the adapter's own tests |
 | feedback | the pack's one definition of feedback, `pr-post.sh feedback-def` | jq, applying the definition as each shell reader does | answers a test sets |
-| runtime | Gas City | `gc` (sling, config, session, rig, agent, doctor, events and event emit, runtime), the supervisor API (runs, sessions), the settings file Gas City starts each Claude session with, the writer of the city's posts and its mark, `pr-post.sh`, the pack's scripts that ask a person, `human-gate.sh` and `gc-helm.sh`, the one that files a patrol finding, `patrol-finding.sh`, the priority writer, `queue-priority.sh`, the subject resolver, `gc-helm.sh resolve`, the seed audit's, `render-seed-audit.sh` and `seed-audit-reaudit.sh`, the disposition writer, `bead-rehome.sh`, run as the actor a close needs, and the run's end, `run-cancel.sh`, which calls the supervisor's run cancel | recorded responses |
+| runtime | Gas City | `gc` (sling, config, session, rig, agent, doctor, events and event emit, runtime), the supervisor API (runs, sessions), the settings file Gas City starts each Claude session with, the writer of the city's posts and its mark, `pr-post.sh`, the pack's scripts that ask a person, `human-gate.sh` and `gc-helm.sh`, the one that files a patrol finding, `patrol-finding.sh`, the priority writer, `queue-priority.sh`, the subject resolver, `gc-helm.sh resolve`, the seed audit's, `render-seed-audit.sh` and `seed-audit-reaudit.sh`, the disposition writer, `bead-rehome.sh`, run as the actor a close needs, and the run's end, `run-cancel.sh`, which calls the supervisor's run cancel, and the outcome file an exec order declares a skipped or partial run in | recorded responses |
+| promptfoo | promptfoo's store of the lesson scenarios' runs | the suite's `promptfoo.sh`, which runs the promptfoo the suite pins, with the store named in `PROMPTFOO_CONFIG_DIR`: `list evals`, `export eval` and `eval` | a store in memory whose evals a test puts, and whose eval writes what promptfoo's would |
 | claude code | Claude Code | one bounded `claude -p` per ask, run as a city session runs with its hooks off, reading the stream's init record, which then removes each directory the ask made | answers a test sets |
-| tmux | the tmux server a session's pane runs in | the tmux on `PATH`, reaching the session of the pane the calling process runs in | the session's options in memory, and the failures a test sets |
-| host | the machine | `os/exec` and kill(2) for the processes it starts and signals, `ps` for the process table, `lsof` for a port's listeners, a dial for whether a loopback port answers, and `demo-engine-lib.sh` for a start as a demo capture runs one, inside its sandbox for a rig whose app reads the city | a machine in memory whose processes are goroutines running the programs a test names, with process groups, signals and loopback ports, on the fake clock of a `testing/synctest` bubble |
+| tmux | the tmux server the city's sessions run on | `tmux -N` on the socket Gas City starts the city's sessions on, which the runtime adapter reads from the city's config: `list-clients` for each client's terminal and session and that session's metadata, and `detach-client` for one client. The same calls on the socket the calling process's `TMUX` names reach the session of the pane it runs in: `show-options` and `set-option` for that session's user options | a server in memory whose clients and session environments a test sets, starting from a listing the city's server printed, and a session in memory whose options a test reads and whose reads and writes fail as the test sets |
+| host | the machine | `os/exec` and kill(2) for the processes it starts and signals, `ps` for the process table, `lsof` for a port's listeners, a dial for whether a loopback port answers, `<command> --version` for a command's version, and `demo-engine-lib.sh` for a start as a demo capture runs one, inside its sandbox for a rig whose app reads the city | a machine in memory whose processes are goroutines running the programs a test names, with process groups, signals and loopback ports, on the fake clock of a `testing/synctest` bubble |
 
 The store's rules are the store's own. The store adapter asks the store whether
 a bead is blocked or ready and returns its answer, and computes none itself.
@@ -687,12 +720,11 @@ read does not return is left out, as a show row leaves it out. A wait edge the
 listing has and the record lacks is one into another store once a read of its
 far bead finds the store does not hold it.
 
-Every read `waits` makes names one store with bd's `--db`: the store its caller
-names, or the store gc routes a read of the first bead named to
-(`gcbd.Client.Route`). gc routes a read that names a bead and no store by the
-bead's prefix, and a read that names none to the store it resolves, so unpinned
-reads would mix stores: a read of a far bead in another rig would find it and
-hide the edge.
+Every read `waits` makes names one store: the store its caller names, or the
+store gc routes a read of the first bead named to (`gcbd.Client.Route`). gc
+routes a read that names a bead and no store by the bead's prefix, and a read
+that names none to the store it resolves, so unpinned reads would mix stores: a
+read of a far bead in another rig would find it and hide the edge.
 
 The compensations retire with one repair of bd. Once the bd the city runs
 judges a `waits-for` edge by its gate and returns an error when its read of
@@ -715,6 +747,11 @@ adapter's own tests start a tmux server of their own, so they pin what its fake
 stands in for. A domain's tests run on its fake inside a
 `testing/synctest` bubble, so a wait or a grace a rule sets passes on the
 bubble's clock, and no rule's test needs a tool on the machine.
+
+The promptfoo adapter's own tests read exports promptfoo wrote for a copy of
+the suite whose agent and judge are stand-ins, and hold the fake's eval to
+write the same results, so a domain's tests on the fake read what promptfoo
+writes.
 
 ## Compositions
 
@@ -821,8 +858,9 @@ with what the person can do.
   2. `ask`: the bead is itself what a person owes, and the answer names the
      ask. It is a `question` when it is an open human gate, or an open decision
      that does not wait on work of its own first. It is a `conversation` when
-     it is an open conversation its sitting does not stay in, which answers no
-     open human gate and tracks no decision that asks. It is a `pull-request`
+     it is an open conversation its sitting does not stay in, or one whose
+     sitting has recorded a hand-back since the one its stay began with, which
+     answers no open human gate and tracks no decision that asks. It is a `pull-request`
      when its pull request reads needs-review or needs-attention, a `ruling`
      when it is an epic with members and none of them open, or a landed
      Delivery, `human-needed` when it is any other open bead that carries
@@ -847,7 +885,9 @@ with what the person can do.
   5. `status`: its status is one no pool offers, such as deferred.
   6. `staying`: it is a conversation its sitting stays in, or a decision a
      ruling left waiting on the work it sent. It is a person's move again once
-     that work closes.
+     that work closes, and a conversation is one as soon as its sitting
+     records a hand-back after the one its stay began with
+     (`person.Stays`).
   7. `answers`, `members` or `gate`: it has no move of its own, as above.
   8. `not-scheduled`, `outside` or `for-product-owner`, by the work's place
      in the order `queue` gives: `not-scheduled` when it is ready work that
@@ -866,7 +906,8 @@ with what the person can do.
   A read that cannot answer the part a rule needs answers `unread` at that
   rule, and says why.
 - **The beads the rule names.** Its waits, the gate or the bead a person owes,
-  or the question a conversation answers.
+  the question a conversation answers, or, for a conversation its sitting has
+  spoken in since its stay began, the waits of its stay.
 - **How far the city carries it.** A bead advances when it is queued and every
   bead it waits on advances, and an epic or a Delivery the `members` rule
   places, one with open members that no earlier rule answers, advances when

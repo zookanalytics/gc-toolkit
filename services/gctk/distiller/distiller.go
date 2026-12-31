@@ -112,7 +112,7 @@ func (s *Starter) Run(ctx context.Context) Outcome {
 	if err != nil {
 		return Outcome{Failure: "the rig list did not read, so the home rig was not found: " + err.Error()}
 	}
-	home, err := homeRig(rigs)
+	home, err := HomeRig(rigs)
 	if err != nil {
 		return Outcome{Failure: err.Error()}
 	}
@@ -162,9 +162,9 @@ func (s *Starter) Run(ctx context.Context) Outcome {
 	return out
 }
 
-// homeRig is the one rig, the HQ aside, whose checkout holds a pack.toml that
+// HomeRig is the one rig, the HQ aside, whose checkout holds a pack.toml that
 // names Pack, nil when no rig's does. A rig bound to no path has no checkout.
-func homeRig(rigs []gascity.Rig) (*gascity.Rig, error) {
+func HomeRig(rigs []gascity.Rig) (*gascity.Rig, error) {
 	var homes []gascity.Rig
 	for _, r := range rigs {
 		if r.HQ || r.Path == "" {
@@ -236,7 +236,7 @@ func pool(agents []gascity.Agent, rig string) (string, error) {
 func (s *Starter) openRuns(ctx context.Context, rig gascity.Rig) ([]string, error) {
 	read, cancel := context.WithTimeout(ctx, StoreWait)
 	defer cancel()
-	l, err := s.Open(read, rig.Store())
+	l, err := s.Open(read, rig.Store(), ledger.RigScope(rig.Name, rig.Path, rig.HQ))
 	if err != nil {
 		return nil, err
 	}

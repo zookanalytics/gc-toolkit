@@ -51,7 +51,7 @@ Usage:
   gc-helm attach [<conversation>]  return to a conversation: with an id, engage's attach (a live sitting once it has started, or a new sitting on a conversation whose sitting ended or that waits in the queue); with none, on a terminal, the conversation form's list of conversations to return to, by topic and readiness
   gc-helm conversations [<ref> [--from <bead-id>]] [--json]  list where each open conversation stands: its sitting's readiness (queued, starting, preparing, ready, ended) and whether a terminal is attached; with a subject reference, the subject as engage resolves it, --from as engage takes it, the rig a conversation about it is held in, whether a sitting can start there, its open conversations and what holds it; with none, --json also gives the rigs a new topic can be filed in, and the seats the form's People page lists, mechanik and each rig's Product Owner, each with its session as 'gc session list' holds it. Read-only
   gc-helm dismiss  [<bead-id>] [--reason "..."] [--operator] [--json]  the operator is done with this sitting: close the conversation a live sitting holds on the bead, answering no gate, and stop the session that held it; a conversation id closes that conversation (subject inferred from the current sitting when omitted); --operator stops every session as the operator, from outside it; --json prints {subject,matched,closed,ok}
-  gc-helm handback <conversation-id> < hand-back  record the hand-back a converse sitting is posting, read from stdin, on its conversation, replacing the one before; engage prints the latest in the operator's tab once the sitting has ended
+  gc-helm handback <conversation-id> < hand-back  gctk conversation handback --file - <conversation-id>, for a sitting whose prompt still names this verb: record the hand-back a converse sitting is posting, read from stdin, on its conversation; engage prints the latest in the operator's tab once the sitting has ended
   gc-helm resolve <bead-id|pr-number|pr-url>  print the LIVE bead a reference resolves to (a PR ref to its anchor, a superseded id to its successor); a live id or an unrecognized reference prints unchanged, an unresolvable or ambiguous PR is refused. Read-only, files nothing — operator-intake.sh uses it to route a PR reference before it becomes a topic
 
 open and engage take the subject as a bead id, a PR number
@@ -205,8 +205,10 @@ carries no reason, and draws the comment that shows the visit on the subject's
 PR again. It then stops the converse session that held the conversation with
 `gc runtime drain-ack`, so the controller ends the session outside this
 process: the session dismiss runs in acks itself, last, and any other is acked
-as an operator. Gas City holds that stop while a client is attached, so the
-pane stays live under a tab until it detaches. The ack sets the session's
+as an operator. Gas City holds that stop while a client is attached. A tab
+engage or attach opened on the sitting leaves by itself once the stop is
+acknowledged and the conversation reads closed, and any other client holds the
+stop until it detaches. The ack sets the session's
 drain flag, which the converse templates' title reads, so the tab's title
 leads with "done" by tmux's next status refresh. --operator says the caller is
 outside the sitting even when it runs under the sitting's identity to infer
@@ -228,16 +230,13 @@ operator is reading. Inference fails CLOSED — no identity, no held
 conversation, more than one, or an unreadable listing each refuse rather than
 guess a subject, and name the explicit-id form as the fix.
 
-handback records the hand-back a converse sitting is posting, each framing and
-the sign-off, on its conversation. The text is read from stdin and stamped as
-gc.handback with gc.handback_at, replacing the one recorded before. A
-hand-back recorded once the conversation has closed is the visit's
-conclusion, so it also draws the comment that shows the visit on the subject's
-PR again. engage runs its attach as a child, so when the tab's tmux client
-exits, engage reads the conversation. A closed conversation prints how it
-closed and the latest hand-back; a conversation still open prints the command
-that re-attaches. A bead that is not a conversation is refused, and so is an
-empty stdin.
+handback hands its call to gctk conversation handback, which records the
+hand-back a converse sitting is posting on its conversation, read from stdin
+(gctk conversation handback --help). It is here for a sitting whose prompt was
+rendered while this verb recorded the hand-back. engage runs its attach as a
+child, so when the tab's tmux client exits, engage reads the conversation. A
+closed conversation prints how it closed and the latest hand-back; a
+conversation still open prints the command that re-attaches.
 EOF
 }
 
@@ -257,11 +256,11 @@ with_timeout() {
 iso_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 # row_now <bead> — the bead's own row as the store answers it now, one line of
-# JSON, or empty when it does not resolve. $db is the caller's store pin; the
-# verbs that pin by BEADS_DIR leave it unset.
+# JSON, or empty when it does not resolve. $db is the caller's store pin, the
+# flag gc bd names the store by (STORE_FLAG_JQ); the verbs that pin by
+# BEADS_DIR leave it unset.
 row_now() {
-    # shellcheck disable=SC2086  # ${db:+--db "$db"} expands to 0 or 2 space-free fields
-    gc bd show "$1" ${db:+--db "$db"} --json 2>/dev/null | scrub \
+    gc bd show "$1" ${db:+"$db"} --json 2>/dev/null | scrub \
         | jq -c --arg b "$1" \
             'if type == "array" then ([ .[] | select(type == "object" and (.id // "") == $b) ] | first // empty) else empty end' \
             2>/dev/null || true
@@ -389,10 +388,11 @@ need_disposition_jq() {
 # read" stay apart.
 disposed_to_of() {
     need_disposition_jq
+    enumerate_rigs
     _dt_path=$(rig_path_for_bead "$1")
-    _dt_db=""; [ -n "$_dt_path" ] && [ -d "$_dt_path/.beads" ] && _dt_db="$_dt_path/.beads"
-    # shellcheck disable=SC2086  # ${_dt_db:+--db "$_dt_db"} expands to 0 or 2 space-free fields
-    _dt_raw=$(gc bd list --id "$1" --all --include-gates --include-infra --include-templates ${_dt_db:+--db "$_dt_db"} --json --limit 0 2>/dev/null) || return 1
+    _dt_db=""; [ -n "$_dt_path" ] && [ -d "$_dt_path/.beads" ] \
+        && _dt_db=$(printf '%s' "$RIGS" | jq -r --arg p "$_dt_path" "first(.[] | select(.path == \$p) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
+    _dt_raw=$(gc bd list --id "$1" --all --include-gates --include-infra --include-templates ${_dt_db:+"$_dt_db"} --json --limit 0 2>/dev/null) || return 1
     printf '%s' "$_dt_raw" | grep -av '^gc bd:' | scrub \
         | jq -er --arg b "$1" "$DISPOSITION_JQ"'
             if type != "array" then error("not a listing") else
@@ -515,18 +515,19 @@ SITTING_JQ='
 '
 
 # $READINESS_JQ — a conversation as `conversations` prints it, from its `gc bd
-# list` row, given live_sittings as $live and the name of the rig whose store
-# holds it as $rig. Its state is engage's: live while a live sitting holds it,
-# queue while it waits assigned to `human`, left once its sitting's session has
-# closed. Its readiness says when to come back to it: queued, starting while its
-# session has not started, preparing until the sitting records its first
-# hand-back (gc.handback_at, which cmd_handback stamps on each framing) after
-# the session was created, ready once it has, and ended for a conversation
-# whose sitting is gone. Prepend $CONVERSATION_JQ$SITTING_JQ.
+# list` row, given live_sittings as $live, the name of the rig whose store
+# holds it as $rig, and when its latest hand-back was recorded as $handback_at,
+# as handback_times reads it. Its state is engage's: live while a live sitting
+# holds it, queue while it waits assigned to `human`, left once its sitting's
+# session has closed. Its readiness says when to come back to it: queued,
+# starting while its session has not started, preparing until the sitting
+# records its first hand-back after the session was created, ready once it has,
+# and ended for a conversation whose sitting is gone. Prepend
+# $CONVERSATION_JQ$SITTING_JQ.
 READINESS_JQ='
-  def readiness_row($live; $rig):
+  def readiness_row($live; $rig; $handback_at):
     sitting($live) as $s
-    | ((.metadata // {})["gc.handback_at"] // "" | tostring) as $hb
+    | ($handback_at // "" | tostring) as $hb
     | (if ((.assignee // "") | tostring) == "human" then "queue" elif $s != null then "live" else "left" end) as $state
     | {id: ((.id // "") | tostring), rig: $rig, subject: (conversation_subjects[0] // ""),
        title: ((.title // "") | tostring), status: ((.status // "") | tostring | ascii_downcase),
@@ -577,6 +578,11 @@ enumerate_rigs() {
         exit 3
     fi
 }
+
+# STORE_FLAG_JQ — the flag gc bd names a $RIGS row's store by: --rig=<name>, or
+# --city=<path> for the city's own row, which carries hq and which gc bd's --rig
+# takes no name for.
+STORE_FLAG_JQ='if .hq == true then "--city=" + .path else "--rig=" + .name end'
 
 # rig_path_for_bead <bead-id> — rig repo path owning the bead, by id prefix.
 rig_path_for_bead() {
@@ -699,8 +705,8 @@ resolve_live_subject() {
 # those states. The number's uniqueness holds only across EVERY live store, so
 # any rig the search cannot fully read refuses the whole resolution (exit 4)
 # naming that ledger, rather than resolve from the stores that answered while a
-# dropped one may also record the number: a rig with no .beads ledger to pin
-# with --db, a list that exits non-zero, and an answer that is not a JSON array.
+# dropped one may also record the number: a rig with no .beads ledger to read,
+# a list that exits non-zero, and an answer that is not a JSON array.
 # pr_reference_anchors is that search: it sets PR_ANCHORS to the live anchors
 # that record the PR, one per line, and exits 4 on the stores it could not read
 # and on a dead anchor. conversations offers several for an explicit choice.
@@ -735,24 +741,23 @@ pr_reference_anchors() {
 '
     for _pr_p in $_pr_paths; do
         _pr_rig=$(printf '%s' "$RIGS" | jq -r --arg p "$_pr_p" '.[] | select(.path == $p) | .name' 2>/dev/null | head -n1)
-        # A listed rig whose ledger cannot be pinned with --db would make the
-        # per-rig read fall back to the session default store: one store read
-        # twice, this rig never read. That is the same incomplete cross-store
-        # proof a non-zero or non-array read leaves below, so refuse it the same
-        # way. Resolving a bare number while a live rig went unread could file on
-        # the wrong repo's anchor.
+        # A listed rig with no ledger to read leaves this rig unread, the same
+        # incomplete cross-store proof a non-zero or non-array read leaves below,
+        # so refuse it the same way. Resolving a bare number while a live rig
+        # went unread could file on the wrong repo's anchor.
         if [ -z "$_pr_p" ] || [ ! -d "$_pr_p/.beads" ]; then
-            echo "$PROG: PR #$_pr_num is unverifiable: the ledger for rig ${_pr_rig:-?} (${_pr_p:-<no path>}) has no readable .beads store to pin with --db, so the search would fall back to the session default store and never read this rig. A bare PR number is unique only across every live store, so resolving it with a rig unread could file a conversation on the wrong repo's anchor. Repair that store (gc doctor / Dolt) or pass the live bead id. Nothing filed." >&2
+            echo "$PROG: PR #$_pr_num is unverifiable: the ledger for rig ${_pr_rig:-?} (${_pr_p:-<no path>}) has no readable .beads store, so the search could not read this rig. A bare PR number is unique only across every live store, so resolving it with a rig unread could file a conversation on the wrong repo's anchor. Repair that store (gc doctor / Dolt) or pass the live bead id. Nothing filed." >&2
             exit 4
         fi
         _pr_db="$_pr_p/.beads"
+        _pr_flag=$(printf '%s' "$RIGS" | jq -r --arg p "$_pr_p" "first(.[] | select(.path == \$p) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
         # Capture bd's OWN exit status — a pipe to scrub would report scrub's. A
         # store that will not read (non-zero exit) or answers with something that
         # is not a JSON array (an error object, a wedged empty answer) leaves the
         # cross-store uniqueness proof incomplete, so refuse rather than resolve
         # from the stores that answered.
         _pr_rc=0
-        _pr_raw=$(gc bd list --db "$_pr_db" --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json 2>/dev/null) || _pr_rc=$?
+        _pr_raw=$(gc bd list "$_pr_flag" --status open,in_progress,blocked,deferred,hooked,pinned --limit 0 --json 2>/dev/null) || _pr_rc=$?
         _pr_rows=$(printf '%s' "$_pr_raw" | scrub)
         if [ "$_pr_rc" -ne 0 ] || ! printf '%s' "$_pr_rows" | jq -e 'type == "array"' >/dev/null 2>&1; then
             _pr_led="$_pr_db"
@@ -875,7 +880,7 @@ cmd_resolve() {
 # between verbs.
 #
 # `gc bd show <id>` is deliberately UNPINNED: it resolves across ledgers
-# regardless of BEADS_DIR, so pinning --db by prefix would false-refuse a real
+# regardless of BEADS_DIR, so pinning a store by prefix would false-refuse a real
 # subject. The raw read is captured before scrub so an EMPTY answer stays
 # distinguishable from an error object, and the id is compared for EQUALITY so a
 # row for a different bead is not taken as a resolution.
@@ -1734,52 +1739,17 @@ current_sitting() {
 }
 
 # ── Verb: handback ───────────────────────────────────────────────────
-# A converse sitting records each hand-back it posts, every framing and the
-# sign-off, on its CONVERSATION. The text arrives on stdin and replaces the one
-# recorded before, so the conversation carries the sitting's latest words. engage's
-# attach path prints them once the sitting's session has ended and the
-# operator's tab is back at a shell, where nothing of the pane survives. The
-# takeaway is the subject's one-line headline; this is the hand-back whole.
-# gc.handback and gc.handback_at land in one write, whose exit says whether they
-# landed.
+# gctk conversation handback records a converse sitting's hand-back on its
+# conversation. A sitting's prompt is the render from its session's start, so
+# one started while this verb recorded the hand-back still calls it here, and
+# the call goes to gctk as it stands, the hand-back on stdin, with this
+# directory as the scripts gctk runs.
 cmd_handback() {
-    bead=""
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            -h|--help) usage; exit 0 ;;
-            -*) echo "$PROG: handback: unknown flag '$1'" >&2; exit 2 ;;
-            *) [ -z "$bead" ] || { echo "$PROG: handback takes one conversation id" >&2; exit 2; }; bead="$1"; shift ;;
-        esac
-    done
-    [ -n "$bead" ] || { echo "$PROG: handback needs <conversation-id>, with the hand-back on stdin" >&2; usage; exit 2; }
-    handback_text=$(cat)
-    if [ -z "$(printf '%s' "$handback_text" | tr -d '[:space:]')" ]; then
-        echo "$PROG: handback: stdin carried no hand-back, so nothing was recorded on $bead. Pipe in the hand-back as it is posted." >&2
-        exit 2
-    fi
-    verify_subject "$bead" handback "Nothing was recorded." || exit $?
-    take_bead handback "Nothing was recorded."
-    if [ "$TAKE_CONV" != "$bead" ]; then
-        echo "$PROG: handback: $bead is not a conversation, and a hand-back is recorded on the conversation its sitting holds. Nothing was recorded." >&2
-        exit 2
-    fi
-    path=$(rig_path_for_bead "$bead")
-    db=""; [ -n "$path" ] && [ -d "$path/.beads" ] && db="$path/.beads"
-    handback_at=$(iso_now)
-    # shellcheck disable=SC2086  # ${db:+--db "$db"} expands to 0 or 2 space-free fields
-    if ! gc bd update "$bead" ${db:+--db "$db"} --set-metadata "gc.handback=$handback_text" \
-        --set-metadata "gc.handback_at=$handback_at" >/dev/null 2>&1; then
-        echo "$PROG: handback: the store refused the hand-back on $bead, so its tab would print an older one, or none. Re-run it." >&2
-        exit 4
-    fi
-    echo "$PROG: handback: recorded on $bead at $handback_at"
-    # Once the conversation has closed, its hand-back is the visit's conclusion,
-    # which the comment that shows the visit on the subject's PR carries, so the
-    # comment is drawn again. Best effort, never failing the record.
-    if [ -x "$SITTING_COMMENT_TOOL" ] \
-        && [ "$(row_now "$bead" | jq -r '(.status // "") | ascii_downcase' 2>/dev/null)" = closed ]; then
-        "$SITTING_COMMENT_TOOL" refresh --sitting "$bead" || true
-    fi
+    _hb_bin=$(helm_gctk) || {
+        echo "$PROG: handback: no gctk binary to record the hand-back with (GCTK_BIN names one, or the city root holds its build). Nothing was recorded." >&2
+        exit 3
+    }
+    GCTK_SCRIPTS_DIR="$SCRIPT_DIR" exec "$_hb_bin" conversation handback --file - "$@"
 }
 
 # sitting_session_of <conversation-row> — the live converse session holding a
@@ -1848,9 +1818,11 @@ operator_drain_ack() {
 # killed half done. The session this verb runs in acks itself, last of all;
 # any other is acked as an operator. Under --operator the caller is outside
 # every sitting, whatever identity it runs under, so no session acks itself.
-# Gas City holds that stop while a client is attached, so the pane stays live
-# under the tab until the tab detaches, and the ack's drain flag puts "done"
-# at the head of the tab's title (the converse templates' session_live). A
+# Gas City holds that stop while a client is attached. A tab engage attached
+# leaves by itself once the conversation is closed and the ack is in
+# (engage_attach_watched), and any other client holds the stop until it
+# detaches. The ack's drain flag puts "done" at the head of the tab's title
+# (the converse templates' session_live). A
 # session whose stop does not take holds no conversation any more, so its
 # template's idle sleep stops it once no client is attached.
 cmd_dismiss() {
@@ -1955,13 +1927,17 @@ cmd_dismiss() {
             # words. The comment that shows the visit on the subject's PR is then
             # drawn again from the conversation, from the subject's rig checkout
             # when this run resolved it, because the comment's repository is the
-            # origin of the checkout it runs in. Both are best effort and never
-            # fail the dismiss, and a conversation whose sitting never named its
-            # topic has no comment to draw.
+            # origin of the checkout it runs in. The comment reads the visit's
+            # conclusion through gctk, which it finds by GCTK_BIN or
+            # GC_CITY_PATH, and a dismiss typed in the operator's own shell has
+            # neither, so the call passes the gctk this run finds. Both are best
+            # effort and never fail the dismiss, and a conversation whose
+            # sitting never named its topic has no comment to draw.
             gc bd comment "$_c" "Dismissed by the operator." >/dev/null 2>&1 \
                 || echo "$PROG: dismiss: the dismissal was not recorded on $_c, so the visit's comment on the PR will not list it" >&2
             if [ -x "$SITTING_COMMENT_TOOL" ]; then
                 ( if [ -n "${path:-}" ] && [ -d "$path" ]; then cd "$path" || exit 0; fi
+                  _dc_bin=$(helm_gctk 2>/dev/null) && export GCTK_BIN="$_dc_bin"
                   "$SITTING_COMMENT_TOOL" refresh --sitting "$_c" ) || true
             fi
         else
@@ -2094,6 +2070,29 @@ helm_gctk() {
     printf '%s' "$_hg_bin"
 }
 
+# handback_lines <db> <conversation>... — what each conversation records of its
+# sitting's hand-backs, one JSON line {conversation, text, at} each, as gctk
+# conversation handback reads them in the store <db> names, or the one gc routes
+# the first conversation to when <db> is empty. Returns 1 when gctk is not there
+# or did not answer.
+handback_lines() {
+    _hl_db="$1"; shift
+    _hl_bin=$(helm_gctk) || return 1
+    # shellcheck disable=SC2086  # ${_hl_db:+--db "$_hl_db"} expands to 0 or 2 fields
+    "$_hl_bin" conversation handback ${_hl_db:+--db "$_hl_db"} "$@" 2>/dev/null
+}
+
+# handback_times <db> <conversation>... — when each conversation's latest
+# hand-back was recorded, one JSON object from its id to that time, empty for
+# one that records none, read as handback_lines reads it; {} for none named.
+# Returns 1 when the read did not answer.
+handback_times() {
+    _ht_db="$1"; shift
+    [ $# -gt 0 ] || { printf '{}'; return 0; }
+    _ht_lines=$(handback_lines "$_ht_db" "$@") || return 1
+    printf '%s\n' "$_ht_lines" | jq -sc 'map({key: .conversation, value: (.at // "")}) | from_entries' 2>/dev/null
+}
+
 # holding_rows <bead> — what holds the bead, one "<held>\t<id>\t<title>" row
 # each, in the order of the reasons `gctk pr status --json` gives, then each open
 # PR it waits on: the definition the PR's labels and the board's row read, so
@@ -2215,9 +2214,10 @@ engage_take() {
     fi
 }
 
-# engage_closed_said <row> <subject> — what a closed conversation's own row says
-# of its close: when it closed, and the first line of its last hand-back
-# (gc.handback). A hand-back opens with a header, `<subject> — <label>`, that
+# engage_closed_said <row> <subject> — what a closed conversation says of its
+# close: when it closed, from its own row, and the first line of its last
+# hand-back (handback_lines), or that the hand-back could not be read. A
+# hand-back opens with a header, `<subject> — <label>`, that
 # names the subject and keeps its state for the lines after it, so a first line
 # that is that header gives way to the line after it. A sitting may set the
 # header in markdown bold, `**<subject> — <label>**`, and the emphasis marks do
@@ -2225,9 +2225,16 @@ engage_take() {
 # the operator's terminal, so control bytes are dropped, and a line longer than
 # 200 characters is cut at a word.
 engage_closed_said() {
-    printf '%s' "$1" | jq -r --arg s "$2" '
+    _ecs_id=$(printf '%s' "$1" | jq -r '(.id // "") | tostring' 2>/dev/null || true)
+    _ecs_text=""; _ecs_unread=""
+    if [ -n "$_ecs_id" ] && _ecs_line=$(handback_lines "" "$_ecs_id"); then
+        _ecs_text=$(printf '%s' "$_ecs_line" | jq -r '.text // ""' 2>/dev/null || true)
+    else
+        _ecs_unread=1
+    fi
+    printf '%s' "$1" | jq -r --arg s "$2" --arg h "$_ecs_text" --arg unread "$_ecs_unread" '
         ((.closed_at // "") | tostring) as $at
-        | ((.metadata // {})["gc.handback"] // "" | tostring
+        | ($h
            | gsub("[\\x00-\\x08\\x0b-\\x1f\\x7f]"; "")
            | [ split("\n")[] | gsub("^\\s+|\\s+$"; "") | select(. != "") ]) as $lines
         | (($lines[0] // "") | sub("^[*_]+"; "")) as $first
@@ -2236,7 +2243,8 @@ engage_closed_said() {
            then $lines[1] else ($lines[0] // "") end
            | if length > 200 then (.[0:199] | sub("\\s+\\S*$"; "") | sub("[\\s,;:—–-]+$"; "")) + "…" else . end) as $line
         | ((.id // "") | tostring) + " closed" + (if $at == "" then "" else " at " + $at end)
-          + (if $line == "" then "" else ", and its hand-back reads \"" + $line + "\"" end)' 2>/dev/null || true
+          + (if $unread != "" then ", and its hand-back could not be read"
+             elif $line == "" then "" else ", and its hand-back reads \"" + $line + "\"" end)' 2>/dev/null || true
 }
 
 # engage_refuse_closed <row> — refuse a conversation that reads closed, saying
@@ -2399,7 +2407,7 @@ create_subject() {
 Operator-initiated conversation subject, filed by \`$PROG $_cs_verb --new-subject\`. The text above is the operator's question as typed, and the title is a label derived from its opening."
     _cs_json=$(gc bd create -t task --title "$_cs_title" -d "$_cs_body" \
         --metadata '{"gc.origin":"operator"}' --assignee human \
-        --db "$_cs_path/.beads" --json 2>/dev/null || true)
+        "$(printf '%s' "$RIGS" | jq -r --arg n "$_cs_rig" "first(.[] | select(.name == \$n) | $STORE_FLAG_JQ) // empty" 2>/dev/null)" --json 2>/dev/null || true)
     bead=$(printf '%s' "$_cs_json" | scrub | jq -r 'if type=="array" then (.[0].id // empty) else (.id // empty) end' 2>/dev/null || true)
     if [ -z "$bead" ] || [ "$bead" = "null" ]; then
         _cs_err=$(printf '%s' "$_cs_json" | scrub | jq -r 'if type=="object" then (.error // empty) else empty end' 2>/dev/null || true)
@@ -2990,10 +2998,15 @@ cmd_engage() {
     # next is the operator's only account of the sitting it left: nothing of the
     # pane survives it. tmux shows [exited] when the sitting's session ended
     # (each converse template sets detach-on-destroy on its own session) and
-    # [detached] when the operator left it, and both exit 0, so the
-    # conversation says which. A closed conversation is a sitting that ended,
-    # and the tab prints how the conversation closed and the last hand-back the
-    # sitting recorded on it (cmd_handback). A conversation back in the
+    # [detached] when the tab left it, by the operator's detach or by the watch
+    # engage_attach_watched runs once the sitting ended, and both exit 0, so
+    # the conversation says which, by conversation.sh's conversation_ending.
+    # The watch detaches by the same rule in gctk (conversation.Ended), and the
+    # report reads the shell form because it also runs where no gctk could
+    # watch, to say why the tab could not leave by itself. A closed
+    # conversation is a sitting that ended, and the tab prints how the
+    # conversation closed and the last hand-back the sitting recorded on it
+    # (handback_lines). A conversation back in the
     # operator's queue is a sitting cut short, which handed it back and drained,
     # so the tab prints that hand-back and how to take the conversation up
     # again: its session holds the conversation no more, and attaching to it
@@ -3002,10 +3015,15 @@ cmd_engage() {
     # the same conversation first, because a sitting that ended before the tab
     # reached it is reported, not offered for an attach.
     engage_print_handback() {
-        _ph_at=$(printf '%s' "$1" | jq -r '(.metadata // {})["gc.handback_at"] // "" | tostring' 2>/dev/null || true)
+        _ph_id=$(printf '%s' "$1" | jq -r '(.id // "") | tostring' 2>/dev/null || true)
+        if ! _ph_line=$(handback_lines "" "$_ph_id"); then
+            printf 'Its last hand-back could not be read: gctk conversation handback %s did not answer.\n' "$_ph_id"
+            return 0
+        fi
+        _ph_at=$(printf '%s' "$_ph_line" | jq -r '.at // ""' 2>/dev/null || true)
         # The text is the sitting's own, printed to the operator's terminal,
         # so control bytes other than tab and newline are dropped.
-        _ph_text=$(printf '%s' "$1" | jq -r '(.metadata // {})["gc.handback"] // "" | tostring
+        _ph_text=$(printf '%s' "$_ph_line" | jq -r '.text // ""
             | gsub("[\\x00-\\x08\\x0b-\\x1f\\x7f]"; "")' 2>/dev/null || true)
         if [ -n "$_ph_text" ]; then
             printf 'Its last hand-back%s:\n\n%s\n' "${_ph_at:+, recorded $_ph_at}" "$_ph_text"
@@ -3017,20 +3035,69 @@ cmd_engage() {
         _aa_row=$(row_now "$CONV")
         _aa_status=$(printf '%s' "$_aa_row" | jq -r '.status // ""' 2>/dev/null || true)
         _aa_holder=$(printf '%s' "$_aa_row" | jq -r '.assignee // ""' 2>/dev/null || true)
-        if [ "$_aa_status" = "closed" ]; then
+        _aa_ending=$(conversation_ending "$_aa_status" "$_aa_holder")
+        if [ "$_aa_ending" = closed ]; then
             _aa_reason=$(printf '%s' "$_aa_row" | jq -r '.close_reason // "" | tostring' 2>/dev/null || true)
             printf '\nThe sitting on %s has ended: conversation %s closed%s.\n' "$bead" "$CONV" "${_aa_reason:+ ($_aa_reason)}"
             engage_print_handback "$_aa_row"
-        elif [ "$_aa_status" = "open" ] && [ "$_aa_holder" = "human" ]; then
+            engage_watch_report "$1"
+        elif [ "$_aa_ending" = queue ]; then
             printf '\nThe sitting on %s has ended: conversation %s is back in your queue. Take it up again: %s engage %s\n' "$bead" "$CONV" "$PROG" "$bead"
             engage_print_handback "$_aa_row"
+            engage_watch_report "$1"
         elif [ "$1" -ne 0 ]; then
             echo "$PROG: engage: could not attach to $sid — attach when ready: gc session attach $sid" >&2
         elif [ -z "$_aa_status" ]; then
             printf '\nCould not read conversation %s, so whether its sitting has ended is unknown: gc bd show %s\n' "$CONV" "$CONV"
         else
-            printf '\nThe sitting on %s is still open (conversation %s). Re-attach: gc session attach %s\n' "$bead" "$CONV" "$sid"
+            printf '\nThe sitting on %s is still open (conversation %s). Re-attach: %s attach %s\n' "$bead" "$CONV" "$PROG" "$CONV"
         fi
+    }
+
+    # engage_attach_watched — gc session attach the tab to $sid, with gctk's
+    # watch of the sitting running beside it, which detaches this tab once the
+    # sitting has ended, so Gas City's stop of the session goes ahead (gctk
+    # session detach-when-ended --help). The seats' attach and an attach the
+    # operator runs by hand carry no watch. The watch finds the tab by the
+    # terminal it shares with the attach, and writes nothing to it. Without
+    # gctk, or with a watch that failed, the attach runs as it would alone, and
+    # engage_watch_why keeps the reason, which engage_after_attach prints once
+    # the sitting reads ended. A watch still running when the attach returns is
+    # stopped. Leaves the attach's status in attach_rc.
+    engage_attach_watched() {
+        attach_rc=0
+        engage_watch_why=""
+        _ea_pid=""
+        _ea_log=""
+        if _ea_bin=$(helm_gctk); then
+            _ea_log=$(mktemp "${TMPDIR:-/tmp}/gc-helm-watch.XXXXXX" 2>/dev/null || printf '')
+            "$_ea_bin" session detach-when-ended "$CONV" --session "$sid" >"${_ea_log:-/dev/null}" 2>&1 &
+            _ea_pid=$!
+        else
+            engage_watch_why="no gctk binary was found to watch it (\$GCTK_BIN, else the city's .gc/services/gctk/bin/gctk)"
+        fi
+        gc session attach "$sid" || attach_rc=$?
+        if [ -n "$_ea_pid" ]; then
+            kill "$_ea_pid" 2>/dev/null || true
+            _ea_rc=0
+            # sh reports a job a signal ended on stderr, which is the tab.
+            wait "$_ea_pid" 2>/dev/null || _ea_rc=$?
+            case "$_ea_rc" in
+                0|143) ;;
+                *) [ -z "$_ea_log" ] || engage_watch_why=$(tail -n 1 "$_ea_log" 2>/dev/null \
+                       | scrub | cut -c1-300 || true)
+                   [ -n "$engage_watch_why" ] || engage_watch_why="its watch exited $_ea_rc" ;;
+            esac
+        fi
+        [ -z "$_ea_log" ] || rm -f "$_ea_log" 2>/dev/null || true
+    }
+
+    # engage_watch_report <attach-status> — once an attach that returned finds
+    # the sitting ended, say why the tab could not leave by itself, when it
+    # could not.
+    engage_watch_report() {
+        [ "$1" -eq 0 ] && [ -n "$engage_watch_why" ] || return 0
+        echo "$PROG: engage: this tab could not leave by itself once the sitting ended: $engage_watch_why" >&2
     }
 
     # engage_attach_held — attach the operator to the sitting that holds the
@@ -3053,8 +3120,7 @@ cmd_engage() {
         [ "$engage_attach" = "1" ] || return 0
         engage_wait
         case "$start_rc" in
-            0) attach_rc=0
-               gc session attach "$sid" || attach_rc=$?
+            0) engage_attach_watched
                engage_after_attach "$attach_rc" ;;
             2) echo "$PROG: engage: the sitting $sname that holds conversation $CONV ended before the reconciler started it (its state in 'gc session list': $start_state), so there is nothing to attach. Re-run to start a new sitting on conversation $CONV: $PROG attach $CONV" >&2
                exit 4 ;;
@@ -3422,8 +3488,7 @@ cmd_engage() {
     # the bound means.
     if [ "$engage_attach" = "1" ]; then
         if [ "$start_rc" -eq 0 ]; then
-            attach_rc=0
-            gc session attach "$sid" || attach_rc=$?
+            engage_attach_watched
             engage_after_attach "$attach_rc"
         else
             echo "$PROG: engage: the reconciler has not started $sname after $(engage_dur "$ENGAGE_WAIT_TIMEOUT") (its state in 'gc session list': ${start_state:-unreadable}), so it was not attached; an attach now would launch it without its prompt. Attach once it reads active there: gc session attach $sid" >&2
@@ -3534,10 +3599,13 @@ cmd_conversations() {
     fi
 }
 
-# conversations_in_store <rig> <db> — the open conversations in one rig's store,
-# each as {rig, subject_title, row}: the rig's name, the title of the
-# conversation's subject, and the conversation's own row, which
-# conversations_all reads as a $READINESS_JQ row once it has read the sessions.
+# conversations_in_store <rig> <store> <db> — the open conversations in one
+# rig's store, which <store> names as gc bd takes it (STORE_FLAG_JQ) and <db> as
+# gctk takes it, the store's .beads directory, each as
+# {rig, subject_title, handback_at, row}: the rig's name, the title of the
+# conversation's subject, when its latest hand-back was recorded
+# (handback_times), and the conversation's own row, which conversations_all
+# reads as a $READINESS_JQ row once it has read the sessions.
 # Every task in a live status is read in one listing, and the shared rule
 # ($CONVERSATION_JQ's conversation) picks the conversations out by their own
 # rows. So a conversation waiting in the queue, one its sitting claimed, and
@@ -3546,7 +3614,7 @@ cmd_conversations() {
 # read for its assignee, edges, title and metadata, never its description.
 # Returns 1 when a read did not answer.
 conversations_in_store() {
-    _cis_all=$(bd_rows list --db "$2" --status open,in_progress,blocked,deferred,hooked,pinned --type task --brief --limit 0) || return 1
+    _cis_all=$(bd_rows list "$2" --status open,in_progress,blocked,deferred,hooked,pinned --type task --brief --limit 0) || return 1
     _cis_rows=$(printf '%s' "$_cis_all" | jq -c "$CONVERSATION_JQ"'
         [ .[] | objects
             | select(((.status // "open") | tostring | ascii_downcase) != "closed")
@@ -3554,18 +3622,22 @@ conversations_in_store() {
     _cis_subj=$(printf '%s' "$_cis_rows" | jq -r "$CONVERSATION_JQ"'[ .[] | conversation_subjects[0] ] | unique | join(",")' 2>/dev/null) || return 1
     _cis_titles='[]'
     if [ -n "$_cis_subj" ]; then
-        _cis_titles=$(bd_rows list --db "$2" --id "$_cis_subj" --all --limit 0) || _cis_titles='[]'
+        _cis_titles=$(bd_rows list "$2" --id "$_cis_subj" --all --limit 0) || _cis_titles='[]'
     fi
-    printf '%s' "$_cis_rows" | jq -c --arg rig "$1" --argjson subj "$_cis_titles" "$CONVERSATION_JQ"'
+    _cis_ids=$(printf '%s' "$_cis_rows" | jq -r '[ .[] | (.id // "") | tostring | select(. != "") ] | unique | .[]' 2>/dev/null) || return 1
+    # shellcheck disable=SC2086  # one conversation id a field
+    _cis_at=$(handback_times "$3" $_cis_ids) || return 1
+    printf '%s' "$_cis_rows" | jq -c --arg rig "$1" --argjson subj "$_cis_titles" --argjson at "$_cis_at" "$CONVERSATION_JQ"'
         ([ $subj[] | objects | {key: ((.id // "") | tostring), value: ((.title // "") | tostring)} ] | from_entries) as $t
-        | [ .[] | {rig: $rig, subject_title: ($t[conversation_subjects[0] // ""] // ""), row: .} ]' 2>/dev/null
+        | [ .[] | {rig: $rig, subject_title: ($t[conversation_subjects[0] // ""] // ""),
+                   handback_at: ($at[(.id // "") | tostring] // ""), row: .} ]' 2>/dev/null
 }
 
 # conversations_all — `conversations` with no reference: every rig's store is
 # read at once, each in a subshell of its own, so the list costs about one
 # store's reads. A rig whose ledger is not there to read is named in unread with
-# the stores that did not answer, since a read pinned to it with --db cannot be
-# made, and a list that left it out would read as complete. For the same reason
+# the stores that did not answer, since a read pinned to it cannot be made, and
+# a list that left it out would read as complete. For the same reason
 # a store counts as read only once its subshell has written its list and then
 # marked it done, and this shell counts the rigs itself: a read that failed, or
 # a list or mark that could not be written, names the store in unread. A rig
@@ -3575,19 +3647,19 @@ conversations_all() {
     enumerate_rigs
     _ca_tmp=$(mktemp -d "${TMPDIR:-/tmp}/gc-helm-conversations.XXXXXX") \
         || { echo "$PROG: conversations: could not make a scratch directory under ${TMPDIR:-/tmp}" >&2; exit 3; }
-    # One rig a line, its name and path apart by the unit separator, which read
-    # never collapses as it does a tab, so an empty name stays empty.
-    if ! printf '%s' "$RIGS" | jq -r '.[] | [((.name // "") | gsub("[[:cntrl:]]"; " ")), (.path // "")] | join("\u001f")' > "$_ca_tmp/rigs" 2>/dev/null; then
+    # One rig a line, its name, path and store flag apart by the unit separator,
+    # which read never collapses as it does a tab, so an empty name stays empty.
+    if ! printf '%s' "$RIGS" | jq -r ".[] | [((.name // \"\") | gsub(\"[[:cntrl:]]\"; \" \")), (.path // \"\"), (($STORE_FLAG_JQ) | gsub(\"[[:cntrl:]]\"; \" \"))] | join(\"\\u001f\")" > "$_ca_tmp/rigs" 2>/dev/null; then
         rm -rf "$_ca_tmp"
         echo "$PROG: conversations: could not write the list of rigs under ${TMPDIR:-/tmp}, so no store was read. Nothing listed." >&2
         exit 3
     fi
     _ca_us=$(printf '\037')
     _ca_i=0
-    while IFS="$_ca_us" read -r _ca_name _ca_path; do
+    while IFS="$_ca_us" read -r _ca_name _ca_path _ca_flag; do
         _ca_i=$((_ca_i + 1))
         [ -n "$_ca_path" ] && [ -d "$_ca_path/.beads" ] || continue
-        ( conversations_in_store "${_ca_name:-$_ca_path}" "$_ca_path/.beads" > "$_ca_tmp/$_ca_i.json" 2>/dev/null \
+        ( conversations_in_store "${_ca_name:-$_ca_path}" "$_ca_flag" "$_ca_path/.beads" > "$_ca_tmp/$_ca_i.json" 2>/dev/null \
             && : > "$_ca_tmp/$_ca_i.done" ) &
     done < "$_ca_tmp/rigs"
     wait
@@ -3596,7 +3668,7 @@ conversations_all() {
     set --
     _ca_unread_names=""
     _ca_i=0
-    while IFS="$_ca_us" read -r _ca_name _ca_path; do
+    while IFS="$_ca_us" read -r _ca_name _ca_path _; do
         _ca_i=$((_ca_i + 1))
         if [ -f "$_ca_tmp/$_ca_i.done" ]; then
             set -- "$@" "$_ca_tmp/$_ca_i.json"
@@ -3625,7 +3697,7 @@ conversations_all() {
         exit 4
     fi
     if ! _ca_rows=$(printf '%s' "$_ca_rows" | jq -c --argjson live "$_ca_live" "$CONVERSATION_JQ$SITTING_JQ$READINESS_JQ"'
-            [ .[] | .rig as $rig | .subject_title as $t | .row | readiness_row($live; $rig) + {subject_title: $t} ]' 2>/dev/null); then
+            [ .[] | .rig as $rig | .subject_title as $t | .handback_at as $at | .row | readiness_row($live; $rig; $at) + {subject_title: $t} ]' 2>/dev/null); then
         echo "$PROG: conversations: the lists the stores answered could not be put together into one, so the list would not be complete. Nothing listed." >&2
         exit 4
     fi
@@ -3693,9 +3765,12 @@ conversations_about() {
         fi
         if [ "$_cb_n" -gt 1 ]; then
             _cb_cands='[]'
+            enumerate_rigs
             for _cb_a in $PR_ANCHORS; do
                 _cb_apath=$(rig_path_for_bead "$_cb_a")
-                _cb_arow=$(bd_rows list ${_cb_apath:+--db "$_cb_apath/.beads"} --id "$_cb_a" --all --limit 0 2>/dev/null || printf '[]')
+                _cb_aflag=""; [ -z "$_cb_apath" ] \
+                    || _cb_aflag=$(printf '%s' "$RIGS" | jq -r --arg p "$_cb_apath" "first(.[] | select(.path == \$p) | $STORE_FLAG_JQ) // empty" 2>/dev/null)
+                _cb_arow=$(bd_rows list ${_cb_aflag:+"$_cb_aflag"} --id "$_cb_a" --all --limit 0 2>/dev/null || printf '[]')
                 _cb_cands=$(printf '%s' "$_cb_cands" | jq -c --arg id "$_cb_a" --arg rig "$(rig_name_for_bead "$_cb_a")" --argjson row "$_cb_arow" '
                     . + [ ([ $row[]? | objects | select((.id // "") == $id) ] | first // {}) as $r
                           | {id: $id, rig: $rig, title: (($r.title // "") | tostring),
@@ -3744,8 +3819,15 @@ conversations_about() {
         echo "$PROG: conversations: could not read the conversations on $_cb_bead or 'gc session list'." >&2
         exit 4
     fi
-    _cb_rows=$(printf '%s' "$_cb_convs" | jq -c --arg rig "$rig" --argjson live "$_cb_live" \
-        "$CONVERSATION_JQ$SITTING_JQ$READINESS_JQ"'[ .[] | readiness_row($live; $rig) ]' 2>/dev/null || printf '[]')
+    _cb_db=""; [ -n "$path" ] && [ -d "$path/.beads" ] && _cb_db="$path/.beads"
+    _cb_ids=$(printf '%s' "$_cb_convs" | jq -r '.[] | (.id // "") | tostring | select(. != "")' 2>/dev/null || true)
+    # shellcheck disable=SC2086  # one conversation id a field
+    if ! _cb_at=$(handback_times "$_cb_db" $_cb_ids); then
+        echo "$PROG: conversations: could not read the hand-backs recorded on the conversations on $_cb_bead (gctk conversation handback did not answer), so whether each sitting is ready is unknown." >&2
+        exit 4
+    fi
+    _cb_rows=$(printf '%s' "$_cb_convs" | jq -c --arg rig "$rig" --argjson live "$_cb_live" --argjson at "$_cb_at" \
+        "$CONVERSATION_JQ$SITTING_JQ$READINESS_JQ"'[ .[] | readiness_row($live; $rig; $at[(.id // "") | tostring]) ]' 2>/dev/null || printf '[]')
     _cb_holds='[]'; _cb_holds_read=true
     if _cb_hold_tsv=$(holding_rows "$_cb_bead"); then
         _cb_holds=$(printf '%s' "$_cb_hold_tsv" | jq -Rsc 'split("\n") | map(select(. != "") | split("\t")

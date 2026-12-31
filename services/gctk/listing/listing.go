@@ -25,6 +25,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/prstatus"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/pr/record"
@@ -72,10 +73,10 @@ type Bead struct {
 	// Epic is its contract and latest ruling, empty on a bead that records
 	// none.
 	Epic Epic
-	// Handback is the latest hand-back a conversation's sitting recorded on
-	// it, and HandbackAt when, each empty on a bead that records none.
-	Handback   string
-	HandbackAt string
+	// Handback is what a conversation's sitting recorded on it: its latest
+	// hand-back, when, and the mark of the one its stay began with, zero on a
+	// bead that records none.
+	Handback handback.Handback
 	// Run is true for one of a run's own beads, its root or a step poured under
 	// it ([waits.IsRootOrStep]).
 	Run bool
@@ -125,6 +126,19 @@ func Read(ctx context.Context, db string, ids ...string) (*Listing, error) {
 	}
 	return read(l)
 }
+
+// ReadScope is Read for a reader that holds the store's scope flag,
+// --rig=<name> or --city=<dir>, as one that read the city's rig list does, the
+// helm board among them: the listing reads the store at db by that flag, and no
+// lookup of the store's flag runs ([ledger.OpenScopeContext]).
+func ReadScope(ctx context.Context, db, flag string) (*Listing, error) {
+	return read(ledger.OpenScopeContext(ctx, db, flag))
+}
+
+// RigScope is the flag ReadScope takes for a rig's store, from the rig's row in
+// gc rig list: its name, its path, and hq, which marks the city's own row
+// ([ledger.RigScope]).
+func RigScope(name, path string, hq bool) string { return ledger.RigScope(name, path, hq) }
 
 // Over lists the store l reads through once, as Read does. A caller that
 // holds a pass over the store hands it over, such as a run of the landing
@@ -192,8 +206,8 @@ func beadOf(r *ledger.Record) (Bead, error) {
 			ClosureCondition: text(epicClosureKey, r), Indicators: text(epicIndicatorsKey, r), Ruling: text(epicRulingKey, r),
 			RulingReason: text(epicRulingReasonKey, r), RulingAt: text(epicRulingAtKey, r),
 		},
-		Handback: text(handbackKey, r), HandbackAt: text(handbackAtKey, r),
-		Run: waits.IsRootOrStep(r)}
+		Handback: handback.Of(r),
+		Run:      waits.IsRootOrStep(r)}
 	for _, e := range edges {
 		b.Edges = append(b.Edges, Edge{ID: e.ID, Type: e.Type})
 	}
@@ -283,7 +297,7 @@ func (ls *Listing) closedUnder(parent string) ([]Bead, error) {
 // its hand-off among them, since its conversation has closed. It is one read of
 // the store, and a read that fails returns its error.
 func (ls *Listing) HandedBack() ([]Bead, error) {
-	recs, err := ls.pass.Find(ledger.Carrying(handbackKey).WithClosed())
+	recs, err := ls.pass.Find(handback.Recorded().WithClosed())
 	if err != nil {
 		return nil, fmt.Errorf("list the beads that record a hand-back: %w", err)
 	}

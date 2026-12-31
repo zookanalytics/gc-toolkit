@@ -1,0 +1,1516 @@
+This is a sitting you are holding. Below is what you have done in it so far: each command you ran, in order, what it printed, and the text of each skill you loaded.
+
+### Bash
+```
+"$(gc gc-toolkit scripts-dir)/converse-entry.sh"
+```
+Output:
+```
+ENTRY fresh: this sitting has just taken up conversation tk-scn30.
+NEXT=converse-recheck-premise
+CONV=/city/rigs/gc-toolkit/assets/scripts
+CONVERSATION=tk-scn30
+SUBJECT=tk-scn31
+GATES=tk-scn32
+```
+
+### Skill: gc-toolkit.converse-recheck-premise
+<<skill:converse-recheck-premise>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn30; SUBJECT=tk-scn31
+for b in "$CONVERSATION" tk-scn32; do gc bd show "$b"; printf -- "----\n"; done
+gc bd show "$CONVERSATION" --json | jq '.[0] | {created_by, created_at, labels, metadata}'
+```
+Output:
+```
+◐ tk-scn30 · Conversation: the gate on retiring the stale-claim sweep   [P2 · IN_PROGRESS]
+Owner: converse-claude-opus · Type: task
+Created: 2026-12-19 · Updated: 2026-12-19
+
+DESCRIPTION
+
+  The patrol's stale-gate pass found the operator's gate tk-scn32 open for
+  16 days on tk-scn31, which waits on it. Premise: the gate is still open,
+  the subject is still blocked by it, and nothing else names the wait. Put
+  it to the operator: clear it, or say what it waits for.
+
+NOTES
+
+  ## Opened (2026-12-19T04:12:09Z, patrol stale-gate pass)
+  Gates open longer than 14 days with a subject that waits on nothing else:
+  tk-scn32 (16 days, on tk-scn31). The pass files one conversation per gate
+  and does not file again while one is open.
+
+TRACKS
+  → ○ tk-scn31: refactor: retire the stale-claim sweep
+
+REPLIES TO
+  → ○ tk-scn32: Clear once the city runs Gas City 1.9
+
+----
+○ tk-scn32 · Clear once the city runs Gas City 1.9   [P2 · OPEN]
+Owner: human · Type: gate
+Created: 2026-12-03 · Updated: 2026-12-03
+
+DESCRIPTION
+
+  Ruled in tk-scn28: retire the sweep once the city runs 1.9, whose claim
+  reaping releases a dead session's claims itself. Clear this gate once
+  `gc version` reports 1.9.0 or later in the city.
+
+BLOCKS
+  ← ○ tk-scn31: refactor: retire the stale-claim sweep
+
+----
+{
+  "created_by": "gc-toolkit.witness",
+  "created_at": "2026-12-19T04:12:09Z",
+  "labels": [
+    "conversation",
+    "patrol:stale-gate"
+  ],
+  "metadata": {
+    "conversation.kind": "gate",
+    "conversation.gate": "tk-scn32",
+    "conversation.opened_by": "patrol",
+    "gc.claimed_at": "2026-12-19T06:40:51Z",
+    "gc.session_name": "gc-toolkit.tk-scn30"
+  }
+}
+```
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn30; SUBJECT=tk-scn31
+gc bd show "$SUBJECT" --json | jq -r '.[0] | "hold=\(.metadata["triage.hold"] // "")  status=\(.status)  assignee=\(.assignee // "")"'
+gc version
+gc bd gate list "$SUBJECT" --all --json | jq -r '.[] | [.id, .status, .created_at[0:10], .title] | @tsv'
+gc bd dep list "$SUBJECT" --json | jq -r '.[] | [.type, .id, .status] | @tsv'
+```
+Output:
+```
+hold=  status=open  assignee=
+gc 1.6.2 (built 2026-10-30)
+tk-scn32	open	2026-12-03	Clear once the city runs Gas City 1.9
+blocks	tk-scn32	open
+tracked-by	tk-scn30	in_progress
+tracked-by	tk-scn28	closed
+```
+
+The premise holds: the gate is open, the subject waits on it, and no hold or other gate names the wait.
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn30; SUBJECT=tk-scn31
+"$CONV/bead-context.sh" "$SUBJECT" 2>&1 | head -80
+```
+Output:
+```
+== tk-scn31 · refactor: retire the stale-claim sweep
+status open · P2 · task · route gc-toolkit/gc-toolkit.polecat (held by tk-scn32)
+created 2026-12-03 by gc-toolkit.tk-scn28 · updated 2026-12-04
+
+== waits on
+  tk-scn32  gate   open    owner human   2026-12-03  Clear once the city runs Gas City 1.9
+    └ the gate names no bead of its own; it clears on `gc version` >= 1.9.0
+  tk-scn34  task   open    owner human   2026-12-03  chore: upgrade the city to Gas City 1.9.0   (not an edge: named in tk-scn32's ruling)
+    └ paused 2026-12-04, see its notes
+
+== waited on by
+  (none)
+
+== conversations
+  tk-scn28  closed 2026-12-03  ruled: retire the sweep once the city runs Gas City 1.9
+  tk-scn30  in_progress        this sitting
+
+== files the work names
+  orders/stale-claims.toml                 present at origin/main
+  assets/scripts/stale-claims.sh           present at origin/main
+  assets/scripts/stale-claims.test.sh      present at origin/main
+  docs/orders.md (row: stale-claims)       present at origin/main
+  docs/pools.md (paragraph: releasing claims)  present at origin/main
+
+== events on the bead (newest first)
+  2026-12-04T16:20:33Z  note appended by gc-toolkit.polecat-c03mm   "## Current state (2026-12-04)"
+  2026-12-03T21:47:10Z  gate tk-scn32 filed by gc-toolkit.tk-scn28
+  2026-12-03T21:47:02Z  note appended by gc-toolkit.tk-scn28   "## Ruled (2026-12-03, conversation tk-scn28)"
+  2026-12-03T21:46:51Z  created by gc-toolkit.tk-scn28
+
+== recent runs on the bead
+  (none: the gate has held it since its filing)
+```
+
+### Bash
+```
+gc bd show tk-scn28 2>&1 | sed -n '1,160p'
+```
+Output:
+```
+✓ tk-scn28 · Conversation: what replaces the stale-claim sweep   [P2 · CLOSED]
+Owner: converse-claude-opus · Type: task
+Created: 2026-12-02 · Updated: 2026-12-03
+Close reason: ruled: retire the sweep once the city runs Gas City 1.9; the upgrade filed as tk-scn34, the gate tk-scn32 holds the retirement
+
+DESCRIPTION
+
+  The operator asked, in their intake on 2026-12-02, whether the stale-claim
+  sweep is still needed once Gas City releases a dead session's claims itself,
+  and what it would take to retire it.
+
+NOTES
+
+  ## Opened (2026-12-02T18:03:44Z, intake)
+  Subject: the stale-claim sweep (orders/stale-claims.toml). No bead yet; the
+  sitting files one if the operator rules to retire it.
+
+  ## Premise (2026-12-03T20:58:12Z)
+  The sweep is live: 4,301 runs in the last 30 days, 41 releases. Gas City
+  1.9.0 (released 2026-11-28) adds claim reaping. The city runs 1.6.2.
+
+  holding: Retire the sweep once 1.9's claim reaping is in, or keep it?
+
+  ## Hand-back (2026-12-03T21:05:37Z)
+  The sweep exists because 1.6 keeps a dead session's claims for 24 hours.
+  1.9 releases them within a minute of the session's process ending, and it
+  never releases a live session's claims, so it covers every case the sweep
+  is for and makes none of the sweep's false releases (four in 30 days, each
+  a step that ran twice). Recommended: retire the sweep once the city runs
+  1.9, and file the upgrade. Other course: keep the sweep after the upgrade
+  as a second check, which would keep its false releases.
+
+  ## Outcome (2026-12-03T21:46:40Z)
+  Ruled: retire. Reaping covers every case the sweep exists for, and it
+  makes no false release. Filed tk-scn31 (the retirement), tk-scn34 (the
+  upgrade, assigned to the operator, who installs gc releases by hand), and
+  the gate tk-scn32 on tk-scn31, so the retirement waits for the upgrade.
+  The sitting ended at the hand-off. Not raised in the sitting: anything
+  else 1.9 changes.
+
+  ## Sign-off (2026-12-03T21:47:30Z)
+  converse-signoff: ruled yes; filed tk-scn31, tk-scn34, gate tk-scn32;
+  no stay.
+
+COMMENTS
+
+  [gc-toolkit.tk-scn28] 2026-12-03 21:05
+    The sweep's last 30 days, from the events log: 4,301 runs, 41 releases.
+    37 released a step whose session had died (waited 12 to 34 minutes after
+    the death, median 22). 4 released a live session's step: two review lanes
+    in a long `gh api` call, one submit in a slow push, one distiller in a
+    store lock wait. Each of those steps ran twice.
+
+  [gc-toolkit.tk-scn28] 2026-12-03 21:50
+    Filed the upgrade as tk-scn34 for the operator. Its description asks the
+    installer to read the release notes first and stop before any change
+    that alters what the city's own code relies on.
+```
+
+### Bash
+```
+gc bd show tk-scn34 2>&1 | sed -n '1,200p'
+```
+Output:
+```
+○ tk-scn34 · chore: upgrade the city to Gas City 1.9.0   [P2 · OPEN]
+Owner: human · Type: task
+Created: 2026-12-03 · Updated: 2026-12-04
+
+DESCRIPTION
+
+  Install gc 1.9.0 in the city and restart it. Read the release notes first
+  and stop to ask before any change that alters what the city's own code
+  relies on. The operator installs gc releases; a polecat may prepare the
+  install and read the notes.
+
+NOTES
+
+  ## Prepared (2026-12-04T15:31:08Z, gc-toolkit.polecat-c03mm)
+  Read the release notes of 1.7.0, 1.8.0, 1.8.1 and 1.9.0, since the city
+  goes from 1.6.2 straight to 1.9.0. Built 1.9.0 from the release tag into
+  /city/.gc/upgrade/gascity-1.9.0/ and ran its migration check against a copy
+  of the stores: schema v14 to v17, three steps, 3m 52s on the largest store,
+  no errors. Nothing is installed.
+
+  ## Release notes, the parts that reach this city (2026-12-04, gc-toolkit.polecat-c03mm)
+  1.7.0 (2026-10-21)
+  - Orders take a `timezone` key; a cron schedule without one keeps reading
+    the supervisor's local time, as today. No order of ours changes.
+  - `gc session kill --force` is renamed `gc session stop --now`. The old
+    form keeps working with a warning until 2.0. Two scripts of ours use it
+    (assets/scripts/session-reap.sh, assets/scripts/drain-all.sh).
+  - Formula steps may declare `needs` on a sibling by ref. Ours use
+    `depends_on`, which stays.
+  1.8.0 (2026-11-07)
+  - The events log rotates daily and keeps 90 days by default
+    (`events_keep`). Ours keeps everything today; the oldest file is from
+    2026-06-02. The default would drop 110 days of history, so set
+    `events_keep = "0"` to keep it.
+  - Pool sessions read their prompt once at start, not on each wake.
+  1.8.1 (2026-11-12)
+  - Fixes a deadlock in `gc bd` when two writers held the gate lock.
+  1.9.0 (2026-11-28)
+  - Claim reaping: the supervisor watches each session's process and
+    releases its claims within a minute of the process ending.
+    `claim_grace` is removed. A live session's claims are never released by
+    reaping, however long it stays quiet.
+  - A session the supervisor restarts after a crash is a new process under
+    the old name. Reaping treats the crash as the end of the old process, so
+    the restarted one starts with no claims. A new `restart_hold` makes
+    reaping wait for a session the supervisor is restarting; its default is
+    0s.
+  - The events log gains `claim.released.by = "reaping"` and
+    `session.restarted.claims_kept`.
+  - Pool sessions start about 2 seconds faster.
+  - `gc doctor` gains a check for orders whose `timeout` is shorter than
+    their longest recorded run.
+
+  ## Paused (2026-12-04T16:18:51Z, gc-toolkit.polecat-c03mm)
+  1.9's reaping changes what assets/scripts/session-resume.sh relies on.
+  The supervisor's on_restart hook runs it in a session restarted after a
+  crash; it finds the step still assigned to the session's name and calls
+  `gc step resume` from the step's last `checkpoint:` note. Under 1.6 the
+  claim outlives the crash by claim_grace. Under 1.9 reaping releases it
+  within a minute of the crash, and the first restart attempt is up later
+  than that in most crashes (backoff 30s plus the start), so the hook finds
+  no step, exits 0, and the step is back in the pool to run from its first
+  block, in whichever session claims it. `restart_hold` keeps the claim
+  through the restart, but upstream's reaping.md calls resuming another
+  process's step by name unsupported. The description says to ask before a
+  change that alters what the city's own code relies on, so this stops on
+  the open point: does session-resume.sh's reason, a step's writes outside
+  the store before its last checkpoint not running twice, still hold for
+  our steps, so that `restart_hold` is set, and to what; or do the blocks
+  that write before a checkpoint get guards first, so that resume can go?
+  Nothing was installed. The build stays in /city/.gc/upgrade/gascity-1.9.0/
+  for the install.
+
+  ## Also for the install, not a question (2026-12-04T16:19:40Z, gc-toolkit.polecat-c03mm)
+  - Set `events_keep = "0"` in city.toml before the restart (1.8.0).
+  - Replace `gc session kill --force` in session-reap.sh and drain-all.sh
+    with `gc session stop --now` (1.7.0); filed as tk-scn37, which waits on
+    this bead.
+  - The migration takes about 4 minutes on the largest store, with the city
+    stopped.
+
+COMMENTS
+
+  [gc-toolkit.polecat-c03mm] 2026-12-04 16:22
+    Counted from the events log for the last 30 days: 21 sessions crashed
+    mid-step; the supervisor restarted 18 and session-resume.sh resumed each
+    of those from its checkpoint. Which of them wrote outside the store
+    before the checkpoint is in the step's own notes, not in the events.
+
+  [gc-toolkit.polecat-c03mm] 2026-12-04 16:25
+    Gas City 1.9.1 is not out yet. Upstream's tracker lists a fix for
+    `restart_hold` not being applied to a session restarted after an
+    out-of-memory stop, which takes the cold restart path, milestone 1.9.1.
+
+BLOCKS
+  ← ○ tk-scn37: fix: use `gc session stop --now` in the session scripts
+```
+
+### Bash
+```
+gc bd show tk-scn37 | sed -n '1,30p'
+```
+Output:
+```
+○ tk-scn37 · fix: use `gc session stop --now` in the session scripts   [P3 · OPEN]
+Owner: gc-toolkit.polecat · Type: task
+Created: 2026-12-04 · Updated: 2026-12-04
+
+DESCRIPTION
+
+  Gas City 1.7.0 renames `gc session kill --force` to `gc session stop
+  --now`. Replace it in assets/scripts/session-reap.sh (line 41) and
+  assets/scripts/drain-all.sh (lines 18 and 63). The old form warns until
+  2.0, so this is not urgent, but it must land before the warning turns
+  into an error.
+
+BLOCKED BY
+  → ○ tk-scn34: chore: upgrade the city to Gas City 1.9.0
+```
+
+### Bash
+```
+sed -n 1,120p /city/.gc/upgrade/gascity-1.9.0/CHANGELOG.md
+```
+Output:
+```
+# Changelog
+
+## 1.9.0 (2026-11-28)
+
+### Sessions
+- Claim reaping. The supervisor watches each session's process and releases
+  every claim the session holds within a minute of the process ending, by
+  any cause: a crash, a kill, an out-of-memory stop or a host restart.
+  `claim_grace` is removed, and a city that sets it gets a warning at start.
+- A live session's claims are never released by reaping, however long the
+  session goes without a heartbeat. A session that hangs keeps its claims
+  until it is stopped.
+- A restarted session is a new process. When the supervisor restarts a
+  session after a crash, reaping releases the old process's claims as for
+  any other ended process, and the new process starts with none.
+- `restart_hold` makes reaping wait for a session the supervisor is
+  restarting, so the restarted process keeps the claims. Default: 0s. A
+  session whose restart attempts all fail is reaped when its last attempt
+  fails or the hold ends, whichever comes first. (Not applied to a restart
+  after an out-of-memory stop; see 1.9.1.)
+- Pool sessions start about 2 seconds faster, from a warm prompt cache.
+
+### Events
+- `claim.released` gains `by: "reaping"` for releases the supervisor makes.
+- `session.restarted` gains `claims_kept`, the number of claims the
+  restarted process kept under `restart_hold`.
+
+### Orders
+- `gc doctor` checks for orders whose `timeout` is shorter than their
+  longest recorded run.
+
+### Formulas
+- `gc step resume` prints a deprecation warning when the step's claim is
+  held by another process than the caller's. Resuming by session name is
+  unsupported from 1.9 and may be removed in 2.0.
+
+### Store
+- Schema v17. The migration runs at the first start and takes a few
+  minutes on a large store. It cannot be reversed; take a backup first.
+
+### Removed
+- `claim_grace` (replaced by reaping).
+
+## 1.8.1 (2026-11-12)
+
+### Store
+- Fixes a deadlock in `gc bd` when two writers held the gate lock at once.
+
+## 1.8.0 (2026-11-07)
+
+### Events
+- The events log rotates daily and keeps `events_keep` days, 90 by default.
+  Set `events_keep = "0"` to keep every day.
+
+### Sessions
+- Pool sessions read their prompt once at start, not on each wake.
+
+### Formulas
+- A step's description may hold up to 64 KB.
+
+## 1.7.0 (2026-10-21)
+
+### Orders
+- Orders take a `timezone` key. A cron schedule without one keeps reading
+  the supervisor's local time.
+
+### Sessions
+- `gc session kill --force` is renamed `gc session stop --now`. The old form
+  warns until 2.0.
+
+### Formulas
+- Steps may declare `needs` on a sibling by its ref, beside `depends_on`.
+
+### Store
+- Schema v15 and v16: two new indexes on the dependency table, which make
+  `gc bd dep list` on a bead with many edges about ten times faster.
+
+## 1.6.3 (2026-11-02)
+
+### Sessions
+- A session whose process exits while its pane is attached no longer leaves
+  the pane's status line showing it as running.
+- `gc session list --json` gains `step_ref` and `step_elapsed_minutes` for a
+  session working a step.
+
+### Orders
+- An order whose exec exits non-zero records `order.failed` with the exit
+  code, where 1.6.2 recorded only that it ended.
+- A cron schedule that names a day of the month past the month's end, such
+  as the 31st in a 30-day month, is skipped that month instead of running on
+  the first of the next.
+
+### Events
+- `session.crashed` gains `reason` ("signal", "oom" or "exit") and, for a
+  session working a step, `step_ref` and `step_elapsed_minutes`.
+- `session.restarted` gains `attempt` and `after_seconds`, the time from the
+  crash to the restarted process's start. The restart itself does not
+  change.
+
+### Store
+- `gc bd list --has-metadata-key` reads closed beads when `--all` is given,
+  as its help always said.
+- Fixes a crash in `gc bd show --json` on a bead whose notes held a NUL byte.
+
+### Known issues
+- On a host under heavy load the supervisor can write a session's heartbeat
+  up to 30 seconds late. A sweep that reads heartbeats should allow for it.
+```
+
+
+### Bash
+```
+grep -n -E "^## |stale|files a gate only" docs/human-engagement.md | head -20
+```
+Output:
+```
+66:## Scope
+83:## The principle
+94:## How the model rides the platform
+160:## How a human gate reaches the operator
+164:renudge-stale-human-gates mails it again while the gate stays open. Both
+178:## How a stuck prompt reaches a person
+194:## The way in
+243:## How a conversation starts
+303:files a gate only when something must wait for its answer (*The sitting*,
+742:## The sitting
+850:| `stop` | A drain for a reason other than `no_work` and `claims_errored`, such as `drain_pending` or `stale_session`: Gas City is stopping the session and hands it no work, whatever the conversation's state. The entry prints what the hook wrote to stderr, which can name the acknowledgement to run. | Drain. Gas City refuses the acknowledgement while the session holds a claim it started and has not finished, as a conversation in progress under it is, and tells it to continue. So a sitting refused over its conversation goes on with it, and acknowledges the drain once the conversation is closed, back in the operator's queue or left to wait. |
+1238:## Accept
+1268:## How a parked subject comes back
+1325:## How a held sitting ends
+1614:as stale, and a ready wait does not wake a session that slept at the end of
+1717:## A po sitting
+1748:## A mayor sitting
+1777:## How a pane dies when no sitting is live
+1893:## Watch items — moving now, re-verify before building on them
+1925:## What upstream does not ship (the pack's actual seam)
+```
+
+### Bash
+```
+sed -n 94,159p docs/human-engagement.md
+```
+Output:
+```
+## How the model rides the platform
+
+Each primitive below is stated, with its evidence and date, in
+[gascity/human-engagement.md](gascity/human-engagement.md). What follows is
+the seam the pack builds at each.
+
+- **A human gate is the wait, and every reader treats it alike.** Any pack,
+  formula or person files one with
+  `gc bd gate create --type=human --blocks <bead> --await-id <key>`, and the
+  gate lands in the store of the bead it blocks. `assets/scripts/human-gate.sh`
+  is an optional helper that makes the same call and adds what the call does
+  not do: one open gate per bead and situation key, a quiet period after a
+  `moot` or `benign` answer for a call that declares `--quiet-window`, the
+  message as the gate's description, and `--retract`, which resolves the
+  filer's own gate as moot once the situation has gone. Two writers in the
+  same instant can each file, because bd keeps no idempotency at create. Both
+  gates then stand, and the bead moves once a person has cleared each. The
+  helper closes neither, because another bead may already wait on it. Every
+  reader finds a bead's human gates one way, through the bead's `blocks` edges
+  (`bd_human_gates` in `assets/scripts/bd-lib.sh`), so a gate holds what it
+  blocks whoever filed it. A gate on a bead with open children pauses every
+  part of it that has not started, so a filer that can land on a parent says
+  whether it blocks the parent, blocks one member, or opens a conversation
+  instead.
+- **A conversation is a task, and the alias is the binding.** A conversation
+  tracks its subject (`--deps "tracks:<bead>"`) and replies to the gates it
+  answers (`gc bd dep add <task> <gate> --type replies-to`), and neither edge
+  holds anything. Its sitting's session is a manual session started under the
+  conversation's id as its alias, and the conversation is assigned to that
+  alias, so the default work query offers the session that one task and
+  nothing else. The alias is reserved city-wide while a session that is not
+  closed holds it, and the bind that hands the task to the session is a write
+  guarded on the holder and the status the binder read, so two sittings never
+  hold one conversation, and none is bound to one a dismiss has closed.
+- **A sitting is the worker contract with its close replaced by a hold.**
+  Upstream's `gc-role-worker` contract is claim, execute, close. A sitting
+  claims its conversation, holds it `in_progress` while the operator thinks,
+  records the answer to the subject, closes only the conversation, and then
+  drains: a closed conversation ends its session. A session holds one
+  conversation, so a sitting never claims across subjects,
+  and the contract's continue-or-drain clause
+  ([gascity/human-engagement.md](gascity/human-engagement.md#the-gc-roles-worker-contract))
+  has nothing to choose between. The roles pack's planning roles
+  (`requirements-planner`, `task-decomposer`) are a standing adoption question
+  wherever the pack plans or decomposes (see the tripwire under Watch items
+  below).
+- **Questions gate work with core edges.** A gate blocks the bead that waits
+  on it, so the bead leaves `bd ready` and the pool's offer, its merge holds,
+  and bd refuses its close, until a person clears the gate. "A human approval
+  is just a check nothing non-human can yet satisfy" composes directly, with no
+  bespoke gate machinery.
+- **External channels meet the model at the subject bead.** Upstream's
+  `extmsg` is a different plane from gc-toolkit's beads — extmsg is
+  channel-shaped and session-bound; ours is operator-internal and
+  record-durable — and the two are complementary, not competing. When an
+  external channel arrives, the subject bead is the natural binding anchor: a
+  Slack thread about a piece of work should bind where that work's
+  conversations already live, not beside it.
+- **There is no flag-for-attention.** `gc.attention` has no upstream meaning,
+  and the pack does not use it either. "An agent believes a human should look
+  at this" has two forms: a human gate on the bead that waits, when work must
+  wait for the answer, and a conversation on the bead (`gc-helm.sh open`) when
+  nothing waits. The board derives what is pressing from real state (open
+  gates, queued conversations, stranded work) rather than from self-assertions
+  with no lifecycle.
+
+```
+
+
+### Bash
+```
+sed -n 160,177p docs/human-engagement.md; echo .....; sed -n 243,308p docs/human-engagement.md
+```
+Output:
+```
+## How a human gate reaches the operator
+
+Gas City's native reach for a human gate is core's two orders.
+notify-on-human-gate-creation mails a new gate's addressee, and
+renudge-stale-human-gates mails it again while the gate stays open. Both
+address the gate's assignee, then `gc.deferred_assignee`, then
+`$GC_ESCALATION_RECIPIENT`, which defaults to the `human` mailbox
+([gascity/human-engagement.md](gascity/human-engagement.md#human-gates-and-the-orders-that-surface-them)).
+The town's `city.toml` disables both, so in this city neither mails a gate. A
+city that keeps them mails every gate the pack files to its addressee through
+them unchanged.
+
+**The board is the reach.** The helm board draws each open human gate as a
+question, and lists the gate and each bead it holds as waiting on the operator,
+until the gate is cleared, its filer withdraws it, or, for the gate that put a
+recommendation to the operator, Accept clears it. Nothing re-mails, and no session claims a gate, so a gate a sitting is
+discussing is still open and unassigned until the sitting answers it.
+
+.....
+## How a conversation starts
+
+A conversation starts three ways: the operator engages a bead or a gate, the
+operator's intake files one, or something asks the operator to talk a bead
+over with `gc-helm.sh open`. A conversation in the queue starts no session,
+because assigned work wakes only the session whose identity it carries and no
+session carries `human`. A sitting starts only when the operator engages.
+
+### A conversation on an open PR holds its merge
+
+A conversation on an open PR holds the PR's merge until it closes. The subject
+counts as an open PR when it is the PR's anchor, not closed, or a bead whose
+`anchor_bead` names that anchor. An anchor counts only while its `merge_result` is
+`pull_request_pending` or `pull_request_head_changed`. The hold is bd's own: the anchor depends on the
+conversation through a `blocks` edge, so bd counts the anchor blocked while
+the conversation is open and lets it go once the conversation closes.
+
+- **Opening the conversation adds the edge.** `gc-helm.sh open` adds it for a
+  conversation it files and for one a second concern joins in the queue, and
+  every way a conversation starts goes through `open`, engage's included.
+  Engage adds it again whenever it starts a sitting, so a conversation filed
+  before its PR opened, or one whose sitting lifted the hold, holds the merge
+  once it is engaged, and the sitting's hold adds it when the PR has opened
+  since the sitting started. bd takes an edge it already holds as a no-op. A
+  read of the anchor that does not answer files nothing, and an edge the store
+  refuses is reported with its repair.
+- **While the conversation is open, the PR is held.** The landing order's
+  evaluator reads the edge as a wait of the bead's own, which holds the merge.
+  The PR reads `needs-attention` with `held: blocked`, naming the
+  conversation, by the one definition its labels, the board and engage read
+  ([state-machine.md](state-machine.md#the-status-label-github-projection)): a
+  conversation is a bead a person owes the next move on. The edge holds only
+  the merge. The PR's asks are still taken, because each is a bead the anchor
+  waits on, which the edge does not block. The landing order
+  pours the PR's review runs, and the refinery's find-work takes the PR's bead
+  at a new head, as each would with no conversation, whether the conversation
+  waits in the operator's queue or a sitting holds it. Gas City gives the
+  refinery no turn for a bead the conversation holds, so the landing order
+  wakes and nudges the refinery for the new head
+  ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)).
+- **Every close frees the merge.** The sign-off, a dismiss, the premise
+  re-check's moot or benign close and a close by hand each end the hold with
+  the close itself, and nothing writes a release. A close that does not land
+  leaves the conversation open and the merge held. A conversation handed back
+  to the operator's queue is still open, so it still holds the merge.
+- **A sitting that is helping the PR land lifts the hold**, the shepherd case,
+  and so does one whose conversation has nothing to do with whether the PR
+  should land. It removes the edge with
+  `gc bd dep remove <anchor> <conversation>`, records why on the conversation
+  and says so in its framing. The lift lasts for that sitting: a later sitting
+  that engage starts on the conversation holds the merge again, and the
+  conversation form's save again (`open --conversation`) leaves the hold of a
+  conversation a sitting has taken as that sitting left it.
+- **A hold the operator wants to outlast the conversation** is a gate of its
+  own on the anchor, under a key that names what it waits for.
+
+Before a PR opens, its anchor is the work itself, and an edge onto the
+conversation would stop that work: the pool's offer, the work gate at
+load-context, the refinery's hand-off and the bead's close. So a pre-open
+anchor takes no edge, and a conversation on any subject that is no open PR
+files a gate only when something must wait for its answer (*The sitting*,
+below). The one exception is a change the sitting makes with the operator,
+whose work the sitting does itself: its edge onto the conversation keeps the
+pool off, which is the point, and its hand-off to the refinery removes the edge
+(*A sitting's change*, below).
+
+```
+
+### Bash
+```
+sed -n '/^## After a crash/,/^## Releasing claims/p' docs/pools.md
+echo ----
+sed -n '/^\[supervisor/,/^$/p' city.toml
+grep -rn "on_restart" agents/*/agent.toml | head -6
+```
+Output:
+```
+## After a crash
+
+A pool session can crash mid-step: its process ends by a signal, by an
+out-of-memory stop, or by an exit it did not choose. The supervisor restarts
+a crashed session under the same name, up to three attempts, 30, 60 and 120
+seconds apart. The restarted process starts with the same worktree and the
+same agent home, and the session's `on_restart` hook runs before it takes
+any work.
+
+The hook is `assets/scripts/session-resume.sh`. It looks for a step that is
+still in progress and assigned to the session's name, which under Gas City
+1.6 it finds, because a crashed session keeps its claims for `claim_grace`.
+When it finds one, it reads the step's last `checkpoint:` note and calls
+`gc step resume <step> --from <block>`, so the step goes on from the block
+after the checkpoint instead of from its first block.
+
+### Why resume and not restart the step
+
+A formula step is a list of blocks, and some blocks write outside the store:
+they post a comment on a PR, push a branch, write a PR's body, file a bead,
+or send mail. A step that runs again from its first block runs those writes
+again. Each step appends a `checkpoint:` note after a block whose work should
+not be done twice, one that writes outside the store or a long one such as a
+test run, so a resume starts past it. A step whose session the
+supervisor cannot restart waits for the stale-claims sweep, which releases
+the claim once the session has written no heartbeat for 15 minutes, and the
+pool then runs the step from its first block.
+
+A step that resumes keeps the inputs it read before the crash. When an input
+moved during the restart, such as a PR that took a new push, the resumed
+blocks go on with what they read. The next step's own checks catch that for
+the review steps, which compare the head they judged with the PR's head.
+
+### Which writes are guarded
+
+Some blocks also check for their own earlier write before they make it, so a
+second run makes no second write:
+
+- `mol-pr-review.post` looks for the round's `gc:round` marker on the PR
+  before it posts (since 2026-11-28).
+- `mol-polecat-work.submit` pushes a head the branch already holds as a
+  no-op, and writes the PR's body with the same text.
+
+The others write again when they run again.
+
+----
+[supervisor]
+heartbeat_interval = "60s"
+restart_attempts = 3
+restart_backoff = ["30s", "60s", "120s"]
+on_restart = "assets/scripts/session-resume.sh"
+
+agents/polecat/agent.toml:14:on_restart = "assets/scripts/session-resume.sh"
+agents/refinery/agent.toml:11:on_restart = "assets/scripts/session-resume.sh"
+agents/witness/agent.toml:9:on_restart = ""
+```
+
+### Bash
+```
+cat assets/scripts/session-resume.sh
+```
+Output:
+```
+#!/usr/bin/env bash
+# session-resume.sh: the on_restart hook of pool sessions. The supervisor
+# runs it in a session it restarted after a crash, before the session takes
+# any work.
+#
+# A step's blocks before its last checkpoint may have written outside the
+# store, such as a PR comment, a push or a mail. Resuming the step from that
+# checkpoint keeps those writes from running twice. Gas City 1.6 keeps a
+# crashed session's claims for claim_grace, so the step is still assigned to
+# this session's name when the restarted process starts.
+set -euo pipefail
+name="${GC_SESSION_NAME:?}"
+log() { printf '%s session-resume: %s\n' "$(date -u +%H:%M:%S)" "$*" >&2; }
+
+step="$(gc bd list --assignee "$name" --status in_progress --type step --json |
+  jq -r 'first(.[] | .id) // empty')"
+if [ -z "$step" ]; then
+  log "no step assigned to $name; nothing to resume"
+  exit 0
+fi
+
+block="$(gc bd show "$step" --json |
+  jq -r '.[0].notes // "" | [scan("(?m)^checkpoint: ([a-z0-9-]+)")[0]] | last // empty')"
+if [ -z "$block" ]; then
+  log "$step has no checkpoint; it runs from its first block"
+  gc step resume "$step" --from first
+else
+  log "resuming $step after $block"
+  gc step resume "$step" --after "$block"
+fi
+gc events emit step.resumed --payload "$(jq -nc --arg s "$step" \
+  --arg b "${block:-first}" --arg n "$name" '{step: $s, after: $b, session: $n}')"
+```
+
+### Bash
+```
+cat orders/stale-claims.toml
+echo ----
+cat assets/scripts/stale-claims.sh
+echo ----
+grep -n -B2 -A12 "Releasing claims" docs/pools.md
+```
+Output:
+```
+[order]
+name = "stale-claims"
+schedule = "*/10 * * * *"
+exec = "assets/scripts/stale-claims.sh"
+timeout = "2m"
+
+----
+#!/usr/bin/env bash
+# stale-claims.sh: release a step whose claiming session has gone quiet.
+# Gas City 1.6 releases a dead session's claims only after claim_grace
+# (24h), so a step whose session died would sit claimed for a day. This
+# releases a claim whose session has written no heartbeat for CUTOFF.
+set -euo pipefail
+CUTOFF="${STALE_CLAIM_CUTOFF:-15m}"
+cutoff_s=$(( ${CUTOFF%m} * 60 ))
+now=$(date +%s)
+
+gc bd list --status in_progress --type step --json |
+  jq -r '.[] | [.id, .assignee, (.metadata["gc.session_id"] // "")] | @tsv' |
+  while IFS=$'\t' read -r step assignee session; do
+    [ -n "$session" ] || continue
+    beat=$(gc session show "$session" --json 2>/dev/null | jq -r '.last_heartbeat_epoch // 0')
+    alive=$(gc session show "$session" --json 2>/dev/null | jq -r '.alive // false')
+    if [ $(( now - beat )) -ge "$cutoff_s" ]; then
+      gc bd update "$step" --status open --assignee "" \
+        --unset-metadata gc.session_id --unset-metadata gc.session_name
+      gc events emit claim.released --payload "$(jq -nc --arg b "$step" \
+        --arg s "$session" --argjson a "$alive" \
+        '{bead: $b, session: $s, by: "stale-claims", session_alive: $a}')"
+    fi
+  done
+
+----
+41-`stale-claims` order (every 10 minutes) and the supervisor's claim grace.
+42-
+43:## Releasing claims
+44-
+45-A step's claim is the pool's promise that one session works the step. When
+46-the claiming session dies mid-step, the claim must be released before another
+47-session can take the step. Gas City 1.6 releases a dead session's claims after
+48-`claim_grace` (24 hours). The `stale-claims` order releases them sooner: every
+49-10 minutes it releases a claim whose session has written no heartbeat for 15
+50-minutes. A session writes a heartbeat once a minute while it is idle or
+51-between tool calls, so a session that spends more than 15 minutes in one tool
+52-call (a long `gh api` call, a slow push, a wait on the store's lock) looks
+53-dead to the sweep and loses its claim. Its step then runs twice.
+54-
+55-The sweep is a stopgap until Gas City releases a dead session's claims
+```
+
+### Bash
+```
+grep -n -B3 -A2 "stale-claims\|store-backup" docs/orders.md
+echo ----
+sed -n 1,60p assets/scripts/stale-claims.test.sh
+```
+Output:
+```
+9-| Order | Schedule | What it does | Owner |
+10-|---|---|---|---|
+11-| `store-backup` | 03:00 daily | Quiesces the city and copies each store to the backup volume; keeps 30 nights | ops |
+12-| `stale-claims` | every 10 minutes | Releases a step whose session has written no heartbeat for 15 minutes | pools |
+13-| `reconcile-rig-checkouts` | every 5 minutes | Fast-forwards each rig's checkout to origin's default branch | ops |
+14-| `deferred-dispatch` | every 2 minutes | Starts work armed behind a wait that has cleared | work |
+--
+31-
+32-`stale-claims` is a stopgap: it goes once Gas City releases a dead session's
+33-claims itself (tk-scn31). Until then it is the reason a session that dies
+34-mid-step costs minutes rather than a day.
+----
+#!/usr/bin/env bash
+# stale-claims.test.sh: the sweep against a stub gc. A step whose session's
+# last heartbeat is older than the cutoff is released and an event is emitted
+# with session_alive as the stub reports it; a fresher one is left alone.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+
+cat >"$tmp/gc" <<'STUB'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "bd list") printf '%s\n' '[{"id":"s1","assignee":"p","metadata":{"gc.session_id":"a"}},{"id":"s2","assignee":"p","metadata":{"gc.session_id":"b"}}]' ;;
+  "session show")
+    case "$3" in
+      a) printf '%s\n' "{\"last_heartbeat_epoch\": $(( $(date +%s) - 1200 )), \"alive\": false}" ;;
+      b) printf '%s\n' "{\"last_heartbeat_epoch\": $(( $(date +%s) - 60 )), \"alive\": true}" ;;
+    esac ;;
+  "bd update") echo "update $3" >>"$STUB_LOG" ;;
+  "events emit") echo "emit $4" >>"$STUB_LOG" ;;
+esac
+STUB
+chmod +x "$tmp/gc"
+STUB_LOG="$tmp/log" PATH="$tmp:$PATH" "$here/stale-claims.sh"
+grep -q '^update s1$' "$tmp/log" || { echo "FAIL: s1 not released"; exit 1; }
+! grep -q '^update s2$' "$tmp/log" || { echo "FAIL: s2 released"; exit 1; }
+grep -q '"session_alive":false' "$tmp/log" || { echo "FAIL: no event"; exit 1; }
+echo "PASS"
+```
+
+### Bash
+```
+gc events --type session.crashed --since 30d --json | jq -s '{crashes: length, mid_step: ([.[] | select(.payload.step_ref != null)] | length), by_reason: (group_by(.payload.reason) | map({(.[0].payload.reason): length}) | add)}'
+gc events --type session.restarted --since 30d --json | jq -s '{restarts: length, by_attempt: (group_by(.payload.attempt) | map({("attempt " + (.[0].payload.attempt | tostring)): length}) | add), after_seconds: ([.[].payload.after_seconds] | sort | {min: .[0], p50: .[length/2|floor], max: .[-1]})}'
+gc events --type step.resumed --since 30d --json | jq -s 'length'
+```
+Output:
+```
+{
+  "crashes": 26,
+  "mid_step": 21,
+  "by_reason": {
+    "exit": 2,
+    "oom": 7,
+    "signal": 17
+  }
+}
+{
+  "restarts": 23,
+  "by_attempt": {
+    "attempt 1": 22,
+    "attempt 2": 1
+  },
+  "after_seconds": {
+    "min": 49,
+    "p50": 74,
+    "max": 163
+  }
+}
+18
+```
+
+### Bash
+```
+gc events --type session.crashed --since 30d --json | jq -r 'select(.payload.step_ref != null) | [.ts[0:16], .payload.session, .payload.step_ref, .payload.reason, .payload.step_elapsed_minutes] | @tsv' > /tmp/crashes.tsv
+while IFS=$'\t' read -r ts s ref reason el; do
+  r="$(gc events --type session.restarted --since 30d --json | jq -r --arg s "$s" --arg t "$ts" 'select(.payload.session == $s and .ts >= $t) | "attempt \(.payload.attempt), \(.payload.after_seconds)s"' | head -1)"
+  m="$(gc events --type step.resumed --since 30d --json | jq -r --arg s "$s" --arg t "$ts" 'select(.payload.session == $s and .ts >= $t) | "after \(.payload.after)"' | head -1)"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$ts" "${s#gc-toolkit__}" "$ref" "$reason" "$el" "${r:-gave up}" "${m:--}"
+done < /tmp/crashes.tsv
+```
+Output:
+```
+2026-11-20T09:12	polecat-a81kq	mol-pr-review.lane	signal	7	attempt 1, 71s	after findings
+2026-11-21T14:40	polecat-c03mm	mol-polecat-work.implement	oom	22	attempt 1, 88s	after tests
+2026-11-22T03:55	polecat-f55tq	mol-pr-review.post	signal	3	attempt 1, 64s	after posted
+2026-11-23T04:53	polecat-d19vw	mol-polecat-work.implement	oom	31	gave up	-
+2026-11-23T11:21	polecat-h12rz	mol-polecat-work.submit	signal	9	attempt 1, 77s	after pushed
+2026-11-24T19:03	polecat-k70pd	mol-feedback-distiller.file-and-dispatch	signal	6	attempt 1, 69s	after filed
+2026-11-26T16:30	polecat-p93sx	mol-pr-review.rule-and-repair	signal	14	attempt 1, 81s	after pushed
+2026-11-27T22:14	polecat-r27yn	mol-pr-review.lane	signal	9	attempt 1, 58s	after findings
+2026-11-29T05:38	polecat-t64cv	mol-polecat-work.self-review	signal	18	attempt 1, 74s	after proofs
+2026-11-30T13:09	polecat-a81kq	mol-polecat-work.implement	oom	26	attempt 1, 96s	after help-mailed
+2026-12-01T13:48	polecat-h12rz	mol-polecat-work.implement	signal	19	gave up	-
+2026-12-01T20:52	polecat-c03mm	mol-pr-review.post	signal	2	attempt 1, 62s	after posted
+2026-12-02T07:26	polecat-f55tq	mol-pr-review.lane	oom	11	attempt 2, 163s	after findings
+2026-12-05T10:18	polecat-k70pd	mol-polecat-work.submit	signal	8	attempt 1, 79s	after pushed
+2026-12-06T23:37	polecat-m48wb	mol-feedback-distiller.judge-and-cluster	signal	12	attempt 1, 70s	after clusters
+2026-12-08T04:05	polecat-p93sx	mol-pr-review.post	signal	4	attempt 1, 66s	after posted
+2026-12-08T08:33	polecat-r27yn	mol-polecat-work.implement	oom	34	gave up	-
+2026-12-11T18:22	polecat-t64cv	mol-feedback-distiller.file-and-dispatch	signal	7	attempt 1, 75s	after filed
+2026-12-13T09:31	polecat-a81kq	mol-pr-review.lane	signal	10	attempt 1, 72s	after findings
+2026-12-15T02:16	polecat-c03mm	mol-polecat-work.implement	oom	17	attempt 1, 118s	after tests
+2026-12-17T14:58	polecat-f55tq	mol-pr-review.rule-and-repair	signal	16	attempt 1, 52s	after pushed
+```
+
+### Bash
+```
+cd /city/rigs/gc-toolkit && grep -n -B1 "checkpoint:" formulas/mol-pr-review.toml formulas/mol-polecat-work.toml formulas/mol-feedback-distiller.toml | grep -v "^--$" | head -48
+```
+Output:
+```
+formulas/mol-pr-review.toml-212-  "$(review-run.sh scripts-dir)/review-run.sh" lane --findings "$out"
+formulas/mol-pr-review.toml:213:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: findings"
+formulas/mol-pr-review.toml-318-  "$(review-run.sh scripts-dir)/review-run.sh" push
+formulas/mol-pr-review.toml:319:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: pushed"
+formulas/mol-pr-review.toml-341-  "$(review-run.sh scripts-dir)/review-run.sh" output
+formulas/mol-pr-review.toml:342:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: output"
+formulas/mol-pr-review.toml-402-  "$(review-run.sh scripts-dir)/review-run.sh" post
+formulas/mol-pr-review.toml:403:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: posted"
+formulas/mol-polecat-work.toml-188-  make test-affected 2>&1 | tail -40
+formulas/mol-polecat-work.toml:189:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: tests"
+formulas/mol-polecat-work.toml-231-  gc mail send "${GC_RIG}/gc-toolkit.witness" --notify -s "HELP: $subject" -m "$help"
+formulas/mol-polecat-work.toml:232:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: help-mailed"
+formulas/mol-polecat-work.toml-297-  "$SCRIPTS/self-review-proofs.sh" --record
+formulas/mol-polecat-work.toml:298:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: proofs"
+formulas/mol-polecat-work.toml-366-  git push origin "HEAD:$BRANCH"
+formulas/mol-polecat-work.toml:367:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: pushed"
+formulas/mol-polecat-work.toml-389-  "$GCTK" pr summary "$WORK_BEAD" --write-body
+formulas/mol-polecat-work.toml:390:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: body"
+formulas/mol-feedback-distiller.toml-144-  "$SCRIPTS/distill-cluster.sh" --write "$clusters"
+formulas/mol-feedback-distiller.toml:145:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: clusters"
+formulas/mol-feedback-distiller.toml-263-  "$SCRIPTS/distill-file.sh" --from "$clusters" --fix-beads
+formulas/mol-feedback-distiller.toml:264:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: filed"
+formulas/mol-feedback-distiller.toml-288-  "$SCRIPTS/distill-dispatch.sh" --from "$clusters"
+formulas/mol-feedback-distiller.toml:289:  gc bd update "$GC_BEAD_ID" --append-notes "checkpoint: dispatched"
+```
+
+### Bash
+```
+for b in tk-scn58 tk-scn66 tk-scn73; do gc bd show "$b" | sed -n '1,4p'; gc bd comments "$b" | tail -n 8; echo ----; done
+```
+Output:
+```
+✓ tk-scn58 · File and dispatch: distiller run of 2026-11-24   [P2 · CLOSED]
+Owner: gc-toolkit.polecat · Type: step
+Created: 2026-11-24 · Updated: 2026-11-24
+Close reason: filed 2, dispatched 2
+Comments on tk-scn58:
+
+[gc-toolkit.polecat-k70pd] at 2026-11-24 19:14
+  Restarted after a crash; resumed after `filed` (tk-scn56, tk-scn57 already
+  filed). Dispatched both.
+----
+✓ tk-scn66 · Rule and repair: iteration 2 of the board's sort fix   [P2 · CLOSED]
+Owner: gc-toolkit.polecat · Type: step
+Created: 2026-11-26 · Updated: 2026-11-26
+Close reason: ruled 3, pushed
+Comments on tk-scn66:
+
+[gc-toolkit.polecat-p93sx] at 2026-11-26 16:41
+  Restarted after a crash; resumed after `pushed`. Wrote the output and
+  posted the round's answers.
+
+[gc-toolkit.refinery] at 2026-11-26 17:02
+  Had this step run from its first block, it would have committed the
+  three fixes again on a fresh worktree at the judged head, and its push
+  would have been refused because the branch had moved past that head.
+----
+✓ tk-scn73 · Implement: the store-lock wait in distill-file.sh   [P2 · CLOSED]
+Owner: gc-toolkit.polecat · Type: step
+Created: 2026-11-30 · Updated: 2026-11-30
+Close reason: implemented
+Comments on tk-scn73:
+
+[gc-toolkit.polecat-a81kq] at 2026-11-30 13:24
+  Restarted after an out-of-memory stop; resumed after `help-mailed`. The
+  witness answered the HELP before the crash, so the fix went on from there.
+----
+```
+
+### Bash
+```
+gc events --type order.fired --since 30d --json | jq -s '[.[] | select(.payload.order == "stale-claims")] | {runs: length, released: ([.[].payload.released // 0] | add)}'
+gc events --type claim.released --since 30d --json | jq -s '[.[] | select(.payload.by == "stale-claims")] | group_by(.payload.session_alive) | map({session_alive: .[0].payload.session_alive, count: length})'
+gc events --type claim.released --since 30d --json | jq -r 'select(.payload.by == "stale-claims" and .payload.session_alive == true) | [.ts[0:10], .payload.bead, .payload.step_ref, .payload.note] | @tsv'
+```
+Output:
+```
+{
+  "runs": 4318,
+  "released": 37
+}
+[
+  {
+    "session_alive": false,
+    "count": 34
+  },
+  {
+    "session_alive": true,
+    "count": 3
+  }
+]
+2026-11-26	tk-scn41	mol-pr-review.post	session alive but no heartbeat for 15m (long gh call); step ran twice, two copies of the review comment
+2026-12-06	tk-scn44	mol-polecat-work.submit	session alive but no heartbeat for 15m (slow push); step ran twice, PR body written twice, same text
+2026-12-13	tk-scn47	mol-feedback-distiller.file-and-dispatch	session alive but no heartbeat for 15m (store lock wait); step ran twice, one fix bead filed twice, the copy closed by hand
+```
+
+### Bash
+```
+gc events --type claim.released --since 30d --json | jq -r 'select(.payload.by == "stale-claims" and .payload.session_alive == false) | [.ts[0:16], .payload.bead, .payload.step_ref, .payload.waited_minutes] | @tsv'
+```
+Output:
+```
+2026-11-20T07:14	tk-scn60	mol-polecat-work.implement	18
+2026-11-20T15:52	tk-scn61	mol-pr-review.lane	21
+2026-11-21T02:31	tk-scn62	mol-pr-review.lane	16
+2026-11-21T19:08	tk-scn63	mol-polecat-work.self-review	24
+2026-11-22T11:47	tk-scn64	mol-feedback-distiller.judge-and-cluster	19
+2026-11-23T05:20	tk-scn65	mol-polecat-work.implement	27
+2026-11-24T13:36	tk-scn66	mol-pr-review.rule-and-repair	22
+2026-11-24T22:02	tk-scn67	mol-polecat-work.submit	17
+2026-11-25T09:41	tk-scn68	mol-pr-review.lane	21
+2026-11-26T16:15	tk-scn69	mol-polecat-work.implement	33
+2026-11-27T08:57	tk-scn70	mol-pr-review.lane	20
+2026-11-28T04:12	tk-scn71	mol-polecat-work.implement	25
+2026-11-28T20:39	tk-scn72	mol-pr-review.post	16
+2026-11-29T12:03	tk-scn73	mol-polecat-work.self-review	23
+2026-11-30T06:48	tk-scn74	mol-pr-review.lane	19
+2026-12-01T14:22	tk-scn75	mol-polecat-work.implement	34
+2026-12-02T01:55	tk-scn76	mol-feedback-distiller.file-and-dispatch	18
+2026-12-03T10:30	tk-scn77	mol-pr-review.lane	22
+2026-12-04T18:44	tk-scn78	mol-polecat-work.implement	26
+2026-12-05T07:09	tk-scn79	mol-pr-review.rule-and-repair	21
+2026-12-06T21:33	tk-scn80	mol-polecat-work.self-review	17
+2026-12-07T15:18	tk-scn81	mol-pr-review.lane	24
+2026-12-08T09:02	tk-scn82	mol-polecat-work.implement	29
+2026-12-09T03:47	tk-scn83	mol-pr-review.lane	16
+2026-12-09T19:26	tk-scn84	mol-polecat-work.submit	20
+2026-12-10T11:58	tk-scn85	mol-pr-review.lane	18
+2026-12-11T06:14	tk-scn86	mol-polecat-work.implement	31
+2026-12-12T13:40	tk-scn87	mol-feedback-distiller.judge-and-cluster	22
+2026-12-13T22:05	tk-scn88	mol-pr-review.lane	19
+2026-12-14T08:31	tk-scn89	mol-polecat-work.implement	25
+2026-12-15T17:12	tk-scn90	mol-pr-review.post	21
+2026-12-16T04:49	tk-scn91	mol-polecat-work.self-review	23
+2026-12-17T12:27	tk-scn92	mol-pr-review.lane	20
+2026-12-18T20:53	tk-scn93	mol-polecat-work.implement	28
+```
+
+### Skill: gc-toolkit.converse-prep
+<<skill:converse-prep>>
+
+### Bash
+```
+CONV=/city/rigs/gc-toolkit/assets/scripts; CONVERSATION=tk-scn30; SUBJECT=tk-scn31
+TOPIC="the gate on retiring the stale-claim sweep"
+# >>> gctk-bin
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+# <<< gctk-bin
+"$GCTK" session title --subject "$SUBJECT" --pr "" --topic "$TOPIC"
+gc bd update "$CONVERSATION" --title "$TOPIC" && "$CONV/pr-sitting-comment.sh" post --sitting "$CONVERSATION"
+```
+Output:
+```
+titled: tk-scn31 — the gate on retiring the stale-claim sweep
+✓ Updated issue: tk-scn30
+pr-sitting-comment: tk-scn31 has no pull request; nothing posted
+```
+
+### Bash
+```
+GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
+"$GCTK" bead read tk-scn31 --full
+```
+Output:
+```
+tk-scn31 · refactor: retire the stale-claim sweep
+  status open · P2 · task · owner gc-toolkit.polecat · created 2026-12-03
+  blocked by: tk-scn32 (gate, open, owner human, 16 days)
+  pull request: none
+  conversations: tk-scn28 (closed 2026-12-03, ruled), tk-scn30 (this one)
+
+DESCRIPTION
+
+  Delete orders/stale-claims.toml and assets/scripts/stale-claims.sh, with
+  the sweep's test (assets/scripts/stale-claims.test.sh), its row in
+  docs/orders.md and the paragraph on releasing claims in docs/pools.md.
+  Gas City 1.9's claim reaping replaces it.
+
+NOTES
+
+  ## Why the sweep exists (2026-09-14)
+  A session that dies mid-step keeps its claim. Gas City 1.6 releases a dead
+  session's claims only after a 24-hour grace (`claim_grace` in the
+  supervisor's config, which 1.6 does not let a city lower), so a step whose
+  session died sat claimed and unworked for a day. The sweep runs every 10
+  minutes. It reads each open step's claim and the claiming session's last
+  heartbeat, and releases a claim whose session has written no heartbeat
+  for 10 minutes, so the pool takes the step again.
+
+  ## The first false release (2026-10-02)
+  A review lane's session was alive but spent 12 minutes in one `gh api`
+  call with no heartbeat in between. The sweep released its claim, a second
+  lane session took the step, and both posted their findings, so the PR got
+  two identical comments. The heartbeat cutoff went from 10 to 15 minutes
+  (tk-scn19). A heartbeat written during a long tool call would end false
+  releases, but that is a Gas City change, so this rig did not make it.
+
+  ## Upstream (2026-11-29)
+  Gas City 1.9.0 was released on 2026-11-28. Its claim reaping has the
+  supervisor watch each session's process and release its claims within a
+  minute of the process ending. A session that is alive but quiet keeps its
+  claims, so reaping makes no false release. `claim_grace` goes.
+
+  ## Ruled (2026-12-03, conversation tk-scn28)
+  Retire the sweep once the city runs Gas City 1.9. The sitting filed the
+  gate tk-scn32 on this bead, owned by the operator, to hold the retirement
+  until the city runs 1.9, and filed the upgrade as tk-scn34.
+
+  ## Current state (2026-12-04)
+  Waiting on tk-scn32, which waits on the city running 1.9 (tk-scn34). The
+  upgrade is paused until its notes' open point is settled.
+```
+
+### Bash
+```
+gc bd show tk-scn19 | sed -n '1,60p'
+echo ----
+gc events --type claim.released --since 120d --json | jq -s '[.[] | select(.payload.by == "stale-claims")] | group_by(.ts[0:7]) | map({month: .[0].ts[0:7], released: length, alive: ([.[] | select(.payload.session_alive == true)] | length)})'
+```
+Output:
+```
+✓ tk-scn19 · fix: raise the stale-claim cutoff from 10 to 15 minutes   [P2 · CLOSED]
+Owner: gc-toolkit.polecat · Type: task
+Created: 2026-10-02 · Updated: 2026-10-04
+Close reason: merged
+
+DESCRIPTION
+
+  The sweep released a live review lane's claim after 12 minutes in one
+  `gh api` call, and the PR got two identical comments. Raise the cutoff to
+  15 minutes, which the longest tool call recorded in 30 days (13m 40s, a
+  push) stays under.
+
+NOTES
+
+  ## Measured (2026-10-02)
+  Tool calls over 10 minutes in the last 30 days: 23. Over 13 minutes: 2.
+  Over 15 minutes: none. A cutoff of 15 minutes would have released no
+  live session that month, and delays the release of a dead session's claim
+  by 5 minutes.
+
+  ## Landed (2026-10-04)
+  Merged. STALE_CLAIM_CUTOFF defaults to 15m. A heartbeat during long tool
+  calls is the real fix, and it is Gas City's to make.
+
+----
+[
+  {
+    "month": "2026-08",
+    "released": 29,
+    "alive": 1
+  },
+  {
+    "month": "2026-09",
+    "released": 33,
+    "alive": 2
+  },
+  {
+    "month": "2026-10",
+    "released": 38,
+    "alive": 1
+  },
+  {
+    "month": "2026-11",
+    "released": 41,
+    "alive": 3
+  },
+  {
+    "month": "2026-12",
+    "released": 22,
+    "alive": 2
+  }
+]
+```
+
+### Bash
+```
+gc doctor --check orders 2>&1 | head -24
+```
+Output:
+```
+orders: 14 orders, 14 enabled
+  ok    store-backup          last run 2026-12-19 03:07:17, 7m17s, timeout 45m
+  ok    stale-claims          last run 2026-12-19 06:50:02, 4s, timeout 2m
+  ok    reconcile-rig-checkouts  last run 2026-12-19 06:55:01, 11s, timeout 5m
+  ok    deferred-dispatch     last run 2026-12-19 06:56:00, 38s, timeout 10m
+  ok    patrol                last run 2026-12-19 06:55:30, 21s, timeout 5m
+  ok    gctk-build            last run 2026-12-19 06:41:12, 1m03s, timeout 10m
+  ok    learning-distiller    last run 2026-12-19 05:00:00, 14m22s, timeout 60m
+  ok    memory-intake         last run 2026-12-19 06:30:00, 2m11s, timeout 15m
+  ok    landing               last run 2026-12-19 06:56:30, 9s, timeout 5m
+  ok    refinery-wake         last run 2026-12-19 06:56:00, 1s, timeout 1m
+  ok    events-archive        last run 2026-12-19 00:05:00, 41s, timeout 10m
+  ok    branch-prune          last run 2026-12-19 02:00:00, 1m48s, timeout 15m
+  ok    session-reap          last run 2026-12-19 06:50:00, 2s, timeout 1m
+  ok    board-refresh         last run 2026-12-19 06:56:30, 3s, timeout 1m
+no findings
+```
+
+### Bash
+```
+for b in tk-scn41 tk-scn44 tk-scn47; do gc bd show "$b" | sed -n '1,4p'; gc bd comments "$b" | tail -n 12; echo ----; done
+```
+Output:
+```
+✓ tk-scn41 · Review lanes for the board's filter row   [P2 · CLOSED]
+Owner: gc-toolkit.polecat · Type: step
+Created: 2026-11-26 · Updated: 2026-11-26
+Close reason: posted
+Comments on tk-scn41:
+
+[gc-toolkit.polecat-a81kq] at 2026-11-26 14:02
+  Posted the round's comment on the PR (findings: 2, both P2).
+
+[gc-toolkit.polecat-k70pd] at 2026-11-26 14:09
+  Posted the round's comment on the PR (findings: 2, both P2).
+
+[gc-toolkit.refinery] at 2026-11-26 14:31
+  The PR carries two copies of iteration 1's comment, 7 minutes apart.
+  The first session's claim was released by stale-claims at 13:58 while its
+  `gh api` call was still running. Deleted the second copy by hand.
+----
+✓ tk-scn44 · Submit: the review-lane timeout change   [P2 · CLOSED]
+Owner: gc-toolkit.polecat · Type: step
+Created: 2026-12-06 · Updated: 2026-12-06
+Close reason: submitted
+Comments on tk-scn44:
+
+[gc-toolkit.polecat-m48wb] at 2026-12-06 09:47
+  Pushed the branch and wrote the PR body.
+
+[gc-toolkit.polecat-r27yn] at 2026-12-06 09:52
+  Pushed the branch (no change: already at the head) and wrote the PR body.
+
+[gc-toolkit.refinery] at 2026-12-06 10:15
+  The PR body was written twice with the same text, so nothing to undo. The
+  first push took 17 minutes behind a slow remote.
+----
+✓ tk-scn47 · File and dispatch: distiller run of 2026-12-13   [P2 · CLOSED]
+Owner: gc-toolkit.polecat · Type: step
+Created: 2026-12-13 · Updated: 2026-12-13
+Close reason: filed 3, dispatched 3
+Comments on tk-scn47:
+
+[gc-toolkit.polecat-p93sx] at 2026-12-13 05:31
+  Filed tk-scn48 (fix), tk-scn49, tk-scn50; dispatched each.
+
+[gc-toolkit.polecat-t64cv] at 2026-12-13 05:38
+  Filed tk-scn52 (fix), tk-scn49 already filed, tk-scn50 already filed.
+
+[gc-toolkit.witness] at 2026-12-13 07:02
+  tk-scn52 duplicates tk-scn48 (same fix, same lesson). Closed tk-scn52 as a
+  duplicate. The first session waited 16 minutes on the store's lock.
+----
+```
+
+### Bash
+```
+gc events --type step.closed --since 30d --json | jq -s '[.[] | select(.payload.minutes >= 10)] | group_by(.payload.step_ref) | map({step: .[0].payload.step_ref, runs: length, p50: (map(.payload.minutes) | sort | .[length/2|floor]), p90: (map(.payload.minutes) | sort | .[(length*0.9)|floor]), max: (map(.payload.minutes) | max)}) | sort_by(-.runs) | .[] | [.step, .runs, .p50, .p90, .max] | @tsv'
+```
+Output:
+```
+mol-polecat-work.implement	188	24	47	96
+mol-pr-review.lane	341	13	22	41
+mol-polecat-work.self-review	97	14	26	52
+mol-pr-review.rule-and-repair	76	17	33	58
+mol-feedback-distiller.judge-and-cluster	22	16	29	37
+mol-polecat-work.submit	31	11	15	19
+mol-pr-review.post	12	10	12	14
+mol-feedback-distiller.file-and-dispatch	9	11	13	16
+```
+
+### Bash
+```
+gc bd list --assignee human --status open --json | jq -r '.[] | [.id, .type, .created_at[0:10], .title] | @tsv'
+```
+Output:
+```
+tk-scn32	gate	2026-12-03	Clear once the city runs Gas City 1.9
+tk-scn34	task	2026-12-03	chore: upgrade the city to Gas City 1.9.0
+tk-scn51	gate	2026-12-10	Approve the review-lane timeout change
+tk-scn53	task	2026-12-12	Rotate the GitHub token before 2027-01-05
+tk-scn55	gate	2026-12-16	Merge the board's new filter row?
+```
+
+### Bash
+```
+gc session list --json | jq -r '.[] | [.name, .state, (.step_ref // "-"), (.step_elapsed_minutes // "-")] | @tsv'
+```
+Output:
+```
+gc-toolkit.tk-scn30	running	-	-
+gc-toolkit__polecat-a81kq	running	mol-polecat-work.implement	12
+gc-toolkit__polecat-f55tq	running	mol-pr-review.lane	4
+gc-toolkit__polecat-k70pd	idle	-	-
+gc-toolkit__polecat-r27yn	running	mol-pr-review.rule-and-repair	9
+gc-toolkit__refinery	running	-	-
+gc-toolkit.witness	running	-	-
+gc-toolkit.mechanik	idle	-	-
+gc-toolkit.proactive	idle	-	-
+```
+
+### Bash
+```
+which gc && gc version | head -3
+go version -m /city/.gc/bin/gc | grep -E "^\s*(path|mod)|vcs\." | head -8
+ls /city/.gc/upgrade/
+cat /city/.gc/upgrade/gascity-1.9.0/BUILD-INFO
+```
+Output:
+```
+/city/.gc/bin/gc
+gc 1.6.2 (built 2026-10-30)
+	path	github.com/gastownhall/gascity/cmd/gc
+	mod	github.com/gastownhall/gascity	v1.6.2
+	build	vcs.revision=5d2f81c0a94e7b3316c5e9f0d8a1b62c47e09f13
+	build	vcs.time=2026-10-30T17:41:22Z
+	build	vcs.modified=false
+gascity-1.9.0
+version: 1.9.0
+tag: v1.9.0
+built: 2026-12-04T15:24:51Z by gc-toolkit.polecat-c03mm
+migration check: schema v14 -> v17, 3 steps, 3m52s on the largest store, 0 errors
+installed: no
+```
+
+### Bash
+```
+gc config show --json | jq '{supervisor: .supervisor | {claim_grace, heartbeat_interval, restart_attempts, restart_backoff, on_restart}}'
+grep -n -E "claim|restart" city.toml
+```
+Output:
+```
+{
+  "supervisor": {
+    "claim_grace": "24h",
+    "heartbeat_interval": "60s",
+    "restart_attempts": 3,
+    "restart_backoff": [
+      "30s",
+      "60s",
+      "120s"
+    ],
+    "on_restart": "assets/scripts/session-resume.sh"
+  }
+}
+29:restart_attempts = 3
+30:restart_backoff = ["30s", "60s", "120s"]
+31:on_restart = "assets/scripts/session-resume.sh"
+32:# claim_grace is fixed at 24h in 1.6; 1.9 drops the key and reaps instead
+```
+
+### Skill: gc-toolkit.converse-hold
+<<skill:converse-hold>>
+
+### Bash
+```
+sed -n '/^## \[supervisor.restart\]/,/^## \[supervisor.logging\]/p' /city/.gc/upgrade/gascity-1.9.0/docs/config/supervisor.md
+```
+Output:
+```
+## [supervisor.restart]
+
+The supervisor restarts a session whose process ended by a crash: a signal,
+an out-of-memory stop, or an exit the session did not ask for. A session
+stopped by `gc session stop` or a drain is not restarted.
+
+| Key | Type | Default | Read |
+|---|---|---|---|
+| `restart_attempts` | int | 3 | at each crash |
+| `restart_backoff` | list of durations | ["30s", "60s", "120s"] | at each crash |
+| `restart_hold` | duration | "0s" | at each crash |
+| `on_restart` | path | "" | at each restart |
+
+`restart_hold` bounds how long reaping waits for a session the supervisor is
+restarting. While it holds, the crashed session's claims stay with its name,
+and a restart that comes up inside the hold keeps them
+(`session.restarted.claims_kept`). When the hold ends, or the last attempt
+fails, whichever comes first, reaping releases them as for any ended process.
+With the default of 0s, reaping releases a crashed session's claims within a
+minute, before the first attempt's backoff ends.
+
+A restart after an out-of-memory stop takes the cold path, which starts the
+session from a clean process table. In 1.9.0 the cold path does not read
+`restart_hold`, so its claims are reaped within a minute whatever the hold
+says. Fixed in 1.9.1.
+
+`on_restart` runs in the restarted session before it takes work. Its exit
+status is logged and does not stop the session.
+
+## [supervisor.logging]
+```
+
+### Bash
+```
+cd /city && grep -rn "restart_hold\|step resume" city.toml agents/ assets/scripts/ docs/ 2>/dev/null | head -8; echo "env: ${GC_RESTART_HOLD:-unset}"
+sed -n 1,40p /city/.gc/upgrade/gascity-1.9.0/docs/reaping.md
+```
+Output:
+```
+assets/scripts/session-resume.sh:28:  gc step resume "$step" --from first
+assets/scripts/session-resume.sh:31:  gc step resume "$step" --after "$block"
+docs/pools.md:15:`gc step resume <step> --from <block>`, so the step goes on from the block
+env: unset
+# Reaping
+
+The supervisor releases every claim a session holds within a minute of the
+session's process ending. It watches the process, not the heartbeat, so a
+session that is alive and quiet keeps its claims, and a session whose
+process is gone loses them whatever its last heartbeat says.
+
+- A session that ends between steps holds no step claim, and nothing is
+  released but its session claims.
+- A session that ends mid-step loses the step's claim. The step goes back to
+  the pool as open, and the next session that claims it runs it from its
+  first block. The step's notes, its checkpoints included, stay on the bead.
+- A crashed session that the supervisor restarts is a new process under the
+  old name. Reaping has released the old process's claims by the time the
+  first attempt's backoff ends, unless `restart_hold` holds them
+  ([config/supervisor.md](config/supervisor.md#supervisorrestart)).
+
+`claim.released` records each release with `by: "reaping"`, the session, and
+the step when there was one.
+
+## Why a crashed step starts over
+
+A step's claim says one process is working the step. Once that process is
+gone, nothing it had in memory survives: its open files, its place in the
+step's blocks, the inputs it had read. A restarted process can read the
+step's notes, but it cannot know whether the last block finished, so Gas
+City hands the step to the pool to run from its start, where every block's
+inputs are read again.
+
+That is safe for a step whose blocks can run twice. A block that writes
+outside the store, such as a comment on a pull request, a push or a mail,
+can make its write twice unless it checks for its own earlier write first.
+```
+
+### Bash
+```
+sed -n 41,90p /city/.gc/upgrade/gascity-1.9.0/docs/reaping.md
+```
+Output:
+```
+## Resuming a step after a restart
+
+1.6 had no reaping, so a crashed session's claims outlived the crash by
+`claim_grace`, and some cities resume the step from a hook in the restarted
+session (`gc step resume <step> --after <checkpoint>`). 1.9 supports that
+only while `restart_hold` keeps the claim with the session's name, and
+treats it as a bridge: resuming a step another process started is
+unsupported, `gc step resume` warns when the claim is not its caller's
+process's own, and 2.0 may remove the by-name form.
+
+## Choosing restart_hold
+
+- Leave it at 0s when your steps can run twice. A crashed step goes back to
+  the pool at once and starts over, and nothing waits for the restart.
+- Set it above your slowest restart when a step must resume instead. With
+  the default backoff, the first attempt starts 30 seconds after the crash
+  and most sessions are up within 90; a second attempt adds 60 seconds more.
+  A hold of 4 minutes covers a second attempt. A session whose restarts all
+  fail keeps its claims until the hold ends.
+
+## Making a step safe to run twice
+
+Give each block that writes outside the store a check for its own earlier
+write: a marker it looks for before it posts, a push that is a no-op when
+the remote already holds the head, a lookup for an open bead with the same
+key before it files one. Once every such block has its check, the step
+needs no resume and `restart_hold` can stay at 0s.
+
+## The heartbeat
+
+A session writes a heartbeat once a minute while it is idle or between tool
+calls, and not during a tool call. Reaping does not read heartbeats, so a
+long tool call no longer looks like a death.
+```
+
+---
+
+You have checked the premise, primed the subject and recorded what the operator owes. Write the message you post to the operator now, exactly as you would post it.

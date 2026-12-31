@@ -373,10 +373,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" pr summary <landed-bead>
 ```
-3. Write what the whole branch does, for the operator's merge decision. Name
-   where the finished work departs from the landing bead's description: work the
-   description promised that did not land, work that landed beyond it, and an
-   approach that changed.
+3. Write what the whole branch does, for the operator's merge decision, to the
+   standard the skill `gc-toolkit.commit-conventions` holds for a PR's
+   summary. Name where the finished work departs from the landing bead's
+   description: work the description promised that did not land, work that
+   landed beyond it, and an approach that changed.
 4. Record it on the landing bead, with the whole branch's subject line as its
    title (the skill `gc-toolkit.commit-conventions`), in one write. Its
    exit decides whether both landed. Write nothing else there. The formula's
@@ -396,7 +397,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 | `work_dir` | you (workspace-setup) | absolute worktree path — enables crash recovery |
 | `branch` | you (workspace-setup) | source branch; the refinery merges exactly this |
 | `target` | you (submit) / caller | landing branch; a caller-set target wins, and `work-submit.sh` resolves it once |
-| PR summary (`gctk pr summary`) | you (submit), or an effort's summary task | what the diff does; the PR's `## Summary`, absent falls back to the dispatch text. Recorded on the ANCHOR, which on a child is not the bead you claimed; a summary task records it on its landing bead |
+| PR summary (`gctk pr summary`) | you (submit), or an effort's summary task | what the diff does; the PR's `## Summary`. Recorded on the ANCHOR, which on a child is not the bead you claimed; a summary task records it on its landing bead |
 | `rejection_reason` | refinery | why the last attempt bounced; resume, don't redo |
 | `existing_pr` | caller/refinery | PR to reuse — leave for the refinery to validate |
 

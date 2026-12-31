@@ -197,14 +197,19 @@ mark_of() {
 }
 
 # hold_stands <conversation> <row> — the entry of a restart while the sitting's
-# hold stands, with the last hand-back recorded on the conversation.
+# hold stands, with the last hand-back recorded on the conversation, as gctk
+# conversation handback reads it, or that it did not read.
 hold_stands() {
+  local hb
   echo "ENTRY interrupted: a restart came while this sitting held conversation $1, and its hold stands."
   echo "NEXT=converse-continue"
   printf '%s' "$2" | values
-  printf '%s' "$2" | jq -r '(.metadata // {}) as $m
-    | if (($m["gc.handback"] // "") | tostring) == "" then "No hand-back is recorded on the conversation."
-      else "The last hand-back recorded on the conversation (" + (($m["gc.handback_at"] // "") | tostring) + "):", ($m["gc.handback"] | tostring) end'
+  if hb=$("$GCTK" conversation handback "$1" 2>/dev/null); then
+    printf '%s' "$hb" | jq -r 'if (.text // "") == "" then "No hand-back is recorded on the conversation."
+      else "The last hand-back recorded on the conversation (" + (.at // "") + "):", .text end'
+  else
+    echo "The last hand-back recorded on the conversation did not read: gctk conversation handback $1 did not answer."
+  fi
   exit 0
 }
 
@@ -281,12 +286,15 @@ promised() {
 # sitting sent is back before it stayed, and its return is owed. Returns 1,
 # printing nothing, when the conversation waits on no such gate.
 came_back() {
-  local c=$1 row=$2 deps gates why
+  local c=$1 row=$2 deps hb at gates why
   printf '%s' "$row" | jq -e 'any(.dependencies[]?; (.type // "") == "blocks")' >/dev/null 2>&1 || return 1
   deps=$(waits_of "$c") || unreadable "the beads conversation $c waits on did not read, to tell whether a gate the sitting filed has brought its work back"
+  hb=$("$GCTK" conversation handback "$c" 2>/dev/null) \
+    || unreadable "the hand-back recorded on conversation $c did not read (gctk conversation handback $c), to tell whether a gate the sitting filed closed after it"
+  at=$(printf '%s' "$hb" | jq -r '.at // ""')
   # The row goes to jq on stdin, beside those beads, because its description
   # and notes can run past what the host lets one argument hold.
-  gates=$(printf '%s\n%s\n' "$deps" "$row" | jq -sec "$STAY_GATE_JQ"'.[1] as $conv | [ .[0][] | select(back_unstayed($conv)) ] | sort_by((.closed_at // "") | tostring) | if length > 0 then [ last ] else [] end' 2>/dev/null) \
+  gates=$(printf '%s\n%s\n' "$deps" "$row" | jq -sec --arg at "$at" "$STAY_GATE_JQ"'.[1] as $conv | [ .[0][] | select(back_unstayed($conv; $at)) ] | sort_by((.closed_at // "") | tostring) | if length > 0 then [ last ] else [] end' 2>/dev/null) \
     || unreadable "the beads conversation $c waits on did not read against its record, to tell whether a gate the sitting filed has brought its work back"
   [ "$gates" != "[]" ] || return 1
   why=$(printf '%s' "$gates" | jq -r '.[0].close_reason // ""')

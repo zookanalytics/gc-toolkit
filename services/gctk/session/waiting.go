@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/conversation"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/tmux"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/standing/person"
@@ -39,11 +40,6 @@ const (
 	// sent ([person.Stays]).
 	WaitingOnWork = "work"
 )
-
-// handbackAtKey is when a conversation's latest hand-back was recorded, which
-// gc-helm.sh handback writes with the hand-back.
-var handbackAtKey = ledger.ReadOnly("gc.handback_at", ledger.String,
-	"When a conversation's latest hand-back was recorded, RFC 3339 UTC, written with it.")
 
 // Sitting is a converse sitting as its conversation's record reads it.
 type Sitting struct {
@@ -101,11 +97,7 @@ func ReadSitting(l *ledger.Ledger, alias string) (Sitting, error) {
 		return Sitting{}, fmt.Errorf("conversations %s are each assigned to %s, whose alias names one", strings.Join(ids, ", "), alias)
 	}
 	c := held[0]
-	at, _, err := handbackAtKey.Get(c)
-	if err != nil {
-		return Sitting{}, fmt.Errorf("the hand-back time of %s did not read: %w", c.ID, err)
-	}
-	sit := Sitting{Conversation: c.ID, Handback: at}
+	sit := Sitting{Conversation: c.ID, Handback: handback.Of(c).At}
 	if c.Status() == "in_progress" {
 		sit.WaitingOn = WaitingOnOperator
 		return sit, nil

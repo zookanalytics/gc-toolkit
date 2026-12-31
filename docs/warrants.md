@@ -293,13 +293,15 @@ no warrant.
   epic's priority (bd's `cmd/bd/swarm.go`). Nothing updates the copy when the
   source's priority changes. Neither one's documentation describes a priority
   that follows another bead's.
-- **Verified.** 2026-11-27, at `gastownhall/gascity` main 6dce31bbb68e
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main e8bf95e309
   (`readySortPriority` in `internal/beads/query.go`, `BeadPriorityOverride` in
   `internal/sling/sling.go`, `Attach` and `InstantiateFragment` in
   `internal/molecule/molecule.go`, `newFormulaCookCmd` in
-  `cmd/gc/cmd_formula.go`), and at `gastownhall/beads` main 0c9c8e697843 and
-  bd 1.3.4 (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go`
-  orders the priority policy by the bead's own priority).
+  `cmd/gc/cmd_formula.go`, and `gc ready`'s `--sort` in `cmd/gc/cmd_ready.go`,
+  which takes oldest or newest), and at bd 1.4.2 and 1.5.0-rc.3
+  (`BuildReadyWorkOrder` in `internal/storage/sqlbuild/ready.go` orders the
+  priority policy by the bead's own priority, and `ready`'s `--sort` takes
+  priority, hybrid or oldest).
 - **Retires when.** Gas City or bd ships an inherited or derived claim priority,
   or a work query can order by a parent's priority.
 
@@ -371,7 +373,7 @@ no warrant.
   such as one launch, and released when it returns, so a placement's writes
   from its read to its hold's lift, and an exit's from its read to its last
   write, run outside it.
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5.
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
 - **Retires when.** A Gas City launch can refuse a second root under a caller's
   key whatever the first root's status, and a caller can hold a bead's lock
   across several writes.
@@ -399,6 +401,33 @@ no warrant.
   `gastownhall/gascity-packs` main aa55b477d4c2.
 - **Retires when.** Gas City can set a merge strategy for a target branch, so the
   rule becomes a line of the rig's config.
+
+## The land lock
+
+- **Covers.** The land lock of `gctk refinery land`,
+  `services/gctk/refinery/land.go`: one lock file per bead, `land-<bead>.lock`,
+  under the city's `.gc/runtime/packs/gc-toolkit`, taken without waiting and
+  held by the process that runs the bead's land, so a second land of the bead
+  starts nothing.
+- **Stands in for.** A lock a caller holds on a bead across one command, which
+  refuses a second holder at once instead of waiting for the first.
+- **Evidence.** In `gastownhall/gascity`, the per-bead lock
+  `sourceworkflow.WithLock` in `internal/sourceworkflow/sourceworkflow.go`
+  "Guarantees at-most-one concurrent graph-workflow launch or recovery per
+  (scopeRef, sourceBeadID) across processes". gc takes it inside its own
+  launches (`internal/sling/sling_core.go`, `cmd/gc/cmd_convoy_dispatch.go`,
+  `cmd/gc/cmd_formula.go`), it waits for its holder, and no gc command runs a
+  caller's command under it (`docs/reference/cli.md`). In
+  `gastownhall/gascity-packs`, the gastown refinery's merge-push step lands
+  inline and holds nothing for the bead
+  (`gastown/formulas/mol-refinery-patrol.toml`, step `merge-push`). The search
+  is [specs/tk-a8bm08l/gas-city-search.md](../specs/tk-a8bm08l/gas-city-search.md).
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306 and
+  `gastownhall/gascity-packs` 66897e7132c9, the version that commit's `go.mod`
+  pins.
+- **Retires when.** A gc command can run a caller's command under a bead's
+  lock and refuse a second holder at once, or no land outlives the tool call
+  that starts it, so no session judges whether its land still runs.
 
 ## A merged PR's refused close
 
@@ -526,9 +555,9 @@ no warrant.
     [specs/tk-1tfzr71.161/gas-city-search.md](../specs/tk-1tfzr71.161/gas-city-search.md#the-saved-reads-untaken-posts-unit-2),
     and for the check suites the checks keep, its
     [red checks](../specs/tk-1tfzr71.161/gas-city-search.md#red-checks-unit-5).
-- **Verified.** 2026-12-27, at `gastownhall/gascity` main 8b95cd96fbcf,
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074,
   `gastownhall/gascity-packs` main d2eca32560b1, and `gastownhall/beads` main
-  eaf5b2b835d5.
+  56f3431507ac.
 - **Retires when.** Gas City records the facts the rule reads, namely a pull
   request's reviews, the required checks at its head and its review threads,
   where a reader of the PR's own bead finds them, for example once its PR
@@ -757,6 +786,9 @@ no warrant.
   - The search, and each way this script differs from Gas Town's and why, are
     in its records:
     [specs/tk-1tfzr71.10/gas-city-search.md](../specs/tk-1tfzr71.10/gas-city-search.md);
+    [specs/tk-4eq5v82/gas-city-search.md](../specs/tk-4eq5v82/gas-city-search.md)
+    for the cut of an existing per-target branch at the default tip when a home
+    is made again;
     [specs/tk-eu1f6tm/gas-city-search.md](../specs/tk-eu1f6tm/gas-city-search.md)
     for when the script fetches, its retry of the add and its signal traps;
     [specs/tk-p0fbvug/gas-city-search.md](../specs/tk-p0fbvug/gas-city-search.md)
@@ -764,8 +796,8 @@ no warrant.
     rewrite; and
     [specs/tk-rdimhd9/gas-city-search.md](../specs/tk-rdimhd9/gas-city-search.md)
     for which of gc's writes its excludes name.
-- **Verified.** 2026-12-15, at `gastownhall/gascity` main bed0f70e2bc1 and
-  `gastownhall/gascity-packs` main 003b0da0707a.
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main 7a0748883a13 and
+  `gastownhall/gascity-packs` main d2eca32560b1.
 - **Retires when.** Gas City provisions a tree bound to an agent, with a sync to
   the default branch, or Gas Town's agents stop running a script of their own at
   `pre_start`.
@@ -821,7 +853,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-27, at `gastownhall/gascity` main 57a9ab581524, with
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
@@ -1107,12 +1139,60 @@ no warrant.
     whose await id names the work and whose blocked bead is the conversation,
     which Gas City reads as ready work once the gate closes. The search is
     [specs/tk-ai367om/gas-city-search.md](../specs/tk-ai367om/gas-city-search.md).
-- **Verified.** 2026-12-20, at `gastownhall/gascity` main ceb401fc4e48 and
-  `gastownhall/beads` v1.4.0 (98652e20e06d), the bd the city runs.
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
 - **Retires when.** Gas City's session wait keeps its promise through an
   attach and a fresh restart, and wakes a session that slept at the end of its
   idle window; or bd or Gas City ships a gate that resolves when a PR is left
   with only a person's part. The stay then moves onto that primitive.
+
+## The stay's hand-back
+
+- **Covers.** `services/gctk/handback`, with the `gc.handback`,
+  `gc.handback_at` and `gc.stay_handback` keys it declares, and the verb that
+  records and prints them, `gctk conversation handback`
+  (`services/gctk/internal/cli/conversation.go`).
+- **Stands in for.** Two records Gas City does not keep: which text of a
+  converse sitting's transcript is the hand-back it posted to the operator, and
+  which hand-back a stay began with, so that one recorded after it says the
+  staying sitting has spoken to the operator since.
+- **Evidence.**
+  - Gas City reads a session's transcript after the session ends: `gc session
+    logs` resolves a closed session (`resolveSessionLogContext` in
+    `cmd/gc/session_logs_resolve.go`), and so does the API's transcript
+    (`humaHandleSessionTranscript` in `internal/api`). Nothing on an entry says
+    which text is a hand-back. The structured format marks only the provider's
+    own asks (`SessionStructuredInteraction` in
+    `internal/api/session_structured_types.go`), and a hand-back is prose at the
+    end of a turn. The search is
+    [specs/tk-6sn8yea/gas-city-search.md](../specs/tk-6sn8yea/gas-city-search.md).
+  - Nothing in Gas City or bd records which message a stay began with, or whom
+    a session's last message waits on. The dashboard's needs-you for an agent
+    is a pending interaction, a prompt the provider raises
+    (`AgentNeedsYouReason` in
+    `internal/api/dashboardspa/web/shared/src/agents/needsYou.ts`), which a
+    hand-back does not raise. Its waiting-on-human row for a bead
+    (`waitingHumanRow` and `waitingHoldText` in
+    `internal/api/dashboardspa/web/frontend/src/attention/beadsNeedingAttention.ts`)
+    reads keys that no non-test Go in Gas City writes, and says that a bead
+    waits on a person now, not which message began a stay. bd's `human` label
+    (`HumanLabel` in `internal/beadmeta/hold_labels.go`) marks a bead waiting on
+    a person's decision, and `bd human respond` and `bd human dismiss` close the
+    bead they act on (their help in bd 1.4.2), which on a conversation would
+    close it outside its sitting's sign-off. External messaging's
+    `LastMessageID` (`internal/extmsg/types.go`) is the last message on a
+    binding to an external provider's conversation, and no sitting has one. The
+    search is
+    [specs/tk-tnvts1x/gas-city-search.md](../specs/tk-tnvts1x/gas-city-search.md).
+  - The rest is native: bd's update of the conversation's metadata, which bd
+    names its extension point for an orchestrator's data, and the stay's gate,
+    which [The stay's gate](#the-stays-gate) covers.
+- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074 and
+  `gastownhall/beads` v1.4.2 (581c4b783230), the bd the city runs.
+- **Retires when.** Gas City or bd records a session's message to a person as
+  such, with whom it waits on, so that the message a stay began with and a
+  later one can be told apart from that record. The hand-back's record then
+  moves onto it, and the domain goes.
 
 ## The beacon after a compaction
 
@@ -1142,10 +1222,40 @@ no warrant.
     (`primeHookLiveManagedSession`).
   - The search is
     [specs/tk-j43p5ye/gas-city-search.md](../specs/tk-j43p5ye/gas-city-search.md).
-- **Verified.** 2026-12-19, at `gastownhall/gascity` main 12c515e49aa5, with
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306, with
   Claude Code's hooks reference and guide read the same day.
 - **Retires when.** Gas City's Claude hooks print the beacon after a compaction
   (upstream finding tk-6kcn7au). The verb and the overlays' hook then retire.
+
+## The detach once a sitting has ended
+
+- **Covers.** `services/gctk/session/detach.go`,
+  `services/gctk/internal/cli/session_detach.go`,
+  `services/gctk/internal/tmux/`, and the `engage_attach_watched` name, the
+  helper gc-helm's engage runs the watch beside each attach with.
+- **Stands in for.** A Gas City attach that leaves its session once the session
+  has acknowledged its stop. Gas City holds that stop while a client is
+  attached, so with no such attach a tab holds a finished sitting up until a
+  person detaches it.
+- **Evidence.** In `gastownhall/gascity`:
+  - `gc session` has no verb that detaches a client, and `gc session attach`
+    takes `--no-start` and `--wait-timeout` alone. The tmux provider's attach is
+    a plain `tmux attach-session` on the caller's terminal (`Provider.Attach` in
+    `internal/runtime/tmux/adapter.go`, `attachCommandArgs` in
+    `internal/runtime/tmux/server_socket_probe.go`).
+  - `gc runtime drain-ack` writes the acknowledgement, mirrors it to
+    `GC_DRAIN_ACK` in the session's tmux environment and pokes the controller,
+    and detaches nothing (`setDrainAck` and `finishRuntimeDrainAck` in
+    `cmd/gc/cmd_runtime_drain.go`).
+  - The stop waits while a client is attached (`stopFenced` and `attachLeg` in
+    `cmd/gc/reconcile_session_fence.go`, pinned as GUAR-006).
+  - The search is
+    [specs/tk-v37wefz/gas-city-search.md](../specs/tk-v37wefz/gas-city-search.md).
+- **Verified.** 2026-12-28, at `gastownhall/gascity` main a1ee88afd306.
+- **Retires when.** Gas City's attach leaves a session once the session has
+  acknowledged its stop, or `gc session` detaches one client. Engage then runs
+  that form, and the watch, its verb and the tmux adapter's client listing and
+  detach retire.
 
 ## Who a sitting waits on
 
@@ -1181,5 +1291,6 @@ no warrant.
     [specs/tk-tpjra28/gas-city-search.md](../specs/tk-tpjra28/gas-city-search.md).
 - **Verified.** 2026-12-29, at `gastownhall/gascity` main 42e582b386ee.
 - **Retires when.** Gas City's program status, or a session key a pack may
-  write, carries who a session waits on. The verb and the overlay's Stop hook
-  then retire, and the converse templates' title line reads Gas City's value.
+  write, carries who a session waits on. The verb, the overlay's Stop hook and
+  the tmux adapter's calls on a pane's own session then retire, and the
+  converse templates' title line reads Gas City's value.

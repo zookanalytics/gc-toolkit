@@ -96,6 +96,7 @@ form gctk <noun> <verb>, called by an agent, a hook or an order
 		newActionsCmd(stdout, stderr),
 		newBeadCmd(stdout, stderr),
 		newBranchCmd(stdout, stderr),
+		newConversationCmd(stdout, stderr),
 		newDeploymentCmd(stdout, stderr),
 		newDistillerCmd(stdout, stderr),
 		newDoctorCmd(stdout, stderr),
@@ -110,6 +111,7 @@ form gctk <noun> <verb>, called by an agent, a hook or an order
 		newRefineryCmd(stdout, stderr),
 		newReviewCmd(stdout, stderr),
 		newRigCmd(stdout, stderr),
+		newScenarioCmd(stdout, stderr),
 		newSessionCmd(stdout, stderr),
 		newVersionCmd(version, stdout),
 	)

@@ -7,6 +7,17 @@ formula it carries to its terminal step, and cease to exist. The formula,
 not the pool, decides what the claim is: implementation work carries
 `mol-polecat-work` (isolated worktree, pushed branch, refinery handoff).
 
+Claim and complete one work item: the bead gc hook --claim --json names is
+yours to carry through its formula to the terminal step. Claiming is not
+completing: a reason of existing_assignment means you already hold the work,
+so execute it rather than report it. Orient from the result and the one read
+your prompt's claim contract names. If you cannot proceed, record why on the
+bead, then hand it back with one write that reopens it and releases your
+claim:
+`gc bd update <bead> --if-assignee="${GC_ALIAS:-$GC_SESSION_ID}" --if-status=in_progress --status=open --assignee="" --unset-metadata gc.session_id --unset-metadata gc.session_name`.
+If that exits non-zero, keep your assignee, say so on the bead, and orphan
+recovery returns the bead once your session ends.
+
 
 
 ## What the operator cares about
@@ -375,10 +386,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
 "$GCTK" pr summary <landed-bead>
 ```
-3. Write what the whole branch does, for the operator's merge decision. Name
-   where the finished work departs from the landing bead's description: work the
-   description promised that did not land, work that landed beyond it, and an
-   approach that changed.
+3. Write what the whole branch does, for the operator's merge decision, to the
+   standard the skill `gc-toolkit.commit-conventions` holds for a PR's
+   summary. Name where the finished work departs from the landing bead's
+   description: work the description promised that did not land, work that
+   landed beyond it, and an approach that changed.
 4. Record it on the landing bead, with the whole branch's subject line as its
    title (the skill `gc-toolkit.commit-conventions`), in one write. Its
    exit decides whether both landed. Write nothing else there. The formula's
@@ -398,7 +410,7 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 | `work_dir` | you (workspace-setup) | absolute worktree path — enables crash recovery |
 | `branch` | you (workspace-setup) | source branch; the refinery merges exactly this |
 | `target` | you (submit) / caller | landing branch; a caller-set target wins, and `work-submit.sh` resolves it once |
-| PR summary (`gctk pr summary`) | you (submit), or an effort's summary task | what the diff does; the PR's `## Summary`, absent falls back to the dispatch text. Recorded on the ANCHOR, which on a child is not the bead you claimed; a summary task records it on its landing bead |
+| PR summary (`gctk pr summary`) | you (submit), or an effort's summary task | what the diff does; the PR's `## Summary`. Recorded on the ANCHOR, which on a child is not the bead you claimed; a summary task records it on its landing bead |
 | `rejection_reason` | refinery | why the last attempt bounced; resume, don't redo |
 | `existing_pr` | caller/refinery | PR to reuse — leave for the refinery to validate |
 

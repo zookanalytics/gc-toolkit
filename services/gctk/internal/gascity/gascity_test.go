@@ -125,6 +125,7 @@ func stubCity(t *testing.T, config string, previews map[string]stubPreview) (c *
 d=$(dirname "$0")
 printf '%s\n' "$*" >> "$d/log"
 if [ "$1 $2 $3" = "config show --json" ]; then cat "$d/config.json"; exit 0; fi
+if [ "$1 $2 $3" = "config explain --provider" ]; then cat "$d/provider-$4.json" 2>/dev/null || exit 1; exit 0; fi
 [ "$1" = sling ] || exit 2
 shift
 [ "$1" = --rig ] && shift 2
@@ -504,6 +505,48 @@ echo '{"rigs":[{"name":"town","path":"`+dir+`","prefix":"lx","hq":true},{"name":
 	}
 }
 
+// A class's model is the one its agents' option defaults name, else the one
+// their provider resolves, read once per provider, and a class with an agent
+// that resolves none has no one model. The JSON is gc's own, cut to the keys
+// the read takes (gc config show --json and gc config explain --provider <p>
+// --json, 2026-12-29 and 2026-12-30).
+func TestAClassModelIsTheAgentsOwnElseItsProviders(t *testing.T) {
+	config := `{"ok":true,"config":{"Agents":[
+		{"Name":"converse-codex-sol","Dir":"gc-toolkit","Provider":"codex","OptionDefaults":{"model":"gpt-6.1-sol"}},
+		{"Name":"polecat","Dir":"gc-toolkit","Provider":"claude","OptionDefaults":null},
+		{"Name":"polecat","Dir":"another-rig","Provider":"claude","OptionDefaults":null},
+		{"Name":"split","Dir":"a","Provider":"claude","OptionDefaults":{"model":"claude-sonnet-5-6"}},
+		{"Name":"split","Dir":"b","Provider":"claude","OptionDefaults":null},
+		{"Name":"unresolved","Dir":"a","Provider":"claude","OptionDefaults":{"model":"claude-opus-5-5"}},
+		{"Name":"unresolved","Dir":"b","Provider":"gemini","OptionDefaults":null}]}}`
+	c, log := stubCity(t, config, nil)
+	explain := `{"builtin_ancestor":"claude","resolved":{"command":"claude-pick","option_defaults":{"model":"claude-opus-5-5","permission_mode":"unrestricted"}}}`
+	if err := os.WriteFile(filepath.Join(filepath.Dir(c.bin), "provider-claude.json"), []byte(explain), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	noModel := `{"builtin_ancestor":"gemini","resolved":{"command":"gemini","option_defaults":{"permission_mode":"unrestricted"}}}`
+	if err := os.WriteFile(filepath.Join(filepath.Dir(c.bin), "provider-gemini.json"), []byte(noModel), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"converse-codex-sol": "gpt-6.1-sol", "polecat": "claude-opus-5-5"} {
+		if got, err := c.ClassModel(name); err != nil || got != want {
+			t.Errorf("ClassModel(%s) = %q, %v; want %q", name, got, err, want)
+		}
+	}
+	if _, err := c.ClassModel("split"); err == nil {
+		t.Error("agents of one name on two models resolved one")
+	}
+	if _, err := c.ClassModel("unresolved"); err == nil || !strings.Contains(err.Error(), "resolves no model") {
+		t.Errorf("agents of one name, one of which resolves no model, resolved one: %v", err)
+	}
+	if _, err := c.ClassModel("nobody"); err == nil {
+		t.Error("a name no agent has resolved a model")
+	}
+	if n := strings.Count(strings.Join(log(), "\n"), "config explain --provider claude --json"); n != 1 {
+		t.Errorf("the provider was explained %d times; want once", n)
+	}
+}
+
 // The city's name is the one its site binding binds, read with no call to gc,
 // and otherwise the one gc config show prints for the city at the city's root.
 // A binding that does not decode, and a config read that fails or names no
@@ -560,5 +603,63 @@ func TestTheCityName(t *testing.T) {
 	t.Setenv("STUB_EXIT", "1")
 	if got, err := c.CityName(); err == nil {
 		t.Errorf("a config show that fails: CityName = %q, want an error", got)
+	}
+}
+
+// The socket of the city's tmux server is the config's [session] socket, else
+// the city's name, with a site binding's name ahead of the config's, read
+// from one config show. The replies are shaped as gc config show's Workspace
+// and Session are, the Session's fields as the city's own config printed them.
+func TestTheSessionSocket(t *testing.T) {
+	shown := func(socket string) string {
+		return `{"city_path":"/c","config":{"Workspace":{"Name":"town","Prefix":"tn","Provider":"claude"},` +
+			`"Session":{"Provider":"","K8s":{"Namespace":"","Image":""},"SetupTimeout":"30s","StartupTimeout":"120s",` +
+			`"Socket":"` + socket + `","RemoteMatch":"","EscalationTo":""}}}`
+	}
+	city := func(t *testing.T, site, reply string) (*City, string, string) {
+		t.Helper()
+		root := t.TempDir()
+		if err := os.Mkdir(filepath.Join(root, ".gc"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if site != "" {
+			if err := os.WriteFile(filepath.Join(root, ".gc", "site.toml"), []byte(site), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Setenv("GC_CITY_PATH", root)
+		c, log := rosterCity(t, map[string]string{"config-show": reply})
+		return c, log, root
+	}
+
+	for _, tc := range []struct{ name, site, socket, want string }{
+		{"a declared socket", "workspace_name = \"bound\"\n", "/run/city.sock", "/run/city.sock"},
+		{"a declared socket name", "", "named", "named"},
+		{"no socket, a bound name", "workspace_name = \"bound\"\n", "", "bound"},
+		{"no socket, no binding", "workspace_prefix = \"tn\"\n", "", "town"},
+	} {
+		c, log, root := city(t, tc.site, shown(tc.socket))
+		if got, err := c.SessionSocket(); err != nil || got != tc.want {
+			t.Errorf("%s: SessionSocket = %q, %v, want %q", tc.name, got, err, tc.want)
+		}
+		if calls := rosterCalls(t, log); len(calls) != 1 || calls[0] != "config show --json --city "+root {
+			t.Errorf("%s: gc ran as %q, want one config show for the city at %s", tc.name, calls, root)
+		}
+	}
+
+	for _, reply := range []string{`{"config":{"Workspace":{"Name":""},"Session":{"Socket":""}}}`, `{"ok":true}`, `not json`} {
+		c, _, _ := city(t, "", reply)
+		if got, err := c.SessionSocket(); err == nil {
+			t.Errorf("config show answering %s: SessionSocket = %q, want an error", reply, got)
+		}
+	}
+	c, _, _ := city(t, "workspace_name = [\n", shown(""))
+	if got, err := c.SessionSocket(); err == nil {
+		t.Errorf("a binding that does not decode: SessionSocket = %q, want an error", got)
+	}
+	c, _, _ = city(t, "", shown("named"))
+	t.Setenv("STUB_EXIT", "1")
+	if got, err := c.SessionSocket(); err == nil {
+		t.Errorf("a config show that fails: SessionSocket = %q, want an error", got)
 	}
 }

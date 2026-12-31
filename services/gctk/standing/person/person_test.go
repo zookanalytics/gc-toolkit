@@ -3,6 +3,7 @@ package person
 import (
 	"testing"
 
+	"github.com/zookanalytics/gc-toolkit/services/gctk/handback"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gcbd/fake"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 )
@@ -110,6 +111,50 @@ func TestStays(t *testing.T) {
 	} {
 		if got := Stays(tc.b, tc.own); got != tc.want {
 			t.Errorf("%s: Stays = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// staying is the conversation c, open under its sitting's alias, as its stay
+// leaves it, with the hand-back h recorded on it.
+func staying(h handback.Handback) Blocker {
+	return Blocker{ID: "c", Status: "open", IssueType: "task", Assignee: "gc-toolkit/gc-toolkit.c", Handback: h}
+}
+
+// A conversation its sitting stays in is the operator's move once its sitting
+// has recorded a hand-back since the one its stay began with, and stays
+// otherwise: with the stay's own hand-back the latest, with no mark at all, and
+// with a mark an earlier stay left on a gate it no longer waits on.
+func TestAStayWithALaterHandBackIsAPersonsMove(t *testing.T) {
+	mark := handback.Stay{Gate: "g", At: "2026-12-30T10:00:00Z"}
+	gate := Blocker{ID: "g", Status: "open", IssueType: "gate", AwaitType: "gctk:needs-review"}
+	for _, tc := range []struct {
+		name   string
+		b      Blocker
+		own    []Blocker
+		stays  bool
+		handed bool
+	}{
+		{"the stay's own hand-back is the latest", staying(handback.Handback{At: mark.At, Stay: mark}), []Blocker{gate}, true, false},
+		{"a hand-back since the stay's", staying(handback.Handback{At: "2026-12-30T10:05:00Z", Stay: mark}), []Blocker{gate}, false, true},
+		{"no mark", staying(handback.Handback{At: "2026-12-30T10:05:00Z"}), []Blocker{gate}, true, false},
+		{"a mark an earlier stay left", staying(handback.Handback{At: "2026-12-30T10:05:00Z", Stay: handback.Stay{Gate: "g0", At: mark.At}}),
+			[]Blocker{gate}, true, false},
+		{"its stay's gate has closed", staying(handback.Handback{At: "2026-12-30T10:05:00Z", Stay: mark}), []Blocker{closed(gate)}, false, false},
+		{"a sitting that holds it in progress", func() Blocker {
+			b := staying(handback.Handback{At: "2026-12-30T10:05:00Z", Stay: mark})
+			b.Status = "in_progress"
+			return b
+		}(), []Blocker{gate}, false, false},
+	} {
+		if got := Stays(tc.b, tc.own); got != tc.stays {
+			t.Errorf("%s: Stays = %v, want %v", tc.name, got, tc.stays)
+		}
+		if got := HandedBackSince(tc.b, tc.own); got != tc.handed {
+			t.Errorf("%s: HandedBackSince = %v, want %v", tc.name, got, tc.handed)
+		}
+		if tc.handed && !Clears(tc.b) {
+			t.Errorf("%s: a conversation the operator owes a move on does not read as a person's", tc.name)
 		}
 	}
 }

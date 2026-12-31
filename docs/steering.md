@@ -490,10 +490,10 @@ pour. A bead that records an open PR (`pull_request_head_changed`) keeps what it
 carries, and the reason goes to the PR's review run as an ask, which the landing
 order pours a run for. The cascade does not reach a poured workflow, and the
 rejected bead is in flight, so load-context holds it only by its own waits and
-the rebuild runs. When that sling fails, the script arms a retry. Deferred
-dispatch slings it once bd reports the bead ready, which a park on its epic
-delays until the park lifts, because bd's readiness holds a bead on its
-ancestors' waits whether or not its work has started.
+the rebuild runs. When that sling does not pour, the arm the requeue leaves on
+the bead sends it. Deferred dispatch slings it once bd reports the bead ready,
+which a park on its epic delays until the park lifts, because bd's readiness
+holds a bead on its ancestors' waits whether or not its work has started.
 
 ### What a park holds
 
@@ -755,10 +755,9 @@ the rig, or finds several, fails and reads no queue.
 ### The lock
 
 The move, settle and the pass take one lock per store, a `flock` on
-`queue-priority.lock` in the store's `.beads` directory, the path every caller
-names the same way. A pass or a settle that read an old priority therefore
-cannot write it back after a move. The move and settle wait for the lock, and a
-pass that finds it held skips its tick.
+`queue-priority.lock` in the store's `.beads` directory. A pass or a settle that
+read an old priority therefore cannot write it back after a move. The move and
+settle wait for the lock, and a pass that finds it held skips its tick.
 
 The writer that holds the lock records its pid and the time it took the lock in
 `queue-priority.holder` beside it, and clears the record when it exits, while it

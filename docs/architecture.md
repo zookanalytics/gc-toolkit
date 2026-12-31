@@ -156,6 +156,15 @@ removed. `gctk memory` is their one writer, and it reads the beads a note waits
 on without writing them
 ([feedback-learning.md](feedback-learning.md#the-memory-intake)).
 
+**A lesson's scenarios.** A scenario is a small test written to trigger the
+mistake that taught a lesson, following a recorded occurrence of it
+([How lessons compound](#how-lessons-compound)). Scenarios are committed to this
+repository, which is public, so a scenario holds no other rig's name or
+content, none of the operator's words but a public PR's, no text from the bead
+store and no secret. The record a scenario follows, such as an agent's
+transcript or rollout, stays on the machine that holds it, and none of it is
+copied into a repository.
+
 ## How work moves
 
 One pipeline, from a filed bead to a landed change. Each step names its
@@ -435,7 +444,10 @@ primitives ([human-engagement.md](human-engagement.md) is the reference).
   they do. Settling releases the hold, and leaving the terminal neither
   approves the work nor cancels the return. The board shows a conversation its
   sitting stays in, and the pull request whose merge it holds, as waiting on
-  that work, not as asks of the operator. The return passes and fails nothing:
+  that work, not as asks of the operator. A hand-back the sitting records after
+  the one its stay began with makes both the operator's move
+  ([human-engagement.md](human-engagement.md#a-sitting-that-stays-for-the-return)).
+  The return passes and fails nothing:
   the work's own checks give the verdicts, and the subject closes as it would
   after a hand-off, such as through the validating closer the stay armed
   (`mol-validate-close`,
@@ -497,8 +509,19 @@ standing behavior, so attention is never spent twice:
    one in a project outside the city is recorded as an upstream finding, whose
    report only the operator sends ([outbound-sends.md](outbound-sends.md)).
 3. **Land.** Promotions ride the same work→review→merge pipeline as
-   everything else. A lesson is real when its change is merged, in the pack or
-   in the repository that owns the code, not when it is remembered.
+   everything else, in the pack or in the repository that owns the code.
+4. **Prove.** A lesson is real when a scenario written to trigger the mistake
+   that taught it fails without its fix and passes with it, on the model the
+   agent that made the mistake runs, not when its change is remembered or
+   merged. A fix in code proves itself by its own test. The distiller closes a
+   lesson on that proof, or as unproved when its scenario shows the mistake too
+   rarely to prove the fix, and reopens it when its scenario fails again on
+   today's agents or its mistake is raised again. A scenario in which the
+   mistake does not show closes nothing, and when its builder cannot write a
+   better one, the lesson goes to the operator as a conversation. The
+   scenarios of a lesson closed on that proof also give the retirement pass
+   evidence of whether its rule is still needed, which retires nothing by
+   itself.
 
 Doctor is the same idea applied to structure: its checks assert invariants
 from [component-model.md](component-model.md) §3 against the live ledger and
@@ -588,5 +611,8 @@ Each entry is a place where what is built falls short of the sections above,
 why a reader must know it, and the work that retires it.
 
 - **`gc-helm.sh` still carries the conversation verbs.** open, engage,
-  attach, dismiss and handback run as shell, and gctk reaches open and the
-  read-only resolve through the script. tk-ssm8qns.15 moves them into gctk.
+  attach and dismiss run as shell, and gctk reaches open and the read-only
+  resolve through the script. tk-ssm8qns.15 moves them into gctk. Its handback
+  verb only hands a sitting's hand-back to `gctk conversation handback`, for a
+  sitting whose prompt was rendered while the verb was the writer, and
+  tk-k7ci43w removes it once no such sitting is open.

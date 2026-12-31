@@ -31,7 +31,7 @@ const (
 	laterAt  = "2026-12-28T08:41:52Z"
 )
 
-func conv(status string, gates ...string) fake.Bead {
+func convRow(status string, gates ...string) fake.Bead {
 	edges := []gcbd.Edge{{Type: "tracks", ID: "tk-s1"}}
 	for _, g := range gates {
 		edges = append(edges, gcbd.Edge{Type: "blocks", ID: g})
@@ -40,8 +40,8 @@ func conv(status string, gates ...string) fake.Bead {
 		Assignee: sitAlias, Edges: edges}
 }
 
-// handback is b with the hand-back recorded at at.
-func handback(b fake.Bead, at string) fake.Bead {
+// withHandback is b with the hand-back recorded at at.
+func withHandback(b fake.Bead, at string) fake.Bead {
 	b.Metadata = map[string]string{"gc.handback": "tk-s1 — the hand-back recorded at " + at, "gc.handback_at": at}
 	return b
 }
@@ -78,36 +78,36 @@ func store(rows ...fake.Bead) *fake.Store {
 // handed to the operator's queue or closed. The read carries the time of the
 // conversation's latest hand-back.
 func TestReadSitting(t *testing.T) {
-	notConv := conv("in_progress")
+	notConv := convRow("in_progress")
 	notConv.Edges = nil
-	otherID := conv("in_progress")
+	otherID := convRow("in_progress")
 	otherID.ID = "tk-c2"
-	handed := conv("open")
+	handed := convRow("open")
 	handed.Assignee = "human"
-	fallback := conv("in_progress", "tk-g1")
+	fallback := convRow("in_progress", "tk-g1")
 	fallback.Assignee = "gc-toolkit/gc-toolkit.c-tk-c1"
 	for name, tc := range map[string]struct {
 		alias string
 		rows  []fake.Bead
 		want  Sitting
 	}{
-		"held, its earlier stays' gates closed": {sitAlias, []fake.Bead{conv("in_progress", "tk-g1", "tk-g2")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
+		"held, its earlier stays' gates closed": {sitAlias, []fake.Bead{convRow("in_progress", "tk-g1", "tk-g2")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
 		"held, by the c- fallback alias":        {"gc-toolkit/gc-toolkit.c-tk-c1", []fake.Bead{fallback}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
 		"held while a stay's gate is open, as when a stay stopped before its last write": {sitAlias,
-			[]fake.Bead{conv("in_progress", "tk-g1", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
-		"staying":                   {sitAlias, []fake.Bead{conv("open", "tk-g1", "tk-g2", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork}},
-		"staying on its first gate": {sitAlias, []fake.Bead{conv("open", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork}},
-		"staying, with a hand-back recorded": {sitAlias, []fake.Bead{handback(conv("open", "tk-g3"), laterAt), gate("tk-g3", "open")},
+			[]fake.Bead{convRow("in_progress", "tk-g1", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnOperator}},
+		"staying":                   {sitAlias, []fake.Bead{convRow("open", "tk-g1", "tk-g2", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork}},
+		"staying on its first gate": {sitAlias, []fake.Bead{convRow("open", "tk-g3"), gate("tk-g3", "open")}, Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork}},
+		"staying, with a hand-back recorded": {sitAlias, []fake.Bead{withHandback(convRow("open", "tk-g3"), laterAt), gate("tk-g3", "open")},
 			Sitting{Conversation: "tk-c1", WaitingOn: WaitingOnWork, Handback: laterAt}},
-		"its stay's work back, not taken up yet": {sitAlias, []fake.Bead{conv("open", "tk-g1", "tk-g2", "tk-g3"), gate("tk-g3", "closed")},
+		"its stay's work back, not taken up yet": {sitAlias, []fake.Bead{convRow("open", "tk-g1", "tk-g2", "tk-g3"), gate("tk-g3", "closed")},
 			Sitting{Conversation: "tk-c1"}},
-		"open with an edge onto a bead the store does not hold": {sitAlias, []fake.Bead{conv("open", "xx-g9")}, Sitting{Conversation: "tk-c1"}},
-		"open with no edge of its own":                          {sitAlias, []fake.Bead{conv("open")}, Sitting{Conversation: "tk-c1"}},
+		"open with an edge onto a bead the store does not hold": {sitAlias, []fake.Bead{convRow("open", "xx-g9")}, Sitting{Conversation: "tk-c1"}},
+		"open with no edge of its own":                          {sitAlias, []fake.Bead{convRow("open")}, Sitting{Conversation: "tk-c1"}},
 		"a bead with no subject assigned to the alias":          {sitAlias, []fake.Bead{notConv}, Sitting{}},
 		"a conversation whose id the alias does not name":       {sitAlias, []fake.Bead{otherID}, Sitting{}},
 		"handed back to the operator's queue":                   {sitAlias, []fake.Bead{handed}, Sitting{}},
-		"closed":                                                {sitAlias, []fake.Bead{conv("closed", "tk-g1")}, Sitting{}},
-		"no alias":                                              {"", []fake.Bead{conv("in_progress")}, Sitting{}},
+		"closed":                                                {sitAlias, []fake.Bead{convRow("closed", "tk-g1")}, Sitting{}},
+		"no alias":                                              {"", []fake.Bead{convRow("in_progress")}, Sitting{}},
 	} {
 		got, err := ReadSitting(ledger.New(store(tc.rows...)), tc.alias)
 		if err != nil {
@@ -129,12 +129,12 @@ func TestReadSittingReads(t *testing.T) {
 		rows  []fake.Bead
 		want  []gcbd.Query
 	}{
-		"held": {sitAlias, []fake.Bead{conv("in_progress", "tk-g1", "tk-g2")},
+		"held": {sitAlias, []fake.Bead{convRow("in_progress", "tk-g1", "tk-g2")},
 			[]gcbd.Query{{Assignee: sitAlias, Statuses: []string{"open", "in_progress"}}}},
-		"open": {sitAlias, []fake.Bead{conv("open", "tk-g1", "tk-g3"), gate("tk-g3", "open")},
+		"open": {sitAlias, []fake.Bead{convRow("open", "tk-g1", "tk-g3"), gate("tk-g3", "open")},
 			[]gcbd.Query{{Assignee: sitAlias, Statuses: []string{"open", "in_progress"}}, {IDs: []string{"tk-g1", "tk-g3"}, Closed: true}}},
 		"none":     {sitAlias, nil, []gcbd.Query{{Assignee: sitAlias, Statuses: []string{"open", "in_progress"}}}},
-		"no alias": {"", []fake.Bead{conv("in_progress")}, nil},
+		"no alias": {"", []fake.Bead{convRow("in_progress")}, nil},
 	} {
 		s := store(tc.rows...)
 		if _, err := ReadSitting(ledger.New(s), tc.alias); err != nil {
@@ -154,13 +154,13 @@ func sameQuery(a, b gcbd.Query) bool {
 // A read that fails, of the alias's beads or of a conversation's waits, is no
 // answer, and neither is an alias that two conversations read as assigned to.
 func TestReadSittingErrors(t *testing.T) {
-	s := store(conv("in_progress"))
+	s := store(convRow("in_progress"))
 	s.FindErr = &gcbd.ReadError{Reason: "the store did not answer"}
 	if _, err := ReadSitting(ledger.New(s), sitAlias); err == nil {
 		t.Error("a listing that fails gave an answer")
 	}
 
-	s = store(conv("open", "tk-g3"), gate("tk-g3", "open"))
+	s = store(convRow("open", "tk-g3"), gate("tk-g3", "open"))
 	s.OnFind = func(q gcbd.Query) {
 		if len(q.IDs) > 0 {
 			s.FindErr = &gcbd.ReadError{Reason: "the store did not answer"}
@@ -170,10 +170,10 @@ func TestReadSittingErrors(t *testing.T) {
 		t.Error("a read of the conversation's waits that fails gave an answer")
 	}
 
-	twin := conv("in_progress")
+	twin := convRow("in_progress")
 	twin.ID = "c-tk-c1"
 	twin.Assignee = "gc-toolkit/gc-toolkit.c-tk-c1"
-	both := conv("in_progress")
+	both := convRow("in_progress")
 	both.Assignee = twin.Assignee
 	_, err := ReadSitting(ledger.New(store(both, twin)), twin.Assignee)
 	if err == nil || !strings.Contains(err.Error(), "c-tk-c1, tk-c1 are each assigned to") {
@@ -194,8 +194,8 @@ func TestReadSittingErrors(t *testing.T) {
 func TestMark(t *testing.T) {
 	ctx := context.Background()
 	stayGate := gate("tk-g3", "open")
-	staying := handback(conv("open", "tk-g3"), stayedAt)
-	later := handback(conv("open", "tk-g3"), laterAt)
+	staying := withHandback(convRow("open", "tk-g3"), stayedAt)
+	later := withHandback(convRow("open", "tk-g3"), laterAt)
 	type opt struct {
 		value string
 		held  bool
@@ -209,7 +209,7 @@ func TestMark(t *testing.T) {
 		readErr bool
 		writes  int
 	}{
-		"held": {[]fake.Bead{conv("in_progress")}, nil, WaitingOnOperator, none, false, 2},
+		"held": {[]fake.Bead{convRow("in_progress")}, nil, WaitingOnOperator, none, false, 2},
 		"staying, after holding": {[]fake.Bead{staying, stayGate}, map[string]string{WaitingOnOption: WaitingOnOperator},
 			WaitingOnWork, opt{stayedAt, true}, false, 2},
 		"staying, as its first mark found it": {[]fake.Bead{staying, stayGate},
@@ -221,11 +221,11 @@ func TestMark(t *testing.T) {
 		"staying, its first mark after a restart": {[]fake.Bead{later, stayGate}, nil, WaitingOnWork, opt{laterAt, true}, false, 2},
 		"back, after staying": {[]fake.Bead{later, gate("tk-g3", "closed")},
 			map[string]string{WaitingOnOption: WaitingOnOperator, StayHandbackOption: stayedAt}, "", none, false, 2},
-		"taken up again, after staying": {[]fake.Bead{handback(conv("in_progress", "tk-g3"), laterAt), gate("tk-g3", "closed")},
+		"taken up again, after staying": {[]fake.Bead{withHandback(convRow("in_progress", "tk-g3"), laterAt), gate("tk-g3", "closed")},
 			map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, WaitingOnOperator, none, false, 2},
-		"closed, after holding":     {[]fake.Bead{conv("closed")}, map[string]string{WaitingOnOption: WaitingOnOperator}, "", none, false, 2},
+		"closed, after holding":     {[]fake.Bead{convRow("closed")}, map[string]string{WaitingOnOption: WaitingOnOperator}, "", none, false, 2},
 		"a read that fails":         {nil, map[string]string{WaitingOnOption: WaitingOnWork, StayHandbackOption: stayedAt}, "", opt{stayedAt, true}, true, 1},
-		"another option left alone": {[]fake.Bead{conv("in_progress")}, map[string]string{"@other": "x"}, WaitingOnOperator, none, false, 2},
+		"another option left alone": {[]fake.Bead{convRow("in_progress")}, map[string]string{"@other": "x"}, WaitingOnOperator, none, false, 2},
 	} {
 		s := store(tc.rows...)
 		if tc.readErr {
@@ -256,7 +256,7 @@ func TestMark(t *testing.T) {
 	}
 
 	sess := tmuxfake.New(map[string]string{WaitingOnOption: WaitingOnWork})
-	m, err := Mark(ctx, opener(store(conv("in_progress")), &gcbd.ReadError{Reason: "gc bd where named no store"}), sitAlias, sess)
+	m, err := Mark(ctx, opener(store(convRow("in_progress")), &gcbd.ReadError{Reason: "gc bd where named no store"}), sitAlias, sess)
 	if _, held := sess.Option(WaitingOnOption); err != nil || held || m.ReadErr == nil {
 		t.Errorf("a store that does not open gave %+v, %v, the option held %v; want it removed and the read's error", m, err, held)
 	}
@@ -290,7 +290,7 @@ func TestMark(t *testing.T) {
 
 	sess = tmuxfake.New(nil)
 	sess.Err = errors.New("tmux set-option failed: no server running")
-	m, err = Mark(ctx, opener(store(conv("in_progress")), nil), sitAlias, sess)
+	m, err = Mark(ctx, opener(store(convRow("in_progress")), nil), sitAlias, sess)
 	if err == nil || m.WaitingOn != WaitingOnOperator || sess.Writes() != 1 {
 		t.Errorf("a write that fails gave %+v, %v after %d writes; want what was read, the write's error, and no write after it", m, err, sess.Writes())
 	}

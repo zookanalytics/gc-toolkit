@@ -15,11 +15,12 @@ export interface ReadState<T> {
 }
 
 /**
- * One of the service's answers, read on mount, every refreshMs, and whenever
- * the tab is shown again. A failed read keeps the last good answer and records
- * the failure beside it, so a page never draws an empty list from a read that
- * failed. The returned refresh reads again at once, as after a write. read must
- * keep its identity between renders, since a new one reads again.
+ * One of the service's answers, read on mount, every refreshMs while the tab is
+ * shown, and whenever the tab is shown again. A failed read keeps the last good
+ * answer and records the failure beside it, so a page never draws an empty list
+ * from a read that failed. The returned refresh reads again at once, as after a
+ * write. read must keep its identity between renders, since a new one reads
+ * again.
  */
 export function usePolledRead<T>(read: (signal: AbortSignal) => Promise<T>, refreshMs: number): [ReadState<T>, () => void] {
   const [state, setState] = useState<ReadState<T>>({});
@@ -70,8 +71,11 @@ export function usePolledRead<T>(read: (signal: AbortSignal) => Promise<T>, refr
     };
   }, [load]);
 
+  // A hidden tab's tick reads nothing, since nobody sees what it would draw.
   useEffect(() => {
-    const timer = window.setInterval(() => load(false), refreshMs);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') load(false);
+    }, refreshMs);
     return () => window.clearInterval(timer);
   }, [load, refreshMs]);
 

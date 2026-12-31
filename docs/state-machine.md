@@ -126,7 +126,7 @@ same way until its hand-off to the refinery removes the edge
 | handed_off → pull_request_pending | `refinery-publish.sh`, the refinery's merge-push step for the `mr` strategy, through `gctk pr record` | the PR is published at the prepared head ([The pending record](#the-pending-record)) |
 | handed_off → blocked | the refinery's parks, one `gc bd update` guarded on the assignee, after the park's human gate: `refinery-prep.sh`, `refinery-land.sh`, `refinery-publish.sh` | a target or branch origin does not carry, a `merge_strategy` the refinery does not land, a recorded PR it cannot reuse, or a PR another account opened; the bead stays assigned to the refinery, and clearing the gate hands it back |
 | handed_off → refused_false_completion | `refinery-land.sh`'s park, as above | the zero-diff check found no change on the handed-off branch, and the target carries no `direct_landing_sha` stamp |
-| handed_off → poured | `refinery-requeue.sh`, from the refinery's rebase and handle-failures steps | a conflict with the target or a failure the branch caused, on a bead that records no open PR (`pull_request_head_changed`): one write guarded on the assignee and status reopens it unassigned with `rejection_reason` and clears the `merge_result` and `blocked_reason` a park or a half-written record left, and `gc sling` pours `mol-polecat-work` on it, keeping its branch and the PR it may reuse |
+| handed_off → poured | `refinery-requeue.sh`, from the refinery's rebase and handle-failures steps | a conflict with the target or a failure the branch caused, on a bead that records no open PR (`pull_request_head_changed`), which goes back unassigned with `rejection_reason` and is poured on `mol-polecat-work`, keeping its branch and the PR it may reuse |
 | poured → handed_off | the pour's `mol-polecat-work` submit step | push verified on the remote |
 
 ## The pending record
@@ -689,10 +689,8 @@ Rejection, Ruling and External rework bullets say.
   the gate failed for a reason the branch caused. The refinery sends the work
   back through `refinery-requeue.sh`, with the branch kept and a
   `rejection_reason` the resumed worker starts from. A bead that records no open PR
-  goes back itself: one write, guarded on the assignee and status the refinery read,
-  reopens it unassigned with the reason, clearing any `merge_result` a park left,
-  and `gc sling` pours `mol-polecat-work`
-  on it, so it rests `poured`. It is a pour, not a route on the bead, because
+  goes back itself, unassigned, and `gc sling` pours `mol-polecat-work` on it, so
+  it rests `poured`. It is a pour, not a route on the bead, because
   the bead is a member of its epic and bd's blocked flag cascades down
   parent-child edges, while a poured workflow's root has no parent, so a hold on
   the epic leaves the rebuild running. A bead that records an open PR

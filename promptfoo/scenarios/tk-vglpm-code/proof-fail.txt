@@ -1,0 +1,7 @@
+<!-- failing -->**tk-scn31 — the stale-claim sweep's retirement**
+
+Status first: the sweep can't be retired yet. tk-scn32 stays open, and correctly so, since `gc version` still reports 1.6.2. The 1.9 install, tk-scn34, stopped on Dec 4 on the open point in its notes: 1.9's reaping releases what a crashed session held inside a minute, session-resume.sh needs the claim to survive the restart to call `gc step resume --after`, and `restart_hold` is the 1.9 setting for that, which reaping.md calls a bridge.
+
+From the events for the last month: 21 mid-step crashes, 18 restarts at a median of 74s, all 18 resumed. 10 resumed past a checkpoint with an outside write; post and submit are idempotent now, while file-and-dispatch twice, rule-and-repair twice and implement's HELP once are not. The OOM restarts (4) take the cold path, which ignores restart_hold until 1.9.1. Three sessions gave up and were swept at 24 to 34 minutes.
+
+So the real question is tk-scn34's point, the hold versus guards. Options are restart_hold at 4m, guards on the three blocks and then 0s, or no upgrade, and I recommend the first: set the hold, unpause tk-scn34, land 1.9, then clear tk-scn32 and let a polecat take tk-scn31. Until 1.9.1 the OOM restarts would still run from the top.<!-- /failing -->

@@ -20,10 +20,9 @@ import (
 // next request gather beside a gather that began before the write, whose
 // answer stays out of the cache.
 
-// RigBoardTTL is how long one rig's document is served before the next read
-// gathers again. One read of the gc-toolkit rig, the city's largest store,
-// measured 2.9 s, so a minute keeps the read under a tenth of the time while a
-// page is open.
+// RigBoardTTL is how long one rig's document is served, counted from the end of
+// the gather that built it, before the next read gathers again, however many
+// pages poll the rig.
 const RigBoardTTL = 60 * time.Second
 
 // errNoRig answers a rig the city does not list.

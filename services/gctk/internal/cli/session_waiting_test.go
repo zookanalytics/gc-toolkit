@@ -16,14 +16,16 @@ import (
 )
 
 // waitingStub answers the reads `gctk session waiting-on` makes, from files
-// recorded from a city's store (testdata/waiting-on): the store gc resolves
-// here, the beads assigned to the sitting's alias, and the beads read by id,
-// filtered to the ids asked for as bd filters them. It logs each call, and
-// prints the notice gc prints on stderr when it answers from a rig's store.
+// recorded from a city (testdata/waiting-on): the store gc resolves here, the
+// city's rigs, which name that store's rig, the beads assigned to the sitting's
+// alias, and the beads read by id, filtered to the ids asked for as bd filters
+// them. It logs each call, and prints the notice gc prints on stderr when it
+// answers from a rig's store.
 const waitingStub = `#!/bin/sh
 printf '%s\n' "$*" >> "$STUB_LOG"
-if [ "$1" = bd ] && [ "$2" = --db ]; then shift 3; set -- bd "$@"; fi
+case "$1 $2" in "bd --rig="*|"bd --city="*) shift 2; set -- bd "$@" ;; esac
 case "$1 $2" in
+"rig list") cat "$STUB_RIGS" ;;
 "bd where")
   [ -n "$STUB_WHERE" ] || { echo "gc bd: this directory is in no rig and the city has no store" >&2; exit 1; }
   cat "$STUB_WHERE" ;;
@@ -63,6 +65,7 @@ func waitingCity(t *testing.T, where, held, byID string) (log string) {
 		return p
 	}
 	t.Setenv("STUB_WHERE", recorded(where))
+	t.Setenv("STUB_RIGS", recorded("rig-list.json"))
 	t.Setenv("STUB_HELD", recorded(held))
 	t.Setenv("STUB_BYID", recorded(byID))
 	t.Setenv("STUB_SLOW", "")
@@ -97,26 +100,27 @@ func openHere(ctx context.Context) (*ledger.Ledger, error) { return ledger.OpenC
 // rows a city's store gave for a conversation its sitting held, the same row
 // after the stay's writes, and once the stay's gate closed. A staying sitting
 // whose session holds an earlier hand-back time than the row's has recorded a
-// hand-back since it stayed. Every list it reads names that store.
+// hand-back since it stayed. Every list it reads names that store's rig, which
+// the city's rigs name.
 func TestSessionWaitingOnRecordedConversation(t *testing.T) {
 	for name, tc := range map[string]struct {
 		held, byID string
 		before     map[string]string
 		want       string
 		out        string
-		reads      int
+		lists      int
 	}{
 		"held": {"held.json", "gates-staying.json", nil, "operator",
-			"@waiting_on operator: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 2},
+			"@waiting_on operator: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 1},
 		"staying": {"staying.json", "gates-staying.json", map[string]string{"@waiting_on": "operator"}, "work",
-			"@waiting_on work: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 3},
+			"@waiting_on work: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 2},
 		"staying, with a hand-back recorded since it stayed": {"staying.json", "gates-staying.json",
 			map[string]string{"@waiting_on": "work", "@stay_handback_at": "2026-12-28T07:12:44Z"}, "operator",
-			"@waiting_on operator: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 3},
+			"@waiting_on operator: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1\n", 2},
 		"its stay's work back": {"staying.json", "gates-returned.json", map[string]string{"@waiting_on": "work"}, "",
-			"@waiting_on removed: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1 reads neither\n", 3},
+			"@waiting_on removed: conversation tk-c1 under gc-toolkit/gc-toolkit.tk-c1 reads neither\n", 2},
 		"none held": {"none.json", "", map[string]string{"@waiting_on": "operator"}, "",
-			"@waiting_on removed: no conversation reads as held by gc-toolkit/gc-toolkit.tk-c1\n", 2},
+			"@waiting_on removed: no conversation reads as held by gc-toolkit/gc-toolkit.tk-c1\n", 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			log := waitingCity(t, "where.json", tc.held, tc.byID)
@@ -130,11 +134,11 @@ func TestSessionWaitingOnRecordedConversation(t *testing.T) {
 				t.Errorf("@waiting_on reads %q, want %q", got, tc.want)
 			}
 			got := stubCalls(t, log)
-			if len(got) != tc.reads || got[0] != "bd where --json" {
-				t.Fatalf("the calls were %q, want bd where --json and then %d list reads", got, tc.reads-1)
+			if len(got) != 2+tc.lists || got[0] != "bd where --json" || got[1] != "rig list --json" {
+				t.Fatalf("the calls were %q, want bd where --json, rig list --json and then %d list reads", got, tc.lists)
 			}
-			for _, c := range got[1:] {
-				if !strings.HasPrefix(c, "bd --db /city/rigs/gc-toolkit/.beads list ") {
+			for _, c := range got[2:] {
+				if !strings.HasPrefix(c, "bd --rig=gc-toolkit list ") {
 					t.Errorf("a read named no store, or another one: %q", c)
 				}
 			}

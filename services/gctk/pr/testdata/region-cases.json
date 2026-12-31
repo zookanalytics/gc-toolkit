@@ -120,15 +120,6 @@
   "id": "tk-a1",
   "branch": "polecat/tk-a1",
   "target": "main",
-  "head": "abcdef1234567890",
-  "summary": "",
-  "desc": "\n  Build the widget.  \n\tTabbed.",
-  "name": "desc_leading_blank_and_spaces"
- },
- {
-  "id": "tk-a1",
-  "branch": "polecat/tk-a1",
-  "target": "main",
   "head": "abc",
   "summary": "Adds the widget.\n\nIt replaces the gadget, so the board reads one source.",
   "desc": "Build the widget.\nKeep the gadget's tests.",

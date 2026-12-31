@@ -150,6 +150,9 @@ type City struct {
 	agents []agent
 	cfgErr error
 
+	modelsMu sync.Mutex
+	models   map[string]string
+
 	namedOnce sync.Once
 	named     []NamedSession
 	namedErr  error
@@ -356,6 +359,9 @@ func liveWorkflows(output, bead string) []string {
 type agent struct {
 	Dir, Name, Formula string
 	Own                bool
+	// Provider is the provider the agent runs on, and Model the model its own
+	// option defaults name, "" when they name none.
+	Provider, Model string
 }
 
 // DefaultFormula reads `gc config show --json` once per process. An agent
@@ -480,6 +486,10 @@ func (c *City) readAgents() ([]agent, error) {
 				Name                string  `json:"Name"`
 				Dir                 string  `json:"Dir"`
 				DefaultSlingFormula *string `json:"DefaultSlingFormula"`
+				Provider            string  `json:"Provider"`
+				OptionDefaults      struct {
+					Model string `json:"model"`
+				} `json:"OptionDefaults"`
 			} `json:"Agents"`
 		} `json:"config"`
 	}
@@ -488,13 +498,84 @@ func (c *City) readAgents() ([]agent, error) {
 	}
 	out := make([]agent, 0, len(shown.Config.Agents))
 	for _, a := range shown.Config.Agents {
-		ag := agent{Dir: a.Dir, Name: a.Name}
+		ag := agent{Dir: a.Dir, Name: a.Name, Provider: a.Provider, Model: a.OptionDefaults.Model}
 		if a.DefaultSlingFormula != nil {
 			ag.Formula, ag.Own = strings.TrimSpace(*a.DefaultSlingFormula), true
 		}
 		out = append(out, ag)
 	}
 	return out, nil
+}
+
+// ClassModel is the model Gas City resolves for the agents named name, the
+// class a lesson scenario runs on: the model an agent's own option defaults
+// name, else the one its provider's resolved option defaults name, which `gc
+// config explain --provider <provider> --json` prints. A scenario's run
+// starts the class's provider by the agents of the name, so every agent of it
+// must resolve one model. It reads gc config show once per process, as
+// DefaultFormula does, and each provider once.
+func (c *City) ClassModel(name string) (string, error) {
+	c.once.Do(func() { c.agents, c.cfgErr = c.readAgents() })
+	if c.cfgErr != nil {
+		return "", c.cfgErr
+	}
+	var models []string
+	for _, a := range c.agents {
+		if a.Name != name {
+			continue
+		}
+		m := a.Model
+		if m == "" {
+			var err error
+			if m, err = c.providerModel(a.Provider); err != nil {
+				return "", err
+			}
+		}
+		if m == "" {
+			return "", fmt.Errorf("an agent %s resolves no model: neither its option defaults nor its provider %s name one", name, a.Provider)
+		}
+		if !slices.Contains(models, m) {
+			models = append(models, m)
+		}
+	}
+	switch len(models) {
+	case 0:
+		return "", fmt.Errorf("the city's config names no agent %s", name)
+	case 1:
+		return models[0], nil
+	}
+	return "", fmt.Errorf("the agents named %s resolve to models %s, not one", name, strings.Join(models, ", "))
+}
+
+// providerModel is the model the provider's resolved option defaults name.
+func (c *City) providerModel(provider string) (string, error) {
+	c.modelsMu.Lock()
+	defer c.modelsMu.Unlock()
+	if m, ok := c.models[provider]; ok {
+		return m, nil
+	}
+	if provider == "" {
+		return "", errors.New("an agent names no provider")
+	}
+	r := c.run(c.bin, "config", "explain", "--provider", provider, "--json")
+	if r.Code != 0 {
+		return "", fmt.Errorf("gc config explain did not resolve the provider %s: %s", provider, r.why())
+	}
+	var spec struct {
+		Resolved struct {
+			OptionDefaults struct {
+				Model string `json:"model"`
+			} `json:"option_defaults"`
+		} `json:"resolved"`
+	}
+	if err := json.Unmarshal([]byte(r.Output), &spec); err != nil {
+		return "", fmt.Errorf("gc config explain's answer for %s did not decode: %v", provider, err)
+	}
+	if c.models == nil {
+		c.models = map[string]string{}
+	}
+	c.models[provider] = spec.Resolved.OptionDefaults.Model
+	return c.models[provider], nil
 }
 
 // Wake runs the wake in gctk's own process group, and Gas City's reconciler
@@ -597,39 +678,92 @@ func (c *City) CityName() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if name, err := siteName(root); err != nil || name != "" {
+		return name, err
+	}
+	shown, err := c.showConfig(root)
+	if err != nil {
+		return "", err
+	}
+	return shown.cityName()
+}
+
+// SessionSocket is the socket of the tmux server Gas City runs the city's
+// sessions on: the config's [session] socket, else the city's name as CityName
+// reads it (tmuxConfigFromSession in cmd/gc/providers.go and loadedCityName in
+// cmd/gc/effective_identity.go at gastownhall/gascity a389789c52). It reads the
+// config once, bounded by RosterWait.
+func (c *City) SessionSocket() (string, error) {
+	root, err := c.CityRoot()
+	if err != nil {
+		return "", err
+	}
+	shown, err := c.showConfig(root)
+	if err != nil {
+		return "", err
+	}
+	if socket := strings.TrimSpace(shown.Config.Session.Socket); socket != "" {
+		return socket, nil
+	}
+	if name, err := siteName(root); err != nil || name != "" {
+		return name, err
+	}
+	return shown.cityName()
+}
+
+// siteName is the name the city's .gc/site.toml binds, "" when it binds none.
+func siteName(root string) (string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, ".gc", "site.toml"))
 	switch {
-	case err == nil:
-		var site struct {
-			Name string `toml:"workspace_name"`
-		}
-		if err := toml.Unmarshal(raw, &site); err != nil {
-			return "", fmt.Errorf("the city's site binding did not decode: %v", err)
-		}
-		if name := strings.TrimSpace(site.Name); name != "" {
-			return name, nil
-		}
-	case !errors.Is(err, os.ErrNotExist):
+	case errors.Is(err, os.ErrNotExist):
+		return "", nil
+	case err != nil:
 		return "", fmt.Errorf("the city's site binding did not read: %v", err)
 	}
+	var site struct {
+		Name string `toml:"workspace_name"`
+	}
+	if err := toml.Unmarshal(raw, &site); err != nil {
+		return "", fmt.Errorf("the city's site binding did not decode: %v", err)
+	}
+	return strings.TrimSpace(site.Name), nil
+}
+
+// shownConfig is the part of `gc config show --json` the city's name and its
+// session socket are read from.
+type shownConfig struct {
+	Config *struct {
+		Workspace struct {
+			Name string `json:"Name"`
+		} `json:"Workspace"`
+		Session struct {
+			Socket string `json:"Socket"`
+		} `json:"Session"`
+	} `json:"config"`
+}
+
+// showConfig reads the config of the city at root, bounded by RosterWait.
+func (c *City) showConfig(root string) (shownConfig, error) {
+	var shown shownConfig
 	out, err := c.readBounded(RosterWait, c.bin, "config", "show", "--json", "--city", root)
 	if err != nil {
-		return "", fmt.Errorf("gc config show did not read the city's config: %v", err)
-	}
-	var shown struct {
-		Config *struct {
-			Workspace struct {
-				Name string `json:"Name"`
-			} `json:"Workspace"`
-		} `json:"config"`
+		return shown, fmt.Errorf("gc config show did not read the city's config: %v", err)
 	}
 	if err := json.Unmarshal(out, &shown); err != nil {
-		return "", fmt.Errorf("gc config show's answer did not decode: %v", err)
+		return shown, fmt.Errorf("gc config show's answer did not decode: %v", err)
 	}
-	if shown.Config == nil || strings.TrimSpace(shown.Config.Workspace.Name) == "" {
+	if shown.Config == nil {
+		return shown, errors.New("gc config show named no city")
+	}
+	return shown, nil
+}
+
+// cityName is the name the config declares, or resolves where it declares none.
+func (s shownConfig) cityName() (string, error) {
+	if s.Config == nil || strings.TrimSpace(s.Config.Workspace.Name) == "" {
 		return "", errors.New("gc config show named no city")
 	}
-	return strings.TrimSpace(shown.Config.Workspace.Name), nil
+	return strings.TrimSpace(s.Config.Workspace.Name), nil
 }
 
 func isDir(p string) bool {

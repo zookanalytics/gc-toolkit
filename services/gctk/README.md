@@ -25,6 +25,7 @@ through `gc bd` and the supervisor's API.
 | `bead takeaway` | a bead's headline, the one line its handling concluded, recorded in its notes with the mark that the bead was handled, in one update, and each wait it names a `blocks` edge. With `--release` its arm is removed first, then the same update reopens the bead, guarded on the status and the assignee it read, and assigns it to nobody or to the agent `--assign` names, each run beneath it ends, and `--route` slings it to a pool. The store is the one `--db` names or the one gc routes the bead to | `gctk bead takeaway --help`, `internal/cli/beadtakeaway.go`, `takeaway` |
 | `bead note` | a note on a bead, appended as written in the one write bd's own append makes. With `--notify`, for a note that changes what the work on the bead should do, it is then sent through an immediate nudge to each session working the bead, its assignee and the holders of each live run's members, leaving out a session that runs no agent and the one sending it. The store is the one `--db` names or the one gc routes the bead to | `gctk bead note --help`, `internal/cli/beadnote.go`, `note` |
 | `branch bring-current` | a bead's branch brought current with its upstream: merged in the caller's checkout with `--here`, else handed to the agent that works it, as an ask to the PR's review run or a request the rig's refinery works | `gctk branch bring-current --help`, `internal/cli/branch.go`, `branch` |
+| `conversation handback` | a converse sitting's hand-back on its conversation, marking the one its stay begins with, or each conversation's record of them, printed for the shell's readers | `gctk conversation handback --help`, `internal/cli/conversation.go`, `handback`, [docs/warrants.md](../../docs/warrants.md#the-stays-hand-back) |
 | `deployment report` | the production-deploy-report order's pass over one rig: the newest deployments of an environment, Production unless `--environment` names another, read from GitHub in one call for the repository the rig's checkout names as its origin, and one patrol finding in the rig's store for a run of failed ones, filed and noted through `patrol-finding.sh` while they fail and its situation cleared once one succeeds; `--dry-run` writes nothing | `gctk deployment report --help`, `internal/cli/deployment.go`, `deployment` |
 | `doctor run` | the doctor order's run: `gc doctor --json` under a deadline, never with `--fix`, recorded as one `gc-toolkit.doctor.ran` event whose payload names each failing check with the time it first failed and its streak, each check the run did not measure, each the accepted file accepts, and each monitor order's last good run; a run that did not complete carries the previous run's lists and exits 1 | `gctk doctor run --help`, `internal/cli/doctor.go`, `doctor` |
 | `epic create` | filing an epic with its contract, each field in its own key, refused when the epic has no hypothesis and its parent is not an epic | `gctk epic create --help`, `internal/cli/epic.go` |
@@ -35,6 +36,7 @@ through `gc bd` and the supervisor's API.
 | `mail notify` | the mail-notify orders' pass: for each session of an agent `--agents` names that can wake, its unread mail from another sender that no notice still queued will tell it of, answered with one wait-idle nudge naming each new message's sender, once for each message, which the pass's ledger keeps while the message stays unread | `gctk mail notify --help`, `internal/cli/mail.go`, `mail` |
 | `memory due`, `memory apply`, `memory settle` | the learning loop's memory intake, which the feedback distiller's steps call: the agent memory notes due for its judge as JSON, oldest first, read from each memory directory Claude Code names for a session in each rig's checkout and the city's root; the judge's decision on each note recorded on its directory's list, a dropped note's text kept before it goes; and each note's wait ended once its fix has landed on the default branch, or with the note due again when it ended with none, with one finding for a place Claude Code names no directory for | `gctk memory --help`, `internal/cli/memory.go`, `memory`, `internal/claudecode` |
 | `distiller start` | the feedback-distiller order's start: the pack's home rig, the one rig whose checkout holds a `pack.toml` naming the gc-toolkit pack, and the polecat pool `gc agent list` places there, and one run of `mol-feedback-distiller` slung to that pool unless a run is open in the rig's store, under a lock that keeps overlapping starts apart; a city with no home rig, a suspended one, or another start holding the lock starts nothing, and a read that fails, a second home rig, a pool that is not one or a lock that cannot be taken starts nothing and exits 1 | `gctk distiller start --help`, `internal/cli/distiller.go`, `distiller` |
+| `scenario check`, `scenario run`, `scenario list` | a lesson's scenarios: the check a scenario passes before the push that publishes it; the lesson-scenarios order's pass, which runs each scenario that is due again as promptfoo evals, from promptfoo's store of the scenarios' runs and the model Gas City resolves for each class, and files an observation for a mistake that came back, a task to repair a judge that failed its proofs and an observation for a rule a new model no longer needs; and the list of each scenario's last check, whether it is due and why, and the suite's figure | `gctk scenario <verb> --help`, `internal/cli/scenario.go`, `scenario`, `observation`, `internal/promptfoo` |
 | `pr compose` | a PR's title and body as the bead that owns it says they should be: its title with the conventional-commit type a repository's title check requires, and its body's managed summary region and branch-beads section, each read by its markers and kept current while the text people add stays as it is; with `--edit`, the open PR's title and body brought to that composition, each edited only where it differs | `gctk pr compose --help`, `internal/cli/prcompose.go`, `pr` |
 | `pr summary` | the account of what a change does, for its PR: the bead's PR summary and the change's subject line as its title, recorded in one write whose exit decides, or the summary recorded, printed for a reader of the PR's text | `gctk pr summary --help`, `internal/cli/prsummary.go`, `pr` |
 | `pr status` | a PR's status (a value `prstatus.State` declares), the one derivation the `status:` label and the helm board share, and the open human gates that hold it, which `gc-helm engage` offers; for a PR on Gas Town's pending record, the pr domain's evaluator decides it over the store and the GitHub read the one-PR update saved on the PR's bead, so the verb reads no GitHub, and each condition not met follows it | `gctk pr status --help`, `internal/cli/prstatus.go`, `prstatus`, `pr` |
@@ -52,6 +54,7 @@ through `gc bd` and the supervisor's API.
 | `reaction sweep` | the proactive order's pass: a first reaction slung at each bead in the rig's store its filer marked for one; `--dry-run` slings nothing | `gctk reaction sweep --help`, `internal/cli/reaction.go`, `reaction` |
 | `reaction unmarked` | the beads filed with no mark, which a backlog refinement opens with; it starts no work | `gctk reaction unmarked --help`, `internal/cli/reaction_unmarked.go`, `reaction` |
 | `reaction dispose` | one exit of a first reaction on its subject, its writes in their order: a release to a pool or a hand-off to the named agent whose work it is, a hold on what it waits for, a validating closer now or once the beads that end its job land, or a human gate for the operator, with or without an action Accept runs; intake holds what it does not admit for placement | `gctk reaction dispose --help`, `internal/cli/reaction.go`, `reaction` |
+| `refinery land` | the merge-push step's land of a bead: the pack's `refinery-land.sh` run under a lock on the bead, so a second land of the bead starts nothing while one runs | `gctk refinery land --help`, `internal/cli/refinery.go`, `refinery` |
 | `refinery stuck` | the refinery-queue-detect order's look: each open handoff assigned to a rig's refinery that carries a branch and no merge_result, has gone four hours without a write, and that nothing holds by `bead holds`, recorded as one `gc-toolkit.refinery-queue.stuck` event when it finds one; a rig whose queue does not read is left out and the run exits 1 | `gctk refinery stuck --help`, `internal/cli/refinery.go`, `refinery` |
 | `review checks`, `review guidance` | the check index at a commit, with the rig's index laid over the pack's: every row, or one check's row; and the rig's guidance for a check at the reviewed commit, or the guidance a change edits | `gctk review checks --help`, `gctk review guidance --help`, `internal/cli/review.go`, `review` |
 | `review passed`, `review ask` | a review run's loop check, which with `--record` writes the run's result, and an ask on the bead that owns a PR | `gctk review passed --help`, `gctk review ask --help`, `internal/cli/review.go`, `review` |
@@ -62,6 +65,7 @@ through `gc bd` and the supervisor's API.
 | `session prompt-alert` | the prompt-alert orders' pass: each prompt a pool seat waits at that Gas City escalated the seat for (`work.escalated` with reason `nudge_refused`), mailed once to the escalation recipient, and once more, as a note saying how it cleared, when Gas City records its clear | `gctk session prompt-alert --help`, `internal/cli/session_alert.go`, `session` |
 | `session kill-guard` | the `PreToolUse` hook every agent's provider runs before a shell call: a call that runs `pkill` or `killall`, which pick processes by their name or command line, is refused with a reason that names the ways to stop a process the agent started | `gctk session kill-guard --help`, `internal/cli/session_killguard.go`, `session` |
 | `session beacon` | the `SessionStart` hook each Claude agent's overlay runs after a compaction: the session's beacon, the line Gas City's own SessionStart hook opens a session's context with, printed as that hook's context | `gctk session beacon --help`, `internal/cli/session_beacon.go`, `session` |
+| `session detach-when-ended` | gc-helm's engage, beside each attach of its tab to a converse sitting: the client on the terminal it runs on, detached from the city's tmux server once the sitting has ended, with its stop acknowledged and its conversation closed or back in the operator's queue | `gctk session detach-when-ended --help`, `internal/cli/session_detach.go`, `session`, `internal/tmux` |
 | `version` | the revision the binary was built from | `cmd/gctk` |
 
 Logic gctk does not hold runs as shell scripts.
@@ -202,12 +206,16 @@ internal/lifecycle/  a bead's headline and the cap gctk's writers hold it to
 internal/ledger/     typed bead records: each key's declaration, one write per act
                      whose exit decides, snapshots, and a pass that reads each bead once
 internal/host/       the host adapter: the processes gctk starts and signals, the process
-                     table, and the loopback ports and their listeners
+                     table, the loopback ports and their listeners, and a command's version
 internal/host/fake/  the host adapter's in-memory fake, for the domains' tests
-internal/gascity/    the runtime adapter: gc sling, an agent's default formula from the city's
-                     config, the city's root and its name, its rigs, the settings file its
-                     Claude sessions start with, the pack's scripts that ask a person or file
-                     a finding, and the one that ends a run
+internal/tmux/       the tmux adapter: the clients on the city's tmux server, each with its
+                     terminal, its session and that session's metadata, and the detach of one
+internal/tmux/fake/  the tmux adapter's in-memory fake, for the domains' tests
+internal/gascity/    the runtime adapter: gc sling, an agent's default formula and a class's
+                     model from the city's config, the city's root, its name and the socket
+                     its tmux sessions run on, its rigs, the settings file its Claude sessions
+                     start with, the pack's scripts that ask a person or file a finding, the
+                     one that ends a run, and the outcome an exec order declares
 internal/gascity/fake/  the runtime adapter's fake, which records each call and answers as a test says
 internal/gcbd/       the store adapter: bead reads and writes through `gc bd` and the
                      supervisor API, the store's listing, and its blocked set
@@ -225,6 +233,10 @@ internal/feedback/   the pack's one definition of feedback, pr-post.sh's feedbac
 internal/claudecode/ the Claude Code adapter: where a session started in a directory keeps
                      its auto memory, asked of Claude Code itself
 internal/claudecode/fake/  the Claude Code adapter's fake, which answers as a test says
+internal/promptfoo/  the promptfoo adapter: the lesson scenarios' suite's promptfoo.sh, which
+                     lists the evals of a store, exports one and runs one
+internal/promptfoo/fake/  the promptfoo adapter's in-memory store, whose eval writes what
+                     promptfoo's would, held to recorded exports under testdata
 internal/rig/        rig's runner, its commit-keyed record store, and a copy of the rig's UI
 arm/                 the arm's verbs and its start: what arm refuses, the dispatch lock, and the
                      steps that send each armed bead once
@@ -247,6 +259,12 @@ memory/              the memory intake: each memory directory's list of the note
 distiller/           where the city's one distiller run starts: the home rig, its polecat
                      pool, and whether a run is open there, read-only but for the sling
                      and the start's lock
+scenario/            a lesson's scenarios: what one holds and the check before its push;
+                     each check's runs read from promptfoo's store, when a scenario is due,
+                     what its check owes, the daily pass that runs it under its lock and
+                     files what it found, and the list
+observation/         an observation filed from gctk, once for each provenance and category,
+                     and the obs keys it carries
 listing/             one pass's read of a store for the helm board: every live bead, the
                      closed beads under a parent, the keys it decodes, and waits',
                      prstatus's and the pr evaluator's answers from the same rows

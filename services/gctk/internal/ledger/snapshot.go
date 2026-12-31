@@ -50,6 +50,12 @@ func (r *Record) Title() string { return r.row.Title }
 // Description is the bead's description, "" when the row carries none.
 func (r *Record) Description() string { return r.row.DescriptionString() }
 
+// Design is the bead's design, empty when it has none.
+func (r *Record) Design() string { return r.row.DesignString() }
+
+// AcceptanceCriteria is the bead's acceptance criteria, empty when it has none.
+func (r *Record) AcceptanceCriteria() string { return r.row.AcceptanceString() }
+
 // Priority is the bead's priority, 0 when the row carries none.
 func (r *Record) Priority() int { return r.row.PriorityInt() }
 

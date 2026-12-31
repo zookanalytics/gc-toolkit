@@ -267,10 +267,20 @@ GH
 #
 # bead note appends the note as the note verb does, in one append, and exits 1
 # with nothing written when the store refuses it.
+#
+# conversation handback <conversation> prints the hand-back the store holds on
+# the conversation as the verb's read prints it, one JSON line with its text
+# and when it was recorded, and HANDBACK_DOWN fails it as a store that does not
+# answer.
 { _stub_shebang; cat; } > "$BIN/gctk" <<'GCTK'
 printf 'writes=%s %s\n' "$(grep -c -E "$WRITES" "$CALLS" 2>/dev/null)" "$*" >> "$GCTK_CALLS"
 [ -n "${GCTK_DOWN:-}" ] && [ "${1:-} ${2:-}" = "pr status" ] && { echo "gctk: could not read the store" >&2; exit 2; }
 case "${1:-} ${2:-}" in
+  "conversation handback")
+    [ -z "${HANDBACK_DOWN:-}" ] || { echo "gctk conversation handback: $3 did not read" >&2; exit 4; }
+    _t=$(gc --harness-read meta "$3" gc.handback); [ "$_t" != "<absent>" ] || _t=""
+    _a=$(gc --harness-read meta "$3" gc.handback_at); [ "$_a" != "<absent>" ] || _a=""
+    jq -nc --arg c "$3" --arg t "$_t" --arg a "$_a" '{conversation: $c, text: $t, at: $a}' ;;
   "bead takeaway")
     printf 'gctk %s\n' "$*" >> "$CALLS"
     [ -n "${TAKEAWAY_FAIL:-}" ] && { echo "takeaway refused" >&2; exit 2; }
@@ -1133,6 +1143,7 @@ run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SE
 eq "$RC" 0 "(CLOSER) the sign-off exits 0"
 has "$(field tk-sub notes)" "## Close brief (held on tk-work, " "(CLOSER) the subject's notes carry a close brief held on the work"
 has "$(field tk-sub notes)" "$BRIEF" "(CLOSER) …with the sitting's brief"
+has "$(grep -e '--append-notes ## Close brief' "$CALLS")" "bd update tk-sub --rig=rig-a " "(CLOSER) …written in its own rig's store, by the rig's name"
 eq "$(meta tk-sub gc.dispatch_when_ready)" "rig-a/gc-toolkit.polecat" "(CLOSER) the subject is armed to its own rig's polecat pool"
 eq "$(meta tk-sub gc.dispatch_when_ready_args)" "$CLOSER_ARGS" "(CLOSER) …to send it the validating closer"
 has "$(grep '^gctk bead arm' "$CALLS")" "--db $RIG_A/.beads" "(CLOSER) …in its own rig's store"
@@ -1254,7 +1265,7 @@ run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SE
 eq "$RC" 0 "(CLOSER-HOLD) the sign-off on a subject held for placement exits 0"
 eq "$(labels tk-sub)" '["learning"]' "(CLOSER-HOLD) …lifting each spelling of hold:mayor and keeping its other labels"
 eq "$(grep -c -e '--remove-label' "$CALLS")" 1 "(CLOSER-HOLD) …in one write"
-has "$(grep -e '--remove-label' "$CALLS")" "--db $RIG_A/.beads" "(CLOSER-HOLD) …in its own rig's store"
+has "$(grep -e '--remove-label' "$CALLS")" "--rig=rig-a" "(CLOSER-HOLD) …in its own rig's store, by the rig's name"
 has "$OUT" "lifted hold:mayor from tk-sub" "(CLOSER-HOLD) …saying so"
 case "$(calls)" in
   *"gctk bead arm tk-sub"*"--remove-label hold:mayor --remove-label Hold:Mayor"*"gate resolve tk-g"*"bd close tk-conv"*) ok "(CLOSER-HOLD) …after the arm and before any gate is answered" ;;
@@ -1264,7 +1275,7 @@ closer_case; labelled tk-sub Hold:Mayor
 STUB_UPDATE_FAIL_ON='--remove-label' run_signoff --conversation tk-conv --outcome "ruled — a fix is building" "${SENT[@]}" --close-brief "$BRIEF"
 eq "$RC" 1 "(CLOSER-HOLD-REFUSED) a lift the store refuses stops the sign-off"
 has "$OUT" "NOT SIGNED OFF" "(CLOSER-HOLD-REFUSED) …saying not to post the sign-off"
-has "$OUT" "gc bd update tk-sub --db $(printf '%q' "$RIG_A/.beads") --remove-label Hold:Mayor" "(CLOSER-HOLD-REFUSED) …and naming the lift by hand"
+has "$OUT" "gc bd update tk-sub --rig=rig-a --remove-label Hold:Mayor" "(CLOSER-HOLD-REFUSED) …and naming the lift by hand"
 eq "$(meta tk-sub gc.dispatch_when_ready_args)/$(labels tk-sub)" "$CLOSER_ARGS/[\"Hold:Mayor\"]" "(CLOSER-HOLD-REFUSED) …once the arm has landed, with the hold still on"
 eq "$(field tk-g status)/$(field tk-conv status)" "open/in_progress" "(CLOSER-HOLD-REFUSED) …before any gate is answered"
 hasnt "$(acts tk-conv)" "Arranged the check" "(CLOSER-HOLD-REFUSED) …and before the arrangement is recorded"
@@ -2325,6 +2336,10 @@ closer_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work cl
 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
 eq "$RC/$(writes)" "2/0" "(STAY-BACK-HANDED) …and so does one whose gate closed before the last hand-back"
 hasnt "$OUT" "is back: carry out its return" "(STAY-BACK-HANDED) …saying no work is back"
+closer_case; promised tk-promise tk-work closed 2026-11-20T10:00:00Z "tk-work closed"
+HANDBACK_DOWN=1 run_signoff --conversation tk-conv --outcome x "${STAYING[@]}"
+eq "$RC/$(writes)" "1/0" "(STAY-BACK-UNREAD) a stay whose last hand-back does not read stops, writing nothing"
+has "$OUT" "the hand-back recorded on conversation tk-conv could not be read" "(STAY-BACK-UNREAD) …saying which read did not answer"
 
 # A ruling that sends the PR under discussion back: the stay files its gate on
 # the PR's bead, after the ask and after the headline's edges and the gate

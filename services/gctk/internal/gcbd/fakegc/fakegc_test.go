@@ -770,10 +770,10 @@ func TestAfterWriteRunsOnceEachWriteHasLanded(t *testing.T) {
 	if _, err := os.Stat(fired); err == nil {
 		t.Fatalf("a write that did not land ran the program: %s", f.file("fired"))
 	}
-	if r := f.run(set, "bd", "--db", "/x/.beads", "update", "a", "--status=in_progress"); r.status != 0 {
+	if r := f.run(set, "bd", "--rig=x", "update", "a", "--status=in_progress"); r.status != 0 {
 		t.Errorf("an update whose program exits 3: %+v, want the update's own 0", r)
 	}
-	want := "bd --db /x/.beads update a --status=in_progress||" + `[{"id":"a","status":"in_progress"},{"id":"g","status":"open","issue_type":"gate"}]` + "\n"
+	want := "bd --rig=x update a --status=in_progress||" + `[{"id":"a","status":"in_progress"},{"id":"g","status":"open","issue_type":"gate"}]` + "\n"
 	if got := f.file("fired"); got != want {
 		t.Errorf("after the update the program ran with %q, want %q", got, want)
 	}

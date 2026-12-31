@@ -24,13 +24,12 @@ const prSummaryLong = `Records what a change does, for the PR of the bead that o
 what the bead records.
 
 With --file, the file's text is the bead's PR summary: the account of what the
-finished change does, which the PR's managed summary region carries in place
-of the dispatch text (gctk pr compose). - reads it from stdin, and the text
-ends at its last line, as a shell's $(cat <file>) reads it. With --title, the
-bead takes the change's subject line as its title, which the PR's title is
-composed from. Whichever of the two is given is recorded in one write, whose
-exit decides whether it landed, and a summary or a title with no words is
-refused before it.
+finished change does, which the PR's managed summary region carries (gctk pr
+compose). - reads it from stdin, and the text ends at its last line, as a
+shell's $(cat <file>) reads it. With --title, the bead takes the change's
+subject line as its title, which the PR's title is composed from. Whichever of
+the two is given is recorded in one write, whose exit decides whether it
+landed, and a summary or a title with no words is refused before it.
 
 With neither, it prints the summary the bead records, and nothing when it
 records none.

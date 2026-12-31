@@ -192,7 +192,8 @@ POURED="{{rig_list}}"
 if [ -n "$POURED" ]; then
   printf '%s' "$POURED" | tr ' ' '\\n' | grep -v '^$' > "$RIGSET"
 else
-  gc rig list --json 2>/dev/null | jq -r '.rigs[] | select((.name // "") != "") | [.name, (.path // "")] | @tsv' 2>/dev/null > "$RIGSET"
+  gc rig list --json 2>/dev/null | jq -r '.rigs[] | select((.name // "") != "")
+    | [.name, (if .hq == true and (.path // "") != "" then "--city=" + .path else "--rig=" + .name end)] | @tsv' 2>/dev/null > "$RIGSET"
 fi
 if [ ! -s "$RIGSET" ]; then
   DISTILL_RUN=aborted
@@ -205,31 +206,29 @@ fi
 # and says which it cannot read. An empty $PENDING merges as no notes.
 PENDING=$(mktemp "${TMPDIR:-/tmp}/gctk-feedback-distiller.XXXXXX"); "${GCTK_BIN:-$GC_CITY_PATH/.gc/services/gctk/bin/gctk}" memory due --limit {{memory_notes_per_run}} > "$PENDING"
 # `while read < file`, never `for R in $RIGS` (zsh does not word-split).
-# Open a store by PATH when known (`gc bd -C <path>` — also reaches HQ),
-# by NAME only for poured names.
+# Name each store as gc bd takes it: the city's own, whose row carries hq, by
+# its folder, since gc bd's --rig takes no name for it, and every other rig,
+# and each poured name, by its name.
 TAB=$(printf '\\t')
-while IFS="$TAB" read -r R RPATH; do
+while IFS="$TAB" read -r R STORE; do
   [ -n "$R" ] || continue
+  [ -n "$STORE" ] || STORE="--rig=$R"
   [ -n "$RAW" ] && rm -f "$RAW"
   RAW=$(mktemp "${TMPDIR:-/tmp}/gctk-feedback-distiller.XXXXXX")
-  if [ -n "$RPATH" ]; then
-    gc bd -C "$RPATH" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  else
-    gc bd --rig "$R" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  fi
+  gc bd "$STORE" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
   if ! jq -e 'type=="array"' "$RAW" >/dev/null 2>&1; then
     DISTILL_RUN=aborted
     echo "FAIL-SAFE: observation listing for store $R unreadable — DISTILL_RUN=aborted, nothing judged, nothing filed"
     "${SC:?claim-close.sh not found in the pack}" --step mol-feedback-distiller.load-and-gate --outcome fail
     exit 0
   fi
-  # obs_rig_path rides along so file-and-dispatch's stamping reopens the SAME
+  # obs_store rides along so file-and-dispatch's stamping reopens the SAME
   # store. One call filters and merges, so an entry jq cannot read fails the
   # write instead of dropping the store's observations.
-  if ! jq --slurpfile set "$PENDING" --arg rig "$R" --arg rigpath "$RPATH" '($set | add // []) + [.[]
+  if ! jq --slurpfile set "$PENDING" --arg rig "$R" --arg store "$STORE" '($set | add // []) + [.[]
       | select((.metadata.task_kind // "") == "observation")
       | select((.metadata["obs.distilled"] // "") == "")
-      | . + {obs_rig: $rig, obs_rig_path: $rigpath}]' "$RAW" > "$PENDING.next" ||
+      | . + {obs_rig: $rig, obs_store: $store}]' "$RAW" > "$PENDING.next" ||
      ! mv "$PENDING.next" "$PENDING"; then
     DISTILL_RUN=aborted
     echo "FAIL-SAFE: the observations of store $R did not reach the pending set — DISTILL_RUN=aborted, nothing judged, nothing filed"
@@ -309,7 +308,7 @@ rig set):
 
 **Exit criteria:** disposition decided and echoed as `$DISTILL_RUN`; on
 `open`, `$PENDING` holds every undistilled observation across every store
-(HQ included), each tagged obs_rig/obs_rig_path, and the due memory notes
+(HQ included), each tagged obs_rig/obs_store, and the due memory notes
 this run judges; on `gated`, `$PENDING` is empty; new vetoes recorded. Bead
 closed on every path; session NOT drained.
 """
@@ -384,9 +383,10 @@ PATTERN=$(printf '%s' "$PATTERN_JSON" | jq -r 'if type == "array" then (.[0].id 
 ```
 
 A closed pattern takes new evidence too, and reopens only when that evidence
-crosses the rubric's recurrence bar:
+crosses the rubric's recurrence bar, with the reason and the note the rubric's
+Pattern states give:
 ```bash
-gc bd reopen "$PATTERN" --reason "<what crossed the bar, with its provenance>"
+gc bd reopen "$PATTERN" --reason "<that reason>"
 ```
 
 ## 3. Recompute the rollups (derived by query, single-writer)
@@ -448,17 +448,23 @@ gc bd ready --metadata-field task_kind=feedback-pattern --limit 0
 One this run did not judge is decided from its record, as the rubric says.
 
 **Closed.** A pattern ships no commit, so it closes with
-`gc.work_outcome=no-op` for the work-record gate:
+`gc.work_outcome=no-op` for the work-record gate. Before a lesson closes on its
+fix, find its scenarios on origin/main, and give its update
+`--add-label lesson:unproved` when unproved, `--remove-label lesson:unproved`
+when proved:
+```bash
+git -C "$REPO" grep -l -w -F "lesson: $PATTERN" origin/main -- promptfoo/scenarios
+```
 ```bash
 gc bd update "$PATTERN" --set-metadata gc.work_outcome=no-op
 ```
 ```bash
-gc bd close "$PATTERN" --reason "<resolved: rule adopted in <carrier file> | resolved: follow-ups <ids> closed | dismissed: <why>>"
+gc bd close "$PATTERN" --reason "<proved | unproved: fix <id> landed, <counts, models> | resolved: follow-ups <ids> closed | dismissed: <why>>"
 ```
 **Waiting.** file-and-dispatch writes the edge onto each follow-up it files.
-Reopen a closed pattern that takes one (`gc bd reopen`), and undefer a deferred
-one (`gc bd undefer`). An open follow-up from an earlier run with no edge gets
-one now, when both ids carry one prefix:
+Reopen a closed pattern that takes one (`gc bd reopen`, as §2 says), and
+undefer a deferred one (`gc bd undefer`). An open follow-up from an earlier run
+with no edge gets one now, when both ids carry one prefix:
 ```bash
 gc bd dep add "$PATTERN" "<the open follow-up>" --type=blocks
 ```
@@ -534,19 +540,22 @@ BODY="## Rule
 - convention    -> template-fragments/learned-conventions-<role>.template.md (cap {{fragment_bullet_cap}})
 - profile       -> template-fragments/operator-profile.template.md (cap {{profile_entry_cap}}); needs an obs.source=operator observation
 - work-quality  -> template-fragments/work-quality-<base | class>.template.md (cap {{work_quality_entry_cap}} per fragment), the fragment the rubric's carrier table names; no operator observation required
-- review-rubric -> skills/review-correctness/SKILL.md, What to check; its anchor goes in skills/review-correctness/rubric-ledger.md, one line ending with the dimension it amends, never in SKILL.md (a reviewer reads the whole method file)
+- review-rubric -> skills/review-correctness/SKILL.md, What to check; its anchor goes in skills/review-correctness/rubric-ledger.md, one line ending with the dimension it amends, never in SKILL.md
 - exemplar      -> template-fragments/learning-exemplars.template.md (cap {{exemplar_cap}})
-- learning-rubric proposals target skills/learning-distill/SKILL.md, no anchor and no inventory row: the rubric is the loop's own method, not an adopted rule the retirement pass judges
+- learning-rubric proposals target skills/learning-distill/SKILL.md, no anchor and no inventory row
 - Anchor: <!-- rule:$PATTERN src:<short provenance refs> adopted:<YYYY-MM-DD> -->
 
 ## Evidence
 - Pattern bead: $PATTERN (evidence_count=<n>, distinct_sources=<k>, first_seen=<date>, last_seen=<date>)
 - Provenance (full list): <every obs.provenance key behind this proposal>
+- Occurrence: <the obs.provenance its scenario follows, picked as the rubric's Fixes in code says>
 
 ## Reasoning
 <the rubric's stated judgment — the D3 reviewer must be able to judge from the PR alone>
 
 ## For the builder
+Prove the fix on that occurrence as the scenario skill, gc-toolkit.scenario, says. A RETIRE proves nothing.
+
 This is the distiller's draft; the final words are yours. Fix each fault you find in its words, such as a path, command or key that fails for its reader, a clash with text on main, a request to cite or record that names no place, or wording that catches wrong cases. List each change and why in the PR summary.
 
 Build nothing and decline for the operator's ruling, as your prompt's Blocked work and human gates says, in any of these cases:
@@ -601,13 +610,10 @@ Judged is the criterion, not seen: every observation judged into a pattern
 this run — promoted, held, NOOPed, contested, discarded — is stamped so it
 never re-counts toward the D7 gate; on a gated run the map is empty and
 NOTHING is stamped. Reopen
-the store each observation was read from, by the same rule load-and-gate used:
+the store each observation was read from, by the flag load-and-gate tagged it
+with, its `obs_store`:
 ```bash
-if [ -n "$OBS_RIG_PATH" ]; then
-  gc bd -C "$OBS_RIG_PATH" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
-else
-  gc bd --rig "$OBS_RIG" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
-fi
+gc bd "$OBS_STORE" update "$OBS_ID" --set-metadata "obs.distilled=$PATTERN"
 ```
 
 ## 2b. Apply each memory note's decision (none on a gated run)
@@ -642,11 +648,9 @@ gc bd ready --metadata-field task_kind=feedback-pattern --brief --json --limit 0
 ```bash
 SC="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/claim-close.sh" && [ -x "$SC" ] || SC=""
 echo "distiller complete (DISTILL_RUN=${DISTILL_RUN:-open}): filed F prompt-update(s), E engineering bead(s), held H, G human gate(s), discarded D, stamped S observation(s)."
-# The loop's success metric, in the log of the run that moved it.
 REPO="${REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}"
 RECUR="$(b='{{binding_prefix}}'; gc "${b%.}" scripts-dir)/learning-recurrence.sh" && [ -x "$RECUR" ] || RECUR=""
 if [ -n "$RECUR" ]; then
-  # origin/main: the working tree can be stale or hold unmerged proposals.
   "$RECUR" --repo "$REPO" --ref origin/main || echo "WARN: recurrence report declined to run (an unreadable store refuses a partial number)" >&2
 else
   echo "WARN: learning-recurrence.sh not found; no recurrence metric this run" >&2

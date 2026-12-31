@@ -116,8 +116,11 @@ fi
 # of the city reads as improvement.
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/gctk-learning-recurrence.XXXXXX"); trap 'rm -rf "$TMP"' EXIT
 RIGSET="$TMP/rigs"
+# Each store as gc bd names it: the city's own row, which carries hq, by its
+# folder, since gc bd's --rig takes no name for it, and every rig by its name.
 "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-map.sh" \
-  | jq -r '.rigs[]? | select((.name // "") != "") | [.name, (.path // "")] | @tsv' 2>/dev/null > "$RIGSET"
+  | jq -r '.rigs[]? | select((.name // "") != "")
+      | [.name, (if .hq == true and (.path // "") != "" then "--city=" + .path else "--rig=" + .name end)] | @tsv' 2>/dev/null > "$RIGSET"
 if [ ! -s "$RIGSET" ]; then
   warn "rig enumeration returned nothing — refusing to report on a partial city"
   exit 1
@@ -125,14 +128,10 @@ fi
 
 OBS="$TMP/obs.json"; echo '[]' > "$OBS"
 TAB=$(printf '\t')
-while IFS="$TAB" read -r R RPATH; do
+while IFS="$TAB" read -r R FLAG; do
   [ -n "$R" ] || continue
   RAW="$TMP/raw.$R.json"
-  if [ -n "$RPATH" ]; then
-    gc bd -C "$RPATH" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  else
-    gc bd --rig "$R" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
-  fi
+  gc bd "$FLAG" list -l observation --status=closed --json --limit=0 > "$RAW" 2>/dev/null
   scrub < "$RAW" > "$RAW.clean" 2>/dev/null && mv "$RAW.clean" "$RAW"
   if ! jq -e 'type=="array"' "$RAW" >/dev/null 2>&1; then
     warn "observation listing for store '$R' unreadable — refusing to report on a partial city"
@@ -142,8 +141,11 @@ while IFS="$TAB" read -r R RPATH; do
   # observation is (docs/component-model.md I12). A bead the label brought in
   # without the metadata is some other kind of bead and does not enter the
   # corpus — counting it would inflate the corpus the coverage is read over.
+  # A rule check's rule-not-needed observation, stamped onto the rule's
+  # pattern, finds the mistake absent, so it is no recurrence and stays out too.
   jq --arg rig "$R" '[.[]
       | select((((.metadata // {}).task_kind // "") | tostring) == "observation")
+      | select(((.metadata // {})["obs.category"] // "") != "rule-not-needed")
       | {
         id, created_at,
         rig: $rig,
