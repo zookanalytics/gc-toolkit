@@ -1,6 +1,6 @@
 ---
 name: Design — the town worker pool, its landing path and the mechanik's share
-description: Use when you approve or build the design of the initiative tk-6u51vln (design child tk-pnmylw2.1, under the City store epic tk-pnmylw2), or when you decide where a change to the town repo goes. It gives what the operator approves on one screen, the rulings it builds on with where each was given, the town repo's measured load, a city-scoped pool that builds town-repo changes through the pack's PR path, how those changes land and go live, which town work stays the mechanik's and what it does with a turn the city gives it, what each writer says once the pool exists, why mail stops drawing the route reminder's nudge, where the town's pre-push hook build goes, the surface and the units. It was read against the pack at integration/tk-6u51vln 2a8c45b71, Gas City upstream main b463ed37e5, Gas Town at gascity-packs main d2eca32560b1, and the gascity rig's fork at main bfa3e9c20c.
+description: Use when you approve or build the design of the initiative tk-6u51vln (design child tk-pnmylw2.1, under the City store epic tk-pnmylw2), or when you decide where a change to the town repo goes. It gives what the operator approves on one screen, with what the path gives up and what notices a bad change, the rulings it builds on with where each was given, the town repo's measured load, a city-scoped pool whose workers build town-repo changes in trees of their own and land each as one signed commit in the live city root, pushed in the same step, the landing a city conversation's edit uses as well, which town work stays the mechanik's and what it does with a turn the city gives it, how work reaches the pool, what each writer says once the pool exists, why mail stops drawing the route reminder's nudge, where the town's pre-push hook build goes, the surface and the units. It was read against the pack at integration/tk-6u51vln 2a8c45b71, Gas City upstream main b463ed37e5, Gas Town at gascity-packs main d2eca32560b1, and the gascity rig's fork at main bfa3e9c20c.
 ---
 
 # Design: the town worker pool, its landing path and the mechanik's share
@@ -28,68 +28,81 @@ changes.
 
 Today a town-repo change bigger than a config edit goes to the mechanik, and the
 city wakes the mechanik for it whether or not you are there. Approving this
-design moves that work to a pool of workers whose changes reach you as pull
-requests. The mechanik keeps the acts a bead states whole that no other agent
-may do, such as a config edit, and it does nothing else with a turn you did not
-give it. Approving
-accepts the calls below and starts the build: the implementation task
-(tk-pnmylw2.2) files the units of section 12 under the City store epic, they
-land on the effort's integration branch, and that branch reaches main through
-one PR you review.
+design moves that work to a small pool of city workers. A worker builds the
+change in a tree of its own and lands it as the mechanik's commits land today:
+one signed commit in the running city's checkout, pushed to GitHub in the same
+step. The mechanik keeps only the acts a bead states whole, such as a config
+edit. Approving accepts the calls below and starts the build: the
+implementation task (tk-pnmylw2.2) files the units of section 12, which land on
+the effort's integration branch and reach main through one PR you review.
 
-1. **Town builds take the pack's whole PR path, as a rig's builds do.** A
-   city-scoped pool builds each change in its own tree of the town repo and
-   opens a PR on the town repo's GitHub origin. The review run checks it, you
-   approve it, and a town refinery merges it. This is most of the build, because
-   each piece of that path that assumes a rig, from the worker's tree to the
-   merge, learns the city root. Each learns it in gctk, so the shell that
-   decides for those pieces today moves into Go as it does (section 4). It
-   departs from the City store epic's stance that work needing a project stays
-   in a rig, since no rig can hold the town repo's work (section 3). Other course: the worker opens the PR,
-   and you review and merge it on GitHub yourself. That leaves out the town
-   refinery, the review run's city case and the city's PR orders, but no agent
-   reviews a change before you, and nothing closes the bead when you merge.
+**What the path gives up.** No agent reviews a town change, and nobody approves
+it before it is live, as with the mechanik's commits now. You ruled for this on
+2026-12-31 ("yes to the summary with a pool, but no refinery, etc.", then
+"pool"). What notices a bad change:
+
+- **A config edit.** The landing refuses a config that does not load, and the
+  mechanik runs the same check before its own commits. One that loads but is
+  wrong takes effect seconds after it lands and shows where the city uses it,
+  and the doctor run puts each check it fails on the board's city page within
+  four hours.
+- **A setup step.** It acts only when it is run again, and that run comes to you
+  with its exact command (call 4), so a bad step fails in front of you.
+- **Any other file the city runs.** A bad one fails at its next run. The weekly
+  Dolt window mails its result to the mechanik, which you read at your next
+  turn there, and puts up a desktop notice when the city does not start again.
+  A bad compile-turn script fails the next Go build that uses it. A file the
+  city only reads, such as the city root's Claude settings, is checked by
+  nothing.
+
+How often a town change needs your eyes first is on no record, and you judged
+the risk low ("The risk is low"). A change you want to see first can be made
+with you in a city conversation, once tk-pnmylw2.4 lets one be held, and it
+lands by the same step.
+
+1. **The pool is the pack's own, in the shape of Gas City's city pools.** Up to
+   two city-scoped workers build each town change past the mechanik's share
+   (section 3). Other course: the dog, the Dolt maintenance pool the city
+   already runs. That adds no agent, but its prompt, which Gas City writes,
+   limits it to Dolt formulas, and a build that runs for hours would hold one of
+   the two slots its stale-database check takes every four hours.
 2. **The mechanik keeps only an act that the bead states whole and no other
    agent may do.** Such an act is an edit to `city.toml`, `pack.toml` or
-   `packs.lock` that can be worked out from the bead, which stays the
-   mechanik's signed direct commit, or a host command or pack recipe the bead
-   gives exactly. Every other change to the town repo goes to the pool, a
-   one-line change to a setup script included. Other course: any
-   town edit the bead states whole stays a direct commit. Of the 42 builds past
-   a config edit in the last ten weeks, 25 added fewer than 40 lines, and those
-   are the ones it could keep out of your review. But a setup script, which runs
-   on the host as you, would then change with no review.
+   `packs.lock` worked out from the bead, as its signed direct commit, or a host
+   command or pack recipe the bead gives exactly. Every other town change goes
+   to the pool, a one-line fix to a setup script included. Neither path is
+   reviewed, so the line is what the act asks of the mechanik. An act stated
+   whole is the "specific item, like update city.toml" your 11-28 words let it
+   be asked for, and a script needs writing, which is a build. Other course:
+   any town edit the bead states whole stays the mechanik's, such as the 25 of
+   the 42 builds in ten weeks that added fewer than 40 lines. Each would be
+   written in your standing conversation with nobody there, in the running
+   checkout, where the city can run a script before it is finished, and it
+   would land with no check.
 3. **On a turn the city gives it, the mechanik acts only within its share.** A
    turn you did not type is the city's: a nudge, a reminder, hook output or a
    mail's arrival. On such a turn the mechanik does a handed bead's act when the
-   act is its own (call 2), sends any other handed bead to its owner, leaves
-   mail for you, and stops. Its wake text stops ending "then act accordingly".
-   Other course: it acts on whatever it is handed, as now, and an unattended
-   build like the one on 11-28 can happen again.
-4. **A merged change goes live when the live city root moves to it, and a run
-   it needs is put to you.** The checkout reconcile fast-forwards the live city
-   root to the merged default branch on its next pass, and leaves the root where
-   it is when the merged config would not load. From there the city reads each
-   file as it does now. A change that takes effect only once something runs,
-   such as a setup step's re-run or a rebuild of `gc`, says so in its PR, and
-   once the live city root holds the merge, a gate on its bead asks you to run
-   it, with its exact command, so what you run is the merged change. Other
-   course:
-   the mechanik is handed that run as a host command its bead states, and runs
-   it on its own. That asks nothing of you, but it is a mechanik turn with
-   nobody there for each such merge, about two a week by the record, where
-   setup steps changed 20 times in ten weeks.
+   act is its own, sends any other handed bead to its owner, leaves mail for
+   you, and stops. Its wake text stops ending "then act accordingly". Other
+   course: it acts on whatever it is handed, as now, and an unattended build
+   like the one on 11-28 can happen again.
+4. **A run a landed change needs is put to you.** A change that takes effect
+   only once something runs, such as a setup step's re-run or a rebuild of `gc`,
+   gives the run's exact command. Once the change has landed, a gate on its bead
+   asks you to run it, and the bead stays open until you answer (section 5).
+   Other course: the mechanik runs it on its own, as a host command its bead
+   states. That asks nothing of you, but it is a mechanik turn with nobody there
+   for each such change, about two a week by the record.
 5. **The route reminder stops nudging for mail.** As the fork's patch runs it
    here, it counts each mail as a hand-off and nudges the mail's addressee. Of
    the 188 mails since it came back on, 173 were the mail gc writes for a
    session to itself when its context cycles. The fix is a few lines in the
    fork's reminder so that it skips mail, which matches upstream's reminder and
    the course you approved on 2026-12-20 (section 8). A mail then asks for a
-   turn when its sender passes `--notify`. The pack's mail wake still gives each
-   converse sitting and each witness a turn for mail it has not read, with or
-   without `--notify`, as it does now. Other course: keep the reminder as it is,
-   with a nudge for nearly every mail, most of them to a session about its own
-   mail, and a city turn for the mechanik for each mail it gets.
+   turn when its sender passes `--notify`, and the pack's mail wake still gives
+   each converse sitting and each witness a turn for mail it has not read. Other
+   course: keep a nudge for nearly every mail, most of them to a session about
+   its own mail, and a city turn for the mechanik for each mail it gets.
 
 ## The rulings it builds on
 
@@ -104,6 +117,32 @@ preference is checked against the town repo's measured load in section 1.
   transcript 9cc1294e). The operator answered "Preference towards using a worker
   pool for the town" at 2026-12-28T04:23:19Z, the evening of 2026-12-27 MST. The
   mayor recorded the answer as option 2 on gate tk-is2a4ha.
+- **The pool's changes land directly, with no pull request.** The operator opened
+  conversation tk-pt2zy9s on 2026-12-30 on this design with: "Biggest issue is
+  changes then lag and we need a sync. The counter is we get uncommitted changes
+  and lagging pushes or even changes that haven't really been reviewed. The risk
+  is low. The problem is that nothing easily works city routed items, and I'm
+  torn on whether two pool works + refinery + an approval is going to be better
+  or just wapping one issue for another (heavyweight process for something
+  that's generall lightweight)". At 2026-12-31T06:29Z the sitting proposed, in
+  five points of its own, to keep the pool and drop its PR line: a city worker
+  pool builds each town change past a config edit; the worker builds in its own
+  tree and lands "one signed commit into the running checkout, pushed in the same
+  step"; a change that needs a run on the host comes to the operator as a
+  question with the exact command; no agent reviews and nobody approves a town
+  change before it is live, and the worker checks that a config loads before it
+  lands; and the rest of the design stays. The operator answered at 06:35Z: "I
+  was leaning towards yes to the summary, but what if converse just did the work
+  of the pool? Do we really need pool workersat the city? A converse can update a
+  repo, so thye'd act much like mechanik making hcanges. But if we need research
+  stuff and a real pool, yes to the summary with a pool, but no refinery, etc."
+  The sitting then corrected its count of the pool's work to under one routed
+  build a week and put to them a pool or city conversations alone. They answered
+  "pool" at 07:04:47Z. The rework brief in the notes of tk-pnmylw2.1 records the
+  ruling (2026-12-31T07:06:28Z).
+- **A conversation can be held at the city level.** The operator in the same
+  conversation at 06:35Z: "yes to conversations can be at the city level."
+  tk-pnmylw2.4 carries that work, and section 4 gives it the landing.
 - **The mechanik is handed at most an item only it can do.** The operator in the
   mechanik session of 2026-11-28 at 15:58 MST, quoted in the body of
   tk-6u51vln: "At most, you should be asked to do some specific item, like
@@ -130,9 +169,9 @@ preference is checked against the town repo's measured load in section 1.
   against the measured load (about 30 items a month by the drafter's sort of
   the 30 days to 2026-12-14), starting from Gas City's own answer: a city-scoped
   worker pool, as the dog in Gas City's Gas Town example, rather than loading
-  the mechanik and the operator." Decision 1 of the same notes bears on section
-  9: "Work already filed in the wrong store stays where it is; only new work
-  changes store."
+  the mechanik and the operator." Decision 1 of the same notes bears on sections
+  3 and 9: "Work already filed in the wrong store stays where it is; only new
+  work changes store."
 - **The City store epic's stance.** The operator accepted it in the same
   conversation, "Yes, I think I agree. This is epic-level work, and proceed is
   recommended." It reads, in part: "The city store is not a rig. It has no
@@ -167,38 +206,41 @@ agents' own. The one was the operator's squash of a PR.
   prune. The largest was the Dolt window of 2026-11-28, at 655 lines.
 - The rate held from 2026-12-01: 12 config-only commits and 9 others.
 
-The record does not say which builds the mechanik made with the operator in the
-conversation. It does not need to, since the 11-28 session was one build made
-alone.
+The pool takes the builds that writers hand on, a smaller share. The sitting of
+tk-pt2zy9s read the 50 beads assigned to the mechanik in the gc-toolkit store
+since 2026-10-22, and by its reading of their titles about seven were builds
+past a config edit, among them the Dolt window and the
+schedule that deletes old event rows. The record does not say how many of the
+42 commits came from those beads and how many from the operator's own turns in
+the mechanik's conversation. So the pool takes under one routed build a week,
+and a build can run for hours.
 
-The preference holds against this load. Builds past a config edit have come
-about four a week for ten weeks, and each one is either the operator's time in
-the mechanik's conversation (the mayor's option 1), a build nobody watches
-(option 3), or a PR the operator reviews (option 2). The setup option 2 asks
-for is agent work, done once. What tells against the lean is the small builds:
-25 of the 42 added fewer than 40 lines, and for one of those a PR's review can
-cost about what doing it with the mechanik would. Call 2's other course is the
-one that would keep those out of review.
+The preference for a pool holds against this load once its path is light. At
+under one build a week, a city conversation could make each change with the
+operator there, which the operator asked about. A pool keeps a long build out of
+a sitting: a conversation, a placement or a first reaction sends it to a worker,
+which lands it with nobody waiting on it. The pool keeps no session while no
+build waits, so it costs nothing between builds. The operator ruled that a
+build lands with no pull request, review run or approval, so at this load a
+build costs a worker's session and little more.
 
 ## 2. How a town build goes
 
-1. A writer files the build in the city store and routes it to the town pool on
-   `mol-polecat-work`, or arms it to start once its wait clears. Section 7 says
-   which writers do this.
-2. A town worker claims it, cuts a tree of the town repo from its origin's
-   default branch, builds the change, runs the town's checks and its
-   self-review, pushes its branch to the town repo's origin, and hands the bead
-   to the town refinery.
-3. The town refinery opens the PR as a draft and puts it on the pending record,
-   and the landing order starts the review run on it.
-4. The operator reviews the PR and approves it.
-5. The town refinery merges it, and the bead closes. A bead whose change needs
-   a run stays open.
-6. On its next pass the checkout reconcile fast-forwards the live city root to
-   the merge, once the merged config loads, and Gas City reloads the config the
-   move changed. Once the root holds the merge, the landing order files the
-   gate for a change's run on its bead. The change goes live when the operator
-   answers it, and the bead closes then.
+1. A writer files the build in the city store and sends it to the town pool, or
+   arms it to start once its wait clears. A town build already filed in a rig's
+   store goes from where it stands. Section 7 says how each writer does it.
+2. A town worker claims it and cuts a tree of the town repo at the live city
+   root's HEAD. It builds the change there, runs the town's checks and its
+   self-review, and records on the bead the exact command of any run the change
+   needs.
+3. The worker lands the change with the town landing: one signed commit whose
+   config loads, put on the live city root and pushed to the town repo's origin
+   in the same step.
+4. The city takes the change once the root holds it. The controller reloads a
+   changed config, and each other file is read at its next use.
+5. A change with no run closes its bead as landed. A change that needs a run
+   comes to the operator as a gate with its exact command, and its bead stays
+   open until they answer.
 
 ## 3. The pool
 
@@ -206,35 +248,66 @@ one that would keep those out of review.
 
 The pool is declared in the pack, as a city-scoped agent beside the mechanik and
 the mayor, so every city that runs the pack has it, and it costs nothing until a
-bead is routed to it. Its shape is the dog's, Gas City's city-scoped worker in
-Gas Town (`gastown/agents/dog/agent.toml`): `scope = "city"`,
-`wake_mode = "fresh"` and `min_active_sessions = 0`. It differs from the dog in
-what it runs. The dog executes "infrastructure maintenance formulas"
-(`gastown/agents/dog/prompt.template.md`), and the town pool runs the pack's
-work formula, `mol-polecat-work`, whose end is a pull request. Its prompt is the
-polecat's, with a fragment for the town repo. This design calls the pool the
-town pool, and the units name its agent.
+bead is routed to it. Its shape is that of Gas City's city pools, the dogs:
+`scope = "city"`, `wake_mode = "fresh"`, `min_active_sessions = 0` and a home
+under `.gc/agents/` (Gas Town's `gastown/agents/dog/agent.toml`, and the Dolt
+pool's `examples/bd/dolt/agents/dog/agent.toml` in Gas City, which this city
+runs). It differs from them in what it runs: the town formula, which is its
+default formula, so a route to the pool that names no formula pours it.
 
-Its cap is two workers, and it bounds what runs at once. The 42 builds past a
-config edit fell on 21 days, about two a day on a day that had any, and each
-worker has its own tree, so two workers keep a day's builds from waiting on
-each other. A third build
-waits for a free slot, which costs it time and nothing else, and a cap set too
-high costs nothing until work arrives.
+Its prompt composes the pack's shared fragments, such as where to search and how
+to file feedback, with a town doctrine of its own: the worker builds only in its
+tree, never edits the live city root, and lands only through the landing. It
+does not carry the polecat's doctrine, which is written for `mol-polecat-work`,
+whose end is a pull request and a refinery. This design calls the pool the town
+pool, and the units name its agent.
+
+### Why not the dog
+
+The city already runs a city-scoped pool, the dog, which Gas City's bd pack
+declares for Dolt maintenance. Its prompt says "Your work is limited to Dolt
+operational formulas assigned to this session or routed to the Dolt dog pool",
+and that for its pool `drain` "means there is no Dolt maintenance work right
+now — exit without inventing other work"
+(`examples/bd/dolt/agents/dog/prompt.template.md`). That prompt fits the dog's
+work and is not the pack's to change, and a town build needs a prompt that
+tells it how to build and land a town change. The dog's two slots also serve the
+bd pack's stale-database formula, which its order sends to the pool every four
+hours (`examples/bd/dolt/orders/mol-dog-stale-db.toml`), and a town build can
+hold a slot for hours. So the town pool is the pack's own, in the dog's shape.
+
+### Its cap
+
+Two. With no review on the pool, a slot is held only by a build or by the short
+closing session of section 5, and the criterion is that neither waits hours
+behind a long build. The record puts that need at two. Of the 21 days that had
+commits past a config edit, 10 had one, 7 had two and 4 had three to six, and
+that counts commits, of which one build can make several, across every build
+and not only the routed share of under one a week. Once two sessions run, the
+next build waits for a slot. A cap of one would make a second build or a closer
+wait for the first build to land, hours at worst. A cap above two costs little,
+since the pool keeps no session while nothing waits, but the record shows no
+need for it, and builds that run at once land one after the other through the
+same step (section 4) whatever the cap.
 
 ### Its tree
 
-Each bead gets its own worktree of the city root's repository, cut from the
-freshly fetched default branch of the town repo's origin, beside the rigs' trees
-under `.gc/worktrees/`. A worker's home is never the live city root either, so no
-git command a worker runs reaches the root's checkout.
+A worker keeps its build out of the live root's working files by building in a
+tree of its own: a linked worktree of the city root's repository, at
+`worktrees/<bead>` in the worker's home, detached at the live root's HEAD. That
+is where core's direct-commit formula, `mol-polecat-commit`, cuts its tree, in
+the agent's home. A linked worktree has its own working files and index and
+shares the repository's commits, so nothing the worker edits reaches the root's
+files, and the root needs no fetch to take the worker's commit. The city reads
+its config and scripts from the root's own files, so a change in a tree is in
+nothing the city runs until the landing moves the root.
 
-Gas City already reads the city root as the repository of a city-scoped pour.
-A sling resolves a pour's base branch from the bead's rig, then the agent's
-rig, and else from the default branch of the city path's own repository
-(`SlingFormulaRepoDir` and `SlingFormulaTargetBranch` in
-`internal/sling/sling.go`). So a town bead's pour gets the town repo's default
-branch with no change.
+The tree is cut at the root's HEAD, where changes land (section 4), rather than
+at `origin/<base_branch>`, where core's formula cuts its own. Gas City's
+per-bead tree, `gc worktree ensure`, cannot cut one anywhere under the city
+root: it refuses a path inside any registered worktree of the repository, and
+the city root is the town repo's main worktree
+(`rejectRegisteredWorktreeAncestor` in `internal/worktree/worktree.go`).
 
 A town tree carries one risk, which unit 2 tests. It checks out the town repo's
 tracked `.beads/identity.toml`, the city store's identity. A bead write made
@@ -243,44 +316,62 @@ walking up from the tree. `gc` resolves the city from the session's environment
 before its working directory (`cmd/gc/city_context.go`), so the test is of
 anything that runs bare `bd` there.
 
+### Its formula
+
+The town formula extends core's `mol-polecat-base`, as core's direct-commit
+formula `mol-polecat-commit` does, and has that formula's shape: no feature
+branch and no refinery, and the worker's own last step lands the change. It
+takes core's `load-context`, `preflight-tests`, `implement` and `self-review`
+steps as core ships them, and has two of its own:
+
+- its tree step cuts the tree above and records it on the bead;
+- its last step lands the change with the town landing (section 4), then
+  removes the tree and drains.
+
+Core's direct-commit formula pushes the tree's commit to origin and closes the
+bead (`commit-and-push` in `mol-polecat-commit.toml`), which would leave the
+running city behind its origin until something moved the root. So the town
+formula replaces that step rather than taking it. A bead slung twice on the town
+formula meets Gas City's refusal of a second live run of one formula on a bead
+(`checkLegacySourceWorkflowConflict` in `internal/sling/sling_core.go`), and the
+landing refuses a bead whose landing it has recorded.
+
 ### Its checks
 
-`mol-polecat-work` takes its check commands from formula vars, which a city
+`mol-polecat-base` takes its check commands from formula vars, which a city
 declares per rig. Gas City folds a rig's `formula_vars` into a pour only for an
 agent that has a rig (`mergeRigFormulaVars` in `internal/sling/sling.go`), so a
-town pour gets none. With every command empty, the formula has the worker run
+town pour gets none. With every command empty, core's steps have the worker run
 the quality gates in the repository's `CLAUDE.md` or `AGENTS.md`. The town repo
 cannot keep such a file at its root, because every agent home in the city is
 under that root, and a Claude session loads each `CLAUDE.md` above its working
-directory. So the town
-fragment gives the town's gates and their commands:
+directory. So the town doctrine gives the town's gates and their commands:
 
-- the config-load check: Gas City's own `gc config show --validate`, run on a
-  copy of the city with the change's tree as its root, as the checkout reconcile
-  already checks a rig's incoming tree before it moves that rig's checkout. It
-  is the one check every town repo needs, since every town repo holds its
-  city's config.
+- the config-load check, which the landing also runs (section 4): Gas City's own
+  `gc config show --validate`, run on a copy of the city with the tree as its
+  root. It is the one check every town repo needs, since every town repo holds
+  its city's config.
 - `shellcheck` on each shell script the change touches.
 
 A city that wants a town check of its own has no slot to declare it in, and
-this design adds none. The review run reads each diff, and the live root's hold
-catches a config that does not load (section 5).
+this design adds none.
 
 ### Its store
 
-Town work lives in the city store. The town repo tracks the city store's
+New town work is filed in the city store. The town repo tracks the city store's
 identity, `.beads/identity.toml`, which Gas City keeps tracked at the city root
 (`cityGitignoreEntries` in `cmd/gc/gitignore.go`), so the city store is the town
-repo's store as a rig's store is its repository's. The PR path pairs each
-store with one checkout, a rig's store with the rig's checkout, and a PR's
-record names that checkout's origin (`pr_repo` in
-`services/gctk/pr/record/keys.go`). A town build filed in a rig's store would
-be checked against the rig's repository.
+repo's store as a rig's store is its repository's, and the City store epic files
+the city's own work there. A town build already filed in a rig's store goes to
+the pool where it stands, as decision 1 keeps filed work in its store. A
+city-scoped agent serves work in any store (`AgentIsCrossStoreEligible` in
+`internal/agentutil/resolve.go`), and nothing on the town path reads a bead's
+store to find its repository, since the tree is cut from the live root.
 
 ### The epic's line
 
-The City store epic's stance keeps work that needs a project in a rig. The town
-repo is a project that no rig can hold:
+The City store epic's stance keeps work that needs a project in a rig. A town
+build needs the town repo, which no rig can hold:
 
 - A clone of the town repo registered as a rig would check out the city store's
   identity file. gc reads a scope's project id from that file first and refuses
@@ -288,129 +379,141 @@ repo is a project that no rig can hold:
   `cmd/gc/dolt_project_id.go`), so the clone's store would carry the city
   store's id or be refused one of its own.
 - An existing rig's pool would rely on that rig being in the city, which the
-  stance rules out, and that rig's PR path checks each PR against the rig's own
-  origin.
+  stance rules out.
 
 So the design keeps the rest of the stance and states the one case it cannot
-place: where the city root is a repository, that repository is the city store's
-project. A city whose root is no repository has no town builds, and a worker
-handed one fails closed at its tree with that reason.
+place: where the city root is a repository, its builds go to the town pool. Of
+the stance's examples, a town build takes polecat work and a landing of its own,
+and no review or pull request. A city whose root is no repository has no town
+builds, and a worker handed one fails closed at its tree with that reason.
 
 ### Armed town work
 
 No deferred-dispatch pass reads the city store, so a city-store bead armed to
 start once its wait clears is never started, and the arm and wait verbs refuse a
 city-store hand-off (`services/gctk/arm/arm.go`, `services/gctk/wait/wait.go`).
-The town pool needs armed work to start, as a rig's pool does. tk-as1yzal
-builds that pass on main: a city-scoped copy of the rig's deferred-dispatch
-order that runs the same gctk pass on the city store, with the verbs' refusal of
-a city-store hand-off taken out (the approach its notes record on 2026-12-31).
-So the units build none of it, and the effort's branch takes the pass once it is
-brought current with main after tk-as1yzal lands (unit 4).
+The town pool needs armed work to start, as a rig's pool does, and the closer of
+section 5 is armed work too. tk-as1yzal builds that pass on main: a city-scoped
+copy of the rig's deferred-dispatch order that runs the same gctk pass on the
+city store, with the verbs' refusal of a city-store hand-off taken out (the
+approach its notes record on 2026-12-31). So the units build none of it, and the
+effort's branch takes the pass once it is brought current with main after
+tk-as1yzal lands (unit 4).
 
-## 4. The landing path
+## 4. The landing
 
-A town build lands as a rig's does, with the city root where a rig's checkout
-stands. Each piece below assumes a rig today, and each learns the city case by
-one rule: a city-store bead's checkout is the city root, its store is the city
-store, its origin is the city root's origin and its landing agent is the town
-refinery. Unit 1 builds that rule once, in gctk, and each piece reads it.
+The landing is one gctk verb, `gctk town land <bead>`, run in the tree that
+holds the bead's change. The town formula's last step runs it. Its path has no
+pull request, no review run, no approval, no refinery and no merge on GitHub. A
+city conversation's edit runs the same call once tk-pnmylw2.4 lets a
+conversation be held on a city bead, so that work builds no second path. This
+design designs no conversation.
 
-| Piece | What it assumes today | What it does for a town bead |
-|---|---|---|
-| The worker's tree (`assets/scripts/work-setup.sh`) | it refuses to run with no rig, and finds the repository through `assets/scripts/rig-root.sh` | cuts the tree from the city root's repository |
-| The hand-off (`assets/scripts/work-submit.sh`) | its landing agent is `<rig>/<binding>refinery` | hands the bead to the town refinery |
-| The gh guard (`assets/scripts/gh-origin-guard.sh`) | a city-scoped session may write to any rig's origin and no other | the town pool and the town refinery may write to the town repo's origin, and to no other |
-| The refinery (`agents/refinery`, `assets/scripts/refinery-lib.sh`) | it is rig-scoped, and its gate reads the rig's formula vars | a city-scoped town refinery lands town beads, and its gate runs the config-load check on the merge result |
-| The review run (`services/gctk/pr/admit.go`, `assets/scripts/review-run.sh`) | the landing agent is a rig's, and lanes and repair go to the rig's pools | lanes and repair run on the town pool |
-| The PR watch, its minute's poll and its hourly net (`orders/pr-poll.toml`, `orders/pr-compare.toml`), and the landing order (`orders/pr-reconcile.toml`) | rig-scoped, reading the rig's store and checkout | city-scoped twins of all three read the city store with the city root as checkout |
-| Deferred dispatch (`orders/deferred-dispatch.toml`) | rig-scoped | a city-scoped twin, as section 3 says |
+It does this, in order:
 
-A rig's review sends its lanes to the rig's Codex pool and its repair to the
-rig's polecat pool (`review_target` and `repair_target` in
-`services/gctk/pr/admit.go`), so a model other than the builder's reviews the
-change. The city has no Codex pool, so a town PR's lanes run on the town pool,
-the model that built it, and the operator's review is the one by another
-reader. Triage picks the checks from the diff as it does for a rig's PR. The town repo
-keeps no architecture page, so the arch check reviews a town change against
-nothing of its own.
+1. **It reads the live root.** It fetches the origin, and goes on only while the
+   root is on the default branch with no uncommitted change to a tracked file,
+   and the origin's default branch is the root's HEAD or a commit the root
+   already holds, as it is in the seconds between the mechanik's commit and its
+   push.
+2. **It makes the change one commit on the root's HEAD.** It puts the tree's
+   change on the root's HEAD as one commit, with the message the worker gives
+   it, signed by the worker's session, and it checks the signature, since the
+   town repo's origin checks none.
+3. **It checks that the config loads.** It runs `gc config show --validate` on a
+   copy of the city that holds the commit's tree, beside links to the root's
+   untracked entries, such as the rig checkouts, and a copy of `.gc/site.toml`,
+   as the checkout reconcile builds its copy for a rig's incoming tree. It
+   refuses the commit when its config does not load and the root's does. When
+   the root's own config does not load either, the commit may be its fix, and
+   the landing goes on.
+4. **It moves the live root to the commit.** It fast-forwards the root with
+   `git merge --ff-only --no-overwrite-ignore`, as the checkout reconcile moves
+   a rig's checkout, so git refuses rather than overwrite a change in the root.
+   Git also refuses when the root has moved since step 1, and the landing then
+   starts again from step 1 on the new HEAD.
+5. **It pushes the root.** It pushes the root's default branch to the origin.
+   When the push still fails after it tries again, it moves the root back to the
+   commit it held before the landing, with `git reset --keep`, so long as
+   nothing was committed on the landed commit since, and the step ends with the
+   root and the origin where they were. When something was, the root keeps the
+   landing, and the worker files a gate that names the commits the origin lacks,
+   which the next push from the root carries once the origin takes one.
+6. **It records the landing.** It records the landed commit on the bead, and
+   closes the bead as landed, or files the run's gate of section 5.
 
-The operator's approval is the one permission to merge a PR the city opens
-([architecture.md](../../docs/architecture.md#decisions)), and a town PR is one.
-The town repo's default branch then has two writers: the town refinery's merge
-of an approved PR, and the mechanik's signed direct commit within its share
-(section 6). The repository has no branch protection, and this design adds none,
-because protection that required a PR would refuse the mechanik's direct
-commits. The refinery's rule that a landing on the default branch goes by PR
-(`assets/scripts/refinery-land.sh`) holds for the town refinery as it does for a
-rig's.
+A refusal at step 2 or 3, such as a change that no longer applies to the root's
+HEAD or a config that does not load, is the worker's to fix in its tree, as a
+failing check is, and one it cannot fix goes to a person as a blocked gate on
+the bead.
 
-[AGENTS.md](../../AGENTS.md#new-pack-code-is-written-in-go-in-gctk) has new
-pack logic written in Go, in gctk. It counts a reader that several scripts
-move onto, and a new decision inside one script, as the script's growth, never
-as a fix in place. So each piece learns the city case in gctk, by
-[the rules a domain move follows](../../docs/gctk-architecture.md#the-rules-a-domain-move-follows).
-The intent the city case extends moves into gctk whole, with its rig case.
-Every caller moves onto the gctk verb, and the shell it replaces is deleted.
-Unit 1 moves the question each piece now answers for itself, which checkout,
-store, origin and landing agent a bead's work has. Each caller of
-`assets/scripts/rig-root.sh`, which prints the path a step names its repository
-by, moves onto it, and so does the landing agent `work-submit.sh` names for
-itself. `rig-root.sh` is deleted. A piece whose city case needs a decision past
-that question moves that decision whole in its own unit: the gh guard's owned
-set in unit 2, the gate's read of a landing's check commands in unit 3, and the
-checkout reconcile in unit 5.
+The root moves first and the push follows because the mechanik commits in the
+root too. Moving the root first lets git order the two writers: a landing the
+root moved under is refused and made again on the new HEAD, and a mechanik
+commit made after the landing sits on the landed commit. Pushing first could
+leave the origin holding a commit the root then could not take, beside a
+mechanik commit the origin would refuse, and the default branch would have two
+histories.
 
-## 5. When a merged change takes effect
+### One place where changes land
 
-The merge changes the town repo's default branch on GitHub, and the live city
-root is a checkout of that branch. The checkout reconcile keeps each rig's live
-checkout fast-forwarded to its default branch, and it takes the city root too.
-On its next pass it fetches the town repo and fast-forwards the root, once a
-copy of the city with the merged tree as its root passes the config-load check.
+Every change to the town repo's default branch is made in the live root and
+pushed from it, by the mechanik's direct commit or by the landing. So the origin
+is never ahead of the root except by a write made outside the city. The root is
+ahead of the origin only between a commit and its push, inside the landing and
+inside the mechanik's commit and push, or while the origin takes no push, which
+the landing's gate names (step 5). No pass brings one to the other, and the
+checkout reconcile still leaves the city root as it is
+(`assets/scripts/reconcile-rig-checkouts.sh` lists only rigs that are not the
+city's own).
 
-- When the merged config does not load, the root stays where it is, and the
-  held fast-forward's bead goes to the town pool. Its fix is a town PR, or a
-  bead in the rig whose change broke the load.
-- When the root has a change of its own, such as an edit the mechanik is making
-  or a commit it has not pushed yet, the reconcile leaves it, and its next pass
-  tries again.
-- When a town merge reaches the origin before the root has moved to it, git
-  refuses the push of the mechanik's direct commit, and that refusal is the
-  notice, at once. The mechanik then takes its commit and its edit off the
-  root, has the reconcile move the root through its check, and makes the edit
-  again on the moved root. A pull by hand would move the root past that check,
-  so unit 6 puts this in the mechanik's prompt.
+The landing finds the root not ready in two cases:
 
-Gas City brings no checkout up to its remote, the city root's or a rig's
-([gas-city-search.md](gas-city-search.md#the-live-city-roots-fast-forward)), so
-this is the pack's reconcile, which unit 5 moves into gctk whole as it takes
-the city root (section 4).
+- **The root has an uncommitted change.** Someone is making an edit there, most
+  often the mechanik, and the landing tries again over a few minutes. When the
+  change is still there, the worker files a gate that names its files. A change
+  left uncommitted in the live root is live and on no record, which is one of
+  the things the operator named ("we get uncommitted changes").
+- **The origin holds a commit the root does not.** That is a write made outside
+  the city, such as the PR the operator squashed on GitHub, the one such commit
+  in ten weeks. The landing refuses, and the worker files a gate that names the
+  commits, for a person to bring the root up to them. The mechanik's push meets
+  the same refusal from GitHub at once.
 
-From the moved root the city reads each file as it does now:
+### What signs the commit
+
+A commit is signed by the agents' signing key, which the session's home git
+config names. The mechanik's commits are signed the same way: the last twelve
+on the town repo's default branch, read on 2026-12-31, each carry a good
+signature. The town repo's origin requires none, since its default branch is
+unprotected and it has no rulesets, read the same day. So the landing checks the
+signature itself, and the authority map's "lands as one signed commit" holds for
+a landed commit as for the mechanik's.
+
+## 5. When a landed change takes effect
+
+The city reads each file from the root as it does now, so a change takes effect
+as soon as the root holds it:
 
 - `city.toml`, `pack.toml` and `packs.lock` at the controller's reload, which
-  Gas City starts when a watched config file changes (`WatchTargets` in
-  `internal/config/revision.go`);
+  Gas City starts when a watched config file changes (`WatchTargets`);
 - a script the city runs from the root, such as the Dolt window, at its next
   run;
 - a setup step only when it is re-run. The town repo's setup README says every
   step is idempotent and safe to re-run, but nothing re-runs one on its own;
 - the script that builds `gc`, at the next build of `gc`.
 
-Each town PR's summary says which of these its change needs. When it needs a
-run, the worker records the run's exact command on its bead when it submits,
-and files no gate. A human gate on the bead before its PR merges would hold that
-PR, because the review run's admission and the landing order's merge each wait
-on the bead's own human gates (`heldBy` in `services/gctk/pr/admit.go`,
-`OwnWaits` in `services/gctk/pr/pr.go`). So the bead stays open past its merge.
-The landing order files the run's gate on it, with that command, only once the
-live city root, the checkout the order runs in, holds the merge commit, and the
-bead closes once the operator answers the gate. So the command a gate gives
-runs the merged change. While the reconcile has not yet moved the root, or
-holds it, the bead stays open with no gate, and a held root's own bead says
-why. The open bead is what notices a merged change that is not live yet, and
-its gate stays open on the board until the operator answers it (call 4).
+A change that takes effect only once something runs records the run's exact
+command on its bead before it lands. Once the landing has put the change in the
+root, it files a human gate on the bead that asks the operator to run that
+command, so what they run is the landed change. The gate holds the bead open,
+since bd refuses to close a bead an open human gate blocks. Behind the gate the
+landing arms `mol-validate-close` on the town pool, with a brief that names the
+landed commit and the run, as a store-only exit arms its closer
+(`assets/scripts/store-only-exit.sh`). Once the operator has answered, the
+validating closer checks that the root still holds the commit and that the
+answer says the run was made, and closes the bead, or puts it to a person when
+the answer does not. It costs one short closing session for each such change.
 
 ## 6. The mechanik's share and the city's turns
 
@@ -418,23 +521,35 @@ its gate stays open on the board until the operator answers it (call 4).
 
 The operator's 11-28 words bound it: "At most, you should be asked to do some
 specific item, like update city.toml, which is outside the reach of other
-agents." Once the town pool exists, every change to the town repo is within a
-worker's reach through a PR. What stays outside it is an act on the live city
-itself, and the mechanik's share is such an act when the bead states it whole:
+agents." The mechanik's share is such a specific item, an act the bead states
+whole:
 
 - an edit to the live root's `city.toml`, `pack.toml` or `packs.lock` that can
   be worked out from the bead, made as one signed commit on the town repo's
-  default branch and pushed;
+  default branch once `gc config show --validate` passes on the root, and
+  pushed;
 - a host command or a recipe of the pack's that the bead gives exactly, such as
   a one-off run against the Dolt stores that a design names, or standing up an
   integration effort, whose recipe (`skills/work/integration-effort.md`)
   pushes from a rig's checkout, which no worker or sitting may do.
 
-Reading "outside the reach of other agents" as covering these acts as well as
-config edits is this design's reading of the 11-28 words, which name city.toml
-as an example. Keeping config edits out of the pool follows the question the
-operator answered, which set "a config edit" apart from the builds it asked
-about.
+Once the town pool exists, a worker can make a config edit too, through the
+landing, so "outside the reach of other agents" no longer draws the line by
+itself, and neither does review, since neither path is reviewed. The line is
+what the act asks of the mechanik. An act stated whole takes a moment of its
+turn and leaves nothing to work out, which is the specific item the 11-28 words
+allow. Work that needs working out, such as writing or fixing a script, is a
+build, and a build in the mechanik's session is what the initiative removes. It
+runs in the operator's standing conversation with nobody there when they are
+away, and it is made in the running checkout, where the city can run a script
+before it is finished. A worker builds in a tree of its own, in a session that
+is no one's conversation, and lands a checked commit in one step.
+
+Keeping config edits with the mechanik, and reading the 11-28 words as covering
+host commands and recipes as well, is this design's reading of those words,
+which name city.toml as an example. Keeping config edits out of the pool follows
+the question the operator answered on 12-27, which set "a config edit" apart
+from the builds it asked about.
 
 A writer applies the share from the bead. When the bead's remedy is one of these
 acts and nothing in it needs working out, the bead goes to the mechanik. When
@@ -465,43 +580,53 @@ moves, and the prompt carries the rule whole.
 
 ## 7. The writers
 
+### How work reaches the pool
+
+- **From a conversation.** A sitting that rules a town build files it in the
+  city store, or takes its subject when the subject is the build, and sends it
+  by the work skill's "Send a bead to a pool on a formula", with the pool's
+  qualified name: `gc sling <town pool> <bead>` pours the town formula. A build
+  that must wait is armed to start once its wait clears.
+- **From a placement.** A sitting that places a held town build, such as the
+  po's, does it with `gctk bead place --route <town pool>`, which sends it, or
+  arms it while a park or a blocker holds it.
+- **From a first reaction.** Its actionable exit routes a town build to the
+  town pool with `--route <town pool>`, and its blocked exit arms the route with
+  `--then-route`, from the store the bead stands in.
+
+A city-scoped agent's qualified name has no rig in it (`QualifiedName` in
+`internal/config/config.go`). The placement and the wait verb refuse a route
+with no rig in it, because "a pool's queue is matched by its exact <rig>/<pool>
+name, so a bare one reaches nobody" (`services/gctk/place/place.go`,
+`services/gctk/wait/wait.go`), and the first reaction's exit refuses one for the
+same reason (`services/gctk/reaction/dispose.go`). Unit 6 teaches the three a
+city-scoped pool's name.
+
+### What each surface says
+
 Each surface that sends a town build to the mechanik, and what it says once the
-pool exists. The units change each one, except the two specs at the end.
+pool exists. The units change each one, except the rows that say unchanged.
 
 | Surface | What it says now | What it says once the pool exists |
 |---|---|---|
-| [authority-map.md](../../docs/authority-map.md), "Edit the town repo" | the mechanik edits all of the town repo by direct commit, and "no pool works the town repo" | the mechanik's share, by direct signed commit, and a town build, by the town pool through a PR the operator approves and the town refinery lands |
-| authority-map.md, the row that moves a live `rigs/*` checkout | it sends a held fast-forward's bead to the mechanik | it moves the live city root too, files its beads in the city store, and sends a held fast-forward's bead to the town pool |
-| [architecture.md](../../docs/architecture.md), the mechanik in How humans engage | it "owns how the city works and every edit to the town repo" | this design's own change states the share (below) |
-| `skills/work/SKILL.md`, "Send a bead to a named agent" | the mechanik is a named agent that takes work by route | the mechanik is handed only its share. A town build is filed in the city store and goes to the town pool on `mol-polecat-work`, as "Send a bead to a pool on a formula" sends a rig's |
+| [authority-map.md](../../docs/authority-map.md), "Edit the town repo" | the mechanik edits all of the town repo by direct commit, and "no pool works the town repo" | the mechanik's share, by direct signed commit, and every other town change by the town pool through the landing, each made in the live root and pushed from it |
+| authority-map.md, "Close a work bead (anchor)" | it names the direct landing's script, the landing order, the disposition writer and a human, and a work bead may not "be closed by its own polecat" | it also names the town landing, once the root and the origin hold the landed commit, and the validating closer once a run's gate is answered. Its may-not names the town landing as the close a worker's own session makes, because the landing checks the root and the origin before it closes, as core's direct-commit formula closes its own bead |
+| authority-map.md, the row that moves a live `rigs/*` checkout | it sends a held fast-forward's bead to the mechanik, because the edit that clears the hold is a town edit | unchanged: that edit is a config edit, within the mechanik's share |
+| [architecture.md](../../docs/architecture.md), the mechanik in How humans engage | it "owns how the city works and every edit to the town repo" | this design's change to the page states the share, and its Debt entry says the pool is not built yet, which unit 6 removes |
+| `skills/work/SKILL.md`, "Send a bead to a named agent" | the mechanik is a named agent that takes work by route | the mechanik is handed only its share. A town build goes to the town pool, as "Send a bead to a pool on a formula" sends a rig's |
 | `skills/work/SKILL.md`, "Stand up an integration effort" | an effort that is no design convoy goes to the mechanik, which runs `integration-effort.md` | unchanged: the recipe is an act no other agent may do, so it is within the mechanik's share (section 6) |
 | `agents/mechanik/prompt.template.md` | its outputs are "`city.toml` edits and the beads that carry structural work to polecats" | its share, the rule for a city turn, and the town pool for every other town change |
 | `agents/mechanik/agent.toml` | the wake text ends "then act accordingly" | the wake text of section 6 |
-| `agents/proactive/prompt.template.md` | "A town-repo edit (`city.toml`, `packs.lock`) is mechanik's direct edit", handed with `--assign` or armed with `--then-assign` | the mechanik's share is handed to it as now. Any other town build is routed to the town pool on `mol-polecat-work`, as a new city-store bead when the finding is in a rig's store |
-| the checkout reconcile, `assets/scripts/reconcile-rig-checkouts.sh` until unit 5 moves it into gctk | it files its beads in a rig's store, and routes a held fast-forward's bead to the mechanik and nudges it | it files its beads in the city store, and sends a held fast-forward's bead to the town pool |
+| `agents/proactive/prompt.template.md` | "A town-repo edit (`city.toml`, `packs.lock`) is mechanik's direct edit", handed with `--assign` or armed with `--then-assign` | the mechanik's share is handed to it as now. Any other town build is routed to the town pool with `--route`, or armed with `--then-route` |
 | `specs/tk-1tfzr71.158/design.md` section 12, `specs/tk-1tfzr71.98/design.md` section 6 | they give the mechanik town changes, and say a named agent hears of ready work by route and nudge | unchanged: a spec records its moment ([file-structure.md](../../docs/file-structure.md)) |
 
-A first reaction that finds a town build on a bead in a rig's store cannot
-route that bead to the town pool, whose path would read the rig's repository
-for it, and a first reaction is no caller of Close-with-successor
-(authority-map.md). So it files the build in the city store for the town pool,
-and disposes its subject as `close` with that bead as the successor, which the
-validating closer closes it onto. Unit 7 gives the exit the city store as the
-place to file the build. The epic's own work, which files the city's findings in
-the city store, makes this case rare.
-
-The checkout reconcile files its beads in the city store once unit 5 moves it,
-a held fast-forward's bead among them. The town pool's path reads a bead's
-repository from its store (section 3), so a held fast-forward's bead left in a
-rig's store would have its town build cut from that rig's repository. Today the
-reconcile files its beads in the store `RECONCILE_BEAD_RIG` names, `gc-toolkit`
-by default (`assets/scripts/reconcile-rig-checkouts.sh`). Read on 2026-12-30,
-each of the 23 beads it has filed there is closed, the last on 2026-11-17, and
-none was a held fast-forward. So unit 5 builds only the city store's place, and
-nothing for a bead left in a rig's store. Were one open there when unit 5
-lands, its gate would stay on the board until a person answered it, and while
-its stall stood, the moved reconcile would file the stall again in the city
-store.
+A held fast-forward's fix is a config edit that follows a rig's incoming tree.
+The landing's check runs on a copy of the city that holds the held rig at its
+old tree, so it would refuse such a fix, such as an entry renamed to an agent
+only the incoming tree defines. The mechanik's direct commit takes no such
+check, so the reconcile's hand-off to the mechanik stays. No such fix has been
+needed: read on 2026-12-30, none of the 23 beads the reconcile has filed was a
+held fast-forward, the last filed on 2026-11-17.
 
 ## 8. Mail and the route reminder
 
@@ -545,7 +670,7 @@ and one test case in the gascity rig, a fix to the fork's own patch that
 restores upstream's behavior for mail, which is the kind of patch
 [fork-patching.md](../../docs/fork-patching.md) lets the fork carry.
 gc-uk39mn carries it, filed deferred in the gascity store with this design, and
-unit 9 opens it once this design is approved. Upstream's issue 1966 is still
+unit 8 opens it once this design is approved. Upstream's issue 1966 is still
 open. Its maintainers' design decision there, of 2026-06-28, has coordinator
 sessions wake on mail with a debounce. That is the reconciler waking a session,
 which no release builds yet, and not the route reminder's nudge, so the fix
@@ -560,12 +685,10 @@ head's recorded test run. It is a town build past a config edit, so it goes to
 the town pool. It also waits on tk-z8hp4gh, which declares the gascity rig's
 check commands, and no blocks edge holds across stores.
 
-Decision 1 keeps filed work in its store, because moving it before the city
-store serves work would strand it. Once the town pool and the city's pass run,
-that reason no longer holds for a town build. So gc-fsgf5l stays where it is,
-held, until tk-z8hp4gh has landed. Then the sitting that places it files its
-build as a city-store bead for the town pool, and closes gc-fsgf5l onto that
-bead with `bead-rehome.sh --kind re-homed`. Unit 10 writes this into gc-fsgf5l's
+Decision 1 keeps filed work in its store, and the town pool serves a bead in any
+store (section 3), so gc-fsgf5l stays where it is, held, until tk-z8hp4gh has
+landed. Then the sitting that places it sends it to the town pool with
+`gctk bead place --route <town pool>`. Unit 9 writes this into gc-fsgf5l's
 notes, and its first live build is the town path's first proof in the running
 city.
 
@@ -575,81 +698,66 @@ city.
   check that changes no repository is the City store epic's other work, and so
   are filing the city's findings in the city store, its placement and its first
   reaction. The town pool takes town builds. It can take other city work later
-  on another formula, as the dog does.
+  on another formula, as the dog takes Dolt formulas.
+- **A conversation on a city bead.** Holding one is tk-pnmylw2.4's. This design
+  gives it the landing and designs no conversation.
 - **Where work waits that only an interactive agent can do.** tk-rl8gz4b.38 asks
   that for every such seat. This design settles the mechanik's part, what may
-  be handed to it and what it does on a city turn, and unit 8 notes that on
+  be handed to it and what it does on a city turn, and unit 7 notes that on
   tk-rl8gz4b.38. The other seats stay that bead's.
-- **The landing order's early assignment of a landing bead** (tk-ljrvzz7),
-  which is held for placement and unchanged here.
-- **A rig's other orders.** The town path twins only the orders that start its
-  work and land it: deferred dispatch, the PR watch's two passes and the
-  landing order. So
-  the feedback miner does not mine a town PR's review threads
-  (`orders/feedback-miner.toml` reads a rig's PRs), and no pass settles the
-  town pool's queue priorities as `orders/queue-priority.toml` settles a rig
-  pool's.
 - **The deletion schedule.** No code this design changes is on
   [built-once-target.md](../../docs/built-once-target.md#the-deletion-schedule)'s
   schedule.
-- **An offer upstream.** Whether the fork's reminder fix, or a city scope for
-  the PR path, goes to Gas City upstream is the operator's send.
+- **An offer upstream.** Whether the fork's reminder fix, or a landing in a
+  city's live root for core's direct-commit formula, goes to Gas City upstream
+  is the operator's send.
 
 ## 11. The surface
 
 The units add:
 
-- a city-scoped agent, the town pool;
-- a city-scoped agent, the town refinery;
-- city-scoped twins of the PR watch's two passes, its poll and its net, and
-  the landing order;
-- in gctk, the rule that resolves a bead to its checkout, store, origin and
-  landing agent, and the city root as one more checkout the checkout reconcile
-  keeps current;
+- a city-scoped agent, the town pool, with its prompt;
+- the town formula, a cluster of formula steps over core's `mol-polecat-base`;
+- in gctk, the town tree, which cuts a bead's tree at the live root's HEAD and
+  records it on the bead, and the town landing, `gctk town land`;
 - a record on a town bead of the run its change needs, from which the landing
-  order files the run's gate;
-- a fragment of the polecat's prompt for the town repo, which is prompt text
-  and no surface;
+  files the run's gate and arms the bead's validating closer;
+- in gctk, a city-scoped pool's name as a route of the first reaction's exit,
+  the placement and the wait verb;
 - in the gascity rig, the reminder's skip of mail.
-
-The units also move into gctk the shell section 4 names: `rig-root.sh`'s
-question, the gh guard's owned set, the gate's read of a landing's check
-commands and the checkout reconcile. Each verb takes over the question its
-shell answers today, and the shell goes with the move.
 
 The city-scoped deferred-dispatch pass is tk-as1yzal's, on main (section 3).
 
-The search behind each is in [gas-city-search.md](gas-city-search.md). None is
-a pack noun of its own: each order and agent runs the pack's existing nouns at
-city scope. The units that extend a warranted noun, the saved GitHub read among
-them, re-verify its warrant and name the city order in its Covers line
-([warrants.md](../../docs/warrants.md)).
+The search behind each is in [gas-city-search.md](gas-city-search.md). The town
+landing is a pack noun, a mechanism the pack keeps where Gas City has none, so
+unit 1 lands its warrant in [warrants.md](../../docs/warrants.md). The town
+tree is the town formula's override of core's placeholder tree step, so unit 2
+adds it to the warrant "The work formula's overrides" there.
 
 ## 12. The units
 
 tk-pnmylw2.2 files each unit as a bead under tk-pnmylw2 in the gc-toolkit store,
 with `target` integration/tk-6u51vln, blocking tk-6u51vln and tk-pnmylw2.3,
-except unit 4, which is tk-as1yzal and lands on main, and unit 9, which is
+except unit 4, which is tk-as1yzal and lands on main, and unit 8, which is
 gc-uk39mn in the gascity store. Each unit's change is its smallest form that
 runs, proved by its tests or by a scratch city.
 
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
-| 1. A city-store bead resolves to the city root | the rule of section 4 in gctk, moved whole as section 4 says: each caller of `rig-root.sh`, and `work-submit.sh`'s landing agent, moved onto it, and `rig-root.sh` deleted; and a record of what Gas City sets for a city-scoped session and a city-scoped order (`GC_RIG`, `GC_RIG_ROOT`, `GC_CITY_PATH`, the working directory, and the store a bare `bd` reaches from a town tree) | tests that resolve a rig-store bead and a city-store bead, each caller's own tests passing on the moved question, and the record on the unit's bead | |
-| 2. The town pool builds a town change in its own tree | the city-scoped agent, its prompt fragment with the gates of section 3 and the run rule of section 5, the worker's tree and hand-off for a town bead, and the gh guard's owned set, moved into gctk whole, for the town pool and the town refinery | a scratch city in which a city-store bead slung to the pool ends with a branch on a test origin and the bead handed to the town refinery, and a bead write from a town tree that reaches the city store | 1 |
-| 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch, its poll and its net, and the landing order, the review run's town case with its lanes on the town pool, the gate for the run a town bead records, filed once the live city root holds its merge, with the bead's close once that gate is answered, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, a town PR whose bead records a run is admitted and merges with no gate in its way and gets the run's gate only once the live root holds its merge, with none while the root is behind it, an edit to a town PR's post that moves none of the poll's signs reaches the PR's saved read through the city's net, and a PR whose merged config does not load is held at the gate | 1, 2 |
-| 4. Armed city-store work starts | tk-as1yzal: the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off, on main. tk-pnmylw2.2 files the request that brings the effort's branch current with main once tk-as1yzal lands, by the effort skill's "Bring the effort's branch current" with `--waiting-on tk-as1yzal`, and unit 7 waits on that request | tk-as1yzal's own proof, and the branch holding its change once the request closes | |
-| 5. The live city root follows the town repo | the checkout reconcile moved into gctk whole, with the city root as one more checkout: fetch, the config-load check, the fast-forward or the hold, and its beads filed in the city store, a held one sent to the town pool. `reconcile-rig-checkouts.sh` is deleted | tests in which a rig's checkout reconciles as it does today, a merged change reaches the root, a merged config that does not load leaves the root and files the held bead in the city store for the town pool, a pass that finds that bead open there updates it and files no second one, and a root with a change of its own is left | 1 |
-| 6. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, and section 5's course for a refused push | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
-| 7. Every writer sends a town build to the town pool | the authority map's rows, the work skill, the first reaction's routing and the reconcile's hand-off of section 7, and the architecture page's Debt entry removed | the first reaction's dispose tests: a town build in the city store routed to the town pool, and one found in a rig's store filed in the city store with its subject closed onto it; and `make lint` | 2, 3, 4, 5, 6 |
-| 8. tk-rl8gz4b.38 takes the mechanik's part as settled | a note on tk-rl8gz4b.38 naming sections 6 and 7 | the note | approval |
-| 9. Mail draws no route reminder | gc-uk39mn in the gascity store: the fork's reminder skips a message bead | the fork's script test: a mail created assigned to a session draws no nudge, and a bead handed to a session still draws one | approval |
-| 10. gc-fsgf5l knows where it goes | the placement of section 9, in gc-fsgf5l's notes | the note | approval |
+| 1. The town landing | `gctk town land` of section 4 in gctk, with its warrant: the read of the live root, the one signed commit, the config-load check on a copy of the city, the fast-forward, the push and its rollback, and the landing's record and close | tests on a scratch origin and live checkout in which a clean landing ends with the commit in the checkout and on the origin and its bead closed, a commit the checkout took under the landing is landed on, an uncommitted change in the checkout is waited for and then refused with its files named, an origin ahead of the checkout is refused, a config that does not load moves nothing, a failed push leaves the checkout where it was, and an unsigned commit and a bead already landed are refused | |
+| 2. The town pool lands a town change | the city-scoped agent with its prompt and the town's gates of section 3, the town formula with its tree step and its landing step, and the town tree in gctk, added to the warrant of the work formula's overrides | a scratch city in which a city-store bead and a rig-store bead, each slung to the pool, end with their commits in the scratch city's root and on a test origin and their beads closed, and a bead write from a town tree that reaches the city store | 1 |
+| 3. A run a landed change needs is put to the operator | the record of the run on the bead, the gate the landing files from it once the root holds the change, and the validating closer armed behind the gate | tests in which a landing whose bead records a run leaves the bead open behind a gate whose message gives the command, with the closer armed on the town pool, and a landing with no run closes its bead | 1, 2, 4 |
+| 4. Armed city-store work starts | tk-as1yzal: the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off, on main. tk-pnmylw2.2 files the request that brings the effort's branch current with main once tk-as1yzal lands, by the effort skill's "Bring the effort's branch current" with `--waiting-on tk-as1yzal`, and units 3 and 6 wait on that request | tk-as1yzal's own proof, and the branch holding its change once the request closes | |
+| 5. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, with the config check before its commit | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
+| 6. Every writer sends a town build to the town pool | the authority map's rows, the work skill and the first reaction's routing of section 7, the first reaction's exit, the placement and the wait verb taking a city-scoped pool's name, and the architecture page's Debt entry removed | tests of the three verbs in which a town build is routed, placed and armed to the town pool by its name, the first reaction's dispose tests for a town build in the city store and one in a rig's store, and `make lint` | 2, 3, 4, 5 |
+| 7. tk-rl8gz4b.38 takes the mechanik's part as settled | a note on tk-rl8gz4b.38 naming sections 6 and 7 | the note | approval |
+| 8. Mail draws no route reminder | gc-uk39mn in the gascity store: the fork's reminder skips a message bead | the fork's script test: a mail created assigned to a session draws no nudge, and a bead handed to a session still draws one | approval |
+| 9. gc-fsgf5l knows where it goes | the placement of section 9, in gc-fsgf5l's notes | the note | approval |
 
-Units 8, 9 and 10 are acts of tk-pnmylw2.2 itself and change nothing on the
+Units 7, 8 and 9 are acts of tk-pnmylw2.2 itself and change nothing on the
 branch: two notes, and gc-uk39mn opened and routed to the gascity rig's polecat
 pool on `mol-polecat-work`, which the operator's approval of call 5 sends. Unit
-9's change lands through the gascity rig's own PR to its default branch, and
+8's change lands through the gascity rig's own PR to its default branch, and
 the city runs it once its `gc` is rebuilt.
 
 Once the effort lands, the first town build the pool takes, gc-fsgf5l's or the

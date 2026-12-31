@@ -1,9 +1,9 @@
 ---
-name: Gas City search for the town worker pool and the route reminder's reach
-description: The search behind each piece of surface the town worker pool's units add (tk-pnmylw2.1, design.md beside this file), and the record for the one Gas City behavior that design changes, the route reminder's nudge for mail, with the reason Gas City gives, the measurement and the fix at the source. Read it when you build one of those units, or review a change that adds city-scoped surface to the PR path. It cites Gas City at gastownhall/gascity upstream main b463ed37e5, Gas Town at gastownhall/gascity-packs main d2eca32560b1, and the route reminder at the gascity rig's fork main bfa3e9c20c.
+name: Gas City search for the town worker pool, its landing and the route reminder's reach
+description: The search behind each piece of surface the town worker pool's units add (tk-pnmylw2.1, design.md beside this file), from the pool and its formula to the town landing in the live city root, and the record for the one Gas City behavior that design changes, the route reminder's nudge for mail, with the reason Gas City gives, the measurement and the fix at the source. Read it when you build one of those units, or review a change that adds city-scoped surface or lands a change in a city's live root. It cites Gas City at gastownhall/gascity upstream main b463ed37e5, Gas Town at gastownhall/gascity-packs main d2eca32560b1, and the route reminder at the gascity rig's fork main bfa3e9c20c.
 ---
 
-# Gas City search: the town worker pool and the route reminder's reach
+# Gas City search: the town worker pool, its landing and the route reminder's reach
 
 Gas City is cited by symbol at `gastownhall/gascity` upstream main b463ed37e5
 (2026-12-30), and Gas Town at `gastownhall/gascity-packs` main d2eca32560b1
@@ -15,46 +15,67 @@ ships, so the fork is cited only for the behavior this city runs.
 
 - **City-scoped agents that serve any store.** An agent's `scope` is `city` or
   `rig` (`Agent.Scope` in `internal/config/config.go`), and a city-scoped agent
-  may take work from any store (`AgentIsCrossStoreEligible` in
-  `internal/agentutil/resolve.go`).
+  may discover and serve work in any store (`AgentIsCrossStoreEligible` in
+  `internal/agentutil/resolve.go`). A route to one passes the route guard for a
+  bead in any store (`AgentReachesWorkflowStore` there). Its qualified name
+  carries no rig (`QualifiedName` in `internal/config/config.go`).
 - **The store a bead's work is filed in.** A sling opens the store the bead's
   prefix names (`resolveSlingStoreRoot` in `cmd/gc/cmd_sling.go`).
-- **The city root as a city-scoped pour's repository.** A sling resolves a
-  pour's base branch from the bead's `metadata.target`, then the bead's rig, then
-  the agent's rig, and else by probing the default branch of the repository at
-  the city path (`SlingFormulaTargetBranch` and `SlingFormulaRepoDir` in
-  `internal/sling/sling.go`).
-- **Orders at city scope.** An order registers once for the city when its scope
-  is `city`, and once per rig otherwise (`Order.Scope` and `IsCityScoped` in
-  `internal/orders/order.go`).
+- **A pour's base branch.** A sling sets a pour's `base_branch` only for a
+  formula named `mol-polecat-*` or `mol-scoped-work` (`SlingFormulaUsesBaseBranch`
+  in `internal/sling/sling.go`), and core's `mol-polecat-base` defaults it to
+  `main` (`internal/bootstrap/packs/core/formulas/mol-polecat-base.toml`).
+- **Core's direct-commit formula.** `mol-polecat-commit` extends
+  `mol-polecat-base` and is "Designed for small installations where merge review
+  is unnecessary". Its `workspace-setup` cuts a tree with `git worktree add
+  "$GC_DIR/worktrees/$WORK_BEAD_ID" --detach origin/{{base_branch}}` in the
+  agent's home, and its `commit-and-push` pushes the tree's `HEAD` to
+  `origin/{{base_branch}}`, removes the tree and closes the bead
+  (`internal/bootstrap/packs/core/formulas/mol-polecat-commit.toml`).
+- **One live run of a formula on a bead.** A sling refuses a second live run of
+  the same formula on a bead (`checkLegacySourceWorkflowConflict` in
+  `internal/sling/sling_core.go`).
 - **The city from the environment first.** gc resolves the city from
   `GC_CITY`, `GC_CITY_PATH` and `GC_CITY_ROOT` before it walks up from the
   working directory (`resolveExplicitCityPathEnv` in `cmd/gc/city_context.go`).
-- **A reload when the config changes.** The controller watches the city's config
-  files and reloads on a change (`WatchTargets` in `internal/config/revision.go`,
-  and the config watcher in `cmd/gc/city_runtime.go`).
+- **A reload when the config changes, and a check that it loads.** The
+  controller watches the city's config files and reloads on a change
+  (`WatchTargets` in `internal/config/revision.go`), and keeps its old config
+  when the reload fails ("keeping old config", in `cmd/gc/city_runtime.go`).
+  `gc config show --validate` checks that a city's config loads and exits 0 or 1
+  (`cmd/gc/cmd_config.go`).
 - **A store's identity, tracked in git.** `.beads/identity.toml` is a scope's
   project id (`ProjectIdentityPath` and `ReadProjectIdentity` in
   `internal/beads/contract/identity.go`), the city root's `.gitignore` keeps it
   tracked (`cityGitignoreEntries` in `cmd/gc/gitignore.go`), and gc refuses to
   overwrite one with another id (`writeProjectIdentityIfNeeded` in
   `cmd/gc/dolt_project_id.go`).
-- **Gas Town's city pool.** The dog is city-scoped (`scope = "city"`,
+- **City pools.** Gas Town's dog is city-scoped (`scope = "city"`,
   `wake_mode = "fresh"`, `min_active_sessions = 0`, in
   `gastown/agents/dog/agent.toml`), and it executes "infrastructure maintenance
-  formulas" (`gastown/agents/dog/prompt.template.md`). Gas Town's refinery is
-  rig-scoped (`scope = "rig"`, in `gastown/agents/refinery/agent.toml`).
+  formulas" (`gastown/agents/dog/prompt.template.md`). The bd pack's dog, which
+  this city runs, is city-scoped with at most two sessions
+  (`examples/bd/dolt/agents/dog/agent.toml`), and "Your work is limited to Dolt
+  operational formulas assigned to this session or routed to the Dolt dog pool"
+  (`examples/bd/dolt/agents/dog/prompt.template.md`). The bd pack's
+  stale-database order sends its formula to that pool every four hours
+  (`examples/bd/dolt/orders/mol-dog-stale-db.toml`).
+- **No refresh of a checkout.** A search of `cmd/gc` and `internal/` for a
+  fetch, a pull or a fast-forward of a checkout finds only the pack cache's:
+  `gc pack fetch` (`cmd/gc/cmd_pack.go`) and the pack release cache
+  (`cmd/gc/cmd_pack_release.go`).
 
 ## Each piece of surface
 
 ### The town pool
 
-Searched for: an agent that builds a change to the city's own repository and
-delivers it as a pull request. Gas City's city-scoped worker is the dog, which
-runs maintenance formulas on the host and has no pull request. Gas Town's
-polecat and refinery are rig-scoped. So the pool is a Gas City agent declared at
-city scope, running the pack's own work formula, and Gas City needs no change
-for it.
+Searched for: an agent that builds a change to the city's own repository. Gas
+City's city-scoped workers are the dogs. Gas Town's runs maintenance formulas on
+the host, and the Dolt dog's prompt, which Gas City writes, limits it to Dolt
+formulas, while its two slots serve the stale-database order. Neither builds a
+repository change. Gas Town's polecat and refinery are rig-scoped. So the pool
+is a Gas City agent declared at city scope in the dogs' shape, running the
+pack's town formula, and Gas City needs no change for it.
 
 What Gas City leaves to the pack: a city-scoped agent gets no formula vars.
 `FormulaVars` is a field of a rig (`Rig.FormulaVars` in
@@ -65,14 +86,83 @@ and gives the town's gates in the pool's prompt, which is the formula's own
 course when every command is empty. So nothing is built around the gap, and no
 fix is owed for it.
 
-### The town's per-bead tree
+### The town formula
 
-Searched for: a per-bead tree that Gas City cuts for a city-scoped pour. Gas City
+Searched for: a core formula that builds a change and lands it on the default
+branch with no refinery. Core's `mol-polecat-commit` has that shape, and the
+town formula extends `mol-polecat-base` as it does and takes the base's steps
+as core ships them. Two of its steps do not fit a town change:
+
+- Its tree is cut from `origin/{{base_branch}}`, and a sling sets `base_branch`
+  only for the formula names above, so a town pour would get `main` whatever the
+  town repo's default branch is. The town's changes land in the live root, so
+  the town tree is cut at the root's HEAD (below).
+- Its `commit-and-push` pushes to the origin and closes the bead, and nothing in
+  Gas City then moves the live root to the pushed commit (No refresh of a
+  checkout, above), so the running city would lag its origin. The town formula
+  replaces that step with the town landing (below).
+
+### The town tree
+
+Searched for: a per-bead tree Gas City cuts for a city-scoped pour. Gas City
 makes an agent's home from its `work_dir` and `pre_start` (`Agent.WorkDir` and
-`Agent.PreStart` in `internal/config/config.go`) and reads the city path as a
-city-scoped pour's repository (above). It cuts no tree for a bead, for a rig or
-for the city, and the pack's workspace step cuts a rig's. So the tree is that
-step's city case.
+`Agent.PreStart` in `internal/config/config.go`), and its per-bead tree,
+`gc worktree ensure`, refuses a path inside any registered worktree of the
+repository (`rejectRegisteredWorktreeAncestor` in
+`internal/worktree/worktree.go`). The city root is the town repo's main
+worktree, so every path under it, the agents' homes included, is refused. Core's
+direct-commit formula cuts its tree with `git worktree add` in the agent's home.
+So the town tree is that `git worktree add`, at the same place, from the live
+root's HEAD, in gctk as the tree step's verb, and it overrides core's
+placeholder `workspace-setup` as the pack's work formula overrides it (the
+warrant "The work formula's overrides" in [warrants.md](../../docs/warrants.md)).
+
+### The town landing
+
+Searched for: a Gas City or bd primitive that lands a commit in a city's live
+checkout and pushes it. Gas City has none. Core's direct-commit formula pushes
+to the origin and leaves the checkout, and nothing in Gas City refreshes a
+checkout. What Gas City gives is the reload once the root's config changes, and
+the check that a config loads. So the landing is a pack noun that composes:
+
+- git's own moves, `git merge --ff-only --no-overwrite-ignore` and
+  `git reset --keep`, which refuse rather than overwrite a change in the root;
+- Gas City's `gc config show --validate`, on a copy of the city built as the
+  pack's checkout reconcile builds one for a rig's incoming tree
+  (`assets/scripts/reconcile-rig-checkouts.sh`). The check comes before the root
+  moves, because the controller keeps its old config when a reload fails, while
+  a command that loads the city's config from the root meets the file that does
+  not load;
+- bd's close of the bead, once the root and the origin hold the commit, as core's
+  direct-commit formula closes its bead after its push.
+
+Its warrant lands in [warrants.md](../../docs/warrants.md) with unit 1. Its exit
+is Gas City landing a commit in a city's live root for its direct-commit
+formula, which is the operator's send upstream.
+
+### The run a landed town change needs
+
+Searched for: a Gas City or bd primitive that asks a person to act once a change
+is live. Of bd's gate kinds, the human gate is the one that asks a person, and
+it asks from the moment it is filed. The others resolve by themselves and ask no
+one: `timer`, `gh:run`, `gh:pr` and `bead` (the help of `bd gate` in
+`cmd/bd/gate.go`, `steveyegge/beads` v1.5.1, the version upstream b463ed37e5
+requires). The landing makes a change live in the step that lands it, so it
+files the human gate once it has moved the root, and no gate needs to wait for
+the root. bd keeps no field for a command a person must run, and Gas City reads
+none, so the run's command is a metadata key of the pack's on the town bead,
+which only the landing reads. bd closes no bead when its gate is answered, so
+the bead's close is the pack's validating closer, `mol-validate-close`, armed
+behind the gate as a store-only exit arms it (`assets/scripts/store-only-exit.sh`).
+
+### A city-scoped pool as a route
+
+Searched for: how Gas City routes to a city-scoped pool. A sling routes to it by
+its qualified name, which carries no rig, and the route guard lets a route to a
+city-scoped target through for a bead in any store (above). The pack's
+placement, wait and first-reaction verbs refuse a route with no rig in it,
+because a rig pool's queue is matched by its exact `<rig>/<pool>` name. So the
+verbs learn a city-scoped pool's name, and Gas City needs no change.
 
 ### The store of town work
 
@@ -80,19 +170,8 @@ Searched for: a store of its own for the town repo. A scope's store is named by
 its tracked identity file, and the town repo tracks the city store's. A clone of
 the town repo registered as a rig checks out that file, and gc refuses to
 overwrite it with another id. So the town repo's store is the city store, and
-nothing is added.
-
-### The town refinery and the city's PR orders
-
-Searched for: a merge flow for the city. A rig carries `DefaultBranch` and
-`DefaultMergeStrategy` (`Rig` in `internal/config/config.go`), the city carries
-neither, and `SlingMergeStrategy` in `internal/sling/sling.go` reads only a
-rig's. Gas Town's refinery is rig-scoped. So the city's landing is the pack's
-refinery and its PR orders, the PR watch's poll and hourly net and the landing
-order, declared at city scope, which `IsCityScoped` registers once. These run the pack's existing landing nouns, so they add none.
-The units that add them re-verify the warrants those nouns carry, such as the
-saved GitHub read, the land lock, and the rule that the default branch lands
-only through a PR ([warrants.md](../../docs/warrants.md)).
+nothing is added. A town build filed in a rig's store is served where it stands,
+since the town pool is city-scoped.
 
 ### The deferred-dispatch pass over the city store
 
@@ -101,32 +180,6 @@ clears. The warrant "Deferred dispatch residual" in
 [warrants.md](../../docs/warrants.md) records that nothing in Gas City pours on a
 ready bead in any store. The city's pass is that pass registered at city scope,
 which tk-as1yzal builds on main.
-
-### The live city root's fast-forward
-
-Searched for: Gas City bringing a checkout up to its remote, the city root's or
-a rig's. A search of `cmd/gc` and `internal/` for a fetch, a pull or a
-fast-forward of a checkout finds only the pack cache's: `gc pack fetch`
-(`cmd/gc/cmd_pack.go`) and the pack release cache
-(`cmd/gc/cmd_pack_release.go`). What Gas City does give is the reload once the
-root's config files change (`WatchTargets`). So the root's fast-forward is the
-pack's checkout reconcile, given the city root as one more checkout, and the
-reload is Gas City's.
-
-### The run a merged town change needs
-
-Searched for: a Gas City or bd primitive that asks a person to act once a
-merged change is live. Of bd's gate kinds, the human gate is the one that asks a
-person, and it asks from the moment it is filed. The others resolve by
-themselves and ask no one: `timer`, `gh:run`, `gh:pr` and `bead` (the help of
-`bd gate` in `cmd/bd/gate.go`, `steveyegge/beads` v1.5.1, the version upstream
-b463ed37e5 requires). A `gh:pr` gate can wait for a PR's merge, but no person is
-asked when it resolves. A human gate filed on the town bead before its PR merges
-would hold that PR, since the pack's review admission and its merge each wait
-on the bead's own human gates, and none of the gate kinds waits for the live
-city root to hold a commit. So the town bead records the run its change needs,
-and the landing order files the human gate from that record once the live city
-root holds the PR's merge.
 
 ## The route reminder's reach for mail
 

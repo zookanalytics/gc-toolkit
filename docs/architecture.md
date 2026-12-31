@@ -91,9 +91,9 @@ flowchart LR
 ```
 
 **Legend.** Solid = writes state. Dashed = reads without writing. Each write
-path that matters has one writer. The refinery writes landings, the landing
-order writes merges, and the PR watch's one-PR update writes the GitHub read
-each PR's status is derived from.
+path that matters has one writer. The refinery writes a rig's landings and the
+town landing a town build's, the landing order writes merges, and the PR
+watch's one-PR update writes the GitHub read each PR's status is derived from.
 `bead-rehome.sh` writes dispositions, the closes that name a successor. A PR's
 review run writes the PR's review result, for the last head the run judged.
 Everything else reads.
@@ -224,10 +224,6 @@ performer; the full transition table with writers is
    PR in full, and the order merges it only once the evaluator reads it ready
    on that read. It closes the bead once the merge commit is on the target
    ([refinery-merge-cadence.md](refinery-merge-cadence.md#the-landing-order)).
-   A town bead whose change needs a run to take effect, such as a setup step's
-   re-run, stays open past its merge: once the live city root holds the merge,
-   the landing order puts the run to the operator as a human gate on the bead,
-   and closes the bead once they answer it.
 9. **Close propagates.** `closed` is the one signal waiting parties key on
    ([lifecycle-composition.md](lifecycle-composition.md)). A landing closes a
    bead as *landed and verified*. A disposition closes one that did not land, through
@@ -248,6 +244,20 @@ bead carries the branch to main through the effort's one PR. It waits by
 `blocks` edges on the effort's beads and on its summary task, which writes the
 PR's summary from the finished branch. Once they have closed, it is handed to
 the refinery and takes steps 6 to 9 like any bead bound for main.
+
+A town build, a change to the town repo past the mechanik's share, takes steps
+1 to 3 with the town pool, a pool of the city, as its pool. In place of steps 4
+to 8, its worker builds the change in a tree of its own and lands it itself
+through the town landing, with no PR, review or refinery. The landing makes the
+change one signed commit whose config loads, puts it in the live city root, the
+checkout of the town repo the city runs from, and pushes it to the town repo's
+origin in the same step. It then closes the bead as landed and verified, since
+the landing itself checks that the root and the origin hold the commit. A change
+that takes effect only once a person runs something, such as a setup step's
+re-run, gets a human gate on its bead instead, giving the run's command, and the
+bead closes once the operator answers it. The mechanik's own commits to the town
+repo are made in the live city root too, so the town repo's default branch has
+one history, which the root holds first and its origin takes in the same step.
 
 A converse sitting can take steps 4 and 5 itself, on the operator's ruling in
 the sitting, for a change whose next step is the operator's reaction. On a PR
@@ -284,11 +294,7 @@ fast-forwarded to `main`
 The pack supplies how work is done, such as its formulas, scripts, skills and
 agent prompts. A rig supplies the repository the work changes, along with any
 review guidance the rig keeps in it. The city store's project is the city
-root's own repository, the town repo: the town pool builds each change to it
-past the mechanik's share, and the town refinery lands it, as a rig's pools
-and refinery do for the rig. The `reconcile-rig-checkouts` order also keeps the
-live city root, the checkout of the town repo the city runs from,
-fast-forwarded to the town repo's default branch.
+root's own repository, the town repo.
 
 gc-toolkit is a rig as well. A rule that binds only work on its own repository
 is the rig's, so it lives in the root [`AGENTS.md`](../AGENTS.md), which every
@@ -624,9 +630,7 @@ why a reader must know it, and the work that retires it.
 - **No pool builds the town repo yet.** A town-repo change past a config edit
   still goes to the mechanik, whose prompt and writers hand it every town edit,
   and its wake text still has it act on whatever it finds on a turn the
-  operator did not give it. Armed work in the city store never starts, and the
-  `reconcile-rig-checkouts` order leaves the live city root as it is. A reader
+  operator did not give it. Armed work in the city store never starts. A reader
   routing town work must know the pool is not there yet. The initiative
-  tk-6u51vln builds the town pool and its landing, has that order take the live
-  city root, and moves the writers and the mechanik's prompt. tk-as1yzal builds
-  the city store's pass.
+  tk-6u51vln builds the town pool and its landing and moves the writers and the
+  mechanik's prompt, and tk-as1yzal builds the city store's pass.
