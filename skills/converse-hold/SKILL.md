@@ -38,24 +38,17 @@ ended it meanwhile.
 The gates the conversation replies to stay open and owed until the sign-off
 answers them. Nothing is written to them now.
 
-**On an open PR, the merge waits for this conversation.** The subject may be an
-open PR's anchor (`merge_result` `pull_request_pending` or
-`pull_request_head_changed`, and not closed), or a bead whose `anchor_bead`
-names one, such as its review or rework. Then the anchor depends on this
-conversation through a `blocks` edge, which bd lets go once the
-conversation closes by any route. `gc-helm.sh open` and engage add that edge,
-so only a PR that opened after the conversation was opened or engaged lacks
-it. Add the edge each time you hold, unless this sitting lifted the hold; bd
-takes an edge it already holds as a no-op. The edge holds only the anchor, so
-reviews and reworks go on:
-
-```bash
-ANCHOR="<the open PR's anchor: the subject, or the bead its anchor_bead names>"
-gc bd dep add "$ANCHOR" "$CONVERSATION" --type blocks \
-  && echo "the merge of $ANCHOR waits for this conversation"
-```
-
-No closing line means the merge is NOT held: do NOT post the framing.
+**On an open PR, the merge waits for this conversation.** When the subject is
+an open PR's anchor, it depends on this conversation through a `blocks` edge,
+which bd lets go once the conversation closes by any route. `gc-helm.sh open`
+adds the edge when it files the conversation, and engage adds it before it
+starts a sitting, so the hold needs no write of yours. Engage starts no
+sitting whose edge the store refused. The edge holds only the subject, so
+reviews and reworks go on. When the subject's PR opens while the conversation
+is open, a stay for that PR holds its merge (`converse-stay`). Without one,
+the subject has no edge until engage starts another sitting on the
+conversation, and until then the PR merges only once it is approved, as every
+PR does.
 
 **A sitting that is helping the PR land lifts the hold**, and so does a sitting
 whose conversation has nothing to do with whether the PR should land, because
@@ -64,11 +57,10 @@ one plain sentence that names no other rig, because the PR's visit comment
 lists it. Say in the framing that the merge no longer waits:
 
 ```bash
-ANCHOR="<the open PR's anchor: the subject, or the bead its anchor_bead names>"
 WHY="<why the PR's merge need not wait for this conversation, one plain sentence>"
-gc bd dep remove "$ANCHOR" "$CONVERSATION" \
+gc bd dep remove "$SUBJECT" "$CONVERSATION" \
   && gc bd comment "$CONVERSATION" "Lifted the hold on the PR's merge: $WHY" \
-  && echo "the merge of $ANCHOR no longer waits for this conversation"
+  && echo "the merge of $SUBJECT no longer waits for this conversation"
 ```
 
 The lift lasts for this sitting, and engage adds the edge again for the next
@@ -117,14 +109,11 @@ GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 ```
 
 When nothing holds the subject, pass `--no-wait` in place of `--waiting-on`.
-Nothing holds a bead whose `anchor_bead` names an open PR's anchor when no gate
-of its own holds it, because this conversation holds the anchor, not that
-subject.
-Nothing holds an anchor whose hold this sitting lifted, either. When the writer
-refuses, the board cannot show the hold: do NOT post the framing, fix what the
-writer names, and run it again. Never park a live conversation: the writer's
-`--release` belongs only to a ruling that stops the work and keeps the bead
-(the `work` skill).
+This conversation no longer holds an anchor whose hold this sitting lifted.
+When the writer refuses, the board cannot show the hold: do NOT post the
+framing, fix what the writer names, and run it again. Never park a live
+conversation: the writer's `--release` belongs only to a ruling that stops the
+work and keeps the bead (the `work` skill).
 
 ## 4. Post the framing
 
@@ -146,17 +135,18 @@ recommend a ruling on an open PR, list each point its reviews raised that is
 still open: a review comment of the operator's that the branch has not
 answered, and a finding of the city's review that its round put to a person or
 deferred to a later fix. The PR's conversation holds both, with the city's
-review comment saying how its round ruled each finding. Read it from the anchor
-with `"$CONV/converse-pr-conversation.sh" <the anchor>`, unless you read it
-while you prepared. The PR's status names what still holds it, such as a
-question a person owes or a review thread that waits on the city's answer:
+review comment saying how its round ruled each finding. Read it with
+`"$CONV/converse-pr-conversation.sh" "$SUBJECT"`, unless you read it while you
+prepared. The Pull request section of the subject's full read, which you ran
+while you prepared, names each thing that still holds the PR on a line of its
+own, such as a question a person owes or a review thread that waits on the
+city's answer. Run it again, because the PR may have moved since:
 
 ```bash
-ANCHOR="<the open PR's anchor: the subject, or the bead its anchor_bead names>"
 # >>> gctk-bin
 GCTK="${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}"
 # <<< gctk-bin
-"$GCTK" pr status "$ANCHOR" --json
+"$GCTK" bead read "$SUBJECT" --full
 ```
 
 The recommendation says where each point lands. A point lands on the PR's

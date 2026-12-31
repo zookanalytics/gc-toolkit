@@ -338,11 +338,13 @@ eq "$(g "$TREE" branch --show-current)" "polecat/tk-w" "(20) on polecat/<bead>"
 eq "$(g "$TREE" rev-parse HEAD)" "$BASE_TIP" "(20) cut from the freshly fetched base"
 eq "$(meta branch)" "polecat/tk-w" "(20) the branch is recorded"
 eq "$(meta work_dir)" "$TREE" "(20) the tree is recorded"
+eq "$(meta gc.work_dir)" "$TREE" "(20) under gc.work_dir too"
 eq "$(meta gc.work_branch)" "polecat/tk-w" "(20) gc.work_branch is the branch HEAD is on"
 
 fresh_run "[$(row tk-w "$(kv branch polecat/tk-w work_dir "$TREE")")]"
 eq "$RC" "0" "(21) a re-entry exits 0"
 eq "$(last_line)" "$TREE" "(21) it reuses the recorded tree"
+eq "$(meta gc.work_dir)" "$TREE" "(21) and records it under gc.work_dir too"
 
 # Reached when a run stopped between recording its tree and recording its branch.
 fresh_run "[$(row tk-w "$(kv work_dir "$TREE")")]" STUB_LIST_FAIL=1
@@ -376,6 +378,17 @@ eq "$RC" "0" "(22c) a rework whose recorded tree an earlier hand-off left under 
 eq "$(last_line)" "$OLD" "(22c) it resumes in that tree, where it is"
 eq "$(g "$OLD" branch --show-current)" "polecat/w1" "(22c) on the recorded branch"
 eq "$(g "$OLD" rev-list --parents -n 1 HEAD | cut -d' ' -f2-)" "$W1 $BASE_TIP" "(22c) origin's branch, brought current by merge"
+"$REAL_GIT" -C "$RIG" worktree remove --force "$OLD"; "$REAL_GIT" -C "$RIG" branch -q -D polecat/w1
+# The refinery's send-back of a PR's bead: its claim stamped the refinery's own
+# checkout and branch, which its release leaves, and the hand-off before it
+# cleared work_dir.
+REFINERY_HOME="$CITY/.gc/worktrees/rig-a/refinery/gc-toolkit.refinery"
+fresh_run "[$(row tk-w "$(kv branch polecat/w1 rejection_reason "Conflicts with $BASE" gc.work_dir "$REFINERY_HOME" gc.work_branch gc-gc-toolkit.refinery-a76e8ccbeb40)")]" GC_DIR="$TMP/slot7"
+eq "$RC" "0" "(22d) a send-back whose gc.work_dir names the refinery's checkout: exits 0"
+eq "$(last_line)" "$TREE" "(22d) it resumes in a fresh tree at the bead's path"
+eq "$(meta work_dir) $(meta gc.work_dir)" "$TREE $TREE" "(22d) and both keys name that tree"
+eq "$(meta gc.work_branch)" "polecat/w1" "(22d) on the recorded branch"
+"$REAL_GIT" -C "$RIG" worktree remove --force "$TREE"; "$REAL_GIT" -C "$RIG" branch -q -D polecat/w1
 
 clone polecat/w1
 g "$C" checkout -q --detach
@@ -403,6 +416,7 @@ mkdir -p "$TREE"; printf 'left\n' > "$TREE/left.txt"
 fresh_run "$FRESH"
 eq "$RC" "1" "(26) a directory holding a file at the bead's path: git refuses the cut, and the run stops"
 eq "$(meta work_dir)" "$TREE" "(26) the path was recorded before the cut"
+eq "$(meta gc.work_dir)" "$TREE" "(26) under gc.work_dir too"
 [ ! -e "$TREE/.git" ] && ok "(26) and no checkout is made there" || bad "(26) and no checkout is made there"
 rm -f "$TREE/left.txt"
 fresh_run "[$(row tk-w "$(kv work_dir "$TREE")")]"
@@ -585,6 +599,7 @@ eq "$RC" "0" "(45) a run that made its own tree adopts the one holding the branc
 eq "$(last_line)" "$PEER2" "(45) and enters it"
 [ ! -e "$OWN" ] && ok "(45) the empty tree it made is gone" || bad "(45) the empty tree it made is gone"
 eq "$(meta work_dir)" "$PEER2" "(45) and the adopted tree is recorded in its place"
+eq "$(meta gc.work_dir)" "$PEER2" "(45) under gc.work_dir too"
 
 echo "# a sitting sets its change up under --held-by"
 # The change a sitting filed: open, unassigned and unrouted, its target the base,

@@ -326,21 +326,22 @@ eq "$rc|$out|$(meta tk-r gc.routed_to)" '1|gc sling: agent "" not found in city.
 out=$(STUB_SLING_FAIL=1 gc sling rig/other tk-r --no-formula --no-convoy 2>&1); rc=$?
 eq "$rc|$(meta tk-r gc.routed_to)" "1|rig/pool" "sling --no-formula: …and so is every sling under STUB_SLING_FAIL"
 
-# STUB_ENFORCE_CLOSE_OWNER mirrors real bd's close-ownership check: `bd close`
-# refuses a bead assigned to another actor unless --force is passed, an
-# unassigned bead or the actor's own closes plainly, and `bd update
-# --status=closed` never runs the check. A caller that drops its --force passes
-# against a fake that refuses nothing, so the refusal is pinned here, and so is
-# the default: with the knob unset any actor closes, as every other suite expects.
-store '[{"id":"tk-held","status":"in_progress","assignee":"hq-sitting","title":"h","notes":"","metadata":{}},{"id":"tk-free","status":"open","assignee":"","title":"f","notes":"","metadata":{}},{"id":"tk-mine","status":"open","assignee":"rig/refinery","title":"m","notes":"","metadata":{}},{"id":"tk-upd","status":"in_progress","assignee":"hq-sitting","title":"u","notes":"","metadata":{}},{"id":"tk-off","status":"in_progress","assignee":"hq-sitting","title":"o","notes":"","metadata":{}}]'
+# STUB_ENFORCE_CLOSE_OWNER keeps bd's close fence, which the fake gc's doc.go
+# (services/gctk/internal/gcbd/fakegc) states. A caller that drops its --force
+# passes against a fake that refuses nothing, so the refusal is pinned here, and
+# so is the default: with the knob unset any actor closes, as every other suite
+# expects.
+store '[{"id":"tk-held","status":"in_progress","assignee":"hq-sitting","title":"h","notes":"","metadata":{}},{"id":"tk-free","status":"open","assignee":"","title":"f","notes":"","metadata":{}},{"id":"tk-named","status":"open","assignee":"hq-sitting","title":"n","notes":"","metadata":{}},{"id":"tk-mine","status":"open","assignee":"rig/refinery","title":"m","notes":"","metadata":{}},{"id":"tk-upd","status":"in_progress","assignee":"hq-sitting","title":"u","notes":"","metadata":{}},{"id":"tk-off","status":"in_progress","assignee":"hq-sitting","title":"o","notes":"","metadata":{}}]'
 as_refinery() { STUB_ENFORCE_CLOSE_OWNER=1 BEADS_ACTOR=rig/refinery gc bd "$@" >/dev/null 2>&1; }
 as_refinery close tk-held --reason r; rc=$?
-eq "$rc" "1" "close: a bead assigned to another actor is refused without --force"
+eq "$rc" "1" "close: a bead another actor has claimed is refused without --force"
 eq "$(bstatus tk-held)" "in_progress" "...and is left as it was"
 as_refinery close tk-held --reason r --force
 eq "$(bstatus tk-held)" "closed" "close --force overrides the ownership check"
 as_refinery close tk-free --reason r
 eq "$(bstatus tk-free)" "closed" "close: an unassigned bead closes for any actor"
+as_refinery close tk-named --reason r
+eq "$(bstatus tk-named)" "closed" "close: an open bead with another actor as its assignee is not claimed, and closes for any actor"
 as_refinery close tk-mine --reason r
 eq "$(bstatus tk-mine)" "closed" "close: the actor's own bead closes without --force"
 as_refinery update tk-upd --status=closed
