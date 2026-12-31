@@ -134,11 +134,11 @@
 #
 # --logs DIR keeps each run's whole log, passing or failing, for a reader once
 # the run is over. DIR is made when it does not exist, and a DIR that already
-# holds anything, or that cannot be made or written, is a usage error, so the
-# logs of two runs never mix. Each run's log is copied there as the run ends, to
-# DIR/<run>.log, where <run> is the run's name on its report line. A file
-# outside the repository is named there by its path from /. When the name has a
-# .. in it, the file's physical path stands in its place, so no log lands
+# holds anything, or that cannot be made, listed or written, is a usage error,
+# so the logs of two runs never mix. Each run's log is copied there as the run
+# ends, to DIR/<run>.log, where <run> is the run's name on its report line. A
+# file outside the repository is named there by its path from /. When the name
+# has a .. in it, the file's physical path stands in its place, so no log lands
 # outside DIR. Each serial re-run's log goes beside the run's, as
 # <run>.rerun-<n>.log for the nth attempt, so the log of a parallel run that a
 # re-run recovers is kept too.
@@ -333,7 +333,9 @@ if [ "$LOGS_SET" -eq 1 ]; then
   esac
   logs_abs="$( { mkdir -p -- "$LOGS_DIR" && [ -w "$LOGS_DIR" ] && cd -- "$LOGS_DIR" && pwd; } 2>/dev/null )" || {
     echo "run-tests: cannot make or write the --logs directory '$LOGS_DIR'" >&2; exit 2; }
-  [ -z "$(ls -A -- "$logs_abs")" ] || {
+  held="$(ls -A -- "$logs_abs" 2>/dev/null)" || {
+    echo "run-tests: cannot list the --logs directory '$LOGS_DIR', so whether it already holds files cannot be told" >&2; exit 2; }
+  [ -z "$held" ] || {
     echo "run-tests: the --logs directory '$LOGS_DIR' already holds files, and the logs go in an empty one" >&2; exit 2; }
   LOGS_DIR="$logs_abs"
 fi

@@ -50,8 +50,9 @@
 #     log beside it; a file in the repository is kept under its path from the
 #     root, and one named by a path with a .. in it under its physical path,
 #     never outside DIR; an empty DIR that exists is used; a DIR that holds a
-#     file, one that cannot be made, a missing DIR and an option in its place
-#     are usage errors, and nothing runs;
+#     file, one that cannot be made, one that cannot be listed, whose log is
+#     left as it was, a missing DIR and an option in its place are usage
+#     errors, and nothing runs;
 #   - every file commits and tags with signing off, under a git config that
 #     signs both with a signer that always fails, and a git config entry the
 #     caller exported still reaches it;
@@ -644,6 +645,24 @@ run --logs "$TMP/logs/afile/sub" "$FIX/pass.test.sh"
 eq "$RC" 2 "a DIR that cannot be made is a usage error"
 has "$OUT" "cannot make or write the --logs directory '$TMP/logs/afile/sub'" "…named"
 hasnt "$OUT" "1 passed" "…and nothing runs"
+# A DIR this user can write and search but not list, which holds a log where
+# this run's log would go. root lists any directory, so there the case cannot
+# be staged.
+UNLISTED="$TMP/logs/unlisted"
+mkdir -p "$UNLISTED$FIX"
+printf 'an earlier log\n' > "$UNLISTED$FIX/pass.test.sh.log"
+chmod 300 "$UNLISTED"
+if [ -r "$UNLISTED" ]; then
+  echo "skip - a DIR that cannot be listed: this user lists it all the same, as root does"
+else
+  run --logs "$UNLISTED" "$FIX/pass.test.sh"
+  chmod 700 "$UNLISTED"
+  eq "$RC" 2 "a DIR that cannot be listed is a usage error"
+  has "$OUT" "cannot list the --logs directory '$UNLISTED'" "…named"
+  hasnt "$OUT" "1 passed" "…and nothing runs"
+  eq "$(cat "$UNLISTED$FIX/pass.test.sh.log" 2>&1)" "an earlier log" "…so the log it holds is left as it was"
+fi
+chmod 700 "$UNLISTED"
 run "$FIX/pass.test.sh" --logs
 eq "$RC" 2 "--logs with no DIR is a usage error"
 run --logs -q "$FIX/pass.test.sh"
