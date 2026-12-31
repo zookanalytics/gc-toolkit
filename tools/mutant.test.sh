@@ -8,7 +8,8 @@
 #     neither a suite nor a Go test with its name are refused at exit 2 before
 #     any suite runs, as are a run with no edit, no case or no base;
 #   - a suite's case is killed by a failure line that holds its label, survived
-#     when the whole log shows it on another line or the suite passed, did not
+#     when the whole log shows it on another line, a passing case's line or a
+#     comment line that holds FAIL among them, or the suite passed, did not
 #     run when the whole log never names it, and is unread when the runner cut
 #     the log and the part it printed does not name it; an unlabeled suite is
 #     killed by any failure, with the lines that killed it shown;
@@ -16,8 +17,8 @@
 #   - a shell mutant that does not parse is not viable, and its suite does not
 #     run;
 #   - the control puts back a file the change deleted with its mode, removes
-#     one the change added, and is
-#     printed as a stat, while each mutant is printed as its whole diff;
+#     one the change added, and is printed as a stat, while each mutant is
+#     printed as its whole diff;
 #   - a Go test is killed or survived by its own events, a Go mutant that does
 #     not build and a test file that does not build are not viable, and a test
 #     name go runs nothing for is void;
@@ -66,6 +67,8 @@ PASS=0; FAIL=0
 check() { if [ "$1" = "$2" ]; then PASS=$((PASS + 1)); echo "ok   - $3"; else FAIL=$((FAIL + 1)); echo "FAIL - $3 (got '$1')"; fi; }
 check "$(greet ann)" "hello ann" "greet names who it greets"
 check "$(greet "")" "nobody" "greet with no name says nobody"
+echo "# FAIL: a comment line, which names greet asked for bob"
+check "$(greet bob)" "hello bob" "(BOB-FAIL) greet names bob"
 echo "passed: $PASS  failed: $FAIL"
 [ "$FAIL" -eq 0 ]
 F
@@ -230,12 +233,14 @@ echo "── shell cases: the readings of each edit ──"
 rm -f "$STATE/greet.runs"
 mutant --base "$BASE" --control lib/greet.sh --control lib/tool.sh --control lib/added.sh --control lib/helper.sh \
   --mutant "lib/greet.sh=$M/greet-unparsed.sh" --mutant "lib/greet.sh=$M/greet-comment.sh" \
-  "$GN" "$GA" 'lib/greet.test.sh#no such case' \
+  "$GN" "$GA" 'lib/greet.test.sh#no such case' 'lib/greet.test.sh#greet names bob' 'lib/greet.test.sh#greet asked for bob' \
   'lib/tool.test.sh#helper.sh is executable where it is' 'lib/tool.test.sh#added.sh is there' lib/broken.test.sh
 eq "$RC" 1 "a run where an edit survived exits 1"
 reads killed control "$GN" "the control is killed by the failure line that holds the label"
 has "$OUT" "FAIL - greet with no name says nobody (got 'hello ')" "…and the line is shown"
 reads survived control "$GA" "a case the whole log shows on an ok line survived the control"
+reads survived control 'lib/greet.test.sh#greet names bob' "a passing case whose label holds FAIL survived the control"
+reads survived control 'lib/greet.test.sh#greet asked for bob' "…as did a label only a comment line naming FAIL holds"
 reads "not run" control 'lib/greet.test.sh#no such case' "a label the whole log never names did not run"
 reads survived control 'lib/tool.test.sh#helper.sh is executable where it is' "the control puts back a file the change deleted with its mode"
 reads killed control 'lib/tool.test.sh#added.sh is there' "the control removes a file the change added"
@@ -249,8 +254,8 @@ reads survived mutant-2 "$GN" "a mutant the suite passes with survived"
 eq "$(runs)" 4 "the suite ran for the baseline, the control and the viable mutant, never for the one that does not parse"
 has "$OUT" "4 files changed" "the control is printed as a stat"
 has "$OUT" '-    "") echo nobody ;;' "a mutant is printed as its whole diff"
-has "$OUT" "the control was killed by 2 of 6 cases" "the summary counts the control's kills"
-has "$OUT" "mutant-2 was killed by 0 of 6 cases" "…and each mutant's"
+has "$OUT" "the control was killed by 2 of 8 cases" "the summary counts the control's kills"
+has "$OUT" "mutant-2 was killed by 0 of 8 cases" "…and each mutant's"
 hasnt "$OUT" "the working tree holds changes" "a clean working tree draws no note"
 gone "the shell run"
 

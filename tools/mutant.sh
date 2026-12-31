@@ -73,10 +73,11 @@
 #
 # A suite passes or fails as a whole, and the runner prints the log of a failed
 # run only, so a passing run of a suite cannot show that a case of it ran. A
-# case of a suite is killed when a failure line of the failed run, one the
-# runner's markers match (FAIL, not ok or ✗), holds the label. It survived when
-# the suite passed, or when the runner printed the whole log and the label is
-# only on other lines. It did not run when the whole log never names it. A Go
+# case of a suite is killed when a failure line of the failed run, one that
+# opens with one of the runner's markers (FAIL, not ok or ✗), holds the label,
+# so neither a passing case whose label holds such a word nor a comment line
+# that names one reads as a failure. It survived when the suite passed, or when
+# the runner printed the whole log and the label is only on other lines. It did not run when the whole log never names it. A Go
 # test is read from go test -json's events: a build failure, which go marks
 # with FailedBuild, makes the edit not viable; a fail or a pass of the test is
 # killed or survived; and a test with neither, or one go skipped, did not run.
@@ -318,6 +319,13 @@ run_edit() {
 # suite that declares parts.
 dump() { awk '/^===== [0-9]+ failed =====$/ { found = 1 } found' "$1"; }
 
+# fail_lines prints the failure lines of a report on stdin: those that open
+# with one of the runner's markers, past the line number the runner puts before
+# each line it lists from a cut log (see the header).
+fail_lines() {
+  awk '{ s = $0; sub(/^[0-9]+:/, "", s); sub(/^[[:space:]]+/, "", s) } s ~ /^(FAIL|not ok|✗)/'
+}
+
 # shell_reading <out> <label> reads a failed run's case (see the
 # header), printing the reading and then the lines that decided it.
 shell_reading() {
@@ -325,12 +333,12 @@ shell_reading() {
   body="$(dump "$out")"
   case "$body" in *" lines; failing markers, then tail)"*) cut=1 ;; esac
   local hits
-  hits="$(printf '%s\n' "$body" | awk -v l="$label" '/FAIL|not ok|✗/ && index($0, l) { print }')"
+  hits="$(printf '%s\n' "$body" | fail_lines | L="$label" awk 'index($0, ENVIRON["L"]) { print }')"
   if [ -n "$hits" ]; then
     echo killed; printf '%s\n' "$hits" | head -n 5
   elif [ "$cut" -eq 1 ]; then
     echo unread
-  elif printf '%s\n' "$body" | awk -v l="$label" 'index($0, l) { f = 1 } END { exit !f }'; then
+  elif printf '%s\n' "$body" | L="$label" awk 'index($0, ENVIRON["L"]) { f = 1 } END { exit !f }'; then
     echo survived
   else
     echo "not run"
@@ -398,7 +406,7 @@ for e in "${ORDER[@]}"; do
       shell:norun) report "not run" "$name" "$c" "$(grep -m 1 'run-tests:' "$out")" ;;
       shell:failed)
         if [ -z "${C_NAME[$i]}" ]; then
-          report killed "$name" "$c" "$(dump "$out" | grep -E 'FAIL|not ok|✗' | grep -v '^===== ' | head -n 5)"
+          report killed "$name" "$c" "$(dump "$out" | fail_lines | head -n 5)"
         else
           reading="$(shell_reading "$out" "${C_NAME[$i]}")"
           report "$(head -n 1 <<<"$reading")" "$name" "$c" "$(tail -n +2 <<<"$reading")"
