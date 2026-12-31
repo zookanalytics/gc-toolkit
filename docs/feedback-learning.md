@@ -299,10 +299,8 @@ pays for. Three gates — defined in full in the `learning-distill` rubric,
   verification gap, a race, a missing mechanical check) does not become a
   prompt bullet — a bullet an agent can forget fails silently, since the
   agent who forgets the behavior is the one who skips the bullet. It routes
-  instead to an **engineering work bead** for a mechanism at the moment the
-  agent fails (the promotion-time twin of the retirement pass's
-  *hardenable?* question). Only a concrete behavior keyed to a concrete
-  trigger promotes as prose.
+  instead to an **engineering work bead**. Only a concrete behavior keyed to a
+  concrete trigger promotes as prose.
 - **Lever fit (Gate 3).** A candidate that clears Gate 2 is a concrete
   behavior keyed to a trigger, but that does not yet make a static entry the
   right *lever* for it. A `convention` bullet or a `work-quality` entry
