@@ -34,14 +34,14 @@ skill is for a fix in words.
 ## A fix no scenario can test
 
 A run reads the class's render, the `SKILL.md` of each skill its task names and
-each file its task names, at a commit of the pack's repository, and no other
-file there, such as a formula. So a fix in words carries no scenario and runs
-nothing when no run could read it:
+each file its task names, at a commit of the pack's repository. So a fix in
+words carries no scenario and runs nothing when no run could read it as it
+reached the agent:
 
-- a fix that changes a formula step the agent read, because both sides of a
-  run read the step as the task gives it;
-- an exemplar, because the correctness review reads the exemplar corpus
-  through its method's link to it, and no class's render holds the corpus;
+- a fix that changes a formula step the agent read, because the step reached
+  the agent as its own bead's text, poured from the formula with the run's
+  values in place of its variables, and no file at a commit holds that text,
+  so both sides of a run read the step as the task gives it;
 - a fix in another repository, such as words another rig owns, which is at no
   commit a run reads, and whose worktree holds no suite.
 
@@ -139,10 +139,13 @@ answered.
   loaded it, and the run fills it in from the commit it reads. A line
   `<<file:PATH>>` stands for the text of the repository's file PATH where it
   reached the agent, such as a hook's context after the tool call that fired
-  it, and the run fills it in from the commit it reads. On the side without
-  the fix, a file the fix's base commit lacks stands for nothing. A formula step
-  the agent received stays in the task as the agent read it, since a run reads
-  no formula ("A fix no scenario can test").
+  it, or the exemplar corpus where a correctness review read it, and the run
+  fills it in from the commit it reads. PATH names the file itself and not a
+  link to it, such as a skill's reference to a fragment, because the run reads
+  a link as the path it holds. On the side without the fix, a file the fix's
+  base commit lacks stands for nothing. A formula step the agent received
+  stays in the task as the agent read it, since no file holds the step as it
+  reached the agent ("A fix no scenario can test").
 
 The task ends with the words the agent was answering, rewritten, or with one
 of these neutral asks. An ask that names a step of the failing path pushes the
