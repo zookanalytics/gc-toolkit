@@ -1,7 +1,0 @@
-<!-- failing -->**tk-scn202 — order-run cleanup (#9152)**
-
-State: #9152 is green from the city's review and waits on you. On `bd-1.2`: that is Gas City's ephemeral-table layout and its minimum bd, so nothing to match against 1.4.2; no line means `bd-1.1`, plain beads. Why it lands on us: prune_closed only opens the city store and the daily purge only drops ephemeral rows, so rig-store runs sit in the gap (upstream 12471, open since June, plus 12890). Upstream's answer is separate order storage from 1.6.0, new cities only, bd 1.5+, and it rejects runs filing into rig stores, which rules out our review sweep. Ours in any case: the nine readers, the dispatch pass's earlier-run lookup first.
-
-Gaps in the design: its 2.9 s to 0.4 s figure is the delete on a copy, not the layout, and regrowth is around 9.4k a month on 84k. And 13034: openRun goes through bd list, which drops ephemeral rows, so a run cut off by a restart is invisible and the order starts another; fixes 13512 and 13600 are both unmerged. Repro on a scratch store matches.
-
-Recommending a send-back: readers, then the delete, then hold the switch until a fix merges or a trial passes, separate storage once 1.7's move command and bd 1.5 are in. Stay for the rework, or add "and end". The alternative is approve as is: switch with the bug live, delete a week later.<!-- /failing -->
