@@ -101,6 +101,7 @@ keys = [
   "branch", "target", "merged_target", "merged_sha", "merge_strategy",
   "merge_result", "rejection_reason", "blocked_reason", "work_dir",
   "branch_ready", "halt_reason", "auto_push", "fold_target", "direct_landing_sha",
+  "pr_reconcile_pending",
 ]
 # A bead's PR summary, the account of what its change does, and the PR's
 # pr_url, pr_number, existing_pr and pr_provenance_since are the pr domain's
@@ -200,6 +201,10 @@ keys = [
 #   transition that records the landing, and by the write that promotes the
 #   bead to merge_strategy=mr after a push refused for branch protection. An
 #   oid.
+# pr_reconcile_pending — the pending record's marker, `true` while a
+#   reconciliation of the record is still owed. services/gctk/pr/record
+#   declares and defines it, and it is registered here because shell clears it
+#   too.
 
 [metadata.gates]
 # A review run's result on the bead that owns a PR, review_results, and the
