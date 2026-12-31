@@ -145,6 +145,39 @@ func TestSessionWaitingOnRecordedConversation(t *testing.T) {
 	}
 }
 
+// One sitting's turns, as the verb marks them from the recorded rows: it holds
+// its conversation, stays, records a hand-back since the one it stayed with,
+// and then restarts, which gives it a fresh tmux session, and the next turn
+// ends. The restarted session reads the operator, as the one before it did, and
+// so does the turn after it.
+func TestSessionWaitingOnAcrossARestart(t *testing.T) {
+	sess := tmuxfake.New(nil)
+	own := func(func(string) string) (tmux.Session, bool) { return sess, true }
+	for _, turn := range []struct {
+		name, held string
+		restart    bool
+		want       string
+	}{
+		{"held", "held.json", false, "operator"},
+		{"staying", "staying.json", false, "work"},
+		{"a hand-back since its stay's own", "handed-back.json", false, "operator"},
+		{"the same record after a restart", "handed-back.json", true, "operator"},
+		{"the turn after the restart", "handed-back.json", false, "operator"},
+	} {
+		waitingCity(t, "where.json", turn.held, "gates-staying.json")
+		if turn.restart {
+			sess = tmuxfake.New(nil)
+		}
+		var out, errb bytes.Buffer
+		if code := sessionWaitingOn(sitEnv(recordedAlias), openHere, own, &out, &errb); code != 0 || errb.Len() != 0 {
+			t.Fatalf("%s: exit %d, stdout %q, stderr %q; want 0 and nothing on stderr", turn.name, code, out.String(), errb.String())
+		}
+		if got, _ := sess.Option("@waiting_on"); got != turn.want {
+			t.Errorf("%s: @waiting_on reads %q, want %q", turn.name, got, turn.want)
+		}
+	}
+}
+
 // A read that fails, or does not answer within the bound, removes the option
 // and says why on stderr, and the mark exits 0: the hook that runs it has no
 // one to tell.
