@@ -238,7 +238,7 @@ asks and the rules in `rules.go`, and the verdicts `ready`, `advancing` and
 | `why` | The bead that stops it |
 |---|---|
 | `question` | is an open human gate, or an open decision that does not wait on work of its own first |
-| `conversation` | is an open conversation its sitting does not stay in, which answers no open human gate and tracks no decision that asks |
+| `conversation` | is an open conversation that does not wait on work of its own first, which answers no open human gate and tracks no decision that asks |
 | `pull-request` | carries a pull request that waits on the operator's review, or needs the operator's attention for a reason of its own. One that needs it only for a question or another ask that holds it is stuck on the gate or the bead a person owes instead, by `own-wait` or `further-along` |
 | `human-needed` | is any other open bead that carries bd's `human` label, whatever it is routed, armed or assigned to |
 | `assigned-to-you` | is any other open bead only a person clears, such as a task in the operator's queue |
@@ -259,9 +259,10 @@ asks and the rules in `rules.go`, and the verdicts `ready`, `advancing` and
 So a queued bead is stuck on what stops the first of its waits that does not
 advance, and an epic or a Delivery on what stops the first of its open members:
 a routed bead behind work nobody routes is stuck on that work, and a bead
-behind a human gate further along is stuck on the gate. A decision a ruling
-left waiting on the work it sent, and a conversation its sitting stays in,
-advance while that work does. A wait on a bead with no standing of its own,
+behind a human gate further along is stuck on the gate. A bead a person would
+owe that waits on work of its own first, as `person.Stays`
+(`services/gctk/standing/person`) reads it, advances while that work does. A
+wait on a bead with no standing of its own,
 such as a merge anchor's rework or the root of a run, reads as the bead that
 speaks for it: the anchor the rework names, or the bead the run works. Where
 that is the waiting bead itself, the wait is its own work and stops nothing, so
