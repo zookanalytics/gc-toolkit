@@ -100,7 +100,7 @@ Searched for: Gas City pouring a formula on a city-store bead once its wait
 clears. The warrant "Deferred dispatch residual" in
 [warrants.md](../../docs/warrants.md) records that nothing in Gas City pours on a
 ready bead in any store. The city's pass is that pass registered at city scope,
-and its unit names the city order in the warrant's Covers line.
+which tk-as1yzal builds on main.
 
 ### The live city root's fast-forward
 

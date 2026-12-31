@@ -301,11 +301,12 @@ handed one fails closed at its tree with that reason.
 No deferred-dispatch pass reads the city store, so a city-store bead armed to
 start once its wait clears is never started, and the arm and wait verbs refuse a
 city-store hand-off (`services/gctk/arm/arm.go`, `services/gctk/wait/wait.go`).
-tk-as1yzal asks whether to refuse such an arm or add a pass for the city store.
-The town pool needs armed work to start, as a rig's pool does, so this design
-answers it with the pass: a city-scoped twin of the rig's deferred-dispatch
-order that runs the same gctk pass on the city store, and verbs that accept a
-city-store hand-off.
+The town pool needs armed work to start, as a rig's pool does. tk-as1yzal
+builds that pass on main: a city-scoped copy of the rig's deferred-dispatch
+order that runs the same gctk pass on the city store, with the verbs' refusal of
+a city-store hand-off taken out (the approach its notes record on 2026-12-31).
+So the units build none of it, and the effort's branch takes the pass once it is
+brought current with main after tk-as1yzal lands (unit 4).
 
 ## 4. The landing path
 
@@ -600,8 +601,8 @@ The units add:
 
 - a city-scoped agent, the town pool;
 - a city-scoped agent, the town refinery;
-- city-scoped twins of the PR watch's two passes, its poll and its net, the
-  landing order and the deferred-dispatch pass;
+- city-scoped twins of the PR watch's two passes, its poll and its net, and
+  the landing order;
 - in gctk, the rule that resolves a bead to its checkout, store, origin and
   landing agent, and the city root as one more checkout the checkout reconcile
   keeps current;
@@ -616,25 +617,28 @@ question, the gh guard's owned set, the gate's read of a landing's check
 commands and the checkout reconcile. Each verb takes over the question its
 shell answers today, and the shell goes with the move.
 
+The city-scoped deferred-dispatch pass is tk-as1yzal's, on main (section 3).
+
 The search behind each is in [gas-city-search.md](gas-city-search.md). None is
 a pack noun of its own: each order and agent runs the pack's existing nouns at
-city scope. The units that extend a warranted noun, the deferred-dispatch
-residual and the saved GitHub read among them, re-verify its warrant and name
-the city order in its Covers line ([warrants.md](../../docs/warrants.md)).
+city scope. The units that extend a warranted noun, the saved GitHub read among
+them, re-verify its warrant and name the city order in its Covers line
+([warrants.md](../../docs/warrants.md)).
 
 ## 12. The units
 
 tk-pnmylw2.2 files each unit as a bead under tk-pnmylw2 in the gc-toolkit store,
 with `target` integration/tk-6u51vln, blocking tk-6u51vln and tk-pnmylw2.3,
-except unit 9, which is gc-uk39mn in the gascity store. Each unit's change is
-its smallest form that runs, proved by its tests or by a scratch city.
+except unit 4, which is tk-as1yzal and lands on main, and unit 9, which is
+gc-uk39mn in the gascity store. Each unit's change is its smallest form that
+runs, proved by its tests or by a scratch city.
 
 | Unit | What it delivers | What proves it | Waits on |
 |---|---|---|---|
 | 1. A city-store bead resolves to the city root | the rule of section 4 in gctk, moved whole as section 4 says: each caller of `rig-root.sh`, and `work-submit.sh`'s landing agent, moved onto it, and `rig-root.sh` deleted; and a record of what Gas City sets for a city-scoped session and a city-scoped order (`GC_RIG`, `GC_RIG_ROOT`, `GC_CITY_PATH`, the working directory, and the store a bare `bd` reaches from a town tree) | tests that resolve a rig-store bead and a city-store bead, each caller's own tests passing on the moved question, and the record on the unit's bead | |
 | 2. The town pool builds a town change in its own tree | the city-scoped agent, its prompt fragment with the gates of section 3 and the run rule of section 5, the worker's tree and hand-off for a town bead, and the gh guard's owned set, moved into gctk whole, for the town pool and the town refinery | a scratch city in which a city-store bead slung to the pool ends with a branch on a test origin and the bead handed to the town refinery, and a bead write from a town tree that reaches the city store | 1 |
 | 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch, its poll and its net, and the landing order, the review run's town case with its lanes on the town pool, the gate for the run a town bead records, filed once the live city root holds its merge, with the bead's close once that gate is answered, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, a town PR whose bead records a run is admitted and merges with no gate in its way and gets the run's gate only once the live root holds its merge, with none while the root is behind it, an edit to a town PR's post that moves none of the poll's signs reaches the PR's saved read through the city's net, and a PR whose merged config does not load is held at the gate | 1, 2 |
-| 4. Armed city-store work starts | the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off | tests in which a city-store bead armed behind a blocker is slung once the blocker closes, and an armed hand-off reaches its agent | 1 |
+| 4. Armed city-store work starts | tk-as1yzal: the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off, on main. tk-pnmylw2.2 files the request that brings the effort's branch current with main once tk-as1yzal lands, by the effort skill's "Bring the effort's branch current" with `--waiting-on tk-as1yzal`, and unit 7 waits on that request | tk-as1yzal's own proof, and the branch holding its change once the request closes | |
 | 5. The live city root follows the town repo | the checkout reconcile moved into gctk whole, with the city root as one more checkout: fetch, the config-load check, the fast-forward or the hold, and its beads filed in the city store, a held one sent to the town pool. `reconcile-rig-checkouts.sh` is deleted | tests in which a rig's checkout reconciles as it does today, a merged change reaches the root, a merged config that does not load leaves the root and files the held bead in the city store for the town pool, a pass that finds that bead open there updates it and files no second one, and a root with a change of its own is left | 1 |
 | 6. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, and section 5's course for a refused push | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
 | 7. Every writer sends a town build to the town pool | the authority map's rows, the work skill, the first reaction's routing and the reconcile's hand-off of section 7, and the architecture page's Debt entry removed | the first reaction's dispose tests: a town build in the city store routed to the town pool, and one found in a rig's store filed in the city store with its subject closed onto it; and `make lint` | 2, 3, 4, 5, 6 |
