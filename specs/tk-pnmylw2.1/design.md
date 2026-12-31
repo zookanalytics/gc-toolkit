@@ -318,7 +318,7 @@ refinery. Unit 1 builds that rule once, in gctk, and each piece reads it.
 | The gh guard (`assets/scripts/gh-origin-guard.sh`) | a city-scoped session may write to any rig's origin and no other | the town pool and the town refinery may write to the town repo's origin, and to no other |
 | The refinery (`agents/refinery`, `assets/scripts/refinery-lib.sh`) | it is rig-scoped, and its gate reads the rig's formula vars | a city-scoped town refinery lands town beads, and its gate runs the config-load check on the merge result |
 | The review run (`services/gctk/pr/admit.go`, `assets/scripts/review-run.sh`) | the landing agent is a rig's, and lanes and repair go to the rig's pools | lanes and repair run on the town pool |
-| The PR watch and the landing order (`orders/pr-poll.toml`, `orders/pr-reconcile.toml`) | rig-scoped, reading the rig's store and checkout | city-scoped twins read the city store with the city root as checkout |
+| The PR watch, its minute's poll and its hourly net (`orders/pr-poll.toml`, `orders/pr-compare.toml`), and the landing order (`orders/pr-reconcile.toml`) | rig-scoped, reading the rig's store and checkout | city-scoped twins of all three read the city store with the city root as checkout |
 | Deferred dispatch (`orders/deferred-dispatch.toml`) | rig-scoped | a city-scoped twin, as section 3 says |
 
 A rig's review sends its lanes to the rig's Codex pool and its repair to the
@@ -556,6 +556,13 @@ city.
   tk-rl8gz4b.38. The other seats stay that bead's.
 - **The landing order's early assignment of a landing bead** (tk-ljrvzz7),
   which is held for placement and unchanged here.
+- **A rig's other orders.** The town path twins only the orders that start its
+  work and land it: deferred dispatch, the PR watch's two passes and the
+  landing order. So
+  the feedback miner does not mine a town PR's review threads
+  (`orders/feedback-miner.toml` reads a rig's PRs), and no pass settles the
+  town pool's queue priorities as `orders/queue-priority.toml` settles a rig
+  pool's.
 - **The deletion schedule.** No code this design changes is on
   [built-once-target.md](../../docs/built-once-target.md#the-deletion-schedule)'s
   schedule.
@@ -568,8 +575,8 @@ The units add:
 
 - a city-scoped agent, the town pool;
 - a city-scoped agent, the town refinery;
-- city-scoped twins of the PR watch, the landing order and the deferred-dispatch
-  pass;
+- city-scoped twins of the PR watch's two passes, its poll and its net, the
+  landing order and the deferred-dispatch pass;
 - in gctk, the rule that resolves a bead to its checkout, store, origin and
   landing agent, and the city root as one more checkout the checkout reconcile
   keeps current;
@@ -599,7 +606,7 @@ its smallest form that runs, proved by its tests or by a scratch city.
 |---|---|---|---|
 | 1. A city-store bead resolves to the city root | the rule of section 4 in gctk, moved whole as section 4 says: each caller of `rig-root.sh`, and `work-submit.sh`'s landing agent, moved onto it, and `rig-root.sh` deleted; and a record of what Gas City sets for a city-scoped session and a city-scoped order (`GC_RIG`, `GC_RIG_ROOT`, `GC_CITY_PATH`, the working directory, and the store a bare `bd` reaches from a town tree) | tests that resolve a rig-store bead and a city-store bead, each caller's own tests passing on the moved question, and the record on the unit's bead | |
 | 2. The town pool builds a town change in its own tree | the city-scoped agent, its prompt fragment with the gates of section 3 and the run rule of section 5, the worker's tree and hand-off for a town bead, and the gh guard's owned set, moved into gctk whole, for the town pool and the town refinery | a scratch city in which a city-store bead slung to the pool ends with a branch on a test origin and the bead handed to the town refinery, and a bead write from a town tree that reaches the city store | 1 |
-| 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch and landing order, the review run's town case with its lanes on the town pool, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, and a PR whose merged config does not load is held at the gate | 1, 2 |
+| 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch, its poll and its net, and the landing order, the review run's town case with its lanes on the town pool, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, an edit to a town PR's post that moves none of the poll's signs reaches the PR's saved read through the city's net, and a PR whose merged config does not load is held at the gate | 1, 2 |
 | 4. Armed city-store work starts | the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off | tests in which a city-store bead armed behind a blocker is slung once the blocker closes, and an armed hand-off reaches its agent | 1 |
 | 5. The live city root follows the town repo | the checkout reconcile moved into gctk whole, with the city root as one more checkout: fetch, the config-load check, the fast-forward or the hold, and a held bead sent to the town pool. `reconcile-rig-checkouts.sh` is deleted | tests in which a rig's checkout reconciles as it does today, a merged change reaches the root, a merged config that does not load leaves the root and files the held bead, and a root with a change of its own is left | 1 |
 | 6. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, and section 5's course for a refused push | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |

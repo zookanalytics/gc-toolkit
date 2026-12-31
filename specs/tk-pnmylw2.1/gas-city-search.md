@@ -88,8 +88,8 @@ Searched for: a merge flow for the city. A rig carries `DefaultBranch` and
 `DefaultMergeStrategy` (`Rig` in `internal/config/config.go`), the city carries
 neither, and `SlingMergeStrategy` in `internal/sling/sling.go` reads only a
 rig's. Gas Town's refinery is rig-scoped. So the city's landing is the pack's
-refinery and its PR orders declared at city scope, which `IsCityScoped`
-registers once. These run the pack's existing landing nouns, so they add none.
+refinery and its PR orders, the PR watch's poll and hourly net and the landing
+order, declared at city scope, which `IsCityScoped` registers once. These run the pack's existing landing nouns, so they add none.
 The units that add them re-verify the warrants those nouns carry, such as the
 saved GitHub read, the land lock, and the rule that the default branch lands
 only through a PR ([warrants.md](../../docs/warrants.md)).
