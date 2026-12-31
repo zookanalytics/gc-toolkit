@@ -853,7 +853,7 @@ no warrant.
     `nudge-on-route` and `cascade-nudge-on-blocker-close` nudge an agent of a
     bead handed to it already, and hand nothing over. The search is
     [specs/tk-1s0bbzn/early-hand-offs.md](../specs/tk-1s0bbzn/early-hand-offs.md).
-- **Verified.** 2026-12-30, at `gastownhall/gascity` main a4006e1ab074, with
+- **Verified.** 2026-12-31, at `gastownhall/gascity` main 3c70df05740c, with
   #7163, #8832, PR #9406 and PR #9666 open and unmerged.
 - **Retires when.** Gas City holds a poured workflow's steps until its input
   bead is ready (gastownhall/gascity#8832, which PR #9666 fixes, and #7163,
