@@ -290,6 +290,12 @@ subject open: a reaction disposes a bead and never closes it.
   ruling      only the operator can answer: a human gate under
               first-reaction holds the bead, with --question as its message.
 
+A --waiting-on bead in another rig's store holds the subject through a human
+gate in its own store (human-gate.sh, key waits-for-<bead>), which asks a
+person to clear it once that bead closes: the close exit files it before the
+close brief, which names it, and the blocked exit's takeaway after the
+headline. A re-run finds that gate.
+
 Intake decides whether a pool route or a --then-route arm is written at all:
 only a member of an epic, PR-finishing work (anchor_bead), a failure's tracker
 (failure_key) or an emergency the named check confirms on the default branch's
@@ -311,7 +317,8 @@ passes over it. A flag set for an exit that does not take it is refused
 before anything is read.
 
 --db names the store, a store's .beads directory. Without it the subject's
-store is the one gc routes the bead to.
+store is the one gc routes the bead to. GCTK_SCRIPTS_DIR names the pack's
+scripts, where human-gate.sh is.
 
 exit: 0 disposed
       2 usage, or a hand-off nothing would offer the bead to: nothing written
@@ -398,6 +405,7 @@ func disposeReaction(d *reaction.Dispose, db string, stdout, stderr io.Writer) e
 	}
 	r.Takeaway = takeaways(l, rt, db, r.Log).Take
 	r.Recommend = recommendations(l, rt, rig, r.Log).Record
+	r.Waits = waitWriter(l, rt)
 	done, err := r.Dispose(d)
 	var use *reaction.UsageError
 	switch {

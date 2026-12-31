@@ -36,6 +36,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
+	waitrecord "github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 )
 
 // anchorKey is a key the dispose reads and does not write. No domain owns it
@@ -92,6 +93,8 @@ type Reactions struct {
 	// of play or sends it on, as `gctk bead takeaway` does, and says what
 	// landed.
 	Takeaway func(takeaway.Request) (string, error)
+	// Waits holds a wait on a bead in another rig's store.
+	Waits *waitrecord.Writer
 	// Rig is the rig the caller runs in, GC_RIG, empty when it names none.
 	Rig string
 	// DB is the store the caller named, a store's .beads directory, which a

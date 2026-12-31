@@ -79,16 +79,24 @@ func TestBlockedReadsWhatHoldsItsSubjectFirst(t *testing.T) {
 	}
 }
 
-// A --waiting-on the subject's store does not hold, such as one in another
-// store, is refused before anything is written, so a --blocker riding along
-// files nothing and an emergency's P0 lands no more than the wait does.
+// A --waiting-on that no store holds, the subject's or the one of the rig its
+// prefix names, is refused before anything is written, so a --blocker riding
+// along files nothing and an emergency's P0 lands no more than the wait does.
 func TestBlockedRefusesAWaitItsStoreDoesNotHold(t *testing.T) {
 	w := newWorld(t)
-	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-foreign", "--run", root)
-	wantCode(t, code, 2, err, "(BLKCROSS) a blocker in another store")
-	w.has("FIND ra-foreign tk-sub", "(BLKCROSS) the read of what holds the subject names it")
+	code, _, err := w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "tk-gone", "--run", root)
+	wantCode(t, code, 2, err, "(BLKCROSS) a blocker its store does not hold")
+	w.has("FIND tk-gone tk-sub", "(BLKCROSS) the read of what holds the subject names it")
 	errHas(t, err, "is not a bead tk-sub's store holds", "(BLKCROSS) saying the store does not hold it")
-	errHas(t, err, "store that names it instead", "(BLKCROSS) naming the remedy")
+	errHas(t, err, "--blocker", "(BLKCROSS) naming the remedy")
+	if got := w.writes(); len(got) != 0 {
+		t.Errorf("(BLKCROSS) wrote %q", got)
+	}
+
+	w = newWorld(t)
+	code, _, err = w.dispose("tk-sub", "--disposition", "blocked", "--reason", "r", "--takeaway", "t", "--waiting-on", "ra-foreign", "--run", root)
+	wantCode(t, code, 2, err, "(BLKCROSS) a blocker its rig's store does not hold")
+	errHas(t, err, "--waiting-on rig other's store holds no bead ra-foreign", "(BLKCROSS) saying that store does not hold it")
 	if got := w.writes(); len(got) != 0 {
 		t.Errorf("(BLKCROSS) wrote %q", got)
 	}

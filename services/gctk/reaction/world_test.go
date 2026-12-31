@@ -19,6 +19,7 @@ import (
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/recommendation"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/takeaway"
+	waitrecord "github.com/zookanalytics/gc-toolkit/services/gctk/wait/record"
 )
 
 // root is the root of the reaction's run, which --run names.
@@ -38,6 +39,8 @@ const question = "The nightly check fails on every run\n\nA yes has a worker del
 type world struct {
 	t     *testing.T
 	store *fake.Store
+	// other is the store of the rig other, prefix ra, which holds ra-far.
+	other *fake.Store
 	rt    *rtfake.Runtime
 	gh    *ghfake.GitHub
 	r     *Reactions
@@ -61,8 +64,9 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	w := &world{t: t, store: fake.New(), gh: ghfake.New("bot"), gateID: "tk-gate1"}
+	w := &world{t: t, store: fake.New(), other: fake.New(), gh: ghfake.New("bot"), gateID: "tk-gate1"}
 	w.store.IDPrefix = "tk"
+	w.other.Put(fake.Bead{ID: "ra-far", Title: "far work", Status: "open", IssueType: "task"})
 	w.gh.Repos = map[string]*ghfake.Repo{}
 	w.store.Put(fake.Bead{ID: "tk-epic", Title: "the epic", Status: "open", IssueType: "epic"})
 	w.store.Put(fake.Bead{ID: "tk-blk1", Title: "the blocker", Status: "open", IssueType: "task"})
@@ -87,6 +91,7 @@ func newWorld(t *testing.T) *world {
 		RigList: []gascity.Rig{
 			{Name: "town", Path: "/town", Prefix: "hq", HQ: true},
 			{Name: "gc-toolkit", Path: "/town/rigs/gc-toolkit", Prefix: "tk"},
+			{Name: "other", Path: "/town/rigs/other", Prefix: "ra"},
 		},
 	}
 	w.rt.OnScript = w.script
@@ -136,6 +141,16 @@ func newWorld(t *testing.T) *world {
 		Log: func(line string) { w.mu.Lock(); w.said = append(w.said, line); w.mu.Unlock() },
 	}
 	w.r.Takeaway = w.takeaway
+	w.r.Waits = &waitrecord.Writer{Ledger: w.r.Ledger, City: w.rt, Read: func(rig, id string) (*ledger.Record, error) {
+		if rig != "other" {
+			t.Errorf("read rig %s, want other", rig)
+		}
+		rows, err := ledger.New(w.other).Find(ledger.ByID(id).WithClosed())
+		if err != nil || len(rows) == 0 {
+			return nil, err
+		}
+		return rows[0], nil
+	}}
 	w.r.Recommend = (&recommendation.Recommendations{Ledger: w.r.Ledger, Runtime: w.rt, Rig: "gc-toolkit",
 		RequiredVars: func(formula string) ([]string, error) {
 			if !slices.Contains(w.rt.Resolves, formula) {

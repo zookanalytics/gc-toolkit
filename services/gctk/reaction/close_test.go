@@ -153,22 +153,26 @@ func TestCloseWaitsOnTheBeadsThatEndItsJob(t *testing.T) {
 	errHas(t, err, "the validating closer was not armed", "(CLOSEWAIT) saying so")
 	errHas(t, err, "a bead its store does not hold", "(CLOSEWAIT) carrying the arm's reason")
 	errHas(t, err, "gc bd dep remove tk-sub <that bead>", "(CLOSEWAIT) naming the edge's removal")
-	errHas(t, err, "--disposition ruling", "(CLOSEWAIT) and a person's close")
+	errHas(t, err, "naming that bead with --waiting-on", "(CLOSEWAIT) and the wait through a gate")
 
-	for name, waits := range map[string][]string{
-		"a bead in another store":         {"ra-foreign"},
-		"one named after a held one":      {"tk-a", "ra-foreign"},
-		"a bead this store does not hold": {"tk-gone"},
+	for name, tc := range map[string]struct {
+		waits []string
+		want  string
+	}{
+		"a bead its rig's store does not hold": {[]string{"ra-foreign"}, "rig other's store holds no bead ra-foreign"},
+		"one named after a held one":           {[]string{"tk-a", "ra-foreign"}, "rig other's store holds no bead ra-foreign"},
+		"a bead whose prefix names no rig":     {[]string{"zz-1"}, "zz-1's prefix names no rig the city has"},
+		"a bead this store does not hold":      {[]string{"tk-gone"}, "is not a bead tk-sub's store holds"},
 	} {
 		w := newWorld(t)
 		retiring(w, "tk-a")
 		args := []string{"tk-sub", "--disposition", "close", "--reason", "r", "--takeaway", "t", "--run", root}
-		for _, id := range waits {
+		for _, id := range tc.waits {
 			args = append(args, "--waiting-on", id)
 		}
 		code, _, err := w.dispose(args...)
 		wantCode(t, code, 2, err, "(CLOSEWAIT) a close waiting on "+name)
-		errHas(t, err, "--disposition ruling", "(CLOSEWAIT) a person's close is the remedy")
+		errHas(t, err, tc.want, "(CLOSEWAIT) saying why it would hold nothing")
 		if got := w.writes(); len(got) != 0 {
 			t.Errorf("(CLOSEWAIT) a close waiting on %s wrote %q", name, got)
 		}
