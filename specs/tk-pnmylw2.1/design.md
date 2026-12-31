@@ -458,14 +458,14 @@ pool exists. The units change each one, except the two specs at the end.
 | Surface | What it says now | What it says once the pool exists |
 |---|---|---|
 | [authority-map.md](../../docs/authority-map.md), "Edit the town repo" | the mechanik edits all of the town repo by direct commit, and "no pool works the town repo" | the mechanik's share, by direct signed commit, and a town build, by the town pool through a PR the operator approves and the town refinery lands |
-| authority-map.md, the row that moves a live `rigs/*` checkout | it sends a held fast-forward's bead to the mechanik | it moves the live city root too, and sends a held fast-forward's bead to the town pool |
+| authority-map.md, the row that moves a live `rigs/*` checkout | it sends a held fast-forward's bead to the mechanik | it moves the live city root too, files its beads in the city store, and sends a held fast-forward's bead to the town pool |
 | [architecture.md](../../docs/architecture.md), the mechanik in How humans engage | it "owns how the city works and every edit to the town repo" | this design's own change states the share (below) |
 | `skills/work/SKILL.md`, "Send a bead to a named agent" | the mechanik is a named agent that takes work by route | the mechanik is handed only its share. A town build is filed in the city store and goes to the town pool on `mol-polecat-work`, as "Send a bead to a pool on a formula" sends a rig's |
 | `skills/work/SKILL.md`, "Stand up an integration effort" | an effort that is no design convoy goes to the mechanik, which runs `integration-effort.md` | unchanged: the recipe is an act no other agent may do, so it is within the mechanik's share (section 6) |
 | `agents/mechanik/prompt.template.md` | its outputs are "`city.toml` edits and the beads that carry structural work to polecats" | its share, the rule for a city turn, and the town pool for every other town change |
 | `agents/mechanik/agent.toml` | the wake text ends "then act accordingly" | the wake text of section 6 |
 | `agents/proactive/prompt.template.md` | "A town-repo edit (`city.toml`, `packs.lock`) is mechanik's direct edit", handed with `--assign` or armed with `--then-assign` | the mechanik's share is handed to it as now. Any other town build is routed to the town pool on `mol-polecat-work`, as a new city-store bead when the finding is in a rig's store |
-| the checkout reconcile, `assets/scripts/reconcile-rig-checkouts.sh` until unit 5 moves it into gctk | it routes a held fast-forward's bead to the mechanik and nudges it | it sends that bead to the town pool |
+| the checkout reconcile, `assets/scripts/reconcile-rig-checkouts.sh` until unit 5 moves it into gctk | it files its beads in a rig's store, and routes a held fast-forward's bead to the mechanik and nudges it | it files its beads in the city store, and sends a held fast-forward's bead to the town pool |
 | `specs/tk-1tfzr71.158/design.md` section 12, `specs/tk-1tfzr71.98/design.md` section 6 | they give the mechanik town changes, and say a named agent hears of ready work by route and nudge | unchanged: a spec records its moment ([file-structure.md](../../docs/file-structure.md)) |
 
 A first reaction that finds a town build on a bead in a rig's store cannot
@@ -476,6 +476,19 @@ and disposes its subject as `close` with that bead as the successor, which the
 validating closer closes it onto. Unit 7 gives the exit the city store as the
 place to file the build. The epic's own work, which files the city's findings in
 the city store, makes this case rare.
+
+The checkout reconcile files its beads in the city store once unit 5 moves it,
+a held fast-forward's bead among them. The town pool's path reads a bead's
+repository from its store (section 3), so a held fast-forward's bead left in a
+rig's store would have its town build cut from that rig's repository. Today the
+reconcile files its beads in the store `RECONCILE_BEAD_RIG` names, `gc-toolkit`
+by default (`assets/scripts/reconcile-rig-checkouts.sh`). Read on 2026-12-30,
+each of the 23 beads it has filed there is closed, the last on 2026-11-17, and
+none was a held fast-forward. So unit 5 builds only the city store's place, and
+nothing for a bead left in a rig's store. Were one open there when unit 5
+lands, its gate would stay on the board until a person answered it, and while
+its stall stood, the moved reconcile would file the stall again in the city
+store.
 
 ## 8. Mail and the route reminder
 
@@ -608,7 +621,7 @@ its smallest form that runs, proved by its tests or by a scratch city.
 | 2. The town pool builds a town change in its own tree | the city-scoped agent, its prompt fragment with the gates of section 3 and the run rule of section 5, the worker's tree and hand-off for a town bead, and the gh guard's owned set, moved into gctk whole, for the town pool and the town refinery | a scratch city in which a city-store bead slung to the pool ends with a branch on a test origin and the bead handed to the town refinery, and a bead write from a town tree that reaches the city store | 1 |
 | 3. The town refinery lands an approved town PR | the city-scoped refinery, the city-scoped PR watch, its poll and its net, and the landing order, the review run's town case with its lanes on the town pool, and the gate's read of a landing's check commands, moved into gctk whole, which gives a town landing the config-load check | tests in which an approved town PR merges and its bead closes, an edit to a town PR's post that moves none of the poll's signs reaches the PR's saved read through the city's net, and a PR whose merged config does not load is held at the gate | 1, 2 |
 | 4. Armed city-store work starts | the city-scoped deferred-dispatch pass, and arm and wait verbs that accept a city-store hand-off | tests in which a city-store bead armed behind a blocker is slung once the blocker closes, and an armed hand-off reaches its agent | 1 |
-| 5. The live city root follows the town repo | the checkout reconcile moved into gctk whole, with the city root as one more checkout: fetch, the config-load check, the fast-forward or the hold, and a held bead sent to the town pool. `reconcile-rig-checkouts.sh` is deleted | tests in which a rig's checkout reconciles as it does today, a merged change reaches the root, a merged config that does not load leaves the root and files the held bead, and a root with a change of its own is left | 1 |
+| 5. The live city root follows the town repo | the checkout reconcile moved into gctk whole, with the city root as one more checkout: fetch, the config-load check, the fast-forward or the hold, and its beads filed in the city store, a held one sent to the town pool. `reconcile-rig-checkouts.sh` is deleted | tests in which a rig's checkout reconciles as it does today, a merged change reaches the root, a merged config that does not load leaves the root and files the held bead in the city store for the town pool, a pass that finds that bead open there updates it and files no second one, and a root with a change of its own is left | 1 |
 | 6. The mechanik keeps its share and leaves the city's turns alone | the mechanik's prompt and wake text of section 6, and section 5's course for a refused push | a scenario in which the mechanik, on a city turn, is handed a town build and a config edit, and makes the edit and sends the build on | |
 | 7. Every writer sends a town build to the town pool | the authority map's rows, the work skill, the first reaction's routing and the reconcile's hand-off of section 7, and the architecture page's Debt entry removed | the first reaction's dispose tests: a town build in the city store routed to the town pool, and one found in a rig's store filed in the city store with its subject closed onto it; and `make lint` | 2, 3, 4, 5, 6 |
 | 8. tk-rl8gz4b.38 takes the mechanik's part as settled | a note on tk-rl8gz4b.38 naming sections 6 and 7 | the note | approval |
