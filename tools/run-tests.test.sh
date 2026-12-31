@@ -48,14 +48,17 @@
 #   - --logs DIR makes DIR and keeps each run's whole log there, named as its
 #     report line names the run, a part's included, with each serial re-run's
 #     log beside it; a file in the repository is kept under its path from the
-#     root, and one named by a path with a .. in it under its physical path,
-#     never outside DIR; an empty DIR that exists is used; while a runner runs,
-#     DIR holds its lock, which names its pid and goes when it ends; a DIR
-#     another runner's lock holds, before any log is in it, a DIR that holds a
-#     file, one that cannot be made, one that cannot be listed, whose log is
-#     left as it was, a missing DIR and an option in its place are usage
-#     errors, and nothing runs; a runner refused leaves no lock of its own and
-#     the other runner's as it was;
+#     root, one outside it under @ and its path from /, and a part of a name
+#     that is .. or opens with @ with an @ before it, so three files whose
+#     names differ by an @ or a /, and three names of one file, keep a log
+#     each, and none is kept outside DIR; a file already at a run's place is
+#     left as it was, and the error names the place; an empty DIR that exists
+#     is used; while a runner runs, DIR holds its lock, which names its pid and
+#     goes when it ends; a DIR another runner's lock holds, before any log is
+#     in it, a DIR that holds a file, one that cannot be made, one that cannot
+#     be listed, whose log is left as it was, a missing DIR and an option in
+#     its place are usage errors, and nothing runs; a runner refused leaves no
+#     lock of its own and the other runner's as it was;
 #   - every file commits and tags with signing off, under a git config that
 #     signs both with a signer that always fails, and a git config entry the
 #     caller exported still reaches it;
@@ -626,14 +629,14 @@ reset_state
 run --logs "$LOGS" "$FIX/tally.test.sh" "$FIX/flaky.test.sh" "$FIX/parts.test.sh" "$FIX/afail.test.sh"
 eq "$RC" 1 "the run exits as it would without --logs"
 [ -d "$LOGS" ] && ok "a DIR that does not exist is made" || bad "a DIR that does not exist is made" "no $LOGS"
-cmp -s "$LOGS$FIX/tally.test.sh.log" "$TMP/tally.direct" \
+cmp -s "$LOGS/@$FIX/tally.test.sh.log" "$TMP/tally.direct" \
   && ok "a pass's whole log is kept, at its report name under DIR" \
   || bad "a pass's whole log is kept, at its report name under DIR" "$(ls -R "$LOGS" 2>&1 | head -20)"
-eq "$(cat "$LOGS$FIX/flaky.test.sh.log" 2>&1)" "flaky run 1" "a recovered run's failed parallel log is kept"
-eq "$(cat "$LOGS$FIX/flaky.test.sh.rerun-1.log" 2>&1)" "flaky run 2" "…with its serial re-run's log beside it"
-eq "$(cat "$LOGS$FIX/afail.test.sh.log" 2>&1)|$(cat "$LOGS$FIX/afail.test.sh.rerun-1.log" 2>&1)" \
+eq "$(cat "$LOGS/@$FIX/flaky.test.sh.log" 2>&1)" "flaky run 1" "a recovered run's failed parallel log is kept"
+eq "$(cat "$LOGS/@$FIX/flaky.test.sh.rerun-1.log" 2>&1)" "flaky run 2" "…with its serial re-run's log beside it"
+eq "$(cat "$LOGS/@$FIX/afail.test.sh.log" 2>&1)|$(cat "$LOGS/@$FIX/afail.test.sh.rerun-1.log" 2>&1)" \
   "FAILMARKER run 1|FAILMARKER run 2" "a run that fails serially too keeps both logs"
-eq "$(cd "$LOGS$FIX" && ls parts.test.sh* | tr '\n' ' ')" \
+eq "$(cd "$LOGS/@$FIX" && ls parts.test.sh* | tr '\n' ' ')" \
   "parts.test.sh[one].log parts.test.sh[three].log parts.test.sh[two].log " "each part's run is kept under its report name"
 run --logs "$LOGS" "$FIX/pass.test.sh"
 eq "$RC" 2 "a DIR that already holds files is a usage error"
@@ -644,7 +647,7 @@ hasnt "$OUT" "1 passed" "…and nothing runs"
 mkdir -p "$TMP/logs/empty"
 run --logs "$TMP/logs/empty" "$FIX/pass.test.sh"
 eq "$RC" 0 "an empty DIR that exists is used"
-eq "$(cat "$TMP/logs/empty$FIX/pass.test.sh.log" 2>&1)" "pass ok" "…and the log is kept in it"
+eq "$(cat "$TMP/logs/empty/@$FIX/pass.test.sh.log" 2>&1)" "pass ok" "…and the log is kept in it"
 printf 'x\n' > "$TMP/logs/afile"
 run --logs "$TMP/logs/afile/sub" "$FIX/pass.test.sh"
 eq "$RC" 2 "a DIR that cannot be made is a usage error"
@@ -654,8 +657,8 @@ hasnt "$OUT" "1 passed" "…and nothing runs"
 # this run's log would go. root lists any directory, so there the case cannot
 # be staged.
 UNLISTED="$TMP/logs/unlisted"
-mkdir -p "$UNLISTED$FIX"
-printf 'an earlier log\n' > "$UNLISTED$FIX/pass.test.sh.log"
+mkdir -p "$UNLISTED/@$FIX"
+printf 'an earlier log\n' > "$UNLISTED/@$FIX/pass.test.sh.log"
 chmod 300 "$UNLISTED"
 if [ -r "$UNLISTED" ]; then
   echo "skip - a DIR that cannot be listed: this user lists it all the same, as root does"
@@ -665,7 +668,7 @@ else
   eq "$RC" 2 "a DIR that cannot be listed is a usage error"
   has "$OUT" "cannot list the --logs directory '$UNLISTED'" "…named"
   hasnt "$OUT" "1 passed" "…and nothing runs"
-  eq "$(cat "$UNLISTED$FIX/pass.test.sh.log" 2>&1)" "an earlier log" "…so the log it holds is left as it was"
+  eq "$(cat "$UNLISTED/@$FIX/pass.test.sh.log" 2>&1)" "an earlier log" "…so the log it holds is left as it was"
   [ ! -e "$UNLISTED/.run-tests.lock" ] && ok "…and the refused runner leaves no lock in it" \
     || bad "…and the refused runner leaves no lock in it" "$UNLISTED/.run-tests.lock is there"
 fi
@@ -701,20 +704,57 @@ eq "$(cat "$HELD/.run-tests.lock" 2>&1)" "$held_runner" "…and the other runner
 : > "$STATE/held.go"
 wait "$held_runner"; held_rc=$?
 eq "$held_rc" 0 "the runner that holds the DIR passes"
-eq "$(cat "$HELD$FIX/held.test.sh.log" 2>&1)" "held run started
+eq "$(cat "$HELD/@$FIX/held.test.sh.log" 2>&1)" "held run started
 held run done" "…and keeps its log"
-eq "$(find "$HELD" -type f)" "$HELD$FIX/held.test.sh.log" "…and its lock goes when it ends, so only the log is left"
+eq "$(find "$HELD" -type f)" "$HELD/@$FIX/held.test.sh.log" "…and its lock goes when it ends, so only the log is left"
 
-echo "── logs: a file in the repository is kept under its path from the root, and none outside DIR ──"
+echo "── logs: each run's log has a place of its own, and none is outside DIR ──"
 mkdir -p "$REPO/sub"
 cp "$FIX/pass.test.sh" "$REPO/sub/inrepo.test.sh"
 run --only sub/inrepo.test.sh --logs "$TMP/logs/inrepo"
 eq "$RC|$(cat "$TMP/logs/inrepo/sub/inrepo.test.sh.log" 2>&1)" "0|pass ok" "a file in the repository is kept under its path from the root"
-run --only ../fixtures/pass.test.sh --logs "$TMP/logs/climb/in"
-has "$OUT" "PASS       ../fixtures/pass.test.sh (" "a file named by a path with a .. in it runs under that name"
-eq "$(cat "$TMP/logs/climb/in$FIX/pass.test.sh.log" 2>&1)" "pass ok" "…and is kept under its physical path"
-eq "$(find "$TMP/logs/climb" -type f ! -path "$TMP/logs/climb/in/*")" "" "…and nothing is written outside DIR"
 rm -rf "$REPO/sub"
+# Three files whose names differ by an @ or a /: one in the repository whose
+# path from the root is the fixtures' path from /, one in the repository under
+# a directory named @, and one in the fixtures.
+twins="${FIX#/}"
+mkdir -p "$REPO/$twins" "$REPO/@$FIX"
+printf '#!/usr/bin/env bash\necho "in the repository"\n' > "$REPO/$twins/twin.test.sh"
+printf '#!/usr/bin/env bash\necho "in the repository under @"\n' > "$REPO/@$FIX/twin.test.sh"
+printf '#!/usr/bin/env bash\necho "outside the repository"\n' > "$FIX/twin.test.sh"
+run --only "$twins/twin.test.sh" "@$FIX/twin.test.sh" "$FIX/twin.test.sh" --logs "$TMP/logs/twins"
+eq "$RC" 0 "three files whose names differ by an @ or a / pass"
+eq "$(find "$TMP/logs/twins" -type f | wc -l | tr -d ' ')" 3 "…and keep a log each"
+eq "$(cat "$TMP/logs/twins/$twins/twin.test.sh.log" 2>&1)" "in the repository" \
+  "…the one in the repository is kept under its path from the root"
+eq "$(cat "$TMP/logs/twins/@$FIX/twin.test.sh.log" 2>&1)" "outside the repository" \
+  "…the one outside it under @ and its path from /"
+eq "$(cat "$TMP/logs/twins/@@$FIX/twin.test.sh.log" 2>&1)" "in the repository under @" \
+  "…and the one whose path opens with @ under that path with an @ before it"
+twins="${twins%%/*}"
+rm -rf "$REPO/${twins:?}" "$REPO/@" "$FIX/twin.test.sh"
+run --only ../fixtures/pass.test.sh ../fixtures/../fixtures/pass.test.sh "$FIX/pass.test.sh" --logs "$TMP/logs/climb/in"
+has "$OUT" "PASS       ../fixtures/pass.test.sh (" "a file named by a path with a .. in it runs under that name"
+eq "$(cat "$TMP/logs/climb/in/@../fixtures/pass.test.sh.log" 2>&1)" "pass ok" "…and is kept under it, with an @ before the .."
+eq "$(find "$TMP/logs/climb/in" -type f | wc -l | tr -d ' ')" 3 "…so the runs of one file named three ways keep a log each"
+eq "$(find "$TMP/logs/climb" -type f ! -path "$TMP/logs/climb/in/*")" "" "…and nothing is written outside DIR"
+
+echo "── logs: a log is written only where no file is ──"
+# Writes a file where its own log is to be kept, as a filesystem that takes two
+# names as one leaves another run's log at a run's place.
+cat > "$FIX/plant.test.sh" <<'F'
+#!/usr/bin/env bash
+at="$(cat "$RUNTESTS_FIXTURE_STATE/plant.at")"
+mkdir -p "${at%/*}" && echo "the file already there" > "$at"
+echo "plant run"
+F
+reset_state
+printf '%s\n' "$TMP/logs/planted/@$FIX/plant.test.sh.log" > "$STATE/plant.at"
+run --logs "$TMP/logs/planted" "$FIX/plant.test.sh"
+eq "$(cat "$TMP/logs/planted/@$FIX/plant.test.sh.log" 2>&1)" "the file already there" \
+  "a file at a run's place is left as it was"
+has "$OUT" "$TMP/logs/planted/@$FIX/plant.test.sh.log" "…and the error that refuses the run's log names its place"
+rm -f "$FIX/plant.test.sh"
 
 echo "── 8. --retry rejects a non-integer ──"
 run --retry abc "$FIX/pass.test.sh"

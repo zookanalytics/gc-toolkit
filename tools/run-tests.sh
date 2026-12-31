@@ -141,10 +141,15 @@
 # cannot be made, listed or written is a usage error, so the logs of two runners
 # never mix. A runner ended by KILL leaves its lock behind, and a later runner
 # that names its DIR is refused. Each run's log is copied there as the run
-# ends, to DIR/<run>.log, where <run> is the run's name on its report line. A
-# file outside the repository is named there by its path from /. When the name
-# has a .. in it, the file's physical path stands in its place, so no log lands
-# outside DIR. Each serial re-run's log goes beside the run's, as
+# ends, to DIR/<run>.log. <run> is the run's name on its report line, with an @
+# put before each part of the name between its slashes that is empty, . or ..,
+# or that opens with @. So a file outside the repository, whose name opens with
+# /, is kept under DIR/@, and each .. in a name becomes a directory named @..,
+# so no log lands outside DIR. Each run's log has a place of its own, since no
+# two runs share a name. A log is written only where no file is yet. Where DIR's
+# filesystem takes two names as one, as a filesystem that ignores case does,
+# the later of two such logs is refused with an error that names its place, and
+# the earlier one is kept. Each serial re-run's log goes beside the run's, as
 # <run>.rerun-<n>.log for the nth attempt, so the log of a parallel run that a
 # re-run recovers is kept too.
 #
@@ -1006,18 +1011,18 @@ report_pass() {
 }
 
 # keep <run-index> <suffix> — copy the run's log to its place under the --logs
-# DIR (see the header), when there is one.
+# DIR (see the header), when there is one, and never over a file already there.
 keep() {
   [ -n "$LOGS_DIR" ] || return 0
-  local f="${RUN_FILE[$1]}" name dest
-  name="$(label "$1")"
-  case "/$name/" in
-    */../*)
-      name="$(cd -- "${f%/*}" && pwd -P)/${f##*/}"
-      [ -z "${RUN_PART[$1]}" ] || name="${name}[${RUN_PART[$1]}]" ;;
-  esac
-  dest="$LOGS_DIR/${name#/}$2"
-  mkdir -p -- "${dest%/*}" && cp -- "$LOGDIR/$1.log" "$dest"
+  local rest c dest="$LOGS_DIR"
+  rest="$(label "$1")/"
+  while [ -n "$rest" ]; do
+    c="${rest%%/*}"; rest="${rest#*/}"
+    case "$c" in ''|.|..|@*) c="@$c" ;; esac
+    dest+="/$c"
+  done
+  dest+="$2"
+  mkdir -p -- "${dest%/*}" && ( set -C; cat -- "$LOGDIR/$1.log" >"$dest" )
 }
 
 finish() {
