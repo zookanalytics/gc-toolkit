@@ -307,11 +307,10 @@ arm that names no formula for a target the city's config gives no default,
 count no attempt, so the cap never asks a person about either. Each fails the
 pass instead (below).
 
-A hand-off pours nothing and mints no convoy, so it counts no attempt either.
-Its agent is checked when it is made, so a pass fails it only once that agent
-has left the roster or no longer reads the bead's store, as a renamed binding
-would do (`arm.Arms.handOff`). The pass fails with it, which
-`order-outcome-healthy` reports (below).
+A hand-off pours nothing and mints no convoy, so it counts no attempt either,
+and the cap never asks a person about one that keeps failing. When a pass
+cannot make a hand-off, the hand-off stays armed and the pass fails
+(`arm.Arms.handOff`), which `order-outcome-healthy` reports (below).
 
 A listing that cannot be read exits non-zero and says so. It never prints an
 empty pass, because for a dispatcher "I could not see the queue" and "nothing
