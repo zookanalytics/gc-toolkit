@@ -7,9 +7,9 @@ description: The Gas City and bd primitives searched before gctk bead send was b
 
 `gctk bead send <bead> --to <pool or agent>` sends a bead that exists to a pool
 on a formula, or to a named agent, and reads what holds the bead to choose the
-act. It adds one verb to gctk and takes `--hand-off` off `gctk bead arm`, so the
-send is the one command that hands a bead to the mechanik, a refinery or the
-keeper. Upstream was read at `gastownhall/gascity` main `fcd6c055e8f4` on
+act. It adds one verb to gctk and takes `--hand-off` off `gctk bead arm`,
+since the send makes that hand-off to the mechanik, a refinery or the keeper.
+Upstream was read at `gastownhall/gascity` main `fcd6c055e8f4` on
 2026-12-31. The research that preceded the build is in the comment thread of
 tk-xecm6uv.2, and this record cites only what was read again for the build.
 
