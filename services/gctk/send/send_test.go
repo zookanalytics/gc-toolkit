@@ -35,9 +35,10 @@ type world struct {
 	arms  *arm.Arms
 	s     *send.Sends
 
-	// slingCode is the exit a sling answers, and settleFails fails the
-	// priority writer.
+	// slingCode is the exit a sling answers, slingLive the live workflows its
+	// exit 3 names, and settleFails fails the priority writer.
 	slingCode   int
+	slingLive   []string
 	settleFails bool
 
 	// base is what setup wrote, slung and nudged, which untouched measures the
@@ -51,11 +52,19 @@ func newWorld(t *testing.T) *world {
 	w := &world{t: t, store: scoped()}
 	w.rt = &rtfake.Runtime{Root: t.TempDir(), Formulas: map[string]string{pool: "mol-polecat-work", refinery: "", mechanik: ""},
 		Roster: roster(), RigList: rigs()}
-	w.rt.OnSling = func(gascity.Sling) gascity.SlingResult {
-		if w.slingCode != 0 {
-			return gascity.SlingResult{Result: gascity.Result{Code: w.slingCode, Output: "gc sling: simulated"}}
+	w.rt.OnSling = func(s gascity.Sling) gascity.SlingResult {
+		switch w.slingCode {
+		case 0:
+			return gascity.SlingResult{Result: gascity.Result{Output: "Slung tk-b to " + pool}}
+		case 3:
+			// gc sling's refusal of a pour that live workflows on the bead block
+			// (printSourceWorkflowConflictLines in cmd/gc/cmd_sling.go), whose
+			// workflows gascity.City.Sling reads into Live.
+			out := "gc sling: source bead " + s.Bead + " already has live workflow(s): " + strings.Join(w.slingLive, ",") + "\n" +
+				"gc sling: use --force to override, or gc workflow delete-source " + s.Bead + " --apply to clean up"
+			return gascity.SlingResult{Result: gascity.Result{Code: 3, Output: out}, Live: w.slingLive}
 		}
-		return gascity.SlingResult{Result: gascity.Result{Output: "Slung tk-b to " + pool}}
+		return gascity.SlingResult{Result: gascity.Result{Code: w.slingCode, Output: "gc sling: simulated"}}
 	}
 	w.rt.OnScript = func(rtfake.Call) gascity.Result {
 		if w.settleFails {
@@ -138,6 +147,28 @@ func (w *world) liveRun(bead, root, formula string, stepMeta map[string]string) 
 	w.store.Put(fake.Bead{ID: root + "-step", Status: "open", Metadata: meta})
 }
 
+// sourceRoot puts a live workflow root of formula that records bead by its
+// gc.source_bead_id alone, which gc sling's conflict check reads
+// (listSourceWorkflowRoots in internal/sling/sling_core.go) and the send's
+// read of the runs that work a bead does not (waits.WorkOf).
+func (w *world) sourceRoot(bead, root, formula string) {
+	w.store.Put(fake.Bead{ID: root, Status: "in_progress", Metadata: map[string]string{"gc.kind": "workflow", "gc.source_bead_id": bead, "gc.formula_name": formula}})
+}
+
+// failedPour stamps each of ids as Gas City stamps each bead of a pour that
+// failed part way (markFailed in internal/molecule).
+func (w *world) failedPour(ids ...string) {
+	for _, id := range ids {
+		row, _ := w.store.Row(id)
+		meta := map[string]string{"molecule_failed": "true"}
+		for k, v := range row.Metadata {
+			meta[k] = v
+		}
+		row.Metadata = meta
+		w.store.Put(row)
+	}
+}
+
 func (w *world) send(req send.Request) (send.Sent, error) {
 	w.t.Helper()
 	if req.Bead == "" {
@@ -196,13 +227,14 @@ func TestSendSlingsABeadNothingHolds(t *testing.T) {
 	}
 }
 
-// gc sling's exit 3 says a live run of the formula already works the bead,
-// which is the send made. Any other failed sling is an error with nothing
+// gc sling's exit 3 names a live run of the formula that already works the
+// bead, which is the send made. Any other failed sling is an error with nothing
 // armed, and a priority that does not settle sends nothing.
 func TestSendReadsTheSlingsExit(t *testing.T) {
 	w := newWorld(t)
 	w.put(fake.Bead{ID: "tk-b"})
-	w.slingCode = 3
+	w.sourceRoot("tk-b", "tk-src", "mol-polecat-work")
+	w.slingCode, w.slingLive = 3, []string{"tk-src"}
 	out, err := w.send(send.Request{To: pool})
 	if err != nil || !strings.Contains(out.How, "a live run of mol-polecat-work already works tk-b") {
 		t.Errorf("exit 3: %+v, %v; want the live run named", out, err)
@@ -225,6 +257,50 @@ func TestSendReadsTheSlingsExit(t *testing.T) {
 	_, err = w.send(send.Request{To: pool})
 	if err == nil || send.Refused(err) || len(w.rt.Slings()) != 0 {
 		t.Errorf("a failed settle: %v, slings %+v; want an error and no sling", err, w.rt.Slings())
+	}
+}
+
+// A run whose pour Gas City stamped as failed works none of the bead, so it is
+// not the send made already. When it is the formula's only run, the send is
+// refused with nothing written, naming its cleanup, and a run of the formula
+// whose pour landed beside it is the send made already. gc sling's exit 3 that
+// names only such a pour sends nothing and arms nothing.
+func TestSendDoesNotCountAFailedPourAsSent(t *testing.T) {
+	again := "then send it again: GCTK_SCRIPTS_DIR='/pack/scripts' gctk bead send tk-b --to " + pool
+	w := newWorld(t)
+	w.put(fake.Bead{ID: "tk-b"})
+	w.liveRun("tk-b", "tk-run", "mol-polecat-work", nil)
+	w.failedPour("tk-run", "tk-run-step")
+	_, err := w.send(send.Request{To: pool})
+	if !send.Refused(err) || !strings.Contains(err.Error(), "tk-b is not sent: tk-run, the run of mol-polecat-work on tk-b, is a pour Gas City stamped as failed") ||
+		!strings.Contains(err.Error(), "Close it (gc workflow delete tk-run --force), "+again) {
+		t.Errorf("the formula's only run a failed pour: %v; want a refusal naming its cleanup and the send", err)
+	}
+	w.untouched("the formula's only run a failed pour")
+
+	w = newWorld(t)
+	w.put(fake.Bead{ID: "tk-b"})
+	w.liveRun("tk-b", "tk-run", "mol-polecat-work", nil)
+	w.failedPour("tk-run", "tk-run-step")
+	w.liveRun("tk-b", "tk-run2", "mol-polecat-work", nil)
+	out, err := w.send(send.Request{To: pool})
+	if err != nil || !out.Already || !strings.Contains(out.How, "a live run of mol-polecat-work, tk-run2, works tk-b already") {
+		t.Errorf("a failed pour beside a landed run: %+v, %v; want the landed run named", out, err)
+	}
+	w.untouched("a failed pour beside a landed run")
+
+	w = newWorld(t)
+	w.put(fake.Bead{ID: "tk-b"})
+	w.sourceRoot("tk-b", "tk-src", "mol-polecat-work")
+	w.failedPour("tk-src")
+	w.slingCode, w.slingLive = 3, []string{"tk-src"}
+	_, err = w.send(send.Request{To: pool})
+	if err == nil || send.Refused(err) || !strings.Contains(err.Error(), "gc sling did not send tk-b: tk-src, the run of mol-polecat-work on tk-b, is a pour Gas City stamped as failed") ||
+		!strings.Contains(err.Error(), "Nothing is sent and nothing is armed. Close it (gc workflow delete tk-src --force), "+again) {
+		t.Errorf("exit 3 naming only a failed pour: %v; want an error naming its cleanup and the send", err)
+	}
+	if len(w.rt.Slings()) != 1 || w.meta("tk-b", "gc.dispatch_when_ready") != "" {
+		t.Errorf("exit 3 naming only a failed pour: slings %+v, armed for %q; want one sling and no arm", w.rt.Slings(), w.meta("tk-b", "gc.dispatch_when_ready"))
 	}
 }
 

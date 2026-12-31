@@ -45,7 +45,11 @@ pass's dry run would do with it (gctk bead start-armed --dry-run).
 
 The same send made already is a success that writes nothing: a live run of the
 formula on the bead, the same arm, or the bead routed or assigned to the named
-agent. It refuses a bead held for placement, one carrying Gas City's hold:mayor
+agent. A run whose pour Gas City stamped as failed works none of the bead and is
+not that send, so the send names the run's cleanup in place of the success:
+gc workflow delete <root> --force.
+
+It refuses a bead held for placement, one carrying Gas City's hold:mayor
 label in any spelling, and names the placement that sends it (gctk bead
 place). It refuses a bead hold:external holds, a bead that owns a pull request
 (it carries a merge_result), and a bead sent already another way, by its

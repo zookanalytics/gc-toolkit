@@ -5,8 +5,8 @@
 //
 //   - Nothing holds the bead. A pool's send settles the priority a pour copies
 //     once (queue-priority.sh settle) and slings the bead at once, as a
-//     placement does, and gc sling's exit 3 says a live run of the formula
-//     already works it. A named agent's send is the arm's hand-off made at
+//     placement does. gc sling's exit 3 names the live runs of the formula
+//     that work it already. A named agent's send is the arm's hand-off made at
 //     once (arm.Arms.HandOverLocked).
 //   - A wait holds it. The arm arms it, a pour for a pool (arm.Arms.ArmLocked)
 //     and the hand-off's arm for a named agent, so the deferred-dispatch order
@@ -21,8 +21,10 @@
 //
 // The same send made already is a success that writes nothing: a live run of
 // the formula on the bead, the bead routed or assigned to the named agent, or
-// the same arm. A bead whose work stopped and kept its branch is sent again,
-// since nothing sends it now.
+// the same arm. A run whose pour Gas City stamped as failed (arm.FailedPour)
+// is not that send. It works none of the bead, so the send names the run's
+// cleanup in place of the success. A bead whose work stopped and kept its
+// branch is sent again, since nothing sends it now.
 //
 // The send holds the bead's acceptance lock (recommendation.LockBead) and its
 // dispatch lock from its first read to its last write, so it never races a
@@ -38,6 +40,7 @@ package send
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/arm"
@@ -306,10 +309,12 @@ func (s *Sends) callersRun() (string, error) {
 // sentAlready reads what shows the bead sent already, as a placement reads an
 // earlier dispatch (place.Dispatched), leaving out the caller's own run
 // (callersRun), with its status in progress beside it.
-// The same send made already is its sentence, with nothing more to do. An arm
-// alone is left to the arm, whose answer for the same arm is a success and for
-// another a refusal. Any other sign of a send is a refusal that names it and
-// the release that sends the bead on.
+// The same send made already is its sentence, with nothing more to do. A run
+// of the formula whose pour Gas City stamped as failed is not that send, and
+// when it is the formula's only run, the send is refused with its cleanup. An
+// arm alone is left to the arm, whose answer for the same arm is a success and
+// for another a refusal. Any other sign of a send is a refusal that names it
+// and the release that sends the bead on.
 func (s *Sends) sentAlready(req Request, row *ledger.Record, formula, again string) (string, error) {
 	own, err := s.callersRun()
 	if err != nil {
@@ -320,10 +325,24 @@ func (s *Sends) sentAlready(req Request, row *ledger.Record, formula, again stri
 		return "", fmt.Errorf("could not read the runs that work %s (%v), so whether an earlier send already started one cannot be told. Nothing was written. Run again once the store answers: %s", req.Bead, err, again)
 	}
 	if !named(req.To) {
+		var roots []string
 		for _, r := range d.Runs {
 			if r.Formula == formula {
-				return fmt.Sprintf("a live run of %s, %s, works %s already", formula, r.Root, req.Bead), nil
+				roots = append(roots, r.Root)
 			}
+		}
+		failed, err := s.failedPours(roots)
+		if err != nil {
+			return "", fmt.Errorf("could not read the runs of %s that work %s (%v), so whether one of them is this send made already cannot be told. Nothing was written. Run again once the store answers: %s", formula, req.Bead, err, again)
+		}
+		for _, root := range roots {
+			if !slices.Contains(failed, root) {
+				return fmt.Sprintf("a live run of %s, %s, works %s already", formula, root, req.Bead), nil
+			}
+		}
+		if len(failed) > 0 {
+			why, cleanup := failedPour(req.Bead, formula, failed)
+			return "", refuse("%s is not sent: %s. Close it (%s), then send it again: %s. Nothing was written", req.Bead, why, cleanup, again)
 		}
 	} else {
 		switch req.To {
@@ -404,9 +423,52 @@ func (s *Sends) sling(req Request, formula, again string) (Sent, error) {
 	case 0:
 		return Sent{How: req.Bead + " is slung to " + req.To + " on " + formula}, nil
 	case 3:
-		return Sent{How: "a live run of " + formula + " already works " + req.Bead + ", and gc sling refused to start another"}, nil
+		failed, err := s.failedPours(sl.Live)
+		switch {
+		case err != nil:
+			return Sent{}, fmt.Errorf("gc sling named %s as live on %s, and they did not read (%v), so whether one of them works it cannot be told. Nothing is sent and nothing is armed. Run again once the store answers: %s", strings.Join(sl.Live, ", "), req.Bead, err, again)
+		case len(failed) == 0 || len(failed) < len(sl.Live):
+			return Sent{How: "a live run of " + formula + " already works " + req.Bead + ", and gc sling refused to start another"}, nil
+		}
+		why, cleanup := failedPour(req.Bead, formula, failed)
+		return Sent{}, fmt.Errorf("gc sling did not send %s: %s. Nothing is sent and nothing is armed. Close it (%s), then send it again: %s", req.Bead, why, cleanup, again)
 	}
 	return Sent{}, fmt.Errorf("gc sling did not send %s (%s), so nothing is sent and nothing is armed. Run again once the cause is fixed: %s", req.Bead, sl.Failure(), again)
+}
+
+// failedPours is the roots among ids that Gas City stamped as a pour that
+// failed part way (arm.FailedPour), in id order. A root the store does not hold
+// is not one of them, since nothing shows its pour failed.
+func (s *Sends) failedPours(ids []string) ([]string, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := s.Ledger.Find(ledger.ByID(ids...).WithClosed())
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range rows {
+		if arm.FailedPour(r) {
+			out = append(out, r.ID)
+		}
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+// failedPour is why roots, runs of formula on bead whose pour Gas City stamped
+// as failed, keep a send from sending it, and the cleanup that closes them.
+// gc sling counts such a run as live until it closes, and its refusal names
+// this cleanup for it (sourceWorkflowConflictCleanup in cmd/gc/cmd_sling.go at
+// gastownhall/gascity fcd6c055e8f4).
+func failedPour(bead, formula string, roots []string) (why, cleanup string) {
+	var cmds []string
+	for _, root := range roots {
+		cmds = append(cmds, "gc workflow delete "+root+" --force")
+	}
+	why = fmt.Sprintf("%s, the run of %s on %s, is a pour Gas City stamped as failed. It works none of %s, and gc sling pours %s on %s again only once it closes", strings.Join(roots, ", "), formula, bead, bead, formula, bead)
+	return why, strings.Join(cmds, " && ")
 }
 
 // armSaid is the arm's answer passed on: a refusal stays one, with nothing

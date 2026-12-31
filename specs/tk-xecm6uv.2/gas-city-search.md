@@ -32,6 +32,21 @@ held for placement starts it with `hold:mayor` left on, and a sling on another
 formula starts a second run beside a live one. The send reads each of these
 before it slings, and arms or refuses instead.
 
+The launch check reads a run as live by its root's status alone
+(`IsTerminalStatus` in `liveConvoyTrackedWorkflowRoots`,
+`sling_attachment.go`). A pour that fails part way, whose beads Gas City
+stamps `molecule_failed=true`, is closed when the pour fails
+(`closeFailedGraphV2Roots` in `sling.go`), and a root that close misses stays
+live to the check until it closes. Each later sling of its formula on the bead
+without `--force` then exits 3, and its refusal names
+`gc workflow delete <root> --force`, which closes the run's open beads, as the
+cleanup (`sourceWorkflowConflictCleanup` in `cmd/gc/cmd_sling.go`). No store
+in this city holds a bead stamped `molecule_failed=true`
+(`gc bd list --all --limit 0 --metadata-field molecule_failed=true` in each
+rig's store and the city's, at 2026-12-31T08:13:19Z). The send reads such a
+run as no send made, as the arm's start does (`arm.FailedPour`), and names
+that cleanup in place of a success.
+
 **`gc sling --no-formula --no-convoy`, and an assignee write, to a named
 agent.** Each hands the bead over at once, while it waits too, which leaves
 the agent a bead it cannot act on. The census of those writers is
