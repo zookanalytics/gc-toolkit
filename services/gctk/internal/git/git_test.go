@@ -245,6 +245,49 @@ func TestPutBackLeavesASubmoduleWhateverTheConfigSays(t *testing.T) {
 	}
 }
 
+// A commit takes a tracked file, an untracked one git does not ignore, and a
+// tracked one an ignore rule matches, and no ignored file. A path in no
+// worktree is a read that did not answer.
+func TestCommittableIsWhatACommitCanTake(t *testing.T) {
+	dir := repo(t)
+	for name, text := range map[string]string{
+		".gitignore":      "*.log\nbuild/\n",
+		"kept.log":        "tracked before the rule\n",
+		"docs/new.md":     "untracked\n",
+		"build/out.md":    "in an ignored directory\n",
+		"notes/today.log": "ignored by its name\n",
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out, err := exec.Command("git", "-C", dir, "add", "-f", "kept.log").CombinedOutput(); err != nil {
+		t.Fatalf("git add: %v\n%s", err, out)
+	}
+	for name, want := range map[string]bool{
+		"a.txt":           true,
+		"kept.log":        true,
+		"docs/new.md":     true,
+		"build/out.md":    false,
+		"notes/today.log": false,
+	} {
+		if got, err := Committable(filepath.Join(dir, name)); err != nil || got != want {
+			t.Errorf("Committable(%s) = %v, %v, want %v", name, got, err, want)
+		}
+	}
+	elsewhere := filepath.Join(t.TempDir(), "draft.md")
+	if err := os.WriteFile(elsewhere, []byte("a draft\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Committable(elsewhere); got || err == nil || !strings.Contains(err.Error(), "git check-ignore: fatal:") {
+		t.Errorf("Committable(a file in no worktree) = %v, %v, want false and git's own message", got, err)
+	}
+}
+
 func TestOutputCarriesGitsOwnMessage(t *testing.T) {
 	dir := repo(t)
 	_, err := Output(dir, "rev-parse", "--verify", "no-such-ref")

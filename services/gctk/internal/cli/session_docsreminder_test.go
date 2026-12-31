@@ -1,0 +1,116 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/git"
+	"github.com/zookanalytics/gc-toolkit/services/gctk/session"
+)
+
+// savePayload is a PostToolUse payload Claude Code 2.1.358 sent after a real
+// Write or Edit (testdata/posttooluse-*.json, its host paths replaced), with
+// the saved file's path set to path.
+func savePayload(t *testing.T, tool, path string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("testdata", "posttooluse-"+strings.ToLower(tool)+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatal(err)
+	}
+	payload["tool_input"].(map[string]any)["file_path"] = path
+	out, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// A polecat's Write or Edit of a Markdown file in a worktree, untracked or
+// tracked, prints the reminder as a PostToolUse hook's context. A save of any
+// other file, of a Markdown file git ignores or that sits in no worktree, by
+// another class, or a payload that is no tool call prints nothing.
+func TestTheDocsReminderFollowsAPolecatsSaveOfDocsACommitCanTake(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := git.Output(dir, "init", "-q"); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := t.TempDir()
+	for path, text := range map[string]string{
+		filepath.Join(dir, ".gitignore"):                  "build/\n",
+		filepath.Join(dir, "docs", "board.md"):            "a page\n",
+		filepath.Join(dir, "build", "out.md"):             "built\n",
+		filepath.Join(dir, "services", "helm", "live.go"): "package helm\n",
+		filepath.Join(elsewhere, "account.md"):            "a draft for a bead's thread\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const polecat = "gc-toolkit/gc-toolkit.polecat"
+	for _, c := range []struct {
+		name, template string
+		payload        []byte
+		want           bool
+	}{
+		{"a Write of a page", polecat, savePayload(t, "Write", filepath.Join(dir, "docs", "board.md")), true},
+		{"an Edit of a page", polecat, savePayload(t, "Edit", filepath.Join(dir, "docs", "board.md")), true},
+		{"an Edit of code", polecat, savePayload(t, "Edit", filepath.Join(dir, "services", "helm", "live.go")), false},
+		{"a Write git ignores", polecat, savePayload(t, "Write", filepath.Join(dir, "build", "out.md")), false},
+		{"a Write in no worktree", polecat, savePayload(t, "Write", filepath.Join(elsewhere, "account.md")), false},
+		{"another class's Edit", "gc-toolkit/gc-toolkit.refinery", savePayload(t, "Edit", filepath.Join(dir, "docs", "board.md")), false},
+		{"a session Gas City did not start", "", savePayload(t, "Edit", filepath.Join(dir, "docs", "board.md")), false},
+		{"a payload that is not JSON", polecat, []byte("not json"), false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var out bytes.Buffer
+			docsReminder(c.payload, c.template, git.Committable, &out)
+			if !c.want {
+				if out.Len() != 0 {
+					t.Errorf("printed %q, want nothing", out.String())
+				}
+				return
+			}
+			var got hookContext
+			if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+				t.Fatalf("printed %q, want one JSON object: %v", out.String(), err)
+			}
+			if got.HookSpecificOutput.HookEventName != "PostToolUse" || got.HookSpecificOutput.AdditionalContext != session.DocsReminder() {
+				t.Errorf("printed %q, want the reminder as a PostToolUse hook's context", out.String())
+			}
+		})
+	}
+}
+
+// The verb exits 0 and prints nothing for a payload it cannot read, since a
+// PostToolUse hook's exit 2 puts its stderr in front of the agent.
+func TestTheDocsReminderVerbExitsZeroOnAnyPayload(t *testing.T) {
+	t.Setenv("GC_TEMPLATE", "gc-toolkit/gc-toolkit.polecat")
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdin := os.Stdin
+	os.Stdin = r
+	defer func() { os.Stdin = stdin }()
+	if _, err := w.Write([]byte(`{"tool_name": "Write", "tool_input": "not an object"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	if code := Run([]string{"session", "docs-reminder"}, "test", &out, &errb); code != 0 || out.Len() != 0 {
+		t.Errorf("exit %d, stdout %q, stderr %q; want exit 0 and nothing printed", code, out.String(), errb.String())
+	}
+}

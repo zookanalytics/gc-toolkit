@@ -10,6 +10,16 @@
             "timeout": 20
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "G=\"${GCTK_BIN:-${GC_CITY_PATH:-}/.gc/services/gctk/bin/gctk}\"; [ -x \"$G\" ] && \"$G\" session docs-reminder; exit 0",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SessionStart": [
