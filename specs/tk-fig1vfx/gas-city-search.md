@@ -100,7 +100,10 @@ polecat's call that works in its worktree starts with a cd into it, as its
 prompt's directory discipline asks, and a page named through a variable stays
 out of the reading (`session.NamedDocs`). The verb counts a page as saved when
 its time is not before the call's start, and prints nothing when the line is
-missing.
+missing. Claude Code runs PostToolUse only "After a tool call succeeds"
+([hooks](https://code.claude.com/docs/en/hooks)), and a probe's `python3` edit
+followed by `false` got no reminder. In the transcripts above, 4 of the 675
+Bash calls that wrote a repository's Markdown exited non-zero.
 
 ## Run the hook for the polecat alone
 
