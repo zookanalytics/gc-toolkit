@@ -177,7 +177,14 @@ command whatever holds the bead:
 the bead wait on another as well. A bead nothing holds is handed over at once
 (`arm.Arms.HandOver`). Any other bead's hand-off is armed, and pours nothing:
 once nothing holds the bead, the start routes it or assigns it in the agent's
-form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
+form (`arm.HandOffForm`), and nudges the agent, naming the bead. Either way the
+agent is named as `gc agent list` prints it, the name a route is stored under
+and an assignee is listed by, and its hook reads the bead's store: an agent
+scoped to the city reads every store, and one scoped to a rig reads its rig's
+store alone (`gascity.Agent.Reads`). The hand-off checks both against the
+roster when it is made and again before a pass makes it, and refuses any other
+name, naming each agent of that role whose hook reads the store
+(`arm.Arms.checkHandOff`). A bead waiting
 behind its hand-off has no route or assignee, so the blocker's close nudges no
 agent before the start hands it over. No pass reads the city's own store (What
 performs it, below), so a hand-off that would wait there is refused with
@@ -300,6 +307,13 @@ is reported as malformed, and nothing is slung on it. Such a record, and an
 arm that names no formula for a target the city's config gives no default,
 count no attempt, so the cap never asks a person about either. Each fails the
 pass instead (below).
+
+A hand-off pours nothing and mints no convoy, so it counts no attempt either.
+Its agent is checked when it is made, so a pass fails it only once that agent
+has left the roster or no longer reads the bead's store, as a renamed binding
+would do. That act fails with case `target`, and its line names each agent of
+that role whose hook reads the bead's store. The pass fails with it, which
+`order-outcome-healthy` reports (below).
 
 A listing that cannot be read exits non-zero and says so. It never prints an
 empty pass, because for a dispatcher "I could not see the queue" and "nothing

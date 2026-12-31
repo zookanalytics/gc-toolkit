@@ -123,7 +123,12 @@ agent can act on it: at once when nothing holds the bead, and otherwise by
 arming the hand-off, which the pass makes once nothing does. The mechanik takes
 Gas City's route, which its hook serves, and a refinery or the keeper takes the
 assignee, since each lists the beads assigned to it. Any other target is
-refused. A hand-off made at once carries no arm, and one that does not land
+refused. --target names the agent as gc agent list prints it, and the agent's
+hook must read the bead's store, as Gas City reads it: an agent scoped to the
+city reads every store, and one scoped to a rig reads that rig's store alone.
+Any other name is refused, and the refusal names each agent of that role whose
+hook reads the store. A pass checks the agent again before it hands the bead
+over. A hand-off made at once carries no arm, and one that does not land
 leaves nothing armed.
 
 It refuses a closed bead, a bead that owns a pull request (it carries a
@@ -148,7 +153,7 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
 	var db, target, formula, reason string
 	var handOff bool
 	cmd := &cobra.Command{
-		Use:   "arm <bead> --target <rig>/<pool> [--on <formula> | --hand-off] --reason <text> [--db <path>]",
+		Use:   "arm <bead> --target <qualified-name> [--on <formula> | --hand-off] --reason <text> [--db <path>]",
 		Short: "start a bead by itself once nothing holds it, on a formula, or hand it to a named agent once it can act on it",
 		Long:  beadArmLong,
 		Args:  cobra.ExactArgs(1),
@@ -175,7 +180,7 @@ func newBeadArmCmd(stdout, stderr io.Writer) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&target, "target", "", "the pool or agent a start slings the bead to, as <rig>/<agent>")
+	cmd.Flags().StringVar(&target, "target", "", "the pool a start slings the bead to, or with --hand-off the named agent it is handed to, by the qualified name gc agent list prints")
 	cmd.Flags().StringVar(&formula, "on", "", "the formula a start pours on the bead; the target's default when unnamed")
 	cmd.Flags().BoolVar(&handOff, "hand-off", false, "pour nothing: hand the bead to the named agent --target names, at once when nothing holds it and otherwise once nothing does")
 	cmd.MarkFlagsMutuallyExclusive("on", "hand-off")
@@ -256,8 +261,9 @@ action is retire, start, sent, hold, ask, leave, withdrawn or fail:
   leave      left untouched for the next pass: another call holds its dispatch
              lock (locked), or the pass is near its deadline (deadline)
   withdrawn  its arm was removed after the pass listed it, and nothing was sent
-  fail       a read, a write, a sling or an ask failed, or its arm does not
-             decode (malformed), and the arm stays
+  fail       a read, a write, a sling or an ask failed, its arm does not
+             decode (malformed), or its hand-off names an agent the roster
+             does not show taking the bead (target), and the arm stays
 
 The pass first retires each arm that is no longer owed (retire). It selects the
 beads to start by bd's ready read with the pool's own serve rule, then holds

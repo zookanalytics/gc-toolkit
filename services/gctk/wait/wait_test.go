@@ -72,7 +72,7 @@ func newWorld(t *testing.T) *world {
 		x.add(strings.ToUpper(kind) + " " + id + " " + strings.Join(args, " "))
 	}
 	x.rt = &rtfake.Runtime{
-		Roster: []gascity.Agent{{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"}},
+		Roster: []gascity.Agent{{QualifiedName: pool, Name: "polecat", Dir: "gc-toolkit", Scope: "rig"}, {QualifiedName: "gc-toolkit.mechanik", Name: "mechanik", Scope: "city"}},
 		RigList: []gascity.Rig{
 			{Name: "gc-toolkit", Prefix: "tk", Path: "/rig"},
 			{Name: "other", Prefix: "ot", Path: "/other"},
@@ -1938,13 +1938,15 @@ func TestHandOffArmsTheAgentsHandOffOnceItsWaitLands(t *testing.T) {
 	}
 }
 
-// A hand-off names its agent, which must take a bead handed to it, and the
-// other outcomes take no --to.
+// A hand-off names its agent, which must take a bead handed to it, by the name
+// gc agent list prints, and the other outcomes take no --to.
 func TestHandOffRefusals(t *testing.T) {
 	x := newWorld(t)
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff}, "--then hand-off needs --to <agent>")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: Start, To: "gc-toolkit.mechanik"}, "--to names the agent a hand-off goes to, and --then start hands nothing over")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: pool}, pool+" takes no bead handed to it")
+	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit/gc-toolkit.mechanik"},
+		"no agent in this city is registered as gc-toolkit/gc-toolkit.mechanik, so a bead handed to it would reach nobody. A hand-off names its agent as gc agent list prints it, and the mechanik whose hook reads tk-new's store is gc-toolkit.mechanik: name that one. Nothing was written")
 	x.refused(Request{Bead: "tk-new", For: "tk-blocker", Then: HandOff, To: "gc-toolkit.mechanik", Formula: "mol-x"}, "--route and --on say where a start goes")
 }
 
