@@ -177,28 +177,36 @@ command whatever holds the bead:
 the bead wait on another as well. A bead nothing holds is handed over at once
 (`arm.Arms.HandOver`). Any other bead's hand-off is armed, and pours nothing:
 once nothing holds the bead, the start routes it or assigns it in the agent's
-form (`arm.HandOffForm`), and nudges the agent, naming the bead. A bead waiting
-behind its hand-off has no route or assignee, so the blocker's close nudges no
-agent before the start hands it over. No pass reads the city's own store (What
-performs it, below), so a hand-off that would wait there is refused with
-nothing written (`arm.InCityStore`).
+form (`arm.HandOffForm`). A bead waiting behind its hand-off has no route or
+assignee, so the blocker's close nudges no agent before the start hands it
+over. No pass reads the city's own store (What performs it, below), so a
+hand-off that would wait there is refused with nothing written
+(`arm.InCityStore`).
 
-A route or an assignee alone gives a running agent no turn. So a writer whose
-bead is ready nudges the agent at the write, naming the bead:
-`gc session nudge <agent> "<bead> is routed to you and ready"`, or "is assigned
-to you" for the assignee form. A nudge to an agent that is not running queues,
-and asks the controller to wake the agent, which delivers it.
+A route or an assignee alone gives a running agent no turn
+([gascity/agent-types.md](gascity/agent-types.md#an-assignment-gives-a-named-session-no-turn)).
+Gas City's `nudge-on-route` order gives it one, by reminding a session of each
+bead handed to it, whoever made the hand-off, so the hand-off sends none of its
+own. The order's reminder on an assignment is a change this city's Gas City
+fork carries, since upstream's order reminds a route alone. A fork sync that
+drops that change leaves a bead assigned to a refinery or the keeper with no
+reminder. The keeper's wake sweep would not find such a bead either, since it
+lists only the beads that carry a handback.
 
-What no path covers: a running, idle agent is not told about work handed to it
-that becomes ready another way, such as a lifted park or a removed hold label,
-and hears at its next turn. Nothing nudges on a raw `bd update --assignee`
-either, so a person hands work to a named agent through the work skill's send.
+An armed hand-off can draw a second reminder, from Gas City's
+`cascade-nudge-on-blocker-close` order. That order records nothing for a
+dependent with no route or assignee when its blocker closes, so a run of it
+within its `LOOKBACK` of the close reminds the owner the start has since given
+the bead. The repeat costs the agent at most one turn and loses nothing.
+
+What no path covers: a running, idle agent is not told when work handed to it
+becomes ready another way, such as a lifted park or a removed hold label, and
+hears at its next turn.
 
 `gctk reaction dispose --assign` hands a bead to the mechanik as a route and to
-the refinery as the assignee, and nudges the agent once `bd` reports it ready.
-The blocked exit's `--then-assign` arms the hand-off for when the wait lifts.
-Each refuses the witness, the keeper and any agent this section does not name
-before it writes anything.
+the refinery as the assignee. The blocked exit's `--then-assign` arms the
+hand-off for when the wait lifts. Each refuses the witness, the keeper and any
+agent this section does not name before it writes anything.
 
 ## What performs it
 

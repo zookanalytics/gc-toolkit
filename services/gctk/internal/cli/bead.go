@@ -119,13 +119,14 @@ bead, with a note that says who armed it, when, for what and why, made under
 the bead's dispatch lock, which gctk bead disarm and the start hold too.
 
 --hand-off hands the bead, in place of a pour, to the named agent --target
-names, in the form that agent takes a bead, and nudges the agent, once the
-agent can act on it: at once when nothing holds the bead, and otherwise by
-arming the hand-off, which the pass makes once nothing does. The mechanik takes
-Gas City's route, which its hook serves, and a refinery or the keeper takes the
-assignee, since each lists the beads assigned to it. Any other target is
-refused. A hand-off made at once carries no arm, and one that does not land
-leaves nothing armed.
+names, in the form that agent takes a bead, once the agent can act on it: at
+once when nothing holds the bead, and otherwise by arming the hand-off, which
+the pass makes once nothing does. The mechanik takes Gas City's route, which
+its hook serves, and a refinery or the keeper takes the assignee, since each
+lists the beads assigned to it. Any other target is refused. The hand-off
+sends the agent no reminder of its own, because Gas City's nudge-on-route
+order reminds it of the route or the assignee. A hand-off made at once carries
+no arm, and one that does not land leaves nothing armed.
 
 It refuses a closed bead, a bead that owns a pull request (it carries a
 merge_result), whose arm the start retires, one already armed for another

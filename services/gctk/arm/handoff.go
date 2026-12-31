@@ -43,21 +43,20 @@ func (a *Arms) handOff(id string, r *ledger.Record, arm *record.Arm, opts StartO
 }
 
 // deliver hands bead id, which nothing holds, to the named agent target, under
-// the bead's lock, in the form the agent takes a bead, and then tells the
-// agent. armed says the bead carries the arm that sends it, which the hand-off
-// clears: an assignee is one write that also clears it, and a route, Gas City's
-// own sling that pours nothing and files no convoy, clears it once the route
-// lands. A bead a pass finds routed to the agent already is a route an earlier
-// pass made, so that pass only clears the arm. A bead handed over at once
-// carries no arm, so it takes the route or the assignee alone. The agent is
-// told because a route or an assignee alone gives a running agent no turn; a
-// nudge that does not reach it leaves the hand-off made, and says so.
+// the bead's lock, in the form the agent takes a bead. armed says the bead
+// carries the arm that sends it, which the hand-off clears: an assignee is one
+// write that also clears it, and a route, Gas City's own sling that pours
+// nothing and files no convoy, clears it once the route lands. A bead a pass
+// finds routed to the agent already is a route an earlier pass made, so that
+// pass only clears the arm. A bead handed over at once carries no arm, so it
+// takes the route or the assignee alone. The hand-off sends the agent no
+// reminder, because Gas City's nudge-on-route order reminds it of the route or
+// the assignee (docs/deferred-dispatch.md).
 func (a *Arms) deliver(id string, r *ledger.Record, target string, armed bool, opts StartOptions) Act {
 	form, err := HandOffForm(target)
 	if err != nil {
 		return Act{Action: ActFail, Case: "target", Why: "its arm hands it to an agent that takes no hand-off, so nothing is sent: " + strings.TrimPrefix(err.Error(), "refused: ")}
 	}
-	how := map[string]string{FormRoute: "routed", FormAssignee: "assigned"}[form]
 	if opts.DryRun {
 		return Act{Action: ActStart, Why: fmt.Sprintf("nothing holds it, so a pass hands it to %s by its %s", target, form)}
 	}
@@ -89,9 +88,6 @@ func (a *Arms) deliver(id string, r *ledger.Record, target string, armed bool, o
 					Why: fmt.Sprintf("routed to %s, and the arm could not be cleared, so the next pass finds the route and clears it: %v", target, err)}
 			}
 		}
-	}
-	if res := a.Runtime.Nudge(target, id+" is "+how+" to you and ready"); res.Failure() != "" {
-		why += fmt.Sprintf("; gc session nudge did not reach it (%s), so a running agent hears of it at its next turn", res.Failure())
 	}
 	return Act{Action: ActStart, Why: why}
 }
