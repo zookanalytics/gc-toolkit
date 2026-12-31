@@ -89,13 +89,15 @@
 #             ruling does not answer that gate, answers a gate under the key
 #             that blocks another bead (an epic's member) and not the subject's
 #             own, or leaves unanswered a gate Accept would answer, the subject
-#             carries no recommendation, or another gate, or the subject's wait
-#             on work the sitting sent, holds it; a take Accept does not
-#             complete stops the sign-off, and an answer that reached the gate
-#             first stands; each --var reaches Accept's writer, and one without
+#             carries no recommendation, or another gate holds it, or, for a
+#             yes that carries it on, the wait on work the sitting sent and
+#             that wait's closer's arm stand; a take Accept does not complete
+#             stops the sign-off, and an answer that reached the gate first
+#             stands; each --var reaches Accept's writer, and one without
 #             --accept, or not <key>=<value>, is refused
 #   (SENT*)   the headline names no wait: the subject's wait on work the
-#             sitting sent, made at the send, stands as it was
+#             sitting sent, made at the send with its brief and its closer's
+#             arm, stands as it was
 #   (STAY*)   a sitting the operator asked to stay records the stay as its
 #             first write, runs the sign-off's writes, then leaves the
 #             conversation open under its sitting, waiting on one
@@ -278,7 +280,9 @@ $4" >/dev/null \
     # As the verb does. --dry-run reads, logging no write: the subject's
     # recommendation, where its question stands, whether Accept takes it, and
     # what else holds the subject, an open gate beside the question that no
-    # --answering names, what a yes does and whether it carries the subject on,
+    # --answering names, which a route or an arm on the subject comes before in
+    # the refusal of a yes that carries it on, as the verb's carryOn reads them,
+    # what a yes does and whether it carries the subject on,
     # as one JSON object, a start's yes saying the formula it starts and an
     # answer's what the subject's own route or assignee lets go on, as the
     # verb's offer words them; DRY_FAIL fails the read, and DRY_FAIL_LATER fails
@@ -313,11 +317,11 @@ $4" >/dev/null \
     _k=$(printf '%s' "$_rec" | jq -r 'if .act.name == "close" then .act.kind else "" end' 2>/dev/null)
     _su=$(printf '%s' "$_rec" | jq -r '.act.successor // ""' 2>/dev/null)
     _sen=$(printf '%s' "$_rec" | jq -r '.sentence // ""' 2>/dev/null)
-    _co=false; _ay=""; _moves="$_f starts"
+    _co=false; _ay=""; _moves="$_f starts"; _beside="Accept's own start of $_f"
     if [ -n "$_f" ]; then
       _co=true; _ay="starts $_f on $_s"
     elif [ -n "$_k" ]; then
-      _co=true; _moves="the close is made"
+      _co=true; _moves="the close is made"; _beside="Accept's own close"
       case "$_k" in duplicate) _ay="$_s closes as a duplicate of $_su" ;; *) _ay="$_s closes as not needed" ;; esac
     else
       _to=$(gc --harness-read meta "$_s" gc.routed_to); [ "$_to" != "<absent>" ] || _to=""
@@ -341,12 +345,23 @@ $4" >/dev/null \
         case "$_ans" in *" $g "*) continue ;; esac
         [ "$(gc --harness-read status "$g")" = closed ] || _hold+=("$g")
       done
+      # The dispatch, worded as the verb's DispatchOn and the arm's Course word it.
+      _disp=""
+      _rt=$(gc --harness-read meta "$_s" gc.routed_to); [ "$_rt" != "<absent>" ] || _rt=""
+      [ -z "$_rt" ] || _disp="routed to $_rt"
+      _at=$(gc --harness-read meta "$_s" gc.dispatch_when_ready); [ "$_at" != "<absent>" ] || _at=""
+      if [ -n "$_at" ]; then
+        _af=$(gc --harness-read meta "$_s" gc.dispatch_when_ready_args | jq -r 'index("--on") as $i | if $i == null then "" else .[$i + 1] end' 2>/dev/null)
+        _disp="${_disp:+$_disp and }armed for $_at on ${_af:-its default formula}"
+      fi
       _takes=true; _why=""; _q=open
       if [ "$(gc --harness-read status "$_g")" = closed ]; then
         case "$(gc --harness-read field "$_g" close_reason)" in
           "ruled: accepted: "*) _q=accepted ;;
           *) _q=answered; _takes=false; _why="its question $_g was answered" ;;
         esac
+      elif [ "$_co" = true ] && [ -n "$_disp" ]; then
+        _takes=false; _why="$_s is $_disp, so a yes would free it to that dispatch beside $_beside"
       elif [ "$_co" = true ] && [ "${#_hold[@]}" -gt 0 ]; then
         _takes=false; _why="$_s still waits on ${_hold[*]}, and $_moves only once nothing but its question holds it"
       fi
@@ -1045,19 +1060,31 @@ report_case() {
     conv tk-conv tk-sub; edge tk-conv replies-to tk-g
     bead tk-work
 }
-# The sitting made the subject's wait on that work at the send, so the edge
-# stands before the sign-off runs.
-report_case; edge tk-sub blocks tk-work
+# The sitting made the subject's wait on that work at the send. On a subject
+# nothing else sends on, gctk bead wait --then close leaves the edge, the close
+# brief and the validating closer's arm, each as the wait and the arm write it
+# (services/gctk/wait, services/gctk/arm), before the sign-off runs.
+sent_wait() {
+    edge tk-sub blocks tk-work
+    bset tk-sub "notes=## Close brief (held on tk-work, 2026-11-09T12:00:00Z)"$'\n'"tk-work fixes the report; check that it no longer reproduces"$'\n'"deferred-dispatch: dispatch armed by gc-toolkit/gc-toolkit.tk-conv at 2026-11-09T12:00:00.000000000Z, for rig-a/gc-toolkit.polecat on mol-validate-close: waits for tk-work; the validating closer checks it once that lands. The deferred-dispatch order starts it once nothing holds this bead, and no agent keeps it in context."
+    setm tk-sub gc.dispatch_when_ready rig-a/gc-toolkit.polecat
+    setm tk-sub gc.dispatch_when_ready_args '["--on","mol-validate-close"]'
+    setm tk-sub gc.dispatch_when_ready_armed_at 2026-11-09T12:00:00.000000000Z
+    setm tk-sub gc.dispatch_when_ready_armed_by gc-toolkit/gc-toolkit.tk-conv
+    setm tk-sub gc.dispatch_when_ready_reason "waits for tk-work; the validating closer checks it once that lands"
+}
+report_case; sent_wait
 run_signoff --conversation tk-conv --outcome "ruled — a fix is building" --ruled yes --ruling "build the fix"
 eq "$RC/$(field tk-g status)/$(field tk-conv status)" "0/closed/closed" "(SENT) a ruling on a subject that waits on the work the sitting sent signs off"
 eq "$(grep '^gctk bead takeaway ' "$CALLS")" "gctk bead takeaway tk-sub ruled — a fix is building --by converse" "(SENT) …its headline naming no wait"
 hasnt "$(calls)" "bd dep add tk-sub" "(SENT) …writing no edge from the subject"
 eq "$(grep -c -x -F 'tk-work|blocks|tk-sub' "$STUB_DEPS" || true)" 1 "(SENT) …and the subject's wait on the work stands"
-report_case; edge tk-sub blocks tk-work
+eq "$(meta tk-sub gc.dispatch_when_ready)" "rig-a/gc-toolkit.polecat" "(SENT) …with its validating closer's arm, which the sign-off leaves"
+report_case; sent_wait
 setm tk-sub gc.recommendation '{"sentence":"build the fix","question":"tk-g","act":{"name":"start","formula":"mol-fix"}}'
 run_signoff --conversation tk-conv --outcome "x" --ruled yes --ruling "build the fix" --accept
-eq "$RC/$(writes)" "2/0" "(SENT-ACCEPT) a ruling that takes a start's recommendation while the subject waits on that work exits 2, writing nothing"
-has "$OUT" "Accept would not take tk-sub's recommendation: tk-sub still waits on tk-work" "(SENT-ACCEPT) …saying the formula would start ahead of that work"
+eq "$RC/$(writes)" "2/0" "(SENT-ACCEPT) a ruling that takes a start's recommendation once the subject waits on the work exits 2, writing nothing"
+has "$OUT" "Accept would not take tk-sub's recommendation: tk-sub is armed for rig-a/gc-toolkit.polecat on mol-validate-close, so a yes would free it to that dispatch beside Accept's own start of mol-fix" "(SENT-ACCEPT) …passing on Accept's refusal, which names the closer's arm the wait wrote"
 
 echo "# a ruling on an open PR says whether its branch changes"
 acceptance; setm tk-anc merge_result pull_request_pending; setm tk-anc pr_number 41

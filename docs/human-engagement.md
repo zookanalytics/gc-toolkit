@@ -1285,10 +1285,10 @@ containment carries the wait. Routed work already filed as a child stays where
 it is, and the sweep reads it there.
 
 **Where prose alone is correct.** `gctk bead takeaway` writes prose with no
-edge where nothing waits. A park, `--release`, says so with `--no-wait`. A
-sitting's headline passes neither flag, because each of its waits is an edge
-of its own writer: the hold's gate, and the wait the sitting makes at the send.
-The release's guards are `guardRelease` in
+edge where nothing waits. A release that parks the bead says so with
+`--no-wait`. A sitting's headline passes neither flag, because each of its
+waits is an edge of its own writer: the hold's gate, and the wait the sitting
+makes at the send. The release's guards are `guardRelease` in
 `services/gctk/takeaway/takeaway.go`.
 
 - **A settled sitting.** The takeaway records what the sitting concluded.

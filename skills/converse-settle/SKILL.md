@@ -165,11 +165,12 @@ BLOCK
 
 The wait prints one line that says what it set up. When the line says the
 subject keeps another course, the wait stands alone and no closer checks the
-subject: say so in the hand-back. When the wait stops or refuses, the work is
-sent already. Fix what its message names, then run the wait again by itself,
-which finishes what an earlier run started. When the ruling sends several
-pieces, make a wait for each, every one with the same brief, which covers them
-all, since the closer checks the newest brief alone.
+subject: say so in the hand-back. When the comment or the wait stops or
+refuses, the work is sent already. Fix what its message names, then run what
+did not land again by itself: the comment, when it was the one that stopped,
+then the wait, which finishes what an earlier run started. When the ruling
+sends several pieces, make a wait for each, every one with the same brief,
+which covers them all, since the closer checks the newest brief alone.
 
 Record any other act on the subject's universe the same way once the act
 lands, in one plain sentence that names no other rig or its beads.
