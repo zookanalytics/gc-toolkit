@@ -23,7 +23,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strings"
 
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/gascity"
 	"github.com/zookanalytics/gc-toolkit/services/gctk/internal/ledger"
@@ -74,24 +73,20 @@ func Refused(err error) bool {
 }
 
 // Find reads on, a bead whose id prefix is not bead's, in the store of the rig
-// that prefix names, the longest rig prefix the id begins with. It refuses a
-// prefix that names no rig of the city, and a bead that rig's store does not
-// hold, since there is nothing to wait for.
+// gascity.StoreRig names for it. It refuses a prefix that names no rig of the
+// city, and a bead that rig's store does not hold, since there is nothing to
+// wait for.
 func (w *Writer) Find(bead, on string) (Far, error) {
 	far := Far{ID: on}
 	rigs, err := w.City.Rigs()
 	if err != nil {
 		return far, fmt.Errorf("%s is not in %s's store, and the city's rigs did not read (%v), so the store that holds it cannot be named", on, bead, err)
 	}
-	best := ""
-	for _, r := range rigs {
-		if r.Prefix != "" && strings.HasPrefix(on, r.Prefix+"-") && len(r.Prefix) > len(best) {
-			best, far.Rig = r.Prefix, r.Name
-		}
-	}
-	if far.Rig == "" {
+	rig, ok := gascity.StoreRig(rigs, on)
+	if !ok {
 		return far, &Refusal{Msg: on + "'s prefix names no rig the city has, so no store holds it to wait on"}
 	}
+	far.Rig = rig.Name
 	row, err := w.Read(far.Rig, on)
 	switch {
 	case err != nil:
