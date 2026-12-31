@@ -1089,8 +1089,22 @@ describe('search', () => {
 
 // A bead id and the side panel's attach command copy through one hook
 // (useCopy.test.ts holds its timers); these hold what each control reads when
-// the browser takes the write, refuses it, or has no clipboard at all.
+// the browser takes the write, refuses it, or has no clipboard at all. They run
+// on vitest's clock, which moves only when a case moves it, so the word a copy
+// shows stays on screen for as long as a case reads it. No case here waits on
+// the wall clock, as a find query does by polling the page until a limit: on a
+// loaded host, a query of the whole page can outlast the word's moment, and its
+// polling can outlast the test's own limit.
 describe('copying', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
   /** A clipboard whose writes answer as answer says. */
   function clipboard(answer: () => Promise<void>) {
     const writeText = vi.fn((_text: string) => answer());
@@ -1102,18 +1116,27 @@ describe('copying', () => {
     return Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError'));
   }
 
-  /** Lets every answer already due reach the page. */
+  /** Lets every answer already due reach the page, and leaves the clock where
+   *  it is. */
   async function settle() {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await vi.advanceTimersByTimeAsync(0);
     });
+  }
+
+  /** Draws the page and lets its rig read land. */
+  async function load() {
+    render(<Page />);
+    await settle();
+    screen.getByText(/^Read at /);
   }
 
   async function attachPanel(): Promise<HTMLElement> {
     tab(/Needs you/);
     fireEvent.click(within(rowOf('tk-q4dd6mk')).getByRole('button', { name: 'Start the conversation' }));
-    const entry = await entryOf('Conversation', 'tk-q4dd6mk');
-    await within(entry).findByText('gc session attach tk-s1tt1ng');
+    await settle();
+    const entry = screen.getByRole('region', { name: /^Conversation tk-q4dd6mk · / });
+    within(entry).getByText('gc session attach tk-s1tt1ng');
     return entry;
   }
 
@@ -1125,20 +1148,19 @@ describe('copying', () => {
           take = resolve;
         }),
     );
-    render(<Page />);
-    await loaded();
+    await load();
     fireEvent.click(screen.getByRole('button', { name: 'tk-wmwcdlc' }));
     expect(writeText).toHaveBeenCalledWith('tk-wmwcdlc');
     await settle();
     expect(screen.queryByRole('button', { name: 'copied' })).toBeNull();
     take();
-    expect(await screen.findByRole('button', { name: 'copied' })).toBeTruthy();
+    await settle();
+    expect(screen.getByRole('button', { name: 'copied' })).toBeTruthy();
   });
 
   it('says a bead id was copied only where it was clicked, though the page draws it in more than one place', async () => {
     const writeText = clipboard(() => Promise.resolve());
-    render(<Page />);
-    await loaded();
+    await load();
     tab(/Needs you/);
     // Needs you draws a bead once for each row that names it.
     const readings = screen.getAllByTitle('Copy the bead ID').map((b) => reading(b));
@@ -1148,7 +1170,8 @@ describe('copying', () => {
     const clicked = drawn[drawn.length - 1];
     fireEvent.click(clicked);
     expect(writeText).toHaveBeenCalledWith(id);
-    expect(await screen.findAllByRole('button', { name: 'copied' })).toEqual([clicked]);
+    await settle();
+    expect(screen.getAllByRole('button', { name: 'copied' })).toEqual([clicked]);
     expect(screen.getAllByRole('button', { name: id })).toEqual(drawn.filter((b) => b !== clicked));
     // The clicked id stays laid out under its word, unseen, so the control
     // keeps the id's size and nothing beside it moves.
@@ -1157,22 +1180,22 @@ describe('copying', () => {
 
   it('says copied in one place on the board at a time: a later bead id takes the word from an earlier one', async () => {
     clipboard(() => Promise.resolve());
-    render(<Page />);
-    await loaded();
+    await load();
     tab(/Needs you/);
     // Two ids the page draws once each, so only the one slot is in question.
     const controls = screen.getAllByTitle('Copy the bead ID');
     const [first, second] = controls.filter((b) => controls.filter((c) => reading(c) === reading(b)).length === 1);
     fireEvent.click(first);
-    expect(await screen.findAllByRole('button', { name: 'copied' })).toEqual([first]);
+    await settle();
+    expect(screen.getAllByRole('button', { name: 'copied' })).toEqual([first]);
     fireEvent.click(second);
-    expect(await screen.findAllByRole('button', { name: 'copied' })).toEqual([second]);
+    await settle();
+    expect(screen.getAllByRole('button', { name: 'copied' })).toEqual([second]);
   });
 
   it('keeps a bead id on screen, and claims no copy, when the browser refuses the write', async () => {
     const writeText = clipboard(refused);
-    render(<Page />);
-    await loaded();
+    await load();
     fireEvent.click(screen.getByRole('button', { name: 'tk-wmwcdlc' }));
     await settle();
     expect(writeText).toHaveBeenCalledWith('tk-wmwcdlc');
@@ -1182,8 +1205,7 @@ describe('copying', () => {
 
   it('keeps a bead id on screen, and claims no copy, on a page with no clipboard', async () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
-    render(<Page />);
-    await loaded();
+    await load();
     fireEvent.click(screen.getByRole('button', { name: 'tk-wmwcdlc' }));
     await settle();
     expect(screen.queryByRole('button', { name: 'copied' })).toBeNull();
@@ -1192,20 +1214,19 @@ describe('copying', () => {
 
   it('says the attach command was copied once the clipboard has taken it', async () => {
     const writeText = clipboard(() => Promise.resolve());
-    render(<Page />);
-    await loaded();
+    await load();
     const panel = await attachPanel();
     fireEvent.click(within(panel).getByRole('button', { name: 'Copy' }));
     expect(writeText).toHaveBeenCalledWith('gc session attach tk-s1tt1ng');
-    const copied = await within(panel).findByRole('button', { name: 'Copied' });
+    await settle();
+    const copied = within(panel).getByRole('button', { name: 'Copied' });
     // Copy stays laid out under Copied, unseen, so the control keeps one size.
     expect(text(copied.querySelector('[aria-hidden="true"]'))).toBe('Copy');
   });
 
   it('leaves the attach command to select by hand, and claims no copy, when the browser refuses the write', async () => {
     const writeText = clipboard(refused);
-    render(<Page />);
-    await loaded();
+    await load();
     const panel = await attachPanel();
     fireEvent.click(within(panel).getByRole('button', { name: 'Copy' }));
     await settle();
