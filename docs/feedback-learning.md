@@ -397,12 +397,30 @@ before/after pairs, read during a review through the correctness method's link
 to it rather than injected into any prompt. For lessons that are a shape rather
 than a statement.
 
-Every adopted entry carries an anchor comment. In the four fragment carriers
-it sits immediately above the entry. For `review-rubric` it sits in the
-ledger, on a line that ends with the dimension it amends:
+Every adopted entry carries an anchor. In a carrier under
+`template-fragments/` the anchor is the line immediately above the entry: an
+HTML marker that names the rule, then on the same line a Go template comment
+that holds the entry's sources and dates.
 
 ```
-<!-- rule:<pattern-bead> src:<refs> adopted:<date> -->
+<!-- rule:<pattern-bead> -->{{/* src:<refs> adopted:<date> */}}
+```
+
+The render keeps the marker and drops the template comment, so a prompt
+carries each rule's id and not its provenance. The marker stays for the
+readers that find a rule in a rendered prompt, `promptfoo/launch.sh` and
+`services/gctk/scenario`. An entry with no pattern bead has the template
+comment alone, on its own line as `{{/* src:<refs> adopted:<date> */ -}}`,
+whose `-` trims the newline so the whole line leaves the render. A carrier's
+notes are template comments too, and
+`assets/scripts/learning-recurrence.test.sh` holds the carriers to this form.
+A template comment that does not parse fails every prompt that composes its
+file, and `make lint` names the file and line. For `review-rubric` the anchor
+is one HTML comment in the ledger, on a line that ends with the dimension it
+amends, since nothing renders a skill file:
+
+```
+<!-- rule:<pattern-bead> src:<refs> adopted:<date> --> <dimension>
 ```
 
 The `rule:<pattern-bead>` field is what makes recurrence attributable; an
