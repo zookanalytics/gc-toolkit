@@ -193,8 +193,8 @@ items 7 to 14.
 **Read** the answers above.
 
 **Record** one proposed ruling, continue, shift or close, the one the case
-fits, with its reason and what each of the three rulings would cost. A close
-names its outcome, one of those the `converse-epic-review` skill opens with.
+fits, with its reason and what each ruling would cost. A close names its
+outcome, one of those the `converse-epic-review` skill opens with.
 
 ### 18. The changes to the contract
 

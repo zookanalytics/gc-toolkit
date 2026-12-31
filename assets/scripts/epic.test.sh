@@ -39,8 +39,8 @@
 #     to read or run and what the evaluation records, says every evaluation
 #     answers them one for one, "could not run this" included, and changes
 #     nothing else, judges the contract as it reads and tests the hypothesis's
-#     signal, and holds each read the review's evidence section held, which the
-#     review names and no longer holds.
+#     signal, and holds each read a review of an epic makes, and the review
+#     names the checklist and holds no copy of a read.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -238,7 +238,7 @@ if [ -s "$TMP/items" ]; then ok "the checklist has items ($(grep -c . "$TMP/item
 eq "$(awk -F '\t' '$1 != NR { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...numbered from 1 in their order"
 eq "$(awk -F '\t' '$2 != 1 { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...each saying what to read or run"
 eq "$(awk -F '\t' '$3 != 1 { print $1 }' "$TMP/items" | tr '\n' ' ')" "" "...and what the evaluation records for it"
-# Each read the review's evidence section held is an item's, and the review
+# Each read a review of an epic makes is an item's, and the review
 # keeps no copy of it.
 while IFS= read -r r; do
     pin $EVAL "$r" "the checklist holds the read $r"
