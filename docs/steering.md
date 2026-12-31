@@ -368,11 +368,6 @@ A hold also lifts these ways:
 - `gctk bead wait` lifts it from a bead it has checked and closed once other
   work lands, because deferred dispatch fires the validating closer's arm only
   once the hold lifts.
-- `converse-signoff.sh` lifts it from a subject the operator's ruling leaves
-  waiting on work, once it has armed the subject's validating closer, because
-  the ruling places the subject and deferred dispatch fires a held bead's arm
-  only once its hold lifts. It removes every spelling in one write, before it
-  answers any gate.
 - By hand, `gc bd update <bead> --remove-label hold:mayor` lifts it, with one
   `--remove-label` for each other spelling of the label that
   `gc bd label list <bead>` shows, such as `Hold:Mayor`, because Gas City reads

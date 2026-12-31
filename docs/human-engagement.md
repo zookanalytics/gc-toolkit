@@ -877,12 +877,11 @@ claimed and the session stays, because the converse templates keep
 `idle_timeout = "0"`. Before it posts its framing, the hold appends the
 `holding:` line to the conversation's notes, and writes what the operator owes
 as the subject's headline,
-`holding — <the one decision needed>`. The headline names the gate that holds
-the subject with `--waiting-on`, or says `--no-wait` when nothing holds it but
-the conversation, so the headline is never a hold on prose. On an open PR's
-anchor that wait is the conversation itself, whose edge holds the merge, and a
-review or rework of an open PR waits on nothing the conversation adds, because
-the edge holds the anchor and not the subject. The
+`holding — <the one decision needed>`. The headline names no wait: what holds
+the subject is the edges of its gates, so the headline is never a hold on
+prose. On an open PR's anchor the conversation itself holds the merge, through
+its own edge, and a review or rework of an open PR waits on nothing the
+conversation adds, because the edge holds the anchor and not the subject. The
 gates the conversation replies to stay open and owed. When something else must
 wait for the answer and no gate the conversation replies to holds it, as when
 a pre-open anchor's PR must not open before the operator rules, the sitting
@@ -938,25 +937,14 @@ words, which the comment it draws on the subject's PR lists as the visit's
 actions.
 
 A ruling that leaves the subject waiting on work the sitting sent also gets the
-subject checked once that work lands. Right after the headline, whose
-`--waiting-on` edges hold the subject until the work closes, the sign-off
-appends the sitting's `--close-brief` to the subject's notes and arms the
-subject's validating closer (`mol-validate-close`) in the subject's own rig,
-the waits skill's way of having a bead checked and closed once other work
-lands. A subject held for placement then has its `hold:mayor` lifted, every
-spelling of it, because the deferred-dispatch pass sends no arm while that
-label holds the subject. Each of these writes lands before any gate is
-answered, and one that does not land stops the sign-off. While the work is
-out, a decision subject is no question of the operator's: the board's row
-reads it as waiting on that work, in Queued, and a pull request it holds reads
-`working` (`person.Stays`). Once the work closes, the deferred-dispatch pass
-slings the closer, which checks the brief against what landed and closes the
-subject or puts it to the operator. No closer is
-armed for a subject that something else sends on once its wait clears: its own
-arm, a route or an assignee, the recommendation the ruling takes, or the
-refinery's merge or its members, for an anchor or an epic. A subject in the
-city's own store is refused, because no pool runs a closer there, so a person
-closes it on a human gate that names the work.
+subject checked once that work lands. The sitting makes that wait at the send,
+through `gctk bead wait --then close` (the converse-settle skill's "Send the
+work"), before the sign-off answers any gate. While the work is out, a decision
+subject is no question of the operator's: the board's row reads it as waiting
+on that work, in Queued, and a pull request it holds reads `working`
+(`person.Stays`). Once the work closes, the deferred-dispatch pass slings the
+closer, which checks the brief against what landed and closes the subject or
+puts it to the operator.
 
 It resolves no gate its conversation does not reply to: a gate the sitting
 never took up stays for whoever owes it, and a gate it replies to that the
@@ -1125,9 +1113,8 @@ change lands (`gctk bead wait --then close`, the waits skill). A subject the
 closer does not take, such as an anchor, keeps its course and takes the wait
 alone. So no pool takes the subject while the sitting edits, and a dismiss
 leaves the subject waiting on the change. The
-sitting also records the ruling and the change on the subject. At the sign-off
-it names the same wait, and the sign-off writes none of it a second time. An
-epic subject already waits on its member and takes no edge, brief or arm.
+sitting also records the ruling and the change on the subject. An epic subject
+already waits on its member and takes no edge, brief or arm.
 
 **The hold** is the change's `blocks` edge onto the conversation, which the
 sitting adds before the change's tree is cut. While the conversation is open, bd
@@ -1271,9 +1258,9 @@ bead out of `bd ready`. A parked subject whose routed work has all landed is
 ready again, and the board's Work queue lists it under Not scheduled
 ([services/helm/README.md](../services/helm/README.md)). The takeaway is never
 cleared: it is the record of what the sitting concluded. A subject a sitting's
-ruling leaves waiting on work comes back through the validating closer the
-sign-off arms instead ([The sitting](#the-sitting)), which checks it once that
-work lands.
+ruling leaves waiting on work comes back through the validating closer its wait
+arms at the send instead ([The sitting](#the-sitting)), which checks it once
+that work lands.
 
 **Routed work is wider than the subject's `blocks` edges.**
 `gctk bead takeaway --waiting-on` records a routed wait as a `blocks` edge.
@@ -1288,15 +1275,17 @@ the takeaway's prose, is invisible to the sweep.
 **So routed work is filed beside the subject.** A dependency the subject waits
 on sits beside it, under the subject's own parent when one applies, or under
 the nearest open bead above that parent once it has closed
-(`assets/scripts/converse-parent.sh`), and the sign-off's
-`takeaway --waiting-on <work>` then takes. Work that genuinely
+(`assets/scripts/converse-parent.sh`), and the subject's wait on it, made at
+the send, then takes. Work that genuinely
 decomposes an epic subject is the one exception: it is the epic's member, and
 containment carries the wait. Routed work already filed as a child stays where
 it is, and the sweep reads it there.
 
 **Where prose alone is correct.** `gctk bead takeaway` writes prose with no
-edge where nothing waits, and each such call passes `--no-wait`, which says
-so. The release's guards are `guardRelease` in
+edge where nothing waits. A release that parks the bead says so with
+`--no-wait`. A sitting's headline passes neither flag, because each of its
+waits is an edge of its own writer: the hold's gate, and the wait the sitting
+makes at the send. The release's guards are `guardRelease` in
 `services/gctk/takeaway/takeaway.go`.
 
 - **A settled sitting.** The takeaway records what the sitting concluded.
@@ -1312,10 +1301,11 @@ so. The release's guards are `guardRelease` in
   it removes the arm that would re-sling the work, and goes on to answer the gate,
   or to leave one that also holds another open bead, and close the bead.
 
-Everywhere else a takeaway carries its wait as an edge: `--waiting-on` for
-work a pool owes, a human gate for what a person owes. A headline written with
-neither the edge nor the flag is a subject parked on a sentence, which sits
-until someone notices. No agent in the pack writes a `triage.hold`.
+Everywhere else a wait is an edge: a `blocks` edge onto work a pool owes, which
+`gctk bead wait` and `takeaway --waiting-on` write, and a human gate for what a
+person owes. A headline that names a wait no edge holds is a subject parked on
+a sentence, which sits until someone notices. No agent in the pack writes a
+`triage.hold`.
 
 ## How a held sitting ends
 
@@ -1735,8 +1725,8 @@ sitting records a hand-back in it. Only the operator's eye on the tab notices
 any of these, and each mends at the end of the sitting's next turn.
 
 **What the record keeps.** The subject's wait, and its close brief and its
-validating closer's arm where the sign-off arms one, are written at the stay,
-as at a hand-off, so the subject's next steps stand whether or not the sitting
+validating closer's arm where the wait arms one, are written at the send,
+before the stay, so the subject's next steps stand whether or not the sitting
 comes back. A sitting cut off between a send and its promise leaves work that
 brings no return: if nobody picks the conversation up for a whole build and
 review, that PR turns ready with no hold, and still needs the operator's
