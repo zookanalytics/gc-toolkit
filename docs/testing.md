@@ -220,8 +220,10 @@ a case, a stand-in or a mutant is written, and each says how to pin it.
 - A text helper built on `grep -F` reads a needle with a line break as a list of
   patterns, as POSIX defines one, so a needle of two lines passes when either
   line appears. One that opens with a line break, as a needle that pins a line's
-  start does, passes on any text. Match a needle whole, as the shared harness's
-  `has` does: `case "$1" in *"$2"*`.
+  start does, passes on any text. Match a needle with the shared harness's
+  `contains`, or its `has` and `hasnt`, rather than a helper of the suite's own.
+  A suite that writes its own stubs sources assets/scripts/test-harness.sh for
+  them and runs no harness_init.
 - A stub that logs its arguments joined, with `"$*"` or `printf ' %s' "$@"`,
   passes a call whose arguments are split or joined wrongly, under a grep of the
   log and under an equality check alike. Log one argument per line, or each in

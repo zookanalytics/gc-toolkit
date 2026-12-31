@@ -8,13 +8,9 @@ SUT="$HERE/human-gate.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gctk-human-gate-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
+# shellcheck source=test-harness.sh
+. "$HERE/test-harness.sh"   # its assertions only
 PASS=0; FAIL=0
-ok()  { PASS=$((PASS + 1)); echo "ok   - $1"; }
-bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
-eq()  { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got '$1' want '$2')"; fi; }
-hasin() { case "$1" in *"$2"*) return 0 ;; esac; return 1; }
-has()   { if hasin "$1" "$2"; then ok "$3"; else bad "$3 (missing '$2')"; fi; }
-hasnt() { if hasin "$1" "$2"; then bad "$3 (found '$2')"; else ok "$3"; fi; }
 
 # The stub models the bd calls the helper makes, as bd 1.3.1 answers them:
 #   dep list <bead> --type blocks --json — every bead the given bead waits on

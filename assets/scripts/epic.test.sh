@@ -178,7 +178,7 @@ echo "# the skills give this create and name the keys"
 # pin <file> <text> <name>: <text> sits in <file>, its line breaks read as
 # spaces so a sentence that wraps still matches.
 pin() {
-    case "$(tr '\n' ' ' < "$ROOT/$1" | tr -s ' ')" in *"$2"*) ok "$3" ;; *) bad "$3 (no '$2' in $1)" ;; esac
+    if contains "$(tr '\n' ' ' < "$ROOT/$1" | tr -s ' ')" "$2"; then ok "$3"; else bad "$3 (no '$2' in $1)"; fi
 }
 pin skills/work/SKILL.md '"$(gc <binding> scripts-dir)/epic.sh" create' "the work skill files an epic through epic.sh"
 for f in --hypothesis --handle --boundaries; do
