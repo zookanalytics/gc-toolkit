@@ -79,7 +79,7 @@ func newIndex(g *gathered) *index {
 		ix.subject[id] = subj
 	}
 	for _, c := range g.handedBack {
-		if strings.TrimSpace(c.Handback) == "" || !conversation.IsCandidate(issueType(c), c.Assignee, c.ID) {
+		if strings.TrimSpace(c.Handback.Text) == "" || !conversation.IsCandidate(issueType(c), c.Assignee, c.ID) {
 			continue
 		}
 		subj, _, ok := conversation.Shape(conversationEdges(c))
@@ -89,7 +89,7 @@ func newIndex(g *gathered) *index {
 		if cur, held := ix.handback[subj]; held && !newerHandback(c, cur) {
 			continue
 		}
-		ix.handback[subj] = Handback{Conversation: c.ID, At: c.HandbackAt, Text: c.Handback}
+		ix.handback[subj] = Handback{Conversation: c.ID, At: c.Handback.At, Text: c.Handback.Text}
 	}
 	return ix
 }
@@ -98,7 +98,7 @@ func newIndex(g *gathered) *index {
 // later time, or at the same time on a conversation whose id sorts after it, so
 // one store gives one answer. A time that does not read is older than any.
 func newerHandback(c bead, cur Handback) bool {
-	at, _ := time.Parse(time.RFC3339, c.HandbackAt)
+	at, _ := time.Parse(time.RFC3339, c.Handback.At)
 	was, _ := time.Parse(time.RFC3339, cur.At)
 	if !at.Equal(was) {
 		return at.After(was)

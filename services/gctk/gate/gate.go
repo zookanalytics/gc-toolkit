@@ -159,7 +159,7 @@ func (p *Promises) Create(req Request) (Filed, error) {
 	case !rig:
 		return Filed{}, refuse("%s is in the city's own store, which the landing order does not read, so nothing would resolve its gate", work)
 	}
-	open, err := p.waitsOn(c)
+	open, err := WaitedOn(p.Ledger, c)
 	if err != nil {
 		return Filed{}, err
 	}
@@ -221,9 +221,10 @@ func (p *Promises) holds(c *ledger.Record) error {
 	return nil
 }
 
-// waitsOn is the open gates of the pack's types that conversation c waits on
-// through its own blocks edges.
-func (p *Promises) waitsOn(c *ledger.Record) ([]Gate, error) {
+// WaitedOn is the open gates of the pack's types that bead c waits on through
+// its own blocks edges, read from the store l reads. c is a record that
+// carries every edge, as Find returns one.
+func WaitedOn(l *ledger.Ledger, c *ledger.Record) ([]Gate, error) {
 	edges, err := c.Edges()
 	if err != nil {
 		return nil, fmt.Errorf("%s's waits did not read: %w", c.ID, err)
@@ -237,7 +238,7 @@ func (p *Promises) waitsOn(c *ledger.Record) ([]Gate, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	rows, err := p.Ledger.Find(ledger.ByID(ids...).WithClosed())
+	rows, err := l.Find(ledger.ByID(ids...).WithClosed())
 	if err != nil {
 		return nil, fmt.Errorf("what %s waits on did not read: %w", c.ID, err)
 	}

@@ -280,18 +280,14 @@
   {
     "name": "gc.handback",
     "type": "string",
-    "readers": [
-      "listing"
-    ],
-    "doc": "On a conversation, the latest hand-back its converse sitting posted, whole, which gc-helm.sh handback writes, each record replacing the one before (lifecycle/lifecycle.toml, [metadata.human_surface])."
+    "owner": "handback",
+    "doc": "On a conversation, the latest hand-back its converse sitting posted, whole. gctk conversation handback writes it, each record replacing the one before, and prints it for the scripts that show it."
   },
   {
     "name": "gc.handback_at",
     "type": "string",
-    "readers": [
-      "listing"
-    ],
-    "doc": "When a conversation's latest hand-back was recorded, RFC 3339 UTC, written with it."
+    "owner": "handback",
+    "doc": "When a conversation's latest hand-back was recorded, RFC 3339 UTC to the second, written with it."
   },
   {
     "name": "gc.input_convoy_id",
@@ -401,6 +397,13 @@
       "session"
     ],
     "doc": "The session that claimed a bead, written by Gas City's claim and left by its release (lifecycle/lifecycle.toml, [metadata.runtime_owned]). The session domain reads it as the session a bead names its owner by, and the seat-progress look as the seat a claim belongs to."
+  },
+  {
+    "name": "gc.stay_handback",
+    "type": "json",
+    "owner": "handback",
+    "warrant": "the-stays-hand-back",
+    "doc": "On a conversation, the mark of the hand-back its sitting's stay began with: the stay's gate, and when that hand-back was recorded. gctk conversation handback --stay writes it with that hand-back. A conversation that holds none, or one on a gate it no longer waits on, has recorded no hand-back since its stay's own."
   },
   {
     "name": "gc.step_id",
